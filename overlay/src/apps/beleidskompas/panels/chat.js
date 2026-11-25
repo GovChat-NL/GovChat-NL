@@ -85,6 +85,7 @@ export function setupChat(store, { refreshState, versionId }) {
   const attachBtn = requireElement("gc-bk-attach");
   const fileInputEl = requireElement("gc-bk-file");
   const documentsEl = requireElement("gc-bk-documents");
+  const noteEl = requireElement("gc-bk-note");
   // The documents the user added in this session. `sent` says whether a
   // document has gone along with a message; LibreChat keeps it with the
   // conversation from then on.
@@ -188,6 +189,8 @@ export function setupChat(store, { refreshState, versionId }) {
    *  its own case. */
   async function ask(substep, message) {
     if (state.asking) return;
+    // The disclaimer under the message box is for the start of a chat.
+    noteEl.hidden = true;
     const text = composePrompt({ substep, message });
     if (message) store.addMessage("user", message, { substepId: substep.id });
     // Without text, the answer bubble shows typing dots until the answer
@@ -255,7 +258,10 @@ export function setupChat(store, { refreshState, versionId }) {
     chatInputEl.style.height = `${chatInputEl.scrollHeight + 2}px`;
   }
 
-  newChatBtn.addEventListener("click", () => store.startNewSession());
+  newChatBtn.addEventListener("click", () => {
+    store.startNewSession();
+    noteEl.hidden = false;
+  });
   sendBtn.addEventListener("click", sendUserMessage);
   attachBtn.addEventListener("click", () => fileInputEl.click());
   fileInputEl.addEventListener("change", () => {

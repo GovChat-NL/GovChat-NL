@@ -523,7 +523,7 @@
   width: 100%;
   box-sizing: border-box;
   max-height: 120px;
-  padding: 9px 42px 9px 11px;
+  padding: 9px 74px 9px 11px;
   font: inherit;
   font-size: 12px;
   line-height: 16px;
@@ -562,6 +562,14 @@
 .gc-bk-compose-field button svg {
   width: 15px;
   height: 15px;
+}
+
+/* The button to add a document sits left of the send button. */
+#gc-bk-attach,
+#gc-bk-attach:hover:not(:disabled) {
+  right: 37px;
+  color: #6b7280;
+  background: transparent;
 }
 
 .gc-bk-chat-compose textarea:disabled,
