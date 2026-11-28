@@ -1,0 +1,45 @@
+"use strict";
+const test = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), Module = require("node:module"), crypto = require("node:crypto");
+const http = require("node:http");
+const { createAuthority } = require("../scripts/manual-request-authority");
+const random = () => crypto.randomBytes(32).toString("base64url");
+
+test("pinned bridge transports native proof in headers only, masks it and rejects rebinding", async t => {
+  if (!fs.existsSync("/app/src/n8nClient.js")) return t.skip("requires exact public bridge runtime");
+  const authority = createAuthority({ token: "service-test", context: { user: async () => ({ userId: "native", capabilities: ["prompts"], rights: ["prompts.use"] }) } });
+  const server = authority.server(); await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const old = Module._load, env = { url: process.env.GOVCHAT_MANUAL_AUTHORITY_URL, token: process.env.CRAWLER_INTERNAL_TOKEN };
+  process.env.GOVCHAT_MANUAL_AUTHORITY_URL = `http://127.0.0.1:${server.address().port}`; process.env.CRAWLER_INTERNAL_TOKEN = "service-test";
+  require("../scripts/bridge-manual-context-preload").install();
+  t.after(async () => { Module._load = old; for (const [key, value] of [["GOVCHAT_MANUAL_AUTHORITY_URL", env.url], ["CRAWLER_INTERNAL_TOKEN", env.token]]) if (value === undefined) delete process.env[key]; else process.env[key] = value; await new Promise(resolve => server.close(resolve)); });
+  const extractor = require("/app/src/utils/userExtractor.js"), masking = require("/app/src/utils/masking.js"), Client = require("/app/src/n8nClient.js");
+  const proof = await authority.issue({ user: { id: "native" }, headers: { authorization: "Bearer original" } });
+  const headers = { "x-govchat-manual-handle": proof.handle, "x-govchat-manual-request": proof.request };
+  const masked = masking.maskSensitiveHeaders(headers); assert.ok(!JSON.stringify(masked).includes(proof.handle));
+  const req = { headers: { ...headers }, body: { userId: "native", manualHandle: random() } };
+  const user = extractor.extractUserContext(req, { userIdHeaders: [], userEmailHeaders: [], userNameHeaders: [], userRoleHeaders: [] });
+  assert.ok(!JSON.stringify(user).includes(proof.handle)); assert.equal(req.headers["x-govchat-manual-handle"], undefined);
+  const client = new Client({ fileUploadMode: "passthrough", n8nWebhookBearerToken: "webhook-test" });
+  const payload = client.buildPayload([{ role: "user", content: "Promptbibliotheek" }], "session", user);
+  assert.ok(!JSON.stringify(payload).includes(proof.handle));
+  const config = client.buildRequestConfig(payload, []);
+  assert.equal(config.headers["x-govchat-manual-handle"], proof.handle);
+  assert.match(config.headers["x-govchat-manual-binding"], /^[A-Za-z0-9_-]{43}$/);
+  let received;
+  const n8n = http.createServer(async (request, response) => {
+    let body = ""; for await (const chunk of request) body += chunk;
+    received = { headers: request.headers, body };
+    response.setHeader("content-type", "text/event-stream");
+    response.end('data: {"type":"item","content":"Verified source"}\n\n');
+  });
+  await new Promise(resolve => n8n.listen(0, "127.0.0.1", resolve));
+  t.after(() => new Promise(resolve => n8n.close(resolve)));
+  await client.nonStreamingCompletion(`http://127.0.0.1:${n8n.address().port}/webhook`, [{ role: "user", content: "Promptbibliotheek" }], "session", user);
+  assert.equal(received.headers["x-govchat-manual-handle"], proof.handle);
+  assert.ok(!received.body.includes(proof.handle));
+  const request = { ...proof, binding: received.headers["x-govchat-manual-binding"] };
+  assert.equal((await authority.operate("resolve", request, "Bearer service-test")).context.userId, "native");
+  assert.equal(await authority.operate("bind", request, "Bearer service-test"), null);
+  const bodyOnly = extractor.extractUserContext({ headers: {}, body: { userId: "native", manualHandle: proof.handle, manualRequest: proof.request } }, { userIdHeaders: [], userEmailHeaders: [], userNameHeaders: [], userRoleHeaders: [] });
+  assert.equal(client.buildRequestConfig(client.buildPayload([{ role: "user", content: "x" }], "other", bodyOnly), []).headers["x-govchat-manual-handle"], undefined);
+});

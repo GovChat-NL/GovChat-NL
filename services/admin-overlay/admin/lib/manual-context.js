@@ -2,9 +2,9 @@
 
 // Delegate access-token verification/revocation/tenant handling to pinned LibreChat.
 // Do not reuse the older refresh-token-only helper: it cannot establish current rights.
-function createManualContext({ baseUrl, fetchImpl = fetch, minimal = false, readTools = () => null, readApps = () => null, readFeatures = () => ({}) }) {
-  async function request(path, authorization) {
-    const response = await fetchImpl(`${baseUrl.replace(/\/$/, "")}${path}`, { headers: { authorization, accept: "application/json" }, signal: AbortSignal.timeout(5000), redirect: "error" });
+function createManualContext({ baseUrl, fetchImpl = fetch, minimal = false, readTools = () => null, readApps = () => null, readFeatures = () => ({}), authorityUrl, authorityToken }) {
+  async function request(path, authorization, cookie) {
+    const response = await fetchImpl(`${baseUrl.replace(/\/$/, "")}${path}`, { headers: { authorization, accept: "application/json", ...(cookie ? { cookie } : {}) }, signal: AbortSignal.timeout(5000), redirect: "error" });
     if (!response.ok) throw new Error("Trusted LibreChat context unavailable");
     const body = await response.text(); if (body.length > 250000) throw new Error("Context too large");
     // The pinned /api/files/config sends an empty 200 body for undefined YAML
@@ -23,7 +23,21 @@ function createManualContext({ baseUrl, fetchImpl = fetch, minimal = false, read
   const validIdentity = identity => object(identity) && typeof identity.id === "string" && identity.id.length > 0 && identity.id.length <= 200 &&
     typeof identity.role === "string" && /^[A-Za-z0-9_-]{1,100}$/.test(identity.role) &&
     identity.disabled !== true && identity.banned !== true && identity.active !== false;
-  async function agent() {
+  async function agent(req) {
+    const handle = req?.get?.("x-govchat-manual-handle"), requestId = req?.get?.("x-govchat-manual-request"), binding = req?.get?.("x-govchat-manual-binding");
+    if (authorityUrl && authorityToken) {
+      if (![handle, requestId, binding].every(value => typeof value === "string" && /^[A-Za-z0-9_-]{43}$/.test(value))) throw new Error("Verified manual request context required");
+      const response = await fetchImpl(authorityUrl.replace(/\/$/, "") + "/resolve", { method: "POST", redirect: "error", signal: AbortSignal.timeout(5000),
+        headers: { authorization: "Bearer " + authorityToken, "content-type": "application/json" }, body: JSON.stringify({ handle, request: requestId, binding }) });
+      if (!response.ok) throw new Error("Manual request context rejected");
+      const text = await response.text(); if (text.length > 20000) throw new Error("Manual context oversized");
+      const resolved = JSON.parse(text);
+      if (resolved.ok !== true || !resolved.context || typeof resolved.context.userId !== "string" || !Array.isArray(resolved.context.capabilities) || !Array.isArray(resolved.context.rights)) throw new Error("Manual context invalid");
+      // Resolve current authority rights on every invocation, never body/AI roles.
+      const trusted = resolved.context;
+      applyConfiguredApps(trusted);
+      return { ...trusted, scope: "user" };
+    }
     // Public product configuration proves visibility, NOT anyone's PROMPTS.USE.
     // Grant only the generic capability; all guidance comes from the compiler.
     const context = general();
@@ -35,15 +49,26 @@ function createManualContext({ baseUrl, fetchImpl = fetch, minimal = false, read
     } catch { /* availability remains unknown; no cached privilege fallback */ }
     return { ...context, scope: "common", availability: { promptLibrary: { state } } };
   }
+  function applyConfiguredApps(context) {
+    const features = readFeatures(), apps = readApps();
+    if (features.openbesluitvorming === true) context.capabilities.push("openbesluitvorming");
+    // TOPdesk guidance concerns configured use, not access to actual articles.
+    // Retrieval continues to require the separate bridge authorization handle.
+    if (features.topdesk === true) context.capabilities.push("topdesk");
+    if (apps?.enabled === true && apps.apps?.some(app => app.id === "transcriptie" && app.enabled !== false)) context.capabilities.push("transcript");
+    context.capabilities = [...new Set(context.capabilities)];
+  }
   async function user(req) {
     const authorization = req.get("authorization");
+    // Only native strategy selectors, never the refresh/session credential.
+    const cookie = String(req.get("cookie") || "").slice(0, 8192).split(";").map(value => value.trim()).filter(value => /^(token_provider|openid_user_id)=[A-Za-z0-9_-]{1,100}$/.test(value)).join("; ");
     if (!/^Bearer [^\s]{1,8192}$/i.test(authorization || "")) return null;
     let identity;
-    try { identity = await request("/api/user", authorization); } catch { return null; }
+    try { identity = await request("/api/user", authorization, cookie); } catch { return null; }
     if (!validIdentity(identity)) return null;
     let context = general();
     try {
-      const [config, role, files] = await Promise.all([request("/api/config", authorization), request(`/api/roles/${encodeURIComponent(identity.role)}`, authorization), request("/api/files/config", authorization)]);
+      const [config, role, files] = await Promise.all([request("/api/config", authorization, cookie), request(`/api/roles/${encodeURIComponent(identity.role)}`, authorization, cookie), request("/api/files/config", authorization, cookie)]);
       if (!object(config) || !object(role) || (role.name !== undefined && role.name !== identity.role)) throw new Error("Effective context missing");
       // Build separately: failures below must not retain partially granted rights.
       const effective = general();
@@ -67,11 +92,12 @@ function createManualContext({ baseUrl, fetchImpl = fetch, minimal = false, read
         if (key && key !== "transcript" && (key !== "image" || readFeatures().image === true)) effective.capabilities.push(key);
       }
       context = effective;
+      applyConfiguredApps(context);
     } catch { /* authenticated safe generally available subset only */ }
     // Detect deletion/revocation or an identity/role change during the context reads.
     // This is not an atomic authorization snapshot; LibreChat remains the authority.
     let current;
-    try { current = await request("/api/user", authorization); } catch { return null; }
+    try { current = await request("/api/user", authorization, cookie); } catch { return null; }
     if (!validIdentity(current) || current.id !== identity.id || current.role !== identity.role || current.tenantId !== identity.tenantId) return null;
     return { ...context, capabilities: [...new Set(context.capabilities)], userId: identity.id };
   }

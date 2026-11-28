@@ -23,7 +23,7 @@ class RunnerTests(unittest.TestCase):
         all_tests = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS)[3:]
         bridge_tests = runner.node_tests(ROOT, runner.BRIDGE_TEST_PATTERNS)[3:]
         librechat_tests = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS, exclude=bridge_tests)[3:]
-        self.assertEqual(bridge_tests, ["tests/n8n-bridge-tool-events.test.js"])
+        self.assertEqual(bridge_tests, ["tests/n8n-bridge-manual-context.test.js", "tests/n8n-bridge-tool-events.test.js"])
         self.assertFalse(set(librechat_tests) & set(bridge_tests))
         self.assertEqual(sorted(librechat_tests + bridge_tests), all_tests)
 

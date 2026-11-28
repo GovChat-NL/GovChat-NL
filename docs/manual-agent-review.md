@@ -1,5 +1,7 @@
 # Onafhankelijke security- en agentintegratiereview
 
+> Historisch bewijs van de eerste algemene agentfallback. De native requestautoriteit, header-only bridgebinding en gebruikersgebonden backendresolutie zijn daarna geïmplementeerd en getest. Zie [actuele oplevering](manual-completion.md); de onderstaande oorspronkelijke open punten zijn geen huidige implementatieblokkades.
+
 > Dit onafhankelijke siblingbewijs blijft behouden. Actuele gecombineerde resultaten en concrete cross-reviewfixes staan in [manual-final-review.md](manual-final-review.md); de hier vastgestelde vertrouwde-agentcontext-/optionele-adapterblockers blijven open.
 
 Datum: 27 november 2026. Worktree: GovChat-NL-handleiding; branch feat/configurable-user-manual; begin- en eindbasis b87a6c7. Geen commit, push, deployment of private runtime gewijzigd. Frontend, native bron/buildbestanden en handleidinginhoud/catalogus zijn niet aangepast. Testartefacten staan uitsluitend in de genegeerde werkmap; de definitieve Node-run gebruikt ook die map voor tijdelijke fixtures.

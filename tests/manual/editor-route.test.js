@@ -2,13 +2,14 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const net = require("node:net");
 const cp = require("node:child_process");
 const { setTimeout: delay } = require("node:timers/promises");
 
 test("real admin editor and allowlisted assets preserve auth, private caching and fetch-only bootstrap", async t => {
-  const parent = path.resolve(__dirname, "../../.manual-tools/tmp"); fs.mkdirSync(parent, { recursive: true });
+  const parent = os.tmpdir();
   const root = fs.mkdtempSync(path.join(parent, "editor-http-"));
   const socket = net.createServer(); await new Promise(resolve => socket.listen(0, "127.0.0.1", resolve));
   const port = socket.address().port; await new Promise(resolve => socket.close(resolve));

@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-11-28T11:24:39.532Z",
+  "generatedAt": "2026-11-28T15:15:44.848Z",
   "browser": "145.0.7632.6",
   "isolation": "loopback-only; synthetic trusted auth/config; actual model/store/routes/editor and ES modules; native markers not full client build",
   "passed": 29,
   "failed": 0,
   "metrics": {
     "catalog": {
-      "total": 692,
-      "ordinary": 466,
+      "total": 694,
+      "ordinary": 468,
       "defaultHiddenAppendix": 226,
-      "trustedFixtureVisible": 450,
+      "trustedFixtureVisible": 452,
       "defaultExcludesAppendix": true
     },
     "mobilePreferencesNeverPx": 0,
@@ -20,147 +20,147 @@
     {
       "name": "desktop modal, focus trap, dynamic inert and exact restore",
       "status": "passed",
-      "durationMs": 4186
+      "durationMs": 1792
     },
     {
       "name": "passage history and explicit TOC fallback never modify chat history",
       "status": "passed",
-      "durationMs": 2042
+      "durationMs": 1963
     },
     {
       "name": "200 and 400 percent equivalent viewport reflow keeps text and controls reachable",
       "status": "passed",
-      "durationMs": 2482
+      "durationMs": 2304
     },
     {
       "name": "automatic preflight rejects unavailable authenticated content despite public enabled metadata",
       "status": "passed",
-      "durationMs": 2143
+      "durationMs": 2174
     },
     {
       "name": "suspended login bootstrap cannot re-enable private entrypoints from a late response",
       "status": "passed",
-      "durationMs": 1083
+      "durationMs": 1210
     },
     {
       "name": "complete repository catalog is searchable and editable without public defaults",
       "status": "passed",
-      "durationMs": 10413
+      "durationMs": 9916
     },
     {
       "name": "hierarchy and trusted rights filter TOC/search/get/document/print/context",
       "status": "passed",
-      "durationMs": 5532
+      "durationMs": 5434
     },
     {
       "name": "canonical citations validate current passage and preserve conversation; stale/hidden/unknown fallback",
       "status": "passed",
-      "durationMs": 4455
+      "durationMs": 4676
     },
     {
       "name": "mobile layout/navigation and dark theme screenshots",
       "status": "passed",
-      "durationMs": 3583
+      "durationMs": 3558
     },
     {
       "name": "native marker adapter is idempotent and fixed errors do not scan chat prose",
       "status": "passed",
-      "durationMs": 3217
+      "durationMs": 3145
     },
     {
       "name": "revision/focus and disable invalidate old content, remove entries and restore inert on close",
       "status": "passed",
-      "durationMs": 3268
+      "durationMs": 3505
     },
     {
       "name": "focus revalidates changed rights without a new content revision",
       "status": "passed",
-      "durationMs": 1942
+      "durationMs": 2035
     },
     {
       "name": "initial canonical deep link and route/popstate opens validate without replacing route",
       "status": "passed",
-      "durationMs": 2441
+      "durationMs": 2430
     },
     {
       "name": "global error-reference visibility removes articles from all read routes, print and contextual buttons",
       "status": "passed",
-      "durationMs": 2227
+      "durationMs": 2258
     },
     {
       "name": "automatic never: full-route same-session suppression and next-session policy",
       "status": "passed",
-      "durationMs": 4369
+      "durationMs": 4285
     },
     {
       "name": "automatic first-use: full-route same-session suppression and next-session policy",
       "status": "passed",
-      "durationMs": 4272
+      "durationMs": 4270
     },
     {
       "name": "automatic new-revision: full-route same-session suppression and next-session policy",
       "status": "passed",
-      "durationMs": 7389
+      "durationMs": 7114
     },
     {
       "name": "automatic every-session: full-route same-session suppression and next-session policy",
       "status": "passed",
-      "durationMs": 4330
+      "durationMs": 4458
     },
     {
       "name": "storage denied prevents automatic popups across full chat/start/app routes, manual remains usable",
       "status": "passed",
-      "durationMs": 4046
+      "durationMs": 4384
     },
     {
       "name": "verified account-scoped storage contains only opaque preferences and does not suppress another user",
       "status": "passed",
-      "durationMs": 2553
+      "durationMs": 2729
     },
     {
       "name": "automatic opening never competes with another dialog or an explicit manual click",
       "status": "passed",
-      "durationMs": 3642
+      "durationMs": 3511
     },
     {
       "name": "compact conditional preferences reclaim mobile reader space",
       "status": "passed",
-      "durationMs": 1583
+      "durationMs": 1732
     },
     {
       "name": "translated error text is ignored and explicit exact message attributes still match",
       "status": "passed",
-      "durationMs": 1207
+      "durationMs": 1106
     },
     {
       "name": "alertdialog and auth route suppress automatic opening without polling",
       "status": "passed",
-      "durationMs": 2209
+      "durationMs": 2093
     },
     {
       "name": "late TOC and print reads cannot populate a replacement dialog",
       "status": "passed",
-      "durationMs": 2349
+      "durationMs": 2424
     },
     {
       "name": "print trust rejects preview and hiddenReasons and clears on same-revision focus",
       "status": "passed",
-      "durationMs": 1457
+      "durationMs": 1520
     },
     {
       "name": "start and Beleidskompas use the same real manual and preserve app state",
       "status": "passed",
-      "durationMs": 1632
+      "durationMs": 1856
     },
     {
       "name": "Beleidskompas caught error components offer validated context without scanning answer prose",
       "status": "passed",
-      "durationMs": 1146
+      "durationMs": 1238
     },
     {
       "name": "real admin editor saves draft, previews hidden reasons, publishes and preserves conflicting local changes",
       "status": "passed",
-      "durationMs": 2652
+      "durationMs": 2252
     }
   ]
 }

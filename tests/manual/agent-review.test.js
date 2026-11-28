@@ -22,11 +22,15 @@ function adapter(overrides = {}) {
     }, ...overrides.options });
 }
 
-test("review: optional launcher/feature booleans never attest transcript, TOPdesk or OpenBesluitvorming", async () => {
+test("review: configured optional guidance does not attest article permissions or provider health", async () => {
   const context = adapter();
-  for (const value of [context.general(), await context.user(req), await context.agent()]) {
+  for (const value of [context.general(), await context.agent()]) {
     for (const key of ["transcript", "topdesk", "openbesluitvorming", "image"]) assert.ok(!value.capabilities.includes(key));
   }
+  const user = await context.user(req);
+  for (const key of ["transcript", "topdesk", "openbesluitvorming"]) assert.ok(user.capabilities.includes(key));
+  assert.ok(!user.capabilities.includes("image"));
+  assert.ok(!user.rights.includes("topdesk.read"));
   const common = await context.agent();
   assert.equal(common.scope, "common"); assert.equal(common.availability.promptLibrary.state, "user-dependent");
   assert.deepEqual(common.availability.promptLibrary, { state: "user-dependent" });
@@ -152,7 +156,8 @@ test("review workflow: only bounded read input reaches the service; both agent p
     assert.ok(!output.includes('"prompts.share"')); assert.equal(output.split(builder.RULE).length, 2);
   }
   const tool = orchestrator.nodes.find(n => n.id === "ToolManual");
-  assert.deepEqual(Object.keys(tool.parameters.workflowInputs.value), ["request"]);
+  assert.deepEqual(Object.keys(tool.parameters.workflowInputs.value), ["request", "manualHandle", "manualRequest", "manualBinding"]);
+  for (const field of ["manualHandle", "manualRequest", "manualBinding"]) assert.ok(!tool.parameters.workflowInputs.value[field].includes("fromAI"));
   assert.deepEqual(workflow.settings, { executionOrder: "v1", saveDataSuccessExecution: "none", saveDataErrorExecution: "none", saveManualExecutions: false, saveExecutionProgress: false });
 });
 

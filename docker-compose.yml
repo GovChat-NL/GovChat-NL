@@ -42,6 +42,9 @@ services:
       - ./services/document-extractor/routes.json:/app/govchat-overlay/document-extractor-routes.json:ro
       - ./scripts/librechat-orchestrator-name.js:/app/govchat-overlay/librechat-orchestrator-name.js:ro
       - ./scripts/librechat-orchestrator-name-preload.js:/app/govchat-overlay/librechat-orchestrator-name-preload.js:ro
+      - ./scripts/librechat-manual-context-preload.js:/app/govchat-overlay/librechat-manual-context-preload.js:ro
+      - ./scripts/manual-request-authority.js:/app/govchat-overlay/manual-request-authority.js:ro
+      - ./services/admin-overlay/admin/lib/manual-context.js:/app/govchat-overlay/manual-context.js:ro
       - ./services/admin-overlay/admin/lib/orchestrator-name.js:/app/govchat-overlay/orchestrator-name.js:ro
       # Public metadata only; never mount overlay/data/private in LibreChat.
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/publish:/app/govchat-public:ro
@@ -59,7 +62,11 @@ services:
       HOST: 0.0.0.0
       PORT: "3080"
       NODE_ENV: production
-      NODE_OPTIONS: --require=/app/govchat-overlay/librechat-tool-event-preload.js --require=/app/govchat-overlay/librechat-orchestrator-name-preload.js --require=/app/govchat-overlay/librechat-tika-upload-preload.js
+      NODE_OPTIONS: --require=/app/govchat-overlay/librechat-tool-event-preload.js --require=/app/govchat-overlay/librechat-orchestrator-name-preload.js --require=/app/govchat-overlay/librechat-tika-upload-preload.js --require=/app/govchat-overlay/librechat-manual-context-preload.js
+      GOVCHAT_MANUAL_USER_CONTEXT: ${GOVCHAT_MANUAL_USER_CONTEXT:-true}
+      GOVCHAT_MANUAL_HARD_DISABLED: ${GOVCHAT_MANUAL_HARD_DISABLED:-false}
+      GOVCHAT_MINIMAL_UI: ${GOVCHAT_MINIMAL_UI:-false}
+      CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}
       N8N_ORCHESTRATOR_DISPLAY_NAME: ${N8N_ORCHESTRATOR_DISPLAY_NAME:-}
       TEMP_CHAT_RETENTION_HOURS: ${GOVCHAT_CHAT_RETENTION_HOURS:-720}
       # Include Agents endpoint by default so the Agents UI is visible in LibreChat.
@@ -602,6 +609,7 @@ services:
       CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}
       N8N_ORCHESTRATOR_POLICY_FILE: /govchat-config/orchestrator-config.json
       N8N_MANUAL_POLICY_FILE: /govchat-config/manual-config.json
+      GOVCHAT_MANUAL_USER_CONTEXT: ${GOVCHAT_MANUAL_USER_CONTEXT:-true}
       N8N_DOCUMENT_TIKA_URL: ${N8N_DOCUMENT_TIKA_URL:-http://tika:9998/tika}
       N8N_DOCUMENT_MAX_BYTES: ${N8N_DOCUMENT_MAX_BYTES:-10485760}
       N8N_DOCUMENT_MAX_CHARS: ${N8N_DOCUMENT_MAX_CHARS:-1000000}
@@ -682,6 +690,7 @@ services:
       N8N_DOCUMENT_MAX_COUNT: ${N8N_DOCUMENT_MAX_COUNT:-10}
       N8N_ORCHESTRATOR_POLICY_FILE: /govchat-config/orchestrator-config.json
       N8N_MANUAL_POLICY_FILE: /govchat-config/manual-config.json
+      GOVCHAT_MANUAL_USER_CONTEXT: ${GOVCHAT_MANUAL_USER_CONTEXT:-true}
       LITELLM_URL: ${LITELLM_URL}
       LITELLM_API_KEY: ${LITELLM_API_KEY}
       AZURE_OPENAI_STT_API_BASE: ${AZURE_OPENAI_STT_API_BASE}
@@ -782,7 +791,9 @@ services:
       MODEL_LOADER_TYPE: file
       MODELS_CONFIG_FILE: /app/models.json
       GOVCHAT_AUTHORITATIVE_TOOL_EVENTS: "true"
-      NODE_OPTIONS: --require=/app/govchat-overlay/n8n-bridge-tool-events.js
+      NODE_OPTIONS: --require=/app/govchat-overlay/n8n-bridge-tool-events.js --require=/app/govchat-overlay/bridge-manual-context-preload.js
+      GOVCHAT_MANUAL_USER_CONTEXT: ${GOVCHAT_MANUAL_USER_CONTEXT:-true}
+      CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}
       LOG_REQUESTS: ${N8N_OPENAI_BRIDGE_LOG_REQUESTS:-false}
       ENABLE_TASK_DETECTION: ${N8N_OPENAI_BRIDGE_ENABLE_TASK_DETECTION:-false}
       SESSION_ID_HEADERS: ${N8N_OPENAI_BRIDGE_SESSION_ID_HEADERS:-X-Session-Id,X-Chat-Id,X-OpenWebUI-Chat-Id}
@@ -793,6 +804,8 @@ services:
     volumes:
       - ./bridge/models.json:/app/models.json:ro
       - ./scripts/n8n-bridge-tool-events.js:/app/govchat-overlay/n8n-bridge-tool-events.js:ro
+      - ./scripts/bridge-manual-context-preload.js:/app/govchat-overlay/bridge-manual-context-preload.js:ro
+      - ./scripts/manual-request-authority.js:/app/govchat-overlay/manual-request-authority.js:ro
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3333/health"]
       interval: 30s
@@ -1067,7 +1080,10 @@ services:
       - DATA_DIR=/data
       - PUBLISH_DIR=/publish
       - GOVCHAT_MANUAL_HARD_DISABLED=${GOVCHAT_MANUAL_HARD_DISABLED:-false}
+      - GOVCHAT_MANUAL_USER_CONTEXT=${GOVCHAT_MANUAL_USER_CONTEXT:-true}
+      - N8N_ENABLE_TOPDESK_SEARCH=${N8N_ENABLE_TOPDESK_SEARCH:-false}
       - GOVCHAT_MANUAL_CONFIG_FILE=${GOVCHAT_MANUAL_CONFIG_FILE:-}
+      - GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE=/app/configured-orchestrator.json
       - GOVCHAT_MINIMAL_UI=${GOVCHAT_MINIMAL_UI:-false}
       - LIBRECHAT_INTERNAL_URL=http://librechat:3080
       - BELEIDSKOMPAS_N8N_BASE_URL=${BELEIDSKOMPAS_N8N_BASE_URL:-http://n8n:5678}
@@ -1111,6 +1127,7 @@ services:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/data:/data
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/publish:/publish
       - ./overlay/defaults:/app/defaults:ro
+      - ./agents/n8n/workflows/algemeen/orchestrator-litellm.json:/app/configured-orchestrator.json:ro
     profiles:
       - admin-overlay
     networks:

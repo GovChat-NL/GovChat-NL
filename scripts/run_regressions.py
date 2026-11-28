@@ -35,11 +35,15 @@ NEW_FILES = {"scripts/librechat_release.py", "scripts/librechat-release-pin.js",
              "tests/manual/content-security-review.test.js", "tests/manual/agent-review.test.js",
              "tests/manual/admin-session.test.js", "tests/manual/search-ranking.test.js",
              "services/admin-overlay/admin/lib/admin-session.js"}
+NEW_FILES.update({"scripts/manual-request-authority.js", "scripts/librechat-manual-context-preload.js",
+                  "scripts/bridge-manual-context-preload.js", "services/admin-overlay/admin/lib/manual-features.js",
+                  "tests/manual/request-authority.test.js", "tests/manual/native-context.test.js",
+                  "tests/n8n-bridge-manual-context.test.js", "tests/orchestrator/n8n-manual-integration.test.js"})
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js"]
 # These contracts need the actual external bridge client, not LibreChat's /app.
-BRIDGE_TEST_PATTERNS = ["tests/n8n-bridge-tool-events.test.js"]
+BRIDGE_TEST_PATTERNS = ["tests/n8n-bridge-tool-events.test.js", "tests/n8n-bridge-manual-context.test.js"]
 BRIDGE_REVISION = "8aef82cf1cad904408b0b5fb86b51b401ba65d6d"
 BRIDGE_CONTEXT = "https://github.com/GovChat-NL/n8n-openai-bridge.git#" + BRIDGE_REVISION
 # Use only public source and locked dependencies; never copy a local bridge
@@ -182,7 +186,7 @@ def execute_suite(source, offline=False):
             run(container_args(source, image, ["node", script]), source)
         run(container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/manual/*.test.js"])), source)
         run(container_args(source, n8n_image, ["node", "--test", "tests/orchestrator/n8n-utility-integration.test.js",
-                                             "tests/orchestrator/n8n-image-integration.test.js"], mounts), source)
+                                             "tests/orchestrator/n8n-image-integration.test.js", "tests/orchestrator/n8n-manual-integration.test.js"], mounts), source)
         run(container_args(source, n8n_image, ["node", "tests/orchestrator/run-document-smoke.js"]), source)
         run(container_args(source, n8n_image, ["node", "tests/orchestrator/run-image-edit-smoke.js"], image_storage=True), source)
         env = {**clean_env(), "GOVCHAT_DOCKER_TESTS": "1",

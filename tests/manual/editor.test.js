@@ -2,6 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const vm = require("node:vm");
 const { createManualStore } = require("../../services/admin-overlay/admin/lib/manual-store");
@@ -11,7 +12,7 @@ const editorPath = path.resolve(__dirname, "../../services/admin-overlay/admin/v
 const html = fs.readFileSync(path.resolve(__dirname, "../../services/admin-overlay/admin/views/help-editor.html"), "utf8");
 const core = require(editorPath);
 function temporary(t) {
-  const parent = path.resolve(__dirname, "../../.manual-tools/tmp"); fs.mkdirSync(parent, { recursive: true });
+  const parent = os.tmpdir();
   const root = fs.mkdtempSync(path.join(parent, "editor-")); t.after(() => fs.rmSync(root, { recursive: true, force: true })); return root;
 }
 function bridge(t) {

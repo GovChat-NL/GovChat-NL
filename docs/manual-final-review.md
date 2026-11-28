@@ -1,5 +1,7 @@
 # Gecombineerde eindreview configureerbare handleiding
 
+> Historisch reviewbewijs van de aanvankelijk gedeeltelijke implementatie. De hier genoemde ontbrekende implementatieketen en configuratieadapters zijn ingevuld; de actuele werking en herhaalde eindvalidatie staan in [manual-completion.md](manual-completion.md). De oorspronkelijke bevindingen blijven hieronder behouden, maar zijn niet de huidige PR-status.
+
 Datum: 27 november 2026 (UTC). Alleen de worktree GovChat-NL-handleiding; branch feat/configurable-user-manual, basis/HEAD **b87a6c7345a6484a2400b39661498b1a4171416c**. Alle drie niet-gecommitte siblingreviews en hun bronwijzigingen zijn behouden: [agent](manual-agent-review.md), [content/beveiliging](manual-content-security-review.md) en [frontend/native](manual-frontend-review.md). Het gevraagde plan was niet aanwezig binnen deze worktree en is nergens buiten de worktree gelezen. Geen commit, push, deployment, andere worktree of private runtime/credentials gebruikt.
 
 ## Besluit: veilige gedeeltelijke acceptatie, geen volledige goedkeuring

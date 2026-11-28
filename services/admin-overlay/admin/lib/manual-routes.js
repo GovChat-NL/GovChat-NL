@@ -69,9 +69,9 @@ function registerManualRoutes(app, { store, context, isAuthenticated, token, pub
     // Request schema contains no roles/capabilities/user IDs. Never trust tool-supplied context.
     // Validate before network/context work; local policy is not authorization.
     if (!req.body || Array.isArray(req.body) || typeof req.body !== "object" || Object.keys(req.body).some(k => !["action", "query", "id", "revision", "limit"].includes(k))) throw new ManualError("INVALID_INPUT", "Onbekende handleidinginvoer");
-    const trusted = context.agent ? await context.agent() : context.general();
-    const result = readManual(store.document({ capabilities: trusted.capabilities, rights: [], agent: true }), req.body, true);
-    return { ...result, contextScope: "common", ...(trusted.availability ? { availability: trusted.availability } : {}) };
+    const trusted = context.agent ? await context.agent(req) : context.general();
+    const result = readManual(store.document({ capabilities: trusted.capabilities, rights: trusted.scope === "user" ? trusted.rights : [], agent: true }), req.body, true);
+    return { ...result, contextScope: trusted.scope === "user" ? "user" : "common", ...(trusted.availability ? { availability: trusted.availability } : {}) };
   }));
   app.get("/api/admin/manual", admin, wrap(() => ({ ok: true, ...store.adminState() })));
   app.get("/api/admin/manual/export", admin, wrap(() => ({ ok: true, model: store.adminState().model })));

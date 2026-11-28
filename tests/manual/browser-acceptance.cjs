@@ -101,17 +101,17 @@ async function main() {
     await test("complete repository catalog is searchable and editable without public defaults", async make => {
       const defaults = require('../../overlay/defaults/manual.json'); await publish({ ...defaults, enabled: true });
       const catalog = (await api('')).model.errorCategories;
-      assert.equal(catalog.reduce((count, category) => count + category.articles.length, 0), 692);
+      assert.equal(catalog.reduce((count, category) => count + category.articles.length, 0), 694);
       const appendix = catalog.find(category => category.id === 'appendix-errors');
       assert.equal(appendix.articles.length, 226);
-      assert.equal(catalog.filter(category => category.id !== 'appendix-errors').reduce((count, category) => count + category.articles.length, 0), 466);
+      assert.equal(catalog.filter(category => category.id !== 'appendix-errors').reduce((count, category) => count + category.articles.length, 0), 468);
       const p = await chat(await make()); await p.locator('#manual-open').click(); await expect(p.locator('#gc-manual-modal')).toBeVisible();
       const articles = await p.evaluate(async () => (await window.fixtureRequest('document')).passages.filter(p => p.kind === 'articles').map(p => ({ id: p.id, title: p.title, codes: p.codes })));
-      assert.equal(articles.length, 450); // 466 ordinary articles minus 16 filtered by trusted fixture context.
+      assert.equal(articles.length, 452); // 468 ordinary articles minus 16 filtered by trusted fixture context.
       const defaultDocument = await p.evaluate(async () => window.fixtureRequest('document'));
       assert.ok(!defaultDocument.errorCategories.some(category => category.id === 'appendix-errors'));
       for (const article of appendix.articles) assert.ok(!articles.some(passage => passage.id === article.id), article.id);
-      metrics.catalog = { total: 692, ordinary: 466, defaultHiddenAppendix: 226, trustedFixtureVisible: articles.length, defaultExcludesAppendix: true };
+      metrics.catalog = { total: 694, ordinary: 468, defaultHiddenAppendix: 226, trustedFixtureVisible: articles.length, defaultExcludesAppendix: true };
       const target = articles.find(article => article.codes.length && article.codes[0].length <= 200);
       await p.locator('#gc-manual-search').fill(target.codes[0]);
       await expect(p.locator(`#gc-manual-nav [data-manual-id="${target.id}"]`)).toBeVisible();

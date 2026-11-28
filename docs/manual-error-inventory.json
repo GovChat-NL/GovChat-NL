@@ -7382,9 +7382,26 @@
     {
       "origin": "repo",
       "path": "scripts/build-manual-content.py",
-      "sha256": "8ba286088ca89736ae7c13ff43b4b0be3b030e064b73c99f0fe70c80cd2f784c",
+      "sha256": "48acfdba9312d5aea79d31ad026390bc54bca9de51734e8e0b2f4bebaccbb884",
       "entries": [],
       "exclusion": "Generatorbron: volledige fingerprint controleren; uitleg en generatorchecks zijn geen extra gebruikersfouten."
+    },
+    {
+      "origin": "repo",
+      "path": "scripts/librechat-manual-context-preload.js",
+      "sha256": "d58499be2cde8774f5c7f490bc211bc4ff2b8f7a86ed6d275a6e4a984f9eaf09",
+      "entries": [
+        {
+          "code": "Private manual context listener unavailable",
+          "message": "Private manual context listener unavailable",
+          "line": 13,
+          "article": "err-private-manual-context-listener-unavailable",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
     },
     {
       "origin": "repo",
@@ -7902,19 +7919,9 @@
     {
       "origin": "repo",
       "path": "scripts/orchestrator-manual-workflow.js",
-      "sha256": "9368e47de7b40054b74a9399427ba0496e938f70cc70f12f64137e943d91cb14",
-      "entries": [
-        {
-          "code": "if (!$json || typeof $json.ok !== 'boolean' || ($json.ok && $json.contextScope !== 'common') || JSON.stringify($json).length > 32000) throw new Error('Handleiding niet beschikbaar: ongeldig backendantwoord');\\nreturn [{json:{response:JSON.stringify($json)}}];",
-          "message": "if (!$json || typeof $json.ok !== 'boolean' || ($json.ok && $json.contextScope !== 'common') || JSON.stringify($json).length > 32000) throw new Error('Handleiding niet beschikbaar: ongeldig backendantwoord');\\nreturn [{json:{response:JSON.stringify($json)}}];",
-          "line": 23,
-          "article": "err-if----json----typeof--json-ok------boolean-------json-ok-----json",
-          "disposition": "appendix",
-          "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        }
-      ]
+      "sha256": "5d4980801e17e89834b618d6be4022a73dec349893686707af69f96b85ad72d4",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
@@ -7953,7 +7960,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-context.js",
-      "sha256": "fe46a96c8c4fcf6e57a519ec358b900fa5c05b73b83a1d126ad7a3360bc55959",
+      "sha256": "110410b6f83baba07003bab251234b3f1bf699de8cce77abb0b64dfe0f133f08",
       "entries": [
         {
           "code": "Trusted LibreChat context unavailable",
@@ -7966,9 +7973,19 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
         {
+          "code": "Manual context invalid",
+          "message": "Manual context invalid",
+          "line": 35,
+          "article": "err-manual-context-invalid",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
           "code": "Invalid interface context",
           "message": "Invalid interface context",
-          "line": 51,
+          "line": 76,
           "article": "err-invalid-interface-context",
           "disposition": "appendix",
           "reviewReason": "Optionele functie niet aangetoond.",
@@ -7978,7 +7995,7 @@
         {
           "code": "Invalid file context",
           "message": "Invalid file context",
-          "line": 55,
+          "line": 80,
           "article": "err-invalid-file-context",
           "disposition": "appendix",
           "reviewReason": "Optionele functie niet aangetoond.",
@@ -7988,7 +8005,7 @@
         {
           "code": "Invalid endpoint context",
           "message": "Invalid endpoint context",
-          "line": 57,
+          "line": 82,
           "article": "err-invalid-endpoint-context",
           "disposition": "appendix",
           "reviewReason": "Optionele functie niet aangetoond.",
@@ -7998,7 +8015,7 @@
         {
           "code": "Invalid role context",
           "message": "Invalid role context",
-          "line": 60,
+          "line": 85,
           "article": "err-invalid-role-context",
           "disposition": "appendix",
           "reviewReason": "Optionele functie niet aangetoond.",
@@ -8006,6 +8023,13 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         }
       ]
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/manual-features.js",
+      "sha256": "eb6adb2976b94de19f887d9fb88f82ce225233d83c32f82c518525ea04d3726e",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
@@ -8037,7 +8061,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-routes.js",
-      "sha256": "3b89eb5271b9a907ef9b8efaffafd8beefc284be0673a6ca2acd9f282dd1bf7a",
+      "sha256": "a66aff26fba4ea2f2d40f36b828299206362ae906c5af45ea6da0d1a7b1f9658",
       "entries": [
         {
           "code": "INVALID_INPUT",
@@ -9077,12 +9101,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "daaa865af655e6d41580c84877fc120a850c54eb939d087d0296c6a9e2d1ef6c",
+      "sha256": "a0809905585694b09189450ac0f46bbd4f710e4f0ec5e0506e150b6b16a25890",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 283,
+          "line": 286,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9092,7 +9116,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 283,
+          "line": 286,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9102,7 +9126,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 307,
+          "line": 310,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9112,7 +9136,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 307,
+          "line": 310,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9122,7 +9146,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 307,
+          "line": 310,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9132,7 +9156,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 857,
+          "line": 860,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -9142,7 +9166,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 985,
+          "line": 988,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -9152,7 +9176,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 993,
+          "line": 996,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -9162,7 +9186,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2143,
+          "line": 2146,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -9172,7 +9196,7 @@
         {
           "code": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
           "message": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
-          "line": 2626,
+          "line": 2629,
           "article": "err--p-class--error--onjuist-wachtwoord--probeer-het-opnieuw---p-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -9182,7 +9206,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 3297,
+          "line": 3300,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13634,7 +13658,12 @@
       "exclusion": "Arbitraire providertekst en persoonlijke logs worden niet geïnventariseerd; de algemene fallback geeft geen verzonnen diagnose."
     }
   ],
-  "retiredCatalog": [],
+  "retiredCatalog": [
+    {
+      "id": "err-if----json----typeof--json-ok------boolean-------json-ok-----json",
+      "reason": "Niet meer door actuele extractie aangetroffen; stabiel ID behouden in verborgen historische bijlage."
+    }
+  ],
   "catalog": [
     {
       "id": "chat-errors",
@@ -22566,6 +22595,25 @@
           ]
         },
         {
+          "id": "err-manual-context-invalid",
+          "title": "Melding bij de handleiding: Manual context invalid",
+          "content": "<p>Herkenbare melding/code: Manual context invalid</p><h3>Betekenis</h3><p>De beschikbare context- of tekstgrens is bereikt, of het verkleinen van de context is mislukt. Eerdere berichten en bijlagen kunnen samen de grens overschrijden.</p><h3>Wat kun je doen?</h3><p>Beperk de vraag tot de noodzakelijke passages of start een nieuw gesprek met een korte relevante samenvatting. Controleer of de bron nog voldoende volledig is; verander geen serverlimieten.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Vergelijk modelcontext, documentlimieten en eventuele samenvattingsinstellingen; verhoog niet blind de grens.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Manual context invalid"
+          ],
+          "messages": [
+            "Manual context invalid"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-manual_disabled",
           "title": "Handleiding of tool staat uit: MANUAL_DISABLED",
           "content": "<p>Herkenbare melding/code: MANUAL_DISABLED</p><h3>Betekenis</h3><p>De handleiding of alleen de agenttool is uitgeschakeld. Dat verandert geen chatrechten en maakt een oude handleidinglink niet alsnog geldig.</p><h3>Wat kun je doen?</h3><p>Gebruik de gewone ondersteuning. Alleen een beheerder kan de handleiding na inhoudscontrole inschakelen en publiceren.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -22609,6 +22657,25 @@
             "PASSAGE_NOT_FOUND"
           ],
           "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-private-manual-context-listener-unavailable",
+          "title": "Melding bij de handleiding: Private manual context listener unavailable",
+          "content": "<p>Herkenbare melding/code: Private manual context listener unavailable</p><h3>Betekenis</h3><p>De beschikbare context- of tekstgrens is bereikt, of het verkleinen van de context is mislukt. Eerdere berichten en bijlagen kunnen samen de grens overschrijden.</p><h3>Wat kun je doen?</h3><p>Beperk de vraag tot de noodzakelijke passages of start een nieuw gesprek met een korte relevante samenvatting. Controleer of de bron nog voldoende volledig is; verander geen serverlimieten.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Vergelijk modelcontext, documentlimieten en eventuele samenvattingsinstellingen; verhoog niet blind de grens.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Private manual context listener unavailable"
+          ],
+          "messages": [
+            "Private manual context listener unavailable"
+          ],
           "requires": [],
           "rights": [],
           "related": [

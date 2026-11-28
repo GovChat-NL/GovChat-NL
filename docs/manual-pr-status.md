@@ -1,5 +1,7 @@
 # Configureerbare handleiding: PR-status
 
+> **Historische status van de eerste concept-PR.** De hieronder genoemde implementatiepunten zijn inmiddels ingevuld. De actuele oplevering, ketenbeveiliging, installatie en eindtestresultaten staan in [manual-completion.md](manual-completion.md). GitHub CI op de definitieve commit bepaalt het moment waarop deze PR gereed voor review wordt gemaakt.
+
 ## Oplevering en open scope
 
 Deze feature is gebouwd op dev-basis **5b1e251** in een afzonderlijke featureworktree. De PR is bewust een **concept-PR**: de handleiding/editor en veilige algemene agenttoegang zijn geïmplementeerd, maar de volledige oorspronkelijke scope is nog niet geaccepteerd. Er is niets gemerged, geactiveerd of uitgerold. De feature staat standaard uit; automatisch openen staat standaard op nooit.

@@ -80,7 +80,10 @@ if (!["true", "false"].includes(MANUAL_HARD_DISABLED)) throw new Error("GOVCHAT_
 const manualStore = createManualStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR,
   hardDisabled: MANUAL_HARD_DISABLED === "true", configFile: String(process.env.GOVCHAT_MANUAL_CONFIG_FILE || "") });
 const manualContext = createManualContext({ baseUrl: LIBRECHAT_INTERNAL_URL,
-  minimal: process.env.GOVCHAT_MINIMAL_UI === "true", readTools: () => readOrchestratorConfig(), readApps: () => readJSON("apps.json"), readFeatures: () => ({ image: IMAGE_JOBS_ENABLED }) });
+  minimal: process.env.GOVCHAT_MINIMAL_UI === "true", readTools: () => readOrchestratorConfig(), readApps: () => readJSON("apps.json"),
+  authorityUrl: process.env.GOVCHAT_MANUAL_USER_CONTEXT === "true" ? "http://librechat:3091" : undefined, authorityToken: CRAWLER_INTERNAL_TOKEN,
+  readFeatures: () => require("./lib/manual-features").configuredFeatures({ filename: process.env.GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE || "/app/configured-orchestrator.json",
+    image: IMAGE_JOBS_ENABLED, topdesk: process.env.N8N_ENABLE_TOPDESK_SEARCH === "true" }) });
 const TRANSCRIPT_SESSIONS_FILE = "transcript-sessions.json";
 const BELEIDSKOMPAS_STATE_FILE = "beleidskompas-state.json";
 const BELEIDSKOMPAS_LIVE_FILE = "beleidskompas-config.json";

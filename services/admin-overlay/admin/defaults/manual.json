@@ -729,6 +729,100 @@
       "messages": []
     },
     {
+      "id": "gekoppelde-bronnen",
+      "title": "Gekoppelde bronnen",
+      "content": "<p>Dit hoofdstuk volgt dynamisch de geconfigureerde koppelingen en je actuele toegangscontext. Een bron verschijnt alleen wanneer de bijbehorende functie beschikbaar is. Verborgen uitleg verleent geen productrecht. Geconfigureerd betekent niet dat de bron altijd bereikbaar, volledig of actueel is.</p><p>Vraag de agent om bronverwijzingen en controleer die bij de oorspronkelijke publicatie. Persoonlijke documenten, organisatiekennis, openbare publicaties en nieuwsfeeds hebben verschillende toegangs- en kwaliteitsgrenzen.</p>",
+      "requires": [],
+      "rights": [],
+      "related": [],
+      "items": [
+        {
+          "id": "bron-documenten",
+          "title": "Je toegestane documenten",
+          "content": "<p>Je kunt een geüpload document binnen je toegestane gesprek als bron gebruiken. De handleiding toont geen lijst met privébestandsnamen of documentinhoud. De upload-, verwerkings- en toegangsstatus bepalen of een document werkelijk kan worden gelezen.</p>",
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "bron-nos",
+          "title": "NOS: openbare nieuwsfeeds",
+          "content": "<p>Bron: <a href=\"https://nos.nl/feeds\">officiële NOS-feeds</a>. De actuele feeditems zijn geen volledig historisch archief. Vermeld publicatiedatum en controleer het oorspronkelijke artikel.</p>",
+          "requires": [
+            "nos_news"
+          ],
+          "rights": [],
+          "related": [
+            "tools-nieuws"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "bron-l1",
+          "title": "L1 Nieuws: openbare Limburgse nieuwsfeeds",
+          "content": "<p>Bron: <a href=\"https://www.l1nieuws.nl/rss/index.xml\">L1 Nieuws RSS</a>. Categorieën en recente items zijn afhankelijk van de bron. Een leeg zoekresultaat bewijst niet dat er nooit over een onderwerp is gepubliceerd.</p>",
+          "requires": [
+            "l1_news"
+          ],
+          "rights": [],
+          "related": [
+            "tools-l1"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "bron-openbesluitvorming",
+          "title": "OpenBesluitvorming: gepubliceerde overheidsdocumenten",
+          "content": "<p>De geconfigureerde zoekkoppeling biedt documenten binnen de geïndexeerde brondekking. Controleer organisatie, publicatiedatum en oorspronkelijke passage. Een gekoppelde zoekfunctie is geen garantie dat iedere publicatie is verwerkt; bij een storing verwijst de agent naar de foutuitleg.</p>",
+          "requires": [
+            "openbesluitvorming"
+          ],
+          "rights": [],
+          "related": [
+            "apps-openbesluitvorming"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "bron-topdesk",
+          "title": "TOPdesk: organisatiekennis",
+          "content": "<p>De optioneel geconfigureerde kenniszoekkoppeling blijft afhankelijk van jouw geverifieerde organisatieautorisatie. Deze toelichting toont geen kennisartikelen, interne credentials of private broninstellingen. De zoektool controleert toegang zelf; handleidingzichtbaarheid kent geen artikelrechten toe.</p>",
+          "requires": [
+            "topdesk"
+          ],
+          "rights": [],
+          "related": [
+            "apps-topdesk"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        }
+      ],
+      "aliases": [],
+      "codes": [],
+      "messages": []
+    },
+    {
       "id": "beleidskompas",
       "title": "Beleidskompas",
       "content": "<p>Het Beleidskompas ondersteunt het uitwerken van een beleidsvraagstuk. Beschikbare stappen en brondocumenten hangen af van de gepubliceerde appconfiguratie. Het neemt geen besluit.</p>",
@@ -9910,6 +10004,25 @@
           ]
         },
         {
+          "id": "err-manual-context-invalid",
+          "title": "Melding bij de handleiding: Manual context invalid",
+          "content": "<p>Herkenbare melding/code: Manual context invalid</p><h3>Betekenis</h3><p>De beschikbare context- of tekstgrens is bereikt, of het verkleinen van de context is mislukt. Eerdere berichten en bijlagen kunnen samen de grens overschrijden.</p><h3>Wat kun je doen?</h3><p>Beperk de vraag tot de noodzakelijke passages of start een nieuw gesprek met een korte relevante samenvatting. Controleer of de bron nog voldoende volledig is; verander geen serverlimieten.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Vergelijk modelcontext, documentlimieten en eventuele samenvattingsinstellingen; verhoog niet blind de grens.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Manual context invalid"
+          ],
+          "messages": [
+            "Manual context invalid"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-manual_disabled",
           "title": "Handleiding of tool staat uit: MANUAL_DISABLED",
           "content": "<p>Herkenbare melding/code: MANUAL_DISABLED</p><h3>Betekenis</h3><p>De handleiding of alleen de agenttool is uitgeschakeld. Dat verandert geen chatrechten en maakt een oude handleidinglink niet alsnog geldig.</p><h3>Wat kun je doen?</h3><p>Gebruik de gewone ondersteuning. Alleen een beheerder kan de handleiding na inhoudscontrole inschakelen en publiceren.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -9953,6 +10066,25 @@
             "PASSAGE_NOT_FOUND"
           ],
           "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-private-manual-context-listener-unavailable",
+          "title": "Melding bij de handleiding: Private manual context listener unavailable",
+          "content": "<p>Herkenbare melding/code: Private manual context listener unavailable</p><h3>Betekenis</h3><p>De beschikbare context- of tekstgrens is bereikt, of het verkleinen van de context is mislukt. Eerdere berichten en bijlagen kunnen samen de grens overschrijden.</p><h3>Wat kun je doen?</h3><p>Beperk de vraag tot de noodzakelijke passages of start een nieuw gesprek met een korte relevante samenvatting. Controleer of de bron nog voldoende volledig is; verander geen serverlimieten.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Vergelijk modelcontext, documentlimieten en eventuele samenvattingsinstellingen; verhoog niet blind de grens.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Private manual context listener unavailable"
+          ],
+          "messages": [
+            "Private manual context listener unavailable"
+          ],
           "requires": [],
           "rights": [],
           "related": [
