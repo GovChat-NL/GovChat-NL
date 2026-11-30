@@ -76,10 +76,25 @@ function createDocumentRepository(pool) {
     return rows[0];
   }
 
+  /** Deletes a document that the live version does not use, with its
+   *  links to the other versions. */
   async function deleteDocument(documentId) {
+    const id = requireId(documentId);
     try {
-      const result = await pool.query("DELETE FROM documents WHERE id = $1 RETURNING id", [requireId(documentId)]);
-      if (!result.rows[0]) throw new HttpError(404, "Document not found");
+      await inTransaction(pool, async (db) => {
+        await db.query("LOCK TABLE live IN SHARE MODE"); // A deploy cannot make it live meanwhile.
+        const { rows: [live] } = await db.query(
+          `SELECT t.name, v.version FROM live
+           JOIN version_documents vd ON vd.version_id = live.version_id AND vd.document_id = $1
+           JOIN template_versions v ON v.id = live.version_id
+           JOIN templates t ON t.id = live.template_id`,
+          [id],
+        );
+        if (live) throw new HttpError(409, `Document is in the live version of ${live.name} (v${live.version}) and cannot be deleted`);
+        await db.query("DELETE FROM version_documents WHERE document_id = $1", [id]);
+        const result = await db.query("DELETE FROM documents WHERE id = $1 RETURNING id", [id]);
+        if (!result.rows[0]) throw new HttpError(404, "Document not found");
+      });
     } catch (err) {
       if (err.code === FOREIGN_KEY_VIOLATION) throw new HttpError(409, "Document belongs to a saved version and cannot be deleted");
       throw err;
