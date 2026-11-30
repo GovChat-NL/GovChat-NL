@@ -325,6 +325,7 @@ require('./orchestrator-document-workflow').applyDocumentContext(wf);
 require('./orchestrator-image-workflow').applyImageToolInputs(wf);
 require('./orchestrator-image-edit-workflow').applyOrchestratorImageEdits(wf);
 require('./orchestrator-prompt-workflow').configurePromptManagement(wf);
+require('./versimpelaar-workflow').applyVersimpelaarTool(wf);
 const statisticsBuilder = require('./openbesluitvorming-statistics-workflow');
 statisticsBuilder.applyStatisticsTool(wf);
 require('./openbesluitvorming-tool-inputs').applySearchToolInputs(wf);

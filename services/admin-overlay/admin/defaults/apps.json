@@ -14,13 +14,9 @@
             "id": "versimpelaar",
             "name": "Versimpelaar",
             "icon": "\uD83D\uDD24",
-            "description": "Vereenvoudig teksten naar B1 of B2 taalniveau",
-            "url": "https://n8n.example.com/webhook/versimpelaar",
-            "target": "versimpelaar",
-            "config": {
-                "language_levels": ["B1", "B2"],
-                "default_level": "B1"
-            }
+            "description": "Maak teksten duidelijker op B1- of B2-niveau, met documentupload en eigen geschiedenis",
+            "url": "/versimpelaar/",
+            "target": "navigate"
         },
         {
             "id": "beleidskompas",

@@ -1,0 +1,24 @@
+/* Self-contained in minimal chat: does not enable the full overlay styling. */
+#gc-launcher-btn { position:static!important; display:inline-flex; align-items:center; justify-content:center; gap:7px; flex-shrink:0; width:auto!important; height:36px!important; margin:0 8px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px; background:#fff; color:#243746; font:600 14px system-ui; cursor:pointer; z-index:40; }
+#gc-launcher-btn.gc-launcher-fallback { position:fixed!important; top:12px; right:64px; }
+#gc-launcher-btn[hidden] { display:none!important; }
+#gc-launcher-btn:focus-visible, #gc-app-backdrop button:focus-visible { outline:3px solid #21836b; outline-offset:3px; }
+#gc-launcher-btn svg { width:16px; height:16px; }
+#gc-app-backdrop { box-sizing:border-box; width:min(680px,calc(100vw - 32px)); max-height:calc(100dvh - 40px); margin:auto; padding:20px; border:1px solid #cbd5e1; border-radius:12px; background:#fff; color:#243746; overflow:auto; font:14px system-ui; }
+#gc-app-backdrop:not([open]) { display:none!important; }
+#gc-app-backdrop[open] { display:block; position:fixed; inset:0; }
+#gc-app-backdrop::backdrop { background:#0007; }
+#gc-app-backdrop #gc-app-modal { width:auto; max-height:none; padding:0; margin:0; background:inherit; color:inherit; border:0; }
+#gc-app-backdrop .gc-modal-head { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; }
+#gc-app-backdrop h2 { margin:0; font-size:20px; }
+#gc-app-backdrop button { cursor:pointer; color:inherit; font:inherit; }
+#gc-app-close { border:0; background:none; min-width:40px; min-height:40px; }
+#gc-app-backdrop .gc-app-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+#gc-app-backdrop .gc-app-card { display:flex; align-items:center; gap:12px; padding:14px; text-align:left; border:1px solid #cbd5e1; border-radius:8px; background:transparent; }
+#gc-app-backdrop .gc-app-card:hover { background:#eaf4ef; }
+#gc-app-backdrop .gc-app-meta { display:flex; flex-direction:column; gap:5px; }
+#gc-app-backdrop .gc-app-name { font-weight:600; }
+#gc-app-backdrop .gc-app-desc { font-size:12px; opacity:.8; }
+html.dark #gc-launcher-btn, html.dark #gc-app-backdrop { background:#1a2632; color:#edf2f7; border-color:#536373; }
+html.dark #gc-app-backdrop .gc-app-card:hover { background:#203d36; }
+@media(max-width:600px) { #gc-app-backdrop .gc-app-grid { grid-template-columns:1fr; } #gc-launcher-btn { margin:0 4px; padding:0 9px; } }

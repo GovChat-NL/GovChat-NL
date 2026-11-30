@@ -71,9 +71,12 @@ test('regenerating the moved orchestrator does not create duplicate utility expo
       'orchestrator-image-edit-workflow.js', 'openbesluitvorming-statistics-workflow.js',
       'openbesluitvorming-tool-inputs.js', 'openbesluitvorming-search-performance.js',
       'openbesluitvorming-filter-description.js',
-      'workflow-function-source.js', 'topdesk-workflow-security.js']) {
+      'workflow-function-source.js', 'topdesk-workflow-security.js', 'versimpelaar-workflow.js']) {
       fs.copyFileSync(path.resolve(__dirname, '../../scripts', file), path.join(scripts, file));
     }
+    const coreDir = path.join(temporary, 'services/admin-overlay/admin/lib');
+    fs.mkdirSync(coreDir, { recursive: true });
+    fs.copyFileSync(path.resolve(__dirname, '../../services/admin-overlay/admin/lib/versimpelaar-core.js'), path.join(coreDir, 'versimpelaar-core.js'));
     const workflowsDir = path.join(temporary, 'agents/n8n/workflows');
     fs.cpSync(directory, workflowsDir, { recursive: true });
     fs.cpSync(path.resolve(directory, '../../mcp-hub/workflows'),
@@ -101,6 +104,9 @@ test('regenerating the moved orchestrator does not create duplicate utility expo
     assert.match(agent.parameters.options.systemMessage, /const organizationPrompt = \$json\.orchestratorPrompt/);
     assert.match(agent.parameters.options.systemMessage, /OPENBESLUITVORMING STATISTICS/);
     assert.equal(template.nodes.filter(node => node.name === 'openbesluitvorming_statistics_tool').length, 1);
+    const simplifier = template.nodes.find(node => node.name === 'versimpelaar_b1_tool');
+    assert.match(simplifier.parameters.description, /B1 of B2/);
+    assert.ok(simplifier.parameters.workflowInputs.value.request.includes('$fromAI'));
     const imageTool = template.nodes.find(node => node.name === 'image_generation_tool');
     assert.match(JSON.stringify(imageTool.parameters), /Webhook Orchestrator/);
     assert.match(JSON.stringify(imageTool.parameters), /sourceImage/);
