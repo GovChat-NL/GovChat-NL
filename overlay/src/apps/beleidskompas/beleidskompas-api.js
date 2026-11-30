@@ -99,9 +99,9 @@ const CONNECTION_CAUSES = {
   503: "Beleidskompas is tijdelijk niet beschikbaar.",
   504: "Beleidskompas deed er te lang over (time-out).",
 };
-// A request that never started is sent again after each of these pauses.
+// A 503 means LibreChat did not take the message, so only a 503 is sent
+// again after these pauses; after other failures it may already be there.
 const RETRY_PAUSES_MS = [500, 1000, 2000];
-const RETRY_STATUSES = [0, 502, 503];
 
 /** fetch rejects with a TypeError when there is no connection; that
  *  counts as a response with status 0. */
@@ -140,7 +140,7 @@ export async function sendBeleidskompasChatMessage(
   }).catch(noResponse);
   let startResp = await startAnswer();
   for (const ms of RETRY_PAUSES_MS) {
-    if (!RETRY_STATUSES.includes(startResp.status)) break;
+    if (startResp.status !== 503) break;
     await pause(ms);
     startResp = await startAnswer();
   }

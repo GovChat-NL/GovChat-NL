@@ -100,18 +100,20 @@ async function sendWithStartResponses(startResponses) {
   return { starts, pauses, message };
 }
 
-test("a request that never started is sent again three times, then the cause is named", async () => {
-  const offline = () => {
-    throw new TypeError("Failed to fetch");
-  };
-  assert.deepEqual(await sendWithStartResponses([offline, 502, 503, offline]), {
+test("a 503 is sent again three times, then the cause is named", async () => {
+  assert.deepEqual(await sendWithStartResponses([503, 503, 503, 503]), {
     starts: 4,
     pauses: [500, 1000, 2000],
-    message: "Geen verbinding met Beleidskompas.",
+    message: "Beleidskompas is tijdelijk niet beschikbaar.",
   });
 });
 
-test("a request that was refused or timed out is not sent again", async () => {
+test("any other failure is not sent again, because the message may already be there", async () => {
+  const offline = () => {
+    throw new TypeError("Failed to fetch");
+  };
+  assert.deepEqual(await sendWithStartResponses([offline]), { starts: 1, pauses: [], message: "Geen verbinding met Beleidskompas." });
+  assert.deepEqual(await sendWithStartResponses([502]), { starts: 1, pauses: [], message: "Beleidskompas is tijdelijk niet beschikbaar." });
   assert.deepEqual(await sendWithStartResponses([504]), { starts: 1, pauses: [], message: "Beleidskompas deed er te lang over (time-out)." });
   assert.deepEqual(await sendWithStartResponses([400]), { starts: 1, pauses: [], message: "Kon geen antwoord starten (HTTP 400)." });
   assert.deepEqual(await sendWithStartResponses([429]), { starts: 1, pauses: [], message: "De limiet voor het aantal berichten is bereikt." });
