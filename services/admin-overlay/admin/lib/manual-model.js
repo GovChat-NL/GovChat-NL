@@ -49,7 +49,15 @@ function sanitize(html, linkTransform = x => x) {
   const stack = [];
   const parser = new Parser({
     onopentag(tag, attrs) {
-      const blocked = BLOCKED.has(tag);
+      let blocked = BLOCKED.has(tag);
+      // A forbidden reference must not leave its technical title/label behind.
+      let transformed;
+      if (!hidden && tag === "a" && attrs.href) {
+        const safe = safeHref(attrs.href);
+        if (!safe) fail("Onveilige of ongeldige link in inhoud");
+        transformed = linkTransform(safe);
+        if (!transformed) blocked = true;
+      }
       if (blocked) hidden++;
       const emitted = !hidden && TAGS.has(tag);
       stack.push({ tag, blocked, emitted });
@@ -58,7 +66,7 @@ function sanitize(html, linkTransform = x => x) {
       if (tag === "a" && attrs.href) {
         const safe = safeHref(attrs.href);
         if (!safe) fail("Onveilige of ongeldige link in inhoud");
-        const href = linkTransform(safe);
+        const href = transformed;
         if (href) attributes = ` href="${escape(href)}" rel="noopener noreferrer"`;
       }
       result += `<${tag}${attributes}>`;
@@ -168,13 +176,22 @@ function validate(model) {
   return model;
 }
 function destination(id, revision) { return `/c/new?manual=${encodeURIComponent(id)}&manualRevision=${encodeURIComponent(revision)}`; }
-function compile(model, { revision = "preview", capabilities = ["chat", "history"], rights = [], hardDisabled = false, preview = false } = {}) {
+function compile(model, { revision = "preview", capabilities = ["chat", "history"], rights = [], hardDisabled = false, preview = false, audience = preview ? "admin" : "browser", sourceStatus = {}, toolAvailability, deniedRights = [] } = {}) {
+  if (!["browser", "agent", "admin"].includes(audience) || (preview && audience !== "admin")) fail("Ongeldige handleidingdoelgroep");
   model = validate(clone(model));
   const enabled = model.enabled && !hardDisabled;
-  const result = { schemaVersion: 1, revision, enabled, autoOpen: enabled ? model.autoOpen : "never", title: interpolate(model.title, model.organization), subtitle: interpolate(model.subtitle, model.organization), reviewedAt: model.reviewedAt, sections: [], errorCategories: [], passages: [] };
+  const result = { schemaVersion: 1, revision, audience, enabled, autoOpen: enabled ? model.autoOpen : "never", title: interpolate(model.title, model.organization), subtitle: interpolate(model.subtitle, model.organization), reviewedAt: model.reviewedAt, sections: [], errorCategories: [], passages: [] };
   const candidates = [], reasons = {};
   function add(n, kind, parentId, inherited = []) {
     const why = [...inherited];
+    // Source details moved beside retrieval tools. Honor their former chapter's
+    // visibility/applicability too, so existing admin restrictions do not reopen.
+    if (["bron-nos", "bron-l1", "bron-openbesluitvorming", "bron-topdesk"].includes(n.id) && parentId === "apps-tools") {
+      const compatibility = model.sections.find(section => section.id === "gekoppelde-bronnen");
+      if (model.visibility.chapters["gekoppelde-bronnen"] === false) why.push("chapters-hidden");
+      for (const c of compatibility?.requires || []) if (!capabilities.includes(c)) why.push(`capability:${c}`);
+      for (const r of compatibility?.rights || []) if (!rights.includes(r)) why.push(`right:${r}`);
+    }
     if (!enabled) why.push(hardDisabled ? "deployment-disabled" : "manual-disabled");
     if (model.visibility[kind][n.id] === false) why.push(`${kind}-hidden`);
     for (const c of n.requires) if (!capabilities.includes(c)) why.push(`capability:${c}`);
@@ -186,16 +203,26 @@ function compile(model, { revision = "preview", capabilities = ["chat", "history
   for (const section of model.sections) add(section, "chapters", null);
   for (const category of model.errorCategories) {
     const inherited = category.parentId ? [...reasons[category.parentId]] : [];
+    if (audience === "browser") inherited.push("audience:agent");
     if (!model.visibility.errors) inherited.push("errors-hidden");
     if (model.visibility.categories[category.id] === false) inherited.push("category-hidden");
     for (const article of category.articles) add(article, "articles", category.id, inherited);
   }
   const allowed = new Map();
   for (const { n, why } of candidates) if (!why.length || preview) { allowed.set(n.id, n.id); for (const alias of n.aliases) allowed.set(alias, n.id); }
+  const articles = new Set(candidates.filter(c => c.kind === "articles").map(c => c.n.id));
+  // Internal article IDs remain usable by the agent tool, not by browser links.
+  const hrefFor = id => destination(audience === "agent" && articles.has(id) ? (allowed.has("problemen") ? "problemen" : "toc") : id, revision);
   for (const { n, kind, parentId, why } of candidates) {
     if (why.length && !preview) continue;
-    const html = sanitize(interpolate(n.content, model.organization, true), href => href.startsWith("manual:") ? (allowed.has(href.slice(7)) ? destination(allowed.get(href.slice(7)), revision) : null) : href);
-    result.passages.push({ id: n.id, title: interpolate(n.title, model.organization), html, text: plain(html), kind, parentId, aliases: n.aliases, codes: n.codes, messages: n.messages, requires: n.requires, rights: n.rights, related: n.related.filter(id => allowed.has(id)).map(id => ({ id: allowed.get(id), href: destination(allowed.get(id), revision) })), href: destination(n.id, revision), ...(preview ? { hiddenReasons: reasons[n.id] } : {}) });
+    const statusHtml = require("./manual-source-status").renderStatus(n.id, sourceStatus);
+    const sourceId = require("./manual-tools").SOURCE_PASSAGES[n.id];
+    const source = sourceId && allowed.has(sourceId) ? candidates.find(candidate => candidate.n.id === sourceId)?.n : null;
+    // Attach source explanation/status to the tool the user opened, while keeping
+    // original source passages/deep links. Never bypass the source's own filtering.
+    const sourceHtml = source ? "<h3>Bron en dekking</h3>" + interpolate(source.content, model.organization, true) + require("./manual-source-status").renderStatus(sourceId, sourceStatus) : "";
+    const html = sanitize(interpolate(n.content, model.organization, true) + statusHtml + sourceHtml, href => href.startsWith("manual:") ? (allowed.has(href.slice(7)) ? hrefFor(allowed.get(href.slice(7))) : null) : href);
+    result.passages.push({ id: n.id, title: interpolate(n.title, model.organization), html, text: plain(html), kind, parentId, aliases: n.aliases, codes: audience === "browser" ? [] : n.codes, messages: audience === "browser" ? [] : n.messages, requires: n.requires, rights: n.rights, related: n.related.filter(id => allowed.has(id)).map(id => ({ id: allowed.get(id), href: hrefFor(allowed.get(id)) })), href: hrefFor(n.id), ...(preview ? { hiddenReasons: reasons[n.id] } : {}) });
   }
   for (const section of model.sections) if (allowed.has(section.id)) result.sections.push({ id: section.id, title: interpolate(section.title, model.organization), items: section.items.filter(n => allowed.has(n.id)).map(n => ({ id: n.id, title: interpolate(n.title, model.organization) })) });
   for (const category of model.errorCategories) {
@@ -203,6 +230,7 @@ function compile(model, { revision = "preview", capabilities = ["chat", "history
     if (articles.length) result.errorCategories.push({ id: category.id, title: interpolate(category.title, model.organization), parentId: category.parentId || null, articles });
   }
   if (!enabled && !preview) { result.title = "Handleiding"; result.subtitle = ""; result.reviewedAt = ""; }
+  if (enabled && audience === "browser" && toolAvailability !== undefined) result.tools = require("./manual-tools").projectTools(result, toolAvailability, reasons, deniedRights);
   if (preview) result.preview = true;
   return result;
 }

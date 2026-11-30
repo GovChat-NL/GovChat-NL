@@ -78,7 +78,7 @@ test("profile/deployment/admin precedence preserves explicit empty/false and fie
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "manual-precedence-")); t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const input = path.join(root, "deployment.json"); fs.writeFileSync(input, JSON.stringify({ schemaVersion: 1, profile: "limburg", organization: { helpdeskEmail: "deployment@example.org" }, autoOpen: "new-revision" }));
   const store = createManualStore({ dataDir: path.join(root, "private"), publishDir: path.join(root, "public"), configFile: input });
-  let state = store.init(); assert.equal(state.model.organization.helpdeskEmail, "deployment@example.org"); assert.equal(state.model.organization.aiEmail, "ai@prvlimburg.nl");
+  let state = store.init(); assert.equal(state.model.organization.helpdeskEmail, "deployment@example.org"); assert.equal(state.model.organization.aiEmail, "");
   state = store.save({ organization: { helpdeskEmail: "" }, autoOpen: "never", enabled: false }, state);
   assert.equal(state.model.organization.helpdeskEmail, ""); assert.equal(state.model.autoOpen, "never"); assert.equal(state.sources["organization.helpdeskEmail"], "admin");
   state = store.reset("organization.helpdeskEmail", state); assert.equal(state.model.organization.helpdeskEmail, "deployment@example.org"); assert.equal(state.model.autoOpen, "never");

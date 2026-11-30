@@ -1,0 +1,23 @@
+# Native manual source integration
+
+The optional [Dockerfile](../../scripts/manual-native.Dockerfile) rebuilds the client over the digest-pinned public LibreChat v0.8.8 image. No previous custom image or preinstalled composer hook is required.
+
+## Patch sequence
+
+1. [patch-manual-native.js](../../scripts/patch-manual-native.js) validates exact upstream sources and installs footer/menu/mobile entrypoints and failed-turn markers.
+2. [patch-manual-composer.js](../../scripts/patch-manual-composer.js) applies the [combined composer patch](ChatForm.manual-composer.patch) to the entrypoint-patched baseline and installs [useManualComposer.ts](useManualComposer.ts).
+3. The release lockfile restores development tools; the native client is built and development dependencies are pruned. Native backend, legal links, disclaimer and ordinary submission remain upstream-controlled.
+
+The combined patch covers exactly ChatForm, useSubmitMessage and useAutoSave. Chat-functions is unchanged and supplies the existing explicit override contract. The patch contains both initial hook integration and final detached-send/autosave retention changes, not an incremental patch against a custom composer build.
+
+## Validation and writes
+
+The composer helper allowlists three source paths and checks before/after SHA-256 fingerprints, hook fingerprint, complete unified-diff sections, counts, offsets and exact context before any writes. Drift, malformed/partial installation and unsafe symlink paths are rejected. Exact completed installations are byte-idempotent.
+
+Files are staged beside their destination and replaced by rename. A later replacement failure triggers rollback of earlier replacements; an incomplete rollback is reported explicitly. This is per-file atomic replacement with best-effort rollback, not a filesystem-wide atomic transaction or protection against a concurrent hostile writer. Build into an isolated source tree.
+
+## Composer contract
+
+The primary form exposes an authenticated adapter only while the manual and composer are eligible. It checks account, revision, scope/epoch and the exact live draft. Direct question submission consumes a snapshot once, delegates one explicit native request, leaves draft/files/quotes/skills untouched and does not retry unknown outcomes. The autosave integration carries current retained draft context through run-start/run-end transitions without replacing concurrent edits or violating tab ownership. Missing or stale adapters fail closed. Normal native submissions preserve their existing reset/consume behavior.
+
+See [frontend behavior](../../docs/manual-frontend.md), [configuration](../../docs/configurable-manual.md) and [source replay/tests/build boundaries](../../docs/manual-development.md). Syntax and mocked harness checks are not a full native typecheck or a deployed browser/model acceptance test.

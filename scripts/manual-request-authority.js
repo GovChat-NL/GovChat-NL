@@ -24,7 +24,9 @@ function createAuthority({ context, token, now = Date.now, ttl = 180000, maximum
     if (records.size >= maximum) throw new Error("Manual request capacity exhausted");
     const handle = random(), request = random();
     const cookie = String(req.headers.cookie || "").slice(0, 8192).split(";").map(value => value.trim()).filter(value => /^(token_provider|openid_user_id)=[A-Za-z0-9_-]{1,100}$/.test(value)).join("; ");
-    records.set(handle, { authorization: req.headers.authorization, cookie, id, request, expires: now() + ttl, binding: null, reads: 0 });
+    const rawUserAgent = String(req.headers["user-agent"] || "");
+    const userAgent = rawUserAgent.length <= 512 && !/[\r\n]/.test(rawUserAgent) ? rawUserAgent : "";
+    records.set(handle, { authorization: req.headers.authorization, cookie, userAgent, id, request, expires: now() + ttl, binding: null, reads: 0 });
     // Replays after the original native response closes are rejected, including
     // cancellation. Do not remove on request-body 'end': the answer is still running.
     req.res?.once?.("close", () => records.delete(handle));
@@ -41,7 +43,7 @@ function createAuthority({ context, token, now = Date.now, ttl = 180000, maximum
       if (entry.binding !== null) return null; // exactly one bridge invocation
       entry.binding = body.binding;
     } else if (action !== "resolve" || !same(entry.binding, body.binding) || entry.reads++ >= 64) return null;
-    const trusted = await context.user({ get: name => name.toLowerCase() === "authorization" ? entry.authorization : name.toLowerCase() === "cookie" ? entry.cookie : undefined });
+    const trusted = await context.user({ get: name => name.toLowerCase() === "authorization" ? entry.authorization : name.toLowerCase() === "cookie" ? entry.cookie : name.toLowerCase() === "user-agent" ? entry.userAgent : undefined });
     if (!trusted || trusted.userId !== entry.id) { records.delete(body.handle); return null; }
     return action === "bind" ? { ok: true } : { ok: true, context: trusted };
   }

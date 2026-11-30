@@ -93,7 +93,7 @@ function createManualStore({ dataDir, publishDir, hardDisabled = false, configFi
   }
   function record(model, source, overrides = {}) {
     const rev = revision();
-    return { revision: rev, publishedAt: new Date().toISOString(), source, overrides, model, compiled: compile(model, { revision: rev, capabilities: CAPABILITIES, rights: RIGHTS }) };
+    return { revision: rev, publishedAt: new Date().toISOString(), source, overrides, model, compiled: compile(model, { revision: rev, capabilities: CAPABILITIES, rights: RIGHTS, audience: "admin" }) };
   }
   function metadata() {
     try {
@@ -205,9 +205,9 @@ function createManualStore({ dataDir, publishDir, hardDisabled = false, configFi
     const live = read().live;
     if (hardDisabled || !live.model.enabled) throw new ManualError("MANUAL_DISABLED", "De handleiding is uitgeschakeld", 404);
     if (context.agent && !live.model.agentEnabled) throw new ManualError("TOOL_DISABLED", "De handleidingtool is uitgeschakeld", 403);
-    return compile(live.model, { revision: live.revision, capabilities: context.capabilities, rights: context.rights });
+    return compile(live.model, { revision: live.revision, capabilities: context.capabilities, rights: context.rights, audience: context.agent ? "agent" : "browser", sourceStatus: context.sourceStatus, toolAvailability: context.agent ? undefined : context.toolAvailability || {}, deniedRights: context.deniedRights });
   }
-  function preview(model, context = {}) { validateOverrideShape(model); return compile(resolve(mergeOverrides(read().deploymentDefaults || {}, model)), { ...context, hardDisabled, preview: true }); }
+  function preview(model, context = {}) { validateOverrideShape(model); return compile(resolve(mergeOverrides(read().deploymentDefaults || {}, model)), { ...context, hardDisabled, preview: true, audience: "admin" }); }
   function disable(expected) {
     // One locked publication, with invalidation BEFORE any write that could fail.
     // Disable the live model, not an unrelated draft (and never a two-step save/publish).

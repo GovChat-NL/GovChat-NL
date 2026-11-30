@@ -2,10 +2,10 @@
   "organization": {
     "appName": "LAICA",
     "name": "Provincie Limburg",
-    "helpdeskEmail": "helpdesk@prvlimburg.nl",
-    "aiEmail": "ai@prvlimburg.nl",
-    "trainingEmail": "Limburgacademie@prvlimburg.nl",
-    "courseUrl": "https://provincielimburg.studytube.nl/courses/435552/de-nationale-ai-cursus"
+    "helpdeskEmail": "",
+    "aiEmail": "",
+    "trainingEmail": "",
+    "courseUrl": ""
   },
   "reviewRequired": [
     "DPIA",

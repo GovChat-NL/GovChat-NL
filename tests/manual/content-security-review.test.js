@@ -56,7 +56,7 @@ test("HTML and organization interpolation cannot create active elements, attribu
 });
 test("category headings interpolate safely and related destinations must be gettable passages", () => {
   const v = fixture(); v.errorCategories[0].title = "{{APP_NAME}} fouten"; v.errorCategories[0].articles[0].title = "{{APP_NAME}} upload";
-  const doc = model.compile(v, { capabilities: ["chat", "upload"] });
+  const doc = model.compile(v, { capabilities: ["chat", "upload"], audience: "agent" });
   assert.equal(doc.errorCategories[0].title, "GovChat-NL fouten");
   assert.equal(doc.errorCategories[0].articles[0].title, "GovChat-NL upload");
   v.sections[0].related = ["category"];
@@ -162,12 +162,13 @@ test("labels remain configurable in private preview, not in default get/search/a
   }
   assert.ok(model.compile(v, { preview: true }).passages.some(p => p.id === id && p.hiddenReasons.includes("category-hidden")));
   v.visibility.categories["appendix-errors"] = true;
-  assert.ok(model.compile(v, { capabilities: model.CAPABILITIES, rights: model.RIGHTS }).passages.some(p => p.id === id));
+  assert.ok(!model.compile(v, { capabilities: model.CAPABILITIES, rights: model.RIGHTS }).passages.some(p => p.id === id));
+  assert.ok(model.compile(v, { capabilities: model.CAPABILITIES, rights: model.RIGHTS, audience: "agent" }).passages.some(p => p.id === id));
 });
 test("useful default chat/document/prompt topics and concrete error searches survive catalog filtering", () => {
-  const doc = model.compile(model.resolve({ enabled: true }), { capabilities: model.CAPABILITIES, rights: model.RIGHTS });
+  const doc = model.compile(model.resolve({ enabled: true }), { capabilities: model.CAPABILITIES, rights: model.RIGHTS, audience: "agent" });
   for (const [query, id] of [["invalid_shared_string", "err-invalid_shared_string"], ["HTTP 413", "err-http-413"], ["prompt-versies", "prompt-versies"], ["document-upload", "document-upload"], ["goede-vraag", "goede-vraag"]]) {
-    const result = readManual(doc, { action: "search", query });
+    const result = readManual(doc, { action: "search", query }, true);
     if (["prompt-versies", "document-upload", "goede-vraag"].includes(id)) assert.ok(doc.passages.some(p => p.id === id));
     else assert.equal(result.results[0]?.id, id, query);
   }

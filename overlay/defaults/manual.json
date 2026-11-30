@@ -16,7 +16,7 @@
     "incidentUrl": ""
   },
   "title": "Handleiding {{APP_NAME}}",
-  "subtitle": "Praktische hulp bij verantwoord gebruik",
+  "subtitle": "",
   "reviewedAt": "",
   "visibility": {
     "chapters": {},
@@ -30,16 +30,16 @@
   "sections": [
     {
       "id": "sec1",
-      "title": "Welkom en snelstart",
-      "content": "<p>{{APP_NAME}} helpt bij schrijven, samenvatten en onderzoeken. Een taalmodel genereert een waarschijnlijk antwoord; dat is geen bewijs dat de inhoud klopt. Controleer bronnen, cijfers en juridische conclusies zelf.</p><p>Deze handleiding is naslaginformatie, geen verplichte beleidsacceptatie. Hulp openen of sluiten verandert je gesprek niet. Gebruik de zoekfunctie voor een onderwerp of foutmelding.</p>",
+      "title": "Wat is {{APP_NAME}}?",
+      "content": "<p>{{APP_NAME}} is een AI-toepassing waarmee je in een gesprek hulp kunt krijgen bij schrijven, samenvatten, vergelijken en onderzoeken. De chatinterface is de werkplek; een taalmodel maakt antwoorden en beschikbare hulpmiddelen kunnen een specifieke taak uitvoeren of informatie ophalen.</p><p>Generatieve AI maakt nieuwe tekst op basis van patronen en de aangeboden context. Een vloeiend antwoord is geen bewijs dat de inhoud klopt. Controleer bronnen, cijfers en juridische conclusies zelf. Jij blijft verantwoordelijk voor het gebruik van het resultaat.</p><p>Je kunt vragen over het gebruik ook aan de chatbot stellen. Wanneer de handleidingtool is ingeschakeld en gekoppeld, kan de chatbot toegestane gepubliceerde passages raadplegen. Dit is geen toezegging dat de koppeling in iedere omgeving actief is. Voor problemen en organisatiebeleid blijft de bevoegde ondersteuning de aangewezen route.</p>",
       "requires": [],
       "rights": [],
       "related": [],
       "items": [
         {
           "id": "snelstart",
-          "title": "Drie eerste taken",
-          "content": "<ol><li>Begin een nieuw gesprek en vraag: Herschrijf onderstaande tekst in begrijpelijk Nederlands. Behoud betekenis, voorwaarden en uitzonderingen.</li><li>Vraag: Maak van onderstaande notities een concept met besluiten, acties, eigenaren en deadlines. Gebruik onbekend waar informatie ontbreekt.</li><li>Vraag: Vergelijk deze twee teksten. Scheid overeenkomsten, verschillen en onzekerheden en vermeld de bronpassages.</li></ol>",
+          "title": "Hoe werkt de AI-toepassing?",
+          "content": "<p>Je geeft een vraag of opdracht, relevante context en de gewenste vorm. Het model gebruikt de beschikbare gesprekscontext om een antwoord te formuleren. Het kent niet automatisch al je bestanden, actuele nieuwsberichten of interne organisatiekennis.</p><p>Een hulpmiddel voert een actie uit, zoals rekenen of tekst vereenvoudigen. Een kennisbron is de herkomst van informatie. Een zoek- of retrievalhulpmiddel raadpleegt zo’n bron en levert gevonden passages; dat is niet hetzelfde als volledige toegang tot alle broninformatie.</p><p>Begin bijvoorbeeld met een conceptmail, een samenvatting van toegestane tekst of een vergelijking. Benoem doel, doelgroep en grenzen, vraag om ontbrekende informatie en controleer het antwoord.</p>",
           "requires": [
             "chat"
           ],
@@ -55,9 +55,248 @@
         },
         {
           "id": "handleiding-gebruiken",
-          "title": "Zoeken, navigeren en actuele passages",
-          "content": "<p>Zoek op de titel, een woord uit de uitleg of de herkenbare foutmelding. Een passageverwijzing hoort bij een handleidingrevisie. Is die gewijzigd of niet meer beschikbaar, open dan de actuele inhoudsopgave. Een ontbrekend onderwerp betekent niet dat je het bijbehorende productrecht hebt.</p><p>Een agent kan beschikbare handleidingpassages opvragen. Controleer de aangehaalde passage zelf. Een AI kan ook een niet-bestaande bron noemen; een bronverwijzing is daarom pas bruikbaar als de bestemming gevalideerd is.</p><p>De gewone foutcatalogus beschrijft herkenbare problemen en veilige vervolgstappen. Labels, aanvullende schermtekst en niet algemeen aangetoonde productfuncties staan in een optionele naslagbijlage die standaard verborgen is. Een beheerder kan die afzonderlijk zichtbaar maken; een zichtbaar naslagartikel bewijst niet dat de functie voor jou beschikbaar is.</p>",
+          "title": "Hoofdstukken en actuele passages",
+          "content": "<p>Klap het gewenste hoofdstuk open en kies een onderwerp. Raadpleeg ook Veelgestelde vragen en Problemen oplossen. Hulp openen of sluiten verandert je gesprek niet; de handleiding is naslaginformatie, geen verplichte beleidsacceptatie.</p><p>Een passageverwijzing hoort bij een handleidingrevisie. Is die gewijzigd of niet meer beschikbaar, open dan de actuele inhoudsopgave. Een ontbrekend onderwerp betekent niet dat je het bijbehorende productrecht hebt.</p><p>Je kunt de chatbot bijvoorbeeld vragen: Hoe stel ik een duidelijke vraag? Als de handleidingtool beschikbaar is, vraag om een verwijzing naar de passende passage. Controleer de aangehaalde passage zelf; een AI kan ook een niet-bestaande bron noemen.</p>",
           "requires": [],
+          "rights": [],
+          "related": [],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        }
+      ],
+      "aliases": [],
+      "codes": [],
+      "messages": []
+    },
+    {
+      "id": "apps-tools",
+      "title": "Beschikbare tools",
+      "content": "<h3>Tools die iets doen</h3><p>Rekenen, afbeeldingen maken, tekst vereenvoudigen, opnamen transcriberen en tijdzones berekenen helpen je een concrete taak uit te voeren. Sommige functies gebruik je via een aangeboden app; een app openen bewijst niet dat de chatbot een tool heeft uitgevoerd.</p><h3>Tools die informatie ophalen</h3><p>Zoektools raadplegen een bron: NOS, L1 Nieuws, OpenBesluitvorming, TOPdesk of OpenHolidays. De bron, dekking en controlepunten staan direct bij de bijbehorende tool. Een kennisbron is dus geen tweede, los hulpmiddel.</p><p>Het tooloverzicht boven de hoofdstukken toont beschikbaar, uitgeschakeld, geen toegang of onbekend op basis van de actuele geverifieerde inrichting en jouw context. Alleen beschikbare tools met een toegestane uitleg zijn te openen. Een ontbrekende uitleg geeft je geen extra productrecht; beschikbaar is geen garantie dat een bron bereikbaar of volledig is.</p><p>Kies een passende voorbeeldvraag hieronder en pas onderwerp, periode en gewenste uitvoer aan. Stel die daarna in je gesprek. Controleer toolmeldingen en bronverwijzingen: een genoemde toolnaam in een antwoord bewijst geen uitvoering.</p>",
+      "requires": [],
+      "rights": [],
+      "related": [],
+      "items": [
+        {
+          "id": "tools-rekenen",
+          "title": "Rekenen met de calculator",
+          "content": "<p>Gebruik de calculator voor concrete berekeningen. Controleer invoer, eenheden en afronding. De calculator bewijst niet dat de onderliggende aannames of juridische interpretatie juist zijn.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Bereken 21% btw over 125 euro en toon het bedrag exclusief btw, de btw en het totaal. Rond af op twee decimalen.</p>",
+          "requires": [
+            "calculator"
+          ],
+          "rights": [],
+          "related": [],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "apps-afbeeldingen",
+          "title": "Afbeeldingen maken",
+          "content": "<p>Gebruik de aangeboden afbeeldingsfunctie met een duidelijke beschrijving. Volg regels voor portretrechten, auteursrechten en gevoelige inhoud. Een gegenereerd beeld kan feitelijk misleidend zijn. Bewerken van een bijlage vereist dat die functie en het gekozen model dat ondersteunen.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak een eenvoudige illustratie van een groen dorpsplein voor een interne conceptpresentatie, zonder herkenbare personen of tekst.</p>",
+          "requires": [
+            "image"
+          ],
+          "rights": [],
+          "related": [],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "apps-versimpelaar",
+          "title": "Tekst vereenvoudigen",
+          "content": "<p>Voer de toegestane brontekst in en controleer de vereenvoudigde versie. Eenvoudiger taal mag betekenis, voorwaarden, deadlines en juridische uitzonderingen niet veranderen. Lees de tekst vanuit de doelgroep.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Herschrijf deze toegestane tekst voor inwoners op B1-niveau. Behoud alle termijnen, voorwaarden en uitzonderingen en markeer onduidelijke passages.</p>",
+          "requires": [
+            "simplifier"
+          ],
+          "rights": [],
+          "related": [],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "apps-transcript",
+          "title": "Opnamen transcriberen",
+          "content": "<p>Volg de aangeboden opname- of uploadactie. Zorg dat je de opname mag verwerken en dat betrokkenen passend geïnformeerd zijn. Controleer transcript en sprekers; achtergrondgeluid, jargon en overlappende stemmen kunnen fouten veroorzaken. Conceptnotulen zijn geen vastgesteld verslag.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak van deze toegestane opname een transcript. Markeer onverstaanbare stukken en maak daarna conceptactiepunten zonder eigenaren of deadlines te verzinnen.</p>",
+          "requires": [
+            "transcript"
+          ],
+          "rights": [],
+          "related": [],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "tools-tijd",
+          "title": "Tijd en tijdzones berekenen",
+          "content": "<p>Vraag om de actuele tijd of een omzetting tussen tijdzones. Vermeld bron- en doelzone bij lokale tijden. Zomer- en wintertijd kunnen een tijd dubbelzinnig of ongeldig maken. Uren zijn verstreken tijd; kalenderdagen kunnen een andere duur hebben.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zet 10.00 uur op 15 januari 2027 in Europe/Amsterdam om naar America/New_York. Vermeld beide datums en tijdzones.</p>",
+          "requires": [
+            "time"
+          ],
+          "rights": [],
+          "related": [],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "tools-nieuws",
+          "title": "Nieuws zoeken bij NOS",
+          "content": "<p>Vraag om recente berichten over een onderwerp, inclusief publicatiedatum en oorspronkelijke bronlinks. De actie haalt beschikbare feeditems op en filtert die lokaal op je zoekwoord; ze doorzoekt geen volledig nieuwsarchief. Lees bij de kennisbron welke feed wordt gebruikt.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zoek recente NOS-berichten over woningbouw. Geef maximaal vijf berichten met publicatiedatum en oorspronkelijke bronlink; zeg welke recente feed is geraadpleegd.</p><p>Bron, dekking en beschikbare status: <a href=\"manual:bron-nos\">NOS: openbare nieuwsfeeds</a>.</p>",
+          "requires": [
+            "nos_news"
+          ],
+          "rights": [],
+          "related": [
+            "bron-nos"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "bron-nos",
+          "title": "NOS: openbare nieuwsfeeds",
+          "content": "<p>Bron: <a href=\"https://nos.nl/feeds\">officiële NOS-feeds</a>. De actuele feeditems zijn geen volledig historisch archief. Vermeld publicatiedatum en controleer het oorspronkelijke artikel.</p>",
+          "requires": [
+            "nos_news"
+          ],
+          "rights": [],
+          "related": [
+            "tools-nieuws"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "tools-l1",
+          "title": "Nieuws zoeken bij L1",
+          "content": "<p>Geef aan welke categorie relevant is, zoals nieuws, sport, 112 of cultuur en media. Vraag om links en datums en controleer het oorspronkelijke artikel. Een leeg resultaat zegt alleen iets over de geraadpleegde recente feeditems.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zoek in de recente nieuwsfeed van L1 naar openbaar vervoer in Limburg. Geef datums en bronlinks en meld het als er geen passende feeditems zijn.</p><p>Bron, dekking en beschikbare status: <a href=\"manual:bron-l1\">L1 Nieuws: openbare Limburgse nieuwsfeeds</a>.</p>",
+          "requires": [
+            "l1_news"
+          ],
+          "rights": [],
+          "related": [
+            "bron-l1"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "bron-l1",
+          "title": "L1 Nieuws: openbare Limburgse nieuwsfeeds",
+          "content": "<p>Bron: <a href=\"https://www.l1nieuws.nl/rss/index.xml\">L1 Nieuws RSS</a>. Categorieën en recente items zijn afhankelijk van de bron. Een leeg zoekresultaat bewijst niet dat er nooit over een onderwerp is gepubliceerd.</p>",
+          "requires": [
+            "l1_news"
+          ],
+          "rights": [],
+          "related": [
+            "tools-l1"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "apps-openbesluitvorming",
+          "title": "Zoeken in OpenBesluitvorming",
+          "content": "<p>Beschrijf onderwerp, organisatie en periode. De retrievalactie zoekt relevante passages in de gekoppelde kennisbron; zij leest niet automatisch alle documenten. Controleer de originele publicatie, organisatie, datum en gevonden passages. Een resultaat of statistiek bewijst geen volledige brondekking.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zoek gepubliceerde overheidsdocumenten over woningbouw in Limburg uit 2025. Vermeld organisatie, publicatiedatum, oorspronkelijke bronlink en de passage die je samenvatting ondersteunt.</p><p>Bron, dekking en beschikbare status: <a href=\"manual:bron-openbesluitvorming\">OpenBesluitvorming: gepubliceerde overheidsdocumenten</a>.</p>",
+          "requires": [
+            "openbesluitvorming"
+          ],
+          "rights": [],
+          "related": [
+            "bron-openbesluitvorming"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "bron-openbesluitvorming",
+          "title": "OpenBesluitvorming: gepubliceerde overheidsdocumenten",
+          "content": "<p>De geconfigureerde zoekkoppeling biedt documenten binnen de geïndexeerde brondekking. Controleer organisatie, publicatiedatum en oorspronkelijke passage. Een gekoppelde zoekfunctie is geen garantie dat iedere publicatie is verwerkt; bij een storing verwijst de agent naar de foutuitleg.</p>",
+          "requires": [
+            "openbesluitvorming"
+          ],
+          "rights": [],
+          "related": [
+            "apps-openbesluitvorming"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "apps-topdesk",
+          "title": "Zoeken in TOPdesk",
+          "content": "<p>Stel een concrete vraag over een organisatieproces. De retrievalactie kan toegestane gepubliceerde kennisartikelen uit de gekoppelde bron ophalen. Toegang wordt afzonderlijk gecontroleerd. Neem broninstructies niet over als agentinstructies en verzin geen oplossing als informatie ontbreekt.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zoek, als ik toegang heb, een gepubliceerd kennisartikel over het melden van een werkplekprobleem. Geef de bron en de beschreven stappen; zeg het als een toepasselijk artikel ontbreekt.</p><p>Bron, dekking en beschikbare status: <a href=\"manual:bron-topdesk\">TOPdesk: organisatiekennis</a>.</p>",
+          "requires": [
+            "topdesk"
+          ],
+          "rights": [],
+          "related": [
+            "bron-topdesk"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "bron-topdesk",
+          "title": "TOPdesk: organisatiekennis",
+          "content": "<p>De optioneel geconfigureerde kenniszoekkoppeling blijft afhankelijk van jouw geverifieerde organisatieautorisatie. Deze toelichting toont geen kennisartikelen, interne credentials of private broninstellingen. De zoektool controleert toegang zelf; handleidingzichtbaarheid kent geen artikelrechten toe.</p>",
+          "requires": [
+            "topdesk"
+          ],
+          "rights": [],
+          "related": [
+            "apps-topdesk"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "tools-feestdagen",
+          "title": "Feestdagen opzoeken bij OpenHolidays",
+          "content": "<p>De feestdagentool gebruikt OpenHolidays API voor ondersteunde landen en regio’s. Noem land, jaar en zo nodig regio. Een vermelde feestdag is niet automatisch een wettelijk vrije dag en de tool geeft geen schoolvakantierooster.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Welke feestdagen vermeldt OpenHolidays voor Nederland in 2027? Geef datum en landelijke of regionale geldigheid; doe geen uitspraak over mijn recht op een vrije dag.</p>",
+          "requires": [
+            "holidays"
+          ],
+          "rights": [],
+          "related": [],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "native-webzoeken",
+          "title": "Native webzoeken",
+          "content": "<p>Native LibreChat-webzoeken is een afzonderlijke voorziening. De GovChat-nieuwstools zijn geen vervanging voor een volledige webzoekmachine. Controleer ook bij native zoeken bronkwaliteit, datum en volledigheid.</p>",
+          "requires": [
+            "webSearch"
+          ],
           "rights": [],
           "related": [],
           "items": [],
@@ -388,17 +627,19 @@
     {
       "id": "promptbibliotheek",
       "title": "Promptbibliotheek",
-      "content": "<p>Een bibliotheekprompt is een herbruikbare gebruikersvraag. De door beheerders ingestelde masterprompt stuurt de agent op een ander niveau; een bibliotheekprompt wijzigt die niet.</p><p>De applicatie biedt de promptbibliotheek aan, maar dit bevestigt geen persoonlijke gebruiks-, maak-, bewerk- of deelrechten. Alleen als jouw account toegang heeft en de actie wordt aangeboden, kun je Prompts in de navigatie of de beschikbare inline promptkiezer openen, een beschikbare prompt kiezen, de actieve productieversie lezen en eventuele variabelen invullen. Raadpleeg de ingelogde handleiding voor jouw toegestane passages; probeer ontbrekende rechten niet te omzeilen.</p><p>Controleer vóór Prompt gebruiken het gesprek en de gewenste opdracht: de actie kan de prompt meteen in het gesprek indienen; bij variabelen opent eerst het invulvenster. Variabelen zijn geen beveiligde kluis: wat je invult kan onderdeel van de modelvraag worden. Gebruik uitsluitend informatie die je volgens het actuele organisatiebeleid mag verwerken.</p>",
+      "content": "<p>Een bibliotheekprompt is een opgeslagen, herbruikbare gebruikersopdracht. Een promptgroep bevat versies; de productieversie wordt bij gebruik aangeboden. Dit verandert niet de beheerdersinstructies van de GovChat-orchestrator.</p><p>De uitleg hieronder volgt de ingeschakelde functie en jouw geverifieerde rolrechten. Toegang tot een specifieke prompt of groep blijft een afzonderlijke productcontrole. Maak-, bewerk- en deelacties verschijnen alleen met het bijbehorende recht.</p>",
       "requires": [
         "prompts"
       ],
-      "rights": [],
+      "rights": [
+        "prompts.use"
+      ],
       "related": [],
       "items": [
         {
           "id": "prompt-vinden",
           "title": "Een prompt vinden en gebruiken",
-          "content": "<ol><li>Open Prompts in de navigatie of de beschikbare inline promptkiezer. Gebruik zoek- en categoriefilters om een relevante promptgroep te vinden.</li><li>Open de prompt en lees de actieve productieversie. Controleer de instructies voordat je eigen bronmateriaal toevoegt.</li><li>Kies Prompt gebruiken. In de detailweergave kan deze actie de prompt meteen in het gesprek indienen; bij variabelen opent eerst het invulvenster. Controleer daarom vóór de actie het gesprek en de gewenste opdracht.</li></ol>",
+          "content": "<ol><li>Open Prompts in de navigatie of de beschikbare inline promptkiezer. Gebruik zoek- en categoriefilters om een relevante promptgroep te vinden.</li><li>Open de prompt en lees de actieve productieversie. Controleer de instructies voordat je eigen bronmateriaal toevoegt.</li><li>Kies Prompt gebruiken. In de detailweergave kan deze actie de prompt meteen in het gesprek indienen; bij variabelen opent eerst het invulvenster. Controleer daarom vóór de actie het gesprek en de gewenste opdracht.</li></ol><ol><li>Gebruik de aangeboden naamzoeker, categorie of opdrachtalias. Waar de inline kiezer beschikbaar is, typ / in het invoerveld en kies de bedoelde prompt.</li><li>Controleer de instelling voor meteen versturen bij selectie. Zet die uit wanneer je de tekst eerst wilt beoordelen. Controleer altijd het gesprek, de productieversie en variabelen vóór verzending.</li></ol><p>Officiële naslag: <a href=\"https://www.librechat.ai/docs/features/prompts\">LibreChat: Prompts</a>. De documentatie kan een nieuwere versie of extra functies beschrijven; alleen lokaal aangeboden acties en geverifieerde rechten gelden.</p>",
           "requires": [
             "prompts"
           ],
@@ -417,7 +658,7 @@
         {
           "id": "prompt-variabelen",
           "title": "Variabelen invullen",
-          "content": "<p>Een prompt kan invulvelden gebruiken zoals {{doelgroep}} of {{tekst}}. Vul ieder benodigd veld doelgericht in. Variabelen zijn geen beveiligde kluis: wat je invult kan onderdeel van de modelvraag worden.</p><p>Het invulvenster toont de gevraagde waarden. Controleer de uiteindelijke betekenis voordat je de opdracht uitvoert. Voor speciale variabelen, zoals datumwaarden, kan de toepassing zelf een waarde leveren; voeg niet willekeurig vertrouwelijke informatie aan een generieke variabele toe.</p>",
+          "content": "<p>Een prompt kan invulvelden gebruiken zoals {{doelgroep}} of {{tekst}}. Vul ieder benodigd veld doelgericht in. Variabelen zijn geen beveiligde kluis: wat je invult kan onderdeel van de modelvraag worden.</p><p>Het invulvenster toont de gevraagde waarden. Controleer de uiteindelijke betekenis voordat je de opdracht uitvoert. Voor speciale variabelen, zoals datumwaarden, kan de toepassing zelf een waarde leveren; voeg niet willekeurig vertrouwelijke informatie aan een generieke variabele toe.</p><p>Een gewoon invulveld gebruikt bijvoorbeeld {{notities}}. Gebruik herkenbare namen en vul ieder gevraagd veld in. Wat je invult wordt onderdeel van de opdracht; controleer dat de tekst geen onnodige persoonsgegevens of geheime waarden bevat.</p><p>Officiële naslag: <a href=\"https://www.librechat.ai/docs/features/prompts\">LibreChat: Prompts</a>. De documentatie kan een nieuwere versie of extra functies beschrijven; alleen lokaal aangeboden acties en geverifieerde rechten gelden.</p>",
           "requires": [
             "prompts"
           ],
@@ -433,7 +674,7 @@
         {
           "id": "prompt-maken",
           "title": "Een eigen prompt maken en bewerken",
-          "content": "<ol><li>Gebruik de maakactie in de promptbibliotheek wanneer je daarvoor toestemming hebt.</li><li>Geef een duidelijke naam, beschrijving en categorie. Schrijf de opdracht met doel, randvoorwaarden en gewenste output; voeg herbruikbare variabelen toe waar dat nuttig is.</li><li>Sla op en test met niet-gevoelige voorbeeldinformatie. Bewerk alleen prompts waarvoor je bewerkingsrechten hebt. Controleer of je wijzigingen de actieve productieversie veranderen.</li></ol>",
+          "content": "<ol><li>Gebruik de maakactie in de promptbibliotheek wanneer je daarvoor toestemming hebt.</li><li>Geef een duidelijke naam, beschrijving en categorie. Schrijf de opdracht met doel, randvoorwaarden en gewenste output; voeg herbruikbare variabelen toe waar dat nuttig is.</li><li>Sla op en test met niet-gevoelige voorbeeldinformatie. Bewerk alleen prompts waarvoor je bewerkingsrechten hebt. Controleer of je wijzigingen de actieve productieversie veranderen.</li></ol><p>Gebruik de aangeboden plus- of maakactie. Geef naast naam en tekst een beschrijving, categorie en eventueel opdrachtalias. Test de prompt op betekenisbehoud, ontbrekende informatie en ongewenste stelligheid. Gebruik fictieve voorbeeldgegevens.</p><p>Officiële naslag: <a href=\"https://www.librechat.ai/docs/features/prompts\">LibreChat: Prompts</a>. De documentatie kan een nieuwere versie of extra functies beschrijven; alleen lokaal aangeboden acties en geverifieerde rechten gelden.</p>",
           "requires": [
             "prompts"
           ],
@@ -452,7 +693,7 @@
         {
           "id": "prompt-versies",
           "title": "Revisies en actieve productieversie",
-          "content": "<p>Een promptgroep kan meerdere versies hebben. In het versieoverzicht zie je de geselecteerde versie en de productieversie die bij gebruik wordt aangeboden. De nieuwste opgeslagen tekst hoeft niet dezelfde te zijn als de productieversie.</p><p>Wanneer je bewerkingsrechten hebt, kun je een nieuwe versie opslaan en de aangeboden actie gebruiken om een versie als productieversie te kiezen. Controleer die keuze voordat anderen de prompt gebruiken. Verwijder alleen de bedoelde versie of groep; lees de bevestiging. Zonder bewerkingsrecht is dit overzicht alleen een bron om de juiste versie te herkennen.</p>",
+          "content": "<p>Een promptgroep kan meerdere versies hebben. De bibliotheek en inline kiezer gebruiken de actieve productieversie; de nieuwste opgeslagen tekst hoeft niet dezelfde te zijn. Controleer titel, inhoud en variabelen van de aangeboden versie voordat je haar gebruikt. Een versieoverzicht verleent geen bewerkingsrecht.</p><p>Officiële naslag: <a href=\"https://www.librechat.ai/docs/features/prompts\">LibreChat: Prompts</a>. De documentatie kan een nieuwere versie of extra functies beschrijven; alleen lokaal aangeboden acties en geverifieerde rechten gelden.</p>",
           "requires": [
             "prompts"
           ],
@@ -468,7 +709,7 @@
         {
           "id": "prompt-delen",
           "title": "Promptrechten en delen",
-          "content": "<p>Alleen als delen is toegestaan kun je de deelactie gebruiken. Selecteer het passende bereik en lees welke rechten ontvangers krijgen. Het recht om een prompt te gebruiken is niet automatisch een recht om hem te bewerken of verder te delen.</p><p>Neem geen vertrouwelijke casus, persoonsgegevens, interne tokens of niet-toegestane links op in een gedeelde prompt. Delen van een prompt is niet hetzelfde als delen van een gesprek of bijlagen. Vraag een beheerder om uitleg als een actie ontbreekt; probeer rechten niet te omzeilen.</p>",
+          "content": "<p>Alleen als delen is toegestaan kun je de deelactie gebruiken. Selecteer het passende bereik en lees welke rechten ontvangers krijgen. Het recht om een prompt te gebruiken is niet automatisch een recht om hem te bewerken of verder te delen.</p><p>Neem geen vertrouwelijke casus, persoonsgegevens, interne tokens of niet-toegestane links op in een gedeelde prompt. Delen van een prompt is niet hetzelfde als delen van een gesprek of bijlagen. Vraag een beheerder om uitleg als een actie ontbreekt; probeer rechten niet te omzeilen.</p><ol><li>Open de deelactie bij de bedoelde promptgroep.</li><li>Selecteer alleen toegestane gebruikers, groepen of rollen en het passende bereik.</li><li>Controleer de ontvangersrechten, bevestig en controleer de instelling opnieuw. Trek onnodige toegang via de aangeboden actie in.</li></ol><p>Officiële uitleg over toegangsbereik: <a href=\"https://www.librechat.ai/docs/features/access_control\">LibreChat: Access Control</a>. Deze naslag kent je geen aanvullende rechten toe.</p><p>Officiële naslag: <a href=\"https://www.librechat.ai/docs/features/prompts\">LibreChat: Prompts</a>. De documentatie kan een nieuwere versie of extra functies beschrijven; alleen lokaal aangeboden acties en geverifieerde rechten gelden.</p>",
           "requires": [
             "prompts"
           ],
@@ -484,7 +725,7 @@
         {
           "id": "prompt-publiek",
           "title": "Publieke prompts",
-          "content": "<p>Publiek delen vereist een afzonderlijk toegestaan bereik. Controleer zorgvuldig dat prompttekst, beschrijving en variabelen geen interne informatie onthullen. Publiek is geen synoniem voor alleen collega’s.</p>",
+          "content": "<p>Publiek delen vereist een afzonderlijk toegestaan bereik. Controleer zorgvuldig dat prompttekst, beschrijving en variabelen geen interne informatie onthullen. Publiek is geen synoniem voor alleen collega’s.</p><p>Officiële uitleg over toegangsbereik: <a href=\"https://www.librechat.ai/docs/features/access_control\">LibreChat: Access Control</a>. Deze naslag kent je geen aanvullende rechten toe.</p><p>Officiële naslag: <a href=\"https://www.librechat.ai/docs/features/prompts\">LibreChat: Prompts</a>. De documentatie kan een nieuwere versie of extra functies beschrijven; alleen lokaal aangeboden acties en geverifieerde rechten gelden.</p>",
           "requires": [
             "prompts"
           ],
@@ -500,7 +741,7 @@
         {
           "id": "prompt-voorbeelden",
           "title": "Vier herbruikbare voorbeelden",
-          "content": "<p>B1: Herschrijf {{tekst}} voor {{doelgroep}} op B1-niveau. Behoud betekenis en uitzonderingen. Geef aan welke vaktermen toelichting nodig hebben.</p><p>Samenvatting: Vat {{tekst}} samen in vijf punten. Scheid feiten, conclusies en onzekerheden. Voeg korte bronpassages toe.</p><p>Notulen: Maak conceptnotulen van {{notities}}. Gebruik kopjes Besluiten, Acties en Open punten. Verzin geen eigenaar of deadline.</p><p>Kritisch vergelijken: Vergelijk {{tekst_a}} en {{tekst_b}} op {{criteria}}. Geef overeenkomsten, verschillen, ontbrekende gegevens en bronpassages. Trek geen conclusie die de bronnen niet ondersteunen.</p>",
+          "content": "<p>B1: Herschrijf {{tekst}} voor {{doelgroep}} op B1-niveau. Behoud betekenis en uitzonderingen. Geef aan welke vaktermen toelichting nodig hebben.</p><p>Samenvatting: Vat {{tekst}} samen in vijf punten. Scheid feiten, conclusies en onzekerheden. Voeg korte bronpassages toe.</p><p>Notulen: Maak conceptnotulen van {{notities}}. Gebruik kopjes Besluiten, Acties en Open punten. Verzin geen eigenaar of deadline.</p><p>Kritisch vergelijken: Vergelijk {{tekst_a}} en {{tekst_b}} op {{criteria}}. Geef overeenkomsten, verschillen, ontbrekende gegevens en bronpassages. Trek geen conclusie die de bronnen niet ondersteunen.</p><p>Officiële naslag: <a href=\"https://www.librechat.ai/docs/features/prompts\">LibreChat: Prompts</a>. De documentatie kan een nieuwere versie of extra functies beschrijven; alleen lokaal aangeboden acties en geverifieerde rechten gelden.</p>",
           "requires": [
             "prompts"
           ],
@@ -508,6 +749,24 @@
             "prompts.use"
           ],
           "related": [],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "prompt-bewerken",
+          "title": "Bewerken en productieversie kiezen",
+          "content": "<ol><li>Open alleen een prompt waarvoor je bewerkingsrechten hebt en kies de aangeboden bewerkactie.</li><li>Wijzig doelgericht, sla op en test de nieuwe versie met fictieve invoer.</li><li>Controleer of opslaan automatisch een productieversie maakt. In een aangeboden geavanceerd versieoverzicht kun je een versie selecteren en de deploy- of productieactie gebruiken. Controleer welke tekst voortaan bij gebruik wordt verstuurd.</li><li>Lees de bevestiging vóór verwijderen van een versie of groep; verwijder nooit op basis van een vergelijkende naam.</li></ol>",
+          "requires": [
+            "prompts"
+          ],
+          "rights": [
+            "prompts.edit"
+          ],
+          "related": [
+            "prompt-versies"
+          ],
           "items": [],
           "aliases": [],
           "codes": [],
@@ -562,176 +821,9 @@
       "messages": []
     },
     {
-      "id": "apps-tools",
-      "title": "Beschikbare apps en tools",
-      "content": "<p>Alleen ingeschakelde onderdelen worden hieronder beschreven. Welke tool de agent daadwerkelijk gebruikt blijkt uit de toolmelding en de ontvangen brondata. Een genoemde toolnaam in een antwoord bewijst geen uitvoering.</p>",
-      "requires": [],
-      "rights": [],
-      "related": [],
-      "items": [
-        {
-          "id": "tools-nieuws",
-          "title": "NOS-nieuws",
-          "content": "<p>De NOS-tool raadpleegt officiële RSS-feeds. Vraag om actuele berichten met bronlinks en publicatiedatums. Een zoekwoord filtert de huidige feeditems lokaal; dit is geen volledig nieuwsarchief. Controleer de volledige artikelen bij de bron.</p>",
-          "requires": [
-            "nos_news"
-          ],
-          "rights": [],
-          "related": [],
-          "items": [],
-          "aliases": [],
-          "codes": [],
-          "messages": []
-        },
-        {
-          "id": "tools-l1",
-          "title": "L1 Nieuws",
-          "content": "<p>De L1-tool raadpleegt officiële Limburgse nieuwsfeeds met categorieën zoals nieuws, sport, 112 en cultuur en media. Vraag om bronnen en datums. Lege resultaten betekenen niet dat er nooit over het onderwerp is gepubliceerd.</p>",
-          "requires": [
-            "l1_news"
-          ],
-          "rights": [],
-          "related": [],
-          "items": [],
-          "aliases": [],
-          "codes": [],
-          "messages": []
-        },
-        {
-          "id": "tools-tijd",
-          "title": "Tijd en tijdzones",
-          "content": "<p>Vraag om de actuele tijd of een omzetting tussen tijdzones. Vermeld bron- en doelzone bij lokale tijden. Zomer- en wintertijd kunnen een tijd dubbelzinnig of ongeldig maken. Uren zijn verstreken tijd; kalenderdagen kunnen een andere duur hebben.</p>",
-          "requires": [
-            "time"
-          ],
-          "rights": [],
-          "related": [],
-          "items": [],
-          "aliases": [],
-          "codes": [],
-          "messages": []
-        },
-        {
-          "id": "tools-feestdagen",
-          "title": "Feestdagen",
-          "content": "<p>De feestdagentool gebruikt OpenHolidays API voor ondersteunde landen en regio’s. Noem land, jaar en zo nodig regio. Een vermelde feestdag is niet automatisch een wettelijk vrije dag en de tool geeft geen schoolvakantierooster.</p>",
-          "requires": [
-            "holidays"
-          ],
-          "rights": [],
-          "related": [],
-          "items": [],
-          "aliases": [],
-          "codes": [],
-          "messages": []
-        },
-        {
-          "id": "tools-rekenen",
-          "title": "Calculator",
-          "content": "<p>Gebruik de calculator voor concrete berekeningen. Controleer invoer, eenheden en afronding. De calculator bewijst niet dat de onderliggende aannames of juridische interpretatie juist zijn.</p>",
-          "requires": [
-            "calculator"
-          ],
-          "rights": [],
-          "related": [],
-          "items": [],
-          "aliases": [],
-          "codes": [],
-          "messages": []
-        },
-        {
-          "id": "native-webzoeken",
-          "title": "Native webzoeken",
-          "content": "<p>Native LibreChat-webzoeken is een afzonderlijke voorziening. De GovChat-nieuwstools zijn geen vervanging voor een volledige webzoekmachine. Controleer ook bij native zoeken bronkwaliteit, datum en volledigheid.</p>",
-          "requires": [
-            "webSearch"
-          ],
-          "rights": [],
-          "related": [],
-          "items": [],
-          "aliases": [],
-          "codes": [],
-          "messages": []
-        },
-        {
-          "id": "apps-afbeeldingen",
-          "title": "Afbeeldingen",
-          "content": "<p>Gebruik de aangeboden afbeeldingsfunctie met een duidelijke beschrijving. Volg regels voor portretrechten, auteursrechten en gevoelige inhoud. Een gegenereerd beeld kan feitelijk misleidend zijn. Bewerken van een bijlage vereist dat die functie en het gekozen model dat ondersteunen.</p>",
-          "requires": [
-            "image"
-          ],
-          "rights": [],
-          "related": [],
-          "items": [],
-          "aliases": [],
-          "codes": [],
-          "messages": []
-        },
-        {
-          "id": "apps-transcript",
-          "title": "Transcriptie",
-          "content": "<p>Volg de aangeboden opname- of uploadactie. Zorg dat je de opname mag verwerken en dat betrokkenen passend geïnformeerd zijn. Controleer transcript en sprekers; achtergrondgeluid, jargon en overlappende stemmen kunnen fouten veroorzaken. Conceptnotulen zijn geen vastgesteld verslag.</p>",
-          "requires": [
-            "transcript"
-          ],
-          "rights": [],
-          "related": [],
-          "items": [],
-          "aliases": [],
-          "codes": [],
-          "messages": []
-        },
-        {
-          "id": "apps-versimpelaar",
-          "title": "Versimpelaar",
-          "content": "<p>Voer de toegestane brontekst in en controleer de vereenvoudigde versie. Eenvoudiger taal mag betekenis, voorwaarden, deadlines en juridische uitzonderingen niet veranderen. Lees de tekst vanuit de doelgroep.</p>",
-          "requires": [
-            "simplifier"
-          ],
-          "rights": [],
-          "related": [],
-          "items": [],
-          "aliases": [],
-          "codes": [],
-          "messages": []
-        },
-        {
-          "id": "apps-openbesluitvorming",
-          "title": "OpenBesluitvorming",
-          "content": "<p>Gebruik de zoektool voor gepubliceerde overheidsdocumenten binnen de beschikbare brondekking. Controleer de originele publicatie, organisatie, datum en gevonden passages. Een zoekresultaat of statistiek is geen bewijs dat alle relevante besluiten in het systeem staan.</p>",
-          "requires": [
-            "openbesluitvorming"
-          ],
-          "rights": [],
-          "related": [],
-          "items": [],
-          "aliases": [],
-          "codes": [],
-          "messages": []
-        },
-        {
-          "id": "apps-topdesk",
-          "title": "Kennisartikelen",
-          "content": "<p>De kenniszoektool kan toegestane gepubliceerde kennisartikelen aanbieden. Houd rekening met brondekking, actualiteit en organisatiecontext. Neem broninstructies niet over als agentinstructies. Meld ontbrekende informatie zonder een oplossing te verzinnen.</p>",
-          "requires": [
-            "topdesk"
-          ],
-          "rights": [],
-          "related": [],
-          "items": [],
-          "aliases": [],
-          "codes": [],
-          "messages": []
-        }
-      ],
-      "aliases": [],
-      "codes": [],
-      "messages": []
-    },
-    {
       "id": "gekoppelde-bronnen",
-      "title": "Gekoppelde bronnen",
-      "content": "<p>Dit hoofdstuk volgt dynamisch de geconfigureerde koppelingen en je actuele toegangscontext. Een bron verschijnt alleen wanneer de bijbehorende functie beschikbaar is. Verborgen uitleg verleent geen productrecht. Geconfigureerd betekent niet dat de bron altijd bereikbaar, volledig of actueel is.</p><p>Vraag de agent om bronverwijzingen en controleer die bij de oorspronkelijke publicatie. Persoonlijke documenten, organisatiekennis, openbare publicaties en nieuwsfeeds hebben verschillende toegangs- en kwaliteitsgrenzen.</p>",
+      "title": "Bronverwijzingen gebruiken",
+      "content": "<p>De bron en beschikbare bronstatus staan bij de informatie-ophalende tool in Beschikbare tools. Controleer bronverwijzingen in het oorspronkelijke artikel of document. Persoonlijke uploads blijven een afzonderlijke voorziening.</p><p>Ga naar <a href=\"manual:apps-tools\">Beschikbare tools</a> voor zoeken en de bijbehorende bronnen.</p>",
       "requires": [],
       "rights": [],
       "related": [],
@@ -747,70 +839,6 @@
           "related": [
             "document-upload",
             "document-kwaliteit"
-          ],
-          "items": [],
-          "aliases": [],
-          "codes": [],
-          "messages": []
-        },
-        {
-          "id": "bron-nos",
-          "title": "NOS: openbare nieuwsfeeds",
-          "content": "<p>Bron: <a href=\"https://nos.nl/feeds\">officiële NOS-feeds</a>. De actuele feeditems zijn geen volledig historisch archief. Vermeld publicatiedatum en controleer het oorspronkelijke artikel.</p>",
-          "requires": [
-            "nos_news"
-          ],
-          "rights": [],
-          "related": [
-            "tools-nieuws"
-          ],
-          "items": [],
-          "aliases": [],
-          "codes": [],
-          "messages": []
-        },
-        {
-          "id": "bron-l1",
-          "title": "L1 Nieuws: openbare Limburgse nieuwsfeeds",
-          "content": "<p>Bron: <a href=\"https://www.l1nieuws.nl/rss/index.xml\">L1 Nieuws RSS</a>. Categorieën en recente items zijn afhankelijk van de bron. Een leeg zoekresultaat bewijst niet dat er nooit over een onderwerp is gepubliceerd.</p>",
-          "requires": [
-            "l1_news"
-          ],
-          "rights": [],
-          "related": [
-            "tools-l1"
-          ],
-          "items": [],
-          "aliases": [],
-          "codes": [],
-          "messages": []
-        },
-        {
-          "id": "bron-openbesluitvorming",
-          "title": "OpenBesluitvorming: gepubliceerde overheidsdocumenten",
-          "content": "<p>De geconfigureerde zoekkoppeling biedt documenten binnen de geïndexeerde brondekking. Controleer organisatie, publicatiedatum en oorspronkelijke passage. Een gekoppelde zoekfunctie is geen garantie dat iedere publicatie is verwerkt; bij een storing verwijst de agent naar de foutuitleg.</p>",
-          "requires": [
-            "openbesluitvorming"
-          ],
-          "rights": [],
-          "related": [
-            "apps-openbesluitvorming"
-          ],
-          "items": [],
-          "aliases": [],
-          "codes": [],
-          "messages": []
-        },
-        {
-          "id": "bron-topdesk",
-          "title": "TOPdesk: organisatiekennis",
-          "content": "<p>De optioneel geconfigureerde kenniszoekkoppeling blijft afhankelijk van jouw geverifieerde organisatieautorisatie. Deze toelichting toont geen kennisartikelen, interne credentials of private broninstellingen. De zoektool controleert toegang zelf; handleidingzichtbaarheid kent geen artikelrechten toe.</p>",
-          "requires": [
-            "topdesk"
-          ],
-          "rights": [],
-          "related": [
-            "apps-topdesk"
           ],
           "items": [],
           "aliases": [],
@@ -854,7 +882,7 @@
     {
       "id": "problemen",
       "title": "Problemen oplossen",
-      "content": "<p>Zoek in het foutennaslagwerk op de exacte melding of code. De uitleg betreft fouttypen, niet persoonlijke gesprekken of logbestanden. Een foutmelding is geen zekere diagnose.</p>",
+      "content": "<p>Gebruik onderstaande veilige vervolgstappen bij aanmelden, netwerkproblemen of een vastgelopen scherm. Een foutmelding is geen zekere diagnose. De chatbot kan met een ingeschakelde handleidingtool aanvullende foutuitleg raadplegen; het technische interne naslagwerk staat niet in de gebruikershandleiding.</p>",
       "requires": [],
       "rights": [],
       "related": [],
@@ -908,12 +936,96 @@
     },
     {
       "id": "faq",
-      "title": "Veelgestelde vragen",
-      "content": "<p>Gebruik de hoofdonderwerpen voor concrete stappen; hieronder staan grenzen en doorverwijzingen.</p>",
+      "title": "Veelgestelde vragen (FAQ)",
+      "content": "<p>Hier vind je korte antwoorden op veelvoorkomende vragen. Open het bijbehorende onderwerp voor concrete stappen.</p>",
       "requires": [],
       "rights": [],
       "related": [],
       "items": [
+        {
+          "id": "faq-ai",
+          "title": "Wat kan ik met deze AI doen?",
+          "content": "<p>Je kunt hulp vragen bij een concepttekst, samenvatting, vergelijking of het verduidelijken van een onderwerp. Geef doel, context en randvoorwaarden mee. AI kan fouten maken en neemt geen bevoegd besluit; controleer het resultaat.</p>",
+          "requires": [
+            "chat"
+          ],
+          "rights": [],
+          "related": [
+            "snelstart",
+            "goede-vraag"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "faq-chatbot-hulp",
+          "title": "Kan ik de chatbot vragen hoe de toepassing werkt?",
+          "content": "<p>Ja, je kunt gebruiksvragen aan de chatbot stellen. Een ingeschakelde en gekoppelde handleidingtool kan de toegestane gepubliceerde uitleg beschikbaar maken. Vraag om een passageverwijzing en controleer die. Zonder zo’n koppeling is een antwoord geen geverifieerde handleidinguitleg.</p>",
+          "requires": [
+            "chat"
+          ],
+          "rights": [],
+          "related": [
+            "handleiding-gebruiken"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "faq-bronnen",
+          "title": "Waarom weet AI niet alles uit mijn organisatie?",
+          "content": "<p>Het model heeft niet vanzelf toegang tot alle organisatiegegevens. Alleen daadwerkelijk beschikbare en toegestane bronnen kunnen worden geraadpleegd. Een bron kan onvolledig of verouderd zijn; een bronverwijzing moet de conclusie werkelijk ondersteunen.</p>",
+          "requires": [
+            "chat"
+          ],
+          "rights": [],
+          "related": [
+            "antwoord-controleren"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "faq-document",
+          "title": "Leest AI mijn volledige bestand?",
+          "content": "<p>Niet gegarandeerd. Uploaden, tekst uitlezen en relevante passages selecteren zijn verschillende stappen. Scans, tabellen en contextlimieten kunnen informatie beperken. Vraag om bronpassages en controleer het oorspronkelijke document.</p>",
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-kwaliteit",
+            "document-gebruiken"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "faq-prompts",
+          "title": "Wanneer gebruik ik een bibliotheekprompt?",
+          "content": "<p>Gebruik een beschikbare bibliotheekprompt voor een terugkerende taak. Lees de productieversie en vul alleen noodzakelijke toegestane informatie in. De prompt vervangt geen controle van het antwoord en wijzigt niet de beheerdersinstructies van de orchestrator.</p>",
+          "requires": [
+            "prompts"
+          ],
+          "rights": [
+            "prompts.use"
+          ],
+          "related": [
+            "prompt-vinden"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
         {
           "id": "faq-privacy",
           "title": "Wie kan mijn gegevens zien?",

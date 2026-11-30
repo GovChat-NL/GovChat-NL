@@ -1,5 +1,10 @@
-# Only the patch is required from the host. Never send local tools/runtime/config.
+# Source-build allowlist. Never send local tools, runtime files or configuration.
 **
 !scripts/
 !scripts/patch-manual-native.js
+!scripts/patch-manual-composer.js
 !scripts/manual-native.Dockerfile
+!overlay/
+!overlay/native/
+!overlay/native/ChatForm.manual-composer.patch
+!overlay/native/useManualComposer.ts

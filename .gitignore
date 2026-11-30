@@ -24,3 +24,9 @@
 **/__pycache__/
 *.py[cod]
 /.manual-tools/
+
+# Local runtime snapshots and generated browser evidence.
+/.manual-local/
+*.private.*
+/tests/manual/evidence/*
+!/tests/manual/evidence/README.md

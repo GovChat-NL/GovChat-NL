@@ -97,9 +97,9 @@ def repo_sources():
     # Never discover runtime/export/secret directories or local deployment overrides.
     for folder, pattern in [('services/document-extractor', '*.py'), ('services/admin-overlay/admin/lib', '*.js'), ('overlay/src/apps', '*.js'), ('nginx', '*.conf')]:
         for p in (ROOT / folder).rglob(pattern):
-            if '.local.' not in p.name: result.add(str(p.relative_to(ROOT)))
+            if '.local.' not in p.name: result.add(p.relative_to(ROOT).as_posix())
     for p in (ROOT / 'scripts').glob('*.js'):
-        if p.name.startswith(('librechat-', 'n8n-')): result.add(str(p.relative_to(ROOT)))
+        if p.name.startswith(('librechat-', 'n8n-')): result.add(p.relative_to(ROOT).as_posix())
     result.add('services/admin-overlay/admin/server.js')
     return sorted(result)
 
@@ -110,7 +110,7 @@ def upstream_sources(tree):
         folder = tree / prefix
         for p in folder.rglob('*') if folder.exists() else []:
             if p.suffix in {'.js', '.ts', '.tsx'} and not any(x in p.name for x in ['test', 'spec']) and '__tests__' not in p.parts:
-                sources.append(str(p.relative_to(tree)))
+                sources.append(p.relative_to(tree).as_posix())
     for name in ['api/server/routes/auth.js', 'api/server/routes/prompts.js', 'api/server/controllers/PromptController.js', 'api/server/controllers/AuthController.js', 'api/server/routes/oauth.js']:
         if (tree / name).exists(): sources.append(name)
     for name in ['api/app/clients/BaseClient.js', 'packages/api/src/utils/errors.ts', 'packages/api/src/files/upload/errors.ts', 'packages/api/src/auth/openid/errors.ts', 'packages/api/src/middleware/error.ts', 'packages/api/src/endpoints/google/errors.ts', 'packages/api/src/agents/errors.ts']:
@@ -120,6 +120,8 @@ def upstream_sources(tree):
 
 def extract(path, text):
     entries = []
+    if path == 'services/admin-overlay/admin/lib/manual-source-status.js':
+        return entries  # Internal caught adapter diagnostics never reach user/agent reads.
     if path in {'scripts/manual_catalog_content.py', 'scripts/build-manual-content.py', 'scripts/manual-error-inventory.py'}:
         return entries  # Generatorfingerprint, niet de uitleg zelf als foutbron inventariseren.
     if path.endswith('translation.json'):
@@ -169,20 +171,20 @@ def collect(tree=None, previous=None):
             for entry in artifact['entries']:
                 if entry.get('reachableAt'): references.setdefault(entry['code'], entry['reachableAt'])
     if tree:
-        enum_text = (tree / 'packages/data-provider/src/config.ts').read_text()
+        enum_text = (tree / 'packages/data-provider/src/config.ts').read_text(encoding='utf-8')
         enum_block = enum_text.split('export enum ErrorTypes {', 1)[1].split('\n}', 1)[0]
         enum_names = dict(re.findall(r"([A-Z_]+) = '([^']+)'", enum_block))
         for prefix in ['api', 'packages/api/src', 'client/src']:
             for p in (tree / prefix).rglob('*'):
                 if p.suffix not in {'.js', '.ts', '.tsx'} or any(x in p.name for x in ['test', 'spec']) or '__tests__' in p.parts: continue
-                for line, text in enumerate(p.read_text().splitlines(), 1):
+                for line, text in enumerate(p.read_text(encoding='utf-8').splitlines(), 1):
                     for symbol in re.findall(r'ErrorTypes\.([A-Z_]+)', text):
-                        if symbol in enum_names: references.setdefault(enum_names[symbol], []).append(dict(path=str(p.relative_to(tree)), line=line))
+                        if symbol in enum_names: references.setdefault(enum_names[symbol], []).append(dict(path=p.relative_to(tree).as_posix(), line=line))
                     for key in re.findall(r'["\'](com_[a-z0-9_]+)["\']', text):
-                        if SIGNAL.search(key): references.setdefault(key, []).append(dict(path=str(p.relative_to(tree)), line=line))
+                        if SIGNAL.search(key): references.setdefault(key, []).append(dict(path=p.relative_to(tree).as_posix(), line=line))
     for origin, root, paths in lists:
         for path in paths:
-            text = (root / path).read_text()
+            text = (root / path).read_text(encoding='utf-8')
             entries = extract(path, text)
             # Preserve a fingerprint even for source files with only dynamic errors.
             artifact = dict(origin=origin, path=path, sha256=hashlib.sha256(text.encode()).hexdigest(), entries=[])
@@ -246,7 +248,7 @@ def collect(tree=None, previous=None):
 
 
 def check(tree):
-    baseline = json.loads(INVENTORY.read_text())
+    baseline = json.loads(INVENTORY.read_text(encoding='utf-8'))
     current = collect(tree, baseline)
     expected = {(a['origin'], a['path']): a.get('sha256') for a in baseline['artifacts'] if a['origin'] != 'contract'}
     actual = {(a['origin'], a['path']): a.get('sha256') for a in current['artifacts'] if a['origin'] != 'contract'}
@@ -256,7 +258,7 @@ def check(tree):
         raise SystemExit('Bronvermeldingen gewijzigd; expliciete inventarisreview vereist')
     if baseline['catalog'] != current['catalog'] or baseline.get('retiredCatalog', []) != current['retiredCatalog']:
         raise SystemExit('Catalogusuitleg gewijzigd; expliciete generatorreview vereist')
-    model = json.loads((ROOT / 'services/admin-overlay/admin/defaults/manual.json').read_text())
+    model = json.loads((ROOT / 'services/admin-overlay/admin/defaults/manual.json').read_text(encoding='utf-8'))
     articles = {a['id']: a for c in model['errorCategories'] for a in c['articles']}
     if [{k: v for k, v in c.items() if k != 'parentId'} for c in model['errorCategories']] != baseline['catalog']:
         raise SystemExit('Defaultcatalogus niet gesynchroniseerd; draai build-manual-content.py')
@@ -272,9 +274,9 @@ if __name__ == '__main__':
     parser.add_argument('--upstream', type=Path)
     parser.add_argument('--update', action='store_true')
     args = parser.parse_args()
-    if 'registry.librechat.ai/librechat-ai/librechat:' + PIN not in (ROOT / 'docker-compose.yml').read_text(): raise SystemExit('Upstreamrelease gewijzigd: inventaris opnieuw reviewen')
+    if 'registry.librechat.ai/librechat-ai/librechat:' + PIN not in (ROOT / 'docker-compose.yml').read_text(encoding='utf-8'): raise SystemExit('Upstreamrelease gewijzigd: inventaris opnieuw reviewen')
     if args.update:
-        old = json.loads(INVENTORY.read_text()) if INVENTORY.exists() else None
+        old = json.loads(INVENTORY.read_text(encoding='utf-8')) if INVENTORY.exists() else None
         if not args.upstream and not old: raise SystemExit('Een gepinde upstreambron is nodig voor de eerste inventaris')
-        INVENTORY.write_text(json.dumps(collect(args.upstream, old), ensure_ascii=False, indent=2) + '\n')
+        INVENTORY.write_text(json.dumps(collect(args.upstream, old), ensure_ascii=False, indent=2) + '\n', encoding='utf-8', newline='\n')
     else: check(args.upstream)

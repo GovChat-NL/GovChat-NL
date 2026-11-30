@@ -51,7 +51,9 @@ test("native private HTTP resolver gives backend current user rights; missing/fo
   const store = require("../../services/admin-overlay/admin/lib/manual-store").createManualStore({ dataDir: path.join(directory, "private"), publishDir: path.join(directory, "public") });
   store.init(); store.save({ enabled: true }, store.adminState()); store.publish(store.adminState());
   const browserDocument = store.document(resolved), agentDocument = store.document({ ...resolved, agent: true });
-  assert.deepEqual(agentDocument.passages.map(p => p.id), browserDocument.passages.map(p => p.id));
+  assert.deepEqual(agentDocument.passages.filter(p => p.kind !== "articles").map(p => p.id), browserDocument.passages.map(p => p.id));
+  assert.ok(agentDocument.passages.some(p => p.kind === "articles"));
+  assert.ok(!browserDocument.passages.some(p => p.kind === "articles"));
   for (const id of ["document-upload", "prompt-vinden", "bron-openbesluitvorming", "bron-topdesk"]) assert.ok(agentDocument.passages.some(p => p.id === id));
   assert.ok(!agentDocument.passages.some(p => p.id === "prompt-delen"));
   store.save({ enabled: true, visibility: { chapters: { "gekoppelde-bronnen": false }, topics: { "prompt-vinden": false } } }, store.adminState()); store.publish(store.adminState());
@@ -85,11 +87,13 @@ test("configured linked-source registry respects disabled workflows, disconnecte
   const { configuredFeatures } = require("../../services/admin-overlay/admin/lib/manual-features");
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "manual-features-")), filename = path.join(directory, "workflow.json");
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
-  const model = { active: true, nodes: [{ id: "ToolOpenBesluitvormingSearch", name: "search" }, { id: "ToolTopdeskKnowledgeSearch", name: "knowledge" }], connections: { search: { ai_tool: [[{ type: "ai_tool", node: "Agent" }]] }, knowledge: { ai_tool: [[{ type: "ai_tool", node: "Authorized" }]] } } };
+  const model = { active: true, nodes: [{ id: "ToolOpenBesluitvormingSearch", name: "search" }, { id: "ToolTopdeskKnowledgeSearch", name: "knowledge" }, { id: "AIAgentOrchestrator", name: "Agent" }, { id: "AIAgentAuthorizedMcp", name: "Authorized" }], connections: { search: { ai_tool: [[{ type: "ai_tool", node: "Agent" }]] }, knowledge: { ai_tool: [[{ type: "ai_tool", node: "Authorized" }]] } } };
   fs.writeFileSync(filename, JSON.stringify([model]));
-  assert.deepEqual(configuredFeatures({ filename, topdesk: false }), { image: false, openbesluitvorming: true, topdesk: false });
+  const first = configuredFeatures({ filename, topdesk: false });
+  assert.equal(first.image, false); assert.equal(first.openbesluitvorming, true); assert.equal(first.topdesk, false);
+  assert.equal(first.toolAvailability.openbesluitvorming, "available"); assert.equal(first.toolAvailability.topdesk, "disabled");
   assert.equal(configuredFeatures({ filename, topdesk: true }).topdesk, true);
   model.nodes[0].disabled = true; fs.writeFileSync(filename, JSON.stringify([model])); assert.equal(configuredFeatures({ filename, topdesk: true }).openbesluitvorming, false);
-  model.active = false; fs.writeFileSync(filename, JSON.stringify([model])); assert.deepEqual(configuredFeatures({ filename, topdesk: true }), { image: false });
-  fs.writeFileSync(filename, "invalid"); assert.deepEqual(configuredFeatures({ filename }), { image: false });
+  model.active = false; fs.writeFileSync(filename, JSON.stringify([model])); assert.equal(configuredFeatures({ filename, topdesk: true }).toolAvailability.openbesluitvorming, "disabled");
+  fs.writeFileSync(filename, "invalid"); assert.equal(configuredFeatures({ filename }).toolAvailability.openbesluitvorming, "unknown");
 });

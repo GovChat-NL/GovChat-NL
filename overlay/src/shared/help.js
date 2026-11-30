@@ -4,17 +4,22 @@ import { manualRequest, manualAuthBootstrap, ManualFailure, parseManualHref, fai
 import { preferenceScope, createManualPreferences } from './manual-preferences.js';
 import { node, articleNode, loadManualStyles } from './manual-render.js';
 import { syncManualEntrypoints, cleanupManualEntrypoints } from './manual-entrypoints.js';
+import { installManualResize } from './manual-resize.js';
+import { captureManualComposer, prepareManualHandoff } from './manual-handoff.js';
+import { projectManualTools } from './manual-tools.js';
 
 let config = { enabled: false, autoOpen: 'never', revision: '' };
 let authenticated = false, prefs = null, booting = null;
-let dialog = null, toc = null, active = null, operation = 0, searchOperation = 0;
+let dialog = null, toc = null, active = null, operation = 0;
 let route = '', lastCheck = 0, autoTimer = null, manualWins = false;
 let lifecycle = 0, checking = null, autoBusy = false;
+let checkingContent = false;
 let bootstrapFailure = null;
-let getDocument = options => manualRequest('document', {}, options);
+let getDocument = browserDocument;
 let pendingDeepLink = typeof window !== 'undefined' ? parseManualHref(window.location.pathname + window.location.search) : null;
 let hooks = false;
 let printCleanup = null;
+let identity = null;
 const competingDialog = () => document.querySelector('[role="dialog"],[role="alertdialog"],dialog[open],#gc-app-backdrop,#gc-iframe,#gc-vs,#gc-img,#gc-tr');
 const authRoute = () => /^\/(login|register|forgot-password|reset-password|verify|oauth)(\/|$)/.test(window.location.pathname);
 function clearPrint() { printCleanup?.(); printCleanup = null; document.getElementById('gc-manual-print')?.remove(); }
@@ -25,6 +30,7 @@ export async function fetchHelpContent() { // compatibility: metadata only, neve
 }
 
 function updateEntrypoints() {
+  document.documentElement.setAttribute('data-govchat-manual-revision', isManualEnabled() ? config.revision : '');
   syncManualEntrypoints({ enabled: isManualEnabled(), open: target => openManual(target), getDocument, onError: () => {} });
   for (const entry of document.querySelectorAll('[data-gc-manual-entry]')) entry.hidden = !isManualEnabled();
   window.dispatchEvent(new CustomEvent('govchat:manual-config', { detail: { enabled: isManualEnabled() } }));
@@ -35,7 +41,7 @@ export async function initializeManual({ auto = true } = {}) {
   if (!hooks) {
     hooks = true;
     document.addEventListener('click', citationClick, true);
-    window.addEventListener('focus', () => { if (authenticated) recheckManual(true, true); });
+    window.addEventListener('focus', () => { if (authenticated) recheckManual(false, true); });
     window.addEventListener('popstate', () => manualRouteCheck());
   }
   if (!booting) {
@@ -51,6 +57,7 @@ export async function initializeManual({ auto = true } = {}) {
       prefs = createManualPreferences(scope, local, session);
       bootstrapFailure = null;
       authenticated = true;
+      identity = id;
       await recheckManual(true);
       if (generation !== lifecycle) return config;
       route = window.location.pathname + window.location.search;
@@ -68,71 +75,97 @@ export async function initializeManual({ auto = true } = {}) {
 export function suspendManual() {
   lifecycle++; checking = null; booting = null; prefs = null; manualWins = false; pendingDeepLink = null;
   bootstrapFailure = null;
-  authenticated = false; config = { enabled: false }; clearTimeout(autoTimer);
+  authenticated = false; identity = null; config = { enabled: false }; clearTimeout(autoTimer);
   toc = null; active = null;
   operation++; closeHelpModal(); cleanupManualEntrypoints(); updateEntrypoints();
 }
 
 export async function recheckManual(force = false, refreshContent = false) {
   if (!authenticated) return config;
-  if (checking) return checking;
+  if (checking) { checkingContent ||= refreshContent; return checking; }
   if (!force && Date.now() - lastCheck < 1500) return config;
   lastCheck = Date.now();
+  checkingContent = refreshContent;
   const generation = lifecycle;
+  const owner = dialog;
+  if (owner) setAccessBusy(owner, true);
   checking = (async () => {
   try {
     const next = await manualRequest('config');
     if (generation !== lifecycle) return config;
     const changed = next.revision !== config.revision || next.enabled !== config.enabled;
     config = next;
-    if (refreshContent) clearPrint();
+    if (checkingContent || changed) clearPrint();
     updatePreferences();
     // Contextual error indexes are scoped to the latest read lifecycle, never a
     // cross-route cache of formerly permitted articles.
-    getDocument = options => manualRequest('document', {}, options);
+    getDocument = options => browserDocument(options);
     // Adapter identity replacement drops only contextual indexes. Keep the
     // native trigger connected so async opening can restore keyboard focus.
     if (changed) {
       clearPrint();
-      toc = null; active = null; operation++; searchOperation++;
-      if (dialog) { dialog.history = []; dialog.historyIndex = -1; updateHistory(); }
+      toc = null; active = null; operation++;
+      if (dialog) { dialog.resizer.cancel(); dialog.tools.replaceChildren(); dialog.toolsSignature = null; }
       if (dialog) {
         dialog.nav.replaceChildren(); dialog.article.replaceChildren();
-        if (!next.enabled) { dialog.title.textContent = 'Handleiding'; dialog.subtitle.textContent = ''; }
-        status(next.enabled ? 'De handleiding is gewijzigd. Kies de actuele inhoudsopgave; de vorige passage is niet meer getoond.' : failureText({ code: 'MANUAL_DISABLED' }));
+        if (!next.enabled) { dialog.title.textContent = 'Handleiding'; dialog.article.append(node('p', failureText({ code: 'MANUAL_DISABLED' }))); }
+        status(next.enabled ? 'De handleiding is gewijzigd. Kies een actueel onderwerp; de vorige passage is niet meer getoond.' : failureText({ code: 'MANUAL_DISABLED' }));
         if (next.enabled) await loadToc();
       }
-    } else if (refreshContent && dialog && next.enabled) {
-      const previous = active;
-      operation++; searchOperation++; active = null;
-      dialog.article.replaceChildren(); dialog.nav.replaceChildren(); status('Actuele toegang controleren…');
-      await loadToc();
-      if (dialog && generation === lifecycle) {
-        const ids = new Set(toc.sections.flatMap(section => [section, ...section.items]).concat(toc.errorCategories.flatMap(category => category.articles)).map(passage => passage.id));
-        dialog.history = dialog.history.filter(item => ids.has(item.id));
-        dialog.historyIndex = Math.min(dialog.historyIndex, dialog.history.length - 1); updateHistory();
-        if (previous && ids.has(previous)) await navigate(previous, next.revision, false);
-        else status(previous ? 'Dit onderwerp is voor jouw account niet meer zichtbaar. Kies een actueel onderwerp.' : 'Actuele inhoudsopgave geladen.');
+    } else if (checkingContent && dialog && next.enabled) {
+      // Keep the verified view/scroll while checking; mutations are blocked.
+      // One authenticated document validates TOC, passage and tools together.
+      if (await manualAuthBootstrap() !== identity) throw new ManualFailure('UNAUTHORIZED');
+      const document = await browserDocument();
+      if (dialog !== owner || generation !== lifecycle) return config;
+      if (!document.enabled) throw new ManualFailure('MANUAL_DISABLED');
+      if (document.revision !== next.revision) throw new ManualFailure('REVISION_CHANGED');
+      const previous = active, scroll = owner.article.scrollTop;
+      const sections = userSections(document);
+      const navChanged = JSON.stringify(sections) !== JSON.stringify(toc?.sections);
+      toc = { ...document, sections, errorCategories: [], passages: [] };
+      if (owner.title.textContent !== document.title) owner.title.textContent = document.title;
+      const passage = document.passages.find(item => item.id === previous);
+      if (previous && !passage) {
+        active = null; operation++; owner.article.replaceChildren(); owner.passageSignature = null;
+        status('Dit onderwerp is voor jouw account niet meer zichtbaar. Kies een actueel onderwerp.');
+      } else if (passage && JSON.stringify(passage) !== owner.passageSignature) {
+        renderPassage(passage, next.revision, false, false); owner.article.scrollTop = scroll;
       }
+      if (navChanged || (previous && !passage)) renderNav();
+      await loadTools(owner, operation, generation, document);
     }
   } catch (error) {
     if (error?.code === 'CANCELLED') return config;
     if (generation !== lifecycle) return config;
     clearPrint();
-    config = { enabled: false }; toc = null; active = null; operation++; searchOperation++;
+    config = { enabled: false }; toc = null; active = null; operation++;
+    if (error?.code === 'UNAUTHORIZED') { authenticated = false; identity = null; prefs = null; }
     cleanupManualEntrypoints();
-    if (dialog) { dialog.title.textContent = 'Handleiding'; dialog.subtitle.textContent = ''; dialog.nav.replaceChildren(); dialog.article.replaceChildren(); status(failureText()); }
+    if (dialog) { dialog.resizer.cancel(); dialog.title.textContent = 'Handleiding'; dialog.tools.replaceChildren(); dialog.toolsSignature = null; dialog.nav.replaceChildren(); dialog.article.replaceChildren(node('h2', 'Handleiding niet beschikbaar'), node('p', failureText(error))); status(failureText(error)); }
   }
   updateEntrypoints();
   return config;
   })();
   const pending = checking;
-  try { return await pending; } finally { if (checking === pending) checking = null; }
+  try { return await pending; } finally { if (checking === pending) checking = null; if (dialog === owner && owner) setAccessBusy(owner, false); }
+}
+
+function setAccessBusy(owner, busy) {
+  owner.validating = busy;
+  owner.modal.setAttribute('aria-busy', String(busy));
+  // Do not disable close/overview controls, only access-dependent mutations.
+  for (const root of [owner.nav, owner.article, owner.tools]) for (const button of root.querySelectorAll('button')) {
+    if (button.classList.contains('gc-manual-tools-toggle')) continue;
+    if (busy && !button.disabled) { button.setAttribute('data-access-disabled', 'true'); button.disabled = true; }
+    else if (!busy && button.hasAttribute('data-access-disabled')) { button.removeAttribute('data-access-disabled'); button.disabled = false; }
+  }
 }
 
 // Called from the existing overlay route loop: DOM sync is idempotent, network
 // rechecks only on actual route transitions, focus and explicit opening.
 export function manualRouteCheck() {
+  if (authRoute()) { if (authenticated) suspendManual(); return; }
   if (!authenticated) return;
   const next = window.location.pathname + window.location.search;
   if (next !== route) {
@@ -199,7 +232,7 @@ export async function openManual(target = {}, { automatic = false } = {}) {
     await loadToc();
     if (!dialog || serial !== operation) return;
     if (target.id) await navigate(target.id, target.revision || current.revision);
-    else if (target.toc) { dialog.article.replaceChildren(node('h2', 'Kies een onderwerp')); active = null; status('Actuele inhoudsopgave. Kies een onderwerp.'); }
+    else if (target.toc) { dialog.article.replaceChildren(node('h2', 'Kies een onderwerp')); active = null; renderNav(); status('Kies een actueel onderwerp.'); }
     else if (!active) {
       if (toc.sections[0]) await navigate(toc.sections[0].id, toc.revision);
       else status('Er zijn geen onderwerpen zichtbaar voor jouw account.');
@@ -210,66 +243,60 @@ export async function openManual(target = {}, { automatic = false } = {}) {
 function ensureDialog({ focusReturn = document.activeElement, focusHost = null, focusKind = null } = {}) {
   if (dialog) return;
   const overflow = document.body.style.overflow;
-  const backdrop = node('div', null, { id: 'gc-manual-backdrop' });
-  const modal = node('section', null, { id: 'gc-manual-modal', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'gc-manual-title', tabindex: '-1' });
+  const backdrop = node('div', null, { id: 'gc-manual-backdrop', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'gc-manual-title' });
+  const modal = node('section', null, { id: 'gc-manual-modal', tabindex: '-1' });
   const header = node('header', null, { class: 'gc-manual-header' });
   const title = node('h1', 'Handleiding', { id: 'gc-manual-title' });
   const actions = node('div', null, { class: 'gc-manual-actions' });
-  const navToggle = node('button', 'Inhoud', { type: 'button', 'aria-controls': 'gc-manual-nav', 'aria-expanded': 'false', class: 'gc-manual-nav-toggle' });
+  const navToggle = node('button', 'Onderwerpen', { type: 'button', 'aria-controls': 'gc-manual-nav', 'aria-expanded': 'false', class: 'gc-manual-nav-toggle' });
   const full = node('button', 'Volledig scherm', { type: 'button', 'aria-pressed': 'false', class: 'gc-manual-full-toggle' });
   const print = node('button', 'Print / PDF', { type: 'button' });
   const close = node('button', 'Sluiten', { type: 'button', 'aria-label': 'Handleiding sluiten' });
   actions.append(navToggle, full, print, close); header.append(title, actions);
-  const subtitle = node('p', '', { class: 'gc-manual-subtitle' });
-  const searchLabel = node('label', 'Zoek in alle zichtbare onderwerpen en fouten', { for: 'gc-manual-search', class: 'gc-manual-search-label' });
-  const search = node('input', null, { id: 'gc-manual-search', type: 'search', maxlength: '200', placeholder: 'Zoek een onderwerp, foutcode of melding…', autocomplete: 'off' });
+  const intro = node('p', 'Je kunt ook je vraag aan de chatbot stellen. Antwoorden op basis van deze handleiding zijn alleen beschikbaar als de handleidingfunctie voor de chatbot is ingeschakeld.', { class: 'gc-manual-intro' });
+  const tools = node('section', null, { class: 'gc-manual-tools', 'aria-label': 'Beschikbare tools' });
   const message = node('p', '', { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true', class: 'gc-manual-status' });
   const body = node('div', null, { class: 'gc-manual-body' });
-  const nav = node('nav', null, { id: 'gc-manual-nav', 'aria-label': 'Inhoudsopgave handleiding' });
+  const nav = node('nav', null, { id: 'gc-manual-nav', 'aria-label': 'Onderwerpen handleiding' });
   const article = node('div', null, { class: 'gc-manual-pane', tabindex: '0', 'aria-label': 'Handleidingtekst' });
   const reader = node('div', null, { class: 'gc-manual-reader' });
-  const historyBar = node('div', null, { class: 'gc-manual-history', 'aria-label': 'Passagenavigatie' });
-  const previous = node('button', '← Vorige', { type: 'button', 'aria-label': 'Vorige handleidingpassage' });
-  const next = node('button', 'Volgende →', { type: 'button', 'aria-label': 'Volgende handleidingpassage' });
-  historyBar.append(previous, next); reader.append(historyBar, article); body.append(nav, reader);
+  reader.append(article); body.append(nav, reader);
   const footer = node('footer', null, { class: 'gc-manual-preferences' });
   const optLabel = node('label'); const opt = node('input', null, { type: 'checkbox' });
   optLabel.append(opt, document.createTextNode(' Niet meer automatisch openen'));
   const restore = node('button', 'Opnieuw toestaan', { type: 'button' });
   const prefNote = node('span');
   footer.append(optLabel, restore, prefNote);
-  modal.append(header, subtitle, searchLabel, search, message, body, footer); backdrop.append(modal);
+  modal.append(header, intro, tools, message, body, footer); backdrop.append(modal);
   const inert = new Map();
   const makeInert = () => { for (const child of document.body.children) if (child !== backdrop && !inert.has(child)) { inert.set(child, child.inert); child.inert = true; } };
   document.body.append(backdrop); makeInert(); document.body.style.overflow = 'hidden';
   // Narrow observer exists only while modal is open, to inert newly mounted
   // native menus/routes. It does not fetch, scan content or poll activation.
   const observer = new MutationObserver(makeInert); observer.observe(document.body, { childList: true });
-  dialog = { backdrop, modal, title, subtitle, nav, article, search, message, footer, opt, optLabel, restore, prefNote, observer, inert, focusReturn, focusHost, focusKind, overflow, previous, next, history: [], historyIndex: -1 };
-  previous.addEventListener('click', () => historyNavigate(-1)); next.addEventListener('click', () => historyNavigate(1)); updateHistory();
+  dialog = { backdrop, modal, title, tools, nav, article, message, footer, opt, optLabel, restore, prefNote, observer, inert, focusReturn, focusHost, focusKind, overflow, openChapters: new Set(), composer: captureManualComposer(), toolsOpen: modal.getBoundingClientRect().width > 760, validating: false };
+  dialog.resizer = installManualResize(modal, backdrop);
   const keydown = event => {
     if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeHelpModal(); }
     if (event.key === 'Tab') {
-      const focusable = [...modal.querySelectorAll('button,input,select,textarea,summary,a[href],[tabindex="0"]')].filter(el => !el.disabled && !el.hidden && el.getClientRects().length);
+      const focusable = [...backdrop.querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]')].filter(el => !el.disabled && !el.hidden && el.getClientRects().length);
       const first = focusable[0], last = focusable.at(-1);
-      if (!first) { event.preventDefault(); modal.focus(); }
-      else if (event.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && (document.activeElement === last || !modal.contains(document.activeElement))) { event.preventDefault(); first.focus(); }
+      if (!first) { event.preventDefault(); modal.focus({ preventScroll: true }); }
+      else if (event.shiftKey && (document.activeElement === first || !backdrop.contains(document.activeElement))) { event.preventDefault(); last.focus({ preventScroll: true }); }
+      else if (!event.shiftKey && (document.activeElement === last || !backdrop.contains(document.activeElement))) { event.preventDefault(); first.focus({ preventScroll: true }); }
     }
   };
   dialog.keydown = keydown; document.addEventListener('keydown', keydown, true);
-  dialog.focusin = () => { if (dialog && !modal.contains(document.activeElement)) modal.focus(); };
+  dialog.focusin = () => { if (dialog && !backdrop.contains(document.activeElement)) modal.focus({ preventScroll: true }); };
   document.addEventListener('focusin', dialog.focusin);
   close.addEventListener('click', closeHelpModal);
   backdrop.addEventListener('click', event => { if (event.target === backdrop) closeHelpModal(); });
-  full.addEventListener('click', () => { const on = modal.classList.toggle('gc-manual-full'); full.setAttribute('aria-pressed', String(on)); full.textContent = on ? 'Vensterweergave' : 'Volledig scherm'; });
+  full.addEventListener('click', () => { const on = modal.classList.toggle('gc-manual-full'); full.setAttribute('aria-pressed', String(on)); full.textContent = on ? 'Vensterweergave' : 'Volledig scherm'; dialog.resizer.sync(); });
   navToggle.addEventListener('click', () => { const on = modal.classList.toggle('gc-manual-show-nav'); navToggle.setAttribute('aria-expanded', String(on)); });
   print.addEventListener('click', printManual);
   opt.addEventListener('change', () => { prefs?.suppress(opt.checked); updatePreferences(); });
   restore.addEventListener('click', () => { prefs?.restore(); updatePreferences(); status('Voorkeur hersteld. Automatische opening wordt vanaf een volgende sessie opnieuw beoordeeld.'); });
-  let timer;
-  search.addEventListener('input', () => { clearTimeout(timer); ++searchOperation; timer = setTimeout(() => searchManual(), 250); });
-  updatePreferences(); search.focus();
+  updatePreferences(); modal.focus({ preventScroll: true });
 }
 
 function updatePreferences() {
@@ -287,8 +314,9 @@ function updatePreferences() {
 export function closeHelpModal() {
   clearPrint();
   if (!dialog) return;
-  const previous = dialog; dialog = null; active = null; ++operation; ++searchOperation;
+  const previous = dialog; dialog = null; active = null; ++operation;
   previous.observer.disconnect();
+  previous.resizer.destroy(); previous.composer = null;
   document.removeEventListener('keydown', previous.keydown, true); document.removeEventListener('focusin', previous.focusin);
   previous.backdrop.remove();
   for (const [element, value] of previous.inert) element.inert = value;
@@ -297,128 +325,236 @@ export function closeHelpModal() {
   restoredTrigger?.focus({ preventScroll: true });
 }
 
-function status(text) { if (dialog) dialog.message.textContent = text; }
+function status(text) {
+  if (!dialog) return;
+  dialog.message.textContent = text;
+  // Keep the status out of layout for both loading and success announcements.
+  dialog.message.classList.add('gc-manual-status-quiet');
+}
+
+// The browser never consumes the agent's error catalog, even if an older or
+// malformed response still includes it. TOC entries need not carry a kind.
+function userSections(document) {
+  const excluded = new Set((document.errorCategories || []).flatMap(category => [category.id, ...(category.articles || []).map(article => article.id)]));
+  for (const passage of document.passages || []) if (!userKind(passage) || passage.hiddenReasons) excluded.add(passage.id);
+  const visible = passage => passage && !excluded.has(passage.id) && !passage.hiddenReasons && (!passage.kind || userKind(passage));
+  return (document.sections || []).filter(visible).map(section => ({ ...section, items: (section.items || []).filter(visible) }));
+}
+function userKind(passage) { return ['chapters', 'topics'].includes(passage?.kind); }
+function userPassages(document) { return userSections(document).flatMap(section => [section, ...section.items]); }
+async function browserDocument(options) {
+  const result = await manualRequest('document', {}, options);
+  const sections = userSections(result), ids = new Set(sections.flatMap(section => [section, ...section.items]).map(passage => passage.id));
+  return { ...result, sections, errorCategories: [], passages: (result.passages || []).filter(passage => ids.has(passage.id) && userKind(passage) && !passage.hiddenReasons) };
+}
 
 async function loadToc() {
   const owner = dialog, serial = operation, generation = lifecycle;
   const current = await manualRequest('toc');
   if (!dialog || dialog !== owner || serial !== operation || generation !== lifecycle) throw new ManualFailure('CANCELLED');
   if (current.revision !== config.revision) throw new ManualFailure('REVISION_CHANGED');
-  toc = current;
-  dialog.title.textContent = current.title; dialog.subtitle.textContent = [current.subtitle, current.reviewedAt ? `Gecontroleerd: ${current.reviewedAt}` : ''].filter(Boolean).join(' · ');
+  toc = { ...current, sections: userSections(current), errorCategories: [], passages: [] };
+  dialog.title.textContent = current.title;
   renderNav();
+  await loadTools(owner, serial, generation);
+}
+
+async function loadTools(owner, serial, generation, verifiedDocument = null) {
+  try {
+    const document = verifiedDocument || await browserDocument();
+    if (dialog !== owner || serial !== operation || generation !== lifecycle) return;
+    if (!isManualEnabled() || !document.enabled) throw new ManualFailure('MANUAL_DISABLED');
+    if (document.revision !== config.revision) throw new ManualFailure('REVISION_CHANGED');
+    const docIds = new Set(userPassages(document).map(passage => passage.id));
+    const ids = new Set(userPassages(toc).filter(passage => docIds.has(passage.id)).map(passage => passage.id));
+    // Plain list mode: show only permitted, configured tools. Health and
+    // availability labels are deliberately not part of the visible projection.
+    const tools = projectManualTools(document, ids)?.filter(tool => tool.navigable).map(tool => ({
+      id: tool.id, category: tool.category, name: tool.name, passageId: tool.passageId,
+    })) || null;
+    const signature = JSON.stringify(tools);
+    if (signature === owner.toolsSignature) return;
+    owner.toolsSignature = signature;
+    const scroll = owner.tools.scrollTop;
+    const toggle = node('button', 'Beschikbare tools', {
+      type: 'button', class: 'gc-manual-tools-toggle', 'aria-expanded': String(owner.toolsOpen), 'aria-controls': 'gc-manual-tool-groups' });
+    const heading = node('h2'); heading.append(toggle);
+    const body = node('div', null, { id: 'gc-manual-tool-groups', class: 'gc-manual-tool-groups' });
+    body.hidden = !owner.toolsOpen;
+    toggle.addEventListener('click', event => { event.stopPropagation(); owner.toolsOpen = !owner.toolsOpen; body.hidden = !owner.toolsOpen; toggle.setAttribute('aria-expanded', String(owner.toolsOpen)); });
+    owner.tools.replaceChildren(heading, body);
+    if (!tools) { body.append(node('p', 'Tooloverzicht niet beschikbaar.')); return; }
+    for (const [category, title] of [['action', 'Tools'], ['retrieval', 'Informatie ophalen']]) {
+      const entries = tools.filter(tool => tool.category === category);
+      const group = node('section', null, { class: 'gc-manual-tool-group', 'data-tool-category': category });
+      group.append(node('h3', title));
+      if (!entries.length) group.append(node('p', 'Geen tools beschikbaar.'));
+      for (const tool of entries) {
+        const row = node('div', null, { class: 'gc-manual-tool' });
+        const name = node('button', tool.name, { type: 'button', 'aria-label': tool.name });
+        name.addEventListener('click', event => { event.stopPropagation(); navigate(tool.passageId, document.revision); });
+        row.append(name);
+        group.append(row);
+      }
+      body.append(group);
+    }
+    owner.tools.scrollTop = scroll;
+    if (owner.validating) setAccessBusy(owner, true);
+   } catch (error) { if (dialog === owner && serial === operation && generation === lifecycle) throw error; }
 }
 
 function passageButton(passage, revision, className = '') {
   const button = node('button', passage.title, { type: 'button', class: className, 'data-manual-id': passage.id });
-  button.addEventListener('click', () => navigate(passage.id, revision));
+  button.addEventListener('click', event => { event.stopPropagation(); navigate(passage.id, revision); });
   return button;
 }
 
 function renderNav() {
   if (!dialog || !toc) return;
+  const scroll = dialog.nav.scrollTop;
   dialog.nav.replaceChildren();
-  const home = node('button', 'Inhoudsopgave', { type: 'button' });
-  home.addEventListener('click', () => { dialog.search.value = ''; renderNav(); dialog.article.replaceChildren(node('h2', 'Kies een onderwerp')); active = null; status('Actuele inhoudsopgave.'); });
-  dialog.nav.append(home);
   for (const section of toc.sections) {
     const group = node('div', null, { class: 'gc-manual-nav-group' });
-    group.append(passageButton(section, toc.revision, 'gc-manual-chapter'));
-    for (const item of section.items) group.append(passageButton(item, toc.revision, 'gc-manual-topic'));
+    const heading = node('h2');
+    const children = node('div', null, { id: `gc-manual-children-${section.id}` });
+    children.hidden = !dialog.openChapters.has(section.id);
+    const chapter = node('button', section.title, { type: 'button', class: 'gc-manual-chapter', 'data-manual-id': section.id,
+      'aria-expanded': String(!children.hidden), 'aria-controls': children.id });
+    chapter.addEventListener('click', event => {
+      event.stopPropagation();
+      if (dialog.validating) return;
+      if (dialog.openChapters.has(section.id)) dialog.openChapters.delete(section.id); else dialog.openChapters.add(section.id);
+      navigate(section.id, toc.revision, false);
+    });
+    heading.append(chapter); group.append(heading, children);
+    for (const item of section.items) children.append(passageButton(item, toc.revision, 'gc-manual-topic'));
     dialog.nav.append(group);
   }
-  if (toc.errorCategories.length) dialog.nav.append(node('h2', 'Problemen en foutmeldingen'));
-  for (const category of toc.errorCategories) {
-    const details = node('details'); details.append(node('summary', `${category.title} (${category.articles.length})`));
-    for (const article of category.articles) details.append(passageButton(article, toc.revision, 'gc-manual-topic'));
-    dialog.nav.append(details);
+  for (const button of dialog.nav.querySelectorAll('[data-manual-id]')) if (button.getAttribute('data-manual-id') === active) button.setAttribute('aria-current', 'page');
+  dialog.nav.scrollTop = scroll;
+  const selected = dialog.nav.querySelector('[aria-current="page"]');
+  if (selected) {
+    // Scroll only this sidebar, never modal/document/native chat ancestors.
+    const box = selected.getBoundingClientRect(), navBox = dialog.nav.getBoundingClientRect();
+    if (box.top < navBox.top) dialog.nav.scrollTop += box.top - navBox.top;
+    else if (box.bottom > navBox.bottom) dialog.nav.scrollTop += box.bottom - navBox.bottom;
   }
+  if (dialog.validating) setAccessBusy(dialog, true);
 }
 
-function updateHistory() {
-  if (!dialog) return;
-  dialog.previous.disabled = dialog.historyIndex <= 0;
-  dialog.next.disabled = dialog.historyIndex >= dialog.history.length - 1;
-}
-
-function historyNavigate(delta) {
-  const index = dialog.historyIndex + delta;
-  const target = dialog.history[index];
-  if (!target) return;
-  dialog.historyIndex = index; updateHistory();
-  navigate(target.id, target.revision, false);
-}
-
-async function navigate(id, revision, remember = true) {
-  if (!dialog) return;
-  const serial = ++operation;
-  dialog.article.replaceChildren(); active = null; status('Passage laden…');
-  try {
-    const result = await manualRequest('get', { id, revision });
-    if (!dialog || serial !== operation) return;
-    if (result.revision !== revision || !result.passage || result.passage.hiddenReasons) throw new ManualFailure('REVISION_CHANGED');
-    active = result.passage.id;
-    if (remember && dialog.history[dialog.historyIndex]?.id !== active) {
-      dialog.history = dialog.history.slice(0, dialog.historyIndex + 1);
-      dialog.history.push({ id: active, revision });
-      if (dialog.history.length > 80) dialog.history.shift();
-      dialog.historyIndex = dialog.history.length - 1;
+async function navigate(id, revision, expand = true) {
+  if (!dialog || dialog.validating || dialog.sending) return;
+  if (active === id && toc?.revision === revision) {
+    // A click back on the visible passage cancels any intervening pending read.
+    if (dialog.article.getAttribute('aria-busy') === 'true') {
+      operation++; dialog.article.setAttribute('aria-busy', 'false');
+      const passage = toc.sections.flatMap(section => [section, ...section.items]).find(item => item.id === id);
+      status(`Geopend: ${passage?.title || ''}`);
     }
-    updateHistory();
-    const article = articleNode(result.passage);
+    renderNav(); return;
+  }
+  const serial = ++operation;
+  dialog.article.setAttribute('aria-busy', 'true'); status('Passage laden…');
+  try {
+    if (!toc || toc.revision !== revision) throw new ManualFailure('REVISION_CHANGED');
+    if (!userPassages(toc).some(passage => passage.id === id)) throw new ManualFailure('PASSAGE_NOT_FOUND');
+    const result = await manualRequest('get', { id, revision });
+    if (!dialog || dialog.validating || serial !== operation) return;
+    if (result.revision !== revision || !result.passage || result.passage.hiddenReasons) throw new ManualFailure('REVISION_CHANGED');
+    if (result.passage.id !== id || !userKind(result.passage)) throw new ManualFailure('PASSAGE_NOT_FOUND');
+    renderPassage(result.passage, revision, expand);
+  } catch (error) { if (serial === operation) showFailure(error); }
+  finally { if (dialog && serial === operation) dialog.article.setAttribute('aria-busy', 'false'); }
+}
+
+function renderPassage(passage, revision, expand = true, focus = true) {
+    active = passage.id;
+    dialog.passageSignature = JSON.stringify(passage);
+    const chapter = toc.sections.find(section => [section, ...section.items].some(passage => passage.id === active));
+    if (expand || chapter?.id !== active) dialog.openChapters.add(chapter.id);
+    const article = articleNode(passage);
     article.classList.add('gc-manual-highlight');
     setTimeout(() => article.classList.remove('gc-manual-highlight'), 1600);
     const related = node('div', null, { class: 'gc-manual-related' });
-    for (const ref of result.passage.related || []) {
-      const target = toc?.sections.flatMap(s => [s, ...s.items]).concat(toc.errorCategories.flatMap(c => c.articles)).find(p => p.id === ref.id);
+    for (const ref of passage.related || []) {
+      const target = userPassages(toc).find(p => p.id === ref.id);
       if (target) related.append(passageButton(target, revision));
     }
-    dialog.article.replaceChildren(article, related); dialog.article.scrollTop = 0;
-    for (const button of dialog.nav.querySelectorAll('[data-manual-id]')) { if (button.getAttribute('data-manual-id') === active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current'); }
+    dialog.article.replaceChildren(article, questionAction(passage, revision), related); dialog.article.scrollTop = 0;
+    renderNav();
     dialog.modal.classList.remove('gc-manual-show-nav');
     dialog.modal.querySelector('.gc-manual-nav-toggle').setAttribute('aria-expanded', 'false');
-    dialog.article.focus(); status(`Geopend: ${result.passage.title}`);
-  } catch (error) { if (serial === operation) showFailure(error); }
+    if (focus) dialog.article.focus({ preventScroll: true }); status(`Geopend: ${passage.title}`);
+}
+
+function questionAction(passage, revision) {
+  const owner = dialog, generation = lifecycle, userId = identity;
+  const panel = node('section', null, { class: 'gc-manual-question', 'aria-label': 'Vraag dit aan de chatbot' });
+  const label = node('label', 'Je vraag', { for: 'gc-manual-question' });
+  const input = node('input', null, { id: 'gc-manual-question', type: 'text', maxlength: '2000', placeholder: `Wat wil je weten over ${passage.title}?` });
+  const ask = node('button', 'Vraag dit aan de chatbot', { type: 'button' });
+  const note = node('p', '', { role: 'status', 'aria-live': 'polite' });
+  panel.append(label, input, ask, note);
+  const current = () => dialog === owner && !owner.validating && owner.article.getAttribute('aria-busy') !== 'true' && panel.isConnected && generation === lifecycle && active === passage.id &&
+    isManualEnabled() && config.revision === revision && identity === userId;
+  let busy = false;
+  const prepare = async () => {
+    if (busy || !current()) return;
+    if (!input.value?.trim()) { note.textContent = 'Vul eerst je vraag in.'; input.focus({ preventScroll: true }); return; }
+    busy = true; owner.sending = true; ask.disabled = true; panel.setAttribute('aria-busy', 'true');
+    try {
+      const result = await prepareManualHandoff({ session: owner.composer, userId, id: passage.id, revision, question: input.value,
+        current, close: () => { if (dialog === owner) closeHelpModal(); },
+        validate: async () => {
+          if (await manualAuthBootstrap() !== userId) throw new ManualFailure('UNAUTHORIZED');
+          const latest = await manualRequest('config');
+          if (!latest.enabled) throw new ManualFailure('MANUAL_DISABLED');
+          if (latest.revision !== revision) throw new ManualFailure('REVISION_CHANGED');
+          const permitted = await manualRequest('toc');
+          if (permitted.revision !== revision) throw new ManualFailure('REVISION_CHANGED');
+          if (!userPassages(permitted).some(item => item.id === passage.id)) throw new ManualFailure('PASSAGE_NOT_FOUND');
+          const verified = await manualRequest('get', { id: passage.id, revision });
+          if (verified.revision !== revision) throw new ManualFailure('REVISION_CHANGED');
+          if (await manualAuthBootstrap() !== userId) throw new ManualFailure('UNAUTHORIZED');
+          return verified.passage;
+        } });
+      if (!current()) return;
+      if (!result) note.textContent = 'Verzenden gestopt: je concept, account of toegang is gewijzigd, of de native chatkoppeling is niet beschikbaar. Er wordt niet automatisch opnieuw verzonden.';
+    } catch (error) {
+      if (current()) {
+        if (error instanceof ManualFailure) showFailure(error);
+        else note.textContent = 'De verzendstatus is onbekend. Controleer je gesprek; de vraag wordt niet opnieuw verzonden.';
+      }
+    }
+    finally { busy = false; owner.sending = false; ask.disabled = owner.validating; panel.setAttribute('aria-busy', 'false'); }
+  };
+  ask.addEventListener('click', event => {
+    event.stopPropagation();
+    if (!owner.composer) { note.textContent = 'De native chatkoppeling is hier niet beschikbaar. Je gesprek blijft ongewijzigd.'; return; }
+    prepare();
+  });
+  return panel;
 }
 
 function showFailure(error) {
   if (!dialog || error?.code === 'CANCELLED') return;
-  if (['UNAUTHORIZED', 'MANUAL_DISABLED', 'MANUAL_UNAVAILABLE'].includes(error?.code)) {
-    toc = null; dialog.nav.replaceChildren(); dialog.title.textContent = 'Handleiding'; dialog.subtitle.textContent = '';
-    dialog.history = []; dialog.historyIndex = -1; updateHistory();
+  if (['UNAUTHORIZED', 'MANUAL_DISABLED', 'MANUAL_UNAVAILABLE', 'REVISION_CHANGED'].includes(error?.code)) {
+    toc = null; dialog.resizer.cancel(); dialog.tools.replaceChildren(); dialog.toolsSignature = null; dialog.nav.replaceChildren(); dialog.title.textContent = 'Handleiding';
+    dialog.openChapters.clear();
     clearPrint(); cleanupManualEntrypoints();
-    if (error.code === 'UNAUTHORIZED') { authenticated = false; config = { enabled: false }; prefs = null; updateEntrypoints(); }
+    if (error.code === 'UNAUTHORIZED') { authenticated = false; identity = null; config = { enabled: false }; prefs = null; updateEntrypoints(); }
     else if (error.code === 'MANUAL_DISABLED') { config = { enabled: false }; updateEntrypoints(); }
   }
   active = null; dialog.article.replaceChildren(node('h2', 'Passage niet beschikbaar'), node('p', failureText(error)));
+  renderNav();
   status(failureText(error));
-  const retry = node('button', 'Actuele inhoudsopgave laden', { type: 'button' });
-  retry.addEventListener('click', async () => { await recheckManual(true); if (isManualEnabled()) { try { await loadToc(); dialog?.article.replaceChildren(node('h2', 'Kies een actueel onderwerp')); status('Actuele inhoudsopgave geladen. Het oude citaat is niet opnieuw geopend.'); } catch (err) { status(failureText(err)); } } });
+  const retry = node('button', 'Actuele onderwerpen laden', { type: 'button' });
+  retry.addEventListener('click', async () => { await recheckManual(true); if (isManualEnabled()) { try { await loadToc(); dialog?.article.replaceChildren(node('h2', 'Kies een actueel onderwerp')); status('Actuele onderwerpen geladen. Het oude citaat is niet opnieuw geopend.'); } catch (err) { status(failureText(err)); } } });
   dialog.article.append(retry);
 }
 
-async function searchManual() {
-  if (!dialog) return;
-  const query = dialog.search.value.trim(); const serial = ++searchOperation;
-  if (!query) { renderNav(); status('Inhoudsopgave geladen.'); return; }
-  status('Zoeken…');
-  try {
-    const result = await manualRequest('search', { query, limit: 50, revision: toc?.revision || config.revision });
-    if (!dialog || serial !== searchOperation) return;
-    if (result.revision !== config.revision) throw new ManualFailure('REVISION_CHANGED');
-    dialog.nav.replaceChildren(node('h2', 'Zoekresultaten'));
-    dialog.modal.classList.add('gc-manual-show-nav');
-    dialog.modal.querySelector('.gc-manual-nav-toggle').setAttribute('aria-expanded', 'true');
-    for (const item of result.results) {
-      const button = passageButton(item, result.revision, 'gc-manual-result');
-      button.append(node('span', item.snippet, { class: 'gc-manual-snippet' })); dialog.nav.append(button);
-    }
-    if (!result.results.length) dialog.nav.append(node('p', 'Geen resultaten. Probeer een andere term of een exacte foutcode.'));
-    status(`${result.total} resultaten${result.total > 50 ? '; de eerste 50 worden getoond. Verfijn je zoekterm.' : '.'}`);
-  } catch (error) { if (serial === searchOperation) showFailure(error); }
-}
-
 async function printManual() {
+  if (dialog?.validating || dialog?.sending) return;
   const owner = dialog, generation = lifecycle;
   clearPrint();
   status('Alle toegestane inhoud voor print laden…');
@@ -431,21 +567,16 @@ async function printManual() {
     if (!dialog || result.revision !== config.revision || !result.enabled) throw new ManualFailure('REVISION_CHANGED');
     clearPrint();
     const print = node('section', null, { id: 'gc-manual-print' });
-    print.append(node('h1', result.title), node('p', result.subtitle), node('p', `Handleidingrevisie: ${result.revision}`));
+    print.append(node('h1', result.title), node('p', `Handleidingrevisie: ${result.revision}`));
     // Group by the authenticated compiled document, never private defaults.
-    const passages = new Map(result.passages.filter(passage => !passage.hiddenReasons).map(passage => [passage.id, passage]));
-    for (const section of result.sections) for (const item of [section, ...section.items]) {
+    const passages = new Map(result.passages.filter(passage => userKind(passage) && !passage.hiddenReasons).map(passage => [passage.id, passage]));
+    for (const section of userSections(result)) for (const item of [section, ...section.items]) {
       if (passages.has(item.id)) print.append(articleNode(passages.get(item.id), item.id === section.id ? 'h2' : 'h3'));
-    }
-    if (result.errorCategories.length) print.append(node('h2', 'Problemen en foutmeldingen'));
-    for (const category of result.errorCategories) {
-      print.append(node('h3', category.title));
-      for (const article of category.articles) if (passages.has(article.id)) print.append(articleNode(passages.get(article.id), 'h4'));
     }
     document.body.append(print); print.inert = false;
     const cleanup = () => { print.remove(); window.removeEventListener('afterprint', cleanup); if (printCleanup === cleanup) printCleanup = null; };
     printCleanup = cleanup;
     window.addEventListener('afterprint', cleanup);
-    window.print(); status('Printweergave bevat alle zichtbare hoofdstukken, onderwerpen en foutartikelen.');
+    window.print(); status('Printweergave bevat alleen zichtbare hoofdstukken en onderwerpen, geen foutencatalogus.');
   } catch (error) { if (dialog === owner && generation === lifecycle) showFailure(error); }
 }

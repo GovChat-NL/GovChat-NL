@@ -5,13 +5,14 @@ export class ManualFailure extends Error {
   constructor(code, message, status = 0) { super(message); this.code = code; this.status = status; }
 }
 
-export async function manualAuthBootstrap() {
+export async function manualAuthBootstrap(forceRefresh = false) {
   const controller = new AbortController();
   let timer;
   try {
     return await Promise.race([(async () => {
-      // A newly activated app/login must not reuse another login's cached token.
-      await getLibreChatAuthToken(true);
+      // Verify identity on every bootstrap, but reuse/coalesce the shared token
+      // flow. A topic read must not rotate the native application's session.
+      await getLibreChatAuthToken(forceRefresh);
       const responses = await Promise.all(['/api/user', '/api/config'].map(path => librechatFetch(path, { cache: 'no-store', signal: controller.signal })));
       if (responses.some(response => !response.ok)) throw new ManualFailure('UNAUTHORIZED');
       const [user, appConfig] = await Promise.all(responses.map(response => response.json()));

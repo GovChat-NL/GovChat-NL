@@ -6,11 +6,14 @@ const { fixture } = require("./fixture");
 test("defaults off, separate automatic policy and reviewed Limburg precedence", () => {
   assert.equal(m.resolve().enabled, false); assert.equal(m.resolve().autoOpen, "never");
   const l = m.resolve({ profile: "limburg", organization: { appName: "", helpdeskEmail: "" } });
-  assert.equal(l.organization.appName, ""); assert.equal(l.organization.helpdeskEmail, ""); assert.equal(l.organization.aiEmail, "ai@prvlimburg.nl");
+  assert.equal(l.organization.appName, ""); assert.equal(l.organization.helpdeskEmail, ""); assert.equal(l.organization.aiEmail, "");
+  assert.equal(l.organization.trainingEmail, ""); assert.equal(l.organization.courseUrl, "");
+  assert.equal(m.resolve({ profile: "limburg", organization: { aiEmail: "support@example.invalid" } }).organization.aiEmail, "support@example.invalid");
   assert.equal(m.compile(l).passages.length, 0);
   const all = m.compile({ ...m.resolve(), enabled: true }, { capabilities: m.CAPABILITIES, rights: m.RIGHTS });
   for (const id of ["sec1", "sec2", "sec3", "beleidskompas", "chat-geschiedenis", "document-upload", "bestanden-verwijderen", "prompt-variabelen", "prompt-versies"]) assert.ok(all.passages.some(p => p.id === id), id);
-  assert.ok(all.passages.length > 300);
+  assert.ok(all.passages.length > 60); assert.equal(all.errorCategories.length, 0);
+  assert.ok(m.compile({ ...m.resolve(), enabled: true }, { capabilities: m.CAPABILITIES, rights: m.RIGHTS, audience: "agent" }).passages.length > 300);
   assert.ok(!all.errorCategories.some(c => c.id === "appendix-errors"));
   assert.ok(m.compile({ ...m.resolve(), enabled: true }, { preview: true }).passages.length > 600);
   assert.match(all.passages.find(p => p.id === "document-kwaliteit").text, /XLSM/);
@@ -22,17 +25,17 @@ test("hierarchical flags, capabilities and rights cannot be overridden in any re
     v.enabled = on(0); v.visibility.chapters.intro = on(1); v.visibility.topics.secret = true;
     v.visibility.errors = on(2); v.visibility.categories.category = on(3); v.visibility.articles.err1 = on(4);
     const caps = ["chat", ...(on(5) ? ["prompts"] : []), ...(on(6) ? ["upload"] : [])], rights = on(7) ? ["prompts.share"] : [];
-    const doc = m.compile(v, { revision: "rev", capabilities: caps, rights });
     const secret = on(0) && on(1) && on(5) && on(7), error = on(0) && on(2) && on(3) && on(4) && on(6);
-    assert.equal(doc.passages.some(p => p.id === "secret"), secret);
-    assert.equal(doc.passages.some(p => p.id === "err1"), error);
     for (const agent of [false, true]) {
+      const doc = m.compile(v, { revision: "rev", capabilities: caps, rights, audience: agent ? "agent" : "browser" });
+      assert.equal(doc.passages.some(p => p.id === "secret"), secret);
+      assert.equal(doc.passages.some(p => p.id === "err1"), agent && error);
       assert.equal(readManual(doc, { action: "search", query: "Vertrouwelijke" }, agent).results.length, secret ? 1 : 0);
       if (!secret) assert.throws(() => readManual(doc, { action: "get", id: "secret" }, agent), e => e.code === "PASSAGE_NOT_FOUND");
-      if (!error) assert.throws(() => readManual(doc, { action: "get", id: "err1" }, agent), e => e.code === "PASSAGE_NOT_FOUND");
+      if (!agent || !error) assert.throws(() => readManual(doc, { action: "get", id: "err1" }, agent), e => e.code === "PASSAGE_NOT_FOUND");
+      if (!secret) assert.ok(!doc.passages.some(p => p.html.includes("manual=secret")));
+      assert.equal(doc.errorCategories.length > 0, agent && error);
     }
-    if (!secret) assert.ok(!doc.passages.some(p => p.html.includes("manual=secret")));
-    assert.equal(doc.errorCategories.length > 0, error);
   }
 });
 test("sanitization, text placeholders, safe links, stable IDs and hidden link removal", () => {

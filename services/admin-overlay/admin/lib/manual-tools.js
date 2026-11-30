@@ -1,0 +1,58 @@
+"use strict";
+
+// Public product vocabulary only. Never derive labels/IDs from private configuration.
+const CATALOG = Object.freeze([
+  { id: "calculator", key: "calculator", category: "action", name: "Rekenen met de calculator", passageId: "tools-rekenen", nodeId: "ToolCalculator" },
+  { id: "image", key: "image", category: "action", name: "Afbeeldingen maken", passageId: "apps-afbeeldingen", nodeId: "ToolImageGeneration" },
+  { id: "simplifier", key: "simplifier", category: "action", name: "Tekst vereenvoudigen", passageId: "apps-versimpelaar", appId: "versimpelaar" },
+  { id: "transcript", key: "transcript", category: "action", name: "Opnamen transcriberen", passageId: "apps-transcript", appId: "transcriptie" },
+  { id: "time", key: "time", category: "action", name: "Tijd en tijdzones berekenen", passageId: "tools-tijd", nodeId: "ToolTime" },
+  { id: "nos", key: "nos_news", category: "retrieval", name: "Nieuws zoeken bij NOS", sourceName: "NOS", passageId: "tools-nieuws", nodeId: "ToolNosNews" },
+  { id: "l1", key: "l1_news", category: "retrieval", name: "Nieuws zoeken bij L1", sourceName: "L1 Nieuws", passageId: "tools-l1", nodeId: "ToolL1News" },
+  { id: "openbesluitvorming", key: "openbesluitvorming", category: "retrieval", name: "Zoeken in OpenBesluitvorming", sourceName: "OpenBesluitvorming", passageId: "apps-openbesluitvorming", nodeId: "ToolOpenBesluitvormingSearch" },
+  { id: "topdesk", key: "topdesk", category: "retrieval", name: "Zoeken in TOPdesk", sourceName: "TOPdesk", passageId: "apps-topdesk", nodeId: "ToolTopdeskKnowledgeSearch" },
+  { id: "holidays", key: "holidays", category: "retrieval", name: "Feestdagen opzoeken bij OpenHolidays", sourceName: "OpenHolidays API", passageId: "tools-feestdagen", nodeId: "ToolHolidays" },
+].map(Object.freeze));
+const object = value => value && typeof value === "object" && !Array.isArray(value);
+const SOURCE_PASSAGES = Object.freeze({ "tools-nieuws": "bron-nos", "tools-l1": "bron-l1", "apps-openbesluitvorming": "bron-openbesluitvorming", "apps-topdesk": "bron-topdesk" });
+const booleanStatus = value => value === true ? "available" : value === false ? "disabled" : "unknown";
+const combine = (...states) => states.includes("disabled") ? "disabled" : states.every(state => state === "available") ? "available" : "unknown";
+
+function configuredToolAvailability({ features, tools, apps } = {}) {
+  const result = {};
+  for (const tool of CATALOG) {
+    let state = "unknown";
+    if (tool.appId) {
+      // These are existing standalone apps, not invented orchestrator tools.
+      if (object(apps) && typeof apps.enabled === "boolean" && Array.isArray(apps.apps)) {
+        const matches = apps.apps.filter(app => object(app) && app.id === tool.appId);
+        const app = matches.length === 1 ? matches[0] : null;
+        state = apps.enabled === false || matches.length === 0 ? "disabled" : app && (app.enabled === undefined || typeof app.enabled === "boolean") ? booleanStatus(app.enabled !== false) : "unknown";
+      }
+    } else {
+      const native = object(features?.toolAvailability) ? features.toolAvailability[tool.key] : "unknown";
+      state = ["available", "disabled", "unknown"].includes(native) ? native : "unknown";
+      if (["calculator", "time", "nos_news", "l1_news", "holidays"].includes(tool.key)) state = combine(state, booleanStatus(object(tools?.tools) ? tools.tools[tool.key] : undefined));
+    }
+    result[tool.key] = state;
+  }
+  return result;
+}
+
+function projectTools(document, availability = {}, reasons = {}, deniedRights = []) {
+  const permitted = new Set(document.sections.flatMap(section => [section.id, ...section.items.map(item => item.id)]));
+  return CATALOG.map(tool => {
+    const why = reasons[tool.passageId] || [];
+    let status = ["available", "disabled", "denied", "unknown"].includes(availability[tool.key]) ? availability[tool.key] : "unknown";
+    // Hide configuration applicability as well as passage IDs behind admin visibility.
+    if (why.some(reason => /-hidden$/.test(reason))) status = "disabled";
+    else if (why.some(reason => reason.startsWith("right:") && deniedRights.includes(reason.slice(6)))) status = "denied";
+    else if (status === "available" && (!permitted.has(tool.passageId) || why.length)) status = "unknown";
+    const navigable = status === "available" && permitted.has(tool.passageId);
+    return { id: tool.id, category: tool.category, name: tool.name, status,
+      // Empty strings invalidate the current frontend's whole catalog. toc is a
+      // public generic reference, never a hidden detail ID; unavailable cannot navigate.
+      passageId: navigable ? tool.passageId : "toc", ...(navigable && tool.sourceName ? { sourceName: tool.sourceName } : {}) };
+  });
+}
+module.exports = { CATALOG, SOURCE_PASSAGES, configuredToolAvailability, projectTools };

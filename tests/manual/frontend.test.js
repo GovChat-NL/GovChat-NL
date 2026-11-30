@@ -8,6 +8,7 @@ const crypto = require('node:crypto').webcrypto;
 
 function moduleFixture(file, names, extra = {}) {
   const source = fs.readFileSync(path.join(__dirname, '../../overlay/src/shared', file), 'utf8')
+    .replace(/\r\n/g, '\n')
     .replace(/^import .*;\n/gm, '').replace(/export (async )?function /g, '$1function ').replace(/export class /g, 'class ');
   const context = vm.createContext({ crypto, TextEncoder, URLSearchParams, AbortController, setTimeout, clearTimeout, ...extra });
   vm.runInContext(source + `\nthis.exports = {${names.join(',')}}`, context);
@@ -52,7 +53,7 @@ test('bootstrap awaits standard auth before verifying current user and app confi
     getLibreChatAuthToken: async force => { calls.push(['token', force]); },
     librechatFetch: async url => { calls.push(url); return { ok: true, json: async () => url === '/api/user' ? { id: 'trusted' } : { interface: {} } }; },
   });
-  assert.equal(await mod.manualAuthBootstrap(), 'trusted'); assert.equal(calls[0][0], 'token'); assert.equal(calls[0][1], true);
+  assert.equal(await mod.manualAuthBootstrap(), 'trusted'); assert.equal(calls[0][0], 'token'); assert.equal(calls[0][1], false);
   assert.ok(calls.includes('/api/user')); assert.ok(calls.includes('/api/config'));
 });
 

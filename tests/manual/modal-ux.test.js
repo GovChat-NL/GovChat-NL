@@ -1,0 +1,408 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { dom, settle } = require('./editor-dom-fixture');
+const shared = path.join(__dirname, '../../overlay/src/shared');
+const read = file => fs.readFileSync(path.join(shared, file), 'utf8').replace(/\r\n/g, '\n');
+
+// Execute production dialog and safe renderer with the existing deterministic
+// DOM double. Geometry/CSS assertions here are not a real browser layout test.
+function harness(t, sourceDocument = fixture()) {
+  const document = dom('<html><head></head><body><button>Open</button></body></html>');
+  const create = document.createElement;
+  const upgrade = element => {
+    element.style = {}; element.inert = false;
+    Object.defineProperty(element, 'tagName', { get: () => element.localName.toUpperCase() });
+    const html = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), 'innerHTML');
+    Object.defineProperty(element, 'innerHTML', { get: () => html.get.call(element), set(value) {
+      html.set.call(element, value); for (const child of (element.content || element).childNodes) upgrade(child);
+    } });
+    Object.defineProperty(element, 'isConnected', { get: () => element === document || !!element.parentNode?.isConnected });
+    element.appendChild = child => { element.append(child); return child; };
+    element.hasAttribute = key => element.getAttribute(key) !== null;
+    const matches = element.matches.bind(element);
+    element.matches = selector => {
+      const attr = /^\[([^=\]]+)(?:="([^"]*)")?\]$/.exec(selector);
+      if (attr) return attr[2] === undefined ? element.hasAttribute(attr[1]) : element.getAttribute(attr[1]) === attr[2];
+      return matches(selector);
+    };
+    const query = element.querySelectorAll.bind(element);
+    element.querySelectorAll = selector => {
+      if (selector.includes(',')) return selector.split(',').flatMap(part => element.querySelectorAll(part));
+      if (selector.includes(' ')) {
+        const [head, ...rest] = selector.split(' ');
+        return element.querySelectorAll(head).flatMap(root => root.querySelectorAll(rest.join(' ')));
+      }
+      return query(selector);
+    };
+    element.removeEventListener = (type, fn) => { element.listeners[type] = (element.listeners[type] || []).filter(value => value !== fn); };
+    element.click = () => { if (!element.disabled) element.dispatch('click', { stopPropagation() { element.propagationStopped = true; }, preventDefault() {} }); };
+    const classes = () => new Set((element.className || '').split(/\s+/).filter(Boolean));
+    element.classList = {
+      contains: value => classes().has(value),
+      add(value) { const all = classes(); all.add(value); element.className = [...all].join(' '); },
+      remove(value) { const all = classes(); all.delete(value); element.className = [...all].join(' '); },
+      toggle(value) { const on = !this.contains(value); if (on) this.add(value); else this.remove(value); return on; },
+    };
+    element.scrollTop = 0;
+    element.focus = options => { element.focusOptions = options; document.activeElement = element; };
+    element.getBoundingClientRect = () => ({ left: parseFloat(element.style.left) || 220, top: parseFloat(element.style.top) || 100, width: parseFloat(element.style.width) || 1000, height: parseFloat(element.style.height) || 800 });
+    element.scrollIntoView = () => { element.scrolled = true; };
+    element.getClientRects = () => [element.getBoundingClientRect()];
+    element.setPointerCapture = id => { element.capture = id; };
+    element.hasPointerCapture = id => element.capture === id;
+    element.releasePointerCapture = () => { element.capture = null; };
+    for (const child of element.childNodes) upgrade(child);
+    if (element.content) upgrade(element.content);
+    return element;
+  };
+  upgrade(document); document.createElement = name => upgrade(create(name));
+  document.documentElement = document.querySelector('html');
+  document.createDocumentFragment = () => document.createElement('fragment');
+  document.activeElement = document.body.children[0]; const trigger = document.activeElement;
+  const window = document.createElement('window');
+  window.dispatchEvent = event => window.dispatch(event.type, event);
+  Object.assign(window, { innerWidth: 1440, innerHeight: 1000, location: { pathname: '/c/new', search: '' }, print() { window.printed = document.getElementById('gc-manual-print').textContent; } });
+  const calls = []; let response = sourceDocument;
+  class ManualFailure extends Error { constructor(code) { super(code); this.code = code; } }
+  const observers = [];
+  const context = vm.createContext({ document, window, URL, setTimeout: () => 1, clearTimeout() {},
+    CustomEvent: class { constructor(type, options) { this.type = type; this.detail = options?.detail; } },
+    MutationObserver: class { constructor(fn) { this.fn = fn; observers.push(this); } observe() {} disconnect() { this.disconnected = true; } },
+    ResizeObserver: class { constructor(fn) { this.fn = fn; observers.push(this); } observe() {} disconnect() { this.disconnected = true; } },
+    ManualFailure, parseManualHref: () => null, failureText: error => error?.code || 'Niet beschikbaar',
+    cleanupManualEntrypoints() {}, syncManualEntrypoints() {}, manualAuthBootstrap: async () => 'owned-user',
+    manualRequest: async (route, params) => {
+      calls.push({ route, params });
+      if (route === 'config') return { enabled: true, revision: 'r1', autoOpen: 'never' };
+      if (route === 'get') return { revision: 'r1', passage: response.passages.find(passage => passage.id === params.id) };
+      return response;
+    },
+  });
+  const strip = source => source.replace(/^import .*;\n/gm, '').replace(/export (async )?function /g, '$1function ');
+  for (const file of ['manual-resize.js', 'manual-handoff.js', 'manual-tools.js']) vm.runInContext(strip(read(file)), context);
+  vm.runInContext(strip(read('manual-render.js')).replace(/import\.meta\.url/g, "'https://fixture.invalid/manual-render.js'"), context);
+  vm.runInContext(strip(read('help.js')) + '\nloadManualStyles = () => {}; authenticated = true; identity = "owned-user"; config = {enabled:true, revision:"r1", autoOpen:"never"}; this.api = {openManual, closeHelpModal, navigate, printManual, browserDocument, renderNav, userSections};', context);
+  t.after(() => context.api.closeHelpModal());
+  return { ...context.api, document, window, calls, trigger, observers, setResponse(value) { response = value; }, context };
+}
+function fixture() {
+  return { enabled: true, revision: 'r1', title: 'Handleiding', subtitle: 'Intro',
+    sections: [{ id: 'intro', title: 'Welkom', items: [{ id: 'topic', title: 'Onderwerp' }] }, { id: 'second', title: 'Tweede hoofdstuk', items: [] }],
+    errorCategories: [{ id: 'errors', title: 'GEHEIME CATALOGUS', articles: [{ id: 'error', title: 'GEHEIM ARTIKEL' }] }],
+    passages: [
+      { id: 'intro', title: 'Welkom', kind: 'chapters', html: '<p>Veilige intro</p>', related: [{ id: 'error' }, { id: 'topic' }] },
+      { id: 'topic', title: 'Onderwerp', kind: 'topics', html: '<p>Veilige tekst</p>' },
+      { id: 'second', title: 'Tweede hoofdstuk', kind: 'chapters', html: '<p>Tweede tekst</p>' },
+      { id: 'error', title: 'GEHEIM ARTIKEL', kind: 'articles', html: '<p>GEHEIME INHOUD</p>' },
+    ],
+  };
+}
+test('no search UI or requests; qualified chatbot introduction; compact chapter TOC follows active passage', async t => {
+  const h = harness(t); await h.openManual();
+  assert.equal(h.document.getElementById('gc-manual-search'), null);
+  assert.match(h.document.querySelector('.gc-manual-intro').textContent, /ook je vraag aan de chatbot/);
+  assert.match(h.document.querySelector('.gc-manual-intro').textContent, /alleen beschikbaar als/);
+  let groups = h.document.querySelectorAll('.gc-manual-nav-group');
+   assert.equal(groups.length, 2); assert.equal(groups[0].localName, 'div');
+   assert.equal(groups[0].children[0].localName, 'h2'); assert.equal(groups[0].children[1].hidden, false); assert.equal(groups[1].children[1].hidden, true);
+  await h.navigate('second', 'r1'); groups = h.document.querySelectorAll('.gc-manual-nav-group');
+  assert.equal(groups[1].children[1].hidden, false);
+  assert.equal(h.document.querySelectorAll('.gc-manual-chapter').length, 2);
+  assert.doesNotMatch(h.document.body.textContent, /Inhoudsopgave|Vorige|Volgende/);
+  assert.equal(h.document.querySelector('.gc-manual-subtitle'), null);
+  assert.ok(h.calls.every(call => call.route !== 'search'));
+  assert.doesNotMatch(read('help.js'), /searchManual|searchOperation|manualRequest\('search'/);
+});
+test('catalog, category and direct article citations never render or request an article', async t => {
+  const h = harness(t); await h.openManual();
+  assert.doesNotMatch(h.document.body.textContent, /GEHEIM/);
+  assert.equal(h.document.querySelector('.gc-manual-related').children.length, 1);
+  for (const id of ['error', 'errors', 'unknown']) {
+    await h.openManual({ id, revision: 'r1' });
+    assert.doesNotMatch(h.document.body.textContent, /GEHEIM/);
+    assert.equal(h.calls.some(call => call.route === 'get' && call.params.id === id), false);
+  }
+  const result = await h.browserDocument(); assert.equal(result.errorCategories.length, 0);
+  assert.ok(result.passages.every(passage => passage.kind !== 'articles'));
+});
+test('article-kind masquerading as a topic, wrong exact ID, hidden passage and stale revision fail closed', async t => {
+  for (const change of [passage => passage.kind = 'articles', passage => passage.kind = 'article', passage => passage.id = 'other', passage => passage.hiddenReasons = [], passage => delete passage.kind]) {
+    const h = harness(t); await h.openManual(); const response = fixture();
+    change(response.passages[1]);
+    // TOC remains the previously validated snapshot; get returns malformed data.
+    h.setResponse(response);
+    if (response.passages[1].id === 'other') h.context.manualRequest = async () => ({ revision: 'r1', passage: response.passages[1] });
+    await h.navigate('topic', 'r1');
+    assert.equal(h.document.querySelector('.gc-manual-article'), null);
+    assert.equal(h.document.querySelector('.gc-manual-pane').children[0].textContent, 'Passage niet beschikbaar');
+  }
+  const h = harness(t); await h.openManual(); await h.navigate('intro', 'old');
+  assert.equal(h.document.querySelector('.gc-manual-article'), null);
+});
+test('print only includes permitted chapter/topic passages even with catalog IDs injected into sections', async t => {
+  const response = fixture(); response.sections[0].items.push({ id: 'error', title: 'GEHEIM ARTIKEL' });
+  response.sections.push({ id: 'errors', title: 'GEHEIME CATALOGUS', items: [] });
+  response.passages.push({ id: 'orphan', kind: 'topics', title: 'ORPHAN', html: 'ORPHAN' });
+  const h = harness(t, response); await h.openManual(); await h.printManual();
+  assert.match(h.window.printed, /Veilige intro/); assert.match(h.window.printed, /Veilige tekst/);
+  assert.doesNotMatch(h.window.printed, /GEHEIM|ORPHAN|Problemen en foutmeldingen/);
+  h.window.dispatch('afterprint'); assert.equal(h.document.getElementById('gc-manual-print'), null);
+});
+test('eight edge handles, fullscreen restoration and observer/focus/inert cleanup', async t => {
+  const h = harness(t); await h.openManual();
+  const modal = h.document.getElementById('gc-manual-modal');
+  assert.equal(h.trigger.inert, true); assert.equal(h.document.activeElement.localName, 'div');
+  const handles = h.document.querySelectorAll('.gc-manual-resize'); assert.equal(handles.length, 8);
+  assert.equal(h.document.querySelector('input[type="range"]'), null);
+  const west = h.document.querySelector('.gc-manual-resize-w');
+  west.dispatch('pointerdown', { button: 0, pointerId: 7, clientX: 220, clientY: 300, preventDefault() {} });
+  west.dispatch('pointermove', { pointerId: 7, clientX: 320, clientY: 300 });
+  assert.equal(modal.style.left, '320px'); assert.equal(modal.style.width, '900px');
+  west.dispatch('pointercancel'); assert.equal(west.capture, null);
+  const full = h.document.querySelector('.gc-manual-full-toggle'); full.click();
+  assert.equal(full.getAttribute('aria-pressed'), 'true'); assert.ok(handles.every(handle => handle.hidden));
+  full.click(); assert.ok(handles.every(handle => !handle.hidden)); assert.equal(modal.style.width, '900px');
+  h.window.innerWidth = 390; h.window.innerHeight = 280; h.window.dispatch('resize');
+  assert.ok(handles.every(handle => handle.hidden));
+  h.closeHelpModal(); assert.equal(h.document.activeElement, h.trigger); assert.equal(h.trigger.inert, false);
+  assert.ok(h.observers.every(observer => observer.disconnected)); assert.equal(h.window.listeners.resize.length, 0);
+});
+test('CSS provides eight cursor directions, viewport constraints, mobile and narrow-window reflow, isolated print', () => {
+  const css = read('manual.css');
+  assert.match(css, /cursor:ns-resize/); assert.match(css, /cursor:ew-resize/); assert.match(css, /cursor:nesw-resize/); assert.match(css, /cursor:nwse-resize/);
+  assert.doesNotMatch(css, /resize:both|gc-manual-sizing/); assert.match(css, /max-width:calc\(100vw - 48px\)/);
+  assert.match(css, /min-height:min\(320px,calc\(100dvh - 48px\)\)/);
+  assert.match(css, /@container manual \(max-width:760px\)/);
+  assert.match(css, /@media\(max-width:760px\)[\s\S]*?gc-manual-resize \{ display:none/);
+  assert.match(css, /body > \*:not\(#gc-manual-print\)/);
+  assert.doesNotMatch(css, /gc-manual-search|gc-manual-snippet/);
+});
+test('production renderer keeps safe HTML and rejects executable markup', async t => {
+  const response = fixture(); response.passages[0].html = '<p onclick="bad()">Safe<script>BAD SCRIPT</script><img src=x onerror="bad()"><a href="javascript:bad()">Link</a></p>';
+  const h = harness(t, response); await h.openManual();
+  const article = h.document.querySelector('.gc-manual-article');
+  assert.doesNotMatch(article.innerHTML, /onclick|onerror|javascript:|BAD SCRIPT|<script|<img/);
+  await settle();
+});
+test('late get after closing cannot restore a dialog or article', async t => {
+  const h = harness(t); await h.openManual();
+  let resolve;
+  h.context.manualRequest = () => new Promise(done => { resolve = done; });
+  const pending = h.navigate('topic', 'r1'); h.closeHelpModal();
+  resolve({ revision: 'r1', passage: fixture().passages[1] }); await pending;
+  assert.equal(h.document.getElementById('gc-manual-modal'), null);
+  assert.equal(h.document.querySelector('.gc-manual-article'), null);
+  assert.equal(h.document.activeElement, h.trigger);
+});
+test('revision changes, account visibility refresh and logout clear formerly readable passages', async t => {
+  const h = harness(t); await h.openManual(); await h.navigate('topic', 'r1');
+  const response = fixture(); response.sections[0].items = []; response.passages = response.passages.filter(passage => passage.id !== 'topic');
+  h.setResponse(response);
+  await vm.runInContext('recheckManual(true, true)', h.context);
+  assert.equal(h.document.querySelector('.gc-manual-article'), null);
+  assert.equal(h.document.querySelectorAll('[data-manual-id]').some(button => button.getAttribute('data-manual-id') === 'topic'), false);
+  h.context.manualRequest = async route => route === 'config' ? { enabled: true, revision: 'r2', autoOpen: 'never' } : { ...response, revision: 'r2' };
+  await vm.runInContext('recheckManual(true)', h.context);
+  await h.navigate('intro', 'r1'); assert.equal(h.document.querySelector('.gc-manual-article'), null);
+  vm.runInContext('suspendManual()', h.context);
+  assert.equal(h.document.getElementById('gc-manual-modal'), null); assert.equal(h.trigger.inert, false);
+});
+test('stale print document never gets mounted or printed', async t => {
+  const h = harness(t); await h.openManual(); const response = fixture();
+  response.revision = 'old'; h.setResponse(response); await h.printManual();
+  assert.equal(h.document.getElementById('gc-manual-print'), null); assert.equal(h.window.printed, undefined);
+});
+
+test('deep-linked topic expands owning chapter, selects and scrolls topic; one chapter row opens body', async t => {
+  const h = harness(t); await h.openManual({ id: 'topic', revision: 'r1' });
+  const selected = h.document.querySelector('[aria-current="page"]');
+  assert.equal(selected.getAttribute('data-manual-id'), 'topic'); assert.equal(selected.scrolled, undefined);
+  assert.equal(h.document.querySelector('.gc-manual-pane').focusOptions.preventScroll, true);
+  assert.equal(h.document.querySelector('.gc-manual-chapter').getAttribute('aria-expanded'), 'true');
+  assert.equal(h.window.location.pathname, '/c/new'); assert.equal(h.window.location.search, '');
+  h.document.querySelector('.gc-manual-chapter').click(); await settle();
+  assert.equal(h.document.querySelector('[aria-current="page"]').getAttribute('data-manual-id'), 'intro');
+  assert.equal(h.document.querySelector('.gc-manual-chapter').getAttribute('aria-expanded'), 'false');
+});
+
+test('authenticated tools overview is below exact intro, navigates only available permitted IDs', async t => {
+  const response = fixture(); response.tools = [
+    { id: 'a', category: 'action', status: 'available', name: 'Handeling', passageId: 'topic' },
+    { id: 'b', category: 'retrieval', status: 'disabled', name: 'Informatie', passageId: 'topic', sourceName: 'SECRET SOURCE', reason: 'SECRET REASON' },
+    { id: 'c', category: 'action', status: 'available', name: 'Onzichtbaar', passageId: 'error' },
+    { id: 'd', category: 'retrieval', status: 'unknown', name: 'Onbekende tool', passageId: 'topic' },
+  ];
+  const h = harness(t, response); await h.openManual();
+  assert.equal(h.document.querySelector('.gc-manual-intro').textContent, 'Je kunt ook je vraag aan de chatbot stellen. Antwoorden op basis van deze handleiding zijn alleen beschikbaar als de handleidingfunctie voor de chatbot is ingeschakeld.');
+  const overview = h.document.querySelector('.gc-manual-tools');
+  assert.match(overview.textContent, /Beschikbare tools/); assert.match(overview.textContent, /Tools/); assert.match(overview.textContent, /Informatie ophalen/);
+  assert.doesNotMatch(overview.textContent, /SECRET|Handelingen uitvoeren/); assert.equal(overview.querySelectorAll('button').length, 2);
+  const groups = overview.querySelectorAll('.gc-manual-tool-group');
+  assert.equal(groups.length, 2);
+  assert.ok(groups.every(group => group.tagName === 'SECTION'));
+  assert.equal(groups[0].querySelector('h3').textContent, 'Tools');
+  assert.equal(groups[1].querySelector('h3').textContent, 'Informatie ophalen');
+  assert.equal(overview.querySelector('.gc-manual-tools-toggle').textContent, 'Beschikbare tools');
+  assert.doesNotMatch(overview.textContent, /niet beschikbaar|Uitgeschakeld|Onbekende tool|Onzichtbaar/);
+  assert.equal(overview.querySelectorAll('.gc-manual-tool-status,.gc-manual-tool-count').length, 0);
+  overview.querySelector('.gc-manual-tool button').click(); await settle();
+  assert.equal(h.document.querySelector('[aria-current="page"]').getAttribute('data-manual-id'), 'topic');
+});
+
+test('manual question explicit click sends once, preserves draft, and never routes', async t => {
+  const h = harness(t); let draft = '  Existing draft\n ', epoch = 1, focused = false, sends = 0;
+  const scope = Symbol();
+  h.window.addEventListener('govchat:manual-composer', event => event.detail.accept({
+    read: () => ({ userId: 'owned-user', scope, epoch, draft }),
+    send(expected, prompt) { assert.equal(expected.epoch, epoch); assert.doesNotMatch(prompt, /Existing draft/); assert.match(prompt, /Hoe werkt dit/); sends++; epoch++; return true; },
+    focus() { assert.equal(h.document.getElementById('gc-manual-backdrop'), null); assert.equal(h.trigger.inert, false); focused = true; },
+  }));
+  await h.openManual({ id: 'topic', revision: 'r1' });
+  assert.equal(sends, 0);
+  h.document.getElementById('gc-manual-question').value = 'Hoe werkt dit?';
+  h.document.querySelector('.gc-manual-question button').click();
+  h.document.querySelector('.gc-manual-question button').click(); await settle();
+  assert.equal(draft, '  Existing draft\n '); assert.equal(sends, 1); assert.equal(focused, true);
+  assert.equal(h.document.querySelector('.gc-manual-draft-decision'), null);
+  assert.equal(h.window.location.search, ''); assert.equal(h.window.location.pathname, '/c/new');
+  assert.equal(h.calls.filter(call => call.route === 'get' && call.params.id === 'topic').length, 2);
+});
+
+test('current empty permission scope cannot authorize handoff despite previously readable passage', async t => {
+  const h = harness(t); let commits = 0;
+  h.window.addEventListener('govchat:manual-composer', event => event.detail.accept({
+    read: () => ({ userId: 'owned-user', scope: 'existing-chat', epoch: 1, draft: '' }),
+    send() { commits++; return true; }, focus() {},
+  }));
+  await h.openManual({ id: 'topic', revision: 'r1' });
+  const response = fixture(); response.sections = []; response.passages = []; h.setResponse(response);
+  h.document.getElementById('gc-manual-question').value = 'Question';
+  h.document.querySelector('.gc-manual-question button').click(); await settle();
+  assert.equal(commits, 0);
+  assert.equal(h.calls.filter(call => call.route === 'get' && call.params.id === 'topic').length, 1);
+  assert.equal(h.document.querySelector('.gc-manual-article'), null);
+  assert.equal(h.document.querySelector('[aria-current="page"]'), null);
+});
+
+test('lost pointer capture and logout/close release an active resize', async t => {
+  const h = harness(t); await h.openManual();
+  const handle = h.document.querySelector('.gc-manual-resize-ne');
+  const start = () => handle.dispatch('pointerdown', { button: 0, pointerId: 7, clientX: 1220, clientY: 100 });
+  start(); handle.dispatch('lostpointercapture'); assert.equal(handle.capture, null);
+  start(); vm.runInContext('suspendManual()', h.context);
+  assert.equal(handle.capture, null); assert.equal(h.document.querySelector('.gc-manual-resize'), null);
+  assert.equal(h.trigger.inert, false); assert.equal(h.window.listeners.resize.length, 0);
+});
+
+test('repeated navigation uses only local scrolling, keeps header/tools/root/URL stable and performs no auth or overview reads', async t => {
+  const response = fixture(); response.tools = [{ id: 'a', category: 'action', status: 'available', name: 'Tool', passageId: 'topic' }];
+  const h = harness(t, response); await h.openManual();
+  const tools = h.document.querySelector('.gc-manual-tools'), header = h.document.querySelector('.gc-manual-header');
+  const toggle = tools.querySelector('.gc-manual-tools-toggle'); toggle.click();
+  const nav = h.document.getElementById('gc-manual-nav'), pane = h.document.querySelector('.gc-manual-pane');
+  nav.scrollTop = 120; h.document.documentElement.scrollTop = 47;
+  let auth = 0; h.context.manualAuthBootstrap = async () => { auth++; return 'owned-user'; };
+  const initialCalls = h.calls.length, headerBox = header.getBoundingClientRect();
+  for (const id of ['topic', 'second', 'intro', 'topic', 'second', 'topic']) {
+    await h.navigate(id, 'r1');
+    assert.equal(h.document.querySelector('.gc-manual-tools'), tools);
+    assert.equal(tools.querySelector('.gc-manual-tools-toggle'), toggle);
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(h.document.documentElement.scrollTop, 47); assert.equal(nav.scrollTop, 120); assert.equal(pane.scrollTop, 0);
+    assert.deepEqual(header.getBoundingClientRect(), headerBox);
+    assert.ok(h.document.querySelectorAll('[data-manual-id]').every(button => !button.scrolled));
+  }
+  const getCount = h.calls.length; await h.navigate('topic', 'r1'); assert.equal(h.calls.length, getCount);
+  assert.equal(auth, 0); assert.ok(h.calls.slice(initialCalls).every(call => call.route === 'get'));
+  assert.equal(h.window.location.pathname + h.window.location.search, '/c/new');
+  assert.equal(h.document.querySelector('.gc-manual-status').classList.contains('gc-manual-status-quiet'), true);
+  // An already visible selection leaves the sidebar alone; a hidden one moves
+  // only nav.scrollTop, not the root or header.
+  const selected = nav.querySelector('[aria-current="page"]');
+  nav.getBoundingClientRect = () => ({ top: 100, bottom: 500 });
+  selected.getBoundingClientRect = () => ({ top: 180, bottom: 220 });
+  const source = read('help.js'); assert.doesNotMatch(source, /scrollIntoView|replaceState|location\.reload/);
+});
+
+test('access revalidation coalesces and retains exact HTML/nav/tools/expansion/scroll until verified; unchanged data does not rebuild', async t => {
+  const response = fixture(); response.tools = [{ id: 'a', category: 'action', status: 'available', name: 'Tool', passageId: 'topic' }];
+  const h = harness(t, response); await h.openManual({ id: 'topic', revision: 'r1' });
+  const article = h.document.querySelector('.gc-manual-article'), nav = h.document.getElementById('gc-manual-nav');
+  const chapter = nav.querySelector('.gc-manual-chapter'), overview = h.document.querySelector('.gc-manual-tool-groups');
+  const toggle = h.document.querySelector('.gc-manual-tools-toggle');
+  const pane = h.document.querySelector('.gc-manual-pane'); pane.scrollTop = 251; nav.scrollTop = 72;
+  let finish, documents = 0, configs = 0;
+  h.context.manualRequest = async route => {
+    if (route === 'config') { configs++; return { enabled: true, revision: 'r1', autoOpen: 'never' }; }
+    if (route === 'document') { documents++; return new Promise(resolve => { finish = resolve; }); }
+    throw new Error('Unnecessary request: ' + route);
+  };
+  const pending = vm.runInContext('recheckManual(true, true)', h.context);
+  const duplicate = vm.runInContext('recheckManual(true, true)', h.context); await settle();
+  assert.equal(h.document.getElementById('gc-manual-modal').getAttribute('aria-busy'), 'true');
+  assert.equal(h.document.querySelector('.gc-manual-article'), article);
+  assert.equal(nav.querySelector('.gc-manual-chapter'), chapter); assert.equal(chapter.disabled, true);
+  assert.equal(h.document.querySelector('.gc-manual-tool-groups'), overview); assert.equal(pane.scrollTop, 251);
+  await h.navigate('second', 'r1'); assert.equal(h.document.querySelector('.gc-manual-article'), article);
+  finish(response); await Promise.all([pending, duplicate]);
+  assert.equal(documents, 1); assert.equal(configs, 1);
+  assert.equal(h.document.querySelector('.gc-manual-article'), article); assert.equal(nav.querySelector('.gc-manual-chapter'), chapter);
+  assert.equal(h.document.querySelector('.gc-manual-tool-groups'), overview);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true'); assert.equal(chapter.getAttribute('aria-expanded'), 'true');
+  assert.equal(pane.scrollTop, 251); assert.equal(nav.scrollTop, 72); assert.equal(chapter.disabled, false);
+  assert.equal(h.document.getElementById('gc-manual-modal').getAttribute('aria-busy'), 'false');
+});
+
+test('account replacement during revalidation clears old authorized text and tools; late reads after logout cannot restore', async t => {
+  const h = harness(t); await h.openManual();
+  h.context.manualAuthBootstrap = async () => 'different-account';
+  await vm.runInContext('recheckManual(true, true)', h.context);
+  assert.equal(h.document.querySelector('.gc-manual-article'), null);
+  assert.equal(h.document.querySelectorAll('[data-manual-id]').length, 0);
+  assert.match(h.document.querySelector('.gc-manual-pane').textContent, /UNAUTHORIZED/);
+});
+
+test('plain list mode never renders health, status labels or counts even from older responses', async t => {
+  const response = fixture(); response.tools = ['healthy', 'unhealthy', 'unknown'].map((state, i) => ({
+    id: 'tool' + i, category: i ? 'retrieval' : 'action', status: 'available', name: 'Tool ' + i, passageId: 'topic',
+    health: { state, label: 'Verified label', checkedAt: null, scope: 'Authenticated scope' },
+  }));
+  response.tools.push({ ...response.tools[0], id: 'unverified', health: { state: 'healthy', label: '<script>bad</script>', checkedAt: null } });
+  const h = harness(t, response); await h.openManual();
+  const overview = h.document.querySelector('.gc-manual-tools');
+  assert.equal(overview.querySelectorAll('.gc-manual-tool-status,.gc-manual-tool-count').length, 0);
+  assert.equal(overview.querySelectorAll('.gc-manual-tool button').length, 4);
+  assert.doesNotMatch(overview.textContent, /Verified label|Authenticated scope|script|bad|Niet getest|Bronstatus/);
+});
+
+test('click back on visible passage cancels intervening read without clearing text or allowing late navigation', async t => {
+  const h = harness(t); await h.openManual();
+  const article = h.document.querySelector('.gc-manual-article');
+  let finish;
+  h.context.manualRequest = () => new Promise(resolve => { finish = resolve; });
+  const pending = h.navigate('topic', 'r1');
+  assert.equal(h.document.querySelector('.gc-manual-article'), article);
+  await h.navigate('intro', 'r1'); finish({ revision: 'r1', passage: fixture().passages[1] }); await pending;
+  assert.equal(h.document.querySelector('.gc-manual-article'), article);
+  assert.equal(h.document.querySelector('[aria-current="page"]').getAttribute('data-manual-id'), 'intro');
+  assert.equal(h.document.querySelector('.gc-manual-pane').getAttribute('aria-busy'), 'false');
+});
+
+test('coalesced focus/route content check upgrades a pending metadata-only check without duplicate requests', async t => {
+  const h = harness(t); await h.openManual();
+  let finish, configs = 0, documents = 0;
+  h.context.manualRequest = async route => {
+    if (route === 'config') { configs++; return new Promise(resolve => { finish = resolve; }); }
+    if (route === 'document') { documents++; return fixture(); }
+    throw new Error('Unnecessary request');
+  };
+  const metadata = vm.runInContext('recheckManual(true, false)', h.context);
+  const content = vm.runInContext('recheckManual(true, true)', h.context);
+  finish({ enabled: true, revision: 'r1', autoOpen: 'never' }); await Promise.all([metadata, content]);
+  assert.equal(configs, 1); assert.equal(documents, 1);
+  assert.equal(h.document.querySelector('.gc-manual-article').textContent, 'WelkomVeilige intro');
+});

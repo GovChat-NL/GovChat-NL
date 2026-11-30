@@ -1,7 +1,9 @@
 "use strict";
 const { ManualError, ID } = require("./manual-model");
 const { safeTokenEqual } = require("./utility-tools");
+const { eligibleObv, projectToolHealth } = require("./manual-tool-health");
 function readManual(document, request, agent = false) {
+  if (!agent && document.audience !== "browser") throw new ManualError("MANUAL_UNAVAILABLE", "De gebruikershandleiding is tijdelijk niet beschikbaar", 503);
   const allowed = ["action", "query", "id", "revision", "limit"];
   if (!request || typeof request !== "object" || Array.isArray(request) || Object.keys(request).some(k => !allowed.includes(k))) throw new ManualError("INVALID_INPUT", "Onbekende handleidinginvoer");
   const action = request.action || "toc";
@@ -32,7 +34,7 @@ function readManual(document, request, agent = false) {
   }).filter(x => x.exact || x.score > 0).sort((a, b) => Number(b.exact) - Number(a.exact) || Number(b.topic) - Number(a.topic) || b.score - a.score || a.index - b.index);
   return { ...base, results: ranked.slice(0, limit).map(({ p }) => ({ id: p.id, title: p.title, snippet: p.text.slice(0, 240), href: p.href })), total: ranked.length };
 }
-function registerManualRoutes(app, { store, context, isAuthenticated, token, publicBaseUrl = "" }) {
+function registerManualRoutes(app, { store, context, isAuthenticated, token, publicBaseUrl = "", sourceStatus = require("./manual-source-status").createSourceStatus(), toolHealthEnabled = false }) {
   const paths = ["/api/manual", "/api/admin/manual", "/api/internal/manual"];
   app.use(paths, (req, res, next) => { res.set("Cache-Control", "private, no-store"); res.set("Vary", "Authorization, Cookie"); res.set("X-Content-Type-Options", "nosniff"); next(); });
   function sameOrigin(req) {
@@ -54,9 +56,17 @@ function registerManualRoutes(app, { store, context, isAuthenticated, token, pub
     if (!sameOrigin(req)) throw new ManualError("CROSS_ORIGIN", "Cross-site verzoek geweigerd", 403);
     const trusted = await context.user(req);
     if (!trusted) throw new ManualError("UNAUTHORIZED", "Meld je aan om de handleiding te lezen", 401);
-    const document = store.document(trusted);
-    if (req.params.action === "document") return { ok: true, ...document };
-    return readManual(document, { ...req.query, action: req.params.action || "toc" });
+    const authorized = store.document({ ...trusted, agent: false });
+    const request = { ...req.query, action: req.params.action || "toc" };
+    if (req.params.action !== "document") readManual(authorized, request); // Validate before optional upstream probes.
+    const statuses = await sourceStatus.read(authorized, { probeAllowed: eligibleObv(authorized),
+      ...(typeof trusted.userId === "string" ? { cacheKey: JSON.stringify([trusted.userId, authorized.revision]) } : {}) });
+    let document = store.document({ ...trusted, agent: false, sourceStatus: statuses });
+    // A publication/visibility change during the bounded read cannot inherit old
+    // observations. The next authorized read may establish its own fresh evidence.
+    if (document.revision !== authorized.revision) document = store.document({ ...trusted, agent: false });
+    if (req.params.action === "document") return { ok: true, ...(toolHealthEnabled === true ? projectToolHealth(document, document.revision === authorized.revision ? statuses : {}) : document) };
+    return readManual(document, request);
   });
   app.get("/api/manual/config", wrap(() => ({ ok: true, ...store.metadata() })));
   app.get("/api/manual/:action(toc|search|get|document)", user);
@@ -70,7 +80,10 @@ function registerManualRoutes(app, { store, context, isAuthenticated, token, pub
     // Validate before network/context work; local policy is not authorization.
     if (!req.body || Array.isArray(req.body) || typeof req.body !== "object" || Object.keys(req.body).some(k => !["action", "query", "id", "revision", "limit"].includes(k))) throw new ManualError("INVALID_INPUT", "Onbekende handleidinginvoer");
     const trusted = context.agent ? await context.agent(req) : context.general();
-    const result = readManual(store.document({ capabilities: trusted.capabilities, rights: trusted.scope === "user" ? trusted.rights : [], agent: true }), req.body, true);
+    const agentContext = { capabilities: trusted.capabilities, rights: trusted.scope === "user" ? trusted.rights : [], agent: true };
+    const authorized = store.document(agentContext);
+    readManual(authorized, req.body, true);
+    const result = readManual(store.document({ ...agentContext, sourceStatus: await sourceStatus.read(authorized) }), req.body, true);
     return { ...result, contextScope: trusted.scope === "user" ? "user" : "common", ...(trusted.availability ? { availability: trusted.availability } : {}) };
   }));
   app.get("/api/admin/manual", admin, wrap(() => ({ ok: true, ...store.adminState() })));

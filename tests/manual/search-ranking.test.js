@@ -17,8 +17,8 @@ test("normalized exact full codes/messages outrank meaningful topics, with stabl
     { id: "exact-second", title: "Herstel", content: "<p>documenten</p>", codes: ["HTTP 413"] },
     { id: "partial", title: "HTTP 413 documenten documenten", content: "<p>Request failed</p>", codes: ["HTTP 413 extra"] }
   ];
-  const document = compile(model, { capabilities: CAPABILITIES, rights: RIGHTS });
-  for (const agent of [false, true]) {
+  const document = compile(model, { capabilities: CAPABILITIES, rights: RIGHTS, audience: "agent" });
+  for (const agent of [true]) {
     assert.deepEqual(ids(document, "  ＨＴＴＰ\t４１３  ", agent), ["exact-first", "exact-second", "topic-first", "topic-second", "partial"]);
     assert.equal(ids(document, "request\nFAILED", agent)[0], "exact-first");
     assert.deepEqual(ids(document, "documenten", agent), ["topic-first", "topic-second", "partial", "exact-first", "exact-second"]);
@@ -30,9 +30,9 @@ test("dynamic templates are not exact identities and are never expanded to runti
   model.sections[0].content = "<p>Welkom</p>";
   model.sections[0].items = [{ id: "template-topic", title: "Fout ${name}", content: "<p>Algemene uitleg</p>" }];
   model.errorCategories[0].articles = [{ id: "template-error", title: "Fout ${name}", content: "<p>Algemene uitleg</p>", messages: ["Fout ${name}"] }];
-  const document = compile(model, { capabilities: CAPABILITIES, rights: RIGHTS });
-  assert.deepEqual(ids(document, "Fout ${name}"), ["template-topic", "template-error"]);
-  assert.deepEqual(ids(document, "Fout willekeurig"), []);
+  const document = compile(model, { capabilities: CAPABILITIES, rights: RIGHTS, audience: "agent" });
+  assert.deepEqual(ids(document, "Fout ${name}", true), ["template-topic", "template-error"]);
+  assert.deepEqual(ids(document, "Fout willekeurig", true), []);
 });
 test("visibility and trusted user/agent rights filtering happens before exact ranking", () => {
   const model = fixture();
@@ -40,9 +40,10 @@ test("visibility and trusted user/agent rights filtering happens before exact ra
   model.errorCategories[0].articles.push({ id: "hidden-exact", title: "Hidden", content: "<p>secret</p>", codes: ["bad_document"] });
   model.visibility.articles["hidden-exact"] = false;
   for (const agent of [false, true]) {
-    assert.deepEqual(ids(compile(model, { capabilities: ["chat"], rights: [] }), "bad_document", agent), []);
-    assert.deepEqual(ids(compile(model, { capabilities: ["chat", "upload"], rights: [] }), "bad_document", agent), ["err1"]);
-    assert.deepEqual(ids(compile({ ...model, enabled: false }, { capabilities: CAPABILITIES, rights: RIGHTS }), "bad_document", agent), []);
+    const audience = agent ? "agent" : "browser";
+    assert.deepEqual(ids(compile(model, { capabilities: ["chat"], rights: [], audience }), "bad_document", agent), []);
+    assert.deepEqual(ids(compile(model, { capabilities: ["chat", "upload"], rights: [], audience }), "bad_document", agent), agent ? ["err1"] : []);
+    assert.deepEqual(ids(compile({ ...model, enabled: false }, { capabilities: CAPABILITIES, rights: RIGHTS, audience }), "bad_document", agent), []);
   }
 });
 test("ordinary chat/document/prompt queries lead with meaningful topics, appendix stays excluded", () => {
