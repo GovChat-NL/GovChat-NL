@@ -116,7 +116,7 @@ function applyVersimpelaarTool(orchestrator) {
       return { text: value.text, level, preserved_words: terms };
     })() }}` }, matchingColumns: [], schema: [{ id: 'request', displayName: 'request', required: true, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'object' }], attemptToConvertTypes: false, convertFieldsToString: false },
   };
-  return orchestrator;
+  return require('./internal-orchestrator-workflow').syncAgents(orchestrator);
 }
 function writeExports() {
   const root = path.resolve(__dirname, '../agents/n8n/workflows/algemeen');

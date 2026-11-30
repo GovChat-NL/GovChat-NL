@@ -5,6 +5,7 @@ const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const { applyTopdeskSecurity, removeTopdeskAvailability } = require('../scripts/topdesk-workflow-security');
+const { applyInternalWorkflows } = require('../scripts/internal-orchestrator-workflow');
 
 const N8N_URL = 'http://n8n:5678';
 const WORKFLOWS_DIR = String(
@@ -17,6 +18,45 @@ const TOPDESK_TOOL_NAME = 'topdesk_knowledge_search_tool';
 const TOPDESK_PROMPT_MARKER = '[TOPDESK KNOWLEDGE SOURCE]';
 const MCP_WORKFLOW_IDS = [ORCHESTRATOR_ID, 'govchat-mcp-registry-sync', 'govchat-mcp-executor-hub'];
 const JEMS_CREDENTIAL_ID = '00000000-0000-4000-8000-000000000777';
+const INTERNAL_MARKER_FILE = '/home/node/.n8n/.govchat-internal-company-v1';
+const INTERNAL_WORKFLOW_IDS = [...MCP_WORKFLOW_IDS, TOPDESK_SEARCH_ID];
+
+function buildMcpCredentialProfiles(env = process.env) {
+  // Profiles reference operator-provisioned encrypted n8n credentials, never secrets.
+  if (!env.MCP_HUB_CREDENTIAL_PROFILES_JSON) return [{ id: JEMS_CREDENTIAL_ID, name: 'JEMS MCP Auth' }];
+  let profiles;
+  try { profiles = JSON.parse(env.MCP_HUB_CREDENTIAL_PROFILES_JSON); } catch { throw new Error('MCP_CREDENTIAL_CONFIG_INVALID'); }
+  const reserved = ['111', '222', '333', '444'].map(suffix => `00000000-0000-4000-8000-000000000${suffix}`);
+  if (!Array.isArray(profiles) || !profiles.length || profiles.length > 32 ||
+      profiles.some(c => !c || typeof c.id !== 'string' || !c.id.trim() || c.id.length > 128 ||
+        typeof c.name !== 'string' || !c.name.trim() || c.name.length > 256 || reserved.includes(c.id) ||
+        Object.keys(c).some(k => !['id', 'name'].includes(k))) ||
+      new Set(profiles.map(c => c.id)).size !== profiles.length) throw new Error('MCP_CREDENTIAL_CONFIG_INVALID');
+  return profiles;
+}
+
+function internalWorkflowOptions(env = process.env) {
+  const company = env.INTERNAL_ALLOWED_COMPANY_NAME;
+  const legacy = env.TOPDESK_ALLOWED_COMPANY_NAME;
+  if (company !== undefined && legacy !== undefined && company !== legacy) throw new Error('Conflicting company policy aliases');
+  return { credentials: buildMcpCredentialProfiles(env) };
+}
+
+function applyConfiguredInternalWorkflows(template, env = process.env) {
+  applyInternalWorkflows(template, internalWorkflowOptions(env));
+  // Resolve the explicit legacy alias for workflow expressions as well as the service.
+  // No organization value is embedded in an export or supplied by default.
+  for (const w of Array.isArray(template) ? template : [template]) {
+    if (!MCP_WORKFLOW_IDS.includes(w.id)) continue;
+    for (const node of w.nodes) {
+      if (!['Is Internal Company', 'MCP enforce company'].includes(node.name)) continue;
+      node.parameters = JSON.parse(JSON.stringify(node.parameters).replaceAll(
+        "$env.INTERNAL_ALLOWED_COMPANY_NAME || ''",
+        "($env.INTERNAL_ALLOWED_COMPANY_NAME ?? $env.TOPDESK_ALLOWED_COMPANY_NAME) || ''"));
+    }
+  }
+  return template;
+}
 
 function isTopdeskSearchEnabled(env = process.env) {
   const value = String(env.N8N_ENABLE_TOPDESK_SEARCH || 'false').trim().toLowerCase();
@@ -58,7 +98,7 @@ function configureTopdeskIntegration(template, env = process.env) {
   return applyTopdeskSecurity(configured);
 }
 
-function getWorkflowImportPlan(workflows, markerContent, force = false, env = process.env) {
+function getWorkflowImportPlan(workflows, markerContent, force = false, env = process.env, internalMarkerContent) {
   const enabled = isTopdeskSearchEnabled(env);
   let marker;
   try {
@@ -70,12 +110,27 @@ function getWorkflowImportPlan(workflows, markerContent, force = false, env = pr
   const needsStatisticsImport = marker.statisticsIntegrationVersion !== 1;
   const needsMcpImport = marker.mcpHubVersion !== 2;
   const needsTopdeskSecurityImport = marker.topdeskCompanySecurityVersion !== 1;
+  let internalMarker;
+  try { internalMarker = JSON.parse(internalMarkerContent); } catch { internalMarker = null; }
+  // Preserve the legacy planner API; the runtime explicitly supplies the new marker
+  // (null when absent), independently of the existing version-8 seed marker.
+  const needsInternalImport = internalMarkerContent !== undefined && internalMarker?.version !== 1;
+  const needsProfileImport = internalMarker?.version === 1 && JSON.stringify(
+    internalMarker.credentialProfiles || buildMcpCredentialProfiles({}),
+  ) !== JSON.stringify(buildMcpCredentialProfiles(env));
   // Upgrade each integration independently without reimporting unrelated workflows.
-  return workflows.filter((entry) =>
-    (needsStatisticsImport && (entry.ids.includes(ORCHESTRATOR_ID) || entry.ids.includes('govchat-obv-statistics')))
-    || (needsMcpImport && entry.ids.some((id) => MCP_WORKFLOW_IDS.includes(id)))
-    || (needsTopdeskSecurityImport && (entry.ids.includes(ORCHESTRATOR_ID) || entry.ids.includes(TOPDESK_SEARCH_ID)))
-    || (marker.topdeskSearchEnabled !== enabled && (entry.ids.includes(ORCHESTRATOR_ID) || entry.ids.includes(TOPDESK_SEARCH_ID))));
+  return workflows.flatMap((entry) => {
+    const selectedIds = entry.ids.filter(id =>
+      (needsStatisticsImport && [ORCHESTRATOR_ID, 'govchat-obv-statistics'].includes(id))
+      || (needsMcpImport && MCP_WORKFLOW_IDS.includes(id))
+      || (needsTopdeskSecurityImport && [ORCHESTRATOR_ID, TOPDESK_SEARCH_ID].includes(id))
+      || (needsInternalImport && INTERNAL_WORKFLOW_IDS.includes(id))
+      || (needsProfileImport && id === 'govchat-mcp-executor-hub')
+      || (marker.topdeskSearchEnabled !== enabled && [ORCHESTRATOR_ID, TOPDESK_SEARCH_ID].includes(id)));
+    if (!selectedIds.length) return [];
+    if (selectedIds.length === entry.ids.length) return [entry];
+    return [{ ...entry, ids: selectedIds, selectedIds, inactiveIds: (entry.inactiveIds || []).filter(id => selectedIds.includes(id)) }];
+  });
 }
 
 function runN8n(args) {
@@ -165,7 +220,14 @@ function importLiteLLMCredential() {
     ]),
     { mode: 0o600 },
   );
-  runN8n([`import:credentials`, `--input=${credentialPath}`]);
+  try {
+    const credential = JSON.parse(fs.readFileSync(credentialPath, 'utf8'))[0];
+    const existing = readExistingCredential(credential.id);
+    assertCredentialCompatibility(existing, credential, null);
+    if (!existing) runN8n([`import:credentials`, `--input=${credentialPath}`]);
+  } finally {
+    fs.rmSync(credentialPath, { force: true });
+  }
 }
 
 function buildTopdeskCredential(env = process.env) {
@@ -193,6 +255,10 @@ function importTopdeskCredential() {
     return false;
   }
 
+  const existing = readExistingCredential(credential.id);
+  assertCredentialCompatibility(existing, null, credential);
+  if (existing) return false;
+
   const credentialPath = '/tmp/topdesk-basic-auth-credential.json';
   fs.writeFileSync(credentialPath, JSON.stringify([credential]), { mode: 0o600 });
   try {
@@ -216,8 +282,12 @@ function buildEmbeddingHeaderCredential(env = process.env) {
 }
 
 function importEmbeddingHeaderCredential() {
+  const credential = buildEmbeddingHeaderCredential();
+  const existing = readExistingCredential(credential.id);
+  assertCredentialCompatibility(existing, credential, null);
+  if (existing) return;
   const credentialPath = '/tmp/litellm-embeddings-header-credential.json';
-  fs.writeFileSync(credentialPath, JSON.stringify([buildEmbeddingHeaderCredential()]), { mode: 0o600 });
+  fs.writeFileSync(credentialPath, JSON.stringify([credential]), { mode: 0o600 });
   try {
     runN8n([`import:credentials`, `--input=${credentialPath}`]);
   } finally {
@@ -266,14 +336,17 @@ function readExistingCredential(id, execute = execFileSync) {
   }
 }
 
-function importManagedHubCredential(credential) {
+function importManagedHubCredential(credential, { readExisting = readExistingCredential, execute = execFileSync } = {}) {
   if (!credential) return;
+  const existing = readExisting(credential.id);
+  assertCredentialCompatibility(existing, credential, null);
+  if (existing) return;
   const dir = fs.mkdtempSync('/tmp/govchat-hub-credential-');
   const input = path.join(dir, 'credential.json');
   fs.writeFileSync(input, JSON.stringify([credential]), { mode: 0o600 });
   try {
     // Supported CLI defaults to the existing owner's personal project, just like workflow import.
-    execFileSync('n8n', ['import:credentials', `--input=${input}`], { stdio: 'pipe' });
+    execute('n8n', ['import:credentials', `--input=${input}`], { stdio: 'pipe' });
   } catch {
     throw new Error('Managed hub credential import failed (details withheld)');
   } finally {
@@ -311,7 +384,7 @@ function discoverWorkflows(workflowsDir = WORKFLOWS_DIR, env = process.env) {
       throw new Error(`Ongeldige workflow-JSON in ${file}: ${error.message}`);
     }
 
-    const effective = configureTopdeskIntegration(parsed, env);
+    const effective = applyConfiguredInternalWorkflows(configureTopdeskIntegration(parsed, env), env);
     const workflows = Array.isArray(effective) ? effective : [effective];
     if (!workflows.length || workflows.some((workflow) => !workflow || !Array.isArray(workflow.nodes))) {
       throw new Error(`${file} bevat geen geldige n8n workflow(s) met een nodes-array`);
@@ -376,11 +449,15 @@ function renderWorkflowTemplate(content, env = process.env) {
     }
     return value;
   };
-  return `${JSON.stringify(replaceValues(template), null, 2)}\n`;
+  return `${JSON.stringify(applyConfiguredInternalWorkflows(replaceValues(template), env), null, 2)}\n`;
 }
 
 function writeRenderedWorkflow(workflow, env = process.env, outputDir = '/tmp/govchat-workflow-bootstrap') {
-  const source = fs.readFileSync(workflow.fullPath, 'utf8');
+  let source = fs.readFileSync(workflow.fullPath, 'utf8');
+  if (workflow.selectedIds) {
+    const parsed = JSON.parse(source);
+    source = JSON.stringify((Array.isArray(parsed) ? parsed : [parsed]).filter(w => workflow.selectedIds.includes(w.id)));
+  }
   const rendered = renderWorkflowTemplate(source, env);
   fs.mkdirSync(outputDir, { recursive: true, mode: 0o700 });
   const outputPath = path.join(outputDir, workflow.file);
@@ -389,46 +466,52 @@ function writeRenderedWorkflow(workflow, env = process.env, outputDir = '/tmp/go
   return outputPath;
 }
 
-function importVerifyAndPublish(workflows) {
-  const force = String(process.env.AGENTS_BOOTSTRAP_FORCE || 'false').trim().toLowerCase() === 'true';
-  const markerContent = fs.existsSync(MARKER_FILE) ? fs.readFileSync(MARKER_FILE, 'utf8') : null;
+function importVerifyAndPublish(workflows, {
+  env = process.env, markerFile = MARKER_FILE, internalMarkerFile = INTERNAL_MARKER_FILE,
+  run = runN8n, outputDir,
+} = {}) {
+  const force = String(env.AGENTS_BOOTSTRAP_FORCE || 'false').trim().toLowerCase() === 'true';
+  const markerContent = fs.existsSync(markerFile) ? fs.readFileSync(markerFile, 'utf8') : null;
+  const internalMarkerContent = fs.existsSync(internalMarkerFile) ? fs.readFileSync(internalMarkerFile, 'utf8') : null;
   const publishPriority = (entry) => entry.ids.includes('govchat-obv-statistics') ? 0 : entry.ids.includes(TOPDESK_SEARCH_ID) ? 1 : entry.ids.includes(ORCHESTRATOR_ID) ? 3 : 2;
-  const planned = getWorkflowImportPlan(workflows, markerContent, force)
+  const planned = getWorkflowImportPlan(workflows, markerContent, force, env, internalMarkerContent)
     .slice().sort((a, b) => publishPriority(a) - publishPriority(b));
   if (!planned.length) {
     console.log('[bootstrap] Skip import/publish (already seeded; featureflags unchanged)');
     return;
   }
 
-  console.log(`[bootstrap] Import/publish ${planned.length} workflowbestand(en) (force=${force}, topdeskSearch=${isTopdeskSearchEnabled()})`);
+  console.log(`[bootstrap] Import/publish ${planned.length} workflowbestand(en) (force=${force}, topdeskSearch=${isTopdeskSearchEnabled(env)})`);
   for (const workflow of planned) {
     console.log(`[bootstrap] Import ${workflow.file}`);
-    const inputPath = writeRenderedWorkflow(workflow);
-    runN8n([`import:workflow`, `--input=${inputPath}`]);
+    const inputPath = writeRenderedWorkflow(workflow, env, outputDir);
+    run([`import:workflow`, `--input=${inputPath}`]);
   }
 
   let exportIndex = 0;
   for (const workflow of planned) {
     for (const id of workflow.ids) {
       const verificationPath = `/tmp/verify-workflow-${exportIndex++}.json`;
-      runN8n([`export:workflow`, `--id=${id}`, `--output=${verificationPath}`]);
+      run([`export:workflow`, `--id=${id}`, `--output=${verificationPath}`]);
     }
   }
 
   for (const workflow of planned) {
     // Never briefly activate an ingestion schedule while bootstrapping.
     for (const id of workflow.ids) {
-      if (!(workflow.inactiveIds || []).includes(id)) runN8n([`publish:workflow`, `--id=${id}`]);
+      if (!(workflow.inactiveIds || []).includes(id)) run([`publish:workflow`, `--id=${id}`]);
     }
   }
 
   // Also unpublish an older active deployment of an intentionally inactive export.
   for (const workflow of planned) {
-    for (const id of workflow.inactiveIds || []) runN8n([`unpublish:workflow`, `--id=${id}`]);
+    for (const id of workflow.inactiveIds || []) run([`unpublish:workflow`, `--id=${id}`]);
   }
 
-  fs.mkdirSync(path.dirname(MARKER_FILE), { recursive: true });
-  fs.writeFileSync(MARKER_FILE, JSON.stringify({ version: 8, statisticsIntegrationVersion: 1, mcpHubVersion: 2, topdeskCompanySecurityVersion: 1, seededAt: new Date().toISOString(), topdeskSearchEnabled: isTopdeskSearchEnabled() }), 'utf8');
+  fs.mkdirSync(path.dirname(markerFile), { recursive: true });
+  fs.writeFileSync(markerFile, JSON.stringify({ version: 8, statisticsIntegrationVersion: 1, mcpHubVersion: 2, topdeskCompanySecurityVersion: 1, seededAt: new Date().toISOString(), topdeskSearchEnabled: isTopdeskSearchEnabled(env) }), 'utf8');
+  fs.mkdirSync(path.dirname(internalMarkerFile), { recursive: true });
+  fs.writeFileSync(internalMarkerFile, JSON.stringify({ version: 1, credentialProfiles: buildMcpCredentialProfiles(env) }), { mode: 0o600 });
   console.log('[bootstrap] Workflow import/publish geverifieerd');
 }
 
@@ -439,6 +522,14 @@ async function main() {
   await ensureOwner();
   const jems = buildJemsCredential();
   const topdesk = buildTopdeskCredential();
+  if (process.env.MCP_HUB_CREDENTIAL_PROFILES_JSON) {
+    for (const profile of buildMcpCredentialProfiles()) {
+      if (jems && profile.id === jems.id && profile.name !== jems.name) throw new Error('Managed credential ID collision; existing credentials preserved');
+      const existing = readExistingCredential(profile.id);
+      if (!existing && profile.id !== jems?.id) throw new Error('MCP credential profile must reference an existing encrypted credential');
+      assertCredentialCompatibility(existing, { ...profile, type: 'httpMultipleHeadersAuth' }, null);
+    }
+  }
   if (jems) assertCredentialCompatibility(readExistingCredential(jems.id), jems, null);
   if (topdesk) assertCredentialCompatibility(readExistingCredential(topdesk.id), null, topdesk);
   const token = String(process.env.N8N_WEBHOOK_TOKEN || '').trim();
@@ -450,7 +541,7 @@ async function main() {
   assertCredentialCompatibility(readExistingCredential(bridge.id), bridge, null);
   importManagedHubCredential(jems);
   importManagedHubCredential(bridge);
-  if (!jems) console.log('[bootstrap] JEMS credential absent; no remote sync or calls scheduled');
+  if (!jems) console.log('[bootstrap] Legacy JEMS credential provisioning absent; registry remains operator-configured');
   importLiteLLMCredential();
   importTopdeskCredential();
   importEmbeddingHeaderCredential();
@@ -459,6 +550,7 @@ async function main() {
 
 module.exports = {
   assertCredentialCompatibility,
+  buildMcpCredentialProfiles,
   buildJemsCredential,
   buildEmbeddingHeaderCredential,
   buildTopdeskCredential,
@@ -467,6 +559,8 @@ module.exports = {
   getTopdeskBaseUrl,
   getWorkflowImportPlan,
   isTopdeskSearchEnabled,
+  importManagedHubCredential,
+  importVerifyAndPublish,
   readExistingCredential,
   renderWorkflowTemplate,
   writeRenderedWorkflow,

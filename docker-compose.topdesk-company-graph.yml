@@ -5,14 +5,20 @@
 services:
   n8n-openai-bridge:
     environment:
+      INTERNAL_COMPANY_POLICY_ENABLED: ${INTERNAL_COMPANY_POLICY_ENABLED:-false}
       TOPDESK_COMPANY_GRAPH_ENABLED: ${TOPDESK_COMPANY_GRAPH_ENABLED:-false}
-      TOPDESK_ALLOWED_COMPANY_NAME: ${TOPDESK_ALLOWED_COMPANY_NAME:-Provincie Limburg}
+      # Unset-only fallbacks preserve explicit empty values and conflicting aliases.
+      INTERNAL_ALLOWED_COMPANY_NAME: ${INTERNAL_ALLOWED_COMPANY_NAME-${TOPDESK_ALLOWED_COMPANY_NAME-}}
+      TOPDESK_ALLOWED_COMPANY_NAME: ${TOPDESK_ALLOWED_COMPANY_NAME-${INTERNAL_ALLOWED_COMPANY_NAME-}}
+      TOPDESK_ENABLED: ${N8N_ENABLE_TOPDESK_SEARCH:-false}
+      INTERNAL_COMPANY_OBO_CLIENT_SECRET_FILE: /run/secrets/topdesk-obo-client-secret
       TOPDESK_OBO_CLIENT_SECRET_FILE: /run/secrets/topdesk-obo-client-secret
       # Compose replaces this value; preserve both preloads in later overrides.
       NODE_OPTIONS: --require=/app/govchat-overlay/n8n-bridge-tool-events.js --require=/app/govchat-overlay/topdesk/bridge-preload.cjs
     volumes:
       - ./security/topdesk:/app/govchat-overlay/topdesk:ro
       - type: bind
+        # Retain the existing host-path setting; both service FILE aliases share it.
         source: ${TOPDESK_OBO_CLIENT_SECRET_PATH:?Provide the private GovChat API resource client-secret file}
         target: /run/secrets/topdesk-obo-client-secret
         read_only: true

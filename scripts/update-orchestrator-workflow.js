@@ -347,5 +347,6 @@ const topdeskSearchPath = require('path').resolve(__dirname, '../agents/n8n/work
 const topdeskSearch = JSON.parse(fs.readFileSync(topdeskSearchPath, 'utf8'));
 require('./topdesk-workflow-security').applyTopdeskSecurity(topdeskSearch);
 fs.writeFileSync(topdeskSearchPath, JSON.stringify(topdeskSearch, null, 2) + '\n');
+require('./internal-orchestrator-workflow').applyInternalWorkflows(data);
 fs.writeFileSync(workflowPath, JSON.stringify(data, null, 2));
 console.log('Updated orchestrator workflow detect node + passthrough prompt');

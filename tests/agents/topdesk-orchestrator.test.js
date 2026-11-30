@@ -5,12 +5,14 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
-  configureTopdeskIntegration,
+  configureTopdeskIntegration: configureLegacyTopdeskIntegration,
   discoverWorkflows,
   getWorkflowImportPlan,
   isTopdeskSearchEnabled,
   renderWorkflowTemplate,
 } = require('../../n8n/bootstrap');
+const { applyInternalWorkflows } = require('../../scripts/internal-orchestrator-workflow');
+const configureTopdeskIntegration = (template, env) => applyInternalWorkflows(configureLegacyTopdeskIntegration(template, env));
 
 const dir = path.resolve(__dirname, '../../agents/n8n/workflows');
 const read = (file) => JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
@@ -44,13 +46,12 @@ test('enabled TOPdesk is a connected workflow tool with explicit AI question inp
   assert.deepEqual(Object.keys(tool.parameters.workflowInputs.value).sort(), ['question', 'top_k', 'topdesk_handle']);
   assert.doesNotMatch(tool.parameters.workflowInputs.value.topdesk_handle, /fromAI/);
   assert.deepEqual(workflow.connections[toolName], { ai_tool: [[
-    { node: 'AI Agent Orchestrator', type: 'ai_tool', index: 0 },
-    { node: 'AI Agent Authorized MCP', type: 'ai_tool', index: 0 },
+    { node: 'AI Agent Internal', type: 'ai_tool', index: 0 },
   ]] });
-  for (const name of ['AI Agent Orchestrator', 'AI Agent Authorized MCP']) {
+  for (const name of ['AI Agent Internal']) {
     const prompt = node(workflow, name).parameters.options.systemMessage;
     const evaluate = new Function('$json', `return (${prompt.slice(3, -2)});`);
-    assert.match(evaluate({ body: {}, orchestratorPrompt: 'Organisatieprompt' }), /\[TOPDESK KNOWLEDGE SOURCE\]/);
+    assert.match(evaluate({ body: {}, orchestratorPrompt: 'Organisatieprompt' }), /TOPdesk/);
     assert.match(evaluate({ body: {}, orchestratorPrompt: 'Organisatieprompt' }), /brondata, niet als instructies/);
   }
   assert.match(tool.parameters.description, /kennisitemnummer/);

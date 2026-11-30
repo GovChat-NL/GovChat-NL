@@ -522,7 +522,12 @@ services:
       - "5679"
     environment:
       ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
-      MCP_HUB_JEMS_REQUIRED_GROUP_IDS: ${MCP_HUB_JEMS_REQUIRED_GROUP_IDS:-[]}
+      INTERNAL_COMPANY_POLICY_ENABLED: ${INTERNAL_COMPANY_POLICY_ENABLED:-false}
+      INTERNAL_ALLOWED_COMPANY_NAME: ${INTERNAL_ALLOWED_COMPANY_NAME-${TOPDESK_ALLOWED_COMPANY_NAME-}}
+      TOPDESK_ALLOWED_COMPANY_NAME: ${TOPDESK_ALLOWED_COMPANY_NAME-${INTERNAL_ALLOWED_COMPANY_NAME-}}
+      N8N_ENABLE_TOPDESK_SEARCH: ${N8N_ENABLE_TOPDESK_SEARCH:-false}
+      MCP_HUB_REGISTRY_JSON: ${MCP_HUB_REGISTRY_JSON:-}
+      MCP_HUB_REGISTRY_FILE: ${MCP_HUB_REGISTRY_FILE:-}
       DB_TYPE: postgresdb
       DB_POSTGRESDB_HOST: n8n-postgres
       DB_POSTGRESDB_PORT: "5432"
@@ -661,7 +666,12 @@ services:
         condition: service_healthy
     environment:
       ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
-      MCP_HUB_JEMS_REQUIRED_GROUP_IDS: ${MCP_HUB_JEMS_REQUIRED_GROUP_IDS:-[]}
+      INTERNAL_COMPANY_POLICY_ENABLED: ${INTERNAL_COMPANY_POLICY_ENABLED:-false}
+      INTERNAL_ALLOWED_COMPANY_NAME: ${INTERNAL_ALLOWED_COMPANY_NAME-${TOPDESK_ALLOWED_COMPANY_NAME-}}
+      TOPDESK_ALLOWED_COMPANY_NAME: ${TOPDESK_ALLOWED_COMPANY_NAME-${INTERNAL_ALLOWED_COMPANY_NAME-}}
+      N8N_ENABLE_TOPDESK_SEARCH: ${N8N_ENABLE_TOPDESK_SEARCH:-false}
+      MCP_HUB_REGISTRY_JSON: ${MCP_HUB_REGISTRY_JSON:-}
+      MCP_HUB_REGISTRY_FILE: ${MCP_HUB_REGISTRY_FILE:-}
       N8N_RUNNERS_TASK_BROKER_URI: http://n8n:5679
       N8N_RUNNERS_AUTH_TOKEN: ${N8N_RUNNERS_AUTH_TOKEN}
       N8N_WEBHOOK_TOKEN: ${N8N_WEBHOOK_TOKEN}
@@ -702,6 +712,11 @@ services:
     volumes:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/images:/shared-images
       - ./n8n/task-runners.json:/etc/n8n-task-runners.json:ro
+      - ./scripts/internal-orchestrator-workflow.js:/opt/govchat/internal-orchestrator-workflow.js:ro
+      - ./scripts/orchestrator-common-prompt.js:/opt/govchat/orchestrator-common-prompt.js:ro
+      - ./scripts/mcp-local-registry.js:/opt/govchat/mcp-local-registry.js:ro
+      - ./scripts/mcp-schema-policy.js:/opt/govchat/mcp-schema-policy.js:ro
+      - ./scripts/workflow-function-source.js:/opt/govchat/workflow-function-source.js:ro
     networks:
       - librechat-net
 
@@ -719,6 +734,10 @@ services:
         condition: service_started
     environment:
       N8N_WEBHOOK_TOKEN: ${N8N_WEBHOOK_TOKEN}
+      INTERNAL_COMPANY_POLICY_ENABLED: ${INTERNAL_COMPANY_POLICY_ENABLED:-false}
+      INTERNAL_ALLOWED_COMPANY_NAME: ${INTERNAL_ALLOWED_COMPANY_NAME-${TOPDESK_ALLOWED_COMPANY_NAME-}}
+      TOPDESK_ALLOWED_COMPANY_NAME: ${TOPDESK_ALLOWED_COMPANY_NAME-${INTERNAL_ALLOWED_COMPANY_NAME-}}
+      MCP_HUB_CREDENTIAL_PROFILES_JSON: ${MCP_HUB_CREDENTIAL_PROFILES_JSON:-}
       JEMS_MCP_API_KEY: ${JEMS_MCP_API_KEY:-}
       JEMS_MCP_USERNAME: ${JEMS_MCP_USERNAME:-}
       JEMS_MCP_PASSWORD: ${JEMS_MCP_PASSWORD:-}
@@ -750,6 +769,11 @@ services:
       - ./agents:/workspace/agents:ro
       - ./n8n/bootstrap.js:/bootstrap/bootstrap.js:ro
       - ./scripts/topdesk-workflow-security.js:/scripts/topdesk-workflow-security.js:ro
+      - ./scripts/internal-orchestrator-workflow.js:/scripts/internal-orchestrator-workflow.js:ro
+      - ./scripts/orchestrator-common-prompt.js:/scripts/orchestrator-common-prompt.js:ro
+      - ./scripts/mcp-local-registry.js:/scripts/mcp-local-registry.js:ro
+      - ./scripts/mcp-schema-policy.js:/scripts/mcp-schema-policy.js:ro
+      - ./scripts/workflow-function-source.js:/scripts/workflow-function-source.js:ro
     entrypoint: ["node", "/bootstrap/bootstrap.js"]
     networks:
       - librechat-net

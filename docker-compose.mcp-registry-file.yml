@@ -1,0 +1,23 @@
+# Optional local registry metadata file; no secrets, discovery or populated defaults.
+# Set MCP_HUB_REGISTRY_JSON empty when selecting this overlay.
+services:
+  n8n:
+    environment:
+      MCP_HUB_REGISTRY_FILE: /etc/govchat/mcp-registry.json
+    volumes:
+      - type: bind
+        source: ${MCP_HUB_REGISTRY_PATH:?Provide the operator-reviewed registry metadata file}
+        target: /etc/govchat/mcp-registry.json
+        read_only: true
+        bind:
+          create_host_path: false
+  n8n-runners:
+    environment:
+      MCP_HUB_REGISTRY_FILE: /etc/govchat/mcp-registry.json
+    volumes:
+      - type: bind
+        source: ${MCP_HUB_REGISTRY_PATH:?Provide the operator-reviewed registry metadata file}
+        target: /etc/govchat/mcp-registry.json
+        read_only: true
+        bind:
+          create_host_path: false

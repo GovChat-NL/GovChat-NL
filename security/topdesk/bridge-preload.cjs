@@ -17,7 +17,7 @@
  */
 'use strict';
 
-const { readSettings, createCompanyService, createCheckServer } = require('./company-service.cjs');
+const { readSettings, createCompanyService, createCheckServer, enabledFlag } = require('./company-service.cjs');
 const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const NATIVE_VERIFIER_SHA256 = 'ad4265c44c02974e7611cb641d26cbf08cc255f00f5798725b6edc207ba9eeb7';
@@ -26,7 +26,7 @@ function stripPrivateFields(value, assertion) {
   if (!value || typeof value !== 'object') return;
   for (const key of Object.keys(value)) {
     const alias = key.replace(/[^a-z0-9]/gi, '').toLowerCase();
-    if (/topdesk|companyname|(?:access|refresh|id)token/.test(alias)) delete value[key];
+    if (/topdesk|company|internal|(?:access|refresh|id)token/.test(alias)) delete value[key];
     else if (typeof value[key] === 'string' && typeof assertion === 'string' && assertion) {
       value[key] = value[key].split(assertion).join('[redacted credential]');
     } else stripPrivateFields(value[key], assertion);
@@ -36,7 +36,7 @@ function stripPrivateFields(value, assertion) {
 function install(native, service) {
   const original = native.createEntraIdentity;
   native.createEntraIdentity = function (settings, ...dependencies) {
-    if (!settings.enabled) throw new Error('TOPdesk requires enabled native Entra verifier');
+    if (!settings.enabled) throw new Error('Internal company policy requires enabled native Entra verifier');
     const verify = original(settings, ...dependencies);
     return async function (req, res, next) {
       const assertion = req.headers[settings.header];
@@ -47,9 +47,12 @@ function install(native, service) {
       const query = req.query;
       stripPrivateFields(query, assertion);
       if (query) Object.defineProperty(req, 'query', { value: query, configurable: true, enumerable: true });
+      stripPrivateFields(req.params, assertion);
       for (const key of Object.keys(req.headers)) {
-        if (/topdesk|company|refresh|graph/i.test(key)) delete req.headers[key];
-        else if (key !== settings.header && typeof req.headers[key] === 'string' && typeof assertion === 'string' && assertion) {
+        if (key === settings.header) continue; // Only the native verifier consumes this assertion.
+        const alias = key.replace(/[^a-z0-9]/gi, '').toLowerCase();
+        if (/topdesk|company|internal|refresh|graph|(?:access|id)token/.test(alias)) delete req.headers[key];
+        else if (typeof req.headers[key] === 'string' && typeof assertion === 'string' && assertion) {
           req.headers[key] = req.headers[key].split(assertion).join('[redacted credential]');
         }
       }
@@ -64,7 +67,7 @@ function install(native, service) {
       const handle = service.issue(identity, assertion);
       // Preserve native immutable context (including JEMS groups); enrich only at
       // its server-owned payload boundary, not by writing authorization into JSON.
-      const enhanced = Object.freeze({ ...identity, user_topdesk_handle: handle });
+      const enhanced = Object.freeze({ ...identity, user_internal_handle: handle, user_topdesk_handle: handle });
       // Native symbol is non-configurable. Route/userContext propagation reads it;
       // use a separate WeakMap and the native client's exact buildPayload hook.
       requestContexts.set(identity, enhanced);
@@ -83,9 +86,12 @@ function installPayload(N8nClient, native) {
   N8nClient.prototype.buildPayload = function (messages, sessionId, userContext) {
     stripPrivateFields(messages);
     const payload = original.call(this, messages, sessionId, userContext);
-    delete payload.user_topdesk_handle;
-    const enhanced = requestContexts.get(userContext[native.identityContext]);
-    return { ...payload, user_topdesk_handle: enhanced?.user_topdesk_handle ?? null };
+    // Strip again after native payload construction, including forged userContext
+    // fields. Only the request-owned WeakMap can add either capability alias.
+    stripPrivateFields(payload);
+    const enhanced = requestContexts.get(userContext?.[native.identityContext]);
+    return { ...payload, user_internal_handle: enhanced?.user_internal_handle ?? null,
+      user_topdesk_handle: enhanced?.user_topdesk_handle ?? null };
   };
 }
 
@@ -100,15 +106,19 @@ function start() {
   const settings = readSettings();
   const service = createCompanyService(settings);
   install(native, service); installPayload(N8nClient, native);
+  // Keep native verification/sanitization and ordinary external chat alive even
+  // when internal configuration is unavailable. No credential, no listener.
+  if (settings.internalAvailable !== true) return;
   const server = createCheckServer(service, settings.transportToken);
   server.requestTimeout = 10000; server.headersTimeout = 10000;
   server.listen(3334, '0.0.0.0');
   server.unref();
 }
 
-if (process.env.TOPDESK_COMPANY_GRAPH_ENABLED === 'true') start();
-else if (process.env.TOPDESK_COMPANY_GRAPH_ENABLED && process.env.TOPDESK_COMPANY_GRAPH_ENABLED !== 'false') {
-  throw new Error('Invalid TOPDESK_COMPANY_GRAPH_ENABLED');
-}
+// The legacy Graph switch never silently opts a deployment into generic policy.
+enabledFlag(process.env, 'TOPDESK_COMPANY_GRAPH_ENABLED');
+// Native verification still owns identity. Denial removes internal access, not
+// ordinary chat, even when the company policy itself is disabled.
+if (enabledFlag(process.env, 'INTERNAL_COMPANY_POLICY_ENABLED') || process.env.ENTRA_JWT_ENABLED === 'true') start();
 
 module.exports = { install, installPayload, stripPrivateFields };

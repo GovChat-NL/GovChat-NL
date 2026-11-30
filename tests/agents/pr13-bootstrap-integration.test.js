@@ -71,7 +71,8 @@ test('regenerating the moved orchestrator does not create duplicate utility expo
       'orchestrator-image-edit-workflow.js', 'openbesluitvorming-statistics-workflow.js',
       'openbesluitvorming-tool-inputs.js', 'openbesluitvorming-search-performance.js',
       'openbesluitvorming-filter-description.js',
-      'workflow-function-source.js', 'topdesk-workflow-security.js', 'versimpelaar-workflow.js']) {
+      'workflow-function-source.js', 'topdesk-workflow-security.js', 'versimpelaar-workflow.js',
+      'internal-orchestrator-workflow.js', 'orchestrator-common-prompt.js', 'mcp-local-registry.js', 'mcp-schema-policy.js']) {
       fs.copyFileSync(path.resolve(__dirname, '../../scripts', file), path.join(scripts, file));
     }
     const coreDir = path.join(temporary, 'services/admin-overlay/admin/lib');

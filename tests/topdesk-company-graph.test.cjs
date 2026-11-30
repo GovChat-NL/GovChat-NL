@@ -19,14 +19,14 @@ const client = '33333333-3333-4333-8333-333333333333';
 const caller = '44444444-4444-4444-8444-444444444444';
 const group = '55555555-5555-4555-8555-555555555555';
 const transportToken = 'synthetic-private-transport-credential-0123456789';
-const settings = { tenant, client, company: 'Provincie Limburg', secret: 'synthetic-obo-secret',
+const settings = { policyEnabled: true, topdeskEnabled: true, tenant, client, company: 'Provincie Limburg', secret: 'synthetic-obo-secret',
   transportToken, ttlMs: 300000, maxHandles: 100, timeoutMs: 30 };
 const identity = () => Object.freeze({ user_authorization_verified: true, user_authorization_mode: 'entra_delegated',
   user_tid: tenant, user_oid: oid, user_sub: 'synthetic-subject',
   user_token_expires_at: Math.floor(Date.now() / 1000) + 600, user_authorized_groups: [] });
 const response = value => ({ ok: true, text: async () => JSON.stringify(value) });
 
-function fixture({ company = 'Provincie Limburg', userId = oid, failure, now } = {}) {
+function fixture({ company = 'Provincie Limburg', userId = oid, failure, now, config = {} } = {}) {
   const requests = [];
   const fetch = async (url, options) => {
     requests.push({ url, options });
@@ -39,7 +39,7 @@ function fixture({ company = 'Provincie Limburg', userId = oid, failure, now } =
     if (url.includes('/oauth2/')) return response({ access_token: 'synthetic-graph-token', token_type: 'Bearer', expires_in: 600 });
     return response({ id: userId, ...(company === undefined ? {} : { companyName: company }) });
   };
-  const service = createCompanyService(settings, { fetch, ...(now ? { now } : {}) });
+  const service = createCompanyService({ ...settings, ...config }, { fetch, ...(now ? { now } : {}) });
   const user = identity(); service.trust(user);
   return { service, user, requests, handle: service.issue(user, 'synthetic-api-token') };
 }
@@ -117,9 +117,9 @@ function jwt(overrides = {}, key = privateKey, header = {}) {
     oid, sub: 'synthetic-subject', exp: seconds + 600, nbf: seconds - 10, iat: seconds - 10, ...overrides });
   return input + '.' + sign('RSA-SHA256', Buffer.from(input), key).toString('base64url');
 }
-function nativeFixture() {
+function nativeFixture(config = {}) {
   const native = { ...require('/app/src/middleware/entraIdentity.js') };
-  const f = fixture(); install(native, f.service);
+  const f = fixture({ config }); install(native, f.service);
   class Client extends require('/app/src/n8nClient.js') {}
   installPayload(Client, native);
   const clientInstance = new Client({ fileUploadMode: 'passthrough' });
@@ -216,7 +216,7 @@ const node = (w, name) => w.nodes.find(n => n.name === name);
 test('both agents filter TOPdesk availability, preserve ordinary tools, and inputs are fixed outside AI', () => {
   const w = configureTopdeskIntegration(orchestrator, { N8N_ENABLE_TOPDESK_SEARCH: 'true' })[0];
   const tool = node(w, 'topdesk_knowledge_search_tool');
-  assert.deepEqual(w.connections[tool.name].ai_tool[0].map(n => n.node), ['AI Agent Orchestrator', 'AI Agent Authorized MCP']);
+  assert.deepEqual(w.connections[tool.name].ai_tool[0].map(n => n.node), ['AI Agent External', 'AI Agent Internal']);
   const evaluate = new Function('$', `return (${tool.parameters.description.slice(3, -2)});`);
   for (const allowed of [true, false, undefined, 'true', 1]) {
     const description = evaluate(() => ({ first: () => ({ json: { allowed } }) }));
@@ -259,23 +259,71 @@ test('security generator and bootstrap rendering are idempotent; seeded migratio
   assert.deepEqual(getWorkflowImportPlan(workflows, JSON.stringify(marker), false, env), []);
   assert.equal(search.settings.saveDataErrorExecution, 'none');
 });
-test('configuration fails closed without native verifier, secret or distinct backend credentials', () => {
-  assert.throws(() => readSettings({}), /strict Entra/);
-  assert.throws(() => readSettings({ TOPDESK_ALLOWED_COMPANY_NAME: '' }), /ALLOWED_COMPANY/);
-  assert.throws(() => readSettings({ ENTRA_JWT_ENABLED: 'true', ENTRA_TENANT_ID: tenant,
+test('missing configuration is unavailable; explicitly unsafe native/transport configuration rejects', () => {
+  assert.equal(readSettings({}).policyEnabled, false);
+  assert.equal(readSettings({ INTERNAL_COMPANY_POLICY_ENABLED: 'true' }).internalAvailable, false);
+  assert.equal(readSettings({ INTERNAL_COMPANY_POLICY_ENABLED: 'true', INTERNAL_ALLOWED_COMPANY_NAME: 'Local' }).internalAvailable, false);
+  assert.throws(() => readSettings({ INTERNAL_COMPANY_POLICY_ENABLED: 'true', ENTRA_JWT_ENABLED: 'false' }), /strict Entra/);
+  assert.equal(readSettings({ INTERNAL_COMPANY_POLICY_ENABLED: 'true', TOPDESK_ALLOWED_COMPANY_NAME: '' }).internalAvailable, false);
+  assert.throws(() => readSettings({ INTERNAL_COMPANY_POLICY_ENABLED: 'true', INTERNAL_ALLOWED_COMPANY_NAME: 'Local',
+    ENTRA_JWT_ENABLED: 'true', ENTRA_TENANT_ID: tenant,
     ENTRA_EXPECTED_AUDIENCE: client, N8N_WEBHOOK_BEARER_TOKEN: transportToken, BEARER_TOKEN: transportToken }), /distinct/);
+});
+test('unavailable internal configuration never grants handles/checks or blocks verified/invalid ordinary chat', async t => {
+  const env = { INTERNAL_COMPANY_POLICY_ENABLED: 'true', INTERNAL_ALLOWED_COMPANY_NAME: 'Local',
+    INTERNAL_COMPANY_OBO_CLIENT_SECRET_FILE: 'synthetic-file', ENTRA_JWT_ENABLED: 'true',
+    ENTRA_TENANT_ID: tenant, ENTRA_EXPECTED_AUDIENCE: client,
+    N8N_WEBHOOK_BEARER_TOKEN: transportToken, BEARER_TOKEN: 'synthetic-public' };
+  let reads = 0; let failure = 'ENOENT';
+  const originalRead = fs.readFileSync;
+  t.mock.method(fs, 'readFileSync', (file, ...args) => {
+    if (file !== 'synthetic-file') return originalRead(file, ...args);
+    reads++; throw Object.assign(new Error('must-not-leak-private-path-or-value'), { code: failure });
+  });
+  for (const missing of ['INTERNAL_ALLOWED_COMPANY_NAME', 'INTERNAL_COMPANY_OBO_CLIENT_SECRET_FILE',
+    'N8N_WEBHOOK_BEARER_TOKEN', 'ENTRA_TENANT_ID', 'ENTRA_EXPECTED_AUDIENCE']) {
+    const config = readSettings({ ...env, [missing]: undefined });
+    assert.equal(reads, 0, 'missing configuration does not read OBO secret');
+    assert.equal(config.policyEnabled, true); assert.equal(config.internalAvailable, false);
+    assert.equal(Object.isFrozen(config), true); assert.equal(config.secret, undefined);
+    assert.equal(config.transportToken, undefined, 'no private listener credential when unavailable');
+    for (const token of [jwt(), undefined, 'invalid-token']) {
+      const f = nativeFixture(config); const r = await bridgeRequest(f, token);
+      assert.equal(r.payload.user_internal_handle, null); assert.equal(r.payload.user_topdesk_handle, null);
+      for (const purpose of ['classification', 'mcp', 'availability', 'retrieval']) {
+        assert.equal(await f.service.check('x'.repeat(43), purpose, { tenant_id: tenant, oid }), false);
+      }
+      assert.equal(f.requests.length, 0);
+    }
+  }
+  const emptyCompany = readSettings({ ...env, INTERNAL_ALLOWED_COMPANY_NAME: '' });
+  assert.equal(emptyCompany.internalAvailable, false);
+  assert.equal(reads, 0, 'empty company from Compose never reads OBO secret');
+  for (failure of ['ENOENT', 'ENOTDIR', 'EACCES', 'EPERM']) {
+    const config = readSettings(env); assert.equal(config.internalAvailable, false); assert.equal(config.secret, undefined);
+    const f = nativeFixture(config); const r = await bridgeRequest(f, jwt());
+    assert.equal(r.payload.user_internal_handle, null); assert.equal(f.requests.length, 0);
+  }
+  failure = 'EIO';
+  assert.throws(() => readSettings(env), error => error.message === 'Invalid private OBO credential file');
+  for (const invalid of [{ INTERNAL_ALLOWED_COMPANY_NAME: '', TOPDESK_ALLOWED_COMPANY_NAME: 'Local' },
+    { INTERNAL_ALLOWED_COMPANY_NAME: undefined, TOPDESK_OBO_CLIENT_SECRET_FILE: 'conflicting-file' },
+    { INTERNAL_ALLOWED_COMPANY_NAME: undefined, INTERNAL_COMPANY_OBO_CLIENT_SECRET_FILE: '' },
+    { INTERNAL_ALLOWED_COMPANY_NAME: undefined, N8N_WEBHOOK_BEARER_TOKEN: transportToken, BEARER_TOKEN: transportToken }]) {
+    assert.throws(() => readSettings({ ...env, ...invalid }));
+  }
 });
 test('private configuration preserves exact configurable company and validates secret file', async () => {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'topdesk-settings-'));
   const filename = path.join(directory, 'synthetic-secret');
-  const env = { ENTRA_JWT_ENABLED: 'true', ENTRA_TENANT_ID: tenant, ENTRA_EXPECTED_AUDIENCE: client,
+  const env = { INTERNAL_COMPANY_POLICY_ENABLED: 'true', ENTRA_JWT_ENABLED: 'true', ENTRA_TENANT_ID: tenant, ENTRA_EXPECTED_AUDIENCE: client,
     N8N_WEBHOOK_BEARER_TOKEN: transportToken, BEARER_TOKEN: 'synthetic-distinct-bridge-credential',
     TOPDESK_OBO_CLIENT_SECRET_FILE: filename, TOPDESK_ALLOWED_COMPANY_NAME: ' Exact custom company ' };
   try {
     fs.writeFileSync(filename, 'synthetic-private-secret\n', { mode: 0o600 });
     const configured = readSettings(env);
     assert.equal(configured.company, ' Exact custom company '); assert.equal(configured.secret, 'synthetic-private-secret');
-    assert.equal(readSettings({ ...env, TOPDESK_ALLOWED_COMPANY_NAME: undefined }).company, settings.company);
+    assert.equal(readSettings({ ...env, TOPDESK_ALLOWED_COMPANY_NAME: undefined }).internalAvailable, false);
     for (const company of [' Exact custom company ', 'Exact custom company']) {
       const service = createCompanyService(configured, { fetch: async url => url.includes('/oauth2/') ?
         response({ access_token: 'synthetic', token_type: 'Bearer', expires_in: 60 }) : response({ id: oid, companyName: company }) });
@@ -319,4 +367,158 @@ test('private endpoint rejects malformed, oversized and extra identity fields wi
     }
     assert.equal(f.requests.length, 0);
   } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
+});
+
+test('generic policy requires explicit enablement and company, never a public default or TOPdesk switch', async () => {
+  for (const config of [{ policyEnabled: false }, { policyEnabled: undefined }, { policyEnabled: 'true' },
+    { company: undefined }, { company: '' }]) {
+    const f = fixture({ config });
+    assert.equal(f.handle, null);
+    for (const purpose of ['classification', 'mcp', 'availability', 'retrieval']) {
+      assert.equal(await f.service.check('x'.repeat(43), purpose, { tenant_id: tenant, oid }), false);
+    }
+    assert.equal(f.requests.length, 0);
+  }
+  for (const env of [{}, { TOPDESK_ENABLED: 'true' }, { TOPDESK_COMPANY_GRAPH_ENABLED: 'true' },
+    { INTERNAL_COMPANY_POLICY_ENABLED: 'false', TOPDESK_OBO_CLIENT_SECRET_FILE: '/not-a-secret-file' }]) {
+    assert.equal(readSettings(env).policyEnabled, false);
+    assert.equal(readSettings(env).company, undefined);
+  }
+  for (const flag of ['INTERNAL_COMPANY_POLICY_ENABLED', 'TOPDESK_ENABLED', 'TOPDESK_COMPANY_GRAPH_ENABLED']) {
+    for (const value of ['', 'TRUE', '1', true]) assert.throws(() => readSettings({ [flag]: value }), /Invalid/);
+  }
+});
+
+test('classification and identity-bound MCP work independently of TOPdesk; all checks are fresh', async () => {
+  for (const topdeskEnabled of [false, undefined, 'true', true]) {
+    const f = fixture({ config: { topdeskEnabled } });
+    assert.equal(await f.service.check(f.handle, 'classification'), true);
+    assert.equal(await f.service.check(f.handle, 'mcp', { tenant_id: tenant, oid }), true);
+    assert.equal(await f.service.check(f.handle, 'availability'), topdeskEnabled === true);
+    assert.equal(await f.service.check(f.handle, 'retrieval'), topdeskEnabled === true);
+    assert.equal(f.requests.length, topdeskEnabled === true ? 8 : 4);
+  }
+});
+
+test('MCP rejects missing, forged and swapped expected identities before OBO/Graph', async () => {
+  const f = fixture({ config: { topdeskEnabled: false } });
+  for (const expected of [undefined, null, [], {}, { tenant_id: tenant }, { oid },
+    { tenant_id: caller, oid }, { tenant_id: tenant, oid: caller },
+    { tenant_id: tenant, oid, companyName: settings.company },
+    { tenant_id: tenant, oid, verified: true }, { tenant_id: 42, oid }, { tenant_id: tenant, oid: '' }]) {
+    assert.equal(await f.service.check(f.handle, 'mcp', expected), false);
+  }
+  assert.equal(await f.service.check(f.handle, 'classification', { tenant_id: caller, oid }), false);
+  assert.equal(await f.service.check(f.handle, 'unknown', { tenant_id: tenant, oid }), false);
+  assert.equal(f.requests.length, 0);
+  assert.equal(await f.service.check(f.handle, 'mcp', { tenant_id: tenant.toUpperCase(), oid: oid.toUpperCase() }), true);
+  // Native trust cannot be transferred to a cloned identity or mutable JSON.
+  const mutable = { ...f.user }; f.service.trust(mutable);
+  assert.equal(f.service.issue(mutable, 'synthetic'), null);
+  assert.equal(f.service.issue({ ...f.user }, 'synthetic'), null);
+});
+
+test('MCP freshness denies company removal and all upstream failures', async () => {
+  for (const option of [{ company: null }, { company: 'Other' }, { userId: caller },
+    { failure: 'error' }, { failure: 'http' }, { failure: 'timeout' }]) {
+    const f = fixture({ ...option, config: { topdeskEnabled: false } });
+    assert.equal(await f.service.check(f.handle, 'mcp', { tenant_id: tenant, oid }), false);
+  }
+  let company = settings.company;
+  const service = createCompanyService({ ...settings, topdeskEnabled: false }, { fetch: async url =>
+    response(url.includes('/oauth2/') ? { access_token: 'synthetic', token_type: 'Bearer', expires_in: 60 } : { id: oid, companyName: company }) });
+  const user = identity(); service.trust(user); const handle = service.issue(user, 'synthetic');
+  assert.equal(await service.check(handle, 'mcp', { tenant_id: tenant, oid }), true);
+  company = 'Other'; assert.equal(await service.check(handle, 'mcp', { tenant_id: tenant, oid }), false);
+});
+
+test('new private HTTP interface requires transport and MCP binding; legacy route stays TOPdesk-only', async () => {
+  const f = fixture({ config: { topdeskEnabled: false } });
+  const server = createCheckServer(f.service, transportToken);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const send = async (route, body, auth = transportToken) => {
+    const r = await fetch(origin + route, { method: 'POST', headers: { Authorization: `Bearer ${auth}` }, body: JSON.stringify(body) });
+    assert.equal(r.headers.get('cache-control'), 'no-store');
+    return r.json();
+  };
+  try {
+    for (const body of [{ handle: f.handle, purpose: 'mcp' }, { handle: f.handle, purpose: 'mcp', identity: { tenant_id: caller, oid } },
+      { handle: f.handle, purpose: 'classification', user_internal: true },
+      { handle: f.handle, purpose: 'classification', companyName: settings.company },
+      { handle: f.handle, purpose: 'availability' }, { handle: f.handle, purpose: 'retrieval' }]) {
+      assert.deepEqual(await send('/internal/company/check', body), { allowed: false });
+    }
+    assert.deepEqual(await send('/internal/company/check', { handle: f.handle, purpose: 'classification' }, 'public-credential'), { allowed: false });
+    assert.deepEqual(await send('/internal/topdesk/check', { handle: f.handle, purpose: 'classification' }), { allowed: false });
+    assert.deepEqual(await send('/internal/topdesk/check', { handle: f.handle, purpose: 'retrieval' }), { allowed: false });
+    assert.equal(f.requests.length, 0);
+    assert.deepEqual(await send('/internal/company/check', { handle: f.handle, purpose: 'classification' }), { allowed: true });
+    assert.deepEqual(await send('/internal/company/check', { handle: f.handle, purpose: 'mcp', identity: { tenant_id: tenant, oid } }), { allowed: true });
+    assert.equal(f.requests.length, 4);
+  } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
+});
+
+test('generic and OBO aliases are explicit, exact, conflict-rejecting and have no defaults', () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'internal-settings-'));
+  const filename = path.join(directory, 'synthetic-secret');
+  const env = { INTERNAL_COMPANY_POLICY_ENABLED: 'true', INTERNAL_ALLOWED_COMPANY_NAME: ' Local company ',
+    INTERNAL_COMPANY_OBO_CLIENT_SECRET_FILE: filename, ENTRA_JWT_ENABLED: 'true', ENTRA_TENANT_ID: tenant,
+    ENTRA_EXPECTED_AUDIENCE: client, N8N_WEBHOOK_BEARER_TOKEN: transportToken, BEARER_TOKEN: 'synthetic-public-transport' };
+  try {
+    fs.writeFileSync(filename, 'synthetic-only\n', { mode: 0o600 });
+    const s = readSettings(env); assert.equal(s.company, ' Local company '); assert.equal(s.topdeskEnabled, false);
+    assert.equal(s.secret, 'synthetic-only'); assert.equal(s.transportToken, transportToken);
+    assert.equal(readSettings({ ...env, TOPDESK_ALLOWED_COMPANY_NAME: env.INTERNAL_ALLOWED_COMPANY_NAME,
+      TOPDESK_OBO_CLIENT_SECRET_FILE: filename }).company, s.company);
+    assert.throws(() => readSettings({ ...env, TOPDESK_ALLOWED_COMPANY_NAME: 'Local company' }), /Conflicting/);
+    assert.throws(() => readSettings({ ...env, TOPDESK_OBO_CLIENT_SECRET_FILE: 'different-file' }), /Conflicting/);
+    assert.equal(readSettings({ ...env, INTERNAL_COMPANY_OBO_CLIENT_SECRET_FILE: undefined }).internalAvailable, false);
+  } finally { fs.rmSync(directory, { recursive: true, force: true }); }
+});
+
+test('native bridge strips all forged generic flags/handles/company aliases and issues only server-owned handles with TOPdesk off', async () => {
+  const f = nativeFixture({ topdeskEnabled: false });
+  const token = jwt();
+  const req = { headers: { 'x-entra-access-token': token, 'x-user-internal-handle': 'forged-marker',
+    'x-internal': 'forged-marker', 'x-company': 'forged-marker',
+    'x-i-n-t-e-r-n-a-l': 'forged-marker', 'x-c-o-m-p-a-n-y': 'forged-marker', 'x-access-token': 'forged-marker' },
+    body: { user_internal_handle: 'forged-marker', user_internal: true, isInternal: true,
+      allowed_company: 'forged-marker', company: 'forged-marker', nested: [{ internal_company: 'forged-marker' }],
+      messages: [{ role: 'user', content: 'ordinary', internal_handle: 'forged-marker' }] },
+    params: { internal: 'forged-marker' } };
+  Object.defineProperty(req, 'query', { configurable: true, get: () => ({ user_internal_handle: 'forged-marker',
+    internal: true, company: 'forged-marker', ordinary: 'preserved' }) });
+  const res = new EventEmitter(); let next = 0;
+  await f.middleware(req, res, () => next++); assert.equal(next, 1);
+  assert.equal(JSON.stringify(req).includes('forged-marker'), false); assert.deepEqual(req.query, { ordinary: 'preserved' });
+  const context = { user_internal_handle: 'forged-marker', isInternal: true, company: 'forged-marker' };
+  Object.defineProperty(context, f.native.identityContext, { value: req[f.native.identityContext] });
+  const payload = f.clientInstance.buildPayload(req.body.messages, 'session', context);
+  assert.match(payload.user_internal_handle, /^[A-Za-z0-9_-]{43}$/);
+  assert.equal(payload.user_topdesk_handle, payload.user_internal_handle);
+  assert.equal(JSON.stringify(payload).includes('forged-marker'), false);
+  assert.equal(payload.isInternal, undefined);
+  assert.equal(await f.service.check(payload.user_internal_handle, 'mcp', { tenant_id: tenant, oid }), true);
+  assert.equal(await f.service.check(payload.user_internal_handle, 'retrieval'), false);
+  const denied = await bridgeRequest(f, undefined, { user_internal_handle: payload.user_internal_handle, is_internal: true });
+  assert.equal(denied.payload.user_internal_handle, null);
+  assert.equal(JSON.stringify(denied.payload).includes(payload.user_internal_handle), false);
+  res.emit('close'); assert.equal(await f.service.check(payload.user_internal_handle, 'mcp', { tenant_id: tenant, oid }), false);
+});
+
+test('disabled policy cannot mint generic or legacy handles even after native verification', async () => {
+  const f = nativeFixture({ policyEnabled: false });
+  const r = await bridgeRequest(f, jwt(), { user_internal_handle: 'forged-marker', isInternal: true, company: 'forged-marker' });
+  assert.equal(r.payload.user_authorization_verified, true, 'ordinary native/JEMS identity is unchanged');
+  assert.equal(r.payload.user_internal_handle, null); assert.equal(r.payload.user_topdesk_handle, null);
+  assert.equal(JSON.stringify(r.req).includes('forged-marker'), false);
+  assert.equal(JSON.stringify(r.payload).includes('forged-marker'), false);
+  assert.equal(f.requests.length, 0);
+});
+
+test('private listener rejects absent or weak transport credentials at construction', () => {
+  for (const token of [undefined, null, '', 'short', 42]) {
+    assert.throws(() => createCheckServer(fixture().service, token), /private transport/);
+  }
 });
