@@ -49,6 +49,14 @@ De stand van elke casus staat in de database van de beheeromgeving. De workflows
 
 Zonder opslag of zonder template wordt een bericht niet beantwoord. De gebruiker krijgt dan een melding in de chat. Anders zou een agent antwoorden alsof de casus nieuw is, of met andere teksten dan de beheerder heeft gepubliceerd. Alleen het titelverzoek werkt zonder opslag.
 
+## Documenten van de gebruiker in de chat
+
+Een gebruiker kan in de chat eigen documenten toevoegen. LibreChat doet het werk ("Upload as Text"): het controleert type en grootte (`fileConfig` in `librechat.yaml`), haalt de tekst uit het bestand en bewaart die bij het gesprek. In de opslag van Beleidskompas staat er niets van.
+
+Bij elk bericht stuurt LibreChat de volledige tekst van alle documenten van het gesprek opnieuw mee. De workflow haalt die tekst uit de binnenkomende berichten en geeft haar aan de orchestrator en aan elke agent van een stap die hij aanroept. De modellen onthouden niets tussen twee aanroepen en zoeken niet in deze documenten: ze krijgen de hele tekst en lezen wat ze nodig hebben.
+
+Dat kost bij elk bericht en elke aanroep opnieuw tokens, tot een grens van 200.000 tokens per verzoek; wat daarboven komt, valt zonder melding weg. Een document hoort bij één gesprek en kan er niet meer uit worden gehaald.
+
 ## Het antwoordformaat van een deelstap
 
 Een deelstap heeft een instructie voor het model en een antwoordformaat in markdown. In de beheeromgeving zijn dat twee velden. In `prompts/<stap>/` is het één bestand, met het antwoordformaat na "Antwoord in deze vorm:".
