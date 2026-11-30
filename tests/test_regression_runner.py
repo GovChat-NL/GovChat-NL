@@ -145,6 +145,13 @@ class RunnerTests(unittest.TestCase):
             self.assertNotEqual(args[0], "docker")
             self.assertNotIn("run-image-loader-test.js", " ".join(args))
 
+    def test_source_discovery_includes_commonjs_overlay_contracts_not_live_helpers(self):
+        command = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS)
+        self.assertIn("tests/overlay/launcher.test.cjs", command)
+        self.assertNotIn("tests/overlay/versimpelaar-live-ui.cjs", command)
+        self.assertNotIn("tests/overlay/versimpelaar-live-launcher.cjs", command)
+        self.assertNotIn("tests/overlay/launcher-smoke.cjs", command)
+
     def test_full_suite_commands_use_unique_admin_image_and_isolated_python(self):
         with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run") as cleanup:
             runner.execute_suite(ROOT)

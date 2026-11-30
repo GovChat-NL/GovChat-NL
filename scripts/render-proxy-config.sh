@@ -45,9 +45,9 @@ location ~* ^/api/admin/login/local(/|$) { return 403; }
 EOF
     fi
     if [ "${GOVCHAT_MINIMAL_UI:-false}" = true ]; then
-      GOVCHAT_UI_HEAD='<link rel="stylesheet" href="/govchat-overlay/minimal.css?v=1"/>'
+      GOVCHAT_UI_HEAD='<link rel="stylesheet" href="/govchat-overlay/minimal.css?v=1"/><link rel="stylesheet" href="/govchat-overlay/src/launcher.css?v=2"/><script type="module" src="/govchat-overlay/src/overlay.js?minimal=1&amp;v=2"></script>'
     else
-      GOVCHAT_UI_HEAD='<link rel="stylesheet" href="/govchat-overlay/src/custom.css"/><script type="module" src="/govchat-overlay/src/overlay.js"></script>'
+      GOVCHAT_UI_HEAD='<link rel="stylesheet" href="/govchat-overlay/src/custom.css"/><link rel="stylesheet" href="/govchat-overlay/src/launcher.css?v=2"/><script type="module" src="/govchat-overlay/src/overlay.js?v=2"></script>'
     fi
     export GOVCHAT_UI_HEAD
     envsubst '${GOVCHAT_SERVER_NAMES} ${GOVCHAT_UI_HEAD}' < /opt/govchat/nginx/librechat-overlay.conf > /etc/nginx/conf.d/default.conf

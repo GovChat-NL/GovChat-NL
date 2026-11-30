@@ -12,6 +12,8 @@ const { registerPromptRoutes } = require("./lib/orchestrator-prompt-routes");
 const { createNameStore } = require("./lib/orchestrator-name");
 const { registerNameRoutes } = require("./lib/orchestrator-name-routes");
 const { createUtilityHandler } = require("./lib/utility-tools");
+const { createVersimpelaarService } = require("./lib/versimpelaar-service");
+const { registerVersimpelaarRoutes } = require("./lib/versimpelaar-routes");
 
 const app = express();
 const PORT = process.env.PORT || 3002;
@@ -265,6 +267,19 @@ function extractTranscriptFromRealtimeEvent(evt) {
 }
 
 // ── Middleware ──────────────────────────────────────────────────────
+// Register before the legacy global body parser: uploads remain bounded binary
+// requests, and authentication/CSRF checks happen before reading their bodies.
+const versimpelaarService = createVersimpelaarService({ dataDir: DATA_DIR });
+registerVersimpelaarRoutes(app, {
+  service: versimpelaarService,
+  requireUser: async (req, res, next) => {
+    const user = await resolveLibreChatUserFromRequest(req);
+    if (!user) return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Niet ingelogd" } });
+    req.librechatUser = user;
+    next();
+  },
+  publicBaseUrl: PUBLIC_BASE_URL,
+});
 app.use("/api/orchestrator/name", (req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();

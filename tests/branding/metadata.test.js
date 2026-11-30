@@ -14,7 +14,16 @@ test('the modular overlay retains deployment branding instead of the retired pub
   assert.match(source, /appName: window\.GOVCHAT_BRANDING\?\.appName \|\| document\.title/);
   assert.doesNotMatch(source, /footerBrandText|applyFooterBranding/);
   const renderer = fs.readFileSync(path.resolve(__dirname, '../../scripts/render-proxy-config.sh'), 'utf8');
-  assert.match(renderer, /type="module" src="\/govchat-overlay\/src\/overlay\.js"/);
+  const moduleSources = [...renderer.matchAll(/<script type="module" src="([^\"]+)"><\/script>/g)]
+    .map(match => new URL(match[1].replaceAll('&amp;', '&'), 'https://example.invalid'));
+  assert.equal(moduleSources.length, 2, 'Both minimal and full UI must load the modular overlay');
+  for (const url of moduleSources) {
+    assert.equal(url.origin, 'https://example.invalid', 'Overlay assets remain same-origin');
+    assert.equal(url.pathname, '/govchat-overlay/src/overlay.js');
+    assert.match(url.searchParams.get('v') || '', /^[a-zA-Z0-9._-]+$/, 'Module has a cache version');
+  }
+  assert.equal(moduleSources[0].searchParams.get('minimal'), '1');
+  assert.equal(moduleSources[1].searchParams.has('minimal'), false);
   assert.doesNotMatch(renderer, /\/govchat-overlay\/loader\.js/);
 });
 

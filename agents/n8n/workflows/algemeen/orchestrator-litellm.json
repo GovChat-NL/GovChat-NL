@@ -93,9 +93,33 @@
       },
       {
         "parameters": {
-          "description": "Gebruik deze tool ALLEEN om tekst te versimpelen naar B1. Input moet de originele tekst zijn. De tool retourneert JSON met veld 'text'. Geef de tool-output rechtstreeks terug zonder extra uitleg.",
-          "source": "parameter",
-          "workflowJson": "={{ JSON.stringify({\n  id: 'inline-versimpelaar-tool',\n  name: 'Inline Versimpelaar Tool',\n  nodes: [\n    {\n      id: 'execTrigger',\n      name: 'When Executed by Another Workflow',\n      type: 'n8n-nodes-base.executeWorkflowTrigger',\n      typeVersion: 1,\n      position: [-420, 120],\n      parameters: {}\n    },\n    {\n      id: 'toolCode1',\n      name: 'Prepare Tool Request',\n      type: 'n8n-nodes-base.code',\n      typeVersion: 2,\n      position: [-180, 120],\n      parameters: {\n        jsCode: \"const input = $json || {};\\nconst text = String(input.text || input.input || input.prompt || '').trim();\\nif (!text) throw new Error('Tool input moet veld text bevatten');\\nconst token = String($env.N8N_WEBHOOK_TOKEN || '').trim();\\nif (!token) throw new Error('N8N_WEBHOOK_TOKEN ontbreekt');\\nreturn [{ json: { text, token } }];\"\n      }\n    },\n    {\n      id: 'toolHttp',\n      name: 'Call Versimpelaar Webhook',\n      type: 'n8n-nodes-base.httpRequest',\n      typeVersion: 4.2,\n      position: [80, 120],\n      parameters: {\n        method: 'POST',\n        url: '=http://n8n:5678/webhook/versimpelaar',\n        sendHeaders: true,\n        headerParameters: {\n          parameters: [\n            { name: 'Content-Type', value: 'application/json' },\n            { name: 'x-govchat-token', value: '={{$json.token}}' }\n          ]\n        },\n        sendBody: true,\n        specifyBody: 'json',\n        jsonBody: '={{ JSON.stringify({ text: $json.text }) }}',\n        options: { timeout: 120000 }\n      }\n    },\n    {\n      id: 'toolCode2',\n      name: 'Build Tool Response',\n      type: 'n8n-nodes-base.code',\n      typeVersion: 2,\n      position: [320, 120],\n      parameters: {\n        jsCode: \"const text = String($json.text || $json.output || $json.result || '').trim();\\nif (!text) throw new Error('Versimpelaar gaf geen tekst terug');\\nreturn [{ json: { response: text } }];\"\n      }\n    }\n  ],\n  connections: {\n    'When Executed by Another Workflow': { main: [[{ node: 'Prepare Tool Request', type: 'main', index: 0 }]] },\n    'Prepare Tool Request': { main: [[{ node: 'Call Versimpelaar Webhook', type: 'main', index: 0 }]] },\n    'Call Versimpelaar Webhook': { main: [[{ node: 'Build Tool Response', type: 'main', index: 0 }]] }\n  }\n}) }}"
+          "description": "Vereenvoudig Nederlandse tekst naar B1 of B2 (standaard B1). Stuur request als JSON-string: {\"text\":\"originele tekst\",\"level\":\"B1\",\"preserved_words\":[\"exacte vakterm\"]}. Ook voor één woord of een kopje: voer direct uit, stel geen gespreksvragen. Behoud feiten, getallen en juridische betekenis. Resultaat is gestructureerde JSON met ok, text, level, status, changes, warnings en checks. Bij ok=true geef text rechtstreeks terug, zonder verdere herschrijving. Meld warnings en status=unchanged eerlijk. Bij ok=false meld de fout expliciet; presenteer nooit de oorspronkelijke tekst als geslaagde vereenvoudiging. Gebruik geen tekst uit een upload die niet volledig is geëxtraheerd.",
+          "source": "database",
+          "workflowId": {
+            "__rl": true,
+            "value": "govchat-versimpelaar-b1-litellm",
+            "mode": "id"
+          },
+          "workflowInputs": {
+            "mappingMode": "defineBelow",
+            "value": {
+              "request": "={{ (() => {\n      const raw = $json.query?.request || $fromAI('request', 'JSON-string met originele text, level B1 of B2 en optionele preserved_words array; geen andere velden.', 'string');\n      if (typeof raw !== 'string' || raw.length > 150000) throw new Error('request moet een begrensde JSON-string zijn');\n      const value = JSON.parse(raw);\n      if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(k => !['text','level','preserved_words'].includes(k))) throw new Error('Expected text, level and optional preserved_words');\n      if (typeof value.text !== 'string' || !value.text.trim() || value.text.length > 100000) throw new Error('Text is required and bounded');\n      const level = value.level === undefined ? 'B1' : value.level;\n      if (!['B1','B2'].includes(level)) throw new Error('Level must be B1 or B2');\n      const terms = value.preserved_words === undefined ? [] : value.preserved_words;\n      if (!Array.isArray(terms) || terms.length > 100 || terms.some(t => typeof t !== 'string' || !t.trim() || t.length > 120)) throw new Error('Invalid preserved_words');\n      return { text: value.text, level, preserved_words: terms };\n    })() }}"
+            },
+            "matchingColumns": [],
+            "schema": [
+              {
+                "id": "request",
+                "displayName": "request",
+                "required": true,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "object"
+              }
+            ],
+            "attemptToConvertTypes": false,
+            "convertFieldsToString": false
+          }
         },
         "id": "ToolVersimpelaarB1",
         "name": "versimpelaar_b1_tool",

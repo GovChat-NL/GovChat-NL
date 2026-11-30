@@ -77,7 +77,7 @@ inclusief de expliciete backend-reviewblokkade voor volledige schemadiscovery.
 
 De installatie bevat onder andere workflows voor:
 
-- **Versimpelaar** — helpt teksten begrijpelijker te maken.
+- **Versimpelaar** — eigen app voor B1/B2, documentupload, bron/resultaatvergelijking en persoonlijke servergeschiedenis. Zie [gebruik, privacy en frontendintegratie](docs/versimpelaar.md).
 - **Live transcriptie** — zet audio om naar tekst via de geconfigureerde spraak- en modeldiensten.
 - **Afbeeldingsgeneratie** — optioneel in te schakelen.
 - **OpenBesluitvorming** — workflows voor zoeken en werken met besluitvormingsinformatie; de organisatie configureert zelf de gegevensbron en toegang.
