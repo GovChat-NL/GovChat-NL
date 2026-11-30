@@ -120,8 +120,9 @@ export function setupLayout() {
       toggles[side].setAttribute("aria-label", label);
       toggles[side].title = label;
       if (!resizers[side]) continue;
-      resizers[side].classList.toggle("is-disabled", folded);
-      resizers[side].tabIndex = folded ? -1 : 0;
+      const locked = folded || side === fill(); // the filling panel has no width to drag
+      resizers[side].classList.toggle("is-disabled", locked);
+      resizers[side].tabIndex = locked ? -1 : 0;
       if (grid.clientWidth) {
         resizers[side].setAttribute("aria-valuenow", String(Math.round((100 * panels[side].offsetWidth) / grid.clientWidth)));
       }
