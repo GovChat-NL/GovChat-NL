@@ -4,12 +4,22 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { createHash } = require('node:crypto');
 const { patchManualNative, patches } = require('../../scripts/patch-manual-native');
-const { patchManualComposer, parsePatch, applyHunks, fingerprints, hookPath } = require('../../scripts/patch-manual-composer');
+const { patchManualComposer, parsePatch, applyHunks, fingerprints, hookPath, hookHash } = require('../../scripts/patch-manual-composer');
 const root = path.resolve(__dirname, '../..');
 const patchFile = path.join(root, 'overlay/native/ChatForm.manual-composer.patch');
 const hookFile = path.join(root, 'overlay/native/useManualComposer.ts');
 const patch = fs.readFileSync(patchFile, 'utf8');
+
+test('published composer helper uses LF and matches its pinned fingerprint', () => {
+  const hook = fs.readFileSync(hookFile);
+  assert.equal(hook.includes(13), false);
+  assert.equal(hook.at(-1), 10);
+  assert.equal(createHash('sha256').update(hook).digest('hex'), hookHash);
+  const attributes = fs.readFileSync(path.join(root, '.gitattributes'), 'utf8');
+  assert.ok(attributes.split(/\r?\n/).includes('overlay/native/useManualComposer.ts text eol=lf'));
+});
 
 test('combined patch has exact allowlist and rejects malformed metadata', () => {
   assert.deepEqual([...parsePatch(patch).keys()], Object.keys(fingerprints));

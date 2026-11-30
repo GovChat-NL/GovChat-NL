@@ -20,7 +20,7 @@ const fingerprints = {
   ],
 };
 const hookPath = 'client/src/components/Chat/useManualComposer.ts';
-const hookHash = '78d6e3e8a382ab5ee0f8ce164edab1d10da02e8729ce09781c8d135c6b15ebb9';
+const hookHash = '7d413305192c0f521556662f9124ea311f36c56cabdc04c67760f7c327578752';
 
 function parsePatch(text) {
   if (!text.endsWith('\n') || text.includes('\r')) throw Error('Patch must use LF and a final newline');
