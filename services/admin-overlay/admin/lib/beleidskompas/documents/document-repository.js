@@ -188,7 +188,7 @@ function createDocumentRepository(pool) {
            ORDER BY ts_rank_cd(c.search_words, q.words) DESC, c.id
            LIMIT $4
          )
-         SELECT c.document_id::text, d.filename, c.chunk_number, c.heading, c.text, c.location, c.page,
+         SELECT c.id::text, c.document_id::text, d.filename, c.chunk_number, c.heading, c.text, c.location, c.page,
                 (1 - (c.embedding <=> $1::halfvec))::float8 AS similarity,
                 (COALESCE(1.0 / ($5::int + m.place), 0) + COALESCE(1.0 / ($5::int + w.place), 0))::float8 AS score
          FROM by_meaning m
