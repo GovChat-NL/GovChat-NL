@@ -207,11 +207,23 @@ test('actual response rejects invalid upstream bytes, service errors and owner-d
 test('image and vision environment reaches main and runner without removing document builtins', () => {
   const compose=fs.readFileSync(path.resolve(__dirname,'../docker-compose.yml'),'utf8');
   const runner=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../n8n/task-runners.json')))['task-runners'][0];
+  const service = name => {
+    const match = compose.match(new RegExp('^  ' + name + ':\\r?\\n([\\s\\S]*?)(?=^  [A-Za-z0-9_-]+:|^(?:networks|volumes):|(?![\\s\\S]))', 'm'));
+    assert.ok(match, `Missing Compose service: ${name}`);
+    return match[1];
+  };
+  const mainService = service('n8n');
+  const runnerService = service('n8n-runners');
   for(const name of ['N8N_ENABLE_IMAGE_TOOL','N8N_LITELLM_IMAGE_BASE_URL','N8N_LITELLM_IMAGE_API_KEY','N8N_LITELLM_IMAGE_MODEL','N8N_LITELLM_IMAGE_API_VERSION','N8N_ORCHESTRATOR_VISION_MODEL','N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS','N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX']) {
-    assert.equal([...compose.matchAll(new RegExp('^\\s+'+name+':','gm'))].length,2); assert.ok(runner['allowed-env'].includes(name));
+    for (const [serviceName, block] of [['n8n', mainService], ['n8n-runners', runnerService]]) {
+      assert.equal([...block.matchAll(new RegExp('^\\s+'+name+':','gm'))].length,1, `${name} must be defined once in ${serviceName}`);
+    }
+    assert.ok(runner['allowed-env'].includes(name), `${name} must reach the task runner`);
   }
+  const mainFlag = mainService.match(/^\s+N8N_ENABLE_IMAGE_TOOL:\s*(.+)$/m)[1].trim();
+  assert.equal(service('librechat').match(/^\s+N8N_ENABLE_IMAGE_TOOL:\s*(.+)$/m)[1].trim(), mainFlag);
+  assert.equal(service('govchat-overlay-admin').match(/^\s+- N8N_ENABLE_IMAGE_TOOL=(.+)$/m)[1].trim(), mainFlag);
   assert.ok(runner['allowed-env'].includes('PUBLIC_BASE_URL'));
-  const runnerService = compose.match(/^  n8n-runners:\n([\s\S]*?)(?=^  [A-Za-z0-9_-]+:)/m)[1];
   assert.match(runnerService, /N8N_WEBHOOK_TOKEN: \$\{N8N_WEBHOOK_TOKEN\}/);
   assert.ok(runner['allowed-env'].includes('N8N_WEBHOOK_TOKEN'));
   assert.equal(runner['env-overrides'].NODE_FUNCTION_ALLOW_BUILTIN,'fs,path,crypto,url,http,https');
