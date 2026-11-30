@@ -55,6 +55,19 @@ class RunnerTests(unittest.TestCase):
                     self.assertEqual((destination / name).read_bytes(), (ROOT / name).read_bytes())
                     self.assertNotIn(name, runner.NEW_FILES, "Helpers must come from tracked public source")
 
+    def test_public_snapshot_contains_tracked_internal_deployment_templates(self):
+        names = ("docker-compose.topdesk-company-graph.yml", "docker-compose.mcp-registry-file.yml")
+        tracked = ("\0".join(("docker-compose.yml", *names)) + "\0").encode()
+        with tempfile.TemporaryDirectory() as directory, patch.object(runner, "run"), patch.object(runner.subprocess, "check_output", return_value=tracked):
+            destination = Path(directory)
+            runner.snapshot(destination)
+            for name in names:
+                with self.subTest(name=name):
+                    self.assertEqual((destination / name).read_bytes(), (ROOT / name).read_bytes())
+                    self.assertNotIn(name, runner.NEW_FILES, "Templates must come from tracked public source")
+            self.assertFalse(runner.public_path("docker-compose.internal.local.yml"))
+            self.assertFalse(runner.public_path("security/private/obo-secret"))
+
     def test_environment_drops_secrets_and_integration_settings(self):
         with patch.dict(os.environ, {"OPENID_CLIENT_SECRET": "sentinel", "NODE_OPTIONS": "bad",
                          "NODE_PATH": "/private", "GOVCHAT_DOCKER_TESTS": "1", "COMPOSE_FILE": ".env",

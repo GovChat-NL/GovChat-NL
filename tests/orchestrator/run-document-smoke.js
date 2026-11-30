@@ -73,15 +73,24 @@ async function main() {
   ] }] } };
   workflow.nodes.push({ id: "input", name: "Fixture Input", type: "n8n-nodes-base.code", typeVersion: 2,
     position: [-800, 0], parameters: { jsCode: `return [{json:${JSON.stringify(payload)}}];` } });
+  // Stable IDs survive route-specific renames; connections must use actual names.
+  const agent = workflow.nodes.find((node) => node.id === "AIAgentOrchestrator");
+  assert.ok(agent, "document smoke requires the common external agent node");
   workflow.connections = {
     Start: { main: [[{ node: "Fixture Input", type: "main", index: 0 }]] },
     "Fixture Input": { main: [[{ node: "Extract Document Context", type: "main", index: 0 }]] },
     "Extract Document Context": { main: [[{ node: "Detect Image Messages", type: "main", index: 0 }]] },
-    "Detect Image Messages": { main: [[{ node: "AI Agent Orchestrator", type: "main", index: 0 }]] },
-    "OpenAI Chat Model (Orchestrator)": { ai_languageModel: [[{ node: "AI Agent Orchestrator", type: "ai_languageModel", index: 0 }]] },
-    "AI Agent Orchestrator": { main: [[]] },
+    "Detect Image Messages": { main: [[{ node: agent.name, type: "main", index: 0 }]] },
+    "OpenAI Chat Model (Orchestrator)": { ai_languageModel: [[{ node: agent.name, type: "ai_languageModel", index: 0 }]] },
+    [agent.name]: { main: [[]] },
   };
-  const agent = workflow.nodes.find((node) => node.id === "AIAgentOrchestrator");
+  const names = new Set(workflow.nodes.map((node) => node.name));
+  for (const [source, outputs] of Object.entries(workflow.connections)) {
+    assert.ok(names.has(source), `smoke connection source exists: ${source}`);
+    for (const branches of Object.values(outputs)) for (const targets of branches) {
+      for (const target of targets) assert.ok(names.has(target.node), `smoke connection target exists: ${target.node}`);
+    }
+  }
   agent.parameters.options = { systemMessage: "Synthetic test. Answer only from the attached document.", enableStreaming: false };
   const model = workflow.nodes.find((node) => node.id === "ChatModelOrchestrator");
   model.parameters.responsesApiEnabled = false;
