@@ -390,11 +390,13 @@ class ProxyIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(body, "websocket|upgrade")
 
-    def test_minimal_ui_replaces_launcher_and_serves_styles(self):
+    def test_minimal_ui_keeps_visible_launcher_and_serves_styles(self):
         proxy = self.proxy(GOVCHAT_MINIMAL_UI="true")
         config = command("docker", "exec", proxy, "cat", "/etc/nginx/conf.d/default.conf").stdout
         self.assertIn('minimal.css?v=1', config)
-        self.assertNotIn('/govchat-overlay/src/overlay.js', config)
+        self.assertIn('/govchat-overlay/src/overlay.js?minimal=1', config)
+        self.assertIn('/govchat-overlay/src/launcher.css', config)
+        self.assertNotIn('/govchat-overlay/src/custom.css', config)
         self.assertNotIn('${GOVCHAT_UI_HEAD}', config)
         status, css = self.request(proxy, '/govchat-overlay/minimal.css')
         self.assertEqual(status, 200)

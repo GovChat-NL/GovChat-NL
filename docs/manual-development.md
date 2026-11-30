@@ -15,6 +15,10 @@ The Node suite needs the dependencies declared by the admin service, including E
 
 ## Native replay
 
+The native backend contracts can run against the pinned runtime without starting LibreChat or publishing ports. [native-context.test.js](../tests/manual/native-context.test.js) checks the actual configuration middleware and request-only header propagation; [native-runtime-lifecycle.test.js](../tests/manual/native-runtime-lifecycle.test.js) exercises actual in-memory owned jobs, subscriber disconnect, abort and terminal finalization. Use a disposable container with networking disabled, a read-only repository mount, and a writable container-only working directory for upstream logging. These are backend contracts, not live authentication or model end-to-end tests.
+
+[native-lifecycle.test.js](../tests/manual/native-lifecycle.test.js) additionally covers the launcher guard, acknowledgement lifetime, exact generation ownership, expiry, capacity, single binding, read limits and asynchronous revocation races. [bootstrap-runtime.test.js](../tests/manual/bootstrap-runtime.test.js) checks deployment-time common-prompt migration, both authenticated branches, idempotence, stream markers and readonly dependency mounts. [n8n-manual-integration.test.js](../tests/orchestrator/n8n-manual-integration.test.js) requires the pinned n8n runtime and invokes its actual builtin HTTP tool/schema with a synthetic captured request; no external server or runner credentials are used.
+
 Extract only native source files from the digest-pinned public image in [manual-native.Dockerfile](../scripts/manual-native.Dockerfile) into a disposable source tree. A stopped container is sufficient; do not launch the application or extract environment files, credentials or runtime fixtures. The replay checker copies allowlisted sources into a temporary tree, applies entrypoints first and the combined composer patch second, and checks unchanged chat-functions semantics.
 
 ```sh

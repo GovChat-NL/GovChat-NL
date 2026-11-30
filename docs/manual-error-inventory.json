@@ -8,7 +8,7 @@
     {
       "origin": "repo",
       "path": "nginx/librechat-overlay.conf",
-      "sha256": "c06cf38f91360ad328f038efe1a5405a4ff6e20334c8fd8a6cfc6241ec65a68c",
+      "sha256": "55dcc6e43f7eb3e4fcaa088e2e1d889de1655c0e3a2e87b10767defd5e128033",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7381,20 +7381,81 @@
     },
     {
       "origin": "repo",
+      "path": "overlay/src/apps/versimpelaar/api.js",
+      "sha256": "39ee3d681886bdc343a65ff4d68d7975da31368bff1b5e1f45f36b5671a90c0a",
+      "entries": [
+        {
+          "code": "Request failed",
+          "message": "Request failed",
+          "line": 5,
+          "article": "err-request-failed",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Invalid resource",
+          "message": "Invalid resource",
+          "line": 80,
+          "article": "err-invalid-resource",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
+      "path": "overlay/src/apps/versimpelaar/controller.js",
+      "sha256": "177e409fab1517b713c17463553fb7630b9457f0b1c9dbc40378ef644351fdb9",
+      "entries": [
+        {
+          "code": ", error: ",
+          "message": ", error: ",
+          "line": 10,
+          "article": "err---error--",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": ", listError: ",
+          "message": ", listError: ",
+          "line": 10,
+          "article": "err---listerror--",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
+      "path": "overlay/src/apps/versimpelaar/page.js",
+      "sha256": "eeab3b3957e91a8c5e5cb1a87b974815fded0b7954174e08c41c133641855744",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
       "path": "scripts/build-manual-content.py",
-      "sha256": "b1284ba4e12eb4f09ad32b162e90efaa63e5ff1e6f16886c02ed8d6cc794d704",
+      "sha256": "2db49092599941170778ac715ece6f6c49875b1ea001f0aa9b374daf61ea6ffa",
       "entries": [],
       "exclusion": "Generatorbron: volledige fingerprint controleren; uitleg en generatorchecks zijn geen extra gebruikersfouten."
     },
     {
       "origin": "repo",
       "path": "scripts/librechat-manual-context-preload.js",
-      "sha256": "d58499be2cde8774f5c7f490bc211bc4ff2b8f7a86ed6d275a6e4a984f9eaf09",
+      "sha256": "08a8bec1c8c13c7bb9bb10262bc9454f29cc86462bf22038fe9504035ab596ad",
       "entries": [
         {
           "code": "Private manual context listener unavailable",
           "message": "Private manual context listener unavailable",
-          "line": 13,
+          "line": 38,
           "article": "err-private-manual-context-listener-unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -7402,6 +7463,13 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         }
       ]
+    },
+    {
+      "origin": "repo",
+      "path": "scripts/librechat-manual-lifecycle.js",
+      "sha256": "5505bd1ee15204533b7a3eeb84f44cff25482811770b850198b646ff66825ae0",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
@@ -7820,12 +7888,12 @@
     {
       "origin": "repo",
       "path": "scripts/n8n-orchestrator-tool-policy.js",
-      "sha256": "3f71b613023357cf77b41ab1e5623e81f1cd61128f2f7303d309400680ad3c4f",
+      "sha256": "7c95e0a47ca3ec8266eb4dfd58420aa802ae4ae2153f90574a019c92ceca43bf",
       "entries": [
         {
           "code": "GovChat manual is disabled or unavailable",
           "message": "GovChat manual is disabled or unavailable",
-          "line": 52,
+          "line": 55,
           "article": "err-govchat-manual-is-disabled-or-unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -7835,7 +7903,7 @@
         {
           "code": "MANUAL_UNAVAILABLE",
           "message": "",
-          "line": 52,
+          "line": 55,
           "article": "err-manual_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -7845,7 +7913,7 @@
         {
           "code": "GovChat utility tool policy is unavailable",
           "message": "GovChat utility tool policy is unavailable",
-          "line": 65,
+          "line": 68,
           "article": "err-govchat-utility-tool-policy-is-unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -7855,7 +7923,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 66,
+          "line": 69,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -7865,7 +7933,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 66,
+          "line": 69,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -7919,9 +7987,19 @@
     {
       "origin": "repo",
       "path": "scripts/orchestrator-manual-workflow.js",
-      "sha256": "5d4980801e17e89834b618d6be4022a73dec349893686707af69f96b85ad72d4",
-      "entries": [],
-      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+      "sha256": "9f93ca341c246e0ad05b0475c5c3d620e86491d525c0d379139f5bcbc084ec27",
+      "entries": [
+        {
+          "code": "unavailable",
+          "message": "",
+          "line": 25,
+          "article": "err-unavailable",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
     },
     {
       "origin": "repo",
@@ -8027,7 +8105,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-features.js",
-      "sha256": "ec0f5aa0766b998518b084a4d2b94ddc36e7af3c127bafc01851edc45149c127",
+      "sha256": "2d7dd75ef2dccd250cf7c96b9bd2fc7bb95ff75ed7801150ab0ea26e6458902e",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -9131,13 +9209,752 @@
     },
     {
       "origin": "repo",
-      "path": "services/admin-overlay/admin/server.js",
-      "sha256": "28b05da2e15779001050c26500fb3bc84e31759b1dad41d9ae34f5ff083669c3",
+      "path": "services/admin-overlay/admin/lib/versimpelaar-core.js",
+      "sha256": "49cc175f74360504dcfee4b06e52041c89e75324ca2c0b0f7a50f42ae9727175",
+      "entries": [
+        {
+          "code": "INVALID_INPUT",
+          "message": "",
+          "line": 6,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_INPUT",
+          "message": "",
+          "line": 7,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INPUT_TOO_LARGE",
+          "message": "",
+          "line": 9,
+          "article": "err-input_too_large",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Text exceeds the configured limit",
+          "message": "Text exceeds the configured limit",
+          "line": 9,
+          "article": "err-text-exceeds-the-configured-limit",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_INPUT",
+          "message": "",
+          "line": 10,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_INPUT",
+          "message": "",
+          "line": 12,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_INPUT",
+          "message": "",
+          "line": 14,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Invalid preserved_words (maximum 100 terms of 120 characters)",
+          "message": "Invalid preserved_words (maximum 100 terms of 120 characters)",
+          "line": 14,
+          "article": "err-invalid-preserved_words--maximum-100-terms-of-120-characters-",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "SENTENCE_TOO_LONG",
+          "message": "",
+          "line": 28,
+          "article": "err-sentence_too_long",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "A sentence or heading exceeds the chunk limit; shorten it before simplifying",
+          "message": "A sentence or heading exceeds the chunk limit; shorten it before simplifying",
+          "line": 28,
+          "article": "err-a-sentence-or-heading-exceeds-the-chunk-limit--shorten-it-before-",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "TOO_MANY_CHUNKS",
+          "message": "",
+          "line": 30,
+          "article": "err-too_many_chunks",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Document exceeds the chunk count limit",
+          "message": "Document exceeds the chunk count limit",
+          "line": 30,
+          "article": "err-document-exceeds-the-chunk-count-limit",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "TOO_MANY_CHUNKS",
+          "message": "",
+          "line": 33,
+          "article": "err-too_many_chunks",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Document exceeds the chunk count limit",
+          "message": "Document exceeds the chunk count limit",
+          "line": 33,
+          "article": "err-document-exceeds-the-chunk-count-limit",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_MODEL_OUTPUT",
+          "message": "",
+          "line": 37,
+          "article": "err-invalid_model_output",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_MODEL_OUTPUT",
+          "message": "",
+          "line": 39,
+          "article": "err-invalid_model_output",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "FACT_CHECK_FAILED",
+          "message": "",
+          "line": 48,
+          "article": "err-fact_check_failed",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "FACT_CHECK_FAILED",
+          "message": "",
+          "line": 49,
+          "article": "err-fact_check_failed",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "FACT_CHECK_FAILED",
+          "message": "",
+          "line": 52,
+          "article": "err-fact_check_failed",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "FACT_CHECK_FAILED",
+          "message": "",
+          "line": 53,
+          "article": "err-fact_check_failed",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_WORKFLOW_OUTPUT",
+          "message": "",
+          "line": 60,
+          "article": "err-invalid_workflow_output",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_WORKFLOW_OUTPUT",
+          "message": "",
+          "line": 61,
+          "article": "err-invalid_workflow_output",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": " || !draft.text.trim() || draft.level !== request.level || draft.text.length > source.length * 4 + 2000 || !strings(draft.changes) || !strings(draft.warnings)) fail(",
+          "message": " || !draft.text.trim() || draft.level !== request.level || draft.text.length > source.length * 4 + 2000 || !strings(draft.changes) || !strings(draft.warnings)) fail(",
+          "line": 75,
+          "article": "err------draft-text-trim------draft-level-----request-level----draft-",
+          "disposition": "appendix",
+          "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "].some(k => verification[k] !== true) || verification.discrepancies.length) fail(",
+          "message": "].some(k => verification[k] !== true) || verification.discrepancies.length) fail(",
+          "line": 81,
+          "article": "err---some-k----verification-k------true-----verification-discrepanci",
+          "disposition": "appendix",
+          "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/versimpelaar-routes.js",
+      "sha256": "f0d7bdae3f74dbf96e88109ce8c56aff79ebecca436bcf5e6556c033f449215a",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 288,
+          "line": 8,
+          "article": "err-input_too_large",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_INPUT",
+          "message": "",
+          "line": 8,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "SENTENCE_TOO_LONG",
+          "message": "",
+          "line": 8,
+          "article": "err-sentence_too_long",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "TOO_MANY_CHUNKS",
+          "message": "",
+          "line": 8,
+          "article": "err-too_many_chunks",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "",
+          "line": 9,
+          "article": "err-service_unavailable",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/versimpelaar-service.js",
+      "sha256": "6737ff6520f977299dd09dd51ffcf7a2362d89ccfde9b4f67ce0d067dcdb7148",
+      "entries": [
+        {
+          "code": "Invalid ${key}",
+          "message": "",
+          "line": 14,
+          "article": "err-unknown_provider_error",
+          "exclusion": "Dynamische exception-/provider-/SSO-tekst: geen vaste foutcode en geen betrouwbare tekstmatching. Gebruik probleem-algemeen; ErrorTypes-symbolen worden daarnaast als vaste enum geïnventariseerd.",
+          "relevance": "Fallback zonder diagnose."
+        },
+        {
+          "code": "Invalid VERSIMPELAAR_DEFAULT_PRESERVED_WORDS",
+          "message": "Invalid VERSIMPELAAR_DEFAULT_PRESERVED_WORDS",
+          "line": 21,
+          "article": "err-invalid-versimpelaar_default_preserved_words",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "UPSTREAM_RESPONSE_TOO_LARGE",
+          "message": "",
+          "line": 43,
+          "article": "err-upstream_response_too_large",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Upstream response exceeded the limit",
+          "message": "Upstream response exceeded the limit",
+          "line": 43,
+          "article": "err-upstream-response-exceeded-the-limit",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_UPSTREAM_JSON",
+          "message": "",
+          "line": 47,
+          "article": "err-invalid_upstream_json",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Upstream returned invalid JSON",
+          "message": "Upstream returned invalid JSON",
+          "line": 47,
+          "article": "err-upstream-returned-invalid-json",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Invalid Versimpelaar history store",
+          "message": "Invalid Versimpelaar history store",
+          "line": 56,
+          "article": "err-invalid-versimpelaar-history-store",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Invalid Versimpelaar history record",
+          "message": "Invalid Versimpelaar history record",
+          "line": 59,
+          "article": "err-invalid-versimpelaar-history-record",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "failed",
+          "message": "",
+          "line": 62,
+          "article": "err-failed",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Invalid Versimpelaar job record",
+          "message": "Invalid Versimpelaar job record",
+          "line": 62,
+          "article": "err-invalid-versimpelaar-job-record",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Invalid Versimpelaar upload record",
+          "message": "Invalid Versimpelaar upload record",
+          "line": 67,
+          "article": "err-invalid-versimpelaar-upload-record",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "failed",
+          "message": "",
+          "line": 89,
+          "article": "err-failed",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "SERVER_RESTARTED",
+          "message": "",
+          "line": 89,
+          "article": "err-server_restarted",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "NOT_FOUND",
+          "message": "",
+          "line": 95,
+          "article": "err-not_found",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_TITLE",
+          "message": "",
+          "line": 101,
+          "article": "err-invalid_title",
+          "disposition": "appendix",
+          "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "WORKFLOW_NOT_CONFIGURED",
+          "message": "",
+          "line": 110,
+          "article": "err-workflow_not_configured",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "WORKFLOW_FAILED",
+          "message": "",
+          "line": 118,
+          "article": "err-workflow_failed",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "TimeoutError",
+          "message": "",
+          "line": 151,
+          "article": "err-timeouterror",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "WORKFLOW_TIMEOUT",
+          "message": "",
+          "line": 151,
+          "article": "err-workflow_timeout",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "WORKFLOW_UNAVAILABLE",
+          "message": "",
+          "line": 151,
+          "article": "err-workflow_unavailable",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_INPUT",
+          "message": "",
+          "line": 164,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_INPUT",
+          "message": "",
+          "line": 165,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_INPUT",
+          "message": "",
+          "line": 168,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "QUEUE_FULL",
+          "message": "",
+          "line": 175,
+          "article": "err-queue_full",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "WORKFLOW_NOT_CONFIGURED",
+          "message": "",
+          "line": 176,
+          "article": "err-workflow_not_configured",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "UPLOAD_TOO_LARGE",
+          "message": "",
+          "line": 200,
+          "article": "err-upload_too_large",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "); } catch { error(400, ",
+          "message": "); } catch { error(400, ",
+          "line": 202,
+          "article": "err------catch---error-400--",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_FILENAME",
+          "message": "",
+          "line": 203,
+          "article": "err-invalid_filename",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "UNSUPPORTED_FORMAT",
+          "message": "",
+          "line": 206,
+          "article": "err-unsupported_format",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": ")[0].toLowerCase())) error(415, ",
+          "message": ")[0].toLowerCase())) error(415, ",
+          "line": 208,
+          "article": "err---0--tolowercase-----error-415--",
+          "disposition": "appendix",
+          "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "EXTRACTION_NOT_CONFIGURED",
+          "message": "",
+          "line": 209,
+          "article": "err-extraction_not_configured",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "UPLOAD_LIMIT",
+          "message": "",
+          "line": 210,
+          "article": "err-upload_limit",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "EXTRACTOR_BUSY",
+          "message": "",
+          "line": 211,
+          "article": "err-extractor_busy",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "EXTRACTION_FAILED",
+          "message": "",
+          "line": 240,
+          "article": "err-extraction_failed",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "EMPTY_EXTRACTION",
+          "message": "",
+          "line": 242,
+          "article": "err-empty_extraction",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INPUT_TOO_LARGE",
+          "message": "",
+          "line": 246,
+          "article": "err-input_too_large",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INPUT_TOO_LARGE",
+          "message": "",
+          "line": 252,
+          "article": "err-input_too_large",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_INPUT",
+          "message": "",
+          "line": 253,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_EXTRACTION",
+          "message": "",
+          "line": 253,
+          "article": "err-invalid_extraction",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "TimeoutError",
+          "message": "",
+          "line": 254,
+          "article": "err-timeouterror",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "EXTRACTION_TIMEOUT",
+          "message": "",
+          "line": 254,
+          "article": "err-extraction_timeout",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "EXTRACTION_UNAVAILABLE",
+          "message": "",
+          "line": 255,
+          "article": "err-extraction_unavailable",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "NOT_FOUND",
+          "message": "",
+          "line": 263,
+          "article": "err-not_found",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/server.js",
+      "sha256": "e9b23a378d5bf062f79a5eb5ac5ecaa7de29730a12058ec18c64cb2a5208af9b",
+      "entries": [
+        {
+          "code": "INPUT_TOO_LARGE",
+          "message": "",
+          "line": 290,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9147,7 +9964,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 288,
+          "line": 290,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9155,9 +9972,19 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
         {
+          "code": "UNAUTHORIZED",
+          "message": "",
+          "line": 299,
+          "article": "err-unauthorized",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 312,
+          "line": 327,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9167,7 +9994,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 312,
+          "line": 327,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9177,7 +10004,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 312,
+          "line": 327,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9187,7 +10014,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 862,
+          "line": 877,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -9197,7 +10024,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 990,
+          "line": 1005,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -9207,7 +10034,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 998,
+          "line": 1013,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -9217,7 +10044,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2148,
+          "line": 2163,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -9227,7 +10054,7 @@
         {
           "code": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
           "message": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
-          "line": 2631,
+          "line": 2646,
           "article": "err--p-class--error--onjuist-wachtwoord--probeer-het-opnieuw---p-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -9237,7 +10064,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 3302,
+          "line": 3317,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -9265,7 +10092,7 @@
           "code": "invalid_filename",
           "message": "",
           "line": 33,
-          "article": "err-invalid_filename",
+          "article": "err-invalid_filename-7acd9275",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
           "reachableAt": [],
@@ -9275,7 +10102,7 @@
           "code": "unsupported_format",
           "message": "",
           "line": 33,
-          "article": "err-unsupported_format",
+          "article": "err-unsupported_format-8bfa78ee",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
           "reachableAt": [],
@@ -9455,7 +10282,7 @@
           "code": "upload_limit",
           "message": "",
           "line": 40,
-          "article": "err-upload_limit",
+          "article": "err-upload_limit-74ebe834",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
           "reachableAt": [],
@@ -9465,7 +10292,7 @@
           "code": "extractor_busy",
           "message": "",
           "line": 40,
-          "article": "err-extractor_busy",
+          "article": "err-extractor_busy-3b0ac5c9",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
           "reachableAt": [],
@@ -9585,7 +10412,7 @@
           "code": "invalid_filename",
           "message": "",
           "line": 129,
-          "article": "err-invalid_filename",
+          "article": "err-invalid_filename-7acd9275",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
           "reachableAt": [],
@@ -9595,7 +10422,7 @@
           "code": "unsupported_format",
           "message": "",
           "line": 135,
-          "article": "err-unsupported_format",
+          "article": "err-unsupported_format-8bfa78ee",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
           "reachableAt": [],
@@ -9795,7 +10622,7 @@
           "code": "upload_limit",
           "message": "",
           "line": 334,
-          "article": "err-upload_limit",
+          "article": "err-upload_limit-74ebe834",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
           "reachableAt": [],
@@ -9815,7 +10642,7 @@
           "code": "extractor_busy",
           "message": "",
           "line": 342,
-          "article": "err-extractor_busy",
+          "article": "err-extractor_busy-3b0ac5c9",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
           "reachableAt": [],
@@ -9835,7 +10662,7 @@
           "code": "upload_limit",
           "message": "",
           "line": 347,
-          "article": "err-upload_limit",
+          "article": "err-upload_limit-74ebe834",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
           "reachableAt": [],
@@ -9935,7 +10762,7 @@
           "code": "upload_limit",
           "message": "",
           "line": 453,
-          "article": "err-upload_limit",
+          "article": "err-upload_limit-74ebe834",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
           "reachableAt": [],
@@ -10116,7 +10943,7 @@
           "code": "unsupported_format",
           "message": "",
           "line": 12,
-          "article": "err-unsupported_format",
+          "article": "err-unsupported_format-8bfa78ee",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
           "reachableAt": [],
@@ -17372,6 +18199,23 @@
           ]
         },
         {
+          "id": "err-invalid_upstream_json",
+          "title": "Melding bij de gevraagde productactie: INVALID_UPSTREAM_JSON",
+          "content": "<p>Herkenbare melding/code: INVALID_UPSTREAM_JSON</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID_UPSTREAM_JSON"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid_user_key",
           "title": "Modelverbinding of modelkeuze niet bruikbaar: invalid_user_key",
           "content": "<p>Herkenbare melding/code: invalid_user_key</p><h3>Betekenis</h3><p>De modelroute mist een geldige configuratie, sleutel of ondersteunde modelkeuze. Een providertoken is geen chatsessietoken.</p><h3>Wat kun je doen?</h3><p>Gebruik alleen aangeboden keuzes. Meld de code aan de beheerder; plaats geen sleutel in je vraag en wijzig geen serververbinding.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -17593,6 +18437,40 @@
           ]
         },
         {
+          "id": "err-sentence_too_long",
+          "title": "Melding bij de gevraagde productactie: SENTENCE_TOO_LONG",
+          "content": "<p>Herkenbare melding/code: SENTENCE_TOO_LONG</p><h3>Betekenis</h3><p>De beschikbare context- of tekstgrens is bereikt, of het verkleinen van de context is mislukt. Eerdere berichten en bijlagen kunnen samen de grens overschrijden.</p><h3>Wat kun je doen?</h3><p>Beperk de vraag tot de noodzakelijke passages of start een nieuw gesprek met een korte relevante samenvatting. Controleer of de bron nog voldoende volledig is; verander geen serverlimieten.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Vergelijk modelcontext, documentlimieten en eventuele samenvattingsinstellingen; verhoog niet blind de grens.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "SENTENCE_TOO_LONG"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-service_unavailable",
+          "title": "Melding bij de gevraagde productactie: SERVICE_UNAVAILABLE",
+          "content": "<p>Herkenbare melding/code: SERVICE_UNAVAILABLE</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "SERVICE_UNAVAILABLE"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-stream_expired",
           "title": "Modelantwoord is onderbroken: stream_expired",
           "content": "<p>Herkenbare melding/code: stream_expired</p><h3>Betekenis</h3><p>De antwoordstream is stilgevallen, gesloten of verlopen, of de provider heeft de generatie geweigerd. Een gedeeltelijk antwoord is niet automatisch volledig.</p><h3>Wat kun je doen?</h3><p>Controleer het laatste complete antwoord en de verbindingsstatus. Vraag pas na herstel opnieuw om het ontbrekende deel; toets feiten en bronverwijzingen opnieuw.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -17600,6 +18478,40 @@
           "aliases": [],
           "codes": [
             "stream_expired"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-timeouterror",
+          "title": "Melding bij de gevraagde productactie: TimeoutError",
+          "content": "<p>Herkenbare melding/code: TimeoutError</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TimeoutError"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-too_many_chunks",
+          "title": "Melding bij de gevraagde productactie: TOO_MANY_CHUNKS",
+          "content": "<p>Herkenbare melding/code: TOO_MANY_CHUNKS</p><h3>Betekenis</h3><p>Er zijn tijdelijk te veel aanvragen of een ingestelde gebruikslimiet is bereikt. De limiet kan bij gebruiker, service of leverancier gelden.</p><h3>Wat kun je doen?</h3><p>Wacht de aangegeven termijn af. Voorkom meerdere gelijktijdige pogingen en meld aanhoudende blokkades met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de betrokken limiter en capaciteit; verlaag beveiliging of begrenzing niet om de fout te verbergen.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TOO_MANY_CHUNKS"
           ],
           "messages": [],
           "requires": [],
@@ -17627,6 +18539,61 @@
           ]
         },
         {
+          "id": "err-unsupported_format",
+          "title": "Melding bij de gevraagde productactie: UNSUPPORTED_FORMAT",
+          "content": "<p>Herkenbare melding/code: UNSUPPORTED_FORMAT</p><h3>Betekenis</h3><p>De documentinhoud of structuur is niet goed leesbaar in deze verwerkingsroute. Uitgelezen tekst kan ontbreken of onvolledig zijn.</p><h3>Wat kun je doen?</h3><p>Open en controleer het oorspronkelijke bestand. Vraag de eigenaar om een correcte leesbare export. Bij scans controleer je OCR en paginavolgorde; vraag geen zekere conclusie over ontbrekende passages.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer parserroute, validatiecode, OCR en volledige extractie zonder ongecontroleerde fallback op gedeeltelijke tekst.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "UNSUPPORTED_FORMAT"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-upstream-response-exceeded-the-limit",
+          "title": "Melding bij de gevraagde productactie: Upstream response exceeded the limit",
+          "content": "<p>Herkenbare melding/code: Upstream response exceeded the limit</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Upstream response exceeded the limit"
+          ],
+          "messages": [
+            "Upstream response exceeded the limit"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-upstream-returned-invalid-json",
+          "title": "Melding bij de gevraagde productactie: Upstream returned invalid JSON",
+          "content": "<p>Herkenbare melding/code: Upstream returned invalid JSON</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Upstream returned invalid JSON"
+          ],
+          "messages": [
+            "Upstream returned invalid JSON"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-upstream_model_error",
           "title": "Modelantwoord is onderbroken: upstream_model_error",
           "content": "<p>Herkenbare melding/code: upstream_model_error</p><h3>Betekenis</h3><p>De antwoordstream is stilgevallen, gesloten of verlopen, of de provider heeft de generatie geweigerd. Een gedeeltelijk antwoord is niet automatisch volledig.</p><h3>Wat kun je doen?</h3><p>Controleer het laatste complete antwoord en de verbindingsstatus. Vraag pas na herstel opnieuw om het ontbrekende deel; toets feiten en bronverwijzingen opnieuw.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -17634,6 +18601,57 @@
           "aliases": [],
           "codes": [
             "upstream_model_error"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-upstream_response_too_large",
+          "title": "Melding bij de gevraagde productactie: UPSTREAM_RESPONSE_TOO_LARGE",
+          "content": "<p>Herkenbare melding/code: UPSTREAM_RESPONSE_TOO_LARGE</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "UPSTREAM_RESPONSE_TOO_LARGE"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-workflow_timeout",
+          "title": "Melding bij de gevraagde productactie: WORKFLOW_TIMEOUT",
+          "content": "<p>Herkenbare melding/code: WORKFLOW_TIMEOUT</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "WORKFLOW_TIMEOUT"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-workflow_unavailable",
+          "title": "Melding bij de gevraagde productactie: WORKFLOW_UNAVAILABLE",
+          "content": "<p>Herkenbare melding/code: WORKFLOW_UNAVAILABLE</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "WORKFLOW_UNAVAILABLE"
           ],
           "messages": [],
           "requires": [],
@@ -19271,6 +20289,28 @@
           ]
         },
         {
+          "id": "err-document-exceeds-the-chunk-count-limit",
+          "title": "Document- of bestandsactie niet afgerond: Document exceeds the chunk count limit",
+          "content": "<p>Herkenbare melding/code: Document exceeds the chunk count limit</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Document exceeds the chunk count limit"
+          ],
+          "messages": [
+            "Document exceeds the chunk count limit"
+          ],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-document-extraction-failed--please-try-again-later-or-upload-a-re",
           "title": "Document- of bestandsactie niet afgerond: Document extraction failed. Please try again later or upload a readable, smaller document.",
           "content": "<p>Herkenbare melding/code: Document extraction failed. Please try again later or upload a readable, smaller document.</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -19320,6 +20360,26 @@
           "aliases": [],
           "codes": [
             "document_validation_timeout"
+          ],
+          "messages": [],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-empty_extraction",
+          "title": "Document- of bestandsactie niet afgerond: EMPTY_EXTRACTION",
+          "content": "<p>Herkenbare melding/code: EMPTY_EXTRACTION</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "EMPTY_EXTRACTION"
           ],
           "messages": [],
           "requires": [
@@ -19519,6 +20579,26 @@
           ]
         },
         {
+          "id": "err-extraction_not_configured",
+          "title": "Document- of bestandsactie niet afgerond: EXTRACTION_NOT_CONFIGURED",
+          "content": "<p>Herkenbare melding/code: EXTRACTION_NOT_CONFIGURED</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "EXTRACTION_NOT_CONFIGURED"
+          ],
+          "messages": [],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-extraction_timeout",
           "title": "Document- of bestandsactie niet afgerond: EXTRACTION_TIMEOUT",
           "content": "<p>Herkenbare melding/code: EXTRACTION_TIMEOUT</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -19539,7 +20619,47 @@
           ]
         },
         {
+          "id": "err-extraction_unavailable",
+          "title": "Document- of bestandsactie niet afgerond: EXTRACTION_UNAVAILABLE",
+          "content": "<p>Herkenbare melding/code: EXTRACTION_UNAVAILABLE</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "EXTRACTION_UNAVAILABLE"
+          ],
+          "messages": [],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-extractor_busy",
+          "title": "Document- of bestandsactie niet afgerond: EXTRACTOR_BUSY",
+          "content": "<p>Herkenbare melding/code: EXTRACTOR_BUSY</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "EXTRACTOR_BUSY"
+          ],
+          "messages": [],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-extractor_busy-3b0ac5c9",
           "title": "Document- of bestandsactie niet afgerond: extractor_busy",
           "content": "<p>Herkenbare melding/code: extractor_busy</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
           "items": [],
@@ -19687,6 +20807,28 @@
           ]
         },
         {
+          "id": "err-invalid-versimpelaar-upload-record",
+          "title": "Document- of bestandsactie niet afgerond: Invalid Versimpelaar upload record",
+          "content": "<p>Herkenbare melding/code: Invalid Versimpelaar upload record</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid Versimpelaar upload record"
+          ],
+          "messages": [
+            "Invalid Versimpelaar upload record"
+          ],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid_boolean",
           "title": "Spreadsheetstructuur kan niet betrouwbaar worden gelezen: invalid_boolean",
           "content": "<p>Herkenbare melding/code: invalid_boolean</p><h3>Betekenis</h3><p>Een benodigd werkboekonderdeel, celtype, verwijzing of XML-waarde is ongeldig of niet ondersteund. Cellen stilzwijgend overslaan zou een onvolledige bron opleveren.</p><h3>Wat kun je doen?</h3><p>Open de bron in een spreadsheetprogramma en maak een nieuwe export van de relevante tabel. Controleer daarna rijen, kolommen en totalen; verzin ontbrekende cellen niet.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -19787,6 +20929,26 @@
           ]
         },
         {
+          "id": "err-invalid_extraction",
+          "title": "Document- of bestandsactie niet afgerond: INVALID_EXTRACTION",
+          "content": "<p>Herkenbare melding/code: INVALID_EXTRACTION</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID_EXTRACTION"
+          ],
+          "messages": [],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid_extraction_token",
           "title": "Document- of bestandsactie niet afgerond: invalid_extraction_token",
           "content": "<p>Herkenbare melding/code: invalid_extraction_token</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -19828,6 +20990,26 @@
         },
         {
           "id": "err-invalid_filename",
+          "title": "Document- of bestandsactie niet afgerond: INVALID_FILENAME",
+          "content": "<p>Herkenbare melding/code: INVALID_FILENAME</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID_FILENAME"
+          ],
+          "messages": [],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid_filename-7acd9275",
           "title": "Document- of bestandsactie niet afgerond: invalid_filename",
           "content": "<p>Herkenbare melding/code: invalid_filename</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
           "items": [],
@@ -20629,7 +21811,7 @@
           ]
         },
         {
-          "id": "err-unsupported_format",
+          "id": "err-unsupported_format-8bfa78ee",
           "title": "Melding bij de gevraagde productactie: unsupported_format",
           "content": "<p>Herkenbare melding/code: unsupported_format</p><h3>Betekenis</h3><p>De documentinhoud of structuur is niet goed leesbaar in deze verwerkingsroute. Uitgelezen tekst kan ontbreken of onvolledig zijn.</p><h3>Wat kun je doen?</h3><p>Open en controleer het oorspronkelijke bestand. Vraag de eigenaar om een correcte leesbare export. Bij scans controleer je OCR en paginavolgorde; vraag geen zekere conclusie over ontbrekende passages.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer parserroute, validatiecode, OCR en volledige extractie zonder ongecontroleerde fallback op gedeeltelijke tekst.</p>",
           "items": [],
@@ -20670,12 +21852,52 @@
         },
         {
           "id": "err-upload_limit",
+          "title": "Document- of bestandsactie niet afgerond: UPLOAD_LIMIT",
+          "content": "<p>Herkenbare melding/code: UPLOAD_LIMIT</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "UPLOAD_LIMIT"
+          ],
+          "messages": [],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-upload_limit-74ebe834",
           "title": "Document- of bestandsactie niet afgerond: upload_limit",
           "content": "<p>Herkenbare melding/code: upload_limit</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
           "items": [],
           "aliases": [],
           "codes": [
             "upload_limit"
+          ],
+          "messages": [],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-upload_too_large",
+          "title": "Document- of bestandsactie niet afgerond: UPLOAD_TOO_LARGE",
+          "content": "<p>Herkenbare melding/code: UPLOAD_TOO_LARGE</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "UPLOAD_TOO_LARGE"
           ],
           "messages": [],
           "requires": [
@@ -22800,6 +24022,23 @@
             "probleem-algemeen",
             "ondersteuning"
           ]
+        },
+        {
+          "id": "err-unavailable",
+          "title": "Melding bij de gevraagde productactie: unavailable",
+          "content": "<p>Herkenbare melding/code: unavailable</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "unavailable"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
         }
       ]
     },
@@ -22807,6 +24046,44 @@
       "id": "appendix-errors",
       "title": "Optionele bijlage: labels en conservatieve bronvermeldingen",
       "articles": [
+        {
+          "id": "err------catch---error-400--",
+          "title": "Naslag: de gevraagde productactie: ); } catch { error(400, ",
+          "content": "<p>Herkenbare melding/code: ); } catch { error(400, </p><h3>Betekenis</h3><p>De bron bevat “); } catch { error(400, ”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "); } catch { error(400, "
+          ],
+          "messages": [
+            "); } catch { error(400, "
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err------draft-text-trim------draft-level-----request-level----draft-",
+          "title": "Historische bronvermelding, geen foutdiagnose:  || !draft.text.trim() || draft.level !== request.level || draft.text.length > source.length * 4 + 2000 || !strings(draft.changes) ||",
+          "content": "<p>Herkenbare melding/code:  || !draft.text.trim() || draft.level !== request.level || draft.text.length &gt; source.length * 4 + 2000 || !strings(draft.changes) || !strings(draft.warnings)) fail(</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            " || !draft.text.trim() || draft.level !== request.level || draft.text.length > source.length * 4 + 2000 || !strings(draft.changes) || !strings(draft.warnings)) fail("
+          ],
+          "messages": [
+            " || !draft.text.trim() || draft.level !== request.level || draft.text.length > source.length * 4 + 2000 || !strings(draft.changes) || !strings(draft.warnings)) fail("
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
         {
           "id": "err-----2048--throw-new-manualerror-",
           "title": "Historische bronvermelding, geen foutdiagnose: ) > 2048) throw new ManualError(",
@@ -22905,6 +24182,63 @@
           ]
         },
         {
+          "id": "err---0--tolowercase-----error-415--",
+          "title": "Historische bronvermelding, geen foutdiagnose: )[0].toLowerCase())) error(415, ",
+          "content": "<p>Herkenbare melding/code: )[0].toLowerCase())) error(415, </p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            ")[0].toLowerCase())) error(415, "
+          ],
+          "messages": [
+            ")[0].toLowerCase())) error(415, "
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err---error--",
+          "title": "Naslag: de gevraagde productactie: , error: ",
+          "content": "<p>Herkenbare melding/code: , error: </p><h3>Betekenis</h3><p>De bron bevat “, error: ”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            ", error: "
+          ],
+          "messages": [
+            ", error: "
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err---listerror--",
+          "title": "Naslag: de gevraagde productactie: , listError: ",
+          "content": "<p>Herkenbare melding/code: , listError: </p><h3>Betekenis</h3><p>De bron bevat “, listError: ”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            ", listError: "
+          ],
+          "messages": [
+            ", listError: "
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err---return-res-status-400--json---error--",
           "title": "Historische bronvermelding, geen foutdiagnose: ) return res.status(400).json({ error: ",
           "content": "<p>Herkenbare melding/code: ) return res.status(400).json({ error: </p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
@@ -22915,6 +24249,25 @@
           ],
           "messages": [
             ") return res.status(400).json({ error: "
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err---some-k----verification-k------true-----verification-discrepanci",
+          "title": "Historische bronvermelding, geen foutdiagnose: ].some(k => verification[k] !== true) || verification.discrepancies.length) fail(",
+          "content": "<p>Herkenbare melding/code: ].some(k =&gt; verification[k] !== true) || verification.discrepancies.length) fail(</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "].some(k => verification[k] !== true) || verification.discrepancies.length) fail("
+          ],
+          "messages": [
+            "].some(k => verification[k] !== true) || verification.discrepancies.length) fail("
           ],
           "requires": [],
           "rights": [],
@@ -22953,6 +24306,25 @@
           ],
           "messages": [
             "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-a-sentence-or-heading-exceeds-the-chunk-limit--shorten-it-before-",
+          "title": "Naslag: de gevraagde productactie: A sentence or heading exceeds the chunk limit; shorten it before simplifying",
+          "content": "<p>Herkenbare melding/code: A sentence or heading exceeds the chunk limit; shorten it before simplifying</p><h3>Betekenis</h3><p>De bron bevat “A sentence or heading exceeds the chunk limit; shorten it before simplifying”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "A sentence or heading exceeds the chunk limit; shorten it before simplifying"
+          ],
+          "messages": [
+            "A sentence or heading exceeds the chunk limit; shorten it before simplifying"
           ],
           "requires": [],
           "rights": [],
@@ -26871,6 +28243,40 @@
           ]
         },
         {
+          "id": "err-fact_check_failed",
+          "title": "Naslag: de gevraagde productactie: FACT_CHECK_FAILED",
+          "content": "<p>Herkenbare melding/code: FACT_CHECK_FAILED</p><h3>Betekenis</h3><p>De bron bevat “FACT_CHECK_FAILED”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "FACT_CHECK_FAILED"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-failed",
+          "title": "Naslag: de gevraagde productactie: failed",
+          "content": "<p>Herkenbare melding/code: failed</p><h3>Betekenis</h3><p>De bron bevat “failed”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "failed"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-fault",
           "title": "Toelichting bij een schermlabel: fault",
           "content": "<p>Herkenbare melding/code: fault</p><h3>Betekenis</h3><p>“fault” is een label, status of toelichting bij een andere melding. Het beschrijft op zichzelf geen afzonderlijke storing; parameters zoals {{0}} worden door de toepassing ingevuld, niet door deze handleiding.</p><h3>Wat kun je doen?</h3><p>Lees de bijbehorende volledige fout en zoek de concrete code. Een status als “mislukt” zegt niet welke bewerking wel is uitgevoerd.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de samengestelde UI-melding en de concrete errorcode. Dit label is geen eigen diagnose.</p>",
@@ -27063,6 +28469,44 @@
           ]
         },
         {
+          "id": "err-invalid-preserved_words--maximum-100-terms-of-120-characters-",
+          "title": "Naslag: de gevraagde productactie: Invalid preserved_words (maximum 100 terms of 120 characters)",
+          "content": "<p>Herkenbare melding/code: Invalid preserved_words (maximum 100 terms of 120 characters)</p><h3>Betekenis</h3><p>De bron bevat “Invalid preserved_words (maximum 100 terms of 120 characters)”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid preserved_words (maximum 100 terms of 120 characters)"
+          ],
+          "messages": [
+            "Invalid preserved_words (maximum 100 terms of 120 characters)"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid-resource",
+          "title": "Naslag: de gevraagde productactie: Invalid resource",
+          "content": "<p>Herkenbare melding/code: Invalid resource</p><h3>Betekenis</h3><p>De bron bevat “Invalid resource”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid resource"
+          ],
+          "messages": [
+            "Invalid resource"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid-role-context",
           "title": "Vertrouwde functiecontext is niet leesbaar: Invalid role context",
           "content": "<p>Herkenbare melding/code: Invalid role context</p><h3>Betekenis</h3><p>De backend kan een benodigd configuratie- of rechtenantwoord niet als geldig contract gebruiken. Dit is geen modelcontext- of tokenlimiet; de veilige subset blijft leidend. Deze optionele productfunctie is niet als algemeen beschikbare route aangetoond in dit lokale contract.</p><h3>Wat kun je doen?</h3><p>Vraag bij een ontbrekende functie ondersteuning. Alleen een beheerder controleert de vertrouwde configuratiebron; toolinvoer of een zelfgekozen rol mag de ontbrekende context niet vervangen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -27074,6 +28518,150 @@
           "messages": [
             "Invalid role context"
           ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid-versimpelaar-history-record",
+          "title": "Naslag: de gevraagde productactie: Invalid Versimpelaar history record",
+          "content": "<p>Herkenbare melding/code: Invalid Versimpelaar history record</p><h3>Betekenis</h3><p>De bron bevat “Invalid Versimpelaar history record”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid Versimpelaar history record"
+          ],
+          "messages": [
+            "Invalid Versimpelaar history record"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid-versimpelaar-history-store",
+          "title": "Naslag: de gevraagde productactie: Invalid Versimpelaar history store",
+          "content": "<p>Herkenbare melding/code: Invalid Versimpelaar history store</p><h3>Betekenis</h3><p>De bron bevat “Invalid Versimpelaar history store”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid Versimpelaar history store"
+          ],
+          "messages": [
+            "Invalid Versimpelaar history store"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid-versimpelaar-job-record",
+          "title": "Naslag: de gevraagde productactie: Invalid Versimpelaar job record",
+          "content": "<p>Herkenbare melding/code: Invalid Versimpelaar job record</p><h3>Betekenis</h3><p>De bron bevat “Invalid Versimpelaar job record”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid Versimpelaar job record"
+          ],
+          "messages": [
+            "Invalid Versimpelaar job record"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid-versimpelaar_default_preserved_words",
+          "title": "Naslag: de gevraagde productactie: Invalid VERSIMPELAAR_DEFAULT_PRESERVED_WORDS",
+          "content": "<p>Herkenbare melding/code: Invalid VERSIMPELAAR_DEFAULT_PRESERVED_WORDS</p><h3>Betekenis</h3><p>De bron bevat “Invalid VERSIMPELAAR_DEFAULT_PRESERVED_WORDS”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid VERSIMPELAAR_DEFAULT_PRESERVED_WORDS"
+          ],
+          "messages": [
+            "Invalid VERSIMPELAAR_DEFAULT_PRESERVED_WORDS"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid_model_output",
+          "title": "Naslag: de gevraagde productactie: INVALID_MODEL_OUTPUT",
+          "content": "<p>Herkenbare melding/code: INVALID_MODEL_OUTPUT</p><h3>Betekenis</h3><p>De bron bevat “INVALID_MODEL_OUTPUT”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID_MODEL_OUTPUT"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid_title",
+          "title": "Toelichting bij een schermlabel: INVALID_TITLE",
+          "content": "<p>Herkenbare melding/code: INVALID_TITLE</p><h3>Betekenis</h3><p>“INVALID_TITLE” is een label, status of toelichting bij een andere melding. Het beschrijft op zichzelf geen afzonderlijke storing; parameters zoals {{0}} worden door de toepassing ingevuld, niet door deze handleiding.</p><h3>Wat kun je doen?</h3><p>Lees de bijbehorende volledige fout en zoek de concrete code. Een status als “mislukt” zegt niet welke bewerking wel is uitgevoerd.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de samengestelde UI-melding en de concrete errorcode. Dit label is geen eigen diagnose.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID_TITLE"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid_workflow_output",
+          "title": "Naslag: de gevraagde productactie: INVALID_WORKFLOW_OUTPUT",
+          "content": "<p>Herkenbare melding/code: INVALID_WORKFLOW_OUTPUT</p><h3>Betekenis</h3><p>De bron bevat “INVALID_WORKFLOW_OUTPUT”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID_WORKFLOW_OUTPUT"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-not_found",
+          "title": "Naslag: de gevraagde productactie: NOT_FOUND",
+          "content": "<p>Herkenbare melding/code: NOT_FOUND</p><h3>Betekenis</h3><p>De bron bevat “NOT_FOUND”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "NOT_FOUND"
+          ],
+          "messages": [],
           "requires": [],
           "rights": [],
           "related": [
@@ -27118,6 +28706,59 @@
           ]
         },
         {
+          "id": "err-queue_full",
+          "title": "Naslag: de gevraagde productactie: QUEUE_FULL",
+          "content": "<p>Herkenbare melding/code: QUEUE_FULL</p><h3>Betekenis</h3><p>De bron bevat “QUEUE_FULL”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "QUEUE_FULL"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-request-failed",
+          "title": "Naslag: de gevraagde productactie: Request failed",
+          "content": "<p>Herkenbare melding/code: Request failed</p><h3>Betekenis</h3><p>De bron bevat “Request failed”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Request failed"
+          ],
+          "messages": [
+            "Request failed"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-server_restarted",
+          "title": "Naslag: de gevraagde productactie: SERVER_RESTARTED",
+          "content": "<p>Herkenbare melding/code: SERVER_RESTARTED</p><h3>Betekenis</h3><p>De bron bevat “SERVER_RESTARTED”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "SERVER_RESTARTED"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-stateful_code_environment_not_allowed",
           "title": "Codeomgeving niet beschikbaar of niet geldig: stateful_code_environment_not_allowed",
           "content": "<p>Herkenbare melding/code: stateful_code_environment_not_allowed</p><h3>Betekenis</h3><p>De aangevraagde werkruimte of uitvoeringsomgeving ontbreekt, is vergrendeld of wordt niet ondersteund. Uitvoering heeft mogelijk bestanden gewijzigd vóór de fout. Deze optionele productfunctie is niet als algemeen beschikbare route aangetoond in dit lokale contract.</p><h3>Wat kun je doen?</h3><p>Controleer de actuele werkruimte en bestaande resultaten. Herhaal code met schrijfacties niet blind en gebruik geen alternatieve omgeving om rechten of isolatie te omzeilen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -27127,6 +28768,25 @@
             "stateful_code_environment_not_allowed"
           ],
           "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-text-exceeds-the-configured-limit",
+          "title": "Naslag: de gevraagde productactie: Text exceeds the configured limit",
+          "content": "<p>Herkenbare melding/code: Text exceeds the configured limit</p><h3>Betekenis</h3><p>De bron bevat “Text exceeds the configured limit”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Text exceeds the configured limit"
+          ],
+          "messages": [
+            "Text exceeds the configured limit"
+          ],
           "requires": [],
           "rights": [],
           "related": [
@@ -27151,6 +28811,40 @@
           "related": [
             "document-upload",
             "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-workflow_failed",
+          "title": "Naslag: de gevraagde productactie: WORKFLOW_FAILED",
+          "content": "<p>Herkenbare melding/code: WORKFLOW_FAILED</p><h3>Betekenis</h3><p>De bron bevat “WORKFLOW_FAILED”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "WORKFLOW_FAILED"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-workflow_not_configured",
+          "title": "Naslag: de gevraagde productactie: WORKFLOW_NOT_CONFIGURED",
+          "content": "<p>Herkenbare melding/code: WORKFLOW_NOT_CONFIGURED</p><h3>Betekenis</h3><p>De bron bevat “WORKFLOW_NOT_CONFIGURED”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "WORKFLOW_NOT_CONFIGURED"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
             "ondersteuning"
           ]
         }

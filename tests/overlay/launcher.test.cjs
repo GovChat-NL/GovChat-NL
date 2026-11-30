@@ -1,0 +1,61 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const root = path.resolve(__dirname, '../..');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+test('minimal proxy injects launcher-only module and stylesheet, not full UI', () => {
+  const renderer = read('scripts/render-proxy-config.sh');
+  const minimal = renderer.split('if [ "${GOVCHAT_MINIMAL_UI:-false}" = true ]; then')[1].split('else')[0];
+  assert.match(minimal, /overlay\.js\?minimal=1/);
+  assert.match(minimal, /launcher\.css/);
+  assert.doesNotMatch(minimal, /custom\.css/);
+});
+test('placement follows real LibreChat header marker and repairs React replacement', () => {
+  const source = read('overlay/src/launcher.js').replace('export function', 'function');
+  let currentHeader;
+  const body = { append(button) { button.parentElement = this; } };
+  const document = { body, querySelector(selector) {
+    if (selector === '[data-testid="header-open-sidebar-button"]' && currentHeader) return { parentElement: { parentElement: currentHeader } };
+    return null;
+  }};
+  const context = vm.createContext({ document, window: { location: { pathname: '/c/new' } } });vm.runInContext(source, context);
+  const button = { classList: { toggle(name, fallback) { button.fallback = fallback; } } };
+  context.placeButton(button);assert.equal(button.parentElement, body);assert.equal(button.fallback, true);
+  currentHeader = { append: body.append };context.placeButton(button);assert.equal(button.parentElement, currentHeader);
+  const replacement = { append: body.append };currentHeader = replacement;context.placeButton(button);assert.equal(button.parentElement, replacement);
+  assert.equal(button.fallback, false);
+});
+test('launcher uses native modal, labeled button, config order and explicit Versimpelaar route', () => {
+  const source = read('overlay/src/overlay.js');
+  assert.match(source, /<span>Apps<\/span>/);
+  assert.match(source, /createElement\("dialog"\)/);
+  assert.match(source, /backdrop\.showModal\(\)/);
+  assert.match(source, /el\.close\(\)/);
+  assert.match(source, /textarea\[data-testid="text-input"\]/);
+  assert.match(source, /window\.location\.href = "\/versimpelaar\/"/);
+  assert.match(source, /appsData\.apps\s*\.filter/);
+  assert.doesNotMatch(source, /appsData\.apps\.sort/);
+});
+test('calm default keeps functional elements, inline history and closed options; feedback is open and copy only', () => {
+  const html = read('overlay/src/apps/versimpelaar/index.html');
+  assert.match(html, /<h1 id="title">Versimpelaar<\/h1>/);
+  assert.match(html, /<details id="history-section"/);
+  assert.match(html, /data-govchat-launcher-mount="versimpelaar"/);
+  assert.match(html, /overlay\.js\?minimal=1&amp;mount=versimpelaar/);
+  assert.doesNotMatch(html, /id="download"|id="history-dialog"|<details><summary>Wijzigingen/);
+  assert.match(html, /<details class="terms"><summary>Opties/);
+  assert.doesNotMatch(html, /class="(?:tip-card|sidebar|intro-note)"|<details[^>]* open|<dialog[^>]* open/);
+  for (const id of ['history','uploads','jobs','copy','cancel','resume','retry','file','levels','terms']) assert.equal((html.match(new RegExp('id="'+id+'"', 'g')) || []).length, 1, id);
+});
+test('explicit dedicated mount is used only on the dedicated route, never login', () => {
+  const source = read('overlay/src/launcher.js').replace('export function', 'function');
+  const body = { append(button) { button.parentElement = this; } }, mount = { append: body.append };
+  const document = { body, querySelector: selector => selector.startsWith('[data-govchat-launcher-mount') ? mount : null };
+  const window = { location: { pathname: '/versimpelaar/' } };
+  const context = vm.createContext({ document, window });vm.runInContext(source, context);
+  const button = { classList: { toggle(name, fallback) { button.fallback = fallback; } } };
+  context.placeButton(button);assert.equal(button.parentElement,mount);assert.equal(button.fallback,false);
+  window.location.pathname='/login';context.placeButton(button);assert.equal(button.parentElement,body);
+});

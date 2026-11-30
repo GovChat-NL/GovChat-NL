@@ -90,7 +90,7 @@ if (imageConversationContext.source && !precomputedResponse) {
   }
   tool.parameters.description = 'Maak of bewerk afbeeldingen alleen als de gebruiker dat duidelijk vraagt of bevestigt. Bij een onduidelijke bedoeling vraag je eerst of de gebruiker tekst/advies of een daadwerkelijk gegenereerde afbeelding wil; wacht op het antwoord zonder alvast te genereren. Een duidelijke maak- of bewerkopdracht mag je direct uitvoeren, zonder extra toestemming. Maak of bewerk afbeeldingen via de zichtbare tool. Bij [IMAGE_EDIT_TOOL_REQUIRED] wordt de bron en editprompt veilig door de workflow vastgezet; geef geen bron of eigenaar als argument. Geef alleen het response-veld als eindantwoord terug.';
   workflow.settings = { ...workflow.settings, saveDataSuccessExecution: 'none', saveDataErrorExecution: 'none', saveManualExecutions: false, saveExecutionProgress: false };
-  return workflow;
+  return require('./internal-orchestrator-workflow').syncAgents(workflow);
 }
 
 module.exports = { imageConversation, intentRule, applyOrchestratorImageEdits };

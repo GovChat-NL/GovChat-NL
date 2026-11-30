@@ -1,0 +1,130 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const { createVersimpelaarCore } = require('../services/admin-overlay/admin/lib/versimpelaar-core');
+
+function executionCode() {
+  return `${createVersimpelaarCore.toString()}
+const core = createVersimpelaarCore();
+try {
+  const key = String($env.LITELLM_API_KEY || '').trim();
+  if (!key) { const e = new Error(); e.code = 'MODEL_NOT_CONFIGURED'; throw e; }
+  const base = String($env.LITELLM_URL || 'http://litellm:4000').replace(/\\/$/, '').replace(/\\/v1$/, '');
+  const model = String($env.VERSIMPELAAR_MODEL || 'govchat-versimpelaar');
+  const complete = async messages => {
+    const response = await this.helpers.httpRequest({ method: 'POST', url: base + '/v1/chat/completions',
+      headers: { Authorization: 'Bearer ' + key }, body: { model, messages, response_format: {type:'json_object'}, max_completion_tokens: 8000 }, json: true, timeout: 90000 });
+    const choice = response?.choices?.[0];
+    if (!choice || choice.finish_reason !== 'stop' || typeof choice.message?.content !== 'string' || choice.message.content.length > 30000) {
+      const e = new Error(); e.code = 'INVALID_MODEL_OUTPUT'; throw e;
+    }
+    return choice.message.content;
+  };
+  const result = await core.simplify($json.request, complete);
+  return [{json: {...result, httpCode:200}}];
+} catch (e) {
+  const allowed = ['INVALID_INPUT','INPUT_TOO_LARGE','SENTENCE_TOO_LONG','TOO_MANY_CHUNKS','INVALID_MODEL_OUTPUT','FACT_CHECK_FAILED','MODEL_NOT_CONFIGURED'];
+  const code = allowed.includes(e.code) ? e.code : 'MODEL_UNAVAILABLE';
+  return [{json:{ok:false,error:{code,message:'Vereenvoudiging mislukt; er is geen geverifieerd resultaat.'},httpCode:['INVALID_INPUT','SENTENCE_TOO_LONG','TOO_MANY_CHUNKS'].includes(code)?400:code==='INPUT_TOO_LARGE'?413:502}}];
+}`;
+}
+function workflow() {
+  const simplify = executionCode();
+  return {
+    id: 'govchat-versimpelaar-b1-litellm', name: 'GovChat Versimpelaar B1/B2 (verified JSON)', active: true,
+    nodes: [
+      { id: 'WebhookVersimpelaar', name: 'Webhook Versimpelaar', type: 'n8n-nodes-base.webhook', typeVersion: 2, position: [0, 0], webhookId: 'govchat-versimpelaar', parameters: { httpMethod: 'POST', path: 'versimpelaar', responseMode: 'responseNode', options: {} } },
+      { id: 'Authenticate', name: 'Authenticate Webhook', type: 'n8n-nodes-base.code', typeVersion: 2, position: [220, 0], parameters: { jsCode: `const expected = String($env.N8N_WEBHOOK_TOKEN || '');
+const supplied = String($json.headers?.['x-govchat-token'] || '');
+let difference = expected.length ^ supplied.length;
+for (let i=0; i<expected.length; i++) difference |= expected.charCodeAt(i) ^ (supplied.charCodeAt(i) || 0);
+const authorized = !!expected && difference === 0;
+return [{json:authorized ? {authorized:true,request:$json.body} : {authorized:false,ok:false,error:{code:expected?'UNAUTHORIZED':'WEBHOOK_NOT_CONFIGURED',message:'Webhook authentication failed'},httpCode:expected?401:503}}];` } },
+      { id: 'Authorized', name: 'Authorized', type: 'n8n-nodes-base.if', typeVersion: 2.2, position: [440, 0], parameters: { conditions: { options: { caseSensitive: true, typeValidation: 'strict', version: 2 }, conditions: [{ id: 'authorized', leftValue: '={{ $json.authorized }}', rightValue: true, operator: { type: 'boolean', operation: 'true', singleValue: true } }], combinator: 'and' }, options: {} } },
+      { id: 'Simplify', name: 'Simplify and Verify', type: 'n8n-nodes-base.code', typeVersion: 2, position: [660, -100], parameters: { jsCode: simplify } },
+      { id: 'Respond', name: 'Respond JSON', type: 'n8n-nodes-base.respondToWebhook', typeVersion: 1.4, position: [900, 0], parameters: { respondWith: 'json', responseBody: '={{ (() => { const {httpCode,authorized,...body}=$json; return body; })() }}', options: { responseCode: '={{ $json.httpCode }}' } } },
+      // Trusted internal n8n execution: same core, no public token bypass.
+      { id: 'ExecuteTrigger', name: 'Workflow Input', type: 'n8n-nodes-base.executeWorkflowTrigger', typeVersion: 1.1, position: [0, 300], parameters: { inputSource: 'workflowInputs', workflowInputs: { values: [{ name: 'request', type: 'object' }] } } },
+      { id: 'SimplifyInternal', name: 'Simplify Internal Request', type: 'n8n-nodes-base.code', typeVersion: 2, position: [220, 300], parameters: { jsCode: simplify } },
+      { id: 'ReturnInternal', name: 'Return Structured Result', type: 'n8n-nodes-base.code', typeVersion: 2, position: [440, 300], parameters: { jsCode: 'const {httpCode,...result}=$json; return [{json:result}];' } },
+    ],
+    connections: {
+      'Webhook Versimpelaar': { main: [[{ node: 'Authenticate Webhook', type: 'main', index: 0 }]] },
+      'Authenticate Webhook': { main: [[{ node: 'Authorized', type: 'main', index: 0 }]] },
+      Authorized: { main: [[{ node: 'Simplify and Verify', type: 'main', index: 0 }], [{ node: 'Respond JSON', type: 'main', index: 0 }]] },
+      'Simplify and Verify': { main: [[{ node: 'Respond JSON', type: 'main', index: 0 }]] },
+      'Workflow Input': { main: [[{ node: 'Simplify Internal Request', type: 'main', index: 0 }]] },
+      'Simplify Internal Request': { main: [[{ node: 'Return Structured Result', type: 'main', index: 0 }]] },
+    },
+    // Never persist government source documents in n8n execution history.
+    settings: { executionOrder: 'v1', saveDataErrorExecution: 'none', saveDataSuccessExecution: 'none', saveManualExecutions: false, saveExecutionProgress: false, executionTimeout: 600 },
+  };
+}
+function toolWorkflow() {
+  return {
+    // n8n assigns the existing parent ID; an invented ID breaks its execution FK.
+    name: 'Inline Versimpelaar B1/B2 Tool',
+    nodes: [
+      { id: 'trigger', name: 'Tool Input', type: 'n8n-nodes-base.executeWorkflowTrigger', typeVersion: 1.1, position: [0, 0], parameters: { inputSource: 'workflowInputs', workflowInputs: { values: [{ name: 'request', type: 'string' }] } } },
+      { id: 'prepare', name: 'Prepare Request', type: 'n8n-nodes-base.code', typeVersion: 2, position: [220, 0], parameters: { jsCode: `${createVersimpelaarCore.toString()}
+const raw=$json.request;
+if(typeof raw!=='string' || raw.length>200000) throw new Error('request moet een begrensde JSON-string zijn');
+let request; try { request=JSON.parse(raw); } catch { throw new Error('Ongeldige JSON request'); }
+request=createVersimpelaarCore().input(request);
+if(!String($env.N8N_WEBHOOK_TOKEN || '')) throw new Error('N8N_WEBHOOK_TOKEN ontbreekt');
+return [{json:{request}}];` } },
+      { id: 'http', name: 'Call Versimpelaar', type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: [440, 0], parameters: { method: 'POST', url: 'http://n8n:5678/webhook/versimpelaar', sendHeaders: true, headerParameters: { parameters: [{ name: 'x-govchat-token', value: '={{ $env.N8N_WEBHOOK_TOKEN }}' }] }, sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify($json.request) }}', options: { timeout: 600000, response: { response: { responseFormat: 'json', neverError: true } } } } },
+      { id: 'return', name: 'Return Tool Result', type: 'n8n-nodes-base.code', typeVersion: 2, position: [660, 0], parameters: { jsCode: `${createVersimpelaarCore.toString()}
+if (typeof $json.ok !== 'boolean') throw new Error('Ongeldig antwoord van Versimpelaar');
+let response;
+if($json.ok) {
+  const request=$('Prepare Request').first().json.request;
+  createVersimpelaarCore().result($json,request.text,request.level,request.preserved_words);
+  if($json.chunks !== undefined && (!Number.isInteger($json.chunks) || $json.chunks < 1 || $json.chunks > 100)) throw new Error('Ongeldig aantal tekstblokken');
+  const {ok,text,level,status,changes,warnings,checks,chunks}=$json;
+  response={ok,text,level,status,changes,warnings,checks:{numbers:checks.numbers,terminology:checks.terminology,legal_references:checks.legal_references,factual_equivalence:checks.factual_equivalence},...(chunks === undefined ? {} : {chunks})};
+} else {
+  const allowed=['INVALID_INPUT','INPUT_TOO_LARGE','SENTENCE_TOO_LONG','TOO_MANY_CHUNKS','INVALID_MODEL_OUTPUT','FACT_CHECK_FAILED','MODEL_NOT_CONFIGURED','MODEL_UNAVAILABLE','UNAUTHORIZED','WEBHOOK_NOT_CONFIGURED'];
+  if(!allowed.includes($json.error?.code) || typeof $json.error?.message !== 'string' || !$json.error.message || $json.error.message.length > 1000) throw new Error('Ongeldig foutantwoord van Versimpelaar');
+  response={ok:false,error:{code:$json.error.code,message:'Vereenvoudiging mislukt; er is geen geverifieerd resultaat.'}};
+}
+return [{json:{response:JSON.stringify(response)}}];` } },
+    ],
+    connections: { 'Tool Input': { main: [[{ node: 'Prepare Request', type: 'main', index: 0 }]] }, 'Prepare Request': { main: [[{ node: 'Call Versimpelaar', type: 'main', index: 0 }]] }, 'Call Versimpelaar': { main: [[{ node: 'Return Tool Result', type: 'main', index: 0 }]] } },
+    settings: { executionOrder: 'v1', saveDataErrorExecution: 'none', saveDataSuccessExecution: 'none', saveManualExecutions: false, saveExecutionProgress: false, executionTimeout: 600 },
+  };
+}
+function applyVersimpelaarTool(orchestrator) {
+  const tool = orchestrator.nodes.find(n => n.name === 'versimpelaar_b1_tool');
+  if (!tool) throw new Error('Existing Versimpelaar tool missing');
+  tool.typeVersion = 2.2;
+  tool.parameters = {
+    description: 'Vereenvoudig Nederlandse tekst naar B1 of B2 (standaard B1). Stuur request als JSON-string: {"text":"originele tekst","level":"B1","preserved_words":["exacte vakterm"]}. Ook voor één woord of een kopje: voer direct uit, stel geen gespreksvragen. Behoud feiten, getallen en juridische betekenis. Resultaat is gestructureerde JSON met ok, text, level, status, changes, warnings en checks. Bij ok=true geef text rechtstreeks terug, zonder verdere herschrijving. Meld warnings en status=unchanged eerlijk. Bij ok=false meld de fout expliciet; presenteer nooit de oorspronkelijke tekst als geslaagde vereenvoudiging. Gebruik geen tekst uit een upload die niet volledig is geëxtraheerd.',
+    // v2 resourceMapper is supported only for database source. The handler clones
+    // structured arguments under $json.query; $fromAI declares the model schema,
+    // while the actual request is read explicitly from that cloned input.
+    source: 'database', workflowId: { __rl: true, value: 'govchat-versimpelaar-b1-litellm', mode: 'id' },
+    workflowInputs: { mappingMode: 'defineBelow', value: { request: `={{ (() => {
+      const raw = $json.query?.request || $fromAI('request', 'JSON-string met originele text, level B1 of B2 en optionele preserved_words array; geen andere velden.', 'string');
+      if (typeof raw !== 'string' || raw.length > 150000) throw new Error('request moet een begrensde JSON-string zijn');
+      const value = JSON.parse(raw);
+      if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(k => !['text','level','preserved_words'].includes(k))) throw new Error('Expected text, level and optional preserved_words');
+      if (typeof value.text !== 'string' || !value.text.trim() || value.text.length > 100000) throw new Error('Text is required and bounded');
+      const level = value.level === undefined ? 'B1' : value.level;
+      if (!['B1','B2'].includes(level)) throw new Error('Level must be B1 or B2');
+      const terms = value.preserved_words === undefined ? [] : value.preserved_words;
+      if (!Array.isArray(terms) || terms.length > 100 || terms.some(t => typeof t !== 'string' || !t.trim() || t.length > 120)) throw new Error('Invalid preserved_words');
+      return { text: value.text, level, preserved_words: terms };
+    })() }}` }, matchingColumns: [], schema: [{ id: 'request', displayName: 'request', required: true, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'object' }], attemptToConvertTypes: false, convertFieldsToString: false },
+  };
+  return require('./internal-orchestrator-workflow').syncAgents(orchestrator);
+}
+function writeExports() {
+  const root = path.resolve(__dirname, '../agents/n8n/workflows/algemeen');
+  fs.writeFileSync(path.join(root, 'versimpelaar-litellm.json'), JSON.stringify([workflow()], null, 2) + '\n');
+  const filename = path.join(root, 'orchestrator-litellm.json');
+  const data = JSON.parse(fs.readFileSync(filename, 'utf8'));
+  applyVersimpelaarTool(Array.isArray(data) ? data[0] : data);
+  fs.writeFileSync(filename, JSON.stringify(data, null, 2) + '\n');
+}
+if (require.main === module) writeExports();
+module.exports = { workflow, toolWorkflow, applyVersimpelaarTool, executionCode, writeExports };

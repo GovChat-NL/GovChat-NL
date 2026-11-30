@@ -22,7 +22,8 @@ DIRECTORIES = {"agents", "branding", "custom-branding", "overlay", "scripts", "t
 FILES = {".env.example", ".gitignore", ".gitattributes", "librechat.yaml", "docker-compose.yml",
          "docker-compose.override.yml", "docker-compose.sso-only.yml", "docker-compose.management.yml",
          "docker-compose.admin-panel-build.yml", "docker-compose.manual-native-build.yml",
-         "docs/manual-error-inventory.json"}
+         "docs/manual-error-inventory.json", "docker-compose.topdesk-company-graph.yml",
+         "docker-compose.mcp-registry-file.yml", "README.md", "docs/versimpelaar.md", "docs/versimpelaar-api.md"}
 # Permit this change set before the maintainer's first commit, not arbitrary untracked files.
 NEW_FILES = {"scripts/librechat_release.py", "scripts/librechat-release-pin.js", "scripts/run_regressions.py",
              "tests/test_librechat_release.py", "tests/test_regression_runner.py", "tests/librechat-release-pin.test.js",
@@ -41,7 +42,8 @@ NEW_FILES.update({"scripts/manual-request-authority.js", "scripts/librechat-manu
                   "tests/n8n-bridge-manual-context.test.js", "tests/orchestrator/n8n-manual-integration.test.js"})
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
-                        "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js"]
+                        "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",
+                        "tests/overlay/*.test.cjs"]
 # These contracts need the actual external bridge client, not LibreChat's /app.
 BRIDGE_TEST_PATTERNS = ["tests/n8n-bridge-tool-events.test.js", "tests/n8n-bridge-manual-context.test.js"]
 BRIDGE_REVISION = "8aef82cf1cad904408b0b5fb86b51b401ba65d6d"
@@ -128,14 +130,14 @@ def n8n_spec(text):
 
 
 def node_tests(source, patterns, exclude=()):
-    files = sorted({str(path.relative_to(source)) for pattern in patterns for path in source.glob(pattern)})
+    files = sorted({path.relative_to(source).as_posix() for pattern in patterns for path in source.glob(pattern)})
     files = [name for name in files if name not in exclude]
     if not files:
         raise ReleaseError("No tests matched")
     return ["node", "--test", "--test-concurrency=2", *files]
 
 
-def container_args(source, image, command, mounts=(), image_storage=False):
+def container_args(source, image, command, mounts=(), image_storage=False, native_source=False):
     args = ["docker", "run", "--rm", "--pull", "never", "--network", "none",
             "--security-opt", "no-new-privileges:true", "--cap-drop", "ALL",
             "--env", "CI=true", "--env", "NODE_PATH=/app/node_modules",
@@ -144,6 +146,8 @@ def container_args(source, image, command, mounts=(), image_storage=False):
         args += ["--mount", f"type=bind,source={source / name},target={target},readonly"]
     if image_storage:
         args += ["--tmpfs", "/shared-images:uid=1000,gid=1000,mode=0700"]
+    if native_source:
+        args += ["--env", "GOVCHAT_TEST_LIBRECHAT_ROOT=/app", "--env", "MANUAL_NATIVE_SOURCE_ROOT=/app"]
     return [*args, "--entrypoint", "node", image, *command[1:]]
 
 
@@ -184,7 +188,9 @@ def execute_suite(source, offline=False):
         run(container_args(source, bridge_image, bridge_tests), source)
         for script in ("tests/translations/run-tests.js", "tests/translations/run-image-loader-test.js"):
             run(container_args(source, image, ["node", script]), source)
-        run(container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/manual/*.test.js"])), source)
+        run(container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js"])), source)
+        run(container_args(source, image, node_tests(source, ["tests/manual/native-patch.test.js", "tests/manual/entrypoints-native.test.js"]), native_source=True), source)
+        run(container_args(source, n8n_image, ["node", "--test", "tests/versimpelaar/n8n-runtime.test.js"]), source)
         run(container_args(source, n8n_image, ["node", "--test", "tests/orchestrator/n8n-utility-integration.test.js",
                                              "tests/orchestrator/n8n-image-integration.test.js", "tests/orchestrator/n8n-manual-integration.test.js"], mounts), source)
         run(container_args(source, n8n_image, ["node", "tests/orchestrator/run-document-smoke.js"]), source)

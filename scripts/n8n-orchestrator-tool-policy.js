@@ -37,6 +37,9 @@ function readPolicy(filename = process.env.N8N_ORCHESTRATOR_POLICY_FILE || "/gov
 function selectTools(tools, policy = readPolicy()) {
   return tools.filter((tool) => {
     if (tool.name === "govchat_manual_tool") return readManualPolicy();
+    if (tool.name === "mcp_hub") {
+      return typeof tool.description === "string" && tool.description.startsWith("[GOVCHAT_MCP_AVAILABLE] ");
+    }
     if (tool.name === "topdesk_knowledge_search_tool") {
       return typeof tool.description === "string" && tool.description.startsWith("[GOVCHAT_TOPDESK_AVAILABLE] ");
     }

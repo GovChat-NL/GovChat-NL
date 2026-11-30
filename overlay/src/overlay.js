@@ -4,15 +4,19 @@
  * /govchat-overlay/src/overlay.js.
  */
 import { escapeHTML, escapeAttr } from "./shared/html.js";
-import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manualRouteCheck, scheduleManualAuto, suspendManual, isManualEnabled } from "./shared/help.js";
+import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manualRouteCheck, scheduleManualAuto, suspendManual } from "./shared/help.js";
+import "./launcher.js";
 
 (function () {
   "use strict";
+  if (window.__govchatOverlayInitialized) return;
+  window.__govchatOverlayInitialized = true;
+  const launcherOnly = new URL(import.meta.url).searchParams.get("minimal") === "1";
+  const dedicatedLauncher = launcherOnly && new URL(import.meta.url).searchParams.get("mount") === "versimpelaar";
 
   const CONFIG = {
     appsUrl: "/govchat-overlay/apps.json",
     appName: window.GOVCHAT_BRANDING?.appName || document.title || "GovChat-NL",
-    helpFaqUrl: "https://govchat-nl.github.io/",
     // sessionStorage key for the app requested via the URL
     // (see rememberRequestedScreen).
     requestedScreenStorageKey: "gc_requested_screen",
@@ -36,6 +40,7 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
   }
 
   function init() {
+    if (launcherOnly) { observeRouteChanges(); refreshOverlayState(); return; }
     rememberRequestedScreen();
     if (forwardToStartPage()) return;
     observeRouteChanges();
@@ -136,6 +141,7 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
   function shouldActivateOverlay() {
     const path = window.location.pathname;
     if (isAuthRoute(path)) return false;
+    if (dedicatedLauncher && path === "/versimpelaar/" && document.querySelector('[data-govchat-launcher-mount="versimpelaar"]')) return true;
     if (!isMainAppRoute(path)) return false;
     if (isLoginScreenVisible()) return false;
     if (!hasLoggedInUIMarkers()) return false;
@@ -146,12 +152,12 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
     manualRouteCheck();
     rewriteHelpFaqMenuLink();
 
-    requestScreenAfterLogin();
+    if (!launcherOnly) requestScreenAfterLogin();
 
     const shouldBeActive = shouldActivateOverlay();
     if (shouldBeActive && !overlayActive) {
       overlayActive = true;
-      requestedScreenId = takeRequestedScreen();
+      requestedScreenId = launcherOnly ? null : takeRequestedScreen();
       createButtons();
       Promise.all([loadHelpContent(), loadAppsConfig()])
         .then(openRequestedScreen)
@@ -160,6 +166,7 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
         });
       return;
     }
+    if (shouldBeActive && overlayActive) createButtons();
     if (!shouldBeActive && overlayActive) {
       overlayActive = false;
       suspendManual();
@@ -168,8 +175,6 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
   }
 
   function rewriteHelpFaqMenuLink() {
-    const targetUrl = CONFIG.helpFaqUrl;
-
     const normalize = (s) =>
       (s || "")
         .toLowerCase()
@@ -183,9 +188,8 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
       if (label !== "help & faq") return;
 
       if (el.tagName === "A") {
-        el.setAttribute("href", targetUrl);
-        el.setAttribute("target", "_blank");
-        el.setAttribute("rel", "noopener noreferrer");
+        el.setAttribute("href", "/manual");
+        el.removeAttribute("target");
       }
 
       if (el.getAttribute("data-govchat-helpfaq") === "1") return;
@@ -193,8 +197,10 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
       el.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (isManualEnabled()) openHelpModal();
-        else window.open(targetUrl, "_blank", "noopener,noreferrer");
+        if (!shouldActivateOverlay()) return;
+        // The shared modal authenticates/rechecks the current API on every open;
+        // disabled or unavailable content never falls back to public help assets.
+        openHelpModal();
       });
     });
   }
@@ -217,7 +223,8 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
     return Boolean(
       // Betrouwbaarste marker: user menu rechtsboven na succesvolle login.
       document.querySelector('button[aria-label="User Menu"]') ||
-        document.querySelector('button[aria-haspopup="menu"] img')?.closest("button")
+        document.querySelector('button[aria-haspopup="menu"] img')?.closest("button") ||
+        document.querySelector('textarea[data-testid="text-input"]')
     );
   }
 
@@ -238,13 +245,13 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
     history.pushState = function () {
       _pushState.apply(this, arguments);
       if (!overlayActive) rememberRequestedScreen();
-      if (forwardToStartPage()) return;
+      if (!launcherOnly && forwardToStartPage()) return;
       refreshOverlayState();
     };
     history.replaceState = function () {
       _replaceState.apply(this, arguments);
       if (!overlayActive) rememberRequestedScreen();
-      if (forwardToStartPage()) return;
+      if (!launcherOnly && forwardToStartPage()) return;
       refreshOverlayState();
     };
 
@@ -275,7 +282,11 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
     if (!document.getElementById("gc-launcher-btn")) {
       const launcherBtn = document.createElement("button");
       launcherBtn.id = "gc-launcher-btn";
-      launcherBtn.title = "App Launcher";
+      launcherBtn.type = "button";
+      launcherBtn.title = "Apps openen";
+      launcherBtn.setAttribute("aria-haspopup", "dialog");
+      launcherBtn.setAttribute("aria-controls", "gc-app-backdrop");
+      launcherBtn.setAttribute("aria-expanded", "false");
       launcherBtn.innerHTML = `
         <svg class="gc-launcher-grid-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <rect x="3" y="3" width="4" height="4" rx="0.8"></rect>
@@ -287,10 +298,12 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
           <rect x="3" y="17" width="4" height="4" rx="0.8"></rect>
           <rect x="10" y="17" width="4" height="4" rx="0.8"></rect>
           <rect x="17" y="17" width="4" height="4" rx="0.8"></rect>
-        </svg>`;
+        </svg><span>Apps</span>`;
       launcherBtn.addEventListener("click", openAppLauncher);
       document.body.appendChild(launcherBtn);
     }
+    window.GovChatLauncher.placeButton(document.getElementById("gc-launcher-btn"));
+    if (appsData?.enabled === false) document.getElementById("gc-launcher-btn").hidden = true;
   }
 
   async function loadHelpContent() {
@@ -318,11 +331,11 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
   // Opens the shared help modal with the overlay's own settings, so the
   // other callers in this file do not have to repeat them.
   function openHelpModal() {
-    showHelpModal();
+    return showHelpModal();
   }
 
   function openAppLauncher() {
-    if (!appsData || !appsData.apps || document.getElementById("gc-app-backdrop")) return;
+    if (!overlayActive || !appsData || appsData.enabled === false || !appsData.apps || document.getElementById("gc-app-backdrop")) return;
 
     const cards = appsData.apps
       .filter((app) => app.id !== START_PAGE_ID || startPageEnabled())
@@ -338,13 +351,14 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
       )
       .join("");
 
-    const backdrop = document.createElement("div");
+    const backdrop = document.createElement("dialog");
     backdrop.id = "gc-app-backdrop";
+    backdrop.setAttribute("aria-labelledby", "gc-app-title");
     backdrop.innerHTML = `
       <div id="gc-app-modal">
         <div class="gc-modal-head">
-          <h2>${escapeHTML(appsData.title || "App Launcher")}</h2>
-          <button id="gc-app-close">✕</button>
+          <h2 id="gc-app-title">${escapeHTML(appsData.title || "Apps")}</h2>
+          <button id="gc-app-close" type="button" aria-label="Apps sluiten">✕</button>
         </div>
         <div class="gc-app-grid">${cards}</div>
       </div>`;
@@ -353,7 +367,13 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
       if (e.target === backdrop) closeAppLauncher();
     });
     document.body.appendChild(backdrop);
-    document.body.style.overflow = "hidden";
+    backdrop.addEventListener("close", () => {
+      backdrop.remove();
+      document.getElementById("gc-launcher-btn")?.setAttribute("aria-expanded", "false");
+      document.getElementById("gc-launcher-btn")?.focus();
+    });
+    document.getElementById("gc-launcher-btn")?.setAttribute("aria-expanded", "true");
+    backdrop.showModal();
 
     const closeBtn = document.getElementById("gc-app-close");
     if (closeBtn) closeBtn.addEventListener("click", closeAppLauncher);
@@ -377,7 +397,8 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
     const url = app.url || "";
 
     if (target === "versimpelaar") {
-      openVersimpelaar(app);
+      if (fromUrl) window.location.replace("/versimpelaar/");
+      else openVersimpelaar(app);
     } else if (target === "imagegen") {
       openImageGenerator(app);
     } else if (target === "transcriptie") {
@@ -442,8 +463,7 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
 
   function closeAppLauncher() {
     const el = document.getElementById("gc-app-backdrop");
-    if (el) el.remove();
-    document.body.style.overflow = "";
+    if (el) el.close();
   }
 
   function openAppOverviewFromMiniApp(container) {
@@ -471,219 +491,8 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
     document.getElementById("gc-iframe-close")?.addEventListener("click", () => container.remove());
   }
 
-  function openVersimpelaar(app) {
-    if (document.getElementById("gc-vs")) return;
-    const webhook = app.url || "";
-    const defaultLevel = app.config?.default_level || "B1";
-    const webhookToken = String(app.config?.webhook_token || "").trim();
-    const levelOptions = Array.isArray(app.config?.language_levels) && app.config.language_levels.length
-      ? app.config.language_levels
-      : ["B1", "B2"];
-
-    const storedWords = (() => {
-      try {
-        const raw = localStorage.getItem("gc_versimpelaar_preserved_words");
-        const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed.filter(Boolean).map((w) => String(w).trim()).filter(Boolean) : [];
-      } catch {
-        return [];
-      }
-    })();
-
-    let preservedWords = [...new Set(storedWords)];
-
-    const container = document.createElement("div");
-    container.id = "gc-vs";
-    container.innerHTML = `
-      <div class="gc-vs-head">
-        <div class="gc-mini-head-left">
-          <button id="gc-vs-back" class="gc-mini-nav-btn" type="button">← Overzicht</button>
-          <strong>Versimpelaar</strong>
-        </div>
-        <button id="gc-vs-close">✕</button>
-      </div>
-      <div class="gc-vs-intro">
-        Kies een tekst en breng die eenvoudig naar B1- of B2-niveau.
-      </div>
-      <div class="gc-vs-controls">
-        <label class="gc-vs-level-wrap">Taalniveau
-          <select id="gc-vs-level">${levelOptions
-            .map(
-              (lvl) =>
-                `<option value="${escapeAttr(lvl)}" ${lvl === defaultLevel ? "selected" : ""}>${escapeHTML(lvl)}</option>`
-            )
-            .join("")}</select>
-        </label>
-      </div>
-
-      <div class="gc-vs-preserved">
-        <div class="gc-vs-preserved-title">Begrippen die je wilt behouden</div>
-        <div class="gc-vs-preserved-add">
-          <input id="gc-vs-word" type="text" placeholder="Voeg woord of term toe" />
-          <button id="gc-vs-word-add" type="button">Toevoegen</button>
-        </div>
-        <div id="gc-vs-words" class="gc-vs-words"></div>
-      </div>
-
-      <div class="gc-vs-grid">
-        <div>
-          <label for="gc-vs-in">Oorspronkelijke tekst</label>
-          <textarea id="gc-vs-in" placeholder="Plak of typ hier de tekst die je wilt vereenvoudigen."></textarea>
-          <div id="gc-vs-in-meta" class="gc-vs-meta">Woorden: 0</div>
-        </div>
-        <div>
-          <label for="gc-vs-out">Vereenvoudigde tekst</label>
-          <textarea id="gc-vs-out" placeholder="Hier zie je straks de vereenvoudigde tekst." readonly></textarea>
-          <div id="gc-vs-out-meta" class="gc-vs-meta">Woorden: 0</div>
-        </div>
-      </div>
-
-      <div class="gc-vs-actions">
-        <button id="gc-vs-run">Versimpel</button>
-        <button id="gc-vs-copy" type="button">Kopieer tekst</button>
-      </div>
-
-      <div id="gc-vs-status" class="gc-vs-status"></div>`;
-    document.body.appendChild(container);
-
-    const closeBtn = document.getElementById("gc-vs-close");
-    const backBtn = document.getElementById("gc-vs-back");
-    const input = document.getElementById("gc-vs-in");
-    const output = document.getElementById("gc-vs-out");
-    const level = document.getElementById("gc-vs-level");
-    const status = document.getElementById("gc-vs-status");
-    const runBtn = document.getElementById("gc-vs-run");
-    const copyBtn = document.getElementById("gc-vs-copy");
-    const inMeta = document.getElementById("gc-vs-in-meta");
-    const outMeta = document.getElementById("gc-vs-out-meta");
-    const wordInput = document.getElementById("gc-vs-word");
-    const addWordBtn = document.getElementById("gc-vs-word-add");
-    const wordsWrap = document.getElementById("gc-vs-words");
-
-    function countWords(text) {
-      return (text || "")
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean).length;
-    }
-
-    function renderWords() {
-      if (!wordsWrap) return;
-      if (!preservedWords.length) {
-        wordsWrap.innerHTML = '<div class="gc-vs-empty">Geen begrippen geselecteerd.</div>';
-        localStorage.setItem("gc_versimpelaar_preserved_words", JSON.stringify([]));
-        return;
-      }
-
-      wordsWrap.innerHTML = preservedWords
-        .map(
-          (word, idx) =>
-            `<button type="button" class="gc-vs-chip" data-vs-word-index="${idx}">${escapeHTML(word)} <span>✕</span></button>`
-        )
-        .join("");
-      localStorage.setItem("gc_versimpelaar_preserved_words", JSON.stringify(preservedWords));
-
-      wordsWrap.querySelectorAll("[data-vs-word-index]").forEach((chip) => {
-        chip.addEventListener("click", () => {
-          const idx = Number(chip.getAttribute("data-vs-word-index"));
-          if (Number.isFinite(idx) && idx >= 0) {
-            preservedWords.splice(idx, 1);
-            preservedWords = [...new Set(preservedWords)];
-            renderWords();
-          }
-        });
-      });
-    }
-
-    function refreshWordCounts() {
-      if (inMeta && input) inMeta.textContent = `Woorden: ${countWords(input.value)}`;
-      if (outMeta && output) outMeta.textContent = `Woorden: ${countWords(output.value)}`;
-    }
-
-    closeBtn?.addEventListener("click", () => container.remove());
-    backBtn?.addEventListener("click", () => openAppOverviewFromMiniApp(container));
-
-    input?.addEventListener("input", refreshWordCounts);
-
-    addWordBtn?.addEventListener("click", () => {
-      const value = (wordInput?.value || "").trim();
-      if (!value) return;
-      preservedWords = [...new Set([...preservedWords, value])];
-      if (wordInput) wordInput.value = "";
-      renderWords();
-    });
-
-    wordInput?.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        addWordBtn?.click();
-      }
-    });
-
-    copyBtn?.addEventListener("click", async () => {
-      if (!output?.value) {
-        if (status) status.textContent = "Er is nog geen output om te kopiëren.";
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(output.value);
-        if (status) status.textContent = "Tekst gekopieerd.";
-      } catch {
-        if (status) status.textContent = "Kopiëren mislukt in deze browser.";
-      }
-    });
-
-    runBtn?.addEventListener("click", async () => {
-      if (!input?.value?.trim()) {
-        if (status) status.textContent = "Voer eerst tekst in.";
-        return;
-      }
-
-      if (!webhook) {
-        if (status) {
-          status.textContent =
-            "Webhook ontbreekt. Stel in Apps-config voor Versimpelaar een geldige URL in.";
-        }
-        return;
-      }
-
-      try {
-        runBtn.disabled = true;
-        if (status) status.textContent = "Bezig met vereenvoudigen...";
-
-        const resp = await fetch(webhook, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(webhookToken ? { "x-govchat-token": webhookToken } : {}),
-          },
-          body: JSON.stringify({
-            text: input.value,
-            language_level: level?.value || "B1",
-            preserved_words: preservedWords,
-          }),
-        });
-
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-
-        const data = await resp.json().catch(async () => ({ text: await resp.text() }));
-        const result =
-          typeof data === "string"
-            ? data
-            : data.text || data.output || data.result || data.message || JSON.stringify(data);
-
-        if (output) output.value = String(result || "");
-        refreshWordCounts();
-        if (status) status.textContent = "Klaar.";
-      } catch (e) {
-        if (status) status.textContent = `Fout: ${e.message}`;
-      } finally {
-        runBtn.disabled = false;
-      }
-    });
-
-    renderWords();
-    refreshWordCounts();
+  function openVersimpelaar() {
+    window.location.href = "/versimpelaar/";
   }
 
   function openImageGenerator(app) {

@@ -1,0 +1,263 @@
+import { applyLibreChatTheme } from "../../shared/theme.js";
+import { createApi, errorMessage, parseTerms, validateFile } from "./api.js";
+import { createController, isActive } from "./controller.js";
+
+const $ = id => document.getElementById(id);
+const events = new AbortController();
+const on = (element, event, fn) => element.addEventListener(event, fn, { signal: events.signal });
+const text = (id, value) => { if ($(id).textContent !== String(value)) $(id).textContent = value; };
+const show = (id, value) => { $(id).hidden = !value; };
+const number = value => Number(value || 0).toLocaleString("nl-NL");
+const date = value => new Date(value).toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
+const statusNames = { queued: "In de wachtrij", running: "Wordt verwerkt", failed: "Mislukt", cancelled: "Geannuleerd", completed: "Gereed" };
+let defaultTerms = [], configured = false, localError = "", listSignature = "", resultSignature = "", filename = "", dirty = false;
+let controller;
+applyLibreChatTheme();
+function themeButton() {
+  const dark = document.documentElement.classList.contains("dark");
+  $("theme").setAttribute("aria-pressed", String(dark));
+  $("theme").setAttribute("aria-label", "Donkere modus");
+}
+themeButton();
+on($("theme"), "click", () => {
+  document.documentElement.classList.toggle("dark"); themeButton();
+  try { localStorage.setItem("color-theme", document.documentElement.classList.contains("dark") ? "dark" : "light"); } catch { /* optional preference */ }
+});
+on(window, "storage", event => { if (event.key === "color-theme") { applyLibreChatTheme(); themeButton(); } });
+const media = window.matchMedia("(prefers-color-scheme: dark)");
+on(media, "change", () => { applyLibreChatTheme(); themeButton(); });
+
+// Native modal dialogs provide keyboard trapping/Escape and focus restoration.
+for (const button of document.querySelectorAll("[data-close]")) on(button, "click", () => button.closest("dialog").close("cancel"));
+for (const id of ["help", "help-tip"]) on($(id), "click", () => $("help-dialog").showModal());
+let resolveDialog = null;
+on($("confirm-dialog"), "close", () => {
+  resolveDialog?.($("confirm-dialog").returnValue === "ok" ? $("rename-value").value.trim() || true : false);
+  resolveDialog = null;
+});
+on($("rename-value"), "keydown", event => {
+  if (event.key === "Enter") { event.preventDefault(); $("confirm-ok").click(); }
+});
+on($("confirm-ok"), "click", () => {
+  if (!$("rename-value").hidden && !$("rename-value").value.trim()) {
+    text("dialog-error", "Geef de tekst een naam."); show("dialog-error", true); $("rename-value").focus(); return;
+  }
+  $("confirm-dialog").close("ok");
+});
+function ask(title, message, label = "Bevestigen", rename) {
+  if ($("confirm-dialog").open) return Promise.resolve(false);
+  text("confirm-title", title); text("confirm-message", message); text("confirm-ok", label);
+  show("rename-label", rename !== undefined); show("rename-value", rename !== undefined); show("dialog-error", false);
+  $("rename-value").value = rename || "";
+  $("confirm-dialog").returnValue = "cancel"; $("confirm-dialog").showModal();
+  (rename !== undefined ? $("rename-value") : $("confirm-dialog").querySelector(".dialog-actions [data-close]")).focus();
+  return new Promise(resolve => { resolveDialog = resolve; });
+}
+function announce(message) { text("announcement", message); }
+function listItem(value, className) {
+  const item = document.createElement("li"); item.className = className || ""; item.textContent = value; return item;
+}
+function action(label, verb, kind, record, className = "") {
+  const button = document.createElement("button"); button.type = "button"; button.textContent = label; button.className = className;
+  button.dataset.action = verb; button.dataset.kind = kind; button.dataset.id = record.id;
+  button.setAttribute("aria-label", `${label}: ${record.title || record.filename || "tekst"}`); return button;
+}
+function renderList(id, records, kind, empty) {
+  const list = $(id); const fragment = document.createDocumentFragment();
+  if (!records.length) fragment.append(listItem(empty, "list-empty"));
+  for (const record of records) {
+    const item = document.createElement("li");
+    if (controller.state.job?.id === record.id) item.classList.add("selected");
+    if (kind === "uploads") {
+      const title = document.createElement("div"); title.className = "record-title"; title.textContent = record.filename; item.append(title);
+    } else item.append(action(record.title, "open", kind, record, "record-open"));
+    const meta = document.createElement("p"); meta.className = "record-meta";
+    meta.textContent = kind === "uploads" ? `${number(record.characters)} tekens · vervalt ${date(record.expiresAt)}` : [record.input?.level || record.level, date(record.createdAt), statusNames[record.status] || "Gereed"].filter(Boolean).join(" · ");
+    item.append(meta);
+    const buttons = document.createElement("div"); buttons.className = "record-buttons";
+    if (kind === "history") buttons.append(action("Naam wijzigen", "rename", kind, record));
+    buttons.append(action("Verwijderen", "delete", kind, record)); item.append(buttons); fragment.append(item);
+  }
+  list.replaceChildren(fragment);
+}
+function formValid(state) {
+  try { parseTerms($("terms").value); } catch { return false; }
+  return Boolean(state.config && $("source").value.trim() && $("source").value.length <= state.config.maxCharacters && !state.pending && !isActive(state.job));
+}
+function render(state) {
+  if (state.config && !configured) {
+    configured = true;
+    // Administrator defaults are editable per request. Never store custom
+    // terms: they may themselves contain private names or information.
+    defaultTerms = state.config.defaultPreservedWords || []; $("terms").value = defaultTerms.join("\n");
+    for (const radio of document.querySelectorAll('[name="level"]')) {
+      radio.checked = radio.value === state.config.defaultLevel;
+      radio.disabled = !state.config.levels.includes(radio.value);
+    }
+    $("file").accept = state.config.formats.map(format => "." + format).join(",");
+    text("formats", `${state.config.formats.join(", ").toUpperCase()} · max. ${number(state.config.maxUploadBytes / 1024 / 1024)} MB`);
+    text("retention", `Maximaal ${state.config.historyLimit} verwerkingen · ${state.config.retentionDays} dagen vanaf aanmaak.`);
+    text("help-retention", `Uploads vervallen na ${state.config.uploadRetentionHours} uur. Teksten en resultaten vervallen ${state.config.retentionDays} dagen na aanmaak, ook als je de naam wijzigt. Maximaal ${state.config.historyLimit} verwerkingen; oude afgeronde items kunnen eerder verdwijnen bij nieuwe verwerkingen.`);
+  }
+  const error = localError || state.error;
+  text("error", error); show("error", error); show("login", /sessie.*verlopen/i.test(error || state.listError));
+  show("boot-retry", !state.config && !state.pending);
+  text("list-error", state.listError); show("list-error", state.listError);
+  text("source-count", `${number($("source").value.length)}${state.config ? " / " + number(state.config.maxCharacters) : ""} tekens`);
+  let terms = 0; try { terms = parseTerms($("terms").value).length; } catch { terms = "!"; }
+  text("term-count", terms);
+  const locked = Boolean(state.pending || isActive(state.job) || !state.config);
+  for (const id of ["choose", "terms", "terms-reset", "levels"]) $(id).disabled = locked;
+  $("source").disabled = !state.config; $("source").readOnly = locked;
+  $("new").disabled = Boolean(state.pending || !state.config); $("run").disabled = !formValid(state);
+  $("cancel").disabled = Boolean(state.pending); $("resume").disabled = Boolean(state.pending); $("retry").disabled = Boolean(state.pending);
+  $("refresh").disabled = Boolean(state.pending);
+  $("workspace")?.setAttribute("aria-busy", String(Boolean(state.pending)));
+  text("action-hint", state.pending === "config" ? "Je sessie en instellingen worden gecontroleerd…" : "Je resultaat wordt automatisch in je servergeschiedenis bewaard.");
+  text("run", state.pending === "start" ? "Verwerking starten…" : "Vereenvoudigen");
+  const uploading = state.pending === "upload";
+  show("upload-status", uploading || state.upload);
+  text("upload-status", uploading ? "Bestand uploaden en tekst uitlezen… Dit kan enkele minuten duren." : state.upload ? `${state.upload.filename} · ${number(state.upload.characters)} tekens uitgelezen. Controleer de tekst hieronder.` : "");
+  const job = state.job, result = job?.status === "completed" ? job.result : null;
+  show("empty", !job); show("progress", isActive(job)); show("terminal", job && ["failed", "cancelled"].includes(job.status));
+  show("output", result); show("result-actions", result); show("review", result); show("result-level", result);
+  show("resume", state.pollError);
+  if (isActive(job)) {
+    text("progress-title", state.pollError ? "Status niet bereikbaar" : statusNames[job.status]);
+    const progress = job.progress || {};
+    text("progress-detail", `${number(progress.completedChunks)} van ${number(progress.totalChunks)} tekstdelen afgerond (${number(progress.percent)}%).${state.pollError ? " De server kan nog bezig zijn." : ""}`);
+    $("progress-bar").value = progress.percent || 0;
+  }
+  if (job?.status === "failed" || job?.status === "cancelled") {
+    text("terminal-title", job.status === "failed" ? "Niet veilig afgerond" : "Verwerking geannuleerd");
+    text("terminal-detail", job.status === "failed" ? errorMessage(job.error) : "Er is geen resultaat opgeslagen. De externe AI-dienst is niet gegarandeerd gestopt. Opnieuw proberen start een nieuwe verwerking.");
+  }
+  const nextResult = JSON.stringify(result);
+  if (nextResult !== resultSignature) {
+    resultSignature = nextResult; text("copy", "Kopieer tekst");
+    text("output", result?.text || ""); text("result-level", result?.level || "");
+    text("output-count", `${number(result?.text?.length)} tekens`);
+    text("result-status", result?.status === "unchanged" ? "Niet vereenvoudigd" : "Vereenvoudigd");
+    $("changes").replaceChildren(...(result?.changes?.length ? result.changes : ["Geen wijzigingen gemeld."]).map(value => listItem(value)));
+    $("warnings").replaceChildren(...(result?.warnings?.length ? result.warnings : ["Geen aanvullende aandachtspunten gemeld. Controleer de tekst altijd zelf."]).map(value => listItem(value)));
+    if (result) announce(result.status === "unchanged" ? "De tekst is ongewijzigd. Er is geen vereenvoudiging uitgevoerd." : "Je resultaat is gereed en staat in je servergeschiedenis. Controleer de tekst voor je deelt.");
+  }
+  const signature = JSON.stringify([state.history, state.jobs, state.uploads, job?.id, state.listsLoaded, state.listError]);
+  if (signature !== listSignature) {
+    listSignature = signature;
+    const focused = document.activeElement?.dataset;
+    const restore = focused?.action ? { ...focused } : null;
+    renderList("history", state.history, "history", !state.listsLoaded ? "Geschiedenis laden…" : state.listError ? "Lijst niet beschikbaar. Vernieuw om opnieuw te proberen." : "Nog geen resultaten. Je afgeronde teksten verschijnen hier.");
+    const jobs = state.jobs.filter(item => item.status !== "completed");
+    renderList("jobs", jobs, "jobs", "Geen verwerkingen."); show("jobs-section", jobs.length);
+    text("history-count", state.history.length);
+    text("history-recent", state.history.length ? `Laatste resultaat: ${state.history[0].title}` : "Je resultaten, verwerkingen en uploads op één plek.");
+    renderList("uploads", state.uploads, "uploads", "Nog geen uploads."); text("upload-count", state.uploads.length);
+    if (restore) {
+      const match = [...document.querySelectorAll("[data-action]")].find(button => button.dataset.id === restore.id && button.dataset.action === restore.action);
+      match?.focus();
+    }
+  }
+  for (const button of document.querySelectorAll("[data-action]")) button.disabled = Boolean(state.pending);
+}
+controller = createController(createApi(), render);
+function invalidate() {
+  dirty = Boolean($("source").value); localError = "";
+  if (controller.state.job && !isActive(controller.state.job)) controller.reset();
+  render(controller.state);
+}
+on($("source"), "input", invalidate); on($("terms"), "input", invalidate); on($("levels"), "change", invalidate);
+on($("terms-reset"), "click", () => { $("terms").value = defaultTerms.join("\n"); invalidate(); });
+async function canReplace(message) {
+  return !(dirty || controller.state.job) || await ask("Werkruimte vervangen?", message, "Doorgaan");
+}
+on($("new"), "click", async () => {
+  if (!await canReplace("Je niet-opgeslagen bewerkingen verdwijnen. Een lopende verwerking blijft op de server doorgaan; open die opnieuw via Geschiedenis of annuleer eerst.")) return;
+  controller.reset(); $("source").value = ""; filename = ""; dirty = false; localError = "";
+  $("terms").value = defaultTerms.join("\n"); render(controller.state); $("source").focus();
+});
+on($("form"), "submit", async event => {
+  event.preventDefault(); localError = "";
+  let terms;
+  try { terms = parseTerms($("terms").value); } catch (error) { localError = errorMessage(error); render(controller.state); $("terms").focus(); return; }
+  if (!formValid(controller.state)) { localError = "Voeg tekst toe binnen de aangegeven tekenlimiet."; render(controller.state); return; }
+  const body = { text: $("source").value, level: document.querySelector('[name="level"]:checked').value, preserved_words: terms };
+  if (filename) body.title = filename.slice(0, 160);
+  const ok = await controller.start(body);
+  if (ok) { dirty = false; announce("De verwerking is gestart. Je kunt de voortgang volgen of annuleren."); }
+});
+on($("cancel"), "click", async () => {
+  if (await ask("Verwerking annuleren?", "Dit voorkomt een later opgeslagen resultaat. De externe AI-dienst stopt mogelijk niet direct.", "Annuleren")) await controller.cancel();
+});
+on($("resume"), "click", () => controller.resume());
+on($("retry"), "click", async () => {
+  if (!await ask("Opnieuw verwerken?", "Dit start een nieuwe verwerking van de huidige tekst. Het eerdere mislukte of geannuleerde item blijft in de serverlijst staan.", "Opnieuw proberen")) return;
+  controller.reset(); render(controller.state); $("form").requestSubmit();
+});
+on($("refresh"), "click", () => controller.refresh());
+on($("boot-retry"), "click", () => controller.boot());
+on($("choose"), "click", () => $("file").click());
+async function upload(file) {
+  const state = controller.state;
+  if (!file || !state.config || state.pending || isActive(state.job)) return;
+  localError = validateFile(file, state.config);
+  if (localError) { render(state); return; }
+  if (!await canReplace("De uitgelezen tekst vervangt je werkruimte. Niet-opgeslagen bewerkingen verdwijnen.")) return;
+  localError = "";
+  const ok = await controller.upload(file);
+  if (ok) {
+    $("source").value = controller.state.upload.text; filename = file.name; dirty = true;
+    render(controller.state); $("source").focus(); announce("Bestand uitgelezen. Controleer de tekst voordat je begint.");
+  }
+}
+on($("file"), "change", () => { const file = $("file").files[0]; $("file").value = ""; void upload(file); });
+for (const event of ["dragenter", "dragover"]) on($("dropzone"), event, e => { e.preventDefault(); if (!$("choose").disabled) $("dropzone").classList.add("dragging"); });
+on($("dropzone"), "dragleave", () => $("dropzone").classList.remove("dragging"));
+on($("dropzone"), "drop", e => {
+  e.preventDefault(); $("dropzone").classList.remove("dragging");
+  if (e.dataTransfer.files.length !== 1) { localError = "Kies één bestand tegelijk."; render(controller.state); return; }
+  void upload(e.dataTransfer.files[0]);
+});
+// Prevent the browser navigating to documents dropped outside the upload area.
+on(window, "dragover", e => e.preventDefault()); on(window, "drop", e => e.preventDefault());
+for (const id of ["history", "jobs", "uploads"]) on($(id), "click", async event => {
+  const button = event.target.closest("[data-action]"); if (!button || controller.state.pending) return;
+  const { action: verb, kind, id: recordId } = button.dataset;
+  const record = controller.state[kind].find(item => item.id === recordId); if (!record) return;
+  localError = "";
+  if (verb === "open") {
+    if (!await canReplace("Je niet-opgeslagen bewerkingen verdwijnen. Een andere lopende verwerking blijft op de server doorgaan.")) return;
+    const ok = await controller.open(recordId, kind === "history");
+    if (ok) {
+      const job = controller.state.job; $("source").value = job.input.text; $("terms").value = job.input.preserved_words.join("\n");
+      document.querySelector(`[name="level"][value="${job.input.level}"]`).checked = true;
+      filename = job.source?.filename || ""; dirty = false; render(controller.state); $("source").focus();
+    }
+  } else if (verb === "rename") {
+    const title = await ask("Naam wijzigen", "Alleen de naam verandert. De bewaartermijn blijft gelijk.", "Naam opslaan", record.title);
+    if (title !== false) await controller.rename(recordId, title);
+  } else if (verb === "delete") {
+    const message = kind === "uploads" ? "De uitgelezen uploadtekst wordt verwijderd. Bestaande verwerkingen en hun tekst blijven bewaard; verwijder die apart. Je huidige werktekst blijft in de werkruimte staan." : "De oorspronkelijke tekst en het resultaat worden van de server verwijderd. Actieve verwerking wordt geannuleerd. Dit kun je niet ongedaan maken; back-ups kunnen langer blijven bestaan.";
+    if (await ask("Definitief verwijderen?", message, "Verwijderen")) {
+      const selected = controller.state.job?.id === recordId;
+      const ok = await controller.remove(kind, recordId);
+      if (ok) {
+        if (selected && kind !== "uploads") { $("source").value = ""; dirty = false; filename = ""; render(controller.state); }
+        announce("Item verwijderd."); $("refresh").focus();
+      }
+    }
+  }
+});
+on($("copy"), "click", async () => {
+  const output = controller.state.job?.result?.text; if (!output) return;
+  try { await navigator.clipboard.writeText(output); announce("Tekst gekopieerd."); text("copy", "Gekopieerd ✓"); }
+  catch { localError = "Kopiëren is niet toegestaan in deze browser. Selecteer de resultaattekst en kopieer zelf."; render(controller.state); $("output").focus(); }
+});
+on(window, "beforeunload", event => {
+  if (dirty) { event.preventDefault(); event.returnValue = ""; }
+});
+// Abort on navigation, including bfcache. Returning creates fresh state rather
+// than reviving a disposed watcher with stale private document text.
+on(window, "pagehide", () => { controller.dispose(); events.abort(); resolveDialog?.(false); });
+window.addEventListener("pageshow", event => { if (event.persisted) window.location.reload(); });
+void controller.boot();

@@ -72,13 +72,15 @@ test("both workflow routes use webhook-only hidden proof and sources accept user
   builder.applyManualTool(workflow);
   const tool = workflow.nodes.find(n => n.id === "ToolManual");
   assert.equal(workflow.connections.govchat_manual_tool.ai_tool[0].length, 2);
-  for (const name of ["manualHandle", "manualRequest", "manualBinding"]) { assert.ok(tool.parameters.workflowInputs.value[name].includes("Webhook Orchestrator")); assert.ok(!tool.parameters.workflowInputs.value[name].includes("fromAI")); }
-  const prepare = new Function("$json", "$env", builder.manualWorkflow().nodes[1].parameters.jsCode);
-  assert.throws(() => prepare({ request: '{"action":"toc"}' }, { CRAWLER_INTERNAL_TOKEN: "service", GOVCHAT_MANUAL_USER_CONTEXT: "true" }));
-  const values = { request: '{"action":"get","id":"prompt-vinden"}', manualHandle: random(), manualRequest: random(), manualBinding: random() };
-  const output = prepare(values, { CRAWLER_INTERNAL_TOKEN: "service", GOVCHAT_MANUAL_USER_CONTEXT: "true" })[0].json;
-  assert.deepEqual(output.request, { action: "get", id: "prompt-vinden" }); assert.ok(!JSON.stringify(output.request).includes(values.manualHandle));
-  const result = new Function("$json", builder.manualWorkflow().nodes[3].parameters.jsCode)({ ok: true, contextScope: "user", revision: "r", passage: { text: "allowed" } });
+  assert.equal(tool.type, "n8n-nodes-base.httpRequestTool");
+  const headers = tool.parameters.headerParameters.parameters;
+  for (const header of headers.slice(1)) { assert.ok(header.value.includes("Webhook Orchestrator")); assert.ok(!header.value.includes("fromAI")); assert.ok(header.value.includes("|| ''")); }
+  assert.ok(headers[0].value.includes("$env.CRAWLER_INTERNAL_TOKEN"));
+  assert.equal(tool.parameters.contentType, "json");
+  assert.equal((JSON.stringify(tool).match(/\$fromAI\(/g) || []).length, 1);
+  assert.ok(tool.parameters.jsonBody.includes("$fromAI('request'"));
+  const expression = builder.manualWorkflow().nodes[3].parameters.assignments.assignments[0].value;
+  const result = new Function("$json", "return " + expression.slice(3, -2))({ ok: true, contextScope: "user", revision: "r", passage: { text: "allowed" } });
   assert.ok(!JSON.stringify(result).includes("service"));
 });
 

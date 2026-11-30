@@ -326,8 +326,8 @@ require('./orchestrator-image-workflow').applyImageToolInputs(wf);
 require('./orchestrator-image-edit-workflow').applyOrchestratorImageEdits(wf);
 require('./orchestrator-prompt-workflow').configurePromptManagement(wf);
 const manualBuilder = require('./orchestrator-manual-workflow');
-manualBuilder.applyManualTool(wf);
 fs.writeFileSync(require('path').resolve(__dirname, '../agents/n8n/workflows/govchat-manual-read.json'), JSON.stringify([manualBuilder.manualWorkflow()], null, 2) + '\n');
+require('./versimpelaar-workflow').applyVersimpelaarTool(wf);
 const statisticsBuilder = require('./openbesluitvorming-statistics-workflow');
 statisticsBuilder.applyStatisticsTool(wf);
 require('./openbesluitvorming-tool-inputs').applySearchToolInputs(wf);
@@ -349,5 +349,14 @@ const topdeskSearchPath = require('path').resolve(__dirname, '../agents/n8n/work
 const topdeskSearch = JSON.parse(fs.readFileSync(topdeskSearchPath, 'utf8'));
 require('./topdesk-workflow-security').applyTopdeskSecurity(topdeskSearch);
 fs.writeFileSync(topdeskSearchPath, JSON.stringify(topdeskSearch, null, 2) + '\n');
+require('./internal-orchestrator-workflow').applyInternalWorkflows(data);
+// The internal migration installs the latest common technical prompt. Add the
+// manual contract afterwards, then share it without changing internal-only rights.
+manualBuilder.applyManualTool(wf);
+require('./internal-orchestrator-workflow').syncAgents(wf);
+// Migration re-inserts its route nodes. Keep the manual node after those nodes
+// on every run, including the first run that introduces it.
+const manualNode = wf.nodes.find(node => node.id === 'ToolManual');
+wf.nodes = [...wf.nodes.filter(node => node.id !== 'ToolManual'), manualNode];
 fs.writeFileSync(workflowPath, JSON.stringify(data, null, 2));
 console.log('Updated orchestrator workflow detect node + passthrough prompt');

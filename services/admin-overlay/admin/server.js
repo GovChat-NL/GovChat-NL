@@ -16,6 +16,8 @@ const { createManualStore } = require("./lib/manual-store");
 const { createManualContext } = require("./lib/manual-context");
 const { registerManualRoutes } = require("./lib/manual-routes");
 const { ADMIN_SESSION_TTL_MS, isAdminSessionValid } = require("./lib/admin-session");
+const { createVersimpelaarService } = require("./lib/versimpelaar-service");
+const { registerVersimpelaarRoutes } = require("./lib/versimpelaar-routes");
 
 const app = express();
 const PORT = process.env.PORT || 3002;
@@ -286,6 +288,19 @@ app.use(["/api/manual", "/api/admin/manual", "/api/internal/manual"], (err, req,
   if (!err) return next();
   res.set("Cache-Control", "private, no-store");
   return res.status(err.status === 413 ? 413 : 400).json({ ok: false, error: { code: err.status === 413 ? "INPUT_TOO_LARGE" : "INVALID_JSON", message: "Ongeldige of te grote handleidinginvoer" } });
+});
+// Register before the legacy global body parser: uploads remain bounded binary
+// requests, and authentication/CSRF checks happen before reading their bodies.
+const versimpelaarService = createVersimpelaarService({ dataDir: DATA_DIR });
+registerVersimpelaarRoutes(app, {
+  service: versimpelaarService,
+  requireUser: async (req, res, next) => {
+    const user = await resolveLibreChatUserFromRequest(req);
+    if (!user) return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Niet ingelogd" } });
+    req.librechatUser = user;
+    next();
+  },
+  publicBaseUrl: PUBLIC_BASE_URL,
 });
 app.use("/api/orchestrator/name", (req, res, next) => {
   res.set("Cache-Control", "no-store");

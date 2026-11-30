@@ -17,7 +17,7 @@ function configuredFeatures({ filename, topdesk, image } = {}) {
     const object = value => value && typeof value === "object" && !Array.isArray(value);
     if (!object(workflow) || typeof workflow.active !== "boolean" || (workflow.isArchived !== undefined && typeof workflow.isArchived !== "boolean") || !Array.isArray(workflow.nodes) || !object(workflow.connections)) return result;
     if (workflow.nodes.some(node => !object(node) || typeof node.id !== "string" || typeof node.name !== "string" || (node.disabled !== undefined && typeof node.disabled !== "boolean")) || new Set(workflow.nodes.map(node => node.id)).size !== workflow.nodes.length || new Set(workflow.nodes.map(node => node.name)).size !== workflow.nodes.length) return result;
-    const agents = workflow.nodes.filter(node => ["AIAgentOrchestrator", "AIAgentAuthorizedMcp"].includes(node.id) && node.disabled !== true);
+    const agents = workflow.nodes.filter(node => ["AIAgentOrchestrator", "AIAgentAuthorizedMcp", "AIAgentInternal"].includes(node.id) && node.disabled !== true);
     const active = workflow.active && workflow.isArchived !== true;
     for (const tool of CATALOG.filter(tool => tool.nodeId)) {
       const node = workflow.nodes.find(node => node.id === tool.nodeId);

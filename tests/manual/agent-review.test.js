@@ -135,17 +135,20 @@ test("review HTTP: every read revalidates tokens/rights; stale, altered, revoked
   await read("/api/internal/manual", 404, internal);
 });
 
-test("review workflow: only bounded read input reaches the service; both agent prompts distinguish common guidance from rights/sources", () => {
+test("review workflow: builtin transport has no runner credentials; strict backend validates input and both prompts distinguish rights/sources", () => {
   const workflow = builder.manualWorkflow();
-  const prepare = new Function("$json", "$env", workflow.nodes.find(n => n.id === "prepare").parameters.jsCode);
   const env = { CRAWLER_INTERNAL_TOKEN: "synthetic-service-secret" };
-  for (const field of ["user", "roles", "rights", "capabilities", "context", "url"]) assert.throws(() => prepare({ request: JSON.stringify({ action: "toc", [field]: "ADMIN" }) }, env));
-  for (const request of ["[]", "null", "invalid", "x".repeat(2049)]) assert.throws(() => prepare({ request }, env));
-  assert.throws(() => prepare({ request: '{}' }, {}));
-  assert.deepEqual(prepare({ request: '{"action":"toc"}', userId: "admin", rights: ["prompts.share"] }, env)[0].json.request, { action: "toc" });
-  const result = new Function("$json", workflow.nodes.find(n => n.id === "result").parameters.jsCode);
-  assert.throws(() => result({ ok: true, contextScope: "user", rights: ["prompts.share"] }));
-  assert.equal(JSON.parse(result({ ok: true, contextScope: "common", title: "Bron" })[0].json.response).contextScope, "common");
+  assert.ok(workflow.nodes.every(n => n.type !== "n8n-nodes-base.code"));
+  const prepare = workflow.nodes.find(n => n.id === "prepare");
+  assert.deepEqual(prepare.parameters.assignments.assignments.map(a => a.name), ["request", "manualHandle", "manualRequest", "manualBinding"]);
+  assert.ok(!JSON.stringify(prepare).includes("$env"));
+  const http = workflow.nodes.find(n => n.id === "http");
+  assert.equal(http.parameters.contentType, "json"); assert.equal(http.parameters.jsonBody, "={{ $json.request }}");
+  assert.ok(http.parameters.url.includes("$env.CRAWLER_ADMIN_BASE_URL")); assert.ok(!http.parameters.url.includes("$json"));
+  const resultExpression = workflow.nodes.find(n => n.id === "result").parameters.assignments.assignments[0].value;
+  const result = new Function("$json", "return " + resultExpression.slice(3, -2));
+  assert.equal(JSON.parse(result({ ok: true, contextScope: "user", rights: ["prompts.share"] })).ok, false);
+  assert.equal(JSON.parse(result({ ok: true, contextScope: "common", title: "Bron" })).contextScope, "common");
   assert.ok(!JSON.stringify(result({ ok: false, error: { code: "UNAUTHORIZED" } })).includes(env.CRAWLER_INTERNAL_TOKEN));
   const orchestrator = JSON.parse(fs.readFileSync(path.join(__dirname, "../../agents/n8n/workflows/algemeen/orchestrator-litellm.json")))[0];
   for (const id of ["AIAgentOrchestrator", "AIAgentAuthorizedMcp"]) {
@@ -156,9 +159,11 @@ test("review workflow: only bounded read input reaches the service; both agent p
     assert.ok(!output.includes('"prompts.share"')); assert.equal(output.split(builder.RULE).length, 2);
   }
   const tool = orchestrator.nodes.find(n => n.id === "ToolManual");
-  assert.deepEqual(Object.keys(tool.parameters.workflowInputs.value), ["request", "manualHandle", "manualRequest", "manualBinding"]);
-  for (const field of ["manualHandle", "manualRequest", "manualBinding"]) assert.ok(!tool.parameters.workflowInputs.value[field].includes("fromAI"));
-  assert.deepEqual(workflow.settings, { executionOrder: "v1", saveDataSuccessExecution: "none", saveDataErrorExecution: "none", saveManualExecutions: false, saveExecutionProgress: false });
+  assert.equal(tool.type, "n8n-nodes-base.httpRequestTool");
+  assert.equal((JSON.stringify(tool).match(/\$fromAI\(/g) || []).length, 1);
+  for (const header of tool.parameters.headerParameters.parameters) assert.ok(!header.value.includes("fromAI"));
+  assert.ok(tool.parameters.toolDescription.includes("[ontvangen titel](ontvangen href)"));
+  assert.deepEqual(workflow.settings, { callerPolicy: "workflowsFromSameOwner", executionOrder: "v1", saveDataSuccessExecution: "none", saveDataErrorExecution: "none", saveManualExecutions: false, saveExecutionProgress: false });
 });
 
 test("review policy: symlinks, malformed revisions and agent disable fail closed", t => {

@@ -24,7 +24,7 @@ test("workflow has five tools, explicit schemas and preserves original agent fea
     const node = workflow.nodes.find((node) => node.name === name);
     assert.ok(node, name);
     assert.equal(node.disabled, undefined);
-    assert.equal(workflow.connections[name].ai_tool[0][0].node, "AI Agent Orchestrator");
+    assert.deepEqual(workflow.connections[name].ai_tool[0].map(edge => edge.node), ["AI Agent External", "AI Agent Internal"]);
     if (name === "govchat_calculator_tool") {
       assert.equal(node.type, "@n8n/n8n-nodes-langchain.toolCalculator");
       assert.equal(node.typeVersion, 1);

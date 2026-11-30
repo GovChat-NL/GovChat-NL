@@ -1,5 +1,10 @@
 # Deploymentconfiguratie zonder lokale broncodepatches
 
+Internal/External routing and MCP use an explicit company policy with no organization
+or server defaults. See [internal company deployment and scoped migration](internal-company-deployment.md)
+before intentionally migrating existing private values. The historical TOPdesk Graph
+overlay also supports internal policy with TOPdesk disabled; it is never implicitly enabled.
+
 The [Tika upload-processing overlay](tika-upload-processing.md) is opt-in, not a
 deployment default. It adds a dedicated upload parser without replacing the shared
 ingestion parser. Keep generated configurations and operational overlays private;

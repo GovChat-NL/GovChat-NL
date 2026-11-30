@@ -9,7 +9,10 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { generateKeyPairSync, sign } = require('node:crypto');
 
-test('real native HTTP bridge + preload + private checks: fresh Graph, ordinary chat, streaming, no token propagation', { timeout: 20000 }, async () => {
+for (const [topdeskEnabled, unavailable] of [[true, undefined], [false, undefined],
+  [false, 'company'], [false, 'company-empty'], [true, 'disabled'],
+  [true, 'obo-config'], [true, 'obo-file'], [true, 'obo-unreadable']]) {
+test(`mocked native HTTP bridge + generic checks (TOPdesk=${topdeskEnabled}, unavailable=${unavailable}): fresh Graph, streaming, no token propagation`, { timeout: 20000 }, async () => {
   const tenant = '11111111-1111-4111-8111-111111111111';
   const oid = '22222222-2222-4222-8222-222222222222';
   const client = '33333333-3333-4333-8333-333333333333';
@@ -45,15 +48,18 @@ test('real native HTTP bridge + preload + private checks: fresh Graph, ordinary 
       let body = ''; for await (const chunk of req) body += chunk;
       const payload = JSON.parse(body); payloads.push(payload);
       assert.equal(req.headers.authorization, `Bearer ${transport}`);
-      const check = async purpose => (await (await fetch('http://127.0.0.1:3334/internal/topdesk/check', {
+      const check = async purpose => !payload.user_internal_handle ? false : (await (await fetch('http://127.0.0.1:3334/internal/company/check', {
         method: 'POST', headers: { Authorization: `Bearer ${transport}` },
-        body: JSON.stringify({ handle: payload.user_topdesk_handle, purpose }),
+        body: JSON.stringify({ handle: payload.user_internal_handle, purpose,
+          ...(purpose === 'mcp' ? { identity: { tenant_id: payload.user_tid, oid: payload.user_oid } } : {}) }),
       })).json()).allowed;
       company = 'Provincie Limburg';
+      const internal = await check('classification'); const mcp = await check('mcp');
+      assert.equal(payload.user_internal_handle, payload.user_topdesk_handle);
       const available = await check('availability');
       if (payload.currentMessage === 'change after availability') company = 'Other company';
       const retrieval = await check('retrieval');
-      const text = `ordinary chat; available=${available}; retrieval=${retrieval}; embeddings=${retrieval ? 1 : 0}; qdrant=${retrieval ? 1 : 0}`;
+      const text = `ordinary chat; internal=${internal}; mcp=${mcp}; available=${available}; retrieval=${retrieval}; embeddings=${retrieval ? 1 : 0}; qdrant=${retrieval ? 1 : 0}`;
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({ type: 'item', content: text }));
     } catch {
@@ -64,7 +70,12 @@ test('real native HTTP bridge + preload + private checks: fresh Graph, ordinary 
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'topdesk-runtime-'));
   const secret = path.join(directory, 'obo-secret'); fs.writeFileSync(secret, 'synthetic-runtime-secret', { mode: 0o600 });
   const origin = `http://127.0.0.1:${upstream.address().port}`;
-  const script = `const originalFetch=globalThis.fetch;globalThis.fetch=(url,options)=>{
+  const script = `const fs=require('node:fs');const read=fs.readFileSync;fs.readFileSync=function(file,...args){
+    if(file===${JSON.stringify(secret)}) {
+      if(${['company', 'company-empty', 'disabled'].includes(unavailable)}) throw new Error('Unavailable company policy must not read OBO secret');
+      if(${unavailable === 'obo-unreadable'}) throw Object.assign(new Error('synthetic-private-path-error'),{code:'EACCES'});
+    }return read.call(this,file,...args);};
+    const originalFetch=globalThis.fetch;globalThis.fetch=(url,options)=>{
     const value=String(url);let target=value;
     if(value.includes('/discovery/v2.0/keys')) target=${JSON.stringify(origin + '/jwks')};
     else if(value.startsWith('https://login.microsoftonline.com/')) target=${JSON.stringify(origin + '/obo')};
@@ -77,7 +88,10 @@ test('real native HTTP bridge + preload + private checks: fresh Graph, ordinary 
     PATH: process.env.PATH, PORT: '3333', BEARER_TOKEN: bearer, N8N_WEBHOOK_BEARER_TOKEN: transport,
     ENTRA_JWT_ENABLED: 'true', ENTRA_TENANT_ID: tenant, ENTRA_EXPECTED_AUDIENCE: client,
     ENTRA_ALLOWED_CLIENT_ID: caller, ENTRA_REQUIRED_SCOPE: 'access_as_user',
-    TOPDESK_COMPANY_GRAPH_ENABLED: 'true', TOPDESK_OBO_CLIENT_SECRET_FILE: secret,
+    INTERNAL_COMPANY_POLICY_ENABLED: unavailable === 'disabled' ? 'false' : 'true',
+    INTERNAL_ALLOWED_COMPANY_NAME: unavailable === 'company' ? undefined : unavailable === 'company-empty' ? '' : 'Provincie Limburg',
+    TOPDESK_ENABLED: String(topdeskEnabled), TOPDESK_OBO_CLIENT_SECRET_FILE: unavailable === 'obo-config' ? undefined :
+      unavailable === 'obo-file' ? path.join(directory, 'missing-synthetic-file') : secret,
     GOVCHAT_AUTHORITATIVE_TOOL_EVENTS: 'true',
     MODEL_LOADER_TYPE: 'static', STATIC_MODELS: JSON.stringify({ 'runtime-chat': origin + '/n8n' }),
     LOG_REQUESTS: 'true', USER_ROLE_HEADERS: 'X-User-Role',
@@ -92,6 +106,8 @@ test('real native HTTP bridge + preload + private checks: fresh Graph, ordinary 
       if (ready) break; await new Promise(resolve => setTimeout(resolve, 50));
     }
     assert.equal(ready, true, 'native bridge starts with verified preload contract');
+    if (unavailable) await assert.rejects(fetch('http://127.0.0.1:3334/internal/company/check'),
+      'unavailable internal policy opens no private listener');
     for (const [accessToken, content, stream, allowed] of [[token, 'normal allowed', false, true],
       [token, 'change after availability', false, false], [undefined, 'normal absent', false, false],
       [expired, 'normal expired', false, false], [token, 'normal streaming', true, true]]) {
@@ -105,13 +121,19 @@ test('real native HTTP bridge + preload + private checks: fresh Graph, ordinary 
       assert.equal(r.status, 200, 'ordinary chat remains operational');
       const result = stream ? await r.text() : (await r.json()).choices[0].message.content;
       assert.match(result, /ordinary chat/);
-      assert.match(result, new RegExp(`retrieval=${allowed}`));
-      assert.match(result, new RegExp(`embeddings=${allowed ? 1 : 0}`));
-      assert.match(result, new RegExp(`qdrant=${allowed ? 1 : 0}`));
+      assert.match(result, new RegExp(`internal=${!unavailable && accessToken === token}`));
+      assert.match(result, new RegExp(`mcp=${!unavailable && accessToken === token}`));
+      assert.match(result, new RegExp(`retrieval=${!unavailable && allowed && topdeskEnabled}`));
+      assert.match(result, new RegExp(`embeddings=${!unavailable && allowed && topdeskEnabled ? 1 : 0}`));
+      assert.match(result, new RegExp(`qdrant=${!unavailable && allowed && topdeskEnabled ? 1 : 0}`));
       assert.equal(result.includes(token), false); assert.equal(result.includes('synthetic-runtime-graph-token'), false);
-      assert.equal(graphCalls - before, accessToken === token ? 2 : 0);
+      assert.equal(graphCalls - before, !unavailable && accessToken === token ? (topdeskEnabled ? 4 : 2) : 0);
       const payload = payloads.at(-1);
       assert.equal(payload.userRole, 'admin');
+      assert.equal(payload.user_authorization_verified, accessToken === token, 'native identity trust remains unchanged');
+      if (unavailable) {
+        assert.equal(payload.user_internal_handle, null); assert.equal(payload.user_topdesk_handle, null);
+      }
       assert.deepEqual(payload.user_authorized_groups, []);
       assert.equal(JSON.stringify(payload).includes(token), false);
       assert.equal(JSON.stringify(payload).includes(expired), false);
@@ -124,7 +146,7 @@ test('real native HTTP bridge + preload + private checks: fresh Graph, ordinary 
         assert.deepEqual(await check.json(), { allowed: false }, 'response closure revokes capability');
       }
     }
-    assert.equal(graphCalls, 6); assert.equal(exchanges, 6);
+    assert.equal(graphCalls, unavailable ? 0 : topdeskEnabled ? 12 : 6); assert.equal(exchanges, graphCalls);
     assert.equal(seenAuth.every(auth => auth === 'Bearer synthetic-runtime-graph-token'), true);
     const unauthorized = await fetch('http://127.0.0.1:3333/v1/chat/completions', { method: 'POST',
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: 'runtime-chat', messages: [] }) });
@@ -136,5 +158,36 @@ test('real native HTTP bridge + preload + private checks: fresh Graph, ordinary 
     child.kill('SIGTERM'); await exit;
     upstream.closeAllConnections(); await new Promise(resolve => upstream.close(resolve));
     fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+}
+
+test('unavailable policy never bypasses native pin, required verification/transport, or explicit conflicts', { timeout: 10000 }, async () => {
+  for (const [overrides, unsupportedPin, expected] of [
+    [{}, true, /Unsupported native Entra verifier revision/],
+    [{ ENTRA_JWT_ENABLED: 'false' }, false, /strict Entra/],
+    [{ ENTRA_JWT_ENABLED: undefined }, false, /requires enabled native Entra verifier/],
+    [{ N8N_WEBHOOK_BEARER_TOKEN: undefined }, false, /Configure a non-placeholder N8N_WEBHOOK_BEARER_TOKEN/],
+    [{ INTERNAL_ALLOWED_COMPANY_NAME: 'Local', TOPDESK_ALLOWED_COMPANY_NAME: 'Other' }, false, /Conflicting/],
+    [{ INTERNAL_COMPANY_OBO_CLIENT_SECRET_FILE: 'synthetic-one', TOPDESK_OBO_CLIENT_SECRET_FILE: 'synthetic-two' }, false, /Conflicting/],
+  ]) {
+    const script = `if(${unsupportedPin}) {
+      const fs=require('node:fs');const read=fs.readFileSync;fs.readFileSync=function(file,...args){
+        return file==='/app/src/middleware/entraIdentity.js' ? Buffer.from('unsupported fixture') : read.call(this,file,...args);};
+      }globalThis.fetch=()=>{throw new Error('No network allowed');};
+      require(${JSON.stringify(path.resolve('security/topdesk/bridge-preload.cjs'))});require('/app/src/server.js');process.exit(0);`;
+    const child = spawn(process.execPath, ['-e', script], { cwd: '/app', env: {
+      PATH: process.env.PATH, BEARER_TOKEN: 'synthetic-public-bridge-credential-0123456789',
+      N8N_WEBHOOK_BEARER_TOKEN: 'synthetic-private-transport-credential-0123456789',
+      ENTRA_JWT_ENABLED: 'true', ENTRA_TENANT_ID: '11111111-1111-4111-8111-111111111111',
+      ENTRA_EXPECTED_AUDIENCE: '33333333-3333-4333-8333-333333333333',
+      ENTRA_ALLOWED_CLIENT_ID: '44444444-4444-4444-8444-444444444444', ENTRA_REQUIRED_SCOPE: 'access_as_user',
+      INTERNAL_COMPANY_POLICY_ENABLED: 'true', MODEL_LOADER_TYPE: 'static', STATIC_MODELS: '{}', ...overrides,
+    }, stdio: ['ignore', 'pipe', 'pipe'] });
+    let logs = ''; child.stdout.on('data', b => { logs += b; }); child.stderr.on('data', b => { logs += b; });
+    const code = await new Promise(resolve => child.once('close', resolve));
+    assert.equal(code, 1, 'unsafe native/configuration contract must reject even without company');
+    assert.match(logs, expected);
+    assert.equal(logs.includes('synthetic-private-transport-credential-0123456789'), false);
   }
 });

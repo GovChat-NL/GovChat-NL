@@ -43,8 +43,12 @@ services:
       - ./scripts/librechat-orchestrator-name.js:/app/govchat-overlay/librechat-orchestrator-name.js:ro
       - ./scripts/librechat-orchestrator-name-preload.js:/app/govchat-overlay/librechat-orchestrator-name-preload.js:ro
       - ./scripts/librechat-manual-context-preload.js:/app/govchat-overlay/librechat-manual-context-preload.js:ro
+      - ./scripts/librechat-manual-lifecycle.js:/app/govchat-overlay/librechat-manual-lifecycle.js:ro
       - ./scripts/manual-request-authority.js:/app/govchat-overlay/manual-request-authority.js:ro
       - ./services/admin-overlay/admin/lib/manual-context.js:/app/govchat-overlay/manual-context.js:ro
+      - ./services/admin-overlay/admin/lib/manual-tools.js:/app/govchat-overlay/manual-tools.js:ro
+      - ./services/admin-overlay/admin/lib/manual-features.js:/app/govchat-overlay/manual-features.js:ro
+      - ./agents/n8n/workflows/algemeen/orchestrator-litellm.json:/app/configured-orchestrator.json:ro
       - ./services/admin-overlay/admin/lib/orchestrator-name.js:/app/govchat-overlay/orchestrator-name.js:ro
       # Public metadata only; never mount overlay/data/private in LibreChat.
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/publish:/app/govchat-public:ro
@@ -66,6 +70,9 @@ services:
       GOVCHAT_MANUAL_USER_CONTEXT: ${GOVCHAT_MANUAL_USER_CONTEXT:-true}
       GOVCHAT_MANUAL_HARD_DISABLED: ${GOVCHAT_MANUAL_HARD_DISABLED:-false}
       GOVCHAT_MINIMAL_UI: ${GOVCHAT_MINIMAL_UI:-false}
+      GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE: /app/configured-orchestrator.json
+      N8N_ENABLE_IMAGE_TOOL: ${N8N_ENABLE_IMAGE_TOOL:-false}
+      N8N_ENABLE_TOPDESK_SEARCH: ${N8N_ENABLE_TOPDESK_SEARCH:-false}
       CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}
       N8N_ORCHESTRATOR_DISPLAY_NAME: ${N8N_ORCHESTRATOR_DISPLAY_NAME:-}
       TEMP_CHAT_RETENTION_HOURS: ${GOVCHAT_CHAT_RETENTION_HOURS:-720}
@@ -529,7 +536,12 @@ services:
       - "5679"
     environment:
       ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
-      MCP_HUB_JEMS_REQUIRED_GROUP_IDS: ${MCP_HUB_JEMS_REQUIRED_GROUP_IDS:-[]}
+      INTERNAL_COMPANY_POLICY_ENABLED: ${INTERNAL_COMPANY_POLICY_ENABLED:-false}
+      INTERNAL_ALLOWED_COMPANY_NAME: ${INTERNAL_ALLOWED_COMPANY_NAME-${TOPDESK_ALLOWED_COMPANY_NAME-}}
+      TOPDESK_ALLOWED_COMPANY_NAME: ${TOPDESK_ALLOWED_COMPANY_NAME-${INTERNAL_ALLOWED_COMPANY_NAME-}}
+      N8N_ENABLE_TOPDESK_SEARCH: ${N8N_ENABLE_TOPDESK_SEARCH:-false}
+      MCP_HUB_REGISTRY_JSON: ${MCP_HUB_REGISTRY_JSON:-}
+      MCP_HUB_REGISTRY_FILE: ${MCP_HUB_REGISTRY_FILE:-}
       DB_TYPE: postgresdb
       DB_POSTGRESDB_HOST: n8n-postgres
       DB_POSTGRESDB_PORT: "5432"
@@ -600,6 +612,7 @@ services:
       N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX: ${N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX:-1568}
       N8N_WEBHOOK_TOKEN: ${N8N_WEBHOOK_TOKEN}
       OBV_STATS_TOKEN: ${OBV_STATS_TOKEN:-${N8N_WEBHOOK_TOKEN}}
+      VERSIMPELAAR_MODEL: ${VERSIMPELAAR_MODEL:-govchat-versimpelaar}
       OBV_CANONICAL_DATE_FIELD: ${OBV_CANONICAL_DATE_FIELD:-}
       OBV_QDRANT_API_KEY: ${OBV_QDRANT_API_KEY:-}
       OBV_CANONICAL_TYPE_FIELD: ${OBV_CANONICAL_TYPE_FIELD:-}
@@ -669,10 +682,16 @@ services:
         condition: service_healthy
     environment:
       ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
-      MCP_HUB_JEMS_REQUIRED_GROUP_IDS: ${MCP_HUB_JEMS_REQUIRED_GROUP_IDS:-[]}
+      INTERNAL_COMPANY_POLICY_ENABLED: ${INTERNAL_COMPANY_POLICY_ENABLED:-false}
+      INTERNAL_ALLOWED_COMPANY_NAME: ${INTERNAL_ALLOWED_COMPANY_NAME-${TOPDESK_ALLOWED_COMPANY_NAME-}}
+      TOPDESK_ALLOWED_COMPANY_NAME: ${TOPDESK_ALLOWED_COMPANY_NAME-${INTERNAL_ALLOWED_COMPANY_NAME-}}
+      N8N_ENABLE_TOPDESK_SEARCH: ${N8N_ENABLE_TOPDESK_SEARCH:-false}
+      MCP_HUB_REGISTRY_JSON: ${MCP_HUB_REGISTRY_JSON:-}
+      MCP_HUB_REGISTRY_FILE: ${MCP_HUB_REGISTRY_FILE:-}
       N8N_RUNNERS_TASK_BROKER_URI: http://n8n:5679
       N8N_RUNNERS_AUTH_TOKEN: ${N8N_RUNNERS_AUTH_TOKEN}
       N8N_WEBHOOK_TOKEN: ${N8N_WEBHOOK_TOKEN}
+      VERSIMPELAAR_MODEL: ${VERSIMPELAAR_MODEL:-govchat-versimpelaar}
       OBV_STATS_TOKEN: ${OBV_STATS_TOKEN:-${N8N_WEBHOOK_TOKEN}}
       # Nodig voor Code node gebruik van $env.* in runner context
       OBV_CANONICAL_DATE_FIELD: ${OBV_CANONICAL_DATE_FIELD:-}
@@ -711,6 +730,11 @@ services:
     volumes:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/images:/shared-images
       - ./n8n/task-runners.json:/etc/n8n-task-runners.json:ro
+      - ./scripts/internal-orchestrator-workflow.js:/opt/govchat/internal-orchestrator-workflow.js:ro
+      - ./scripts/orchestrator-common-prompt.js:/opt/govchat/orchestrator-common-prompt.js:ro
+      - ./scripts/mcp-local-registry.js:/opt/govchat/mcp-local-registry.js:ro
+      - ./scripts/mcp-schema-policy.js:/opt/govchat/mcp-schema-policy.js:ro
+      - ./scripts/workflow-function-source.js:/opt/govchat/workflow-function-source.js:ro
     networks:
       - librechat-net
 
@@ -728,6 +752,10 @@ services:
         condition: service_started
     environment:
       N8N_WEBHOOK_TOKEN: ${N8N_WEBHOOK_TOKEN}
+      INTERNAL_COMPANY_POLICY_ENABLED: ${INTERNAL_COMPANY_POLICY_ENABLED:-false}
+      INTERNAL_ALLOWED_COMPANY_NAME: ${INTERNAL_ALLOWED_COMPANY_NAME-${TOPDESK_ALLOWED_COMPANY_NAME-}}
+      TOPDESK_ALLOWED_COMPANY_NAME: ${TOPDESK_ALLOWED_COMPANY_NAME-${INTERNAL_ALLOWED_COMPANY_NAME-}}
+      MCP_HUB_CREDENTIAL_PROFILES_JSON: ${MCP_HUB_CREDENTIAL_PROFILES_JSON:-}
       JEMS_MCP_API_KEY: ${JEMS_MCP_API_KEY:-}
       JEMS_MCP_USERNAME: ${JEMS_MCP_USERNAME:-}
       JEMS_MCP_PASSWORD: ${JEMS_MCP_PASSWORD:-}
@@ -759,6 +787,11 @@ services:
       - ./agents:/workspace/agents:ro
       - ./n8n/bootstrap.js:/bootstrap/bootstrap.js:ro
       - ./scripts/topdesk-workflow-security.js:/scripts/topdesk-workflow-security.js:ro
+      - ./scripts/internal-orchestrator-workflow.js:/scripts/internal-orchestrator-workflow.js:ro
+      - ./scripts/orchestrator-common-prompt.js:/scripts/orchestrator-common-prompt.js:ro
+      - ./scripts/mcp-local-registry.js:/scripts/mcp-local-registry.js:ro
+      - ./scripts/mcp-schema-policy.js:/scripts/mcp-schema-policy.js:ro
+      - ./scripts/workflow-function-source.js:/scripts/workflow-function-source.js:ro
     entrypoint: ["node", "/bootstrap/bootstrap.js"]
     networks:
       - librechat-net
@@ -1082,10 +1115,24 @@ services:
       - GOVCHAT_MANUAL_HARD_DISABLED=${GOVCHAT_MANUAL_HARD_DISABLED:-false}
       - GOVCHAT_MANUAL_USER_CONTEXT=${GOVCHAT_MANUAL_USER_CONTEXT:-true}
       - N8N_ENABLE_TOPDESK_SEARCH=${N8N_ENABLE_TOPDESK_SEARCH:-false}
+      - N8N_ENABLE_IMAGE_TOOL=${N8N_ENABLE_IMAGE_TOOL:-false}
       - GOVCHAT_MANUAL_CONFIG_FILE=${GOVCHAT_MANUAL_CONFIG_FILE:-}
       - GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE=/app/configured-orchestrator.json
       - GOVCHAT_MINIMAL_UI=${GOVCHAT_MINIMAL_UI:-false}
       - LIBRECHAT_INTERNAL_URL=http://librechat:3080
+      - VERSIMPELAAR_ENABLED=${VERSIMPELAAR_ENABLED:-true}
+      - VERSIMPELAAR_DEFAULT_PRESERVED_WORDS=${VERSIMPELAAR_DEFAULT_PRESERVED_WORDS:-}
+      - VERSIMPELAAR_WEBHOOK_URL=${VERSIMPELAAR_WEBHOOK_URL:-http://n8n:5678/webhook/versimpelaar}
+      - VERSIMPELAAR_WEBHOOK_TOKEN=${VERSIMPELAAR_WEBHOOK_TOKEN:-${N8N_WEBHOOK_TOKEN}}
+      - VERSIMPELAAR_EXTRACTOR_URL=${VERSIMPELAAR_EXTRACTOR_URL:-http://govchat-upload-extractor:8000/text}
+      - VERSIMPELAAR_MAX_CHARS=${VERSIMPELAAR_MAX_CHARS:-100000}
+      - VERSIMPELAAR_CHUNK_CHARS=${VERSIMPELAAR_CHUNK_CHARS:-4000}
+      - VERSIMPELAAR_MAX_UPLOAD_BYTES=${VERSIMPELAAR_MAX_UPLOAD_BYTES:-10485760}
+      - VERSIMPELAAR_RETENTION_DAYS=${VERSIMPELAAR_RETENTION_DAYS:-30}
+      - VERSIMPELAAR_HISTORY_LIMIT=${VERSIMPELAAR_HISTORY_LIMIT:-50}
+      - VERSIMPELAAR_CONCURRENCY=${VERSIMPELAAR_CONCURRENCY:-2}
+      - VERSIMPELAAR_WEBHOOK_TIMEOUT_MS=${VERSIMPELAAR_WEBHOOK_TIMEOUT_MS:-240000}
+      - VERSIMPELAAR_EXTRACTION_TIMEOUT_MS=${VERSIMPELAAR_EXTRACTION_TIMEOUT_MS:-280000}
       - BELEIDSKOMPAS_N8N_BASE_URL=${BELEIDSKOMPAS_N8N_BASE_URL:-http://n8n:5678}
       - BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN=${BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN:-${N8N_WEBHOOK_TOKEN}}
       - IMAGE_JOBS_ENABLED=${IMAGE_JOBS_ENABLED:-false}

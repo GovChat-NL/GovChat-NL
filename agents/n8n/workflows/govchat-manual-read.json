@@ -40,14 +40,42 @@
       {
         "id": "prepare",
         "name": "Prepare Manual Request",
-        "type": "n8n-nodes-base.code",
-        "typeVersion": 2,
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
         "position": [
           220,
           0
         ],
         "parameters": {
-          "jsCode": "\nconst raw = $json.request;\nif (typeof raw !== 'string' || raw.length > 2048) throw new Error('Handleiding: ongeldige invoer');\nlet request; try { request = JSON.parse(raw); } catch { throw new Error('Handleiding: JSON vereist'); }\nif (!request || Array.isArray(request) || typeof request !== 'object' || Object.keys(request).some(k => !['action','query','id','revision','limit'].includes(k))) throw new Error('Handleiding: onbekende velden');\nconst token = String($env.CRAWLER_INTERNAL_TOKEN || $env.N8N_WEBHOOK_TOKEN || '').trim();\nif (!token) throw new Error('Handleiding: interne authenticatie ontbreekt');\nconst base = String($env.CRAWLER_ADMIN_BASE_URL || 'http://govchat-overlay-admin:3002').replace(/\\/$/, '');\nconst proof = { handle: $json.manualHandle || '', request: $json.manualRequest || '', binding: $json.manualBinding || '' };\nif ($env.GOVCHAT_MANUAL_USER_CONTEXT === 'true' && !Object.values(proof).every(value => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value))) throw new Error('Handleiding: geverifieerde gebruikerscontext ontbreekt');\nreturn [{json:{request,token,proof,url:base + '/api/internal/manual'}}];"
+          "assignments": {
+            "assignments": [
+              {
+                "id": "request",
+                "name": "request",
+                "type": "string",
+                "value": "={{ $json.request || '' }}"
+              },
+              {
+                "id": "manualHandle",
+                "name": "manualHandle",
+                "type": "string",
+                "value": "={{ $json.manualHandle || '' }}"
+              },
+              {
+                "id": "manualRequest",
+                "name": "manualRequest",
+                "type": "string",
+                "value": "={{ $json.manualRequest || '' }}"
+              },
+              {
+                "id": "manualBinding",
+                "name": "manualBinding",
+                "type": "string",
+                "value": "={{ $json.manualBinding || '' }}"
+              }
+            ]
+          },
+          "options": {}
         }
       },
       {
@@ -61,31 +89,32 @@
         ],
         "parameters": {
           "method": "POST",
-          "url": "={{ $json.url }}",
+          "url": "={{ String($env.CRAWLER_ADMIN_BASE_URL || 'http://govchat-overlay-admin:3002').replace(/\\/$/, '') + '/api/internal/manual' }}",
           "sendHeaders": true,
           "headerParameters": {
             "parameters": [
               {
                 "name": "Authorization",
-                "value": "={{ 'Bearer ' + $json.token }}"
+                "value": "={{ 'Bearer ' + String($env.CRAWLER_INTERNAL_TOKEN || '') }}"
               },
               {
                 "name": "X-GovChat-Manual-Handle",
-                "value": "={{ $json.proof.handle }}"
+                "value": "={{ $json.manualHandle || '' }}"
               },
               {
                 "name": "X-GovChat-Manual-Request",
-                "value": "={{ $json.proof.request }}"
+                "value": "={{ $json.manualRequest || '' }}"
               },
               {
                 "name": "X-GovChat-Manual-Binding",
-                "value": "={{ $json.proof.binding }}"
+                "value": "={{ $json.manualBinding || '' }}"
               }
             ]
           },
           "sendBody": true,
+          "contentType": "json",
           "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify($json.request) }}",
+          "jsonBody": "={{ $json.request }}",
           "options": {
             "timeout": 10000,
             "response": {
@@ -100,14 +129,24 @@
       {
         "id": "result",
         "name": "Return Manual Sources",
-        "type": "n8n-nodes-base.code",
-        "typeVersion": 2,
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
         "position": [
           660,
           0
         ],
         "parameters": {
-          "jsCode": "if (!$json || typeof $json.ok !== 'boolean' || ($json.ok && !['common','user'].includes($json.contextScope)) || ['rights','capabilities','userId','proof','token','authorization'].some(key => key in $json) || JSON.stringify($json).length > 32000) throw new Error('Handleiding niet beschikbaar: ongeldig backendantwoord');\nreturn [{json:{response:JSON.stringify($json)}}];"
+          "assignments": {
+            "assignments": [
+              {
+                "id": "response",
+                "name": "response",
+                "type": "string",
+                "value": "={{ (() => { if (!$json || typeof $json.ok !== 'boolean' || ($json.ok && !['common','user'].includes($json.contextScope)) || ['rights','capabilities','userId','proof','token','authorization'].some(key => key in $json) || JSON.stringify($json).length > 32000) return JSON.stringify({ok:false,error:'unavailable'}); return JSON.stringify($json); })() }}"
+              }
+            ]
+          },
+          "options": {}
         }
       }
     ],
@@ -147,6 +186,7 @@
       }
     },
     "settings": {
+      "callerPolicy": "workflowsFromSameOwner",
       "executionOrder": "v1",
       "saveDataSuccessExecution": "none",
       "saveDataErrorExecution": "none",

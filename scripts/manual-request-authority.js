@@ -17,20 +17,27 @@ function createAuthority({ context, token, now = Date.now, ttl = 180000, maximum
   function prune() { for (const [key, value] of records) if (value.expires <= now()) records.delete(key); }
   async function issue(req) {
     if (!token || !req?.user || !/^Bearer [^\s]{1,8192}$/i.test(req.headers?.authorization || "")) return null;
-    const trusted = await context.user({ get: name => req.headers[name.toLowerCase()] });
-    const id = req.user.id?.toString?.() || req.user._id?.toString?.();
-    if (!trusted || trusted.userId !== id) throw new Error("Manual identity verification failed");
-    prune();
-    if (records.size >= maximum) throw new Error("Manual request capacity exhausted");
-    const handle = random(), request = random();
-    const cookie = String(req.headers.cookie || "").slice(0, 8192).split(";").map(value => value.trim()).filter(value => /^(token_provider|openid_user_id)=[A-Za-z0-9_-]{1,100}$/.test(value)).join("; ");
-    const rawUserAgent = String(req.headers["user-agent"] || "");
-    const userAgent = rawUserAgent.length <= 512 && !/[\r\n]/.test(rawUserAgent) ? rawUserAgent : "";
-    records.set(handle, { authorization: req.headers.authorization, cookie, userAgent, id, request, expires: now() + ttl, binding: null, reads: 0 });
-    // Replays after the original native response closes are rejected, including
-    // cancellation. Do not remove on request-body 'end': the answer is still running.
-    req.res?.once?.("close", () => records.delete(handle));
-    return { handle, request };
+    let closed = req.aborted === true || req.res?.destroyed === true, handle;
+    const close = () => { closed = true; if (handle) records.delete(handle); };
+    req.res?.once?.("close", close);
+    try {
+      const trusted = await context.user({ get: name => req.headers[name.toLowerCase()] });
+      const id = req.user.id?.toString?.() || req.user._id?.toString?.();
+      if (!trusted || trusted.userId !== id) throw new Error("Manual identity verification failed");
+      if (closed) return null;
+      prune();
+      if (records.size >= maximum) throw new Error("Manual request capacity exhausted");
+      handle = random(); const request = random();
+      const cookie = String(req.headers.cookie || "").slice(0, 8192).split(";").map(value => value.trim()).filter(value => /^(token_provider|openid_user_id)=[A-Za-z0-9_-]{1,100}$/.test(value)).join("; ");
+      const rawUserAgent = String(req.headers["user-agent"] || "");
+      const userAgent = rawUserAgent.length <= 512 && !/[\r\n]/.test(rawUserAgent) ? rawUserAgent : "";
+      records.set(handle, { authorization: req.headers.authorization, cookie, userAgent, id, request, expires: now() + ttl, binding: null, reads: 0 });
+      // Replays after the original native response closes are rejected, including
+      // cancellation. Do not remove on request-body 'end': the answer is still running.
+      return { handle, request };
+    } finally {
+      if (!handle) req.res?.removeListener?.("close", close);
+    }
   }
   async function operate(action, body, authorization) {
     if (!token || !same(authorization, "Bearer " + token)) return null;
@@ -44,6 +51,9 @@ function createAuthority({ context, token, now = Date.now, ttl = 180000, maximum
       entry.binding = body.binding;
     } else if (action !== "resolve" || !same(entry.binding, body.binding) || entry.reads++ >= 64) return null;
     const trusted = await context.user({ get: name => name.toLowerCase() === "authorization" ? entry.authorization : name.toLowerCase() === "cookie" ? entry.cookie : name.toLowerCase() === "user-agent" ? entry.userAgent : undefined });
+    // Verification is asynchronous: expiry or lifecycle revocation during that
+    // read must not turn an already closed proof into a successful response.
+    if (records.get(body.handle) !== entry || entry.expires <= now()) { records.delete(body.handle); return null; }
     if (!trusted || trusted.userId !== entry.id) { records.delete(body.handle); return null; }
     return action === "bind" ? { ok: true } : { ok: true, context: trusted };
   }

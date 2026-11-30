@@ -14,12 +14,16 @@ test("pinned native configuration middleware injects request-only proof without 
     if (name === "~/server/services/Config") return { getAppConfig: async () => source };
     return original.apply(this, arguments);
   };
+  let reads = 0;
   const runtime = require("../../scripts/librechat-manual-context-preload").install({ token: "native-service", port: 0, policyFile: policy,
-    context: { user: async req => req.get("authorization") === "Bearer current-native-token" ? { userId: "native-user", capabilities: ["chat", "prompts"], rights: ["prompts.use"] } : null } });
+    context: { user: async req => { reads++; return req.get("authorization") === "Bearer current-native-token" ? { userId: "native-user", capabilities: ["chat", "prompts"], rights: ["prompts.use"] } : null; } } });
   await new Promise(resolve => runtime.server.once("listening", resolve));
   t.after(async () => { Module._load = original; await new Promise(resolve => runtime.server.close(resolve)); fs.rmSync(directory, { recursive: true, force: true }); });
   delete require.cache[filename];
   const middleware = require(filename);
+  const ordinary = { body: { endpoint: "unrelated-chat" }, user: { id: "native-user" }, headers: { authorization: "Bearer current-native-token" } };
+  await new Promise((resolve, reject) => middleware(ordinary, {}, error => error ? reject(error) : resolve()));
+  assert.equal(reads, 0);
   const req = { body: { endpoint: "govchat-orchestrator", messages: [{ role: "user", content: "Leg prompts uit" }] }, user: { id: "native-user" }, headers: { authorization: "Bearer current-native-token" } };
   await new Promise((resolve, reject) => middleware(req, {}, error => error ? reject(error) : resolve()));
   const headers = req.config.endpoints.custom[0].headers;
@@ -33,7 +37,9 @@ test("pinned native configuration middleware injects request-only proof without 
   assert.ok(!JSON.stringify(req.body).includes("current-native-token"));
   assert.ok(!JSON.stringify(req.body).includes(headers["x-govchat-manual-handle"]));
   fs.writeFileSync(policy, JSON.stringify({ enabled: false, agentEnabled: true }));
+  const beforeDisabled = reads;
   const disabled = { ...req, config: undefined };
   await new Promise((resolve, reject) => middleware(disabled, {}, error => error ? reject(error) : resolve()));
   assert.equal(disabled.config.endpoints.custom[0].headers["x-govchat-manual-handle"], undefined);
+  assert.equal(reads, beforeDisabled);
 });

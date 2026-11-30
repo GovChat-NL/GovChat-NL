@@ -19,7 +19,7 @@ Beide exports worden automatisch meegenomen door [`n8n/bootstrap.js`](../n8n/boo
 
 Stel in `.env` `TOPDESK_TENANT` en `TOPDESK_BASE_DOMAIN` in. Bootstrap bouwt de API-basis-URL als `https://<tenant>.<base-domain>` en rendert die in de workflow vóór import. Voor Provincie Limburg zijn de waarden bijvoorbeeld `prvlimburg` en `topdesk.net`, die samen `https://prvlimburg.topdesk.net` opleveren. De workflowtemplate bevat geen organisatie-URL.
 
-Stel optioneel `TOPDESK_PUBLIC_BASE_URL` in voor de SSP-link naar kennisitems, bijvoorbeeld `https://topdesk.prvlimburg.nl/tas/public/ssp/content/detail/knowledgeitem`. Bootstrap voegt `?unid=<item-id>` toe. Zonder deze instelling wordt geen publieke URL in de payload opgenomen.
+Stel optioneel `TOPDESK_PUBLIC_BASE_URL` in voor de SSP-link naar kennisitems, bijvoorbeeld `https://topdesk.example.invalid/tas/public/ssp/content/detail/knowledgeitem`. Bootstrap voegt `?unid=<item-id>` toe. Zonder deze instelling wordt geen publieke URL in de payload opgenomen.
 
 Bootstrap geeft deze waarden door aan de n8n-bootstrapcontainer en rendert workflowexports in een tijdelijke map; het wijzigt de repositorybestanden niet. Als n8n al eerder is gebootstrapt, forceer dan eenmalig een herimport met `AGENTS_BOOTSTRAP_FORCE=true` nadat je de `.env` hebt aangepast.
 
@@ -64,7 +64,7 @@ Zet de gebruikersnaam en application password in de lokale `.env`:
 
 De n8n-bootstrap leest beide waarden, importeert een HTTP Basic Auth-credential met een stabiel ID in de versleutelde n8n credential store en verwijdert daarna het tijdelijke credentialbestand. De ingestnodes voor kennisitems, bijlagen en downloads refereren aan die credential. De geheimen worden niet in workflow-JSON of Code-node inputs opgeslagen en worden niet als runtimevariabelen aan de n8n Code-node doorgegeven. Zorg dat `N8N_ENCRYPTION_KEY` ingesteld is.
 
-Als beide TOPdesk-variabelen leeg zijn, slaat bootstrap het aanmaken van de credential over; als slechts één is ingevuld, stopt bootstrap met een duidelijke configuratiefout. Na het wijzigen van een credential kun je een herimport forceren met `AGENTS_BOOTSTRAP_FORCE=true`.
+Als beide TOPdesk-variabelen leeg zijn, slaat bootstrap het aanmaken van de credential over; als slechts één is ingevuld, stopt bootstrap met een duidelijke configuratiefout. Bestaande compatibele credentials worden behouden, niet overschreven. Roteer credentials alleen via een bewuste, afzonderlijk goedgekeurde credentialupdate; workflow-force-import roteert ze niet. Zie [interne bedrijfsautorisatie en gerichte migratie](internal-company-deployment.md).
 
 De meegeleverde nodes gebruiken HTTP Basic Auth. Als een TOPdesk-tenant uitsluitend een API-key/header accepteert, moet die auth-methode apart worden ingericht in n8n en in de nodes geselecteerd worden; deze bootstrapcredential is Basic Auth.
 

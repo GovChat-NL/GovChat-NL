@@ -56,6 +56,19 @@ class RunnerTests(unittest.TestCase):
                     self.assertEqual((destination / name).read_bytes(), (ROOT / name).read_bytes())
                     self.assertNotIn(name, runner.NEW_FILES, "Helpers must come from tracked public source")
 
+    def test_public_snapshot_contains_tracked_internal_deployment_templates(self):
+        names = ("docker-compose.topdesk-company-graph.yml", "docker-compose.mcp-registry-file.yml")
+        tracked = ("\0".join(("docker-compose.yml", *names)) + "\0").encode()
+        with tempfile.TemporaryDirectory() as directory, patch.object(runner, "run"), patch.object(runner.subprocess, "check_output", return_value=tracked):
+            destination = Path(directory)
+            runner.snapshot(destination)
+            for name in names:
+                with self.subTest(name=name):
+                    self.assertEqual((destination / name).read_bytes(), (ROOT / name).read_bytes())
+                    self.assertNotIn(name, runner.NEW_FILES, "Templates must come from tracked public source")
+            self.assertFalse(runner.public_path("docker-compose.internal.local.yml"))
+            self.assertFalse(runner.public_path("security/private/obo-secret"))
+
     def test_environment_drops_secrets_and_integration_settings(self):
         with patch.dict(os.environ, {"OPENID_CLIENT_SECRET": "sentinel", "NODE_OPTIONS": "bad",
                          "NODE_PATH": "/private", "GOVCHAT_DOCKER_TESTS": "1", "COMPOSE_FILE": ".env",
@@ -129,6 +142,19 @@ class RunnerTests(unittest.TestCase):
         self.assertNotIn("--privileged", args)
         self.assertNotIn("/var/run/docker.sock", " ".join(args))
 
+    def test_native_patch_group_uses_public_image_source_and_keeps_both_admin_groups(self):
+        with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run"):
+            runner.execute_suite(ROOT)
+        commands = [call.args[0] for call in run.call_args_list]
+        native = [command for command in commands if "GOVCHAT_TEST_LIBRECHAT_ROOT=/app" in command]
+        self.assertEqual(len(native), 1)
+        self.assertIn("MANUAL_NATIVE_SOURCE_ROOT=/app", native[0])
+        self.assertIn("tests/manual/native-patch.test.js", native[0])
+        self.assertIn("tests/manual/entrypoints-native.test.js", native[0])
+        self.assertEqual(native[0][native[0].index("--network") + 1], "none")
+        self.assertTrue(any("tests/manual/workflow.test.js" in command and
+                            "tests/versimpelaar/core.test.js" in command for command in commands))
+
     def test_docker_commands_use_temporary_empty_client_configuration(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(runner.subprocess, "run") as execute:
             runner.run(["docker", "image", "inspect", "example:image"], Path(directory))
@@ -145,6 +171,13 @@ class RunnerTests(unittest.TestCase):
             args = list(map(str, call.args[0]))
             self.assertNotEqual(args[0], "docker")
             self.assertNotIn("run-image-loader-test.js", " ".join(args))
+
+    def test_source_discovery_includes_commonjs_overlay_contracts_not_live_helpers(self):
+        command = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS)
+        self.assertIn("tests/overlay/launcher.test.cjs", command)
+        self.assertNotIn("tests/overlay/versimpelaar-live-ui.cjs", command)
+        self.assertNotIn("tests/overlay/versimpelaar-live-launcher.cjs", command)
+        self.assertNotIn("tests/overlay/launcher-smoke.cjs", command)
 
     def test_full_suite_commands_use_unique_admin_image_and_isolated_python(self):
         with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run") as cleanup:

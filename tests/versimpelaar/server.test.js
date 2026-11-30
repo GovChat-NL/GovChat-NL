@@ -1,0 +1,44 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const net = require('node:net');
+const crypto = require('node:crypto');
+const { spawn } = require('node:child_process');
+test('integrated admin server verifies real refresh JWTs and isolates new API without breaking transcript routes', { skip: process.env.VERSIMPELAAR_TEST_SERVER_RUNTIME !== 'true' }, async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'versimpelaar-server-'));
+  const listener = net.createServer().listen(0, '127.0.0.1');
+  await new Promise(r => listener.once('listening', r)); const port = listener.address().port;
+  await new Promise(r => listener.close(r));
+  const secret = crypto.randomBytes(32).toString('hex');
+  const serverFile = path.resolve(__dirname, '../../services/admin-overlay/admin/server.js');
+  const child = spawn(process.execPath, [serverFile], {
+    cwd: path.dirname(serverFile), env: { ...process.env, PORT: String(port), DATA_DIR: path.join(root, 'private'), PUBLISH_DIR: path.join(root, 'public'), PUBLIC_BASE_URL: 'https://govchat.test', JWT_REFRESH_SECRET: secret, JWT_SECRET: secret, N8N_WEBHOOK_TOKEN: 'synthetic-webhook-token', LIBRECHAT_INTERNAL_URL: 'http://127.0.0.1:1', VERSIMPELAAR_WEBHOOK_URL: 'http://127.0.0.1:1/webhook/versimpelaar', VERSIMPELAAR_EXTRACTOR_URL: 'http://127.0.0.1:1/text' }, stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let logs = ''; child.stdout.on('data', data => { logs += data; }); child.stderr.on('data', data => { logs += data; });
+  t.after(async () => { child.kill(); if (child.exitCode === null && child.signalCode === null) await new Promise(r => child.once('exit', r)); fs.rmSync(root, { recursive: true, force: true }); });
+  const base = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 200; i++) {
+    if (child.exitCode !== null) assert.fail('Server startup failed: ' + logs);
+    if (logs.includes('Running on')) break;
+    await new Promise(r => setTimeout(r, 25));
+  }
+  assert.match(logs, /Running on/);
+  const cookie = id => {
+    const encode = v => Buffer.from(JSON.stringify(v)).toString('base64url');
+    const unsigned = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode({ id, exp: Math.floor(Date.now() / 1000) + 300 })}`;
+    return 'refreshToken=' + unsigned + '.' + crypto.createHmac('sha256', secret).update(unsigned).digest('base64url');
+  };
+  assert.equal((await fetch(base + '/api/versimpelaar/config')).status, 401);
+  assert.equal((await fetch(base + '/api/versimpelaar/config', { headers: { cookie: cookie('alice') } })).status, 200);
+  assert.equal((await fetch(base + '/api/versimpelaar/config', { headers: { 'x-user-id': 'alice', 'x-govchat-token': 'synthetic-webhook-token' } })).status, 401);
+  const created = await fetch(base + '/api/versimpelaar/jobs', { method: 'POST', headers: { cookie: cookie('alice'), origin: 'https://govchat.test', 'content-type': 'application/json' }, body: '{"text":"Mijn rechten","level":"B2"}' });
+  assert.equal(created.status, 202); const { job } = await created.json();
+  assert.equal((await fetch(base + '/api/versimpelaar/jobs/' + job.id, { headers: { cookie: cookie('bob') } })).status, 404);
+  const invalidCookie = cookie('alice').slice(0, -1) + '!';
+  assert.equal((await fetch(base + '/api/versimpelaar/config', { headers: { cookie: invalidCookie } })).status, 401);
+  assert.equal((await fetch(base + '/api/transcript-sessions', { headers: { cookie: cookie('alice') } })).status, 200);
+  const extracted = await fetch(base + '/api/versimpelaar/uploads', { method: 'POST', headers: { cookie: cookie('alice'), origin: 'https://govchat.test', 'x-filename': 'test.txt', 'content-type': 'text/plain' }, body: 'Text' });
+  assert.equal(extracted.status, 502); assert.equal((await extracted.json()).error.code, 'EXTRACTION_UNAVAILABLE');
+});
