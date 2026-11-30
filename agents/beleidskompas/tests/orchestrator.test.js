@@ -54,7 +54,7 @@ test('a wrong token is refused without a text, so the caller learns nothing', ()
 
 test('a request for a report: the block of the page names the substep', () => {
   const request = prepare({ currentMessage: pageMessage({ substep_id: '3.2', message: '' }) });
-  assert.deepEqual(request, { kind: 'report', ok: true, case_id: 'c1', user_id: 'u1', substep_id: '3.2', message: '', documents: '', started_at: 1000 });
+  assert.deepEqual(request, { kind: 'report', ok: true, case_id: 'c1', user_id: 'u1', substep_id: '3.2', message: '', started_at: 1000 });
 });
 
 test('a typed message from the page keeps the substep the user is in', () => {
@@ -83,31 +83,6 @@ test('a title request is recognised in the message and in the system prompt, and
   assert.deepEqual([inSystem.kind, inSystem.title_source], ['title', 'Een casus.']);
 });
 
-test('the documents the user attached in the chat come out of the messages LibreChat sends, and reach the orchestrator', () => {
-  // LibreChat puts the text of an attached file in front of the message it came with, on every request.
-  const attached = (name, text, message) => `Attached document(s):\n\`\`\`md# "${name}"\n${text}\n\n\`\`\`\n${message}`;
-  const first = attached('nota.pdf', 'Tekst van de nota.', pageMessage({ substep_id: idOf('1.1'), message: 'Zie de nota.' }));
-  const last = pageMessage({ substep_id: idOf('1.1'), message: 'En nu?' });
-  const messages = [
-    { role: 'user', content: first },
-    { role: 'assistant', content: 'Gelezen.' },
-    { role: 'user', content: [{ type: 'text', text: attached('bijlage.docx', 'Tekst van de bijlage.', 'Nog een.') }] },
-    { role: 'user', content: last },
-  ];
-
-  const request = prepare({ currentMessage: last, messages });
-  assert.equal(request.message, 'En nu?');
-  assert.equal(request.documents, '# "nota.pdf"\nTekst van de nota.\n\n---\n\n# "bijlage.docx"\nTekst van de bijlage.');
-
-  const context = buildContext({ request, state, live, stepIds });
-  assert.equal(context.documents, request.documents);
-  assert.ok(context.prompt.startsWith(`Documenten van de gebruiker:\n${request.documents}\n\nBevindingen tot nu toe:`));
-
-  // The message that carries the document is the message the user typed, without the document.
-  assert.equal(prepare({ currentMessage: first, messages: messages.slice(0, 1) }).message, 'Zie de nota.');
-  assert.equal(prepare({ currentMessage: last }).documents, '');
-});
-
 // --- buildContext ---
 
 test('the context holds every report in full, the conversation and the request', () => {
@@ -121,6 +96,20 @@ test('the context holds every report in full, the conversation and the request',
     context.prompt,
     `Bevindingen tot nu toe:\n${report11}\n\n${report12}\n\nLaatste beurten van het gesprek:\nGebruiker: hallo\nBeleidskompas: dag\n\nVerzoek: werk deelstap 1.3 uit.`,
   );
+});
+
+test('the agents get the list of the documents the user added in the chat that are ready, not their text', () => {
+  const documents = [
+    { id: '8', filename: 'nota.pdf', index_status: 'ready', summary: 'Een nota over subsidie.' },
+    { id: '9', filename: 'bijlage.docx', index_status: 'indexing', summary: '' },
+    { id: '10', filename: 'cijfers.xlsx', index_status: 'ready', summary: '' },
+  ];
+  const request = prepare({ currentMessage: pageMessage({ substep_id: idOf('1.1'), message: 'Wat staat er in de nota?' }) });
+  const context = buildContext({ request, state: { ...state, documents }, live, stepIds });
+
+  assert.equal(context.documents, '- "nota.pdf": Een nota over subsidie.\n- "cijfers.xlsx": geen beschrijving');
+  assert.ok(context.prompt.startsWith(`Documenten die de gebruiker in dit gesprek heeft toegevoegd (de agent van een stap kan erin zoeken):\n${context.documents}\n\nBevindingen tot nu toe:`));
+  assert.equal(buildContext({ request, state, live, stepIds }).documents, '');
 });
 
 test('the agent of a step gets the reports up to and including the substep of a report, and all of them for a question', () => {

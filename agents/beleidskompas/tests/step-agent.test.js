@@ -56,9 +56,9 @@ test('the assignment for a report holds only the asked substep, with its answer 
   );
 });
 
-test('the documents the user attached in the chat come first in what the agent reads', () => {
-  const a = buildAssignment({ input: { ...input, documents: '# "nota.pdf"\nTekst van de nota.' } });
-  assert.ok(a.user_prompt.startsWith('Documenten van de gebruiker:\n# "nota.pdf"\nTekst van de nota.\n\nBevindingen tot nu toe:'));
+test('the list of the documents the user added in the chat comes first in what the agent reads', () => {
+  const a = buildAssignment({ input: { ...input, documents: '- "nota.pdf": Een nota over subsidie.' } });
+  assert.ok(a.user_prompt.startsWith('Documenten die de gebruiker in dit gesprek heeft toegevoegd (zoek erin met "Zoeken in documenten"):\n- "nota.pdf": Een nota over subsidie.\n\nBevindingen tot nu toe:'));
 });
 
 test('every substep of every step gets a complete assignment', () => {

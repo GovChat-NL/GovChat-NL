@@ -397,22 +397,25 @@ function stepAgentWorkflowName(step) {
 const SEARCH_TOOL_NAME = 'Zoeken in documenten';
 
 /** The tool with which the agent of a step searches the documents the
- *  admin linked to that step. The step is filled in here, so an agent can
- *  only search the documents of its own step. The model writes the question. */
+ *  admin linked to that step and the documents the user added in the chat.
+ *  The step is filled in here and the case by the workflow, so an agent can
+ *  only search the documents of its own step and of the chat it works for.
+ *  The model writes the question. */
 function documentSearchToolNode(step, position) {
   return adminNode(SEARCH_TOOL_NAME, position, {
     method: 'POST',
     address: `${ADMIN_ADDRESS}/search`,
     body: {
       step_id: JSON.stringify(step.id),
+      case_id: `${outputOf('Opdracht opbouwen')}.case_id`,
       question: "$fromAI('zoekvraag', 'Waar je naar zoekt, als vraag of als een paar trefwoorden', 'string')",
     },
     toolDescription: [
-      'Zoekt in de documenten die de beheerder aan deze stap heeft gekoppeld.',
+      'Zoekt in de documenten die de beheerder aan deze stap heeft gekoppeld en in de documenten die de gebruiker in dit gesprek heeft toegevoegd.',
       'Geeft de passages terug die het best bij de zoekvraag passen, de beste eerst, elk met het document, het kopje en de pagina.',
       'Zoek voordat je een deelstap uitwerkt, en bij een vraag waarop het antwoord in de documenten kan staan.',
       'Zoek opnieuw met een andere zoekvraag als je over meer dan één onderwerp iets nodig hebt.',
-      'Is document_count 0, dan heeft deze stap geen documenten.',
+      'Is document_count 0, dan zijn er geen documenten om in te zoeken.',
       'Staat er in de passages niets over wat je zoekt, zeg dan dat de documenten er niets over zeggen.',
     ].join(' '),
   });
@@ -547,10 +550,9 @@ function buildOrchestratorWorkflow(steps) {
       constants: {
         REQUEST_META_LABEL: shared.REQUEST_META_LABEL,
         TITLE_REQUEST_MARKER: shared.TITLE_REQUEST_MARKER,
-        ATTACHED_DOCUMENTS_START: shared.ATTACHED_DOCUMENTS_START,
         MESSAGES: orchestrator.MESSAGES,
       },
-      functions: ['extractSuppliedToken', 'parsePageMessage', 'attachedDocuments', 'isTitleRequest', 'extractConvoUserText', 'incomingMessage', 'failure', 'prepareRequest'],
+      functions: ['extractSuppliedToken', 'parsePageMessage', 'isTitleRequest', 'extractConvoUserText', 'incomingMessage', 'failure', 'prepareRequest'],
       run: [
         'return [{ json: prepareRequest({',
         '  body: $json.body,',

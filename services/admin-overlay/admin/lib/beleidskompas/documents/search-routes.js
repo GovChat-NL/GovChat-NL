@@ -1,6 +1,7 @@
 "use strict";
 
-/** The endpoint an agent in n8n searches the documents of a step with. */
+/** The endpoint an agent in n8n searches with: the documents of its step
+ *  and, with `case_id`, the documents the user added in that chat. */
 
 const { createRoute } = require("../shared/route");
 const { requireToken } = require("../shared/internal-token");
@@ -9,7 +10,7 @@ function mount(app, { internalToken, getSearch }) {
   const route = createRoute(app, { requireAuth: requireToken(internalToken), get: getSearch, failure: "Search request failed" });
 
   route("post", "/api/beleidskompas/search", async (search, req, res) => {
-    res.json(await search.searchStep(req.body?.step_id, req.body?.question));
+    res.json(await search.searchStep(req.body?.step_id, req.body?.question, req.body?.case_id));
   });
 }
 

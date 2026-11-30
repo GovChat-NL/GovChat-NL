@@ -29,7 +29,6 @@ const {
   TITLE_REQUEST_MARKER,
   extractSuppliedToken,
   parsePageMessage,
-  attachedDocuments,
   isTitleRequest,
   buildFallbackTitle,
   extractConvoUserText,
@@ -149,7 +148,6 @@ function prepareRequest({ body, headers, env, now }) {
     user_id,
     substep_id: parts.substepId,
     message: parts.message,
-    documents: attachedDocuments(b.messages),
     started_at,
   };
 }
@@ -157,9 +155,10 @@ function prepareRequest({ body, headers, env, now }) {
 /** What the agents get to read and work with, from the template the admin
  *  published and the state of the case in the store.
  *
- *  From the request: the documents the user attached in the chat. From the
- *  state: the reports so far, the last turns of the conversation and the
- *  request. The orchestrator reads `prompt`, with every report in
+ *  From the state: the reports so far, the last turns of the conversation,
+ *  the request, and the documents the user added in this chat (`documents`:
+ *  per document its name and what it is about; the agent of a step
+ *  searches in them, the text itself is not passed on). The orchestrator reads `prompt`, with every report in
  *  it. The agent of a step gets the reports as `findings`. For a typed
  *  message that is every report too. For a request for a report it is
  *  every report up to and including the substep asked for, because a report
@@ -226,8 +225,14 @@ function buildContext({ request, state, live, stepIds }) {
       ? `Bericht van de gebruiker (de gebruiker zit in deelstap ${label || 'onbekend'}):\n${request.message}`
       : `Verzoek: werk deelstap ${label} uit.`;
 
+  // Only documents that are indexed: the others cannot be searched yet.
+  const documents = (Array.isArray(state.documents) ? state.documents : [])
+    .filter((document) => document.index_status === 'ready')
+    .map((document) => `- "${document.filename}": ${String(document.summary || '').trim() || 'geen beschrijving'}`)
+    .join('\n');
+
   const prompt = [
-    request.documents && `Documenten van de gebruiker:\n${request.documents}`,
+    documents && `Documenten die de gebruiker in dit gesprek heeft toegevoegd (de agent van een stap kan erin zoeken):\n${documents}`,
     allReports ? `Bevindingen tot nu toe:\n${allReports}` : 'Bevindingen tot nu toe: (nog geen deelstap uitgewerkt)',
     conversation && `Laatste beurten van het gesprek:\n${conversation}`,
     asked,
@@ -238,6 +243,7 @@ function buildContext({ request, state, live, stepIds }) {
   return {
     ...request,
     substep_id,
+    documents,
     findings,
     conversation,
     prompt,

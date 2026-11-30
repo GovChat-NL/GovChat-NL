@@ -17,10 +17,6 @@ const BELEIDSKOMPAS_ENDPOINT = "govchat-beleidskompas";
 // LibreChat cookie).
 const STORE_URL = "/govchat-api/beleidskompas";
 const NO_PARENT_MESSAGE_ID = "00000000-0000-0000-0000-000000000000";
-// How much text of attached documents LibreChat passes on with a message.
-// Its own default is 100000 tokens, and what is over the limit is left out
-// without a warning.
-const FILE_TOKEN_LIMIT = 200000;
 
 /** Extracts the assistant's text from a LibreChat message object. LibreChat
  *  puts the text in the content parts and leaves `.text` empty once it uses
@@ -114,32 +110,11 @@ function noResponse(err) {
   return { ok: false, status: 0, json: async () => ({}) };
 }
 
-/** Adds a document to LibreChat as text ("Upload as Text"). LibreChat checks
- *  the type and the size (fileConfig in librechat.yaml), reads the text out
- *  of the file and keeps it with the user. The result goes along with the
- *  next message, as one of the `files` of sendBeleidskompasChatMessage; from
- *  then on LibreChat sends the text with every message of that conversation. */
-export async function uploadBeleidskompasDocument(file) {
-  const form = new FormData();
-  form.append("endpoint", BELEIDSKOMPAS_ENDPOINT);
-  form.append("endpointType", "custom");
-  form.append("file_id", newClientMessageId());
-  form.append("tool_resource", "context");
-  form.append("message_file", "true");
-  form.append("file", file, file.name);
-  const resp = await librechatFetch("/api/files", { method: "POST", body: form });
-  const data = await resp.json().catch(() => ({}));
-  if (!resp.ok || !data.file_id) throw new Error(String(data?.message || data?.error || `HTTP ${resp.status}`));
-  return { file_id: data.file_id, filepath: data.filepath, type: data.type, filename: data.filename || file.name };
-}
-
 /** Sends one message to the Beleidskompas custom endpoint and waits for
- *  the full reply via SSE. `files` are documents added with
- *  uploadBeleidskompasDocument that have not gone along with a message yet.
- *  Returns { conversationId, messageId, text }.
+ *  the full reply via SSE. Returns { conversationId, messageId, text }.
  *  `pause(ms)` waits between two tries to start the answer. */
 export async function sendBeleidskompasChatMessage(
-  { text, conversationId, parentMessageId, files },
+  { text, conversationId, parentMessageId },
   { pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {},
 ) {
   const messageId = newClientMessageId();
@@ -161,8 +136,6 @@ export async function sendBeleidskompasChatMessage(
       isTemporary: false,
       editedContent: null,
       addedConvo: null,
-      files: files || [],
-      fileTokenLimit: FILE_TOKEN_LIMIT,
     }),
   }).catch(noResponse);
   let startResp = await startAnswer();
@@ -262,6 +235,33 @@ export async function fetchLastMessageId(conversationId) {
     .sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0))
     .pop();
   return (last && last.messageId) || null;
+}
+
+/** Adds a file to the case as a document of this chat. The store reads the
+ *  text out of it and indexes it; the agents search in it once it is
+ *  ready. Returns the document as the store keeps it. */
+export async function addCaseDocument(caseId, file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  // In pieces: String.fromCharCode cannot take a whole file as arguments.
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return documentRequest(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/documents`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ filename: file.name, mime_type: file.type || "application/octet-stream", content_base64: btoa(binary) }),
+  });
+}
+
+/** Takes a document out of the case. The agents no longer search in it. */
+export function removeCaseDocument(caseId, documentId) {
+  return documentRequest(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/documents/${encodeURIComponent(documentId)}`, { method: "DELETE" });
+}
+
+async function documentRequest(url, options) {
+  const resp = await fetch(url, options);
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(resp.status === 413 ? "het bestand is te groot" : String(data.error || `HTTP ${resp.status}`));
+  return data;
 }
 
 /** The state of a case as the store keeps it: the newest report per

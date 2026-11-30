@@ -1,13 +1,15 @@
 "use strict";
 
 /**
- * The documents of the document library in the database. The functions
- * come in three groups:
+ * The documents in the database: those of the document library, and those
+ * a user added in a chat, which belong to that case (`case_id`). The
+ * functions come in four groups:
  * - the library itself: listing, uploading, renaming, downloading and
  *   deleting a document;
  * - indexing: which document waits, its file, its chunks and its
  *   index_status;
- * - searching: the chunks of given documents that fit a question best.
+ * - searching: the chunks of given documents that fit a question best;
+ * - the documents of a case: which are ready to search, and removing one.
  *
  * createDocumentRepository takes the pg pool of the Beleidskompas database.
  */
@@ -41,11 +43,12 @@ function withoutNul(text) {
 
 function createDocumentRepository(pool) {
   async function listDocuments() {
-    return (await pool.query(`SELECT ${documentColumns} FROM documents ORDER BY created_at DESC, id DESC`)).rows;
+    return (await pool.query(`SELECT ${documentColumns} FROM documents WHERE case_id IS NULL ORDER BY created_at DESC, id DESC`)).rows;
   }
 
   /** Stores a file, or returns the document that already holds the same
-   *  file. Pass `db`, a client inside a transaction, only when the document
+   *  file. With `doc.case_id` the document belongs to that case, without it
+   *  to the document library. Pass `db`, a client inside a transaction, only when the document
    *  has to be part of that transaction. */
   async function uploadDocument(doc, db = pool) {
     const filename = String(doc.filename || "").trim();
@@ -56,9 +59,9 @@ function createDocumentRepository(pool) {
     const isText = mime.startsWith("text/") || /\.(md|txt)$/i.test(filename);
     const preview = isText ? content.toString("utf8").slice(0, 4000) : "";
     return (await db.query(
-      `INSERT INTO documents (sha256, filename, content_type, size, preview_text, content) VALUES ($1,$2,$3,$4,$5,$6)
-       ON CONFLICT (sha256) DO UPDATE SET sha256 = EXCLUDED.sha256 RETURNING ${documentColumns}`,
-      [crypto.createHash("sha256").update(content).digest("hex"), filename, mime, content.length, preview, content],
+      `INSERT INTO documents (sha256, filename, content_type, size, preview_text, content, case_id) VALUES ($1,$2,$3,$4,$5,$6,$7)
+       ON CONFLICT (sha256, case_id) DO UPDATE SET sha256 = EXCLUDED.sha256 RETURNING ${documentColumns}`,
+      [crypto.createHash("sha256").update(content).digest("hex"), filename, mime, content.length, preview, content, doc.case_id || null],
     )).rows[0];
   }
 
@@ -102,9 +105,9 @@ function createDocumentRepository(pool) {
     return rows.length ? rows[0].id : null;
   }
 
-  /** `{ filename, content }` of a document, or null when it no longer exists. */
+  /** `{ filename, content, case_id }` of a document, or null when it no longer exists. */
   async function getFile(documentId) {
-    const { rows } = await pool.query("SELECT filename, content FROM documents WHERE id = $1", [documentId]);
+    const { rows } = await pool.query("SELECT filename, content, case_id FROM documents WHERE id = $1", [documentId]);
     return rows[0] || null;
   }
 
@@ -133,6 +136,10 @@ function createDocumentRepository(pool) {
       }
       await db.query("UPDATE documents SET index_status = 'ready', index_error = '' WHERE id = $1", [documentId]);
     });
+  }
+
+  async function saveSummary(documentId, summary) {
+    await pool.query("UPDATE documents SET summary = $2 WHERE id = $1", [documentId, withoutNul(summary)]);
   }
 
   async function markFailed(documentId, reason) {
@@ -203,9 +210,26 @@ function createDocumentRepository(pool) {
     });
   }
 
+  /** The ids of the documents of a case that are ready to search. */
+  async function caseDocumentIds(caseId) {
+    const { rows } = await pool.query("SELECT id::text FROM documents WHERE case_id = $1 AND index_status = 'ready' ORDER BY id", [String(caseId)]);
+    return rows.map((row) => row.id);
+  }
+
+  /** Removes a document from a case of `userId`, with its chunks. */
+  async function deleteCaseDocument({ caseId, userId, documentId }) {
+    const { rows } = await pool.query(
+      `DELETE FROM documents d USING cases c
+       WHERE d.id = $1 AND d.case_id = c.id AND c.id = $2 AND c.user_id = $3 RETURNING d.id`,
+      [requireId(documentId), String(caseId), String(userId)],
+    );
+    if (!rows[0]) throw new HttpError(404, "Document not found");
+  }
+
   return {
     listDocuments, uploadDocument, updateDocument, getDocument, deleteDocument,
-    requeueInterrupted, takePending, getFile, saveChunks, markFailed, requeue, searchChunks,
+    requeueInterrupted, takePending, getFile, saveChunks, saveSummary, markFailed, requeue, searchChunks,
+    caseDocumentIds, deleteCaseDocument,
   };
 }
 

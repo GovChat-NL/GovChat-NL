@@ -5,9 +5,9 @@
 // the answers to it; a report goes to the step card. Redraws itself when the
 // messages change.
 
-import { escapeHTML } from "../../../shared/html.js";
+import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { composePrompt, sendBeleidskompasChatMessage, sendBeleidskompasFeedback, uploadBeleidskompasDocument } from "../beleidskompas-api.js";
+import { addCaseDocument, composePrompt, fetchCaseState, removeCaseDocument, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
 import { formatRichText, formatTime } from "../format.js";
 import { citationButtonHTML, openCitationFromClick } from "../popups.js";
 
@@ -30,6 +30,9 @@ function feedbackHTML(message, index) {
         : ""}
     </div>`;
 }
+
+// The files the store can read, the same as in the document library.
+const DOCUMENT_FORMATS = [".pdf", ".docx", ".xlsx", ".txt", ".md"];
 
 /** What an error says, without the full stop it may end with, so it fits
  *  inside a sentence. */
@@ -86,11 +89,9 @@ export function setupChat(store, { refreshState, versionId }) {
   const fileInputEl = requireElement("gc-bk-file");
   const documentsEl = requireElement("gc-bk-documents");
   const noteEl = requireElement("gc-bk-note");
-  // The documents the user added in this session. `sent` says whether a
-  // document has gone along with a message; LibreChat keeps it with the
-  // conversation from then on.
+  // The documents the user added in the open chat, as the store keeps them.
   let documents = [];
-  let documentsSession = state.session;
+  let documentsTimer = null;
   const failedEl = requireElement("gc-bk-send-failed");
   const failedTextEl = requireElement("gc-bk-send-failed-text");
   // The request that got no answer, for the retry button; null when the
@@ -112,31 +113,47 @@ export function setupChat(store, { refreshState, versionId }) {
   }
 
   function renderDocuments() {
-    // Another case or a new session starts without documents.
-    if (documentsSession !== state.session) {
-      documents = [];
-      documentsSession = state.session;
-    }
-    documentsEl.innerHTML = documents.map((d) => `<span class="gc-bk-citation-btn" title="${escapeHTML(d.filename)}">${escapeHTML(d.filename)}</span>`).join("");
+    documentsEl.innerHTML = documents
+      .map((d) => {
+        const status = d.index_status === "ready" ? "" : d.index_status === "failed" ? " · niet gelukt" : " · wordt verwerkt…";
+        return `<span class="gc-bk-citation-btn" title="${escapeAttr(d.index_error || d.filename)}">${escapeHTML(d.filename + status)}<button type="button" class="gc-bk-head-btn" data-remove-document="${escapeAttr(d.id)}" title="Verwijderen" aria-label="${escapeAttr(d.filename)} verwijderen">✕</button></span>`;
+      })
+      .join("");
   }
 
-  /** Adds files to the chat. Nothing is sent to Beleidskompas: a document
-   *  goes along with the next message or request for a report. A file
-   *  LibreChat refuses (wrong type, too large, no text to read) gives a
-   *  notice in the chat. */
+  /** Reads the documents of the open chat from the store. While one is
+   *  still being indexed, it looks again every few seconds. */
+  async function loadDocuments() {
+    clearTimeout(documentsTimer);
+    const conversationId = state.conversationId;
+    const caseState = conversationId ? await fetchCaseState(conversationId).catch(() => null) : null;
+    // The user may have opened another chat in the meantime.
+    if (state.conversationId !== conversationId) return;
+    documents = (caseState && caseState.documents) || [];
+    renderDocuments();
+    if (documents.some((d) => d.index_status === "pending" || d.index_status === "indexing")) documentsTimer = setTimeout(loadDocuments, 3000);
+  }
+
+  /** Adds files to the open chat. Nothing is sent to Beleidskompas: the
+   *  agents search in a document from the next message on. A chat exists
+   *  from its first message, so a document can be added after that. */
   async function addDocuments(files) {
+    if (!state.conversationId) {
+      store.addMessage("assistant", "Beschrijf eerst je casus. Daarna kun je documenten toevoegen.", { notice: true });
+      return;
+    }
     for (const file of files) {
       try {
-        documents.push({ ...(await uploadBeleidskompasDocument(file)), sent: false });
+        if (!DOCUMENT_FORMATS.some((format) => file.name.toLowerCase().endsWith(format))) throw new Error(`alleen ${DOCUMENT_FORMATS.join(", ")}`);
+        await addCaseDocument(state.conversationId, file);
       } catch (err) {
         store.addMessage("assistant", `Het document "${file.name}" is niet toegevoegd: ${reasonOf(err)}.`, { notice: true });
       }
-      renderDocuments();
     }
+    loadDocuments();
   }
 
   function renderChat() {
-    renderDocuments();
     chatLogEl.innerHTML = state.messages.map((m, idx) => messageHTML(m, idx, stepLabel)).join("");
     chatLogEl.scrollTop = chatLogEl.scrollHeight;
   }
@@ -162,16 +179,13 @@ export function setupChat(store, { refreshState, versionId }) {
   /** Sends one composed message to the orchestrator and waits for the
    *  answer. */
   async function requestOrchestrator(text) {
-    const unsent = documents.filter((d) => !d.sent);
     const result = await sendBeleidskompasChatMessage({
       text,
       conversationId: state.conversationId,
       parentMessageId: state.lastMessageId,
-      files: unsent.map(({ file_id, filepath, type }) => ({ file_id, filepath, type })),
     });
 
     if (!result.text) throw new Error("Beleidskompas gaf geen antwoord terug");
-    for (const d of unsent) d.sent = true;
     return result;
   }
 
@@ -323,7 +337,15 @@ export function setupChat(store, { refreshState, versionId }) {
     }
   });
 
+  documentsEl.addEventListener("click", async (e) => {
+    const remove = e.target.closest("[data-remove-document]");
+    if (!remove) return;
+    await removeCaseDocument(state.conversationId, remove.getAttribute("data-remove-document")).catch(() => {});
+    loadDocuments();
+  });
+
   store.subscribe("chat", renderChat);
+  store.subscribe("conversation", loadDocuments);
   store.subscribe("steps", renderComposer);
 
   /** The buttons in step-card.js call this to ask for the report of a

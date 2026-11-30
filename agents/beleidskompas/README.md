@@ -51,11 +51,11 @@ Zonder opslag of zonder template wordt een bericht niet beantwoord. De gebruiker
 
 ## Documenten van de gebruiker in de chat
 
-Een gebruiker kan in de chat eigen documenten toevoegen. LibreChat doet het werk ("Upload as Text"): het controleert type en grootte (`fileConfig` in `librechat.yaml`), haalt de tekst uit het bestand en bewaart die bij het gesprek. In de opslag van Beleidskompas staat er niets van.
+Een gebruiker kan in een chat eigen documenten toevoegen, zodra de chat een eerste bericht heeft. De pagina stuurt het bestand naar de beheeromgeving. Die bewaart het bij de casus en verwerkt het zoals een document van de documentbibliotheek: tekst eruit halen, in stukken knippen en indexeren. Daarna maakt het model één keer een korte beschrijving van het document.
 
-Bij elk bericht stuurt LibreChat de volledige tekst van alle documenten van het gesprek opnieuw mee. De workflow haalt die tekst uit de binnenkomende berichten en geeft haar aan de orchestrator en aan elke agent van een stap die hij aanroept. De modellen onthouden niets tussen twee aanroepen en zoeken niet in deze documenten: ze krijgen de hele tekst en lezen wat ze nodig hebben.
+De agents krijgen de tekst van deze documenten niet mee. Bij elk bericht krijgen de orchestrator en de agent van een stap de lijst van de documenten van de chat, met per document de beschrijving. De agent van een stap zoekt erin met "Zoeken in documenten", dezelfde tool als voor de documenten van zijn stap, en bepaalt zelf wanneer en hoe vaak. De workflow geeft de casus mee aan die tool, niet het model.
 
-Dat kost bij elk bericht en elke aanroep opnieuw tokens, tot een grens van 200.000 tokens per verzoek; wat daarboven komt, valt zonder melding weg. Een document hoort bij één gesprek en kan er niet meer uit worden gehaald.
+Een document hoort bij één chat: een andere chat, ook van dezelfde gebruiker, ziet het niet en zoekt er niet in. De gebruiker kan een document weer uit de chat halen; het wordt dan met zijn stukken verwijderd.
 
 ## Het antwoordformaat van een deelstap
 
