@@ -121,6 +121,6 @@ function applyStatisticsTool(wf) {
   }
   currentAgent.parameters.options.maxIterations = Math.max(currentAgent.parameters.options.maxIterations || 0,8);
   }
-  return wf;
+  return require('./internal-orchestrator-workflow').syncAgents(wf);
 }
 module.exports = {id,name,marker,rules,normalizeQuery,statisticsWorkflow,applyStatisticsTool};

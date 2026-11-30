@@ -36,7 +36,7 @@ function applyImageToolInputs(workflow) {
     attemptToConvertTypes: false,
     convertFieldsToString: false,
   };
-  return workflow;
+  return require('./internal-orchestrator-workflow').syncAgents(workflow);
 }
 
 function applyImageTriggerInputs(workflow) {

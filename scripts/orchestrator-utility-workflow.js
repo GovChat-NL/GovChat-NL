@@ -92,7 +92,7 @@ function applyUtilityTools(workflow) {
       ? `={{ (() => { const message = (${system.slice(3, -2).trim()}); const marker = message.match(/\\n\\[govchat-stream-id:[^\\]]+\\]$/); const rule = ${JSON.stringify(" " + SYSTEM_RULE)}; return marker ? message.slice(0, -marker[0].length) + rule + marker[0] : message + rule; })() }}`
       : system + " " + SYSTEM_RULE;
   }
-  return workflow;
+  return require('./internal-orchestrator-workflow').syncAgents(workflow);
 }
 
 module.exports = { definitions, utilityWorkflow, applyUtilityTools, SYSTEM_RULE };

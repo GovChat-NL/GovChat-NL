@@ -59,7 +59,7 @@ function applyFilterDescriptions(workflow) {
     system = `={{ (() => { const message = (${system.slice(3,-2)}); const marker = message.match(/\\n\\[govchat-stream-id:[^\\]]+\\]$/); const rule = ${JSON.stringify('\n\n'+consentRule)}; return marker ? message.slice(0,-marker[0].length)+rule+marker[0] : message+rule; })() }}`;
   }
   agent.parameters.options.systemMessage = system;
-  return workflow;
+  return require('./internal-orchestrator-workflow').syncAgents(workflow);
 }
 
 module.exports = {applyFilterDescriptions,consentRule};

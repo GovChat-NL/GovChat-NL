@@ -53,3 +53,19 @@ test('document context builder embeds canonical code without changing workflow s
   assert.deepEqual(actual, workflow);
   assert.ok(!actual.nodes.find(node => node.id === 'ExtractDocumentContext').parameters.jsCode.includes('\r\n'));
 });
+
+test('internal workflow and MCP registry/schema builders are byte-identical under LF and CRLF sources', () => {
+  const registryLf = moduleWithEol('scripts/mcp-local-registry.js', '\n');
+  const registryCrlf = moduleWithEol('scripts/mcp-local-registry.js', '\r\n');
+  const schemaLf = moduleWithEol('scripts/mcp-schema-policy.js', '\n');
+  const schemaCrlf = moduleWithEol('scripts/mcp-schema-policy.js', '\r\n');
+  for (const name of ['readRegistry', 'validateRegistry', 'validIdentity']) assert.equal(workflowFunctionSource(registryLf[name]), workflowFunctionSource(registryCrlf[name]));
+  assert.equal(workflowFunctionSource(schemaLf.validateArguments), workflowFunctionSource(schemaCrlf.validateArguments));
+  const lf = moduleWithEol('scripts/internal-orchestrator-workflow.js', '\n');
+  const crlf = moduleWithEol('scripts/internal-orchestrator-workflow.js', '\r\n');
+  for (const file of ['agents/n8n/workflows/algemeen/orchestrator-litellm.json','agents/mcp-hub/workflows/mcp-executor-hub.workflow.json','agents/mcp-hub/workflows/mcp-registry-sync.workflow.json']) {
+    const w = JSON.parse(fs.readFileSync(path.join(root,file),'utf8'));
+    assert.deepEqual(lf.applyInternalWorkflows(structuredClone(w)),crlf.applyInternalWorkflows(structuredClone(w)));
+    assert.deepEqual(lf.applyInternalWorkflows(structuredClone(w)),w);
+  }
+});

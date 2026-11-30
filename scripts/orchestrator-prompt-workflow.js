@@ -46,7 +46,7 @@ function configurePromptManagement(workflow) {
   }
   // The per-request prompt must not be retained in n8n execution history/log data.
   workflow.settings = { ...workflow.settings, saveDataSuccessExecution: "none", saveDataErrorExecution: "none", saveManualExecutions: false, saveExecutionProgress: false };
-  return workflow;
+  return require('./internal-orchestrator-workflow').syncAgents(workflow);
 }
 
 module.exports = { configurePromptManagement };

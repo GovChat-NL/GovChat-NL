@@ -21,7 +21,8 @@ DIRECTORIES = {"agents", "branding", "custom-branding", "overlay", "scripts", "t
                "services", "nginx", "litellm", "n8n", "bridge", "cron", "n8n-openai-bridge"}
 FILES = {".env.example", ".gitignore", ".gitattributes", "librechat.yaml", "docker-compose.yml",
           "docker-compose.override.yml", "docker-compose.sso-only.yml", "docker-compose.management.yml",
-          "docker-compose.admin-panel-build.yml", "README.md", "docs/versimpelaar.md", "docs/versimpelaar-api.md"}
+          "docker-compose.admin-panel-build.yml", "docker-compose.topdesk-company-graph.yml",
+          "docker-compose.mcp-registry-file.yml", "README.md", "docs/versimpelaar.md", "docs/versimpelaar-api.md"}
 # Permit this change set before the maintainer's first commit, not arbitrary untracked files.
 NEW_FILES = {"scripts/librechat_release.py", "scripts/librechat-release-pin.js", "scripts/run_regressions.py",
              "tests/test_librechat_release.py", "tests/test_regression_runner.py", "tests/librechat-release-pin.test.js",

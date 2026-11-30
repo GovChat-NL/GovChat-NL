@@ -1,6 +1,6 @@
 {
   "id": "govchat-mcp-executor-hub",
-  "name": "GovChat MCP Executor Hub",
+  "name": "GovChat internal MCP executor",
   "active": true,
   "nodes": [
     {
@@ -50,6 +50,10 @@
             {
               "name": "user_token_expires_at",
               "type": "number"
+            },
+            {
+              "name": "user_internal_handle",
+              "type": "string"
             }
           ]
         }
@@ -82,26 +86,97 @@
       ]
     },
     {
-      "id": "AuthorizeJems",
-      "name": "Authorize JEMS tool call",
+      "id": "ControlledMCPResult",
+      "name": "Controlled MCP Result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "parameters": {
-        "jsCode": "const input = $('When Executed by Orchestrator').first().json;\nconst registry = $input.first().json; // Result of our own registry call, never caller data.\nconst uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nconst validIdentity = (input, server) => server?.enabled === true\n  && input.user_authorization_verified === true && input.user_authorization_mode === 'entra_delegated'\n  && typeof input.user_tid === 'string' && uuid.test(input.user_tid) && input.user_tid.toLowerCase() === server.tenant_id\n  && typeof input.user_oid === 'string' && uuid.test(input.user_oid)\n  && typeof input.user_sub === 'string' && input.user_sub.trim().length > 0\n  && Number.isSafeInteger(input.user_token_expires_at) && input.user_token_expires_at > Math.floor(Date.now() / 1000)\n  && Array.isArray(input.user_authorized_groups) && input.user_authorized_groups.every(g => typeof g === 'string' && uuid.test(g))\n  && server.required_group_ids.some(g => input.user_authorized_groups.some(u => u.toLowerCase() === g));\nconst server = registry.servers?.find(s => s.server_name === 'jems');\nif (!validIdentity(input, server)) throw new Error('MCP_ACCESS_DENIED');\nif (input.server_name !== server.server_name) throw new Error('MCP_TOOL_DENIED');\nconst tool = server.tools.find(t => t.name === input.tool_name && t.enabled === true);\nif (!tool) throw new Error('MCP_TOOL_DENIED');\n// Small fail-closed checker for registered schemas; metadata is not identity policy.\nconst object = value => value !== null && typeof value === 'object' && !Array.isArray(value);\nconst own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);\nconst unsupported = () => { throw new Error('MCP_SCHEMA_NOT_SUPPORTED'); };\nconst invalid = () => { throw new Error('MCP_ARGUMENTS_INVALID'); };\nconst keywords = new Set(['type', 'properties', 'required', 'items', 'enum', 'format',\n  'additionalProperties', 'title', 'description', '$comment']);\nconst checkSchema = schema => {\n  if (!object(schema) || Object.keys(schema).some(key => !keywords.has(key))) unsupported();\n  if (!['object', 'array', 'string', 'integer'].includes(schema.type)) unsupported();\n  if (own(schema, 'format') && !(schema.type === 'integer' && schema.format === 'int64')) unsupported();\n  if (own(schema, 'enum') && (!Array.isArray(schema.enum) || !schema.enum.length\n    || schema.enum.some(v => schema.type === 'string' ? typeof v !== 'string'\n      : schema.type === 'integer' ? !Number.isSafeInteger(v) : true))) unsupported();\n  if (schema.type === 'object') {\n    if (own(schema, 'properties') && !object(schema.properties)) unsupported();\n    if (own(schema, 'required') && (!Array.isArray(schema.required)\n      || schema.required.some(key => typeof key !== 'string')\n      || new Set(schema.required).size !== schema.required.length)) unsupported();\n    if (own(schema, 'additionalProperties') && typeof schema.additionalProperties !== 'boolean'\n      && !object(schema.additionalProperties)) unsupported();\n    Object.values(schema.properties || {}).forEach(checkSchema);\n    if (object(schema.additionalProperties)) checkSchema(schema.additionalProperties);\n  } else if (own(schema, 'properties') || own(schema, 'required') || own(schema, 'additionalProperties')) unsupported();\n  if (schema.type === 'array') {\n    if (!object(schema.items)) unsupported();\n    checkSchema(schema.items);\n  } else if (own(schema, 'items')) unsupported();\n};\nconst checkValue = (schema, value) => {\n  if (schema.type === 'object') {\n    if (!object(value)) invalid();\n    const properties = schema.properties || {};\n    if ((schema.required || []).some(key => !own(value, key))) invalid();\n    for (const [key, child] of Object.entries(value)) {\n      if (own(properties, key)) checkValue(properties[key], child);\n      else if (object(schema.additionalProperties)) checkValue(schema.additionalProperties, child);\n      // Conservative tool policy: omitted/true additionalProperties does not permit undeclared arguments.\n      else invalid();\n    }\n  } else if (schema.type === 'array') {\n    if (!Array.isArray(value)) invalid();\n    value.forEach(child => checkValue(schema.items, child));\n  } else if (schema.type === 'string') {\n    if (typeof value !== 'string') invalid();\n  } else if (!Number.isSafeInteger(value)) invalid(); // int64: only exactly representable safe integers.\n  if (schema.enum && !schema.enum.includes(value)) invalid();\n};\ncheckSchema(tool.inputSchema);\nif (tool.inputSchema.type !== 'object') unsupported();\nif (typeof input.tool_arguments !== 'string') invalid();\nlet args;\ntry { args = JSON.parse(input.tool_arguments); } catch { invalid(); }\n// Reject integer lexemes that JSON.parse would round into a different safe integer.\n// Strings are consumed whole so digits in dates, IDs or source text are not inspected.\nfor (const token of input.tool_arguments.match(/\"(?:[^\"\\\\]|\\\\.)*\"|-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?/g) || []) {\n  if (token[0] === '\"') continue;\n  const value = Number(token);\n  if (!Number.isSafeInteger(value)) invalid();\n  const [mantissa, exponent = '0'] = token.toLowerCase().split('e');\n  const [whole, fraction = ''] = mantissa.split('.');\n  const scale = Number(exponent) - fraction.length;\n  if (Math.abs(scale) > 1000) invalid(); // Bounded parsing, not arbitrary-precision ID support.\n  const digits = BigInt(whole + fraction), power = 10n ** BigInt(Math.abs(scale));\n  if (scale < 0 && (digits % power !== 0n || digits / power !== BigInt(value))) invalid();\n  if (scale >= 0 && digits * power !== BigInt(value)) invalid();\n}\ncheckValue(tool.inputSchema, args);\nreturn [{ json: { tool_name: tool.name, tool_arguments: args } }];"
+        "jsCode": "const result = $input.first().json;\nif (result.error || result.isError === true || (!result.content && !result.structuredContent)) return [{json:{error:{code:'MCP_UNAVAILABLE',message:'MCP tool is unavailable.'}}}];\nreturn [{json:{...(result.content ? {content:result.content} : {}),...(result.structuredContent ? {structuredContent:result.structuredContent} : {})}}];"
       },
       "position": [
-        -300,
-        240
+        240,
+        440
       ]
     },
     {
-      "id": "NativeJems",
-      "name": "JEMS MCP",
+      "id": "MCPfreshcompanycheck",
+      "name": "MCP fresh company check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1000,
+        600
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "00000000-0000-4000-8000-000000000444",
+          "name": "GovChat Bridge Bearer"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "method": "POST",
+        "url": "http://n8n-openai-bridge:3334/internal/company/check",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({handle: $('When Executed by Orchestrator').first().json.user_internal_handle ?? null, purpose: \"mcp\", identity: {tenant_id: $('When Executed by Orchestrator').first().json.user_tid, oid: $('When Executed by Orchestrator').first().json.user_oid}}) }}",
+        "options": {
+          "timeout": 7000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "MCPenforcecompany",
+      "name": "MCP enforce company",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        600
+      ],
+      "parameters": {
+        "jsCode": "const input = $('When Executed by Orchestrator').first().json;\nconst uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nif ($json.allowed !== true || typeof input.user_internal_handle !== 'string' || !input.user_internal_handle.trim() || !uuid.test(input.user_tid || '') || !uuid.test(input.user_oid || '') || String($env.INTERNAL_COMPANY_POLICY_ENABLED || '').trim().toLowerCase() !== 'true' || !String($env.INTERNAL_ALLOWED_COMPANY_NAME || '').trim()) throw new Error('MCP_ACCESS_DENIED');\nreturn [{json:{}}];"
+      }
+    },
+    {
+      "id": "AuthorizeMCPtoolcall",
+      "name": "Authorize MCP tool call",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        600
+      ],
+      "parameters": {
+        "jsCode": "function validIdentity(input, server) {\n  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\n  return server?.enabled === true\n    && input.user_authorization_verified === true && input.user_authorization_mode === 'entra_delegated'\n    && typeof input.user_internal_handle === 'string' && input.user_internal_handle.trim().length > 0\n    && typeof input.user_tid === 'string' && uuid.test(input.user_tid) && input.user_tid.toLowerCase() === server.tenant_id\n    && typeof input.user_oid === 'string' && uuid.test(input.user_oid)\n    && typeof input.user_sub === 'string' && input.user_sub.trim().length > 0\n    && Number.isSafeInteger(input.user_token_expires_at) && input.user_token_expires_at > Math.floor(Date.now() / 1000)\n    && Array.isArray(input.user_authorized_groups) && input.user_authorized_groups.length > 0\n    && input.user_authorized_groups.every(g => typeof g === 'string' && uuid.test(g))\n    && server.required_group_ids.some(g => input.user_authorized_groups.some(u => u.toLowerCase() === g));\n}\nfunction validateArguments(tool, input) {\n// Small fail-closed checker for registered schemas; metadata is not identity policy.\nconst object = value => value !== null && typeof value === 'object' && !Array.isArray(value);\nconst own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);\nconst unsupported = () => { throw new Error('MCP_SCHEMA_NOT_SUPPORTED'); };\nconst invalid = () => { throw new Error('MCP_ARGUMENTS_INVALID'); };\nconst keywords = new Set(['type', 'properties', 'required', 'items', 'enum', 'format',\n  'additionalProperties', 'title', 'description', '$comment']);\nconst checkSchema = schema => {\n  if (!object(schema) || Object.keys(schema).some(key => !keywords.has(key))) unsupported();\n  if (!['object', 'array', 'string', 'integer'].includes(schema.type)) unsupported();\n  if (own(schema, 'format') && !(schema.type === 'integer' && schema.format === 'int64')) unsupported();\n  if (own(schema, 'enum') && (!Array.isArray(schema.enum) || !schema.enum.length\n    || schema.enum.some(v => schema.type === 'string' ? typeof v !== 'string'\n      : schema.type === 'integer' ? !Number.isSafeInteger(v) : true))) unsupported();\n  if (schema.type === 'object') {\n    if (own(schema, 'properties') && !object(schema.properties)) unsupported();\n    if (own(schema, 'required') && (!Array.isArray(schema.required)\n      || schema.required.some(key => typeof key !== 'string')\n      || new Set(schema.required).size !== schema.required.length)) unsupported();\n    if (own(schema, 'additionalProperties') && typeof schema.additionalProperties !== 'boolean'\n      && !object(schema.additionalProperties)) unsupported();\n    Object.values(schema.properties || {}).forEach(checkSchema);\n    if (object(schema.additionalProperties)) checkSchema(schema.additionalProperties);\n  } else if (own(schema, 'properties') || own(schema, 'required') || own(schema, 'additionalProperties')) unsupported();\n  if (schema.type === 'array') {\n    if (!object(schema.items)) unsupported();\n    checkSchema(schema.items);\n  } else if (own(schema, 'items')) unsupported();\n};\nconst checkValue = (schema, value) => {\n  if (schema.type === 'object') {\n    if (!object(value)) invalid();\n    const properties = schema.properties || {};\n    if ((schema.required || []).some(key => !own(value, key))) invalid();\n    for (const [key, child] of Object.entries(value)) {\n      if (own(properties, key)) checkValue(properties[key], child);\n      else if (object(schema.additionalProperties)) checkValue(schema.additionalProperties, child);\n      // Conservative tool policy: omitted/true additionalProperties does not permit undeclared arguments.\n      else invalid();\n    }\n  } else if (schema.type === 'array') {\n    if (!Array.isArray(value)) invalid();\n    value.forEach(child => checkValue(schema.items, child));\n  } else if (schema.type === 'string') {\n    if (typeof value !== 'string') invalid();\n  } else if (!Number.isSafeInteger(value)) invalid(); // int64: only exactly representable safe integers.\n  if (schema.enum && !schema.enum.includes(value)) invalid();\n};\ncheckSchema(tool.inputSchema);\nif (tool.inputSchema.type !== 'object') unsupported();\nif (typeof input.tool_arguments !== 'string') invalid();\nlet args;\ntry { args = JSON.parse(input.tool_arguments); } catch { invalid(); }\n// Reject integer lexemes that JSON.parse would round into a different safe integer.\n// Strings are consumed whole so digits in dates, IDs or source text are not inspected.\nfor (const token of input.tool_arguments.match(/\"(?:[^\"\\\\]|\\\\.)*\"|-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?/g) || []) {\n  if (token[0] === '\"') continue;\n  const value = Number(token);\n  if (!Number.isSafeInteger(value)) invalid();\n  const [mantissa, exponent = '0'] = token.toLowerCase().split('e');\n  const [whole, fraction = ''] = mantissa.split('.');\n  const scale = Number(exponent) - fraction.length;\n  if (Math.abs(scale) > 1000) invalid(); // Bounded parsing, not arbitrary-precision ID support.\n  const digits = BigInt(whole + fraction), power = 10n ** BigInt(Math.abs(scale));\n  if (scale < 0 && (digits % power !== 0n || digits / power !== BigInt(value))) invalid();\n  if (scale >= 0 && digits * power !== BigInt(value)) invalid();\n}\ncheckValue(tool.inputSchema, args);\nreturn args;\n}\nconst input = $('When Executed by Orchestrator').first().json;\nconst registry = $input.first().json;\nconst server = registry.servers?.find(s => s.server_name === input.server_name);\nif (!validIdentity(input, server)) throw new Error('MCP_ACCESS_DENIED');\nif (![\"00000000-0000-4000-8000-000000000777\"].includes(server.credential_id)) throw new Error('MCP_TOOL_DENIED');\nconst tool = server.tools.find(t => t.name === input.tool_name && t.enabled === true);\nif (!tool) throw new Error('MCP_TOOL_DENIED');\nconst args = validateArguments(tool,input);\nreturn [{json:{tool_name:tool.name,tool_arguments:args,endpoint:server.endpoint,transport:server.transport,credential_id:server.credential_id}}];"
+      }
+    },
+    {
+      "id": "MCPClient1",
+      "name": "MCP Client 1",
       "type": "@n8n/n8n-nodes-langchain.mcpClient",
       "typeVersion": 1.1,
+      "position": [
+        800,
+        0
+      ],
+      "credentials": {
+        "httpMultipleHeadersAuth": {
+          "id": "00000000-0000-4000-8000-000000000777",
+          "name": "GovChat MCP Headers"
+        }
+      },
+      "onError": "continueErrorOutput",
       "parameters": {
-        "endpointUrl": "https://emr-jems-stage.rechenwerk.com/sse",
-        "serverTransport": "sse",
+        "endpointUrl": "={{ $json.endpoint }}",
+        "serverTransport": "={{ $json.transport }}",
         "authentication": "multipleHeadersAuth",
         "tool": {
           "__rl": true,
@@ -114,31 +189,7 @@
           "timeout": 60000,
           "convertToBinary": false
         }
-      },
-      "position": [
-        0,
-        240
-      ],
-      "credentials": {
-        "httpMultipleHeadersAuth": {
-          "id": "00000000-0000-4000-8000-000000000777",
-          "name": "JEMS MCP Auth"
-        }
-      },
-      "onError": "continueErrorOutput"
-    },
-    {
-      "id": "JemsError",
-      "name": "Controlled MCP Result",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "parameters": {
-        "jsCode": "const result = $input.first().json;\nif (result.error || result.isError === true || (!result.content && !result.structuredContent)) {\n  return [{ json: { error: { code: 'MCP_UNAVAILABLE', message: 'JEMS tool is unavailable.' } } }];\n}\nreturn [{ json: { ...(result.content ? { content: result.content } : {}), ...(result.structuredContent ? { structuredContent: result.structuredContent } : {}) } }];"
-      },
-      "position": [
-        240,
-        440
-      ]
+      }
     }
   ],
   "connections": {
@@ -146,7 +197,7 @@
       "main": [
         [
           {
-            "node": "Read Approved Registry",
+            "node": "MCP fresh company check",
             "type": "main",
             "index": 0
           }
@@ -157,25 +208,36 @@
       "main": [
         [
           {
-            "node": "Authorize JEMS tool call",
+            "node": "Authorize MCP tool call",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Authorize JEMS tool call": {
+    "MCP fresh company check": {
       "main": [
         [
           {
-            "node": "JEMS MCP",
+            "node": "MCP enforce company",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "JEMS MCP": {
+    "MCP enforce company": {
+      "main": [
+        [
+          {
+            "node": "Read Approved Registry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Client 1": {
       "main": [
         [
           {
@@ -187,6 +249,17 @@
         [
           {
             "node": "Controlled MCP Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authorize MCP tool call": {
+      "main": [
+        [
+          {
+            "node": "MCP Client 1",
             "type": "main",
             "index": 0
           }
