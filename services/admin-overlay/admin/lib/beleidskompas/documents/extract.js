@@ -155,15 +155,15 @@ async function extractText(document, deps = {}) {
     try {
       parsed = await parse(document.content);
     } catch (err) {
-      throw new ExtractError("unreadable", `The file could not be read: ${err.message}`);
+      throw new ExtractError("unreadable", `Het bestand kon niet worden gelezen: ${err.message}`);
     }
     blocks = blocksFromNodes(parsed.content);
     if (format === "pdf") blocks = blocksFromPdfLines(blocks);
   } else {
-    throw new ExtractError("unsupported", `Files of type .${format || "?"} are not supported`);
+    throw new ExtractError("unsupported", `Bestanden van het type .${format || "?"} worden niet ondersteund`);
   }
 
-  if (!blocks.length) throw new ExtractError("no_text", "No text found in this document");
+  if (!blocks.length) throw new ExtractError("no_text", "Geen tekst gevonden in dit document");
   return blocks;
 }
 

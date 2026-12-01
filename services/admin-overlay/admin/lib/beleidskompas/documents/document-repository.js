@@ -49,7 +49,7 @@ function createDocumentRepository(pool) {
    *  has to be part of that transaction. */
   async function uploadDocument(doc, db = pool) {
     const filename = String(doc.filename || "").trim();
-    if (!filename) throw new HttpError(400, "Filename is required");
+    if (!filename) throw new HttpError(400, "Bestandsnaam is verplicht");
     const content = Buffer.from(String(doc.content_base64 || ""), "base64");
     const mime = String(doc.mime_type || "application/octet-stream");
     // A file name that ends in .md or .txt, in capitals or not.
@@ -63,25 +63,25 @@ function createDocumentRepository(pool) {
   }
 
   async function updateDocument(documentId, filename) {
-    if (!String(filename || "").trim()) throw new HttpError(400, "Filename is required");
+    if (!String(filename || "").trim()) throw new HttpError(400, "Bestandsnaam is verplicht");
     const { rows } = await pool.query(`UPDATE documents SET filename = $2 WHERE id = $1 RETURNING ${documentColumns}`, [requireId(documentId), filename.trim()]);
-    if (!rows[0]) throw new HttpError(404, "Document not found");
+    if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
     return rows[0];
   }
 
   /** A document with its file in `content`. */
   async function getDocument(documentId) {
     const { rows } = await pool.query(`SELECT ${documentColumns}, content FROM documents WHERE id = $1`, [requireId(documentId)]);
-    if (!rows[0]) throw new HttpError(404, "Document not found");
+    if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
     return rows[0];
   }
 
   async function deleteDocument(documentId) {
     try {
       const result = await pool.query("DELETE FROM documents WHERE id = $1 RETURNING id", [requireId(documentId)]);
-      if (!result.rows[0]) throw new HttpError(404, "Document not found");
+      if (!result.rows[0]) throw new HttpError(404, "Document niet gevonden");
     } catch (err) {
-      if (err.code === FOREIGN_KEY_VIOLATION) throw new HttpError(409, "Document belongs to a saved version and cannot be deleted");
+      if (err.code === FOREIGN_KEY_VIOLATION) throw new HttpError(409, "Document hoort bij een opgeslagen versie en kan niet worden verwijderd");
       throw err;
     }
   }
@@ -145,7 +145,7 @@ function createDocumentRepository(pool) {
       "UPDATE documents SET index_status = 'pending', index_error = '' WHERE id = $1 RETURNING id",
       [requireId(documentId)],
     );
-    if (!rows[0]) throw new HttpError(404, "Document not found");
+    if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
   }
 
   /**
