@@ -20,6 +20,7 @@ docker run --rm --pull never --network none --cap-drop ALL --security-opt no-new
   -v "$root/scripts/n8n-toolCalculator.patched.js:$dist/nodes/tools/ToolCalculator/ToolCalculator.node.js:ro" \
   -w /workspace --entrypoint node "$n8n_image" --test \
   tests/topdesk-n8n-runtime.test.cjs tests/orchestrator/n8n-utility-integration.test.js \
+  tests/orchestrator/tool-description-overrides.test.js \
   tests/agents/mcp-hub-minimal.test.js
 
 docker run --rm --pull never --network none --cap-drop ALL --security-opt no-new-privileges:true \

@@ -10,6 +10,30 @@ const TOOL_KEYS = Object.freeze({
   govchat_holidays_tool: "holidays",
   govchat_time_tool: "time",
 });
+const DESCRIPTION_OVERRIDES = Object.freeze({
+  topdesk_knowledge_search_tool: "N8N_TOPDESK_TOOL_DESCRIPTION",
+  govchat_manual_tool: "N8N_MANUAL_TOOL_DESCRIPTION",
+});
+const defaultDescriptions = new WeakMap();
+
+function overrideToolDescription(tool, env = process.env) {
+  const key = DESCRIPTION_OVERRIDES[tool.name];
+  if (!key) return tool;
+  if (!defaultDescriptions.has(tool)) defaultDescriptions.set(tool, tool.description);
+  const original = defaultDescriptions.get(tool);
+  const configured = env[key];
+  if (configured !== undefined && (typeof configured !== "string" || configured.length > 16000)) {
+    throw new Error(`Invalid tool description override: ${key}`);
+  }
+  const override = configured?.trim();
+  // TOPdesk's prefix is a server-owned authorization marker, not editable prose.
+  // Selection happens before this function, so an override cannot enable a tool.
+  const marker = tool.name === "topdesk_knowledge_search_tool"
+    ? String(original).match(/^\[GOVCHAT_TOPDESK_(?:AVAILABLE|UNAVAILABLE)\] /)?.[0] || ""
+    : "";
+  tool.description = override ? marker + override : original;
+  return tool;
+}
 
 function readManualPolicy(filename = process.env.N8N_MANUAL_POLICY_FILE || "/govchat-config/manual-config.json") {
   try {
@@ -34,7 +58,7 @@ function readPolicy(filename = process.env.N8N_ORCHESTRATOR_POLICY_FILE || "/gov
   }
 }
 
-function selectTools(tools, policy = readPolicy()) {
+function selectTools(tools, policy = readPolicy(), env = process.env) {
   return tools.filter((tool) => {
     if (tool.name === "govchat_manual_tool") return readManualPolicy();
     if (tool.name === "mcp_hub") {
@@ -44,7 +68,7 @@ function selectTools(tools, policy = readPolicy()) {
       return typeof tool.description === "string" && tool.description.startsWith("[GOVCHAT_TOPDESK_AVAILABLE] ");
     }
     return !Object.hasOwn(TOOL_KEYS, tool.name) || policy?.tools?.[TOOL_KEYS[tool.name]] === true;
-  });
+  }).map((tool) => overrideToolDescription(tool, env));
 }
 
 function guardTool(tool) {
@@ -74,4 +98,4 @@ function guardTool(tool) {
   return tool;
 }
 
-module.exports = { TOOL_KEYS, readPolicy, readManualPolicy, selectTools, guardTool };
+module.exports = { TOOL_KEYS, DESCRIPTION_OVERRIDES, readPolicy, readManualPolicy, selectTools, guardTool };

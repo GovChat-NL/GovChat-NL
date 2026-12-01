@@ -622,6 +622,9 @@ services:
       CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}
       N8N_ORCHESTRATOR_POLICY_FILE: /govchat-config/orchestrator-config.json
       N8N_MANUAL_POLICY_FILE: /govchat-config/manual-config.json
+      # Full model-visible description overrides; empty retains the workflow default.
+      N8N_TOPDESK_TOOL_DESCRIPTION: ${N8N_TOPDESK_TOOL_DESCRIPTION:-}
+      N8N_MANUAL_TOOL_DESCRIPTION: ${N8N_MANUAL_TOOL_DESCRIPTION:-}
       GOVCHAT_MANUAL_USER_CONTEXT: ${GOVCHAT_MANUAL_USER_CONTEXT:-true}
       N8N_DOCUMENT_TIKA_URL: ${N8N_DOCUMENT_TIKA_URL:-http://tika:9998/tika}
       N8N_DOCUMENT_MAX_BYTES: ${N8N_DOCUMENT_MAX_BYTES:-10485760}
