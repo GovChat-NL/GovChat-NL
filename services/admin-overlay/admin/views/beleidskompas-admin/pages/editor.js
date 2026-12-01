@@ -21,7 +21,7 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
   if (!tpl) {
     return {
       subtitle: picker,
-      content: h("div", { class: "stack" }, h("p", { class: "empty" }, "Kies een template of maak een nieuw template aan."), h("button", { class: "btn btn-primary", onClick: saveAsNewTemplate }, "Nieuw template")),
+      content: h("div", { class: "stack" }, h("p", { class: "empty" }, "Kies een template of maak een nieuw template aan.")),
     };
   }
 
