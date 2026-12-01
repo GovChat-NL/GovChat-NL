@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { formatRichText, parseAdvice, needsSpecialistTeam } from "../format.js";
+import { formatRichText, parseAdvice, needsSpecialistTeam, progressIconHTML, progressLevel } from "../format.js";
 
 const advice = [
   "⚠️ Demo-antwoord.",
@@ -69,6 +69,14 @@ test("parseAdvice splits the answer into sections, verdicts and disclaimer, and 
 test("parseAdvice reads the progress percentage, and gives none for a report without one", () => {
   assert.equal(parseAdvice("### Voortgang\n**Voortgang:** 75%\n\n**Open vragen:**\n- Wat is de urgentie?").progress, "75");
   assert.equal(parseAdvice(advice).progress, "");
+});
+
+test("the percentage of a report shows as one of three levels, each with its own icon and explanation", () => {
+  assert.deepEqual(["25", "50", "75", "90", "100"].map((p) => progressLevel(p).label), ["Matig", "Matig", "Goed", "Uitstekend", "Uitstekend"]);
+  assert.equal(progressLevel(""), null);
+  const levels = ["25", "75", "100"].map(progressLevel);
+  assert.equal(new Set(levels.map(progressIconHTML)).size, 3);
+  assert.ok(levels.every((level) => level.hint.length > 20 && progressIconHTML(level).startsWith("<svg")));
 });
 
 test("needsSpecialistTeam flags a negative verdict or three open assumptions", () => {
