@@ -50,8 +50,10 @@ const DEFAULT_TEMPLATE = {
   title: 'Beleidskompas',
   disclaimer: 'Deze toepassing is een ondersteunend hulpmiddel en vervangt geen menselijke besluitvorming.',
   specialist_team: 'Bij hoge juridische/financiële impact: betrek concernjurist, financieel adviseur en programmaregisseur.',
-  // Where the assistant refers a user who needs help (see REFERRAL_TOOL in orchestrator.js).
-  specialist_email: 'email123@email.com',
+  // Where the assistant refers a user who needs help (see REFERRAL_TOOL in
+  // orchestrator.js). An administrator fills it in; without an address the
+  // assistant does not refer.
+  specialist_email: '',
   report_disclaimer: DISCLAIMER,
   rules: COMMON_RULES.join('\n'),
   report_prompt: REPORT_PROMPT_TEMPLATE,

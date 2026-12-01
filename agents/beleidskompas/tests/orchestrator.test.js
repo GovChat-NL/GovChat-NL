@@ -239,6 +239,11 @@ test('an answer in which the orchestrator called the kennisteam tool carries the
 
   const answered = buildAnswer({ context: helpContext, agent: { output: 'Beschrijf eerst je casus.', intermediateSteps: [] }, now: 2000 });
   assert.equal(answered.referral, '');
+
+  // Without an address in the template there is no referral, also when the agent called the tool.
+  const noAddress = buildContext({ request: prepare({ currentMessage: 'Kan iemand mij helpen?' }), state, live, stepIds });
+  assert.equal(noAddress.referral, '');
+  assert.equal(buildAnswer({ context: noAddress, agent: { output: 'Ok.', intermediateSteps: [{ action: { tool: REFERRAL_TOOL, toolInput: 'de stappen' } }] }, now: 2000 }).referral, '');
 });
 
 test('the answer to a question that involved two steps names the first one', () => {

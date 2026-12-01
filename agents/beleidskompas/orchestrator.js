@@ -172,7 +172,8 @@ function prepareRequest({ body, headers, env, now }) {
  *  builds on what came before.
  *
  *  From the template: the instruction of the orchestrator (`system_prompt`),
- *  the referral to the kennisteam with its address filled in (`referral`),
+ *  the referral to the kennisteam with its address filled in (`referral`,
+ *  empty when the template has no address: then there is no referral),
  *  the model, and per step what its agent needs (`step_templates`, as JSON
  *  text, because an input of a workflow is text). Only the steps in
  *  `stepIds` count, the steps that have an agent.
@@ -248,7 +249,7 @@ function buildContext({ request, state, live, stepIds }) {
     conversation,
     prompt,
     system_prompt: buildOrchestratorPrompt(steps, flow.orchestrator_prompt),
-    referral: MESSAGES.referral.replace('{{email}}', String(flow.specialist_email || '').trim()),
+    referral: String(flow.specialist_email || '').trim() && MESSAGES.referral.replace('{{email}}', String(flow.specialist_email).trim()),
     model,
     step_templates,
   };
