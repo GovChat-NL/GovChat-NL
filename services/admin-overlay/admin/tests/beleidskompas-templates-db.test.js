@@ -195,6 +195,8 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
       body: JSON.stringify({ filename: "old.md", mime_type: "text/markdown", content_base64: Buffer.from("# Not live").toString("base64") }),
     })).json();
     assert.deepEqual([back.document.id, back.document.available], [old.document.id, true], "uploading the same file brings it back");
+    assert.equal(back.document.index_status, "pending", "a restored document is indexed again");
+    await api.deployVersion(third, third.versions[0].id); // Its version can go live again.
   });
 
   await t.test("an uploaded document is stored in chunks, and keeps them when indexing it again fails", async () => {

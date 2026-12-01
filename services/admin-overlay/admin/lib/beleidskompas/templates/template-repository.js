@@ -9,8 +9,6 @@ const versionView = (v) => ({
   published_at: new Date(v.created_at).toISOString(), published_by: v.created_by,
 });
 
-const documentIdsOf = (flow) => [...new Set((flow.steps || []).flatMap((s) => s.document_ids || []).map(requireId))];
-
 function createTemplateRepository(pool, defaultSettings = {}) {
   async function requireTemplate(db, templateId, lock = false) {
     const { rows } = await db.query(`SELECT * FROM templates WHERE id = $1${lock ? " FOR UPDATE" : ""}`, [requireId(templateId)]);
@@ -19,7 +17,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
   }
 
   async function insertVersion(db, templateId, flow, note = "") {
-    const docIds = documentIdsOf(flow);
+    const docIds = [...new Set((flow.steps || []).flatMap((s) => s.document_ids || []).map(requireId))];
     const { rows } = await db.query(
       `INSERT INTO template_versions (template_id, version, note, snapshot)
        SELECT $1, COALESCE(MAX(version), 0) + 1, $2, $3::jsonb FROM template_versions WHERE template_id = $1 RETURNING *`,
@@ -102,9 +100,8 @@ function createTemplateRepository(pool, defaultSettings = {}) {
       await db.query("LOCK TABLE live IN EXCLUSIVE MODE");
       const { rows } = await db.query("SELECT snapshot FROM template_versions WHERE id = $1 AND template_id = $2", [requireId(versionId), requireId(templateId)]);
       if (!rows[0]) throw new HttpError(404, "Version not found for this template");
-      const docIds = documentIdsOf(rows[0].snapshot);
-      const { rows: [found] } = await db.query("SELECT count(*)::int AS n FROM documents WHERE id = ANY($1::int[]) AND available", [docIds]);
-      if (found.n < docIds.length) throw new HttpError(409, "This version refers to a deleted document and cannot go live");
+      const deleted = await db.query("SELECT 1 FROM version_documents vd JOIN documents d ON d.id = vd.document_id WHERE vd.version_id = $1 AND NOT d.available LIMIT 1", [versionId]);
+      if (deleted.rows[0]) throw new HttpError(409, "This version refers to a deleted document and cannot go live");
       await db.query("INSERT INTO live (template_id, version_id) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET template_id = EXCLUDED.template_id, version_id = EXCLUDED.version_id", [templateId, versionId]);
       await publish(rows[0].snapshot, String(versionId));
       return rows[0].snapshot;
@@ -133,4 +130,4 @@ function createTemplateRepository(pool, defaultSettings = {}) {
   return { getState, getLiveDocumentIds, getTemplate, createTemplate, insertTemplate, saveVersion, deployVersion, deleteTemplate, saveSettings };
 }
 
-module.exports = { createTemplateRepository, documentIdsOf };
+module.exports = { createTemplateRepository };

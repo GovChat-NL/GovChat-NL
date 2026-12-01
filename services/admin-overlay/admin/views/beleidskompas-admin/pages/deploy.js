@@ -29,7 +29,8 @@ export function renderDeploy({ store, render, reload }) {
   const isLive = version.id === tpl.live_version_id;
   // The deleted documents of the chosen version, per step; such a version cannot go live.
   const docsById = new Map(store.documents.map((d) => [d.id, d]));
-  const missing = (version.snapshot.steps || []).flatMap((s) => [...api.stepDocumentIds(s)].filter((id) => !docsById.get(id)?.available).map((id) => `${s.title}: ${docsById.get(id)?.filename ?? "onbekend document"}`));
+  const missing = (version.snapshot.steps || []).flatMap((s) =>
+    [...api.stepDocumentIds(s)].map((id) => docsById.get(id)).filter((d) => d && !d.available).map((d) => `${s.title}: ${d.filename}`));
 
   const deployCard = card(
     "Live zetten",

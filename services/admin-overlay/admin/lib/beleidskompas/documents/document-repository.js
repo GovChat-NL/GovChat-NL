@@ -60,7 +60,7 @@ function createDocumentRepository(pool) {
       `INSERT INTO documents (sha256, filename, content_type, size, preview_text, content) VALUES ($1,$2,$3,$4,$5,$6)
        ON CONFLICT (sha256) DO UPDATE SET available = true,
          filename = CASE WHEN documents.available THEN documents.filename ELSE EXCLUDED.filename END,
-         content = CASE WHEN documents.available THEN documents.content ELSE EXCLUDED.content END,
+         content_type = CASE WHEN documents.available THEN documents.content_type ELSE EXCLUDED.content_type END,
          preview_text = CASE WHEN documents.available THEN documents.preview_text ELSE EXCLUDED.preview_text END,
          index_status = CASE WHEN documents.available THEN documents.index_status ELSE 'pending' END
        RETURNING ${documentColumns}`,
@@ -70,7 +70,7 @@ function createDocumentRepository(pool) {
 
   async function updateDocument(documentId, filename) {
     if (!String(filename || "").trim()) throw new HttpError(400, "Filename is required");
-    const { rows } = await pool.query(`UPDATE documents SET filename = $2 WHERE id = $1 RETURNING ${documentColumns}`, [requireId(documentId), filename.trim()]);
+    const { rows } = await pool.query(`UPDATE documents SET filename = $2 WHERE id = $1 AND available RETURNING ${documentColumns}`, [requireId(documentId), filename.trim()]);
     if (!rows[0]) throw new HttpError(404, "Document not found");
     return rows[0];
   }

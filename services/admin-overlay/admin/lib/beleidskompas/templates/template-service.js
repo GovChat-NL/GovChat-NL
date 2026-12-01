@@ -10,7 +10,10 @@
 
 const { HttpError } = require("../shared/errors");
 const { inTransaction } = require("../shared/transaction");
-const { documentIdsOf } = require("./template-repository");
+
+function documentIdsOf(flow) {
+  return [...new Set((flow.steps || []).flatMap((step) => step.document_ids || []))];
+}
 
 function createTemplateService({ pool, templates, documents }) {
   /** The newest version of a template, with the files of its documents. */

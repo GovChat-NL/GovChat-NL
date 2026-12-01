@@ -19,7 +19,8 @@ const canUpload = (file) => UPLOAD_FORMATS.some((format) => file.name.toLowerCas
 const REFRESH_EVERY_MS = 3000;
 let refreshTimer = null;
 
-const isBusy = (doc) => doc.index_status === "pending" || doc.index_status === "indexing";
+// A deleted document is never indexed again, so it is never busy.
+const isBusy = (doc) => doc.available && (doc.index_status === "pending" || doc.index_status === "indexing");
 const statusesOf = (docs) => docs.map((doc) => `${doc.id}:${doc.index_status}`).join();
 const onThisPage = () => location.hash.includes("editor/documents");
 
