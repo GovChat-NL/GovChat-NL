@@ -7888,12 +7888,20 @@
     {
       "origin": "repo",
       "path": "scripts/n8n-orchestrator-tool-policy.js",
-      "sha256": "7c95e0a47ca3ec8266eb4dfd58420aa802ae4ae2153f90574a019c92ceca43bf",
+      "sha256": "3876566c947d53af23e02ae043b22f70bb244571743bab7e712cbefe1603026e",
       "entries": [
+        {
+          "code": "Invalid tool description override: ${key}",
+          "message": "",
+          "line": 26,
+          "article": "err-unknown_provider_error",
+          "exclusion": "Dynamische exception-/provider-/SSO-tekst: geen vaste foutcode en geen betrouwbare tekstmatching. Gebruik probleem-algemeen; ErrorTypes-symbolen worden daarnaast als vaste enum geïnventariseerd.",
+          "relevance": "Fallback zonder diagnose."
+        },
         {
           "code": "GovChat manual is disabled or unavailable",
           "message": "GovChat manual is disabled or unavailable",
-          "line": 55,
+          "line": 79,
           "article": "err-govchat-manual-is-disabled-or-unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -7903,7 +7911,7 @@
         {
           "code": "MANUAL_UNAVAILABLE",
           "message": "",
-          "line": 55,
+          "line": 79,
           "article": "err-manual_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -7913,7 +7921,7 @@
         {
           "code": "GovChat utility tool policy is unavailable",
           "message": "GovChat utility tool policy is unavailable",
-          "line": 68,
+          "line": 92,
           "article": "err-govchat-utility-tool-policy-is-unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -7923,7 +7931,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 69,
+          "line": 93,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -7933,7 +7941,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 69,
+          "line": 93,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
