@@ -1,6 +1,54 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), os = require("node:os"), path = require("node:path");
 const builder = require("../../scripts/orchestrator-manual-workflow"), policy = require("../../scripts/n8n-orchestrator-tool-policy");
+test("published prompts point to the real manual entrypoints and distinguish lookup failures", () => {
+  const workflow = JSON.parse(fs.readFileSync(path.join(__dirname, "../../agents/n8n/workflows/algemeen/orchestrator-litellm.json"), "utf8"))[0];
+  const agents = workflow.nodes.filter(n => ["AIAgentOrchestrator", "AIAgentAuthorizedMcp", "AIAgentInternal"].includes(n.id));
+  assert.ok(agents.length >= 2);
+  for (const agent of agents) {
+    const expression = agent.parameters.options.systemMessage;
+    const output = new Function("$json", "return " + expression.slice(3, -2))({
+      orchestratorPrompt: "Organisatiebeleid blijft behouden", body: { streamId: "12345678-1234-4234-8234-123456789abc" },
+    });
+    assert.match(output, /knop ‘Handleiding’ naast de footertekst onder het chatinvoerveld/);
+    assert.match(output, /Op mobiel staat de handleidingknop rechtsonder/);
+    assert.match(output, /Verwijs niet naar een vraagteken/);
+    assert.match(output, /geen resultaat.*niet dat de hele handleiding onbeschikbaar is/);
+    assert.match(output, /gewijzigde revisie.*actuele inhoudsopgave/);
+    assert.match(output, /tool.*onbereikbaar.*niet.*browserhandleiding.*onbeschikbaar/);
+    assert.doesNotMatch(output, /Bij disabled, unavailable, geen resultaat of gewijzigde revisie/);
+    assert.ok(output.startsWith("Organisatiebeleid blijft behouden"));
+    assert.ok(output.endsWith("\n[govchat-stream-id:12345678-1234-4234-8234-123456789abc]"));
+  }
+  const description = workflow.nodes.find(n => n.id === "ToolManual").parameters.toolDescription;
+  assert.match(description, /naast de footertekst onder het chatinvoerveld/);
+  // Pin the wording to the native UI contract, not to a guessed help icon.
+  const patch = fs.readFileSync(path.join(__dirname, "../../scripts/patch-manual-native.js"), "utf8");
+  assert.match(patch, /data-govchat-manual-footer="native"/);
+  assert.match(patch, /data-govchat-manual-slot="desktop"/);
+  assert.match(patch, /bottom-0 right-0.*data-govchat-manual-slot="mobile"/);
+});
+test("manual guidance upgrades every previous prompt in place without duplicate rules", () => {
+  for (const previous of [builder.LEGACY_RULE, builder.PREVIOUS_RULE, builder.PREVIOUS_CURRENT_RULE]) {
+    for (const userRule of [builder.PREVIOUS_USER_RULE, builder.PREVIOUS_CURRENT_USER_RULE]) {
+      for (const dynamic of [false, true]) {
+        const old = "Organisatiebeleid " + previous + " " + userRule + "\n[govchat-stream-id:abc]";
+        const expression = dynamic ? "={{ " + JSON.stringify(old) + " }}" : old;
+        const graph = { nodes: [{ id: "AIAgentOrchestrator", name: "Agent", parameters: { options: { systemMessage: expression } } }], connections: {} };
+        builder.applyManualTool(graph);
+        const upgraded = graph.nodes[0].parameters.options.systemMessage;
+        const output = dynamic ? new Function("return " + upgraded.slice(3, -2))() : upgraded;
+        assert.equal(output.split(builder.RULE).length - 1, 1);
+        assert.equal(output.split(builder.USER_RULE).length - 1, 1);
+        assert.doesNotMatch(output, /Bij fouten: meld veilig dat de handleiding niet beschikbaar is/);
+        assert.ok(output.startsWith("Organisatiebeleid "));
+        assert.ok(output.endsWith("\n[govchat-stream-id:abc]"));
+        const before = JSON.stringify(graph); builder.applyManualTool(graph);
+        assert.equal(JSON.stringify(graph), before);
+      }
+    }
+  }
+});
 test("both orchestrator routes preserve prompt/name expression and final stream correlation", () => {
   const workflow = JSON.parse(fs.readFileSync(path.join(__dirname, "../../agents/n8n/workflows/algemeen/orchestrator-litellm.json"), "utf8"))[0];
   const before = JSON.stringify(workflow); builder.applyManualTool(workflow); assert.equal(JSON.stringify(workflow), before);

@@ -21,6 +21,40 @@ The manual is disabled by default. Automatic opening is independent and defaults
 
 The retained [reader export](../agents/n8n/workflows/govchat-manual-read.json) keeps its workflow/node IDs for compatible private callers but now uses builtin Set/HTTP/Set nodes, explicit JSON content and same-owner caller policy. Missing proof remains empty and is rejected by user-context backend verification. [Deployment migration](../scripts/internal-orchestrator-workflow.js) restores manual prompt/tool integration after the shared common-prompt reset. Existing seeded installations must explicitly reimport the updated exports using the supported [bootstrap force setting](../n8n/bootstrap.js:473); existing seed markers alone do not prove that new templates were installed.
 
+## Assistant guidance and lookup fallback
+
+On desktop, the **Handleiding** button is next to the footer text below the chat
+input, not a question-mark icon. Mobile has a separate manual button at the bottom
+right; the account menu's Help & FAQ can also open the enabled manual. These are
+fixed UI entrypoints, not passage citations. The assistant must describe visibility
+conditionally when the current user's enabled state is unknown.
+
+The deployed environment masterprompt may still contain the exact obsolete phrase
+“handleiding via het vraagteken rechtsonder”. The authenticated
+[runtime prompt route](../services/admin-overlay/admin/lib/orchestrator-prompt-routes.js)
+replaces only that phrase in its model-facing copy with the manual button below the
+chat input; the shared technical prompt supplies the full desktop/mobile detail.
+This applies to environment and admin overrides, preserves the remaining policy
+and length bound, and never writes private configuration. Admin reads and stored
+bytes remain exact. Administrators should also review that old sentence in their
+own masterprompt; unrelated references to other applications are not rewritten.
+
+The shared manual prompt and tool description distinguish an empty search result,
+a stale publication revision and chatbot-tool unavailability. An empty result does
+not make the whole manual unavailable. A stale revision requires a fresh table of
+contents or search before using newly returned IDs, revisions and links. A missing,
+disabled or unreachable tool does not prove the browser manual is unavailable:
+suggest the manual button conditionally, and Problems only if the manual opens.
+Keep source restrictions, current-user authorization and safe error handling intact.
+
+Both orchestrator routes receive these instructions from the
+[manual workflow builder](../scripts/orchestrator-manual-workflow.js). Its migration
+replaces previous prompt literals in place and is repeat-safe; the checked-in
+workflow export must be updated too. Existing installations need an explicit
+workflow reimport after review (see the bootstrap instructions above); a PR does
+not change a running n8n workflow or an administrator's stored organization masterprompt.
+The runtime compatibility fix also requires deployment of the updated admin backend.
+
 ## Model and publication
 
 [manual-model.js](../services/admin-overlay/admin/lib/manual-model.js) validates and compiles one model for browser, internal agent and administrator audiences. [manual-store.js](../services/admin-overlay/admin/lib/manual-store.js) manages draft/live revisions, revision conflicts, explicit reset, history and fail-closed private storage. Admin overrides take precedence over deployment defaults and the selected profile. Explicit empty strings and false values are preserved.
