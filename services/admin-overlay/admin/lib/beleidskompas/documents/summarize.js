@@ -13,9 +13,10 @@ const REQUEST_TIMEOUT_MS = 60000;
 // The name LiteLLM gives the chat model.
 const SUMMARY_MODEL = "govchat-default";
 
-// The start of a document says what it is about, so the model reads only
-// this many characters of it.
-const TEXT_TO_READ = 12000;
+// The model reads a document in full, up to this many characters (about 130
+// pages). Of a larger document it reads the start, so the call stays within
+// what the model can take.
+const TEXT_TO_READ = 400000;
 
 const INSTRUCTION =
   "Beschrijf in hooguit drie zinnen waar dit document over gaat en welke onderwerpen erin staan. Geef alleen de beschrijving, zonder inleiding.";
