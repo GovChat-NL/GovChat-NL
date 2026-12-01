@@ -55,3 +55,33 @@ test('actual n8n V3 binding overlay filters private tools in regular and model m
     }
   }
 });
+
+test('native V3 binding applies local descriptions to both tool sets after access filtering', t => {
+  const directory = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'description-native-'));
+  const policy = path.join(directory, 'manual.json');
+  fs.writeFileSync(policy, JSON.stringify({ schemaVersion: 1, enabled: true, agentEnabled: true,
+    revision: '12345678-1234-1234-1234-123456789abc' }));
+  const values = { N8N_TOPDESK_TOOL_DESCRIPTION: 'Local P&O',
+    N8N_MANUAL_TOOL_DESCRIPTION: 'Only GovChat', N8N_MANUAL_POLICY_FILE: policy };
+  const old = Object.fromEntries(Object.keys(values).map(k => [k, process.env[k]]));
+  Object.assign(process.env, values);
+  t.after(() => {
+    for (const [k, v] of Object.entries(old)) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+    fs.rmSync(directory, { recursive: true, force: true });
+  });
+  const filename = path.join(dist, 'nodes/agents/Agent/agents/ToolsAgent/V3/helpers/createAgentSequence.js');
+  const compiled = new Module(filename, module); compiled.filename = filename;
+  compiled.paths = Module._nodeModulePaths(path.dirname(filename));
+  compiled._compile(fs.readFileSync(filename, 'utf8') + '\nexports.testGetAllTools = getAllTools;', filename);
+  const makeTools = () => [
+    { name: node.name, description: '[GOVCHAT_TOPDESK_AVAILABLE] Default TOPdesk' },
+    { name: node.name, description: '[GOVCHAT_TOPDESK_UNAVAILABLE] Denied' },
+    { name: 'govchat_manual_tool', description: 'Default manual' },
+  ];
+  const tools = compiled.exports.testGetAllTools({ metadata: { tools: makeTools() } }, makeTools());
+  assert.equal(tools.length, 4);
+  for (const tool of tools) assert.equal(tool.description, tool.name === node.name
+    ? '[GOVCHAT_TOPDESK_AVAILABLE] Local P&O' : 'Only GovChat');
+});
