@@ -28,7 +28,12 @@ function createAuthority({ context, token, now = Date.now, ttl = 180000, maximum
       prune();
       if (records.size >= maximum) throw new Error("Manual request capacity exhausted");
       handle = random(); const request = random();
-      const cookie = String(req.headers.cookie || "").slice(0, 8192).split(";").map(value => value.trim()).filter(value => /^(token_provider|openid_user_id)=[A-Za-z0-9_-]{1,100}$/.test(value)).join("; ");
+      // Retain the bounded native-signed identity JWT for every later native
+      // revalidation. Omitting its dots/length breaks OpenID strategy selection
+      // at bind/resolve even when the initial request was authenticated.
+      const cookie = String(req.headers.cookie || "").slice(0, 8192).split(";").map(value => value.trim()).filter(value =>
+        /^token_provider=[A-Za-z0-9_-]{1,100}$/.test(value) || /^openid_user_id=[A-Za-z0-9_.-]{1,2048}$/.test(value)
+      ).join("; ");
       const rawUserAgent = String(req.headers["user-agent"] || "");
       const userAgent = rawUserAgent.length <= 512 && !/[\r\n]/.test(rawUserAgent) ? rawUserAgent : "";
       records.set(handle, { authorization: req.headers.authorization, cookie, userAgent, id, request, expires: now() + ttl, binding: null, reads: 0 });

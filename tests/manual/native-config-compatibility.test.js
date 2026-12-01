@@ -68,3 +68,88 @@ test('request authority retains bounded original browser header privately for bi
   res.emit('close');
   assert.equal(await authority.operate('resolve', { ...proof, binding }, 'Bearer owned-service-token'), null);
 });
+
+test('native OpenID selectors retain the complete signed identity cookie on every trusted context read', async () => {
+  const payload = Buffer.from(JSON.stringify({ id: '000000000000000000000001', iat: 1700000000, exp: 1700000300 })).toString('base64url');
+  const signedIdentity = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${payload}.${'s'.repeat(43)}`;
+  assert.ok(signedIdentity.length > 100);
+  const expected = `token_provider=openid; openid_user_id=${signedIdentity}`;
+  const requests = [];
+  const context = createManualContext({ baseUrl: 'http://native.invalid', fetchImpl: async (url, options) => {
+    requests.push(options.headers);
+    if (options.headers.cookie !== expected) return { ok: false };
+    const body = url.endsWith('/api/user') ? { id: 'owned-test-user', role: 'USER' }
+      : url.endsWith('/api/config') ? { interface: { prompts: true } }
+        : url.endsWith('/api/roles/USER') ? { name: 'USER', permissions: { PROMPTS: { USE: true } } }
+          : { disabled: false };
+    return { ok: true, text: async () => JSON.stringify(body) };
+  } });
+  const headers = { authorization: 'Bearer delegated-test-token', cookie: `${expected}; refreshToken=private-provider-refresh; session=private-session; arbitrary=ignored`, 'user-agent': browserAgent };
+  const trusted = await context.user({ get: name => headers[name] });
+  assert.equal(trusted?.userId, 'owned-test-user');
+  assert.ok(trusted.capabilities.includes('upload'));
+  assert.ok(trusted.rights.includes('prompts.use'));
+  assert.equal(requests.length, 5);
+  for (const forwarded of requests) {
+    assert.equal(forwarded.cookie, expected);
+    assert.equal(forwarded.authorization, headers.authorization);
+    assert.ok(!JSON.stringify(forwarded).includes('private-provider-refresh'));
+    assert.ok(!JSON.stringify(forwarded).includes('private-session'));
+  }
+});
+
+test('OpenID cookie forwarding remains bounded and native rejection or role changes never grant access', async () => {
+  for (const cookie of ['openid_user_id=' + 'x'.repeat(2049), 'openid_user_id=bad\r\nx-role:ADMIN', 'refreshToken=secret; session=secret']) {
+    const forwarded = [];
+    const context = createManualContext({ baseUrl: 'http://native.invalid', fetchImpl: async (url, options) => {
+      forwarded.push(options.headers);
+      return { ok: false };
+    } });
+    assert.equal(await context.user({ get: name => ({ authorization: 'Bearer unverified', cookie })[name] }), null);
+    assert.ok(forwarded.every(headers => headers.cookie === undefined));
+  }
+  let reads = 0;
+  const context = createManualContext({ baseUrl: 'http://native.invalid', fetchImpl: async url => {
+    const body = url.endsWith('/api/user') ? { id: 'owned-test-user', role: ++reads === 1 ? 'USER' : 'ADMIN' }
+      : url.endsWith('/api/config') ? { interface: {} }
+        : url.endsWith('/api/roles/USER') ? { name: 'USER', permissions: { PROMPTS: { USE: true } } } : {};
+    return { ok: true, text: async () => JSON.stringify(body) };
+  } });
+  assert.equal(await context.user({ get: name => name === 'authorization' ? 'Bearer native-token' : undefined }), null);
+});
+
+test('OpenID request authority preserves signed selectors through issue, bind and resolve without leaking credentials', async () => {
+  const payload = Buffer.from(JSON.stringify({ id: '000000000000000000000001', iat: 1700000000, exp: 1700000300 })).toString('base64url');
+  const signedIdentity = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${payload}.${'s'.repeat(43)}`;
+  const selectedCookies = `token_provider=openid; openid_user_id=${signedIdentity}`;
+  let revoked = false;
+  const requests = [];
+  const context = createManualContext({ baseUrl: 'http://native.invalid', fetchImpl: async (url, options) => {
+    requests.push(options.headers);
+    if (revoked || options.headers.cookie !== selectedCookies) return { ok: false };
+    const body = url.endsWith('/api/user') ? { id: 'owned-test-user', role: 'USER' }
+      : url.endsWith('/api/config') ? { interface: { prompts: true } }
+        : url.endsWith('/api/roles/USER') ? { name: 'USER', permissions: { PROMPTS: { USE: true } } } : { disabled: false };
+    return { ok: true, text: async () => JSON.stringify(body) };
+  } });
+  const authority = createAuthority({ context, token: 'owned-service-token' });
+  const res = new EventEmitter();
+  const proof = await authority.issue({ user: { id: 'owned-test-user' }, headers: {
+    authorization: 'Bearer owned-delegated-token', cookie: `${selectedCookies}; refreshToken=private-refresh; session=private-session`, 'user-agent': browserAgent,
+  }, res });
+  assert.ok(proof);
+  const request = { ...proof, binding: 'b'.repeat(43) };
+  assert.deepEqual(await authority.operate('bind', request, 'Bearer owned-service-token'), { ok: true });
+  const resolved = await authority.operate('resolve', request, 'Bearer owned-service-token');
+  assert.equal(resolved?.context.userId, 'owned-test-user');
+  assert.ok(resolved.context.rights.includes('prompts.use'));
+  assert.equal(requests.length, 15);
+  assert.ok(requests.every(headers => headers.cookie === selectedCookies));
+  for (const secret of [signedIdentity, 'owned-delegated-token', 'private-refresh', 'private-session']) {
+    assert.ok(!JSON.stringify({ proof, resolved }).includes(secret));
+  }
+  revoked = true;
+  assert.equal(await authority.operate('resolve', request, 'Bearer owned-service-token'), null);
+  assert.equal(authority.size(), 0);
+  res.emit('close');
+});
