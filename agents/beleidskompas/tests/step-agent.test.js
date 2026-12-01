@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { DISCLAIMER, COMMON_RULES, REPORT_PROMPT_TEMPLATE, CONVERSATION_PROMPT_TEMPLATE } = require('../shared');
-const { buildAssignment, processReply, buildResult } = require('../step-agent');
+const { CITING_INSTRUCTION, buildAssignment, processReply, buildResult } = require('../step-agent');
 const { STEPS } = require('../generate-workflow');
 const { DEFAULT_TEMPLATE, stepFromTemplate } = require('../template');
 // The id of a default substep, by its number in the default template.
@@ -90,6 +90,14 @@ test('any other assignment is a question: about one substep, or about the whole 
   assert.ok(one.system_prompt.includes('Deelstap 1.2:') && !one.system_prompt.includes('Deelstap 1.1:'));
 });
 
+test('the agent is told how to cite for a report, and not for a question', () => {
+  const report = buildAssignment({ input });
+  const question = buildAssignment({ input: { ...input, assignment: 'Waarom beperkt?' } });
+
+  assert.ok(report.system_prompt.endsWith(CITING_INSTRUCTION));
+  assert.ok(!question.system_prompt.includes(CITING_INSTRUCTION));
+});
+
 test('the model names a moved substep by its new label, and the report is stored under its id', () => {
   // Overheidsinterventie, the second substep, is moved to the top of step 1.
   const [first, second, ...rest] = DEFAULT_TEMPLATE.steps[0].substeps;
@@ -120,39 +128,11 @@ test('the reply for a report is stored with the step heading and the disclaimer,
   assert.equal(processed.error, null);
 });
 
-test('a report is stored with the documents the agent searched, each passage once', () => {
-  const chunk = (documentId, filename, number, page, location = `pagina ${page}`) => ({
-    document_id: documentId, filename, chunk_number: number, heading: `Kop ${number}`, text: `Tekst ${number}`, location, page, similarity: 0.5, score: 0.03,
-  });
-  // What n8n hands the agent: the answer of the HTTP call in a list, as text.
-  const search = (chunks) => ({ action: { tool: 'Zoeken_in_documenten' }, observation: JSON.stringify([{ document_count: 2, chunks }]) });
-  const searched = {
-    output: reply,
-    intermediateSteps: [
-      search([chunk('6', 'kader.pdf', 67, 39), chunk('6', 'kader.pdf', 8, 9), chunk('7', 'koffer.xlsx', 2, null, 'werkblad Rollen')]),
-      search([chunk('6', 'kader.pdf', 8, 9), chunk('6', 'kader.pdf', 9, 9)]),
-    ],
-  };
-
-  assert.deepEqual(processReply({ assignment, agent: searched }).citations, [
-    {
-      id: '6',
-      filename: 'kader.pdf',
-      pages: [9, 39],
-      passages: [
-        { heading: 'Kop 8', location: 'pagina 9', text: 'Tekst 8' },
-        { heading: 'Kop 9', location: 'pagina 9', text: 'Tekst 9' },
-        { heading: 'Kop 67', location: 'pagina 39', text: 'Tekst 67' },
-      ],
-    },
-    { id: '7', filename: 'koffer.xlsx', pages: [], passages: [{ heading: 'Kop 2', location: 'werkblad Rollen', text: 'Tekst 2' }] },
-  ]);
-  assert.deepEqual(processReply({ assignment, agent }).citations, []);
-});
-
 test('the orchestrator gets the report as it was stored', () => {
   const processed = processReply({ assignment, agent });
-  const result = buildResult({ assignment, reply: processed, saved: { version: 3 } });
+  // The store put markers in place of the references the agent wrote.
+  const saved = { version: 3, text: 'Het rapport met markers [^1].' };
+  const result = buildResult({ assignment, reply: processed, saved });
   assert.deepEqual(result, {
     kind: 'report',
     step_id: 'stap1',
@@ -160,7 +140,7 @@ test('the orchestrator gets the report as it was stored', () => {
     saved: true,
     version: 3,
     error: null,
-    report: processed.report_text,
+    report: saved.text,
     tools: [],
   });
 });

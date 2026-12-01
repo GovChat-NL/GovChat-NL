@@ -409,7 +409,7 @@ function documentSearchToolNode(step, position) {
     },
     toolDescription: [
       'Zoekt in de documenten die de beheerder aan deze stap heeft gekoppeld.',
-      'Geeft de passages terug die het best bij de zoekvraag passen, de beste eerst, elk met het document, het kopje en de pagina.',
+      'Geeft de passages terug die het best bij de zoekvraag passen, de beste eerst, elk met een id, het document, het kopje en de pagina.',
       'Zoek voordat je een deelstap uitwerkt, en bij een vraag waarop het antwoord in de documenten kan staan.',
       'Zoek opnieuw met een andere zoekvraag als je over meer dan één onderwerp iets nodig hebt.',
       'Is document_count 0, dan heeft deze stap geen documenten.',
@@ -426,6 +426,7 @@ function buildStepAgentWorkflow(step) {
     triggerNode(at(0, 1), STEP_AGENT_INPUTS),
 
     codeNode('Opdracht opbouwen', at(1, 1), {
+      constants: { CITING_INSTRUCTION: stepAgent.CITING_INSTRUCTION },
       functions: ['asksForReport', 'buildSystemPrompt', 'buildUserPrompt', 'readStepTemplate', 'buildAssignment'],
       run: 'return [{ json: buildAssignment({ input: $json }) }];',
     }),
@@ -441,7 +442,7 @@ function buildStepAgentWorkflow(step) {
     documentSearchToolNode(step, at(4, 1)),
 
     codeNode('Antwoord verwerken', at(5, 0), {
-      functions: ['toolCalls', 'nodeError', 'unwrapCodeBlock', 'chunksOfSearch', 'searchedChunks', 'citationsOf', 'processReply'],
+      functions: ['toolCalls', 'nodeError', 'unwrapCodeBlock', 'processReply'],
       run: `return [{ json: processReply({ assignment: ${outputOf('Opdracht opbouwen')}, agent: $json }) }];`,
     }),
 
@@ -451,7 +452,7 @@ function buildStepAgentWorkflow(step) {
       method: 'POST',
       caseId: '$json.case_id',
       casePath: '/reports',
-      body: { user_id: '$json.user_id', substep_id: '$json.substep_id', text: '$json.report_text', citations: '$json.citations' },
+      body: { user_id: '$json.user_id', step_id: '$json.step_id', substep_id: '$json.substep_id', text: '$json.report_text' },
     }),
 
     codeNode('Resultaat voor de orchestrator', at(8, 1), {

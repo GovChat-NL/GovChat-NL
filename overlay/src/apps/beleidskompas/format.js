@@ -224,7 +224,8 @@ export function parseAdvice(text) {
   body.split("\n").forEach((line) => {
     const heading = /^#{2,6}\s*(.+)$/.exec(line);
     if (heading) {
-      current = { heading: heading[1].trim(), lines: [] };
+      // A heading is shown as plain text, without markers.
+      current = { heading: heading[1].replace(MARKER, "").trim(), lines: [] };
       sections.push(current);
       return;
     }
