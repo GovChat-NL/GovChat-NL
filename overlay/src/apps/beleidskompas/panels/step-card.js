@@ -7,10 +7,11 @@
 
 import { escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { formatRichText, formatTime, needsSpecialistTeam, parseAdvice, verdictClass } from "../format.js";
-import { citationButtonHTML, openCitationFromClick, openStepInfo } from "../popups.js";
+import { formatRichText, formatTime, needsSpecialistTeam, parseAdvice, sourcesOf, verdictClass } from "../format.js";
+import { citationButtonHTML, openCitationFromClick, openCitationPreview, openStepInfo } from "../popups.js";
 
-function adviceHTML(advice, specialistTeam) {
+/** `cited` are the citations of the report, for the markers in its sections. */
+function adviceHTML(advice, specialistTeam, cited) {
   const collapsedByDefault = (heading) => /redenering|aannames/i.test(heading);
   const blocks = advice.sections
     // The list of sources is in the message itself (for the normal
@@ -23,7 +24,7 @@ function adviceHTML(advice, specialistTeam) {
         : "";
       return `<details class="gc-bk-advice-block"${open}><summary><span class="gc-bk-advice-heading">${escapeHTML(
         s.heading,
-      )}</span>${badge}</summary><div class="gc-bk-advice-text">${formatRichText(s.text)}</div></details>`;
+      )}</span>${badge}</summary><div class="gc-bk-advice-text">${formatRichText(s.text, cited)}</div></details>`;
     })
     .join("");
 
@@ -57,10 +58,20 @@ export function setupStepCard(store, { specialistTeam, requestReport }) {
   const reportMetaEl = requireElement("gc-bk-report-meta");
   const reportSourcesEl = requireElement("gc-bk-report-sources");
 
+  /** The sources under the report of the active substep: the documents
+   *  its markers cite. A report from before the markers has no markers and
+   *  comes with its sources. */
+  function reportSources() {
+    const data = store.substepResult(store.activeSubstep().id);
+    const cited = store.citationsOf(data.report_text);
+    return cited.length ? sourcesOf(cited) : data.citations;
+  }
+
   function renderStepCard() {
     const substep = store.activeSubstep();
     const step = substep.step;
     const data = store.substepResult(substep.id);
+    const cited = store.citationsOf(data.report_text);
     formTitleEl.textContent = `Stap ${step.nr} · ${step.title} · ${substep.label} ${substep.title}`;
     reportStatusEl.textContent = data.report_text ? `Uitwerking beschikbaar voor deelstap ${substep.label}.` : "";
     staleEl.hidden = !store.talkedSinceReport(substep.id);
@@ -81,8 +92,8 @@ export function setupStepCard(store, { specialistTeam, requestReport }) {
     progressEl.hidden = !progress;
     progressEl.textContent = `${progress}%`;
     progressEl.className = `gc-bk-verdict ${Number(progress) >= 90 ? "is-yes" : "is-unclear"}`;
-    if (advice) reportBodyEl.innerHTML = adviceHTML(advice, specialistTeam);
-    else if (hasReport) reportBodyEl.innerHTML = formatRichText(data.report_text);
+    if (advice) reportBodyEl.innerHTML = adviceHTML(advice, specialistTeam, cited);
+    else if (hasReport) reportBodyEl.innerHTML = formatRichText(data.report_text, cited);
     else if (busy) reportBodyEl.textContent = "";
     else if (!store.caseStarted()) reportBodyEl.textContent = "Beschrijf je casus in de chat om te beginnen. De uitwerking van elke deelstap verschijnt hier.";
     else reportBodyEl.textContent = "Deze deelstap is nog niet uitgewerkt.";
@@ -96,7 +107,7 @@ export function setupStepCard(store, { specialistTeam, requestReport }) {
           trace.matched_docs || 0,
         )}${tsText}`
       : "";
-    reportSourcesEl.innerHTML = data.citations.map(citationButtonHTML).join("");
+    reportSourcesEl.innerHTML = reportSources().map(citationButtonHTML).join("");
 
     prevBtn.disabled = state.activeSubstep <= 0;
     nextBtn.disabled = state.activeSubstep >= substeps.length - 1;
@@ -130,7 +141,14 @@ export function setupStepCard(store, { specialistTeam, requestReport }) {
   }
 
   stepInfoBtn.addEventListener("click", () => openStepInfo(store.activeStep()));
-  reportSourcesEl.addEventListener("click", (e) => openCitationFromClick(e, store.substepResult(store.activeSubstep().id).citations));
+  reportSourcesEl.addEventListener("click", (e) => openCitationFromClick(e, reportSources()));
+  // The report is redrawn as a whole, so one click listener on the report
+  // itself. A click on the number of a citation shows that citation.
+  reportBodyEl.addEventListener("click", (e) => {
+    const number = e.target.closest(".gc-bk-ref")?.getAttribute("data-citation");
+    const citation = state.citations.find((candidate) => candidate.number === Number(number));
+    if (citation) openCitationPreview(sourcesOf([citation])[0]);
+  });
   prevBtn.addEventListener("click", () => store.setActiveSubstep(state.activeSubstep - 1));
   nextBtn.addEventListener("click", () => store.setActiveSubstep(state.activeSubstep + 1));
   reportBtn.addEventListener("click", requestReportForThisOrNext);

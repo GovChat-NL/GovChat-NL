@@ -246,6 +246,15 @@ export async function fetchCaseState(caseId) {
   return resp.json();
 }
 
+/** The citations of a case: what the markers in its reports and answers
+ *  point to. */
+export async function fetchCaseCitations(caseId) {
+  const resp = await fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/citations`, { cache: "no-store" });
+  if (!resp.ok) throw new Error(`Kon de bronnen van de casus niet ophalen (HTTP ${resp.status}).`);
+  const { citations } = await resp.json();
+  return Array.isArray(citations) ? citations : [];
+}
+
 /** Turns the state from the store into what the screen works with: the
  *  report per substep (`results`, in the shape of the step cards), the
  *  chat messages and the substep with the newest report

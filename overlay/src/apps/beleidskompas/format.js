@@ -1,7 +1,7 @@
 // Helpers for the Beleidskompas screen that do not touch the page: reading
 // the structured advice and formatting text, dates and sources.
 
-import { escapeHTML } from "../../shared/html.js";
+import { escapeAttr, escapeHTML } from "../../shared/html.js";
 
 /** The sources of a report as the page shows them: the documents the
  *  assistant searched, each with the pages and the passages it got from
@@ -22,6 +22,64 @@ export function normalizeCitations(input) {
         : [],
     }))
     .filter((citation) => citation.id);
+}
+
+// A marker in the text of a report or an answer, with the space before
+// it: " [^3]". The 3 is the number of a citation of the case.
+const MARKER = /\s*\[\^(\d+)\]/g;
+
+/** The numbers in the markers of `text`, in the order of the markers. */
+function markerNumbers(text) {
+  return [...String(text || "").matchAll(MARKER)].map((marker) => Number(marker[1]));
+}
+
+/** The citations a text points to with its markers, in the order the
+ *  markers stand in the text, each citation once. `citations` are the
+ *  citations of the case. A marker without a citation is left out.
+ *
+ *  The place of a citation in this list, counted from 1, is the number the
+ *  user sees for it in this text. */
+export function citationsInText(text, citations) {
+  const cited = [];
+  for (const number of markerNumbers(text)) {
+    const citation = citations.find((candidate) => candidate.number === number);
+    if (citation && !cited.includes(citation)) cited.push(citation);
+  }
+  return cited;
+}
+
+/** The citations of a text as the sources under it: per document the pages
+ *  and the passages that were cited from it. `cited` is what
+ *  citationsInText returned.
+ *
+ *  `used` tells the preview of a source that its passages are what the
+ *  assistant used, not everything it read. */
+export function sourcesOf(cited) {
+  const documentIds = [...new Set(cited.map((citation) => citation.document_id))];
+
+  return documentIds.map((documentId) => {
+    const ofDocument = cited.filter((citation) => citation.document_id === documentId);
+    const pages = ofDocument.map((citation) => citation.page).filter(Number.isInteger);
+
+    return {
+      id: documentId,
+      filename: ofDocument[0].filename,
+      pages: [...new Set(pages)].sort((a, b) => a - b),
+      passages: ofDocument.map(({ heading, location, text, quote }) => ({ heading, location, text, quote })),
+      used: true,
+    };
+  });
+}
+
+/** The text of a passage as HTML. When the passage says which piece the
+ *  assistant used (`quote`), that piece is marked. */
+export function passageHTML(passage) {
+  const { text, quote } = passage;
+  if (!quote) return escapeHTML(text);
+  const before = escapeHTML(text.slice(0, quote.start));
+  const used = escapeHTML(text.slice(quote.start, quote.end));
+  const after = escapeHTML(text.slice(quote.end));
+  return `${before}<mark class="gc-bk-doc-quote">${used}</mark>${after}`;
 }
 
 export function formatTime(ts) {
@@ -77,7 +135,7 @@ function listHTML(list) {
  *  The model's line breaks must be kept, but the whitespace of the
  *  surrounding HTML templates must not, so pre-wrap is set only on this
  *  .gc-bk-pre and not on the containers around it. */
-export function formatRichText(text) {
+function richTextHTML(text) {
   const lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
   if (!lines.some((line) => LIST_ITEM.test(line))) {
     return `<span class="gc-bk-pre">${formatInline(lines.join("\n"))}</span>`;
@@ -118,6 +176,27 @@ export function formatRichText(text) {
   closeList();
   blocks.push(textBlockHTML(textLines));
   return `<div class="gc-bk-rich">${blocks.join("")}</div>`;
+}
+
+/** `html` with a button in place of every marker. The button shows the
+ *  number the user sees for the citation: its place in `cited`, counted
+ *  from 1. A marker whose citation is not in `cited` shows nothing. */
+function markersAsButtons(html, cited) {
+  return html.replace(MARKER, (marker, number) => {
+    const citation = cited.find((candidate) => candidate.number === Number(number));
+    if (!citation) return "";
+
+    const shownNumber = cited.indexOf(citation) + 1;
+    const title = [citation.filename, citation.location].filter(Boolean).join(" · ");
+    return `<button type="button" class="gc-bk-ref" data-citation="${citation.number}" title="${escapeAttr(title)}">${shownNumber}</button>`;
+  });
+}
+
+/** The text of a report or an answer as HTML: its light markup converted
+ *  (see richTextHTML), and its markers as buttons. `cited` are the
+ *  citations of the whole text, as citationsInText gives them. */
+export function formatRichText(text, cited = []) {
+  return markersAsButtons(richTextHTML(text), cited);
 }
 
 /** A report has a fixed structure (composeAnswerText in
@@ -166,7 +245,8 @@ export function parseAdvice(text) {
       return {
         heading: s.heading,
         text: sectionText,
-        verdict: verdictMatch ? verdictMatch[1].replaceAll("*", "").trim() : "",
+        // The verdict is shown as a badge, without bold and markers.
+        verdict: verdictMatch ? verdictMatch[1].replaceAll("*", "").replace(MARKER, "").trim() : "",
       };
     }),
   };

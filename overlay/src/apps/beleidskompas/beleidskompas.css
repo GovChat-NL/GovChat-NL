@@ -1290,6 +1290,25 @@
   opacity: 0.9;
 }
 
+/* The number of a citation in the text of a report. */
+.gc-bk-ref {
+  margin-left: 2px;
+  padding: 0 5px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+  vertical-align: super;
+  color: #1e3a8a;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.gc-bk-ref:hover {
+  background: #dbeafe;
+}
+
 /* --- Modals (source preview and step explanation) ----------------------- */
 
 .gc-bk-doc-modal {
@@ -1368,6 +1387,13 @@
 .gc-bk-doc-passage {
   /* A passage keeps the line ends of its document. */
   white-space: pre-wrap;
+}
+
+/* The piece of a passage the assistant used. */
+.gc-bk-doc-quote {
+  padding: 1px 0;
+  color: inherit;
+  background: #fef08a;
 }
 
 .gc-bk-doc-body h5 {
@@ -1537,10 +1563,15 @@
   background: #1f2937;
 }
 
-.dark .gc-bk-citation-btn {
+.dark .gc-bk-citation-btn,
+.dark .gc-bk-ref {
   color: #bfdbfe;
   background: #1f2937;
   border-color: #1e40af;
+}
+
+.dark .gc-bk-doc-quote {
+  background: #854d0e;
 }
 
 .dark .gc-bk-doc-dialog {

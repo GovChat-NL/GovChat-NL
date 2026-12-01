@@ -3,17 +3,19 @@
 // (the chips appear under a chat message and in the step card).
 
 import { escapeAttr, escapeHTML } from "../../shared/html.js";
-import { citationLabel } from "./format.js";
+import { citationLabel, passageHTML } from "./format.js";
 import { fetchOwnEmail, sendBeleidskompasGeneralFeedback } from "./beleidskompas-api.js";
 
-/** Shows what the assistant read in the document of a source. */
+/** Shows the passages of a source: what the assistant used from the
+ *  document, with the piece it used marked, or for a report from before
+ *  the markers what it read in the document. */
 export function openCitationPreview(citation) {
   const existing = document.getElementById("gc-bk-doc-preview");
   if (existing) existing.remove();
 
   const passages = citation.passages.map((passage) => {
     const place = [passage.heading, passage.location].filter(Boolean).join(" · ");
-    return `${place ? `<h5>${escapeHTML(place)}</h5>` : ""}<p class="gc-bk-doc-passage">${escapeHTML(passage.text)}</p>`;
+    return `${place ? `<h5>${escapeHTML(place)}</h5>` : ""}<p class="gc-bk-doc-passage">${passageHTML(passage)}</p>`;
   });
 
   const modal = document.createElement("div");
@@ -24,7 +26,7 @@ export function openCitationPreview(citation) {
       <div class="gc-bk-doc-head">
         <div>
           <div class="gc-bk-doc-title">${escapeHTML(citation.filename)}</div>
-          <div class="gc-bk-doc-meta">Wat de assistent voor deze uitwerking in dit document heeft gelezen</div>
+          <div class="gc-bk-doc-meta">${citation.used ? "Wat de assistent uit dit document heeft gebruikt" : "Wat de assistent voor deze uitwerking in dit document heeft gelezen"}</div>
         </div>
         <button type="button" class="gc-bk-doc-close" aria-label="Sluiten">✕</button>
       </div>

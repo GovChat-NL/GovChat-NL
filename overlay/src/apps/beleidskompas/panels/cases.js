@@ -4,7 +4,7 @@
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { fetchCaseState, fetchLastMessageId, listBeleidskompasCases, readCaseState } from "../beleidskompas-api.js";
+import { fetchCaseCitations, fetchCaseState, fetchLastMessageId, listBeleidskompasCases, readCaseState } from "../beleidskompas-api.js";
 import { formatRelativeCaseDate } from "../format.js";
 
 export function setupCases(store) {
@@ -17,10 +17,11 @@ export function setupCases(store) {
    *  already shows the conversation. Returns the conversation as the store
    *  has it, where every answer names the step that gave it. */
   async function refreshState(conversationId) {
-    const { results, messages } = readCaseState(await fetchCaseState(conversationId));
+    const [caseState, citations] = await Promise.all([fetchCaseState(conversationId), fetchCaseCitations(conversationId)]);
+    const { results, messages } = readCaseState(caseState);
     // The user may have opened another case while the answer was under way.
     if (state.conversationId !== conversationId) return [];
-    store.replaceResults(results);
+    store.replaceResults(results, citations);
     return messages;
   }
 
@@ -30,14 +31,18 @@ export function setupCases(store) {
    *  the newest report becomes the active one, so the case continues where
    *  it was left. */
   async function resumeConversation(conversationId) {
-    const [caseState, lastMessageId] = await Promise.all([fetchCaseState(conversationId), fetchLastMessageId(conversationId)]);
+    const [caseState, citations, lastMessageId] = await Promise.all([
+      fetchCaseState(conversationId),
+      fetchCaseCitations(conversationId),
+      fetchLastMessageId(conversationId),
+    ]);
     const { results, messages, lastReportSubstepId } = readCaseState(caseState);
     store.leaveCase();
     store.setConversationId(conversationId);
     store.setLastMessageId(lastMessageId);
     store.replaceMessages([{ role: "assistant", text: "Casus geopend. Stel een vraag of werk een deelstap uit.", notice: true }, ...messages]);
     if (lastReportSubstepId) store.setActiveSubstep(store.substeps.findIndex((s) => s.id === lastReportSubstepId));
-    store.replaceResults(results);
+    store.replaceResults(results, citations);
   }
 
   /** The heading of the chat card: the case title Beleidskompas gives
