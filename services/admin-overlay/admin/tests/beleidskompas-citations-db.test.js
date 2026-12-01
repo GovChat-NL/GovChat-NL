@@ -20,7 +20,7 @@ const EMBEDDING = [1, ...new Array(3071).fill(0)];
 
 const KADER_TEXT = "De provincie weegt\ndit per geval af. Gemeenten worden betrokken.";
 
-test("cite", { skip: !enabled && "set BELEIDSKOMPAS_DB_TEST=true and the BELEIDSKOMPAS_DB_* settings" }, async (t) => {
+test("storeCitations", { skip: !enabled && "set BELEIDSKOMPAS_DB_TEST=true and the BELEIDSKOMPAS_DB_* settings" }, async (t) => {
   const { Pool } = require("pg");
   const schema = `citations_test_${process.pid}_${Date.now()}`;
   const admin = new Pool(connectionSettings());
@@ -52,16 +52,16 @@ test("cite", { skip: !enabled && "set BELEIDSKOMPAS_DB_TEST=true and the BELEIDS
   const citationRepository = createCitationRepository(pool);
   const service = createCitationService({ templates: { getLiveDocumentIds: async () => [kader.document.id] }, documents, citations: citationRepository });
 
-  /** Runs cite for a case that is made here. Every test has a case of its
-   *  own, so its numbers start at 1. */
-  async function citeIn(caseId, text) {
+  /** Runs storeCitations for a case that is made here. Every test has a
+   *  case of its own, so its numbers start at 1. */
+  async function storeCitationsIn(caseId, text) {
     await pool.query(`INSERT INTO ${schema}.cases (id, user_id) VALUES ($1, 'user-1') ON CONFLICT DO NOTHING`, [caseId]);
-    return service.cite({ caseId, stepId: "stap1", text });
+    return service.storeCitations({ caseId, stepId: "stap1", text });
   }
 
   await t.test("a reference to a chunk of the step becomes a marker and a citation, and the same quote gets the same number", async () => {
     const reference = `[${kader.chunkId}: "De provincie weegt dit per geval af."]`;
-    const { text, citations } = await citeIn("case-reference", `Het hangt van het geval af ${reference}, zoals gezegd ${reference}.`);
+    const { text, citations } = await storeCitationsIn("case-reference", `Het hangt van het geval af ${reference}, zoals gezegd ${reference}.`);
 
     assert.equal(text, "Het hangt van het geval af [^1], zoals gezegd [^1].");
     assert.equal(citations.length, 1);
@@ -72,7 +72,7 @@ test("cite", { skip: !enabled && "set BELEIDSKOMPAS_DB_TEST=true and the BELEIDS
   });
 
   await t.test("a quote that is not in the chunk gives a citation without a quote", async () => {
-    const { text, citations } = await citeIn("case-quote", `Gemeenten doen mee [${kader.chunkId}: "Gemeenten worden altijd betrokken."].`);
+    const { text, citations } = await storeCitationsIn("case-quote", `Gemeenten doen mee [${kader.chunkId}: "Gemeenten worden altijd betrokken."].`);
 
     assert.equal(text, "Gemeenten doen mee [^1].");
     assert.equal(citations[0].text, KADER_TEXT);
@@ -80,21 +80,21 @@ test("cite", { skip: !enabled && "set BELEIDSKOMPAS_DB_TEST=true and the BELEIDS
   });
 
   await t.test("a reference to a chunk of a document that is not of the step is removed", async () => {
-    const cited = await citeIn("case-other", `Dit mag de agent niet lezen [${other.chunkId}: "Dit is van iemand anders."].`);
+    const cited = await storeCitationsIn("case-other", `Dit mag de agent niet lezen [${other.chunkId}: "Dit is van iemand anders."].`);
 
     assert.deepEqual(cited, { text: "Dit mag de agent niet lezen.", citations: [] });
   });
 
   await t.test("a marker stays in a later text of the case, and is removed in a text of another case", async () => {
-    await citeIn("case-marker", `Het hangt van het geval af [${kader.chunkId}: "De provincie weegt dit per geval af."].`);
+    await storeCitationsIn("case-marker", `Het hangt van het geval af [${kader.chunkId}: "De provincie weegt dit per geval af."].`);
 
-    const later = await citeIn("case-marker", "Zoals het rapport zegt [^1].");
+    const later = await storeCitationsIn("case-marker", "Zoals het rapport zegt [^1].");
     assert.equal(later.text, "Zoals het rapport zegt [^1].");
     assert.deepEqual(later.citations.map((citation) => citation.number), [1]);
     assert.deepEqual(await citationRepository.listCitations({ caseId: "case-marker", userId: "user-1" }), later.citations);
     assert.deepEqual(await citationRepository.listCitations({ caseId: "case-marker", userId: "user-2" }), []);
 
-    const elsewhere = await citeIn("case-elsewhere", "Zoals het rapport zegt [^1].");
+    const elsewhere = await storeCitationsIn("case-elsewhere", "Zoals het rapport zegt [^1].");
     assert.deepEqual(elsewhere, { text: "Zoals het rapport zegt.", citations: [] });
   });
 });

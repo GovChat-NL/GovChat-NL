@@ -57,8 +57,8 @@ test("getCase passes the case, the user from the query and the turn limit to the
 test("the writes take the user and the fields from the body", async () => {
   const repository = fakeRepository({ setCaseText: { version: 1, unchanged: false }, addReport: { version: 2 }, addTurn: { seq: 3 }, setTitle: undefined });
   // Stands in for the citations: it puts a marker in place of the reference.
-  const cite = async ({ caseId, stepId, text }) => ({ text: `${text.replace(' [5: "Zin."]', "")} [^1] (${caseId}, ${stepId})` });
-  const handlers = createBeleidskompasHandlers({ repository, internalToken: TOKEN, cite });
+  const storeCitations = async ({ caseId, stepId, text }) => ({ text: `${text.replace(' [5: "Zin."]', "")} [^1] (${caseId}, ${stepId})` });
+  const handlers = createBeleidskompasHandlers({ repository, internalToken: TOKEN, storeCitations });
 
   assert.deepEqual(await handlers.setText(withToken({ params: { id: "conv-1" }, body: { user_id: "user-a", text: "De casus." } })), { status: 200, body: { version: 1, unchanged: false } });
   assert.deepEqual(repository.calls[0].args, { caseId: "conv-1", userId: "user-a", text: "De casus." });
@@ -81,7 +81,7 @@ test("an HttpError becomes its status, any other error a 500 without details", a
   const handlers = createBeleidskompasHandlers({
     repository: fakeRepository({ addReport: new HttpError(400, "report text is required"), addTurn: new Error("connection refused: secret host") }),
     internalToken: TOKEN,
-    cite: async ({ text }) => ({ text }),
+    storeCitations: async ({ text }) => ({ text }),
   });
   assert.deepEqual(await handlers.addReport(withToken({ params: { id: "conv-1" }, body: { user_id: "u" } })), { status: 400, body: { error: "report text is required" } });
   const original = console.error;

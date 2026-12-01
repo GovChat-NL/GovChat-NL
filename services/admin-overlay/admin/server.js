@@ -2710,7 +2710,7 @@ if (require.main === module) {
   beleidskompas.start(app, {
     resolveUser: resolveUserFromVerifiedRefreshToken,
     getLive: liveBeleidskompasTemplate,
-    cite: (report) => citationService.cite(report),
+    storeCitations: (report) => citationService.storeCitations(report),
     onReady(pool) {
       beleidskompasPool = pool;
       templateRepository = createTemplateRepository(pool, defaultBeleidskompasState().settings);

@@ -4,7 +4,7 @@
  * Turns the references an agent wrote in a text into citations.
  *
  * The agent of a step writes behind what it takes from a chunk the id of
- * the chunk and the piece it took (see references.js). cite stores a
+ * the chunk and the piece it took (see references.js). storeCitations stores a
  * citation for every reference and puts a marker with the number of the
  * citation in its place, like [^3].
  *
@@ -57,7 +57,7 @@ function createCitationService({ templates, documents, citations }) {
    *
    * The case `caseId` has to exist.
    */
-  async function cite({ caseId, stepId, text }) {
+  async function storeCitations({ caseId, stepId, text }) {
     const written = await withoutUnknownMarkers(caseId, String(text || ""));
     const references = readReferences(written);
 
@@ -99,7 +99,7 @@ function createCitationService({ templates, documents, citations }) {
     return { text: cited, citations: await citations.getCitations(caseId, markerNumbers(cited)) };
   }
 
-  return { cite };
+  return { storeCitations };
 }
 
 module.exports = { createCitationService };
