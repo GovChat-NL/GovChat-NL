@@ -106,12 +106,26 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     });
   }
 
+  /** Deletes a template that is not live, with its versions. Its documents
+   *  stay; only their links to the versions go. */
+  async function deleteTemplate(templateId) {
+    await inTransaction(pool, async (db) => {
+      await db.query("LOCK TABLE live IN EXCLUSIVE MODE"); // A deploy cannot make it live meanwhile.
+      const { id } = await requireTemplate(db, templateId, true); // Waits for a concurrent saveVersion.
+      const { rows } = await db.query("SELECT 1 FROM live WHERE template_id = $1", [id]);
+      if (rows[0]) throw new HttpError(409, "A live template cannot be deleted; deploy another template first");
+      await db.query("DELETE FROM version_documents WHERE version_id IN (SELECT id FROM template_versions WHERE template_id = $1)", [id]);
+      await db.query("DELETE FROM template_versions WHERE template_id = $1", [id]);
+      await db.query("DELETE FROM templates WHERE id = $1", [id]);
+    });
+  }
+
   async function saveSettings(settings) {
     const { rows } = await pool.query("INSERT INTO settings (data) VALUES ($1::jsonb) ON CONFLICT (key) DO UPDATE SET data = settings.data || EXCLUDED.data RETURNING data", [JSON.stringify(settings)]);
     return { ...defaultSettings, ...rows[0].data };
   }
 
-  return { getState, getLiveDocumentIds, getTemplate, createTemplate, insertTemplate, saveVersion, deployVersion, saveSettings };
+  return { getState, getLiveDocumentIds, getTemplate, createTemplate, insertTemplate, saveVersion, deployVersion, deleteTemplate, saveSettings };
 }
 
 module.exports = { createTemplateRepository };
