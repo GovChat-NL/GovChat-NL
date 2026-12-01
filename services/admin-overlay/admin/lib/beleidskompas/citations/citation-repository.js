@@ -66,7 +66,21 @@ function createCitationRepository(pool) {
     return rows.map(toCitation);
   }
 
-  return { addCitation, getCitations };
+  /** Every citation of case `caseId`, the lowest number first. The case
+   *  has to be of user `userId`: a case of another user has no citations
+   *  here, like a case that does not exist. */
+  async function listCitations({ caseId, userId }) {
+    const { rows } = await pool.query(
+      `SELECT ${citationColumns} FROM citations
+       JOIN cases ON cases.id = citations.case_id
+       WHERE citations.case_id = $1 AND cases.user_id = $2
+       ORDER BY number`,
+      [caseId, userId],
+    );
+    return rows.map(toCitation);
+  }
+
+  return { addCitation, getCitations, listCitations };
 }
 
 module.exports = { createCitationRepository };

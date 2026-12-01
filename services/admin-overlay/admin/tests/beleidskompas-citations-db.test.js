@@ -49,11 +49,8 @@ test("cite", { skip: !enabled && "set BELEIDSKOMPAS_DB_TEST=true and the BELEIDS
   // A document that is not of the step, like one of another user's chat.
   const other = await documentWithChunk("other.pdf", "Dit is van iemand anders.");
 
-  const service = createCitationService({
-    templates: { getLiveDocumentIds: async () => [kader.document.id] },
-    documents,
-    citations: createCitationRepository(pool),
-  });
+  const citationRepository = createCitationRepository(pool);
+  const service = createCitationService({ templates: { getLiveDocumentIds: async () => [kader.document.id] }, documents, citations: citationRepository });
 
   /** Runs cite for a case that is made here. Every test has a case of its
    *  own, so its numbers start at 1. */
@@ -94,6 +91,8 @@ test("cite", { skip: !enabled && "set BELEIDSKOMPAS_DB_TEST=true and the BELEIDS
     const later = await citeIn("case-marker", "Zoals het rapport zegt [^1].");
     assert.equal(later.text, "Zoals het rapport zegt [^1].");
     assert.deepEqual(later.citations.map((citation) => citation.number), [1]);
+    assert.deepEqual(await citationRepository.listCitations({ caseId: "case-marker", userId: "user-1" }), later.citations);
+    assert.deepEqual(await citationRepository.listCitations({ caseId: "case-marker", userId: "user-2" }), []);
 
     const elsewhere = await citeIn("case-elsewhere", "Zoals het rapport zegt [^1].");
     assert.deepEqual(elsewhere, { text: "Zoals het rapport zegt.", citations: [] });
