@@ -71,6 +71,8 @@ const LABELS = {
 
 function stepEditor(step, { store, markDirty, render }) {
   const docIds = api.stepDocumentIds(step);
+  // A deleted document shows, grayed, only while the step still ticks it.
+  const docs = store.documents.filter((d) => d.available || docIds.has(d.id));
 
   const texts = h(
     "div",
@@ -83,12 +85,12 @@ function stepEditor(step, { store, markDirty, render }) {
   const docList = h(
     "div",
     { class: "doc-checks" },
-    store.documents.length
-      ? store.documents.map((d) =>
+    docs.length
+      ? docs.map((d) =>
           toggle({
             form: "check",
             checked: docIds.has(d.id),
-            label: d.filename,
+            label: d.available ? d.filename : h("span", { class: "muted" }, `${d.filename} (verwijderd)`),
             onChange: (v) => {
               if (v) docIds.add(d.id);
               else docIds.delete(d.id);

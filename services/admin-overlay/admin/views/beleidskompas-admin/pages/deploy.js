@@ -27,14 +27,14 @@ export function renderDeploy({ store, render, reload }) {
 
   const describe = (t, v) => (v ? `${t.name} ${versionLabel(t, v.id)} · opgeslagen ${formatDate(v.published_at)}${v.note ? ` · ${v.note}` : ""}` : "—");
   const isLive = version.id === tpl.live_version_id;
-  // Steps of the chosen version that refer to a deleted document; such a version cannot go live.
-  const known = new Set(store.documents.map((d) => d.id));
-  const missing = (version.snapshot.steps || []).filter((s) => [...api.stepDocumentIds(s)].some((id) => !known.has(id)));
+  // The deleted documents of the chosen version, per step; such a version cannot go live.
+  const docsById = new Map(store.documents.map((d) => [d.id, d]));
+  const missing = (version.snapshot.steps || []).flatMap((s) => [...api.stepDocumentIds(s)].filter((id) => !docsById.get(id)?.available).map((id) => `${s.title}: ${docsById.get(id)?.filename ?? "onbekend document"}`));
 
   const deployCard = card(
     "Live zetten",
     h("dl", { class: "kv" }, h("dt", {}, "Nu live"), h("dd", {}, describe(liveTpl, live)), h("dt", {}, "Gekozen"), h("dd", {}, describe(tpl, version)),
-      h("dt", {}, "Ontbrekende documenten"), h("dd", {}, missing.length ? missing.map((s) => `${s.title}: Verwijderd document`).join(", ") : "geen")),
+      h("dt", {}, "Ontbrekende documenten"), h("dd", {}, missing.length ? missing.join(", ") : "geen")),
     h(
       "div",
       { class: "card-actions" },

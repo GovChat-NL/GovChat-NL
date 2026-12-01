@@ -58,12 +58,6 @@ async function loadDocuments() {
   store.documents = await api.listDocuments();
 }
 
-// A new version cannot refer to a deleted document; Deploy refuses an older one that does.
-function withoutDeletedDocuments(flow) {
-  const known = new Set(store.documents.map((d) => d.id));
-  return { ...flow, steps: (flow.steps || []).map((s) => (s.document_ids ? { ...s, document_ids: s.document_ids.filter((id) => known.has(String(id))) } : s)) };
-}
-
 export async function reload() {
   const { state } = await api.getState();
   store.state = state;
@@ -97,7 +91,7 @@ async function saveVersion() {
   const note = await askText({ title: `Opslaan als nieuwe versie van ${tpl.name}`, label: "Wat is er veranderd? (optioneel)", placeholder: "Bijv. typfout in stap 2 hersteld", confirm: "Opslaan" });
   if (note === null) return;
   try {
-    const { version } = await api.saveVersion(tpl.id, withoutDeletedDocuments(store.flow), note);
+    const { version } = await api.saveVersion(tpl.id, store.flow, note);
     await reload();
     toast(`Opgeslagen als ${versionLabel(template(), version.id)}. Live zetten doe je via Deploy.`, "success");
     render();
@@ -110,7 +104,7 @@ async function saveAsNewTemplate() {
   const name = await askText({ title: "Opslaan als nieuw template", label: "Naam van het nieuwe template", placeholder: "Bijv. SiS 4.0 – Mobiliteit", confirm: "Opslaan", required: true });
   if (!name) return;
   try {
-    const tpl = await api.saveAsNewTemplate(name, withoutDeletedDocuments(store.flow || store.state.default_flow));
+    const tpl = await api.saveAsNewTemplate(name, store.flow || store.state.default_flow);
     await reload();
     await selectTemplate(tpl.id);
     toast(`Template “${name}” opgeslagen. Live zetten doe je via Deploy.`, "success");

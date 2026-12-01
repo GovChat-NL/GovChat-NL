@@ -44,7 +44,7 @@ function watchIndexing(store, render) {
 }
 
 export function renderDocuments({ store, render }) {
-  const docs = store.documents;
+  const docs = store.documents.filter((d) => d.available);
   const ui = store.ui;
   const selected = docs.find((d) => d.id === ui.docId) || null;
 

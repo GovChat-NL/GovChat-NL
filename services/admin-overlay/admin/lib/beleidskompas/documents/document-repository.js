@@ -13,11 +13,11 @@
  */
 
 const crypto = require("crypto");
-const { HttpError, FOREIGN_KEY_VIOLATION } = require("../shared/errors");
+const { HttpError } = require("../shared/errors");
 const { requireId } = require("../shared/ids");
 const { inTransaction } = require("../shared/transaction");
 
-const documentColumns = "id::text, filename, content_type AS mime_type, size AS size_bytes, preview_text, index_status, index_error, created_at AS uploaded_at";
+const documentColumns = "id::text, filename, content_type AS mime_type, size AS size_bytes, preview_text, index_status, index_error, available, created_at AS uploaded_at";
 
 // How many chunks each of the two searches of searchChunks hands to the
 // ranking. A chunk outside both lists cannot be found.
@@ -45,8 +45,9 @@ function createDocumentRepository(pool) {
   }
 
   /** Stores a file, or returns the document that already holds the same
-   *  file. Pass `db`, a client inside a transaction, only when the document
-   *  has to be part of that transaction. */
+   *  file; a deleted document with that file comes back. Pass `db`, a
+   *  client inside a transaction, only when the document has to be part of
+   *  that transaction. */
   async function uploadDocument(doc, db = pool) {
     const filename = String(doc.filename || "").trim();
     if (!filename) throw new HttpError(400, "Filename is required");
@@ -57,7 +58,9 @@ function createDocumentRepository(pool) {
     const preview = isText ? content.toString("utf8").slice(0, 4000) : "";
     return (await db.query(
       `INSERT INTO documents (sha256, filename, content_type, size, preview_text, content) VALUES ($1,$2,$3,$4,$5,$6)
-       ON CONFLICT (sha256) DO UPDATE SET sha256 = EXCLUDED.sha256 RETURNING ${documentColumns}`,
+       ON CONFLICT (sha256) DO UPDATE SET available = true, content = EXCLUDED.content, preview_text = EXCLUDED.preview_text,
+         index_status = CASE WHEN documents.available THEN documents.index_status ELSE 'pending' END
+       RETURNING ${documentColumns}`,
       [crypto.createHash("sha256").update(content).digest("hex"), filename, mime, content.length, preview, content],
     )).rows[0];
   }
@@ -71,34 +74,29 @@ function createDocumentRepository(pool) {
 
   /** A document with its file in `content`. */
   async function getDocument(documentId) {
-    const { rows } = await pool.query(`SELECT ${documentColumns}, content FROM documents WHERE id = $1`, [requireId(documentId)]);
+    const { rows } = await pool.query(`SELECT ${documentColumns}, content FROM documents WHERE id = $1 AND available`, [requireId(documentId)]);
     if (!rows[0]) throw new HttpError(404, "Document not found");
     return rows[0];
   }
 
-  /** Deletes a document that the live version does not use, with its
-   *  links to the other versions. */
+  /** Deletes the file and chunks of a document that the live version does
+   *  not use. The row stays, with available false, so versions keep its name. */
   async function deleteDocument(documentId) {
     const id = requireId(documentId);
-    try {
-      await inTransaction(pool, async (db) => {
-        await db.query("LOCK TABLE live IN SHARE MODE"); // A deploy cannot make it live meanwhile.
-        const { rows: [live] } = await db.query(
-          `SELECT t.name, v.version FROM live
-           JOIN version_documents vd ON vd.version_id = live.version_id AND vd.document_id = $1
-           JOIN template_versions v ON v.id = live.version_id
-           JOIN templates t ON t.id = live.template_id`,
-          [id],
-        );
-        if (live) throw new HttpError(409, `Document is in the live version of ${live.name} (v${live.version}) and cannot be deleted`);
-        await db.query("DELETE FROM version_documents WHERE document_id = $1", [id]);
-        const result = await db.query("DELETE FROM documents WHERE id = $1 RETURNING id", [id]);
-        if (!result.rows[0]) throw new HttpError(404, "Document not found");
-      });
-    } catch (err) {
-      if (err.code === FOREIGN_KEY_VIOLATION) throw new HttpError(409, "Document belongs to a saved version and cannot be deleted");
-      throw err;
-    }
+    await inTransaction(pool, async (db) => {
+      await db.query("LOCK TABLE live IN SHARE MODE"); // A deploy cannot make it live meanwhile.
+      const { rows: [live] } = await db.query(
+        `SELECT t.name, v.version FROM live
+         JOIN version_documents vd ON vd.version_id = live.version_id AND vd.document_id = $1
+         JOIN template_versions v ON v.id = live.version_id
+         JOIN templates t ON t.id = live.template_id`,
+        [id],
+      );
+      if (live) throw new HttpError(409, `Document is in the live version of ${live.name} (v${live.version}) and cannot be deleted`);
+      const result = await db.query("UPDATE documents SET available = false, content = '', preview_text = '' WHERE id = $1 AND available RETURNING id", [id]);
+      if (!result.rows[0]) throw new HttpError(404, "Document not found");
+      await db.query("DELETE FROM document_chunks WHERE document_id = $1", [id]);
+    });
   }
 
   /** A document that was being indexed when the service stopped waits again. */

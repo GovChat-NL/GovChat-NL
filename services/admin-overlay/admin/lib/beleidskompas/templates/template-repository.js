@@ -103,7 +103,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
       const { rows } = await db.query("SELECT snapshot FROM template_versions WHERE id = $1 AND template_id = $2", [requireId(versionId), requireId(templateId)]);
       if (!rows[0]) throw new HttpError(404, "Version not found for this template");
       const docIds = documentIdsOf(rows[0].snapshot);
-      const { rows: [found] } = await db.query("SELECT count(*)::int AS n FROM documents WHERE id = ANY($1::int[])", [docIds]);
+      const { rows: [found] } = await db.query("SELECT count(*)::int AS n FROM documents WHERE id = ANY($1::int[]) AND available", [docIds]);
       if (found.n < docIds.length) throw new HttpError(409, "This version refers to a deleted document and cannot go live");
       await db.query("INSERT INTO live (template_id, version_id) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET template_id = EXCLUDED.template_id, version_id = EXCLUDED.version_id", [templateId, versionId]);
       await publish(rows[0].snapshot, String(versionId));
