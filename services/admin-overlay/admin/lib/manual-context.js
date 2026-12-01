@@ -62,7 +62,12 @@ function createManualContext({ baseUrl, fetchImpl = fetch, minimal = false, read
   async function user(req) {
     const authorization = req.get("authorization");
     // Only native strategy selectors, never the refresh/session credential.
-    const cookie = String(req.get("cookie") || "").slice(0, 8192).split(";").map(value => value.trim()).filter(value => /^(token_provider|openid_user_id)=[A-Za-z0-9_-]{1,100}$/.test(value)).join("; ");
+    // openid_user_id is a native-signed JWT, not a short raw user ID. Preserve
+    // its dots and bounded full value so native OpenID reuse can select and
+    // verify the right strategy; forwarding does not establish identity here.
+    const cookie = String(req.get("cookie") || "").slice(0, 8192).split(";").map(value => value.trim()).filter(value =>
+      /^token_provider=[A-Za-z0-9_-]{1,100}$/.test(value) || /^openid_user_id=[A-Za-z0-9_.-]{1,2048}$/.test(value)
+    ).join("; ");
     // Native file/config is browser-gated. Forward only the original bounded
     // transport header; it never supplies identity, permissions or capabilities.
     const rawUserAgent = String(req.get("user-agent") || "");

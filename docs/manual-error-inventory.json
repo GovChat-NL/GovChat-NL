@@ -8038,7 +8038,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-context.js",
-      "sha256": "3516bcf4131065b5bf710ca061fd5a084d841d53a3d85235e520e9cfa0b92ea7",
+      "sha256": "8f65ee7c49bcff9b2a0975f86f4fa20c3cb86bb58ec3b4a9a1bc0eccf26f81d2",
       "entries": [
         {
           "code": "Trusted LibreChat context unavailable",
@@ -8063,7 +8063,7 @@
         {
           "code": "Invalid interface context",
           "message": "Invalid interface context",
-          "line": 82,
+          "line": 87,
           "article": "err-invalid-interface-context",
           "disposition": "appendix",
           "reviewReason": "Optionele functie niet aangetoond.",
@@ -8073,7 +8073,7 @@
         {
           "code": "Invalid role context",
           "message": "Invalid role context",
-          "line": 84,
+          "line": 89,
           "article": "err-invalid-role-context",
           "disposition": "appendix",
           "reviewReason": "Optionele functie niet aangetoond.",
@@ -8083,7 +8083,7 @@
         {
           "code": "Invalid file context",
           "message": "Invalid file context",
-          "line": 91,
+          "line": 96,
           "article": "err-invalid-file-context",
           "disposition": "appendix",
           "reviewReason": "Optionele functie niet aangetoond.",
@@ -8093,7 +8093,7 @@
         {
           "code": "Invalid endpoint context",
           "message": "Invalid endpoint context",
-          "line": 93,
+          "line": 98,
           "article": "err-invalid-endpoint-context",
           "disposition": "appendix",
           "reviewReason": "Optionele functie niet aangetoond.",
