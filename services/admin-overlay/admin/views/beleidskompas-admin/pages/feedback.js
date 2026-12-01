@@ -112,7 +112,7 @@ function groupByStep(items, store) {
     const steps = stepsFor(item, store);
     const idx = steps.findIndex((s) => s.id === item.step_id);
     const tpl = store.templates.find((t) => t.id === item.template_id);
-    const key = `${item.template_id}:${item.step_id}`;
+    const key = `${item.template_id || (item.version_id ? "deleted" : "unknown")}:${item.step_id}`;
     if (!groups.has(key)) {
       // A version id that no template owns means its template was deleted.
       const stepName = idx >= 0 ? `Stap ${idx + 1} · ${steps[idx].title}` : `${!tpl && item.version_id ? "Verwijderde" : "Onbekende"} stap (${item.step_id || "—"})`;
