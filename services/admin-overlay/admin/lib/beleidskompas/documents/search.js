@@ -3,8 +3,10 @@
 /**
  * Searches the documents of a step for the chunks that fit a question.
  *
- * `templates` and `documents` are the two repositories: the live template
- * says which documents a step has, and the chunks are with the documents.
+ * createDocumentSearch takes two repositories:
+ * - `templates` tells which documents a step has in the live template;
+ * - `documents` searches the chunks of those documents.
+ *
  * `deps` replaces the embedding model in the tests.
  */
 
