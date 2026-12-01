@@ -128,7 +128,9 @@ test("health exists only on authenticated document; topic clicks reuse reads and
   const server = app.listen(0, "127.0.0.1"); await new Promise(resolve => server.once("listening", resolve));
   t.after(() => { server.closeAllConnections(); server.close(); fs.rmSync(root, { recursive: true, force: true }); });
   const base = `http://127.0.0.1:${server.address().port}`;
-  const get = async (route, auth = "user") => (await fetch(base + route, { headers: { authorization: "Bearer " + auth } })).json();
+  // Catalog regeneration is synchronous and can outlive an idle keep-alive socket.
+  // Use fresh loopback connections; do not retry or suppress route failures.
+  const get = async (route, auth = "user") => (await fetch(base + route, { headers: { authorization: "Bearer " + auth, connection: "close" } })).json();
   await get("/api/manual/config"); await get("/api/manual/document", "anonymous"); assert.equal(calls, 0);
   const doc = await get("/api/manual/document"); assert.equal(obv(doc).health.state, "healthy"); assert.equal(calls, 2);
   for (const route of ["/api/manual/toc", "/api/manual/get?id=apps-openbesluitvorming", "/api/manual/search?query=OpenBesluitvorming"]) {
