@@ -114,9 +114,10 @@ function groupByStep(items, store) {
     const tpl = store.templates.find((t) => t.id === item.template_id);
     const key = `${item.template_id}:${item.step_id}`;
     if (!groups.has(key)) {
-      const stepName = idx >= 0 ? `Stap ${idx + 1} · ${steps[idx].title}` : `Onbekende stap (${item.step_id || "—"})`;
+      // A version id that no template owns means its template was deleted.
+      const stepName = idx >= 0 ? `Stap ${idx + 1} · ${steps[idx].title}` : `${!tpl && item.version_id ? "Verwijderde" : "Onbekende"} stap (${item.step_id || "—"})`;
       const tplIdx = store.templates.indexOf(tpl);
-      groups.set(key, { title: `${stepName} — ${tpl?.name || "onbekend template"}`, order: [tplIdx < 0 ? 999 : tplIdx, idx < 0 ? 999 : idx], items: [] });
+      groups.set(key, { title: `${stepName} — ${tpl?.name || (item.version_id ? "verwijderd template" : "onbekend template")}`, order: [tplIdx < 0 ? 999 : tplIdx, idx < 0 ? 999 : idx], items: [] });
     }
     groups.get(key).items.push(item);
   }
@@ -127,7 +128,7 @@ function groupByStep(items, store) {
 
 function describe(item, store) {
   const tpl = store.templates.find((t) => t.id === item.template_id);
-  return tpl ? `${tpl.name} ${versionLabel(tpl, item.version_id)}` : "Onbekend template";
+  return tpl ? `${tpl.name} ${versionLabel(tpl, item.version_id)}` : item.version_id ? "Verwijderd template" : "Onbekend template";
 }
 
 function subtitleFor(ui, store) {
