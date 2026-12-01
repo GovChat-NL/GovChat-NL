@@ -46,10 +46,15 @@ test('invalid JSON, truncated draft, factual drift and failed independent check 
 test('workflow export contains the canonical core and preserves auth and no-execution-data settings', () => {
   const workflow = builder.workflow();
   const exported = JSON.parse(fs.readFileSync(require('node:path').resolve(__dirname, '../../agents/n8n/workflows/algemeen/versimpelaar-litellm.json')))[0];
+  // Function source inherits checkout line endings; normalize only those code
+  // strings, keeping every workflow field and security setting under equality.
+  for (const value of [exported, workflow]) for (const node of value.nodes) {
+    if (typeof node.parameters.jsCode === 'string') node.parameters.jsCode = node.parameters.jsCode.replace(/\r\n/g, '\n');
+  }
   assert.deepEqual(exported, workflow);
   assert.equal(workflow.settings.saveDataErrorExecution, 'none');
   const code = workflow.nodes.find(n => n.id === 'Simplify').parameters.jsCode;
-  assert.ok(code.includes(createVersimpelaarCore.toString()));
+  assert.ok(code.includes(createVersimpelaarCore.toString().replace(/\r\n/g, '\n')));
   assert.ok(workflow.nodes.some(n => n.type === 'n8n-nodes-base.executeWorkflowTrigger'));
 });
 test('generated n8n code executes with LiteLLM env and rejects token bypass, model failure and truncation', async () => {

@@ -4,7 +4,7 @@
  * /govchat-overlay/src/overlay.js.
  */
 import { escapeHTML, escapeAttr } from "./shared/html.js";
-import { fetchHelpContent, openHelpModal as showHelpModal, closeHelpModal } from "./shared/help.js";
+import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manualRouteCheck, scheduleManualAuto, suspendManual } from "./shared/help.js";
 import "./launcher.js";
 
 (function () {
@@ -15,17 +15,13 @@ import "./launcher.js";
   const dedicatedLauncher = launcherOnly && new URL(import.meta.url).searchParams.get("mount") === "versimpelaar";
 
   const CONFIG = {
-    helpContentUrl: "/govchat-overlay/help-content.json",
     appsUrl: "/govchat-overlay/apps.json",
     appName: window.GOVCHAT_BRANDING?.appName || document.title || "GovChat-NL",
-    storageKey: "govchat_help_dont_show",
-    helpFaqUrl: "https://govchat-nl.github.io/",
     // sessionStorage key for the app requested via the URL
     // (see rememberRequestedScreen).
     requestedScreenStorageKey: "gc_requested_screen",
   };
 
-  let helpData = null;
   let appsData = null;
   let overlayActive = false;
   // App id that the URL asked for, until the overlay is active and can
@@ -153,7 +149,8 @@ import "./launcher.js";
   }
 
   function refreshOverlayState() {
-    if (!launcherOnly) rewriteHelpFaqMenuLink();
+    manualRouteCheck();
+    rewriteHelpFaqMenuLink();
 
     if (!launcherOnly) requestScreenAfterLogin();
 
@@ -162,7 +159,7 @@ import "./launcher.js";
       overlayActive = true;
       requestedScreenId = launcherOnly ? null : takeRequestedScreen();
       createButtons();
-      Promise.all([launcherOnly ? Promise.resolve() : loadHelpContent(), loadAppsConfig()])
+      Promise.all([loadHelpContent(), loadAppsConfig()])
         .then(openRequestedScreen)
         .catch((err) => {
           console.warn("GovChat overlay: could not load its configuration or open the requested screen.", err);
@@ -172,13 +169,12 @@ import "./launcher.js";
     if (shouldBeActive && overlayActive) createButtons();
     if (!shouldBeActive && overlayActive) {
       overlayActive = false;
+      suspendManual();
       removeButtonsAndModals();
     }
   }
 
   function rewriteHelpFaqMenuLink() {
-    const targetUrl = CONFIG.helpFaqUrl;
-
     const normalize = (s) =>
       (s || "")
         .toLowerCase()
@@ -187,13 +183,13 @@ import "./launcher.js";
 
     // Strictly target only the "Help & FAQ" item.
     document.querySelectorAll("a, button, [role='menuitem']").forEach((el) => {
+      if (el.hasAttribute("data-govchat-manual-menu")) return;
       const label = normalize(el.textContent);
       if (label !== "help & faq") return;
 
       if (el.tagName === "A") {
-        el.setAttribute("href", targetUrl);
-        el.setAttribute("target", "_blank");
-        el.setAttribute("rel", "noopener noreferrer");
+        el.setAttribute("href", "/manual");
+        el.removeAttribute("target");
       }
 
       if (el.getAttribute("data-govchat-helpfaq") === "1") return;
@@ -201,7 +197,10 @@ import "./launcher.js";
       el.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
-        window.open(targetUrl, "_blank", "noopener,noreferrer");
+        if (!shouldActivateOverlay()) return;
+        // The shared modal authenticates/rechecks the current API on every open;
+        // disabled or unavailable content never falls back to public help assets.
+        openHelpModal();
       });
     });
   }
@@ -263,6 +262,8 @@ import "./launcher.js";
   }
 
   function removeButtonsAndModals() {
+    const ownedScroll = ['gc-app-backdrop', 'gc-iframe', 'gc-vs'].some(id => document.getElementById(id));
+    closeHelpModal();
     [
       "gc-help-btn",
       "gc-launcher-btn",
@@ -274,19 +275,10 @@ import "./launcher.js";
       const el = document.getElementById(id);
       if (el) el.remove();
     });
-    document.body.style.overflow = "";
+    if (ownedScroll) document.body.style.overflow = "";
   }
 
   function createButtons() {
-    if (!launcherOnly && !document.getElementById("gc-help-btn")) {
-      const helpBtn = document.createElement("button");
-      helpBtn.id = "gc-help-btn";
-      helpBtn.title = "Help";
-      helpBtn.textContent = "?";
-      helpBtn.addEventListener("click", openHelpModal);
-      document.body.appendChild(helpBtn);
-    }
-
     if (!document.getElementById("gc-launcher-btn")) {
       const launcherBtn = document.createElement("button");
       launcherBtn.id = "gc-launcher-btn";
@@ -315,20 +307,11 @@ import "./launcher.js";
   }
 
   async function loadHelpContent() {
-    helpData = await fetchHelpContent(CONFIG.helpContentUrl);
-
-    // When the URL asks for an app, the user is about to be forwarded to
-    // it; the help modal would only flash. If no forward follows,
-    // openRequestedScreen shows it after all.
-    if (!requestedScreenId) scheduleHelpModal();
+    await initializeManual({ auto: !requestedScreenId, nativeEntrypoints: true });
   }
 
   function scheduleHelpModal() {
-    const dontShow = localStorage.getItem(CONFIG.storageKey) === "1";
-    if (dontShow) return;
-    setTimeout(() => {
-      if (overlayActive) openHelpModal();
-    }, 250);
+    scheduleManualAuto();
   }
 
   async function loadAppsConfig() {
@@ -348,7 +331,7 @@ import "./launcher.js";
   // Opens the shared help modal with the overlay's own settings, so the
   // other callers in this file do not have to repeat them.
   function openHelpModal() {
-    showHelpModal(helpData, { appName: CONFIG.appName, storageKey: CONFIG.storageKey });
+    return showHelpModal();
   }
 
   function openAppLauncher() {

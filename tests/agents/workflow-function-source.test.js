@@ -66,6 +66,12 @@ test('internal workflow and MCP registry/schema builders are byte-identical unde
   for (const file of ['agents/n8n/workflows/algemeen/orchestrator-litellm.json','agents/mcp-hub/workflows/mcp-executor-hub.workflow.json','agents/mcp-hub/workflows/mcp-registry-sync.workflow.json']) {
     const w = JSON.parse(fs.readFileSync(path.join(root,file),'utf8'));
     assert.deepEqual(lf.applyInternalWorkflows(structuredClone(w)),crlf.applyInternalWorkflows(structuredClone(w)));
-    assert.deepEqual(lf.applyInternalWorkflows(structuredClone(w)),w);
+    const migrated = lf.applyInternalWorkflows(structuredClone(w));
+    if (file.includes('orchestrator-litellm')) {
+      require('../../scripts/orchestrator-manual-workflow').applyManualTool(migrated[0]);
+      lf.syncAgents(migrated[0]);
+      const byId = value => value.map(workflow => ({...workflow,nodes:[...workflow.nodes].sort((a,b)=>a.id.localeCompare(b.id))}));
+      assert.deepEqual(byId(migrated),byId(w));
+    } else assert.deepEqual(migrated,w);
   }
 });

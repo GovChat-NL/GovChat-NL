@@ -1,6 +1,7 @@
 'use strict';
 
 const { commonSystemMessage } = require('./orchestrator-common-prompt');
+const { applyManualTool } = require('./orchestrator-manual-workflow');
 const { validateRegistry, readRegistry, validIdentity } = require('./mcp-local-registry');
 const { validateArguments } = require('./mcp-schema-policy');
 const { workflowFunctionSource } = require('./workflow-function-source');
@@ -122,7 +123,10 @@ delete result.mcp_capabilities; delete result.mcp_enabled; delete result.mcp_reg
   const schema = mcp.parameters.workflowInputs.schema;
   if (!schema.some(s => s.id === 'user_internal_handle')) schema.push({ id: 'user_internal_handle', displayName: 'user_internal_handle', required: true, defaultMatch: false, display: true, canBeUsedToMatch: false, type: 'string' });
   w.settings = { ...w.settings, ...privateSettings };
-  return syncAgents(w);
+  // The deployment migration resets the common prompt. Restore the idempotent
+  // manual integration afterwards, on both authenticated branches.
+  syncAgents(w);
+  return applyManualTool(w);
 }
 
 function applyRegistry(w) {

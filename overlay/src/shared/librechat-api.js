@@ -7,6 +7,7 @@
 
 let librechatAuthToken = null;
 let librechatAuthTokenExpiresAt = 0;
+let librechatAuthRefresh = null;
 
 export function newClientMessageId() {
   if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
@@ -18,10 +19,12 @@ export function newClientMessageId() {
 }
 
 export async function getLibreChatAuthToken(forceRefresh) {
+  if (librechatAuthRefresh) return librechatAuthRefresh;
   const now = Date.now();
   if (!forceRefresh && librechatAuthToken && now < librechatAuthTokenExpiresAt) {
     return librechatAuthToken;
   }
+  librechatAuthRefresh = (async () => {
   const resp = await fetch("/api/auth/refresh", {
     method: "POST",
     credentials: "include",
@@ -37,6 +40,10 @@ export async function getLibreChatAuthToken(forceRefresh) {
   // avoid refreshing on every single request.
   librechatAuthTokenExpiresAt = now + 5 * 60 * 1000;
   return token;
+  })();
+  try { return await librechatAuthRefresh; }
+  catch (error) { librechatAuthToken = null; librechatAuthTokenExpiresAt = 0; throw error; }
+  finally { librechatAuthRefresh = null; }
 }
 
 export async function librechatFetch(path, options = {}, retry = true) {

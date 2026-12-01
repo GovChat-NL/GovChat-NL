@@ -95,9 +95,22 @@ test('model-bound chat discards private original webhook fields while tools reta
 });
 
 test('central migration and generator chain are idempotent and all generators synchronize common prompts',()=>{
-  const fresh=applyInternalWorkflows(structuredClone(workflow));assert.deepEqual(fresh,workflow);
+  // The deployment migration deliberately resets stale technical wrappers.
+  // Publication generation adds the manual contract after that shared reset.
+  const fresh=applyInternalWorkflows(structuredClone(workflow));
   assert.deepEqual(applyInternalWorkflows(structuredClone(fresh)),fresh);
-  const secured=applyTopdeskSecurity(structuredClone(workflow));assert.deepEqual(applyInternalWorkflows(secured),workflow);
+  const {applyManualTool,RULE,USER_RULE}=require('../../scripts/orchestrator-manual-workflow');
+  const {syncAgents}=require('../../scripts/internal-orchestrator-workflow');
+  const finish=w=>{applyManualTool(w);syncAgents(w);return w;};
+  const published=finish(structuredClone(fresh));
+  const byId=w=>({...w,nodes:[...w.nodes].sort((a,b)=>a.id.localeCompare(b.id))});
+  assert.deepEqual(byId(published),byId(workflow));
+  assert.deepEqual(finish(applyInternalWorkflows(structuredClone(published))),published);
+  for(const name of [EXTERNAL,INTERNAL]) {
+    const prompt=node(published,name).parameters.options.systemMessage;
+    assert.ok(prompt.includes(RULE));assert.ok(prompt.includes(USER_RULE));
+  }
+  const secured=applyTopdeskSecurity(structuredClone(workflow));assert.deepEqual(byId(finish(applyInternalWorkflows(secured))),byId(workflow));
   const builders=[['orchestrator-prompt-workflow','configurePromptManagement'],['orchestrator-utility-workflow','applyUtilityTools'],['orchestrator-image-edit-workflow','applyOrchestratorImageEdits'],['openbesluitvorming-statistics-workflow','applyStatisticsTool'],['openbesluitvorming-filter-description','applyFilterDescriptions'],['versimpelaar-workflow','applyVersimpelaarTool']];
   for(const [file,fn] of builders) {
     const w=structuredClone(workflow);require('../../scripts/'+file)[fn](w);
@@ -115,6 +128,35 @@ test('migration remains valid after parent local TOPdesk configuration removes d
   assert.equal(w.connections['Is Internal Company'].main[0][0].node,'Read Approved Registry');
   const names=new Set(w.nodes.map(n=>n.name));
   for(const c of Object.values(w.connections))for(const branches of Object.values(c))for(const branch of branches)for(const e of branch)assert.ok(names.has(e.node),e.node);
+});
+
+test('publication generator composes common/manual prompts and is byte-idempotent without filesystem writes',()=>{
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+  const filename=path.resolve(__dirname,'../../scripts/update-orchestrator-workflow.js');
+  const artifact=path.resolve(__dirname,'../../agents/n8n/workflows/algemeen/orchestrator-litellm.json');
+  const localRequire=require('node:module').createRequire(filename);
+  const generate=input=>{
+    const writes=new Map();
+    const fixtureFs={...fs,readFileSync:(file,...args)=>path.resolve(file)===artifact?input:fs.readFileSync(file,...args),
+      writeFileSync:(file,value)=>writes.set(path.resolve(file),String(value))};
+    vm.runInNewContext(fs.readFileSync(filename,'utf8'),{require:name=>name==='fs'?fixtureFs:localRequire(name),
+      __dirname:path.dirname(filename),console:{log(){}}},{filename});
+    return writes.get(artifact);
+  };
+  const first=generate(fs.readFileSync(artifact,'utf8'));
+  assert.equal(generate(first),first);
+  const published=JSON.parse(first)[0];
+  assert.equal(published.nodes.filter(n=>n.id==='ToolManual').length,1);
+  for(const name of [EXTERNAL,INTERNAL]) {
+    const result=evaluate(node(published,name).parameters.options.systemMessage,
+      {orchestratorPrompt:'Current organization policy',body:{streamId:'12345678-1234-4123-8123-123456789abc'},mcp_capabilities:[]});
+    assert.match(result,/Current organization policy/);assert.match(result,/OBV SEARCH CONFIRMATION/);
+    assert.ok(result.includes(require('../../scripts/orchestrator-manual-workflow').RULE));
+    assert.ok(result.endsWith('\n[govchat-stream-id:12345678-1234-4123-8123-123456789abc]'));
+  }
+  for(const name of ['mcp_hub','topdesk_knowledge_search_tool'])
+    assert.deepEqual(published.connections[name].ai_tool[0].map(e=>e.node),[INTERNAL]);
+  assert.deepEqual(published.connections.govchat_manual_tool.ai_tool[0].map(e=>e.node),[EXTERNAL,INTERNAL]);
 });
 
 test('migration replaces stale agent safety with the current common source after parent TOPdesk rendering',()=>{

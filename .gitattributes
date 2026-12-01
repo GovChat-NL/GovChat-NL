@@ -1,1 +1,3 @@
 *.sh text eol=lf
+*.patch text eol=lf whitespace=-blank-at-eol
+overlay/native/useManualComposer.ts text eol=lf

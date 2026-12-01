@@ -19,7 +19,7 @@ Beide exports worden automatisch meegenomen door [`n8n/bootstrap.js`](../n8n/boo
 
 Stel in `.env` `TOPDESK_TENANT` en `TOPDESK_BASE_DOMAIN` in. Bootstrap bouwt de API-basis-URL als `https://<tenant>.<base-domain>` en rendert die in de workflow vóór import. Voor Provincie Limburg zijn de waarden bijvoorbeeld `prvlimburg` en `topdesk.net`, die samen `https://prvlimburg.topdesk.net` opleveren. De workflowtemplate bevat geen organisatie-URL.
 
-Stel optioneel `TOPDESK_PUBLIC_BASE_URL` in voor de SSP-link naar kennisitems, bijvoorbeeld `https://topdesk.prvlimburg.nl/tas/public/ssp/content/detail/knowledgeitem`. Bootstrap voegt `?unid=<item-id>` toe. Zonder deze instelling wordt geen publieke URL in de payload opgenomen.
+Stel optioneel `TOPDESK_PUBLIC_BASE_URL` in voor de SSP-link naar kennisitems, bijvoorbeeld `https://topdesk.example.invalid/tas/public/ssp/content/detail/knowledgeitem`. Bootstrap voegt `?unid=<item-id>` toe. Zonder deze instelling wordt geen publieke URL in de payload opgenomen.
 
 Bootstrap geeft deze waarden door aan de n8n-bootstrapcontainer en rendert workflowexports in een tijdelijke map; het wijzigt de repositorybestanden niet. Als n8n al eerder is gebootstrapt, forceer dan eenmalig een herimport met `AGENTS_BOOTSTRAP_FORCE=true` nadat je de `.env` hebt aangepast.
 

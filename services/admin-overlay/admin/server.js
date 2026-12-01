@@ -12,6 +12,10 @@ const { registerPromptRoutes } = require("./lib/orchestrator-prompt-routes");
 const { createNameStore } = require("./lib/orchestrator-name");
 const { registerNameRoutes } = require("./lib/orchestrator-name-routes");
 const { createUtilityHandler } = require("./lib/utility-tools");
+const { createManualStore } = require("./lib/manual-store");
+const { createManualContext } = require("./lib/manual-context");
+const { registerManualRoutes } = require("./lib/manual-routes");
+const { ADMIN_SESSION_TTL_MS, isAdminSessionValid } = require("./lib/admin-session");
 const { createVersimpelaarService } = require("./lib/versimpelaar-service");
 const { registerVersimpelaarRoutes } = require("./lib/versimpelaar-routes");
 
@@ -73,6 +77,17 @@ const ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX_DEFAULT = Math.max(
   Number.parseInt(String(process.env.N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX || "1568"), 10) || 1568,
 );
 const LIBRECHAT_INTERNAL_URL = String(process.env.LIBRECHAT_INTERNAL_URL || "http://librechat:3080").trim();
+const MANUAL_HARD_DISABLED = String(process.env.GOVCHAT_MANUAL_HARD_DISABLED || "false");
+if (!["true", "false"].includes(MANUAL_HARD_DISABLED)) throw new Error("GOVCHAT_MANUAL_HARD_DISABLED must be true or false");
+const manualStore = createManualStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR,
+  hardDisabled: MANUAL_HARD_DISABLED === "true", configFile: String(process.env.GOVCHAT_MANUAL_CONFIG_FILE || "") });
+const manualContext = createManualContext({ baseUrl: LIBRECHAT_INTERNAL_URL,
+  minimal: process.env.GOVCHAT_MINIMAL_UI === "true", readTools: () => readOrchestratorConfig(), readApps: () => readJSON("apps.json"),
+  authorityUrl: process.env.GOVCHAT_MANUAL_USER_CONTEXT === "true" ? "http://librechat:3091" : undefined, authorityToken: CRAWLER_INTERNAL_TOKEN,
+  readFeatures: () => require("./lib/manual-features").configuredFeatures({ filename: process.env.GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE || "/app/configured-orchestrator.json",
+    // Native image-tool opt-in is not the independent image-jobs endpoint flag.
+    image: process.env.N8N_ENABLE_IMAGE_TOOL === "true" ? true : process.env.N8N_ENABLE_IMAGE_TOOL === "false" ? false : undefined,
+    topdesk: process.env.N8N_ENABLE_TOPDESK_SEARCH === "true" ? true : process.env.N8N_ENABLE_TOPDESK_SEARCH === "false" ? false : undefined }) });
 const TRANSCRIPT_SESSIONS_FILE = "transcript-sessions.json";
 const BELEIDSKOMPAS_STATE_FILE = "beleidskompas-state.json";
 const BELEIDSKOMPAS_LIVE_FILE = "beleidskompas-config.json";
@@ -267,6 +282,13 @@ function extractTranscriptFromRealtimeEvent(evt) {
 }
 
 // ── Middleware ──────────────────────────────────────────────────────
+app.use("/api/internal/manual", express.json({ limit: "2kb", strict: true }));
+app.use(["/api/manual", "/api/admin/manual"], express.json({ limit: "2200kb", strict: true }));
+app.use(["/api/manual", "/api/admin/manual", "/api/internal/manual"], (err, req, res, next) => {
+  if (!err) return next();
+  res.set("Cache-Control", "private, no-store");
+  return res.status(err.status === 413 ? 413 : 400).json({ ok: false, error: { code: err.status === 413 ? "INPUT_TOO_LARGE" : "INVALID_JSON", message: "Ongeldige of te grote handleidinginvoer" } });
+});
 // Register before the legacy global body parser: uploads remain bounded binary
 // requests, and authentication/CSRF checks happen before reading their bodies.
 const versimpelaarService = createVersimpelaarService({ dataDir: DATA_DIR });
@@ -352,7 +374,7 @@ function ensureDataDir() {
 
 function initDefaults() {
   ensureDataDir();
-  const jsonDefaults = ["help-content.json", "apps.json", "crawler-config.json", "orchestrator-config.json"];
+  const jsonDefaults = ["apps.json", "crawler-config.json", "orchestrator-config.json"];
   for (const file of jsonDefaults) {
     const target = path.join(DATA_DIR, file);
     if (!fs.existsSync(target)) {
@@ -1128,12 +1150,13 @@ function publishOrchestratorConfig() {
 function publishAll() {
   // This shared policy must always be complete and replaced atomically, never copied raw.
   publishOrchestratorConfig();
-  const jsonFiles = ["help-content.json", "apps.json"];
+  const jsonFiles = ["apps.json"];
   for (const file of jsonFiles) {
     const data = readJSON(file);
     if (data) publishFile(file, data);
   }
   const bkState = readBeleidskompasState();
+  try { manualStore.init(); } catch (error) { console.error(`[manual] Startup blocked: ${error.code || "MANUAL_UNAVAILABLE"}`); }
   publishBeleidskompasLiveConfig(bkState.live || bkState.draft || defaultBeleidskompasFlow());
 }
 
@@ -2433,7 +2456,7 @@ function createSession() {
 
 function isAuthenticated(req) {
   const sid = req.cookies?.session;
-  return sid && sessions.has(sid);
+  return isAdminSessionValid(sessions, sid);
 }
 
 function requireAuth(req, res, next) {
@@ -2467,11 +2490,10 @@ registerPromptRoutes(app, {
   extractToken,
 });
 
-app.get("/api/config/help-content", (req, res) => {
-  const data = readJSON("help-content.json");
-  if (!data) return res.status(404).json({ error: "Not found" });
-  res.json(data);
-});
+registerManualRoutes(app, { store: manualStore, context: manualContext, isAuthenticated,
+  token: CRAWLER_INTERNAL_TOKEN, publicBaseUrl: PUBLIC_BASE_URL });
+// Removed insecure public legacy content endpoint. Frontend must use authenticated /api/manual.
+app.get("/api/config/help-content", (req, res) => res.status(410).json({ error: "Gebruik de geauthenticeerde handleiding-API" }));
 
 app.get("/api/config/apps", (req, res) => {
   const data = readJSON("apps.json");
@@ -2616,7 +2638,7 @@ app.post("/login", (req, res) => {
     res.cookie("session", sid, {
       httpOnly: true,
       sameSite: "strict",
-      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+      maxAge: ADMIN_SESSION_TTL_MS,
     });
     return res.redirect("/dashboard");
   }
@@ -2683,10 +2705,20 @@ app.get("/orchestrator-editor", requireAuth, (req, res) => {
 });
 
 app.get("/help-editor", requireAuth, (req, res) => {
-  const data = readJSON("help-content.json") || { title: "", subtitle: "", sections: [] };
-  sendView(res, "help-editor.html", {
-    jsonData: JSON.stringify(data),
-  });
+  if (req.path.endsWith("/")) return res.redirect("../help-editor");
+  res.set("Vary", "Cookie");
+  res.set("X-Content-Type-Options", "nosniff");
+  res.set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-src 'self' about:; img-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'");
+  sendView(res, "help-editor.html");
+});
+
+// Only these editor assets are served; never expose views, defaults or private state.
+app.get("/help-editor-assets/:asset", requireAuth, (req, res) => {
+  if (!["editor.js", "editor.css"].includes(req.params.asset)) return res.sendStatus(404);
+  res.set("Cache-Control", "private, no-store");
+  res.set("Vary", "Cookie");
+  res.set("X-Content-Type-Options", "nosniff");
+  res.sendFile(path.join(__dirname, "views", "help-editor-assets", req.params.asset));
 });
 
 app.get("/apps-editor", requireAuth, (req, res) => {
@@ -2704,12 +2736,7 @@ app.get("/beleidskompas-editor", requireAuth, (req, res) => {
 
 // ── Admin API endpoints (auth required) ────────────────────────────
 app.post("/api/config/help-content", requireAuth, (req, res) => {
-  try {
-    writeJSON("help-content.json", req.body);
-    res.json({ ok: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
+  res.status(410).json({ error: "Gebruik concept, preview en expliciete publicatie via /api/admin/manual" });
 });
 
 app.post("/api/config/apps", requireAuth, (req, res) => {
@@ -3464,6 +3491,7 @@ realtimeWss.on("connection", (clientWs, req) => {
 
 // ── Start ──────────────────────────────────────────────────────────
 initDefaults();
+try { manualStore.init(); } catch (error) { console.error(`[manual] Startup blocked: ${error.code || "MANUAL_UNAVAILABLE"}`); }
 // Publish policy before accepting requests (publishAll refreshes it again after startup).
 publishOrchestratorConfig();
 loadPersistedImageJobs();

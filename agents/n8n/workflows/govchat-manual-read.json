@@ -1,0 +1,197 @@
+[
+  {
+    "id": "govchat-manual-read",
+    "name": "GovChat gepubliceerde handleiding lezen",
+    "active": true,
+    "nodes": [
+      {
+        "id": "trigger",
+        "name": "Manual Input",
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.1,
+        "position": [
+          0,
+          0
+        ],
+        "parameters": {
+          "inputSource": "workflowInputs",
+          "workflowInputs": {
+            "values": [
+              {
+                "name": "request",
+                "type": "string"
+              },
+              {
+                "name": "manualHandle",
+                "type": "string"
+              },
+              {
+                "name": "manualRequest",
+                "type": "string"
+              },
+              {
+                "name": "manualBinding",
+                "type": "string"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "prepare",
+        "name": "Prepare Manual Request",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          220,
+          0
+        ],
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "request",
+                "name": "request",
+                "type": "string",
+                "value": "={{ $json.request || '' }}"
+              },
+              {
+                "id": "manualHandle",
+                "name": "manualHandle",
+                "type": "string",
+                "value": "={{ $json.manualHandle || '' }}"
+              },
+              {
+                "id": "manualRequest",
+                "name": "manualRequest",
+                "type": "string",
+                "value": "={{ $json.manualRequest || '' }}"
+              },
+              {
+                "id": "manualBinding",
+                "name": "manualBinding",
+                "type": "string",
+                "value": "={{ $json.manualBinding || '' }}"
+              }
+            ]
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "http",
+        "name": "Read Authenticated Manual",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          440,
+          0
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "={{ String($env.CRAWLER_ADMIN_BASE_URL || 'http://govchat-overlay-admin:3002').replace(/\\/$/, '') + '/api/internal/manual' }}",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Authorization",
+                "value": "={{ 'Bearer ' + String($env.CRAWLER_INTERNAL_TOKEN || '') }}"
+              },
+              {
+                "name": "X-GovChat-Manual-Handle",
+                "value": "={{ $json.manualHandle || '' }}"
+              },
+              {
+                "name": "X-GovChat-Manual-Request",
+                "value": "={{ $json.manualRequest || '' }}"
+              },
+              {
+                "name": "X-GovChat-Manual-Binding",
+                "value": "={{ $json.manualBinding || '' }}"
+              }
+            ]
+          },
+          "sendBody": true,
+          "contentType": "json",
+          "specifyBody": "json",
+          "jsonBody": "={{ $json.request }}",
+          "options": {
+            "timeout": 10000,
+            "response": {
+              "response": {
+                "responseFormat": "json",
+                "neverError": true
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "result",
+        "name": "Return Manual Sources",
+        "type": "n8n-nodes-base.set",
+        "typeVersion": 3.4,
+        "position": [
+          660,
+          0
+        ],
+        "parameters": {
+          "assignments": {
+            "assignments": [
+              {
+                "id": "response",
+                "name": "response",
+                "type": "string",
+                "value": "={{ (() => { if (!$json || typeof $json.ok !== 'boolean' || ($json.ok && !['common','user'].includes($json.contextScope)) || ['rights','capabilities','userId','proof','token','authorization'].some(key => key in $json) || JSON.stringify($json).length > 32000) return JSON.stringify({ok:false,error:'unavailable'}); return JSON.stringify($json); })() }}"
+              }
+            ]
+          },
+          "options": {}
+        }
+      }
+    ],
+    "connections": {
+      "Manual Input": {
+        "main": [
+          [
+            {
+              "node": "Prepare Manual Request",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Prepare Manual Request": {
+        "main": [
+          [
+            {
+              "node": "Read Authenticated Manual",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Read Authenticated Manual": {
+        "main": [
+          [
+            {
+              "node": "Return Manual Sources",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "callerPolicy": "workflowsFromSameOwner",
+      "executionOrder": "v1",
+      "saveDataSuccessExecution": "none",
+      "saveDataErrorExecution": "none",
+      "saveManualExecutions": false,
+      "saveExecutionProgress": false
+    }
+  }
+]

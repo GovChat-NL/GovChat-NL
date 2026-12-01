@@ -23,7 +23,7 @@ class RunnerTests(unittest.TestCase):
         all_tests = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS)[3:]
         bridge_tests = runner.node_tests(ROOT, runner.BRIDGE_TEST_PATTERNS)[3:]
         librechat_tests = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS, exclude=bridge_tests)[3:]
-        self.assertEqual(bridge_tests, ["tests/n8n-bridge-tool-events.test.js"])
+        self.assertEqual(bridge_tests, ["tests/n8n-bridge-manual-context.test.js", "tests/n8n-bridge-tool-events.test.js"])
         self.assertFalse(set(librechat_tests) & set(bridge_tests))
         self.assertEqual(sorted(librechat_tests + bridge_tests), all_tests)
 
@@ -39,7 +39,8 @@ class RunnerTests(unittest.TestCase):
         self.assertNotIn("COPY . ", runner.BRIDGE_DOCKERFILE)
 
     def test_public_snapshot_contains_tracked_statistics_builder_dependencies(self):
-        names = ("scripts/openbesluitvorming-statistics-workflow.js",
+        names = ("docker-compose.manual-native-build.yml",
+                 "scripts/openbesluitvorming-statistics-workflow.js",
                  "scripts/openbesluitvorming-tool-inputs.js",
                  "scripts/openbesluitvorming-search-performance.js",
                  "scripts/openbesluitvorming-filter-description.js",
@@ -140,6 +141,19 @@ class RunnerTests(unittest.TestCase):
         self.assertNotIn("--publish", args)
         self.assertNotIn("--privileged", args)
         self.assertNotIn("/var/run/docker.sock", " ".join(args))
+
+    def test_native_patch_group_uses_public_image_source_and_keeps_both_admin_groups(self):
+        with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run"):
+            runner.execute_suite(ROOT)
+        commands = [call.args[0] for call in run.call_args_list]
+        native = [command for command in commands if "GOVCHAT_TEST_LIBRECHAT_ROOT=/app" in command]
+        self.assertEqual(len(native), 1)
+        self.assertIn("MANUAL_NATIVE_SOURCE_ROOT=/app", native[0])
+        self.assertIn("tests/manual/native-patch.test.js", native[0])
+        self.assertIn("tests/manual/entrypoints-native.test.js", native[0])
+        self.assertEqual(native[0][native[0].index("--network") + 1], "none")
+        self.assertTrue(any("tests/manual/workflow.test.js" in command and
+                            "tests/versimpelaar/core.test.js" in command for command in commands))
 
     def test_docker_commands_use_temporary_empty_client_configuration(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(runner.subprocess, "run") as execute:
