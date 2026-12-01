@@ -127,7 +127,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal(state.templates.find((tpl) => tpl.id === first.id).live_version_id, null);
     assert.deepEqual(await repository.getLiveDocumentIds("one"), [document.id]);
     assert.equal(await repository.getLiveDocumentIds("two"), null);
-    await assert.rejects(api.deleteDocument(document.id), /live version of Second template \(v1\)/);
+    await assert.rejects(api.deleteDocument(document.id), /live versie van Second template \(v1\)/);
     failPublication = true;
     const errorLog = console.error;
     console.error = () => {};
@@ -188,8 +188,8 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     await api.deleteDocument(old.document.id);
     assert.equal((await api.listDocuments()).find((doc) => doc.id === old.document.id).available, false, "the name stays, marked unavailable");
     assert.equal((await pool.query("SELECT octet_length(content) AS n FROM documents WHERE id = $1", [old.document.id])).rows[0].n, 0);
-    await assert.rejects(api.deployVersion(third, third.versions[0].id), /refers to a deleted document/);
-    await assert.rejects(api.saveVersion(third.id, third.versions[0].snapshot), /Untick the deleted document\(s\) first: old.md/);
+    await assert.rejects(api.deployVersion(third, third.versions[0].id), /verwijst naar een verwijderd document/);
+    await assert.rejects(api.saveVersion(third.id, third.versions[0].snapshot), /Vink eerst de verwijderde document\(en\) uit: old.md/);
     const exported = await (await global.fetch(api.exportUrl(third.id))).json();
     assert.deepEqual([exported.documents, exported.flow.steps[0].document_ids], [[], []], "export leaves the deleted document out");
     const back = await (await global.fetch("/api/beleidskompas/documents", {

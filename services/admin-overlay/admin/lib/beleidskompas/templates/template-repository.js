@@ -20,7 +20,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
   async function insertVersion(db, templateId, flow, note = "") {
     const docIds = [...new Set((flow.steps || []).flatMap((s) => s.document_ids || []).map(requireId))];
     const { rows: deleted } = await db.query("SELECT filename FROM documents WHERE id = ANY($1::int[]) AND NOT available", [docIds]);
-    if (deleted.length) throw new HttpError(400, `Untick the deleted document(s) first: ${deleted.map((d) => d.filename).join(", ")}`);
+    if (deleted.length) throw new HttpError(400, `Vink eerst de verwijderde document(en) uit: ${deleted.map((d) => d.filename).join(", ")}`);
     const { rows } = await db.query(
       `INSERT INTO template_versions (template_id, version, note, snapshot)
        SELECT $1, COALESCE(MAX(version), 0) + 1, $2, $3::jsonb FROM template_versions WHERE template_id = $1 RETURNING *`,
@@ -104,7 +104,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
       const { rows } = await db.query("SELECT snapshot FROM template_versions WHERE id = $1 AND template_id = $2", [requireId(versionId), requireId(templateId)]);
       if (!rows[0]) throw new HttpError(404, "Version not found for this template");
       const deleted = await db.query("SELECT 1 FROM version_documents vd JOIN documents d ON d.id = vd.document_id WHERE vd.version_id = $1 AND NOT d.available LIMIT 1", [versionId]);
-      if (deleted.rows[0]) throw new HttpError(409, "This version refers to a deleted document and cannot go live");
+      if (deleted.rows[0]) throw new HttpError(409, "Deze versie verwijst naar een verwijderd document en kan niet live gaan");
       await db.query("INSERT INTO live (template_id, version_id) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET template_id = EXCLUDED.template_id, version_id = EXCLUDED.version_id", [templateId, versionId]);
       await publish(rows[0].snapshot, String(versionId));
       return rows[0].snapshot;

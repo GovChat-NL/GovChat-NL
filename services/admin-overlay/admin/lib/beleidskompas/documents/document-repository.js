@@ -99,7 +99,7 @@ function createDocumentRepository(pool) {
          JOIN templates t ON t.id = live.template_id`,
         [id],
       );
-      if (live) throw new HttpError(409, `Document is in the live version of ${live.name} (v${live.version}) and cannot be deleted`);
+      if (live) throw new HttpError(409, `Document zit in de live versie van ${live.name} (v${live.version}) en kan niet worden verwijderd`);
       const result = await db.query("UPDATE documents SET available = false, content = '', preview_text = '' WHERE id = $1 AND available RETURNING id", [id]);
       if (!result.rows[0]) throw new HttpError(404, "Document not found");
       await db.query("DELETE FROM document_chunks WHERE document_id = $1", [id]);
