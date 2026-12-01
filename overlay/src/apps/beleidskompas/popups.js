@@ -72,7 +72,8 @@ export function openStepInfo(step) {
 }
 
 /** The general feedback form: free text about Beleidskompas as a whole,
- *  sent with the user's e-mail address (which the form says). */
+ *  with what it is about (general, the process or the app), sent with the
+ *  user's e-mail address (which the form says). */
 export function openGeneralFeedback() {
   document.getElementById("gc-bk-doc-preview")?.remove();
 
@@ -89,6 +90,12 @@ export function openGeneralFeedback() {
         <button type="button" class="gc-bk-doc-close" aria-label="Sluiten">✕</button>
       </div>
       <form class="gc-bk-doc-body gc-bk-general-feedback">
+        <fieldset class="gc-bk-feedback-category">
+          <legend>Waar gaat je feedback over?</legend>
+          <label><input type="radio" name="category" value="generic" checked /> Algemeen</label>
+          <label><input type="radio" name="category" value="process" /> Proces</label>
+          <label><input type="radio" name="category" value="app" /> App</label>
+        </fieldset>
         <textarea class="gc-bk-feedback-comment" rows="6" maxlength="2000" required aria-label="Je feedback" placeholder="Je feedback"></textarea>
         <p data-note>Je e-mailadres wordt meegestuurd, zodat een beheerder per e-mail kan reageren.</p>
         <p data-status role="status" hidden></p>
@@ -123,7 +130,7 @@ export function openGeneralFeedback() {
     send.disabled = true;
     status.hidden = true;
     try {
-      await sendBeleidskompasGeneralFeedback(text);
+      await sendBeleidskompasGeneralFeedback(text, new FormData(form).get("category"));
       form.innerHTML = "<p>Bedankt, je feedback is verstuurd.</p>";
     } catch (err) {
       status.textContent = `Versturen mislukt (${String(err?.message || err)}), probeer opnieuw.`;
