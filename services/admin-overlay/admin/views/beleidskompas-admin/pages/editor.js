@@ -113,6 +113,30 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
     ),
   );
 
+  const live = Boolean(tpl.live_version_id);
+  const deleteCard = card(
+    "Template verwijderen",
+    h("p", { class: "muted" }, live
+      ? "Dit template is live en kan niet worden verwijderd. Zet eerst een ander template live via Deploy."
+      : "Verwijdert het template met al zijn versies. Documenten blijven in de Documentenbibliotheek; casussen en feedback blijven leesbaar."),
+    h("div", { class: "card-actions" }, h("button", {
+      class: "btn btn-danger",
+      disabled: live,
+      onClick: async () => {
+        if (!confirm(`Template “${tpl.name}” met al zijn versies verwijderen? Dit kan niet ongedaan worden gemaakt.`)) return;
+        try {
+          await api.deleteTemplate(tpl.id);
+          if (store.ui.fbTemplate === tpl.id) Object.assign(store.ui, { fbTemplate: "all", fbVersion: "all" }); // Feedback filter on the deleted template.
+          await reload();
+          toast(`Template “${tpl.name}” verwijderd.`, "success");
+          render();
+        } catch (err) {
+          toast(`Verwijderen mislukt: ${err.message}`, "error");
+        }
+      },
+    }, icon("trash", 14), "Template verwijderen")),
+  );
+
   versionsCard.id = "versions"; // scrolled into view after a restore
-  return { subtitle: [picker, dirtyFlag()], content: h("div", { class: "stack" }, settingsCard, versionsCard, transferCard) };
+  return { subtitle: [picker, dirtyFlag()], content: h("div", { class: "stack" }, settingsCard, versionsCard, transferCard, deleteCard) };
 }
