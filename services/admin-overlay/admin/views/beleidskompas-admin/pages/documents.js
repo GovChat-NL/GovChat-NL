@@ -156,13 +156,15 @@ function docPreview(doc, { store, reloadDocs }) {
       {
         class: "btn btn-small btn-danger",
         onClick: async () => {
-          const where = usedIn.length ? ` Gebruikt in: ${usedIn.map((s) => s.title).join(", ")}. Die stappen tonen het daarna als verwijderd.` : "";
+          const where = usedIn.length ? ` Gebruikt in: ${usedIn.map((s) => s.title).join(", ")}.` : "";
           if (!confirm(`“${doc.filename}” verwijderen?${where}`)) return;
           try {
             await api.deleteDocument(doc.id);
             toast(`Document “${doc.filename}” verwijderd.`, "success");
             store.ui.docId = null;
             await reloadDocs();
+            if (!store.documents.some((d) => d.id === doc.id))
+              for (const s of store.flow.steps) if (s.document_ids) s.document_ids = s.document_ids.filter((id) => String(id) !== doc.id);
           } catch (err) {
             toast(`Verwijderen mislukt: ${err.message}`, "error");
           }

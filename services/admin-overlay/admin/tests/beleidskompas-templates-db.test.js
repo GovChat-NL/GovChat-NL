@@ -232,5 +232,8 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     await createDocumentIndexer(documentRepository, { embed: failing, log: silent }).indexPending();
     assert.deepEqual(await listed().then((d) => [d.index_status, d.index_error]), ["failed", "model unavailable"]);
     assert.deepEqual(await chunks(), stored);
+    await api.saveAsNewTemplate("Fourth template", { title: "Fourth", steps: [{ id: "one", document_ids: [kader.id] }] });
+    await api.deleteDocument(kader.id);
+    assert.deepEqual(await chunks(), [], "a delete removes the chunks, also when the row stays");
   });
 });
