@@ -1,0 +1,101 @@
+"use strict";
+
+// Runs against a real Postgres, like beleidskompas-db.test.js:
+// `make test-beleidskompas-db`. Without the settings the test is skipped.
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+
+const { connectionSettings, applyMigrations } = require("../db/connection");
+const { createDocumentRepository } = require("../lib/beleidskompas/documents/document-repository");
+const { INDEX_VERSION } = require("../lib/beleidskompas/documents/index-documents");
+const { createCitationRepository } = require("../lib/beleidskompas/citations/citation-repository");
+const { createCitationService } = require("../lib/beleidskompas/citations/citation-service");
+
+const enabled = String(process.env.BELEIDSKOMPAS_DB_TEST || "").toLowerCase() === "true" && connectionSettings().host;
+
+// A chunk is stored with an embedding of 3072 numbers. Which numbers does
+// not matter here.
+const EMBEDDING = [1, ...new Array(3071).fill(0)];
+
+const KADER_TEXT = "De provincie weegt\ndit per geval af. Gemeenten worden betrokken.";
+
+test("cite", { skip: !enabled && "set BELEIDSKOMPAS_DB_TEST=true and the BELEIDSKOMPAS_DB_* settings" }, async (t) => {
+  const { Pool } = require("pg");
+  const schema = `citations_test_${process.pid}_${Date.now()}`;
+  const admin = new Pool(connectionSettings());
+  await admin.query(`CREATE SCHEMA ${schema}`);
+  // public stays on the path for the pgvector types.
+  const pool = new Pool({ ...connectionSettings(), options: `-c search_path=${schema},public` });
+  t.after(async () => {
+    await pool.end();
+    await admin.query(`DROP SCHEMA ${schema} CASCADE`);
+    await admin.end();
+  });
+  await applyMigrations((sql, params) => pool.query(sql, params));
+
+  const documents = createDocumentRepository(pool);
+
+  /** Stores a document with one chunk. Returns the document and the id of
+   *  the chunk as a search gives it, which is the id an agent gets. */
+  async function documentWithChunk(filename, text) {
+    const document = await documents.uploadDocument({ filename, content_base64: Buffer.from(filename).toString("base64") });
+    await documents.saveChunks(document.id, [{ number: 1, heading: "Belang", text, location: "pagina 3", page: 3, embedding: EMBEDDING, embeddingModel: "test" }], INDEX_VERSION);
+    const [found] = await documents.searchChunks({ question: "belang", embedding: EMBEDDING, documentIds: [document.id], limit: 1 });
+    return { document, chunkId: found.id };
+  }
+
+  const kader = await documentWithChunk("kader.pdf", KADER_TEXT);
+  // A document that is not of the step, like one of another user's chat.
+  const other = await documentWithChunk("other.pdf", "Dit is van iemand anders.");
+
+  const service = createCitationService({
+    templates: { getLiveDocumentIds: async () => [kader.document.id] },
+    documents,
+    citations: createCitationRepository(pool),
+  });
+
+  /** Runs cite for a case that is made here. Every test has a case of its
+   *  own, so its numbers start at 1. */
+  async function citeIn(caseId, text) {
+    await pool.query(`INSERT INTO ${schema}.cases (id, user_id) VALUES ($1, 'user-1') ON CONFLICT DO NOTHING`, [caseId]);
+    return service.cite({ caseId, stepId: "stap1", text });
+  }
+
+  await t.test("a reference to a chunk of the step becomes a marker and a citation, and the same quote gets the same number", async () => {
+    const reference = `[${kader.chunkId}: "De provincie weegt dit per geval af."]`;
+    const { text, citations } = await citeIn("case-reference", `Het hangt van het geval af ${reference}, zoals gezegd ${reference}.`);
+
+    assert.equal(text, "Het hangt van het geval af [^1], zoals gezegd [^1].");
+    assert.equal(citations.length, 1);
+
+    const { quote, ...citation } = citations[0];
+    assert.deepEqual(citation, { number: 1, source: "library", document_id: kader.document.id, filename: "kader.pdf", heading: "Belang", location: "pagina 3", page: 3, text: KADER_TEXT });
+    assert.equal(KADER_TEXT.slice(quote.start, quote.end), "De provincie weegt\ndit per geval af.");
+  });
+
+  await t.test("a quote that is not in the chunk gives a citation without a quote", async () => {
+    const { text, citations } = await citeIn("case-quote", `Gemeenten doen mee [${kader.chunkId}: "Gemeenten worden altijd betrokken."].`);
+
+    assert.equal(text, "Gemeenten doen mee [^1].");
+    assert.equal(citations[0].text, KADER_TEXT);
+    assert.equal(citations[0].quote, null);
+  });
+
+  await t.test("a reference to a chunk of a document that is not of the step is removed", async () => {
+    const cited = await citeIn("case-other", `Dit mag de agent niet lezen [${other.chunkId}: "Dit is van iemand anders."].`);
+
+    assert.deepEqual(cited, { text: "Dit mag de agent niet lezen.", citations: [] });
+  });
+
+  await t.test("a marker stays in a later text of the case, and is removed in a text of another case", async () => {
+    await citeIn("case-marker", `Het hangt van het geval af [${kader.chunkId}: "De provincie weegt dit per geval af."].`);
+
+    const later = await citeIn("case-marker", "Zoals het rapport zegt [^1].");
+    assert.equal(later.text, "Zoals het rapport zegt [^1].");
+    assert.deepEqual(later.citations.map((citation) => citation.number), [1]);
+
+    const elsewhere = await citeIn("case-elsewhere", "Zoals het rapport zegt [^1].");
+    assert.deepEqual(elsewhere, { text: "Zoals het rapport zegt.", citations: [] });
+  });
+});

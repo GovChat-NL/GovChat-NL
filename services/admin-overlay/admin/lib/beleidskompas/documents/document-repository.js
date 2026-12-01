@@ -2,19 +2,20 @@
 
 /**
  * The documents of the document library in the database. The functions
- * come in three groups:
+ * come in four groups:
  * - the library itself: listing, uploading, renaming, downloading and
  *   deleting a document;
  * - indexing: which document waits, its file, its chunks and its
  *   index_status;
- * - searching: the chunks of given documents that fit a question best.
+ * - searching: the chunks of given documents that fit a question best;
+ * - citing: the chunks of given documents that have a given id.
  *
  * createDocumentRepository takes the pg pool of the Beleidskompas database.
  */
 
 const crypto = require("crypto");
 const { HttpError, FOREIGN_KEY_VIOLATION } = require("../shared/errors");
-const { requireId } = require("../shared/ids");
+const { isId, requireId } = require("../shared/ids");
 const { inTransaction } = require("../shared/transaction");
 
 const documentColumns = "id::text, filename, content_type AS mime_type, size AS size_bytes, preview_text, index_status, index_error, created_at AS uploaded_at";
@@ -203,9 +204,33 @@ function createDocumentRepository(pool) {
     });
   }
 
+  /**
+   * Looks up chunks by id. Returns the chunks whose id is in `chunkIds` and
+   * whose document is in `documentIds`, each with the file name of its
+   * document.
+   *
+   * - A chunk of another document is never returned, also when its id is in
+   *   `chunkIds`. The ids come from an agent, and an agent can write the id
+   *   of a chunk it was not allowed to read.
+   * - An id that is not a whole number above zero is skipped.
+   */
+  async function getChunks({ chunkIds, documentIds }) {
+    const ids = chunkIds.filter(isId);
+    if (!ids.length || !documentIds.length) return [];
+
+    const { rows } = await pool.query(
+      `SELECT c.id::text, c.document_id::text, d.filename, c.heading, c.text, c.location, c.page
+       FROM document_chunks c
+       JOIN documents d ON d.id = c.document_id
+       WHERE c.id = ANY($1::bigint[]) AND c.document_id = ANY($2::int[])`,
+      [ids, documentIds.map(requireId)],
+    );
+    return rows;
+  }
+
   return {
     listDocuments, uploadDocument, updateDocument, getDocument, deleteDocument,
-    requeueInterrupted, takePending, getFile, saveChunks, markFailed, requeue, searchChunks,
+    requeueInterrupted, takePending, getFile, saveChunks, markFailed, requeue, searchChunks, getChunks,
   };
 }
 
