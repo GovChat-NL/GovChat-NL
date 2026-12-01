@@ -40,7 +40,7 @@ function createDocumentIndexer(repository, deps = {}) {
       const blocks = await extractText(file);
       const chunks = await embed(chunkBlocks(blocks));
       // A document of headings only has text, but nothing to search in.
-      if (!chunks.length) throw new Error("No text found in this document");
+      if (!chunks.length) throw new Error("Geen tekst gevonden in dit document");
 
       await repository.saveChunks(documentId, chunks, INDEX_VERSION);
       log.log(`[govchat-admin] Beleidskompas document ${documentId} indexed (${chunks.length} chunks)`);
