@@ -156,9 +156,11 @@ function docPreview(doc, { store, reloadDocs }) {
       {
         class: "btn btn-small btn-danger",
         onClick: async () => {
-          if (!confirm(`“${doc.filename}” verwijderen?`)) return;
+          const where = usedIn.length ? ` Gebruikt in: ${usedIn.map((s) => s.title).join(", ")}. Die stappen tonen het daarna als verwijderd.` : "";
+          if (!confirm(`“${doc.filename}” verwijderen?${where}`)) return;
           try {
             await api.deleteDocument(doc.id);
+            toast(`Document “${doc.filename}” verwijderd.`, "success");
             store.ui.docId = null;
             await reloadDocs();
           } catch (err) {

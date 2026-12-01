@@ -3,6 +3,7 @@
 const { HttpError, FOREIGN_KEY_VIOLATION } = require("../shared/errors");
 const { requireId } = require("../shared/ids");
 const { inTransaction } = require("../shared/transaction");
+const { DELETE_UNUSED } = require("../documents/document-repository");
 
 const versionView = (v) => ({
   id: String(v.id), version: v.version, note: v.note, snapshot: v.snapshot,
@@ -18,6 +19,8 @@ function createTemplateRepository(pool, defaultSettings = {}) {
 
   async function insertVersion(db, templateId, flow, note = "") {
     const docIds = [...new Set((flow.steps || []).flatMap((s) => s.document_ids || []).map(requireId))];
+    const { rows: deleted } = await db.query("SELECT filename FROM documents WHERE id = ANY($1::int[]) AND NOT available", [docIds]);
+    if (deleted.length) throw new HttpError(400, `Untick the deleted document(s) first: ${deleted.map((d) => d.filename).join(", ")}`);
     const { rows } = await db.query(
       `INSERT INTO template_versions (template_id, version, note, snapshot)
        SELECT $1, COALESCE(MAX(version), 0) + 1, $2, $3::jsonb FROM template_versions WHERE template_id = $1 RETURNING *`,
@@ -119,6 +122,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
       await db.query("DELETE FROM version_documents WHERE version_id IN (SELECT id FROM template_versions WHERE template_id = $1)", [id]);
       await db.query("DELETE FROM template_versions WHERE template_id = $1", [id]);
       await db.query("DELETE FROM templates WHERE id = $1", [id]);
+      await db.query(DELETE_UNUSED);
     });
   }
 

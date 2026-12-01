@@ -19,6 +19,9 @@ const { inTransaction } = require("../shared/transaction");
 
 const documentColumns = "id::text, filename, content_type AS mime_type, size AS size_bytes, preview_text, index_status, index_error, available, created_at AS uploaded_at";
 
+// A deleted document that no saved version ticks is removed for good.
+const DELETE_UNUSED = "DELETE FROM documents d WHERE NOT d.available AND NOT EXISTS (SELECT 1 FROM version_documents vd WHERE vd.document_id = d.id)";
+
 // How many chunks each of the two searches of searchChunks hands to the
 // ranking. A chunk outside both lists cannot be found.
 const CANDIDATES_PER_SEARCH = 20;
@@ -100,6 +103,7 @@ function createDocumentRepository(pool) {
       const result = await db.query("UPDATE documents SET available = false, content = '', preview_text = '' WHERE id = $1 AND available RETURNING id", [id]);
       if (!result.rows[0]) throw new HttpError(404, "Document not found");
       await db.query("DELETE FROM document_chunks WHERE document_id = $1", [id]);
+      await db.query(DELETE_UNUSED);
     });
   }
 
@@ -228,4 +232,4 @@ function createDocumentRepository(pool) {
   };
 }
 
-module.exports = { createDocumentRepository };
+module.exports = { createDocumentRepository, DELETE_UNUSED };
