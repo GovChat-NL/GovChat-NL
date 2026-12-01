@@ -58,7 +58,16 @@ const MESSAGES = {
   store_warning: 'Let op: de opslag van Beleidskompas gaf een fout. Dit antwoord is mogelijk niet bewaard.',
   // The orchestrator failed or said nothing.
   no_answer: 'Beleidskompas kon dit bericht niet beantwoorden. Probeer het later opnieuw.',
+  // The referral to the kennisteam. {{email}} is the address from the
+  // template, {{topic}} what the user needs help with (" bij …", or nothing).
+  referral: 'Wil je hulp{{topic}}? Dan kun je altijd contact opnemen met het kennisteam: {{email}}',
 };
+
+// The tool with which the orchestrator refers the user to the kennisteam.
+// The model passes what the user needs help with, in a few words.
+// The referral is stored as a turn of its own with this name as its step,
+// which is how the page knows the turn (REFERRAL_AGENT in panels/chat.js).
+const REFERRAL_TOOL = 'kennisteam';
 
 /** The result when a message is not answered: `text` is what the chat
  *  shows, `error` says what went wrong for whoever reads the execution.
@@ -163,6 +172,7 @@ function prepareRequest({ body, headers, env, now }) {
  *  builds on what came before.
  *
  *  From the template: the instruction of the orchestrator (`system_prompt`),
+ *  the referral to the kennisteam with its address filled in (`referral`),
  *  the model, and per step what its agent needs (`step_templates`, as JSON
  *  text, because an input of a workflow is text). Only the steps in
  *  `stepIds` count, the steps that have an agent.
@@ -238,6 +248,7 @@ function buildContext({ request, state, live, stepIds }) {
     conversation,
     prompt,
     system_prompt: buildOrchestratorPrompt(steps, flow.orchestrator_prompt),
+    referral: MESSAGES.referral.replace('{{email}}', String(flow.specialist_email || '').trim()),
     model,
     step_templates,
   };
@@ -265,14 +276,21 @@ function buildTitle({ request, reply }) {
 
 /** The answer to a request, from what the orchestrator agent returned.
  *  `text` is its message for the chat. `step_id` is the step whose agent it
- *  called first and `tools` every tool it called. `context` is what
- *  buildContext returned. When the agent failed or said nothing, the result
+ *  called first and `tools` every tool it called. `referral` is the
+ *  referral to the kennisteam when the agent called that tool, with what
+ *  the user needs help with as the agent passed it, and empty otherwise. `context` is what buildContext returned. When the agent failed or said nothing, the result
  *  is `ok: false` with a message for the chat. */
 function buildAnswer({ context, agent, now }) {
   const tools = toolCalls(agent);
   const error = nodeError(agent);
   const text = error ? '' : String((agent && agent.output) || '').trim();
   const called = tools.map((t) => /^(.+)_agent$/.exec(String(t.tool || ''))).find(Boolean);
+
+  // The topic is the one text the model passed to the tool, whatever n8n
+  // named it. It goes inside a sentence, so it ends without a full stop.
+  const referred = tools.find((t) => t.tool === REFERRAL_TOOL);
+  const passed = referred && (typeof referred.input === 'string' ? referred.input : Object.values(referred.input || {}).find((value) => typeof value === 'string'));
+  const topic = String(passed || '').trim().replace(/[.?!]+$/, '');
 
   const base = {
     case_id: context.case_id,
@@ -281,6 +299,7 @@ function buildAnswer({ context, agent, now }) {
     step_id: called ? called[1] : null,
     asked_from: context.substep_id || null,
     tools,
+    referral: referred ? context.referral.replace('{{topic}}', topic ? ` bij ${topic}` : '') : '',
     duration_ms: now - context.started_at,
   };
   if (!text) return failure(base, error || 'The orchestrator returned no text', MESSAGES.no_answer);
@@ -297,6 +316,7 @@ function finishAnswer({ answer, saveError }) {
 
 module.exports = {
   MESSAGES,
+  REFERRAL_TOOL,
   failure,
   TITLE_SYSTEM_PROMPT,
   MAX_TURNS,

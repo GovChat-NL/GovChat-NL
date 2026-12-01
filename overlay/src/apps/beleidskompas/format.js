@@ -24,6 +24,11 @@ export function normalizeCitations(input) {
     .filter((citation) => citation.id);
 }
 
+/** The first e-mail address in a text, or "" when it holds none. */
+export function emailIn(text) {
+  return (/[\w.+-]+@[\w-]+(\.[\w-]+)+/.exec(String(text || "")) || [""])[0];
+}
+
 export function formatTime(ts) {
   const d = new Date(ts);
   return d.toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });

@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const { REQUEST_META_LABEL, TITLE_REQUEST_MARKER } = require('../shared');
 const {
   MESSAGES,
+  REFERRAL_TOOL,
   buildOrchestratorPrompt,
   prepareRequest,
   buildContext,
@@ -213,11 +214,31 @@ test('the answer after a report: the message of the orchestrator and the step it
     step_id: 'stap1',
     asked_from: idOf('1.2'),
     tools: [{ tool: 'stap1_agent', input: { substep_label: '1.2', assignment: 'uitwerken' } }],
+    referral: '',
     duration_ms: 17500,
     ok: true,
     text: 'Deelstap 1.2 is uitgewerkt. Het budget ontbreekt nog.',
     answer: 'Deelstap 1.2 is uitgewerkt. Het budget ontbreekt nog.',
   });
+});
+
+test('an answer in which the orchestrator called the kennisteam tool carries the referral, with the address from the template', () => {
+  const withAddress = { ...live, flow: { ...live.flow, specialist_email: 'kennisteam@provincie.example' } };
+  const helpContext = buildContext({ request: prepare({ currentMessage: 'Ik snap niet wat ik hier moet doen.' }), state, live: withAddress, stepIds });
+  const contact = 'Dan kun je altijd contact opnemen met het kennisteam: kennisteam@provincie.example';
+  assert.equal(helpContext.referral, `Wil je hulp{{topic}}? ${contact}`);
+
+  const referred = buildAnswer({ context: helpContext, agent: { output: 'Het kennisteam kan je hierbij helpen.', intermediateSteps: [{ action: { tool: REFERRAL_TOOL, toolInput: { query: ' het kiezen van een instrument. ' } } }] }, now: 2000 });
+  assert.deepEqual([referred.ok, referred.text, referred.step_id], [true, 'Het kennisteam kan je hierbij helpen.', null]);
+  assert.equal(referred.referral, `Wil je hulp bij het kiezen van een instrument? ${contact}`);
+
+  // The topic as plain text, and a call without one.
+  const refer = (toolInput) => buildAnswer({ context: helpContext, agent: { output: 'Ok.', intermediateSteps: [{ action: { tool: REFERRAL_TOOL, toolInput } }] }, now: 2000 }).referral;
+  assert.equal(refer('de stappen'), `Wil je hulp bij de stappen? ${contact}`);
+  assert.equal(refer({}), `Wil je hulp? ${contact}`);
+
+  const answered = buildAnswer({ context: helpContext, agent: { output: 'Beschrijf eerst je casus.', intermediateSteps: [] }, now: 2000 });
+  assert.equal(answered.referral, '');
 });
 
 test('the answer to a question that involved two steps names the first one', () => {
