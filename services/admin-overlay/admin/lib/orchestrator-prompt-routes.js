@@ -2,6 +2,12 @@
 
 const crypto = require("node:crypto");
 
+// Compatibility for the exact obsolete UI wording found in deployed masterprompts.
+// Only the model-facing copy changes; never rewrite stored organization policy.
+function correctManualLocation(prompt) {
+  return prompt.replaceAll("handleiding via het vraagteken rechtsonder", "knop Handleiding onder het chatinvoerveld");
+}
+
 function registerPromptRoutes(app, { store, isAuthenticated, token, extractToken }) {
   const adminPath = "/api/orchestrator/prompt";
   const runtimePath = "/api/internal/orchestrator/prompt";
@@ -38,14 +44,18 @@ function registerPromptRoutes(app, { store, isAuthenticated, token, extractToken
     }
     next();
   }
-  function read(req, res) {
-    try { res.json(store.read()); }
-    catch { res.status(503).json({ error: "Masterpromptconfiguratie is ongeldig of onbereikbaar; herstel of reset vereist" }); }
+  function read(runtime = false) {
+    return (req, res) => {
+      try {
+        const state = store.read();
+        res.json(runtime ? { ...state, prompt: correctManualLocation(state.prompt) } : state);
+      } catch { res.status(503).json({ error: "Masterpromptconfiguratie is ongeldig of onbereikbaar; herstel of reset vereist" }); }
+    };
   }
   app.use(adminPath, noStore, adminAuth);
   app.use(runtimePath, noStore, runtimeAuth);
-  app.get(adminPath, read);
-  app.get(runtimePath, read);
+  app.get(adminPath, read());
+  app.get(runtimePath, read(true));
   app.post(adminPath, (req, res) => {
     const body = req.body;
     if (!body || Array.isArray(body) || Object.keys(body).join(",") !== "prompt") {
@@ -64,4 +74,4 @@ function registerPromptRoutes(app, { store, isAuthenticated, token, extractToken
   });
 }
 
-module.exports = { registerPromptRoutes };
+module.exports = { registerPromptRoutes, correctManualLocation };

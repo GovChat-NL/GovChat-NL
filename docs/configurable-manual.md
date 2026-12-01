@@ -29,6 +29,16 @@ right; the account menu's Help & FAQ can also open the enabled manual. These are
 fixed UI entrypoints, not passage citations. The assistant must describe visibility
 conditionally when the current user's enabled state is unknown.
 
+The deployed environment masterprompt may still contain the exact obsolete phrase
+“handleiding via het vraagteken rechtsonder”. The authenticated
+[runtime prompt route](../services/admin-overlay/admin/lib/orchestrator-prompt-routes.js)
+replaces only that phrase in its model-facing copy with the manual button below the
+chat input; the shared technical prompt supplies the full desktop/mobile detail.
+This applies to environment and admin overrides, preserves the remaining policy
+and length bound, and never writes private configuration. Admin reads and stored
+bytes remain exact. Administrators should also review that old sentence in their
+own masterprompt; unrelated references to other applications are not rewritten.
+
 The shared manual prompt and tool description distinguish an empty search result,
 a stale publication revision and chatbot-tool unavailability. An empty result does
 not make the whole manual unavailable. A stale revision requires a fresh table of
@@ -42,7 +52,8 @@ Both orchestrator routes receive these instructions from the
 replaces previous prompt literals in place and is repeat-safe; the checked-in
 workflow export must be updated too. Existing installations need an explicit
 workflow reimport after review (see the bootstrap instructions above); a PR does
-not change a running n8n workflow or an administrator's organization masterprompt.
+not change a running n8n workflow or an administrator's stored organization masterprompt.
+The runtime compatibility fix also requires deployment of the updated admin backend.
 
 ## Model and publication
 
