@@ -16,27 +16,12 @@
  */
 
 const { HttpError } = require("../shared/errors");
-
-// Postgres raises this code when an insert hits an existing primary key.
-const UNIQUE_VIOLATION = "23505";
+const { withOneRetry } = require("../shared/retry");
 
 function requireText(value, name) {
   const text = String(value || "").trim();
   if (!text) throw new HttpError(400, `${name} is required`);
   return text;
-}
-
-/** Runs `insert` again once when it collides with a version number that
- *  another insert took in the meantime. The version is read and written in
- *  one statement, so a collision is rare and the second try gets the next
- *  number. */
-async function withOneRetry(insert) {
-  try {
-    return await insert();
-  } catch (err) {
-    if (err && err.code === UNIQUE_VIOLATION) return insert();
-    throw err;
-  }
 }
 
 function createCaseRepository(query) {
