@@ -2141,7 +2141,7 @@ app.get("/dashboard", requireAuth, async (req, res) => {
     if (templateRepository) {
       beleidskompasState = await templateRepository.getState();
       beleidskompasState.versions = beleidskompasState.templates.flatMap((t) => t.versions);
-      beleidskompasState.documents = await documentRepository.listDocuments();
+      beleidskompasState.documents = (await documentRepository.listDocuments()).filter((d) => d.available);
     }
   } catch (err) {
     console.error("[govchat-admin] Could not load template counts:", err.message);

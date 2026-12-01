@@ -58,7 +58,10 @@ function createDocumentRepository(pool) {
     const preview = isText ? content.toString("utf8").slice(0, 4000) : "";
     return (await db.query(
       `INSERT INTO documents (sha256, filename, content_type, size, preview_text, content) VALUES ($1,$2,$3,$4,$5,$6)
-       ON CONFLICT (sha256) DO UPDATE SET available = true, content = EXCLUDED.content, preview_text = EXCLUDED.preview_text,
+       ON CONFLICT (sha256) DO UPDATE SET available = true,
+         filename = CASE WHEN documents.available THEN documents.filename ELSE EXCLUDED.filename END,
+         content = CASE WHEN documents.available THEN documents.content ELSE EXCLUDED.content END,
+         preview_text = CASE WHEN documents.available THEN documents.preview_text ELSE EXCLUDED.preview_text END,
          index_status = CASE WHEN documents.available THEN documents.index_status ELSE 'pending' END
        RETURNING ${documentColumns}`,
       [crypto.createHash("sha256").update(content).digest("hex"), filename, mime, content.length, preview, content],
@@ -109,7 +112,7 @@ function createDocumentRepository(pool) {
   async function takePending() {
     const { rows } = await pool.query(
       `UPDATE documents SET index_status = 'indexing', index_error = ''
-       WHERE id = (SELECT id FROM documents WHERE index_status = 'pending' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
+       WHERE id = (SELECT id FROM documents WHERE index_status = 'pending' AND available ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
        RETURNING id`,
     );
     return rows.length ? rows[0].id : null;
@@ -117,7 +120,7 @@ function createDocumentRepository(pool) {
 
   /** `{ filename, content }` of a document, or null when it no longer exists. */
   async function getFile(documentId) {
-    const { rows } = await pool.query("SELECT filename, content FROM documents WHERE id = $1", [documentId]);
+    const { rows } = await pool.query("SELECT filename, content FROM documents WHERE id = $1 AND available", [documentId]);
     return rows[0] || null;
   }
 
@@ -126,6 +129,8 @@ function createDocumentRepository(pool) {
    *  version of the indexing that made the chunks. */
   async function saveChunks(documentId, chunks, indexVersion) {
     await inTransaction(pool, async (db) => {
+      // Locks the row, so a delete runs before or after, and its chunks never come back.
+      if (!(await db.query("SELECT 1 FROM documents WHERE id = $1 AND available FOR UPDATE", [documentId])).rows[0]) return;
       await db.query("DELETE FROM document_chunks WHERE document_id = $1", [documentId]);
       for (const chunk of chunks) {
         await db.query(
@@ -155,7 +160,7 @@ function createDocumentRepository(pool) {
   /** Lets a document wait again, so it is indexed once more. */
   async function requeue(documentId) {
     const { rows } = await pool.query(
-      "UPDATE documents SET index_status = 'pending', index_error = '' WHERE id = $1 RETURNING id",
+      "UPDATE documents SET index_status = 'pending', index_error = '' WHERE id = $1 AND available RETURNING id",
       [requireId(documentId)],
     );
     if (!rows[0]) throw new HttpError(404, "Document not found");
