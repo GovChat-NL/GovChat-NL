@@ -61,6 +61,7 @@ function createDocumentRepository(pool) {
        ON CONFLICT (sha256) DO UPDATE SET available = true,
          filename = CASE WHEN documents.available THEN documents.filename ELSE EXCLUDED.filename END,
          content_type = CASE WHEN documents.available THEN documents.content_type ELSE EXCLUDED.content_type END,
+         content = CASE WHEN documents.available THEN documents.content ELSE EXCLUDED.content END,
          preview_text = CASE WHEN documents.available THEN documents.preview_text ELSE EXCLUDED.preview_text END,
          index_status = CASE WHEN documents.available THEN documents.index_status ELSE 'pending' END
        RETURNING ${documentColumns}`,

@@ -196,6 +196,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     })).json();
     assert.deepEqual([back.document.id, back.document.available], [old.document.id, true], "uploading the same file brings it back");
     assert.equal(back.document.index_status, "pending", "a restored document is indexed again");
+    assert.equal((await pool.query("SELECT octet_length(content) AS n FROM documents WHERE id = $1", [old.document.id])).rows[0].n, 10, "its file is back");
     await api.deployVersion(third, third.versions[0].id); // Its version can go live again.
   });
 
