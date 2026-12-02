@@ -10,7 +10,7 @@ fs.writeFileSync("/policy/orchestrator-config.json", JSON.stringify({
 }));
 const source = JSON.parse(fs.readFileSync("/source/agents/n8n/workflows/algemeen/orchestrator-litellm.json"))[0];
 const agent = structuredClone(source.nodes.find(n => n.id === "AIAgentOrchestrator"));
-agent.parameters.text = "Read the synthetic central library using catalog then search then exact-version read.";
+agent.parameters.text = "Summarize the entire named synthetic-housing document: identify with catalog then read_full. For relevant partial evidence retain catalog/search/read. Never treat the ingestion synopsis as the entire text.";
 agent.parameters.options.systemMessage = builder.RULE;
 agent.parameters.options.enableStreaming = false;
 const model = structuredClone(source.nodes.find(n => n.id === "ChatModelOrchestrator"));

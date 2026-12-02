@@ -5,7 +5,7 @@ const express = require("express");
 const { registerDocumentLibraryRoutes } = require("/source/services/admin-overlay/admin/lib/document-library-routes");
 const { configuration } = require("/source/services/admin-overlay/admin/lib/document-library");
 const builder = require("/source/scripts/orchestrator-document-library-workflow");
-const stats = { summaries: 0, embeddings: 0, chats: 0, tools: 0, starts: 0, polls: 0, chains: 0, errors: [], outcomes: [] };
+const stats = { summaries: 0, embeddings: 0, chats: 0, tools: 0, starts: 0, polls: 0, chains: 0, fullReads: 0, fullRefusals: 0, errors: [], outcomes: [] };
 let failSummary = false, scenario = "chain";
 function policy(enabled) {
   const file = "/policy/orchestrator-config.json";
@@ -57,6 +57,33 @@ model.post("/v1/chat/completions", async (req, res) => {
     }
     assert.deepEqual(req.body.tools.map(t => t.function.name), [builder.TOOL_NAME]);
     const step = messages.length;
+    if (scenario === "full" || scenario === "full-too-large") {
+      const doc = step ? result(messages[0]).documents[0] : null;
+      if (step >= 2) {
+        const full = result(messages[1]);
+        if (scenario === "full-too-large") {
+          assert.equal(full.ok, false); assert.equal(full.error.code, "FULL_DOCUMENT_TOO_LARGE");
+          assert.ok(full.error.total_chars > full.error.limit_chars); assert.ok(!full.text);
+          stats.fullRefusals++;
+          return completion(res, { role: "assistant", content: JSON.stringify({ marker: "runtime-full-refusal", fully_loaded: false, size: full.error.total_chars, limit: full.error.limit_chars }) });
+        }
+        assert.equal(full.id, doc.id); assert.equal(full.version_id, doc.version_id);
+        assert.equal(full.completeness, true); assert.ok(full.total_passages >= 3);
+        assert.equal(Array.from(full.text).length, full.total_chars); assert.ok(!Object.hasOwn(full, "next_offset"));
+        const facts = ["BEGIN_BUDGET", "MIDDLE_REVIEW", "END_TARGET"].map(key => {
+          const match = full.text.match(new RegExp(`${key}=(\\d+)`)); assert.ok(match, key);
+          const offset = Array.from(full.text.slice(0, match.index)).length;
+          const range = full.passage_ranges.find(r => r.start_char <= offset && r.end_char > offset);
+          assert.ok(range); return { key, value: Number(match[1]), passage_id: range.passage_id };
+        });
+        assert.equal(new Set(facts.map(f => f.passage_id)).size, 3);
+        assert.doesNotMatch(doc.summary, /BEGIN_BUDGET|MIDDLE_REVIEW|END_TARGET/);
+        stats.fullReads++;
+        return completion(res, { role: "assistant", content: JSON.stringify({ marker: "runtime-full-summary", id: doc.id, version_id: doc.version_id, summary: `Budget ${facts[0].value}; review ${facts[1].value}; target ${facts[2].value}.`, facts, fully_loaded: true, total_chars: full.total_chars, total_passages: full.total_passages }) });
+      }
+      const request = step ? { action: "read_full", document_id: doc.id, version_id: doc.version_id } : { action: "catalog", query: "synthetic-housing", limit: 25 };
+      return completion(res, { role: "assistant", content: null, tool_calls: [{ id: "call_full_" + step, type: "function", function: { name: builder.TOOL_NAME, arguments: JSON.stringify({ request: JSON.stringify(request) }) } }] }, "tool_calls");
+    }
     let doc;
     if (step) {
       doc = result(messages[0]).documents[0]; assert.ok(doc.summary); assert.equal(doc.summary_model, "synthetic-summary");

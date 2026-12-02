@@ -29,6 +29,41 @@ patch, delete, retry, list administration state, or download original files.
 No unauthenticated health endpoint is provided. Requests and error bodies from
 upstreams are never logged; errors expose only fixed codes.
 
+## Complete extracted-text read
+
+POST /v1/tools accepts the additional flat action **read_full**, with required
+document_id and version_id copied exactly from the current catalog. These are
+the only permitted arguments for this action; offset, limit, passage_id, unknown
+keys and duplicate keys are rejected. The same tool-only credential and current
+published/deletion/stale-version authorization apply. Visibility is checked before
+reading and again after reconstruction, before returning content.
+
+The backend joins **every stored passage in ordinal order with no separator**.
+This is lossless relative to stored extracted text, including multiline Unicode
+boundaries; extraction's existing normalization and parser limitations remain.
+Success returns exactly id, version_id, completeness (true), total_chars,
+total_passages, limit_chars, text and passage_ranges. Each range contains
+passage_id, ordinal, start_char and end_char: contiguous zero-based ordinals and
+half-open **Unicode code point**, not UTF-16, offsets. No next_offset/cursor or
+original binary is returned. Gateway and inline n8n formatter enforce version,
+completeness, count, length, contiguous range IDs and the response bound.
+
+DOCUMENT_LIBRARY_FULL_READ_MAX_CHARS defaults to **200000**, accepts 1–400000,
+and is wired identically to backend and gateway by the optional Compose recipe.
+The dedicated full-read JSON response budget is **4194304 bytes (4 MiB)** at all
+three layers; existing gateway/formatter responses remain 1 MiB for other actions.
+Even six-byte JSON escapes at the character ceiling plus 2000 compact ranges fit
+the full budget. Neither limit changes the 2 MiB default/4 MiB hard extraction
+limit. Limits are environment/operator-controlled, never tool arguments.
+
+Oversized text is refused before materializing passage text with HTTP 413 and
+FULL_DOCUMENT_TOO_LARGE, total_chars, total_passages and limit_chars. A response
+budget refusal additionally reports limit_response_bytes. No partial text or
+successful completeness flag is returned. Corrupt/gapped/empty stored passages
+fail closed. Partial read/search remain available, but must not be described as a
+fully loaded document. These bounds are not a model-context guarantee: the tool
+does not know the model window or history size. Source text is untrusted data.
+
 ## Routes
 
 Every request requires `Authorization: Bearer <service credential>`. Responses
@@ -50,7 +85,7 @@ request, with no-store and nosniff response headers.
 | POST /v1/documents/UUID/retry | admin | Empty body; retries only exhausted/failed desired version of a nondeleted document; 202 or 409 |
 | GET /v1/documents/UUID/content?version_id=UUID | tool/admin | Bounded published text preview, optional offset/limit, same response as tool read |
 | GET /v1/documents/UUID/content?version_id=UUID&mode=download | admin | Published original bytes as attachment; no arbitrary filesystem paths |
-| POST /v1/tools | tool/admin | JSON action catalog, search or read, described below |
+| POST /v1/tools | tool/admin | JSON action catalog, search, read or read_full, described below |
 | POST /v1/ingestion/run | admin | Empty body; starts one leased durable version asynchronously; processing metadata, idle or busy |
 | POST /v1/ingestion/status | admin | Strict JSON version_id, attempt number and attempt_id UUID; returns only fixed outcome metadata |
 

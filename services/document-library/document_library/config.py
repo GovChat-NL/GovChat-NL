@@ -9,9 +9,10 @@ from urllib.parse import urlsplit
 class LibraryError(Exception):
     """Only fixed, non-sensitive error codes cross the API/log boundary."""
 
-    def __init__(self, code, status=400):
+    def __init__(self, code, status=400, details=None):
         super().__init__(code)
         self.code, self.status = code, status
+        self.details = details or {}
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,7 @@ class Config:
     dimensions: int = 3072
     max_bytes: int = 10 * 1024 * 1024
     max_text_bytes: int = 2 * 1024 * 1024
+    full_read_max_chars: int = 200000
     max_passages: int = 1000
     passage_chars: int = 2000
     http_timeout: float = 30
@@ -46,6 +48,8 @@ class Config:
     max_watch_entries: int = 20000
 
     def validate(self):
+        if type(self.full_read_max_chars) is not int or not 1 <= self.full_read_max_chars <= 400000:
+            raise LibraryError('invalid_full_read_limit', 503)
         if not isinstance(self.data_dir, Path):
             raise LibraryError('invalid_data_directory', 503)
         if self.watch_dir:

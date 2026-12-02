@@ -17,6 +17,12 @@ const doc = "11111111-1111-4111-8111-111111111111", ver = "22222222-2222-4222-82
 const enabled = () => config.mergeConfig({ features: { document_library: true } }, {});
 const load = () => JSON.parse(fs.readFileSync(path.join(root, "agents/n8n/workflows/algemeen/orchestrator-litellm.json")))[0];
 const read = { action: "read", document_id: doc, version_id: ver, passage_id: ver + ":0" };
+const fullRequest = { action: "read_full", document_id: doc, version_id: ver };
+function fullResponse(text = "BEGIN 😀\nMIDDLE café\nEND 中", width = 7, limit = 200000) {
+  const chars = Array.from(text), ranges = [];
+  for (let offset = 0; offset < chars.length; offset += width) ranges.push({ ordinal: ranges.length, passage_id: `${ver}:${ranges.length}`, start_char: offset, end_char: Math.min(chars.length, offset + width) });
+  return { id: doc, version_id: ver, completeness: true, total_chars: chars.length, total_passages: ranges.length, limit_chars: limit, text, passage_ranges: ranges };
+}
 const passage = { version_id: ver, passage_id: ver + ":0", ordinal: 0, text: "Synthetic woonbeleid." };
 const responses = {
   catalog: { documents: [{ id: doc, version_id: ver, filename: "beleid.txt", title: "Beleid", description: "Synthetic", size: 30, mime: "text/plain", created: 1, updated: 2 }], next_cursor: null },
@@ -75,7 +81,7 @@ test("workflow Code source is identical for LF and CRLF checkouts", () => {
   const vm = require("node:vm");
   const source = fs.readFileSync(path.join(root, "scripts/orchestrator-document-library-workflow.js"), "utf8").replace(/\r\n?/g, "\n");
   const generate = text => {
-    const context = { module: { exports: {} }, require, Buffer };
+    const context = { module: { exports: {} }, require: require("node:module").createRequire(path.join(root, "scripts/orchestrator-document-library-workflow.js")), Buffer };
     vm.runInNewContext(text, context);
     return JSON.parse(JSON.stringify(context.module.exports.documentLibraryWorkflow()));
   };
@@ -177,6 +183,65 @@ test("generator hook exists after internal prompt reset", () => {
   const source = fs.readFileSync(path.join(root, "scripts/update-orchestrator-workflow.js"), "utf8");
   assert.ok(source.lastIndexOf("libraryBuilder.applyDocumentLibraryTool(wf)") > source.lastIndexOf("applyInternalWorkflows(data)"));
   assert.match(source, /libraryBuilder\.documentLibraryWorkflow\(\)/);
+});
+test("full read flat schema requires exact version and rejects action-specific or duplicate arguments", () => {
+  assert.deepEqual({ ...builder.validateRequest(JSON.stringify(fullRequest)) }, toolBody(fullRequest));
+  for (const change of [{ version_id: undefined }, { offset: 0 }, { limit: 1 }, { passage_id: ver + ":0" }, { query: "x" }, { user: "admin" }]) {
+    const request = { ...fullRequest, ...change };
+    assert.throws(() => builder.validateRequest(JSON.stringify(request)), /INVALID_INPUT/);
+    assert.throws(() => toolBody(request), /INVALID_INPUT/);
+  }
+  assert.throws(() => builder.validateRequest(JSON.stringify(fullRequest).replace('"read_full"', '"read_full","action":"read_full"')), /INVALID_INPUT/);
+});
+test("full formatter and exported n8n Code node preserve exact Unicode text and contiguous ranges", () => {
+  const response = fullResponse();
+  const inline = new Function("$json", "$", "Buffer", builder.documentLibraryWorkflow().nodes[3].parameters.jsCode);
+  const run = value => JSON.parse(inline(value, () => ({ first: () => ({ json: { request: JSON.stringify(fullRequest) } }) }), Buffer)[0].json.response);
+  assert.deepEqual(run(response), response);
+  assert.deepEqual(JSON.parse(builder.formatResult(response, fullRequest)), response);
+  const bad = [ { completeness: false }, { total_chars: response.text.length }, { total_passages: 1 }, { text: response.text.slice(0, -1) }, { version_id: doc }, { limit_chars: 1 }, { next_cursor: null }, { text: "partial", completeness: true },
+    { passage_ranges: response.passage_ranges.slice(1) }, { passage_ranges: response.passage_ranges.map((r, i) => i === 1 ? { ...r, ordinal: 0, passage_id: `${ver}:0` } : r) },
+    { passage_ranges: response.passage_ranges.map((r, i) => i === 1 ? { ...r, start_char: r.start_char + 1 } : r) } ];
+  for (const delta of bad) {
+    assert.throws(() => run({ ...response, ...delta }), /INVALID_RESPONSE/);
+    assert.throws(() => builder.formatResult({ ...response, ...delta }, fullRequest), /INVALID_RESPONSE/);
+  }
+  assert.match(builder.RULE, /catalog.*read_full/); assert.match(builder.RULE, /contextgrootte is onbekend/);
+});
+test("full refusal formatter exposes only fixed size limits, never partial text or upstream details", () => {
+  const body = { ok: false, error: { code: "FULL_DOCUMENT_TOO_LARGE", total_chars: 200001, total_passages: 101, limit_chars: 200000, text: "DO NOT LEAK", message: "private" } };
+  const result = JSON.parse(builder.formatResult(body, fullRequest));
+  assert.equal(result.error.code, "FULL_DOCUMENT_TOO_LARGE"); assert.equal(result.error.total_chars, 200001);
+  assert.doesNotMatch(JSON.stringify(result), /DO NOT LEAK|private|completeness/);
+  assert.throws(() => builder.formatResult({ ...body, error: { ...body.error, limit_chars: 400001 } }, fullRequest), /INVALID_RESPONSE/);
+});
+test("full-read dedicated gateway budget exceeds regular 1 MiB but is bounded and policy revalidated", async () => {
+  let mode = "full", available = true, calls = 0;
+  // Six-byte JSON escapes produce >1MiB while text stays under the default char bound.
+  const complete = fullResponse("\u0001".repeat(190000), 2000);
+  assert.ok(Buffer.byteLength(JSON.stringify(complete)) > 1048576);
+  const backend = http.createServer(async (req, res) => {
+    calls++; assert.equal(req.headers.authorization, "Bearer " + "t".repeat(32));
+    res.setHeader("content-type", "application/json");
+    if (mode === "revoke") available = false;
+    if (mode === "large") { res.statusCode = 413; return res.end(JSON.stringify({ error: "FULL_DOCUMENT_TOO_LARGE", total_chars: 200001, total_passages: 101, limit_chars: 200000, text: "private" })); }
+    if (mode === "overflow") return res.end(JSON.stringify({ text: "x".repeat(4194304) }));
+    res.end(JSON.stringify(mode === "invalid" ? { ...complete, completeness: false } : complete));
+  });
+  const cfg = configuration({ DOCUMENT_LIBRARY_URL: await listen(backend), DOCUMENT_LIBRARY_ADMIN_TOKEN: "a".repeat(32), DOCUMENT_LIBRARY_TOOL_TOKEN: "t".repeat(32) });
+  const app = express(); registerDocumentLibraryRoutes(app, { isAuthenticated: () => false, getSession: () => null, requireUser: (req, res) => res.sendStatus(401), token: "utility", config: cfg, readFeatures: () => ({ toolAvailability: { document_library: available ? "available" : "disabled" } }) });
+  const gateway = http.createServer(app), url = await listen(gateway);
+  const post = body => fetch(url + "/api/document-library/tools", { method: "POST", headers: { authorization: "Bearer utility", "content-type": "application/json" }, body: JSON.stringify(body) });
+  try {
+    let response = await post(fullRequest); assert.equal(response.status, 200); assert.deepEqual(await response.json(), complete);
+    response = await post(read); assert.equal(response.status, 502); // regular budget unchanged
+    mode = "large"; response = await post(fullRequest); assert.equal(response.status, 413); const error = await response.json(); assert.equal(error.error.code, "FULL_DOCUMENT_TOO_LARGE"); assert.doesNotMatch(JSON.stringify(error), /private/);
+    mode = "overflow"; response = await post(fullRequest); assert.equal(response.status, 502);
+    mode = "invalid"; response = await post(fullRequest); assert.notEqual(response.status, 200); assert.doesNotMatch(JSON.stringify(await response.json()), /completeness|passage_ranges/);
+    mode = "revoke"; response = await post(fullRequest); assert.equal(response.status, 403); assert.equal((await response.json()).error.code, "TOOL_DISABLED");
+    const before = calls; assert.equal((await post(fullRequest)).status, 403); assert.equal(calls, before);
+  } finally { await close(gateway); await close(backend); }
+  assert.equal(configuration({ DOCUMENT_LIBRARY_FULL_READ_MAX_CHARS: "400001" }).toolConfigured, false);
 });
 test("utility API proxy alias reaches gateway/n8n/runners without service tokens", () => {
   const compose = fs.readFileSync(path.join(root, "docker-compose.yml"), "utf8");

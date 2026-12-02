@@ -113,10 +113,11 @@ class API:
             action = value.pop('action', None)
             actions = {'catalog': ({'limit', 'cursor', 'query'}, self.retrieval.catalog),
                        'search': ({'query', 'limit'}, self.retrieval.search),
-                       'read': ({'document_id', 'version_id', 'offset', 'limit', 'passage_id'}, self.retrieval.read)}
+                       'read': ({'document_id', 'version_id', 'offset', 'limit', 'passage_id'}, self.retrieval.read),
+                       'read_full': ({'document_id', 'version_id'}, self.retrieval.read_full)}
             if not isinstance(action, str) or action not in actions or set(value) - actions[action][0]:
                 raise LibraryError('invalid_tool_action_or_arguments')
-            if action == 'search' and 'query' not in value or action == 'read' and not {'document_id', 'version_id'} <= set(value):
+            if action == 'search' and 'query' not in value or action in ('read', 'read_full') and not {'document_id', 'version_id'} <= set(value):
                 raise LibraryError('missing_tool_arguments')
             return 200, actions[action][1](**value), {}
         parts = path.split('/')
@@ -211,7 +212,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def respond(self, status, value, headers):
         raw = value if isinstance(value, bytes) else json.dumps(value, allow_nan=False, ensure_ascii=False).encode()
-        if len(raw) > max(self.server.api.config.max_bytes, 1024 * 1024):
+        cap = (4 * 1024 * 1024 if isinstance(value, dict) and value.get('completeness') is True
+               else max(self.server.api.config.max_bytes, 1024 * 1024))
+        if len(raw) > cap:
             status, raw, headers = 500, b'{"error":"response_limit_exceeded"}', {}
         self.send_response(status)
         self.send_header('Content-Type', headers.get('Content-Type', 'application/json; charset=utf-8'))
@@ -273,7 +276,7 @@ class Handler(BaseHTTPRequestHandler):
             status, value, headers = self.server.api.dispatch(self.command, self.path, self.headers, body)
             self.respond(status, value, headers)
         except LibraryError as error:
-            self.respond(error.status, {'error': error.code}, {})
+            self.respond(error.status, {'error': error.code, **error.details}, {})
         except (TimeoutError, socket.timeout):
             self.respond(408, {'error': 'request_timeout'}, {})
         except (BrokenPipeError, ConnectionResetError):

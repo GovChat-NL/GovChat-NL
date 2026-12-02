@@ -76,6 +76,32 @@ Legacy publications remain readable with null summary; there is no invented back
 See [operator settings and limitations](document-library.md) for model compatibility,
 excerpt coverage, lease recovery, log retention and lost-acknowledgement semantics.
 
+## Full named-document analysis
+
+The read-only workflow additionally accepts **read_full** with only exact
+document_id and required version_id. For a request to summarize/analyze an
+entire named document, all connected agent branches are instructed to identify
+the current document with catalog then call read_full, rather than use its short
+ingestion synopsis or top-k search. Existing semantic search and partial reads
+retain their contracts. The shared pure gateway validator is embedded in the
+generated n8n Code formatter; it enforces complete text, Unicode-code-point length,
+contiguous ordinal passage IDs/ranges and a 4 MiB JSON ceiling, without a cursor.
+
+The backend/gateway environment limit defaults to 200000 text characters and has
+a 400000 safe ceiling. n8n validates the reported bound against that ceiling and
+the shared gateway enforces its actual configured limit. A larger document returns
+FULL_DOCUMENT_TOO_LARGE with size/limit, no partial text, and an honest “not fully
+loaded” explanation; partial read remains possible. Model context plus history
+is unknown, so successful full loading is not a context-fit guarantee. No binary,
+backend credential, user identity choice or management action enters the tool.
+
+Offline regeneration uses the scoped library applicator:
+[orchestrator-document-library-workflow.js](../scripts/orchestrator-document-library-workflow.js:1).
+It updates only the affected exports and their existing internal-agent synchronization.
+The disposable runtime harness now exercises both actual n8n catalog/full-read
+summarization using facts in beginning/middle/end passages and oversized refusal;
+it uses deterministic local models, not a real provider.
+
 ## Offline generation
 
 From this worktree root:

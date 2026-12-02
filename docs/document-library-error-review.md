@@ -51,6 +51,28 @@ deploymentconfiguratie, providerlogs of credentials.
   behouden. Er is geen nieuwe upstreamrelease of verse upstreambroncontrole
   geclaimd. De generator schrijft beide defaults uit dezelfde catalogus.
 
+## Aanvullende full-read bronreview — 2026-12-02
+
+- Backend config: invalid_full_read_limit is een interne start/configuratiediagnose;
+  geen gebruikersinstelling of modelcontextfout. Het plafond is 400000 Unicode-tekens.
+- Backend retrieval: FULL_DOCUMENT_TOO_LARGE is een actief HTTP-413-contract met
+  veilige numerieke omvang/limiet, zonder tekst. invalid_full_document betreft
+  ongeldige/gegapte opslag en blijft een verborgen interne diagnose; geen gedeeltelijk succes.
+- Backend API: alleen read_full met document_id en version_id is toegevoegd;
+  authenticatie, publicatiegrens, dubbele/ongekende sleutels blijven fail-closed.
+- Gateway client/routes: uitsluitend vaste FULL_DOCUMENT_TOO_LARGE en gevalideerde
+  numerieke velden worden doorgegeven, nooit ruwe tekst of backenddiagnostiek.
+  Bestaande gedeelde upstream/config/policycodes behouden hun generieke uitleg.
+- Gateway pure validator/n8n formatter: DOCUMENT_LIBRARY_INVALID_RESPONSE betekent
+  geen complete betrouwbare bronrespons. Volledigheid, versie, Unicode-lengte,
+  passageaantal/IDs/bereiken en budget worden vóór succes gecontroleerd.
+- Workflow prompt/manual source: volledige documentvraag gebruikt catalog gevolgd
+  door read_full; korte ingestiesynopsis of top-k is geen volledige bron. Een
+  limietweigering betekent niet volledig geladen, en de bound is geen contextgarantie.
+- Catalogus: capability document_library en bestaande stabiele IDs blijven behouden.
+  Specifieke Nederlandse FULL_DOCUMENT_TOO_LARGE-uitleg behandelt deelreads en
+  eerlijk ontbrekende volledigheid. Geen nieuwe upstreambroncontrole geclaimd.
+
 ## Voorgeschreven verversing na review
 
 Uitvoeren vanuit de repositoryroot, pas **na** bovenstaande beoordeling:

@@ -5,7 +5,7 @@ const https = require("node:https");
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const FORMATS = Object.freeze(["pdf", "txt", "docx", "pptx", "xlsx", "odt"]);
 class LibraryError extends Error {
-  constructor(status, code) { super(code); this.status = status; this.code = code; }
+  constructor(status, code, details = {}) { super(code); this.status = status; this.code = code; this.details = details; }
 }
 const invalid = () => { throw new LibraryError(400, "INVALID_INPUT"); };
 function identifier(value) { if (typeof value !== "string" || !UUID.test(value)) invalid(); return value; }
@@ -61,9 +61,11 @@ function previewQuery(req) {
   return value;
 }
 function toolBody(value) {
-  const allowed = { catalog: ["action", "limit", "cursor", "query"], search: ["action", "query", "limit"], read: ["action", "document_id", "version_id", "offset", "limit", "passage_id"] };
+  const allowed = { catalog: ["action", "limit", "cursor", "query"], search: ["action", "query", "limit"], read: ["action", "document_id", "version_id", "offset", "limit", "passage_id"], read_full: ["action", "document_id", "version_id"] };
   if (!Object.hasOwn(allowed, value?.action || "")) invalid(); keys(value, allowed[value.action]);
-  if (value.action === "read") {
+  if (value.action === "read_full") {
+    identifier(value.document_id); identifier(value.version_id);
+  } else if (value.action === "read") {
     identifier(value.document_id); identifier(value.version_id);
     if (value.offset !== undefined) integer(value.offset, 0, 2000);
     if (value.limit !== undefined) integer(value.limit, 1, 10);
@@ -84,12 +86,26 @@ function metadata(value) {
 }
 function configuration(env = process.env) {
   const maxBytes = Number(env.DOCUMENT_LIBRARY_MAX_BYTES || 10485760);
+  const fullReadMaxChars = Number(env.DOCUMENT_LIBRARY_FULL_READ_MAX_CHARS || 200000);
   let url;
   try { url = new URL(env.DOCUMENT_LIBRARY_URL); } catch { /* fail closed */ }
-  const baseValid = url && ["http:", "https:"].includes(url.protocol) && !url.username && !url.password && !url.search && !url.hash && url.pathname === "/" && Number.isSafeInteger(maxBytes) && maxBytes >= 1 && maxBytes <= 50 * 1024 * 1024;
+  const baseValid = url && ["http:", "https:"].includes(url.protocol) && !url.username && !url.password && !url.search && !url.hash && url.pathname === "/" && Number.isSafeInteger(maxBytes) && maxBytes >= 1 && maxBytes <= 50 * 1024 * 1024 && Number.isSafeInteger(fullReadMaxChars) && fullReadMaxChars >= 1 && fullReadMaxChars <= 400000;
   const adminToken = env.DOCUMENT_LIBRARY_ADMIN_TOKEN || "", toolToken = env.DOCUMENT_LIBRARY_TOOL_TOKEN || "";
   const valid = token => /^[A-Za-z0-9_-]{32,256}$/.test(token) && adminToken !== toolToken;
-  return { url: baseValid ? url.origin : null, maxBytes, adminToken, toolToken, adminConfigured: Boolean(baseValid && valid(adminToken)), toolConfigured: Boolean(baseValid && valid(toolToken)) };
+  return { url: baseValid ? url.origin : null, maxBytes, fullReadMaxChars, adminToken, toolToken, adminConfigured: Boolean(baseValid && valid(adminToken)), toolConfigured: Boolean(baseValid && valid(toolToken)) };
+}
+// Text is emitted once; ranges are half-open Unicode-code-point offsets, not UTF-16.
+function fullReadResult(body, request, maxChars = 400000) {
+  const bad = () => { throw new Error("DOCUMENT_LIBRARY_INVALID_RESPONSE"); };
+  const fields = ["id", "version_id", "completeness", "total_chars", "total_passages", "limit_chars", "text", "passage_ranges"];
+  if (!body || Object.keys(body).length !== fields.length || Object.keys(body).some(key => !fields.includes(key)) || body.id !== request.document_id || body.version_id !== request.version_id || body.completeness !== true || typeof body.text !== "string" || !Number.isSafeInteger(body.limit_chars) || body.limit_chars < 1 || body.limit_chars > maxChars || !Number.isSafeInteger(body.total_chars) || body.total_chars < 1 || body.total_chars > body.limit_chars || Array.from(body.text).length !== body.total_chars || !Number.isSafeInteger(body.total_passages) || body.total_passages < 1 || body.total_passages > 2000 || !Array.isArray(body.passage_ranges) || body.passage_ranges.length !== body.total_passages || Buffer.byteLength(JSON.stringify(body)) > 4194304) bad();
+  let end = 0;
+  body.passage_ranges.forEach((range, ordinal) => {
+    if (!range || Object.keys(range).length !== 4 || Object.keys(range).some(key => !["passage_id", "ordinal", "start_char", "end_char"].includes(key)) || range.ordinal !== ordinal || range.passage_id !== `${body.version_id}:${ordinal}` || range.start_char !== end || !Number.isSafeInteger(range.end_char) || range.end_char <= end || range.end_char - end > 4000) bad();
+    end = range.end_char;
+  });
+  if (end !== body.total_chars) bad();
+  return body;
 }
 const BACKEND_ERRORS = new Set(["stale_version", "document_not_published", "passage_not_found", "version_not_retryable", "document_not_found", "invalid_filename", "unsupported_format", "invalid_document", "empty_document", "upload_too_large", "watched_document_replacement_forbidden", "tombstoned_source_version", "storage_capacity_exceeded", "document_capacity_exceeded", "format_mismatch", "invalid_archive", "invalid_metadata", "upstream_unavailable", "upstream_timeout", "body_capacity_exceeded"]);
 function createClient(config, { timeoutMs = 30000, maxResponseBytes = 1024 * 1024 } = {}) {
@@ -107,7 +123,8 @@ function createClient(config, { timeoutMs = 30000, maxResponseBytes = 1024 * 102
         // Native HTTP does not follow redirects or honor proxy environment variables.
         if (res.statusCode >= 300 && res.statusCode < 400) { fail(new LibraryError(502, "UPSTREAM_UNAVAILABLE")); res.destroy(); return; }
         let size = 0; const chunks = [];
-        res.on("data", chunk => { size += chunk.length; if (size > maxResponseBytes) { fail(new LibraryError(502, "UPSTREAM_UNAVAILABLE")); res.destroy(); } else chunks.push(chunk); });
+        const responseCap = path === "/v1/tools" && body?.action === "read_full" ? 4194304 : maxResponseBytes;
+        res.on("data", chunk => { size += chunk.length; if (size > responseCap) { fail(new LibraryError(502, "UPSTREAM_UNAVAILABLE")); res.destroy(); } else chunks.push(chunk); });
         res.on("error", () => fail(new LibraryError(502, "UPSTREAM_UNAVAILABLE")));
         res.on("aborted", () => fail(new LibraryError(502, "UPSTREAM_UNAVAILABLE")));
         res.on("end", () => {
@@ -116,6 +133,9 @@ function createClient(config, { timeoutMs = 30000, maxResponseBytes = 1024 * 102
           try { if (!/^application\/json(?:;|$)/i.test(res.headers["content-type"] || "")) throw Error(); data = JSON.parse(Buffer.concat(chunks).toString("utf8")); if (!data || typeof data !== "object" || Array.isArray(data)) throw Error(); } catch { return fail(new LibraryError(502, "UPSTREAM_UNAVAILABLE")); }
           if (res.statusCode < 200 || res.statusCode >= 300) {
             const status = [400, 404, 409, 413, 415, 429, 502, 503, 504, 507].includes(res.statusCode) ? res.statusCode : 502;
+            if (data.error === "FULL_DOCUMENT_TOO_LARGE" && body?.action === "read_full" && Number.isSafeInteger(data.total_chars) && data.total_chars > 0 && Number.isSafeInteger(data.total_passages) && data.total_passages > 0 && data.total_passages <= 2000 && Number.isSafeInteger(data.limit_chars) && data.limit_chars >= 1 && data.limit_chars <= 400000) {
+              return fail(new LibraryError(413, "FULL_DOCUMENT_TOO_LARGE", { total_chars: data.total_chars, total_passages: data.total_passages, limit_chars: data.limit_chars, ...(data.limit_response_bytes === 4194304 ? { limit_response_bytes: 4194304 } : {}) }));
+            }
             return fail(new LibraryError(status, BACKEND_ERRORS.has(data.error) ? data.error : "BACKEND_REJECTED"));
           }
           finished = true; clearTimeout(timer); resolve({ status: res.statusCode, data });
@@ -139,4 +159,4 @@ function ingestionResult(value) {
   return { status: value.status, document_id: value.document_id, version_id: value.version_id, attempt: value.attempt, attempt_id: value.attempt_id, duration_ms: value.duration_ms,
     error_code: errors.includes(value.error_code) ? value.error_code : null };
 }
-module.exports = { LibraryError, configuration, createClient, identifier, filename, parseBody, query, pagination, previewQuery, toolBody, metadata, target, FORMATS, ingestionResult };
+module.exports = { LibraryError, configuration, createClient, identifier, filename, parseBody, query, pagination, previewQuery, toolBody, metadata, target, FORMATS, ingestionResult, fullReadResult };

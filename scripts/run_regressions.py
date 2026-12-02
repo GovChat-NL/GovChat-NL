@@ -45,7 +45,8 @@ NEW_FILES.update({"scripts/manual-request-authority.js", "scripts/librechat-manu
                    "scripts/bridge-manual-context-preload.js", "services/admin-overlay/admin/lib/manual-features.js",
                    "tests/manual/request-authority.test.js", "tests/manual/native-context.test.js",
                    "tests/manual/invocation-authority.test.js",
-                   "tests/n8n-bridge-manual-context.test.js", "tests/orchestrator/n8n-manual-integration.test.js"})
+                    "tests/n8n-bridge-manual-context.test.js", "tests/orchestrator/n8n-manual-integration.test.js"})
+NEW_FILES.add("tests/document_library/test_full_read.py")
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",

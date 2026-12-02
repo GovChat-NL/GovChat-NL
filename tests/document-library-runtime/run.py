@@ -57,7 +57,8 @@ def main():
                   'API_PROXY_TOKEN': 'synthetic-utility-key', 'N8N_LOG_LEVEL': 'info',
                   'N8N_SSRF_ALLOWED_HOSTNAMES': 'synthetic', 'N8N_SSRF_ALLOWED_IP_RANGES': '172.16.0.0/12',
                   'GENERIC_TIMEZONE': 'Europe/Amsterdam', 'NODE_FUNCTION_ALLOW_BUILTIN': 'url,http,https,fs,path,crypto'}
-        library = {'DOCUMENT_LIBRARY_ADMIN_TOKEN': 'a' * 40, 'DOCUMENT_LIBRARY_TOOL_TOKEN': 't' * 40}
+        library = {'DOCUMENT_LIBRARY_ADMIN_TOKEN': 'a' * 40, 'DOCUMENT_LIBRARY_TOOL_TOKEN': 't' * 40,
+                   'DOCUMENT_LIBRARY_FULL_READ_MAX_CHARS': '8000'}
         services = {}
         tika = services['tika'] = service('apache/tika:3.2.3.0-full', '768m', '10001:10001')
         tika['environment'] = {'JAVA_TOOL_OPTIONS': '-Xms64m -Xmx384m -XX:ActiveProcessorCount=1'}

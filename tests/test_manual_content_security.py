@@ -27,7 +27,8 @@ class ContentSecurityTests(unittest.TestCase):
         codes = {code for code, _, _ in entries}
         self.assertTrue({'INVALID_INPUT', 'CONFIG_UNAVAILABLE', 'BACKEND_REJECTED',
                          'stale_version', 'watched_document_replacement_forbidden',
-                         'summary_failed', 'processing_failed'} <= codes)
+                         'summary_failed', 'processing_failed', 'FULL_DOCUMENT_TOO_LARGE',
+                         'DOCUMENT_LIBRARY_INVALID_RESPONSE'} <= codes)
         route = 'services/admin-overlay/admin/lib/document-library-routes.js'
         codes = {code for code, _, _ in inventory.extract(route, (ROOT / route).read_text(encoding='utf-8'))}
         self.assertTrue({'CSRF_REJECTED', 'BODY_CAPACITY_EXCEEDED', 'DELETE_CONFIRMATION_REQUIRED'} <= codes)
@@ -35,6 +36,7 @@ class ContentSecurityTests(unittest.TestCase):
     def test_library_faults_are_truthful_and_not_gated_by_personal_upload(self):
         source = 'services/admin-overlay/admin/lib/document-library.js'
         for code, phrase in [('stale_version', 'actuele versie'),
+                             ('FULL_DOCUMENT_TOO_LARGE', 'geen deeltekst'),
                              ('document_not_published', 'ingetrokken'),
                              ('BACKEND_REJECTED', 'geen formaat-'),
                              ('storage_capacity_exceeded', 'parallelle'),

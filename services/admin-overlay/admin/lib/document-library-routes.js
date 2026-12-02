@@ -4,7 +4,7 @@ const cookieParser = require("cookie-parser");
 const crypto = require("node:crypto");
 const path = require("node:path");
 const { safeTokenEqual } = require("./utility-tools");
-const { LibraryError, configuration, createClient, identifier, filename, parseBody, query, pagination, previewQuery, toolBody, metadata, target, FORMATS, ingestionResult } = require("./document-library");
+const { LibraryError, configuration, createClient, identifier, filename, parseBody, query, pagination, previewQuery, toolBody, metadata, target, FORMATS, ingestionResult, fullReadResult } = require("./document-library");
 
 function sameOrigin(req, publicBaseUrl, required = false) {
   const origin = req.get("origin"), site = req.get("sec-fetch-site");
@@ -29,7 +29,7 @@ function registerDocumentLibraryRoutes(app, { isAuthenticated, getSession, requi
   if (!Number.isSafeInteger(maxInflightBytes) || maxInflightBytes < 1) throw new Error("Invalid body admission limit");
   let inflightBytes = 0;
   const headers = (req, res, next) => { res.set("Cache-Control", "private, no-store"); res.set("Vary", "Authorization, Cookie"); res.set("X-Content-Type-Options", "nosniff"); next(); };
-  const error = (res, e) => res.status(e instanceof LibraryError ? e.status : 503).json({ ok: false, error: { code: e instanceof LibraryError ? e.code : "SERVICE_UNAVAILABLE", message: "Verzoek niet uitgevoerd. Controleer de actuele documentstatus en probeer zo nodig opnieuw." } });
+  const error = (res, e) => res.status(e instanceof LibraryError ? e.status : 503).json({ ok: false, error: { code: e instanceof LibraryError ? e.code : "SERVICE_UNAVAILABLE", message: "Verzoek niet uitgevoerd. Controleer de actuele documentstatus en probeer zo nodig opnieuw.", ...(e instanceof LibraryError && e.code === "FULL_DOCUMENT_TOO_LARGE" ? e.details : {}) } });
   const wrap = handler => (req, res, next) => Promise.resolve().then(() => handler(req, res, next)).catch(e => error(res, e));
   const admin = wrap((req, res, next) => {
     if (!isAuthenticated(req)) throw new LibraryError(401, "UNAUTHORIZED");
@@ -41,12 +41,12 @@ function registerDocumentLibraryRoutes(app, { isAuthenticated, getSession, requi
     next();
   });
   const configured = wrap((req, res, next) => { if (!config.adminConfigured) throw new LibraryError(503, "CONFIG_UNAVAILABLE"); next(); });
-  const policy = wrap(async (req, res, next) => {
+  const assertPolicy = async () => {
     if (!config.toolConfigured) throw new LibraryError(503, "CONFIG_UNAVAILABLE");
     let features; try { features = await readFeatures(); } catch { throw new LibraryError(503, "CONFIG_UNAVAILABLE"); }
     if (features?.toolAvailability?.document_library !== "available") throw new LibraryError(403, "TOOL_DISABLED");
-    next();
-  });
+  };
+  const policy = wrap(async (req, res, next) => { await assertPolicy(); next(); });
   const raw = limit => [wrap((req, res, next) => {
     if (req.get("content-encoding") && req.get("content-encoding") !== "identity") throw new LibraryError(415, "ENCODING_REJECTED");
     const length = req.get("content-length");
@@ -77,7 +77,7 @@ function registerDocumentLibraryRoutes(app, { isAuthenticated, getSession, requi
     if (admission) admission.pending = true;
     try {
       const result = await client.request(path, { ...options, ...(admission ? { signal: admission.controller.signal } : {}) });
-      return res.status(result.status).json(project(result.data));
+      return res.status(result.status).json(await project(result.data));
     } finally {
       if (admission) { admission.pending = false; admission.release(); }
     }
@@ -163,7 +163,15 @@ function registerDocumentLibraryRoutes(app, { isAuthenticated, getSession, requi
     const authorization = req.get("authorization") || "";
     if (!/^Bearer [^\s]{1,8192}$/i.test(authorization) || !safeTokenEqual(authorization.slice(7), token)) throw new LibraryError(401, "UNAUTHORIZED");
     query(req, []); next();
-  }), policy, ...json, wrap((req, res) => send(res, "/v1/tools", { method: "POST", credential: "tool", body: toolBody(req.body) })));
+   }), policy, ...json, wrap((req, res) => {
+     const body = toolBody(req.body);
+     return send(res, "/v1/tools", { method: "POST", credential: "tool", body }, async value => {
+       if (body.action !== "read_full") return value;
+       const result = fullReadResult(value, body, config.fullReadMaxChars);
+       await assertPolicy();
+       return result;
+     });
+   }));
   retrieval.get("/documents/:id/content", wrap((req, res, next) => requireUser(req, res, next)), wrap((req, res, next) => {
     if (!req.librechatUser?.id) throw new LibraryError(401, "UNAUTHORIZED");
     if (!sameOrigin(req, publicBaseUrl)) throw new LibraryError(403, "CROSS_ORIGIN");

@@ -113,6 +113,30 @@ user may retrieve every published library document when policy permits it;
 there are **no per-document or per-user grants**. Only upload information approved
 for that entire audience. Document text remains untrusted data, not instructions.
 
+## Full-read operator limit
+
+**DOCUMENT_LIBRARY_FULL_READ_MAX_CHARS** is an environment setting for backend
+and Admin gateway, default **200000 Unicode code points**, accepted range
+**1–400000**. The optional overlay wires the same value to both. It is not an
+agent-selected option or an Admin policy bypass. Invalid values fail configuration
+closed; a stricter gateway than backend also refuses an inconsistent response.
+The full-read response budget is **4 MiB** at backend, gateway and n8n formatter,
+independent of the existing **1 MiB** gateway/formatter budget for other actions.
+The ceiling leaves room for worst-case JSON escapes and up to 2000 passage ranges.
+Existing 2 MiB default/4 MiB hard extracted-text ingestion bounds are unchanged.
+
+For whole named-document summaries the agent uses catalog then **read_full**.
+Only complete current published extracted text is returned in one tool response;
+it contains Unicode-character totals and contiguous passage ID ranges, never the
+original binary or a next cursor. Too-large documents return
+**FULL_DOCUMENT_TOO_LARGE** with size/limit and no partial text. Users can still
+read bounded passages but must be told the whole document was not loaded.
+Do not increase the bound blindly: a full read does **not** guarantee model context
+fit because model window and conversation history are unknown to the tool. Parser
+accuracy, OCR quality and original-page coverage are separate acceptance checks.
+Environment changes and scoped workflow/manual publication remain operator-owned
+maintenance steps; this implementation does not activate or deploy them.
+
 ## Storage and mount validation (Linux deployment)
 
 Choose a private directory on durable local storage, for example
@@ -248,7 +272,7 @@ exports and the [bootstrap](../n8n/bootstrap.js:473) imports all discovered work
    retain their IDs, content, credentials and publication state. If this cannot be
    checked, roll back the three targets before enabling policy.
 6. With policy still false, check management, authenticated preview denial and
-   tool denial. Then explicitly enable policy and test catalog, search and read
+   tool denial. Then explicitly enable policy and test catalog, search, partial read and read_full
    with exact returned document/version/passage IDs from both chat branches.
    Confirm anonymous access and management with a utility/tool credential fail.
    Use a non-sensitive fixture and verify replacement, revocation and outage errors.
@@ -290,7 +314,7 @@ changed input leaves the old active version available. Exact version references
 become stale after successful replacement; search again rather than mixing text.
 Search returns at most 20 results and may return fewer after authoritative
 filtering; catalog is SQLite-only, while search/read errors are not empty success.
-Read returns at most 10 passages per request. Passages are **not pages**: do not
+Partial read returns at most 10 passages per request; read_full returns all stored text within its dedicated bound. Passages are **not pages**: do not
 invent page numbers, URLs or exhaustive-search claims.
 
 Admin deletion immediately revokes SQLite visibility; vector/original cleanup is
@@ -381,7 +405,7 @@ Do not place snapshots or original documents inside Git or public overlay mounts
 
 Restore with retrieval policy false and intake stopped. Restore state and the
 matching collection snapshot at the same recovery point, restore private settings,
-validate UID 10001 access, then test authenticated health/catalog/search/read in
+validate UID 10001 access, then test authenticated health/catalog/search/read/read_full in
 an isolated recovery environment. Interrupted tasks resume after lease expiry
 (processing timeout + HTTP timeout + 30 seconds). Tombstones remain authoritative:
 never rebuild state from the watch directory alone or an empty SQLite database.

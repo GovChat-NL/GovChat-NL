@@ -16,7 +16,8 @@ async function until(fn, label, ms = 150000) {
   throw Error("Timed out: " + label + "; last=" + JSON.stringify(last));
 }
 function pdf(text) {
-  const stream = `BT /F1 12 Tf 40 700 Td (${text}) Tj ET`;
+  const filler = "x".repeat(text.includes("VERSION_TWO") ? 5000 : 2500);
+  const stream = `BT /F1 12 Tf 40 700 Td (${text} BEGIN_BUDGET=7) Tj 0 -20 Td (${filler}) Tj 0 -20 Td (MIDDLE_REVIEW=11) Tj 0 -20 Td (${filler}) Tj 0 -20 Td (END_TARGET=13) Tj ET`;
   const objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
     "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>", `<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream`];
@@ -67,7 +68,22 @@ async function main() {
   assert.equal(chainOne.version_id, first.version_id); assert.match(chainOne.text, /VERSION_ONE/);
   await until(async () => (await stats()).outcomes.some(o => o.status === "published" && o.version_id === first.version_id), "n8n observes initial publication", 45000);
   console.log("PASS actual scheduled export + external runner + real Tika PDF/Qdrant/backend + agent catalog/search/read/summary/version");
-  await control({ failSummary: true }); fs.writeFileSync(filename, pdf(two));
+  await control({ scenario: "full" });
+  const whole = JSON.parse(await agent()); assert.equal(whole.marker, "runtime-full-summary");
+  assert.equal(whole.version_id, first.version_id); assert.equal(whole.summary, "Budget 7; review 11; target 13.");
+  assert.equal(whole.fully_loaded, true); assert.ok(whole.total_passages >= 3);
+  const wholeBackend = await backend("/v1/tools", { action: "read_full", document_id: first.id, version_id: first.version_id });
+  assert.equal(wholeBackend.status, 200); assert.equal(wholeBackend.value.total_chars, whole.total_chars);
+  let offset = 0, pieces = [];
+  while (true) {
+    const partial = await backend("/v1/tools", { action: "read", document_id: first.id, version_id: first.version_id, offset, limit: 10 });
+    pieces.push(...partial.value.passages.map(p => p.text));
+    if (partial.value.next_offset === null) break;
+    offset = partial.value.next_offset;
+  }
+  assert.equal(wholeBackend.value.text, pieces.join(""));
+  console.log("PASS actual n8n catalog/read_full summarizes beginning/middle/end in distinct passages; complete response equals all partial reads");
+  await control({ scenario: "chain", failSummary: true }); fs.writeFileSync(filename, pdf(two));
   await until(async () => { const r = await backend("/v1/documents?admin=true", undefined, true); return r.value.documents[0]?.status === "failed"; }, "failed replacement summary");
   assert.equal((await catalog())[0].version_id, first.version_id);
   assert.equal(JSON.parse(await agent()).version_id, first.version_id);
@@ -89,18 +105,26 @@ async function main() {
   const stale = await backend("/v1/tools", { action: "read", document_id: first.id, version_id: first.version_id });
   assert.equal(stale.status, 409); assert.equal(stale.value.error, "stale_version");
   console.log("PASS replacement agent retrieves exact new content/summary/version; old read rejected stale");
+  await control({ scenario: "full-too-large" });
+  const refusal = JSON.parse(await agent()); assert.equal(refusal.marker, "runtime-full-refusal");
+  assert.equal(refusal.fully_loaded, false); assert.ok(refusal.size > refusal.limit);
+  const fullStale = await backend("/v1/tools", { action: "read_full", document_id: first.id, version_id: first.version_id });
+  assert.equal(fullStale.status, 409);
+  console.log("PASS actual n8n full-read oversized refusal preserves size/limit without partial text; old full read is stale");
   const deletion = await fetch("http://backend:8090/v1/documents/" + first.id, { method: "DELETE", headers: { Authorization: "Bearer " + "a".repeat(40) } });
   assert.equal(deletion.status, 200); assert.deepEqual(await catalog(), []);
   const revoked = await backend("/v1/tools", { action: "read", document_id: first.id, version_id: second.version_id });
   assert.equal(revoked.status, 404);
+  assert.equal((await backend("/v1/tools", { action: "read_full", document_id: first.id, version_id: second.version_id })).status, 404);
   await pause(8000); assert.deepEqual(await catalog(), []);
   await until(async () => { const r = await request("http://qdrant:6333", "/collections/govchat_central_documents_runtime/points/count", { exact: true }); return r.value.result?.count === 0; }, "real vector cleanup", 45000);
   const summary = await stats(); assert.equal(summary.chains, 3); assert.equal(summary.summaries, 3); assert.ok(summary.embeddings >= 5);
+  assert.equal(summary.fullReads, 1); assert.equal(summary.fullRefusals, 1);
   assert.ok(summary.polls >= 2); assert.deepEqual(summary.errors, []);
   assert.ok(summary.outcomes.some(o => o.status === "published")); assert.ok(summary.outcomes.some(o => o.status === "failed"));
   assert.doesNotMatch(JSON.stringify(summary.outcomes), /Synthetic housing|synthetic-.*key|failure_body/);
   console.log("PASS immediate revocation, unchanged watched-file tombstone, real Qdrant cleanup and safe ingestion metadata");
-  console.log("RUNTIME_COUNTS " + JSON.stringify({ summaries: summary.summaries, embeddings: summary.embeddings, chats: summary.chats, tools: summary.tools, starts: summary.starts, polls: summary.polls, chains: summary.chains }));
+  console.log("RUNTIME_COUNTS " + JSON.stringify({ summaries: summary.summaries, embeddings: summary.embeddings, chats: summary.chats, tools: summary.tools, starts: summary.starts, polls: summary.polls, chains: summary.chains, fullReads: summary.fullReads, fullRefusals: summary.fullRefusals }));
   await admissionProbe("http://backend:8090", "/v1/documents?filename=synthetic-load.txt", { Authorization: "Bearer " + "a".repeat(40) }, "body_capacity_exceeded");
   const csrf = await request("http://synthetic:8080", "/api/admin/document-library/csrf", undefined, "synthetic-admin-session");
   await admissionProbe("http://synthetic:8080", "/api/admin/document-library/documents?filename=synthetic-load.txt",

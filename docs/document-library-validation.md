@@ -9,6 +9,152 @@ The independent review used base 55e58d1b0ccc3d6d1e626028fcf799e0934440cd.
 Post-rebase validation is recorded separately; these historical counts must not
 be interpreted as tests of a different revision.
 
+## Full-document read extension — 2026-12-02
+
+Worktree: **GovChat-NL-document-library**, branch **feat/central-document-library**,
+published HEAD **7663fea216091832d12a0bdbb1606d444054b23c**. Initial status was clean.
+All extension edits remain uncommitted; original index and HEAD are unchanged.
+No other worktree was edited, no commit/push/deployment was performed, and the
+parent owns the PR update. Read-only PR checks at 20:06 UTC showed all four checks
+successful for that published HEAD, **not** for this uncommitted extension.
+
+### Contract and tradeoffs
+
+- [Backend full read](../services/document-library/document_library/retrieval.py:107)
+  returns every ordered stored non-overlapping passage joined with **no separator**,
+  preserving multiline Unicode text losslessly. Exact current publication and
+  deletion/stale-version checks run before and after reconstruction. It never
+  opens original binaries. No storage migration or reingestion is required.
+- Flat **read_full** requires exact document_id and version_id only. Unknown,
+  duplicate and action-inappropriate request fields are rejected at backend,
+  gateway and n8n preparation. Existing semantic search and partial read remain.
+- **completeness:true**, document/version, total_chars/total_passages, text and
+  contiguous passage ID ranges are returned without a next cursor. Offsets/counts
+  are Unicode code points, not JavaScript UTF-16 code units. The
+  [shared gateway/embedded formatter validator](../services/admin-overlay/admin/lib/document-library.js:98)
+  validates exact keys, version, completeness, length, ordinal IDs/count/ranges and
+  budget before a successful full result. Gateway policy is rechecked after I/O.
+- Environment **DOCUMENT_LIBRARY_FULL_READ_MAX_CHARS** defaults to **200000**,
+  with safe ceiling **400000**, wired identically to backend and gateway. Dedicated
+  raw full-result JSON budget is **4 MiB** at backend/gateway/n8n formatter; other
+  gateway/formatter actions retain **1 MiB**. The ceiling accommodates worst-case
+  six-byte JSON escapes plus up to 2000 ranges without duplicating text.
+- Larger documents return **FULL_DOCUMENT_TOO_LARGE**, HTTP 413, safe numeric
+  size/limit and no partial text. Partial reads remain available, but must be
+  described as **not fully loaded**. Agent prompts and manuals require catalog
+  identification then full read for whole named-document analysis, never the short
+  ingestion synopsis or top-k search as a substitute.
+- Completeness covers authoritative **stored extracted text**, not OCR/parser
+  accuracy, original-page/image/table/attachment coverage or tamper-proof storage.
+  The existing 2 MiB default/4 MiB hard extraction limit is unchanged. Model context
+  plus history size is unknown: a successful bounded full read is **not a context-fit
+  guarantee**. Real-provider/model-quality and production acceptance remain open.
+
+### Complete public CI-equivalent run
+
+The existing isolated toolchain recipe was reused under a task-owned image tag:
+**Python 3.12.16, Node 22.23.5, Docker CLI 27 / Compose 2.33.0**. Only the public
+runner's sanitized snapshot was seeded into a new disposable Linux volume; outer
+text was LF-normalized and tracked executable modes restored. No original Git
+metadata was mounted. A disposable index/tree supplies tracked discovery and the
+public override fixture **without a commit**. The existing shared daemon-visible
+temporary bind was retained; runner isolation and proxy tests were not weakened.
+
+Final literal [public entrypoint](../scripts/run_regressions.py:1):
+
+```sh
+docker run --rm --pull never \
+  --mount type=volume,source=dl-full-ci-fc195838a2a8,target=/var/lib/docker/volumes/dl-full-ci-fc195838a2a8/_data \
+  --name dl-full-ci-fc195838a2a8-public-final \
+  --mount type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock \
+  --mount type=bind,source=/tmp,target=/tmp \
+  --env TMPDIR=/var/lib/docker/volumes/dl-full-ci-fc195838a2a8/_data/tmp \
+  --workdir /var/lib/docker/volumes/dl-full-ci-fc195838a2a8/_data/source \
+  govchat-dl-full-ci-toolchain:temporary python3 scripts/run_regressions.py
+```
+
+**Exit 0**, with all groups executed:
+
+| Public group | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| Python nightly history | 28 | 0 | 0 |
+| Python library backend, including seven new full-read tests | 97 | 0 | 0 |
+| LibreChat public source | 332 | 0 | 4 |
+| Bridge contracts | 5 | 0 | 0 |
+| Admin/manual/utility/versimpelaar | 241 | 0 | 8 |
+| Library Admin/UI/invocation/retrieval/ingestion | 66 | 0 | 0 |
+| Native LibreChat manual | 15 | 0 | 0 |
+| Actual n8n versimpelaar | 5 | 0 | 0 |
+| Actual n8n tool/native binding | 27 | 0 | 0 |
+| Root Python/configuration/docs, including all 13 proxy contracts | 105 | 0 | 0 |
+| **Total** | **921** | **0** | **12** |
+
+**933 reported tests: 703 Node, 230 Python**, not deduplicated coverage across
+invocations. The 12 existing optional skips are not passes; no library feature
+test skipped. Translation fixtures/image loader, the existing 13-check document
+smoke and six image-edit scenarios also exited 0, separately from the test total.
+
+The first public attempt exited 1 after **97/97 backend** and source **331 passed,
+1 failed, 4 skipped**. The bootstrap generator fixture omitted the newly shared
+gateway validator dependency. It now copies the actual library module alongside
+its existing shared core; all original assertions remain. The focused bootstrap
+rerun passed **4/4**, and the complete entrypoint rerun above passed. This is a
+fixture dependency correction, not suppression of a generator failure.
+
+Host evidence: initial backend discovery ran 96 tests with five new fixture-key
+errors and one Windows-only skip; the fixture key was corrected. The later new
+safe-ceiling test initially failed because its synthetic worker retained the old
+extraction configuration; only that fixture configuration was corrected. Final
+focused host full-read **7/7**, gateway/n8n integration **22/22**, and manual-content
+security **11/11** passed with no skips. Host results are not substituted for the
+CI-equivalent Linux run.
+
+### Actual isolated n8n full-read runtime
+
+[Runtime harness](../tests/document-library-runtime/run.py:1) returned **exit 0**
+in project **dl-validation-68e0029704**, using real Tika PDF extraction, Qdrant,
+current backend/gateway, pinned n8n 2.25.7 and matching external runners. Local
+deterministic models were used; there were **no real providers**.
+
+- A real catalog/read_full tool sequence summarized **budget 7 / review 11 /
+  target 13** from beginning/middle/end in **three distinct passage IDs**. Those
+  facts were absent from the short ingestion synopsis. Complete text was compared
+  exactly against reconstruction from **all** existing partial reads.
+- With a test-only 8000-character backend/gateway bound, the longer replacement
+  produced an actual n8n **FULL_DOCUMENT_TOO_LARGE** response with size/limit and
+  no partial text; the deterministic model explicitly reported not fully loaded.
+- Existing partial/search chains, failed-summary replacement retention, disabled
+  retrieval with continuing scheduled ingestion, stale/deleted full-read denial,
+  tombstones, vector/original/passage/obsolete-summary cleanup and actual
+  overload/abort/recovery all passed.
+- Runtime counts: **3 summaries, 5 embeddings, 19 chats, 14 retrieval gateway
+  requests, 3 starts, 5 polls, 3 partial/search chains, 1 full summary and 1 full
+  refusal**. Scheduled trigger/Wait/outcome executions **1, 9, 14** succeeded.
+- Peak backend **63,139,840 / 536,870,912 bytes**; gateway **144,801,792 /
+  402,653,184 bytes**. All six containers had bounded resources/read-only roots,
+  no OOM, no published ports and only the internal project network. n8n/runners
+  had no backend credential environment. All owned runtime resources were removed
+  and every pre-existing container ID remained running.
+
+### Reviewed manual generation and artifacts
+
+The [source review](document-library-error-review.md) preceded the prescribed
+inventory update, manual build, read-only build check and inventory check. All
+returned exit 0: **788 articles, 1038 source references, 278 artifacts**; both
+generated manual defaults are identical. The pinned upstream snapshot is retained;
+no fresh upstream verification is claimed. Scoped retrieval export regeneration
+and final whitespace checks passed. Only the library tool and two connected agent
+prompt nodes changed in the orchestrator; unrelated nodes stayed byte-equivalent.
+
+Logs/outer command JSON/exit records are retained outside Git in temporary
+artifact directory **dl-full-ci-hs1o3p69**. Initial/final public records are
+`public.log` / `public-final.log`, with matching command JSON and exit files;
+the runtime log is retained as `dl-full-runtime.log` in the host temporary directory.
+The seven-test source is explicitly allowed into the public snapshot before the
+parent's first commit; arbitrary untracked files remain excluded. The only changes
+after the final full-run snapshot were operator/backend documentation clarifications
+and this validation report, followed by read-only content/inventory/whitespace gates.
+
 ## PR #100 public CI gate review and complete regression — 2026-12-02
 
 This continuation reviewed **a999039** on dev **c086e3c** and changed only this

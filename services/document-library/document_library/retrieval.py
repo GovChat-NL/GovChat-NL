@@ -1,4 +1,5 @@
 import hashlib
+import json
 import math
 import re
 import uuid
@@ -102,6 +103,44 @@ class Retrieval:
             return {'id': document_id, 'version_id': version_id,
                     'passages': [passage(version_id, r['ordinal'], r['text']) for r in rows[:limit]],
                     'next_offset': rows[limit]['ordinal'] if len(rows) > limit else None}
+
+    def read_full(self, document_id, version_id):
+        # Read only authoritative current published extracted text, never original blobs.
+        with self.storage.connect() as db:
+            self.visible(db, document_id, version_id)
+            size = db.execute('SELECT COUNT(*) AS count,COALESCE(SUM(length(text)),0) AS chars '
+                              'FROM passages WHERE version_id=?', (version_id,)).fetchone()
+            limit = self.storage.config.full_read_max_chars
+            if size['chars'] > limit:
+                self.visible(db, document_id, version_id)
+                raise LibraryError('FULL_DOCUMENT_TOO_LARGE', 413,
+                                   {'total_chars': size['chars'], 'total_passages': size['count'],
+                                    'limit_chars': limit})
+            rows = db.execute('SELECT ordinal,text FROM passages WHERE version_id=? ORDER BY ordinal',
+                              (version_id,)).fetchall()
+            if not rows or len(rows) != size['count'] or len(rows) > self.storage.config.max_passages:
+                raise LibraryError('invalid_full_document', 503)
+            ranges, texts, offset = [], [], 0
+            for ordinal, row in enumerate(rows):
+                if row['ordinal'] != ordinal or not row['text'] or len(row['text']) > 4000:
+                    raise LibraryError('invalid_full_document', 503)
+                end = offset + len(row['text'])
+                ranges.append({'passage_id': f'{version_id}:{ordinal}', 'ordinal': ordinal,
+                               'start_char': offset, 'end_char': end})
+                texts.append(row['text'])
+                offset = end
+            if offset != size['chars'] or offset > limit:
+                raise LibraryError('invalid_full_document', 503)
+            result = {'id': document_id, 'version_id': version_id, 'completeness': True,
+                      'total_chars': offset, 'total_passages': len(rows), 'limit_chars': limit,
+                      'text': ''.join(texts), 'passage_ranges': ranges}
+            if len(json.dumps(result, ensure_ascii=False).encode('utf-8')) > 4 * 1024 * 1024:
+                raise LibraryError('FULL_DOCUMENT_TOO_LARGE', 413,
+                                   {'total_chars': offset, 'total_passages': len(rows), 'limit_chars': limit,
+                                    'limit_response_bytes': 4 * 1024 * 1024})
+            # Fresh visibility query after assembling/serializing, outside a read snapshot.
+            self.visible(db, document_id, version_id)
+            return result
 
     def search(self, query, limit=None):
         query, limit = query_text(query), integer(limit, 5, 1, 20)
