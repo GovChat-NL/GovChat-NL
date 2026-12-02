@@ -37,15 +37,19 @@ NEW_FILES = {"scripts/librechat_release.py", "scripts/librechat-release-pin.js",
              "tests/manual/admin-session.test.js", "tests/manual/search-ranking.test.js",
              "services/admin-overlay/admin/lib/admin-session.js"}
 NEW_FILES.update({"scripts/manual-request-authority.js", "scripts/librechat-manual-context-preload.js",
-                  "scripts/bridge-manual-context-preload.js", "services/admin-overlay/admin/lib/manual-features.js",
-                  "tests/manual/request-authority.test.js", "tests/manual/native-context.test.js",
-                  "tests/n8n-bridge-manual-context.test.js", "tests/orchestrator/n8n-manual-integration.test.js"})
+                   "scripts/bridge-manual-context-preload.js", "services/admin-overlay/admin/lib/manual-features.js",
+                   "tests/manual/request-authority.test.js", "tests/manual/native-context.test.js",
+                   "tests/manual/invocation-authority.test.js",
+                   "tests/n8n-bridge-manual-context.test.js", "tests/orchestrator/n8n-manual-integration.test.js"})
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",
                         "tests/overlay/*.test.cjs"]
 # These contracts need the actual external bridge client, not LibreChat's /app.
 BRIDGE_TEST_PATTERNS = ["tests/n8n-bridge-tool-events.test.js", "tests/n8n-bridge-manual-context.test.js"]
+# Native SDK/source contracts require LibreChat's dependencies, not the admin image.
+MANUAL_NATIVE_TEST_PATTERNS = ["tests/manual/native-patch.test.js", "tests/manual/entrypoints-native.test.js",
+                               "tests/manual/invocation-authority.test.js"]
 BRIDGE_REVISION = "8aef82cf1cad904408b0b5fb86b51b401ba65d6d"
 BRIDGE_CONTEXT = "https://github.com/GovChat-NL/n8n-openai-bridge.git#" + BRIDGE_REVISION
 # Use only public source and locked dependencies; never copy a local bridge
@@ -188,8 +192,9 @@ def execute_suite(source, offline=False):
         run(container_args(source, bridge_image, bridge_tests), source)
         for script in ("tests/translations/run-tests.js", "tests/translations/run-image-loader-test.js"):
             run(container_args(source, image, ["node", script]), source)
-        run(container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js"])), source)
-        run(container_args(source, image, node_tests(source, ["tests/manual/native-patch.test.js", "tests/manual/entrypoints-native.test.js"]), native_source=True), source)
+        native_manual_tests = node_tests(source, MANUAL_NATIVE_TEST_PATTERNS)
+        run(container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js"], exclude=native_manual_tests[3:])), source)
+        run(container_args(source, image, native_manual_tests, native_source=True), source)
         run(container_args(source, n8n_image, ["node", "--test", "tests/versimpelaar/n8n-runtime.test.js"]), source)
         run(container_args(source, n8n_image, ["node", "--test", "tests/orchestrator/n8n-utility-integration.test.js",
                                              "tests/orchestrator/n8n-image-integration.test.js", "tests/orchestrator/n8n-manual-integration.test.js",

@@ -63,19 +63,43 @@ function createManualStore({ dataDir, publishDir, hardDisabled = false, configFi
   let locallyBlocked = false;
   let writing = false;
   let retainLock = false;
+  let snapshot = null;
   const directory = path.join(dataDir, "manual");
   const filename = path.join(directory, "state.json"), blocked = path.join(directory, "blocked.json"), lock = path.join(directory, "write.lock");
   // This directory must NOT be inside the public asset tree.
   const privatePath = path.resolve(directory), publicPath = path.resolve(publishDir);
   rejectSymlinks(privatePath); rejectSymlinks(publicPath);
   if (privatePath === publicPath || privatePath.startsWith(publicPath + path.sep)) throw new Error("Private manual storage cannot be in the publish directory");
+  const stamp = stat => [stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs, stat.mode].join(":");
+  function freeze(value) {
+    if (value && typeof value === "object" && !Object.isFrozen(value)) {
+      for (const child of Object.values(value)) freeze(child);
+      Object.freeze(value);
+    }
+    return value;
+  }
   function read() {
+    let fd;
     try {
-      const state = readFile(filename);
+      // Cache only validated private publication data, never account scopes or
+      // compiled responses. Still reopen safely on EVERY read: changes, deletion,
+      // symlinks and permission failures cannot fall back to a cached publication.
+      rejectSymlinks(filename);
+      fd = fs.openSync(filename, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
+      const before = fs.fstatSync(fd, { bigint: true });
+      if (!before.isFile() || before.size > 48000000n) throw new Error("Invalid manual storage");
+      const key = stamp(before);
+      if (snapshot?.key === key) return snapshot.state;
+      snapshot = null;
+      const text = fs.readFileSync(fd, "utf8");
+      if (Buffer.byteLength(text) > 48000000 || stamp(fs.fstatSync(fd, { bigint: true })) !== key) throw new Error("Manual changed during read");
+      const state = JSON.parse(text);
       if (state.version !== 1 || !Array.isArray(state.history) || !state.live?.revision || !state.draftRevision) throw new Error();
       resolve(state.live.model); resolve(state.draft);
-      return state;
-    } catch (error) { throw new ManualError("MANUAL_UNAVAILABLE", "De handleiding is tijdelijk niet beschikbaar", 503); }
+      snapshot = { key, state: freeze(state) };
+      return snapshot.state;
+    } catch (error) { snapshot = null; throw new ManualError("MANUAL_UNAVAILABLE", "De handleiding is tijdelijk niet beschikbaar", 503); }
+    finally { if (fd !== undefined) fs.closeSync(fd); }
   }
   function withLock(action) {
     rejectSymlinks(directory); rejectSymlinks(publishDir); rejectSymlinks(lock);
@@ -137,7 +161,7 @@ function createManualStore({ dataDir, publishDir, hardDisabled = false, configFi
     const state = read();
     const defaults = state.deploymentDefaults || {}, overrides = state.draftOverrides || {};
     const profileReview = state.draft.profile === "limburg" ? { required: require("../defaults/manual-limburg.json").reviewRequired, note: require("../defaults/manual-limburg.json").note } : null;
-    return { model: state.draft, overrides, sources: sources(state.draft, defaults, overrides, state.draftSource), profileReview, baseRevision: state.live.revision, draftRevision: state.draftRevision, source: state.draftSource, hardDisabled, blocked: isBlocked(), effective: metadata(), history: state.history.map(({ revision, publishedAt, source }) => ({ revision, publishedAt, source })) };
+    return clone({ model: state.draft, overrides, sources: sources(state.draft, defaults, overrides, state.draftSource), profileReview, baseRevision: state.live.revision, draftRevision: state.draftRevision, source: state.draftSource, hardDisabled, blocked: isBlocked(), effective: metadata(), history: state.history.map(({ revision, publishedAt, source }) => ({ revision, publishedAt, source })) });
   }
   function check(state, expected) {
     if (!expected || expected.baseRevision !== state.live.revision || expected.draftRevision !== state.draftRevision) throw new ManualError("REVISION_CONFLICT", "De handleiding is gewijzigd; laad het actuele concept en vergelijk je wijzigingen", 409);
@@ -145,7 +169,7 @@ function createManualStore({ dataDir, publishDir, hardDisabled = false, configFi
   function save(model, expected, source = "admin") {
     validateOverrideShape(model);
     const overrides = clone(model);
-    return withLock(() => { const state = read(); check(state, expected); const normalized = resolve(mergeOverrides(state.deploymentDefaults || {}, overrides)); state.draft = normalized; state.draftOverrides = overrides; state.draftRevision = revision(); state.draftSource = source; io(directory, "state.json", state); return adminState(); });
+    return withLock(() => { const state = clone(read()); check(state, expected); const normalized = resolve(mergeOverrides(state.deploymentDefaults || {}, overrides)); state.draft = normalized; state.draftOverrides = overrides; state.draftRevision = revision(); state.draftSource = source; io(directory, "state.json", state); return adminState(); });
   }
   function reset(field, expected) {
     const state = read(); check(state, expected);
@@ -178,7 +202,7 @@ function createManualStore({ dataDir, publishDir, hardDisabled = false, configFi
   }
   function publish(expected, rollbackRevision, disabling = false) {
     return withLock(() => {
-      const state = read(); check(state, expected);
+      const state = clone(read()); check(state, expected);
       const { restored, model } = publicationModel(state, rollbackRevision, disabling);
       const overrides = disabling ? { ...(state.live.overrides || {}), enabled: false } : restored ? restored.overrides || restored.model : state.draftOverrides || state.draft;
       const next = record(model, disabling ? "disable" : restored ? "rollback" : state.draftSource, overrides);

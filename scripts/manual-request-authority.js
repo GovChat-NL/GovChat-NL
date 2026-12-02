@@ -14,11 +14,17 @@ const same = (a, b) => typeof a === "string" && typeof b === "string" &&
 function createAuthority({ context, token, now = Date.now, ttl = 180000, maximum = 2000 }) {
   const records = new Map();
   const random = () => crypto.randomBytes(32).toString("base64url");
-  function prune() { for (const [key, value] of records) if (value.expires <= now()) records.delete(key); }
+  function revoke(handle) {
+    const entry = records.get(handle);
+    records.delete(handle);
+    if (entry?.children) for (const child of entry.children) records.delete(child);
+    if (entry?.parent) records.get(entry.parent)?.children.delete(handle);
+  }
+  function prune() { for (const [key, value] of records) if (value.expires <= now()) revoke(key); }
   async function issue(req) {
     if (!token || !req?.user || !/^Bearer [^\s]{1,8192}$/i.test(req.headers?.authorization || "")) return null;
     let closed = req.aborted === true || req.res?.destroyed === true, handle;
-    const close = () => { closed = true; if (handle) records.delete(handle); };
+    const close = () => { closed = true; if (handle) revoke(handle); };
     req.res?.once?.("close", close);
     try {
       const trusted = await context.user({ get: name => req.headers[name.toLowerCase()] });
@@ -36,13 +42,28 @@ function createAuthority({ context, token, now = Date.now, ttl = 180000, maximum
       ).join("; ");
       const rawUserAgent = String(req.headers["user-agent"] || "");
       const userAgent = rawUserAgent.length <= 512 && !/[\r\n]/.test(rawUserAgent) ? rawUserAgent : "";
-      records.set(handle, { authorization: req.headers.authorization, cookie, userAgent, id, request, expires: now() + ttl, binding: null, reads: 0 });
+      records.set(handle, { authorization: req.headers.authorization, cookie, userAgent, id, request, expires: now() + ttl, binding: null, reads: 0, children: new Set(), invocations: 0 });
       // Replays after the original native response closes are rejected, including
       // cancellation. Do not remove on request-body 'end': the answer is still running.
       return { handle, request };
     } finally {
       if (!handle) req.res?.removeListener?.("close", close);
     }
+  }
+  // Native-process-only minting, never exposed by the private HTTP server.
+  // Each provider HTTP attempt gets one binding; all attempts retain the exact
+  // original deadline and are revoked with their owned native generation.
+  function fork(proof) {
+    prune();
+    const parent = records.get(proof?.handle);
+    if (!parent || parent.parent || parent.binding !== null || !same(parent.request, proof?.request) || parent.invocations >= 64) throw new Error("Manual invocation authority unavailable");
+    if (records.size >= maximum) throw new Error("Manual request capacity exhausted");
+    const handle = random(), request = random();
+    parent.invocations++;
+    parent.children.add(handle);
+    records.set(handle, { authorization: parent.authorization, cookie: parent.cookie, userAgent: parent.userAgent,
+      id: parent.id, expires: parent.expires, request, binding: null, reads: 0, parent: proof.handle });
+    return { handle, request };
   }
   async function operate(action, body, authorization) {
     if (!token || !same(authorization, "Bearer " + token)) return null;
@@ -55,11 +76,15 @@ function createAuthority({ context, token, now = Date.now, ttl = 180000, maximum
       if (entry.binding !== null) return null; // exactly one bridge invocation
       entry.binding = body.binding;
     } else if (action !== "resolve" || !same(entry.binding, body.binding) || entry.reads++ >= 64) return null;
+    if (action === "resolve" && entry.parent) {
+      const parent = records.get(entry.parent);
+      if (!parent || parent.reads++ >= 64) return null;
+    }
     const trusted = await context.user({ get: name => name.toLowerCase() === "authorization" ? entry.authorization : name.toLowerCase() === "cookie" ? entry.cookie : name.toLowerCase() === "user-agent" ? entry.userAgent : undefined });
     // Verification is asynchronous: expiry or lifecycle revocation during that
     // read must not turn an already closed proof into a successful response.
-    if (records.get(body.handle) !== entry || entry.expires <= now()) { records.delete(body.handle); return null; }
-    if (!trusted || trusted.userId !== entry.id) { records.delete(body.handle); return null; }
+    if (records.get(body.handle) !== entry || entry.expires <= now()) { revoke(body.handle); return null; }
+    if (!trusted || trusted.userId !== entry.id) { revoke(body.handle); return null; }
     return action === "bind" ? { ok: true } : { ok: true, context: trusted };
   }
   function server() {
@@ -78,7 +103,7 @@ function createAuthority({ context, token, now = Date.now, ttl = 180000, maximum
       } catch { deny(); }
     });
   }
-  return { issue, operate, server, size: () => { prune(); return records.size; } };
+  return { issue, fork, operate, server, size: () => { prune(); return records.size; } };
 }
 
 async function contact(base, action, proof, token, fetchImpl = fetch) {

@@ -27,6 +27,19 @@ function nativeContext() {
       image: flag("N8N_ENABLE_IMAGE_TOOL"), topdesk: flag("N8N_ENABLE_TOPDESK_SEARCH") }) });
 }
 
+function wrapInvocationFetch(send, authority) {
+  return function (input, init) {
+    const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
+    const handle = headers.get(HEADER), request = headers.get(REQUEST);
+    if (!handle && !request) return send.call(this, input, init);
+    const target = new URL(input instanceof Request ? input.url : String(input));
+    if (target.origin !== "http://n8n-openai-bridge:3333" || target.pathname !== "/v1/chat/completions") throw new Error("Manual invocation destination rejected");
+    const proof = authority.fork({ handle, request });
+    headers.set(HEADER, proof.handle); headers.set(REQUEST, proof.request);
+    return send.call(this, input, { ...init, headers });
+  };
+}
+
 function install({ token = process.env.CRAWLER_INTERNAL_TOKEN, port = 3091, context, policyFile = "/app/govchat-public/manual-config.json" } = {}) {
   // NODE_OPTIONS reaches npm/cross-env too. Port zero is an explicit isolated
   // test seam; only the actual API entrypoint may own the production resolver.
@@ -34,6 +47,9 @@ function install({ token = process.env.CRAWLER_INTERNAL_TOKEN, port = 3091, cont
   const requests = new WeakMap(), wrapped = new WeakMap();
   const authority = createAuthority({ token, context: context || nativeContext() });
   const lifecycle = installLifecycle(authority);
+  // Both CommonJS and dynamically imported ESM SDKs obtain the native fetch.
+  // Mint at the HTTP boundary, covering title calls and every retry/agent turn.
+  globalThis.fetch = wrapInvocationFetch(globalThis.fetch, authority);
   const server = authority.server(); server.listen(port, port === 0 ? "127.0.0.1" : "0.0.0.0"); server.unref();
   server.on("error", () => { throw new Error("Private manual context listener unavailable"); });
   const original = Module._load;
@@ -69,4 +85,4 @@ function install({ token = process.env.CRAWLER_INTERNAL_TOKEN, port = 3091, cont
   return { authority, server, lifecycle };
 }
 if (process.env.GOVCHAT_MANUAL_USER_CONTEXT === "true" && isApiProcess()) install();
-module.exports = { install, isApiProcess, readMetadata, nativeContext };
+module.exports = { install, isApiProcess, readMetadata, nativeContext, wrapInvocationFetch };

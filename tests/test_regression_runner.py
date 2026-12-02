@@ -27,6 +27,14 @@ class RunnerTests(unittest.TestCase):
         self.assertFalse(set(librechat_tests) & set(bridge_tests))
         self.assertEqual(sorted(librechat_tests + bridge_tests), all_tests)
 
+    def test_manual_native_suite_is_partitioned_without_losing_or_duplicating_tests(self):
+        all_tests = runner.node_tests(ROOT, ["tests/manual/*.test.js"])[3:]
+        native_tests = runner.node_tests(ROOT, runner.MANUAL_NATIVE_TEST_PATTERNS)[3:]
+        admin_tests = runner.node_tests(ROOT, ["tests/manual/*.test.js"], exclude=native_tests)[3:]
+        self.assertIn("tests/manual/invocation-authority.test.js", native_tests)
+        self.assertFalse(set(admin_tests) & set(native_tests))
+        self.assertEqual(sorted(admin_tests + native_tests), all_tests)
+
     def test_bridge_build_uses_fixed_public_revision_and_locked_dependencies(self):
         self.assertRegex(runner.BRIDGE_REVISION, r"^[0-9a-f]{40}$")
         self.assertEqual(runner.BRIDGE_CONTEXT,
@@ -151,6 +159,10 @@ class RunnerTests(unittest.TestCase):
         self.assertIn("MANUAL_NATIVE_SOURCE_ROOT=/app", native[0])
         self.assertIn("tests/manual/native-patch.test.js", native[0])
         self.assertIn("tests/manual/entrypoints-native.test.js", native[0])
+        self.assertIn("tests/manual/invocation-authority.test.js", native[0])
+        for command in commands:
+            if "tests/manual/workflow.test.js" in command:
+                self.assertNotIn("tests/manual/invocation-authority.test.js", command)
         self.assertEqual(native[0][native[0].index("--network") + 1], "none")
         self.assertTrue(any("tests/manual/workflow.test.js" in command and
                             "tests/versimpelaar/core.test.js" in command for command in commands))
