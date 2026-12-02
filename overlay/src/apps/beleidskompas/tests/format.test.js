@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { formatRichText, parseAdvice, needsSpecialistTeam } from "../format.js";
+import { formatRichText, parseAdvice, needsSpecialistTeam, emailIn } from "../format.js";
 
 const advice = [
   "⚠️ Demo-antwoord.",
@@ -79,4 +79,10 @@ test("needsSpecialistTeam flags a negative verdict or three open assumptions", (
 
   const open = parseAdvice(["## Publiek belang", "Oordeel: Ja", "## Aannames", "- Een", "- Twee", "- Drie"].join("\n"));
   assert.equal(needsSpecialistTeam(open), true);
+});
+
+test("emailIn finds the address in the referral to the kennisteam", () => {
+  assert.equal(emailIn("Je kunt contact opnemen met het kennisteam: email123@email.com"), "email123@email.com");
+  assert.equal(emailIn("Je kunt contact opnemen met kennis.team+bk@provincie-limburg.nl."), "kennis.team+bk@provincie-limburg.nl");
+  assert.equal(emailIn("Geen adres hier."), "");
 });

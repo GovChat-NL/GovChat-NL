@@ -520,6 +520,29 @@ function stepAgentToolNode(step, position) {
   });
 }
 
+/** The tool with which the orchestrator refers the user to the kennisteam.
+ *  The tool does nothing itself: the workflow sees that it was called and
+ *  puts the referral in the chat, as a turn of its own. */
+function referralToolNode(position) {
+  return makeNode(orchestrator.REFERRAL_TOOL, '@n8n/n8n-nodes-langchain.toolCode', 1.1, position, {
+    name: orchestrator.REFERRAL_TOOL,
+    description: [
+      'Verwijst de gebruiker naar het kennisteam.',
+      'Jij helpt de gebruiker eerst zelf: kun je een bericht zelf beantwoorden, dan doe je dat altijd, en roep je deze tool niet aan.',
+      'Roep deze tool alleen aan in een van deze drie gevallen.',
+      'Eén: de gebruiker vraagt zelf uitdrukkelijk om contact met een persoon of met het kennisteam.',
+      'Twee: je kunt de gebruiker met dit bericht echt niet verder helpen, ook niet door het anders uit te leggen of door een vraag te stellen.',
+      'Drie: je hebt de gebruiker bij hetzelfde probleem al ongeveer drie keer proberen te helpen, dat zie je in het gesprek, en uit het laatste bericht blijkt dat de gebruiker nog steeds vastloopt.',
+      'Dat er informatie ontbreekt of dat een bericht kort of onduidelijk is, is geen reden: stel dan een vraag.',
+      'Twijfel je, roep de tool dan niet aan.',
+      'Geef als invoer in een paar woorden waar de gebruiker hulp bij nodig heeft, zonder hoofdletter en zonder punt, zodat het past in de zin "Wil je hulp bij …?", bijvoorbeeld "het kiezen van een instrument".',
+      'De verwijzing verschijnt na je antwoord vanzelf in de chat, als een eigen bericht met het e-mailadres.',
+      'Noem het kennisteam, de verwijzing en het adres daarom niet in je eigen antwoord: beantwoord daarin alleen het bericht van de gebruiker.',
+    ].join(' '),
+    jsCode: "return 'De verwijzing naar het kennisteam komt na je antwoord in de chat. Noem het kennisteam niet in je antwoord.';",
+  });
+}
+
 function buildOrchestratorWorkflow(steps) {
   const workflowId = 'govchat-beleidskompas-orchestrator';
   const agentName = 'AI Agent Orchestrator';
@@ -677,12 +700,15 @@ function buildOrchestratorWorkflow(steps) {
     attachToAgent(connections, 'ai_tool', tool.name, agentName);
     toolColumn += 1;
   }
+  nodes.push(referralToolNode(at(toolColumn, 4)));
+  attachToAgent(connections, 'ai_tool', orchestrator.REFERRAL_TOOL, agentName);
+  toolColumn += 1;
 
   // --- After the orchestrator: the answer ---
 
   nodes.push(
     codeNode('Antwoord opbouwen', at(toolColumn, 3), {
-      constants: { MESSAGES: orchestrator.MESSAGES },
+      constants: { MESSAGES: orchestrator.MESSAGES, REFERRAL_TOOL: orchestrator.REFERRAL_TOOL },
       functions: ['toolCalls', 'nodeError', 'failure', 'buildAnswer'],
       run: `return [{ json: buildAnswer({ context: ${context}, agent: $json, now: Date.now() }) }];`,
     }),
@@ -699,20 +725,34 @@ function buildOrchestratorWorkflow(steps) {
     }),
   );
 
+  // A referral to the kennisteam is a turn of its own, after the answer.
+  nodes.push(ifNode('Verwezen naar het kennisteam?', at(toolColumn + 3, 2), `Boolean(${answer}.referral)`));
   nodes.push(
-    codeNode('Antwoord afronden', at(toolColumn + 3, 2), {
-      constants: { MESSAGES: orchestrator.MESSAGES },
-      functions: ['nodeError', 'finishAnswer'],
-      run: `return [{ json: finishAnswer({ answer: ${answer}, saveError: nodeError($json) }) }];`,
+    storeNode('Verwijzing opslaan', at(toolColumn + 4, 1), {
+      method: 'POST',
+      caseId: `${answer}.case_id`,
+      casePath: '/turns',
+      body: { user_id: `${answer}.user_id`, role: "'assistant'", step_id: JSON.stringify(orchestrator.REFERRAL_TOOL), asked_from: `${answer}.asked_from`, text: `${answer}.referral` },
     }),
   );
 
-  nodes.push(respondNode('Respond Orchestrator', at(toolColumn + 4, 3), '$json'));
+  nodes.push(
+    codeNode('Antwoord afronden', at(toolColumn + 5, 2), {
+      constants: { MESSAGES: orchestrator.MESSAGES },
+      functions: ['nodeError', 'finishAnswer'],
+      // $json is what the node before this one returned: the referral that was just stored, or, without a referral, the stored answer.
+      run: `return [{ json: finishAnswer({ answer: ${answer}, saveError: nodeError(${outputOf('Antwoord opslaan')}) || nodeError($json) }) }];`,
+    }),
+  );
+
+  nodes.push(respondNode('Respond Orchestrator', at(toolColumn + 6, 3), '$json'));
 
   connect(connections, agentName, 'Antwoord opbouwen');
   connect(connections, 'Antwoord opbouwen', 'Antwoord gelukt?');
   connectIf(connections, 'Antwoord gelukt?', { whenTrue: 'Antwoord opslaan', whenFalse: 'Respond Orchestrator' });
-  connect(connections, 'Antwoord opslaan', 'Antwoord afronden');
+  connect(connections, 'Antwoord opslaan', 'Verwezen naar het kennisteam?');
+  connectIf(connections, 'Verwezen naar het kennisteam?', { whenTrue: 'Verwijzing opslaan', whenFalse: 'Antwoord afronden' });
+  connect(connections, 'Verwijzing opslaan', 'Antwoord afronden');
   connect(connections, 'Antwoord afronden', 'Respond Orchestrator');
 
   return makeWorkflow({ id: workflowId, name: 'Beleidskompas - Orchestrator', active: true, nodes, connections });

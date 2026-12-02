@@ -8,7 +8,7 @@
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
 import { addCaseDocument, composePrompt, fetchCaseState, removeCaseDocument, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
-import { formatRichText, formatTime } from "../format.js";
+import { formatRichText, formatTime, emailIn } from "../format.js";
 import { citationButtonHTML, openCitationFromClick } from "../popups.js";
 
 /** A rating per answer, sent anonymously (no user or case id) to the
@@ -43,6 +43,14 @@ function reasonOf(err) {
 const CHART_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>';
 
+// A referral to the kennisteam is a message of its own: the store keeps it
+// as a turn with this name where an answer has its step (REFERRAL_TOOL in
+// agents/beleidskompas/orchestrator.js).
+const REFERRAL_AGENT = "kennisteam";
+
+const HELP_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17h.01"/></svg>';
+
 /** `stepLabel(agent)` names the step that answered a message in the
  *  conversation ("Stap 3 · Instrumentkeuze"), shown next to the author so
  *  the user sees which step answered, also when it is another step than
@@ -50,12 +58,17 @@ const CHART_ICON =
 function messageHTML(m, idx, stepLabel) {
   const isUser = m.role === "user";
   const label = !isUser && m.agent ? stepLabel(m.agent) : "";
+  // A referral is a card that asks the user something, not an answer.
+  const isReferral = m.agent === REFERRAL_AGENT;
+  const referralEmail = isReferral ? emailIn(m.text) : "";
   return `
-    <div class="gc-bk-msg-row ${isUser ? "is-user" : "is-assistant"}">
+    <div class="gc-bk-msg-row ${isUser ? "is-user" : "is-assistant"}${isReferral ? " is-help" : ""}">
       <div class="gc-bk-msg-col">
         <div class="gc-bk-msg">
           ${isUser
             ? ""
+            : isReferral
+            ? `<div class="gc-bk-help-title">${HELP_ICON}Hulp nodig?</div>`
             : `<div class="gc-bk-msg-author"><span class="gc-bk-msg-avatar">${CHART_ICON}</span><span class="gc-bk-msg-name">Beleidskompas</span>${
                 label ? `<span class="gc-bk-msg-step">${escapeHTML(label)}</span>` : ""
               }</div>`}
@@ -67,7 +80,8 @@ function messageHTML(m, idx, stepLabel) {
           ${Array.isArray(m.citations) && m.citations.length
             ? `<div class="gc-bk-citations" data-citations-of="${idx}">${m.citations.map(citationButtonHTML).join("")}</div>`
             : ""}
-          ${!isUser && !m.pending && !m.notice && m.text ? feedbackHTML(m, idx) : ""}
+          ${referralEmail ? `<button type="button" class="gc-bk-help-copy" data-copy="${escapeAttr(referralEmail)}">E-mailadres kopiëren</button>` : ""}
+          ${!isUser && !m.pending && !m.notice && m.text && !isReferral ? feedbackHTML(m, idx) : ""}
         </div>
         <div class="gc-bk-msg-time">${escapeHTML(formatTime(m.ts))}</div>
       </div>
@@ -280,6 +294,11 @@ export function setupChat(store, { refreshState, versionId }) {
       const agent = turn ? turn.agent : null;
       if (pendingMessage) store.updateMessage(pendingMessage, { agent });
       else if (stillOpen() && answer) store.addMessage("assistant", answer, { agent });
+      // A referral to the kennisteam was stored right after the answer.
+      const referral = stored.at(-1);
+      if (stillOpen() && referral && referral.agent === REFERRAL_AGENT && stored.indexOf(turn) < stored.length - 1) {
+        store.addMessage("assistant", referral.text, { agent: REFERRAL_AGENT });
+      }
     } catch (err) {
       if (!stillOpen()) return;
       // No answer came, so a typed message leaves the chat and returns to
@@ -360,6 +379,15 @@ export function setupChat(store, { refreshState, versionId }) {
     }
   });
   chatLogEl.addEventListener("click", (e) => {
+    const copy = e.target.closest("[data-copy]");
+    if (copy) {
+      // The button says for a moment that the address is copied.
+      navigator.clipboard.writeText(copy.getAttribute("data-copy")).then(
+        () => { copy.textContent = "Gekopieerd ✓"; },
+        () => { copy.textContent = "Kopiëren mislukt"; },
+      ).finally(() => setTimeout(() => { copy.textContent = "E-mailadres kopiëren"; }, 2000));
+      return;
+    }
     const feedbackRow = e.target.closest("[data-feedback-for]");
     if (!feedbackRow) {
       const sources = e.target.closest("[data-citations-of]");
