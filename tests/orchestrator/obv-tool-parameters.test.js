@@ -6,6 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { normalizeQuery } = require('../../scripts/openbesluitvorming-statistics-workflow');
 const { applySearchWorkflowInputs } = require('../../scripts/openbesluitvorming-tool-inputs');
+const { applySearchDatasetBinding } = require('../../scripts/openbesluitvorming-search-dataset');
 const root = path.resolve(__dirname, '../..');
 const orchestrator = JSON.parse(fs.readFileSync(path.join(root, 'agents/n8n/workflows/algemeen/orchestrator-litellm.json')))[0];
 const search = JSON.parse(fs.readFileSync(path.join(root, 'agents/n8n/workflows/openbesluitvorming/openbesluitvorming-search.json')));
@@ -78,10 +79,7 @@ test('real n8n statistics tool uses operation/filter parameters and normalized h
 
 test('migration keeps server-owned source, snapshot and embedding model and is idempotent', () => {
   const live = structuredClone(search);
-  const node = live.nodes.find(n => n.id === 'ob-search-validate');
-  node.parameters.jsCode = node.parameters.jsCode.replace('const sourceKey=filters.source_key||null;', "const sourceKey='test_source';")
-    .replace("const collection=String(input.collection||input.collectionName||'openraadsinformatie_v1').trim();", "const collection='test_snapshot';")
-    .replace("embedding_model:String(input.embedding_model||input.embeddingModel||'govchat-embedding')", "embedding_model:'test_embedding'");
+  applySearchDatasetBinding(live, { source_key: 'test_source', collection: 'test_snapshot', embedding_model: 'test_embedding' });
   applySearchWorkflowInputs(live);
   const normalized = validate({ query: 'Chemelot', date_start: '2020-01-01', collection: 'forged', embedding_model: 'forged' }, live);
   assert.equal(normalized.collection, 'test_snapshot');
@@ -90,4 +88,19 @@ test('migration keeps server-owned source, snapshot and embedding model and is i
   assert.ok(normalized.qdrant_filter.must.some(c => c.key === 'source_key' && c.match.value === 'test_source'));
   assert.throws(() => validate({ query: 'Chemelot', source_key: 'other' }, live));
   assert.deepEqual(applySearchWorkflowInputs(structuredClone(live)), live);
+});
+
+test('legacy literal deployment scope is migrated into the durable binding', () => {
+  const live = structuredClone(search);
+  const node = live.nodes.find(n => n.id === 'ob-search-validate');
+  node.parameters.jsCode = node.parameters.jsCode
+    .replace(/\/\/ BEGIN OBV DATASET BINDING[\s\S]*?\/\/ END OBV DATASET BINDING/, '')
+    .replace('const sourceKey=dataset.source_key||filters.source_key||null;', "const sourceKey='legacy_source';")
+    .replace("const collection=dataset.collection||String(input.collection||input.collectionName||'openraadsinformatie_v1').trim();", "const collection='legacy_snapshot';")
+    .replace("embedding_model:dataset.embedding_model||String(input.embedding_model||input.embeddingModel||'govchat-embedding')", "embedding_model:'legacy_embedding'");
+  applySearchWorkflowInputs(live);
+  const config = validate({ query: 'water', collection: 'forged' }, live);
+  assert.equal(config.collection, 'legacy_snapshot');
+  assert.equal(config.source_key, 'legacy_source');
+  assert.equal(config.embedding_model, 'legacy_embedding');
 });

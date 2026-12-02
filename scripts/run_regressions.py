@@ -198,7 +198,8 @@ def execute_suite(source, offline=False):
         run(container_args(source, n8n_image, ["node", "--test", "tests/versimpelaar/n8n-runtime.test.js"]), source)
         run(container_args(source, n8n_image, ["node", "--test", "tests/orchestrator/n8n-utility-integration.test.js",
                                              "tests/orchestrator/n8n-image-integration.test.js", "tests/orchestrator/n8n-manual-integration.test.js",
-                                             "tests/orchestrator/tool-description-overrides.test.js", "tests/topdesk-n8n-runtime.test.cjs"], mounts), source)
+                                             "tests/orchestrator/tool-description-overrides.test.js", "tests/orchestrator/obv-tool-parameters.test.js",
+                                             "tests/topdesk-n8n-runtime.test.cjs"], mounts), source)
         run(container_args(source, n8n_image, ["node", "tests/orchestrator/run-document-smoke.js"]), source)
         run(container_args(source, n8n_image, ["node", "tests/orchestrator/run-image-edit-smoke.js"], image_storage=True), source)
         env = {**clean_env(), "GOVCHAT_DOCKER_TESTS": "1",

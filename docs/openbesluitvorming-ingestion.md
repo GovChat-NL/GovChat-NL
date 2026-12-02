@@ -4,6 +4,44 @@ For a portable checkpoint/native-snapshot bundle and an empty-target restore, se
 the [safe transfer and server runbook](openbesluitvorming-transfer.md). Transfer
 does not start ingestion, export credentials, or switch search aliases.
 
+## Search scope and document dates: 2026-12-02
+
+The nightly Limburg controller updates run **limburg-full-20261111**, collection
+**limburg_full_20261111**, source **provincie_limburg**. Search and statistics must
+use this same scope; the retired **openraadsinformatie_v1** collection is not the
+nightly target.
+
+The main Compose configuration passes `OBV_SEARCH_COLLECTION` and
+`OBV_SEARCH_SOURCE_KEY` to both n8n and its JavaScript task runner, using the same
+`OBV_STATS_COLLECTION` and `OBV_STATS_SOURCE_KEY` values/defaults as statistics.
+The runner allowlist includes these settings. Configure both search scope fields
+together: a partially configured binding fails rather than silently falling back
+to a legacy collection. A server binding takes precedence over caller collection
+or embedding-model arguments, and rejects an out-of-scope source filter. Migrations
+preserve existing operator-owned bindings, including older literal deployments.
+If changing statistics to another dataset, explicitly verify or update the nightly
+controller's pinned run/collection/source as well; it is not dynamically retargeted
+by these environment variables.
+
+For an explicit **DOC document number**, search first uses the existing title text
+index and verifies a literal document-number match. It does not use embeddings or
+reranking to identify another document when that number is absent or excluded by
+an explicit filter. Pagination is bounded to five pages of 100 title candidates;
+`candidate_pool.exact_lookup_truncated` reports a reached limit. General content
+queries without such a reference retain the semantic retrieval route. Document
+payload hydration, provenance and optional content excerpts remain unchanged.
+
+**Date filters apply to the stored metadata date, not necessarily the date written
+on the letter.** For GS DOC-00798827, the letter is dated **5 August 2025**, sent
+**6 August**, while `date`/`last_discussed_at` are **12 August 2025**. Keep a letter
+date from a document title in the search query; do not automatically turn it into
+a hard metadata-date filter. Explicitly chosen date filters remain hard filters
+on both exact and semantic routes, and must never be widened silently.
+
+Regressions cover the dataset binding, migration idempotency, actual n8n parameter
+mapping, the GS DOC-00798827 exact route and real Qdrant title/date/source filtering
+in an isolated temporary collection.
+
 ## All-document refresh started: 2026-11-16
 
 The user authorized resuming ingestion for **all document categories**, after
