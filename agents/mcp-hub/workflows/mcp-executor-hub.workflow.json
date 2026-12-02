@@ -121,7 +121,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({handle: $('When Executed by Orchestrator').first().json.user_internal_handle ?? null, purpose: \"mcp\", identity: {tenant_id: $('When Executed by Orchestrator').first().json.user_tid, oid: $('When Executed by Orchestrator').first().json.user_oid}}) }}",
+        "jsonBody": "={{ JSON.stringify({handle: $('When Executed by Orchestrator').first().json.user_internal_handle ?? null, purpose: \"mcp\", identity: {tenant_id: $('When Executed by Orchestrator').first().json.user_tid, oid: $('When Executed by Orchestrator').first().json.user_oid} }) }}",
         "options": {
           "timeout": 7000,
           "response": {

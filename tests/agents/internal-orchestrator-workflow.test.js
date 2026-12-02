@@ -52,7 +52,7 @@ test('invalid, unavailable or empty MCP registry cannot change Internal classifi
   const original={body:{messages:[{role:'user',content:'Fixture chat'}]},mcp_registry_valid:true};
   for(const registry of [{servers:[]},{error:'MCP_REGISTRY_INVALID'},{},
     {servers:{}},{servers:[{server_name:null}]},{servers:[],error:'timeout'}]) {
-    const filtered=new Function('$input','$',filter.parameters.jsCode)({first:()=>({json:registry})},name=>({first:()=>({json:name==='Webhook Orchestrator'?{body:{}}:original})}))[0].json;
+    const filtered=new Function('$input','$','require',filter.parameters.jsCode)({first:()=>({json:registry})},name=>({first:()=>({json:name==='Webhook Orchestrator'?{body:{}}:original})}),require)[0].json;
     assert.equal(filtered.mcp_enabled,false);assert.deepEqual(filtered.mcp_capabilities,[]);
     const prepare=workflow.connections[filter.name].main[0][0].node;
     assert.equal(workflow.connections[prepare].main[0][0].node,INTERNAL);
