@@ -47,6 +47,13 @@ test("the public config holds only what the Beleidskompas page reads", () => {
   for (const leak of ["secret-token", "Antwoord in markdown", "Deelstap", "prompt"]) assert.ok(!published.includes(leak), leak);
 });
 
+test("an empty kennisteam address means the default one, so the assistant always has someone to refer to", () => {
+  const seed = normalizeBeleidskompasFlow({});
+  assert.match(seed.specialist_email, /^\S+@\S+$/);
+  assert.equal(normalizeBeleidskompasFlow({ specialist_email: "  " }).specialist_email, seed.specialist_email);
+  assert.equal(normalizeBeleidskompasFlow({ specialist_email: " team@provincie.nl " }).specialist_email, "team@provincie.nl");
+});
+
 test("an empty prompt-like field means the seed text; the four steps are fixed", () => {
   const seed = normalizeBeleidskompasFlow({});
   assert.ok(seed.rules.includes("\n") && seed.report_prompt.includes("{{substeps}}"));

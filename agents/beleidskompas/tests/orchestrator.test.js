@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const { REQUEST_META_LABEL, TITLE_REQUEST_MARKER } = require('../shared');
 const {
   MESSAGES,
+  REFERRAL_TOOL,
   buildOrchestratorPrompt,
   prepareRequest,
   buildContext,
@@ -96,6 +97,20 @@ test('the context holds every report in full, the conversation and the request',
     context.prompt,
     `Bevindingen tot nu toe:\n${report11}\n\n${report12}\n\nLaatste beurten van het gesprek:\nGebruiker: hallo\nBeleidskompas: dag\n\nVerzoek: werk deelstap 1.3 uit.`,
   );
+});
+
+test('the agents get the list of the documents the user added in the chat that are ready, not their text', () => {
+  const documents = [
+    { id: '8', filename: 'nota.pdf', index_status: 'ready', summary: 'Een nota over subsidie.' },
+    { id: '9', filename: 'bijlage.docx', index_status: 'indexing', summary: '' },
+    { id: '10', filename: 'cijfers.xlsx', index_status: 'ready', summary: '' },
+  ];
+  const request = prepare({ currentMessage: pageMessage({ substep_id: idOf('1.1'), message: 'Wat staat er in de nota?' }) });
+  const context = buildContext({ request, state: { ...state, documents }, live, stepIds });
+
+  assert.equal(context.documents, '- "nota.pdf": Een nota over subsidie.\n- "cijfers.xlsx": geen beschrijving');
+  assert.ok(context.prompt.startsWith(`Documenten die de gebruiker in dit gesprek heeft toegevoegd (de agent van een stap kan erin zoeken):\n${context.documents}\n\nBevindingen tot nu toe:`));
+  assert.equal(buildContext({ request, state, live, stepIds }).documents, '');
 });
 
 test('the agent of a step gets the reports up to and including the substep of a report, and all of them for a question', () => {
@@ -213,11 +228,36 @@ test('the answer after a report: the message of the orchestrator and the step it
     step_id: 'stap1',
     asked_from: idOf('1.2'),
     tools: [{ tool: 'stap1_agent', input: { substep_label: '1.2', assignment: 'uitwerken' } }],
+    referral: '',
     duration_ms: 17500,
     ok: true,
     text: 'Deelstap 1.2 is uitgewerkt. Het budget ontbreekt nog.',
     answer: 'Deelstap 1.2 is uitgewerkt. Het budget ontbreekt nog.',
   });
+});
+
+test('an answer in which the orchestrator called the kennisteam tool carries the referral, with the address from the template', () => {
+  const withAddress = { ...live, flow: { ...live.flow, specialist_email: 'kennisteam@provincie.example' } };
+  const helpContext = buildContext({ request: prepare({ currentMessage: 'Ik snap niet wat ik hier moet doen.' }), state, live: withAddress, stepIds });
+  const contact = 'Dan kun je altijd contact opnemen met het kennisteam: kennisteam@provincie.example';
+  assert.equal(helpContext.referral, `Wil je hulp{{topic}}? ${contact}`);
+
+  const referred = buildAnswer({ context: helpContext, agent: { output: 'Het kennisteam kan je hierbij helpen.', intermediateSteps: [{ action: { tool: REFERRAL_TOOL, toolInput: { query: ' het kiezen van een instrument. ' } } }] }, now: 2000 });
+  assert.deepEqual([referred.ok, referred.text, referred.step_id], [true, 'Het kennisteam kan je hierbij helpen.', null]);
+  assert.equal(referred.referral, `Wil je hulp bij het kiezen van een instrument? ${contact}`);
+
+  // The topic as plain text, and a call without one.
+  const refer = (toolInput) => buildAnswer({ context: helpContext, agent: { output: 'Ok.', intermediateSteps: [{ action: { tool: REFERRAL_TOOL, toolInput } }] }, now: 2000 }).referral;
+  assert.equal(refer('de stappen'), `Wil je hulp bij de stappen? ${contact}`);
+  assert.equal(refer({}), `Wil je hulp? ${contact}`);
+
+  const answered = buildAnswer({ context: helpContext, agent: { output: 'Beschrijf eerst je casus.', intermediateSteps: [] }, now: 2000 });
+  assert.equal(answered.referral, '');
+
+  // Without an address in the template there is no referral, also when the agent called the tool.
+  const noAddress = buildContext({ request: prepare({ currentMessage: 'Kan iemand mij helpen?' }), state, live: { ...live, flow: { ...live.flow, specialist_email: '' } }, stepIds });
+  assert.equal(noAddress.referral, '');
+  assert.equal(buildAnswer({ context: noAddress, agent: { output: 'Ok.', intermediateSteps: [{ action: { tool: REFERRAL_TOOL, toolInput: 'de stappen' } }] }, now: 2000 }).referral, '');
 });
 
 test('the answer to a question that involved two steps names the first one', () => {

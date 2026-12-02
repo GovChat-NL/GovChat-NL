@@ -73,7 +73,7 @@ BEGIN
     SELECT encode(sha256(convert_to(body, 'UTF8')), 'hex'), filename, content_type,
            octet_length(convert_to(body, 'UTF8')), body, convert_to(body, 'UTF8'), now() - age
     FROM src
-    ON CONFLICT (sha256) DO UPDATE SET filename = documents.filename  -- no-op, so RETURNING also yields existing rows
+    ON CONFLICT (sha256, case_id) DO UPDATE SET filename = documents.filename  -- no-op, so RETURNING also yields existing rows
     RETURNING id
   )
   SELECT array_agg(id ORDER BY id) INTO doc_ids FROM ins;
