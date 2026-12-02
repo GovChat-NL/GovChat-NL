@@ -569,6 +569,7 @@
 }
 
 .gc-bk-chat-compose {
+  position: relative;
   flex-shrink: 0;
   padding: 8px;
   border-top: 1px solid #e5e7eb;
@@ -583,7 +584,7 @@
   width: 100%;
   box-sizing: border-box;
   max-height: 120px;
-  padding: 9px 42px 9px 11px;
+  padding: 9px 74px 9px 11px;
   font: inherit;
   font-size: 12px;
   line-height: 16px;
@@ -622,6 +623,105 @@
 .gc-bk-compose-field button svg {
   width: 15px;
   height: 15px;
+}
+
+/* The button to add a document sits left of the send button. */
+#gc-bk-attach,
+#gc-bk-attach:hover:not(:disabled) {
+  right: 37px;
+  color: #6b7280;
+  background: transparent;
+}
+
+#gc-bk-attach-count {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  color: #fff;
+  background: #2563eb;
+  border-radius: 999px;
+}
+
+.gc-bk-attach-panel {
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% + 4px);
+  z-index: 5;
+  width: min(280px, calc(100% - 16px));
+  padding: 8px;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+}
+
+.gc-bk-attach-panel .gc-bk-attach-hint {
+  padding-top: 0;
+  margin: 0 0 6px;
+  text-align: left;
+  justify-content: flex-start;
+}
+
+/* One plain row per file: a dot that spins (blue) while the file is read,
+   then is green when ready or red when it failed, the name, and the remove button. */
+.gc-bk-attach-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gc-bk-attach-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.gc-bk-attach-row .gc-bk-head-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.gc-bk-attach-row .gc-bk-citation-file {
+  flex: 1;
+  font-weight: 400;
+}
+
+.gc-bk-attach-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #16a34a;
+}
+
+.gc-bk-attach-dot.is-failed {
+  background: #dc2626;
+}
+
+.gc-bk-attach-dot.is-busy {
+  background: none;
+  border: 2px solid #bfdbfe;
+  border-top-color: #2563eb;
+  animation: gc-bk-spin 0.8s linear infinite;
+}
+
+@keyframes gc-bk-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.gc-bk-attach-more {
+  margin-top: 8px;
 }
 
 .gc-bk-chat-compose textarea:disabled,
@@ -1498,6 +1598,7 @@
   border-top-color: #374151;
 }
 
+.dark .gc-bk-attach-panel,
 .dark .gc-bk-compose-field textarea,
 .dark .gc-bk-step-nav button {
   color: #f9fafb;

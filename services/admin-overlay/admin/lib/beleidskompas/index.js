@@ -70,19 +70,20 @@ async function connect(pool, { migrate, wait, log, delays }) {
   }
 }
 
-/** `getLive` gives the live template for the orchestrator. */
-function start(app, { resolveUser, getLive, onReady } = {}, env = process.env, deps = {}) {
+/** `getLive` gives the live template for the orchestrator, `getDocuments`
+ *  the document repository, for the documents a user adds in a chat. */
+function start(app, { resolveUser, getLive, getDocuments, onReady } = {}, env = process.env, deps = {}) {
   const { openPool = db.openPool, migrate = db.migrate, wait = sleep, log = console, delays = RETRY_DELAYS_MS } = deps;
   const internalToken = String(env.BELEIDSKOMPAS_STORE_TOKEN || "").trim();
   const pool = openPool(env);
   if (!pool) {
-    routes.mount(app, { repository: null, internalToken, resolveUser, getLive });
+    routes.mount(app, { repository: null, internalToken, resolveUser, getLive, getDocuments });
     log.log("[govchat-admin] Beleidskompas store disabled (BELEIDSKOMPAS_DB_HOST not set)");
     return Promise.resolve(null);
   }
 
   let repository = null;
-  routes.mount(app, { repository: waitingRepository(() => repository), internalToken, resolveUser, getLive });
+  routes.mount(app, { repository: waitingRepository(() => repository), internalToken, resolveUser, getLive, getDocuments });
   return connect(pool, { migrate, wait, log, delays }).then((ready) => {
     repository = ready;
     if (onReady) onReady(pool);

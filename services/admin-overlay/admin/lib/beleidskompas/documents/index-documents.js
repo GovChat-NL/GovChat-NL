@@ -17,6 +17,7 @@
 const { extractText } = require("./extract");
 const { chunkBlocks } = require("./chunk");
 const { embedChunks } = require("./embed");
+const { summarize } = require("./summarize");
 
 const LOOK_EVERY_MS = 5000;
 
@@ -26,10 +27,10 @@ const LOOK_EVERY_MS = 5000;
 // documents have to be indexed again.
 const INDEX_VERSION = 1;
 
-/** `repository` is the document repository. `deps` replaces the embedding model and
- *  the log in the tests. */
+/** `repository` is the document repository. `deps` replaces the embedding model, the
+ *  chat model and the log in the tests. */
 function createDocumentIndexer(repository, deps = {}) {
-  const { embed = embedChunks, log = console } = deps;
+  const { embed = embedChunks, describe = summarize, log = console } = deps;
 
   async function indexDocument(documentId) {
     try {
@@ -42,6 +43,9 @@ function createDocumentIndexer(repository, deps = {}) {
       // A document of headings only has text, but nothing to search in.
       if (!chunks.length) throw new Error("No text found in this document");
 
+      // A document a user added in a chat gets a summary, which the agents
+      // read to know what is in it. The documents of the library have none.
+      if (file.case_id) await repository.saveSummary(documentId, await describe(blocks));
       await repository.saveChunks(documentId, chunks, INDEX_VERSION);
       log.log(`[govchat-admin] Beleidskompas document ${documentId} indexed (${chunks.length} chunks)`);
     } catch (err) {

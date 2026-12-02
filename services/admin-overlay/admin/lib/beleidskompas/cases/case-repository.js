@@ -141,7 +141,7 @@ function createCaseRepository(query) {
     const row = await ownedCase(requireText(caseId, "case id"), requireText(userId, "user id"));
     if (!row) return null;
     const limit = Math.max(1, Number.parseInt(String(maxTurns || 200), 10) || 200);
-    const [texts, reports, turns] = await Promise.all([
+    const [texts, reports, turns, documents] = await Promise.all([
       query("SELECT version, text, created_at FROM case_texts WHERE case_id = $1 ORDER BY version DESC LIMIT 1", [row.id]),
       query(
         `SELECT DISTINCT ON (substep_id) substep_id, version, text, citations, retrieval_trace, created_at
@@ -154,6 +154,8 @@ function createCaseRepository(query) {
          ) latest ORDER BY seq ASC`,
         [row.id, limit],
       ),
+      // The documents the user added in this chat (see documents/document-repository.js).
+      query("SELECT id::text, filename, index_status, index_error, summary FROM documents WHERE case_id = $1 ORDER BY id", [row.id]),
     ]);
     const byId = {};
     for (const r of reports.rows) {
@@ -173,6 +175,7 @@ function createCaseRepository(query) {
       updated_at: row.updated_at,
       case_text: texts.rows[0] ? { version: texts.rows[0].version, text: texts.rows[0].text, created_at: texts.rows[0].created_at } : null,
       reports: byId,
+      documents: documents.rows,
       turns: turns.rows.map((t) => ({ seq: t.seq, role: t.role, step_id: t.step_id, asked_from: t.asked_from, text: t.text, created_at: t.created_at })),
     };
   }
