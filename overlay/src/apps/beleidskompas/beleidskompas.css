@@ -1389,11 +1389,22 @@
   white-space: pre-wrap;
 }
 
-/* The piece of a passage the assistant used. */
+/* The piece of a passage the assistant used. A piece that runs over more
+   lines has the rounded corners and the space on every line. */
 .gc-bk-doc-quote {
-  padding: 1px 0;
-  color: inherit;
-  background: #fef08a;
+  padding: 1px 3px;
+  border-radius: 3px;
+  color: #0f172a;
+  background: #fef3c7;
+  box-shadow: inset 0 -2px 0 #fbbf24;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* The rest of the passage is greyer, so the piece that was used stands
+   out. A passage without such a piece keeps the normal colour. */
+.gc-bk-doc-passage:has(.gc-bk-doc-quote) {
+  color: #475569;
 }
 
 .gc-bk-doc-body h5 {
@@ -1571,7 +1582,13 @@
 }
 
 .dark .gc-bk-doc-quote {
-  background: #854d0e;
+  color: #f9fafb;
+  background: rgba(251, 191, 36, 0.18);
+  box-shadow: inset 0 -2px 0 #d97706;
+}
+
+.dark .gc-bk-doc-passage:has(.gc-bk-doc-quote) {
+  color: #9ca3af;
 }
 
 .dark .gc-bk-doc-dialog {
