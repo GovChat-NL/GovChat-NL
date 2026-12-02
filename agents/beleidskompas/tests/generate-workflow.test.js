@@ -159,6 +159,13 @@ test('the orchestrator has the kennisteam tool, and a referral is stored as a tu
   assert.ok(stored.includes('step_id: "kennisteam"') && stored.includes(".referral"));
 });
 
+test('a referral that could not be stored is reported like an answer that could not be stored', () => {
+  const answer = { ok: true, text: 'Antwoord.', answer: 'Antwoord.', referral: 'Wil je hulp?' };
+  const finish = (afterAnswer) => runCode(orchestrator, 'Antwoord afronden', afterAnswer, { 'Antwoord opbouwen': answer, 'Antwoord opslaan': { seq: 1 } });
+  assert.equal(finish({ seq: 2 }).store_error, undefined);
+  assert.equal(finish({ error: { message: 'HTTP 500' } }).store_error, 'assistant_turn: HTTP 500');
+});
+
 test('an invalid assignment skips the agent and still gives the orchestrator a result', () => {
   const assignment = runCode(agents[0], 'Opdracht opbouwen', { substep_label: '3.1', assignment: 'uitwerken', case_id: 'c1', user_id: 'u1', findings: '', conversation: '', template: JSON.stringify({ step: STEPS[0] }) });
   assert.equal(assignment.valid, false);

@@ -736,7 +736,8 @@ function buildOrchestratorWorkflow(steps) {
     codeNode('Antwoord afronden', at(toolColumn + 5, 2), {
       constants: { MESSAGES: orchestrator.MESSAGES },
       functions: ['nodeError', 'finishAnswer'],
-      run: `return [{ json: finishAnswer({ answer: ${answer}, saveError: nodeError(${outputOf('Antwoord opslaan')}) }) }];`,
+      // $json is what the node before this one returned: the referral that was just stored, or, without a referral, the stored answer.
+      run: `return [{ json: finishAnswer({ answer: ${answer}, saveError: nodeError(${outputOf('Antwoord opslaan')}) || nodeError($json) }) }];`,
     }),
   );
 
