@@ -770,3 +770,12 @@ node --test tests/agents/openbesluitvorming-search.test.js
 
 The latter uses uniquely named temporary fixture collections on the dedicated
 test Qdrant instance, not the fresh full-run collection.
+
+
+## Beveiligde nightly-ingesthistorie
+
+De bestaande Overlay Admin biedt na afzonderlijke beheerder-deployment een
+readonly sessieviewer via **Dashboard → Ingesthistorie**. Bron, bewijsgrenzen,
+secretvrije tests, tokenisolatie en exacte deploy-/toegangsinstructies staan in
+[de nightly-historyhandleiding](../services/openbesluitvorming-nightly/README.md).
+Oude sessietellers blijven onbekend; sessie afgerond is niet corpus compleet.

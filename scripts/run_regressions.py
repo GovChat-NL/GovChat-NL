@@ -19,7 +19,7 @@ else:
 # Only public, tracked source is copied. No ignored/untracked integration assets.
 DIRECTORIES = {"agents", "branding", "custom-branding", "overlay", "scripts", "tests",
                "services", "nginx", "litellm", "n8n", "bridge", "cron", "n8n-openai-bridge"}
-FILES = {".env.example", ".gitignore", ".gitattributes", "librechat.yaml", "docker-compose.yml",
+FILES = {"docker-compose.ingest-history.yml", ".env.example", ".gitignore", ".gitattributes", "librechat.yaml", "docker-compose.yml",
          "docker-compose.override.yml", "docker-compose.sso-only.yml", "docker-compose.management.yml",
          "docker-compose.admin-panel-build.yml", "docker-compose.manual-native-build.yml",
          "docs/manual-error-inventory.json", "docker-compose.topdesk-company-graph.yml",
@@ -160,6 +160,11 @@ def execute_suite(source, offline=False):
     image, tag = read_pins(text)
     run([sys.executable, "scripts/build-manual-content.py", "--check"], source)
     run([sys.executable, "scripts/manual-error-inventory.py"], source)
+    # unittest's root discovery does not recurse into the non-package agents
+    # directory. Add the stdlib/fixture-only history suite in both modes without
+    # changing the scope of unrelated legacy agent suites.
+    run([sys.executable, "-m", "unittest", "discover", "-s", "tests/agents",
+         "-p", "test_openbesluitvorming_nightly.py", "-v"], source)
     if offline:
         run(node_tests(source, ["tests/librechat-release-pin.test.js"]), source)
         run(["node", "tests/translations/run-tests.js"], source)

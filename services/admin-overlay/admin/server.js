@@ -18,6 +18,7 @@ const { registerManualRoutes } = require("./lib/manual-routes");
 const { ADMIN_SESSION_TTL_MS, isAdminSessionValid } = require("./lib/admin-session");
 const { createVersimpelaarService } = require("./lib/versimpelaar-service");
 const { registerVersimpelaarRoutes } = require("./lib/versimpelaar-routes");
+const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
 
 const app = express();
 const PORT = process.env.PORT || 3002;
@@ -2655,6 +2656,7 @@ app.get("/logout", (req, res) => {
 });
 
 // ── Admin pages (auth required) ────────────────────────────────────
+registerIngestHistoryRoutes(app, { requireAuth });
 app.get("/", (req, res) => {
   if (isAuthenticated(req)) return res.redirect("/dashboard");
   res.redirect("/login");

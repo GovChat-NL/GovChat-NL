@@ -1,0 +1,9 @@
+# Optional override for the EXISTING overlay-admin; do not expose extra ports.
+services:
+  govchat-overlay-admin:
+    image: ${INGEST_HISTORY_ADMIN_IMAGE:?immutable rebuilt admin image required}
+    environment:
+      INGEST_HISTORY_CONTROLLER_URL: http://nightly-sync:8091
+      INGEST_HISTORY_TOKEN_FILE: /run/secrets/nightly-history-token
+    volumes:
+      - ${NIGHTLY_HISTORY_TOKEN_HOST_FILE:?new readonly token file}:/run/secrets/nightly-history-token:ro

@@ -11,6 +11,14 @@ from scripts.librechat_release import ReleaseError, ROOT
 
 
 class RunnerTests(unittest.TestCase):
+    def test_obv_python_history_runs_in_both_modes(self):
+        source = (ROOT / 'scripts/run_regressions.py').read_text()
+        start = source.index('def execute_suite(')
+        branch = source.index('    if offline:', start)
+        setup = source[start:branch]
+        self.assertIn('"tests/agents"', setup)
+        self.assertIn('"test_openbesluitvorming_nightly.py"', setup)
+
     def test_source_suite_includes_policy_and_start_page_regressions(self):
         args = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS)
         self.assertIn("agents/beleidskompas/logic.test.js", args)
