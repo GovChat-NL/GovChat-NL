@@ -122,16 +122,19 @@ export function createStore(steps) {
    * Replaces the reports and the citations of the open case by the ones
    * read from the server, and redraws the step cards.
    *
-   * - `resultsById` has the report of every substep that has one. A substep
-   *   that is not in it gets an empty report.
+   * - `resultsBySubstepId` has the report of every substep that has one,
+   *   under the id of the substep. A substep that is not in
+   *   `resultsBySubstepId` gets an empty report.
    * - `citations` are the citations of the case. A marker like [^3] in a
    *   report points to the citation with that number.
    */
-  function replaceResults(resultsById, citations = []) {
-    state.results = emptyResults(substeps);
-    for (const [substepId, result] of Object.entries(resultsById || {})) {
-      if (substepId in state.results) state.results[substepId] = { ...emptyResult(), ...result };
+  function replaceResults(resultsBySubstepId, citations = []) {
+    state.results = {};
+    for (const substep of substeps) {
+      // The report of the substep, or an empty report when it has none.
+      state.results[substep.id] = { ...emptyResult(), ...resultsBySubstepId?.[substep.id] };
     }
+
     state.citations = citations;
     changed("steps");
   }
