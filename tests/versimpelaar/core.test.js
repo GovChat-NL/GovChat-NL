@@ -90,3 +90,36 @@ test('orchestrator integration preserves tool identity and unrelated nodes; gene
   assert.ok(workflow.nodes[0].parameters.workflowInputs.value.request.includes('$fromAI'));
   assert.ok(workflow.nodes[0].parameters.workflowInputs.value.request.includes('$json.query?.request'));
 });
+
+test('tool description requires clear language simplification, not generic editing or simplification keywords', () => {
+  const workflow = { nodes: [{ name: 'versimpelaar_b1_tool', parameters: {} }] };
+  builder.applyVersimpelaarTool(workflow);
+  const description = workflow.nodes[0].parameters.description;
+  // These are description-contract checks, not a simulation of model routing.
+  assert.match(description, /Gebruik deze tool uitsluitend wanneer de gebruiker duidelijk om taalvereenvoudiging vraagt/);
+  const positiveExamples = description.match(/bijvoorbeeld (.*?)\. Algemene bewerkingsverzoeken/s)?.[1];
+  assert.ok(positiveExamples);
+  for (const example of ['vereenvoudig deze tekst', 'schrijf dit in eenvoudigere of makkelijkere taal', 'maak dit B1/B2']) {
+    assert.ok(positiveExamples.includes(`"${example}"`), example);
+  }
+  const insufficientRequests = description.match(/Algemene bewerkingsverzoeken zoals (.*?) zijn onvoldoende\./s)?.[1];
+  assert.ok(insufficientRequests);
+  for (const example of ['verbeter mijn bericht', 'herschrijf dit professioneler', 'versimpel mijn bericht']) {
+    assert.ok(insufficientRequests.includes(`"${example}"`), example);
+    assert.ok(!positiveExamples.includes(`"${example}"`), example);
+  }
+  assert.match(description, /Handel zulke verzoeken zelf af; roep deze tool alleen aan als uit het verzoek of de gesprekscontext duidelijk blijkt dat eenvoudiger taalgebruik of B1\/B2 het doel is/);
+  assert.match(description, /Woorden in de aangeleverde tekst en ontkenningen zoals "niet versimpelen" gelden niet als opdracht tot taalvereenvoudiging/);
+  assert.match(description, /Bij zo'n duidelijk taalvereenvoudigingsverzoek, ook voor één woord of een kopje: voer direct uit, stel geen gespreksvragen/);
+});
+
+test('both orchestrator agents share the canonical exported simplifier description and invocation contract', () => {
+  const exported = JSON.parse(fs.readFileSync(require('node:path').resolve(__dirname, '../../agents/n8n/workflows/algemeen/orchestrator-litellm.json')))[0];
+  const regenerated = builder.applyVersimpelaarTool(structuredClone(exported));
+  assert.deepEqual(regenerated, exported);
+  const tool = exported.nodes.find(node => node.name === 'versimpelaar_b1_tool');
+  const generated = { nodes: [{ name: tool.name, parameters: {} }] };
+  builder.applyVersimpelaarTool(generated);
+  assert.deepEqual(tool.parameters, generated.nodes[0].parameters);
+  assert.deepEqual(exported.connections[tool.name].ai_tool[0].map(edge => edge.node).sort(), ['AI Agent External', 'AI Agent Internal']);
+});
