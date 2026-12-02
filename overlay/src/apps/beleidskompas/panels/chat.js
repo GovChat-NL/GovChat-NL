@@ -8,7 +8,8 @@
 import { escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
 import { composePrompt, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
-import { formatRichText, formatTime } from "../format.js";
+import { formatTime } from "../format/dates.js";
+import { formatRichText } from "../format/rich-text.js";
 
 /** A rating per answer, sent anonymously (no user or case id) to the
  *  admin overlay, where administrators can see it. A comment is optional

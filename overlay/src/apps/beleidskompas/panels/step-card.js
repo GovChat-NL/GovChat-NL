@@ -7,7 +7,10 @@
 
 import { escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { formatRichText, formatTime, needsSpecialistTeam, parseAdvice, sourcesOf, verdictClass } from "../format.js";
+import { needsSpecialistTeam, parseAdvice, verdictClass } from "../format/advice.js";
+import { sourcesOf } from "../format/citations.js";
+import { formatTime } from "../format/dates.js";
+import { formatRichText } from "../format/rich-text.js";
 import { citationButtonHTML, openCitationFromClick, openCitationPreview, openStepInfo } from "../popups.js";
 
 /** `cited` are the citations of the report, for the markers in its sections. */

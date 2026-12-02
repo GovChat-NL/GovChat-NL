@@ -4,7 +4,7 @@
 // redraw (subscribe/changed), so code that changes the state does not need
 // to know which parts show it.
 
-import { citationsInText } from "./format.js";
+import { citationsInText } from "./format/citations.js";
 
 const CONVERSATION_STORAGE_KEY = "gc_bk_conversation_id";
 

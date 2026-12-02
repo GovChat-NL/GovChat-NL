@@ -5,7 +5,7 @@
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
 import { fetchCaseCitations, fetchCaseState, fetchLastMessageId, listBeleidskompasCases, readCaseState } from "../beleidskompas-api.js";
-import { formatRelativeCaseDate } from "../format.js";
+import { formatRelativeCaseDate } from "../format/dates.js";
 
 export function setupCases(store) {
   const { state } = store;

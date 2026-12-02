@@ -3,7 +3,7 @@
 // (the chips appear in the step card).
 
 import { escapeAttr, escapeHTML } from "../../shared/html.js";
-import { citationLabel, passageHTML } from "./format.js";
+import { citationLabel, passageHTML } from "./format/citations.js";
 import { fetchOwnEmail, sendBeleidskompasGeneralFeedback } from "./beleidskompas-api.js";
 
 /** Shows the passages of a source: what the assistant used from the
