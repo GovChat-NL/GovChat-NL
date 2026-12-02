@@ -241,7 +241,7 @@ test('an answer in which the orchestrator called the kennisteam tool carries the
   assert.equal(answered.referral, '');
 
   // Without an address in the template there is no referral, also when the agent called the tool.
-  const noAddress = buildContext({ request: prepare({ currentMessage: 'Kan iemand mij helpen?' }), state, live, stepIds });
+  const noAddress = buildContext({ request: prepare({ currentMessage: 'Kan iemand mij helpen?' }), state, live: { ...live, flow: { ...live.flow, specialist_email: '' } }, stepIds });
   assert.equal(noAddress.referral, '');
   assert.equal(buildAnswer({ context: noAddress, agent: { output: 'Ok.', intermediateSteps: [{ action: { tool: REFERRAL_TOOL, toolInput: 'de stappen' } }] }, now: 2000 }).referral, '');
 });
