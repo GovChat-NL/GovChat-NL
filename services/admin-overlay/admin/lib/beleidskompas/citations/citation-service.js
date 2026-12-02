@@ -67,6 +67,13 @@ function createCitationService({ templates, documents, citations }) {
       chunks = await documents.getChunks({ chunkIds: references.map((reference) => reference.chunkId), documentIds });
     }
 
+    // Builds the text again from front to back. For every reference: first
+    // the text before the reference as the agent wrote it, then the marker
+    // of its citation.
+    //
+    // `readUntil` is how far the text of the agent has been handled, which
+    // is where the previous reference ended. So every piece of the text is
+    // taken over once.
     let cited = "";
     let readUntil = 0;
 
