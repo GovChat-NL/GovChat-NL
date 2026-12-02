@@ -15,6 +15,8 @@
  */
 
 const crypto = require("crypto");
+const path = require("path");
+const { UPLOAD_FORMATS } = require("./extract");
 const { HttpError, FOREIGN_KEY_VIOLATION } = require("../shared/errors");
 const { requireId } = require("../shared/ids");
 const { inTransaction } = require("../shared/transaction");
@@ -53,6 +55,9 @@ function createDocumentRepository(pool) {
   async function uploadDocument(doc, db = pool) {
     const filename = String(doc.filename || "").trim();
     if (!filename) throw new HttpError(400, "Filename is required");
+    if (!UPLOAD_FORMATS.includes(path.extname(filename).slice(1).toLowerCase())) {
+      throw new HttpError(400, `Only ${UPLOAD_FORMATS.map((format) => `.${format}`).join(", ")} files can be uploaded`);
+    }
     const content = Buffer.from(String(doc.content_base64 || ""), "base64");
     const mime = String(doc.mime_type || "application/octet-stream");
     // A file name that ends in .md or .txt, in capitals or not.
