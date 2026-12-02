@@ -7450,12 +7450,12 @@
     {
       "origin": "repo",
       "path": "scripts/librechat-manual-context-preload.js",
-      "sha256": "08a8bec1c8c13c7bb9bb10262bc9454f29cc86462bf22038fe9504035ab596ad",
+      "sha256": "73d9d0312e0be641ce6195073ca953751620c56d183dbc4cb82785dd535dc9a6",
       "entries": [
         {
           "code": "Private manual context listener unavailable",
           "message": "Private manual context listener unavailable",
-          "line": 38,
+          "line": 54,
           "article": "err-private-manual-context-listener-unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8361,7 +8361,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-store.js",
-      "sha256": "cf13d288442efa443af4198f9abb1502e2febf9f478304a6ac60407b3d94866e",
+      "sha256": "0025cf957b92ca4ecd9b3e8965006ec69c57a6153c3ed8dd5c63585058851a70",
       "entries": [
         {
           "code": "INVALID_MANUAL",
@@ -8416,7 +8416,7 @@
         {
           "code": "MANUAL_UNAVAILABLE",
           "message": "",
-          "line": 78,
+          "line": 101,
           "article": "err-manual_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8426,7 +8426,7 @@
         {
           "code": "REVISION_CONFLICT",
           "message": "",
-          "line": 84,
+          "line": 108,
           "article": "err-revision_conflict",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8436,7 +8436,7 @@
         {
           "code": "REVISION_CONFLICT",
           "message": "",
-          "line": 143,
+          "line": 167,
           "article": "err-revision_conflict",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8446,7 +8446,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 152,
+          "line": 176,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8456,7 +8456,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 161,
+          "line": 185,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8466,7 +8466,7 @@
         {
           "code": "PASSAGE_NOT_FOUND",
           "message": "",
-          "line": 172,
+          "line": 196,
           "article": "err-passage_not_found",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8476,7 +8476,7 @@
         {
           "code": "PUBLISH_FAILED",
           "message": "",
-          "line": 198,
+          "line": 222,
           "article": "err-publish_failed",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8486,7 +8486,7 @@
         {
           "code": "MANUAL_UNAVAILABLE",
           "message": "",
-          "line": 204,
+          "line": 228,
           "article": "err-manual_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8496,7 +8496,7 @@
         {
           "code": "MANUAL_DISABLED",
           "message": "",
-          "line": 206,
+          "line": 230,
           "article": "err-manual_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8506,7 +8506,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 207,
+          "line": 231,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",

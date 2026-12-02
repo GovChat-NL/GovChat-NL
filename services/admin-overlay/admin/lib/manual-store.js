@@ -87,12 +87,12 @@ function createManualStore({ dataDir, publishDir, hardDisabled = false, configFi
       rejectSymlinks(filename);
       fd = fs.openSync(filename, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
       const before = fs.fstatSync(fd, { bigint: true });
-      if (!before.isFile() || before.size > 48000000n) throw new Error("Invalid manual storage");
+      if (!before.isFile() || before.size > 48000000n) throw new Error();
       const key = stamp(before);
       if (snapshot?.key === key) return snapshot.state;
       snapshot = null;
       const text = fs.readFileSync(fd, "utf8");
-      if (Buffer.byteLength(text) > 48000000 || stamp(fs.fstatSync(fd, { bigint: true })) !== key) throw new Error("Manual changed during read");
+      if (Buffer.byteLength(text) > 48000000 || stamp(fs.fstatSync(fd, { bigint: true })) !== key) throw new Error();
       const state = JSON.parse(text);
       if (state.version !== 1 || !Array.isArray(state.history) || !state.live?.revision || !state.draftRevision) throw new Error();
       resolve(state.live.model); resolve(state.draft);
