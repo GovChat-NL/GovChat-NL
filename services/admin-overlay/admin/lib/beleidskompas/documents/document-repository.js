@@ -72,21 +72,21 @@ function createDocumentRepository(pool) {
 
   async function updateDocument(documentId, filename) {
     if (!String(filename || "").trim()) throw new HttpError(400, "Filename is required");
-    const { rows } = await pool.query(`UPDATE documents SET filename = $2 WHERE id = $1 RETURNING ${documentColumns}`, [requireId(documentId), filename.trim()]);
+    const { rows } = await pool.query(`UPDATE documents SET filename = $2 WHERE id = $1 AND case_id IS NULL RETURNING ${documentColumns}`, [requireId(documentId), filename.trim()]);
     if (!rows[0]) throw new HttpError(404, "Document not found");
     return rows[0];
   }
 
-  /** A document with its file in `content`. */
+  /** A document of the library with its file in `content`. */
   async function getDocument(documentId) {
-    const { rows } = await pool.query(`SELECT ${documentColumns}, content FROM documents WHERE id = $1`, [requireId(documentId)]);
+    const { rows } = await pool.query(`SELECT ${documentColumns}, content FROM documents WHERE id = $1 AND case_id IS NULL`, [requireId(documentId)]);
     if (!rows[0]) throw new HttpError(404, "Document not found");
     return rows[0];
   }
 
   async function deleteDocument(documentId) {
     try {
-      const result = await pool.query("DELETE FROM documents WHERE id = $1 RETURNING id", [requireId(documentId)]);
+      const result = await pool.query("DELETE FROM documents WHERE id = $1 AND case_id IS NULL RETURNING id", [requireId(documentId)]);
       if (!result.rows[0]) throw new HttpError(404, "Document not found");
     } catch (err) {
       if (err.code === FOREIGN_KEY_VIOLATION) throw new HttpError(409, "Document belongs to a saved version and cannot be deleted");
@@ -154,7 +154,7 @@ function createDocumentRepository(pool) {
   /** Lets a document wait again, so it is indexed once more. */
   async function requeue(documentId) {
     const { rows } = await pool.query(
-      "UPDATE documents SET index_status = 'pending', index_error = '' WHERE id = $1 RETURNING id",
+      "UPDATE documents SET index_status = 'pending', index_error = '' WHERE id = $1 AND case_id IS NULL RETURNING id",
       [requireId(documentId)],
     );
     if (!rows[0]) throw new HttpError(404, "Document not found");

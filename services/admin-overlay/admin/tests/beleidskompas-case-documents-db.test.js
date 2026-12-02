@@ -42,6 +42,14 @@ test("a document a user adds in a chat belongs to that chat only", { skip: !enab
   assert.equal((await documents.uploadDocument({ ...file, case_id: "conv-1" })).id, inChat1.id);
   assert.deepEqual((await documents.listDocuments()).map((d) => d.id), [inLibrary.id]);
 
+  // The library routes work on library documents only: a chat document is not found there.
+  await assert.rejects(documents.updateDocument(inChat1.id, "other.txt"), { status: 404 });
+  await assert.rejects(documents.getDocument(inChat1.id), { status: 404 });
+  await assert.rejects(documents.requeue(inChat1.id), { status: 404 });
+  await assert.rejects(documents.deleteDocument(inChat1.id), { status: 404 });
+  assert.equal((await documents.updateDocument(inLibrary.id, "bibliotheek.txt")).filename, "bibliotheek.txt");
+  assert.equal((await documents.getDocument(inLibrary.id)).filename, "bibliotheek.txt");
+
   // Until it is indexed a document cannot be searched.
   assert.deepEqual(await documents.caseDocumentIds("conv-1"), []);
   const embed = async (chunks) => chunks.map((chunk) => ({ ...chunk, embedding: new Array(3072).fill(0.1), embeddingModel: "test" }));
