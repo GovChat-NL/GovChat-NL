@@ -530,6 +530,7 @@
 }
 
 .gc-bk-chat-compose {
+  position: relative;
   flex-shrink: 0;
   padding: 8px;
   border-top: 1px solid #e5e7eb;
@@ -591,6 +592,60 @@
   right: 37px;
   color: #6b7280;
   background: transparent;
+}
+
+#gc-bk-attach-count {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  color: #fff;
+  background: #2563eb;
+  border-radius: 999px;
+}
+
+.gc-bk-attach-panel {
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% + 4px);
+  z-index: 5;
+  width: min(280px, calc(100% - 16px));
+  padding: 8px;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+}
+
+.gc-bk-attach-panel .gc-bk-attach-hint {
+  padding-top: 0;
+  margin: 0 0 6px;
+  text-align: left;
+  justify-content: flex-start;
+}
+
+.gc-bk-attach-more {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 11px;
+  color: #1e3a8a;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.gc-bk-attach-more:hover {
+  background: #dbeafe;
 }
 
 .gc-bk-chat-compose textarea:disabled,
@@ -1467,6 +1522,7 @@
   border-top-color: #374151;
 }
 
+.dark .gc-bk-attach-panel,
 .dark .gc-bk-compose-field textarea,
 .dark .gc-bk-step-nav button {
   color: #f9fafb;
