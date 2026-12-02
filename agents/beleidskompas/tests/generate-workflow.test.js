@@ -145,8 +145,29 @@ test('a request for a report passes through the Code nodes of the orchestrator a
   const answer = runCode(orchestrator, 'Antwoord opbouwen', orchestratorReply, { 'Gegevens voor de agents klaarzetten': context });
   assert.deepEqual([answer.ok, answer.mode, answer.step_id], [true, 'report', 'stap2']);
 
-  const finished = runCode(orchestrator, 'Antwoord afronden', { seq: 1 }, { 'Antwoord opbouwen': answer });
+  const finished = runCode(orchestrator, 'Antwoord afronden', { seq: 1 }, { 'Antwoord opbouwen': answer, 'Antwoord opslaan': { seq: 1 } });
   assert.deepEqual(finished, answer);
+});
+
+test('the orchestrator has the kennisteam tool, and a referral is stored as a turn of its own after the answer', () => {
+  const tool = orchestrator.nodes.find((n) => n.type.endsWith('toolCode'));
+  assert.equal(tool.name, 'kennisteam');
+  assert.equal(orchestrator.connections[tool.name].ai_tool[0][0].node, 'AI Agent Orchestrator');
+
+  const next = (name, branch = 0) => orchestrator.connections[name].main[branch][0].node;
+  assert.equal(next('Antwoord opslaan'), 'Verwezen naar het kennisteam?');
+  assert.equal(next('Verwezen naar het kennisteam?', 0), 'Verwijzing opslaan');
+  assert.equal(next('Verwezen naar het kennisteam?', 1), 'Antwoord afronden');
+  assert.equal(next('Verwijzing opslaan'), 'Antwoord afronden');
+  const stored = orchestrator.nodes.find((n) => n.name === 'Verwijzing opslaan').parameters.jsonBody;
+  assert.ok(stored.includes('step_id: "kennisteam"') && stored.includes(".referral"));
+});
+
+test('a referral that could not be stored is reported like an answer that could not be stored', () => {
+  const answer = { ok: true, text: 'Antwoord.', answer: 'Antwoord.', referral: 'Wil je hulp?' };
+  const finish = (afterAnswer) => runCode(orchestrator, 'Antwoord afronden', afterAnswer, { 'Antwoord opbouwen': answer, 'Antwoord opslaan': { seq: 1 } });
+  assert.equal(finish({ seq: 2 }).store_error, undefined);
+  assert.equal(finish({ error: { message: 'HTTP 500' } }).store_error, 'assistant_turn: HTTP 500');
 });
 
 test('an invalid assignment skips the agent and still gives the orchestrator a result', () => {

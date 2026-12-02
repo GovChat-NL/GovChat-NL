@@ -416,6 +416,45 @@
   border-color: #bfd4ff;
 }
 
+/* A referral to the kennisteam: a card that asks the user something, set
+   apart from the answers of the assistant. */
+.gc-bk-msg-row.is-help .gc-bk-msg {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  border-radius: 12px;
+}
+
+.gc-bk-help-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-weight: 700;
+  color: #1e3a8a;
+}
+
+.gc-bk-help-title svg {
+  width: 16px;
+  height: 16px;
+}
+
+.gc-bk-help-copy {
+  margin-top: 8px;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  background: #2563eb;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.gc-bk-help-copy:hover {
+  background: #1d4ed8;
+}
+
 .gc-bk-msg-author {
   display: flex;
   align-items: center;
@@ -1861,4 +1900,13 @@
   .gc-bk-spinner {
     animation: none;
   }
+}
+
+.dark .gc-bk-msg-row.is-help .gc-bk-msg {
+  background: #172554;
+  border-color: #1d4ed8;
+}
+
+.dark .gc-bk-help-title {
+  color: #bfdbfe;
 }
