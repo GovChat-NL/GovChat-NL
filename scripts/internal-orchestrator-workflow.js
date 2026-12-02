@@ -127,7 +127,9 @@ delete result.mcp_capabilities; delete result.mcp_enabled; delete result.mcp_reg
   // The deployment migration resets the common prompt. Restore the idempotent
   // manual integration afterwards, on both authenticated branches.
   syncAgents(w);
-  return applyManualTool(w);
+  applyManualTool(w);
+  require('./orchestrator-document-library-workflow').applyDocumentLibraryTool(w);
+  return syncAgents(w);
 }
 
 function applyRegistry(w) {

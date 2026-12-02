@@ -1,0 +1,139 @@
+[
+  {
+    "id": "govchat-document-library",
+    "name": "GovChat centrale documentbibliotheek",
+    "active": true,
+    "nodes": [
+      {
+        "id": "trigger",
+        "name": "Document Library Input",
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.1,
+        "position": [
+          0,
+          0
+        ],
+        "parameters": {
+          "inputSource": "workflowInputs",
+          "workflowInputs": {
+            "values": [
+              {
+                "name": "request",
+                "type": "string"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "prepare",
+        "name": "Prepare Document Library Request",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          220,
+          0
+        ],
+        "parameters": {
+          "jsCode": "function validateRequest(raw) {\n  const invalid = () => { throw new Error(\"DOCUMENT_LIBRARY_INVALID_INPUT\"); };\n  if (typeof raw !== \"string\" || Buffer.byteLength(raw, \"utf8\") > 16384) invalid();\n  // Strict flat scalar JSON; reject even escaped duplicate keys before networking.\n  let position = 0;\n  const ws = () => { while (position < raw.length && /[ \\t\\r\\n]/.test(raw[position])) position++; };\n  const take = char => { ws(); if (raw[position++] !== char) invalid(); };\n  const token = /\"(?:[^\"\\\\\\x00-\\x1f]|\\\\(?:[\"\\\\/bfnrt]|u[0-9a-fA-F]{4}))*\"|-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|true|false|null/y;\n  const scalar = () => { ws(); token.lastIndex = position; const match = token.exec(raw); if (!match) invalid(); position = token.lastIndex; return JSON.parse(match[0]); };\n  const value = Object.create(null); take(\"{\"); ws();\n  if (raw[position] !== \"}\") while (true) {\n    const key = scalar(); if (typeof key !== \"string\" || Object.hasOwn(value, key)) invalid();\n    take(\":\"); value[key] = scalar(); ws(); if (raw[position] !== \",\") break; position++;\n  }\n  take(\"}\"); ws(); if (position !== raw.length) invalid();\n  const allowed = { catalog: [\"action\", \"query\", \"limit\", \"cursor\"], search: [\"action\", \"query\", \"limit\"], read: [\"action\", \"document_id\", \"version_id\", \"offset\", \"limit\", \"passage_id\"] };\n  if (!Object.hasOwn(allowed, value.action || \"\") || Object.keys(value).some(key => !allowed[value.action].includes(key))) invalid();\n  const uuid = item => typeof item === \"string\" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(item);\n  const integer = (item, min, max) => Number.isSafeInteger(item) && item >= min && item <= max;\n  if (value.limit !== undefined && !integer(value.limit, 1, value.action === \"catalog\" ? 100 : value.action === \"search\" ? 20 : 10)) invalid();\n  if (value.action === \"read\") {\n    if (!uuid(value.document_id) || !uuid(value.version_id)) invalid();\n    if (value.offset !== undefined && !integer(value.offset, 0, 2000)) invalid();\n    if (value.passage_id !== undefined && (typeof value.passage_id !== \"string\" || !new RegExp(`^${value.version_id}:(0|[1-9][0-9]{0,3})$`).test(value.passage_id) || Number(value.passage_id.split(\":\")[1]) > 2000)) invalid();\n  } else {\n    if ((value.query !== undefined || value.action === \"search\") && (typeof value.query !== \"string\" || value.query.length > 1000 || /[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]/.test(value.query) || !value.query.trim())) invalid();\n    if (value.cursor !== undefined && !uuid(value.cursor)) invalid();\n  }\n  return value;\n}\nvalidateRequest($json.request);\nconst token = String($env.API_PROXY_TOKEN || $env.CRAWLER_INTERNAL_TOKEN || $env.N8N_WEBHOOK_TOKEN || '').trim();\nif (!token) throw new Error('DOCUMENT_LIBRARY_AUTH_UNAVAILABLE');\nconst base = String($env.CRAWLER_ADMIN_BASE_URL || 'http://govchat-overlay-admin:3002').replace(/\\/$/, '');\nconst { URL } = require('url');\nconst url = new URL(base);\nif (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname !== '/') throw new Error('DOCUMENT_LIBRARY_CONFIG_UNAVAILABLE');\nreturn [{json:{request:$json.request,token,url:base + '/api/document-library/tools'}}];"
+        }
+      },
+      {
+        "id": "http",
+        "name": "Call Document Library Gateway",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          440,
+          0
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "={{ $json.url }}",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Authorization",
+                "value": "={{ 'Bearer ' + $json.token }}"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ $json.request }}",
+          "options": {
+            "timeout": 35000,
+            "redirect": {
+              "redirect": {
+                "followRedirects": false
+              }
+            },
+            "response": {
+              "response": {
+                "responseFormat": "json",
+                "neverError": true
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "result",
+        "name": "Return Document Library Sources",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          660,
+          0
+        ],
+        "parameters": {
+          "jsCode": "function formatResult(body, request) {\n  const invalid = () => { throw new Error(\"DOCUMENT_LIBRARY_INVALID_RESPONSE\"); };\n  if (!body || typeof body !== \"object\" || Array.isArray(body) || Buffer.byteLength(JSON.stringify(body)) > 1048576) invalid();\n  // Gateway failures are safe fixed codes/messages, not successful empty searches.\n  if (body.ok === false && body.error && typeof body.error.code === \"string\") {\n    const codes = [\"stale_version\", \"document_not_published\", \"passage_not_found\", \"upstream_unavailable\", \"upstream_timeout\", \"TOOL_DISABLED\", \"CONFIG_UNAVAILABLE\", \"AUTH_NOT_CONFIGURED\", \"UNAUTHORIZED\", \"INVALID_INPUT\", \"INVALID_BODY\", \"JSON_REQUIRED\", \"INPUT_TOO_LARGE\", \"LENGTH_REQUIRED\", \"ENCODING_REJECTED\", \"UPSTREAM_TIMEOUT\", \"UPSTREAM_UNAVAILABLE\", \"BACKEND_REJECTED\", \"SERVICE_UNAVAILABLE\", \"NOT_FOUND\"];\n    return JSON.stringify({ ok: false, error: { code: codes.includes(body.error.code) ? body.error.code : \"DOCUMENT_LIBRARY_UNAVAILABLE\", message: \"Documentbibliotheek niet geraadpleegd; controleer actuele beschikbaarheid of documentversie.\" } });\n  }\n  const uuid = item => typeof item === \"string\" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(item);\n  const passage = (item, version) => item && item.version_id === version && Number.isSafeInteger(item.ordinal) && item.ordinal >= 0 && item.ordinal <= 2000 && item.passage_id === `${version}:${item.ordinal}` && typeof item.text === \"string\" && item.text.length <= 4000;\n  if (request.action === \"catalog\") {\n    if (!Array.isArray(body.documents) || body.documents.length > (request.limit ?? 25) || !(body.next_cursor === null || uuid(body.next_cursor))) invalid();\n    for (const item of body.documents) if (!uuid(item.id) || !uuid(item.version_id) || typeof item.title !== \"string\" || typeof item.filename !== \"string\") invalid();\n    for (const item of body.documents) if (item.summary !== undefined && item.summary !== null && (typeof item.summary !== \"string\" || item.summary.length > 1001)) invalid();\n    const fields = [\"id\", \"version_id\", \"filename\", \"title\", \"description\", \"summary\", \"summary_model\", \"summary_truncated\", \"size\", \"mime\", \"created\", \"updated\"];\n    return JSON.stringify({ documents: body.documents.map(item => Object.fromEntries(fields.filter(key => Object.hasOwn(item, key)).map(key => [key, item[key]]))), next_cursor: body.next_cursor });\n  }\n  if (request.action === \"search\") {\n    if (!Array.isArray(body.matches) || body.matches.length > (request.limit ?? 5)) invalid();\n    for (const item of body.matches) if (!uuid(item.id) || !uuid(item.version_id) || !passage(item, item.version_id) || typeof item.title !== \"string\" || typeof item.filename !== \"string\" || !Number.isFinite(item.score)) invalid();\n    const fields = [\"id\", \"version_id\", \"passage_id\", \"ordinal\", \"title\", \"filename\", \"score\", \"text\"];\n    return JSON.stringify({ matches: body.matches.map(item => Object.fromEntries(fields.map(key => [key, item[key]]))), candidate_limit: body.candidate_limit, note: body.note });\n  }\n  if (request.action !== \"read\" || body.id !== request.document_id || body.version_id !== request.version_id || !Array.isArray(body.passages) || !body.passages.length || body.passages.length > (request.limit ?? 3) || !body.passages.every(item => passage(item, body.version_id)) || !(body.next_offset === null || Number.isSafeInteger(body.next_offset) && body.next_offset >= 0 && body.next_offset <= 2000)) invalid();\n  if (request.passage_id !== undefined && (body.passages.length !== 1 || body.passages[0].passage_id !== request.passage_id)) invalid();\n  return JSON.stringify({ id: body.id, version_id: body.version_id, passages: body.passages.map(({ version_id, passage_id, ordinal, text }) => ({ version_id, passage_id, ordinal, text })), next_offset: body.next_offset });\n}\nreturn [{json:{response:formatResult($json, JSON.parse($('Document Library Input').first().json.request))}}];"
+        }
+      }
+    ],
+    "connections": {
+      "Document Library Input": {
+        "main": [
+          [
+            {
+              "node": "Prepare Document Library Request",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Prepare Document Library Request": {
+        "main": [
+          [
+            {
+              "node": "Call Document Library Gateway",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Call Document Library Gateway": {
+        "main": [
+          [
+            {
+              "node": "Return Document Library Sources",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "callerPolicy": "workflowsFromSameOwner",
+      "executionOrder": "v1",
+      "saveDataSuccessExecution": "none",
+      "saveDataErrorExecution": "none",
+      "saveManualExecutions": false,
+      "saveExecutionProgress": false
+    }
+  }
+]

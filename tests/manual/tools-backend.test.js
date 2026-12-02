@@ -15,8 +15,8 @@ function temporary(t) { const root = fs.mkdtempSync(path.join(os.tmpdir(), "manu
 test("public vocabulary has intentional action/retrieval groups and attached sources; existing frontend accepts every card", async () => {
   const doc = compile();
   assert.deepEqual(doc.tools.filter(tool => tool.category === "action").map(tool => tool.id), ["calculator", "image", "simplifier", "transcript", "time"]);
-  assert.deepEqual(doc.tools.filter(tool => tool.category === "retrieval").map(tool => tool.id), ["nos", "l1", "openbesluitvorming", "topdesk", "holidays"]);
-  assert.deepEqual(doc.tools.filter(tool => tool.category === "retrieval").map(tool => tool.sourceName), ["NOS", "L1 Nieuws", "OpenBesluitvorming", "TOPdesk", "OpenHolidays API"]);
+  assert.deepEqual(doc.tools.filter(tool => tool.category === "retrieval").map(tool => tool.id), ["nos", "l1", "openbesluitvorming", "topdesk", "document_library", "holidays"]);
+  assert.deepEqual(doc.tools.filter(tool => tool.category === "retrieval").map(tool => tool.sourceName), ["NOS", "L1 Nieuws", "OpenBesluitvorming", "TOPdesk", "Centrale documentbibliotheek", "OpenHolidays API"]);
   const source = fs.readFileSync(path.resolve(__dirname, "../../overlay/src/shared/manual-tools.js"), "utf8");
   const frontend = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
   const permitted = new Set(doc.sections.flatMap(section => [section.id, ...section.items.map(item => item.id)]));
@@ -146,7 +146,7 @@ test("HTTP catalog exists only in authenticated document, never public metadata/
   const server = app.listen(0, "127.0.0.1"); await new Promise(resolve => server.once("listening", resolve)); t.after(() => { server.closeAllConnections(); server.close(); });
   const base = `http://127.0.0.1:${server.address().port}`, headers = { authorization: "Bearer verified" };
   assert.equal((await fetch(base + "/api/manual/document")).status, 401);
-  const doc = await (await fetch(base + "/api/manual/document", { headers })).json(); assert.equal(doc.tools.length, 10); assert.equal(doc.subtitle, overrides.subtitle);
+  const doc = await (await fetch(base + "/api/manual/document", { headers })).json(); assert.equal(doc.tools.length, CATALOG.length); assert.equal(doc.tools.find(tool => tool.id === "document_library").status, "disabled"); assert.equal(doc.subtitle, overrides.subtitle);
   assert.doesNotMatch(JSON.stringify(doc.tools), /current-user|CUSTOM|synthetic-private|ToolOpen|private-name|token|credentials/i);
   for (const route of ["config", "toc", "search?query=calculator", "get?id=tools-rekenen"]) {
     const data = await (await fetch(base + "/api/manual/" + route, { headers })).json(); assert.equal(data.tools, undefined);

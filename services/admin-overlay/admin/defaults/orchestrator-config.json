@@ -1,4 +1,7 @@
 {
   "image_data_url_max_chars": 450000,
-  "image_max_resolution_px": 1568
+  "image_max_resolution_px": 1568,
+  "features": {
+    "document_library": false
+  }
 }

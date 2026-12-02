@@ -15,6 +15,16 @@ const DESCRIPTION_OVERRIDES = Object.freeze({
   govchat_manual_tool: "N8N_MANUAL_TOOL_DESCRIPTION",
 });
 const defaultDescriptions = new WeakMap();
+const guardedLibraryTools = new WeakMap();
+// Same legacy-compatible tri-state contract as Admin manual-features. This overlay
+// runs inside n8n without Admin dependencies; parity is regression-tested.
+function resolveFeatureState(policy, key) {
+  if (key !== "document_library" || !policy || typeof policy !== "object" || Array.isArray(policy)) return "unknown";
+  if (policy.features === undefined) return "disabled";
+  if (!policy.features || typeof policy.features !== "object" || Array.isArray(policy.features)) return "unknown";
+  const value = policy.features[key];
+  return value === undefined || value === false ? "disabled" : value === true ? "available" : "unknown";
+}
 
 function overrideToolDescription(tool, env = process.env) {
   const key = DESCRIPTION_OVERRIDES[tool.name];
@@ -61,6 +71,7 @@ function readPolicy(filename = process.env.N8N_ORCHESTRATOR_POLICY_FILE || "/gov
 function selectTools(tools, policy = readPolicy(), env = process.env) {
   return tools.filter((tool) => {
     if (tool.name === "govchat_manual_tool") return readManualPolicy();
+    if (tool.name === "govchat_document_library_tool") return resolveFeatureState(policy, "document_library") === "available";
     if (tool.name === "mcp_hub") {
       return typeof tool.description === "string" && tool.description.startsWith("[GOVCHAT_MCP_AVAILABLE] ");
     }
@@ -68,10 +79,43 @@ function selectTools(tools, policy = readPolicy(), env = process.env) {
       return typeof tool.description === "string" && tool.description.startsWith("[GOVCHAT_TOPDESK_AVAILABLE] ");
     }
     return !Object.hasOwn(TOOL_KEYS, tool.name) || policy?.tools?.[TOOL_KEYS[tool.name]] === true;
-  }).map((tool) => overrideToolDescription(tool, env));
+  }).map((tool) => {
+    // Do not reconstruct SDK tools or mutate n8n logWrapper's dynamic _call.
+    const selected = tool.name === "govchat_document_library_tool" && typeof tool._call === "function" ? guardTool(tool) : tool;
+    return overrideToolDescription(selected, env);
+  });
 }
 
 function guardTool(tool) {
+  if (tool.name === "govchat_document_library_tool") {
+    if (guardedLibraryTools.has(tool)) return guardedLibraryTools.get(tool);
+    const methods = new Map();
+    // n8n logWrapper resolves target._call dynamically. Reassigning that method
+    // on its proxy would recurse. Guard public SDK entrypoints outside it, while
+    // retaining prototype/schema/fields and the original receiver for execution.
+    const guarded = new Proxy(tool, {
+      get(target, key, receiver) {
+        if (!["invoke", "call", "_call"].includes(key)) return Reflect.get(target, key, receiver);
+        if (methods.has(key)) return methods.get(key);
+        const original = Reflect.get(target, key, target);
+        if (typeof original !== "function") return original;
+        const method = async function (...args) {
+          const state = resolveFeatureState(readPolicy(), "document_library");
+          if (state !== "available") {
+            const error = new Error("GovChat document library is disabled or unavailable");
+            error.code = state === "disabled" ? "TOOL_DISABLED" : "CONFIG_UNAVAILABLE";
+            throw error;
+          }
+          return original.apply(target, args);
+        };
+        methods.set(key, method);
+        return method;
+      },
+    });
+    guardedLibraryTools.set(tool, guarded);
+    guardedLibraryTools.set(guarded, guarded);
+    return guarded;
+  }
   if (tool.name === "govchat_manual_tool") {
     const original = tool._call;
     tool._call = async function (...args) {
@@ -98,4 +142,4 @@ function guardTool(tool) {
   return tool;
 }
 
-module.exports = { TOOL_KEYS, DESCRIPTION_OVERRIDES, readPolicy, readManualPolicy, selectTools, guardTool };
+module.exports = { TOOL_KEYS, DESCRIPTION_OVERRIDES, resolveFeatureState, readPolicy, readManualPolicy, selectTools, guardTool };

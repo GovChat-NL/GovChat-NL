@@ -1,0 +1,146 @@
+[
+  {
+    "id": "govchat-document-library-ingestion",
+    "name": "GovChat documentbibliotheek ingestie",
+    "active": true,
+    "nodes": [
+      {
+        "id": "schedule",
+        "name": "Ingestion Schedule",
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.2,
+        "position": [
+          0,
+          0
+        ],
+        "parameters": {
+          "rule": {
+            "interval": [
+              {
+                "field": "minutes",
+                "minutesInterval": 1
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "ingest",
+        "name": "Coordinate Durable Ingestion",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          240,
+          0
+        ],
+        "parameters": {
+          "jsCode": "async function coordinateIngestion(env, load, current) {\r\n  const unavailable = status => ({ status });\r\n  const token = String(env.API_PROXY_TOKEN || \"\").trim();\r\n  let url;\r\n  try {\r\n    const { URL } = load(\"url\");\r\n    url = new URL(String(env.CRAWLER_ADMIN_BASE_URL || \"http://govchat-overlay-admin:3002\"));\r\n    if (![\"http:\", \"https:\"].includes(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname !== \"/\") return unavailable(\"configuration_unavailable\");\r\n    url.pathname = \"/api/document-library/ingestion/\" + (current?.status === \"processing\" ? \"status\" : \"run\");\r\n  } catch { return unavailable(\"configuration_unavailable\"); }\r\n  if (!token || token.length > 8192 || /\\s/.test(token)) return unavailable(\"auth_unavailable\");\r\n  let body;\r\n  if (current?.status === \"processing\") {\r\n    if (typeof current.version_id !== \"string\" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(current.version_id)\r\n        || typeof current.attempt_id !== \"string\" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(current.attempt_id)\r\n        || !Number.isSafeInteger(current.attempt) || current.attempt < 1 || current.attempt > 1000000) return unavailable(\"configuration_unavailable\");\r\n    body = JSON.stringify({ version_id: current.version_id, attempt: current.attempt, attempt_id: current.attempt_id });\r\n  }\r\n  return new Promise(resolve => {\r\n    let timer, done = false;\r\n    const finish = result => { if (!done) { done = true; clearTimeout(timer); resolve(result); } };\r\n    try {\r\n      const req = load(url.protocol === \"https:\" ? \"https\" : \"http\").request(url, {\r\n        method: \"POST\", agent: false,\r\n        headers: { Authorization: \"Bearer \" + token, \"Content-Length\": body ? Buffer.byteLength(body) : 0, \"Content-Type\": \"application/json\", Accept: \"application/json\", \"Accept-Encoding\": \"identity\" },\r\n      }, res => {\r\n        if (res.statusCode !== 200 || !/^application\\/json(?:;|$)/i.test(res.headers[\"content-type\"] || \"\") || ![undefined, \"identity\"].includes(res.headers[\"content-encoding\"])) {\r\n          finish(unavailable(\"gateway_unavailable\")); res.destroy(); return;\r\n        }\r\n        let size = 0; const chunks = [];\r\n        res.on(\"data\", chunk => {\r\n          size += chunk.length;\r\n          if (size > 4096) { finish(unavailable(\"gateway_unavailable\")); res.destroy(); } else chunks.push(chunk);\r\n        });\r\n        res.on(\"error\", () => finish(unavailable(\"gateway_unavailable\")));\r\n        res.on(\"end\", () => {\r\n          try {\r\n            const value = JSON.parse(Buffer.concat(chunks).toString(\"utf8\"));\r\n            if ([\"idle\", \"busy\"].includes(value.status)) {\r\n              if (current?.status === \"processing\") throw Error();\r\n              return finish({ status: value.status });\r\n            }\r\n            const uuid = item => typeof item === \"string\" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(item);\r\n            if (![\"processing\", \"published\", \"retry_scheduled\", \"failed\", \"superseded\"].includes(value.status) || !uuid(value.document_id) || !uuid(value.version_id) || !uuid(value.attempt_id)\r\n                || !Number.isSafeInteger(value.attempt) || value.attempt < 1 || value.attempt > 1000000\r\n                || !Number.isSafeInteger(value.duration_ms) || value.duration_ms < 0 || value.duration_ms > 1950000) throw Error();\r\n            const errors = [\"summary_failed\", \"invalid_summary_response\", \"processing_timeout\", \"version_superseded\", \"invalid_blob\", \"unsafe_blob\", \"empty_extracted_text\", \"too_many_passages\", \"upstream_timeout\", \"upstream_unavailable\", \"processing_failed\"];\r\n            if (current?.status === \"processing\" && (value.version_id !== current.version_id || value.attempt !== current.attempt || value.attempt_id !== current.attempt_id)) throw Error();\r\n            finish({ status: value.status, document_id: value.document_id, version_id: value.version_id, attempt: value.attempt, attempt_id: value.attempt_id, duration_ms: value.duration_ms,\r\n              error_code: errors.includes(value.error_code) ? value.error_code : null });\r\n          } catch { finish(unavailable(\"gateway_unavailable\")); }\r\n        });\r\n      });\r\n      timer = setTimeout(() => { finish(unavailable(\"gateway_timeout\")); req.destroy(); }, 35000);\r\n      req.on(\"error\", () => finish(unavailable(\"gateway_unavailable\")));\r\n      req.end(body);\r\n    } catch { finish(unavailable(\"gateway_unavailable\")); }\r\n  });\r\n}\nreturn [{json:await coordinateIngestion($env, require, $json)}];"
+        }
+      },
+      {
+        "id": "processing",
+        "name": "Still Processing",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          480,
+          0
+        ],
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "id": "pending",
+                "leftValue": "={{ $json.status }}",
+                "rightValue": "processing",
+                "operator": {
+                  "type": "string",
+                  "operation": "equals"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        }
+      },
+      {
+        "id": "wait",
+        "name": "Wait Before Status Poll",
+        "type": "n8n-nodes-base.wait",
+        "typeVersion": 1.1,
+        "position": [
+          720,
+          -100
+        ],
+        "parameters": {
+          "amount": 15,
+          "unit": "seconds"
+        },
+        "webhookId": "govchat-document-library-ingestion-wait"
+      }
+    ],
+    "connections": {
+      "Ingestion Schedule": {
+        "main": [
+          [
+            {
+              "node": "Coordinate Durable Ingestion",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Coordinate Durable Ingestion": {
+        "main": [
+          [
+            {
+              "node": "Still Processing",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Still Processing": {
+        "main": [
+          [
+            {
+              "node": "Wait Before Status Poll",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          []
+        ]
+      },
+      "Wait Before Status Poll": {
+        "main": [
+          [
+            {
+              "node": "Coordinate Durable Ingestion",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "callerPolicy": "workflowsFromSameOwner",
+      "executionOrder": "v1",
+      "executionTimeout": 1980,
+      "saveDataSuccessExecution": "all",
+      "saveDataErrorExecution": "all",
+      "saveManualExecutions": true,
+      "saveExecutionProgress": false
+    }
+  }
+]

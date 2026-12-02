@@ -32,3 +32,11 @@ De generieke TOPdesk-kennisitemworkflows staan ook in `n8n/workflows/`. Met `N8N
 - Controleer structuur/JSON met `node tests/agents/validate-workflows.js`.
 - Zie [`CONTRIBUTING.md`](CONTRIBUTING.md) voor bijdragen.
 
+## Optional central document library
+
+The library tool is explicitly disabled by default in installation policy. See
+the [workflow contract](../docs/document-library-workflow-integration.md),
+[targeted deployment guide](../docs/document-library.md), and
+[user instructions](../docs/document-library-user-guide.md). Use only the three staged
+library/ingestion/orchestrator definitions for an approved rollout, never a forced all-workflow
+bootstrap. Backend credentials belong only to the gateway/backend, not n8n.

@@ -1,0 +1,17 @@
+# Include AFTER docker-compose.document-library.yml; Compose >= 2.24.4.
+# Explicit separate profile replaces (does not append to) upload-only activation.
+services:
+  document-library:
+    profiles: !override [document-library-watch]
+    environment:
+      DOCUMENT_LIBRARY_WATCH_DIR: /watch
+      DOCUMENT_LIBRARY_STABLE_SECONDS: ${DOCUMENT_LIBRARY_STABLE_SECONDS:-10}
+      DOCUMENT_LIBRARY_SCAN_SECONDS: ${DOCUMENT_LIBRARY_SCAN_SECONDS:-5}
+      DOCUMENT_LIBRARY_MAX_WATCH_ENTRIES: ${DOCUMENT_LIBRARY_MAX_WATCH_ENTRIES:-20000}
+    volumes:
+      - type: bind
+        source: ${DOCUMENT_LIBRARY_WATCH_PATH:?Absolute read-only flat watch folder outside the checkout required}
+        target: /watch
+        read_only: true
+        bind:
+          create_host_path: false

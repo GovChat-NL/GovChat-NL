@@ -4,7 +4,7 @@
 const { Parser } = require("htmlparser2");
 const crypto = require("node:crypto");
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/;
-const CAPABILITIES = Object.freeze(["chat", "history", "upload", "files", "prompts", "temporaryChat", "sharedLinks", "webSearch", "fileSearch", "models", "beleidskompas", "image", "transcript", "simplifier", "nos_news", "l1_news", "holidays", "time", "calculator", "openbesluitvorming", "topdesk"]);
+const CAPABILITIES = Object.freeze(["chat", "history", "upload", "files", "prompts", "temporaryChat", "sharedLinks", "webSearch", "fileSearch", "models", "beleidskompas", "image", "transcript", "simplifier", "nos_news", "l1_news", "holidays", "time", "calculator", "openbesluitvorming", "topdesk", "document_library"]);
 const RIGHTS = Object.freeze(["prompts.use", "prompts.create", "prompts.edit", "prompts.share", "prompts.sharePublic"]);
 const ORG = ["appName", "name", "helpdeskEmail", "aiEmail", "trainingEmail", "privacyEmail", "courseUrl", "policyUrl", "incidentUrl"];
 const PLACEHOLDERS = { APP_NAME: "appName", ORG_NAME: "name", SUPPORT_EMAIL: "helpdeskEmail", AI_EMAIL: "aiEmail", TRAINING_EMAIL: "trainingEmail", PRIVACY_EMAIL: "privacyEmail", COURSE_URL: "courseUrl", POLICY_URL: "policyUrl", INCIDENT_URL: "incidentUrl" };

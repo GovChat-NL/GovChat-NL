@@ -1,5 +1,14 @@
 # PR #13 bovenop dev installeren
 
+## Optional document-library rollout is separate
+
+The central library remains disabled unless explicitly configured and enabled.
+For this feature, do **not** use the broad rollout/bootstrap instructions below:
+follow the [targeted operator rollout and rollback](docs/document-library.md),
+preserving unrelated workflows and existing durable state. Review the
+[user guide](docs/document-library-user-guide.md), parser isolation prerequisites,
+state + Qdrant + key backups, and explicit watch-profile activation first.
+
 Dev is de leidende basis. Deze PR voegt de startpagina en de eerste versie van
 Beleidskompas toe; bestaande Mongo-opslag, modelaliases en deploymentinstellingen
 blijven behouden. Maak vóór de uitrol een consistente back-up van configuratie,

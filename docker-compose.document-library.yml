@@ -1,0 +1,98 @@
+# Opt-in only. Include explicitly AND select --profile document-library.
+# See docs/document-library.md. No watch mount in upload-only mode.
+services:
+  document-library:
+    build:
+      context: ./services/document-library
+      dockerfile: Dockerfile
+    image: govchat-document-library:local
+    profiles: [document-library]
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=16777216,uid=10001,gid=10001,mode=700"]
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 1
+    pids_limit: 64
+    expose: ["8090"]
+    networks: [librechat-net]
+    depends_on:
+      tika:
+        condition: service_healthy
+      litellm:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    environment:
+      DOCUMENT_LIBRARY_DATA_DIR: /data
+      # Fixed empty here: a host WATCH_DIR cannot enable upload-only scanning.
+      DOCUMENT_LIBRARY_WATCH_DIR: ""
+      DOCUMENT_LIBRARY_ADMIN_TOKEN: ${DOCUMENT_LIBRARY_ADMIN_TOKEN:?Distinct library admin token required}
+      DOCUMENT_LIBRARY_TOOL_TOKEN: ${DOCUMENT_LIBRARY_TOOL_TOKEN:?Distinct library tool token required}
+      DOCUMENT_LIBRARY_TIKA_URL: http://tika:9998/tika
+      DOCUMENT_LIBRARY_LITELLM_URL: http://litellm:4000/v1/embeddings
+      DOCUMENT_LIBRARY_LITELLM_TOKEN: ${DOCUMENT_LIBRARY_LITELLM_TOKEN:?Scoped embedding and summary credential required}
+      DOCUMENT_LIBRARY_SUMMARY_URL: http://litellm:4000/v1/chat/completions
+      DOCUMENT_LIBRARY_SUMMARY_MODEL: ${DOCUMENT_LIBRARY_SUMMARY_MODEL:?Explicit configured summary model alias required}
+      DOCUMENT_LIBRARY_SUMMARY_INPUT_CHARS: ${DOCUMENT_LIBRARY_SUMMARY_INPUT_CHARS:-24000}
+      DOCUMENT_LIBRARY_QDRANT_URL: http://qdrant:6333
+      DOCUMENT_LIBRARY_QDRANT_TOKEN: ${DOCUMENT_LIBRARY_QDRANT_TOKEN:-}
+      DOCUMENT_LIBRARY_MODEL: ${DOCUMENT_LIBRARY_MODEL:-govchat-embedding}
+      DOCUMENT_LIBRARY_DIMENSIONS: ${DOCUMENT_LIBRARY_DIMENSIONS:-3072}
+      DOCUMENT_LIBRARY_COLLECTION: ${DOCUMENT_LIBRARY_COLLECTION:-govchat_central_documents_v1}
+      DOCUMENT_LIBRARY_MAX_BYTES: ${DOCUMENT_LIBRARY_MAX_BYTES:-10485760}
+      DOCUMENT_LIBRARY_MAX_TEXT_BYTES: ${DOCUMENT_LIBRARY_MAX_TEXT_BYTES:-2097152}
+      DOCUMENT_LIBRARY_MAX_PASSAGES: ${DOCUMENT_LIBRARY_MAX_PASSAGES:-1000}
+      DOCUMENT_LIBRARY_PASSAGE_CHARS: ${DOCUMENT_LIBRARY_PASSAGE_CHARS:-2000}
+      DOCUMENT_LIBRARY_HTTP_TIMEOUT: ${DOCUMENT_LIBRARY_HTTP_TIMEOUT:-30}
+      DOCUMENT_LIBRARY_PROCESSING_TIMEOUT: ${DOCUMENT_LIBRARY_PROCESSING_TIMEOUT:-300}
+      DOCUMENT_LIBRARY_MAX_ATTEMPTS: ${DOCUMENT_LIBRARY_MAX_ATTEMPTS:-4}
+      DOCUMENT_LIBRARY_MAX_DOCUMENTS: ${DOCUMENT_LIBRARY_MAX_DOCUMENTS:-10000}
+      DOCUMENT_LIBRARY_MAX_VERSIONS: ${DOCUMENT_LIBRARY_MAX_VERSIONS:-50000}
+      DOCUMENT_LIBRARY_MAX_STORAGE_BYTES: ${DOCUMENT_LIBRARY_MAX_STORAGE_BYTES:-10737418240}
+    volumes:
+      - type: bind
+        source: ${DOCUMENT_LIBRARY_STATE_PATH:?Absolute durable state path outside the checkout required}
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      # Authenticated liveness only, not proof that parsing/indexing is ready.
+      test: [CMD, python, -c, "import os,urllib.request; r=urllib.request.Request('http://127.0.0.1:8090/health',headers={'Authorization':'Bearer '+os.environ['DOCUMENT_LIBRARY_TOOL_TOKEN']}); urllib.request.urlopen(r,timeout=5).close()"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  # Existing full Tika image has bash. TCP liveness, not parser readiness/isolation.
+  # Do not change its image, networks, JVM options or budget behind other consumers.
+  tika:
+    healthcheck:
+      test: [CMD-SHELL, "bash -c '</dev/tcp/127.0.0.1/9998'"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  govchat-overlay-admin:
+    environment:
+      - DOCUMENT_LIBRARY_URL=${DOCUMENT_LIBRARY_URL:-http://document-library:8090}
+      - DOCUMENT_LIBRARY_ADMIN_TOKEN=${DOCUMENT_LIBRARY_ADMIN_TOKEN:?Distinct library admin token required}
+      - DOCUMENT_LIBRARY_TOOL_TOKEN=${DOCUMENT_LIBRARY_TOOL_TOKEN:?Distinct library tool token required}
+      - DOCUMENT_LIBRARY_MAX_BYTES=${DOCUMENT_LIBRARY_MAX_BYTES:-10485760}
+      # Operator spelling mapped to the EXISTING utility alias, not a backend key.
+      - API_PROXY_TOKEN=${GOVCHAT_UTILITY_API_TOKEN:-${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}}}
+  n8n:
+    environment:
+      API_PROXY_TOKEN: ${GOVCHAT_UTILITY_API_TOKEN:-${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}}}
+  n8n-runners:
+    environment:
+      API_PROXY_TOKEN: ${GOVCHAT_UTILITY_API_TOKEN:-${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}}}
