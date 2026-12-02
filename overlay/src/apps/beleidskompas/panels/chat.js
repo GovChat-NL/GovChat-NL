@@ -276,7 +276,10 @@ export function setupChat(store, { refreshState, versionId }) {
     const copy = e.target.closest("[data-copy]");
     if (copy) {
       // The button says for a moment that the address is copied.
-      navigator.clipboard.writeText(copy.getAttribute("data-copy")).then(() => {
+      navigator.clipboard.writeText(copy.getAttribute("data-copy")).then(
+        () => { copy.textContent = "Gekopieerd ✓"; },
+        () => { copy.textContent = "Kopiëren mislukt"; },
+      ).finally(() => setTimeout(() => { copy.textContent = "E-mailadres kopiëren"; }, 2000));
         const label = copy.textContent;
         copy.textContent = "Gekopieerd ✓";
         setTimeout(() => { copy.textContent = label; }, 2000);
