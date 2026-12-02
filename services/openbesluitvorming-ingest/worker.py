@@ -21,6 +21,8 @@ import urllib.request
 import uuid
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 # Shared metadata materializer in a source checkout; both modules live in /app
 # in the ingest image. The service is not contacted from document workers.
 _metadata_library = Path(__file__).resolve().parent.parent / 'openbesluitvorming-statistics'
@@ -796,8 +798,19 @@ class Worker:
                                 (outcome, json.dumps({'code': error.code, 'stage': error.stage}), json.dumps(error.evidence),
                                  time.time() + min(3600, 60 * 2 ** (attempts - 1)), now(), run_id, job['entity_id']))
             self.db.execute('UPDATE runs SET updated_at=? WHERE id=?', (now(), run_id))
+            from observation import persist
+            persist(self, job, outcome, error, elapsed)
+        self.execution_processed = getattr(self, 'execution_processed', 0) + 1
         print(json.dumps({'entity_id': job['entity_id'], 'outcome': outcome,
                           'elapsed_seconds': elapsed, 'timings_seconds': timings}), flush=True)
+
+    def performance_snapshot(self):
+        if not hasattr(self, 'execution_started'):
+            return None
+        elapsed = max(time.perf_counter() - self.execution_started, 1e-9)
+        return {'workers': self.execution_workers, 'elapsed_seconds': elapsed,
+                'peak_inflight': self.execution_peak,
+                'documents_per_second': self.execution_processed / elapsed, 'stages': self.metrics}
 
     def execute(self, run_id, max_documents=5, max_pages=5, page_size=20, approve=False, workers=None):
         workers = int(os.getenv('OBV_WORKERS', '2')) if workers is None else workers
@@ -808,6 +821,8 @@ class Worker:
         if (max_documents > 10 or max_pages > 10) and not approve:
             raise IngestError('large_run_requires_approve_full_run')
         start = time.perf_counter()
+        self.execution_started, self.execution_workers, self.execution_processed = start, workers, 0
+        self.execution_peak = 0
         self.metrics = {stage: {'calls': 0, 'seconds': 0.0}
                         for stage in ('source', 'detail', 'attachment', 'tika', 'embedding', 'upsert')}
         run = self.run_info(run_id)
@@ -829,7 +844,7 @@ class Worker:
             run = self.run_info(run_id)
         if run['refresh_phase'] == 'inventory':
             result = self.status(run_id)
-            result.update({'session_pages': fetched, 'session_processed': 0})
+            result.update({'session_pages': fetched, 'session_processed': 0, 'performance': self.performance_snapshot()})
             return result
         outstanding = {}
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers, thread_name_prefix='obv') as pool:
@@ -859,6 +874,7 @@ class Worker:
                         outstanding[pool.submit(self.task, run, job)] = job
                         submitted += 1
                         peak = max(peak, len(outstanding))
+                        self.execution_peak = peak
                         continue
                     run = self.run_info(run_id)
                     if not run['snapshot_complete'] and fetched < max_pages:

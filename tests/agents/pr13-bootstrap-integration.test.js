@@ -72,6 +72,7 @@ test('regenerating the moved orchestrator does not create duplicate utility expo
       'orchestrator-image-edit-workflow.js', 'openbesluitvorming-statistics-workflow.js',
       'openbesluitvorming-tool-inputs.js', 'openbesluitvorming-search-performance.js',
       'openbesluitvorming-filter-description.js',
+      'openbesluitvorming-search-dataset.js', 'openbesluitvorming-document-lookup.js',
       'workflow-function-source.js', 'topdesk-workflow-security.js', 'versimpelaar-workflow.js',
       'internal-orchestrator-workflow.js', 'orchestrator-common-prompt.js', 'mcp-local-registry.js', 'mcp-schema-policy.js']) {
       fs.copyFileSync(path.resolve(__dirname, '../../scripts', file), path.join(scripts, file));
@@ -87,10 +88,17 @@ test('regenerating the moved orchestrator does not create duplicate utility expo
     const renderedOnce = fs.readFileSync(path.join(workflowsDir, 'algemeen/orchestrator-litellm.json'), 'utf8');
     const searchOnce = fs.readFileSync(path.join(workflowsDir, 'topdesk-knowledge-items-search.json'), 'utf8');
     const manualOnce = fs.readFileSync(path.join(workflowsDir, 'govchat-manual-read.json'), 'utf8');
+    // Cover every generated export, including OBV dataset/lookup code and statistics.
+    const exportsOnce = discoverWorkflows(workflowsDir, env).map(entry => ({
+      file: entry.file, fullPath: entry.fullPath, content: fs.readFileSync(entry.fullPath, 'utf8'),
+    }));
     execFileSync(process.execPath, [path.join(scripts, 'update-orchestrator-workflow.js')]);
     assert.equal(fs.readFileSync(path.join(workflowsDir, 'algemeen/orchestrator-litellm.json'), 'utf8'), renderedOnce);
     assert.equal(fs.readFileSync(path.join(workflowsDir, 'topdesk-knowledge-items-search.json'), 'utf8'), searchOnce);
     assert.equal(fs.readFileSync(path.join(workflowsDir, 'govchat-manual-read.json'), 'utf8'), manualOnce);
+    for (const { file, fullPath, content } of exportsOnce) {
+      assert.equal(fs.readFileSync(fullPath, 'utf8'), content, `Non-idempotent workflow: ${file}`);
+    }
     const workflows = discoverWorkflows(workflowsDir, env);
     assert.equal(workflows.length, discoverWorkflows(directory, env).length);
     const ids = workflows.flatMap(entry => entry.ids);

@@ -154,8 +154,12 @@ def read_revision(state, config):
                 if row is None:
                     return result
                 revision = hashlib.sha256(json.dumps(dict(row), sort_keys=True).encode()).hexdigest()
-                active = row['refresh_phase'] in ('inventory', 'apply') if 'refresh_phase' in row.keys() else False
-                return {"available": True, "dataset_revision": revision, "ingest_in_progress": active}
+                # Acquiring the shared worker lock excludes an active writer.
+                # Persisted inventory/apply phases can outlive a bounded worker
+                # call (e.g. queued retries); they describe unfinished work, not
+                # lock ownership. Catalog readiness/revision checks still decide
+                # whether this idle checkpoint has a safe published aggregate.
+                return {"available": True, "dataset_revision": revision, "ingest_in_progress": False}
     except ImportInProgress:
         return {**result, "ingest_in_progress": True}
     except (OSError, sqlite3.Error):

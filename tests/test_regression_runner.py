@@ -11,6 +11,14 @@ from scripts.librechat_release import ReleaseError, ROOT
 
 
 class RunnerTests(unittest.TestCase):
+    def test_obv_python_history_runs_in_both_modes(self):
+        source = (ROOT / 'scripts/run_regressions.py').read_text()
+        start = source.index('def execute_suite(')
+        branch = source.index('    if offline:', start)
+        setup = source[start:branch]
+        self.assertIn('"tests/agents"', setup)
+        self.assertIn('"test_openbesluitvorming_nightly.py"', setup)
+
     def test_source_suite_includes_policy_and_start_page_regressions(self):
         args = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS)
         self.assertIn("agents/beleidskompas/logic.test.js", args)
@@ -50,6 +58,8 @@ class RunnerTests(unittest.TestCase):
         names = ("docker-compose.manual-native-build.yml",
                  "scripts/openbesluitvorming-statistics-workflow.js",
                  "scripts/openbesluitvorming-tool-inputs.js",
+                 "scripts/openbesluitvorming-search-dataset.js",
+                 "scripts/openbesluitvorming-document-lookup.js",
                  "scripts/openbesluitvorming-search-performance.js",
                  "scripts/openbesluitvorming-filter-description.js",
                  "scripts/workflow-function-source.js")
@@ -76,6 +86,18 @@ class RunnerTests(unittest.TestCase):
                     self.assertNotIn(name, runner.NEW_FILES, "Templates must come from tracked public source")
             self.assertFalse(runner.public_path("docker-compose.internal.local.yml"))
             self.assertFalse(runner.public_path("security/private/obo-secret"))
+
+    def test_obv_search_regressions_run_in_public_source_and_actual_n8n(self):
+        source_tests = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS)
+        self.assertIn("tests/agents/openbesluitvorming-document-lookup.test.js", source_tests)
+        with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run"):
+            runner.execute_suite(ROOT)
+        commands = [call.args[0] for call in run.call_args_list]
+        runtime = [command for command in commands if "tests/orchestrator/obv-tool-parameters.test.js" in command]
+        self.assertEqual(len(runtime), 1)
+        self.assertIn("docker.n8n.io/n8nio/n8n:2.25.7", runtime[0])
+        self.assertEqual(runtime[0][runtime[0].index("--network") + 1], "none")
+        self.assertNotIn("--env-file", runtime[0])
 
     def test_environment_drops_secrets_and_integration_settings(self):
         with patch.dict(os.environ, {"OPENID_CLIENT_SECRET": "sentinel", "NODE_OPTIONS": "bad",
