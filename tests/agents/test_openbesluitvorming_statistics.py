@@ -503,6 +503,148 @@ class StateTests(unittest.TestCase):
         self.assertFalse(result["available"])
         self.assertEqual(result["reason"], "state_busy_unreadable_or_schema_unavailable")
 
+    def idle_incomplete(self, phase="apply"):
+        self.update("UPDATE runs SET refresh_phase=?,generation=2", (phase,))
+        self.update("INSERT INTO documents VALUES(?,?,?)", (self.config.run_id, "retry", 0))
+
+    def published_catalog(self):
+        catalog = importlib.import_module("catalog")
+        filename = self.root / "metadata.sqlite"
+        scope = catalog.scope_key(self.config.collection, self.config.run_id, self.config.source)
+        # Publication hashes the run row, independently of the readiness reader.
+        with contextlib.closing(sqlite3.connect(self.root / "ingest.sqlite")) as db:
+            db.row_factory = sqlite3.Row
+            revision = hashlib.sha256(json.dumps(dict(db.execute("SELECT * FROM runs").fetchone()),
+                                                sort_keys=True).encode()).hexdigest()
+        writer = catalog.Catalog(filename)
+        try:
+            for number in range(3):
+                writer.update(scope, str(number), point(number, document_type="Besluit")["payload"])
+            self.assertFalse(writer.publish(scope, revision, 4))
+            self.assertTrue(writer.publish(scope, revision, 3))
+        finally:
+            writer.close()
+        self.assertFalse(Path(str(filename) + "-wal").exists())
+        return filename, scope, revision
+
+    def catalog_statistics(self):
+        client = FakeQdrant([point(n, document_type="Besluit", classification=["Besluit"]) for n in range(3)])
+        return metadata.Statistics(self.config, client,
+                                   status_reader=lambda: state.read_status(self.root, self.config),
+                                   revision_reader=lambda: state.read_revision(self.root, self.config))
+
+    def test_idle_incomplete_phases_are_not_active_writers(self):
+        for phase in ("inventory", "apply"):
+            with self.subTest(phase=phase):
+                self.update("UPDATE runs SET refresh_phase=?,generation=2", (phase,))
+                before = {p.name: p.read_bytes() for p in self.root.iterdir()}
+                # A second real shared reader must coexist with read_revision.
+                with state.shared_lock(self.root / "worker.lock"):
+                    revision = state.read_revision(self.root, self.config)
+                status = state.read_status(self.root, self.config)
+                self.assertTrue(revision["available"])
+                self.assertIs(revision["ingest_in_progress"], False)
+                self.assertIs(status["ingest_in_progress"], False)
+                self.assertFalse(status["source_complete"])
+                self.assertIsNone(status["last_successful_full_sync_at"])
+                self.assertEqual(before, {p.name: p.read_bytes() for p in self.root.iterdir()})
+
+    def test_idle_apply_with_retries_serves_exact_published_catalog(self):
+        self.idle_incomplete()
+        filename, _, revision = self.published_catalog()
+        statistics = self.catalog_statistics()
+        before = {p.name: p.read_bytes() for p in self.root.iterdir()}
+        with patch.dict(os.environ, {"OBV_STATS_CATALOG_FILE": str(filename), "OBV_STATS_REQUIRE_CATALOG": "true"}):
+            for query in ({"operation": "count"}, {"operation": "group", "field": "document_type"}):
+                with self.subTest(query=query):
+                    result = statistics.query(query)
+                    self.assertTrue(result["exact"])
+                    self.assertTrue(result["precomputed"])
+                    self.assertEqual(result["dataset_revision"], revision)
+                    self.assertEqual(result["matched_documents"], 3)
+                    self.assertEqual(result["scanned_documents"], 0)
+                    if query["operation"] == "group":
+                        self.assertEqual(result["groups"], [{"value": "Besluit", "value_type": "string", "count": 3}])
+        self.assertEqual(statistics.client.calls, [])
+        status = state.read_status(self.root, self.config)
+        self.assertFalse(status["source_complete"])
+        self.assertEqual(status["failed_documents"], 1)
+        self.assertEqual(status["unfinished_documents"], 1)
+        self.assertEqual(before, {p.name: p.read_bytes() for p in self.root.iterdir()})
+
+    def test_idle_apply_invalid_or_stale_catalog_still_fails_closed(self):
+        self.idle_incomplete()
+        filename, scope, published_revision = self.published_catalog()
+        statistics = self.catalog_statistics()
+        with patch.dict(os.environ, {"OBV_STATS_CATALOG_FILE": str(filename), "OBV_STATS_REQUIRE_CATALOG": "true"}):
+            for ready, revision in ((0, published_revision), (1, "stale")):
+                with contextlib.closing(sqlite3.connect(filename)) as db:
+                    with db:
+                        db.execute("UPDATE dataset SET ready=?,revision=? WHERE scope=?", (ready, revision, scope))
+                for query in ({"operation": "count"}, {"operation": "group", "field": "document_type"}):
+                    with self.subTest(ready=ready, query=query), self.assertRaises(metadata.QueryError) as caught:
+                        statistics.query(query)
+                    self.assertEqual(caught.exception.code, "metadata_catalog_not_ready")
+                    self.assertEqual(caught.exception.status, 409)
+            # Native filtered count remains independent of catalog availability.
+            result = statistics.query({"operation": "count", "filters": [
+                {"field": "classification", "operator": "eq", "value": "Besluit"}]})
+            self.assertTrue(result["exact"])
+            self.assertEqual(result["matched_documents"], 3)
+            self.assertTrue(all(op == "count" and body["exact"] for op, body in statistics.client.calls))
+
+    def test_checkpoint_change_invalidates_previously_published_catalog(self):
+        self.idle_incomplete()
+        filename, _, revision = self.published_catalog()
+        self.update("UPDATE runs SET updated_at='2026-01-02T12:00:00Z'")
+        current = state.read_revision(self.root, self.config)
+        self.assertTrue(current["available"])
+        self.assertNotEqual(current["dataset_revision"], revision)
+        with patch.dict(os.environ, {"OBV_STATS_CATALOG_FILE": str(filename), "OBV_STATS_REQUIRE_CATALOG": "true"}):
+            with self.assertRaises(metadata.QueryError) as caught:
+                self.catalog_statistics().query({"operation": "count"})
+        self.assertEqual(caught.exception.code, "metadata_catalog_not_ready")
+
+    @unittest.skipIf(os.name == "nt", "POSIX native flock semantics")
+    def test_native_held_writer_lock_blocks_revision_status_and_catalog(self):
+        import fcntl
+        self.idle_incomplete()
+        filename, _, revision = self.published_catalog()
+        catalog = importlib.import_module("catalog")
+        with (self.root / "worker.lock").open("rb") as writer:
+            # Independent open-file descriptions contend even in one process;
+            # this uses exactly the worker's native exclusive/nonblocking lock.
+            fcntl.flock(writer, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            try:
+                current = state.read_revision(self.root, self.config)
+                self.assertFalse(current["available"])
+                self.assertIs(current["ingest_in_progress"], True)
+                status = state.read_status(self.root, self.config)
+                self.assertFalse(status["available"])
+                self.assertIs(status["ingest_in_progress"], True)
+                self.assertIsNone(catalog.prepared_query(filename, self.config,
+                                  metadata.validate_query({"operation": "count"}), revision))
+                with patch.dict(os.environ, {"OBV_STATS_CATALOG_FILE": str(filename), "OBV_STATS_REQUIRE_CATALOG": "true"}):
+                    with self.assertRaises(metadata.QueryError) as caught:
+                        self.catalog_statistics().query({"operation": "count"})
+                self.assertEqual(caught.exception.code, "metadata_catalog_not_ready")
+            finally:
+                fcntl.flock(writer, fcntl.LOCK_UN)
+        self.assertIs(state.read_revision(self.root, self.config)["ingest_in_progress"], False)
+
+    def test_revision_missing_lock_wrong_scope_and_populated_wal_fail_closed(self):
+        self.assertFalse(state.read_revision(self.root, metadata.Config(run_id="other"))["available"])
+        lock = self.root / "worker.lock"
+        lock.unlink()
+        self.assertFalse(state.read_revision(self.root, self.config)["available"])
+        self.assertFalse(lock.exists())
+        lock.write_bytes(b"0")
+        (self.root / "ingest.sqlite-wal").write_bytes(b"fixture populated WAL")
+        self.assertFalse(state.read_revision(self.root, self.config)["available"])
+        self.assertFalse((self.root / "ingest.sqlite-shm").exists())
+        (self.root / "ingest.sqlite-shm").write_bytes(b"fixture SHM")
+        self.assertFalse(state.read_revision(self.root, self.config)["available"])
+
     def test_populated_wal_never_ignored_or_source_sidecars_created(self):
         (self.root / "ingest.sqlite-wal").write_bytes(b"fixture populated WAL")
         result = state.read_status(self.root, self.config)

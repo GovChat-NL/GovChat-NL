@@ -197,6 +197,32 @@ Busy/missing/incompatible state is explicitly unavailable. Ingest holds an
 exclusive full-lifetime lock; active writer state is therefore unavailable rather
 than an unsafe fabricated live checkpoint. Qdrant statistics remain usable.
 
+### Idle incomplete refreshes and catalog readiness
+
+A successfully acquired shared worker lock proves there is no active cooperating
+writer, not that all source work is finished. A bounded nightly call can leave an
+inventory/apply checkpoint with queued retries or dead letters after releasing
+its exclusive lock. Both [read_revision()](state.py:136) and
+[read_status()](state.py:57) report that idle checkpoint as not actively ingesting.
+The run-row revision hash is still validated; no phase, timestamp, or retry count
+substitutes for lock ownership.
+
+An incomplete refresh can safely expose the currently indexed metadata only if
+the ingest-owned catalog was published for that exact revision. Publication still
+requires the exact expected indexed-document count and no uncertain vector
+mutations. [Catalog publication](catalog.py:115) and
+[catalog reads](catalog.py:155) retain their count, ready, revision, and shared-lock
+checks. Missing/unpublished/stale catalogs still fail closed when required; a real
+exclusive writer lock still blocks readers. The checkpoint WAL/read-only-mount
+safeguards remain unchanged. Available exact indexed counts do not imply a
+successful full source sync.
+
+The [isolated regressions](../../tests/agents/test_openbesluitvorming_statistics.py:506)
+cover idle incomplete phases, published count/type groups, invalid and stale
+catalogs, changed checkpoints, exact-count publication rejection, native POSIX
+shared/exclusive lock contention, and missing-lock/populated-WAL rejection. They
+write only temporary fixtures, never production state.
+
 Status has source_kind=sqlite_readonly_checkpoint, availability/reason,
 last_updated_checkpoint_at, last_attempt, last_completed_scan_at,
 last_successful_full_sync_at, snapshot_exhausted, source_complete, failed/unfinished
