@@ -16,10 +16,11 @@ const { withOneRetry } = require("../shared/retry");
 
 const citationColumns = "number, source, document_id::text, filename, heading, location, page, text, quote_start, quote_end";
 
-/** A row as the callers get it: with the place of the quote as
- *  `{ start, end }`, or null when the quote was not found in the chunk. */
+/** A row as the callers get it: with the place of the quote in the chunk
+ *  as `quote_range`, which is `{ start, end }`, or null when the quote was
+ *  not found in the chunk. */
 function toCitation({ quote_start, quote_end, ...citation }) {
-  return { ...citation, quote: quote_start === null ? null : { start: quote_start, end: quote_end } };
+  return { ...citation, quote_range: quote_start === null ? null : { start: quote_start, end: quote_end } };
 }
 
 function createCitationRepository(pool) {
@@ -29,11 +30,11 @@ function createCitationRepository(pool) {
    * the same document is one citation, however often an agent refers to it.
    *
    * `citation` is `{ source, document_id, filename, heading, location,
-   * page, text, quote }`, with `quote` as toCitation gives it.
+   * page, text, quote_range }`, with `quote_range` as toCitation gives it.
    */
   async function addCitation(caseId, citation) {
-    const quoteStart = citation.quote ? citation.quote.start : null;
-    const quoteEnd = citation.quote ? citation.quote.end : null;
+    const quoteStart = citation.quote_range ? citation.quote_range.start : null;
+    const quoteEnd = citation.quote_range ? citation.quote_range.end : null;
 
     const existing = await pool.query(
       `SELECT number FROM citations

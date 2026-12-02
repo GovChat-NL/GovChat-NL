@@ -51,7 +51,7 @@ function createCitationService({ templates, documents, citations }) {
    * - The same quote from the same chunk gets the same number, also when
    *   an earlier text of the case already cited it.
    * - When the quote is not found in the chunk, the citation has
-   *   `quote: null` and still holds the chunk.
+   *   `quote_range: null` and still holds the chunk.
    * - A marker that was in `text` already stays when the case has a
    *   citation with that number.
    *
@@ -90,7 +90,7 @@ function createCitationService({ templates, documents, citations }) {
         location: chunk.location,
         page: chunk.page,
         text: chunk.text,
-        quote: findQuote(chunk.text, reference.quote),
+        quote_range: findQuote(chunk.text, reference.quote),
       });
       cited += `[^${number}]`;
     }

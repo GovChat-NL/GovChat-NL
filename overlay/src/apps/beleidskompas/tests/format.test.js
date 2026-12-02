@@ -94,10 +94,10 @@ const kader = {
   page: 3,
   text: "Eerste zin. Tweede zin.",
   // The piece "Tweede zin."
-  quote: { start: 12, end: 23 },
+  quote_range: { start: 12, end: 23 },
 };
 
-const nota = { number: 2, document_id: "9", filename: "nota.pdf", heading: "", location: "", page: null, text: "Losse tekst.", quote: null };
+const nota = { number: 2, document_id: "9", filename: "nota.pdf", heading: "", location: "", page: null, text: "Losse tekst.", quote_range: null };
 
 /** The buttons of citations in `html`: of each the number of its citation
  *  and the number the user sees. */
@@ -131,14 +131,14 @@ test("formatRichText shows nothing for a marker without a citation", () => {
 });
 
 test("sourcesOf puts the citations of a text together per document", () => {
-  const sameDocument = { ...kader, number: 5, page: 1, text: "Andere passage.", quote: null };
+  const sameDocument = { ...kader, number: 5, page: 1, text: "Andere passage.", quote_range: null };
 
   const [fromKader, fromNota] = sourcesOf([kader, nota, sameDocument]);
 
   assert.equal(fromKader.filename, "kader.pdf");
   assert.deepEqual(fromKader.pages, [1, 3]);
   assert.deepEqual(fromKader.passages.map((passage) => passage.text), ["Eerste zin. Tweede zin.", "Andere passage."]);
-  assert.deepEqual(fromKader.passages[0].quote, kader.quote);
+  assert.deepEqual(fromKader.passages[0].quote_range, kader.quote_range);
 
   assert.equal(fromNota.filename, "nota.pdf");
   assert.deepEqual(fromNota.pages, []);
@@ -146,5 +146,5 @@ test("sourcesOf puts the citations of a text together per document", () => {
 
 test("passageHTML marks the piece the assistant used, and escapes the text", () => {
   assert.equal(passageHTML(kader), 'Eerste zin. <mark class="gc-bk-doc-quote">Tweede zin.</mark>');
-  assert.equal(passageHTML({ text: "Een <b> teken.", quote: null }), "Een &lt;b&gt; teken.");
+  assert.equal(passageHTML({ text: "Een <b> teken.", quote_range: null }), "Een &lt;b&gt; teken.");
 });

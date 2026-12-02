@@ -41,19 +41,19 @@ export function sourcesOf(cited) {
       id: documentId,
       filename: ofDocument[0].filename,
       pages: [...new Set(pages)].sort((a, b) => a - b),
-      passages: ofDocument.map(({ heading, location, text, quote }) => ({ heading, location, text, quote })),
+      passages: ofDocument.map(({ heading, location, text, quote_range }) => ({ heading, location, text, quote_range })),
     };
   });
 }
 
 /** The text of a passage as HTML. When the passage says which piece the
- *  assistant used (`quote`), that piece is marked. */
+ *  assistant used (`quote_range`), that piece is marked. */
 export function passageHTML(passage) {
-  const { text, quote } = passage;
-  if (!quote) return escapeHTML(text);
-  const before = escapeHTML(text.slice(0, quote.start));
-  const used = escapeHTML(text.slice(quote.start, quote.end));
-  const after = escapeHTML(text.slice(quote.end));
+  const { text, quote_range: range } = passage;
+  if (!range) return escapeHTML(text);
+  const before = escapeHTML(text.slice(0, range.start));
+  const used = escapeHTML(text.slice(range.start, range.end));
+  const after = escapeHTML(text.slice(range.end));
   return `${before}<mark class="gc-bk-doc-quote">${used}</mark>${after}`;
 }
 

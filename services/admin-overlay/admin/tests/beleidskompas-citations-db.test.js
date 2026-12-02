@@ -66,17 +66,17 @@ test("storeCitations", { skip: !enabled && "set BELEIDSKOMPAS_DB_TEST=true and t
     assert.equal(text, "Het hangt van het geval af [^1], zoals gezegd [^1].");
     assert.equal(citations.length, 1);
 
-    const { quote, ...citation } = citations[0];
+    const { quote_range: quoteRange, ...citation } = citations[0];
     assert.deepEqual(citation, { number: 1, source: "library", document_id: kader.document.id, filename: "kader.pdf", heading: "Belang", location: "pagina 3", page: 3, text: KADER_TEXT });
-    assert.equal(KADER_TEXT.slice(quote.start, quote.end), "De provincie weegt\ndit per geval af.");
+    assert.equal(KADER_TEXT.slice(quoteRange.start, quoteRange.end), "De provincie weegt\ndit per geval af.");
   });
 
-  await t.test("a quote that is not in the chunk gives a citation without a quote", async () => {
+  await t.test("a quote that is not in the chunk gives a citation without the place of the quote", async () => {
     const { text, citations } = await storeCitationsIn("case-quote", `Gemeenten doen mee [${kader.chunkId}: "Gemeenten worden altijd betrokken."].`);
 
     assert.equal(text, "Gemeenten doen mee [^1].");
     assert.equal(citations[0].text, KADER_TEXT);
-    assert.equal(citations[0].quote, null);
+    assert.equal(citations[0].quote_range, null);
   });
 
   await t.test("a reference to a chunk of a document that is not of the step is removed", async () => {
