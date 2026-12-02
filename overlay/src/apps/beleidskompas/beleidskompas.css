@@ -630,22 +630,59 @@
   justify-content: flex-start;
 }
 
-.gc-bk-attach-more {
-  display: block;
-  width: 100%;
-  margin-top: 6px;
-  padding: 6px 8px;
-  font: inherit;
-  font-size: 11px;
-  color: #1e3a8a;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  border-radius: 8px;
-  cursor: pointer;
+/* One plain row per file: a dot that spins (blue) while the file is read,
+   then is green when ready or red when it failed, the name, and the remove button. */
+.gc-bk-attach-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.gc-bk-attach-more:hover {
-  background: #dbeafe;
+.gc-bk-attach-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.gc-bk-attach-row .gc-bk-head-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.gc-bk-attach-row .gc-bk-citation-file {
+  flex: 1;
+  font-weight: 400;
+}
+
+.gc-bk-attach-dot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #16a34a;
+}
+
+.gc-bk-attach-dot.is-failed {
+  background: #dc2626;
+}
+
+.gc-bk-attach-dot.is-busy {
+  background: none;
+  border: 2px solid #bfdbfe;
+  border-top-color: #2563eb;
+  animation: gc-bk-spin 0.8s linear infinite;
+}
+
+@keyframes gc-bk-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.gc-bk-attach-more {
+  margin-top: 8px;
 }
 
 .gc-bk-chat-compose textarea:disabled,
