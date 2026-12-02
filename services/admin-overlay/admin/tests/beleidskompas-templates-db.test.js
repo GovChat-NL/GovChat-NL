@@ -156,6 +156,28 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     } finally { repository = current; console.error = errorLog; }
   });
 
+  await t.test("deleting a template removes it and its versions, but keeps its documents, cases and feedback", async () => {
+    await assert.rejects(api.deleteTemplate(second.id), /live template cannot be deleted/);
+    assert.ok((await api.getState()).state.templates.some((tpl) => tpl.id === second.id), "a refused delete removes nothing");
+    await assert.rejects(api.deleteTemplate("999999"), /Template not found/);
+    const own = await (await global.fetch("/api/beleidskompas/documents", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ filename: "own.md", mime_type: "text/markdown", content_base64: Buffer.from("# Only first").toString("base64") }),
+    })).json();
+    await api.saveVersion(first.id, { title: "Own", steps: [{ id: "one", document_ids: [own.document.id] }] }, "Own document");
+    await pool.query("INSERT INTO cases (id, user_id) VALUES ('conv-1', 'user-1')");
+    await pool.query("INSERT INTO answer_feedback (rating, version_id) VALUES ('up', $1)", [saved.id]);
+    const versionIds = (await pool.query("SELECT id FROM template_versions WHERE template_id = $1", [first.id])).rows.map((r) => r.id);
+    await api.deleteTemplate(first.id);
+    assert.ok(!(await api.getState()).state.templates.some((tpl) => tpl.id === first.id));
+    assert.equal((await pool.query("SELECT count(*)::int AS n FROM template_versions WHERE template_id = $1", [first.id])).rows[0].n, 0);
+    assert.equal((await pool.query("SELECT count(*)::int AS n FROM version_documents WHERE version_id = ANY($1)", [versionIds])).rows[0].n, 0);
+    assert.ok((await api.listDocuments()).some((doc) => doc.id === own.document.id), "a document only the deleted template used stays in the library");
+    await api.deleteDocument(own.document.id); // No version links it anymore.
+    assert.equal((await pool.query("SELECT user_id FROM cases WHERE id = 'conv-1'")).rows[0].user_id, "user-1");
+    assert.equal((await pool.query("SELECT rating FROM answer_feedback WHERE version_id = $1", [saved.id])).rows[0].rating, "up");
+  });
+
   await t.test("an uploaded document is stored in chunks, and keeps them when indexing it again fails", async () => {
     const text = "# Doel\n\nEerste alinea.\n\n# Aanpak\n\nTweede alinea.";
     const uploaded = await global.fetch("/api/beleidskompas/documents", {
