@@ -2710,6 +2710,7 @@ if (require.main === module) {
   beleidskompas.start(app, {
     resolveUser: resolveUserFromVerifiedRefreshToken,
     getLive: liveBeleidskompasTemplate,
+    getDocuments: () => documentRepository,
     storeCitations: (report) => citationService.storeCitations(report),
     onReady(pool) {
       beleidskompasPool = pool;

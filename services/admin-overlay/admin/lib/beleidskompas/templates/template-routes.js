@@ -37,6 +37,10 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
     const live = await repository.deployVersion(req.params.templateId, req.params.versionId, publishLive);
     res.json({ ok: true, live });
   });
+  repositoryRoute("delete", "/api/beleidskompas/templates/:templateId", async (repository, req, res) => {
+    await repository.deleteTemplate(req.params.templateId);
+    res.json({ ok: true });
+  });
   repositoryRoute("post", "/api/beleidskompas/settings", async (repository, req, res) => {
     const input = req.body || {};
     const settings = {};

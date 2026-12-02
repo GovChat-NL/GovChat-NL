@@ -29,6 +29,30 @@ test("every endpoint needs the store token, as bearer or in x-govchat-token", as
   assert.equal((await handlers.listCases(withToken({ query: { user_id: "u" } }))).status, 200);
 });
 
+test("the page adds a document to its own case only, and removes one through the document repository", async () => {
+  const asked = [];
+  const documents = {
+    uploadDocument: async (doc) => { asked.push(["upload", doc]); return { id: "7", filename: doc.filename, index_status: "pending" }; },
+    deleteCaseDocument: async (args) => { asked.push(["delete", args]); },
+  };
+  const repository = fakeRepository({ getState: ({ caseId }) => (caseId === "conv-1" ? { id: "conv-1" } : null) });
+  const handlers = createBeleidskompasHandlers({ repository, internalToken: TOKEN, resolveUser: () => ({ id: "user-a" }), getDocuments: () => documents });
+  const body = { filename: "nota.pdf", mime_type: "application/pdf", content_base64: "QQ==", case_id: "conv-9" };
+
+  // The case in the address counts, not one named in the body.
+  assert.deepEqual(await handlers.addMyDocument({ headers: {}, params: { id: "conv-1" }, body }), { status: 200, body: { id: "7", filename: "nota.pdf", index_status: "pending" } });
+  assert.deepEqual(asked, [["upload", { ...body, case_id: "conv-1" }]]);
+
+  assert.equal((await handlers.addMyDocument({ headers: {}, params: { id: "conv-9" }, body })).status, 404);
+  assert.equal(asked.length, 1);
+
+  assert.deepEqual(await handlers.removeMyDocument({ headers: {}, params: { id: "conv-1", docId: "7" } }), { status: 200, body: { ok: true } });
+  assert.deepEqual(asked[1], ["delete", { caseId: "conv-1", userId: "user-a", documentId: "7" }]);
+
+  const loggedOut = createBeleidskompasHandlers({ repository, internalToken: TOKEN, resolveUser: () => null, getDocuments: () => documents });
+  assert.equal((await loggedOut.addMyDocument({ headers: {}, params: { id: "conv-1" }, body })).status, 401);
+});
+
 test("without a repository or a token the endpoints answer 503, not 401", async () => {
   const noRepository = createBeleidskompasHandlers({ repository: null, internalToken: TOKEN });
   assert.equal((await noRepository.listCases(withToken({}))).status, 503);

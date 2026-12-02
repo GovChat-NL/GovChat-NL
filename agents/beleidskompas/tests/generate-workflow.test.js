@@ -93,6 +93,8 @@ test('the agent of every step can search the documents of its own step, and the 
     assert.ok(tool.parameters.jsonBody.includes(`step_id: "${STEPS[i].id}"`));
     assert.equal(tool.parameters.jsonBody.match(/\$fromAI/g).length, 1);
     assert.ok(tool.parameters.jsonBody.includes("question: $fromAI("));
+    // The case comes from the workflow, so the model cannot search another chat.
+    assert.ok(tool.parameters.jsonBody.includes("case_id: $('Opdracht opbouwen').first().json.case_id"));
   }
 });
 

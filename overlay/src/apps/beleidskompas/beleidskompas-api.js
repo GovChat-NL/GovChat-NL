@@ -237,6 +237,33 @@ export async function fetchLastMessageId(conversationId) {
   return (last && last.messageId) || null;
 }
 
+/** Adds a file to the case as a document of this chat. The store reads the
+ *  text out of it and indexes it; the agents search in it once it is
+ *  ready. Returns the document as the store keeps it. */
+export async function addCaseDocument(caseId, file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  // In pieces: String.fromCharCode cannot take a whole file as arguments.
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return documentRequest(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/documents`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ filename: file.name, mime_type: file.type || "application/octet-stream", content_base64: btoa(binary) }),
+  });
+}
+
+/** Takes a document out of the case. The agents no longer search in it. */
+export function removeCaseDocument(caseId, documentId) {
+  return documentRequest(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/documents/${encodeURIComponent(documentId)}`, { method: "DELETE" });
+}
+
+async function documentRequest(url, options) {
+  const resp = await fetch(url, options);
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) throw new Error(resp.status === 413 ? "het bestand is te groot" : String(data.error || `HTTP ${resp.status}`));
+  return data;
+}
+
 /** The state of a case as the store keeps it: the newest report per
  *  substep and the turns of the conversation. Throws
  *  when the case is not in the store or belongs to another user. */
