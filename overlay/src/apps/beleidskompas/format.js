@@ -3,27 +3,6 @@
 
 import { escapeAttr, escapeHTML } from "../../shared/html.js";
 
-/** The sources of a report as the page shows them: the documents the
- *  assistant searched, each with the pages and the passages it got from
- *  that document. */
-export function normalizeCitations(input) {
-  if (!Array.isArray(input)) return [];
-  return input
-    .map((citation) => ({
-      id: String(citation?.id || "").trim(),
-      filename: String(citation?.filename || "").trim() || "Document",
-      pages: Array.isArray(citation?.pages) ? citation.pages.filter(Number.isInteger) : [],
-      passages: Array.isArray(citation?.passages)
-        ? citation.passages.map((passage) => ({
-            heading: String(passage?.heading || ""),
-            location: String(passage?.location || ""),
-            text: String(passage?.text || ""),
-          }))
-        : [],
-    }))
-    .filter((citation) => citation.id);
-}
-
 // A marker in the text of a report or an answer, with the space before
 // it: " [^3]". The 3 is the number of a citation of the case.
 const MARKER = /\s*\[\^(\d+)\]/g;
@@ -50,10 +29,7 @@ export function citationsInText(text, citations) {
 
 /** The citations of a text as the sources under it: per document the pages
  *  and the passages that were cited from it. `cited` is what
- *  citationsInText returned.
- *
- *  `used` tells the preview of a source that its passages are what the
- *  assistant used, not everything it read. */
+ *  citationsInText returned. */
 export function sourcesOf(cited) {
   const documentIds = [...new Set(cited.map((citation) => citation.document_id))];
 
@@ -66,7 +42,6 @@ export function sourcesOf(cited) {
       filename: ofDocument[0].filename,
       pages: [...new Set(pages)].sort((a, b) => a - b),
       passages: ofDocument.map(({ heading, location, text, quote }) => ({ heading, location, text, quote })),
-      used: true,
     };
   });
 }

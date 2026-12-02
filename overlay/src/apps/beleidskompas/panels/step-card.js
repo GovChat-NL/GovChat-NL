@@ -59,12 +59,10 @@ export function setupStepCard(store, { specialistTeam, requestReport }) {
   const reportSourcesEl = requireElement("gc-bk-report-sources");
 
   /** The sources under the report of the active substep: the documents
-   *  its markers cite. A report from before the markers has no markers and
-   *  comes with its sources. */
+   *  its markers cite. */
   function reportSources() {
     const data = store.substepResult(store.activeSubstep().id);
-    const cited = store.citationsOf(data.report_text);
-    return cited.length ? sourcesOf(cited) : data.citations;
+    return sourcesOf(store.citationsOf(data.report_text));
   }
 
   function renderStepCard() {

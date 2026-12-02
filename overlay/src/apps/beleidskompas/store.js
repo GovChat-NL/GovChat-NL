@@ -4,12 +4,12 @@
 // redraw (subscribe/changed), so code that changes the state does not need
 // to know which parts show it.
 
-import { citationsInText, normalizeCitations } from "./format.js";
+import { citationsInText } from "./format.js";
 
 const CONVERSATION_STORAGE_KEY = "gc_bk_conversation_id";
 
 function emptyResult() {
-  return { report_text: "", citations: [], retrieval_trace: null, updated_at: "" };
+  return { report_text: "", retrieval_trace: null, updated_at: "" };
 }
 
 function emptyResults(substeps) {
@@ -31,7 +31,6 @@ function createMessage(role, text, meta = {}) {
     role,
     text: String(text || "").trim(),
     ts: meta.ts || new Date().toISOString(),
-    citations: normalizeCitations(meta.citations),
     retrieval_trace: meta.retrieval_trace || null,
     agent: meta.agent ? String(meta.agent) : null,
     substepId: String(meta.substepId || ""),
@@ -131,7 +130,7 @@ export function createStore(steps) {
   function replaceResults(resultsById, citations = []) {
     state.results = emptyResults(substeps);
     for (const [substepId, result] of Object.entries(resultsById || {})) {
-      if (substepId in state.results) state.results[substepId] = { ...emptyResult(), ...result, citations: normalizeCitations(result.citations) };
+      if (substepId in state.results) state.results[substepId] = { ...emptyResult(), ...result };
     }
     state.citations = citations;
     changed("steps");
