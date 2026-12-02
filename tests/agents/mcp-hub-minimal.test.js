@@ -22,8 +22,8 @@ const registry = () => ({ servers:[{ server_name:'local_fixture', enabled:true, 
 const authorized = () => ({server_name:'local_fixture',tool_name:'fixture_lookup',tool_arguments:'{"id":7,"status":"ACTIVE"}',
   user_internal_handle:'server-owned-opaque-fixture',user_authorization_verified:true,user_authorization_mode:'entra_delegated',
   user_authorized_groups:[group],user_tid:tenant,user_oid:'33333333-3333-4333-8333-333333333333',user_sub:'fixture-sub',user_token_expires_at:Math.floor(Date.now()/1000)+300});
-const run = (w,name,input,prior={},vars=env) => new Function('$input','$','$env','$json',find(w,name).parameters.jsCode)(
-  {first:()=>({json:input})}, n=>({first:()=>({json:prior[n]})}), vars,input)[0].json;
+const run = (w,name,input,prior={},vars=env) => new Function('$input','$','$env','$json','require',find(w,name).parameters.jsCode)(
+  {first:()=>({json:input})}, n=>({first:()=>({json:prior[n]})}), vars,input,require)[0].json;
 const execute = (input, reviewed=registry()) => run(executor,'Authorize MCP tool call',reviewed,{'When Executed by Orchestrator':input});
 const filter = (body, reviewed=registry()) => run(orchestrator,'Filter MCP Capabilities',reviewed,{'Webhook Orchestrator':{body},'Detect Image Messages':{context:'preserved'}});
 

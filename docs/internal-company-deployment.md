@@ -156,10 +156,27 @@ configuration, live service or upstream integration is needed for repository tes
 
 ## Offline regression checks
 
-[The pinned workflow runner](../scripts/test-internal-workflows.sh) uses a locally
-available n8n image, never pulls, disables networking and mounts the checkout
-read-only. [Migration tests](../tests/agents/internal-bootstrap-migration.test.js)
+[The pinned workflow runner](../scripts/test-internal-workflows.sh) uses locally
+available n8n and external runners images, never pulls, disables networking and
+mounts the checkout read-only. [Migration tests](../tests/agents/internal-bootstrap-migration.test.js)
 use synthetic inputs and injected credential operations.
+[The registry runner regression](../scripts/test-mcp-registry-runner.sh) additionally
+uses the locally available pinned runners image and its actual JavaScript VM and
+module resolver, with no network and synthetic inputs. It does not inject a global
+URL parser: serialized registry validation must resolve the already-allowlisted
+[`url` built-in](../scripts/mcp-local-registry.js:8) explicitly. Endpoint restrictions
+and identity/group checks remain unchanged. This regression runs as part of the workflow test script and can also
+be run separately. Both pinned images must already be available locally; the
+scripts do not pull images or broaden the runner's module allowlist.
+[The native expression regression](../tests/mcp-company-expression.test.cjs) also
+evaluates the identity-bound company-check request with n8n's actual parser.
+Nested object closures must be separated from the expression terminator;
+successful ordinary JavaScript evaluation alone does not validate n8n syntax.
+The tests retain exact handle and tenant/object-ID binding and reproduce the
+historical syntax failure without calling any policy endpoint.
+[The dedicated CI check](../.github/workflows/mcp-registry-regression.yml) prepares
+the public pinned runner and n8n images before executing these isolated
+regressions; it requires no deployment credentials or private configuration.
 [Compose configuration tests](../tests/test_internal_deployment_configuration.py)
 render only tracked templates with the neutral example and synthetic overrides;
 they neither read private configuration nor start services. The

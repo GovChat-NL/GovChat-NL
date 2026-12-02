@@ -15,6 +15,9 @@ mkdir -p /opt/govchat
 cp /work/scripts/n8n-orchestrator-tool-policy.js /opt/govchat/
 cp /work/scripts/n8n-toolCalculator.patched.js "$dist/nodes/tools/ToolCalculator/ToolCalculator.node.js"
 cp /work/scripts/n8n-createAgentSequence.patched.js "$dist/nodes/agents/Agent/agents/ToolsAgent/V3/helpers/createAgentSequence.js"
-node --test tests/agents/internal-orchestrator-workflow.test.js tests/agents/mcp-hub-minimal.test.js tests/agents/topdesk-orchestrator.test.js tests/agents/openbesluitvorming-statistics-workflow.test.js tests/agents/pr13-bootstrap-integration.test.js tests/agents/orchestrator-chronology.test.js tests/agents/workflow-function-source.test.js tests/orchestrator/prompt-management.test.js tests/orchestrator/n8n-utility-integration.test.js tests/document-context.test.js tests/image-edit-workflow.test.js tests/topdesk-n8n-runtime.test.cjs
+node --test tests/agents/internal-orchestrator-workflow.test.js tests/agents/mcp-hub-minimal.test.js tests/agents/topdesk-orchestrator.test.js tests/agents/openbesluitvorming-statistics-workflow.test.js tests/agents/pr13-bootstrap-integration.test.js tests/agents/orchestrator-chronology.test.js tests/agents/workflow-function-source.test.js tests/orchestrator/prompt-management.test.js tests/orchestrator/n8n-utility-integration.test.js tests/document-context.test.js tests/image-edit-workflow.test.js tests/topdesk-n8n-runtime.test.cjs tests/mcp-company-expression.test.cjs
 node tests/agents/validate-workflows.js
 '
+
+# Registry code must also execute in the actual external runner sandbox.
+sh "$root/scripts/test-mcp-registry-runner.sh"

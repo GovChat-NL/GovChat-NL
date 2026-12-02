@@ -3,6 +3,9 @@
 // Server-owned configuration only. No discovery, endpoint calls, or populated defaults.
 function validateRegistry(config) {
   const deny = () => { throw new Error('MCP_REGISTRY_INVALID'); };
+  // n8n's task-runner VM omits the URL global. Resolve the already-allowlisted
+  // built-in inside this function so serialized workflow code works as well.
+  const { URL } = require('url');
   const object = v => v && typeof v === 'object' && !Array.isArray(v);
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   const name = /^[a-zA-Z][a-zA-Z0-9_-]{0,79}$/;

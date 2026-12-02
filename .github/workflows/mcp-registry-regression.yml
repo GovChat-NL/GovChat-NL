@@ -1,0 +1,66 @@
+name: MCP runtime regression
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/mcp-registry-regression.yml'
+      - 'agents/mcp-hub/**'
+      - 'agents/n8n/workflows/algemeen/orchestrator-litellm.json'
+      - 'scripts/internal-orchestrator-workflow.js'
+      - 'scripts/mcp-*.js'
+      - 'scripts/test-internal-workflows.sh'
+      - 'scripts/test-mcp-registry-runner.sh'
+      - 'scripts/workflow-function-source.js'
+      - 'tests/mcp-registry-runner.test.cjs'
+      - 'tests/mcp-company-expression.test.cjs'
+  push:
+    branches: [dev]
+    paths:
+      - '.github/workflows/mcp-registry-regression.yml'
+      - 'agents/mcp-hub/**'
+      - 'agents/n8n/workflows/algemeen/orchestrator-litellm.json'
+      - 'scripts/internal-orchestrator-workflow.js'
+      - 'scripts/mcp-*.js'
+      - 'scripts/test-internal-workflows.sh'
+      - 'scripts/test-mcp-registry-runner.sh'
+      - 'scripts/workflow-function-source.js'
+      - 'tests/mcp-registry-runner.test.cjs'
+      - 'tests/mcp-company-expression.test.cjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-registry-regression-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  runner-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Prepare the pinned public runner image
+        run: docker pull n8nio/runners:2.25.7
+      - name: Test registry validation in the isolated runner VM
+        run: sh scripts/test-mcp-registry-runner.sh
+
+  company-expression-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Prepare the pinned public n8n image
+        run: docker pull docker.n8n.io/n8nio/n8n:2.25.7
+      - name: Test identity-bound checks with the native expression parser
+        run: |
+          docker run --rm --pull never --network none --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            -v "$PWD:/workspace:ro" -w /workspace --entrypoint node \
+            docker.n8n.io/n8nio/n8n:2.25.7 \
+            --test tests/mcp-company-expression.test.cjs
