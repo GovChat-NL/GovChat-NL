@@ -105,13 +105,26 @@ function unique(values) {
   return [...new Set(values)];
 }
 
+/** The button of one source under a report: the file name of the document
+ *  and, when the document has pages, the pages that were cited. */
+export function sourceButtonHTML(source) {
+  const pages = sourceLabel(source);
+
+  const fileHTML = `<span class="gc-bk-citation-file">${escapeHTML(source.filename)}</span>`;
+  const pagesHTML = pages ? `<span class="gc-bk-citation-meta">${escapeHTML(pages)}</span>` : "";
+
+  const id = escapeAttr(source.id);
+  const title = escapeAttr(source.filename);
+  return `<button type="button" class="gc-bk-citation-btn" data-doc-id="${id}" title="${title}">${fileHTML}${pagesHTML}</button>`;
+}
+
 // A source with more pages than this shows how many pages, not which ones.
 const MOST_PAGES_NAMED = 4;
 
 /** The pages of a source, for a person to read: "pagina 8" or
  *  "pagina's 8, 36 en 39". Empty for a document without pages. */
-export function citationLabel(citation) {
-  const pages = citation.pages;
+function sourceLabel(source) {
+  const pages = source.pages;
   if (!pages.length) return "";
   if (pages.length === 1) return `pagina ${pages[0]}`;
   if (pages.length > MOST_PAGES_NAMED) return `${pages.length} pagina's`;

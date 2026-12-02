@@ -1,18 +1,17 @@
 // The pop-ups of the Beleidskompas screen: the preview of a source, the
-// explanation of a step and the general feedback form, plus the source chip that opens the preview
-// (the chips appear in the step card).
+// explanation of a step and the general feedback form.
 
-import { escapeAttr, escapeHTML } from "../../shared/html.js";
-import { citationLabel, passageHTML } from "./format/citations.js";
+import { escapeHTML } from "../../shared/html.js";
+import { passageHTML } from "./format/citations.js";
 import { fetchOwnEmail, sendBeleidskompasGeneralFeedback } from "./beleidskompas-api.js";
 
 /** Shows the passages of a source: what the assistant used from the
  *  document, with the piece it used marked. */
-export function openCitationPreview(citation) {
+export function openSourcePreview(source) {
   const existing = document.getElementById("gc-bk-doc-preview");
   if (existing) existing.remove();
 
-  const passages = citation.passages.map((passage) => {
+  const passages = source.passages.map((passage) => {
     const place = [passage.heading, passage.location].filter(Boolean).join(" · ");
     return `${place ? `<h5>${escapeHTML(place)}</h5>` : ""}<p class="gc-bk-doc-passage">${passageHTML(passage)}</p>`;
   });
@@ -24,7 +23,7 @@ export function openCitationPreview(citation) {
     <div class="gc-bk-doc-dialog" role="dialog" aria-modal="true" aria-label="Bron">
       <div class="gc-bk-doc-head">
         <div>
-          <div class="gc-bk-doc-title">${escapeHTML(citation.filename)}</div>
+          <div class="gc-bk-doc-title">${escapeHTML(source.filename)}</div>
           <div class="gc-bk-doc-meta">Wat de assistent uit dit document heeft gebruikt</div>
         </div>
         <button type="button" class="gc-bk-doc-close" aria-label="Sluiten">✕</button>
@@ -155,22 +154,4 @@ function wireModal(modal) {
     if (e.target === modal) close();
   });
   modal.querySelector(".gc-bk-doc-close")?.focus();
-}
-
-export function citationButtonHTML(citation) {
-  const pages = citationLabel(citation);
-  return `<button type="button" class="gc-bk-citation-btn" data-doc-id="${escapeAttr(citation.id)}" title="${escapeAttr(
-    citation.filename,
-  )}"><span class="gc-bk-citation-file">${escapeHTML(citation.filename)}</span>${
-    pages ? `<span class="gc-bk-citation-meta">${escapeHTML(pages)}</span>` : ""
-  }</button>`;
-}
-
-/** Click listener for a list of source chips. `citations` are the sources
- *  the chips were made from. */
-export function openCitationFromClick(e, citations) {
-  const btn = e.target.closest(".gc-bk-citation-btn");
-  if (!btn) return;
-  const citation = citations.find((candidate) => candidate.id === btn.getAttribute("data-doc-id"));
-  if (citation) openCitationPreview(citation);
 }

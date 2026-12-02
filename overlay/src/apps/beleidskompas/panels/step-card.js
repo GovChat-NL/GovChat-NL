@@ -8,10 +8,10 @@
 import { escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
 import { needsSpecialistTeam, parseAdvice, verdictClass } from "../format/advice.js";
-import { sourcesOf } from "../format/citations.js";
+import { sourceButtonHTML, sourcesOf } from "../format/citations.js";
 import { formatTime } from "../format/dates.js";
 import { formatRichText } from "../format/rich-text.js";
-import { citationButtonHTML, openCitationFromClick, openCitationPreview, openStepInfo } from "../popups.js";
+import { openSourcePreview, openStepInfo } from "../popups.js";
 
 /** `cited` are the citations of the report, for the markers in its sections. */
 function adviceHTML(advice, specialistTeam, cited) {
@@ -108,7 +108,7 @@ export function setupStepCard(store, { specialistTeam, requestReport }) {
           trace.matched_docs || 0,
         )}${tsText}`
       : "";
-    reportSourcesEl.innerHTML = reportSources().map(citationButtonHTML).join("");
+    reportSourcesEl.innerHTML = reportSources().map(sourceButtonHTML).join("");
 
     prevBtn.disabled = state.activeSubstep <= 0;
     nextBtn.disabled = state.activeSubstep >= substeps.length - 1;
@@ -142,14 +142,25 @@ export function setupStepCard(store, { specialistTeam, requestReport }) {
   }
 
   stepInfoBtn.addEventListener("click", () => openStepInfo(store.activeStep()));
-  reportSourcesEl.addEventListener("click", (e) => openCitationFromClick(e, reportSources()));
-  // The report is redrawn as a whole, so one click listener on the report
-  // itself. A click on the number of a citation shows that citation.
+
+  // The report and its sources are redrawn as a whole, so each has one
+  // click listener on the element around the buttons.
+
+  // A click on the number of a citation shows that citation.
   reportBodyEl.addEventListener("click", (e) => {
     const number = e.target.closest(".gc-bk-ref")?.getAttribute("data-citation");
     const citation = state.citations.find((candidate) => candidate.number === Number(number));
-    if (citation) openCitationPreview(sourcesOf([citation])[0]);
+    if (citation) openSourcePreview(sourcesOf([citation])[0]);
   });
+
+  // A click on a source under the report shows everything that was cited
+  // from that document.
+  reportSourcesEl.addEventListener("click", (e) => {
+    const documentId = e.target.closest(".gc-bk-citation-btn")?.getAttribute("data-doc-id");
+    const source = reportSources().find((candidate) => candidate.id === documentId);
+    if (source) openSourcePreview(source);
+  });
+
   prevBtn.addEventListener("click", () => store.setActiveSubstep(state.activeSubstep - 1));
   nextBtn.addEventListener("click", () => store.setActiveSubstep(state.activeSubstep + 1));
   reportBtn.addEventListener("click", requestReportForThisOrNext);
