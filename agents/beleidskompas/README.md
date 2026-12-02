@@ -49,6 +49,14 @@ De stand van elke casus staat in de database van de beheeromgeving. De workflows
 
 Zonder opslag of zonder template wordt een bericht niet beantwoord. De gebruiker krijgt dan een melding in de chat. Anders zou een agent antwoorden alsof de casus nieuw is, of met andere teksten dan de beheerder heeft gepubliceerd. Alleen het titelverzoek werkt zonder opslag.
 
+## Documenten van de gebruiker in de chat
+
+Een gebruiker kan in een chat eigen documenten toevoegen, zodra de chat een eerste bericht heeft. De pagina stuurt het bestand naar de beheeromgeving. Die bewaart het bij de casus en verwerkt het zoals een document van de documentbibliotheek: tekst eruit halen, in stukken knippen en indexeren. Daarna maakt het model één keer een korte beschrijving van het document.
+
+De agents krijgen de tekst van deze documenten niet mee. Bij elk bericht krijgen de orchestrator en de agent van een stap de lijst van de documenten van de chat, met per document de beschrijving. De agent van een stap zoekt erin met "Zoeken in documenten", dezelfde tool als voor de documenten van zijn stap, en bepaalt zelf wanneer en hoe vaak. De workflow geeft de casus mee aan die tool, niet het model.
+
+Een document hoort bij één chat: een andere chat, ook van dezelfde gebruiker, ziet het niet en zoekt er niet in. De gebruiker kan een document weer uit de chat halen; het wordt dan met zijn stukken verwijderd.
+
 ## Het antwoordformaat van een deelstap
 
 Een deelstap heeft een instructie voor het model en een antwoordformaat in markdown. In de beheeromgeving zijn dat twee velden. In `prompts/<stap>/` is het één bestand, met het antwoordformaat na "Antwoord in deze vorm:".

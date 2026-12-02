@@ -98,6 +98,20 @@ test('the context holds every report in full, the conversation and the request',
   );
 });
 
+test('the agents get the list of the documents the user added in the chat that are ready, not their text', () => {
+  const documents = [
+    { id: '8', filename: 'nota.pdf', index_status: 'ready', summary: 'Een nota over subsidie.' },
+    { id: '9', filename: 'bijlage.docx', index_status: 'indexing', summary: '' },
+    { id: '10', filename: 'cijfers.xlsx', index_status: 'ready', summary: '' },
+  ];
+  const request = prepare({ currentMessage: pageMessage({ substep_id: idOf('1.1'), message: 'Wat staat er in de nota?' }) });
+  const context = buildContext({ request, state: { ...state, documents }, live, stepIds });
+
+  assert.equal(context.documents, '- "nota.pdf": Een nota over subsidie.\n- "cijfers.xlsx": geen beschrijving');
+  assert.ok(context.prompt.startsWith(`Documenten die de gebruiker in dit gesprek heeft toegevoegd (de agent van een stap kan erin zoeken):\n${context.documents}\n\nBevindingen tot nu toe:`));
+  assert.equal(buildContext({ request, state, live, stepIds }).documents, '');
+});
+
 test('the agent of a step gets the reports up to and including the substep of a report, and all of them for a question', () => {
   const later = { ...state, reports: { [idOf('2.1')]: { version: 1, text: 'Rapport 2.1' }, ...state.reports } };
 
