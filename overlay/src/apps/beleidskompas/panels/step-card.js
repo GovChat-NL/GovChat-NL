@@ -20,7 +20,9 @@ function adviceHTML(advice, specialistTeam) {
       const open = collapsedByDefault(s.heading) ? "" : " open";
       const badge = s.verdict
         ? `<span class="gc-bk-verdict ${verdictClass(s.verdict)}">${escapeHTML(s.verdict)}</span>`
-        : "";
+        : s.level
+          ? `<span class="gc-bk-verdict ${s.level.look}">${progressIconHTML(s.level)}${s.level.label}</span>`
+          : "";
       return `<details class="gc-bk-advice-block"${open}><summary><span class="gc-bk-advice-heading">${escapeHTML(
         s.heading,
       )}</span>${badge}</summary><div class="gc-bk-advice-text">${formatRichText(s.text)}</div></details>`;
@@ -82,7 +84,7 @@ export function setupStepCard(store, { specialistTeam, requestReport }) {
     if (level) {
       progressEl.innerHTML = `${progressIconHTML(level)}${level.label}`;
       progressEl.title = level.hint;
-      progressEl.className = `gc-bk-verdict ${level.id === "excellent" ? "is-yes" : "is-unclear"}`;
+      progressEl.className = `gc-bk-verdict ${level.look}`;
     }
     if (advice) reportBodyEl.innerHTML = adviceHTML(advice, specialistTeam);
     else if (hasReport) reportBodyEl.innerHTML = formatRichText(data.report_text);

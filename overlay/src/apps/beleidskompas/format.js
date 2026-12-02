@@ -33,6 +33,7 @@ const PROGRESS_LEVELS = [
     from: 90,
     id: "excellent",
     label: "Uitstekend",
+    look: "is-yes",
     hint: "Er zijn geen of nauwelijks open vragen meer voor deze deelstap.",
     part: '<circle cx="12" cy="12" r="9" fill="currentColor"/>',
   },
@@ -40,6 +41,7 @@ const PROGRESS_LEVELS = [
     from: 75,
     id: "good",
     label: "Goed",
+    look: "is-unclear",
     hint: "De belangrijkste informatie is er. Enkele open vragen kunnen de uitwerking nog verbeteren.",
     part: '<path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
   },
@@ -47,6 +49,7 @@ const PROGRESS_LEVELS = [
     from: 0,
     id: "moderate",
     label: "Matig",
+    look: "is-unclear",
     hint: "Er ontbreekt nog veel informatie. Beantwoord de open vragen om deze deelstap te verbeteren.",
     part: '<path d="M12 12V3a9 9 0 0 1 9 9z" fill="currentColor"/>',
   },
@@ -201,10 +204,14 @@ export function parseAdvice(text) {
       let sectionText = s.lines.join("\n").trim();
       const verdictMatch = /^\**Oordeel:?\**\s*(.+)$/im.exec(sectionText);
       if (verdictMatch) sectionText = sectionText.replace(verdictMatch[0], "").trim();
+      // The percentage in the Voortgang section is not shown: its level is.
+      const progressMatch = /^\**Voortgang:?\**\s*(\d{1,3})\s*%.*$/im.exec(sectionText);
+      if (progressMatch) sectionText = sectionText.replace(progressMatch[0], "").trim();
       return {
         heading: s.heading,
         text: sectionText,
         verdict: verdictMatch ? verdictMatch[1].replaceAll("*", "").trim() : "",
+        level: progressMatch ? progressLevel(progressMatch[1]) : null,
       };
     }),
   };
