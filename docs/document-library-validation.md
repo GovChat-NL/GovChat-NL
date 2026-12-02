@@ -9,7 +9,142 @@ The independent review used base 55e58d1b0ccc3d6d1e626028fcf799e0934440cd.
 Post-rebase validation is recorded separately; these historical counts must not
 be interpreted as tests of a different revision.
 
-## Final focused validation — 2026-12-02
+## PR #100 public CI gate review and complete regression — 2026-12-02
+
+This continuation reviewed **a999039** on dev **c086e3c** and changed only this
+document-library worktree. The original HEAD and index were left unchanged;
+no commit, push, deployment or real document-library Docker runtime was performed.
+The source-by-source decisions, Dutch recovery guidance, internal diagnostic
+classification and conservative allowlist reachability are recorded in
+[document-library-error-review.md](document-library-error-review.md).
+
+The review fixed missing literal `LibraryError`/projection-allowlist coverage,
+added the capability-gated central-library error category, and corrected shared
+tool/configuration and service-authentication explanations. Both generated manual
+defaults are byte-identical. **786 articles, 1,033 source references and 278
+artifacts** pass the source fingerprint/coverage gate. The pinned upstream snapshot
+is retained; no fresh upstream-source verification is claimed.
+
+### Exact generation and validation commands
+
+From the original document-library repository root, after explicit review:
+
+```sh
+python scripts/manual-error-inventory.py --update
+python scripts/build-manual-content.py
+python scripts/build-manual-content.py --check
+python scripts/manual-error-inventory.py
+node scripts/document-library-ingestion-workflow.js
+git diff --check
+```
+
+All returned exit 0. The final inventory update/build was repeated after the
+service-authentication explanation review; both read-only gates still passed.
+The targeted ingestion export command canonicalizes embedded function text only,
+not unrelated workflows or installed definitions.
+
+The full public CLI was executed in a disposable Linux toolchain with **Python
+3.12.16 / Node 22.23.5**, Docker CLI 27.5.1 and Compose 2.33.0. The host Python
+3.14/Node 24 and WSL Node 18 were not used as CI-equivalent test toolchains.
+The toolchain was built in an external temporary context from Python 3.12 slim,
+Node 22 bookworm slim and the installed Docker 27 CLI image, installing only Git
+and the Node system library. Public test images/dependencies are those selected
+and built by the unchanged full-suite machinery.
+
+Only the runner's sanitized public snapshot was seeded into the disposable Linux
+volume. Outer text files were normalized to LF and tracked executable modes
+restored to match a Linux checkout. No original Git metadata was mounted: a
+disposable index/tree supplies tracked-file discovery and the public override
+fixture, without creating a commit. The shared daemon-visible temporary bind is
+needed because the runner deliberately drops inherited TMPDIR for child commands.
+It is an outer harness constraint, not a change to runner isolation or proxy tests.
+
+Exact final outer command (Linux shell form):
+
+```sh
+docker run --rm --pull never \
+  --mount type=volume,source=dl-ci-review-65ccc21b6c34,target=/var/lib/docker/volumes/dl-ci-review-65ccc21b6c34/_data \
+  --name dl-ci-review-65ccc21b6c34-complete \
+  --mount type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock \
+  --mount type=bind,source=/tmp,target=/tmp \
+  --env TMPDIR=/var/lib/docker/volumes/dl-ci-review-65ccc21b6c34/_data/tmp \
+  --workdir /var/lib/docker/volumes/dl-ci-review-65ccc21b6c34/_data/source-complete \
+  govchat-dl-ci-review-toolchain:temporary python3 scripts/run_regressions.py
+```
+
+**Complete public CLI: exit 0.** The full run includes all existing public groups
+plus the newly selected synthetic library suites, without suppressing failures:
+
+| Full public group | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| Python nightly history | 28 | 0 | 0 |
+| Python library backend | 90 | 0 | 0 |
+| LibreChat public source group | 332 | 0 | 4 |
+| Public bridge contracts | 5 | 0 | 0 |
+| Admin/manual/utility/versimpelaar group | 241 | 0 | 8 |
+| Library Admin/UI/invocation/retrieval/ingestion | 62 | 0 | 0 |
+| LibreChat native manual group | 15 | 0 | 0 |
+| Actual n8n versimpelaar contracts | 5 | 0 | 0 |
+| Actual n8n tool/native binding contracts | 27 | 0 | 0 |
+| Root Python discovery, including all 13 proxy contracts and library configuration/docs | 105 | 0 | 0 |
+| **Reported test total** | **910** | **0** | **12** |
+
+The total is **922 reported tests** (699 Node, 223 Python), not deduplicated
+coverage across historical invocations. Translation fixtures and installed image
+loader both exited 0 separately; the existing document smoke reported 13 successful
+checks and image-edit smoke six successful routing scenarios. These script checks
+are not added to the reported unit-test total. The 12 skips remain explicit optional
+source/runtime fixtures; they are not passes. Some n8n cases skipped in the Admin
+dependency group are replayed in the proper n8n group, but those original skips
+are still counted. No library feature test skipped.
+
+Additional focused commands in the same final Linux toolchain:
+
+```sh
+python3 -m unittest discover -s tests -p test_manual_content_security.py -v
+python3 -m unittest discover -s tests -p test_regression_runner.py -v
+```
+
+Results: **11/11 and 22/22 passed**, exit 0, no skips. These are additional
+invocations, not extra coverage added to the full-run total.
+
+### Failed-before results retained, not masked
+
+- Initial host content checks: 11 run with two Windows default-encoding errors;
+  the UTF-8 host rerun passed 11/11. Host runner tests also exposed Windows path,
+  permission and symlink limitations plus the initial three-build test-contract
+  mismatch; Linux final checks pass without weakening those contracts.
+- First sanitized-source full-suite entrypoint attempt: exit 1, source group
+  **318 passed / 12 failed / 4 skipped** across 334 reported tests. Windows CRLF
+  outer source bytes caused Linux fixture/generator/Compose mismatches. This was
+  not a CI-equivalent checkout; the disposable source alone was corrected to LF.
+- LF full-suite entrypoint rerun: exit 1, library group **42 passed / 2 failed**.
+  The ingestion export embedded CRLF function text while the Linux generator
+  emitted LF; the retrieval suite also required an absolute checkout-local Express
+  path. Both were corrected, with a new ingestion LF/CRLF regression and normal
+  Admin dependency resolution. Final library group is **62/62**.
+- First literal CLI run after those fixes: exit 1, root Python discovery **92
+  tests, two documentation-link subtest failures and one proxy setUpClass error**.
+  Missing public deployment/validation docs were added to the snapshot allowlist.
+  The proxy failure was the nested harness's non-shared `/tmp` file mount, fixed
+  only by the final outer shared temporary bind. Proxy tests and renderer were
+  neither skipped nor changed; all 13 proxy contracts passed in the final CLI run.
+- Historical baseline renderer/export and broad-fixture failures below remain
+  historical evidence. No renderer failure occurred in the final matching-LF
+  public run; no unrelated OBV export, renderer, baseline assertion or live-Qdrant
+  opt-in was modified to manufacture a pass.
+
+Exact per-group commands, complete stdout/stderr, outer command JSON and exit
+files are preserved outside Git in temporary artifact directory
+**dl-ci-review-_lx25ivy**. The final artifacts are named
+`full-public-complete.log`, `full-public-complete.commands.txt`,
+`full-public-complete.command.json`, `full-public-complete.exit` and
+`focused-python-complete.log`; earlier failed-run logs are retained separately.
+Only the owned temporary toolchain/volume are removed after validation. Parent
+maintainer still owns commit, push and the next GitHub CI run; this local result is
+not a deployment or production acceptance claim.
+
+## Historical final focused validation — 2026-12-02
 
 After rebasing onto dev **c086e3c**, the retrieval workflow generator was fixed to
 normalize embedded function source to LF. A new regression evaluates the generator

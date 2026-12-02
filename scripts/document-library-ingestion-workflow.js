@@ -70,7 +70,7 @@ function ingestionWorkflow() {
       { id: "schedule", name: "Ingestion Schedule", type: "n8n-nodes-base.scheduleTrigger", typeVersion: 1.2, position: [0, 0],
         parameters: { rule: { interval: [{ field: "minutes", minutesInterval: 1 }] } } },
       { id: "ingest", name: "Coordinate Durable Ingestion", type: "n8n-nodes-base.code", typeVersion: 2, position: [240, 0],
-        parameters: { jsCode: `${coordinateIngestion.toString()}\nreturn [{json:await coordinateIngestion($env, require, $json)}];` } },
+        parameters: { jsCode: `${coordinateIngestion.toString().replace(/\r\n?/g, "\n")}\nreturn [{json:await coordinateIngestion($env, require, $json)}];` } },
       { id: "processing", name: "Still Processing", type: "n8n-nodes-base.if", typeVersion: 2.2, position: [480, 0],
         parameters: { conditions: { options: { caseSensitive: true, leftValue: "", typeValidation: "strict", version: 2 },
           conditions: [{ id: "pending", leftValue: "={{ $json.status }}", rightValue: "processing", operator: { type: "string", operation: "equals" } }], combinator: "and" }, options: {} } },

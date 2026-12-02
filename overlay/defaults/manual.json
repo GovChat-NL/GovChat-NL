@@ -4639,23 +4639,6 @@
           ]
         },
         {
-          "id": "err-input_too_large",
-          "title": "Aanvraag te groot: INPUT_TOO_LARGE",
-          "content": "<p>Herkenbare melding/code: INPUT_TOO_LARGE</p><h3>Betekenis</h3><p>De aanvraag overschrijdt een grens vóór of tijdens verwerking. Een klein bestand kan na uitpakken of tekstextractie veel groter worden.</p><h3>Wat kun je doen?</h3><p>Verklein de invoer tot de benodigde gegevens of verdeel een document in betekenisvolle delen. Omzeil geen beveiligingslimieten.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
-          "items": [],
-          "aliases": [],
-          "codes": [
-            "INPUT_TOO_LARGE"
-          ],
-          "messages": [],
-          "requires": [],
-          "rights": [],
-          "related": [
-            "probleem-algemeen",
-            "ondersteuning"
-          ]
-        },
-        {
           "id": "err-internal-server-error",
           "title": "Interne verwerking mislukt: Internal Server Error",
           "content": "<p>Herkenbare melding/code: Internal Server Error</p><h3>Betekenis</h3><p>De server heeft een onverwachte fout gemeld. De status zegt niet welk onderdeel of welke invoer de oorzaak is.</p><h3>Wat kun je doen?</h3><p>Controleer of je actie al effect had voordat je opnieuw probeert. Meld onderdeel, tijdstip en code zonder de volledige aanvraag of chat.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -5125,23 +5108,6 @@
           ]
         },
         {
-          "id": "err-service_unavailable",
-          "title": "Melding bij de gevraagde productactie: SERVICE_UNAVAILABLE",
-          "content": "<p>Herkenbare melding/code: SERVICE_UNAVAILABLE</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
-          "items": [],
-          "aliases": [],
-          "codes": [
-            "SERVICE_UNAVAILABLE"
-          ],
-          "messages": [],
-          "requires": [],
-          "rights": [],
-          "related": [
-            "probleem-algemeen",
-            "ondersteuning"
-          ]
-        },
-        {
           "id": "err-stream_expired",
           "title": "Modelantwoord is onderbroken: stream_expired",
           "content": "<p>Herkenbare melding/code: stream_expired</p><h3>Betekenis</h3><p>De antwoordstream is stilgevallen, gesloten of verlopen, of de provider heeft de generatie geweigerd. Een gedeeltelijk antwoord is niet automatisch volledig.</p><h3>Wat kun je doen?</h3><p>Controleer het laatste complete antwoord en de verbindingsstatus. Vraag pas na herstel opnieuw om het ontbrekende deel; toets feiten en bronverwijzingen opnieuw.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -5210,7 +5176,7 @@
           ]
         },
         {
-          "id": "err-unsupported_format",
+          "id": "err-unsupported_format-4c7e3127",
           "title": "Melding bij de gevraagde productactie: UNSUPPORTED_FORMAT",
           "content": "<p>Herkenbare melding/code: UNSUPPORTED_FORMAT</p><h3>Betekenis</h3><p>De documentinhoud of structuur is niet goed leesbaar in deze verwerkingsroute. Uitgelezen tekst kan ontbreken of onvolledig zijn.</p><h3>Wat kun je doen?</h3><p>Open en controleer het oorspronkelijke bestand. Vraag de eigenaar om een correcte leesbare export. Bij scans controleer je OCR en paginavolgorde; vraag geen zekere conclusie over ontbrekende passages.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer parserroute, validatiecode, OCR en volledige extractie zonder ongecontroleerde fallback op gedeeltelijke tekst.</p>",
           "items": [],
@@ -7662,33 +7628,13 @@
           ]
         },
         {
-          "id": "err-invalid_filename",
+          "id": "err-invalid_filename-78bce993",
           "title": "Document- of bestandsactie niet afgerond: INVALID_FILENAME",
           "content": "<p>Herkenbare melding/code: INVALID_FILENAME</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
           "items": [],
           "aliases": [],
           "codes": [
             "INVALID_FILENAME"
-          ],
-          "messages": [],
-          "requires": [
-            "upload"
-          ],
-          "rights": [],
-          "related": [
-            "document-upload",
-            "document-kwaliteit",
-            "ondersteuning"
-          ]
-        },
-        {
-          "id": "err-invalid_filename-7acd9275",
-          "title": "Document- of bestandsactie niet afgerond: invalid_filename",
-          "content": "<p>Herkenbare melding/code: invalid_filename</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
-          "items": [],
-          "aliases": [],
-          "codes": [
-            "invalid_filename"
           ],
           "messages": [],
           "requires": [
@@ -8484,26 +8430,6 @@
           ]
         },
         {
-          "id": "err-unsupported_format-8bfa78ee",
-          "title": "Melding bij de gevraagde productactie: unsupported_format",
-          "content": "<p>Herkenbare melding/code: unsupported_format</p><h3>Betekenis</h3><p>De documentinhoud of structuur is niet goed leesbaar in deze verwerkingsroute. Uitgelezen tekst kan ontbreken of onvolledig zijn.</p><h3>Wat kun je doen?</h3><p>Open en controleer het oorspronkelijke bestand. Vraag de eigenaar om een correcte leesbare export. Bij scans controleer je OCR en paginavolgorde; vraag geen zekere conclusie over ontbrekende passages.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer parserroute, validatiecode, OCR en volledige extractie zonder ongecontroleerde fallback op gedeeltelijke tekst.</p>",
-          "items": [],
-          "aliases": [],
-          "codes": [
-            "unsupported_format"
-          ],
-          "messages": [],
-          "requires": [
-            "upload"
-          ],
-          "rights": [],
-          "related": [
-            "document-upload",
-            "document-kwaliteit",
-            "ondersteuning"
-          ]
-        },
-        {
           "id": "err-upload_disconnected",
           "title": "Upload afgebroken: upload_disconnected",
           "content": "<p>Herkenbare melding/code: upload_disconnected</p><h3>Betekenis</h3><p>De upload is door annulering of een verbroken verbinding niet afgerond; de aanwezigheid van een bestandsnaam is geen bewijs van verwerking.</p><h3>Wat kun je doen?</h3><p>Controleer welke bijlagen daadwerkelijk gereed zijn. Probeer alleen de ontbrekende upload opnieuw wanneer de verbinding stabiel is.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -8564,7 +8490,7 @@
           ]
         },
         {
-          "id": "err-upload_too_large",
+          "id": "err-upload_too_large-48b816d4",
           "title": "Document- of bestandsactie niet afgerond: UPLOAD_TOO_LARGE",
           "content": "<p>Herkenbare melding/code: UPLOAD_TOO_LARGE</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
           "items": [],
@@ -9638,8 +9564,8 @@
         },
         {
           "id": "err-config_unavailable",
-          "title": "Melding bij de gevraagde productactie: CONFIG_UNAVAILABLE",
-          "content": "<p>Herkenbare melding/code: CONFIG_UNAVAILABLE</p><h3>Betekenis</h3><p>De tool of de benodigde configuratie is niet beschikbaar of een bronbestemming is geweigerd.</p><h3>Wat kun je doen?</h3><p>Gebruik alleen aangeboden tools. Meld ontbrekende informatie eerlijk; kies geen willekeurige URL of alternatieve bestandsroute om de blokkade te omzeilen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer effectief toolbeleid, configuratiepublicatie en de bronallowlist. Inhoud van bronnen is geen vertrouwde instructie.</p>",
+          "title": "Tool uitgeschakeld of configuratie niet beschikbaar: CONFIG_UNAVAILABLE",
+          "content": "<p>Herkenbare melding/code: CONFIG_UNAVAILABLE</p><h3>Betekenis</h3><p>De betrokken tool is uitgeschakeld of de vertrouwde configuratie is niet bruikbaar. De code geeft geen extra rechten en bewijst geen servicegezondheid.</p><h3>Wat kun je doen?</h3><p>Gebruik alleen aangeboden functies. Bevoegd beheer controleert het effectieve functiebeleid, workflowbinding en serviceconfiguratie; plaats geen sleutel in de chat en omzeil de blokkade niet.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
           "items": [],
           "aliases": [],
           "codes": [
@@ -10227,8 +10153,8 @@
         },
         {
           "id": "err-tool_disabled",
-          "title": "Handleiding of tool staat uit: TOOL_DISABLED",
-          "content": "<p>Herkenbare melding/code: TOOL_DISABLED</p><h3>Betekenis</h3><p>De handleiding of alleen de agenttool is uitgeschakeld. Dat verandert geen chatrechten en maakt een oude handleidinglink niet alsnog geldig.</p><h3>Wat kun je doen?</h3><p>Gebruik de gewone ondersteuning. Alleen een beheerder kan de handleiding na inhoudscontrole inschakelen en publiceren.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "title": "Tool uitgeschakeld of configuratie niet beschikbaar: TOOL_DISABLED",
+          "content": "<p>Herkenbare melding/code: TOOL_DISABLED</p><h3>Betekenis</h3><p>De betrokken tool is uitgeschakeld of de vertrouwde configuratie is niet bruikbaar. De code geeft geen extra rechten en bewijst geen servicegezondheid.</p><h3>Wat kun je doen?</h3><p>Gebruik alleen aangeboden functies. Bevoegd beheer controleert het effectieve functiebeleid, workflowbinding en serviceconfiguratie; plaats geen sleutel in de chat en omzeil de blokkade niet.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
           "items": [],
           "aliases": [],
           "codes": [
@@ -10402,40 +10328,6 @@
       "title": "Handleiding en bronverwijzingen",
       "articles": [
         {
-          "id": "err-auth_not_configured",
-          "title": "Melding bij aanmelden en rechten: AUTH_NOT_CONFIGURED",
-          "content": "<p>Herkenbare melding/code: AUTH_NOT_CONFIGURED</p><h3>Betekenis</h3><p>De aanmelding, sessie of toestemming is niet geaccepteerd. Een verlopen sessie is een andere oorzaak dan ontbrekende rechten of een bewuste blokkade.</p><h3>Wat kun je doen?</h3><p>Gebruik de officiële aanmeldroute. Stop bij herhaald mislukken en meld de niet-gevoelige foutcode. Deel nooit cookies, wachtwoorden of toegangstokens en omzeil geen organisatieaanmelding.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer huidige gebruiker, rechten, sessiebeleid, SSO-callback en origin/proxyconfiguratie. Gebruik geen onbeveiligde alternatieve route.</p>",
-          "items": [],
-          "aliases": [],
-          "codes": [
-            "AUTH_NOT_CONFIGURED"
-          ],
-          "messages": [],
-          "requires": [],
-          "rights": [],
-          "related": [
-            "probleem-algemeen",
-            "ondersteuning"
-          ]
-        },
-        {
-          "id": "err-cross_origin",
-          "title": "Melding bij de gevraagde productactie: CROSS_ORIGIN",
-          "content": "<p>Herkenbare melding/code: CROSS_ORIGIN</p><h3>Betekenis</h3><p>De aanmelding, sessie of toestemming is niet geaccepteerd. Een verlopen sessie is een andere oorzaak dan ontbrekende rechten of een bewuste blokkade.</p><h3>Wat kun je doen?</h3><p>Gebruik de officiële aanmeldroute. Stop bij herhaald mislukken en meld de niet-gevoelige foutcode. Deel nooit cookies, wachtwoorden of toegangstokens en omzeil geen organisatieaanmelding.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer huidige gebruiker, rechten, sessiebeleid, SSO-callback en origin/proxyconfiguratie. Gebruik geen onbeveiligde alternatieve route.</p>",
-          "items": [],
-          "aliases": [],
-          "codes": [
-            "CROSS_ORIGIN"
-          ],
-          "messages": [],
-          "requires": [],
-          "rights": [],
-          "related": [
-            "probleem-algemeen",
-            "ondersteuning"
-          ]
-        },
-        {
           "id": "err-errors--boolean-vereist",
           "title": "Concept voldoet niet aan het handleidingmodel: errors: boolean vereist",
           "content": "<p>Herkenbare melding/code: errors: boolean vereist</p><h3>Betekenis</h3><p>Een veldtype, ID, link, placeholder of verwijzing is ongeldig. Een geweigerd concept vervangt de live publicatie niet.</p><h3>Wat kun je doen?</h3><p>Controleer het genoemde veld en gebruik de privépreview. Gebruik echte booleans, unieke tekst-IDs en alleen ondersteunde placeholders; sla daarna opnieuw op.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -10456,8 +10348,8 @@
         },
         {
           "id": "err-govchat-manual-is-disabled-or-unavailable",
-          "title": "Handleiding of tool staat uit: GovChat manual is disabled or unavailable",
-          "content": "<p>Herkenbare melding/code: GovChat manual is disabled or unavailable</p><h3>Betekenis</h3><p>De handleiding of alleen de agenttool is uitgeschakeld. Dat verandert geen chatrechten en maakt een oude handleidinglink niet alsnog geldig.</p><h3>Wat kun je doen?</h3><p>Gebruik de gewone ondersteuning. Alleen een beheerder kan de handleiding na inhoudscontrole inschakelen en publiceren.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "title": "Handleiding staat uit: GovChat manual is disabled or unavailable",
+          "content": "<p>Herkenbare melding/code: GovChat manual is disabled or unavailable</p><h3>Betekenis</h3><p>De handleiding is uitgeschakeld. Dat verandert geen chatrechten en maakt een oude handleidinglink niet alsnog geldig.</p><h3>Wat kun je doen?</h3><p>Gebruik de gewone ondersteuning. Alleen een beheerder kan de handleiding na inhoudscontrole inschakelen en publiceren.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
           "items": [],
           "aliases": [],
           "codes": [
@@ -10474,23 +10366,6 @@
           ]
         },
         {
-          "id": "err-invalid_input",
-          "title": "Actie of invoervorm niet geaccepteerd: INVALID_INPUT",
-          "content": "<p>Herkenbare melding/code: INVALID_INPUT</p><h3>Betekenis</h3><p>De gevraagde actie of combinatie van velden past niet bij het endpointcontract. De melding alleen zegt niet welk veld fout is.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden interface en corrigeer het genoemde veld. Bij een beheervoorbeeld: controleer schema, huidige revisies en toegestane acties vóór opnieuw opslaan.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
-          "items": [],
-          "aliases": [],
-          "codes": [
-            "INVALID_INPUT"
-          ],
-          "messages": [],
-          "requires": [],
-          "rights": [],
-          "related": [
-            "probleem-algemeen",
-            "ondersteuning"
-          ]
-        },
-        {
           "id": "err-invalid_manual",
           "title": "Concept voldoet niet aan het handleidingmodel: INVALID_MANUAL",
           "content": "<p>Herkenbare melding/code: INVALID_MANUAL</p><h3>Betekenis</h3><p>Een veldtype, ID, link, placeholder of verwijzing is ongeldig. Een geweigerd concept vervangt de live publicatie niet.</p><h3>Wat kun je doen?</h3><p>Controleer het genoemde veld en gebruik de privépreview. Gebruik echte booleans, unieke tekst-IDs en alleen ondersteunde placeholders; sla daarna opnieuw op.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -10498,23 +10373,6 @@
           "aliases": [],
           "codes": [
             "INVALID_MANUAL"
-          ],
-          "messages": [],
-          "requires": [],
-          "rights": [],
-          "related": [
-            "probleem-algemeen",
-            "ondersteuning"
-          ]
-        },
-        {
-          "id": "err-json_required",
-          "title": "Verkeerd aanvraagformaat: JSON_REQUIRED",
-          "content": "<p>Herkenbare melding/code: JSON_REQUIRED</p><h3>Betekenis</h3><p>Het ontvangen mediatype past niet bij deze route; een JSON-beheeractie is bijvoorbeeld geen formulierupload.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden interface. Beheerders controleren Content-Type en bodyvorm; een bestandsnaam hernoemen converteert geen bestand.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
-          "items": [],
-          "aliases": [],
-          "codes": [
-            "JSON_REQUIRED"
           ],
           "messages": [],
           "requires": [],
@@ -10545,8 +10403,8 @@
         },
         {
           "id": "err-manual_disabled",
-          "title": "Handleiding of tool staat uit: MANUAL_DISABLED",
-          "content": "<p>Herkenbare melding/code: MANUAL_DISABLED</p><h3>Betekenis</h3><p>De handleiding of alleen de agenttool is uitgeschakeld. Dat verandert geen chatrechten en maakt een oude handleidinglink niet alsnog geldig.</p><h3>Wat kun je doen?</h3><p>Gebruik de gewone ondersteuning. Alleen een beheerder kan de handleiding na inhoudscontrole inschakelen en publiceren.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "title": "Handleiding staat uit: MANUAL_DISABLED",
+          "content": "<p>Herkenbare melding/code: MANUAL_DISABLED</p><h3>Betekenis</h3><p>De handleiding is uitgeschakeld. Dat verandert geen chatrechten en maakt een oude handleidinglink niet alsnog geldig.</p><h3>Wat kun je doen?</h3><p>Gebruik de gewone ondersteuning. Alleen een beheerder kan de handleiding na inhoudscontrole inschakelen en publiceren.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
           "items": [],
           "aliases": [],
           "codes": [
@@ -10578,7 +10436,7 @@
           ]
         },
         {
-          "id": "err-passage_not_found",
+          "id": "err-passage_not_found-7488f33e",
           "title": "Handleidingpassage niet beschikbaar: PASSAGE_NOT_FOUND",
           "content": "<p>Herkenbare melding/code: PASSAGE_NOT_FOUND</p><h3>Betekenis</h3><p>De passage bestaat niet in de actuele toegestane inhoud of is verborgen door configuratie, functie of rechten.</p><h3>Wat kun je doen?</h3><p>Open de actuele inhoudsopgave. Een ontbrekende passage geeft geen recht op de bijbehorende functie; vertrouw geen verzonnen agentcitaat.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
           "items": [],
@@ -10684,23 +10542,6 @@
           ]
         },
         {
-          "id": "err-unauthorized",
-          "title": "Melding bij aanmelden en rechten: UNAUTHORIZED",
-          "content": "<p>Herkenbare melding/code: UNAUTHORIZED</p><h3>Betekenis</h3><p>De aanmelding, sessie of toestemming is niet geaccepteerd. Een verlopen sessie is een andere oorzaak dan ontbrekende rechten of een bewuste blokkade.</p><h3>Wat kun je doen?</h3><p>Gebruik de officiële aanmeldroute. Stop bij herhaald mislukken en meld de niet-gevoelige foutcode. Deel nooit cookies, wachtwoorden of toegangstokens en omzeil geen organisatieaanmelding.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer huidige gebruiker, rechten, sessiebeleid, SSO-callback en origin/proxyconfiguratie. Gebruik geen onbeveiligde alternatieve route.</p>",
-          "items": [],
-          "aliases": [],
-          "codes": [
-            "UNAUTHORIZED"
-          ],
-          "messages": [],
-          "requires": [],
-          "rights": [],
-          "related": [
-            "probleem-algemeen",
-            "ondersteuning"
-          ]
-        },
-        {
           "id": "err-unavailable",
           "title": "Melding bij de gevraagde productactie: unavailable",
           "content": "<p>Herkenbare melding/code: unavailable</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
@@ -10714,6 +10555,737 @@
           "rights": [],
           "related": [
             "probleem-algemeen",
+            "ondersteuning"
+          ]
+        }
+      ],
+      "parentId": "problemen"
+    },
+    {
+      "id": "library-errors",
+      "title": "Centrale documentbibliotheek",
+      "articles": [
+        {
+          "id": "err-auth_not_configured",
+          "title": "Vertrouwde serviceauthenticatie niet ingericht: AUTH_NOT_CONFIGURED",
+          "content": "<p>Herkenbare melding/code: AUTH_NOT_CONFIGURED</p><h3>Betekenis</h3><p>De server mist de benodigde vertrouwde serviceauthenticatie. Dit is niet hetzelfde als een verlopen gebruikerssessie; opnieuw aanmelden lost ontbrekende serverconfiguratie niet op.</p><h3>Wat kun je doen?</h3><p>Meld onderdeel, tijdstip en vaste code aan bevoegd beheer. Alleen de beheerder controleert de interne serviceverbinding; deel geen token, stel geen sleutel via toolinvoer in en gebruik geen onbeveiligde alternatieve route.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "AUTH_NOT_CONFIGURED"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-backend_rejected",
+          "title": "Bibliotheekaanvraag geweigerd zonder specifieke diagnose: BACKEND_REJECTED",
+          "content": "<p>Herkenbare melding/code: BACKEND_REJECTED</p><h3>Betekenis</h3><p>De backend heeft een fout gemeld die niet als vaste veilige code wordt doorgegeven. Deze melding bewijst geen formaat-, rechten- of capaciteitsprobleem.</p><h3>Wat kun je doen?</h3><p>Controleer de actuele documentstatus voordat je opnieuw probeert. Meld onderdeel, tijdstip en code; deel geen ruwe backendrespons, documenten of credentials.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "BACKEND_REJECTED"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-body_capacity_exceeded",
+          "title": "Bibliotheekcapaciteit begrensd: BODY_CAPACITY_EXCEEDED",
+          "content": "<p>Herkenbare melding/code: BODY_CAPACITY_EXCEEDED</p><h3>Betekenis</h3><p>Opslag, aantal documenten of gelijktijdige aanvraagbytes heeft een grens bereikt. Meer parallelle uploads lossen dit niet op.</p><h3>Wat kun je doen?</h3><p>Stop parallelle herhaalpogingen. Beheerders controleren capaciteit en retentie; verwijder geen bron of tombstone en verhoog geen beveiligingsgrens blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "BODY_CAPACITY_EXCEEDED"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-body_capacity_exceeded-700b69f4",
+          "title": "Bibliotheekcapaciteit begrensd: body_capacity_exceeded",
+          "content": "<p>Herkenbare melding/code: body_capacity_exceeded</p><h3>Betekenis</h3><p>Opslag, aantal documenten of gelijktijdige aanvraagbytes heeft een grens bereikt. Meer parallelle uploads lossen dit niet op.</p><h3>Wat kun je doen?</h3><p>Stop parallelle herhaalpogingen. Beheerders controleren capaciteit en retentie; verwijder geen bron of tombstone en verhoog geen beveiligingsgrens blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "body_capacity_exceeded"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-cross_origin",
+          "title": "Beheeractie niet veilig bevestigd: CROSS_ORIGIN",
+          "content": "<p>Herkenbare melding/code: CROSS_ORIGIN</p><h3>Betekenis</h3><p>De sessiegebonden bevestiging of aanvraagherkomst is niet geaccepteerd. Dit is geen documentinhoudelijke afwijzing.</p><h3>Wat kun je doen?</h3><p>Bewaar een niet-gevoelig concept en open de officiële beheerpagina opnieuw. Schakel CSRF- of herkomstcontrole niet uit en deel geen sessiecookie of CSRF-token.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "CROSS_ORIGIN"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-csrf_rejected",
+          "title": "Beheeractie niet veilig bevestigd: CSRF_REJECTED",
+          "content": "<p>Herkenbare melding/code: CSRF_REJECTED</p><h3>Betekenis</h3><p>De sessiegebonden bevestiging of aanvraagherkomst is niet geaccepteerd. Dit is geen documentinhoudelijke afwijzing.</p><h3>Wat kun je doen?</h3><p>Bewaar een niet-gevoelig concept en open de officiële beheerpagina opnieuw. Schakel CSRF- of herkomstcontrole niet uit en deel geen sessiecookie of CSRF-token.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "CSRF_REJECTED"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-delete_confirmation_required",
+          "title": "Bibliotheekwijziging geweigerd: DELETE_CONFIRMATION_REQUIRED",
+          "content": "<p>Herkenbare melding/code: DELETE_CONFIRMATION_REQUIRED</p><h3>Betekenis</h3><p>De gewenste herhaal-, vervang- of verwijderactie past niet bij de actuele documentstatus. Een mapdocument mag niet via een upload worden vervangen; een verwijderde bronversie kan bewust geblokkeerd blijven.</p><h3>Wat kun je doen?</h3><p>Controleer bronsoort en actuele status vóór opnieuw proberen. Beheer een mapbron via de bevoegde bronhouder. Bevestig verwijderen alleen voor het bedoelde document; omzeil geen tombstone of bevestiging.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "DELETE_CONFIRMATION_REQUIRED"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-document_capacity_exceeded",
+          "title": "Bibliotheekcapaciteit begrensd: document_capacity_exceeded",
+          "content": "<p>Herkenbare melding/code: document_capacity_exceeded</p><h3>Betekenis</h3><p>Opslag, aantal documenten of gelijktijdige aanvraagbytes heeft een grens bereikt. Meer parallelle uploads lossen dit niet op.</p><h3>Wat kun je doen?</h3><p>Stop parallelle herhaalpogingen. Beheerders controleren capaciteit en retentie; verwijder geen bron of tombstone en verhoog geen beveiligingsgrens blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "document_capacity_exceeded"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-document_not_found",
+          "title": "Document of passage niet beschikbaar: document_not_found",
+          "content": "<p>Herkenbare melding/code: document_not_found</p><h3>Betekenis</h3><p>De bron ontbreekt, is ingetrokken of is niet gepubliceerd. Een ontbrekende bron is geen leeg succesvol onderzoeksresultaat.</p><h3>Wat kun je doen?</h3><p>Zoek opnieuw in de actuele catalogus. Gebruik geen oude of verzonnen passage en probeer de publicatiegrens niet te omzeilen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "document_not_found"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-document_not_published",
+          "title": "Document of passage niet beschikbaar: document_not_published",
+          "content": "<p>Herkenbare melding/code: document_not_published</p><h3>Betekenis</h3><p>De bron ontbreekt, is ingetrokken of is niet gepubliceerd. Een ontbrekende bron is geen leeg succesvol onderzoeksresultaat.</p><h3>Wat kun je doen?</h3><p>Zoek opnieuw in de actuele catalogus. Gebruik geen oude of verzonnen passage en probeer de publicatiegrens niet te omzeilen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "document_not_published"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-empty_document",
+          "title": "Bibliotheekupload niet geaccepteerd: empty_document",
+          "content": "<p>Herkenbare melding/code: empty_document</p><h3>Betekenis</h3><p>Bestandsvorm, inhoud of omvang voldoet niet aan het bibliotheekcontract. Upload, verwerking en publicatie zijn afzonderlijke stappen.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden uploadroute en een echte leesbare export in een toegestaan formaat. Hernoem niet alleen de extensie. Controleer na upload de verwerkingsstatus; een ontvangstbevestiging is geen publicatie.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "empty_document"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-empty_upload",
+          "title": "Bibliotheekupload niet geaccepteerd: EMPTY_UPLOAD",
+          "content": "<p>Herkenbare melding/code: EMPTY_UPLOAD</p><h3>Betekenis</h3><p>Bestandsvorm, inhoud of omvang voldoet niet aan het bibliotheekcontract. Upload, verwerking en publicatie zijn afzonderlijke stappen.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden uploadroute en een echte leesbare export in een toegestaan formaat. Hernoem niet alleen de extensie. Controleer na upload de verwerkingsstatus; een ontvangstbevestiging is geen publicatie.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "EMPTY_UPLOAD"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-encoding_rejected",
+          "title": "Aanvraagvorm niet geaccepteerd: ENCODING_REJECTED",
+          "content": "<p>Herkenbare melding/code: ENCODING_REJECTED</p><h3>Betekenis</h3><p>Lengte, codering of bodyvorm past niet bij de begrensde bibliotheekroute.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden interface. Alleen bevoegd beheer controleert proxy en aanvraagcontract, zonder bodylimieten of validatie te omzeilen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "ENCODING_REJECTED"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-format_mismatch",
+          "title": "Bibliotheekupload niet geaccepteerd: format_mismatch",
+          "content": "<p>Herkenbare melding/code: format_mismatch</p><h3>Betekenis</h3><p>Bestandsvorm, inhoud of omvang voldoet niet aan het bibliotheekcontract. Upload, verwerking en publicatie zijn afzonderlijke stappen.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden uploadroute en een echte leesbare export in een toegestaan formaat. Hernoem niet alleen de extensie. Controleer na upload de verwerkingsstatus; een ontvangstbevestiging is geen publicatie.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "format_mismatch"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-govchat-document-library-is-disabled-or-unavailable",
+          "title": "Tool uitgeschakeld of configuratie niet beschikbaar: GovChat document library is disabled or unavailable",
+          "content": "<p>Herkenbare melding/code: GovChat document library is disabled or unavailable</p><h3>Betekenis</h3><p>De betrokken tool is uitgeschakeld of de vertrouwde configuratie is niet bruikbaar. De code geeft geen extra rechten en bewijst geen servicegezondheid.</p><h3>Wat kun je doen?</h3><p>Gebruik alleen aangeboden functies. Bevoegd beheer controleert het effectieve functiebeleid, workflowbinding en serviceconfiguratie; plaats geen sleutel in de chat en omzeil de blokkade niet.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "GovChat document library is disabled or unavailable"
+          ],
+          "messages": [
+            "GovChat document library is disabled or unavailable"
+          ],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-input_too_large",
+          "title": "Aanvraag te groot: INPUT_TOO_LARGE",
+          "content": "<p>Herkenbare melding/code: INPUT_TOO_LARGE</p><h3>Betekenis</h3><p>De aanvraag overschrijdt een grens vóór of tijdens verwerking. Een klein bestand kan na uitpakken of tekstextractie veel groter worden.</p><h3>Wat kun je doen?</h3><p>Verklein de invoer tot de benodigde gegevens of verdeel een document in betekenisvolle delen. Omzeil geen beveiligingslimieten.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INPUT_TOO_LARGE"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid_archive",
+          "title": "Bibliotheekupload niet geaccepteerd: invalid_archive",
+          "content": "<p>Herkenbare melding/code: invalid_archive</p><h3>Betekenis</h3><p>Bestandsvorm, inhoud of omvang voldoet niet aan het bibliotheekcontract. Upload, verwerking en publicatie zijn afzonderlijke stappen.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden uploadroute en een echte leesbare export in een toegestaan formaat. Hernoem niet alleen de extensie. Controleer na upload de verwerkingsstatus; een ontvangstbevestiging is geen publicatie.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "invalid_archive"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid_body",
+          "title": "Aanvraagvorm niet geaccepteerd: INVALID_BODY",
+          "content": "<p>Herkenbare melding/code: INVALID_BODY</p><h3>Betekenis</h3><p>Lengte, codering of bodyvorm past niet bij de begrensde bibliotheekroute.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden interface. Alleen bevoegd beheer controleert proxy en aanvraagcontract, zonder bodylimieten of validatie te omzeilen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID_BODY"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid_document-52e0f0f9",
+          "title": "Bibliotheekupload niet geaccepteerd: invalid_document",
+          "content": "<p>Herkenbare melding/code: invalid_document</p><h3>Betekenis</h3><p>Bestandsvorm, inhoud of omvang voldoet niet aan het bibliotheekcontract. Upload, verwerking en publicatie zijn afzonderlijke stappen.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden uploadroute en een echte leesbare export in een toegestaan formaat. Hernoem niet alleen de extensie. Controleer na upload de verwerkingsstatus; een ontvangstbevestiging is geen publicatie.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "invalid_document"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid_filename",
+          "title": "Bibliotheekupload niet geaccepteerd: invalid_filename",
+          "content": "<p>Herkenbare melding/code: invalid_filename</p><h3>Betekenis</h3><p>Bestandsvorm, inhoud of omvang voldoet niet aan het bibliotheekcontract. Upload, verwerking en publicatie zijn afzonderlijke stappen.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden uploadroute en een echte leesbare export in een toegestaan formaat. Hernoem niet alleen de extensie. Controleer na upload de verwerkingsstatus; een ontvangstbevestiging is geen publicatie.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "invalid_filename"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid_input",
+          "title": "Actie of invoervorm niet geaccepteerd: INVALID_INPUT",
+          "content": "<p>Herkenbare melding/code: INVALID_INPUT</p><h3>Betekenis</h3><p>De gevraagde actie of combinatie van velden past niet bij het endpointcontract. De melding alleen zegt niet welk veld fout is.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden interface en corrigeer het genoemde veld. Bij een beheervoorbeeld: controleer schema, huidige revisies en toegestane acties vóór opnieuw opslaan.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID_INPUT"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-json_required",
+          "title": "Verkeerd aanvraagformaat: JSON_REQUIRED",
+          "content": "<p>Herkenbare melding/code: JSON_REQUIRED</p><h3>Betekenis</h3><p>Het ontvangen mediatype past niet bij deze route; een JSON-beheeractie is bijvoorbeeld geen formulierupload.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden interface. Beheerders controleren Content-Type en bodyvorm; een bestandsnaam hernoemen converteert geen bestand.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "JSON_REQUIRED"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-length_required",
+          "title": "Aanvraagvorm niet geaccepteerd: LENGTH_REQUIRED",
+          "content": "<p>Herkenbare melding/code: LENGTH_REQUIRED</p><h3>Betekenis</h3><p>Lengte, codering of bodyvorm past niet bij de begrensde bibliotheekroute.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden interface. Alleen bevoegd beheer controleert proxy en aanvraagcontract, zonder bodylimieten of validatie te omzeilen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "LENGTH_REQUIRED"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-passage_not_found",
+          "title": "Document of passage niet beschikbaar: passage_not_found",
+          "content": "<p>Herkenbare melding/code: passage_not_found</p><h3>Betekenis</h3><p>De bron ontbreekt, is ingetrokken of is niet gepubliceerd. Een ontbrekende bron is geen leeg succesvol onderzoeksresultaat.</p><h3>Wat kun je doen?</h3><p>Zoek opnieuw in de actuele catalogus. Gebruik geen oude of verzonnen passage en probeer de publicatiegrens niet te omzeilen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "passage_not_found"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-raw_upload_required",
+          "title": "Bibliotheekupload niet geaccepteerd: RAW_UPLOAD_REQUIRED",
+          "content": "<p>Herkenbare melding/code: RAW_UPLOAD_REQUIRED</p><h3>Betekenis</h3><p>Bestandsvorm, inhoud of omvang voldoet niet aan het bibliotheekcontract. Upload, verwerking en publicatie zijn afzonderlijke stappen.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden uploadroute en een echte leesbare export in een toegestaan formaat. Hernoem niet alleen de extensie. Controleer na upload de verwerkingsstatus; een ontvangstbevestiging is geen publicatie.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "RAW_UPLOAD_REQUIRED"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-service_unavailable",
+          "title": "Melding bij de gevraagde productactie: SERVICE_UNAVAILABLE",
+          "content": "<p>Herkenbare melding/code: SERVICE_UNAVAILABLE</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "SERVICE_UNAVAILABLE"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-stale_version",
+          "title": "Documentversie gewijzigd: stale_version",
+          "content": "<p>Herkenbare melding/code: stale_version</p><h3>Betekenis</h3><p>De gevraagde versie is niet meer de actieve publicatie. Een oude passageverwijzing is geen bewijs voor de huidige inhoud.</p><h3>Wat kun je doen?</h3><p>Zoek opnieuw in de catalogus en lees passages uit de actuele versie. Citeer exact document-, versie- en passage-id; verzin geen paginanummer.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "stale_version"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-storage_capacity_exceeded",
+          "title": "Bibliotheekcapaciteit begrensd: storage_capacity_exceeded",
+          "content": "<p>Herkenbare melding/code: storage_capacity_exceeded</p><h3>Betekenis</h3><p>Opslag, aantal documenten of gelijktijdige aanvraagbytes heeft een grens bereikt. Meer parallelle uploads lossen dit niet op.</p><h3>Wat kun je doen?</h3><p>Stop parallelle herhaalpogingen. Beheerders controleren capaciteit en retentie; verwijder geen bron of tombstone en verhoog geen beveiligingsgrens blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "storage_capacity_exceeded"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-tombstoned_source_version",
+          "title": "Bibliotheekwijziging geweigerd: tombstoned_source_version",
+          "content": "<p>Herkenbare melding/code: tombstoned_source_version</p><h3>Betekenis</h3><p>De gewenste herhaal-, vervang- of verwijderactie past niet bij de actuele documentstatus. Een mapdocument mag niet via een upload worden vervangen; een verwijderde bronversie kan bewust geblokkeerd blijven.</p><h3>Wat kun je doen?</h3><p>Controleer bronsoort en actuele status vóór opnieuw proberen. Beheer een mapbron via de bevoegde bronhouder. Bevestig verwijderen alleen voor het bedoelde document; omzeil geen tombstone of bevestiging.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "tombstoned_source_version"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-unauthorized",
+          "title": "Melding bij aanmelden en rechten: UNAUTHORIZED",
+          "content": "<p>Herkenbare melding/code: UNAUTHORIZED</p><h3>Betekenis</h3><p>De aanmelding, sessie of toestemming is niet geaccepteerd. Een verlopen sessie is een andere oorzaak dan ontbrekende rechten of een bewuste blokkade.</p><h3>Wat kun je doen?</h3><p>Gebruik de officiële aanmeldroute. Stop bij herhaald mislukken en meld de niet-gevoelige foutcode. Deel nooit cookies, wachtwoorden of toegangstokens en omzeil geen organisatieaanmelding.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer huidige gebruiker, rechten, sessiebeleid, SSO-callback en origin/proxyconfiguratie. Gebruik geen onbeveiligde alternatieve route.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "UNAUTHORIZED"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-unsupported_format",
+          "title": "Bibliotheekupload niet geaccepteerd: unsupported_format",
+          "content": "<p>Herkenbare melding/code: unsupported_format</p><h3>Betekenis</h3><p>Bestandsvorm, inhoud of omvang voldoet niet aan het bibliotheekcontract. Upload, verwerking en publicatie zijn afzonderlijke stappen.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden uploadroute en een echte leesbare export in een toegestaan formaat. Hernoem niet alleen de extensie. Controleer na upload de verwerkingsstatus; een ontvangstbevestiging is geen publicatie.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "unsupported_format"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-upload_too_large",
+          "title": "Bibliotheekupload niet geaccepteerd: upload_too_large",
+          "content": "<p>Herkenbare melding/code: upload_too_large</p><h3>Betekenis</h3><p>Bestandsvorm, inhoud of omvang voldoet niet aan het bibliotheekcontract. Upload, verwerking en publicatie zijn afzonderlijke stappen.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden uploadroute en een echte leesbare export in een toegestaan formaat. Hernoem niet alleen de extensie. Controleer na upload de verwerkingsstatus; een ontvangstbevestiging is geen publicatie.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "upload_too_large"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-upstream_timeout",
+          "title": "Melding bij de gevraagde productactie: upstream_timeout",
+          "content": "<p>Herkenbare melding/code: upstream_timeout</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "upstream_timeout"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-upstream_timeout-2c78fa23",
+          "title": "Melding bij de gevraagde productactie: UPSTREAM_TIMEOUT",
+          "content": "<p>Herkenbare melding/code: UPSTREAM_TIMEOUT</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "UPSTREAM_TIMEOUT"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-upstream_unavailable",
+          "title": "Melding bij de gevraagde productactie: upstream_unavailable",
+          "content": "<p>Herkenbare melding/code: upstream_unavailable</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "upstream_unavailable"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-upstream_unavailable-38c8a9c3",
+          "title": "Melding bij de gevraagde productactie: UPSTREAM_UNAVAILABLE",
+          "content": "<p>Herkenbare melding/code: UPSTREAM_UNAVAILABLE</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "UPSTREAM_UNAVAILABLE"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-version_not_retryable",
+          "title": "Bibliotheekwijziging geweigerd: version_not_retryable",
+          "content": "<p>Herkenbare melding/code: version_not_retryable</p><h3>Betekenis</h3><p>De gewenste herhaal-, vervang- of verwijderactie past niet bij de actuele documentstatus. Een mapdocument mag niet via een upload worden vervangen; een verwijderde bronversie kan bewust geblokkeerd blijven.</p><h3>Wat kun je doen?</h3><p>Controleer bronsoort en actuele status vóór opnieuw proberen. Beheer een mapbron via de bevoegde bronhouder. Bevestig verwijderen alleen voor het bedoelde document; omzeil geen tombstone of bevestiging.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "version_not_retryable"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-watched_document_replacement_forbidden",
+          "title": "Bibliotheekwijziging geweigerd: watched_document_replacement_forbidden",
+          "content": "<p>Herkenbare melding/code: watched_document_replacement_forbidden</p><h3>Betekenis</h3><p>De gewenste herhaal-, vervang- of verwijderactie past niet bij de actuele documentstatus. Een mapdocument mag niet via een upload worden vervangen; een verwijderde bronversie kan bewust geblokkeerd blijven.</p><h3>Wat kun je doen?</h3><p>Controleer bronsoort en actuele status vóór opnieuw proberen. Beheer een mapbron via de bevoegde bronhouder. Bevestig verwijderen alleen voor het bedoelde document; omzeil geen tombstone of bevestiging.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "watched_document_replacement_forbidden"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
             "ondersteuning"
           ]
         }
@@ -10782,6 +11354,27 @@
           ]
         },
         {
+          "id": "err-----array-isarray-data---throw-error------catch---return-fail-new",
+          "title": "Historische bronvermelding, geen foutdiagnose:  || Array.isArray(data)) throw Error(); } catch { return fail(new LibraryError(502, ",
+          "content": "<p>Herkenbare melding/code:  || Array.isArray(data)) throw Error(); } catch { return fail(new LibraryError(502, </p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            " || Array.isArray(data)) throw Error(); } catch { return fail(new LibraryError(502, "
+          ],
+          "messages": [
+            " || Array.isArray(data)) throw Error(); } catch { return fail(new LibraryError(502, "
+          ],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-----stored-version-----1--throw-new-error-",
           "title": "Historische bronvermelding, geen foutdiagnose:  || stored.version !== 1) throw new Error(",
           "content": "<p>Herkenbare melding/code:  || stored.version !== 1) throw new Error(</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
@@ -10837,6 +11430,27 @@
           "rights": [],
           "related": [
             "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err----throw-error----data---json-parse-buffer-concat-chunks--tostrin",
+          "title": "Historische bronvermelding, geen foutdiagnose: )) throw Error(); data = JSON.parse(Buffer.concat(chunks).toString(",
+          "content": "<p>Herkenbare melding/code: )) throw Error(); data = JSON.parse(Buffer.concat(chunks).toString(</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            ")) throw Error(); data = JSON.parse(Buffer.concat(chunks).toString("
+          ],
+          "messages": [
+            ")) throw Error(); data = JSON.parse(Buffer.concat(chunks).toString("
+          ],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
             "ondersteuning"
           ]
         },
@@ -14904,6 +15518,25 @@
           ]
         },
         {
+          "id": "err-empty_extracted_text",
+          "title": "Interne bibliotheekverwerking niet afgerond: empty_extracted_text",
+          "content": "<p>Herkenbare melding/code: empty_extracted_text</p><h3>Betekenis</h3><p>Dit is een vaste beheer-/ingestiecode, geen zelfstandige chatmelding. Verwerking of samenvatting is niet als publicatie afgerond; een bestaande actieve versie kan beschikbaar blijven. Een samenvatting is geen bewijs van volledige brondekking.</p><h3>Wat kun je doen?</h3><p>Controleer de huidige publicatie en retry-status. Gebruik geen ongepubliceerde vervanging. Beheerders onderzoeken de mislukte stap; herhaal geen verwerking of verwijdering blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "empty_extracted_text"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-enoent",
           "title": "Toelichting bij een schermlabel: ENOENT",
           "content": "<p>Herkenbare melding/code: ENOENT</p><h3>Betekenis</h3><p>“ENOENT” is een label, status of toelichting bij een andere melding. Het beschrijft op zichzelf geen afzonderlijke storing; parameters zoals {{0}} worden door de toepassing ingevuld, niet door deze handleiding.</p><h3>Wat kun je doen?</h3><p>Lees de bijbehorende volledige fout en zoek de concrete code. Een status als “mislukt” zegt niet welke bewerking wel is uitgevoerd.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de samengestelde UI-melding en de concrete errorcode. Dit label is geen eigen diagnose.</p>",
@@ -15045,6 +15678,27 @@
           "rights": [],
           "related": [
             "probleem-sessie",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid-body-admission-limit",
+          "title": "Naslag: de gevraagde productactie: Invalid body admission limit",
+          "content": "<p>Herkenbare melding/code: Invalid body admission limit</p><h3>Betekenis</h3><p>De bron bevat “Invalid body admission limit”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid body admission limit"
+          ],
+          "messages": [
+            "Invalid body admission limit"
+          ],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
             "ondersteuning"
           ]
         },
@@ -15280,6 +15934,64 @@
           ]
         },
         {
+          "id": "err-invalid_blob",
+          "title": "Interne bibliotheekverwerking niet afgerond: invalid_blob",
+          "content": "<p>Herkenbare melding/code: invalid_blob</p><h3>Betekenis</h3><p>Dit is een vaste beheer-/ingestiecode, geen zelfstandige chatmelding. Verwerking of samenvatting is niet als publicatie afgerond; een bestaande actieve versie kan beschikbaar blijven. Een samenvatting is geen bewijs van volledige brondekking.</p><h3>Wat kun je doen?</h3><p>Controleer de huidige publicatie en retry-status. Gebruik geen ongepubliceerde vervanging. Beheerders onderzoeken de mislukte stap; herhaal geen verwerking of verwijdering blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "invalid_blob"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid_filename-7acd9275",
+          "title": "Historische bronvermelding, geen foutdiagnose: invalid_filename",
+          "content": "<p>Herkenbare melding/code: invalid_filename</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "invalid_filename"
+          ],
+          "messages": [],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid_metadata",
+          "title": "Naslag: de gevraagde productactie: invalid_metadata",
+          "content": "<p>Herkenbare melding/code: invalid_metadata</p><h3>Betekenis</h3><p>De bron bevat “invalid_metadata”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "invalid_metadata"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid_model_output",
           "title": "Naslag: de gevraagde productactie: INVALID_MODEL_OUTPUT",
           "content": "<p>Herkenbare melding/code: INVALID_MODEL_OUTPUT</p><h3>Betekenis</h3><p>De bron bevat “INVALID_MODEL_OUTPUT”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
@@ -15310,6 +16022,25 @@
           "rights": [],
           "related": [
             "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid_summary_response",
+          "title": "Interne bibliotheekverwerking niet afgerond: invalid_summary_response",
+          "content": "<p>Herkenbare melding/code: invalid_summary_response</p><h3>Betekenis</h3><p>Dit is een vaste beheer-/ingestiecode, geen zelfstandige chatmelding. Verwerking of samenvatting is niet als publicatie afgerond; een bestaande actieve versie kan beschikbaar blijven. Een samenvatting is geen bewijs van volledige brondekking.</p><h3>Wat kun je doen?</h3><p>Controleer de huidige publicatie en retry-status. Gebruik geen ongepubliceerde vervanging. Beheerders onderzoeken de mislukte stap; herhaal geen verwerking of verwijdering blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "invalid_summary_response"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
             "ondersteuning"
           ]
         },
@@ -15357,10 +16088,12 @@
             "NOT_FOUND"
           ],
           "messages": [],
-          "requires": [],
+          "requires": [
+            "document_library"
+          ],
           "rights": [],
           "related": [
-            "probleem-algemeen",
+            "tools-document-library",
             "ondersteuning"
           ]
         },
@@ -15397,6 +16130,44 @@
           "rights": [],
           "related": [
             "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-processing_failed",
+          "title": "Interne bibliotheekverwerking niet afgerond: processing_failed",
+          "content": "<p>Herkenbare melding/code: processing_failed</p><h3>Betekenis</h3><p>Dit is een vaste beheer-/ingestiecode, geen zelfstandige chatmelding. Verwerking of samenvatting is niet als publicatie afgerond; een bestaande actieve versie kan beschikbaar blijven. Een samenvatting is geen bewijs van volledige brondekking.</p><h3>Wat kun je doen?</h3><p>Controleer de huidige publicatie en retry-status. Gebruik geen ongepubliceerde vervanging. Beheerders onderzoeken de mislukte stap; herhaal geen verwerking of verwijdering blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "processing_failed"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-processing_timeout",
+          "title": "Interne bibliotheekverwerking niet afgerond: processing_timeout",
+          "content": "<p>Herkenbare melding/code: processing_timeout</p><h3>Betekenis</h3><p>Dit is een vaste beheer-/ingestiecode, geen zelfstandige chatmelding. Verwerking of samenvatting is niet als publicatie afgerond; een bestaande actieve versie kan beschikbaar blijven. Een samenvatting is geen bewijs van volledige brondekking.</p><h3>Wat kun je doen?</h3><p>Controleer de huidige publicatie en retry-status. Gebruik geen ongepubliceerde vervanging. Beheerders onderzoeken de mislukte stap; herhaal geen verwerking of verwijdering blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "processing_timeout"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
             "ondersteuning"
           ]
         },
@@ -15471,6 +16242,25 @@
           ]
         },
         {
+          "id": "err-summary_failed",
+          "title": "Interne bibliotheekverwerking niet afgerond: summary_failed",
+          "content": "<p>Herkenbare melding/code: summary_failed</p><h3>Betekenis</h3><p>Dit is een vaste beheer-/ingestiecode, geen zelfstandige chatmelding. Verwerking of samenvatting is niet als publicatie afgerond; een bestaande actieve versie kan beschikbaar blijven. Een samenvatting is geen bewijs van volledige brondekking.</p><h3>Wat kun je doen?</h3><p>Controleer de huidige publicatie en retry-status. Gebruik geen ongepubliceerde vervanging. Beheerders onderzoeken de mislukte stap; herhaal geen verwerking of verwijdering blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "summary_failed"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-text-exceeds-the-configured-limit",
           "title": "Naslag: de gevraagde productactie: Text exceeds the configured limit",
           "content": "<p>Herkenbare melding/code: Text exceeds the configured limit</p><h3>Betekenis</h3><p>De bron bevat “Text exceeds the configured limit”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
@@ -15506,6 +16296,80 @@
           "related": [
             "document-upload",
             "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-too_many_passages",
+          "title": "Interne bibliotheekverwerking niet afgerond: too_many_passages",
+          "content": "<p>Herkenbare melding/code: too_many_passages</p><h3>Betekenis</h3><p>Dit is een vaste beheer-/ingestiecode, geen zelfstandige chatmelding. Verwerking of samenvatting is niet als publicatie afgerond; een bestaande actieve versie kan beschikbaar blijven. Een samenvatting is geen bewijs van volledige brondekking.</p><h3>Wat kun je doen?</h3><p>Controleer de huidige publicatie en retry-status. Gebruik geen ongepubliceerde vervanging. Beheerders onderzoeken de mislukte stap; herhaal geen verwerking of verwijdering blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "too_many_passages"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-unsafe_blob",
+          "title": "Interne bibliotheekverwerking niet afgerond: unsafe_blob",
+          "content": "<p>Herkenbare melding/code: unsafe_blob</p><h3>Betekenis</h3><p>Dit is een vaste beheer-/ingestiecode, geen zelfstandige chatmelding. Verwerking of samenvatting is niet als publicatie afgerond; een bestaande actieve versie kan beschikbaar blijven. Een samenvatting is geen bewijs van volledige brondekking.</p><h3>Wat kun je doen?</h3><p>Controleer de huidige publicatie en retry-status. Gebruik geen ongepubliceerde vervanging. Beheerders onderzoeken de mislukte stap; herhaal geen verwerking of verwijdering blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "unsafe_blob"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-unsupported_format-8bfa78ee",
+          "title": "Historische bronvermelding, geen foutdiagnose: unsupported_format",
+          "content": "<p>Herkenbare melding/code: unsupported_format</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "unsupported_format"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-version_superseded",
+          "title": "Interne bibliotheekverwerking niet afgerond: version_superseded",
+          "content": "<p>Herkenbare melding/code: version_superseded</p><h3>Betekenis</h3><p>Dit is een vaste beheer-/ingestiecode, geen zelfstandige chatmelding. Verwerking of samenvatting is niet als publicatie afgerond; een bestaande actieve versie kan beschikbaar blijven. Een samenvatting is geen bewijs van volledige brondekking.</p><h3>Wat kun je doen?</h3><p>Controleer de huidige publicatie en retry-status. Gebruik geen ongepubliceerde vervanging. Beheerders onderzoeken de mislukte stap; herhaal geen verwerking of verwijdering blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "version_superseded"
+          ],
+          "messages": [],
+          "requires": [
+            "document_library"
+          ],
+          "rights": [],
+          "related": [
+            "tools-document-library",
             "ondersteuning"
           ]
         },

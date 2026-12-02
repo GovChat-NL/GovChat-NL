@@ -23,7 +23,12 @@ FILES = {"docker-compose.ingest-history.yml", ".env.example", ".gitignore", ".gi
          "docker-compose.override.yml", "docker-compose.sso-only.yml", "docker-compose.management.yml",
          "docker-compose.admin-panel-build.yml", "docker-compose.manual-native-build.yml",
          "docs/manual-error-inventory.json", "docker-compose.topdesk-company-graph.yml",
-         "docker-compose.mcp-registry-file.yml", "README.md", "docs/versimpelaar.md", "docs/versimpelaar-api.md"}
+          "docker-compose.mcp-registry-file.yml", "README.md", "docs/versimpelaar.md", "docs/versimpelaar-api.md"}
+FILES.update({"docker-compose.document-library.yml", "docker-compose.document-library-watch.yml",
+              ".env.document-library.example", "docs/document-library.md",
+              "docs/document-library-user-guide.md", "docs/document-library-workflow-integration.md",
+              "services/document-library/README.md", "UPGRADE.md", "docs/configurable-manual.md",
+              "docs/deployment-configuration.md", "docs/document-library-validation.md"})
 # Permit this change set before the maintainer's first commit, not arbitrary untracked files.
 NEW_FILES = {"scripts/librechat_release.py", "scripts/librechat-release-pin.js", "scripts/run_regressions.py",
              "tests/test_librechat_release.py", "tests/test_regression_runner.py", "tests/librechat-release-pin.test.js",
@@ -50,6 +55,8 @@ BRIDGE_TEST_PATTERNS = ["tests/n8n-bridge-tool-events.test.js", "tests/n8n-bridg
 # Native SDK/source contracts require LibreChat's dependencies, not the admin image.
 MANUAL_NATIVE_TEST_PATTERNS = ["tests/manual/native-patch.test.js", "tests/manual/entrypoints-native.test.js",
                                "tests/manual/invocation-authority.test.js"]
+LIBRARY_ADMIN_TEST_PATTERNS = ["tests/document-library-*.test.cjs",
+                               "tests/orchestrator/document-library-*.test.cjs"]
 BRIDGE_REVISION = "8aef82cf1cad904408b0b5fb86b51b401ba65d6d"
 BRIDGE_CONTEXT = "https://github.com/GovChat-NL/n8n-openai-bridge.git#" + BRIDGE_REVISION
 # Use only public source and locked dependencies; never copy a local bridge
@@ -85,7 +92,7 @@ def public_path(name):
     return (not path.is_absolute() and ".." not in path.parts
             and (name in FILES or path.parts[0] in DIRECTORIES)
             and not any(part in {"node_modules", "runtime", "data", "private", "publish", ".git", "__pycache__"}
-                        or part == ".env" or part.startswith(".env.") and name != ".env.example"
+                        or part == ".env" or part.startswith(".env.") and name not in {".env.example", ".env.document-library.example"}
                         or ".local." in part for part in path.parts))
 
 
@@ -165,6 +172,8 @@ def execute_suite(source, offline=False):
     # changing the scope of unrelated legacy agent suites.
     run([sys.executable, "-m", "unittest", "discover", "-s", "tests/agents",
          "-p", "test_openbesluitvorming_nightly.py", "-v"], source)
+    # Stdlib-only synthetic backend suite, not the opt-in Docker runtime harness.
+    run([sys.executable, "-m", "unittest", "discover", "-s", "tests/document_library", "-v"], source)
     if offline:
         run(node_tests(source, ["tests/librechat-release-pin.test.js"]), source)
         run(["node", "tests/translations/run-tests.js"], source)
@@ -178,7 +187,11 @@ def execute_suite(source, offline=False):
     for pinned in (image, n8n_image, nginx_image):
         run(["docker", "pull", pinned], source)
     try:
-        run(["docker", "build", "--tag", admin_image, "services/admin-overlay/admin"], source)
+        # Synthetic ingestion tests spawn Python/stub processes, not Docker or
+        # production services. Extend only this disposable dependency image.
+        admin_recipe = (source / "services/admin-overlay/admin/Dockerfile").read_text()
+        run(["docker", "build", "--tag", admin_image, "--file", "-", "services/admin-overlay/admin"], source,
+            input_text=admin_recipe + "\nUSER root\nRUN apk add --no-cache python3\nUSER node\n")
         run(["docker", "build", "--tag", bridge_image, "--file", "-", BRIDGE_CONTEXT], source,
             input_text=BRIDGE_DOCKERFILE)
         # Fail rather than let upstream contract tests silently skip in a wrong image.
@@ -199,6 +212,7 @@ def execute_suite(source, offline=False):
             run(container_args(source, image, ["node", script]), source)
         native_manual_tests = node_tests(source, MANUAL_NATIVE_TEST_PATTERNS)
         run(container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js"], exclude=native_manual_tests[3:])), source)
+        run(container_args(source, admin_image, node_tests(source, LIBRARY_ADMIN_TEST_PATTERNS)), source)
         run(container_args(source, image, native_manual_tests, native_source=True), source)
         run(container_args(source, n8n_image, ["node", "--test", "tests/versimpelaar/n8n-runtime.test.js"]), source)
         run(container_args(source, n8n_image, ["node", "--test", "tests/orchestrator/n8n-utility-integration.test.js",

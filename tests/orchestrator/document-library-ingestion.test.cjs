@@ -28,6 +28,19 @@ test("dedicated scheduled export logs safe executions and polls through Wait wit
   assert.equal(workflow.nodes.find(node => node.id === "wait").parameters.amount, 15);
   assert.doesNotMatch(JSON.stringify(workflow), /DOCUMENT_LIBRARY_(?:ADMIN|TOOL|LITELLM|QDRANT)_TOKEN|\/v1\/chat\/completions|\/v1\/embeddings|\$fromAI|webhookTrigger/);
 });
+test("ingestion Code source is identical for LF and CRLF checkouts", () => {
+  const vm = require("node:vm");
+  const source = fs.readFileSync(path.resolve(__dirname, "../../scripts/document-library-ingestion-workflow.js"), "utf8").replace(/\r\n?/g, "\n");
+  const evaluate = text => {
+    const context = { module: { exports: {} }, require, Buffer };
+    vm.runInNewContext(text, context);
+    return JSON.parse(JSON.stringify(context.module.exports.ingestionWorkflow()));
+  };
+  const lf = evaluate(source), crlf = evaluate(source.replace(/\n/g, "\r\n"));
+  assert.deepEqual(crlf, lf);
+  assert.doesNotMatch(lf.nodes.find(node => node.id === "ingest").parameters.jsCode, /\r/);
+  assert.deepEqual(lf, JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../agents/n8n/workflows/govchat-document-library-ingestion.json"), "utf8"))[0]);
+});
 test("runner exchanges only utility credential and emits fixed allowlisted metadata", async t => {
   let received;
   const url = await listen(t, async (req, res) => {

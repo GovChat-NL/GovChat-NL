@@ -9,7 +9,8 @@ const runtime = require(path.join(root, "scripts/n8n-orchestrator-tool-policy"))
 const builder = require(path.join(root, "scripts/orchestrator-document-library-workflow"));
 const model = require(path.join(lib, "manual-model"));
 const tools = require(path.join(lib, "manual-tools"));
-const express = require(path.join(root, "services/admin-overlay/admin/node_modules/express"));
+const adminRequire = require("node:module").createRequire(path.join(root, "services/admin-overlay/admin/package.json"));
+const express = adminRequire("express");
 const { registerDocumentLibraryRoutes } = require(path.join(lib, "document-library-routes"));
 const { configuration, createClient, toolBody } = require(path.join(lib, "document-library"));
 const doc = "11111111-1111-4111-8111-111111111111", ver = "22222222-2222-4222-8222-222222222222";
