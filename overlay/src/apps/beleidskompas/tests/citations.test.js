@@ -63,6 +63,8 @@ test("sourcesOf puts the citations of a text together per document", () => {
   assert.deepEqual(fromKader.pages, [1, 3]);
   assert.deepEqual(fromKader.passages.map((passage) => passage.text), ["Eerste zin. Tweede zin.", "Andere passage."]);
   assert.deepEqual(fromKader.passages[0].quote_range, kader.quote_range);
+  // The number the user sees: the place of the citation in the text.
+  assert.deepEqual(fromKader.passages.map((passage) => passage.number), [1, 3]);
 
   assert.equal(fromNota.filename, "nota.pdf");
   assert.deepEqual(fromNota.pages, []);

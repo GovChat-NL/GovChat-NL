@@ -8,7 +8,7 @@
 import { escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
 import { needsSpecialistTeam, parseAdvice, verdictClass } from "../format/advice.js";
-import { sourceButtonHTML, sourcesOf } from "../format/citations.js";
+import { sourceButtonHTML, sourceOfCitation, sourcesOf } from "../format/citations.js";
 import { formatTime } from "../format/dates.js";
 import { formatRichText } from "../format/rich-text.js";
 import { openSourcePreview, openStepInfo } from "../popups.js";
@@ -64,8 +64,14 @@ export function setupStepCard(store, { specialistTeam, requestReport }) {
   /** The sources under the report of the active substep: the documents
    *  its markers cite. */
   function reportSources() {
+    return sourcesOf(reportCitations());
+  }
+
+  /** The citations of the report of the active substep, in the order of
+   *  its markers. */
+  function reportCitations() {
     const data = store.substepResult(store.activeSubstep().id);
-    return sourcesOf(store.citationsOf(data.report_text));
+    return store.citationsOf(data.report_text);
   }
 
   function renderStepCard() {
@@ -149,8 +155,9 @@ export function setupStepCard(store, { specialistTeam, requestReport }) {
   // A click on the number of a citation shows that citation.
   reportBodyEl.addEventListener("click", (e) => {
     const number = e.target.closest(".gc-bk-ref")?.getAttribute("data-citation");
-    const citation = state.citations.find((candidate) => candidate.number === Number(number));
-    if (citation) openSourcePreview(sourcesOf([citation])[0]);
+    const cited = reportCitations();
+    const citation = cited.find((candidate) => candidate.number === Number(number));
+    if (citation) openSourcePreview(sourceOfCitation(citation, cited));
   });
 
   // A click on a source under the report shows everything that was cited

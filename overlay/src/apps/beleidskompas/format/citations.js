@@ -50,9 +50,14 @@ export function markersAsButtons(html, cited) {
     const citation = citationWithNumber(cited, Number(number));
     if (!citation) return "";
 
-    const shownNumber = cited.indexOf(citation) + 1;
-    return markerButtonHTML(citation, shownNumber);
+    return markerButtonHTML(citation, shownNumber(citation, cited));
   });
+}
+
+/** The number the user sees for `citation` in a text: the place of the
+ *  citation in `cited`, counted from 1. */
+function shownNumber(citation, cited) {
+  return cited.indexOf(citation) + 1;
 }
 
 /** The button of one marker, for example
@@ -75,13 +80,20 @@ export function sourcesOf(cited) {
 
   return documentIds.map((documentId) => {
     const citationsOfDocument = cited.filter((citation) => citation.document_id === documentId);
-    return sourceOf(citationsOfDocument);
+    return sourceOf(citationsOfDocument, cited);
   });
 }
 
+/** The source that shows one citation only. `cited` are the citations of
+ *  the text the citation is in. */
+export function sourceOfCitation(citation, cited) {
+  return sourceOf([citation], cited);
+}
+
 /** One source: a document with the pages and the passages that were cited
- *  from it. `citations` are the citations of that one document. */
-function sourceOf(citations) {
+ *  from it. `citations` are the citations of that one document, `cited`
+ *  the citations of the whole text. */
+function sourceOf(citations, cited) {
   const { document_id, filename } = citations[0];
   const pages = citations.map((citation) => citation.page).filter(Number.isInteger);
 
@@ -89,15 +101,16 @@ function sourceOf(citations) {
     id: document_id,
     filename,
     pages: unique(pages).sort((a, b) => a - b),
-    passages: citations.map(passageOf),
+    passages: citations.map((citation) => passageOf(citation, shownNumber(citation, cited))),
   };
 }
 
 /** The passage of a citation: the text of the chunk, where the chunk
- *  stands in the document, and which piece of the text was used. */
-function passageOf(citation) {
+ *  stands in the document, and which piece of the text was used.
+ *  `number` is the number the user sees for the citation. */
+function passageOf(citation, number) {
   const { heading, location, text, quote_range } = citation;
-  return { heading, location, text, quote_range };
+  return { number, heading, location, text, quote_range };
 }
 
 /** `values` with every value once. */

@@ -12,8 +12,13 @@ export function openSourcePreview(source) {
   if (existing) existing.remove();
 
   const passages = source.passages.map((passage) => {
-    const place = [passage.heading, passage.location].filter(Boolean).join(" · ");
-    return `${place ? `<h5>${escapeHTML(place)}</h5>` : ""}<p class="gc-bk-doc-passage">${passageHTML(passage)}</p>`;
+    // Above the passage: the number of the citation, the heading, and at
+    // the right edge the page.
+    const numberHTML = `<span class="gc-bk-doc-number">${passage.number}</span>`;
+    const headingHTML = `<span class="gc-bk-doc-heading">${escapeHTML(passage.heading || "")}</span>`;
+    const locationHTML = `<span class="gc-bk-doc-location">${escapeHTML(passage.location || "")}</span>`;
+    const placeHTML = `<div class="gc-bk-doc-place">${numberHTML}${headingHTML}${locationHTML}</div>`;
+    return `<div class="gc-bk-doc-cited">${placeHTML}<p class="gc-bk-doc-passage">${passageHTML(passage)}</p></div>`;
   });
 
   const modal = document.createElement("div");
