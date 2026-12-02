@@ -7,10 +7,10 @@
 
 import { escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { formatRichText, formatTime, needsSpecialistTeam, parseAdvice, verdictClass } from "../format.js";
+import { formatRichText, formatTime, parseAdvice, verdictClass } from "../format.js";
 import { citationButtonHTML, openCitationFromClick, openStepInfo } from "../popups.js";
 
-function adviceHTML(advice, specialistTeam) {
+function adviceHTML(advice) {
   const collapsedByDefault = (heading) => /redenering|aannames/i.test(heading);
   const blocks = advice.sections
     // The list of sources is in the message itself (for the normal
@@ -30,18 +30,14 @@ function adviceHTML(advice, specialistTeam) {
   const demoBadge = advice.isDemo
     ? '<div class="gc-bk-advice-demo" role="status">Demo-uitvoer: deterministische placeholder, geen AI-beoordeling.</div>'
     : "";
-  const specialist =
-    needsSpecialistTeam(advice) && specialistTeam
-      ? `<div class="gc-bk-specialist"><strong>Niet eenduidig beoordeeld.</strong> ${escapeHTML(specialistTeam)}</div>`
-      : "";
   const disclaimer = advice.disclaimer
     ? `<p class="gc-bk-advice-disclaimer">${escapeHTML(advice.disclaimer)}</p>`
     : "";
 
-  return `${demoBadge}${specialist}<div class="gc-bk-advice">${blocks}</div>${disclaimer}`;
+  return `${demoBadge}<div class="gc-bk-advice">${blocks}</div>${disclaimer}`;
 }
 
-export function setupStepCard(store, { specialistTeam, requestReport }) {
+export function setupStepCard(store, { requestReport }) {
   const { state, substeps } = store;
   const stepInfoBtn = requireElement("gc-bk-step-info");
   const formTitleEl = requireElement("gc-bk-form-title");
@@ -81,7 +77,7 @@ export function setupStepCard(store, { specialistTeam, requestReport }) {
     progressEl.hidden = !progress;
     progressEl.textContent = `${progress}%`;
     progressEl.className = `gc-bk-verdict ${Number(progress) >= 90 ? "is-yes" : "is-unclear"}`;
-    if (advice) reportBodyEl.innerHTML = adviceHTML(advice, specialistTeam);
+    if (advice) reportBodyEl.innerHTML = adviceHTML(advice);
     else if (hasReport) reportBodyEl.innerHTML = formatRichText(data.report_text);
     else if (busy) reportBodyEl.textContent = "";
     else if (!store.caseStarted()) reportBodyEl.textContent = "Beschrijf je casus in de chat om te beginnen. De uitwerking van elke deelstap verschijnt hier.";

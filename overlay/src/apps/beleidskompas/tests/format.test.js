@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { formatRichText, parseAdvice, needsSpecialistTeam, emailIn } from "../format.js";
+import { formatRichText, parseAdvice, emailIn } from "../format.js";
 
 const advice = [
   "⚠️ Demo-antwoord.",
@@ -69,16 +69,6 @@ test("parseAdvice splits the answer into sections, verdicts and disclaimer, and 
 test("parseAdvice reads the progress percentage, and gives none for a report without one", () => {
   assert.equal(parseAdvice("### Voortgang\n**Voortgang:** 75%\n\n**Open vragen:**\n- Wat is de urgentie?").progress, "75");
   assert.equal(parseAdvice(advice).progress, "");
-});
-
-test("needsSpecialistTeam flags a negative verdict or three open assumptions", () => {
-  assert.equal(needsSpecialistTeam(parseAdvice(advice)), true);
-
-  const clear = parseAdvice(["## Publiek belang", "Oordeel: Ja", "## Aannames", "- Een", "- Twee", "- geen"].join("\n"));
-  assert.equal(needsSpecialistTeam(clear), false);
-
-  const open = parseAdvice(["## Publiek belang", "Oordeel: Ja", "## Aannames", "- Een", "- Twee", "- Drie"].join("\n"));
-  assert.equal(needsSpecialistTeam(open), true);
 });
 
 test("emailIn finds the address in the referral to the kennisteam", () => {

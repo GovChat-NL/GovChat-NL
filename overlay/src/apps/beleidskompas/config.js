@@ -3,9 +3,6 @@
 // configuration (the app's entry in apps.json plus the step configuration)
 // is merged with those.
 
-const DEFAULT_SPECIALIST_TEAM =
-  "Schakel bij complexe juridische, financiële of politiek-bestuurlijke casussen een specialistenteam in.";
-
 // The texts around each step, shown on the card, the overview and in the
 // step's explanation: a short description, the longer explanation and the
 // check questions. The description in the published configuration can
@@ -87,7 +84,6 @@ export function buildConfig(app, flowConfig, stepsData) {
   return {
     title: String(cfg.title || "").trim(),
     disclaimer: String(cfg.disclaimer || "").trim(),
-    specialistTeam: String(cfg.specialist_team || DEFAULT_SPECIALIST_TEAM).trim(),
     versionId: String(cfg.version_id || "").trim(),
     steps: buildSteps(cfg, stepsData),
   };
