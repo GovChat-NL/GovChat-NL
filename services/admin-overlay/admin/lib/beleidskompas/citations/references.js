@@ -17,7 +17,11 @@
 // A reference: [ the id of the chunk : "the quote" ]. The quote may hold
 // double quotes itself, so it runs to the first quote mark that is followed
 // by the closing bracket. A model sometimes writes curly quote marks.
-const REFERENCE = /\[(\d+):\s*["“„]([\s\S]*?)["”]\s*\]/g;
+//
+// The quote never runs past the start of a next reference, like [87:. A
+// reference that does not end in a quote mark and a bracket would otherwise
+// take the text up to the end of the next reference as its quote.
+const REFERENCE = /\[(\d+):\s*["“„]((?:(?!\[\d+:)[\s\S])*?)["”]\s*\]/g;
 
 /** The references in `text`, in the order they stand in. Each has the id
  *  of the chunk, the quote, and where the reference starts and ends in

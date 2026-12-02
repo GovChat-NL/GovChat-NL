@@ -26,6 +26,20 @@ test("a number between brackets is not a reference", () => {
   assert.deepEqual(readReferences("Zie stap [2] en artikel [412]."), []);
 });
 
+test("a reference that does not end as it should is not read, and takes no text with it", () => {
+  const text = [
+    'Eerste bewering [412: "Zin een.", p. 3]. Dan volgt een alinea van het rapport.',
+    "",
+    "### Kop",
+    'Tweede bewering [87: "Zin twee."].',
+  ].join("\n");
+
+  const references = readReferences(text);
+
+  assert.deepEqual(references.map(({ chunkId, quote }) => ({ chunkId, quote })), [{ chunkId: "87", quote: "Zin twee." }]);
+  assert.equal(text.slice(references[0].start, references[0].end), '[87: "Zin twee."]');
+});
+
 test("findQuote finds a quote whatever its line breaks, and gives the place of the chunk's own text", () => {
   const chunk = [
     "Evenredigheidsbeginsel",
