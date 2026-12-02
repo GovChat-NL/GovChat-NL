@@ -229,12 +229,12 @@ export async function openManual(target = {}, { automatic = false } = {}) {
   updatePreferences();
   status('Handleiding laden…');
   try {
-    await loadToc();
+    const openingDocument = await loadToc();
     if (!dialog || serial !== operation) return;
-    if (target.id) await navigate(target.id, target.revision || current.revision);
+    if (target.id) await navigate(target.id, target.revision || current.revision, true, openingDocument);
     else if (target.toc) { dialog.article.replaceChildren(node('h2', 'Kies een onderwerp')); active = null; renderNav(); status('Kies een actueel onderwerp.'); }
     else if (!active) {
-      if (toc.sections[0]) await navigate(toc.sections[0].id, toc.revision);
+      if (toc.sections[0]) await navigate(toc.sections[0].id, toc.revision, true, openingDocument);
       else status('Er zijn geen onderwerpen zichtbaar voor jouw account.');
     } else status('');
   } catch (error) { if (dialog && serial === operation) showFailure(error); }
@@ -350,13 +350,16 @@ async function browserDocument(options) {
 
 async function loadToc() {
   const owner = dialog, serial = operation, generation = lifecycle;
-  const current = await manualRequest('toc');
+  // One fresh authenticated read validates TOC, tools and the opening passage
+  // together. It is local to this operation, never a cross-open access cache.
+  const current = await browserDocument();
   if (!dialog || dialog !== owner || serial !== operation || generation !== lifecycle) throw new ManualFailure('CANCELLED');
   if (current.revision !== config.revision) throw new ManualFailure('REVISION_CHANGED');
   toc = { ...current, sections: userSections(current), errorCategories: [], passages: [] };
   dialog.title.textContent = current.title;
   renderNav();
-  await loadTools(owner, serial, generation);
+  await loadTools(owner, serial, generation, current);
+  return current;
 }
 
 async function loadTools(owner, serial, generation, verifiedDocument = null) {
@@ -372,7 +375,8 @@ async function loadTools(owner, serial, generation, verifiedDocument = null) {
     const tools = projectManualTools(document, ids)?.filter(tool => tool.navigable).map(tool => ({
       id: tool.id, category: tool.category, name: tool.name, passageId: tool.passageId,
     })) || null;
-    const signature = JSON.stringify(tools);
+    const unknownCategories = tools ? ['action', 'retrieval'].filter(category => document.tools.some(tool => tool.category === category && tool.status === 'unknown')) : [];
+    const signature = JSON.stringify({ tools, unknownCategories });
     if (signature === owner.toolsSignature) return;
     owner.toolsSignature = signature;
     const scroll = owner.tools.scrollTop;
@@ -388,7 +392,8 @@ async function loadTools(owner, serial, generation, verifiedDocument = null) {
       const entries = tools.filter(tool => tool.category === category);
       const group = node('section', null, { class: 'gc-manual-tool-group', 'data-tool-category': category });
       group.append(node('h3', title));
-      if (!entries.length) group.append(node('p', 'Geen tools beschikbaar.'));
+      if (!entries.length) group.append(node('p', unknownCategories.includes(category)
+        ? 'De beschikbaarheid van tools kon niet worden vastgesteld.' : 'Geen tools beschikbaar.'));
       for (const tool of entries) {
         const row = node('div', null, { class: 'gc-manual-tool' });
         const name = node('button', tool.name, { type: 'button', 'aria-label': tool.name });
@@ -442,7 +447,7 @@ function renderNav() {
   if (dialog.validating) setAccessBusy(dialog, true);
 }
 
-async function navigate(id, revision, expand = true) {
+async function navigate(id, revision, expand = true, openingDocument = null) {
   if (!dialog || dialog.validating || dialog.sending) return;
   if (active === id && toc?.revision === revision) {
     // A click back on the visible passage cancels any intervening pending read.
@@ -458,7 +463,9 @@ async function navigate(id, revision, expand = true) {
   try {
     if (!toc || toc.revision !== revision) throw new ManualFailure('REVISION_CHANGED');
     if (!userPassages(toc).some(passage => passage.id === id)) throw new ManualFailure('PASSAGE_NOT_FOUND');
-    const result = await manualRequest('get', { id, revision });
+    const result = openingDocument
+      ? { revision: openingDocument.revision, passage: openingDocument.passages.find(passage => passage.id === id) }
+      : await manualRequest('get', { id, revision });
     if (!dialog || dialog.validating || serial !== operation) return;
     if (result.revision !== revision || !result.passage || result.passage.hiddenReasons) throw new ManualFailure('REVISION_CHANGED');
     if (result.passage.id !== id || !userKind(result.passage)) throw new ManualFailure('PASSAGE_NOT_FOUND');

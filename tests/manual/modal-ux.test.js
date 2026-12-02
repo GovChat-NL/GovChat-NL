@@ -101,6 +101,33 @@ function fixture() {
     ],
   };
 }
+
+test('opening uses one fresh authorized document for navigation, tools and the first passage', async t => {
+  const h = harness(t);
+  await h.openManual();
+  const reads = h.calls.map(call => call.route);
+  console.info('manual opening request sequence:', reads.join(' -> '));
+  assert.deepEqual(reads, ['config', 'document']);
+  assert.match(h.document.querySelector('.gc-manual-pane').textContent, /Veilige intro/);
+  await h.navigate('topic', 'r1');
+  assert.equal(h.calls.at(-1).route, 'get');
+  assert.match(h.document.querySelector('.gc-manual-pane').textContent, /Veilige tekst/);
+});
+
+test('unknown availability is not presented as an empty category and refresh updates that distinction', async t => {
+  const response = fixture();
+  response.tools = [{ id: 'nos', name: 'Nieuws', category: 'retrieval', status: 'unknown', passageId: 'toc' }];
+  const h = harness(t, response);
+  await h.openManual();
+  const category = () => h.document.querySelector('[data-tool-category="retrieval"]');
+  assert.match(category().textContent, /kon niet worden vastgesteld/);
+  assert.doesNotMatch(category().textContent, /Geen tools beschikbaar/);
+  response.tools[0].status = 'disabled';
+  h.setResponse(response);
+  await h.context.recheckManual(true, true);
+  assert.match(category().textContent, /Geen tools beschikbaar/);
+  assert.doesNotMatch(category().textContent, /kon niet worden vastgesteld/);
+});
 test('no search UI or requests; qualified chatbot introduction; compact chapter TOC follows active passage', async t => {
   const h = harness(t); await h.openManual();
   assert.equal(h.document.getElementById('gc-manual-search'), null);
@@ -269,7 +296,8 @@ test('manual question explicit click sends once, preserves draft, and never rout
   assert.equal(draft, '  Existing draft\n '); assert.equal(sends, 1); assert.equal(focused, true);
   assert.equal(h.document.querySelector('.gc-manual-draft-decision'), null);
   assert.equal(h.window.location.search, ''); assert.equal(h.window.location.pathname, '/c/new');
-  assert.equal(h.calls.filter(call => call.route === 'get' && call.params.id === 'topic').length, 2);
+  // Opening reuses its fresh document; handoff still performs its own get.
+  assert.equal(h.calls.filter(call => call.route === 'get' && call.params.id === 'topic').length, 1);
 });
 
 test('current empty permission scope cannot authorize handoff despite previously readable passage', async t => {
@@ -283,7 +311,8 @@ test('current empty permission scope cannot authorize handoff despite previously
   h.document.getElementById('gc-manual-question').value = 'Question';
   h.document.querySelector('.gc-manual-question button').click(); await settle();
   assert.equal(commits, 0);
-  assert.equal(h.calls.filter(call => call.route === 'get' && call.params.id === 'topic').length, 1);
+  // The current TOC denial prevents even a handoff get; opening needed none.
+  assert.equal(h.calls.filter(call => call.route === 'get' && call.params.id === 'topic').length, 0);
   assert.equal(h.document.querySelector('.gc-manual-article'), null);
   assert.equal(h.document.querySelector('[aria-current="page"]'), null);
 });

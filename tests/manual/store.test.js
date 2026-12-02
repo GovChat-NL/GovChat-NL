@@ -84,3 +84,60 @@ test("profile/deployment/admin precedence preserves explicit empty/false and fie
   state = store.reset("organization.helpdeskEmail", state); assert.equal(state.model.organization.helpdeskEmail, "deployment@example.org"); assert.equal(state.model.autoOpen, "never");
   state = store.reset("autoOpen", state); assert.equal(state.model.autoOpen, "new-revision"); assert.equal(state.model.enabled, false);
 });
+
+test("warm publication reuses validated storage but never user permissions or caller-mutated admin models", t => {
+  const { store } = setup(t);
+  store.publish(store.save(fixture(), store.adminState()));
+  store.document();
+  const read = fs.readFileSync;
+  let diskReads = 0;
+  fs.readFileSync = function (input) { if (typeof input === "number") diskReads++; return read.apply(this, arguments); };
+  try {
+    store.metadata(); store.metadata();
+    const allowed = store.document({ capabilities: ["chat", "prompts"], rights: ["prompts.share"] });
+    assert.ok(allowed.passages.some(p => p.id === "secret"));
+    assert.ok(!store.document({ capabilities: ["chat", "prompts"], rights: [] }).passages.some(p => p.id === "secret"));
+    const admin = store.adminState(); admin.model.sections[0].title = "Not saved";
+    assert.equal(store.document().sections[0].title, "Welkom");
+    assert.equal(diskReads, 0);
+  } finally { fs.readFileSync = read; }
+});
+
+test("warm cache detects same-size edits with restored mtime, atomic replacement and corrupt storage", t => {
+  const { store } = setup(t);
+  store.publish(store.save(fixture(), store.adminState()));
+  const file = path.join(store.directory, "state.json"), original = fs.readFileSync(file, "utf8"), stat = fs.statSync(file);
+  store.metadata();
+  const state = JSON.parse(original); state.live.model.sections[0].title = "Anders";
+  const edited = JSON.stringify(state) + "\n"; assert.equal(edited.length, original.length);
+  fs.writeFileSync(file, edited); fs.utimesSync(file, stat.atime, stat.mtime);
+  assert.equal(store.document().sections[0].title, "Anders");
+  const replacement = path.join(store.directory, "replacement.json");
+  fs.writeFileSync(replacement, original); fs.renameSync(replacement, file);
+  assert.equal(store.document().sections[0].title, "Welkom");
+  fs.writeFileSync(file, "x".repeat(Buffer.byteLength(original))); fs.utimesSync(file, stat.atime, stat.mtime);
+  assert.equal(store.metadata().enabled, false);
+  assert.throws(() => store.document(), e => e.code === "MANUAL_UNAVAILABLE");
+});
+
+test("warm publication cannot bypass block markers, locks, symlink replacement or deletion", t => {
+  const { store } = setup(t);
+  store.publish(store.save(fixture(), store.adminState()));
+  const file = path.join(store.directory, "state.json"), saved = path.join(store.directory, "saved.json");
+  for (const marker of ["blocked.json", "write.lock"]) {
+    store.metadata();
+    fs.writeFileSync(path.join(store.directory, marker), "{}");
+    assert.equal(store.metadata().enabled, false);
+    assert.throws(() => store.document(), e => e.code === "MANUAL_UNAVAILABLE");
+    fs.unlinkSync(path.join(store.directory, marker));
+    assert.equal(store.metadata().enabled, true);
+  }
+  fs.renameSync(file, saved); fs.symlinkSync(saved, file);
+  assert.equal(store.metadata().enabled, false);
+  assert.throws(() => store.document(), e => e.code === "MANUAL_UNAVAILABLE");
+  fs.unlinkSync(file); fs.renameSync(saved, file);
+  assert.equal(store.metadata().enabled, true);
+  fs.unlinkSync(file);
+  assert.equal(store.metadata().enabled, false);
+  assert.throws(() => store.document(), e => e.code === "MANUAL_UNAVAILABLE");
+});
