@@ -1,13 +1,127 @@
 # Central document library — independent validation
 
 Scope: the central document library, scheduled n8n ingestion and mandatory
-version-bound LLM summaries. The results below record validation performed before
-the final integration onto the latest dev. No production deployment, installation
-workflow import or modification of pre-existing running containers was performed.
+version-bound LLM summaries. Final and historical results are distinguished below.
+No production deployment, installation workflow import or modification of
+pre-existing running containers was performed.
 
 The independent review used base 55e58d1b0ccc3d6d1e626028fcf799e0934440cd.
 Post-rebase validation is recorded separately; these historical counts must not
 be interpreted as tests of a different revision.
+
+## Final focused validation — 2026-12-02
+
+After rebasing onto dev **c086e3c**, the retrieval workflow generator was fixed to
+normalize embedded function source to LF. A new regression evaluates the generator
+from both LF and CRLF source and requires identical exported Code nodes. This fixes
+the feature export comparison failure described in the historical run below; it
+does not change the retrieval contract or any unrelated OBV/native fixture.
+
+The complete focused Linux command returned **exit 0**, including all setup and
+cleanup, with no failed or skipped tests:
+
+| Final focused suite | Passed |
+| --- | ---: |
+| Backend | 90 |
+| Admin/UI/retrieval/ingestion, including LF/CRLF regression | 60 |
+| Invocation guard | 1 |
+| Pinned native n8n binding and OBV parameter compatibility | 25 |
+| MCP runner sandbox / native expressions | 6 / 4 |
+| Compose/config/docs / related configuration | 19 / 22 |
+
+Command: [focused Linux driver](../tests/document-library-runtime/run-linux-suites.py:1),
+with the `--focused` option. Exact commands and logs are outside Git in temporary
+artifact directory **dl-final-76df992ea488-results**. The post-rebase full-runtime
+success below remains the end-to-end evidence; the final change only canonicalizes
+generated source line endings and adds its regression. Broad baseline failures
+and production acceptance gates remain explicitly open.
+
+## Historical post-rebase validation — 2026-12-02
+
+Validated feature **aa7166258f6a2fbabc1ce54783cb56d0472103fe** on fetched dev base
+**c086e3c94d894db475a3d8cce5071f75ac545608**. Only this feature worktree was used;
+no deployment, commit, push or replacement of the latest-dev generated workflow
+was performed. Both ingest-history and library imports/route registrations survive
+in [the Admin server](../services/admin-overlay/admin/server.js:21). The OBV search
+export, input helper and history module have no feature delta from dev; the
+orchestrator's complete OBV tool node is identical to dev, retaining nightly-dataset
+parameters and exact-document-reference integration.
+
+Counts below are per invocation, not deduplicated coverage. The checked-in
+[focused command: python -B tests/document-library-runtime/run-linux-suites.py --focused](../tests/document-library-runtime/run-linux-suites.py:1)
+returned **exit 1**, not green; every setup/cleanup and every other focused suite
+returned exit 0, with no skips. Supplemental invocations reused its offline,
+read-only Linux container constraints and existing images, with exact commands/logs
+outside Git (artifact directory tokens listed below).
+
+| Post-rebase check | Exit | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: | ---: |
+| Python 3.14.4 library backend | 0 | 90 | 0 | 0 |
+| Five feature files | 1 | 58 | 1 | 0 |
+| Invocation guard / installed native library guard, separate invocations | 0 / 0 | 1 / 1 | 0 / 0 | 0 / 0 |
+| Pinned n8n 2.25.7 native binding, including updated OBV parameters | 0 | 25 | 0 | 0 |
+| MCP runner sandbox / native expressions, separate invocations | 0 / 0 | 6 / 4 | 0 / 0 | 0 / 0 |
+| Compose/config/docs / related Linux Git configuration, separate invocations | 0 / 0 | 19 / 22 | 0 / 0 | 0 / 0 |
+| Latest-dev bootstrap/OBV/history, eleven Node files | 1 | 83 | 1 | 3 |
+| OBV nightly / statistics / ingest / refresh, separate Python invocations | 0 / 0 / 0 / 0 | 28 / 49 / 59 / 18 | 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 |
+| Regression-runner Python tests | 0 | 21 | 0 | 0 |
+| Broad current selection | 1 | 394 | 20 | 11 |
+| Same broad selection on actual c086e3c dev archive | 1 | 394 | 20 | 11 |
+
+Structural workflow validation returned exit 0: **27 exports, 27 unique IDs**.
+The [bootstrap generator fixture](../tests/agents/pr13-bootstrap-integration.test.js:63)
+passed two-run idempotence across every discovered export without writing this
+checkout. [Manual command: python -B scripts/build-manual-content.py --check](../scripts/build-manual-content.py:203)
+returned exit 0: **13 chapters, 65 topics, 742 catalog articles**. Python suites used
+unittest discovery with the corresponding nightly/statistics/ingest/refresh filename
+patterns; the regression-runner selection used discovery under the tests directory.
+
+Remaining reproducibility blockers are not relabeled passes:
+
+- The [library export comparison](../tests/orchestrator/document-library-integration.test.cjs:63)
+  fails on embedded function CRLF/LF differences. An actual pre-rebase feature
+  **5e48e19** archive rerun reproduced it: **exit 1, 16 passed, 1 failed, 0 skipped**.
+- The [public-links renderer comparison](../tests/agents/openbesluitvorming-public-links.test.js:79)
+  is the latest-dev selection's sole failure. Actual **c086e3c** baseline archive
+  runs with LF and CRLF outer export lines each returned **exit 1, 9 passed,
+  1 failed, 0 skipped**. This is pre-existing renderer/export drift, not evidence
+  to replace latest-dev OBV code with an older generated base. The three related
+  skips were two optional live-Qdrant checks and optional Compose rendering.
+- The broad current run retains **20 failures and 11 skips**, including the
+  historical image-generation, native LibreChat/bridge fixture/dependency failures
+  and wrong-general-image MCP check. The proper-image MCP rerun passed 4/4, but
+  does not erase that broad failure. The actual **c086e3c** archive rerun returned
+  **exit 1, 394 passed, 20 failed, 11 skipped**, with the **same 20 failing test
+  names**, establishing these as pre-existing in this image/fixture environment.
+  Historical results below remain unchanged. No genuine rebase regression was
+  identified, so no application/generator/test fix was made.
+
+[Full command: python -B tests/document-library-runtime/run.py](../tests/document-library-runtime/run.py:1)
+returned **exit 0** in disposable project **dl-validation-d5bb65ba4b**. Real Tika
+PDF parsing, Qdrant, current backend/gateway, n8n 2.25.7 and matching external
+runners passed all nine runtime assertions together. Scheduled execution IDs
+**1, 6, 11** were successful trigger-mode executions; counts were **3 starts,
+5 polls, 3 retrieval chains, 13 chat calls, 5 embeddings, 3 summaries, 10 retrieval
+gateway requests** (plus the later recovery request). Failed-summary replacement
+retained the old publication; policy disabling did not stop scheduled ingestion;
+new exact-version reads, stale/revoked denial, tombstones, zero vectors and durable
+original/passage/obsolete-summary cleanup passed. The actual overload/abort/recovery
+probe passed. Backend peak was **60,948,480 / 536,870,912 bytes**; gateway peak was
+**142,774,272 / 402,653,184 bytes**. All six containers had read-only roots, bounded
+CPU/memory/PIDs, no OOM, no published ports and only the internal project network;
+n8n/runners had no backend credential environment. Cleanup removed all owned
+containers/volumes/networks and verified every pre-existing container ID still
+running. Embedding/chat/summary models were **synthetic, not a real provider**;
+production/model-quality and other acceptance gates below remain open.
+
+Offline artifact directory tokens: **dl-final-0d4c6a2d8b3a-results** (focused),
+**dl-final-378e050ed083-results** (supplemental/current broad and initial baseline
+setup failures), **dl-final-0317ebcb648c-results** (OBV baseline), and
+**dl-final-46fbb4202198-results** (archive baseline retry). Initial archive tests
+stopped before execution with Docker exit 125 because an empty dependency mount
+point was absent; the retry creates it only in disposable archives. A preliminary
+diagnostic launcher also stopped before tests on a missing import; it created no
+Docker resources. Neither setup failure counts as baseline test evidence.
 
 ## Reviewed fixes
 

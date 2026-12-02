@@ -70,6 +70,18 @@ test("workflow export is reproducible and tool applies to both trusted chat bran
   assert.match(builder.DESCRIPTION, /Passages zijn geen pagina/);
   assert.equal(builder.documentLibraryWorkflow().settings.saveDataSuccessExecution, "none");
 });
+test("workflow Code source is identical for LF and CRLF checkouts", () => {
+  const vm = require("node:vm");
+  const source = fs.readFileSync(path.join(root, "scripts/orchestrator-document-library-workflow.js"), "utf8").replace(/\r\n?/g, "\n");
+  const generate = text => {
+    const context = { module: { exports: {} }, require, Buffer };
+    vm.runInNewContext(text, context);
+    return JSON.parse(JSON.stringify(context.module.exports.documentLibraryWorkflow()));
+  };
+  const expected = generate(source);
+  assert.deepEqual(generate(source.replace(/\n/g, "\r\n")), expected);
+  for (const node of expected.nodes) if (node.parameters.jsCode) assert.doesNotMatch(node.parameters.jsCode, /\r/);
+});
 test("applicator is idempotent and preserves unrelated tools, MCP, descriptions and explicit disable", () => {
   const original = load(); original.nodes.find(node => node.id === "ToolDocumentLibrary").disabled = true;
   original.nodes.find(node => node.id === "ToolManual").parameters.toolDescription = "Synthetic custom manual override";

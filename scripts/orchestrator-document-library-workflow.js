@@ -66,14 +66,16 @@ function formatResult(body, request) {
 }
 
 function documentLibraryWorkflow() {
+  // Function source inherits checkout line endings; exported Code nodes must not.
+  const source = fn => fn.toString().replace(/\r\n?/g, "\n");
   return { id: ID, name: NAME, active: true, nodes: [
     { id: "trigger", name: "Document Library Input", type: "n8n-nodes-base.executeWorkflowTrigger", typeVersion: 1.1, position: [0, 0], parameters: { inputSource: "workflowInputs", workflowInputs: { values: [{ name: "request", type: "string" }] } } },
-    { id: "prepare", name: "Prepare Document Library Request", type: "n8n-nodes-base.code", typeVersion: 2, position: [220, 0], parameters: { jsCode: `${validateRequest.toString()}\nvalidateRequest($json.request);\nconst token = String($env.API_PROXY_TOKEN || $env.CRAWLER_INTERNAL_TOKEN || $env.N8N_WEBHOOK_TOKEN || '').trim();\nif (!token) throw new Error('DOCUMENT_LIBRARY_AUTH_UNAVAILABLE');\nconst base = String($env.CRAWLER_ADMIN_BASE_URL || 'http://govchat-overlay-admin:3002').replace(/\\/$/, '');\nconst { URL } = require('url');\nconst url = new URL(base);\nif (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname !== '/') throw new Error('DOCUMENT_LIBRARY_CONFIG_UNAVAILABLE');\nreturn [{json:{request:$json.request,token,url:base + '/api/document-library/tools'}}];` } },
+    { id: "prepare", name: "Prepare Document Library Request", type: "n8n-nodes-base.code", typeVersion: 2, position: [220, 0], parameters: { jsCode: `${source(validateRequest)}\nvalidateRequest($json.request);\nconst token = String($env.API_PROXY_TOKEN || $env.CRAWLER_INTERNAL_TOKEN || $env.N8N_WEBHOOK_TOKEN || '').trim();\nif (!token) throw new Error('DOCUMENT_LIBRARY_AUTH_UNAVAILABLE');\nconst base = String($env.CRAWLER_ADMIN_BASE_URL || 'http://govchat-overlay-admin:3002').replace(/\\/$/, '');\nconst { URL } = require('url');\nconst url = new URL(base);\nif (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname !== '/') throw new Error('DOCUMENT_LIBRARY_CONFIG_UNAVAILABLE');\nreturn [{json:{request:$json.request,token,url:base + '/api/document-library/tools'}}];` } },
     { id: "http", name: "Call Document Library Gateway", type: "n8n-nodes-base.httpRequest", typeVersion: 4.2, position: [440, 0], parameters: {
       method: "POST", url: "={{ $json.url }}", sendHeaders: true, headerParameters: { parameters: [{ name: "Authorization", value: "={{ 'Bearer ' + $json.token }}" }] },
       sendBody: true, specifyBody: "json", jsonBody: "={{ $json.request }}", options: { timeout: 35000, redirect: { redirect: { followRedirects: false } }, response: { response: { responseFormat: "json", neverError: true } } },
     } },
-    { id: "result", name: "Return Document Library Sources", type: "n8n-nodes-base.code", typeVersion: 2, position: [660, 0], parameters: { jsCode: `${formatResult.toString()}\nreturn [{json:{response:formatResult($json, JSON.parse($('Document Library Input').first().json.request))}}];` } },
+    { id: "result", name: "Return Document Library Sources", type: "n8n-nodes-base.code", typeVersion: 2, position: [660, 0], parameters: { jsCode: `${source(formatResult)}\nreturn [{json:{response:formatResult($json, JSON.parse($('Document Library Input').first().json.request))}}];` } },
   ], connections: {
     "Document Library Input": { main: [[{ node: "Prepare Document Library Request", type: "main", index: 0 }]] },
     "Prepare Document Library Request": { main: [[{ node: "Call Document Library Gateway", type: "main", index: 0 }]] },
