@@ -1290,23 +1290,35 @@
   opacity: 0.9;
 }
 
-/* The number of a citation in the text of a report. */
+/* The number of a citation in the text of a report. The number is raised
+   with `top` and not with vertical-align, so the lines of the text keep
+   the same distance. */
 .gc-bk-ref {
-  margin-left: 2px;
-  padding: 0 5px;
+  position: relative;
+  top: -0.45em;
+  padding: 1px 3px;
   font-size: 10px;
-  font-weight: 700;
-  line-height: 1.5;
-  vertical-align: super;
-  color: #1e3a8a;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  border-radius: 999px;
+  font-weight: 600;
+  line-height: 1.2;
+  vertical-align: baseline;
+  color: #2563eb;
+  background: none;
+  border: 0;
+  border-radius: 4px;
   cursor: pointer;
+  transition: background-color 0.12s;
 }
 
-.gc-bk-ref:hover {
+/* Without the pointer on it the number has no background, so it reads as
+   a footnote. The background shows that the number is a button. */
+.gc-bk-ref:hover,
+.gc-bk-ref:focus-visible {
   background: #dbeafe;
+}
+
+.gc-bk-ref:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 1px;
 }
 
 /* --- Modals (source preview and step explanation) ----------------------- */
@@ -1576,9 +1588,12 @@
 
 .dark .gc-bk-citation-btn,
 .dark .gc-bk-ref {
-  color: #bfdbfe;
-  background: #1f2937;
-  border-color: #1e40af;
+  color: #93c5fd;
+}
+
+.dark .gc-bk-ref:hover,
+.dark .gc-bk-ref:focus-visible {
+  background: #1e3a8a;
 }
 
 .dark .gc-bk-doc-quote {
