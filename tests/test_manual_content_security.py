@@ -87,8 +87,9 @@ class ContentSecurityTests(unittest.TestCase):
             self.assertEqual(cat, 'appendix-errors', code)
             self.assertIn(phrase, article['content'].lower(), code)
 
-    def test_snapshot_has_only_explicit_inventory_doc_and_new_dependencies(self):
+    def test_snapshot_has_only_explicit_manual_docs_and_new_dependencies(self):
         self.assertTrue(runner.public_path('docs/manual-error-inventory.json'))
+        self.assertTrue(runner.public_path('docs/manual-content.json'))
         self.assertFalse(runner.public_path('docs/private-review.json'))
         for path in ['scripts/manual_catalog_content.py', 'tests/test_manual_content_security.py', 'tests/manual/content-security-review.test.js']:
             self.assertIn(path, runner.NEW_FILES)
@@ -96,12 +97,13 @@ class ContentSecurityTests(unittest.TestCase):
             destination = Path(directory)
             # Ook werken in de runner-snapshot zelf: die heeft bewust geen tracked Git-
             # index. Supply alleen de concrete publieke inventory/build dependencies.
-            names = inventory.repo_sources() + ['docker-compose.yml', 'docs/manual-error-inventory.json']
+            names = inventory.repo_sources() + ['docker-compose.yml', 'docs/manual-error-inventory.json', 'docs/manual-content.json']
             names += [f'{folder}/{name}' for folder in ['overlay/defaults', 'services/admin-overlay/admin/defaults']
                       for name in ['manual.json', 'manual-limburg.json', 'help-content.json']]
             with patch.object(runner.subprocess, 'check_output', return_value=('\0'.join(names) + '\0').encode()):
                 runner.snapshot(destination)
             self.assertTrue((destination / 'docs/manual-error-inventory.json').is_file())
+            self.assertTrue((destination / 'docs/manual-content.json').is_file())
             subprocess.run([sys.executable, 'scripts/manual-error-inventory.py'], cwd=destination, check=True, capture_output=True)
             subprocess.run([sys.executable, 'scripts/build-manual-content.py', '--check'], cwd=destination, check=True, capture_output=True)
 
