@@ -115,15 +115,20 @@ export function setupChat(store, { refreshState, versionId }) {
   let attachPanelOpen = false;
   const failedEl = requireElement("gc-bk-send-failed");
   const failedTextEl = requireElement("gc-bk-send-failed-text");
-  // The request that got no answer, for the retry button; null when the
-  // last request was answered.
+  const retryBtn = requireElement("gc-bk-send-retry");
+  // The request that got no answer (for the retry button) or an error of
+  // the page; null when there is neither.
   let failed = null;
 
-  /** Shows above the text field why a request got no answer; null hides it. */
+  /** Shows above the text field why a request got no answer; null hides it.
+   *  A failure with only a `text` is an error of the page itself: it is
+   *  shown as is, without the retry button. */
   function showFailure(next) {
     failed = next;
     failedEl.hidden = !failed;
     if (!failed) return;
+    retryBtn.hidden = Boolean(failed.text);
+    if (failed.text) return void (failedTextEl.textContent = failed.text);
     const what = failed.message ? "Je bericht is niet beantwoord" : `Deelstap ${failed.substep.label} is niet uitgewerkt`;
     failedTextEl.textContent = `${what}: ${failed.reason}.`;
   }
@@ -173,9 +178,11 @@ export function setupChat(store, { refreshState, versionId }) {
    *  from its first message, so a document can be added after that. */
   async function addDocuments(files) {
     if (!state.conversationId) {
-      store.addMessage("assistant", "Beschrijf eerst je casus. Daarna kun je documenten toevoegen.", { notice: true });
+      showFailure({ text: "Beschrijf eerst je casus. Daarna kun je documenten toevoegen.", session: state.session });
       return;
     }
+    const session = state.session;
+    const errors = [];
     let added = false;
     for (const file of files) {
       try {
@@ -183,9 +190,11 @@ export function setupChat(store, { refreshState, versionId }) {
         await addCaseDocument(state.conversationId, file);
         added = true;
       } catch (err) {
-        store.addMessage("assistant", `Het document "${file.name}" is niet toegevoegd: ${reasonOf(err)}.`, { notice: true });
+        errors.push(`Het document "${file.name}" is niet toegevoegd: ${reasonOf(err)}.`);
       }
     }
+    if (errors.length && state.session === session) showFailure({ text: errors.join(" "), session });
+    else if (failed?.text && failed.session === session) showFailure(null);
     if (added) attachPanelOpen = true;
     loadDocuments();
   }
@@ -285,12 +294,12 @@ export function setupChat(store, { refreshState, versionId }) {
       const answer = String(result.text || "").trim();
       if (pendingMessage) store.updateMessage(pendingMessage, { pending: false, text: answer });
       // When the store cannot be read, only the cards are behind, so that
-      // is a message of its own and not an error in place of the answer.
+      // is a notice of its own and not an error in place of the answer.
       let stored = [];
       try {
         stored = await refreshState(state.conversationId);
       } catch (err) {
-        store.addMessage("assistant", `De kaarten zijn niet bijgewerkt: ${reasonOf(err)}. Open de casus opnieuw om ze bij te werken.`, { notice: true });
+        if (stillOpen()) showFailure({ text: `De kaarten zijn niet bijgewerkt: ${reasonOf(err)}. Open de casus opnieuw om ze bij te werken.`, session });
       }
       // Only text comes back with the answer. Which step gave it, the store
       // knows.
@@ -338,7 +347,7 @@ export function setupChat(store, { refreshState, versionId }) {
     store.startNewSession();
     noteEl.hidden = false;
   });
-  requireElement("gc-bk-send-retry").addEventListener("click", () => {
+  retryBtn.addEventListener("click", () => {
     if (!failed.message) return ask(failed.substep, "");
     if (!chatInputEl.value.trim()) chatInputEl.value = failed.message;
     sendUserMessage();
