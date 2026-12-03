@@ -8378,7 +8378,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-source-status.js",
-      "sha256": "e60e486ff8e288c0f99824f69fd1b784015d73460252c7a047bd6ff29749535c",
+      "sha256": "0a75367ec0154efb28d55a56d9769e4e3e2fd0fa560588eb3a324c08c2832d0e",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
