@@ -23,7 +23,7 @@ class HistoryTests(unittest.TestCase):
 
     def sanitize_fixture(self, value):
         return history.sanitize({'source': value['source'], 'day': value['day'],
-            'status': value['session_status'], 'started_at': value['claimed_at'],
+            'status': value['session_status'], 'started_at': value.get('claimed_at'),
             'ended_at': value.get('ended_at'), 'summary': json.dumps({
                 'session': value['session'], 'complete': value.get('corpus', {}).get('complete'),
                 'counts': value.get('corpus', {}).get('checkpoint_counts')})})
@@ -42,7 +42,7 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(rows[2]['session']['inventory']['article']['enumerated'], 5)
         self.assertEqual(rows[2]['session']['coverage']['attachments'], 'disabled')
         self.assertTrue(rows[2]['session']['coverage']['scoped_complete'])
-        for row in rows[2:]:
+        for row in rows[2:5]:
             self.assertTrue(all(v is None for v in row['corpus'].values()))
             self.assertIsNone(row['session']['attempts'])
             self.assertIsNone(row['session']['new'])
@@ -53,6 +53,12 @@ class HistoryTests(unittest.TestCase):
         self.assertIsNone(rows[4]['session']['processed'])
         self.assertIsNone(rows[4]['session']['inventory']['article']['enumerated'])
         self.assertEqual(rows[4]['session']['coverage']['articles'], 'unknown')
+        for row, counters in zip(rows[5:], [(6, 3, 2, 1, 4), (1, 1, 0, 0, 0)]):
+            self.assertIsNone(row['started_at'])
+            self.assertTrue(all(v is None for v in row['corpus'].values()))
+            self.assertIsNone(row['session']['new'])
+            self.assertEqual(tuple(row['session'][key] for key in
+                ('attempts', 'completed_attempts', 'failed_attempts', 'unfinished_attempts', 'retries')), counters)
 
     def test_strict_types_bounds_enums_and_bounded_error_groups(self):
         for bad in (True, False, '1', [], {}, -1, 0.5, float('nan'), float('inf'), 10**1000):
