@@ -122,14 +122,18 @@ def read(db, session_id):
         for entity, value in db.execute('SELECT entity_id,progress FROM ingest_outcomes WHERE session_id=?', (session_id,)):
             for key, count in json.loads(value or '{}').items():
                 if key in PROGRESS and type(count) is int and 0 <= count <= 1000000:
-                    if key == 'pdf_pages_total':
+                    if key in ('pdf_pages_total', 'pdf_non_text_pages'):
                         # Repeated deliveries inspect the same manifest. Do not
                         # multiply its page count by the number of resumptions.
-                        observed_pages[entity] = max(observed_pages.get(entity, 0), count)
+                        identity = (key, entity)
+                        observed_pages[identity] = max(observed_pages.get(identity, 0), count)
                     else:
                         progress[key] = progress.get(key, 0) + count
         if observed_pages:
-            progress['pdf_pages_total'] = sum(observed_pages.values())
+            for key in ('pdf_pages_total', 'pdf_non_text_pages'):
+                values = [value for (kind, _), value in observed_pages.items() if kind == key]
+                if values:
+                    progress[key] = sum(values)
     if {'stage', 'reason'} <= columns:
         errors = [{'stage': s if s in STAGES else 'worker', 'reason': r if r in REASONS else 'unexpected', 'count': n}
                   for s, r, n in db.execute("SELECT stage,reason,count(*) FROM ingest_outcomes WHERE session_id=? AND outcome='failure' GROUP BY stage,reason", (session_id,))]

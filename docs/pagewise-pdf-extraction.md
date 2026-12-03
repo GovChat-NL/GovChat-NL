@@ -21,9 +21,12 @@ independently. Cache reuse does not count as a new extraction call.
 The document is assembled in original page order only after exact manifest
 cardinality, page hashes, text hashes and all required page outcomes are verified.
 Character and byte budgets apply to the entire assembled document and all
-attachments, not just individual pages. An empty OCR result is not assumed to
-be a blank page. Only a page whose content stream is structurally absent/empty
-may be recorded as blank; an entirely empty document is rejected.
+attachments, not just individual pages. An empty plaintext OCR result is not
+assumed to be a blank page. Structurally empty pages are distinguished from
+pages with no recognizable text. The latter require a bounded structured Tika
+metadata response proving a single parsed PDF page, permitted extraction and
+no parser exception. They are counted separately and do not guarantee semantic
+OCR accuracy. An entirely empty document is rejected.
 
 The page cache is not an index acknowledgement. Existing embedding, Qdrant
 acknowledgement and transactional checkpoint/outcome rules still decide whether
@@ -36,6 +39,11 @@ resumptions and are not corpus totals. The existing Tika stage timer covers each
 attachment-level extraction delivery, including cache validation; page counters
 describe the finer-grained work rather than implying that the stage call count
 equals the number of remote page requests.
+
+Signature-only form metadata is permitted, but is not inherited by independent
+page PDFs. Interactive text/input forms, XFA, scripts, embedded files and external
+actions remain rejected. The splitter returns only bounded safe rejection codes;
+parser exception bodies, source locators and page content never enter history.
 
 ## Operator controls
 

@@ -8208,7 +8208,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/ingest-history.js",
-      "sha256": "6b25e6234f1a648e4081023d268003249fa8724d7173cec6eabcfffcf0addd3d",
+      "sha256": "08a2e4456aa0f9ef588a0a1cec2393db7318989abafdd489c2022055b30df0cc",
       "entries": [
         {
           "code": "invalid_response",
@@ -11311,14 +11311,14 @@
     {
       "origin": "repo",
       "path": "services/openbesluitvorming-ingest/observation.py",
-      "sha256": "1de670fcdbe23975cdeb4164d6b562587f964f30b4f71e583f2a3b086c91bf37",
+      "sha256": "becb0b93647d4be5386ce84a997ab24e085020ef3fe1c21b503223482214d943",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "services/openbesluitvorming-ingest/pdf_pages.py",
-      "sha256": "8e1ec394cb8b63888542f6cc06f4d6591046fc27010145f009b10d5d7500273c",
+      "sha256": "e6090eadb6dff64a3e882e137cfb98fc2ea87df2769f9c9435ef916c91ea5e21",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -11436,7 +11436,7 @@
     {
       "origin": "repo",
       "path": "services/openbesluitvorming-nightly/history.py",
-      "sha256": "781c92d0ba0546890c73529b50161ffe6403099c462339adb8dae264c77d56af",
+      "sha256": "c35c3fe37fca65d4aadee812487d9023163bcf49e7a9898316a6b596efd2d732",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },

@@ -41,6 +41,11 @@ const jobs = require('./ingest-history-fixture.json');
         assert.match(await rows.nth(1).innerText(), /Gemeten sessie: afgerond met fouten/);
         assert.match(await rows.nth(1).innerText(), /Taakuitkomsten: 6/);
         assert.match(await rows.nth(1).innerText(), /Pogingen: 7 \/ retries: 3/);
+        const pdfWork = await rows.nth(1).locator('td').nth(5).innerText();
+        for (const text of ['PDF-pagina’s in onderzochte documenten: 200',
+          'Nieuw geëxtraheerde pagina’s: 10 / cachehergebruik: 150',
+          'Pagina-pogingen: 12 / fouten: 2', 'Onderbroken batches: 1',
+          'Geverifieerde pagina’s zonder herkenbare tekst: 3']) assert.ok(pdfWork.includes(text), text);
         assert.match(await rows.nth(1).innerText(), /dead_letter: 4/);
         assert.match(await rows.nth(2).innerText(), /opgesomd 5/);
         assert.match(await rows.nth(2).innerText(), /Bevestigde writes: 2/);

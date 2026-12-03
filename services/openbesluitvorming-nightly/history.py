@@ -136,7 +136,7 @@ def session(value):
                ('new', 'updated', 'deleted', 'processed', 'failures', 'dead_letters')},
             **{key: count(value.get(key)) if claims_measured else None for key in ('attempts', 'retries')},
             'pdf_progress': {key: count(value['pdf_progress'].get(key), maximum=1000000) for key in
-                ('pdf_pages_total', 'pdf_pages_completed', 'pdf_pages_reused', 'pdf_page_attempts', 'pdf_page_failures', 'pdf_incomplete')}
+                ('pdf_pages_total', 'pdf_pages_completed', 'pdf_pages_reused', 'pdf_page_attempts', 'pdf_page_failures', 'pdf_incomplete', 'pdf_non_text_pages')}
                 if claims_measured and isinstance(value.get('pdf_progress'), dict) and value['pdf_progress'] else None,
             'claim_evidence': 'persisted_session_claims' if claims_measured else 'unknown',
             'task_seconds': number(value.get('task_seconds')),

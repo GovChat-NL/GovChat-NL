@@ -41,7 +41,8 @@ async function load() {
         '\nPDF-pagina’s in onderzochte documenten: '+show(s.pdf_progress?.pdf_pages_total)+
         '\nNieuw geëxtraheerde pagina’s: '+show(s.pdf_progress?.pdf_pages_completed)+' / cachehergebruik: '+show(s.pdf_progress?.pdf_pages_reused)+
         '\nPagina-pogingen: '+show(s.pdf_progress?.pdf_page_attempts)+' / fouten: '+show(s.pdf_progress?.pdf_page_failures)+
-        '\nOnderbroken batches: '+show(s.pdf_progress?.pdf_incomplete);
+        '\nOnderbroken batches: '+show(s.pdf_progress?.pdf_incomplete)+
+        '\nGeverifieerde pagina’s zonder herkenbare tekst: '+show(s.pdf_progress?.pdf_non_text_pages)+' (geen garantie van OCR-nauwkeurigheid)';
       const queues = ['pending','processing','retry','dead_letter'].map(k=>k+': '+show(c.checkpoint_counts?.[k])).join('\n')+'\nDead letters bij sessie-einde (cumulatief): '+show(s.dead_letters);
       const scope = topdesk ? 'Artikelen: '+coverage(s.coverage?.articles)+'\nBijlagen: '+coverage(s.coverage?.attachments)+'\nScope compleet: '+flag(s.coverage?.scoped_complete)+'\nCorpus: onbekend' :
         'Corpuscheckpoint: '+flag(c.complete)+' (geen onafhankelijke bronverificatie)\nBrondekking: onbekend';

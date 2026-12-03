@@ -22,6 +22,7 @@
       "started_at": "2026-12-02T01:01:00Z", "ended_at": "2026-12-02T01:11:00Z", "elapsed_seconds": 599,
       "stage": "processing", "reason": "dead_letter", "snapshot_complete": true, "corpus_complete": false,
       "new": 3, "updated": 1, "deleted": 0, "processed": 6, "attempts": 7, "failures": 2, "retries": 3, "dead_letters": 4,
+      "pdf_progress": { "pdf_pages_total": 200, "pdf_pages_completed": 10, "pdf_pages_reused": 150, "pdf_page_attempts": 12, "pdf_page_failures": 2, "pdf_incomplete": 1, "pdf_non_text_pages": 3, "text": "UNSAFE_HISTORY" },
       "errors": [{ "stage": "embedding", "reason": "rate_limited", "count": 2, "error": "UNSAFE_HISTORY" }, { "stage": "UNSAFE_HISTORY", "reason": "task_failed", "count": 1 }],
       "snapshot_delta": { "generation": 2, "counts": { "Document:new": 3, "Document:changed": -1, "UNSAFE_HISTORY": 12 } },
       "performance": { "workers": 2, "peak_inflight": 2, "elapsed_seconds": 598, "documents_per_second": 0.01, "stages": { "embedding": { "calls": 6, "seconds": 9, "url": "UNSAFE_HISTORY" } } }

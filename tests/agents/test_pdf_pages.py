@@ -14,7 +14,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'services/openbesluitvorming-ingest'))
 import pdf_pages as pdf
 from pypdf import PdfWriter, PdfReader
-from pypdf.generic import DecodedStreamObject, NameObject, NumberObject
+from pypdf.generic import DecodedStreamObject, NameObject, NumberObject, DictionaryObject, ArrayObject, TextStringObject
 
 
 def document(count=4, blank=(), encrypted=False, marker='fixture'):
@@ -105,6 +105,69 @@ class PagewiseTests(unittest.TestCase):
     def test_empty_ocr_is_not_a_blank_page(self):
         with self.assertRaises(pdf.PdfError):
             self.run_pipeline(document(1), extractor=lambda *args: '')
+
+    def test_verified_metadata_non_text_page_is_distinct_from_empty_plaintext(self):
+        def extractor(data, *args):
+            index = int(PdfReader(io.BytesIO(data)).pages[0]['/SyntheticPage'])
+            if index == 1:
+                return pdf.VerifiedText('', {'metadata_verified': True, 'page_count': 1,
+                                             'text_hash': pdf.digest(b''), 'non_text': True})
+            return self.extractor(data, *args)
+        (text, evidence), progress = self.run_pipeline(document(2), extractor=extractor)
+        self.assertEqual(text.strip(), 'page-0')
+        self.assertTrue(evidence['pages'][1]['verified_non_text'])
+        self.assertEqual(progress['pdf_non_text_pages'], 1)
+        self.run_pipeline(document(2), extractor=extractor)
+        self.assertEqual(self.calls, [0])
+        with self.assertRaises(pdf.PdfError):
+            self.run_pipeline(document(1), extractor=lambda *args: pdf.VerifiedText('', {}))
+
+    def test_signature_only_metadata_allowed_but_text_forms_and_scripts_rejected(self):
+        for kind in ['signature', 'text', 'script']:
+            writer = PdfWriter()
+            writer.add_blank_page(width=100, height=100)
+            if kind == 'script':
+                writer._root_object[NameObject('/OpenAction')] = DictionaryObject({
+                    NameObject('/S'): NameObject('/JavaScript'),
+                    NameObject('/JS'): TextStringObject('app.alert("synthetic")')})
+            else:
+                field = DictionaryObject({NameObject('/FT'): NameObject('/Sig' if kind == 'signature' else '/Tx'),
+                                          NameObject('/T'): TextStringObject('synthetic-field')})
+                form = DictionaryObject({NameObject('/Fields'): ArrayObject([writer._add_object(field)])})
+                writer._root_object[NameObject('/AcroForm')] = writer._add_object(form)
+            stream = io.BytesIO()
+            writer.write(stream)
+            with tempfile.TemporaryDirectory() as directory:
+                if kind == 'signature':
+                    self.assertEqual(pdf.split_original(stream.getvalue(), Path(directory), self.policy), 1)
+                else:
+                    with self.assertRaises(pdf.PdfError):
+                        pdf.split_original(stream.getvalue(), Path(directory), self.policy)
+
+    def test_structured_parser_metadata_requires_complete_exception_free_pdf_page(self):
+        import worker
+        good = {'xmpTPg:NPages': '1', 'access_permission:extract_content': 'true',
+                'X-TIKA:Parsed-By': ['org.apache.tika.parser.pdf.PDFParser'], 'X-TIKA:content': ''}
+        for change in [{}, {'xmpTPg:NPages': '2'}, {'access_permission:extract_content': 'false'},
+                       {'X-TIKA:Parsed-By': []}, {'X-TIKA:Exception:runtime': 'PRIVATE_SENTINEL'}]:
+            item = {**good, **change}
+            class Http:
+                def request(self, endpoint, *args, **kwargs):
+                    self.assert_endpoint = endpoint
+                    return pdf.canonical([item]).encode(), {'Content-Type': 'application/json'}
+            with tempfile.TemporaryDirectory() as directory, patch.object(worker, 'Http', Http):
+                path = Path(directory)
+                (path / 'input.pdf').write_bytes(b'synthetic')
+                policy = {**self.policy, 'tika': 'http://fixture.invalid/tika', 'max_chars': 1000}
+                if change:
+                    with self.assertRaises(pdf.PdfError) as caught:
+                        pdf.extract_child(path, policy)
+                    self.assertNotIn('PRIVATE_SENTINEL', str(caught.exception))
+                else:
+                    pdf.extract_child(path, policy)
+                    receipt = __import__('json').loads((path / 'receipt.json').read_text())
+                    self.assertTrue(receipt['metadata_verified'])
+                    self.assertTrue(receipt['non_text'])
 
     def test_structurally_blank_page_is_measured_but_empty_document_rejected(self):
         (text, evidence), _ = self.run_pipeline(document(2, blank=(0,)))

@@ -17,9 +17,17 @@ import tempfile
 import threading
 import time
 
-VERSION = 'pypdf-7.2.0/pagewise-v1'
+VERSION = 'pypdf-7.2.0/pagewise-v2-verified-metadata'
 PROGRESS = {'pdf_pages_total', 'pdf_pages_completed', 'pdf_pages_reused',
             'pdf_page_attempts', 'pdf_page_failures', 'pdf_incomplete'}
+PROGRESS.add('pdf_non_text_pages')
+
+
+class VerifiedText(str):
+    def __new__(cls, text, receipt):
+        value = super().__new__(cls, text)
+        value.receipt = receipt
+        return value
 
 
 class PdfError(Exception):
@@ -112,6 +120,14 @@ def child_run(mode, directory, policy, timeout):
             process.wait()
             raise PdfError('pdf_' + mode + '_deadline') from None
     if code:
+        receipt = directory / 'error.json'
+        if receipt.is_file() and receipt.stat().st_size <= 512:
+            try:
+                reason = json.loads(receipt.read_bytes()).get('code', '')
+                if isinstance(reason, str) and re.fullmatch(r'pdf_[a-z0-9_]{1,100}', reason):
+                    raise PdfError(reason)
+            except (ValueError, OSError, AttributeError):
+                pass
         raise PdfError('pdf_' + mode + '_rejected')
 
 
@@ -159,15 +175,18 @@ def extract_page(data, policy, tika, max_chars, deadline=None):
                 raise Incomplete('pdf_resume_time_budget') from None
             raise
         raw = (directory / 'text.txt').read_bytes()
+        receipt = json.loads((directory / 'receipt.json').read_bytes())
         if len(raw) > max_chars * 4:
             raise PdfError('pdf_response_size_limit')
         try:
             text = raw.decode('utf-8', errors='strict').strip()
         except UnicodeError:
             raise PdfError('pdf_invalid_utf8_response') from None
-        if not text or len(text) > max_chars:
+        if (len(text) > max_chars or receipt != {
+                'metadata_verified': True, 'page_count': 1, 'text_hash': digest(text.encode()),
+                'non_text': not bool(text)}):
             raise PdfError('pdf_empty_or_oversize_page_text')
-        return text
+        return VerifiedText(text, receipt)
 
 
 class Pipeline:
@@ -243,8 +262,9 @@ class Pipeline:
                 if row and row['status'] == 'complete':
                     text = row['text']
                     proof = {'page': page, 'page_hash': page_hash, 'original_hash': original_hash,
-                             'fingerprint': fingerprint, 'method': 'tika_pagewise', 'structurally_blank': page in blank_pages}
-                    if (not isinstance(text, str) or (not text.strip() and page not in blank_pages) or len(text) > self.max_chars
+                             'fingerprint': fingerprint, 'method': 'tika_pagewise', 'structurally_blank': page in blank_pages,
+                             'verified_non_text': not bool(text) and page not in blank_pages}
+                    if (not isinstance(text, str) or len(text) > self.max_chars
                             or row['text_hash'] != digest(text.encode()) or row['provenance'] != canonical(proof)):
                         raise PdfError('pdf_checkpoint_text_mismatch')
                     progress['pdf_pages_reused'] = progress.get('pdf_pages_reused', 0) + 1
@@ -266,7 +286,9 @@ class Pipeline:
                         # proved it has no drawing/content stream. Empty OCR is
                         # never silently converted to a blank page.
                         text = '' if page in blank_pages else self.extractor(page_data, p, self.tika, self.max_chars, deadline)
-                        if not isinstance(text, str) or (not text.strip() and page not in blank_pages) or len(text) > self.max_chars:
+                        verified_empty = isinstance(text, VerifiedText) and text.receipt == {
+                            'metadata_verified': True, 'page_count': 1, 'text_hash': digest(b''), 'non_text': True}
+                        if not isinstance(text, str) or (not text.strip() and page not in blank_pages and not verified_empty) or len(text) > self.max_chars:
                             raise PdfError('pdf_empty_or_oversize_page_text')
                     except Incomplete:
                         with db:
@@ -279,12 +301,15 @@ class Pipeline:
                         progress['pdf_page_failures'] = progress.get('pdf_page_failures', 0) + 1
                         raise
                     proof = {'page': page, 'page_hash': page_hash, 'original_hash': original_hash,
-                             'fingerprint': fingerprint, 'method': 'tika_pagewise', 'structurally_blank': page in blank_pages}
+                             'fingerprint': fingerprint, 'method': 'tika_pagewise', 'structurally_blank': page in blank_pages,
+                             'verified_non_text': not bool(text) and page not in blank_pages}
                     with db:
                         db.execute("UPDATE page_text SET status='complete',text=?,text_hash=?,provenance=? WHERE run=? AND entity=? AND attachment=? AND page=?",
                                    (text, digest(text.encode()), canonical(proof), *key, page))
                     progress['pdf_pages_completed'] = progress.get('pdf_pages_completed', 0) + 1
                 parts.append(text)
+                if not text and page not in blank_pages:
+                    progress['pdf_non_text_pages'] = progress.get('pdf_non_text_pages', 0) + 1
                 provenance.append(proof)
                 if sum(map(len, parts)) + 2 * (len(parts) - 1) > self.max_chars:
                     raise PdfError('pdf_document_character_limit')
@@ -335,8 +360,18 @@ def split_child(directory, policy):
     reader = pypdf.PdfReader(io.BytesIO(data), strict=True)
     if reader.is_encrypted:
         raise PdfError('pdf_encrypted')
+    form = reader.trailer['/Root'].get('/AcroForm')
+    if form is not None:
+        form = form.get_object()
+        if form.get('/XFA') is not None:
+            raise PdfError('pdf_unsupported_dynamic_form')
+        fields = reader.get_fields() or {}
+        if len(fields) > 1000 or any(str(field.get('/FT')) != '/Sig' for field in fields.values()):
+            raise PdfError('pdf_unsupported_interactive_form')
+        # Signature metadata is not executable form input. The independent page
+        # PDFs do not inherit the document catalog or its interactive form tree.
     # Walk the complete reachable graph AND xref objects, not just page roots.
-    forbidden = {'/AcroForm', '/JS',
+    forbidden = {'/JS',
                  '/JavaScript', '/Launch', '/EmbeddedFiles', '/EF', '/AF',
                  '/XFA', '/RichMedia', '/Collection', '/SubmitForm',
                  '/ImportData', '/GoToR', '/GoToE', '/Sound', '/Movie'}
@@ -356,7 +391,11 @@ def split_child(directory, policy):
                 return
             seen.add(identity)
             if isinstance(obj, DictionaryObject):
-                if forbidden.intersection(obj.keys()) or str(obj.get('/Type')) in ('/Filespec', '/EmbeddedFile'):
+                features = forbidden.intersection(obj.keys())
+                if features:
+                    feature = sorted(features)[0].lstrip('/').lower()
+                    raise PdfError('pdf_unsupported_active_' + feature)
+                if str(obj.get('/Type')) in ('/Filespec', '/EmbeddedFile'):
                     raise PdfError('pdf_unsupported_active_content')
                 if (isinstance(obj, StreamObject) and '/F' in obj) or str(obj.get('/S')) in (
                         '/JavaScript', '/Launch', '/SubmitForm', '/ImportData', '/GoToR', '/GoToE'):
@@ -403,13 +442,37 @@ def extract_child(directory, policy):
     from worker import Http
     http = Http()
     http.deadline = time.monotonic() + policy['page_seconds']
-    raw, headers = http.request(policy['tika'], 'PUT', (directory / 'input.pdf').read_bytes(),
-                               {'Accept': 'text/plain', 'Content-Type': 'application/pdf'},
-                               max_bytes=policy['max_chars'] * 4)
+    from urllib.parse import urlsplit, urlunsplit
+    target = urlsplit(policy['tika'])
+    if target.path != '/tika' or target.query or target.fragment:
+        raise PdfError('pdf_metadata_endpoint_policy')
+    endpoint = urlunsplit((target.scheme, target.netloc, '/rmeta/text', '', ''))
+    raw, headers = http.request(endpoint, 'PUT', (directory / 'input.pdf').read_bytes(),
+                               {'Accept': 'application/json', 'Content-Type': 'application/pdf'},
+                               max_bytes=policy['max_chars'] * 6 + 65536)
     mime = next((v for k, v in headers.items() if k.lower() == 'content-type'), '').lower().split(';')[0].strip()
-    if mime != 'text/plain' or raw.lstrip().lower().startswith((b'<html', b'<!doctype html')):
+    if mime != 'application/json':
         raise PdfError('pdf_invalid_response_type')
-    (directory / 'text.txt').write_bytes(raw)
+    metadata = json.loads(raw.decode('utf-8', errors='strict'))
+    if not isinstance(metadata, list) or len(metadata) != 1 or not isinstance(metadata[0], dict):
+        raise PdfError('pdf_invalid_metadata_response')
+    item = metadata[0]
+    if any(str(k).startswith('X-TIKA:Exception') and v for k, v in item.items()):
+        raise PdfError('pdf_parser_exception')
+    if str(item.get('xmpTPg:NPages')) != '1' or str(item.get('access_permission:extract_content', 'true')).lower() != 'true':
+        raise PdfError('pdf_metadata_completeness')
+    parsed = item.get('X-TIKA:Parsed-By-Full-Set', item.get('X-TIKA:Parsed-By', []))
+    if isinstance(parsed, str):
+        parsed = [parsed]
+    if not isinstance(parsed, list) or 'org.apache.tika.parser.pdf.PDFParser' not in parsed:
+        raise PdfError('pdf_metadata_parser_missing')
+    text = item.get('X-TIKA:content', '')
+    if not isinstance(text, str) or len(text.strip()) > policy['max_chars']:
+        raise PdfError('pdf_response_size_limit')
+    text = text.strip()
+    (directory / 'text.txt').write_text(text, encoding='utf-8')
+    (directory / 'receipt.json').write_text(canonical({'metadata_verified': True, 'page_count': 1,
+        'text_hash': digest(text.encode()), 'non_text': not bool(text)}))
 
 
 if __name__ == '__main__':
@@ -419,5 +482,11 @@ if __name__ == '__main__':
         policy = json.loads(serialized)
         limits(policy)
         {'split': split_child, 'extract': extract_child}[mode](Path(location), policy)
-    except BaseException:
+    except BaseException as error:
+        try:
+            reason = error.code if isinstance(error, PdfError) else (
+                'pdf_resource_limit' if isinstance(error, MemoryError) else 'pdf_child_rejected')
+            (Path(sys.argv[2]) / 'error.json').write_text(canonical({'code': reason}))
+        except BaseException:
+            pass
         sys.exit(1)
