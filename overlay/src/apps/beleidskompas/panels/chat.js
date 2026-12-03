@@ -7,7 +7,7 @@
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { composePrompt, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
+import { addCaseDocument, composePrompt, fetchCaseState, removeCaseDocument, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
 import { formatRichText, formatTime, emailIn } from "../format.js";
 import { citationButtonHTML, openCitationFromClick } from "../popups.js";
 
@@ -31,11 +31,17 @@ function feedbackHTML(message, index) {
     </div>`;
 }
 
+// The files the store can read, the same as in the document library.
+const DOCUMENT_FORMATS = [".pdf", ".docx", ".xlsx", ".txt", ".md"];
+
 /** What an error says, without the full stop it may end with, so it fits
  *  inside a sentence. */
 function reasonOf(err) {
   return String(err?.message || err).replace(/\.+$/, "");
 }
+
+// The failure texts of the orchestrator (MESSAGES in agents/beleidskompas/orchestrator.js) go to the notice, not the chat.
+const FAILED_ANSWER = /^(Beleidskompas kon niet bepalen|Beleidskompas kan zijn opslag niet|De opslag van Beleidskompas gaf een fout|Beleidskompas kon dit bericht niet beantwoorden)/;
 
 const CHART_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>';
@@ -96,6 +102,17 @@ export function setupChat(store, { refreshState, versionId }) {
   const chatInputEl = requireElement("gc-bk-chat-input");
   const sendBtn = requireElement("gc-bk-send");
   const newChatBtn = requireElement("gc-bk-new-chat");
+  const attachBtn = requireElement("gc-bk-attach");
+  const attachCountEl = requireElement("gc-bk-attach-count");
+  const fileInputEl = requireElement("gc-bk-file");
+  const documentsEl = requireElement("gc-bk-documents");
+  const documentsListEl = requireElement("gc-bk-documents-list");
+  const noteEl = requireElement("gc-bk-note");
+  const composeEl = chatInputEl.closest(".gc-bk-chat-compose");
+  // The documents the user added in the open chat, as the store keeps them.
+  let documents = [];
+  let documentsTimer = null;
+  let attachPanelOpen = false;
   const failedEl = requireElement("gc-bk-send-failed");
   const failedTextEl = requireElement("gc-bk-send-failed-text");
   // The request that got no answer, for the retry button; null when the
@@ -114,6 +131,63 @@ export function setupChat(store, { refreshState, versionId }) {
   function stepLabel(stepId) {
     const step = store.steps.find((s) => s.id === stepId);
     return step ? `Stap ${step.nr} · ${step.title}` : "";
+  }
+
+  function renderAttachPanel() {
+    if (!documents.length) attachPanelOpen = false;
+    documentsEl.hidden = !attachPanelOpen;
+    attachBtn.setAttribute("aria-expanded", attachPanelOpen ? "true" : "false");
+  }
+
+  function renderDocuments() {
+    documentsListEl.innerHTML = documents
+      .map((d) => {
+        const status = d.index_status === "ready" || d.index_status === "failed" ? d.index_status : "busy";
+        return `<div class="gc-bk-attach-row" title="${escapeAttr(d.index_error || d.filename)}"><span class="gc-bk-attach-dot is-${status}"></span><span class="gc-bk-citation-file">${escapeHTML(d.filename)}</span><button type="button" class="gc-bk-head-btn" data-remove-document="${escapeAttr(d.id)}" title="Verwijderen" aria-label="${escapeAttr(d.filename)} verwijderen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></div>`;
+      })
+      .join("");
+    attachCountEl.hidden = !documents.length;
+    attachCountEl.textContent = String(documents.length);
+    attachBtn.setAttribute(
+      "aria-label",
+      documents.length ? `Bijlagen (${documents.length}), los van verzenden` : "Document toevoegen",
+    );
+    renderAttachPanel();
+  }
+
+  /** Reads the documents of the open chat from the store. While one is
+   *  still being indexed, it looks again every few seconds. */
+  async function loadDocuments() {
+    clearTimeout(documentsTimer);
+    const conversationId = state.conversationId;
+    const caseState = conversationId ? await fetchCaseState(conversationId).catch(() => null) : null;
+    // The user may have opened another chat in the meantime.
+    if (state.conversationId !== conversationId) return;
+    documents = (caseState && caseState.documents) || [];
+    renderDocuments();
+    if (documents.some((d) => d.index_status === "pending" || d.index_status === "indexing")) documentsTimer = setTimeout(loadDocuments, 3000);
+  }
+
+  /** Adds files to the open chat. Nothing is sent to Beleidskompas: the
+   *  agents search in a document from the next message on. A chat exists
+   *  from its first message, so a document can be added after that. */
+  async function addDocuments(files) {
+    if (!state.conversationId) {
+      store.addMessage("assistant", "Beschrijf eerst je casus. Daarna kun je documenten toevoegen.", { notice: true });
+      return;
+    }
+    let added = false;
+    for (const file of files) {
+      try {
+        if (!DOCUMENT_FORMATS.some((format) => file.name.toLowerCase().endsWith(format))) throw new Error(`alleen ${DOCUMENT_FORMATS.join(", ")}`);
+        await addCaseDocument(state.conversationId, file);
+        added = true;
+      } catch (err) {
+        store.addMessage("assistant", `Het document "${file.name}" is niet toegevoegd: ${reasonOf(err)}.`, { notice: true });
+      }
+    }
+    if (added) attachPanelOpen = true;
+    loadDocuments();
   }
 
   function renderChat() {
@@ -149,6 +223,7 @@ export function setupChat(store, { refreshState, versionId }) {
     });
 
     if (!result.text) throw new Error("Beleidskompas gaf geen antwoord terug");
+    if (FAILED_ANSWER.test(result.text)) throw new Error(result.text);
     return result;
   }
 
@@ -181,6 +256,8 @@ export function setupChat(store, { refreshState, versionId }) {
    *  its own case. */
   async function ask(substep, message) {
     if (state.asking) return;
+    // The disclaimer under the message box is for the start of a chat.
+    noteEl.hidden = true;
     showFailure(null);
     const text = composePrompt({ substep, message });
     const userMessage = message ? store.addMessage("user", message, { substepId: substep.id }) : null;
@@ -257,13 +334,46 @@ export function setupChat(store, { refreshState, versionId }) {
     chatInputEl.style.height = `${chatInputEl.scrollHeight + 2}px`;
   }
 
-  newChatBtn.addEventListener("click", () => store.startNewSession());
+  newChatBtn.addEventListener("click", () => {
+    store.startNewSession();
+    noteEl.hidden = false;
+  });
   requireElement("gc-bk-send-retry").addEventListener("click", () => {
     if (!failed.message) return ask(failed.substep, "");
     if (!chatInputEl.value.trim()) chatInputEl.value = failed.message;
     sendUserMessage();
   });
   sendBtn.addEventListener("click", sendUserMessage);
+  attachBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!documents.length) {
+      fileInputEl.click();
+      return;
+    }
+    attachPanelOpen = !attachPanelOpen;
+    renderAttachPanel();
+  });
+  requireElement("gc-bk-attach-more").addEventListener("click", (e) => {
+    e.stopPropagation();
+    fileInputEl.click();
+  });
+  composeEl.addEventListener("click", (e) => {
+    if (!attachPanelOpen) return;
+    if (e.target.closest("#gc-bk-attach") || e.target.closest("#gc-bk-documents")) return;
+    attachPanelOpen = false;
+    renderAttachPanel();
+  });
+  fileInputEl.addEventListener("change", () => {
+    addDocuments([...fileInputEl.files]);
+    fileInputEl.value = "";
+  });
+  // A file dropped anywhere on the chat is added too.
+  const chatEl = chatLogEl.closest(".gc-bk-chat");
+  chatEl.addEventListener("dragover", (e) => e.preventDefault());
+  chatEl.addEventListener("drop", (e) => {
+    e.preventDefault();
+    addDocuments([...e.dataTransfer.files]);
+  });
   chatInputEl.addEventListener("input", autoGrowInput);
   chatInputEl.addEventListener("keydown", (e) => {
     // Shift+Enter inserts a newline; Enter sends.
@@ -280,10 +390,6 @@ export function setupChat(store, { refreshState, versionId }) {
         () => { copy.textContent = "Gekopieerd ✓"; },
         () => { copy.textContent = "Kopiëren mislukt"; },
       ).finally(() => setTimeout(() => { copy.textContent = "E-mailadres kopiëren"; }, 2000));
-        const label = copy.textContent;
-        copy.textContent = "Gekopieerd ✓";
-        setTimeout(() => { copy.textContent = label; }, 2000);
-      });
       return;
     }
     const feedbackRow = e.target.closest("[data-feedback-for]");
@@ -301,7 +407,15 @@ export function setupChat(store, { refreshState, versionId }) {
     }
   });
 
+  documentsEl.addEventListener("click", async (e) => {
+    const remove = e.target.closest("[data-remove-document]");
+    if (!remove) return;
+    await removeCaseDocument(state.conversationId, remove.getAttribute("data-remove-document")).catch(() => {});
+    loadDocuments();
+  });
+
   store.subscribe("chat", renderChat);
+  store.subscribe("conversation", loadDocuments);
   store.subscribe("steps", renderComposer);
 
   /** The buttons in step-card.js call this to ask for the report of a

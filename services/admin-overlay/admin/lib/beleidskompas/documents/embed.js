@@ -56,12 +56,12 @@ async function requestEmbeddings(texts, { fetch, settings }) {
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!response.ok) {
-    throw new Error(`The embedding model answered with status ${response.status}: ${await reasonOfFailure(response)}`);
+    throw new Error(`Het embeddingmodel antwoordde met status ${response.status}: ${await reasonOfFailure(response)}`);
   }
 
   const { data } = await response.json();
   if (!Array.isArray(data) || data.length !== texts.length) {
-    throw new Error("The embedding model did not return an embedding for every text");
+    throw new Error("Het embeddingmodel gaf niet voor elke tekst een embedding terug");
   }
   // Every embedding carries the place of its text in the request.
   return [...data].sort((a, b) => a.index - b.index).map((item) => item.embedding);
@@ -71,7 +71,7 @@ async function requestEmbeddings(texts, { fetch, settings }) {
  *  replaces them in the tests. */
 function resolveDeps(deps) {
   const { fetch = global.fetch, settings = embeddingSettings() } = deps;
-  if (!settings.apiKey) throw new Error("LITELLM_API_KEY is not set");
+  if (!settings.apiKey) throw new Error("LITELLM_API_KEY is niet ingesteld");
   return { fetch, settings };
 }
 

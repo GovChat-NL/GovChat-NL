@@ -16,7 +16,7 @@ function createRoute(app, { requireAuth, get, failure }) {
   return (method, path, run) => app[method](path, requireAuth, async (req, res) => {
     try {
       const target = get();
-      if (!target) throw new HttpError(503, "Beleidskompas database is not available");
+      if (!target) throw new HttpError(503, "De Beleidskompas-database is niet beschikbaar");
       await run(target, req, res);
     } catch (err) {
       if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });

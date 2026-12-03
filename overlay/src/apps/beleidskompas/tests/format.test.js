@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { formatRichText, parseAdvice, emailIn } from "../format.js";
+import { formatRichText, parseAdvice, needsSpecialistTeam, emailIn } from "../format.js";
 
 const advice = [
   "⚠️ Demo-antwoord.",
@@ -69,6 +69,12 @@ test("parseAdvice splits the answer into sections, verdicts and disclaimer, and 
 test("parseAdvice reads the progress percentage, and gives none for a report without one", () => {
   assert.equal(parseAdvice("### Voortgang\n**Voortgang:** 75%\n\n**Open vragen:**\n- Wat is de urgentie?").progress, "75");
   assert.equal(parseAdvice(advice).progress, "");
+});
+
+test("emailIn finds the address in the referral to the kennisteam", () => {
+  assert.equal(emailIn("Je kunt contact opnemen met het kennisteam: email123@email.com"), "email123@email.com");
+  assert.equal(emailIn("Je kunt contact opnemen met kennis.team+bk@provincie-limburg.nl."), "kennis.team+bk@provincie-limburg.nl");
+  assert.equal(emailIn("Geen adres hier."), "");
 });
 
 test("emailIn finds the address in the referral to the kennisteam", () => {
