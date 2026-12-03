@@ -457,7 +457,6 @@ function normalizeBeleidskompasFlow(input) {
   return {
     title: String(src.title || fallback.title).trim() || fallback.title,
     disclaimer: String(src.disclaimer || fallback.disclaimer).trim() || fallback.disclaimer,
-    specialist_team: String(src.specialist_team || fallback.specialist_team).trim() || fallback.specialist_team,
     specialist_email: String(src.specialist_email || fallback.specialist_email).trim() || fallback.specialist_email,
     report_disclaimer: textOrDefault(src.report_disclaimer, fallback.report_disclaimer),
     rules: textOrDefault(src.rules, fallback.rules),
@@ -558,12 +557,11 @@ async function publishTemplateLive(flow, versionId) {
 // beleidskompas-config.json is public (nginx serves it without auth), so it holds only what the
 // Beleidskompas page reads (buildConfig in overlay/src/apps/beleidskompas/config.js) plus the step titles.
 function publicBeleidskompasConfig(flow, versionId) {
-  const { title, disclaimer, specialist_team, steps } = normalizeBeleidskompasFlow(flow);
+  const { title, disclaimer, steps } = normalizeBeleidskompasFlow(flow);
   return {
     version_id: String(versionId || "").trim(),
     title,
     disclaimer,
-    specialist_team,
     steps: steps.map(({ id, nr, title, description, substeps }) => ({
       id,
       nr,
