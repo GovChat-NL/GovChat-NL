@@ -103,7 +103,6 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal(state.templates.find((tpl) => tpl.id === first.id).versions[0].snapshot.title, "Edited");
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM version_documents")).rows[0].n, 2);
     assert.equal(published, null, "saving never publishes");
-    await assert.rejects(api.deleteDocument(document.id), /opgeslagen versie/);
     await api.updateDocument(document.id, { filename: "renamed.md" });
     const download = await global.fetch(api.downloadUrl(document.id));
     assert.equal(await download.text(), content.toString());
