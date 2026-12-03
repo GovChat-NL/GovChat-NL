@@ -16,9 +16,9 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
     // Reports and feedback are stored by substep id. The editor gives every substep one, so a
     // substep without an id comes from a hand-edited import.
     const ids = input.steps.flatMap((step) => (step?.substeps || []).map((sub) => String(sub?.id || "").trim()));
-    if (ids.some((id) => !id)) throw new HttpError(400, "Every substep needs an id");
+    if (ids.some((id) => !id)) throw new HttpError(400, "Elke substap heeft een id nodig");
     const duplicate = ids.find((id, i) => ids.indexOf(id) !== i);
-    if (duplicate) throw new HttpError(400, `Substep id ${duplicate} is used more than once`);
+    if (duplicate) throw new HttpError(400, `Substap-id ${duplicate} wordt meer dan één keer gebruikt`);
     return normalized;
   };
 
@@ -46,7 +46,7 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
     const settings = {};
     if (Object.hasOwn(input, "retention_days")) {
       const days = Number(input.retention_days);
-      if (!Number.isInteger(days) || days < 1) throw new HttpError(400, "Retention days must be a positive integer");
+      if (!Number.isInteger(days) || days < 1) throw new HttpError(400, "Het aantal bewaardagen moet een positief geheel getal zijn");
       settings.retention_days = days;
     }
     for (const key of ["enforce_source_citation", "require_human_validation"]) {

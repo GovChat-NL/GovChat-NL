@@ -1,19 +1,23 @@
 "use strict";
 
 /**
- * The documents of the document library in the database. The functions
- * come in three groups:
+ * The documents in the database: those of the document library, and those
+ * a user added in a chat, which belong to that case (`case_id`). The
+ * functions come in four groups:
  * - the library itself: listing, uploading, renaming, downloading and
  *   deleting a document;
  * - indexing: which document waits, its file, its chunks and its
  *   index_status;
- * - searching: the chunks of given documents that fit a question best.
+ * - searching: the chunks of given documents that fit a question best;
+ * - the documents of a case: which are ready to search, and removing one.
  *
  * createDocumentRepository takes the pg pool of the Beleidskompas database.
  */
 
 const crypto = require("crypto");
-const { HttpError } = require("../shared/errors");
+const path = require("path");
+const { UPLOAD_FORMATS } = require("./extract");
+const { HttpError, FOREIGN_KEY_VIOLATION } = require("../shared/errors");
 const { requireId } = require("../shared/ids");
 const { inTransaction } = require("../shared/transaction");
 
@@ -44,67 +48,55 @@ function withoutNul(text) {
 
 function createDocumentRepository(pool) {
   async function listDocuments() {
-    return (await pool.query(`SELECT ${documentColumns} FROM documents ORDER BY created_at DESC, id DESC`)).rows;
+    return (await pool.query(`SELECT ${documentColumns} FROM documents WHERE case_id IS NULL ORDER BY created_at DESC, id DESC`)).rows;
   }
 
   /** Stores a file, or returns the document that already holds the same
-   *  file; a deleted document with that file comes back. Pass `db`, a
-   *  client inside a transaction, only when the document has to be part of
-   *  that transaction. */
+   *  file. With `doc.case_id` the document belongs to that case, without it
+   *  to the document library. Pass `db`, a client inside a transaction, only when the document
+   *  has to be part of that transaction. */
   async function uploadDocument(doc, db = pool) {
     const filename = String(doc.filename || "").trim();
-    if (!filename) throw new HttpError(400, "Filename is required");
+    if (!filename) throw new HttpError(400, "Bestandsnaam is verplicht");
+    if (!UPLOAD_FORMATS.includes(path.extname(filename).slice(1).toLowerCase())) {
+      throw new HttpError(400, `Alleen bestanden van het type ${UPLOAD_FORMATS.map((format) => `.${format}`).join(", ")} kunnen worden geüpload`);
+    }
     const content = Buffer.from(String(doc.content_base64 || ""), "base64");
     const mime = String(doc.mime_type || "application/octet-stream");
     // A file name that ends in .md or .txt, in capitals or not.
     const isText = mime.startsWith("text/") || /\.(md|txt)$/i.test(filename);
     const preview = isText ? content.toString("utf8").slice(0, 4000) : "";
     return (await db.query(
-      `INSERT INTO documents (sha256, filename, content_type, size, preview_text, content) VALUES ($1,$2,$3,$4,$5,$6)
-       ON CONFLICT (sha256) DO UPDATE SET available = true,
-         filename = CASE WHEN documents.available THEN documents.filename ELSE EXCLUDED.filename END,
-         content_type = CASE WHEN documents.available THEN documents.content_type ELSE EXCLUDED.content_type END,
-         content = CASE WHEN documents.available THEN documents.content ELSE EXCLUDED.content END,
-         preview_text = CASE WHEN documents.available THEN documents.preview_text ELSE EXCLUDED.preview_text END,
-         index_status = CASE WHEN documents.available THEN documents.index_status ELSE 'pending' END
-       RETURNING ${documentColumns}`,
-      [crypto.createHash("sha256").update(content).digest("hex"), filename, mime, content.length, preview, content],
+      `INSERT INTO documents (sha256, filename, content_type, size, preview_text, content, case_id) VALUES ($1,$2,$3,$4,$5,$6,$7)
+       ON CONFLICT (sha256, case_id) DO UPDATE SET sha256 = EXCLUDED.sha256 RETURNING ${documentColumns}`,
+      [crypto.createHash("sha256").update(content).digest("hex"), filename, mime, content.length, preview, content, doc.case_id || null],
     )).rows[0];
   }
 
   async function updateDocument(documentId, filename) {
-    if (!String(filename || "").trim()) throw new HttpError(400, "Filename is required");
-    const { rows } = await pool.query(`UPDATE documents SET filename = $2 WHERE id = $1 AND available RETURNING ${documentColumns}`, [requireId(documentId), filename.trim()]);
-    if (!rows[0]) throw new HttpError(404, "Document not found");
+    if (!String(filename || "").trim()) throw new HttpError(400, "Bestandsnaam is verplicht");
+    const { rows } = await pool.query(`UPDATE documents SET filename = $2 WHERE id = $1 AND case_id IS NULL RETURNING ${documentColumns}`, [requireId(documentId), filename.trim()]);
+    if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
     return rows[0];
   }
 
-  /** A document with its file in `content`. */
+  /** A document of the library with its file in `content`. */
   async function getDocument(documentId) {
-    const { rows } = await pool.query(`SELECT ${documentColumns}, content FROM documents WHERE id = $1 AND available`, [requireId(documentId)]);
-    if (!rows[0]) throw new HttpError(404, "Document not found");
+    const { rows } = await pool.query(`SELECT ${documentColumns}, content FROM documents WHERE id = $1 AND case_id IS NULL`, [requireId(documentId)]);
+    if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
     return rows[0];
   }
 
   /** Deletes the file and chunks of a document that the live version does
    *  not use. The row stays, with available false, so versions keep its name. */
   async function deleteDocument(documentId) {
-    const id = requireId(documentId);
-    await inTransaction(pool, async (db) => {
-      await db.query("LOCK TABLE live IN SHARE MODE"); // A deploy cannot make it live meanwhile.
-      const { rows: [live] } = await db.query(
-        `SELECT t.name, v.version FROM live
-         JOIN version_documents vd ON vd.version_id = live.version_id AND vd.document_id = $1
-         JOIN template_versions v ON v.id = live.version_id
-         JOIN templates t ON t.id = live.template_id`,
-        [id],
-      );
-      if (live) throw new HttpError(409, `Document zit in de live versie van ${live.name} (v${live.version}) en kan niet worden verwijderd`);
-      const result = await db.query("UPDATE documents SET available = false, content = '', preview_text = '' WHERE id = $1 AND available RETURNING id", [id]);
-      if (!result.rows[0]) throw new HttpError(404, "Document not found");
-      await db.query("DELETE FROM document_chunks WHERE document_id = $1", [id]);
-      await db.query(DELETE_UNUSED);
-    });
+    try {
+      const result = await pool.query("DELETE FROM documents WHERE id = $1 AND case_id IS NULL RETURNING id", [requireId(documentId)]);
+      if (!result.rows[0]) throw new HttpError(404, "Document niet gevonden");
+    } catch (err) {
+      if (err.code === FOREIGN_KEY_VIOLATION) throw new HttpError(409, "Document hoort bij een opgeslagen versie en kan niet worden verwijderd");
+      throw err;
+    }
   }
 
   /** A document that was being indexed when the service stopped waits again. */
@@ -123,9 +115,9 @@ function createDocumentRepository(pool) {
     return rows.length ? rows[0].id : null;
   }
 
-  /** `{ filename, content }` of a document, or null when it no longer exists. */
+  /** `{ filename, content, case_id }` of a document, or null when it no longer exists. */
   async function getFile(documentId) {
-    const { rows } = await pool.query("SELECT filename, content FROM documents WHERE id = $1 AND available", [documentId]);
+    const { rows } = await pool.query("SELECT filename, content, case_id FROM documents WHERE id = $1", [documentId]);
     return rows[0] || null;
   }
 
@@ -158,6 +150,10 @@ function createDocumentRepository(pool) {
     });
   }
 
+  async function saveSummary(documentId, summary) {
+    await pool.query("UPDATE documents SET summary = $2 WHERE id = $1", [documentId, withoutNul(summary)]);
+  }
+
   async function markFailed(documentId, reason) {
     await pool.query("UPDATE documents SET index_status = 'failed', index_error = $2 WHERE id = $1", [documentId, reason]);
   }
@@ -165,10 +161,10 @@ function createDocumentRepository(pool) {
   /** Lets a document wait again, so it is indexed once more. */
   async function requeue(documentId) {
     const { rows } = await pool.query(
-      "UPDATE documents SET index_status = 'pending', index_error = '' WHERE id = $1 AND available RETURNING id",
+      "UPDATE documents SET index_status = 'pending', index_error = '' WHERE id = $1 AND case_id IS NULL RETURNING id",
       [requireId(documentId)],
     );
-    if (!rows[0]) throw new HttpError(404, "Document not found");
+    if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
   }
 
   /**
@@ -226,9 +222,26 @@ function createDocumentRepository(pool) {
     });
   }
 
+  /** The ids of the documents of a case that are ready to search. */
+  async function caseDocumentIds(caseId) {
+    const { rows } = await pool.query("SELECT id::text FROM documents WHERE case_id = $1 AND index_status = 'ready' ORDER BY id", [String(caseId)]);
+    return rows.map((row) => row.id);
+  }
+
+  /** Removes a document from a case of `userId`, with its chunks. */
+  async function deleteCaseDocument({ caseId, userId, documentId }) {
+    const { rows } = await pool.query(
+      `DELETE FROM documents d USING cases c
+       WHERE d.id = $1 AND d.case_id = c.id AND c.id = $2 AND c.user_id = $3 RETURNING d.id`,
+      [requireId(documentId), String(caseId), String(userId)],
+    );
+    if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
+  }
+
   return {
     listDocuments, uploadDocument, updateDocument, getDocument, deleteDocument,
-    requeueInterrupted, takePending, getFile, saveChunks, markFailed, requeue, searchChunks,
+    requeueInterrupted, takePending, getFile, saveChunks, saveSummary, markFailed, requeue, searchChunks,
+    caseDocumentIds, deleteCaseDocument,
   };
 }
 

@@ -20,7 +20,7 @@ const ROUTES = {
   deploy: { title: "Deploy", page: renderDeploy },
   feedback: { title: "Feedback", page: renderFeedback },
 };
-const DEFAULT_ROUTE = "editor";
+const DEFAULT_ROUTE = "general";
 
 export const store = {
   state: null, // server state: templates, live, settings, default_flow
@@ -117,9 +117,10 @@ async function saveAsNewTemplate() {
 const currentRoute = () => {
   const r = location.hash.replace(/^#\/?/, "");
   if (!ROUTES[r]) return DEFAULT_ROUTE;
+  // A page that needs a template goes to the editor, where one is picked.
   if (ROUTES[r].gated && !template()) {
-    history.replaceState(null, "", `#/${DEFAULT_ROUTE}`);
-    return DEFAULT_ROUTE;
+    history.replaceState(null, "", "#/editor");
+    return "editor";
   }
   return r;
 };

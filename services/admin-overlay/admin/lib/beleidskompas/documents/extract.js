@@ -18,11 +18,12 @@
 const path = require("path");
 const { parseOffice } = require("officeparser");
 
-// The formats this file can read. That a format is here does not mean an
-// administrator can upload it: the document library of the admin UI has
-// its own, shorter list of formats.
+// The formats this file can read. That a format is here does not mean it
+// can be uploaded: only UPLOAD_FORMATS can, in the document library and in
+// a chat. They are the formats that are tested with a real file.
 const OFFICE_FORMATS = new Set(["pdf", "docx", "pptx", "xlsx", "odt", "odp", "ods", "rtf"]);
 const TEXT_FORMATS = new Set(["txt", "md"]);
+const UPLOAD_FORMATS = ["pdf", "docx", "xlsx", "txt", "md"];
 
 // Where a block stands when the format does not tell.
 const NOWHERE = { location: "", page: null };
@@ -155,16 +156,16 @@ async function extractText(document, deps = {}) {
     try {
       parsed = await parse(document.content);
     } catch (err) {
-      throw new ExtractError("unreadable", `The file could not be read: ${err.message}`);
+      throw new ExtractError("unreadable", `Het bestand kon niet worden gelezen: ${err.message}`);
     }
     blocks = blocksFromNodes(parsed.content);
     if (format === "pdf") blocks = blocksFromPdfLines(blocks);
   } else {
-    throw new ExtractError("unsupported", `Files of type .${format || "?"} are not supported`);
+    throw new ExtractError("unsupported", `Bestanden van het type .${format || "?"} worden niet ondersteund`);
   }
 
-  if (!blocks.length) throw new ExtractError("no_text", "No text found in this document");
+  if (!blocks.length) throw new ExtractError("no_text", "Geen tekst gevonden in dit document");
   return blocks;
 }
 
-module.exports = { ExtractError, extractText };
+module.exports = { ExtractError, extractText, UPLOAD_FORMATS };
