@@ -88,17 +88,17 @@
     <span class="nav-brand-text">GovChat-<span class="nl">NL</span> Admin</span>
   </div>
   <div class="nav-links">
-    <a href="/dashboard">Dashboard</a>
-    <a href="/help-editor">Handleiding</a>
-    <a href="/apps-editor">Apps</a>
-    <a href="/crawler-editor" class="active">Crawler</a>
-    <a href="/orchestrator-editor">Orchestrator</a>
-    <a href="/beleidskompas-editor">Beleidskompas</a>
-    <a href="/logout">Uitloggen</a>
+    <a href="dashboard">Dashboard</a>
+    <a href="help-editor">Handleiding</a>
+    <a href="apps-editor">Apps</a>
+    <a href="crawler-editor" class="active">Crawler</a>
+    <a href="orchestrator-editor">Orchestrator</a>
+    <a href="beleidskompas-editor">Beleidskompas</a>
+    <a href="logout">Uitloggen</a>
   </div>
 </nav>
 
-<div class="breadcrumb"><a href="/dashboard">Dashboard</a> / Overheidscrawler</div>
+<div class="breadcrumb"><a href="dashboard">Dashboard</a> / Overheidscrawler</div>
 
 <div class="container">
   <div class="card">
@@ -531,7 +531,7 @@ function renderWebsiteDetails(website) {
 
 async function loadWebsites(forceRefresh = false) {
   try {
-    const res = await fetch('/api/crawler/websites');
+    const res = await fetch('api/crawler/websites');
     const payload = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(payload.error || res.statusText || 'Onbekende fout');
     websiteOverview = payload || { totals: {}, folders: [], websites: [] };
@@ -568,7 +568,7 @@ async function loadWebsiteDetails(websiteId) {
     return;
   }
   try {
-    const res = await fetch('/api/crawler/websites/' + encodeURIComponent(id));
+    const res = await fetch('api/crawler/websites/' + encodeURIComponent(id));
     const payload = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(payload.error || res.statusText || 'Onbekende fout');
     renderWebsiteDetails(payload.website || null);
@@ -582,7 +582,7 @@ async function deleteSelectedWebsite() {
   if (!id) return;
   if (!window.confirm('Weet je zeker dat je deze website uit alle crawl-historie wilt verwijderen?')) return;
   try {
-    const res = await fetch('/api/crawler/websites/' + encodeURIComponent(id), { method: 'DELETE' });
+    const res = await fetch('api/crawler/websites/' + encodeURIComponent(id), { method: 'DELETE' });
     const payload = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(payload.error || res.statusText || 'Onbekende fout');
     toast('Website verwijderd uit indexhistorie', 'success');
@@ -596,7 +596,7 @@ async function deleteSelectedWebsite() {
 async function save() {
   readForm();
   try {
-    const crawlerRes = await fetch('/api/crawler/config', {
+    const crawlerRes = await fetch('api/crawler/config', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -617,7 +617,7 @@ async function save() {
 
 async function runNow() {
   try {
-    const res = await fetch('/api/crawler/run', { method: 'POST' });
+    const res = await fetch('api/crawler/run', { method: 'POST' });
     const payload = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(payload.error || res.statusText || 'Onbekende fout');
     toast('Crawler-run gestart (' + (payload.run_id || 'zonder id') + ')', 'success');
@@ -629,7 +629,7 @@ async function runNow() {
 
 async function loadRuns() {
   try {
-    const res = await fetch('/api/crawler/runs?limit=30');
+    const res = await fetch('api/crawler/runs?limit=30');
     const payload = await res.json();
     const runs = Array.isArray(payload.runs) ? payload.runs : [];
     const box = document.getElementById('runs');
@@ -680,7 +680,7 @@ async function cancelRun(runId) {
   const id = String(runId || '').trim();
   if (!id) return;
   try {
-    const res = await fetch('/api/crawler/run/' + encodeURIComponent(id) + '/cancel', { method: 'POST' });
+    const res = await fetch('api/crawler/run/' + encodeURIComponent(id) + '/cancel', { method: 'POST' });
     const payload = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(payload.error || res.statusText || 'Onbekende fout');
     toast('Annulering aangevraagd voor run ' + id, 'success');

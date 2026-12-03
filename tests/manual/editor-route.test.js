@@ -26,7 +26,7 @@ test("real admin editor and allowlisted assets preserve auth, private caching an
   for (let index = 0; index < 150; index++) { if (child.exitCode !== null) assert.fail(logs); try { await fetch(base + "/login"); ready = true; break; } catch { await delay(30); } }
   assert.equal(ready, true, logs);
   for (const route of ["/help-editor", "/help-editor-assets/editor.js", "/help-editor-assets/editor.css"]) {
-    const response = await fetch(base + route, { redirect: "manual" }); assert.equal(response.status, 302); assert.equal(response.headers.get("location"), "/login");
+    const response = await fetch(base + route, { redirect: "manual" }); assert.equal(response.status, 302); assert.equal(new URL(response.headers.get("location"), base + route).href, base + "/login");
   }
   const unauth = await fetch(base + "/api/admin/manual"); assert.equal(unauth.status, 401);
   const login = await fetch(base + "/login", { method: "POST", redirect: "manual", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: "editor-test-password" }) });
