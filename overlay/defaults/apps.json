@@ -48,6 +48,7 @@
       "url": "/beleidskompas/",
       "target": "navigate",
       "config": {
+        "specialist_team": "Bij hoge juridische/financiële impact: betrek concernjurist, financieel adviseur en programmaregisseur.",
         "sources": [
           "SiS 4.0 Strategisch kader",
           "SiS 4.0 Uitvoeringskader",

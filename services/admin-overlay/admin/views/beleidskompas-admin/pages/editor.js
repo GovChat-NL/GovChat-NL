@@ -29,6 +29,7 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
     "Template-instellingen",
     field("Titel", bound(flow, "title", { onInput: markDirty }), "Getoond boven de Beleidskompas-pagina."),
     field("Disclaimer", bound(flow, "disclaimer", { multiline: true, onInput: markDirty })),
+    field("Specialistenteam", bound(flow, "specialist_team", { multiline: true, onInput: markDirty }), "Wie de gebruiker moet betrekken bij grote impact."),
     field("E-mailadres kennisteam", bound(flow, "specialist_email", { onInput: markDirty }), "Waar de assistent in de chat naar verwijst als een gebruiker hulp nodig heeft. Leeg laten betekent het standaardadres."),
   );
 

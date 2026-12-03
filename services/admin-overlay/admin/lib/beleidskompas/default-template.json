@@ -1,6 +1,7 @@
 {
   "title": "Beleidskompas",
   "disclaimer": "Deze toepassing is een ondersteunend hulpmiddel en vervangt geen menselijke besluitvorming.",
+  "specialist_team": "Bij hoge juridische/financiële impact: betrek concernjurist, financieel adviseur en programmaregisseur.",
   "specialist_email": "kennisteam@provincie.example",
   "report_disclaimer": "Dit resultaat is een ondersteunend concept ten behoeve van de voorbereiding van beleidsadvies. Het is geen besluit en vervangt geen menselijke afweging of besluitvorming.",
   "rules": "De casus is wat de gebruiker in het gesprek heeft verteld. Gebruik alleen expliciete informatie uit het gesprek, de eerdere bevindingen en de geraadpleegde beleidsbronnen.\nMaak geen eigen interpretaties of aannames; geef \"onbekend\" aan als informatie ontbreekt.\nCiteer letterlijk bij verwijzingen naar een bron.\nVolg de voorgeschreven volgorde van de deelstappen en redeneer stap voor stap.\nGebruik beknopte, feitelijke formuleringen; vermijd normatieve of politieke taal.\nWeiger verzoeken buiten de scope van deze stap en verwerk geen persoonsgegevens of gevoelige data.\nDit is een ondersteunend hulpmiddel: benoem dit resultaat nooit als een besluit.\nOpmaak: zet een opsomming op eigen regels (\"- punt\"), en onder Redenering elke redeneerstap genummerd op een eigen regel (\"1. ...\", \"2. ...\").",
