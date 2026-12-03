@@ -1299,11 +1299,28 @@
   cursor: pointer;
 }
 
-.gc-bk-general-feedback {
+.gc-bk-doc-body.gc-bk-general-feedback {
   display: flex;
   flex-direction: column;
   gap: 10px;
   white-space: normal;
+}
+
+/* What the feedback is about: three choices on one line. */
+.gc-bk-feedback-category {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: 12px;
+}
+
+.gc-bk-feedback-category legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 600;
 }
 
 .gc-bk-general-feedback p {
