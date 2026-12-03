@@ -41,7 +41,7 @@ function createDocumentIndexer(repository, deps = {}) {
       const blocks = await extractText(file);
       const chunks = await embed(chunkBlocks(blocks));
       // A document of headings only has text, but nothing to search in.
-      if (!chunks.length) throw new Error("No text found in this document");
+      if (!chunks.length) throw new Error("Geen tekst gevonden in dit document");
 
       // A document a user added in a chat gets a summary, which the agents
       // read to know what is in it. The documents of the library have none.
