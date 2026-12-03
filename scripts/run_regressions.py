@@ -22,7 +22,7 @@ DIRECTORIES = {"agents", "branding", "custom-branding", "overlay", "scripts", "t
 FILES = {"docker-compose.ingest-history.yml", ".env.example", ".gitignore", ".gitattributes", "librechat.yaml", "docker-compose.yml",
          "docker-compose.override.yml", "docker-compose.sso-only.yml", "docker-compose.management.yml",
          "docker-compose.admin-panel-build.yml", "docker-compose.manual-native-build.yml",
-         "docs/manual-error-inventory.json", "docker-compose.topdesk-company-graph.yml",
+         "docs/manual-error-inventory.json", "docs/manual-content.json", "docker-compose.topdesk-company-graph.yml",
          "docker-compose.mcp-registry-file.yml", "README.md", "docs/versimpelaar.md", "docs/versimpelaar-api.md"}
 FILES.add(".env.settings-visibility.example")
 # Permit this change set before the maintainer's first commit, not arbitrary untracked files.
