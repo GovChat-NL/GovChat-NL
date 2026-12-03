@@ -136,8 +136,10 @@ test('a request for a report passes through the Code nodes of the orchestrator a
   const agentReply = { output: '### Rolbepaling\n**Oordeel:** regisserend\n\n### Aannames en ontbrekende informatie\n- budget onbekend' };
   const reply = runCode(agents[1], 'Antwoord verwerken', agentReply, { 'Opdracht opbouwen': assignment });
   assert.equal(reply.save, true);
-  const result = runCode(agents[1], 'Resultaat voor de orchestrator', { version: 1 }, { 'Opdracht opbouwen': assignment, 'Antwoord verwerken': reply });
-  assert.deepEqual([result.kind, result.saved, result.report], ['report', true, reply.report_text]);
+  // The store answers with the text as it stored it.
+  const saved = { version: 1, text: 'Het rapport zoals het is opgeslagen.' };
+  const result = runCode(agents[1], 'Resultaat voor de orchestrator', saved, { 'Opdracht opbouwen': assignment, 'Antwoord verwerken': reply });
+  assert.deepEqual([result.kind, result.saved, result.report], ['report', true, saved.text]);
 
   const orchestratorReply = { output: 'Deelstap 2.1 is uitgewerkt. Het budget ontbreekt nog.', intermediateSteps: [{ action: { tool: 'stap2_agent', toolInput: { substep_label: '2.1', assignment: 'uitwerken' } } }] };
   const answer = runCode(orchestrator, 'Antwoord opbouwen', orchestratorReply, { 'Gegevens voor de agents klaarzetten': context });

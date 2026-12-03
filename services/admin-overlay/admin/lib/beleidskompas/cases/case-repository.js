@@ -16,27 +16,12 @@
  */
 
 const { HttpError } = require("../shared/errors");
-
-// Postgres raises this code when an insert hits an existing primary key.
-const UNIQUE_VIOLATION = "23505";
+const { withOneRetry } = require("../shared/retry");
 
 function requireText(value, name) {
   const text = String(value || "").trim();
   if (!text) throw new HttpError(400, `${name} is required`);
   return text;
-}
-
-/** Runs `insert` again once when it collides with a version number that
- *  another insert took in the meantime. The version is read and written in
- *  one statement, so a collision is rare and the second try gets the next
- *  number. */
-async function withOneRetry(insert) {
-  try {
-    return await insert();
-  } catch (err) {
-    if (err && err.code === UNIQUE_VIOLATION) return insert();
-    throw err;
-  }
 }
 
 function createCaseRepository(query) {
@@ -89,18 +74,17 @@ function createCaseRepository(query) {
   }
 
   /** Stores a report of a substep as a new version: the text the page
-   *  shows and its citations. Creates the case when needed, like
-   *  setCaseText. */
-  async function addReport({ caseId, userId, substepId, text, citations, retrievalTrace }) {
+   *  shows. Creates the case when needed, like setCaseText. */
+  async function addReport({ caseId, userId, substepId, text, retrievalTrace }) {
     const substep = requireText(substepId, "substep id");
     const rendered = requireText(text, "report text");
     const { id } = await ensureCase({ id: caseId, userId });
     const { rows } = await withOneRetry(() =>
       query(
-        `INSERT INTO reports (case_id, substep_id, version, text, citations, retrieval_trace)
-         SELECT $1, $2, COALESCE(MAX(version), 0) + 1, $3, $4::jsonb, $5::jsonb FROM reports WHERE case_id = $1 AND substep_id = $2
+        `INSERT INTO reports (case_id, substep_id, version, text, retrieval_trace)
+         SELECT $1, $2, COALESCE(MAX(version), 0) + 1, $3, $4::jsonb FROM reports WHERE case_id = $1 AND substep_id = $2
          RETURNING version`,
-        [id, substep, rendered, JSON.stringify(Array.isArray(citations) ? citations : []), retrievalTrace ? JSON.stringify(retrievalTrace) : null],
+        [id, substep, rendered, retrievalTrace ? JSON.stringify(retrievalTrace) : null],
       ),
     );
     await touch(id);
@@ -144,7 +128,7 @@ function createCaseRepository(query) {
     const [texts, reports, turns, documents] = await Promise.all([
       query("SELECT version, text, created_at FROM case_texts WHERE case_id = $1 ORDER BY version DESC LIMIT 1", [row.id]),
       query(
-        `SELECT DISTINCT ON (substep_id) substep_id, version, text, citations, retrieval_trace, created_at
+        `SELECT DISTINCT ON (substep_id) substep_id, version, text, retrieval_trace, created_at
          FROM reports WHERE case_id = $1 ORDER BY substep_id, version DESC`,
         [row.id],
       ),
@@ -162,7 +146,6 @@ function createCaseRepository(query) {
       byId[r.substep_id] = {
         version: r.version,
         text: r.text,
-        citations: r.citations || [],
         retrieval_trace: r.retrieval_trace || null,
         created_at: r.created_at,
       };

@@ -3,12 +3,13 @@
 /**
  * The documents in the database: those of the document library, and those
  * a user added in a chat, which belong to that case (`case_id`). The
- * functions come in four groups:
+ * functions come in five groups:
  * - the library itself: listing, uploading, renaming, downloading and
  *   deleting a document;
  * - indexing: which document waits, its file, its chunks and its
  *   index_status;
  * - searching: the chunks of given documents that fit a question best;
+ * - citing: the chunks of given documents that have a given id;
  * - the documents of a case: which are ready to search, and removing one.
  *
  * createDocumentRepository takes the pg pool of the Beleidskompas database.
@@ -18,7 +19,7 @@ const crypto = require("crypto");
 const path = require("path");
 const { UPLOAD_FORMATS } = require("./extract");
 const { HttpError, FOREIGN_KEY_VIOLATION } = require("../shared/errors");
-const { requireId } = require("../shared/ids");
+const { isId, requireId } = require("../shared/ids");
 const { inTransaction } = require("../shared/transaction");
 
 const documentColumns = "id::text, filename, content_type AS mime_type, size AS size_bytes, preview_text, index_status, index_error, created_at AS uploaded_at";
@@ -200,7 +201,7 @@ function createDocumentRepository(pool) {
            ORDER BY ts_rank_cd(c.search_words, q.words) DESC, c.id
            LIMIT $4
          )
-         SELECT c.document_id::text, d.filename, c.chunk_number, c.heading, c.text, c.location, c.page,
+         SELECT c.id::text, c.document_id::text, d.filename, c.chunk_number, c.heading, c.text, c.location, c.page,
                 (1 - (c.embedding <=> $1::halfvec))::float8 AS similarity,
                 (COALESCE(1.0 / ($5::int + m.place), 0) + COALESCE(1.0 / ($5::int + w.place), 0))::float8 AS score
          FROM by_meaning m
@@ -213,6 +214,30 @@ function createDocumentRepository(pool) {
       );
       return rows;
     });
+  }
+
+  /**
+   * Looks up chunks by id. Returns the chunks whose id is in `chunkIds` and
+   * whose document is in `documentIds`, each with the file name of its
+   * document.
+   *
+   * - A chunk of another document is never returned, also when its id is in
+   *   `chunkIds`. The ids come from an agent, and an agent can write the id
+   *   of a chunk it was not allowed to read.
+   * - An id that is not a whole number above zero is skipped.
+   */
+  async function getChunks({ chunkIds, documentIds }) {
+    const ids = chunkIds.filter(isId);
+    if (!ids.length || !documentIds.length) return [];
+
+    const { rows } = await pool.query(
+      `SELECT c.id::text, c.document_id::text, d.filename, c.heading, c.text, c.location, c.page
+       FROM document_chunks c
+       JOIN documents d ON d.id = c.document_id
+       WHERE c.id = ANY($1::bigint[]) AND c.document_id = ANY($2::int[])`,
+      [ids, documentIds.map(requireId)],
+    );
+    return rows;
   }
 
   /** The ids of the documents of a case that are ready to search. */
@@ -233,7 +258,7 @@ function createDocumentRepository(pool) {
 
   return {
     listDocuments, uploadDocument, updateDocument, getDocument, deleteDocument,
-    requeueInterrupted, takePending, getFile, saveChunks, saveSummary, markFailed, requeue, searchChunks,
+    requeueInterrupted, takePending, getFile, saveChunks, saveSummary, markFailed, requeue, searchChunks, getChunks,
     caseDocumentIds, deleteCaseDocument,
   };
 }

@@ -1288,11 +1288,28 @@
   cursor: pointer;
 }
 
-.gc-bk-general-feedback {
+.gc-bk-doc-body.gc-bk-general-feedback {
   display: flex;
   flex-direction: column;
   gap: 10px;
   white-space: normal;
+}
+
+/* What the feedback is about: three choices on one line. */
+.gc-bk-feedback-category {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: 12px;
+}
+
+.gc-bk-feedback-category legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 600;
 }
 
 .gc-bk-general-feedback p {
@@ -1420,6 +1437,37 @@
   opacity: 0.9;
 }
 
+/* The number of a citation in the text of a report. The number is raised
+   with `top` and not with vertical-align, so the lines of the text keep
+   the same distance. */
+.gc-bk-ref {
+  position: relative;
+  top: -0.45em;
+  padding: 1px 3px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+  vertical-align: baseline;
+  color: #2563eb;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+
+/* Without the pointer on it the number has no background, so it reads as
+   a footnote. The background shows that the number is a button. */
+.gc-bk-ref:hover,
+.gc-bk-ref:focus-visible {
+  background: #dbeafe;
+}
+
+.gc-bk-ref:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 1px;
+}
+
 /* --- Modals (source preview and step explanation) ----------------------- */
 
 .gc-bk-doc-modal {
@@ -1498,6 +1546,77 @@
 .gc-bk-doc-passage {
   /* A passage keeps the line ends of its document. */
   white-space: pre-wrap;
+}
+
+/* The piece of a passage the assistant used, marked like with a marker
+   pen. The padding makes the lines of a longer piece overlap a little, so
+   the piece is one block without stripes between its lines. */
+.gc-bk-doc-quote {
+  padding: 0.3em 0;
+  color: #0f172a;
+  background: #fef9c3;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* One cited passage in the pop-up of a source, with a line between it and
+   the next passage. */
+.gc-bk-doc-cited {
+  padding: 14px 6px;
+  font-size: 13px;
+  line-height: 1.65;
+  border-top: 1px solid #e2e8f0;
+}
+
+.gc-bk-doc-cited:first-child {
+  padding-top: 2px;
+  border-top: 0;
+}
+
+/* The rest of the passage is greyer, so the piece that was used stands
+   out. A passage without such a piece keeps the normal colour. */
+.gc-bk-doc-passage:has(.gc-bk-doc-quote) {
+  color: #64748b;
+}
+
+/* Above a passage: the number of its citation, the heading and the page.
+   The three stand on the same baseline, although their sizes differ. */
+.gc-bk-doc-place {
+  display: flex;
+  align-items: baseline;
+  line-height: 1.3;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+/* The same number as in the report. The number is as large as the
+   heading next to it, so the two are equally high. */
+.gc-bk-doc-number {
+  flex: none;
+  min-width: 20px;
+  padding: 1px 5px;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  color: #1d4ed8;
+  background: #dbeafe;
+  border-radius: 5px;
+}
+
+/* The heading takes the room that is left, so the page stands at the
+   right edge. */
+.gc-bk-doc-heading {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.gc-bk-doc-location {
+  flex: none;
+  font-size: 11px;
+  color: #94a3b8;
 }
 
 .gc-bk-doc-body h5 {
@@ -1668,10 +1787,42 @@
   background: #1f2937;
 }
 
-.dark .gc-bk-citation-btn {
+.dark .gc-bk-citation-btn,
+.dark .gc-bk-ref {
+  color: #93c5fd;
+}
+
+.dark .gc-bk-ref:hover,
+.dark .gc-bk-ref:focus-visible {
+  background: #1e3a8a;
+}
+
+/* Not see-through: the lines of a piece overlap, and a see-through
+   colour would be darker where they do. */
+.dark .gc-bk-doc-quote {
+  color: #f9fafb;
+  background: #4a4520;
+}
+
+.dark .gc-bk-doc-passage:has(.gc-bk-doc-quote) {
+  color: #9ca3af;
+}
+
+.dark .gc-bk-doc-cited {
+  border-top-color: #374151;
+}
+
+.dark .gc-bk-doc-number {
   color: #bfdbfe;
-  background: #1f2937;
-  border-color: #1e40af;
+  background: #1e3a8a;
+}
+
+.dark .gc-bk-doc-heading {
+  color: #f3f4f6;
+}
+
+.dark .gc-bk-doc-location {
+  color: #9ca3af;
 }
 
 .dark .gc-bk-doc-dialog {

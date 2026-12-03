@@ -35,7 +35,7 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     assert.deepEqual(await repository.setCaseText({ caseId: "conv-1", userId: "user-a", text: "De casus." }), { version: 1, unchanged: true });
     assert.deepEqual(await repository.setCaseText({ caseId: "conv-1", userId: "user-a", text: "De casus, aangevuld." }), { version: 2, unchanged: false });
 
-    assert.deepEqual(await repository.addReport({ caseId: "conv-1", userId: "user-a", substepId: "1.1", text: "Rapport 1.1 v1", citations: [{ id: "doc-1" }] }), { version: 1 });
+    assert.deepEqual(await repository.addReport({ caseId: "conv-1", userId: "user-a", substepId: "1.1", text: "Rapport 1.1 v1" }), { version: 1 });
     assert.deepEqual(await repository.addReport({ caseId: "conv-1", userId: "user-a", substepId: "1.1", text: "Rapport 1.1 v2" }), { version: 2 });
     assert.deepEqual(await repository.addReport({ caseId: "conv-1", userId: "user-a", substepId: "1.2", text: "Rapport 1.2" }), { version: 1 });
 
@@ -50,7 +50,6 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     assert.deepEqual(Object.keys(state.reports).sort(), ["1.1", "1.2"]);
     assert.equal(state.reports["1.1"].version, 2, "the newest version of a report counts");
     assert.equal(state.reports["1.1"].text, "Rapport 1.1 v2");
-    assert.deepEqual(state.reports["1.1"].citations, []);
     assert.deepEqual(state.turns.map((t) => [t.seq, t.role, t.step_id]), [[1, "user", null], [2, "assistant", "stap3"]]);
 
     const lastTurnOnly = await repository.getState({ caseId: "conv-1", userId: "user-a", maxTurns: 1 });

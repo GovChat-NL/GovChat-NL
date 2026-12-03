@@ -28,6 +28,18 @@ const { toolCalls, nodeError } = require('./shared');
 
 // --- 1. Before the agent: what it is told ---
 
+// What the agent is told about citing, with every report. It is here and
+// not in the template of the admin, because the admin service reads the
+// references in exactly this form when it stores a report.
+const CITING_INSTRUCTION = [
+  'Bronnen: haal je iets uit een passage die je met "Zoeken in documenten" hebt gevonden, zet er dan direct achter een verwijzing met het id van die passage en het stuk van de passage waar je het uit haalt: [412: "het stuk uit de passage"].',
+  'Neem dat stuk letterlijk over, zonder iets te veranderen of in te korten.',
+  'Zet elke verwijzing tussen eigen haken, ook als er meer achter elkaar staan: [412: "..."] [87: "..."].',
+  'Verwijs alleen naar een passage die je zelf hebt gevonden.',
+  'Staat er in de bevindingen een marker zoals [^3] achter iets wat je overneemt, neem die marker dan mee.',
+  'Zet een verwijzing of een marker alleen in gewone tekst of in een punt van een opsomming, niet in een kopje en niet op de regel van een oordeel.',
+].join(' ');
+
 /** True when the assignment asks for a report: the word "uitwerken". */
 function asksForReport(assignmentText) {
   return /^uitwerk/i.test(String(assignmentText || '').trim());
@@ -135,7 +147,7 @@ function buildAssignment({ input }) {
       ...about,
       mode: 'report',
       valid: true,
-      system_prompt: buildSystemPrompt({ template: String(template.report_prompt || ''), step, substeps, rules }),
+      system_prompt: `${buildSystemPrompt({ template: String(template.report_prompt || ''), step, substeps, rules })}\n\n${CITING_INSTRUCTION}`,
       user_prompt: buildUserPrompt({ input: given, task: `Opdracht: werk deelstap ${substep.label} (${substep.title}) uit.` }),
     };
   }
@@ -158,92 +170,13 @@ function unwrapCodeBlock(text) {
   return wrapped ? wrapped[1].trim() : trimmed;
 }
 
-// --- The documents the agent searched ---
-//
-// The search tool answers with the chunks it found. n8n keeps what every
-// tool answered in `intermediateSteps`, one entry per call of a tool, with
-// the answer as text in `observation`. The name is n8n's: these are not the
-// steps of Beleidskompas.
-
-/** The chunks in the answer of one search, or none when `observation` is
- *  not such an answer. */
-function chunksOfSearch(observation) {
-  let answer = observation;
-
-  if (typeof answer === 'string') {
-    try {
-      answer = JSON.parse(answer);
-    } catch (err) {
-      return [];
-    }
-  }
-  // n8n puts the answer of an HTTP call in a list.
-  if (Array.isArray(answer)) {
-    answer = answer[0];
-  }
-
-  if (!answer || !Array.isArray(answer.chunks)) {
-    return [];
-  }
-  return answer.chunks;
-}
-
-/** Every chunk the agent got from its searches. A chunk that more than one
- *  search returned is in the list once. */
-function searchedChunks(agentOutput) {
-  const agentToolCalls = (agentOutput && agentOutput.intermediateSteps) || [];
-  const chunks = [];
-
-  for (const toolCall of agentToolCalls) {
-    for (const chunk of chunksOfSearch(toolCall.observation)) {
-      // Two searches can return the same chunk. A chunk is the same when it
-      // has the same number in the same document.
-      const alreadyListed = chunks.some((listed) => listed.document_id === chunk.document_id && listed.chunk_number === chunk.chunk_number);
-      if (!alreadyListed) {
-        chunks.push(chunk);
-      }
-    }
-  }
-  return chunks;
-}
-
-/** The documents the agent searched, as the store keeps them with a
- *  report. Every document has the passages the agent got from it and the
- *  pages those passages are on.
- *
- *  This is what the agent got to read. Whether it used a passage for its
- *  reply cannot be told from here. */
-function citationsOf(agentOutput) {
-  const chunks = searchedChunks(agentOutput);
-
-  // Document after document, and within a document from front to back.
-  chunks.sort((a, b) => Number(a.document_id) - Number(b.document_id) || a.chunk_number - b.chunk_number);
-
-  const citations = [];
-  for (const chunk of chunks) {
-    let citation = citations.find((listed) => listed.id === chunk.document_id);
-    if (!citation) {
-      citation = { id: chunk.document_id, filename: chunk.filename, pages: [], passages: [] };
-      citations.push(citation);
-    }
-
-    citation.passages.push({ heading: chunk.heading, location: chunk.location, text: chunk.text });
-
-    // A row of a spreadsheet has no page.
-    if (chunk.page !== null && !citation.pages.includes(chunk.page)) {
-      citation.pages.push(chunk.page);
-    }
-  }
-  return citations;
-}
-
 /** Takes the agent's reply apart. `assignment` is what buildAssignment
  *  returned, `agent` the output of the AI Agent node.
  *
- *  For a report the result holds the text as the store keeps it and the
- *  page shows it (`report_text`: the step heading, the reply, and the
- *  disclaimer of the template when it has one), and the documents the
- *  agent searched (`citations`). `save` says whether there is a report to
+ *  For a report the result holds the text to store (`report_text`: the
+ *  step heading, the reply, and the disclaimer of the template when it has
+ *  one). The references the agent wrote are still in that text; the store
+ *  turns them into citations. `save` says whether there is a report to
  *  store. */
 function processReply({ assignment, agent }) {
   const text = unwrapCodeBlock(agent && agent.output);
@@ -258,12 +191,12 @@ function processReply({ assignment, agent }) {
     mode: assignment.mode,
     case_id: assignment.case_id,
     user_id: assignment.user_id,
+    step_id: assignment.step_id,
     substep_id: assignment.substep_id,
     substep_label: assignment.substep_label,
     save: assignment.mode === 'report' && !error,
     report_text: [heading, text, footer].filter(Boolean).join('\n\n'),
     answer: text,
-    citations: citationsOf(agent),
     tools: toolCalls(agent),
     error,
   };
@@ -293,7 +226,8 @@ function buildResult({ assignment, reply, saved }) {
     return { kind: 'answer', step_id: assignment.step_id, answer: reply.answer, tools: reply.tools };
   }
 
-  // The store answers with the version number of the report it stored.
+  // The store answers with the version number of the report it stored and
+  // the text as it stored it, with markers in place of the references.
   const stored = Boolean(saved) && Number.isInteger(saved.version);
 
   return {
@@ -303,9 +237,9 @@ function buildResult({ assignment, reply, saved }) {
     saved: stored,
     version: stored ? saved.version : null,
     error: stored ? null : 'Het rapport is gemaakt, maar opslaan is mislukt.',
-    report: reply.report_text,
+    report: stored ? saved.text : reply.report_text,
     tools: reply.tools,
   };
 }
 
-module.exports = { asksForReport, buildSystemPrompt, buildUserPrompt, readStepTemplate, buildAssignment, unwrapCodeBlock, chunksOfSearch, searchedChunks, citationsOf, processReply, buildResult };
+module.exports = { CITING_INSTRUCTION, asksForReport, buildSystemPrompt, buildUserPrompt, readStepTemplate, buildAssignment, unwrapCodeBlock, processReply, buildResult };
