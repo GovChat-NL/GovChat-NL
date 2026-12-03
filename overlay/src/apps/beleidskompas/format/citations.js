@@ -164,3 +164,12 @@ export function passageHTML(passage) {
 function markedHTML(quote) {
   return `<mark class="gc-bk-doc-quote">${escapeHTML(quote)}</mark>`;
 }
+
+// --- The document of a citation ---
+
+/** Where `citation` stands in its document, for the document viewer: the
+ *  page, and the quote to find and highlight there. */
+export function placeInDocument(citation) {
+  const { text, quote_range: range, page } = citation;
+  return { page: page || 1, quote: range ? text.slice(range.start, range.end) : "" };
+}

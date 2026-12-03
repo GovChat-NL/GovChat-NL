@@ -64,6 +64,14 @@ test("a document a user adds in a chat belongs to that chat only", { skip: !enab
     { id: inChat1.id, filename: "nota.txt", index_status: "ready", index_error: "", summary: "Een nota over subsidie." },
   ]);
 
+  // A user opens the file of a library document from any chat of their own,
+  // and the file of a chat document only from the chat it belongs to.
+  assert.equal((await documents.getCaseFile({ caseId: "conv-1", userId: "user-a", documentId: inLibrary.id })).filename, "bibliotheek.txt");
+  assert.equal((await documents.getCaseFile({ caseId: "conv-1", userId: "user-a", documentId: inChat1.id })).content.toString(), "# Nota\nDe provincie verleent subsidie.");
+  await assert.rejects(documents.getCaseFile({ caseId: "conv-1", userId: "user-a", documentId: inChat2.id }), { status: 404 });
+  await assert.rejects(documents.getCaseFile({ caseId: "conv-1", userId: "user-b", documentId: inChat1.id }), { status: 404 });
+  await assert.rejects(documents.getCaseFile({ caseId: "conv-2", userId: "user-b", documentId: inChat1.id }), { status: 404 });
+
   // Another user cannot remove it; the owner can, and its chunks go with it.
   await assert.rejects(documents.deleteCaseDocument({ caseId: "conv-1", userId: "user-b", documentId: inChat1.id }), { status: 404 });
   await assert.rejects(documents.deleteCaseDocument({ caseId: "conv-2", userId: "user-b", documentId: inChat1.id }), { status: 404 });

@@ -282,6 +282,12 @@ export async function fetchCaseCitations(caseId) {
   return Array.isArray(citations) ? citations : [];
 }
 
+/** The address of the file of a document, as the user opens it from the
+ *  case: a document of the library, or one of this chat. */
+export function caseDocumentFileUrl(caseId, documentId) {
+  return `${STORE_URL}/cases/${encodeURIComponent(caseId)}/documents/${encodeURIComponent(documentId)}/file`;
+}
+
 /** Turns the state from the store into what the screen works with: the
  *  report per substep (`results`, in the shape of the step cards), the
  *  chat messages and the substep with the newest report

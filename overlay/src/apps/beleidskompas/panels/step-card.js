@@ -12,7 +12,7 @@ import { sourceButtonHTML, sourceOfCitation, sourcesOf } from "../format/citatio
 import { formatTime } from "../format/dates.js";
 import { progressIconHTML, progressLevel } from "../format/progress.js";
 import { formatRichText } from "../format/rich-text.js";
-import { openSourcePreview, openStepInfo } from "../popups.js";
+import { openCitation, openSourcePreview, openStepInfo } from "../popups.js";
 
 /** `cited` are the citations of the report, for the markers in its sections. */
 function adviceHTML(advice, cited) {
@@ -154,12 +154,12 @@ export function setupStepCard(store, { requestReport }) {
   // The report and its sources are redrawn as a whole, so each has one
   // click listener on the element around the buttons.
 
-  // A click on the number of a citation shows that citation.
+  // A click on the number of a citation shows that citation in its document.
   reportBodyEl.addEventListener("click", (e) => {
     const number = e.target.closest(".gc-bk-ref")?.getAttribute("data-citation");
     const cited = reportCitations();
     const citation = cited.find((candidate) => candidate.number === Number(number));
-    if (citation) openSourcePreview(sourceOfCitation(citation, cited));
+    if (citation) openCitation(citation, state.conversationId, sourceOfCitation(citation, cited));
   });
 
   // A click on a source under the report shows everything that was cited

@@ -10,7 +10,8 @@
  *   index_status;
  * - searching: the chunks of given documents that fit a question best;
  * - citing: the chunks of given documents that have a given id;
- * - the documents of a case: which are ready to search, and removing one.
+ * - the documents of a case: which are ready to search, removing one, and
+ *   the file of a document a user opens from the case.
  *
  * createDocumentRepository takes the pg pool of the Beleidskompas database.
  */
@@ -256,10 +257,24 @@ function createDocumentRepository(pool) {
     if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
   }
 
+  /** A document with its file in `content`, as a user opens it from case
+   *  `caseId`. The case has to be of `userId`, and the document of the
+   *  library or of that case. */
+  async function getCaseFile({ caseId, userId, documentId }) {
+    const { rows } = await pool.query(
+      `SELECT d.filename, d.content_type AS mime_type, d.content FROM documents d
+       JOIN cases c ON c.id = $2 AND c.user_id = $3
+       WHERE d.id = $1 AND (d.case_id IS NULL OR d.case_id = c.id)`,
+      [requireId(documentId), String(caseId), String(userId)],
+    );
+    if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
+    return rows[0];
+  }
+
   return {
     listDocuments, uploadDocument, updateDocument, getDocument, deleteDocument,
     requeueInterrupted, takePending, getFile, saveChunks, saveSummary, markFailed, requeue, searchChunks, getChunks,
-    caseDocumentIds, deleteCaseDocument,
+    caseDocumentIds, deleteCaseDocument, getCaseFile,
   };
 }
 

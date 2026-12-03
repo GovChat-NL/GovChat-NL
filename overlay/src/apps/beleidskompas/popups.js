@@ -1,9 +1,20 @@
-// The pop-ups of the Beleidskompas screen: the preview of a source, the
-// explanation of a step and the general feedback form.
+// The pop-ups of the Beleidskompas screen: a citation in its document, the
+// preview of a source, the explanation of a step and the general feedback
+// form.
 
+import { openDocumentViewer } from "../../shared/document-viewer.js";
 import { escapeHTML } from "../../shared/html.js";
-import { passageHTML } from "./format/citations.js";
-import { fetchOwnEmail, sendBeleidskompasGeneralFeedback } from "./beleidskompas-api.js";
+import { passageHTML, placeInDocument } from "./format/citations.js";
+import { caseDocumentFileUrl, fetchOwnEmail, sendBeleidskompasGeneralFeedback } from "./beleidskompas-api.js";
+
+/** Shows a citation of case `caseId` in its document: the document viewer
+ *  opens the document on the quote. When the document cannot be shown,
+ *  because it is not a PDF or no longer there, `source` is shown as
+ *  openSourcePreview shows it. */
+export function openCitation(citation, caseId, source) {
+  const url = caseDocumentFileUrl(caseId, citation.document_id);
+  openDocumentViewer({ url, filename: citation.filename, ...placeInDocument(citation) }).catch(() => openSourcePreview(source));
+}
 
 /** Shows the passages of a source: what the assistant used from the
  *  document, with the piece it used marked. */
