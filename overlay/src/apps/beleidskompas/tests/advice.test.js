@@ -40,6 +40,14 @@ test("parseAdvice reads the progress percentage, and gives none for a report wit
   assert.equal(parseAdvice(advice).progress, "");
 });
 
+test("the Voortgang section of a report shows its level and the open questions, never the percentage", () => {
+  const [section] = parseAdvice("### Voortgang\n**Voortgang:** 50%\n\n**Open vragen:**\n- Wat is de urgentie?").sections;
+  assert.equal(section.level.label, "Matig");
+  assert.equal(section.text, "**Open vragen:**\n- Wat is de urgentie?");
+  assert.equal(parseAdvice("### Voortgang\n**Voortgang:** 100%\n- Niets open.").sections[0].level.label, "Uitstekend");
+  assert.equal(parseAdvice(advice).sections[0].level, null);
+});
+
 test("needsSpecialistTeam flags a negative verdict or three open assumptions", () => {
   assert.equal(needsSpecialistTeam(parseAdvice(advice)), true);
 

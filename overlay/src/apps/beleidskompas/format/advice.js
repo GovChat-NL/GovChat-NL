@@ -2,6 +2,7 @@
 // disclaimer. Does not touch the page.
 
 import { withoutMarkers } from "./citations.js";
+import { progressLevel } from "./progress.js";
 
 /** A report has a fixed structure (composeAnswerText in
  *  agents/beleidskompas/shared.js): an optional demo warning, then "## "
@@ -47,11 +48,15 @@ export function parseAdvice(text) {
       let sectionText = s.lines.join("\n").trim();
       const verdictMatch = /^\**Oordeel:?\**\s*(.+)$/im.exec(sectionText);
       if (verdictMatch) sectionText = sectionText.replace(verdictMatch[0], "").trim();
+      // The percentage in the Voortgang section is not shown: its level is.
+      const progressMatch = /^\**Voortgang:?\**\s*(\d{1,3})\s*%.*$/im.exec(sectionText);
+      if (progressMatch) sectionText = sectionText.replace(progressMatch[0], "").trim();
       return {
         heading: s.heading,
         text: sectionText,
         // The verdict is shown as a badge, without bold and markers.
         verdict: verdictMatch ? withoutMarkers(verdictMatch[1].replaceAll("*", "")).trim() : "",
+        level: progressMatch ? progressLevel(progressMatch[1]) : null,
       };
     }),
   };

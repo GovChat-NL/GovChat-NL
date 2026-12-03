@@ -185,10 +185,18 @@
   color: inherit;
 }
 
-/* The progress pill sits right after the title; the free space goes behind it. */
+/* The progress pill sits right after the title; the free space goes behind
+   it. Its icon stands before the word. */
 #gc-bk-progress {
   flex-shrink: 0;
   margin-right: auto;
+}
+
+/* Not for a hidden pill: a display here would show it. */
+#gc-bk-progress:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 /* --- Overview of the four steps ----------------------------------------- */
