@@ -69,17 +69,17 @@
     <span class="nav-brand-text">GovChat-<span class="nl">NL</span> Admin</span>
   </div>
   <div class="nav-links">
-    <a href="/dashboard">Dashboard</a>
-    <a href="/help-editor">Handleiding</a>
-    <a href="/apps-editor">Apps</a>
-    <a href="/crawler-editor">Crawler</a>
-    <a href="/orchestrator-editor">Orchestrator</a>
-    <a href="/beleidskompas-editor" class="active">Beleidskompas</a>
-    <a href="/logout">Uitloggen</a>
+    <a href="dashboard">Dashboard</a>
+    <a href="help-editor">Handleiding</a>
+    <a href="apps-editor">Apps</a>
+    <a href="crawler-editor">Crawler</a>
+    <a href="orchestrator-editor">Orchestrator</a>
+    <a href="beleidskompas-editor" class="active">Beleidskompas</a>
+    <a href="logout">Uitloggen</a>
   </div>
 </nav>
 
-<div class="breadcrumb"><a href="/dashboard">Dashboard</a> / Beleidskompas beheer</div>
+<div class="breadcrumb"><a href="dashboard">Dashboard</a> / Beleidskompas beheer</div>
 
 <div class="container">
   <div class="card">
@@ -412,7 +412,7 @@ function addSubstep(stepIdx) {
 }
 function removeSubstep(stepIdx, subIdx) { state.draft.steps[stepIdx].substeps.splice(subIdx, 1); renderSubsteps(stepIdx); }
 async function refreshState() {
-  const payload = await api('/api/beleidskompas/state');
+  const payload = await api('api/beleidskompas/state');
   state = payload.state || {};
   if (payload.workflow_manifest) {
     const m = payload.workflow_manifest;
@@ -426,7 +426,7 @@ async function refreshState() {
 async function saveDraft() {
   try {
     collectFlowFromForm();
-    const payload = await api('/api/beleidskompas/draft', { method: 'POST', body: JSON.stringify({ flow: state.draft }) });
+    const payload = await api('api/beleidskompas/draft', { method: 'POST', body: JSON.stringify({ flow: state.draft }) });
     state.draft = payload.draft || state.draft;
     if (payload.workflow_manifest) {
       const m = payload.workflow_manifest;
@@ -439,7 +439,7 @@ async function publishLive() {
   try {
     collectFlowFromForm();
     const note = String(document.getElementById('publish-note').value || '').trim();
-    const payload = await api('/api/beleidskompas/publish', { method: 'POST', body: JSON.stringify({ flow: state.draft, note }) });
+    const payload = await api('api/beleidskompas/publish', { method: 'POST', body: JSON.stringify({ flow: state.draft, note }) });
     await refreshState();
     if (payload.workflow_manifest) {
       const m = payload.workflow_manifest;
@@ -451,7 +451,7 @@ async function publishLive() {
 
 async function syncWorkflows(source = 'draft') {
   try {
-    const payload = await api('/api/beleidskompas/workflows/sync', { method: 'POST', body: JSON.stringify({ source }) });
+    const payload = await api('api/beleidskompas/workflows/sync', { method: 'POST', body: JSON.stringify({ source }) });
     const m = payload.manifest || {};
     document.getElementById('workflow-status').textContent = `Sync (${source}) OK | orchestrator: ${m?.orchestrator?.workflow_id || '-'} | stappen: ${Array.isArray(m?.steps) ? m.steps.length : 0}`;
     toast(`Workflows gesynchroniseerd (${source}).`);
@@ -461,7 +461,7 @@ async function syncWorkflows(source = 'draft') {
 }
 async function rollbackVersion(versionId) {
   try {
-    await api(`/api/beleidskompas/rollback/${encodeURIComponent(versionId)}`, { method: 'POST' });
+    await api(`api/beleidskompas/rollback/${encodeURIComponent(versionId)}`, { method: 'POST' });
     await refreshState();
     toast(`Rollback uitgevoerd naar ${versionId}.`);
   } catch (err) { toast(`Rollback mislukt: ${err.message}`, false); }
@@ -482,7 +482,7 @@ async function uploadDocument() {
       r.onerror = () => reject(new Error('Bestand lezen mislukt'));
       r.readAsDataURL(f);
     });
-    await api('/api/beleidskompas/documents', {
+    await api('api/beleidskompas/documents', {
       method: 'POST',
       body: JSON.stringify({ filename: f.name, mime_type: f.type || 'application/octet-stream', content_base64: b64, tags }),
     });
@@ -493,21 +493,21 @@ async function uploadDocument() {
   } catch (err) { toast(`Upload mislukt: ${err.message}`, false); }
 }
 async function retagDocument(id, csv) {
-  try { await api(`/api/beleidskompas/documents/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ tags: parseTags(csv) }) }); await refreshState(); toast('Tags bijgewerkt.'); }
+  try { await api(`api/beleidskompas/documents/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ tags: parseTags(csv) }) }); await refreshState(); toast('Tags bijgewerkt.'); }
   catch (err) { toast(`Opslaan tags mislukt: ${err.message}`, false); }
 }
 async function renameDocument(id, name) {
-  try { await api(`/api/beleidskompas/documents/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ filename: String(name || '').trim() || 'document' }) }); await refreshState(); toast('Naam bijgewerkt.'); }
+  try { await api(`api/beleidskompas/documents/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ filename: String(name || '').trim() || 'document' }) }); await refreshState(); toast('Naam bijgewerkt.'); }
   catch (err) { toast(`Opslaan naam mislukt: ${err.message}`, false); }
 }
 async function deleteDocument(id) {
-  try { await api(`/api/beleidskompas/documents/${encodeURIComponent(id)}`, { method: 'DELETE' }); await refreshState(); toast('Document verwijderd.'); }
+  try { await api(`api/beleidskompas/documents/${encodeURIComponent(id)}`, { method: 'DELETE' }); await refreshState(); toast('Document verwijderd.'); }
   catch (err) { toast(`Verwijderen mislukt: ${err.message}`, false); }
 }
 async function previewDocument(id) {
   try {
     const doc = Array.isArray(state.documents) ? state.documents.find(d => String(d.id || '') === String(id || '')) : null;
-    const p = await api(`/api/beleidskompas/documents/${encodeURIComponent(id)}/preview`);
+    const p = await api(`api/beleidskompas/documents/${encodeURIComponent(id)}/preview`);
     openPreviewModal({
       title: String(doc?.filename || 'Documentpreview'),
       subtitle: `${String(doc?.mime_type || '-')} · ${Math.round((Number(doc?.size_bytes || 0) / 1024) * 10) / 10} KB`,
@@ -516,7 +516,7 @@ async function previewDocument(id) {
   } catch (err) { toast(`Preview mislukt: ${err.message}`, false); }
 }
 function downloadDocument(id) {
-  window.open(`/api/beleidskompas/documents/${encodeURIComponent(id)}/download`, '_blank', 'noopener,noreferrer');
+  window.open(`api/beleidskompas/documents/${encodeURIComponent(id)}/download`, '_blank', 'noopener,noreferrer');
 }
 async function saveSettings() {
   try {
@@ -526,7 +526,7 @@ async function saveSettings() {
       enforce_source_citation: document.getElementById('set-citation').checked,
       require_human_validation: document.getElementById('set-human').checked,
     };
-    const saved = await api('/api/beleidskompas/settings', { method: 'POST', body: JSON.stringify(payload) });
+    const saved = await api('api/beleidskompas/settings', { method: 'POST', body: JSON.stringify(payload) });
     state.settings = saved.settings || payload;
     renderSettings();
     toast('Instellingen opgeslagen.');
@@ -534,7 +534,7 @@ async function saveSettings() {
 }
 async function exportJson() {
   try {
-    const res = await fetch('/api/beleidskompas/export');
+    const res = await fetch('api/beleidskompas/export');
     const txt = await res.text();
     if (!res.ok) throw new Error(txt || `HTTP ${res.status}`);
     const blob = new Blob([txt], { type: 'application/json;charset=utf-8' });
@@ -555,7 +555,7 @@ async function importJson(input) {
   try {
     const txt = await f.text();
     const parsed = JSON.parse(txt);
-    await api('/api/beleidskompas/import', { method: 'POST', body: JSON.stringify(parsed) });
+    await api('api/beleidskompas/import', { method: 'POST', body: JSON.stringify(parsed) });
     await refreshState();
     toast('Import uitgevoerd.');
   } catch (err) { toast(`Import mislukt: ${err.message}`, false); }
@@ -567,7 +567,7 @@ async function loadFeedback() {
   const totalsEl = document.getElementById('feedback-totals');
   const listEl = document.getElementById('feedback-list');
   try {
-    const data = await api('/api/beleidskompas-feedback');
+    const data = await api('api/beleidskompas-feedback');
     const totals = data.totals || { total: 0, up: 0, down: 0 };
     totalsEl.textContent = `${totals.total} reacties · ${totals.up} positief · ${totals.down} negatief`;
     const items = Array.isArray(data.items) ? data.items : [];

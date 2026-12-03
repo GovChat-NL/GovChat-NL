@@ -32,6 +32,11 @@ test("name editor loads separately, renders literal text, saves and resets witho
   await vm.runInContext("changeName('POST')", context);
   assert.equal(calls.length, count);
   for (const call of calls.filter(call => call.url.endsWith('/name'))) {
+    assert.equal(call.url, 'api/orchestrator/name');
+    for (const prefix of ['', '/management', '/nested/admin']) {
+      assert.equal(new URL(call.url, 'https://example.test' + prefix + '/orchestrator-editor').pathname,
+        prefix + '/api/orchestrator/name');
+    }
     assert.equal(call.options.cache, 'no-store'); assert.equal(call.options.credentials, 'same-origin');
   }
 });

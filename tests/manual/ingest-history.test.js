@@ -92,7 +92,7 @@ test('backend concurrency and response row count are bounded', async t => {
 test('production wiring uses existing requireAuth and menu, not a public API or Docker socket', () => {
   const server = fs.readFileSync('services/admin-overlay/admin/server.js', 'utf8');
   assert.match(server, /registerIngestHistoryRoutes\(app, \{ requireAuth \}\)/);
-  assert.match(fs.readFileSync('services/admin-overlay/admin/views/dashboard.html', 'utf8'), /href="\/ingest-history"/);
+  assert.match(fs.readFileSync('services/admin-overlay/admin/views/dashboard.html', 'utf8'), /href="ingest-history"/);
   const module = fs.readFileSync('services/admin-overlay/admin/lib/ingest-history.js', 'utf8');
   assert.ok(!module.includes('child_process')); assert.ok(!module.includes('docker.sock'));
 });

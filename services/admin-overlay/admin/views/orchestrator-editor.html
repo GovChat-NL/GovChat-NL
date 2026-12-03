@@ -45,17 +45,17 @@
     <span class="nav-brand-text">GovChat-<span class="nl">NL</span> Admin</span>
   </div>
   <div class="nav-links">
-    <a href="/dashboard">Dashboard</a>
-    <a href="/help-editor">Handleiding</a>
-    <a href="/apps-editor">Apps</a>
-    <a href="/crawler-editor">Crawler</a>
-    <a href="/orchestrator-editor" class="active">Orchestrator</a>
-    <a href="/beleidskompas-editor">Beleidskompas</a>
-    <a href="/logout">Uitloggen</a>
+    <a href="dashboard">Dashboard</a>
+    <a href="help-editor">Handleiding</a>
+    <a href="apps-editor">Apps</a>
+    <a href="crawler-editor">Crawler</a>
+    <a href="orchestrator-editor" class="active">Orchestrator</a>
+    <a href="beleidskompas-editor">Beleidskompas</a>
+    <a href="logout">Uitloggen</a>
   </div>
 </nav>
 
-<div class="breadcrumb"><a href="/dashboard">Dashboard</a> / Orchestrator</div>
+<div class="breadcrumb"><a href="dashboard">Dashboard</a> / Orchestrator</div>
 
 <div class="container">
   <div class="card">
@@ -164,7 +164,7 @@ function renderName(config) {
   document.getElementById('nameStatus').textContent = 'Actieve bron: ' + sources[config.source];
 }
 async function nameRequest(method, body) {
-  const response = await fetch('/api/orchestrator/name', {
+  const response = await fetch('api/orchestrator/name', {
     method, cache: 'no-store', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
@@ -209,7 +209,7 @@ function renderPrompt(config) {
   document.getElementById('masterPromptPreview').hidden = true;
 }
 async function promptRequest(method, body) {
-  const response = await fetch('/api/orchestrator/prompt', {
+  const response = await fetch('api/orchestrator/prompt', {
     method, cache: 'no-store', credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -291,7 +291,7 @@ function readForm() {
 async function save() {
   try {
     readForm();
-    const res = await fetch('/api/orchestrator/config', {
+    const res = await fetch('api/orchestrator/config', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(orchestratorData),

@@ -19,8 +19,10 @@ const { ADMIN_SESSION_TTL_MS, isAdminSessionValid } = require("./lib/admin-sessi
 const { createVersimpelaarService } = require("./lib/versimpelaar-service");
 const { registerVersimpelaarRoutes } = require("./lib/versimpelaar-routes");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
+const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
 
 const app = express();
+app.use(canonicalizeAdminPage);
 const PORT = process.env.PORT || 3002;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "changeme";
 const CORS_ORIGIN = process.env.CORS_ORIGIN || "*";
@@ -2462,7 +2464,7 @@ function isAuthenticated(req) {
 
 function requireAuth(req, res, next) {
   if (isAuthenticated(req)) return next();
-  res.redirect("/login");
+  res.redirect(adminRedirectPath(req.path, "/login"));
 }
 
 // ── View helper ────────────────────────────────────────────────────
@@ -2629,7 +2631,7 @@ app.get("/api/image-jobs/:jobId", requireImageJobsAuth, (req, res) => {
 
 // ── Login ──────────────────────────────────────────────────────────
 app.get("/login", (req, res) => {
-  if (isAuthenticated(req)) return res.redirect("/dashboard");
+  if (isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, "/dashboard"));
   sendView(res, "login.html", { error: "" });
 });
 
@@ -2641,7 +2643,7 @@ app.post("/login", (req, res) => {
       sameSite: "strict",
       maxAge: ADMIN_SESSION_TTL_MS,
     });
-    return res.redirect("/dashboard");
+    return res.redirect(adminRedirectPath(req.path, "/dashboard"));
   }
   sendView(res, "login.html", {
     error: '<p class="error">Onjuist wachtwoord. Probeer het opnieuw.</p>',
@@ -2652,14 +2654,14 @@ app.get("/logout", (req, res) => {
   const sid = req.cookies?.session;
   if (sid) sessions.delete(sid);
   res.clearCookie("session");
-  res.redirect("/login");
+  res.redirect(adminRedirectPath(req.path, "/login"));
 });
 
 // ── Admin pages (auth required) ────────────────────────────────────
 registerIngestHistoryRoutes(app, { requireAuth });
 app.get("/", (req, res) => {
-  if (isAuthenticated(req)) return res.redirect("/dashboard");
-  res.redirect("/login");
+  if (isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, "/dashboard"));
+  res.redirect(adminRedirectPath(req.path, "/login"));
 });
 
 app.get("/dashboard", requireAuth, (req, res) => {
@@ -2707,7 +2709,6 @@ app.get("/orchestrator-editor", requireAuth, (req, res) => {
 });
 
 app.get("/help-editor", requireAuth, (req, res) => {
-  if (req.path.endsWith("/")) return res.redirect("../help-editor");
   res.set("Vary", "Cookie");
   res.set("X-Content-Type-Options", "nosniff");
   res.set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-src 'self' about:; img-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'");
