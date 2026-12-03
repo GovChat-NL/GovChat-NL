@@ -43,7 +43,7 @@ function inventory(inputs, cfg, attachment = false, parentFor = () => null) {
     const parent = attachment ? parentFor(index) : null;
     if (attachment && !parent?.id) throw new Error('TOPdesk attachment parent linkage is missing');
     const key = attachment ? String(parent.id) : 'session';
-    if (!groups.has(key)) groups.set(key, { parent, firstIndex: index, pages: [], records: new Map(), failed: false, reason: null });
+    if (!groups.has(key)) groups.set(key, { parent, firstIndex: index, pages: [], rawIds: new Set(), records: new Map(), failed: false, reason: null });
     const group = groups.get(key);
     const response = inputs[index].json;
     try {
@@ -61,6 +61,13 @@ function inventory(inputs, cfg, attachment = false, parentFor = () => null) {
           group.reason = 'missing_identity';
           throw new Error('TOPdesk inventory record lacks identity');
         }
+        // Check raw identities before filtering or deduplication: a repeated
+        // page, reordered subset or overlap cannot prove inventory completion.
+        // Keep the existing invalid_response reason and fail the whole group.
+        if (group.rawIds.has(row.id)) throw new Error('TOPdesk inventory repeats a raw identity');
+        group.rawIds.add(row.id);
+      }
+      for (const row of rows) {
         if (!attachment && cfg.visibleOnly && row.visibility?.sspVisibility !== 'VISIBLE') continue;
         if (!group.records.has(row.id)) group.records.set(row.id, { row, index });
       }
@@ -220,6 +227,12 @@ function apply(workflow) {
 }
 
 function upgradeAttempts(w) {
+  // Refresh only the shared guard in already-built templates, preserving the
+  // attempt envelopes, native request serialization and all other contracts.
+  for (const name of ['3. Normalize knowledge items', '5b. Normalize attachments']) {
+    const n = w.nodes.find(n => n.name === name);
+    n.parameters.jsCode = n.parameters.jsCode.replace(/function inventory\([\s\S]*?\n\}/, inventory.toString());
+  }
   for (const name of ['2. Fetch child knowledge items', '4b. List attachments']) {
     const n = w.nodes.find(n => n.name === name);
     const parameters = n.parameters.options?.pagination?.pagination?.parameters?.parameters || [];

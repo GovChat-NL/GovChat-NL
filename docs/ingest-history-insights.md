@@ -122,7 +122,7 @@ as processing retries. Internal client and infrastructure retry totals remain un
 Focused acceptance: 66 Python tests passed (controller 30, history 6, nightly 30)
 and 27 JavaScript tests passed (producer 18, admin history 8, native harness 1).
 The [pinned native harness](../tests/agents/topdesk-ingest-native.test.cjs:1) covers
-six synthetic scenarios, including interleaved multi-parent pagination and mixed
+ten synthetic scenarios, including repeated-page rejection, interleaved multi-parent pagination and mixed
 successful/failed writes. Actual emitted envelopes are replayed twice through the
 real SQL journal without count inflation. Syntax and whitespace checks passed;
 the existing nightly database ResourceWarning remains non-failing. This is not

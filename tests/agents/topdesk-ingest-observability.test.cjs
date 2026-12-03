@@ -123,15 +123,58 @@ test('empty input emits unknown coverage evidence, not a full successful corpus'
   assert.equal(events(inventory([], cfg))[0].outcome, 'failed');
 });
 
-test('multi-page article inventory is bounded, deduplicated and linked to source page', () => {
-  const output = inventory([page([row('synthetic-a'), row('synthetic-b')]), page([row('synthetic-a')])], cfg);
-  assert.equal(events(output)[0].counts.enumerated, 2);
+test('advancing multi-page article inventory is bounded and linked to source page', () => {
+  const output = inventory([page([row('synthetic-a'), row('synthetic-b')]), page([row('synthetic-c')])], cfg);
+  assert.equal(events(output)[0].counts.enumerated, 3);
   assert.equal(events(output)[0].counts.pages, 2);
-  assert.deepEqual(records(output).map(i => i.json.id), ['synthetic-a', 'synthetic-b']);
-  assert.deepEqual(records(output).map(i => i.pairedItem), [{ item: 0 }, { item: 0 }]);
+  assert.deepEqual(records(output).map(i => i.json.id), ['synthetic-a', 'synthetic-b', 'synthetic-c']);
+  assert.deepEqual(records(output).map(i => i.pairedItem), [{ item: 0 }, { item: 0 }, { item: 1 }]);
   const bounded = inventory([page([row('a'), row('b')]), page([row('c'), row('d')]), page([row('e'), row('f')])], cfg);
   assert.equal(events(bounded)[0].outcome, 'failed');
+  assert.equal(events(bounded)[0].reason, 'pagination_bound');
   assert.equal(records(bounded).length, 0);
+});
+
+test('raw repetition fails before deduplication, filtering or terminal-page admission', () => {
+  const first = [row('a'), row('b'), row('c')];
+  for (const next of [first, [first[2], first[1], first[0]], [first[0]],
+    [first[2], first[0]], [first[0], row('d')]]) {
+    for (const visibleOnly of [true, false]) {
+      const pages = [page(first.map(r => ({ ...r, visibility: { sspVisibility: 'INVISIBLE' } }))), page(next)];
+      const output = inventory(pages, { ...cfg, pageSize: 3, visibleOnly });
+      assert.equal(events(output)[0].outcome, 'failed');
+      assert.equal(events(output)[0].coverage, 'unknown');
+      assert.equal(events(output)[0].reason, 'invalid_response');
+      assert.equal(records(output).length, 0);
+    }
+  }
+  const duplicate = inventory([page([row('a'), row('a')]), page([])], cfg);
+  assert.equal(events(duplicate)[0].reason, 'invalid_response');
+  assert.equal(records(duplicate).length, 0);
+  const valid = inventory([page(first), page([])], { ...cfg, pageSize: 3 });
+  assert.equal(events(valid)[0].outcome, 'complete');
+  assert.equal(records(valid).length, 3);
+  const filtered = inventory([page(first.map(r => ({ ...r, visibility: { sspVisibility: 'INVISIBLE' } }))),
+    page([row('d')])], { ...cfg, pageSize: 3 });
+  assert.equal(events(filtered)[0].outcome, 'complete');
+  assert.deepEqual(records(filtered).map(i => i.json.id), ['d']);
+});
+
+test('emitted native-envelope normalizers reject repeated inventories with zero record admission', () => {
+  for (const attachment of [false, true]) {
+    const stage = attachment ? 'attachment_inventory' : 'article_inventory';
+    const name = attachment ? '5b. Normalize attachments' : '3. Normalize knowledge items';
+    const inputs = [page({ item: [row('a'), row('b')] }), page({ item: [row('a')] })];
+    const output = runCode(name, inputs, {
+      '1. Configuration (edit after import)': [{ json: cfg }],
+      ['Begin TOPdesk ' + stage]: inputs.map(() => start(stage)),
+      'Attachments enabled?': inputs.map(() => ({ json: row('parent') }))
+    });
+    assert.equal(records(output).length, 0);
+    assert.ok(events(output).every(e => e.outcome === 'failed' && e.reason === 'invalid_response'));
+    assert.doesNotMatch(JSON.stringify(events(output)), /SYNTHETIC|parent/);
+    assert.throws(() => runCode('Reject failed TOPdesk evidence', events(output).map(event => ({ json: { event } }))), /stage failed/);
+  }
 });
 
 test('pagination HTTP failures, malformed bodies, missing IDs and oversized pages are not empty success', () => {
@@ -149,13 +192,19 @@ test('pagination HTTP failures, malformed bodies, missing IDs and oversized page
 test('attachment pages retain parent pairing and valid empty enumeration is explicit', () => {
   const a = { ...row('synthetic-parent-a'), _govchat: cfg };
   const b = { ...row('synthetic-parent-b'), _govchat: cfg };
-  const output = inventory([page([{ id: 'file-a' }, { id: 'file-b' }]), page([{ id: 'file-a' }]), page([])],
+  const output = inventory([page([{ id: 'file-a' }, { id: 'file-b' }]), page([]), page([])],
     cfg, true, i => i < 2 ? a : b);
   assert.equal(events(output).length, 2);
   assert.deepEqual(events(output).map(e => e.counts.enumerated), [2, 0]);
   assert.ok(events(output).every(e => e.outcome === 'complete'));
   assert.ok(records(output).every(i => i.json.knowledgeItemId === a.id));
   assert.throws(() => inventory([page([])], cfg, true), /parent linkage/);
+  const shared = inventory([page([{ id: 'same-file' }]), page([{ id: 'same-file' }])], cfg, true, i => i ? b : a);
+  assert.ok(events(shared).every(e => e.outcome === 'complete'));
+  assert.equal(records(shared).length, 2);
+  const repeated = inventory([page([{ id: 'file-a' }, { id: 'file-b' }]), page([{ id: 'file-b' }])], cfg, true, () => a);
+  assert.equal(events(repeated)[0].reason, 'invalid_response');
+  assert.equal(records(repeated).length, 0);
 });
 
 test('acknowledged article evidence survives later attachment failure and synthetic journal restart', () => {

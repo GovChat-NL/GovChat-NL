@@ -49,12 +49,22 @@ The [controller contract](topdesk-controller-contract.md:1) lists the exact enum
 
 Full response envelopes retain each page instead of splitting its array into records.
 Inventory requests use page size at most 500 and at most 100 pages. A short terminal
-page is required; reaching the limit on full pages is unknown/failed coverage.
-Article/attachment inventories deduplicate IDs before processing. Attachment pages
-are grouped by their parent through native item pairing, not output index guesses.
-Unsupported shapes, ignored offsets ending in the page bound, missing parents,
+page is required by the existing template model; reaching the limit on full pages
+is unknown/failed coverage. The [raw-identity guard](../scripts/topdesk-ingest-observability.js:40)
+rejects repeated identities before visibility filtering or deduplication, including
+duplicates within a page, repeated full pages, reordered/shorter subsets and partial
+overlap. Invalid inventory groups admit zero records, even if a later page is empty.
+Repetition uses the existing invalid-response reason, distinct from page-bound
+exhaustion. Attachment identity tracking is independent per native-linked parent.
+Unsupported shapes, repeated identities, missing parents,
 HTTP failures and empty extraction fail closed. Empty visited attachment lists are
 valid scoped evidence; empty article input does not prove corpus coverage.
+
+This guard is a candidate safety improvement, not a verified endpoint adapter.
+Neither a short/empty page nor repeated results independently establishes the
+vendor's continuation or exhaustion contract. Preserve the existing request names,
+filters and serialization; do not deploy an altered child until the deployed-release
+vendor operation confirms pagination semantics and authoritative termination.
 
 The inventory evidence branch precedes record processing under the preserved
 execution order. Success output branches are processed before routed error branches
@@ -88,11 +98,15 @@ remote services, production image packaging or deployment readiness. Corpus tota
 mutation classification and snapshot changes remain unknown. Manual error inventory
 regeneration is a separate review step.
 
-Native acceptance: six scenarios cover full success, later-page rate limiting,
-full-page budget exhaustion, attachment download failure, mixed attachment
+Native acceptance: ten scenarios cover full success, later-page rate limiting,
+full-page budget exhaustion, ignored offsets, repeated short pages, reordered
+subsets, repetition hidden by visibility filters, attachment download failure, mixed attachment
 download success/failure, and mixed article upsert success/failure. Returned
 partial writes survive the later failures. The successful fixture commits eight
 logical starts, eight terminals and four unique writes despite a retried delivery.
+Inventory-failure fixtures admit zero sink writes, embedding or extraction calls.
+The successful synthetic fixture uses distinct inventory identities followed by
+an empty terminal page under its explicit mock contract, never a repeated subset.
 Native requests for different parents may interleave; assertions group pages by
 parent rather than imposing serial request order. Native execution exposed and
 corrected the query-string pagination parameter type.
