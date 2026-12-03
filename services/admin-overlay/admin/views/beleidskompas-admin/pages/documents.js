@@ -163,10 +163,9 @@ function docPreview(doc, { store, reloadDocs }) {
           const ok = await askConfirm({
             title: "Document verwijderen",
             body: [
-              h("p", {}, "“", h("u", {}, doc.filename), "” verwijderen?"),
-              templates.length ? h("p", {}, "Na het verwijderen kunnen deze versies niet meer live worden gezet:") : null,
+              h("p", {}, "Weet je zeker dat je ", h("u", {}, doc.filename), " wilt verwijderen?"),
+              templates.length ? h("p", {}, "Het document wordt gebruikt in de volgende templates. Na het verwijderen kun je deze versies niet meer live zetten:") : null,
               templates.length ? h("ul", {}, templates.map((t) => h("li", {}, h("strong", {}, t.name), `: ${t.versions.map((v) => `v${v.version}`).join(", ")}`))) : null,
-              usedIn.length ? h("p", {}, `Aangevinkt in de Editor bij: ${usedIn.map((s) => s.title).join(", ")}.`) : null,
             ],
             confirm: "Verwijderen",
           });
