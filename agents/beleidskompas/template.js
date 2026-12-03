@@ -49,7 +49,6 @@ function templateStep(step) {
 const DEFAULT_TEMPLATE = {
   title: 'Beleidskompas',
   disclaimer: 'Deze toepassing is een ondersteunend hulpmiddel en vervangt geen menselijke besluitvorming.',
-  specialist_team: 'Bij hoge juridische/financiële impact: betrek concernjurist, financieel adviseur en programmaregisseur.',
   // Where the assistant refers a user who needs help (see REFERRAL_TOOL in
   // orchestrator.js). An administrator can change it; an empty field means
   // this address.
