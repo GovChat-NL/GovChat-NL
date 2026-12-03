@@ -42,7 +42,7 @@ host and inside both validation targets:
 
 This image introduces no worker, OCR, heap, concurrency or timeout overrides.
 Existing external bounded deployment settings must remain unchanged when an
-authorized parent review adopts the image. They were neither read nor modified.
+authorized rollout adopts the image. The image recipe does not alter those settings.
 The test container's 1 GiB memory, two CPUs and 256 PID ceiling are validation-only
 resource bounds, not changes to the image or any deployment.
 

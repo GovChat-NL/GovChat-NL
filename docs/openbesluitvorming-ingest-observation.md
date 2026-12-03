@@ -1,13 +1,12 @@
 # OBV bounded sequencing and durable observation contract
 
-Scope: isolated nightly-sync observability branch. No deployment, source inventory
-regeneration, manual parent review, live requests, secrets, commits, or pushes.
-The implementation lives in [worker.py](../services/openbesluitvorming-ingest/worker.py),
-[observation.py](../services/openbesluitvorming-ingest/observation.py), and only
-[`run_worker()`](../services/openbesluitvorming-nightly/controller.py:132) plus the
-legacy defaults in [`checkpoint()`](../services/openbesluitvorming-nightly/controller.py:118) in the controller.
-Daily ledger ownership, recovery, history, HTTP handlers, TOPdesk, UI, and decoders
-are deliberately outside this change.
+This contract describes bounded public worker sequencing and durable session
+observations. The implementation lives in
+[worker.py](../services/openbesluitvorming-ingest/worker.py),
+[observation.py](../services/openbesluitvorming-ingest/observation.py), and the
+[nightly controller](../services/openbesluitvorming-nightly/controller.py).
+Related history, TOPdesk and image contracts are linked from the
+[upgrade guide](nightly-sync-observability-upgrade.md).
 
 ## Sequencing and preservation
 
@@ -174,7 +173,7 @@ Meeting, Motion, Organization, or Other. Disposition is new, unchanged, changed,
 failed_retained, deleted_source, retry_size_once, missing_retained, parent_changed,
 or other. Unknown source kinds/dispositions are normalized, not exposed verbatim.
 
-## Required history handoff (not implemented here)
+## Integrated ledger and history contract
 
 The existing ledger only accepts success/error/interrupted/incomplete. This change
 therefore records failed OBV sessions as ledger incomplete (never success), with
@@ -182,13 +181,14 @@ summary outcome and session status equal to completed_with_failures. Coordinator
 errors remain ledger error. Summary complete is the nullable/false observation
 corpus value, not the historical checkpoint complete flag.
 
-The later history/ledger task must explicitly allow and render completed_with_failures,
-prefer the durable session outcome, retain attempts and safe stage/reason/error groups,
-and distinguish unknown coverage from false and proven true. It must not promote
+The independent history and admin boundaries allow and render completed_with_failures,
+prefer the durable session outcome, retain measured attempts and safe stage/reason/error
+groups, and distinguish unknown coverage from false. Neither boundary promotes
 snapshot_complete or zero remaining queue counts into corpus proof. For unfinished
 details, the ledger’s running/interrupted/error state supplies liveness; journal
 running alone is not proof that a process is alive. Missing legacy fields stay unknown.
-This branch deliberately does not alter the history sanitizer or its current allowlist.
+See the [history interpretation guide](ingest-history-insights.md) for field
+allowlists and rendering semantics.
 
 ## Offline validation
 
