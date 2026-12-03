@@ -29,7 +29,6 @@ BEGIN
   {
     "title": "Beleidskompas Omgevingsvisie",
     "disclaimer": "Voorbeeldtemplate met testdata.",
-    "specialist_team": "Betrek de omgevingsjurist bij ruimtelijke besluiten.",
     "sources": ["Omgevingsvisie Limburg", "Omgevingsverordening", "Provinciale Instrumentenkoffer"],
     "steps": [
       {

@@ -68,18 +68,3 @@ export function verdictClass(verdict) {
   if (v.startsWith("nee")) return "is-no";
   return "is-unclear";
 }
-
-/** Refer to the specialist team when the case cannot be assessed clearly.
- *  This is a signal from the interface, based on the verdicts and the number
- *  of open assumptions, not a statement by the model, and the callout's text
- *  says so. */
-export function needsSpecialistTeam(advice) {
-  if (!advice) return false;
-  const verdicts = advice.sections.map((s) => String(s.verdict || "").toLowerCase()).filter(Boolean);
-  if (verdicts.some((v) => !v.startsWith("ja"))) return true;
-  const assumptions = advice.sections.find((s) => /aannames/i.test(s.heading));
-  const openItems = assumptions
-    ? assumptions.text.split("\n").filter((l) => l.trim().startsWith("-") && !/geen\s*$/i.test(l.trim())).length
-    : 0;
-  return openItems >= 3;
-}

@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { parseAdvice, needsSpecialistTeam } from "../format/advice.js";
+import { parseAdvice } from "../format/advice.js";
 
 const advice = [
   "⚠️ Demo-antwoord.",
@@ -46,14 +46,4 @@ test("the Voortgang section of a report shows its level and the open questions, 
   assert.equal(section.text, "**Open vragen:**\n- Wat is de urgentie?");
   assert.equal(parseAdvice("### Voortgang\n**Voortgang:** 100%\n- Niets open.").sections[0].level.label, "Uitstekend");
   assert.equal(parseAdvice(advice).sections[0].level, null);
-});
-
-test("needsSpecialistTeam flags a negative verdict or three open assumptions", () => {
-  assert.equal(needsSpecialistTeam(parseAdvice(advice)), true);
-
-  const clear = parseAdvice(["## Publiek belang", "Oordeel: Ja", "## Aannames", "- Een", "- Twee", "- geen"].join("\n"));
-  assert.equal(needsSpecialistTeam(clear), false);
-
-  const open = parseAdvice(["## Publiek belang", "Oordeel: Ja", "## Aannames", "- Een", "- Twee", "- Drie"].join("\n"));
-  assert.equal(needsSpecialistTeam(open), true);
 });

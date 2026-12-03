@@ -1233,17 +1233,6 @@
   border-radius: 8px;
 }
 
-/* Referral to the specialist team. */
-.gc-bk-specialist {
-  padding: 8px 10px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: #1e3a8a;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  border-radius: 8px;
-}
-
 /* Anonymous rating per answer. */
 .gc-bk-feedback {
   display: flex;
@@ -1402,12 +1391,6 @@
   color: #fde68a;
   background: rgba(146, 64, 14, 0.3);
   border-color: #92400e;
-}
-
-.dark .gc-bk-specialist {
-  color: #bfdbfe;
-  background: rgba(30, 58, 138, 0.35);
-  border-color: #1e40af;
 }
 
 /* Visible focus for keyboard navigation. */
