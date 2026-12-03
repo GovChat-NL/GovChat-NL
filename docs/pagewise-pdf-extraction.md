@@ -18,6 +18,12 @@ Interrupted deliveries reuse committed pages; they do not return a partial
 document or consume a document-failure retry. Page attempts are bounded
 independently. Cache reuse does not count as a new extraction call.
 
+After the complete authorized attachment has been downloaded and validated,
+exact byte-identical independent pages may reuse verified text from another
+attachment within the same run and policy. Hashes, complete status and original
+provenance are checked before rebinding the evidence to the destination document
+and page position. Source document metadata is never copied by this cache reuse.
+
 The document is assembled in original page order only after exact manifest
 cardinality, page hashes, text hashes and all required page outcomes are verified.
 Character and byte budgets apply to the entire assembled document and all

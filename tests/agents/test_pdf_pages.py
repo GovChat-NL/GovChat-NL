@@ -88,6 +88,22 @@ class PagewiseTests(unittest.TestCase):
         self.run_pipeline(document(2, marker='changed'), {**self.policy, 'identity': 'changed-policy'})
         self.assertEqual(self.calls, [0, 1, 0, 1, 0, 1])
 
+    def test_exact_page_reuse_keeps_destination_provenance_and_requires_same_policy(self):
+        data = document(3)
+        self.run_pipeline(data)
+        pipeline = pdf.Pipeline(self.state, self.policy, 'http://fixture.invalid/tika', 10000, self.extractor)
+        progress = {}
+        text, proof = pipeline.extract(data, 'fixture-run', 'different-authorized-document', 'attachment',
+            {'calls': 0, 'bytes': len(data), 'pages': 0}, time.monotonic() + 30, progress)
+        self.assertEqual(self.calls, [0, 1, 2])
+        self.assertEqual(progress['pdf_pages_reused'], 3)
+        self.assertEqual([p['page'] for p in proof['pages']], [0, 1, 2])
+        different = pdf.Pipeline(self.state, {**self.policy, 'identity': 'other-policy'},
+                                 'http://fixture.invalid/tika', 10000, self.extractor)
+        different.extract(data, 'fixture-run', 'another-document', 'attachment',
+            {'calls': 0, 'bytes': len(data), 'pages': 0}, time.monotonic() + 30, {})
+        self.assertEqual(self.calls, [0, 1, 2, 0, 1, 2])
+
     def test_failed_page_cannot_return_success_and_retry_reuses_prior_pages(self):
         failed = False
         def extractor(data, *args):

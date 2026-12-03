@@ -11318,7 +11318,7 @@
     {
       "origin": "repo",
       "path": "services/openbesluitvorming-ingest/pdf_pages.py",
-      "sha256": "e6090eadb6dff64a3e882e137cfb98fc2ea87df2769f9c9435ef916c91ea5e21",
+      "sha256": "39133dfd4cc939a63afc45d560762a17500556b43f16e027188b3117a0230d23",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },

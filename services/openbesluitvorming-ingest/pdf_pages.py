@@ -98,7 +98,8 @@ def checkpoint(state):
           run TEXT, entity TEXT, attachment TEXT, page INTEGER,
           attempts INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL,
           text TEXT, text_hash TEXT, page_hash TEXT NOT NULL, provenance TEXT,
-          PRIMARY KEY(run,entity,attachment,page));''')
+          PRIMARY KEY(run,entity,attachment,page));
+        CREATE INDEX IF NOT EXISTS page_text_content ON page_text(page_hash,status);''')
     return db
 
 
@@ -259,6 +260,37 @@ class Pipeline:
                 row = db.execute('SELECT * FROM page_text WHERE run=? AND entity=? AND attachment=? AND page=?', (*key, page)).fetchone()
                 if row and row['page_hash'] != page_hash:
                     raise PdfError('pdf_checkpoint_page_mismatch')
+                if row is None:
+                    # The caller has already downloaded and validated the full
+                    # authorized attachment. Exact independent page bytes under
+                    # the same run/policy can reuse previously verified text;
+                    # source document metadata and page ordering are not reused.
+                    shared = db.execute('''SELECT p.*,a.original_hash,a.fingerprint
+                        FROM page_text p JOIN attachments a
+                        ON p.run=a.run AND p.entity=a.entity AND p.attachment=a.attachment
+                        WHERE p.run=? AND a.policy=? AND p.page_hash=? AND p.status='complete'
+                        ORDER BY p.entity,p.attachment,p.page LIMIT 1''', (run, canonical(p), page_hash)).fetchone()
+                    if shared:
+                        text = shared['text']
+                        old_proof = json.loads(shared['provenance'] or '{}')
+                        expected = {'page': shared['page'], 'page_hash': page_hash,
+                            'original_hash': shared['original_hash'], 'fingerprint': shared['fingerprint'],
+                            'method': 'tika_pagewise', 'structurally_blank': old_proof.get('structurally_blank'),
+                            'verified_non_text': not bool(text) and not old_proof.get('structurally_blank')}
+                        if (not isinstance(text, str) or len(text) > self.max_chars or
+                                shared['text_hash'] != digest(text.encode()) or old_proof != expected or
+                                type(old_proof.get('structurally_blank')) is not bool or
+                                (not text and old_proof['structurally_blank'] and page not in blank_pages)):
+                            raise PdfError('pdf_shared_checkpoint_mismatch')
+                        proof = {'page': page, 'page_hash': page_hash, 'original_hash': original_hash,
+                            'fingerprint': fingerprint, 'method': 'tika_pagewise',
+                            'structurally_blank': page in blank_pages,
+                            'verified_non_text': not bool(text) and page not in blank_pages}
+                        with db:
+                            db.execute('''INSERT INTO page_text(run,entity,attachment,page,attempts,status,text,text_hash,page_hash,provenance)
+                                VALUES(?,?,?,?,0,'complete',?,?,?,?)''',
+                                (*key, page, text, digest(text.encode()), page_hash, canonical(proof)))
+                        row = db.execute('SELECT * FROM page_text WHERE run=? AND entity=? AND attachment=? AND page=?', (*key, page)).fetchone()
                 if row and row['status'] == 'complete':
                     text = row['text']
                     proof = {'page': page, 'page_hash': page_hash, 'original_hash': original_hash,
