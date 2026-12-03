@@ -553,12 +553,11 @@ async function publishTemplateLive(flow, versionId) {
 // beleidskompas-config.json is public (nginx serves it without auth), so it holds only what the
 // Beleidskompas page reads (buildConfig in overlay/src/apps/beleidskompas/config.js) plus the step titles.
 function publicBeleidskompasConfig(flow, versionId) {
-  const { title, disclaimer, specialist_team, steps } = normalizeBeleidskompasFlow(flow);
+  const { title, disclaimer, steps } = normalizeBeleidskompasFlow(flow);
   return {
     version_id: String(versionId || "").trim(),
     title,
     disclaimer,
-    specialist_team,
     steps: steps.map(({ id, nr, title, description, substeps }) => ({
       id,
       nr,
