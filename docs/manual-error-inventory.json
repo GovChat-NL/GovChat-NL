@@ -7443,7 +7443,7 @@
     {
       "origin": "repo",
       "path": "scripts/build-manual-content.py",
-      "sha256": "2db49092599941170778ac715ece6f6c49875b1ea001f0aa9b374daf61ea6ffa",
+      "sha256": "334f5816653185686b216b822ef40e100cf946a4462d4bf32655d87121ffdaa5",
       "entries": [],
       "exclusion": "Generatorbron: volledige fingerprint controleren; uitleg en generatorchecks zijn geen extra gebruikersfouten."
     },
@@ -8299,7 +8299,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-model.js",
-      "sha256": "0a924fb4fe8963ce58dfa74165dbdda646eb6094dfeecc73e7223c9eeb99e325",
+      "sha256": "c80e0d9ae9afc3a5b1367165f92006e451776bbf24ae54814988d9cc201330b4",
       "entries": [
         {
           "code": "INVALID_MANUAL",
@@ -8314,7 +8314,7 @@
         {
           "code": "errors: boolean vereist",
           "message": "errors: boolean vereist",
-          "line": 131,
+          "line": 142,
           "article": "err-errors--boolean-vereist",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8533,14 +8533,14 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-source-status.js",
-      "sha256": "e60e486ff8e288c0f99824f69fd1b784015d73460252c7a047bd6ff29749535c",
+      "sha256": "0a75367ec0154efb28d55a56d9769e4e3e2fd0fa560588eb3a324c08c2832d0e",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-store.js",
-      "sha256": "0025cf957b92ca4ecd9b3e8965006ec69c57a6153c3ed8dd5c63585058851a70",
+      "sha256": "049ef338cd9a8cca7b48d69d35f768418050909ca8b7abc6c8fa55150c7f5dc1",
       "entries": [
         {
           "code": "INVALID_MANUAL",
@@ -8595,7 +8595,7 @@
         {
           "code": "MANUAL_UNAVAILABLE",
           "message": "",
-          "line": 101,
+          "line": 108,
           "article": "err-manual_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8605,7 +8605,7 @@
         {
           "code": "REVISION_CONFLICT",
           "message": "",
-          "line": 108,
+          "line": 115,
           "article": "err-revision_conflict",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8615,18 +8615,8 @@
         {
           "code": "REVISION_CONFLICT",
           "message": "",
-          "line": 167,
-          "article": "err-revision_conflict",
-          "disposition": "error",
-          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
-        {
-          "code": "INVALID_INPUT",
-          "message": "",
           "line": 176,
-          "article": "err-invalid_input",
+          "article": "err-revision_conflict",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
           "reachableAt": [],
@@ -8643,9 +8633,19 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
         {
+          "code": "INVALID_INPUT",
+          "message": "",
+          "line": 194,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
           "code": "PASSAGE_NOT_FOUND",
           "message": "",
-          "line": 196,
+          "line": 205,
           "article": "err-passage_not_found",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8655,7 +8655,7 @@
         {
           "code": "PUBLISH_FAILED",
           "message": "",
-          "line": 222,
+          "line": 231,
           "article": "err-publish_failed",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8665,7 +8665,7 @@
         {
           "code": "MANUAL_UNAVAILABLE",
           "message": "",
-          "line": 228,
+          "line": 237,
           "article": "err-manual_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8675,7 +8675,7 @@
         {
           "code": "MANUAL_DISABLED",
           "message": "",
-          "line": 230,
+          "line": 239,
           "article": "err-manual_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8685,7 +8685,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 231,
+          "line": 240,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10136,12 +10136,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "d7dc07825f038047b12e40c9039a9cffe0ca9232ada26c618284aa382cf97128",
+      "sha256": "fc11c1e2be0f5b5b2016946c9dd7937dae28d553fd362faf8baf8422710b0df8",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 293,
+          "line": 294,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10151,7 +10151,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 293,
+          "line": 294,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10161,7 +10161,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 302,
+          "line": 303,
           "article": "err-unauthorized",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10171,7 +10171,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 330,
+          "line": 331,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10181,7 +10181,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 330,
+          "line": 331,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10191,7 +10191,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 330,
+          "line": 331,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10201,7 +10201,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 880,
+          "line": 881,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -10211,7 +10211,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1008,
+          "line": 1009,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -10221,7 +10221,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 1016,
+          "line": 1017,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -10231,7 +10231,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2166,
+          "line": 2167,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10241,7 +10241,7 @@
         {
           "code": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
           "message": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
-          "line": 2649,
+          "line": 2650,
           "article": "err--p-class--error--onjuist-wachtwoord--probeer-het-opnieuw---p-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -10251,7 +10251,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 3320,
+          "line": 3321,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -11324,13 +11324,20 @@
     },
     {
       "origin": "repo",
+      "path": "services/openbesluitvorming-ingest/preview_links.py",
+      "sha256": "489a06b535664763fe4d249f08a2e3ffc3f7899073d88abbd5117bdea8e3c8e7",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
       "path": "services/openbesluitvorming-ingest/worker.py",
-      "sha256": "cd37d474c3e28c7dd5c92334d0626d02ef02d7b1fa765d5fcf219fc6950e3309",
+      "sha256": "964044905733dce16f16fd8387fd3c6659c35db3fe23e45b3df3cb7c3012b2af",
       "entries": [
         {
           "code": "UPDATE runs SET generation=?,refresh_phase='inventory',cursor=NULL,changes_cursor=NULL,snapshot_complete=0,last_error=NULL,updated_at=? WHERE id=?",
           "message": "UPDATE runs SET generation=?,refresh_phase='inventory',cursor=NULL,changes_cursor=NULL,snapshot_complete=0,last_error=NULL,updated_at=? WHERE id=?",
-          "line": 464,
+          "line": 467,
           "article": "err-update-runs-set-generation---refresh_phase--inventory--cursor-nul",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -11340,7 +11347,7 @@
         {
           "code": "UPDATE runs SET last_error=?,updated_at=? WHERE id=?",
           "message": "UPDATE runs SET last_error=?,updated_at=? WHERE id=?",
-          "line": 567,
+          "line": 570,
           "article": "err-update-runs-set-last_error---updated_at---where-id--",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -11350,7 +11357,7 @@
         {
           "code": "UPDATE runs SET last_error=?,updated_at=? WHERE id=?",
           "message": "UPDATE runs SET last_error=?,updated_at=? WHERE id=?",
-          "line": 580,
+          "line": 583,
           "article": "err-update-runs-set-last_error---updated_at---where-id--",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -11360,7 +11367,7 @@
         {
           "code": "execution_time_budget_exceeded",
           "message": "",
-          "line": 679,
+          "line": 682,
           "article": "err-execution_time_budget_exceeded",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -11370,7 +11377,7 @@
         {
           "code": "execution_time_budget_exceeded",
           "message": "",
-          "line": 841,
+          "line": 862,
           "article": "err-execution_time_budget_exceeded",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -11380,7 +11387,7 @@
         {
           "code": "UPDATE documents SET status=?,has_vector=?,error=NULL,evidence=NULL,updated_at=? WHERE run_id=? AND entity_id=?",
           "message": "UPDATE documents SET status=?,has_vector=?,error=NULL,evidence=NULL,updated_at=? WHERE run_id=? AND entity_id=?",
-          "line": 857,
+          "line": 878,
           "article": "err-update-documents-set-status---has_vector---error-null-evidence-nu",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11390,7 +11397,7 @@
         {
           "code": "UPDATE documents SET status=?,error=?,evidence=?,next_attempt=?,updated_at=? WHERE run_id=? AND entity_id=?",
           "message": "UPDATE documents SET status=?,error=?,evidence=?,next_attempt=?,updated_at=? WHERE run_id=? AND entity_id=?",
-          "line": 874,
+          "line": 895,
           "article": "err-update-documents-set-status---error---evidence---next_attempt---u",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",

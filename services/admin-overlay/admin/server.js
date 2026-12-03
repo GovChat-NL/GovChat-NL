@@ -83,7 +83,8 @@ const LIBRECHAT_INTERNAL_URL = String(process.env.LIBRECHAT_INTERNAL_URL || "htt
 const MANUAL_HARD_DISABLED = String(process.env.GOVCHAT_MANUAL_HARD_DISABLED || "false");
 if (!["true", "false"].includes(MANUAL_HARD_DISABLED)) throw new Error("GOVCHAT_MANUAL_HARD_DISABLED must be true or false");
 const manualStore = createManualStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR,
-  hardDisabled: MANUAL_HARD_DISABLED === "true", configFile: String(process.env.GOVCHAT_MANUAL_CONFIG_FILE || "") });
+  hardDisabled: MANUAL_HARD_DISABLED === "true", configFile: String(process.env.GOVCHAT_MANUAL_CONFIG_FILE || ""),
+  appTitle: process.env.APP_TITLE || "" });
 const manualContext = createManualContext({ baseUrl: LIBRECHAT_INTERNAL_URL,
   minimal: process.env.GOVCHAT_MINIMAL_UI === "true", readTools: () => readOrchestratorConfig(), readApps: () => readJSON("apps.json"),
   authorityUrl: process.env.GOVCHAT_MANUAL_USER_CONTEXT === "true" ? "http://librechat:3091" : undefined, authorityToken: CRAWLER_INTERNAL_TOKEN,

@@ -5,6 +5,7 @@ RUN pip install --no-cache-dir -r requirements.txt && useradd --uid 10001 --crea
 COPY openbesluitvorming-ingest/worker.py .
 COPY openbesluitvorming-ingest/observation.py .
 COPY openbesluitvorming-ingest/pdf_pages.py .
+COPY openbesluitvorming-ingest/preview_links.py .
 COPY openbesluitvorming-statistics/metadata.py openbesluitvorming-statistics/state.py openbesluitvorming-statistics/catalog.py ./
 USER ingest
 ENTRYPOINT ["python", "/app/worker.py"]

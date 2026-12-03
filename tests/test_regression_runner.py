@@ -87,6 +87,16 @@ class RunnerTests(unittest.TestCase):
             self.assertFalse(runner.public_path("docker-compose.internal.local.yml"))
             self.assertFalse(runner.public_path("security/private/obo-secret"))
 
+    def test_public_snapshot_contains_reviewed_manual_source_without_private_docs(self):
+        name = "docs/manual-content.json"
+        tracked = ("docker-compose.yml\0" + name + "\0docs/private-contacts.json\0").encode()
+        with tempfile.TemporaryDirectory() as directory, patch.object(runner, "run"), patch.object(runner.subprocess, "check_output", return_value=tracked):
+            destination = Path(directory)
+            runner.snapshot(destination)
+            self.assertEqual((destination / name).read_bytes(), (ROOT / name).read_bytes())
+            self.assertFalse((destination / "docs/private-contacts.json").exists())
+        self.assertFalse(runner.public_path("docs/deployment-manual.json"))
+
     def test_obv_search_regressions_run_in_public_source_and_actual_n8n(self):
         source_tests = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS)
         self.assertIn("tests/agents/openbesluitvorming-document-lookup.test.js", source_tests)

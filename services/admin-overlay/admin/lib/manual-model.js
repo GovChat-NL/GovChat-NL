@@ -88,6 +88,17 @@ function plain(html) {
   return text.replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n\n").trim();
 }
 function interpolate(value, organization, html = false) {
+  // Missing optional rows must not suppress schema validation of their text.
+  for (const [, key] of value.matchAll(/\{\{([A-Z_]+)\}\}/g)) if (!Object.hasOwn(PLACEHOLDERS, key)) fail(`Onbekende placeholder ${key}`);
+  if (html) {
+    // Optional contact/link rows disappear as a whole, not as dangling labels.
+    // Only a standalone row with one supported organization link is optional.
+    value = value.replace(/<p>[^<>]*<a href="(?:mailto:)?\{\{(SUPPORT_EMAIL|AI_EMAIL|TRAINING_EMAIL|PRIVACY_EMAIL|COURSE_URL|POLICY_URL|INCIDENT_URL)\}\}"[^>]*>[^<>]*<\/a>[.\s]*<\/p>/g,
+      (row, key) => organization[PLACEHOLDERS[key]] ? row : "");
+    // Older/custom content may combine several contacts in one paragraph.
+    value = value.replace(/<a href="(?:mailto:)?\{\{(SUPPORT_EMAIL|AI_EMAIL|TRAINING_EMAIL|PRIVACY_EMAIL|COURSE_URL|POLICY_URL|INCIDENT_URL)\}\}"[^>]*>[^<>]*<\/a>/g,
+      (link, key) => organization[PLACEHOLDERS[key]] ? link : "<em>Niet ingesteld</em>");
+  }
   const interpolated = value.replace(/\{\{([A-Z_]+)\}\}/g, (_, key) => {
     if (!Object.hasOwn(PLACEHOLDERS, key)) fail(`Onbekende placeholder ${key}`);
     const replacement = organization[PLACEHOLDERS[key]] || "";

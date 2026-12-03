@@ -1,50 +1,125 @@
-# Openbesluitvorming: openbare Limburg-documentlinks
+# OpenBesluitvorming: configureerbare iBabs-documentpreviews
 
-De Limburg-bron levert download-URL's via iBabs. De zoekworkflow en documentworker
-zetten die voor geldige Limburg-document-ID's om naar de officiële provinciale
-viewer: `Agenda/Document` voor vergaderstukken, `Reports/Document` voor moties en
-`Document/View` als alleen organisatiecontext beschikbaar is. Die laatste route
-is een directe document/PDF-fallback, geen verzonnen agenda of rapport.
+GovChat blijft een n8n/Qdrant-installatie. De optionele previewadapter gebruikt
+de publieke iBabs-portaalzoekdata om ontbrekende rapport-/agendarelaties aan te vullen.
+Hij is standaard uitgeschakeld, werkt alleen voor de server-side gekozen bron
+en voegt geen webservice of alternatieve documentdatabase toe.
 
-`public_url` en `original_url` verwijzen naar de openbare viewer; de oorspronkelijke
-downloadverwijzing blijft bewaard als `original_download_url` en de ingeste bron
-blijft intact in `source_payload`. Andere bronnen en ongeldige ID's worden niet
-herschreven. Expliciete geldige agenda-/rapportviewerlinks blijven behouden.
+## Configuratie
 
-De zelfvoorzienende helper staat in `scripts/openbesluitvorming-public-links.js`.
-Na wijzigingen kun je beide workflowexports opnieuw genereren met Node.js 22+:
+| Instelling | Default | Betekenis |
+| --- | --- | --- |
+| OBV_PREVIEW_ADAPTER | none | `ibabs_public_portal` activeert de adapter. |
+| OBV_PREVIEW_SOURCE_KEY | leeg | Exacte broncode van de geïndexeerde iBabs-documenten. |
+| OBV_PREVIEW_PORTAL_URL | leeg | Officieel HTTPS-publieksportaal voor die bron. |
 
-```sh
-node scripts/openbesluitvorming-public-links.js --render-workflows agents/n8n/workflows/openbesluitvorming
-node --test tests/agents/openbesluitvorming-public-links.test.js
+Voor een Limburg-installatie voeg je aan de bestaande private configuratie toe:
+
+```dotenv
+OBV_PREVIEW_ADAPTER=ibabs_public_portal
+OBV_PREVIEW_SOURCE_KEY=provincie_limburg
+OBV_PREVIEW_PORTAL_URL=https://limburg.bestuurlijkeinformatie.nl
 ```
 
-Importeer gewijzigde exports volgens je normale n8n-deploymentprocedure. De
-zoekworkflow ondersteunt ook bestaande, nog niet gemigreerde Qdrant-payloads;
-een databackfill is daarom niet nodig om nieuwe zoekresultaten te corrigeren.
+Dit configureert alleen de previewadapter; collectie, bronafbakening, embeddings,
+Qdrant-toegang en ingest-run blijven de al gekozen serverinstellingen.
+Een andere iBabs-bron kiest haar eigen broncode en officiële portaalhost.
+Er zijn geen collectienamen, lokale onderzoeksbestanden of meetcijfers nodig.
 
-## Optionele backfill
+Dezelfde drie instellingen worden door Compose aan n8n, de externe task runners
+en de bestaande Python-ingest doorgegeven. Onbekende adapters of onvolledige
+actieve configuratie worden geweigerd. Toegestaan zijn alleen
+`https://<naam>.bestuurlijkeinformatie.nl`, zonder credentials, poort, extra pad,
+query of fragment. Er worden geen URL's uit model-/browserinput gebruikt.
 
-Gebruik alleen je eigen Qdrant-service, kies expliciet de juiste collectie en
-bekijk eerst de dry-run. De voorbeeldnamen hieronder zijn geen productieadvies:
+## Sync en uitrol op de server
+
+Gebruik voor alle onderstaande opdrachten **dezelfde Compose-projectnaam,
+configuratiebestanden en env-file als de bestaande serverdeployment**.
+Start geen tweede project en verwijder geen volumes.
+
+1. Synchroniseer de gemergede ontwikkelbranch volgens de normale serverprocedure.
+2. Voeg de drie instellingen hierboven toe; behoud de bestaande collectie en bron.
+3. Build de ingestimage, zonder ingest te starten:
+
+   ```sh
+   docker compose build openbesluitvorming-ingest
+   ```
+
+4. Importeer de gewijzigde workflowexports met de bestaande bootstrapprocedure:
+
+   ```sh
+   AGENTS_BOOTSTRAP_FORCE=true docker compose up -d --force-recreate n8n-bootstrap
+   docker compose wait n8n-bootstrap
+   docker compose up -d --force-recreate n8n n8n-runners
+   ```
+
+   De importflag geldt alleen voor deze opdracht; laat de permanente flag uit.
+   Het opnieuw aanmaken van n8n en runners zorgt dat zij de nieuwe env-instellingen
+   én geïmporteerde workflows laden. Deze normale bootstrap importeert alle
+   repository-workflows; voer dit uit tijdens het gebruikelijke deploymentmoment.
+   Workflow-ID's en zoekfilters blijven behouden. Sync/restart alleen herimporteert
+   bestaande workflows niet automatisch als de bootstrapmarker al bestaat.
+
+5. Controleer een bekend rapportstuk en een vergaderstuk via GovChat. De bronlink
+   moet de webpreview openen, niet direct een bestand downloaden. Verifieer bij
+   een fout eerst de adapterconfiguratie en portaalbereikbaarheid.
+
+Voor nieuwe ingest wordt dezelfde image/configuratie gebruikt door de bestaande
+ingestprocedure. Deze PR start geen volledige ingest, verandert geen planning en
+maakt geen nieuwe collectie. Bestaande documenten hoeven niet opnieuw embedded
+te worden: de zoekworkflow kan ontbrekende context voor geselecteerde stukken opvragen.
+
+## Linkcontract en beperkingen
+
+- De titel vindt alleen kandidaten; de document-UUID moet exact overeenkomen.
+- Rapport-itemrelaties geven een `Reports/Document`-preview; agendarelatiegegevens
+  geven een `Agenda/Document`-preview. Een rapportcategorie is geen rapport-item.
+- Meerdere bewezen parentrelaties mogen één deterministisch gekozen preview geven;
+  dubbele documentidentiteiten, verkeerde UUID's of afgekapt gevonden identiteiten niet.
+- De geconfigureerde bron krijgt previewlinks in `public_url` en `original_url`;
+  oorspronkelijke downloads blijven afzonderlijk bewaard. De toolbeschrijving
+  geeft voorkeur aan de preview en biedt downloads alleen op expliciet verzoek aan.
+- Onbekende context of portaalfouten laten voor die bron de previewvelden null;
+  `preview_status` verklaart de beperking. Er wordt geen ID verzonnen en
+  `Document/View` wordt geen automatische previewfallback.
+- Andere bronnen worden niet door deze adapter gewijzigd. Bij adapter `none`
+  doet de zoekstap geen requests en verandert hij de bestaande resultaten niet.
+
+De zoekstap heeft maximaal twee gelijktijdige requests, drie kandidaatpagina's
+per document en een totaal tijdsbudget. De bestaande Python-ingest bewaart
+succesvolle lookups tijdelijk in een bron-/portaalgebonden private SQLite-cache
+onder haar bestaande state-volume. Die cache is geen vereiste om op een andere
+server te starten; hij wordt daar opnieuw opgebouwd. Portaalfouten verhinderen
+documentindexering niet. Bereikbaarheid en actuele bronrelaties blijven externe
+afhankelijkheden; een gegarandeerde preview voor ieder document wordt niet beloofd.
+
+## Optionele metadata-aanvulling voor bestaande data
+
+Dit is niet nodig voor de gewone sync/zoekwerking, maar vermindert lookups bij
+latere zoekvragen. De operator voert de tool uit met dezelfde drie adapterinstellingen
+en de bedoelde Qdrant-URL/sleutel. Gebruik een Python-omgeving en een private
+directory **buiten de repository**; index en backups mogen niet publiek worden geserveerd.
 
 ```sh
-export QDRANT_URL='http://localhost:6333'
-export QDRANT_COLLECTION='your_collection'
-node scripts/openbesluitvorming-public-links.js --backfill
-node scripts/openbesluitvorming-public-links.js --backfill --apply --backup /secure/private/limburg-links-before.jsonl
+python scripts/openbesluitvorming-preview-enrich.py index --index /private/preview-index.sqlite
+python scripts/openbesluitvorming-preview-enrich.py enrich --index /private/preview-index.sqlite --collection YOUR_EXISTING_COLLECTION
 ```
 
-Voor een beveiligde Qdrant-service kun je `QDRANT_API_KEY` via de omgeving
-doorgeven. Gebruik een bereikbare interne URL of lokale tunnel, niet een
-onbeveiligde publieke beheerpoort. Zonder `--apply` worden alleen punten gelezen
-en tellingen getoond. Toepassen vereist een expliciete collectie en een nieuw
-backupbestand; een bestaand bestand wordt nooit overschreven. De backup heeft
-modus 0600 en wordt vóór elke batch duurzaam weggeschreven. Iedere regel bevat
-het punt-ID, eerdere veldwaarden en de namen van voorheen ontbrekende velden.
-Een rollback moet die eerdere waarden terugzetten én die ontbrekende velden
-verwijderen; doe dit alleen na controle op eventuele latere wijzigingen.
+Stel voor deze tool `OBV_QDRANT_URL` en zo nodig `OBV_QDRANT_API_KEY` in. De eerste
+opdracht leest het gekozen portaal; de tweede is een dry-run. Indexmetadata moet
+bij dezelfde adapter, bron en portaal horen. Alleen exacte UUID-joins met een
+volledige index mogen wijzigingen voorstellen. Er worden geen tekst of vectoren
+opgehaald en geen embeddings, bronrecords of collectiealiassen gewijzigd.
 
-Backups bevatten bronmetadata: bewaar ze buiten Git en buiten publiek geserveerde
-mappen. Het script verandert geen vectoren of overige payloadvelden. Een fout
-kan een gedeeltelijk toegepaste migratie opleveren; gebruik de backup bij herstel.
+Na controle door de beheerder kan dezelfde tweede opdracht expliciet worden
+toegepast met `--apply --backup /private/new-preview-backup.sqlite`.
+Dit vereist een bestaande, expliciet gekozen collectie en een nieuw backupbestand.
+Coordineer toepassing zodat geen gelijktijdige metadatawriter actief is.
+
+Backups bewaren eerdere waarden én voorheen afwezige velden duurzaam vóór iedere
+remote schrijfactie. Bij rollback worden die waarden hersteld en voorheen afwezige
+velden verwijderd, na controle op latere wijzigingen. Een ontbrekende acknowledgement
+bewijst niet dat een patch niet is toegepast. Bewaar ook backups van onderbroken
+pogingen; herhaal toepassing idempotent met een nieuw backupbestand.
+Een onderbroken index wordt niet gebruikt en wordt bij een nieuwe poging opnieuw opgebouwd.

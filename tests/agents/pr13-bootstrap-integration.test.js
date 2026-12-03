@@ -71,6 +71,8 @@ test('regenerating the moved orchestrator does not create duplicate utility expo
       'orchestrator-manual-workflow.js',
       'orchestrator-image-edit-workflow.js', 'openbesluitvorming-statistics-workflow.js',
       'openbesluitvorming-tool-inputs.js', 'openbesluitvorming-search-performance.js',
+      'openbesluitvorming-preview-workflow.js', 'openbesluitvorming-public-links.js',
+      'openbesluitvorming-preview-config.js',
       'openbesluitvorming-filter-description.js',
       'openbesluitvorming-search-dataset.js', 'openbesluitvorming-document-lookup.js',
       'workflow-function-source.js', 'topdesk-workflow-security.js', 'versimpelaar-workflow.js',

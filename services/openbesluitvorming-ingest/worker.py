@@ -108,23 +108,14 @@ def point_id(entity_id):
     return f'{h[:8]}-{h[8:12]}-{h[12:16]}-{h[16:20]}-{h[20:]}'
 
 
-def public_links(entity_id, reference, original, existing=None):
-    doc = entity_id.rsplit(':', 1)[-1]
+def public_links(entity_id, reference, original, existing=None, config=None):
+    from preview_links import public_links as links, PreviewConfigError
     try:
-        doc = str(uuid.UUID(doc))
+        return links(entity_id, reference, original, existing, config=config)
+    except PreviewConfigError:
+        raise
     except ValueError:
         raise IngestError('invalid_limburg_document_id') from None
-    base = 'https://limburg.bestuurlijkeinformatie.nl'
-    for prior in (existing, original):
-        if isinstance(prior, str) and re.fullmatch(
-                re.escape(base) + r'/(?:Agenda|Reports)/Document/[0-9a-f-]{36}\?documentId=' + re.escape(doc) + r'(?:&[^#]*)?', prior, re.I):
-            return {'public_url': prior, 'original_url': prior, 'original_download_url': original}
-    match = re.fullmatch(r'(meeting|motion):ibabs:provincie:provincie_limburg:([0-9a-f-]{36})', reference or '', re.I)
-    url = f'{base}/Document/View/{doc}'
-    if match:
-        parent = str(uuid.UUID(match[2]))
-        url = f'{base}/{"Agenda" if match[1].lower() == "meeting" else "Reports"}/Document/{parent}?documentId={doc}'
-    return {'public_url': url, 'original_url': url, 'original_download_url': original}
 
 
 def validate_attachment_url(url):
@@ -341,10 +332,22 @@ def connect(state):
 
 
 class Worker:
-    def __init__(self, state, http=None, encoder=None):
+    def __init__(self, state, http=None, encoder=None, preview_resolver=None, preview_config=None):
+        from preview_links import resolve_config, PortalResolver
+        # Validate before state/cache creation; configuration errors are not outages.
+        self.preview_config = resolve_config(preview_config)
         self.state = Path(state)
         self.db = connect(self.state)
         self.http = http or Http()
+        # Injected HTTP means an offline/test pipeline unless a resolver is also
+        # explicitly injected. Never let existing fake transports hit the portal.
+        preview_enabled = self.preview_config.enabled and self.preview_config.source_key == SOURCE
+        self.preview_resolver = preview_resolver if preview_enabled else None
+        if preview_enabled and http is None and preview_resolver is None:
+            try:
+                self.preview_resolver = PortalResolver(self.state / 'preview-cache.sqlite', config=self.preview_config)
+            except Exception:
+                pass  # Cache availability is not an extraction prerequisite.
         self.encoder = encoder
         self.qdrant = os.getenv('OBV_QDRANT_URL', 'http://qdrant:6333').rstrip('/')
         self.litellm = os.getenv('LITELLM_URL', 'http://litellm:4000').rstrip('/')
@@ -796,6 +799,23 @@ class Worker:
         context = self.context(reference)
         text, extraction = self.content(record, detail)
         title = detail.get('title') or p.get('name') or record['entity_id']
+        links = public_links(record['entity_id'], reference, p.get('original_url'), p.get('public_url'), config=self.preview_config)
+        preview_context = None
+        if not links['public_url'] and self.preview_config.enabled:
+            from preview_links import document_uuid, preview_url, matches_source
+            links['preview_status'] = 'lookup_failed'
+            try:
+                if self.preview_resolver is not None and matches_source(record['entity_id'], self.preview_config):
+                    preview_context, status = self.preview_resolver.resolve(record['entity_id'], title)
+                    viewer = preview_url(preview_context, self.preview_config)
+                    if viewer and preview_context['document_id'] == document_uuid(record['entity_id']):
+                        links.update(public_url=viewer, original_url=viewer, preview_status='resolved')
+                    else:
+                        preview_context = None
+                        links['preview_status'] = 'unresolved' if status == 'unresolved' else 'lookup_failed'
+            except Exception:
+                preview_context = None
+        # Resolve before embeddings/upsert; source payload/reference stays exact.
         vector, stats = self.timed('embedding', self.embed, text, title, run['model'])
         payload = {
             'source_id': record['entity_id'], 'source_key': SOURCE, 'entity_type': 'Document',
@@ -813,7 +833,8 @@ class Worker:
             'schema_version': record.get('schema_version'), 'content_preview': text[:3000],
             'full_text': text, 'document_characters': len(text), 'text_truncated': False,
             'extraction': extraction, 'ingest_run_id': run['id'], 'indexed_at': now(), **stats,
-            **public_links(record['entity_id'], reference, p.get('original_url'), p.get('public_url')),
+            **links, 'preview_context': preview_context,
+            'report_id': preview_context['context_id'] if preview_context and preview_context['kind'] == 'report' else None,
         }
         self.archive_vector(run, job)
         ack = self.timed('upsert', self.http.json, url + '?wait=true', 'PUT', {'points': [{'id': point_id(record['entity_id']),

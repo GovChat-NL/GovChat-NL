@@ -4,6 +4,7 @@ import concurrent.futures
 import io
 import json
 import math
+import sys
 from pathlib import Path
 import tempfile
 import threading
@@ -12,6 +13,9 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'services/openbesluitvorming-ingest'))
+from preview_links import PreviewConfig
+PREVIEW_CONFIG = PreviewConfig('ibabs_public_portal', 'provincie_limburg', 'https://limburg.bestuurlijkeinformatie.nl')
 spec = importlib.util.spec_from_file_location('obv_worker', ROOT / 'services/openbesluitvorming-ingest/worker.py')
 obv = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(obv)
@@ -162,11 +166,13 @@ class WorkerTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.http = FakeHttp()
-        self.worker = obv.Worker(self.tmp.name, self.http, Encoder())
+        self.worker = obv.Worker(self.tmp.name, self.http, Encoder(), preview_config=PREVIEW_CONFIG)
         self.worker.fresh('test', 'limburg_test')
         self.run = self.worker.run_info('test')
 
     def tearDown(self):
+        if self.worker.catalog is not None:
+            self.worker.catalog.close()
         self.worker.db.close()
         self.tmp.cleanup()
 
@@ -631,7 +637,7 @@ class SafetyTests(unittest.TestCase):
     def test_explicit_public_portal_url_is_preserved(self):
         doc = RECORDS[0]['entity_id'].rsplit(':', 1)[-1]
         prior = f'https://limburg.bestuurlijkeinformatie.nl/Reports/Document/816dfb44-e9f8-4561-a58e-c960b59f68c7?documentId={doc}'
-        self.assertEqual(obv.public_links(RECORDS[0]['entity_id'], None, 'download', prior)['public_url'], prior)
+        self.assertEqual(obv.public_links(RECORDS[0]['entity_id'], None, 'download', prior, config=PREVIEW_CONFIG)['public_url'], prior)
 
     def test_ssrf_redirect_allowlist(self):
         for url in ('http://api1.ibabs.eu/a', 'https://127.0.0.1/a', 'https://evil.example/a',
