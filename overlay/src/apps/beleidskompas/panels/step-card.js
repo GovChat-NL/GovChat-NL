@@ -7,7 +7,7 @@
 
 import { escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { formatRichText, formatTime, needsSpecialistTeam, parseAdvice, verdictClass } from "../format.js";
+import { formatRichText, formatTime, needsSpecialistTeam, parseAdvice, progressIconHTML, progressLevel, verdictClass } from "../format.js";
 import { citationButtonHTML, openCitationFromClick, openStepInfo } from "../popups.js";
 
 function adviceHTML(advice, specialistTeam) {
@@ -20,7 +20,9 @@ function adviceHTML(advice, specialistTeam) {
       const open = collapsedByDefault(s.heading) ? "" : " open";
       const badge = s.verdict
         ? `<span class="gc-bk-verdict ${verdictClass(s.verdict)}">${escapeHTML(s.verdict)}</span>`
-        : "";
+        : s.level
+          ? `<span class="gc-bk-verdict ${s.level.look}">${progressIconHTML(s.level)}${s.level.label}</span>`
+          : "";
       return `<details class="gc-bk-advice-block"${open}><summary><span class="gc-bk-advice-heading">${escapeHTML(
         s.heading,
       )}</span>${badge}</summary><div class="gc-bk-advice-text">${formatRichText(s.text)}</div></details>`;
@@ -77,10 +79,13 @@ export function setupStepCard(store, { specialistTeam, requestReport }) {
 
     const hasReport = Boolean(String(data.report_text || "").trim());
     const advice = hasReport ? parseAdvice(data.report_text) : null;
-    const progress = advice ? advice.progress : "";
-    progressEl.hidden = !progress;
-    progressEl.textContent = `${progress}%`;
-    progressEl.className = `gc-bk-verdict ${Number(progress) >= 90 ? "is-yes" : "is-unclear"}`;
+    const level = progressLevel(advice ? advice.progress : "");
+    progressEl.hidden = !level;
+    if (level) {
+      progressEl.innerHTML = `${progressIconHTML(level)}${level.label}`;
+      progressEl.title = level.hint;
+      progressEl.className = `gc-bk-verdict ${level.look}`;
+    }
     if (advice) reportBodyEl.innerHTML = adviceHTML(advice, specialistTeam);
     else if (hasReport) reportBodyEl.innerHTML = formatRichText(data.report_text);
     else if (busy) reportBodyEl.textContent = "";
