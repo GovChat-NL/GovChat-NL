@@ -35,7 +35,7 @@ export function renderDeploy({ store, render, reload }) {
   const deployCard = card(
     "Live zetten",
     h("dl", { class: "kv" }, h("dt", {}, "Nu live"), h("dd", {}, describe(liveTpl, live)), h("dt", {}, "Gekozen"), h("dd", {}, describe(tpl, version)),
-      h("dt", {}, "Ontbrekende documenten"), h("dd", {}, missing.length ? missing.map((m) => h("div", {}, m)) : "geen")),
+      h("dt", {}, "Ontbrekende documenten"), h("dd", {}, missing.length ? h("ul", { class: "missing-docs" }, missing.map((m) => h("li", {}, m))) : "geen")),
     h(
       "div",
       { class: "card-actions" },
