@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { workflowFunctionSource } = require('./workflow-function-source');
+const { PREVIEW_RULE } = require('./openbesluitvorming-preview-workflow');
 
 // The tool schema and subworkflow trigger share the same named parameters.
 const field = (name, description, type = 'string', fallback = '') => ({ name, description, type, fallback });
@@ -59,7 +60,7 @@ function applySearchToolInputs(workflow) {
   const tool = workflow.nodes.find(n => n.name === 'openbesluitvorming_search_tool');
   if (!tool) throw new Error('OpenBesluitvorming search tool ontbreekt');
   tool.parameters.workflowInputs = workflowInputs(searchFields);
-  tool.parameters.description = searchDescription;
+  tool.parameters.description = searchDescription.replace('Citeer beschikbare oorspronkelijke document- en downloadlinks.', PREVIEW_RULE);
   tool.parameters.description += '\nDatumsemantiek: date_start/date_end filteren de opgeslagen metadatadatum, niet noodzakelijk de briefdatum. In deze Limburg-ingest kan dat de behandeldatum zijn. Bij een verzoek om een specifieke brief met een datum in de titel: behoud de briefdatum in query en laat datumfilters leeg, tenzij de gebruiker uitdrukkelijk een metadataperiode kiest. Bijvoorbeeld GS DOC-00798827: briefdatum 5-8-2025, behandeldatum 12-8-2025. Verwijder expliciet gekozen filters nooit zonder toestemming.';
   tool.parameters.description = tool.parameters.description.replace('Datums en documenttypen horen', 'Expliciet gekozen zoekperioden en documenttypen horen');
   for (const node of workflow.nodes) {
