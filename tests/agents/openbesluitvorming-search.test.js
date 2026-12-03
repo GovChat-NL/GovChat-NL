@@ -187,10 +187,11 @@ test('actual n8n HTTP-error output preserves candidates and uses explicit rerank
 test('Limburg meeting, motion, organisation-only and explicit portal URLs are preserved', () => {
   const id = '75ff0c2a-fdcd-4678-ad4a-7e2b454af975', reference = '3f5d285e-d6c5-49d3-8178-9b3e8c077b9f';
   const download = 'https://api1.ibabs.eu/publicdownload.aspx?site=Limburg&id=' + id;
-  for (const [kind, route] of [['meeting', 'Agenda'], ['motion', 'Reports'], ['organization', 'View']]) {
+  for (const [kind, route] of [['meeting', 'Agenda'], ['motion', 'Reports'], ['organization', null]]) {
     const p = point('document:ibabs:provincie:provincie_limburg:' + id, { meeting_id: kind + ':ibabs:provincie:provincie_limburg:' + reference, original_url: download });
     const source = output(format([[p]])).results[0].source;
-    assert.match(source.public_url, new RegExp('/' + route + '/'));
+    if (route) assert.match(source.public_url, new RegExp('/' + route + '/'));
+    else assert.equal(source.public_url, null);
     assert.equal(source.original_url, source.public_url);
     assert.equal(source.original_download_url, download);
     const enriched = { ...p, payload: { ...p.payload, meeting_id: null, entity_detail: { meetingId: p.payload.meeting_id } } };

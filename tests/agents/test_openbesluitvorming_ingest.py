@@ -165,6 +165,8 @@ class WorkerTests(unittest.TestCase):
         self.run = self.worker.run_info('test')
 
     def tearDown(self):
+        if self.worker.catalog is not None:
+            self.worker.catalog.close()
         self.worker.db.close()
         self.tmp.cleanup()
 

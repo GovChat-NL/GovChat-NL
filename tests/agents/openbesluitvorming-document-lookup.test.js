@@ -74,7 +74,8 @@ test('specific Limburg document bypasses embeddings and retains provenance/conte
   const result = new Function('$input', '$', '$env', workflow.nodes.find(n => n.id === 'ob-search-output').parameters.jsCode)(
     wrap({ results: [], rerank_skipped: true }), () => wrap(prepared), {})[0].json;
   assert.equal(result.results[0].source.source_id, target.payload.source_id);
-  assert.equal(result.results[0].source.public_url, target.payload.public_url);
+  assert.equal(result.results[0].source.public_url, null, 'a stored download is not a preview citation');
+  assert.equal(result.results[0].source.preview_status, 'unresolved');
   assert.match(result.results[0].content_preview, /DOC-00798827/);
   assert.equal(result.candidate_pool.retrieval_method, 'exact_document_reference');
   const guard = workflow.connections['Documentnummer opgegeven?'].main;

@@ -29,6 +29,8 @@ class RefreshTests(unittest.TestCase):
             self.w.db.execute('UPDATE runs SET pages=2')
 
     def tearDown(self):
+        if self.w.catalog is not None:
+            self.w.catalog.close()
         self.w.db.close()
         self.tmp.cleanup()
 
@@ -181,6 +183,8 @@ class RefreshTests(unittest.TestCase):
     def test_bounded_inventory_resumes_after_worker_reopen(self):
         self.start()
         self.inventory(RECORDS, more=True)
+        if self.w.catalog is not None:
+            self.w.catalog.close()
         self.w.db.close()
         self.w = obv.Worker(self.tmp.name, self.http, Encoder())
         self.assertEqual(self.w.run_info('test')['cursor'], RECORDS[-1]['entity_id'])

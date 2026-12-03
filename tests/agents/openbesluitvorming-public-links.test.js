@@ -26,9 +26,13 @@ test('motion references use Reports, never masquerade as meetings', () => {
   assert.equal(links.public_url, 'https://limburg.bestuurlijkeinformatie.nl/Reports/Document/' + meetingId + '?documentId=' + documentId);
 });
 
-test('falls back to a referenced meeting or official PDF without inventing a report ID', () => {
+test('uses a referenced meeting but never a download fallback without preview context', () => {
   assert.match(limburgPublicLinks({ ...source, meeting_id: null, referenced_by: source.meeting_id }).public_url, /\/Agenda\/Document\//);
-  assert.equal(limburgPublicLinks({ ...source, meeting_id: 'organization:nl:provincie:provincie_limburg' }).public_url, 'https://limburg.bestuurlijkeinformatie.nl/Document/View/' + documentId);
+  const links = limburgPublicLinks({ ...source, meeting_id: 'organization:nl:provincie:provincie_limburg' });
+  assert.equal(links.public_url, null);
+  assert.equal(links.original_url, null);
+  assert.equal(links.original_download_url, source.original_url);
+  assert.equal(links.preview_status, 'unresolved');
 });
 
 test('preserves an explicit valid report viewer URL', () => {
@@ -47,7 +51,7 @@ test('does not rewrite other sources, malformed IDs or unrelated URLs', () => {
   assert.equal(limburgPublicLinks({ ...source, source_key: 'other' }), null);
   assert.equal(limburgPublicLinks({ ...source, source_id: source.source_id + '/evil' }), null);
   assert.equal(limburgPublicLinks({ ...source, public_url: 'https://evil.example/Reports/Document/' + meetingId + '?documentId=' + documentId }).public_url, limburgPublicLinks(source).public_url);
-  assert.equal(limburgPublicLinks({ ...source, meeting_id: 'meeting:ibabs:provincie:other:' + meetingId }).public_url, 'https://limburg.bestuurlijkeinformatie.nl/Document/View/' + documentId);
+  assert.equal(limburgPublicLinks({ ...source, meeting_id: 'meeting:ibabs:provincie:other:' + meetingId }).public_url, null);
 });
 
 function workflowCode(filename, nodeName) {
@@ -100,8 +104,8 @@ test('backfill dry-run does not write; apply requires explicit collection and du
     if (url.includes('/points/batch')) {
       writes++;
       const backup = JSON.parse(fs.readFileSync(backupPath, 'utf8').trim());
-      assert.equal(fs.statSync(backupPath).mode & 0o777, 0o600);
-      assert.deepEqual(backup, { id: 'test-point', previous: { original_url: source.original_url }, missing: ['public_url', 'original_download_url'] });
+      if (process.platform !== 'win32') assert.equal(fs.statSync(backupPath).mode & 0o777, 0o600);
+      assert.deepEqual(backup, { id: 'test-point', previous: { original_url: source.original_url }, missing: ['public_url', 'original_download_url', 'preview_status'] });
       assert.equal(JSON.parse(options.body).operations[0].set_payload.payload.public_url, limburgPublicLinks(source).public_url);
       return { ok: true, json: async () => ({ status: 'ok', result: {} }) };
     }
