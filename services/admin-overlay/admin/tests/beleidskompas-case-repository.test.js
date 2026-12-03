@@ -65,7 +65,7 @@ test("setCaseText adds a version, but not when the text equals the newest versio
   assert.ok(db.calls.some((c) => c.sql.startsWith("UPDATE cases SET updated_at")));
 });
 
-test("addReport stores the text and the citations as a new version", async () => {
+test("addReport stores the text as a new version", async () => {
   const db = fakeDatabase({ "FROM cases WHERE id": ownedBy(CASE), "INSERT INTO reports": [{ version: 1 }] });
   const repository = createCaseRepository(db.query);
   const result = await repository.addReport({
@@ -73,12 +73,11 @@ test("addReport stores the text and the citations as a new version", async () =>
     userId: "user-a",
     substepId: "1.1",
     text: "**Stap 1**",
-    citations: [{ id: "doc-1" }],
     retrievalTrace: { algorithm: "needle" },
   });
   assert.deepEqual(result, { version: 1 });
   const insert = db.calls.find((c) => c.sql.startsWith("INSERT INTO reports"));
-  assert.deepEqual(insert.params, ["conv-1", "1.1", "**Stap 1**", JSON.stringify([{ id: "doc-1" }]), JSON.stringify({ algorithm: "needle" })]);
+  assert.deepEqual(insert.params, ["conv-1", "1.1", "**Stap 1**", JSON.stringify({ algorithm: "needle" })]);
   await assert.rejects(repository.addReport({ caseId: "conv-1", userId: "user-a", substepId: "1.1", text: "" }), (err) => err.status === 400);
 });
 
@@ -111,8 +110,8 @@ test("getState puts the newest case text, the newest report per substep and the 
     "FROM cases WHERE id": ownedBy({ ...CASE, title: "Beleidskompas - Laadpalen" }),
     "FROM case_texts": [{ version: 2, text: "De casus.", created_at: "t1" }],
     "FROM reports": [
-      { substep_id: "1.1", version: 3, text: "Rapport 1.1", citations: [], retrieval_trace: null, created_at: "t2" },
-      { substep_id: "1.2", version: 1, text: "Rapport 1.2", citations: [{ id: "d" }], retrieval_trace: { x: 1 }, created_at: "t3" },
+      { substep_id: "1.1", version: 3, text: "Rapport 1.1", retrieval_trace: null, created_at: "t2" },
+      { substep_id: "1.2", version: 1, text: "Rapport 1.2", retrieval_trace: { x: 1 }, created_at: "t3" },
     ],
     "FROM conversation_turns": [
       { seq: 1, role: "user", step_id: null, asked_from: "1.1", text: "Vraag", created_at: "t4" },
@@ -124,7 +123,7 @@ test("getState puts the newest case text, the newest report per substep and the 
   assert.deepEqual(state.case_text, { version: 2, text: "De casus.", created_at: "t1" });
   assert.deepEqual(Object.keys(state.reports), ["1.1", "1.2"]);
   assert.equal(state.reports["1.1"].version, 3);
-  assert.deepEqual(state.reports["1.2"].citations, [{ id: "d" }]);
+  assert.deepEqual(state.reports["1.2"].retrieval_trace, { x: 1 });
   assert.deepEqual(state.turns.map((t) => [t.seq, t.role, t.step_id]), [[1, "user", null], [2, "assistant", "stap3"]]);
   const turnsQuery = db.calls.find((c) => c.sql.includes("FROM conversation_turns"));
   assert.deepEqual(turnsQuery.params, ["conv-1", 50]);

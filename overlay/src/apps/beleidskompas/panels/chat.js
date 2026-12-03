@@ -8,8 +8,9 @@
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
 import { addCaseDocument, composePrompt, fetchCaseState, removeCaseDocument, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
-import { formatRichText, formatTime, emailIn } from "../format.js";
-import { citationButtonHTML, openCitationFromClick } from "../popups.js";
+import { formatTime } from "../format/dates.js";
+import { emailIn } from "../format/email.js";
+import { formatRichText } from "../format/rich-text.js";
 
 /** A rating per answer, sent anonymously (no user or case id) to the
  *  admin overlay, where administrators can see it. A comment is optional
@@ -80,9 +81,6 @@ function messageHTML(m, idx, stepLabel) {
               ? '<span class="gc-bk-typing-dots"><span></span><span></span><span></span></span>'
               : formatRichText(m.text)
           }</div>
-          ${Array.isArray(m.citations) && m.citations.length
-            ? `<div class="gc-bk-citations" data-citations-of="${idx}">${m.citations.map(citationButtonHTML).join("")}</div>`
-            : ""}
           ${referralEmail ? `<button type="button" class="gc-bk-help-copy" data-copy="${escapeAttr(referralEmail)}">E-mailadres kopiëren</button>` : ""}
           ${!isUser && !m.pending && !m.notice && m.text && !isReferral ? feedbackHTML(m, idx) : ""}
         </div>
@@ -393,11 +391,7 @@ export function setupChat(store, { refreshState, versionId }) {
       return;
     }
     const feedbackRow = e.target.closest("[data-feedback-for]");
-    if (!feedbackRow) {
-      const sources = e.target.closest("[data-citations-of]");
-      if (sources) openCitationFromClick(e, state.messages[Number(sources.getAttribute("data-citations-of"))].citations);
-      return;
-    }
+    if (!feedbackRow) return;
     const message = state.messages[Number(feedbackRow.getAttribute("data-feedback-for"))];
     const ratingBtn = e.target.closest("[data-feedback-rating]");
     if (message && ratingBtn) {

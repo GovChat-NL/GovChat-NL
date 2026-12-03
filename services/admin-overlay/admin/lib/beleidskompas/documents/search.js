@@ -4,9 +4,11 @@
  * Searches the documents of a step, and those of a chat, for the chunks
  * that fit a question.
  *
- * `templates` and `documents` are the two repositories: the live template
- * says which documents a step has, and the documents of a chat and all
- * chunks are with the documents.
+ * createDocumentSearch takes two repositories:
+ * - `templates` tells which documents a step has in the live template;
+ * - `documents` tells which documents a chat has, and searches the chunks
+ *   of the documents of the step and of the chat.
+ *
  * `deps` replaces the embedding model in the tests.
  */
 

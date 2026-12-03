@@ -15,7 +15,7 @@ function fakeRepository(answers = {}) {
     if (answer instanceof Error) throw answer;
     return typeof answer === "function" ? answer(args) : answer;
   };
-  return { calls, listCases: make("listCases"), getState: make("getState"), setCaseText: make("setCaseText"), setTitle: make("setTitle"), addReport: make("addReport"), addTurn: make("addTurn") };
+  return { calls, listCases: make("listCases"), getState: make("getState"), ensureCase: make("ensureCase"), setCaseText: make("setCaseText"), setTitle: make("setTitle"), addReport: make("addReport"), addTurn: make("addTurn") };
 }
 
 const TOKEN = "store-secret";
@@ -80,18 +80,23 @@ test("getCase passes the case, the user from the query and the turn limit to the
 
 test("the writes take the user and the fields from the body", async () => {
   const repository = fakeRepository({ setCaseText: { version: 1, unchanged: false }, addReport: { version: 2 }, addTurn: { seq: 3 }, setTitle: undefined });
-  const handlers = createBeleidskompasHandlers({ repository, internalToken: TOKEN });
+  // Stands in for the citations: it puts a marker in place of the reference.
+  const storeCitations = async ({ caseId, stepId, text }) => ({ text: `${text.replace(' [5: "Zin."]', "")} [^1] (${caseId}, ${stepId})` });
+  const handlers = createBeleidskompasHandlers({ repository, internalToken: TOKEN, storeCitations });
 
   assert.deepEqual(await handlers.setText(withToken({ params: { id: "conv-1" }, body: { user_id: "user-a", text: "De casus." } })), { status: 200, body: { version: 1, unchanged: false } });
   assert.deepEqual(repository.calls[0].args, { caseId: "conv-1", userId: "user-a", text: "De casus." });
 
-  const report = await handlers.addReport(withToken({ params: { id: "conv-1" }, body: { user_id: "user-a", substep_id: "1.1", text: "Rapport", citations: [{ id: "d" }], retrieval_trace: { x: 1 } } }));
-  assert.deepEqual(report, { status: 200, body: { version: 2 } });
-  assert.deepEqual(repository.calls[1].args, { caseId: "conv-1", userId: "user-a", substepId: "1.1", text: "Rapport", citations: [{ id: "d" }], retrievalTrace: { x: 1 } });
+  // A report is stored with markers in place of its references, after its
+  // case was made, and the answer has the text as it was stored.
+  const report = await handlers.addReport(withToken({ params: { id: "conv-1" }, body: { user_id: "user-a", step_id: "stap1", substep_id: "1.1", text: 'Rapport [5: "Zin."]', retrieval_trace: { x: 1 } } }));
+  assert.deepEqual(report, { status: 200, body: { version: 2, text: "Rapport [^1] (conv-1, stap1)" } });
+  assert.deepEqual(repository.calls[1], { name: "ensureCase", args: { id: "conv-1", userId: "user-a" } });
+  assert.deepEqual(repository.calls[2].args, { caseId: "conv-1", userId: "user-a", substepId: "1.1", text: "Rapport [^1] (conv-1, stap1)", retrievalTrace: { x: 1 } });
 
   const turn = await handlers.addTurn(withToken({ params: { id: "conv-1" }, body: { user_id: "user-a", role: "assistant", step_id: "stap3", asked_from: "1.1", text: "Antwoord" } }));
   assert.deepEqual(turn, { status: 200, body: { seq: 3 } });
-  assert.deepEqual(repository.calls[2].args, { caseId: "conv-1", userId: "user-a", role: "assistant", stepId: "stap3", askedFrom: "1.1", text: "Antwoord" });
+  assert.deepEqual(repository.calls[3].args, { caseId: "conv-1", userId: "user-a", role: "assistant", stepId: "stap3", askedFrom: "1.1", text: "Antwoord" });
 
   assert.deepEqual(await handlers.setTitle(withToken({ params: { id: "conv-1" }, body: { user_id: "user-a", title: "Laadpalen" } })), { status: 200, body: { ok: true } });
 });
@@ -100,6 +105,7 @@ test("an HttpError becomes its status, any other error a 500 without details", a
   const handlers = createBeleidskompasHandlers({
     repository: fakeRepository({ addReport: new HttpError(400, "report text is required"), addTurn: new Error("connection refused: secret host") }),
     internalToken: TOKEN,
+    storeCitations: async ({ text }) => ({ text }),
   });
   assert.deepEqual(await handlers.addReport(withToken({ params: { id: "conv-1" }, body: { user_id: "u" } })), { status: 400, body: { error: "report text is required" } });
   const original = console.error;

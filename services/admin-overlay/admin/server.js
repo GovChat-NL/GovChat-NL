@@ -14,6 +14,9 @@ const { createDocumentIndexer } = require("./lib/beleidskompas/documents/index-d
 const documentRoutes = require("./lib/beleidskompas/documents/document-routes");
 const { createDocumentSearch } = require("./lib/beleidskompas/documents/search");
 const searchRoutes = require("./lib/beleidskompas/documents/search-routes");
+const { createCitationRepository } = require("./lib/beleidskompas/citations/citation-repository");
+const citationRoutes = require("./lib/beleidskompas/citations/citation-routes");
+const { createCitationService } = require("./lib/beleidskompas/citations/citation-service");
 const { createAnswerFeedbackHandlers } = require("./lib/beleidskompas/answer-feedback");
 const { HttpError } = require("./lib/beleidskompas/shared/errors");
 const templateRoutes = require("./lib/beleidskompas/templates/template-routes");
@@ -22,6 +25,8 @@ let templateRepository = null;
 let templateService = null;
 let documentRepository = null;
 let documentSearch = null;
+let citationRepository = null;
+let citationService = null;
 let beleidskompasPool = null;
 
 const app = express();
@@ -2238,6 +2243,7 @@ templateRoutes.mount(app, {
 });
 documentRoutes.mount(app, { requireAuth, getRepository: () => documentRepository });
 searchRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getSearch: () => documentSearch });
+citationRoutes.mount(app, { resolveUser: resolveUserFromVerifiedRefreshToken, getRepository: () => citationRepository });
 
 // ── Beleidskompas feedback ───────────────────────────────────────
 //
@@ -2706,12 +2712,15 @@ if (require.main === module) {
     resolveUser: resolveUserFromVerifiedRefreshToken,
     getLive: liveBeleidskompasTemplate,
     getDocuments: () => documentRepository,
+    storeCitations: (report) => citationService.storeCitations(report),
     onReady(pool) {
       beleidskompasPool = pool;
       templateRepository = createTemplateRepository(pool, defaultBeleidskompasState().settings);
       documentRepository = createDocumentRepository(pool);
       templateService = createTemplateService({ pool, templates: templateRepository, documents: documentRepository });
       documentSearch = createDocumentSearch({ templates: templateRepository, documents: documentRepository });
+      citationRepository = createCitationRepository(pool);
+      citationService = createCitationService({ templates: templateRepository, documents: documentRepository, citations: citationRepository });
       createDocumentIndexer(documentRepository).start();
       ensureLiveBeleidskompasTemplate().catch((err) => console.error("[govchat-admin] Could not publish deployed template:", err));
     },

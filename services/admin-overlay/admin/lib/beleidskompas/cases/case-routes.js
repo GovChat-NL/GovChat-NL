@@ -27,7 +27,7 @@
 const { HttpError } = require("../shared/errors");
 const { createTokenCheck } = require("../shared/internal-token");
 
-function createBeleidskompasHandlers({ repository, internalToken, resolveUser, getLive, getDocuments }) {
+function createBeleidskompasHandlers({ repository, internalToken, resolveUser, getLive, getDocuments, storeCitations }) {
   const refuseToken = createTokenCheck(internalToken);
 
   /** The answer when a request from n8n may not go through, or null when
@@ -119,17 +119,19 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
         return { ok: true };
       }),
 
+    // The agent of a step wrote references in the text. `storeCitations` stores a
+    // citation for each and puts a marker in its place. The report is
+    // stored with the markers, and the answer has that text.
     addReport: (req) =>
-      handle(req, () =>
-        repository.addReport({
-          caseId: p(req).id,
-          userId: userOf(req),
-          substepId: b(req).substep_id,
-          text: b(req).text,
-          citations: b(req).citations,
-          retrievalTrace: b(req).retrieval_trace,
-        }),
-      ),
+      handle(req, async () => {
+        const caseId = p(req).id;
+        const userId = userOf(req);
+        // A citation belongs to a case, so the case has to be there first.
+        await repository.ensureCase({ id: caseId, userId });
+        const cited = await storeCitations({ caseId, stepId: b(req).step_id, text: b(req).text });
+        const saved = await repository.addReport({ caseId, userId, substepId: b(req).substep_id, text: cited.text, retrievalTrace: b(req).retrieval_trace });
+        return { ...saved, text: cited.text };
+      }),
 
     addTurn: (req) =>
       handle(req, () =>
@@ -148,8 +150,8 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
 /** Ties the handlers to an express app under `/api/beleidskompas`. The
  *  page's endpoints get the whole request, because `resolveUser` reads the
  *  cookies. */
-function mount(app, { repository, internalToken, resolveUser, getLive, getDocuments }) {
-  const handlers = createBeleidskompasHandlers({ repository, internalToken, resolveUser, getLive, getDocuments });
+function mount(app, { repository, internalToken, resolveUser, getLive, getDocuments, storeCitations }) {
+  const handlers = createBeleidskompasHandlers({ repository, internalToken, resolveUser, getLive, getDocuments, storeCitations });
   const route = (handler) => (req, res) =>
     handler({ headers: req.headers, params: req.params, query: req.query, body: req.body, cookies: req.cookies }).then((answer) =>
       res.status(answer.status).json(answer.body),
