@@ -19,7 +19,7 @@ function serviceUrl(value) {
 }
 async function boundedJson(response) {
   if (!response.ok || !response.body || Number(response.headers.get("content-length")) > 32768) {
-    await response.body?.cancel().catch(() => {});
+    response.body?.cancel().catch(() => {});
     throw new Error("Status unavailable");
   }
   const reader = response.body.getReader();
@@ -34,21 +34,34 @@ async function boundedJson(response) {
       chunks.push(Buffer.from(value));
     }
     return JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  } finally { await reader.cancel().catch(() => {}); }
+  } finally { reader.cancel().catch(() => {}); }
 }
 function createSourceStatus({ env = process.env, fetchImpl = fetch } = {}) {
   const url = serviceUrl(env.GOVCHAT_MANUAL_OBV_STATS_URL);
   const token = env.GOVCHAT_MANUAL_OBV_STATS_TOKEN;
   const cache = new Map();
   async function query(operation) {
+    const controller = new AbortController();
+    let timer;
+    const deadline = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        const error = new DOMException('Status request timed out', 'TimeoutError');
+        reject(error);
+        controller.abort(error);
+      }, 1500);
+    });
     try {
-      const response = await fetchImpl(url, { method: "POST", redirect: "error", signal: AbortSignal.timeout(1500),
-        headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ operation }) });
-      if (!response.ok) {
-        await response.body?.cancel().catch(() => {});
-        return { failedAt: new Date().toISOString() };
-      }
-      return { data: await boundedJson(response) };
+      // Bound the entire fetch/body/cleanup operation even when a transport or
+      // stream implementation does not promptly settle after AbortController.
+      return await Promise.race([deadline, (async () => {
+        const response = await fetchImpl(url, { method: "POST", redirect: "error", signal: controller.signal,
+          headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ operation }) });
+        if (!response.ok) {
+          response.body?.cancel().catch(() => {});
+          return { failedAt: new Date().toISOString() };
+        }
+        return { data: await boundedJson(response) };
+      })()]);
     } catch (error) {
       // Missing config/malformed JSON/oversize/unknown errors are NOT outages.
       // Only explicit transport failure or the bounded timeout is red. No error
@@ -56,7 +69,7 @@ function createSourceStatus({ env = process.env, fetchImpl = fetch } = {}) {
       const code = error?.cause?.code || error?.code;
       return ["TimeoutError", "AbortError"].includes(error?.name) || ["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "UND_ERR_SOCKET"].includes(code)
         ? { failedAt: new Date().toISOString() } : {};
-    }
+    } finally { clearTimeout(timer); }
   }
   async function observe() {
     const [totalResult, stateResult] = await Promise.all([query("count"), query("status")]);

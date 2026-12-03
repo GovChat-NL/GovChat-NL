@@ -31,6 +31,14 @@ class RunnerTests(unittest.TestCase):
             self.assertTrue(runner.public_path(name), name)
         self.assertFalse(runner.public_path('.env.document-library'))
 
+    def test_merged_feature_examples_do_not_admit_private_environment_files(self):
+        for name in ['.env.example', '.env.document-library.example',
+                     '.env.settings-visibility.example', 'docs/manual-content.json']:
+            self.assertTrue(runner.public_path(name), name)
+        for name in ['.env', '.env.document-library', '.env.settings-visibility',
+                     '.env.private.example', 'services/document-library/.env.example']:
+            self.assertFalse(runner.public_path(name), name)
+
     def test_obv_python_history_runs_in_both_modes(self):
         source = (ROOT / 'scripts/run_regressions.py').read_text()
         start = source.index('def execute_suite(')
@@ -106,6 +114,16 @@ class RunnerTests(unittest.TestCase):
                     self.assertNotIn(name, runner.NEW_FILES, "Templates must come from tracked public source")
             self.assertFalse(runner.public_path("docker-compose.internal.local.yml"))
             self.assertFalse(runner.public_path("security/private/obo-secret"))
+
+    def test_public_snapshot_contains_reviewed_manual_source_without_private_docs(self):
+        name = "docs/manual-content.json"
+        tracked = ("docker-compose.yml\0" + name + "\0docs/private-contacts.json\0").encode()
+        with tempfile.TemporaryDirectory() as directory, patch.object(runner, "run"), patch.object(runner.subprocess, "check_output", return_value=tracked):
+            destination = Path(directory)
+            runner.snapshot(destination)
+            self.assertEqual((destination / name).read_bytes(), (ROOT / name).read_bytes())
+            self.assertFalse((destination / "docs/private-contacts.json").exists())
+        self.assertFalse(runner.public_path("docs/deployment-manual.json"))
 
     def test_obv_search_regressions_run_in_public_source_and_actual_n8n(self):
         source_tests = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS)

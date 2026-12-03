@@ -30,6 +30,9 @@ for (const mode of ['govchat', 'custom', 'librechat']) {
     const upstreamHTML = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
     assert.match(upstreamHTML, /name="description"\s+content="LibreChat/);
     const scripts = path.resolve(__dirname, '../../scripts');
+    // This crawler test uses an assetless fixture; settings have dedicated real-image tests.
+    const settingsStub = path.join(dist, 'settings-noop.js');
+    fs.writeFileSync(settingsStub, '');
     const env = {
       PATH: process.env.PATH,
       BRANDING_MODE: mode, BRANDING_ASSETS_DIR: assets,
@@ -39,6 +42,7 @@ for (const mode of ['govchat', 'custom', 'librechat']) {
       LIBRECHAT_NL_TRANSLATIONS_SCRIPT: path.join(scripts, 'apply-dutch-translations.js'),
       LIBRECHAT_NL_TRANSLATIONS_ENABLED: 'false',
       GOVCHAT_MINIMAL_UI_SCRIPT: path.join(scripts, 'apply-minimal-ui.js'),
+      GOVCHAT_SETTINGS_SCRIPT: settingsStub,
       GOVCHAT_MINIMAL_UI: 'false',
       APP_TITLE: 'Mijn GovChat', APP_DESCRIPTION: 'AI-assistent voor onze organisatie',
       PUBLIC_BASE_URL: 'https://chat.example.org/',

@@ -24,7 +24,8 @@ test("reviewed introduction/FAQ/tools versus sources and official prompt docs; s
   }
   const prompts = all.passages.filter(p => p.parentId === "promptbibliotheek");
   assert.ok(prompts.some(p => p.id === "prompt-bewerken"));
-  assert.ok(prompts.filter(p => p.id !== "prompt-bewerken").every(p => p.html.includes('href="https://www.librechat.ai/docs/features/prompts"')));
+  // Keep official references at the relevant entrypoints, not repeated after every step.
+  assert.ok(prompts.find(p => p.id === "prompt-vinden").html.includes('href="https://www.librechat.ai/docs/features/prompts"'));
   assert.ok(prompts.every(p => p.rights.length));
   assert.ok(prompts.find(p => p.id === "prompt-delen").html.includes("https://www.librechat.ai/docs/features/access_control"));
 });

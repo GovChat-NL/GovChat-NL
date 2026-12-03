@@ -61,6 +61,16 @@ The runtime compatibility fix also requires deployment of the updated admin back
 
 The model includes schema version, enabled/agent-enabled flags, automatic-opening policy, profile, organization placeholders, ordered chapters/topics, visibility maps and the internal error catalogue. IDs and aliases remain stable; hidden destinations are removed from links. The generic profile has no organization contacts or operational guarantees. Deployment-specific branding and contact information must be reviewed and configured privately.
 
+### Application name and optional contacts
+
+The manual service receives the same application-title environment setting as the chat interface through [docker-compose.yml](../docker-compose.yml:1132). When configured, it is authoritative for the application-name placeholder in browser reads, agent reads, previews, imports and rollbacks, including previously saved publications. The editor displays the name as read-only and identifies its environment source. Without that setting, the existing manual/profile name and explicit empty-value semantics remain unchanged. Literal technical error codes are not renamed.
+
+Standalone contact or policy-link paragraphs with an unset organization value are omitted rather than rendered with empty labels or links. The default content always explains the fallback: use the organization’s helpdesk, intranet or incident procedure. Legacy paragraphs combining several contacts display “Niet ingesteld” for a missing link without removing configured contacts.
+
+### Updating existing content
+
+The reviewed chapter source is [manual-content.json](manual-content.json). Regenerate both bundled defaults with [build-manual-content.py](../scripts/build-manual-content.py). An image rebuild or restart does **not** replace an existing draft or live manual. To adopt the improved wording, export/back up current content, reset the chapter field to inherited defaults in the editor, compare the preview, reapply any local chapter customization and publish explicitly. Existing deployment-file chapter overrides remain inherited until that private file is also updated. Application-name interpolation and empty-link handling apply on reads without silently publishing new chapter content.
+
 Content is allowlist-sanitized. Scripts, event handlers, active embeds and arbitrary attributes are rejected. Organization placeholders are escaped as text. Links cannot contain credentials or executable schemes. User-visible capabilities and prompt use/create/edit/share/public-share guidance require current authenticated native configuration and rights; unknown evidence does not grant access. Configured tools do not attest provider health or source-document permissions.
 
 ## Current content and audiences

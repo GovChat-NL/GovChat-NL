@@ -9,6 +9,15 @@ preserving unrelated workflows and existing durable state. Review the
 [user guide](docs/document-library-user-guide.md), parser isolation prerequisites,
 state + Qdrant + key backups, and explicit watch-profile activation first.
 
+## Instellingenzichtbaarheid
+
+Voor de onafhankelijke zichtbaarheid van alle native LibreChat-instellingen, de
+volledige catalogus en deploymentvoorbeelden: [settings-visibility.md](docs/settings-visibility.md).
+Account/Langfuse en de genoemde destructieve acties worden alleen in de UI verborgen.
+De @-opdracht en endpointwisseling worden gericht uit afgedwongen; herinneringen
+gebruiken native configuratie. Er worden geen gebruikersgegevens verwijderd.
+Hermaak LibreChat na configuratiewijzigingen en valideer de echte image bij upgrades.
+
 Dev is de leidende basis. Deze PR voegt de startpagina en de eerste versie van
 Beleidskompas toe; bestaande Mongo-opslag, modelaliases en deploymentinstellingen
 blijven behouden. Maak vóór de uitrol een consistente back-up van configuratie,

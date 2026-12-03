@@ -23,7 +23,7 @@ function run(argv = process.argv.slice(2), env = process.env) {
   if (options.dryRun && action === "import") { resolve(readModel()); return { ok: true, dryRun: true }; }
   const hard = env.GOVCHAT_MANUAL_HARD_DISABLED || "false";
   if (!["true", "false"].includes(hard)) throw new Error("Ongeldige harde disable");
-  const store = createManualStore({ dataDir, publishDir, hardDisabled: hard === "true" });
+  const store = createManualStore({ dataDir, publishDir, hardDisabled: hard === "true", appTitle: env.APP_TITLE || "" });
   if (!options.dryRun) store.init();
   const current = store.adminState();
   if (action === "rollback" && !options.revision) throw new Error("Rollback vereist --revision");

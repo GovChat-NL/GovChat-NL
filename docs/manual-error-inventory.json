@@ -7443,7 +7443,7 @@
     {
       "origin": "repo",
       "path": "scripts/build-manual-content.py",
-      "sha256": "6873c47fddfbc1574e436cf16c310e9bef7c4901e81d290db20f3a00c830393c",
+      "sha256": "334f5816653185686b216b822ef40e100cf946a4462d4bf32655d87121ffdaa5",
       "entries": [],
       "exclusion": "Generatorbron: volledige fingerprint controleren; uitleg en generatorchecks zijn geen extra gebruikersfouten."
     },
@@ -8065,6 +8065,13 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         }
       ]
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/admin-navigation.js",
+      "sha256": "f82455944fbba90030947520ef4488fe39b65348b48fb3dca564d3d3256bfb57",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
@@ -9201,7 +9208,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-model.js",
-      "sha256": "20669b940104f736392541bd7d3dadfc73d1115421fe7007454ea51bff4f1d14",
+      "sha256": "e8725d565fe004806d8d03008c988df7e03a77291fa45694091a9c6a3d247458",
       "entries": [
         {
           "code": "INVALID_MANUAL",
@@ -9216,7 +9223,7 @@
         {
           "code": "errors: boolean vereist",
           "message": "errors: boolean vereist",
-          "line": 131,
+          "line": 142,
           "article": "err-errors--boolean-vereist",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9435,14 +9442,14 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-source-status.js",
-      "sha256": "e60e486ff8e288c0f99824f69fd1b784015d73460252c7a047bd6ff29749535c",
+      "sha256": "0a75367ec0154efb28d55a56d9769e4e3e2fd0fa560588eb3a324c08c2832d0e",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-store.js",
-      "sha256": "0025cf957b92ca4ecd9b3e8965006ec69c57a6153c3ed8dd5c63585058851a70",
+      "sha256": "049ef338cd9a8cca7b48d69d35f768418050909ca8b7abc6c8fa55150c7f5dc1",
       "entries": [
         {
           "code": "INVALID_MANUAL",
@@ -9497,7 +9504,7 @@
         {
           "code": "MANUAL_UNAVAILABLE",
           "message": "",
-          "line": 101,
+          "line": 108,
           "article": "err-manual_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -9507,7 +9514,7 @@
         {
           "code": "REVISION_CONFLICT",
           "message": "",
-          "line": 108,
+          "line": 115,
           "article": "err-revision_conflict",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9517,18 +9524,8 @@
         {
           "code": "REVISION_CONFLICT",
           "message": "",
-          "line": 167,
-          "article": "err-revision_conflict",
-          "disposition": "error",
-          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
-        {
-          "code": "INVALID_INPUT",
-          "message": "",
           "line": 176,
-          "article": "err-invalid_input",
+          "article": "err-revision_conflict",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
           "reachableAt": [],
@@ -9545,9 +9542,19 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
         {
+          "code": "INVALID_INPUT",
+          "message": "",
+          "line": 194,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
           "code": "PASSAGE_NOT_FOUND",
           "message": "",
-          "line": 196,
+          "line": 205,
           "article": "err-passage_not_found-7488f33e",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9557,7 +9564,7 @@
         {
           "code": "PUBLISH_FAILED",
           "message": "",
-          "line": 222,
+          "line": 231,
           "article": "err-publish_failed",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9567,7 +9574,7 @@
         {
           "code": "MANUAL_UNAVAILABLE",
           "message": "",
-          "line": 228,
+          "line": 237,
           "article": "err-manual_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -9577,7 +9584,7 @@
         {
           "code": "MANUAL_DISABLED",
           "message": "",
-          "line": 230,
+          "line": 239,
           "article": "err-manual_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9587,7 +9594,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 231,
+          "line": 240,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11038,12 +11045,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "988e6996a91a7d344f4e3686d89ca99f47d6e46d6957c4e8baed4fe24c3e5911",
+      "sha256": "a44a978ea18111be8c217e2764501991f501c443f0aa72589f3bd7cef3993e60",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 310,
+          "line": 313,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11053,7 +11060,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 310,
+          "line": 313,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11063,7 +11070,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 319,
+          "line": 322,
           "article": "err-unauthorized",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -11073,7 +11080,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 347,
+          "line": 350,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11083,7 +11090,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 347,
+          "line": 350,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11093,7 +11100,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 347,
+          "line": 350,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11103,7 +11110,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 897,
+          "line": 900,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -11113,7 +11120,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1025,
+          "line": 1028,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -11123,7 +11130,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 1033,
+          "line": 1036,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -11133,7 +11140,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2183,
+          "line": 2186,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -11143,7 +11150,7 @@
         {
           "code": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
           "message": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
-          "line": 2666,
+          "line": 2669,
           "article": "err--p-class--error--onjuist-wachtwoord--probeer-het-opnieuw---p-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -11153,7 +11160,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 3351,
+          "line": 3353,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",

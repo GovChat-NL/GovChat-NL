@@ -138,6 +138,10 @@
   }
   function source(path, container) {
     const line = el("div", undefined, "source"), description = el("span"); line.append(description);
+    if (session.state.sources[path] === "environment") {
+      description.textContent = "Bron: applicatienaam uit de deploymentomgeving. Wijzig deze bij de applicatieconfiguratie, niet in de handleiding.";
+      container.append(line); return line;
+    }
     const reset = button("Terug naar overerving", () => run(async () => {
       if (session.dirty) { say("Bewaar eerst het concept. Reset verwijdert daarna uitsluitend deze opgeslagen override; overige velden blijven behouden.", true); return; }
       if (!window.confirm(`Override voor ${path} verwijderen en terugvallen op profiel/deployment/standaard? Dit wijzigt alleen het concept.`)) return;
@@ -187,6 +191,7 @@
     for (const [key, label] of Object.entries(ORG)) {
       const path = `organization.${key}`;
       const box = field(org, label, get(session.model, path), value => { session.edit(path, value); edited(); }, { type: key.endsWith("Email") ? "email" : "text", max: 2048 }); source(path, box);
+      if (session.state.sources[path] === "environment") box.querySelector("input").readOnly = true;
     }
     panel.append(el("p", "In teksten kunt u deze invulvelden gebruiken: {{APP_NAME}}, {{ORG_NAME}}, {{SUPPORT_EMAIL}}, {{AI_EMAIL}}, {{TRAINING_EMAIL}}, {{PRIVACY_EMAIL}}, {{COURSE_URL}}, {{POLICY_URL}}, {{INCIDENT_URL}}. De preview vult ze veilig in.", "hint"));
     $("workspace").append(panel);

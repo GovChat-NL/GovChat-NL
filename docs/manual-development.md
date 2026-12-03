@@ -2,7 +2,7 @@
 
 ## Content and backend checks
 
-[build-manual-content.py](../scripts/build-manual-content.py) generates matching overlay/admin defaults. Its check mode is read-only. [manual-error-inventory.py](../scripts/manual-error-inventory.py) verifies catalogue coverage against the pinned snapshot; supply an upstream tree for a fresh source comparison.
+[manual-content.json](manual-content.json) is the editable source for reviewed Dutch user-facing chapters. [build-manual-content.py](../scripts/build-manual-content.py) combines it with the separate internal error inventory and generates matching overlay/admin defaults. Edit the source, not either generated copy, then run the builder. Its check mode is read-only. [manual-error-inventory.py](../scripts/manual-error-inventory.py) verifies catalogue coverage against the pinned snapshot; supply an upstream tree for a fresh source comparison.
 
 ```sh
 python scripts/build-manual-content.py --check

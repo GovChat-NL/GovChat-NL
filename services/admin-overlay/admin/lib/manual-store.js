@@ -59,7 +59,14 @@ function readFile(filename, limit = 48000000) {
     return JSON.parse(text);
   } finally { fs.closeSync(fd); }
 }
-function createManualStore({ dataDir, publishDir, hardDisabled = false, configFile = "", io = atomic }) {
+function createManualStore({ dataDir, publishDir, hardDisabled = false, configFile = "", appTitle = "", io = atomic }) {
+  // Deployment branding is authoritative, including for older saved publications.
+  // Keep their content and revision intact; do not silently publish new defaults.
+  const resolveModel = (input = {}) => {
+    const model = clone(input);
+    if (appTitle) model.organization = { ...model.organization, appName: appTitle };
+    return resolve(model);
+  };
   let locallyBlocked = false;
   let writing = false;
   let retainLock = false;
@@ -145,9 +152,9 @@ function createManualStore({ dataDir, publishDir, hardDisabled = false, configFi
   function init() {
     return withLock(() => {
       if (!fs.existsSync(filename)) {
-        const base = resolve();
+        const base = resolveModel();
         let draft = base, source = "default", deploymentDefaults = {}, draftOverrides = {};
-        if (configFile) { const raw = readFile(configFile, 2200000); deploymentDefaults = raw.schemaVersion === undefined ? migrate(raw) : raw; draft = resolve(deploymentDefaults); source = "deployment-file"; }
+        if (configFile) { const raw = readFile(configFile, 2200000); deploymentDefaults = raw.schemaVersion === undefined ? migrate(raw) : raw; draft = resolveModel(deploymentDefaults); source = "deployment-file"; }
         else if (fs.existsSync(path.join(dataDir, "help-content.json"))) { draft = migrate(readFile(path.join(dataDir, "help-content.json"), 2200000)); draftOverrides = draft; source = "legacy-import"; }
         io(directory, "state.json", { version: 1, live: record(base, "default"), deploymentDefaults, draftOverrides, draft, draftSource: source, draftRevision: revision(), history: [] });
       }
@@ -161,7 +168,9 @@ function createManualStore({ dataDir, publishDir, hardDisabled = false, configFi
     const state = read();
     const defaults = state.deploymentDefaults || {}, overrides = state.draftOverrides || {};
     const profileReview = state.draft.profile === "limburg" ? { required: require("../defaults/manual-limburg.json").reviewRequired, note: require("../defaults/manual-limburg.json").note } : null;
-    return clone({ model: state.draft, overrides, sources: sources(state.draft, defaults, overrides, state.draftSource), profileReview, baseRevision: state.live.revision, draftRevision: state.draftRevision, source: state.draftSource, hardDisabled, blocked: isBlocked(), effective: metadata(), history: state.history.map(({ revision, publishedAt, source }) => ({ revision, publishedAt, source })) });
+    const model = resolveModel(state.draft), provenance = sources(model, defaults, overrides, state.draftSource);
+    if (appTitle) provenance["organization.appName"] = "environment";
+    return clone({ model, overrides, sources: provenance, profileReview, baseRevision: state.live.revision, draftRevision: state.draftRevision, source: state.draftSource, hardDisabled, blocked: isBlocked(), effective: metadata(), history: state.history.map(({ revision, publishedAt, source }) => ({ revision, publishedAt, source })) });
   }
   function check(state, expected) {
     if (!expected || expected.baseRevision !== state.live.revision || expected.draftRevision !== state.draftRevision) throw new ManualError("REVISION_CONFLICT", "De handleiding is gewijzigd; laad het actuele concept en vergelijk je wijzigingen", 409);
@@ -169,7 +178,7 @@ function createManualStore({ dataDir, publishDir, hardDisabled = false, configFi
   function save(model, expected, source = "admin") {
     validateOverrideShape(model);
     const overrides = clone(model);
-    return withLock(() => { const state = clone(read()); check(state, expected); const normalized = resolve(mergeOverrides(state.deploymentDefaults || {}, overrides)); state.draft = normalized; state.draftOverrides = overrides; state.draftRevision = revision(); state.draftSource = source; io(directory, "state.json", state); return adminState(); });
+    return withLock(() => { const state = clone(read()); check(state, expected); const normalized = resolveModel(mergeOverrides(state.deploymentDefaults || {}, overrides)); state.draft = normalized; state.draftOverrides = overrides; state.draftRevision = revision(); state.draftSource = source; io(directory, "state.json", state); return adminState(); });
   }
   function reset(field, expected) {
     const state = read(); check(state, expected);
@@ -194,7 +203,7 @@ function createManualStore({ dataDir, publishDir, hardDisabled = false, configFi
   function publicationModel(state, rollbackRevision, disabling) {
     const restored = rollbackRevision ? state.history.find(r => r.revision === rollbackRevision) : null;
     if (rollbackRevision && !restored) throw new ManualError("PASSAGE_NOT_FOUND", "Historische revisie niet gevonden", 404);
-    return { restored, model: resolve(disabling ? { ...clone(state.live.model), enabled: false } : restored ? restored.model : state.draft) };
+    return { restored, model: resolveModel(disabling ? { ...clone(state.live.model), enabled: false } : restored ? restored.model : state.draft) };
   }
   function plan(expected, rollbackRevision, disabling = false) {
     const state = read(); check(state, expected);
@@ -229,9 +238,9 @@ function createManualStore({ dataDir, publishDir, hardDisabled = false, configFi
     const live = read().live;
     if (hardDisabled || !live.model.enabled) throw new ManualError("MANUAL_DISABLED", "De handleiding is uitgeschakeld", 404);
     if (context.agent && !live.model.agentEnabled) throw new ManualError("TOOL_DISABLED", "De handleidingtool is uitgeschakeld", 403);
-    return compile(live.model, { revision: live.revision, capabilities: context.capabilities, rights: context.rights, audience: context.agent ? "agent" : "browser", sourceStatus: context.sourceStatus, toolAvailability: context.agent ? undefined : context.toolAvailability || {}, deniedRights: context.deniedRights });
+    return compile(resolveModel(live.model), { revision: live.revision, capabilities: context.capabilities, rights: context.rights, audience: context.agent ? "agent" : "browser", sourceStatus: context.sourceStatus, toolAvailability: context.agent ? undefined : context.toolAvailability || {}, deniedRights: context.deniedRights });
   }
-  function preview(model, context = {}) { validateOverrideShape(model); return compile(resolve(mergeOverrides(read().deploymentDefaults || {}, model)), { ...context, hardDisabled, preview: true, audience: "admin" }); }
+  function preview(model, context = {}) { validateOverrideShape(model); return compile(resolveModel(mergeOverrides(read().deploymentDefaults || {}, model)), { ...context, hardDisabled, preview: true, audience: "admin" }); }
   function disable(expected) {
     // One locked publication, with invalidation BEFORE any write that could fail.
     // Disable the live model, not an unrelated draft (and never a two-step save/publish).

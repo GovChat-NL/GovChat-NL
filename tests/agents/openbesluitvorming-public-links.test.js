@@ -3,7 +3,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { limburgPublicLinks, renderWorkflows, backfill } = require('../../scripts/openbesluitvorming-public-links');
+const { limburgPublicLinks: rawLinks, renderWorkflows, backfill } = require('../../scripts/openbesluitvorming-public-links');
+const { readPreviewConfig } = require('../../scripts/openbesluitvorming-preview-config');
+const previewEnv = { OBV_PREVIEW_ADAPTER: 'ibabs_public_portal', OBV_PREVIEW_SOURCE_KEY: 'provincie_limburg',
+  OBV_PREVIEW_PORTAL_URL: 'https://limburg.bestuurlijkeinformatie.nl' };
+const limburgPublicLinks = payload => rawLinks(payload, readPreviewConfig(previewEnv));
 const documentId = '75ff0c2a-fdcd-4678-ad4a-7e2b454af975';
 const meetingId = '3f5d285e-d6c5-49d3-8178-9b3e8c077b9f';
 const source = {
@@ -26,9 +30,13 @@ test('motion references use Reports, never masquerade as meetings', () => {
   assert.equal(links.public_url, 'https://limburg.bestuurlijkeinformatie.nl/Reports/Document/' + meetingId + '?documentId=' + documentId);
 });
 
-test('falls back to a referenced meeting or official PDF without inventing a report ID', () => {
+test('uses a referenced meeting but never a download fallback without preview context', () => {
   assert.match(limburgPublicLinks({ ...source, meeting_id: null, referenced_by: source.meeting_id }).public_url, /\/Agenda\/Document\//);
-  assert.equal(limburgPublicLinks({ ...source, meeting_id: 'organization:nl:provincie:provincie_limburg' }).public_url, 'https://limburg.bestuurlijkeinformatie.nl/Document/View/' + documentId);
+  const links = limburgPublicLinks({ ...source, meeting_id: 'organization:nl:provincie:provincie_limburg' });
+  assert.equal(links.public_url, null);
+  assert.equal(links.original_url, null);
+  assert.equal(links.original_download_url, source.original_url);
+  assert.equal(links.preview_status, 'unresolved');
 });
 
 test('preserves an explicit valid report viewer URL', () => {
@@ -47,7 +55,7 @@ test('does not rewrite other sources, malformed IDs or unrelated URLs', () => {
   assert.equal(limburgPublicLinks({ ...source, source_key: 'other' }), null);
   assert.equal(limburgPublicLinks({ ...source, source_id: source.source_id + '/evil' }), null);
   assert.equal(limburgPublicLinks({ ...source, public_url: 'https://evil.example/Reports/Document/' + meetingId + '?documentId=' + documentId }).public_url, limburgPublicLinks(source).public_url);
-  assert.equal(limburgPublicLinks({ ...source, meeting_id: 'meeting:ibabs:provincie:other:' + meetingId }).public_url, 'https://limburg.bestuurlijkeinformatie.nl/Document/View/' + documentId);
+  assert.equal(limburgPublicLinks({ ...source, meeting_id: 'meeting:ibabs:provincie:other:' + meetingId }).public_url, null);
 });
 
 function workflowCode(filename, nodeName) {
@@ -59,7 +67,7 @@ function workflowCode(filename, nodeName) {
 test('search output selects the portal URL even for an unmigrated snapshot payload', () => {
   const code = workflowCode('openbesluitvorming-search.json', '6. Dynamic Cut-off, Coverage And Provenance');
   const prepared = { candidates: [{ payload: source, document_id: source.source_id, rrf_score: 0.1, semantic_score: 0.6 }], result_limit: 10 };
-  const output = new Function('$', '$input', code)(() => ({ first: () => ({ json: prepared }) }), { first: () => ({ json: {} }) });
+  const output = new Function('$', '$input', '$env', code)(() => ({ first: () => ({ json: prepared }) }), { first: () => ({ json: {} }) }, previewEnv);
   const result = output[0].json.results[0];
   assert.equal(result.source.original_url, limburgPublicLinks(source).public_url);
   assert.equal(result.source.original_download_url, source.original_url);
@@ -68,7 +76,7 @@ test('search output selects the portal URL even for an unmigrated snapshot paylo
 test('document worker persists portal and provenance URLs for future ingestion', () => {
   const code = workflowCode('openbesluitvorming-document-worker.json', '9. Mean Pool And Build Point');
   const original = { entityId: source.source_id, sourceKey: source.source_key, detail: { title: 'Example', meetingId: source.meeting_id }, record: { payload: { original_url: source.original_url } }, chunk_weights: [1] };
-  const output = new Function('$', '$input', code)(() => ({ all: () => [{ json: original }] }), { all: () => [{ json: { data: [{ embedding: new Array(3072).fill(1) }] } }] });
+  const output = new Function('$', '$input', '$env', code)(() => ({ all: () => [{ json: original }] }), { all: () => [{ json: { data: [{ embedding: new Array(3072).fill(1) }] } }] }, previewEnv);
   const payload = output[0].json.point.payload;
   assert.equal(payload.original_url, limburgPublicLinks(source).public_url);
   assert.equal(payload.original_download_url, source.original_url);
@@ -95,13 +103,15 @@ test('backfill dry-run does not write; apply requires explicit collection and du
   const backupPath = path.join(directory, 'rollback.jsonl');
   const originalFetch = global.fetch;
   const originalCollection = process.env.QDRANT_COLLECTION;
+  const originalPreview = Object.fromEntries(Object.keys(previewEnv).map(key => [key, process.env[key]]));
+  Object.assign(process.env, previewEnv);
   let writes = 0;
   global.fetch = async (url, options) => {
     if (url.includes('/points/batch')) {
       writes++;
       const backup = JSON.parse(fs.readFileSync(backupPath, 'utf8').trim());
-      assert.equal(fs.statSync(backupPath).mode & 0o777, 0o600);
-      assert.deepEqual(backup, { id: 'test-point', previous: { original_url: source.original_url }, missing: ['public_url', 'original_download_url'] });
+      if (process.platform !== 'win32') assert.equal(fs.statSync(backupPath).mode & 0o777, 0o600);
+      assert.deepEqual(backup, { id: 'test-point', previous: { original_url: source.original_url }, missing: ['public_url', 'original_download_url', 'preview_status'] });
       assert.equal(JSON.parse(options.body).operations[0].set_payload.payload.public_url, limburgPublicLinks(source).public_url);
       return { ok: true, json: async () => ({ status: 'ok', result: {} }) };
     }
@@ -124,6 +134,9 @@ test('backfill dry-run does not write; apply requires explicit collection and du
     global.fetch = originalFetch;
     if (originalCollection === undefined) delete process.env.QDRANT_COLLECTION;
     else process.env.QDRANT_COLLECTION = originalCollection;
+    for (const [key, value] of Object.entries(originalPreview)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
     fs.rmSync(directory, { recursive: true });
   }
 });
