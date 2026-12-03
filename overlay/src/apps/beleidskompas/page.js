@@ -91,8 +91,9 @@ function openBeleidskompas(config, help) {
     openGeneralFeedback();
   });
 
-  const { resumeConversation, refreshState } = setupCases(store);
-  const { requestReport } = setupChat(store, { refreshState, versionId: config.versionId });
+  // A case is opened after setupChat ran, so its notice exists by then.
+  const { resumeConversation, refreshState } = setupCases(store, { showError: (text) => showError(text) });
+  const { requestReport, showError } = setupChat(store, { refreshState, versionId: config.versionId });
   setupStepper(store);
   setupStepCard(store, { specialistTeam: config.specialistTeam, requestReport });
   const { setView } = setupOverview(store);
@@ -109,7 +110,7 @@ function openBeleidskompas(config, help) {
       // The stored case is gone or inaccessible (deleted, session expired):
       // forget it, so the next message does not fail on it again.
       store.setConversationId(null);
-      store.addMessage("assistant", `Kon vorige casus niet laden (${String(err?.message || err)}). Start een nieuwe chat.`);
+      showError(`Kon vorige casus niet laden (${String(err?.message || err)}). Start een nieuwe chat.`);
     });
   }
 }

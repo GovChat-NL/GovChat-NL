@@ -429,5 +429,9 @@ export function setupChat(store, { refreshState, versionId }) {
 
   /** The buttons in step-card.js call this to ask for the report of a
    *  substep. */
-  return { requestReport: (substep) => ask(substep, "") };
+  return {
+    requestReport: (substep) => ask(substep, ""),
+    // Shows an error of another panel in the notice above the text field.
+    showError: (text) => showFailure({ text, session: state.session }),
+  };
 }
