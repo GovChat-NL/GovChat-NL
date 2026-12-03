@@ -92,10 +92,12 @@ def point_id(entity_id):
     return f'{h[:8]}-{h[8:12]}-{h[12:16]}-{h[16:20]}-{h[20:]}'
 
 
-def public_links(entity_id, reference, original, existing=None):
-    from preview_links import public_links as links
+def public_links(entity_id, reference, original, existing=None, config=None):
+    from preview_links import public_links as links, PreviewConfigError
     try:
-        return links(entity_id, reference, original, existing)
+        return links(entity_id, reference, original, existing, config=config)
+    except PreviewConfigError:
+        raise
     except ValueError:
         raise IngestError('invalid_limburg_document_id') from None
 
@@ -299,17 +301,20 @@ def connect(state):
 
 
 class Worker:
-    def __init__(self, state, http=None, encoder=None, preview_resolver=None):
+    def __init__(self, state, http=None, encoder=None, preview_resolver=None, preview_config=None):
+        from preview_links import resolve_config, PortalResolver
+        # Validate before state/cache creation; configuration errors are not outages.
+        self.preview_config = resolve_config(preview_config)
         self.state = Path(state)
         self.db = connect(self.state)
         self.http = http or Http()
         # Injected HTTP means an offline/test pipeline unless a resolver is also
         # explicitly injected. Never let existing fake transports hit the portal.
-        self.preview_resolver = preview_resolver
-        if http is None and preview_resolver is None:
-            from preview_links import PortalResolver
+        preview_enabled = self.preview_config.enabled and self.preview_config.source_key == SOURCE
+        self.preview_resolver = preview_resolver if preview_enabled else None
+        if preview_enabled and http is None and preview_resolver is None:
             try:
-                self.preview_resolver = PortalResolver(self.state / 'preview-cache.sqlite')
+                self.preview_resolver = PortalResolver(self.state / 'preview-cache.sqlite', config=self.preview_config)
             except Exception:
                 pass  # Cache availability is not an extraction prerequisite.
         self.encoder = encoder
@@ -732,15 +737,15 @@ class Worker:
         context = self.context(reference)
         text, extraction = self.content(record, detail)
         title = detail.get('title') or p.get('name') or record['entity_id']
-        links = public_links(record['entity_id'], reference, p.get('original_url'), p.get('public_url'))
+        links = public_links(record['entity_id'], reference, p.get('original_url'), p.get('public_url'), config=self.preview_config)
         preview_context = None
-        if not links['public_url']:
-            from preview_links import document_uuid, preview_url
+        if not links['public_url'] and self.preview_config.enabled:
+            from preview_links import document_uuid, preview_url, matches_source
             links['preview_status'] = 'lookup_failed'
             try:
-                if self.preview_resolver is not None:
+                if self.preview_resolver is not None and matches_source(record['entity_id'], self.preview_config):
                     preview_context, status = self.preview_resolver.resolve(record['entity_id'], title)
-                    viewer = preview_url(preview_context)
+                    viewer = preview_url(preview_context, self.preview_config)
                     if viewer and preview_context['document_id'] == document_uuid(record['entity_id']):
                         links.update(public_url=viewer, original_url=viewer, preview_status='resolved')
                     else:

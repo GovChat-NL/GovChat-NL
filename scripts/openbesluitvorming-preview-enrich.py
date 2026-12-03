@@ -1,9 +1,6 @@
-"""Explicit metadata-only Limburg preview enrichment; dry-run is the default.
+"""Explicit metadata-only configured iBabs preview enrichment; dry-run is default.
 
-Examples (from repository root; use an operator-owned PRIVATE directory):
-  python scripts/openbesluitvorming-preview-enrich.py index --index C:/private/portal.sqlite --list-id UUID
-  python scripts/openbesluitvorming-preview-enrich.py enrich --index C:/private/portal.sqlite --collection limburg_test
-  python scripts/openbesluitvorming-preview-enrich.py enrich --index C:/private/portal.sqlite --collection limburg_test --apply --backup C:/private/new-backup.sqlite
+Requires OBV_PREVIEW_ADAPTER, OBV_PREVIEW_SOURCE_KEY and OBV_PREVIEW_PORTAL_URL.
 
 Uses OBV_QDRANT_URL / OBV_QDRANT_API_KEY. No embeddings, vectors, full payloads,
 source records, aliases or service changes. Backup values AND absent-field names
@@ -27,8 +24,8 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'services/openbesluitvorming-ingest'))
-from preview_links import (DOCUMENT_PREFIX, MAX_BYTES, NoRedirect, PortalError, PortalIndex,
-                           build_index, document_uuid, preview_url, public_links)
+from preview_links import (MAX_BYTES, NoRedirect, PortalError, PortalIndex, require_enabled,
+                           build_index, document_uuid, preview_url, public_links, matches_source)
 
 PATCH_FIELDS = ('public_url', 'original_url', 'original_download_url', 'preview_status', 'preview_context', 'report_id')
 READ_FIELDS = ['source_id', 'source_key', 'entity_type', 'meeting_id', 'referenced_by',
@@ -45,7 +42,8 @@ def private_path(value):
 
 
 class Qdrant:
-    def __init__(self, collection):
+    def __init__(self, collection, config=None):
+        self.config = require_enabled(config)
         if not re.fullmatch(r'[a-zA-Z0-9_-]{1,100}', collection or ''):
             raise PortalError('explicit_collection_required')
         base = os.getenv('OBV_QDRANT_URL', 'http://qdrant:6333').rstrip('/')
@@ -77,7 +75,7 @@ class Qdrant:
 
     def scroll(self, offset, size):
         data = {'limit': size, 'with_payload': READ_FIELDS, 'with_vector': False,
-                'filter': {'must': [{'key': 'source_key', 'match': {'value': 'provincie_limburg'}},
+                'filter': {'must': [{'key': 'source_key', 'match': {'value': self.config.source_key}},
                                     {'key': 'entity_type', 'match': {'value': 'Document'}}]}}
         if offset is not None:
             data['offset'] = offset
@@ -91,18 +89,21 @@ class Qdrant:
 
 
 def patch_for(payload, index):
+    config = index.config
     entity = payload.get('source_id')
-    if (payload.get('source_key') != 'provincie_limburg' or payload.get('entity_type') != 'Document'
-            or not isinstance(entity, str) or not entity.startswith(DOCUMENT_PREFIX) or not document_uuid(entity)):
+    if (payload.get('source_key') != config.source_key or payload.get('entity_type') != 'Document'
+            or not matches_source(entity, config)):
         return None, 'out_of_scope'
     existing = public_links(entity, payload.get('referenced_by') or payload.get('meeting_id'),
-                            payload.get('original_url'), payload.get('public_url'))
+                            payload.get('original_url'), payload.get('public_url'), config=config)
     if existing['public_url']:
         return None, 'existing_context'
     context = index.get(entity)
     if context is None:
         return None, 'unresolved'
-    url = preview_url(context)
+    url = preview_url(context, config)
+    if not url or context.get('document_id') != document_uuid(entity):
+        return None, 'unresolved'
     original_download = (payload['original_download_url'] if 'original_download_url' in payload else
                          (payload.get('source_payload') or {}).get('original_url') or
                          payload.get('original_url') or payload.get('download_url') or payload.get('pdf_url'))
@@ -188,16 +189,17 @@ def main(argv=None):
     update.add_argument('--max-pages', type=int, default=10000)
     args = parser.parse_args(argv)
     try:
+        config = require_enabled(None)
         path = private_path(args.index)
         if args.command == 'index':
-            result = build_index(path, list_ids=args.list_id, max_pages=args.max_pages)
+            result = build_index(path, list_ids=args.list_id, max_pages=args.max_pages, config=config)
         else:
             if args.apply and not args.backup:
                 raise PortalError('apply_requires_fresh_backup')
-            with contextlib.closing(PortalIndex(path)) as index:
+            with contextlib.closing(PortalIndex(path, config=config)) as index:
                 backup = open_backup(private_path(args.backup), args.collection, path) if args.apply else None
                 with contextlib.closing(backup) if backup else contextlib.nullcontext():
-                    result = enrich(Qdrant(args.collection), index, args.collection, args.apply, backup,
+                    result = enrich(Qdrant(args.collection, config=config), index, args.collection, args.apply, backup,
                                     args.batch_size, args.max_pages)
         print(json.dumps(result, sort_keys=True))
         return 0

@@ -5,13 +5,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const workflow = JSON.parse(fs.readFileSync(path.join(__dirname, '../../agents/n8n/workflows/openbesluitvorming/openbesluitvorming-search.json'), 'utf8'));
 const names = { validate: '1. Validate And Normalise Parameters', retrieve: '3. Retrieve Broad Candidate Pool (Qdrant)', format: '4. Format Candidate Pool For Reranker', output: '6. Dynamic Cut-off, Coverage And Provenance' };
+const previewEnv = { OBV_PREVIEW_ADAPTER: 'ibabs_public_portal', OBV_PREVIEW_SOURCE_KEY: 'provincie_limburg',
+  OBV_PREVIEW_PORTAL_URL: 'https://limburg.bestuurlijkeinformatie.nl' };
 function run(name, items, context = {}) {
   // Pure fusion/provenance tests supply already-hydrated fixture payloads.
   // The asynchronous hydration stage is exercised separately against Qdrant.
   const code = workflow.nodes.find(n => n.name === names[name]).parameters.jsCode
     .replace(/\/\/ BEGIN OBV BOUNDED HYDRATION[\s\S]*?\/\/ END OBV BOUNDED HYDRATION/, '');
   const wrap = values => ({ first: () => values[0], all: () => values });
-  return new Function('$input', '$', '$env', code)(wrap(items.map(json => ({ json }))), node => wrap(context[node] || []), {}).map(item => item.json);
+  return new Function('$input', '$', '$env', code)(wrap(items.map(json => ({ json }))), node => wrap(context[node] || []), previewEnv).map(item => item.json);
 }
 const validate = input => run('validate', [{ query: 'water beleid', ...input }])[0];
 function retrieve(config) {

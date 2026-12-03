@@ -1,14 +1,17 @@
 'use strict';
+const { readPreviewConfig } = require('./openbesluitvorming-preview-config');
 
 // Self-contained so the same implementation can be embedded in n8n Code nodes.
-function limburgPublicLinks(payload) {
-  if (payload.source_key !== 'provincie_limburg') return null;
+function limburgPublicLinks(payload, config = { adapter: 'none' }) {
+  // Historical helper name; only the configured source/portal determine behavior.
+  if (config.adapter !== 'ibabs_public_portal' || payload.source_key !== config.source_key) return null;
   const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-  const entity = new RegExp('^document:ibabs:provincie:provincie_limburg:(' + uuid + ')$', 'i').exec(payload.source_id || '');
-  if (!entity) return null;
-  const documentId = entity[1].toLowerCase();
+  const entity = new RegExp('^document:ibabs:(provincie|gemeente|waterschap):([A-Za-z0-9_-]{1,100}):(' + uuid + ')$', 'i').exec(payload.source_id || '');
+  if (!entity || entity[2] !== config.source_key) return null;
+  const documentId = entity[3].toLowerCase();
   if (documentId === '00000000-0000-0000-0000-000000000000') return null;
-  const base = 'https://limburg.bestuurlijkeinformatie.nl';
+  const base = config.portal_url;
+  const escapedBase = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const detail = payload.entity_detail || {};
   const source = payload.source_payload || {};
   const prior = Object.hasOwn(payload, 'original_download_url')
@@ -18,7 +21,7 @@ function limburgPublicLinks(payload) {
     && value.toLowerCase() !== '00000000-0000-0000-0000-000000000000';
   const validViewer = value => {
     if (typeof value !== 'string' || /[\x00-\x1f\x7f]/.test(value)) return false;
-    const match = new RegExp('^https://limburg\\.bestuurlijkeinformatie\\.nl/(?:Agenda|Reports)/Document/(' + uuid + ')\\?([^#]+)$', 'i').exec(value);
+    const match = new RegExp('^' + escapedBase + '/(?:Agenda|Reports)/Document/(' + uuid + ')\\?([^#]+)$', 'i').exec(value);
     if (!match || !validUuid(match[1])) return false;
     try {
       const pairs = match[2].split('&').map(pair => pair.split('=').map(decodeURIComponent));
@@ -32,7 +35,8 @@ function limburgPublicLinks(payload) {
   const existing = [payload.public_url, payload.original_url, source.public_url, source.original_url, detail.sourceUrl].find(validViewer);
   let publicUrl = existing;
   const context = payload.preview_context;
-  if (!publicUrl && context?.source === 'limburg_portal' && validUuid(context.document_id)
+  if (!publicUrl && context?.source === config.adapter && context.portal_url === base
+      && context.source_key === config.source_key && validUuid(context.document_id)
       && context.document_id.toLowerCase() === documentId && validUuid(context.context_id)
       && ['report', 'agenda'].includes(context.kind)
       && (context.agenda_item_id == null || validUuid(context.agenda_item_id))) {
@@ -43,10 +47,10 @@ function limburgPublicLinks(payload) {
   if (!publicUrl) {
     const references = [payload.meeting_id, payload.referenced_by, detail.meetingId, detail.meeting_id, source.is_referenced_by];
     for (const reference of references) {
-      const match = new RegExp('^(meeting|motion):ibabs:provincie:provincie_limburg:(' + uuid + ')$', 'i').exec(reference || '');
-      if (!match || !validUuid(match[2])) continue;
+      const match = new RegExp('^(meeting|motion):ibabs:(provincie|gemeente|waterschap):([A-Za-z0-9_-]{1,100}):(' + uuid + ')$', 'i').exec(reference || '');
+      if (!match || match[2] !== entity[1] || match[3] !== config.source_key || !validUuid(match[4])) continue;
       const route = match[1].toLowerCase() === 'motion' ? 'Reports' : 'Agenda';
-      publicUrl = base + '/' + route + '/Document/' + match[2].toLowerCase() + '?documentId=' + documentId;
+      publicUrl = base + '/' + route + '/Document/' + match[4].toLowerCase() + '?documentId=' + documentId;
       break;
     }
   }
@@ -71,7 +75,8 @@ function renderWorkflows(directory) {
     const workflow = Array.isArray(document) ? document[0] : document;
     const node = workflow.nodes.find(item => item.name === nodeName);
     if (!node) throw new Error('Missing node: ' + nodeName);
-    let code = node.parameters.jsCode;
+    let code = node.parameters.jsCode.replaceAll('limburgPublicLinks(p,previewConfig)', 'limburgPublicLinks(p)')
+      .replaceAll('limburgPublicLinks(entry.json.point.payload,previewConfig)', 'limburgPublicLinks(entry.json.point.payload)');
     const start = code.indexOf(markerStart);
     if (start !== -1) {
       const end = code.indexOf(markerEnd, start);
@@ -79,7 +84,9 @@ function renderWorkflows(directory) {
       // Replace only the shared helper; preserve the richer search/metadata code.
       code = code.slice(0, start) + code.slice(end + markerEnd.length + 1);
     }
-    code = markerStart + '\n' + helper + '\n' + markerEnd + '\n' + code;
+    code = code.replace(/^const previewConfig=[^\n]+;\n/, '');
+    code = markerStart + '\n' + helper + '\nconst readPreviewConfig = ' + readPreviewConfig.toString().replace(/\r\n/g, '\n')
+      + ';\n' + markerEnd + '\nconst previewConfig=readPreviewConfig(typeof $env === "undefined" ? {} : $env);\n' + code;
     if (file.includes('search')) {
       const old = 'original_url:p.original_url||p.download_url||p.pdf_url||null,';
       const legacy = 'public_url:limburgPublicLinks(p)?.public_url||p.public_url||null,original_url:limburgPublicLinks(p)?.original_url||p.original_url||p.download_url||p.pdf_url||null,original_download_url:limburgPublicLinks(p)?.original_download_url||p.original_download_url||null,';
@@ -95,6 +102,8 @@ function renderWorkflows(directory) {
         code = code.slice(0, -'return output;'.length) + insertion + 'return output;';
       }
     }
+    code = code.replace(/limburgPublicLinks\(p\)/g, 'limburgPublicLinks(p,previewConfig)')
+      .replace('limburgPublicLinks(entry.json.point.payload)', 'limburgPublicLinks(entry.json.point.payload,previewConfig)');
     node.parameters.jsCode = code;
     fs.writeFileSync(filename, JSON.stringify(document, null, 2) + '\n');
     console.log('Rendered ' + file);
@@ -103,6 +112,8 @@ function renderWorkflows(directory) {
 
 async function backfill({ apply, backupPath }) {
   const fs = require('node:fs');
+  const config = readPreviewConfig(process.env);
+  if (config.adapter === 'none') throw new Error('Enable OBV_PREVIEW_ADAPTER and configure source/portal before backfill');
   if (apply && !process.env.QDRANT_COLLECTION) throw new Error('Applying changes requires an explicit QDRANT_COLLECTION');
   if (apply && (!backupPath || backupPath.startsWith('--'))) throw new Error('Applying changes requires --backup with a new backup path');
   const base = (process.env.QDRANT_URL || 'http://qdrant:6333').replace(/\/$/, '');
@@ -126,12 +137,12 @@ async function backfill({ apply, backupPath }) {
     do {
       const page = await request('/points/scroll', {
         limit: 500, offset, with_payload: true, with_vector: false,
-        filter: { must: [{ key: 'source_key', match: { value: 'provincie_limburg' } }, { key: 'entity_type', match: { value: 'Document' } }] },
+        filter: { must: [{ key: 'source_key', match: { value: config.source_key } }, { key: 'entity_type', match: { value: 'Document' } }] },
       });
       const operations = [];
       for (const point of page.points) {
         counts.examined++;
-        const links = limburgPublicLinks(point.payload);
+        const links = limburgPublicLinks(point.payload, config);
         if (!links) continue;
         const route = links.public_url?.toLowerCase().includes('/agenda/') ? 'agenda' : links.public_url?.toLowerCase().includes('/reports/') ? 'reports' : 'unresolved';
         counts[route]++;

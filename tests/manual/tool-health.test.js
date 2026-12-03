@@ -114,6 +114,18 @@ test("real stalled body timeout is red, bounded and never leaks body/headers", a
   assert.doesNotMatch(JSON.stringify(statuses), /secret|private|checkedAt/);
 });
 
+test("total deadline also bounds a response stream whose read and cancellation never settle", async () => {
+  const adapter = createSourceStatus({ env, fetchImpl: async () => new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new TextEncoder().encode('{"private":"secret')); },
+    cancel() { return new Promise(() => {}); },
+  })) });
+  const doc = document(), start = Date.now();
+  const statuses = await adapter.read(doc);
+  assert.ok(Date.now() - start < 3500);
+  assert.equal(obv(projectToolHealth(doc, statuses)).health.state, "unhealthy");
+  assert.doesNotMatch(JSON.stringify(statuses), /secret|private|checkedAt/);
+});
+
 test("health exists only on authenticated document; topic clicks reuse reads and all privacy gates precede probes", async t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "manual-health-"));
   const store = createManualStore({ dataDir: path.join(root, "private"), publishDir: path.join(root, "public") });

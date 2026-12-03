@@ -8,6 +8,8 @@ const { resolveSearchDataset, applySearchDatasetBinding } = require('../../scrip
 const { applySearchWorkflowInputs, applySearchToolInputs, searchFields } = require('../../scripts/openbesluitvorming-tool-inputs');
 const source = require('../../agents/n8n/workflows/openbesluitvorming/openbesluitvorming-search.json');
 const dataset = { collection: 'limburg_full_20261111', source_key: 'provincie_limburg', embedding_model: 'govchat-embedding' };
+const previewEnv = { OBV_PREVIEW_ADAPTER: 'ibabs_public_portal', OBV_PREVIEW_SOURCE_KEY: 'provincie_limburg',
+  OBV_PREVIEW_PORTAL_URL: 'https://limburg.bestuurlijkeinformatie.nl' };
 const title = 'Mededeling portefeuillehouder inzake Strategisch Informatiebeleid Limburg 2025-2028, brief gedeputeerde Satijn van 5-8-2025 (GS DOC-00798827)';
 const target = { id: '5af39065-d5d8-b92a-80af-be237e968e80', payload: {
   source_id: 'document:ibabs:provincie:provincie_limburg:a0349bc6-855e-44a9-a05c-fd458302dcf6',
@@ -72,7 +74,7 @@ test('specific Limburg document bypasses embeddings and retains provenance/conte
     return wrap(config);
   }, {})[0].json;
   const result = new Function('$input', '$', '$env', workflow.nodes.find(n => n.id === 'ob-search-output').parameters.jsCode)(
-    wrap({ results: [], rerank_skipped: true }), () => wrap(prepared), {})[0].json;
+    wrap({ results: [], rerank_skipped: true }), () => wrap(prepared), previewEnv)[0].json;
   assert.equal(result.results[0].source.source_id, target.payload.source_id);
   assert.equal(result.results[0].source.public_url, null, 'a stored download is not a preview citation');
   assert.equal(result.results[0].source.preview_status, 'unresolved');

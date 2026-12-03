@@ -3,8 +3,9 @@
 const { workflowFunctionSource } = require('./workflow-function-source');
 const { limburgPublicLinks, renderWorkflows } = require('./openbesluitvorming-public-links');
 const { applySearchPerformance } = require('./openbesluitvorming-search-performance');
+const { readPreviewConfig } = require('./openbesluitvorming-preview-config');
 
-const PREVIEW_RULE = 'Citeer voor Limburg uitsluitend source.public_url als documentbron: dit is de webpreview op het provinciale portaal. Gebruik original_download_url, download_url, pdf_url en /Document/View/ niet als gewone bronverwijzing; die downloaden het bestand. Verzin of herschrijf geen URL of rapport-/vergadering-ID. Als public_url ontbreekt, vermeld dat de preview niet kon worden vastgesteld. Alleen bij een expliciet downloadverzoek mag je de afzonderlijke downloadlink aanbieden.';
+const PREVIEW_RULE = 'Citeer beschikbare openbare documentlinks, bij voorkeur source.public_url. Voor de server-side geconfigureerde previewbron is public_url de webpreview; gebruik original_download_url, download_url, pdf_url en /Document/View/ daar niet als gewone bronverwijzing. Verzin of herschrijf geen URL of rapport-/vergadering-ID. Als voor die bron public_url ontbreekt, vermeld dat de preview niet kon worden vastgesteld. Alleen bij een expliciet downloadverzoek mag je de afzonderlijke downloadlink aanbieden.';
 
 // Kept self-contained for n8n. Numeric types are the portal's documented-by-client
 // ObjectType enum: 7 Document, 5 ListEntry, 8 List/category, 2 AgendaItem, 1 Agenda.
@@ -26,13 +27,15 @@ function portalPreviewContext(result) {
   if (!reports.size && !agendas.size) return null;
   const contextId = [...(reports.size ? reports : agendas)].sort()[0];
   const agendaItem = !reports.size ? [...items].sort().find(item => item.startsWith(contextId + ':'))?.split(':')[1] : null;
-  return { document_id: result.ObjectId.toLowerCase(), source: 'limburg_portal',
+  return { document_id: result.ObjectId.toLowerCase(), source: 'ibabs_public_portal',
     kind: reports.size ? 'report' : 'agenda', context_id: contextId,
     ...(agendaItem ? { agenda_item_id: agendaItem } : {}) };
 }
 
-async function resolvePortalPreview(source, post, budget) {
-  const doc = /^document:ibabs:provincie:provincie_limburg:([0-9a-f-]{36})$/i.exec(source.source_id || '')?.[1]?.toLowerCase();
+async function resolvePortalPreview(source, post, budget, config) {
+  const parts = /^document:ibabs:(provincie|gemeente|waterschap):([A-Za-z0-9_-]{1,100}):([0-9a-f-]{36})$/i.exec(source.source_id || '');
+  if (config.adapter === 'none' || !parts || parts[2] !== config.source_key) return { status: 'unresolved' };
+  const doc = parts[3].toLowerCase();
   if (!doc || typeof source.title !== 'string' || !source.title.trim()) return { status: 'unresolved' };
   const query = source.title.trim().replace(/\.pdf$/i, '').replace(/_/g, ' ').slice(0, 500);
   const matches = [];
@@ -59,20 +62,23 @@ async function resolvePortalPreview(source, post, budget) {
     if (page >= pages || total === 0) break;
     if (page === 3) return { status: 'unresolved' }; // Cannot prove identity uniqueness in a truncated list.
   }
-  const context = matches.length === 1 ? portalPreviewContext(matches[0]) : null;
+  const rawContext = matches.length === 1 ? portalPreviewContext(matches[0]) : null;
+  const context = rawContext ? { ...rawContext, portal_url: config.portal_url, source_key: config.source_key } : null;
   if (!context) return { status: 'unresolved' };
-  const links = limburgPublicLinks({ ...source, preview_context: context });
+  const links = limburgPublicLinks({ ...source, preview_context: context }, config);
   return links?.public_url ? { status: 'resolved', context, links } : { status: 'unresolved' };
 }
 
 async function enrichPreviewResults(items, post, options = {}) {
+  const config = options.config || readPreviewConfig(options.env || {});
+  if (config.adapter === 'none') return items; // No hidden requests or result mutations.
   const budget = { deadline: Date.now() + (options.budgetMs ?? 20000), lookups: 0 };
   const jobs = [], pending = new Map();
   for (const item of items) {
     for (const result of Array.isArray(item.json?.results) ? item.json.results : []) {
       const source = result.source;
-      if (source?.source_key !== 'provincie_limburg') continue;
-      const links = limburgPublicLinks(source);
+      if (source?.source_key !== config.source_key) continue;
+      const links = limburgPublicLinks(source, config);
       if (!links) {
         // Malformed Limburg identities may not expose a download as a preview.
         source.public_url = null;
@@ -90,7 +96,7 @@ async function enrichPreviewResults(items, post, options = {}) {
             return;
           }
           budget.lookups++;
-          promise = resolvePortalPreview(source, post, budget).catch(() => ({ status: 'lookup_failed' }));
+          promise = resolvePortalPreview(source, post, budget, config).catch(() => ({ status: 'lookup_failed' }));
           pending.set(source.source_id, promise);
         }
         const resolved = await promise;
@@ -107,20 +113,25 @@ async function enrichPreviewResults(items, post, options = {}) {
 function applyPreviewWorkflow(workflow) {
   const output = workflow.nodes.find(node => node.id === 'ob-search-output');
   if (!output) throw new Error('Missing search output node');
-  const name = '7. Resolve Limburg Web Previews';
+  const name = '7. Resolve Configured Web Previews';
   let node = workflow.nodes.find(node => node.id === 'ob-search-previews');
   if (!node) {
     node = { id: 'ob-search-previews', name, type: 'n8n-nodes-base.code', typeVersion: 2, position: [900, 0], parameters: {} };
     workflow.nodes.push(node);
   }
+  const previousName = node.name;
+  node.name = name;
+  if (previousName !== name) delete workflow.connections[previousName];
   node.parameters.jsCode = `const limburgPublicLinks = ${workflowFunctionSource(limburgPublicLinks)};
+const readPreviewConfig = ${workflowFunctionSource(readPreviewConfig)};
+const previewConfig = readPreviewConfig($env);
 const portalPreviewContext = ${workflowFunctionSource(portalPreviewContext)};
 const resolvePortalPreview = ${workflowFunctionSource(resolvePortalPreview)};
 const enrichPreviewResults = ${workflowFunctionSource(enrichPreviewResults)};
 const https = require('https');
 const post = (body, timeoutMs) => new Promise((resolve, reject) => {
   const data = JSON.stringify(body);
-  const req = https.request('https://limburg.bestuurlijkeinformatie.nl/search/search', {
+  const req = https.request(previewConfig.portal_url + '/search/search', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json',
       'Content-Length': Buffer.byteLength(data), 'User-Agent': 'GovChat-NL-Preview-Resolver/1.0' }
   }, res => {
@@ -137,7 +148,7 @@ const post = (body, timeoutMs) => new Promise((resolve, reject) => {
   const timer = setTimeout(() => req.destroy(new Error('Portal lookup timed out')), timeoutMs);
   req.on('close', () => clearTimeout(timer)); req.on('error', reject); req.end(data);
 });
-return await enrichPreviewResults($input.all(), post);`;
+return await enrichPreviewResults($input.all(), post, { config: previewConfig });`;
   workflow.connections[output.name] = { main: [[{ node: name, type: 'main', index: 0 }]] };
   return workflow;
 }
@@ -155,6 +166,8 @@ function render() {
   const exported = Array.isArray(document) ? document[0] : document;
   for (const tool of exported.nodes.filter(n => n.name === 'openbesluitvorming_search_tool')) {
     tool.parameters.description = tool.parameters.description.replace('Citeer beschikbare oorspronkelijke document- en downloadlinks.', PREVIEW_RULE);
+    const oldRule = 'Citeer voor Limburg uitsluitend source.public_url als documentbron: dit is de webpreview op het provinciale portaal. Gebruik original_download_url, download_url, pdf_url en /Document/View/ niet als gewone bronverwijzing; die downloaden het bestand. Verzin of herschrijf geen URL of rapport-/vergadering-ID. Als public_url ontbreekt, vermeld dat de preview niet kon worden vastgesteld. Alleen bij een expliciet downloadverzoek mag je de afzonderlijke downloadlink aanbieden.';
+    tool.parameters.description = tool.parameters.description.replace(oldRule, PREVIEW_RULE);
   }
   fs.writeFileSync(orchestrator, JSON.stringify(document, null, 2) + '\n');
 }

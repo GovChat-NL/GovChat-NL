@@ -3,9 +3,16 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { EventEmitter } = require('node:events');
-const { limburgPublicLinks } = require('../../scripts/openbesluitvorming-public-links');
-const { PREVIEW_RULE, portalPreviewContext, enrichPreviewResults, applyPreviewWorkflow } = require('../../scripts/openbesluitvorming-preview-workflow');
+const { limburgPublicLinks: rawLinks } = require('../../scripts/openbesluitvorming-public-links');
+const { PREVIEW_RULE, portalPreviewContext, enrichPreviewResults: rawEnrich, applyPreviewWorkflow } = require('../../scripts/openbesluitvorming-preview-workflow');
+const { readPreviewConfig } = require('../../scripts/openbesluitvorming-preview-config');
 const { applySearchToolInputs } = require('../../scripts/openbesluitvorming-tool-inputs');
+const previewEnv = { OBV_PREVIEW_ADAPTER: 'ibabs_public_portal', OBV_PREVIEW_SOURCE_KEY: 'provincie_limburg',
+  OBV_PREVIEW_PORTAL_URL: 'https://limburg.bestuurlijkeinformatie.nl' };
+const config = readPreviewConfig(previewEnv);
+const limburgPublicLinks = payload => rawLinks(payload, config);
+const enrichPreviewResults = (items, post, options = {}) => rawEnrich(items, post, { config, ...options });
+const boundContext = value => ({ ...portalPreviewContext(value), portal_url: config.portal_url, source_key: config.source_key });
 
 const doc = '576fd279-fc64-456e-a319-db10aba1b4cf';
 const report = '79d4e0e6-695d-4214-acba-c04b0705dc33';
@@ -45,7 +52,7 @@ test('reported example is resolved from an exact document/report relation, not i
 });
 
 test('stored exact preview context repairs an old download link without a network call', async () => {
-  const s = { ...source(), preview_context: portalPreviewContext(row()) };
+  const s = { ...source(), preview_context: boundContext(row()) };
   await enrichPreviewResults(items(s), () => { throw new Error('Should not call'); });
   assert.equal(s.public_url, preview);
   assert.equal(s.original_download_url, download);
@@ -62,7 +69,7 @@ test('existing lowercase viewers and rich entity-detail meeting references are p
 test('context requires the exact document, known provenance and nonzero UUIDs', () => {
   for (const change of [{ document_id: other }, { source: 'untrusted' },
     { context_id: '00000000-0000-0000-0000-000000000000' }, { kind: 'motion' }]) {
-    const s = { ...source(), preview_context: { ...portalPreviewContext(row()), ...change } };
+    const s = { ...source(), preview_context: { ...boundContext(row()), ...change } };
     assert.equal(limburgPublicLinks(s).public_url, null);
   }
 });
@@ -188,8 +195,8 @@ test('generated final workflow step is connected, reproducible and executes with
   } };
   const AsyncFunction = Object.getPrototypeOf(async function() {}).constructor;
   const s = source();
-  await new AsyncFunction('$input', 'require', 'Buffer', 'setTimeout', 'clearTimeout', final.parameters.jsCode)(
-    { all: () => items(s) }, name => { assert.equal(name, 'https'); return fakeHttps; }, Buffer, setTimeout, clearTimeout);
+  await new AsyncFunction('$input', 'require', 'Buffer', 'setTimeout', 'clearTimeout', '$env', final.parameters.jsCode)(
+    { all: () => items(s) }, name => { assert.equal(name, 'https'); return fakeHttps; }, Buffer, setTimeout, clearTimeout, previewEnv);
   assert.equal(s.public_url, preview);
 });
 
@@ -202,4 +209,52 @@ test('export and bootstrap tool descriptions consistently prefer previews, never
   applySearchToolInputs(workflow);
   assert.ok(tool.parameters.description.includes(PREVIEW_RULE));
   assert.ok(!tool.parameters.description.includes('Citeer beschikbare oorspronkelijke document- en downloadlinks.'));
+});
+
+test('adapter is disabled by default and never mutates results or contacts a portal', async () => {
+  const input = items(source()), before = structuredClone(input);
+  await rawEnrich(input, async () => assert.fail('Disabled adapter must not issue a request'));
+  assert.deepEqual(input, before);
+  assert.deepEqual(readPreviewConfig({}), { adapter: 'none', source_key: null, portal_url: null });
+  assert.equal(rawLinks(source()), null);
+});
+
+test('invalid, partial and untrusted portal configuration fails before transport', async () => {
+  for (const env of [{ ...previewEnv, OBV_PREVIEW_ADAPTER: 'unknown' },
+    { ...previewEnv, OBV_PREVIEW_SOURCE_KEY: '' }, { ...previewEnv, OBV_PREVIEW_SOURCE_KEY: '../source' },
+    ...['http://limburg.bestuurlijkeinformatie.nl', 'https://127.0.0.1', 'https://evil.example',
+      'https://user:secret@limburg.bestuurlijkeinformatie.nl', 'https://limburg.bestuurlijkeinformatie.nl:443',
+      'https://limburg.bestuurlijkeinformatie.nl/path', 'https://limburg.bestuurlijkeinformatie.nl?url=x',
+      'https://limburg.bestuurlijkeinformatie.nl#x'].map(url => ({ ...previewEnv, OBV_PREVIEW_PORTAL_URL: url }))]) {
+    assert.throws(() => readPreviewConfig(env), /OBV_PREVIEW/);
+    await assert.rejects(rawEnrich(items(source()), async () => assert.fail('Invalid config cannot query'), { env }), /OBV_PREVIEW/);
+  }
+  assert.equal(readPreviewConfig({ ...previewEnv, OBV_PREVIEW_PORTAL_URL: 'https://LIMBURG.bestuurlijkeinformatie.nl/' }).portal_url, config.portal_url);
+});
+
+test('another configured source/portal uses the same adapter without leaking old context', async () => {
+  const alternate = readPreviewConfig({ ...previewEnv, OBV_PREVIEW_SOURCE_KEY: 'gemeente_test',
+    OBV_PREVIEW_PORTAL_URL: 'https://example.bestuurlijkeinformatie.nl' });
+  const s = { ...source(), source_key: alternate.source_key,
+    source_id: 'document:ibabs:gemeente:gemeente_test:' + doc, preview_context: boundContext(row()) };
+  assert.equal(rawLinks(s, alternate).public_url, null, 'other portal/source context is rejected');
+  await rawEnrich(items(s), async () => response(), { config: alternate });
+  assert.equal(s.public_url, `https://example.bestuurlijkeinformatie.nl/Reports/Document/${report}?documentId=${doc}`);
+  assert.equal(s.preview_context.source_key, alternate.source_key);
+  assert.equal(s.preview_context.portal_url, alternate.portal_url);
+  const unrelated = source(), before = structuredClone(unrelated);
+  await rawEnrich(items(unrelated), async () => assert.fail('Wrong source cannot query'), { config: alternate });
+  assert.deepEqual(unrelated, before);
+});
+
+test('all runtime consumers receive the same opt-in settings without installation defaults', () => {
+  const compose = fs.readFileSync('docker-compose.yml', 'utf8');
+  for (const key of Object.keys(previewEnv)) {
+    const matches = compose.split('\n').filter(line => line.trim().startsWith(key + ':'));
+    assert.equal(matches.length, 3, 'n8n, task runners and ingest must share ' + key);
+  }
+  const example = fs.readFileSync('.env.example', 'utf8');
+  assert.match(example, /OBV_PREVIEW_ADAPTER='none'/);
+  assert.match(example, /OBV_PREVIEW_SOURCE_KEY=''/);
+  assert.match(example, /OBV_PREVIEW_PORTAL_URL=''/);
 });
