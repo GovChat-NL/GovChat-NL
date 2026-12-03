@@ -18,11 +18,12 @@
 const path = require("path");
 const { parseOffice } = require("officeparser");
 
-// The formats this file can read. That a format is here does not mean an
-// administrator can upload it: the document library of the admin UI has
-// its own, shorter list of formats.
+// The formats this file can read. That a format is here does not mean it
+// can be uploaded: only UPLOAD_FORMATS can, in the document library and in
+// a chat. They are the formats that are tested with a real file.
 const OFFICE_FORMATS = new Set(["pdf", "docx", "pptx", "xlsx", "odt", "odp", "ods", "rtf"]);
 const TEXT_FORMATS = new Set(["txt", "md"]);
+const UPLOAD_FORMATS = ["pdf", "docx", "xlsx", "txt", "md"];
 
 // Where a block stands when the format does not tell.
 const NOWHERE = { location: "", page: null };
@@ -167,4 +168,4 @@ async function extractText(document, deps = {}) {
   return blocks;
 }
 
-module.exports = { ExtractError, extractText };
+module.exports = { ExtractError, extractText, UPLOAD_FORMATS };

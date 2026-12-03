@@ -61,8 +61,15 @@
           <span id="gc-bk-send-failed-text"></span>
           <button id="gc-bk-send-retry" class="gc-bk-feedback-send" type="button">Opnieuw proberen</button>
         </div>
+        <div id="gc-bk-documents" class="gc-bk-attach-panel" hidden>
+          <p class="gc-bk-note gc-bk-attach-hint">Bijlagen gelden voor je volgende bericht of uitwerking.</p>
+          <div id="gc-bk-documents-list" class="gc-bk-attach-list"></div>
+          <button id="gc-bk-attach-more" type="button" class="gc-bk-feedback-send gc-bk-attach-more">Nog een document</button>
+        </div>
         <div class="gc-bk-compose-field">
           <textarea id="gc-bk-chat-input" rows="1" placeholder="Beschrijf je casus" aria-label="Je casus, of een aanvulling bij de deelstap"></textarea>
+          <button id="gc-bk-attach" type="button" title="Document toevoegen" aria-label="Document toevoegen" aria-expanded="false" aria-controls="gc-bk-documents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg><span id="gc-bk-attach-count" hidden></span></button>
+          <input id="gc-bk-file" type="file" multiple hidden accept=".pdf,.docx,.xlsx,.txt,.md" />
           <button id="gc-bk-send" type="button" title="Verzenden (Enter)" aria-label="Verzenden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
         </div>
         <div id="gc-bk-note" class="gc-bk-note">

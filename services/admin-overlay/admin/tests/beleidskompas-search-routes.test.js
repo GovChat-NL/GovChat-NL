@@ -26,16 +26,16 @@ async function post(search, { token, body }) {
   return answer;
 }
 
-test("the search endpoint needs the store token and passes the step and the question on", async () => {
+test("the search endpoint needs the store token and passes the step, the question and the case on", async () => {
   const asked = [];
-  const search = { searchStep: async (stepId, question) => { asked.push([stepId, question]); return { document_count: 1, chunks: [] }; } };
-  const body = { step_id: "stap1", question: "Welke rol past?" };
+  const search = { searchStep: async (stepId, question, caseId) => { asked.push([stepId, question, caseId]); return { document_count: 1, chunks: [] }; } };
+  const body = { step_id: "stap1", question: "Welke rol past?", case_id: "conv-1" };
 
   assert.equal((await post(search, { body })).status, 401);
   assert.deepEqual(asked, []);
 
   assert.deepEqual(await post(search, { token: TOKEN, body }), { status: 200, body: { document_count: 1, chunks: [] } });
-  assert.deepEqual(asked, [["stap1", "Welke rol past?"]]);
+  assert.deepEqual(asked, [["stap1", "Welke rol past?", "conv-1"]]);
 
   assert.equal((await post(null, { token: TOKEN, body })).status, 503);
 });

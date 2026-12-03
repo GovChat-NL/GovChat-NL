@@ -453,6 +453,7 @@ function normalizeBeleidskompasFlow(input) {
     title: String(src.title || fallback.title).trim() || fallback.title,
     disclaimer: String(src.disclaimer || fallback.disclaimer).trim() || fallback.disclaimer,
     specialist_team: String(src.specialist_team || fallback.specialist_team).trim() || fallback.specialist_team,
+    specialist_email: String(src.specialist_email || fallback.specialist_email).trim() || fallback.specialist_email,
     report_disclaimer: textOrDefault(src.report_disclaimer, fallback.report_disclaimer),
     rules: textOrDefault(src.rules, fallback.rules),
     report_prompt: textOrDefault(src.report_prompt, fallback.report_prompt),
@@ -2704,6 +2705,7 @@ if (require.main === module) {
   beleidskompas.start(app, {
     resolveUser: resolveUserFromVerifiedRefreshToken,
     getLive: liveBeleidskompasTemplate,
+    getDocuments: () => documentRepository,
     onReady(pool) {
       beleidskompasPool = pool;
       templateRepository = createTemplateRepository(pool, defaultBeleidskompasState().settings);

@@ -5,10 +5,10 @@
 // the answers to it; a report goes to the step card. Redraws itself when the
 // messages change.
 
-import { escapeHTML } from "../../../shared/html.js";
+import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { composePrompt, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
-import { formatRichText, formatTime } from "../format.js";
+import { addCaseDocument, composePrompt, fetchCaseState, removeCaseDocument, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
+import { formatRichText, formatTime, emailIn } from "../format.js";
 import { citationButtonHTML, openCitationFromClick } from "../popups.js";
 
 /** A rating per answer, sent anonymously (no user or case id) to the
@@ -31,6 +31,9 @@ function feedbackHTML(message, index) {
     </div>`;
 }
 
+// The files the store can read, the same as in the document library.
+const DOCUMENT_FORMATS = [".pdf", ".docx", ".xlsx", ".txt", ".md"];
+
 /** What an error says, without the full stop it may end with, so it fits
  *  inside a sentence. */
 function reasonOf(err) {
@@ -43,6 +46,14 @@ const FAILED_ANSWER = /^(Beleidskompas kon niet bepalen|Beleidskompas kan zijn o
 const CHART_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>';
 
+// A referral to the kennisteam is a message of its own: the store keeps it
+// as a turn with this name where an answer has its step (REFERRAL_TOOL in
+// agents/beleidskompas/orchestrator.js).
+const REFERRAL_AGENT = "kennisteam";
+
+const HELP_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17h.01"/></svg>';
+
 /** `stepLabel(agent)` names the step that answered a message in the
  *  conversation ("Stap 3 · Instrumentkeuze"), shown next to the author so
  *  the user sees which step answered, also when it is another step than
@@ -50,12 +61,17 @@ const CHART_ICON =
 function messageHTML(m, idx, stepLabel) {
   const isUser = m.role === "user";
   const label = !isUser && m.agent ? stepLabel(m.agent) : "";
+  // A referral is a card that asks the user something, not an answer.
+  const isReferral = m.agent === REFERRAL_AGENT;
+  const referralEmail = isReferral ? emailIn(m.text) : "";
   return `
-    <div class="gc-bk-msg-row ${isUser ? "is-user" : "is-assistant"}">
+    <div class="gc-bk-msg-row ${isUser ? "is-user" : "is-assistant"}${isReferral ? " is-help" : ""}">
       <div class="gc-bk-msg-col">
         <div class="gc-bk-msg">
           ${isUser
             ? ""
+            : isReferral
+            ? `<div class="gc-bk-help-title">${HELP_ICON}Hulp nodig?</div>`
             : `<div class="gc-bk-msg-author"><span class="gc-bk-msg-avatar">${CHART_ICON}</span><span class="gc-bk-msg-name">Beleidskompas</span>${
                 label ? `<span class="gc-bk-msg-step">${escapeHTML(label)}</span>` : ""
               }</div>`}
@@ -67,7 +83,8 @@ function messageHTML(m, idx, stepLabel) {
           ${Array.isArray(m.citations) && m.citations.length
             ? `<div class="gc-bk-citations" data-citations-of="${idx}">${m.citations.map(citationButtonHTML).join("")}</div>`
             : ""}
-          ${!isUser && !m.pending && !m.notice && m.text ? feedbackHTML(m, idx) : ""}
+          ${referralEmail ? `<button type="button" class="gc-bk-help-copy" data-copy="${escapeAttr(referralEmail)}">E-mailadres kopiëren</button>` : ""}
+          ${!isUser && !m.pending && !m.notice && m.text && !isReferral ? feedbackHTML(m, idx) : ""}
         </div>
         <div class="gc-bk-msg-time">${escapeHTML(formatTime(m.ts))}</div>
       </div>
@@ -85,6 +102,17 @@ export function setupChat(store, { refreshState, versionId }) {
   const chatInputEl = requireElement("gc-bk-chat-input");
   const sendBtn = requireElement("gc-bk-send");
   const newChatBtn = requireElement("gc-bk-new-chat");
+  const attachBtn = requireElement("gc-bk-attach");
+  const attachCountEl = requireElement("gc-bk-attach-count");
+  const fileInputEl = requireElement("gc-bk-file");
+  const documentsEl = requireElement("gc-bk-documents");
+  const documentsListEl = requireElement("gc-bk-documents-list");
+  const noteEl = requireElement("gc-bk-note");
+  const composeEl = chatInputEl.closest(".gc-bk-chat-compose");
+  // The documents the user added in the open chat, as the store keeps them.
+  let documents = [];
+  let documentsTimer = null;
+  let attachPanelOpen = false;
   const failedEl = requireElement("gc-bk-send-failed");
   const failedTextEl = requireElement("gc-bk-send-failed-text");
   // The request that got no answer, for the retry button; null when the
@@ -103,6 +131,63 @@ export function setupChat(store, { refreshState, versionId }) {
   function stepLabel(stepId) {
     const step = store.steps.find((s) => s.id === stepId);
     return step ? `Stap ${step.nr} · ${step.title}` : "";
+  }
+
+  function renderAttachPanel() {
+    if (!documents.length) attachPanelOpen = false;
+    documentsEl.hidden = !attachPanelOpen;
+    attachBtn.setAttribute("aria-expanded", attachPanelOpen ? "true" : "false");
+  }
+
+  function renderDocuments() {
+    documentsListEl.innerHTML = documents
+      .map((d) => {
+        const status = d.index_status === "ready" || d.index_status === "failed" ? d.index_status : "busy";
+        return `<div class="gc-bk-attach-row" title="${escapeAttr(d.index_error || d.filename)}"><span class="gc-bk-attach-dot is-${status}"></span><span class="gc-bk-citation-file">${escapeHTML(d.filename)}</span><button type="button" class="gc-bk-head-btn" data-remove-document="${escapeAttr(d.id)}" title="Verwijderen" aria-label="${escapeAttr(d.filename)} verwijderen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></div>`;
+      })
+      .join("");
+    attachCountEl.hidden = !documents.length;
+    attachCountEl.textContent = String(documents.length);
+    attachBtn.setAttribute(
+      "aria-label",
+      documents.length ? `Bijlagen (${documents.length}), los van verzenden` : "Document toevoegen",
+    );
+    renderAttachPanel();
+  }
+
+  /** Reads the documents of the open chat from the store. While one is
+   *  still being indexed, it looks again every few seconds. */
+  async function loadDocuments() {
+    clearTimeout(documentsTimer);
+    const conversationId = state.conversationId;
+    const caseState = conversationId ? await fetchCaseState(conversationId).catch(() => null) : null;
+    // The user may have opened another chat in the meantime.
+    if (state.conversationId !== conversationId) return;
+    documents = (caseState && caseState.documents) || [];
+    renderDocuments();
+    if (documents.some((d) => d.index_status === "pending" || d.index_status === "indexing")) documentsTimer = setTimeout(loadDocuments, 3000);
+  }
+
+  /** Adds files to the open chat. Nothing is sent to Beleidskompas: the
+   *  agents search in a document from the next message on. A chat exists
+   *  from its first message, so a document can be added after that. */
+  async function addDocuments(files) {
+    if (!state.conversationId) {
+      store.addMessage("assistant", "Beschrijf eerst je casus. Daarna kun je documenten toevoegen.", { notice: true });
+      return;
+    }
+    let added = false;
+    for (const file of files) {
+      try {
+        if (!DOCUMENT_FORMATS.some((format) => file.name.toLowerCase().endsWith(format))) throw new Error(`alleen ${DOCUMENT_FORMATS.join(", ")}`);
+        await addCaseDocument(state.conversationId, file);
+        added = true;
+      } catch (err) {
+        store.addMessage("assistant", `Het document "${file.name}" is niet toegevoegd: ${reasonOf(err)}.`, { notice: true });
+      }
+    }
+    if (added) attachPanelOpen = true;
+    loadDocuments();
   }
 
   function renderChat() {
@@ -171,6 +256,8 @@ export function setupChat(store, { refreshState, versionId }) {
    *  its own case. */
   async function ask(substep, message) {
     if (state.asking) return;
+    // The disclaimer under the message box is for the start of a chat.
+    noteEl.hidden = true;
     showFailure(null);
     const text = composePrompt({ substep, message });
     const userMessage = message ? store.addMessage("user", message, { substepId: substep.id }) : null;
@@ -211,6 +298,11 @@ export function setupChat(store, { refreshState, versionId }) {
       const agent = turn ? turn.agent : null;
       if (pendingMessage) store.updateMessage(pendingMessage, { agent });
       else if (stillOpen() && answer) store.addMessage("assistant", answer, { agent });
+      // A referral to the kennisteam was stored right after the answer.
+      const referral = stored.at(-1);
+      if (stillOpen() && referral && referral.agent === REFERRAL_AGENT && stored.indexOf(turn) < stored.length - 1) {
+        store.addMessage("assistant", referral.text, { agent: REFERRAL_AGENT });
+      }
     } catch (err) {
       if (!stillOpen()) return;
       // No answer came, so a typed message leaves the chat and returns to
@@ -242,13 +334,46 @@ export function setupChat(store, { refreshState, versionId }) {
     chatInputEl.style.height = `${chatInputEl.scrollHeight + 2}px`;
   }
 
-  newChatBtn.addEventListener("click", () => store.startNewSession());
+  newChatBtn.addEventListener("click", () => {
+    store.startNewSession();
+    noteEl.hidden = false;
+  });
   requireElement("gc-bk-send-retry").addEventListener("click", () => {
     if (!failed.message) return ask(failed.substep, "");
     if (!chatInputEl.value.trim()) chatInputEl.value = failed.message;
     sendUserMessage();
   });
   sendBtn.addEventListener("click", sendUserMessage);
+  attachBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!documents.length) {
+      fileInputEl.click();
+      return;
+    }
+    attachPanelOpen = !attachPanelOpen;
+    renderAttachPanel();
+  });
+  requireElement("gc-bk-attach-more").addEventListener("click", (e) => {
+    e.stopPropagation();
+    fileInputEl.click();
+  });
+  composeEl.addEventListener("click", (e) => {
+    if (!attachPanelOpen) return;
+    if (e.target.closest("#gc-bk-attach") || e.target.closest("#gc-bk-documents")) return;
+    attachPanelOpen = false;
+    renderAttachPanel();
+  });
+  fileInputEl.addEventListener("change", () => {
+    addDocuments([...fileInputEl.files]);
+    fileInputEl.value = "";
+  });
+  // A file dropped anywhere on the chat is added too.
+  const chatEl = chatLogEl.closest(".gc-bk-chat");
+  chatEl.addEventListener("dragover", (e) => e.preventDefault());
+  chatEl.addEventListener("drop", (e) => {
+    e.preventDefault();
+    addDocuments([...e.dataTransfer.files]);
+  });
   chatInputEl.addEventListener("input", autoGrowInput);
   chatInputEl.addEventListener("keydown", (e) => {
     // Shift+Enter inserts a newline; Enter sends.
@@ -258,6 +383,15 @@ export function setupChat(store, { refreshState, versionId }) {
     }
   });
   chatLogEl.addEventListener("click", (e) => {
+    const copy = e.target.closest("[data-copy]");
+    if (copy) {
+      // The button says for a moment that the address is copied.
+      navigator.clipboard.writeText(copy.getAttribute("data-copy")).then(
+        () => { copy.textContent = "Gekopieerd ✓"; },
+        () => { copy.textContent = "Kopiëren mislukt"; },
+      ).finally(() => setTimeout(() => { copy.textContent = "E-mailadres kopiëren"; }, 2000));
+      return;
+    }
     const feedbackRow = e.target.closest("[data-feedback-for]");
     if (!feedbackRow) {
       const sources = e.target.closest("[data-citations-of]");
@@ -273,7 +407,15 @@ export function setupChat(store, { refreshState, versionId }) {
     }
   });
 
+  documentsEl.addEventListener("click", async (e) => {
+    const remove = e.target.closest("[data-remove-document]");
+    if (!remove) return;
+    await removeCaseDocument(state.conversationId, remove.getAttribute("data-remove-document")).catch(() => {});
+    loadDocuments();
+  });
+
   store.subscribe("chat", renderChat);
+  store.subscribe("conversation", loadDocuments);
   store.subscribe("steps", renderComposer);
 
   /** The buttons in step-card.js call this to ask for the report of a
