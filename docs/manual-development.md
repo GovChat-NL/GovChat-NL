@@ -13,6 +13,14 @@ git diff --check
 
 The Node suite needs the dependencies declared by the admin service, including Express and the HTML parser. Use an isolated dependency image with the repository mounted read-only and NODE_PATH pointing to its installed dependencies when they are not installed locally. Some upstream-native tests are optional and skip unless their source/toolchain fixtures are supplied; report skips rather than counting them as passes.
 
+Changed source fingerprints require an explicit review of reachable error codes,
+safe recovery guidance, internal-only diagnostics and effective capabilities
+before running `python scripts/manual-error-inventory.py --update`, followed by
+`python scripts/build-manual-content.py` and both read-only checks above. Do not
+refresh digests just to silence CI. The source-by-source library review and its
+conservative allowlist decisions are recorded in
+[document-library-error-review.md](document-library-error-review.md).
+
 ## Native replay
 
 The native backend contracts can run against the pinned runtime without starting LibreChat or publishing ports. [native-context.test.js](../tests/manual/native-context.test.js) checks the actual configuration middleware and request-only header propagation; [native-runtime-lifecycle.test.js](../tests/manual/native-runtime-lifecycle.test.js) exercises actual in-memory owned jobs, subscriber disconnect, abort and terminal finalization. Use a disposable container with networking disabled, a read-only repository mount, and a writable container-only working directory for upstream logging. These are backend contracts, not live authentication or model end-to-end tests.

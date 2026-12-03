@@ -4,6 +4,17 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time"]);
+const { FEATURE_DEFAULTS } = require("./manual-features");
+function validateFeatures(input = {}) {
+  object(input, "Features");
+  const result = { ...FEATURE_DEFAULTS };
+  for (const [key, value] of Object.entries(input)) {
+    if (!Object.hasOwn(FEATURE_DEFAULTS, key)) throw new Error(`Unknown feature: ${key}`);
+    if (typeof value !== "boolean") throw new Error(`Feature ${key} must be boolean`);
+    result[key] = value;
+  }
+  return result;
+}
 const DOCUMENT_LIMITS = Object.freeze({
   max_bytes: { env: "N8N_DOCUMENT_MAX_BYTES", default: 10485760, max: 20971520 },
   max_chars: { env: "N8N_DOCUMENT_MAX_CHARS", default: 1000000, max: 4000000 },
@@ -50,6 +61,7 @@ function environmentDefaults(env = process.env) {
     image_data_url_max_chars: Math.max(50000, parseInt(env.N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS, 10) || 450000),
     image_max_resolution_px: Math.max(512, parseInt(env.N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX, 10) || 1568),
     tools,
+    features: { ...FEATURE_DEFAULTS },
     default_timezone: validateTimezone(env.N8N_ORCHESTRATOR_DEFAULT_TIMEZONE ?? "Europe/Amsterdam"),
     documents: validateDocumentLimits(Object.fromEntries(Object.entries(DOCUMENT_LIMITS).map(([key, spec]) =>
       [key, env[spec.env] === undefined || env[spec.env] === "" ? spec.default : Number(env[spec.env])]))),
@@ -60,6 +72,7 @@ function environmentDefaults(env = process.env) {
 function normalizeConfig(stored = {}, defaults = environmentDefaults()) {
   object(stored, "Config");
   const result = { ...defaults, tools: { ...defaults.tools },
+    features: validateFeatures(stored.features === undefined ? {} : stored.features),
     documents: validateDocumentLimits(stored.documents === undefined ? {} : stored.documents, defaults.documents) };
   for (const [key, minimum] of [["image_data_url_max_chars", 50000], ["image_max_resolution_px", 512]]) {
     if (stored[key] !== undefined) result[key] = Math.max(minimum, parseInt(String(stored[key]), 10) || defaults[key]);
@@ -78,12 +91,14 @@ function normalizeConfig(stored = {}, defaults = environmentDefaults()) {
 
 function mergeConfig(input, current, defaults = environmentDefaults()) {
   object(input, "Config");
-  const allowed = ["tools", "default_timezone", "image_data_url_max_chars", "image_max_resolution_px", "documents"];
+  const allowed = ["tools", "features", "default_timezone", "image_data_url_max_chars", "image_max_resolution_px", "documents"];
   for (const key of Object.keys(input)) if (!allowed.includes(key)) throw new Error(`Unknown config field: ${key}`);
   const base = normalizeConfig(current, defaults);
   if (input.tools !== undefined) object(input.tools, "Tools");
   if (input.documents !== undefined) object(input.documents, "Document limits");
+  if (input.features !== undefined) object(input.features, "Features");
   return normalizeConfig({ ...base, ...input, tools: { ...base.tools, ...(input.tools || {}) },
+    features: { ...base.features, ...(input.features || {}) },
     documents: { ...base.documents, ...(input.documents || {}) } }, defaults);
 }
 

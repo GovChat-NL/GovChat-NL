@@ -19,6 +19,7 @@ const { ADMIN_SESSION_TTL_MS, isAdminSessionValid } = require("./lib/admin-sessi
 const { createVersimpelaarService } = require("./lib/versimpelaar-service");
 const { registerVersimpelaarRoutes } = require("./lib/versimpelaar-routes");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
+const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require("./lib/document-library-routes");
 const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
 
 const app = express();
@@ -89,6 +90,7 @@ const manualContext = createManualContext({ baseUrl: LIBRECHAT_INTERNAL_URL,
   minimal: process.env.GOVCHAT_MINIMAL_UI === "true", readTools: () => readOrchestratorConfig(), readApps: () => readJSON("apps.json"),
   authorityUrl: process.env.GOVCHAT_MANUAL_USER_CONTEXT === "true" ? "http://librechat:3091" : undefined, authorityToken: CRAWLER_INTERNAL_TOKEN,
   readFeatures: () => require("./lib/manual-features").configuredFeatures({ filename: process.env.GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE || "/app/configured-orchestrator.json",
+    policy: readOrchestratorConfig(),
     // Native image-tool opt-in is not the independent image-jobs endpoint flag.
     image: process.env.N8N_ENABLE_IMAGE_TOOL === "true" ? true : process.env.N8N_ENABLE_IMAGE_TOOL === "false" ? false : undefined,
     topdesk: process.env.N8N_ENABLE_TOPDESK_SEARCH === "true" ? true : process.env.N8N_ENABLE_TOPDESK_SEARCH === "false" ? false : undefined }) });
@@ -286,6 +288,23 @@ function extractTranscriptFromRealtimeEvent(evt) {
 }
 
 // ── Middleware ──────────────────────────────────────────────────────
+registerDocumentLibraryRoutes(app, {
+  isAuthenticated,
+  getSession: req => isAuthenticated(req) ? sessions.get(req.cookies.session) : null,
+  requireUser: requireLibreChatUser,
+  token: String(process.env.API_PROXY_TOKEN || CRAWLER_INTERNAL_TOKEN).trim(),
+  publicBaseUrl: PUBLIC_BASE_URL,
+  getPolicy: () => readOrchestratorConfig().features.document_library,
+  setPolicy: enabled => {
+    const next = validateOrchestratorConfig({ features: { document_library: enabled } });
+    atomicWriteJSON(DATA_DIR, "orchestrator-config.json", next);
+    publishOrchestratorConfig();
+  },
+  readFeatures: () => require("./lib/manual-features").configuredFeatures({
+    filename: process.env.GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE || "/app/configured-orchestrator.json",
+    policy: readOrchestratorConfig(),
+  }),
+});
 app.use("/api/internal/manual", express.json({ limit: "2kb", strict: true }));
 app.use(["/api/manual", "/api/admin/manual"], express.json({ limit: "2200kb", strict: true }));
 app.use(["/api/manual", "/api/admin/manual", "/api/internal/manual"], (err, req, res, next) => {
@@ -2696,6 +2715,14 @@ app.get("/dashboard", requireAuth, (req, res) => {
   });
 });
 
+app.get("/document-library", requireAuth, (req, res) => {
+  if (req.path.endsWith("/")) return res.redirect("../document-library");
+  res.set("Vary", "Cookie");
+  res.set("X-Content-Type-Options", "nosniff");
+  res.set("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'");
+  sendView(res, "document-library.html");
+});
+
 app.get("/crawler-editor", requireAuth, (req, res) => {
   sendView(res, "crawler-editor.html", {
     jsonData: JSON.stringify(readCrawlerConfig()),
@@ -3212,12 +3239,17 @@ app.post("/api/orchestrator/tools/:tool", createUtilityHandler({
 
 app.post("/api/orchestrator/config", requireAuth, (req, res) => {
   try {
+    const current = readOrchestratorConfig();
     const next = validateOrchestratorConfig(req.body);
+    // The legacy writer must not bypass the library policy mutation boundary.
+    // Unrelated and unchanged feature saves retain their existing contract.
+    protectLegacyLibraryChange(req, current, next, sessions.get(req.cookies.session), PUBLIC_BASE_URL);
     atomicWriteJSON(DATA_DIR, "orchestrator-config.json", next);
     try { publishOrchestratorConfig(); }
     catch { return res.status(503).json({ ok: false, error: "Orchestrator-policy kon niet worden gepubliceerd" }); }
     return res.json({ ok: true, config: next });
   } catch (err) {
+    if (err instanceof require("./lib/document-library").LibraryError) return res.status(err.status).json({ ok: false, error: { code: err.code } });
     return res.status(400).json({ error: err.message || String(err) });
   }
 });

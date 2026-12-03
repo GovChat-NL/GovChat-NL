@@ -353,6 +353,9 @@ require('./internal-orchestrator-workflow').applyInternalWorkflows(data);
 // The internal migration installs the latest common technical prompt. Add the
 // manual contract afterwards, then share it without changing internal-only rights.
 manualBuilder.applyManualTool(wf);
+const libraryBuilder = require('./orchestrator-document-library-workflow');
+libraryBuilder.applyDocumentLibraryTool(wf);
+fs.writeFileSync(require('path').join(utilityWorkflowsDir, libraryBuilder.ID + '.json'), JSON.stringify([libraryBuilder.documentLibraryWorkflow()], null, 2) + '\n');
 require('./internal-orchestrator-workflow').syncAgents(wf);
 // Migration re-inserts its route nodes. Keep the manual node after those nodes
 // on every run, including the first run that introduces it.

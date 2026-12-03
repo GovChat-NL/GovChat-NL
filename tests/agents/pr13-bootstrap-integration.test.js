@@ -66,6 +66,7 @@ test('regenerating the moved orchestrator does not create duplicate utility expo
     const scripts = path.join(temporary, 'scripts');
     fs.mkdirSync(scripts);
     for (const file of ['update-orchestrator-workflow.js', 'orchestrator-utility-workflow.js',
+      'orchestrator-document-library-workflow.js',
       'orchestrator-document-workflow.js', 'n8n-document-context.js',
       'orchestrator-image-workflow.js', 'orchestrator-prompt-workflow.js',
       'orchestrator-manual-workflow.js',
@@ -82,6 +83,8 @@ test('regenerating the moved orchestrator does not create duplicate utility expo
     const coreDir = path.join(temporary, 'services/admin-overlay/admin/lib');
     fs.mkdirSync(coreDir, { recursive: true });
     fs.copyFileSync(path.resolve(__dirname, '../../services/admin-overlay/admin/lib/versimpelaar-core.js'), path.join(coreDir, 'versimpelaar-core.js'));
+    // Full-read formatter embeds the same pure validator used by the gateway.
+    fs.copyFileSync(path.resolve(__dirname, '../../services/admin-overlay/admin/lib/document-library.js'), path.join(coreDir, 'document-library.js'));
     const workflowsDir = path.join(temporary, 'agents/n8n/workflows');
     fs.cpSync(directory, workflowsDir, { recursive: true });
     fs.cpSync(path.resolve(directory, '../../mcp-hub/workflows'),

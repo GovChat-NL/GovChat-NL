@@ -73,6 +73,17 @@ inclusief de expliciete backend-reviewblokkade voor volledige schemadiscovery.
 | [TOPdesk Knowledge Base](https://www.topdesk.com/) | Generieke workflows om directe kinderen van een gekozen hoofdkennisitem in Qdrant te indexeren en semantisch te bevragen. Zie de [configuratiehandleiding](docs/topdesk-knowledge-items.md). |
 | Microsoft Entra ID | Optionele SSO-koppeling; vereist inrichting voor de eigen organisatie. |
 
+## Optional central document library
+
+The library is disabled by default and has no public backend port. Deployment
+requires explicit overlays/profiles and a private durable state location; folder
+watching is a separate opt-in. A dedicated n8n workflow coordinates ingestion and
+logs safe attempt metadata; version-bound LLM summaries accompany catalog titles.
+See the [operator guide](docs/document-library.md),
+[user guide](docs/document-library-user-guide.md), and
+[safe environment example](.env.document-library.example). No broad workflow
+bootstrap or production deployment is required for configuration tests.
+
 ## Apps en workflows
 
 De installatie bevat onder andere workflows voor:
