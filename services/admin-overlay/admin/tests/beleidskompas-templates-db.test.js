@@ -66,7 +66,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal((await originalFetch(`${base}/api/beleidskompas/state`)).status, 401);
     const ready = repository;
     repository = null;
-    await assert.rejects(api.getState(), /database is not available/);
+    await assert.rejects(api.getState(), /database is niet beschikbaar/);
     repository = ready;
   });
 
@@ -78,9 +78,9 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal(first.live_version_id, null);
     assert.equal((await api.getState()).state.live, null);
     assert.equal((await pool.query("SELECT name FROM templates")).rows[0].name, "First template");
-    await assert.rejects(api.saveAsNewTemplate(" ", defaultFlow()), /name is required/);
-    await assert.rejects(api.saveAsNewTemplate("Twice", { steps: [{ id: "stap1", substeps: [{ id: "1.1" }, { id: "1.1" }] }] }), /used more than once/);
-    await assert.rejects(api.saveAsNewTemplate("No id", { steps: [{ id: "stap1", substeps: [{ title: "x" }] }] }), /needs an id/);
+    await assert.rejects(api.saveAsNewTemplate(" ", defaultFlow()), /Naam van het template is verplicht/);
+    await assert.rejects(api.saveAsNewTemplate("Twice", { steps: [{ id: "stap1", substeps: [{ id: "1.1" }, { id: "1.1" }] }] }), /meer dan één keer gebruikt/);
+    await assert.rejects(api.saveAsNewTemplate("No id", { steps: [{ id: "stap1", substeps: [{ title: "x" }] }] }), /heeft een id nodig/);
   });
 
   await t.test("documents, saved versions and copies persist independently", async () => {
@@ -103,7 +103,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal(state.templates.find((tpl) => tpl.id === first.id).versions[0].snapshot.title, "Edited");
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM version_documents")).rows[0].n, 2);
     assert.equal(published, null, "saving never publishes");
-    await assert.rejects(api.deleteDocument(document.id), /saved version/);
+    await assert.rejects(api.deleteDocument(document.id), /opgeslagen versie/);
     await api.updateDocument(document.id, { filename: "renamed.md" });
     const download = await global.fetch(api.downloadUrl(document.id));
     assert.equal(await download.text(), content.toString());
@@ -113,12 +113,12 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     const results = await Promise.all([api.saveVersion(first.id, defaultFlow(), "A"), api.saveVersion(first.id, defaultFlow(), "B")]);
     assert.deepEqual(results.map((r) => r.version.version).sort(), [3, 4]);
     const before = (await pool.query("SELECT count(*)::int AS n FROM templates")).rows[0].n;
-    await assert.rejects(api.saveAsNewTemplate("Invalid document", { steps: [{ document_ids: ["999999"] }] }), /no longer exists/);
+    await assert.rejects(api.saveAsNewTemplate("Invalid document", { steps: [{ document_ids: ["999999"] }] }), /bestaat niet meer/);
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM templates")).rows[0].n, before, "failed creation rolls back the template too");
   });
 
   await t.test("deploy validates ownership and leaves exactly one global live version", async () => {
-    await assert.rejects(api.deployVersion(second, saved.id), /not found for this template/);
+    await assert.rejects(api.deployVersion(second, saved.id), /niet gevonden voor dit template/);
     await api.deployVersion(first, saved.id);
     assert.equal(published.title, "Edited");
     assert.equal((await api.getState()).state.templates.find((tpl) => tpl.id === first.id).live_version_id, saved.id);
@@ -157,9 +157,9 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
   });
 
   await t.test("deleting a template removes it and its versions, but keeps its documents, cases and feedback", async () => {
-    await assert.rejects(api.deleteTemplate(second.id), /live template cannot be deleted/);
+    await assert.rejects(api.deleteTemplate(second.id), /live template kan niet worden verwijderd/);
     assert.ok((await api.getState()).state.templates.some((tpl) => tpl.id === second.id), "a refused delete removes nothing");
-    await assert.rejects(api.deleteTemplate("999999"), /Template not found/);
+    await assert.rejects(api.deleteTemplate("999999"), /Template niet gevonden/);
     const own = await (await global.fetch("/api/beleidskompas/documents", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ filename: "own.md", mime_type: "text/markdown", content_base64: Buffer.from("# Only first").toString("base64") }),

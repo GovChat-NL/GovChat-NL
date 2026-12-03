@@ -41,6 +41,9 @@ function reasonOf(err) {
   return String(err?.message || err).replace(/\.+$/, "");
 }
 
+// The failure texts of the orchestrator (MESSAGES in agents/beleidskompas/orchestrator.js) go to the notice, not the chat.
+const FAILED_ANSWER = /^(Beleidskompas kon niet bepalen|Beleidskompas kan zijn opslag niet|De opslag van Beleidskompas gaf een fout|Beleidskompas kon dit bericht niet beantwoorden)/;
+
 const CHART_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>';
 
@@ -218,6 +221,7 @@ export function setupChat(store, { refreshState, versionId }) {
     });
 
     if (!result.text) throw new Error("Beleidskompas gaf geen antwoord terug");
+    if (FAILED_ANSWER.test(result.text)) throw new Error(result.text);
     return result;
   }
 

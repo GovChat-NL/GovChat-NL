@@ -12,7 +12,7 @@ const versionView = (v) => ({
 function createTemplateRepository(pool, defaultSettings = {}) {
   async function requireTemplate(db, templateId, lock = false) {
     const { rows } = await db.query(`SELECT * FROM templates WHERE id = $1${lock ? " FOR UPDATE" : ""}`, [requireId(templateId)]);
-    if (!rows[0]) throw new HttpError(404, "Template not found");
+    if (!rows[0]) throw new HttpError(404, "Template niet gevonden");
     return rows[0];
   }
 
@@ -26,7 +26,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     try {
       if (docIds.length) await db.query("INSERT INTO version_documents (version_id, document_id) SELECT $1, unnest($2::int[])", [rows[0].id, docIds]);
     } catch (err) {
-      if (err.code === FOREIGN_KEY_VIOLATION) throw new HttpError(400, "A selected document no longer exists");
+      if (err.code === FOREIGN_KEY_VIOLATION) throw new HttpError(400, "Een gekozen document bestaat niet meer");
       throw err;
     }
     return versionView(rows[0]);
@@ -36,7 +36,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
    *  template. `db` is a client inside a transaction. */
   async function insertTemplate(db, name, flow) {
     const title = String(name || "").trim();
-    if (!title) throw new HttpError(400, "Template name is required");
+    if (!title) throw new HttpError(400, "Naam van het template is verplicht");
     const { rows } = await db.query("INSERT INTO templates (name) VALUES ($1) RETURNING id", [title]);
     await insertVersion(db, rows[0].id, flow, "Eerste versie");
     return String(rows[0].id);
@@ -78,7 +78,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
   async function getTemplate(templateId) {
     const id = requireId(templateId);
     const template = (await getState()).templates.find((t) => t.id === id);
-    if (!template) throw new HttpError(404, "Template not found");
+    if (!template) throw new HttpError(404, "Template niet gevonden");
     return template;
   }
 
@@ -99,7 +99,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
       // Serialize deployments, including the first deployment when live has no row yet.
       await db.query("LOCK TABLE live IN EXCLUSIVE MODE");
       const { rows } = await db.query("SELECT snapshot FROM template_versions WHERE id = $1 AND template_id = $2", [requireId(versionId), requireId(templateId)]);
-      if (!rows[0]) throw new HttpError(404, "Version not found for this template");
+      if (!rows[0]) throw new HttpError(404, "Versie niet gevonden voor dit template");
       await db.query("INSERT INTO live (template_id, version_id) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET template_id = EXCLUDED.template_id, version_id = EXCLUDED.version_id", [templateId, versionId]);
       await publish(rows[0].snapshot, String(versionId));
       return rows[0].snapshot;
@@ -113,7 +113,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
       await db.query("LOCK TABLE live IN EXCLUSIVE MODE"); // A deploy cannot make it live meanwhile.
       const { id } = await requireTemplate(db, templateId, true); // Waits for a concurrent saveVersion.
       const { rows } = await db.query("SELECT 1 FROM live WHERE template_id = $1", [id]);
-      if (rows[0]) throw new HttpError(409, "A live template cannot be deleted; deploy another template first");
+      if (rows[0]) throw new HttpError(409, "Een live template kan niet worden verwijderd; zet eerst een ander template live");
       await db.query("DELETE FROM version_documents WHERE version_id IN (SELECT id FROM template_versions WHERE template_id = $1)", [id]);
       await db.query("DELETE FROM template_versions WHERE template_id = $1", [id]);
       await db.query("DELETE FROM templates WHERE id = $1", [id]);

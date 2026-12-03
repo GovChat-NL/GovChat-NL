@@ -55,9 +55,9 @@ function createDocumentRepository(pool) {
    *  has to be part of that transaction. */
   async function uploadDocument(doc, db = pool) {
     const filename = String(doc.filename || "").trim();
-    if (!filename) throw new HttpError(400, "Filename is required");
+    if (!filename) throw new HttpError(400, "Bestandsnaam is verplicht");
     if (!UPLOAD_FORMATS.includes(path.extname(filename).slice(1).toLowerCase())) {
-      throw new HttpError(400, `Only ${UPLOAD_FORMATS.map((format) => `.${format}`).join(", ")} files can be uploaded`);
+      throw new HttpError(400, `Alleen bestanden van het type ${UPLOAD_FORMATS.map((format) => `.${format}`).join(", ")} kunnen worden geüpload`);
     }
     const content = Buffer.from(String(doc.content_base64 || ""), "base64");
     const mime = String(doc.mime_type || "application/octet-stream");
@@ -72,25 +72,25 @@ function createDocumentRepository(pool) {
   }
 
   async function updateDocument(documentId, filename) {
-    if (!String(filename || "").trim()) throw new HttpError(400, "Filename is required");
+    if (!String(filename || "").trim()) throw new HttpError(400, "Bestandsnaam is verplicht");
     const { rows } = await pool.query(`UPDATE documents SET filename = $2 WHERE id = $1 AND case_id IS NULL RETURNING ${documentColumns}`, [requireId(documentId), filename.trim()]);
-    if (!rows[0]) throw new HttpError(404, "Document not found");
+    if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
     return rows[0];
   }
 
   /** A document of the library with its file in `content`. */
   async function getDocument(documentId) {
     const { rows } = await pool.query(`SELECT ${documentColumns}, content FROM documents WHERE id = $1 AND case_id IS NULL`, [requireId(documentId)]);
-    if (!rows[0]) throw new HttpError(404, "Document not found");
+    if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
     return rows[0];
   }
 
   async function deleteDocument(documentId) {
     try {
       const result = await pool.query("DELETE FROM documents WHERE id = $1 AND case_id IS NULL RETURNING id", [requireId(documentId)]);
-      if (!result.rows[0]) throw new HttpError(404, "Document not found");
+      if (!result.rows[0]) throw new HttpError(404, "Document niet gevonden");
     } catch (err) {
-      if (err.code === FOREIGN_KEY_VIOLATION) throw new HttpError(409, "Document belongs to a saved version and cannot be deleted");
+      if (err.code === FOREIGN_KEY_VIOLATION) throw new HttpError(409, "Document hoort bij een opgeslagen versie en kan niet worden verwijderd");
       throw err;
     }
   }
@@ -158,7 +158,7 @@ function createDocumentRepository(pool) {
       "UPDATE documents SET index_status = 'pending', index_error = '' WHERE id = $1 AND case_id IS NULL RETURNING id",
       [requireId(documentId)],
     );
-    if (!rows[0]) throw new HttpError(404, "Document not found");
+    if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
   }
 
   /**
@@ -253,7 +253,7 @@ function createDocumentRepository(pool) {
        WHERE d.id = $1 AND d.case_id = c.id AND c.id = $2 AND c.user_id = $3 RETURNING d.id`,
       [requireId(documentId), String(caseId), String(userId)],
     );
-    if (!rows[0]) throw new HttpError(404, "Document not found");
+    if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
   }
 
   return {
