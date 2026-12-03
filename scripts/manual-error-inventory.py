@@ -27,6 +27,7 @@ CATEGORIES = {
     'document-errors': 'Upload, extractie en bestandsbeheer', 'prompt-errors': 'Promptbibliotheek',
     'network-errors': 'Netwerk, proxy en services', 'tool-errors': 'Apps en agenttools',
     'manual-errors': 'Handleiding en bronverwijzingen',
+    'library-errors': 'Centrale documentbibliotheek',
     'appendix-errors': 'Optionele bijlage: labels en conservatieve bronvermeldingen',
 }
 # Meaning / safe steps / administrator investigation. First matching rule wins.
@@ -55,6 +56,7 @@ def category(key, source):
     if key == 'NETWORK_CONNECTION_FAILED': return 'network-errors'
     if key == 'UNKNOWN_PROVIDER_ERROR': return 'chat-errors'
     low = (key + ' ' + source).lower()
+    if 'document-library' in source or key == 'GovChat document library is disabled or unavailable': return 'library-errors'
     if 'manual' in low: return 'manual-errors'
     if re.search(r'prompt', low): return 'prompt-errors'
     if re.search(r'document|extract|spreadsheet|upload|file|attachment|attach_error|ocr|heic|archive|workbook|worksheet|cell', low): return 'document-errors'
@@ -77,6 +79,7 @@ def article(key, message, source):
     related = {'document-errors': ['document-upload', 'document-kwaliteit'], 'prompt-errors': ['prompt-vinden', 'prompt-versies'], 'session-errors': ['probleem-sessie'], 'network-errors': ['probleem-netwerk']}.get(cat, ['probleem-algemeen'])
     requires, rights = [], []
     if cat == 'document-errors': requires = ['upload']
+    if cat == 'library-errors': requires, related = ['document_library'], ['tools-document-library']
     if cat == 'prompt-errors': requires, rights = ['prompts'], ['prompts.use']
     if 'holidays' in source: requires = ['holidays']
     if 'utility-time' in source: requires = ['time']
@@ -135,6 +138,17 @@ def extract(path, text):
     elif path.endswith('validation-errors.json'):
         entries = [(code, '', index + 2) for index, code in enumerate(json.loads(text))]
     else:
+        if path.endswith('/document-library.js') and '/lib/' in path:
+            # Only the owned projection allowlists, never arbitrary backend text.
+            for pattern in [r'const BACKEND_ERRORS = new Set\(\[(.*?)\]\)', r'const errors = \[(.*?)\]']:
+                match = re.search(pattern, text, re.S)
+                if not match: raise ValueError('Library error allowlist not found: ' + pattern)
+                for literal in re.finditer(r'"([a-z_]+)"', match[1]):
+                    entries.append((literal[1], '', text[:match.start(1) + literal.start()].count('\n') + 1))
+        if 'document-library' in path:
+            for index, line in enumerate(text.splitlines(), 1):
+                for match in re.finditer(r'new LibraryError\([^,]+,\s*"([A-Z_]+)"', line):
+                    entries.append((match[1], '', index))
         if path.endswith('document-extractor/app.py'):
             # Some reachable parser/worker failures flow through a variable, not a literal
             # HTTPException call. The owned rejection allowlist is the complete contract.

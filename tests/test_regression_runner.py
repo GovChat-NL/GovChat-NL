@@ -11,6 +11,34 @@ from scripts.librechat_release import ReleaseError, ROOT
 
 
 class RunnerTests(unittest.TestCase):
+    def test_library_synthetic_suites_are_selected_without_runtime_harness(self):
+        args = runner.node_tests(ROOT, runner.LIBRARY_ADMIN_TEST_PATTERNS)
+        self.assertEqual(len(args[3:]), 6)
+        for name in ['tests/document-library-admin-routes.test.cjs',
+                     'tests/document-library-admin-server.test.cjs',
+                     'tests/document-library-admin-ui.test.cjs',
+                     'tests/document-library-invocation-guard.test.cjs',
+                     'tests/orchestrator/document-library-integration.test.cjs',
+                     'tests/orchestrator/document-library-ingestion.test.cjs']:
+            self.assertIn(name, args)
+        self.assertFalse(any('document-library-runtime/' in name or 'run-n8n' in name for name in args))
+        source = (ROOT / 'scripts/run_regressions.py').read_text()
+        self.assertIn('"tests/document_library"', source[:source.index('    if offline:')])
+        for name in ['docker-compose.document-library.yml', 'docker-compose.document-library-watch.yml',
+                     '.env.document-library.example', 'docs/document-library-user-guide.md',
+                     'UPGRADE.md', 'docs/configurable-manual.md',
+                     'docs/deployment-configuration.md', 'docs/document-library-validation.md']:
+            self.assertTrue(runner.public_path(name), name)
+        self.assertFalse(runner.public_path('.env.document-library'))
+
+    def test_merged_feature_examples_do_not_admit_private_environment_files(self):
+        for name in ['.env.example', '.env.document-library.example',
+                     '.env.settings-visibility.example', 'docs/manual-content.json']:
+            self.assertTrue(runner.public_path(name), name)
+        for name in ['.env', '.env.document-library', '.env.settings-visibility',
+                     '.env.private.example', 'services/document-library/.env.example']:
+            self.assertFalse(runner.public_path(name), name)
+
     def test_obv_python_history_runs_in_both_modes(self):
         source = (ROOT / 'scripts/run_regressions.py').read_text()
         start = source.index('def execute_suite(')
@@ -233,6 +261,9 @@ class RunnerTests(unittest.TestCase):
         admin_image = next(command[3] for command in builds if command[3].startswith('govchat-regression-admin:'))
         bridge_image = next(command[3] for command in builds if command[3].startswith('govchat-regression-bridge:'))
         worker_image = next(command[3] for command in builds if command[3].startswith('govchat-regression-worker:'))
+        admin_build = next(call for call in run.call_args_list if call.args[0] == builds[0])
+        self.assertIn('RUN apk add --no-cache python3', admin_build.kwargs['input_text'])
+        self.assertEqual(builds[0][-1], 'services/admin-overlay/admin')
         self.assertTrue(admin_image.startswith("govchat-regression-admin:"))
         self.assertTrue(bridge_image.startswith("govchat-regression-bridge:"))
         expected_bridge = ["docker", "build", "--tag", bridge_image, "--file", "-", runner.BRIDGE_CONTEXT]
@@ -246,6 +277,16 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(worker_runs[0][worker_runs[0].index('--network') + 1], 'none')
         self.assertIn(f'type=bind,source={ROOT},target=/repo,readonly', worker_runs[0])
         self.assertNotIn('--env-file', worker_runs[0])
+        library_runs = [command for command in commands if command[:2] == ['docker', 'run']
+                        and 'tests/document-library-admin-ui.test.cjs' in command]
+        self.assertEqual(len(library_runs), 1, "Library tests must survive the worker-suite integration")
+        self.assertIn(admin_image, library_runs[0])
+        for name in runner.node_tests(ROOT, runner.LIBRARY_ADMIN_TEST_PATTERNS)[3:]:
+            self.assertIn(name, library_runs[0])
+        topdesk_runs = [command for command in commands if command[:2] == ['docker', 'run']
+                        and 'tests/agents/topdesk-ingest-observability.test.cjs' in command]
+        self.assertEqual(len(topdesk_runs), 1, "Native TOPdesk observability must remain selected")
+        self.assertIn('docker.n8n.io/n8nio/n8n:2.25.7', topdesk_runs[0])
         bridge_runs = [command for command in commands if command[:2] == ["docker", "run"] and bridge_image in command]
         self.assertEqual(len(bridge_runs), 2, "Bridge preflight and tests must both run")
         self.assertIn("/app/src/n8nClient.js", bridge_runs[0][-1])

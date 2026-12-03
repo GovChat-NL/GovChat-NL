@@ -56,6 +56,7 @@ function createManualContext({ baseUrl, fetchImpl = fetch, minimal = false, read
     // TOPdesk guidance concerns configured use, not access to actual articles.
     // Retrieval continues to require the separate bridge authorization handle.
     if (features.topdesk === true) context.capabilities.push("topdesk");
+    if (features.document_library === true && require("./manual-features").resolveFeatureState(readTools(), "document_library") === "available") context.capabilities.push("document_library");
     if (apps?.enabled === true && apps.apps?.some(app => app.id === "transcriptie" && app.enabled !== false)) context.capabilities.push("transcript");
     context.capabilities = [...new Set(context.capabilities)];
   }

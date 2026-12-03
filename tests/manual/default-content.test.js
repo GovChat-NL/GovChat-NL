@@ -22,6 +22,16 @@ test("chapter source matches both bundled defaults and never hard-codes the depl
   assert.doesNotMatch(JSON.stringify(source), /GovChat(?:-NL)?|Doel: …/);
   assert.deepEqual(defaults.errorCategories, require("../../docs/manual-error-inventory.json").catalog.map(c => ({ ...c, parentId: "problemen" })));
 });
+test("central library guidance survives the reviewed-source migration with independent availability and full-read limits", () => {
+  const tools = source.find(section => section.id === "apps-tools");
+  const items = tools.items.filter(item => item.id === "tools-document-library");
+  assert.equal(items.length, 1);
+  assert.deepEqual(items[0].requires, ["document_library"]);
+  for (const pattern of [/read_full/, /FULL_DOCUMENT_TOO_LARGE/, /geen pagina/, /brondata/]) {
+    assert.match(items[0].content, pattern);
+  }
+  assert.ok(tools.items.some(item => item.id === "tools-aanroepen"));
+});
 test("tool calling explains execution, input, cards, evidence, recovery and app differences", () => {
   const d = doc({ appName: "LAICA" });
   const p = d.passages.find(p => p.id === "tools-aanroepen");

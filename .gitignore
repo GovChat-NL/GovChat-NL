@@ -3,6 +3,7 @@
 /.env.*
 !/.env.example
 !/.env.tika-upload.example
+!/.env.document-library.example
 /.tika-upload-local/
 
 # Private deployment overrides and ingress trust lists.

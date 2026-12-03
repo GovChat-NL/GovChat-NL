@@ -24,6 +24,7 @@ function nativeContext() {
     readTools: () => readMetadata("/app/govchat-public/orchestrator-config.json"),
     readApps: () => readMetadata("/app/govchat-public/apps.json"),
     readFeatures: () => configuredFeatures({ filename: process.env.GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE || "/app/configured-orchestrator.json",
+      policy: readMetadata("/app/govchat-public/orchestrator-config.json"),
       image: flag("N8N_ENABLE_IMAGE_TOOL"), topdesk: flag("N8N_ENABLE_TOPDESK_SEARCH") }) });
 }
 

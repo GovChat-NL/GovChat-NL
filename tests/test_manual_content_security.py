@@ -21,6 +21,42 @@ spec.loader.exec_module(inventory)
 
 
 class ContentSecurityTests(unittest.TestCase):
+    def test_library_literal_codes_and_projection_allowlists_are_inventoried(self):
+        path = 'services/admin-overlay/admin/lib/document-library.js'
+        entries = inventory.extract(path, (ROOT / path).read_text(encoding='utf-8'))
+        codes = {code for code, _, _ in entries}
+        self.assertTrue({'INVALID_INPUT', 'CONFIG_UNAVAILABLE', 'BACKEND_REJECTED',
+                         'stale_version', 'watched_document_replacement_forbidden',
+                         'summary_failed', 'processing_failed', 'FULL_DOCUMENT_TOO_LARGE',
+                         'DOCUMENT_LIBRARY_INVALID_RESPONSE'} <= codes)
+        route = 'services/admin-overlay/admin/lib/document-library-routes.js'
+        codes = {code for code, _, _ in inventory.extract(route, (ROOT / route).read_text(encoding='utf-8'))}
+        self.assertTrue({'CSRF_REJECTED', 'BODY_CAPACITY_EXCEEDED', 'DELETE_CONFIRMATION_REQUIRED'} <= codes)
+
+    def test_library_faults_are_truthful_and_not_gated_by_personal_upload(self):
+        source = 'services/admin-overlay/admin/lib/document-library.js'
+        for code, phrase in [('stale_version', 'actuele versie'),
+                             ('FULL_DOCUMENT_TOO_LARGE', 'geen deeltekst'),
+                             ('document_not_published', 'ingetrokken'),
+                             ('BACKEND_REJECTED', 'geen formaat-'),
+                             ('storage_capacity_exceeded', 'parallelle'),
+                             ('watched_document_replacement_forbidden', 'mapdocument')]:
+            cat, article = inventory.article(code, '', source)
+            self.assertEqual(cat, 'library-errors')
+            self.assertEqual(article['requires'], ['document_library'])
+            self.assertIn('tools-document-library', article['related'])
+            self.assertIn(phrase, article['content'])
+        for code in content.LIBRARY_INTERNAL:
+            cat, article = inventory.article(code, '', source)
+            self.assertEqual(cat, 'appendix-errors')
+            self.assertIn('geen zelfstandige chatmelding', article['content'])
+        for code in ['TOOL_DISABLED', 'CONFIG_UNAVAILABLE']:
+            _, article = inventory.article(code, '', 'scripts/n8n-orchestrator-tool-policy.js')
+            self.assertNotIn('kan de handleiding', article['content'])
+            self.assertIn('betrokken tool', article['content'])
+        _, article = inventory.article('AUTH_NOT_CONFIGURED', '', source)
+        self.assertIn('niet hetzelfde als een verlopen gebruikerssessie', article['content'])
+
     def test_content_generator_check_is_read_only_and_both_defaults_match(self):
         paths = [ROOT / folder / name for folder in ['overlay/defaults', 'services/admin-overlay/admin/defaults']
                  for name in ['manual.json', 'manual-limburg.json', 'help-content.json']]

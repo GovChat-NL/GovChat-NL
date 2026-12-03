@@ -82,3 +82,10 @@ Tools and Information retrieval form one plain overview with a single collapse c
 Optional source statistics are bounded, omit diagnostics and cannot determine rights or tool health. OpenBesluitvorming statistics use one fixed operator-configured origin implemented in [manual-source-status.js](../services/admin-overlay/admin/lib/manual-source-status.js). Only private deployment environment configuration supplies that origin; model/browser inputs cannot choose it. URL credentials, paths, queries and fragments are rejected. Missing configuration or evidence leaves optional counts absent.
 
 See [frontend behavior](manual-frontend.md), [integration boundaries](manual-completion.md) and [developer checks](manual-development.md).
+## Central library documentation
+
+The existing capability-filtered central-library topic is grounded in the
+[manual source](../scripts/build-manual-content.py:118). See the
+[user guide](document-library-user-guide.md) and [operator guide](document-library.md).
+Library activation does not silently rewrite imported/published manual content;
+review the draft and explicitly publish using the existing manual lifecycle.
