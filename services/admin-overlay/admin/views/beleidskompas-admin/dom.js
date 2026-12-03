@@ -113,7 +113,8 @@ export function bound(obj, key, { multiline = false, rows = 3, type = "text", on
 
 // Small modal asking for one line of text. Resolves to the text, or null when cancelled.
 // value prefills the input, with the cursor at the start.
-export function askText({ title, label, placeholder = "", value = "", confirm = "OK", required = false }) {
+// Without a label it shows body instead of the input; askConfirm uses that.
+export function askText({ title, label, placeholder = "", value = "", confirm = "OK", required = false, body, look = "btn-primary" }) {
   return new Promise((resolve) => {
     const input = h("input", { class: "input", type: "text", placeholder, "aria-label": label, required });
     input.value = value;
@@ -124,13 +125,13 @@ export function askText({ title, label, placeholder = "", value = "", confirm = 
         "form",
         { method: "dialog" },
         h("h2", {}, title),
-        h("label", { class: "field" }, h("span", { class: "field-label" }, label), input),
+        label ? h("label", { class: "field" }, h("span", { class: "field-label" }, label), input) : h("div", { class: "dialog-body" }, body),
         h(
           "div",
           { class: "dialog-actions" },
           // type "button": Enter submits with the first submit button, which must be the confirm button.
           h("button", { class: "btn btn-secondary", type: "button", onClick: () => dialog.close("cancel") }, "Annuleren"),
-          h("button", { class: "btn btn-primary", value: "ok" }, confirm),
+          h("button", { class: `btn ${look}`, value: "ok" }, confirm),
         ),
       ),
     );
@@ -143,6 +144,9 @@ export function askText({ title, label, placeholder = "", value = "", confirm = 
     input.setSelectionRange(0, 0);
   });
 }
+
+// A yes/no question about a destructive action, in the askText modal. Resolves to true on confirm.
+export const askConfirm = ({ title, body, confirm }) => askText({ title, body, confirm, look: "btn-danger" }).then((answer) => answer !== null);
 
 /** Shows a message for 4 seconds; a repeated message replaces the one showing */
 export function toast(message, kind = "info") {

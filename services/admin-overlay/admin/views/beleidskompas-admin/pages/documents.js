@@ -1,6 +1,6 @@
 // Document library: the template's documents in a Finder list, with a wide preview.
 import * as api from "../api.js";
-import { h, icon, toast, askText, formatDate, formatBytes } from "../dom.js";
+import { h, icon, toast, askText, askConfirm, formatDate, formatBytes } from "../dom.js";
 import { finder } from "../components/finder.js";
 
 // How the index_status of a document shows: the text and the look of its badge.
@@ -156,8 +156,21 @@ function docPreview(doc, { store, reloadDocs }) {
       {
         class: "btn btn-small btn-danger",
         onClick: async () => {
-          const where = usedIn.length ? ` Gebruikt in: ${usedIn.map((s) => s.title).join(", ")}.` : "";
-          if (!confirm(`“${doc.filename}” verwijderen?${where}`)) return;
+          // The saved versions that tick the document, per template.
+          const templates = store.templates
+            .map((t) => ({ name: t.name, versions: t.versions.filter((v) => (v.snapshot.steps || []).some((s) => api.stepDocumentIds(s).has(doc.id))).sort((a, b) => a.version - b.version) }))
+            .filter((t) => t.versions.length);
+          const ok = await askConfirm({
+            title: "Document verwijderen",
+            body: [
+              h("p", {}, "“", h("u", {}, doc.filename), "” verwijderen?"),
+              templates.length ? h("p", {}, "Na het verwijderen kunnen deze versies niet meer live worden gezet:") : null,
+              templates.length ? h("ul", {}, templates.map((t) => h("li", {}, h("strong", {}, t.name), `: ${t.versions.map((v) => `v${v.version}`).join(", ")}`))) : null,
+              usedIn.length ? h("p", {}, `Aangevinkt in de Editor bij: ${usedIn.map((s) => s.title).join(", ")}.`) : null,
+            ],
+            confirm: "Verwijderen",
+          });
+          if (!ok) return;
           try {
             await api.deleteDocument(doc.id);
             toast(`Document “${doc.filename}” verwijderd.`, "success");
