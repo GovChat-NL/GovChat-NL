@@ -76,6 +76,10 @@ node "$translations_script"
 metadata_script=${BRANDING_METADATA_SCRIPT:-/app/govchat-overlay/apply-branding-metadata.js}
 node "$metadata_script"
 
+# Native settings rendering is governed independently of branding/minimal mode.
+settings_script=${GOVCHAT_SETTINGS_SCRIPT:-/app/govchat-overlay/apply-settings-visibility.js}
+node "$settings_script"
+
 # Select a runtime-only minimal config; never overwrite the mounted source YAML.
 minimal_script=${GOVCHAT_MINIMAL_UI_SCRIPT:-/app/govchat-overlay/apply-minimal-ui.js}
 CONFIG_PATH=$(node "$minimal_script")
