@@ -8490,6 +8490,50 @@
           ]
         },
         {
+          "id": "err-update-documents-set-status---error---evidence---next_attempt---u",
+          "title": "Document- of bestandsactie niet afgerond: UPDATE documents SET status=?,error=?,evidence=?,next_attempt=?,updated_at=? WHERE run_id=? AND entity_id=?",
+          "content": "<p>Herkenbare melding/code: UPDATE documents SET status=?,error=?,evidence=?,next_attempt=?,updated_at=? WHERE run_id=? AND entity_id=?</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "UPDATE documents SET status=?,error=?,evidence=?,next_attempt=?,updated_at=? WHERE run_id=? AND entity_id=?"
+          ],
+          "messages": [
+            "UPDATE documents SET status=?,error=?,evidence=?,next_attempt=?,updated_at=? WHERE run_id=? AND entity_id=?"
+          ],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-update-documents-set-status---has_vector---error-null-evidence-nu",
+          "title": "Document- of bestandsactie niet afgerond: UPDATE documents SET status=?,has_vector=?,error=NULL,evidence=NULL,updated_at=? WHERE run_id=? AND entity_id=?",
+          "content": "<p>Herkenbare melding/code: UPDATE documents SET status=?,has_vector=?,error=NULL,evidence=NULL,updated_at=? WHERE run_id=? AND entity_id=?</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "UPDATE documents SET status=?,has_vector=?,error=NULL,evidence=NULL,updated_at=? WHERE run_id=? AND entity_id=?"
+          ],
+          "messages": [
+            "UPDATE documents SET status=?,has_vector=?,error=NULL,evidence=NULL,updated_at=? WHERE run_id=? AND entity_id=?"
+          ],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-upload_disconnected",
           "title": "Upload afgebroken: upload_disconnected",
           "content": "<p>Herkenbare melding/code: upload_disconnected</p><h3>Betekenis</h3><p>De upload is door annulering of een verbroken verbinding niet afgerond; de aanwezigheid van een bestandsnaam is geen bewijs van verwerking.</p><h3>Wat kun je doen?</h3><p>Controleer welke bijlagen daadwerkelijk gereed zijn. Probeer alleen de ontbrekende upload opnieuw wanneer de verbinding stabiel is.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -10238,6 +10282,25 @@
             "tool_error"
           ],
           "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-topdesk-nightly-context-is-invalid",
+          "title": "Melding bij de gevraagde productactie: TOPdesk nightly context is invalid",
+          "content": "<p>Herkenbare melding/code: TOPdesk nightly context is invalid</p><h3>Betekenis</h3><p>De beschikbare context- of tekstgrens is bereikt, of het verkleinen van de context is mislukt. Eerdere berichten en bijlagen kunnen samen de grens overschrijden.</p><h3>Wat kun je doen?</h3><p>Beperk de vraag tot de noodzakelijke passages of start een nieuw gesprek met een korte relevante samenvatting. Controleer of de bron nog voldoende volledig is; verander geen serverlimieten.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Vergelijk modelcontext, documentlimieten en eventuele samenvattingsinstellingen; verhoog niet blind de grens.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TOPdesk nightly context is invalid"
+          ],
+          "messages": [
+            "TOPdesk nightly context is invalid"
+          ],
           "requires": [],
           "rights": [],
           "related": [
@@ -14907,6 +14970,23 @@
           ]
         },
         {
+          "id": "err-execution_time_budget_exceeded",
+          "title": "Naslag: de gevraagde productactie: execution_time_budget_exceeded",
+          "content": "<p>Herkenbare melding/code: execution_time_budget_exceeded</p><h3>Betekenis</h3><p>De bron bevat “execution_time_budget_exceeded”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "execution_time_budget_exceeded"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-fact_check_failed",
           "title": "Naslag: de gevraagde productactie: FACT_CHECK_FAILED",
           "content": "<p>Herkenbare melding/code: FACT_CHECK_FAILED</p><h3>Betekenis</h3><p>De bron bevat “FACT_CHECK_FAILED”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
@@ -15031,6 +15111,104 @@
           "rights": [],
           "related": [
             "probleem-sessie",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-if--extracted-throw-new-error--topdesk-attachment-extraction-retu",
+          "title": "Historische bronvermelding, geen foutdiagnose: if(!extracted)throw new Error('TOPdesk attachment extraction returned no text');const payload={",
+          "content": "<p>Herkenbare melding/code: if(!extracted)throw new Error(&#x27;TOPdesk attachment extraction returned no text&#x27;);const payload={</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "if(!extracted)throw new Error('TOPdesk attachment extraction returned no text');const payload={"
+          ],
+          "messages": [
+            "if(!extracted)throw new Error('TOPdesk attachment extraction returned no text');const payload={"
+          ],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-if--input-all---some-i--i-json-event--outcome----failed---throw-n",
+          "title": "Historische bronvermelding, geen foutdiagnose: if($input.all().some(i=>i.json.event?.outcome==='failed'))throw new Error('TOPdesk ingest stage failed; durable safe evidence availab",
+          "content": "<p>Herkenbare melding/code: if($input.all().some(i=&gt;i.json.event?.outcome===&#x27;failed&#x27;))throw new Error(&#x27;TOPdesk ingest stage failed; durable safe evidence available for nightly runs&#x27;);return $input.all();</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "if($input.all().some(i=>i.json.event?.outcome==='failed'))throw new Error('TOPdesk ingest stage failed; durable safe evidence available for nightly runs');return $input.all();"
+          ],
+          "messages": [
+            "if($input.all().some(i=>i.json.event?.outcome==='failed'))throw new Error('TOPdesk ingest stage failed; durable safe evidence available for nightly runs');return $input.all();"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-if--json-accepted---true-throw-new-error--topdesk-evidence-was-no",
+          "title": "Historische bronvermelding, geen foutdiagnose: if($json.accepted!==true)throw new Error('TOPdesk evidence was not durably acknowledged');return {json:$('Owner-bound evidence?').ite",
+          "content": "<p>Herkenbare melding/code: if($json.accepted!==true)throw new Error(&#x27;TOPdesk evidence was not durably acknowledged&#x27;);return {json:$(&#x27;Owner-bound evidence?&#x27;).item.json};</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "if($json.accepted!==true)throw new Error('TOPdesk evidence was not durably acknowledged');return {json:$('Owner-bound evidence?').item.json};"
+          ],
+          "messages": [
+            "if($json.accepted!==true)throw new Error('TOPdesk evidence was not durably acknowledged');return {json:$('Owner-bound evidence?').item.json};"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-if--json-finished---true---json-status----success--throw-new-erro",
+          "title": "Historische bronvermelding, geen foutdiagnose: if($json.finished!==true||$json.status!=='success')throw new Error('TOPdesk run is incomplete or finish was not durably acknowledged'",
+          "content": "<p>Herkenbare melding/code: if($json.finished!==true||$json.status!==&#x27;success&#x27;)throw new Error(&#x27;TOPdesk run is incomplete or finish was not durably acknowledged&#x27;);return $input.all();</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "if($json.finished!==true||$json.status!=='success')throw new Error('TOPdesk run is incomplete or finish was not durably acknowledged');return $input.all();"
+          ],
+          "messages": [
+            "if($json.finished!==true||$json.status!=='success')throw new Error('TOPdesk run is incomplete or finish was not durably acknowledged');return $input.all();"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-if--json-started---true-throw-new-error--topdesk-session-start-wa",
+          "title": "Historische bronvermelding, geen foutdiagnose: if($json.started!==true)throw new Error('TOPdesk session start was not durably acknowledged');return $input.all();",
+          "content": "<p>Herkenbare melding/code: if($json.started!==true)throw new Error(&#x27;TOPdesk session start was not durably acknowledged&#x27;);return $input.all();</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "if($json.started!==true)throw new Error('TOPdesk session start was not durably acknowledged');return $input.all();"
+          ],
+          "messages": [
+            "if($json.started!==true)throw new Error('TOPdesk session start was not durably acknowledged');return $input.all();"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
             "ondersteuning"
           ]
         },
@@ -15404,6 +15582,25 @@
           ]
         },
         {
+          "id": "err-reject-failed-topdesk-evidence",
+          "title": "Naslag: de gevraagde productactie: Reject failed TOPdesk evidence",
+          "content": "<p>Herkenbare melding/code: Reject failed TOPdesk evidence</p><h3>Betekenis</h3><p>De bron bevat “Reject failed TOPdesk evidence”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Reject failed TOPdesk evidence"
+          ],
+          "messages": [
+            "Reject failed TOPdesk evidence"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-request-failed",
           "title": "Naslag: de gevraagde productactie: Request failed",
           "content": "<p>Herkenbare melding/code: Request failed</p><h3>Betekenis</h3><p>De bron bevat “Request failed”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
@@ -15492,6 +15689,199 @@
           "related": [
             "document-upload",
             "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-topdesk-attachment-list-exceeds-its-contract",
+          "title": "Naslag: de gevraagde productactie: TOPdesk attachment list exceeds its contract",
+          "content": "<p>Herkenbare melding/code: TOPdesk attachment list exceeds its contract</p><h3>Betekenis</h3><p>De bron bevat “TOPdesk attachment list exceeds its contract”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TOPdesk attachment list exceeds its contract"
+          ],
+          "messages": [
+            "TOPdesk attachment list exceeds its contract"
+          ],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-topdesk-inventory-request-failed",
+          "title": "Naslag: de gevraagde productactie: TOPdesk inventory request failed",
+          "content": "<p>Herkenbare melding/code: TOPdesk inventory request failed</p><h3>Betekenis</h3><p>De bron bevat “TOPdesk inventory request failed”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TOPdesk inventory request failed"
+          ],
+          "messages": [
+            "TOPdesk inventory request failed"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-topdesk-inventory-response-shape-is-unsupported",
+          "title": "Naslag: de gevraagde productactie: TOPdesk inventory response shape is unsupported",
+          "content": "<p>Herkenbare melding/code: TOPdesk inventory response shape is unsupported</p><h3>Betekenis</h3><p>De bron bevat “TOPdesk inventory response shape is unsupported”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TOPdesk inventory response shape is unsupported"
+          ],
+          "messages": [
+            "TOPdesk inventory response shape is unsupported"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-topdesk-knowledge-collection-envelope-is-invalid",
+          "title": "Naslag: de gevraagde productactie: TOPdesk knowledge collection envelope is invalid",
+          "content": "<p>Herkenbare melding/code: TOPdesk knowledge collection envelope is invalid</p><h3>Betekenis</h3><p>De bron bevat “TOPdesk knowledge collection envelope is invalid”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TOPdesk knowledge collection envelope is invalid"
+          ],
+          "messages": [
+            "TOPdesk knowledge collection envelope is invalid"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-topdesk-knowledge-continuation-is-invalid",
+          "title": "Naslag: de gevraagde productactie: TOPdesk knowledge continuation is invalid",
+          "content": "<p>Herkenbare melding/code: TOPdesk knowledge continuation is invalid</p><h3>Betekenis</h3><p>De bron bevat “TOPdesk knowledge continuation is invalid”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TOPdesk knowledge continuation is invalid"
+          ],
+          "messages": [
+            "TOPdesk knowledge continuation is invalid"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-topdesk-knowledge-continuation-query-is-invalid",
+          "title": "Naslag: de gevraagde productactie: TOPdesk knowledge continuation query is invalid",
+          "content": "<p>Herkenbare melding/code: TOPdesk knowledge continuation query is invalid</p><h3>Betekenis</h3><p>De bron bevat “TOPdesk knowledge continuation query is invalid”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TOPdesk knowledge continuation query is invalid"
+          ],
+          "messages": [
+            "TOPdesk knowledge continuation query is invalid"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-topdesk-page-exceeds-configured-bound",
+          "title": "Naslag: de gevraagde productactie: TOPdesk page exceeds configured bound",
+          "content": "<p>Herkenbare melding/code: TOPdesk page exceeds configured bound</p><h3>Betekenis</h3><p>De bron bevat “TOPdesk page exceeds configured bound”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TOPdesk page exceeds configured bound"
+          ],
+          "messages": [
+            "TOPdesk page exceeds configured bound"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-topdesk-pagination-bounds-are-invalid",
+          "title": "Naslag: de gevraagde productactie: TOPdesk pagination bounds are invalid",
+          "content": "<p>Herkenbare melding/code: TOPdesk pagination bounds are invalid</p><h3>Betekenis</h3><p>De bron bevat “TOPdesk pagination bounds are invalid”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TOPdesk pagination bounds are invalid"
+          ],
+          "messages": [
+            "TOPdesk pagination bounds are invalid"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-update-runs-set-generation---refresh_phase--inventory--cursor-nul",
+          "title": "Naslag: de gevraagde productactie: UPDATE runs SET generation=?,refresh_phase='inventory',cursor=NULL,changes_cursor=NULL,snapshot_complete=0,last_error=NULL,updated_at=? WHERE id=",
+          "content": "<p>Herkenbare melding/code: UPDATE runs SET generation=?,refresh_phase=&#x27;inventory&#x27;,cursor=NULL,changes_cursor=NULL,snapshot_complete=0,last_error=NULL,updated_at=? WHERE id=?</p><h3>Betekenis</h3><p>De bron bevat “UPDATE runs SET generation=?,refresh_phase=&#x27;inventory&#x27;,cursor=NULL,changes_cursor=NULL,snapshot_complete=0,last_error=NULL,updated_at=? WHERE id=?”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "UPDATE runs SET generation=?,refresh_phase='inventory',cursor=NULL,changes_cursor=NULL,snapshot_complete=0,last_error=NULL,updated_at=? WHERE id=?"
+          ],
+          "messages": [
+            "UPDATE runs SET generation=?,refresh_phase='inventory',cursor=NULL,changes_cursor=NULL,snapshot_complete=0,last_error=NULL,updated_at=? WHERE id=?"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-update-runs-set-last_error---updated_at---where-id--",
+          "title": "Naslag: de gevraagde productactie: UPDATE runs SET last_error=?,updated_at=? WHERE id=?",
+          "content": "<p>Herkenbare melding/code: UPDATE runs SET last_error=?,updated_at=? WHERE id=?</p><h3>Betekenis</h3><p>De bron bevat “UPDATE runs SET last_error=?,updated_at=? WHERE id=?”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "UPDATE runs SET last_error=?,updated_at=? WHERE id=?"
+          ],
+          "messages": [
+            "UPDATE runs SET last_error=?,updated_at=? WHERE id=?"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
             "ondersteuning"
           ]
         },

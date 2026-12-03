@@ -43,6 +43,9 @@ function sanitizeSession(input) {
   const claimsMeasured = s.schema_version === 2 && s.claim_evidence === 'persisted_session_claims';
   return { ...Object.fromEntries(['new', 'updated', 'deleted', 'processed', 'failures', 'dead_letters'].map(k => [k, count(s[k])])),
     ...Object.fromEntries(['attempts', 'retries'].map(k => [k, claimsMeasured ? count(s[k]) : null])),
+    pdf_progress: claimsMeasured && s.pdf_progress && Object.keys(object(s.pdf_progress)).length ?
+      Object.fromEntries(['pdf_pages_total', 'pdf_pages_completed', 'pdf_pages_reused', 'pdf_page_attempts', 'pdf_page_failures', 'pdf_incomplete']
+        .map(k => { const value = object(s.pdf_progress)[k]; return [k, Number.isInteger(value) && value >= 0 && value <= 1000000 ? value : null]; })) : null,
     claim_evidence: claimsMeasured ? 'persisted_session_claims' : 'unknown',
     schema_version: choice(s.schema_version, [1, 2]), evidence: 'persisted_session_outcomes',
     status: choice(s.status, ['running', 'success', 'incomplete', 'completed_with_failures', 'error']),

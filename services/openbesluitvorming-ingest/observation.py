@@ -2,6 +2,7 @@
 import json
 import datetime
 import time
+from pdf_pages import PROGRESS
 
 STAGES = {'validation', 'pagination', 'http', 'download', 'attachment', 'tika',
           'extraction', 'embedding', 'qdrant', 'entity_detail', 'metadata',
@@ -41,7 +42,7 @@ def initialize(db):
         retried INTEGER NOT NULL, claimed_at TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS ingest_claims_session ON ingest_claims(session_id);''')
     existing = {r[1] for r in db.execute('PRAGMA table_info(ingest_outcomes)')}
-    for column in ('stage', 'reason'):
+    for column in ('stage', 'reason', 'progress'):
         if column not in existing:
             db.execute(f'ALTER TABLE ingest_outcomes ADD COLUMN {column} TEXT')
 
@@ -77,7 +78,7 @@ def claim_attempt(worker, job):
                            datetime.datetime.now(datetime.timezone.utc).isoformat()))
 
 
-def persist(worker, job, outcome, error, elapsed):
+def persist(worker, job, outcome, error, elapsed, progress=None):
     """Called INSIDE the same checkpoint transaction, after successful persistence.
 
     has_vector is the task's pre-processing evidence, NOT the updated checkpoint.
@@ -85,13 +86,14 @@ def persist(worker, job, outcome, error, elapsed):
     """
     if not getattr(worker, 'session_id', None):
         return
-    kind = outcome if error is None else 'failure'
+    kind = 'incomplete' if outcome == 'incomplete' else outcome if error is None else 'failure'
     if kind == 'indexed':
         kind = 'updated' if job['has_vector'] else 'new'
     stage, reason = safe_error(error) if error else ('processing', 'none')
-    worker.db.execute('''INSERT INTO ingest_outcomes(session_id,entity_id,outcome,retried,elapsed,stage,reason)
-        VALUES(?,?,?,?,?,?,?)''', (worker.session_id, job['entity_id'], kind,
-                             int(job['attempts'] > 0 or job['status'] == 'retry'), elapsed, stage, reason))
+    safe = {k: v for k, v in (progress or {}).items() if k in PROGRESS and type(v) is int and 0 <= v <= 1000000}
+    worker.db.execute('''INSERT INTO ingest_outcomes(session_id,entity_id,outcome,retried,elapsed,stage,reason,progress)
+        VALUES(?,?,?,?,?,?,?,?)''', (worker.session_id, job['entity_id'], kind,
+                             int(job['attempts'] > 0 or job['status'] == 'retry'), elapsed, stage, reason, json.dumps(safe)))
 
 
 def read(db, session_id):
@@ -114,6 +116,20 @@ def read(db, session_id):
                        and 'ingest_claims' in tables)
     columns = {r[1] for r in db.execute('PRAGMA table_info(ingest_outcomes)')}
     errors = []
+    progress = {}
+    if 'progress' in columns:
+        observed_pages = {}
+        for entity, value in db.execute('SELECT entity_id,progress FROM ingest_outcomes WHERE session_id=?', (session_id,)):
+            for key, count in json.loads(value or '{}').items():
+                if key in PROGRESS and type(count) is int and 0 <= count <= 1000000:
+                    if key == 'pdf_pages_total':
+                        # Repeated deliveries inspect the same manifest. Do not
+                        # multiply its page count by the number of resumptions.
+                        observed_pages[entity] = max(observed_pages.get(entity, 0), count)
+                    else:
+                        progress[key] = progress.get(key, 0) + count
+        if observed_pages:
+            progress['pdf_pages_total'] = sum(observed_pages.values())
     if {'stage', 'reason'} <= columns:
         errors = [{'stage': s if s in STAGES else 'worker', 'reason': r if r in REASONS else 'unexpected', 'count': n}
                   for s, r, n in db.execute("SELECT stage,reason,count(*) FROM ingest_outcomes WHERE session_id=? AND outcome='failure' GROUP BY stage,reason", (session_id,))]
@@ -123,7 +139,7 @@ def read(db, session_id):
             'processed': totals[0], 'attempts': claims[0] if claims_measured else None,
             'failures': totals[1], 'retries': claims[1] if claims_measured else None,
             'claim_evidence': 'persisted_session_claims' if claims_measured else 'unknown',
-            'errors': errors, 'status': details.get('status'),
+            'errors': errors, 'pdf_progress': progress, 'status': details.get('status'),
             'corpus_complete': details.get('corpus_complete'),
             'coverage': details.get('coverage', 'unknown'),
             'task_seconds': totals[3], 'evidence': 'persisted_session_outcomes'}

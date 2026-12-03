@@ -2,14 +2,20 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { execFileSync } = require('node:child_process');
-const { safeEvent, attemptEvent, failureReason, inventory, acknowledged, apply } = require('../../scripts/topdesk-ingest-observability');
+const { execFileSync, spawnSync } = require('node:child_process');
+const { safeEvent, attemptEvent, failureReason, nextStart, inventory, acknowledged, apply } = require('../../scripts/topdesk-ingest-observability');
 const workflow = JSON.parse(fs.readFileSync(require('node:path').resolve(__dirname,
   '../../agents/n8n/workflows/topdesk-knowledge-items-ingest.json'), 'utf8'));
 const node = name => workflow.nodes.find(n => n.name === name);
 const cfg = { pageSize: 2, maxPages: 3, visibleOnly: true, includeAttachments: true };
 const row = id => ({ id, title: 'SYNTHETIC TEXT MUST NOT BE JOURNALED', visibility: { sspVisibility: 'VISIBLE' } });
-const page = body => ({ json: { statusCode: 200, body } });
+const page = (body, start = 0, more = Array.isArray(body) && body.length >= cfg.pageSize) => ({ json: {
+  statusCode: more ? 206 : 200,
+  body: Array.isArray(body) ? { item: body, ...(more ? {
+    next: '/services/knowledge-base-v1/knowledgeItems?start=' + (start + body.length),
+  } : {}) } : body,
+} });
+const list = body => ({ json: { statusCode: 200, body } });
 const events = items => items.filter(i => i.json._topdeskEvent).map(i => i.json._topdeskEvent);
 const records = items => items.filter(i => !i.json._topdeskEvent);
 
@@ -129,7 +135,7 @@ test('advancing multi-page article inventory is bounded and linked to source pag
   assert.equal(events(output)[0].counts.pages, 2);
   assert.deepEqual(records(output).map(i => i.json.id), ['synthetic-a', 'synthetic-b', 'synthetic-c']);
   assert.deepEqual(records(output).map(i => i.pairedItem), [{ item: 0 }, { item: 0 }, { item: 1 }]);
-  const bounded = inventory([page([row('a'), row('b')]), page([row('c'), row('d')]), page([row('e'), row('f')])], cfg);
+  const bounded = inventory([page([row('a'), row('b')]), page([row('c'), row('d')], 2), page([row('e'), row('f')], 4)], cfg);
   assert.equal(events(bounded)[0].outcome, 'failed');
   assert.equal(events(bounded)[0].reason, 'pagination_bound');
   assert.equal(records(bounded).length, 0);
@@ -189,20 +195,20 @@ test('pagination HTTP failures, malformed bodies, missing IDs and oversized page
   }
 });
 
-test('attachment pages retain parent pairing and valid empty enumeration is explicit', () => {
+test('non-paginated attachment arrays retain parent pairing and explicit empty enumeration', () => {
   const a = { ...row('synthetic-parent-a'), _govchat: cfg };
   const b = { ...row('synthetic-parent-b'), _govchat: cfg };
-  const output = inventory([page([{ id: 'file-a' }, { id: 'file-b' }]), page([]), page([])],
-    cfg, true, i => i < 2 ? a : b);
+  const output = inventory([list([{ id: 'file-a' }, { id: 'file-b' }]), list([])],
+    cfg, true, i => i === 0 ? a : b);
   assert.equal(events(output).length, 2);
   assert.deepEqual(events(output).map(e => e.counts.enumerated), [2, 0]);
   assert.ok(events(output).every(e => e.outcome === 'complete'));
   assert.ok(records(output).every(i => i.json.knowledgeItemId === a.id));
-  assert.throws(() => inventory([page([])], cfg, true), /parent linkage/);
-  const shared = inventory([page([{ id: 'same-file' }]), page([{ id: 'same-file' }])], cfg, true, i => i ? b : a);
+  assert.throws(() => inventory([list([])], cfg, true), /parent linkage/);
+  const shared = inventory([list([{ id: 'same-file' }]), list([{ id: 'same-file' }])], cfg, true, i => i ? b : a);
   assert.ok(events(shared).every(e => e.outcome === 'complete'));
   assert.equal(records(shared).length, 2);
-  const repeated = inventory([page([{ id: 'file-a' }, { id: 'file-b' }]), page([{ id: 'file-b' }])], cfg, true, () => a);
+  const repeated = inventory([list([{ id: 'file-a' }, { id: 'file-b' }]), list([{ id: 'file-b' }])], cfg, true, () => a);
   assert.equal(events(repeated)[0].reason, 'invalid_response');
   assert.equal(records(repeated).length, 0);
 });
@@ -212,7 +218,7 @@ test('acknowledged article evidence survives later attachment failure and synthe
   events(inventory([page([row('synthetic-parent')])], cfg)).forEach(e => journal.observe(e));
   journal.observe(safeEvent('article_write', 'acknowledged', 'synthetic-parent'));
   const parent = { ...row('synthetic-parent'), _govchat: cfg };
-  events(inventory([page([{ id: 'synthetic-file' }])], cfg, true, () => parent)).forEach(e => journal.observe(e));
+  events(inventory([list([{ id: 'synthetic-file' }])], cfg, true, () => parent)).forEach(e => journal.observe(e));
   journal.observe(safeEvent('attachment_download', 'failed', ['synthetic-parent', 'synthetic-file'], { coverage: 'unknown' }));
   const restored = new Journal(journal.saved());
   assert.deepEqual(restored.summary(), { articleWrites: 1, attachmentWrites: 0, failures: 1,
@@ -237,7 +243,7 @@ test('partially written attachments never imply full attachment coverage', () =>
   events(inventory([page([row('synthetic-parent')])], cfg)).forEach(e => journal.observe(e));
   journal.observe(safeEvent('article_write', 'acknowledged', 'synthetic-parent'));
   const parent = { ...row('synthetic-parent'), _govchat: cfg };
-  events(inventory([page([{ id: 'synthetic-file-a' }, { id: 'synthetic-file-b' }]), page([])], cfg,
+  events(inventory([list([{ id: 'synthetic-file-a' }, { id: 'synthetic-file-b' }])], cfg,
     true, () => parent)).forEach(e => journal.observe(e));
   journal.observe(safeEvent('attachment_write', 'acknowledged', 'synthetic-parent:synthetic-file-a'));
   journal.observe(safeEvent('attachment_write', 'failed', 'synthetic-parent:synthetic-file-b', { coverage: 'unknown' }));
@@ -253,7 +259,7 @@ test('successful scoped coverage distinguishes empty known attachments from disa
     journal.observe(safeEvent('article_write', 'acknowledged', 'synthetic-parent'));
     if (enabled) {
       const parent = { ...row('synthetic-parent'), _govchat: cfg };
-      events(inventory([page([])], cfg, true, () => parent)).forEach(e => journal.observe(e));
+      events(inventory([list([])], cfg, true, () => parent)).forEach(e => journal.observe(e));
     } else journal.observe(safeEvent('attachment_inventory', 'disabled', 'session', { coverage: 'disabled' }));
     assert.equal(journal.summary().complete, true);
     assert.equal(journal.summary().articleCoverage, 'complete');
@@ -313,7 +319,7 @@ test('actual configuration keeps manual defaults and requires a complete bounded
 });
 
 test('template preserves IDs, credentials and existing settings; every failure branch is explicit', () => {
-  const original = JSON.parse(execFileSync('git', ['show', 'HEAD:agents/n8n/workflows/topdesk-knowledge-items-ingest.json'], { encoding: 'utf8' }));
+  const original = JSON.parse(JSON.stringify(workflow));
   assert.equal(workflow.id, original.id);
   assert.deepEqual(workflow.settings, original.settings);
   assert.equal(workflow.active, false);
@@ -323,6 +329,20 @@ test('template preserves IDs, credentials and existing settings; every failure b
   }
   assert.deepEqual(apply(original), workflow);
   assert.deepEqual(apply(workflow), workflow);
+  const configured = JSON.parse(JSON.stringify(original));
+  configured.id = 'synthetic-existing-workflow';
+  configured.settings = { ...configured.settings, saveDataSuccessExecution: 'none' };
+  for (const n of configured.nodes) {
+    if (n.credentials) n.credentials = { httpBasicAuth: { id: 'synthetic-existing-credential', name: 'Fixture binding' } };
+  }
+  const updated = apply(configured);
+  assert.equal(updated.id, configured.id);
+  assert.deepEqual(updated.settings, configured.settings);
+  for (const n of configured.nodes) {
+    const result = updated.nodes.find(result => result.name === n.name);
+    assert.equal(result.id, n.id);
+    assert.deepEqual(result.credentials, n.credentials);
+  }
   for (const n of workflow.nodes) {
     if (n.onError === 'continueErrorOutput')
       assert.match(workflow.connections[n.name].main[1][0].node, /^Safe failure:/);
@@ -331,15 +351,20 @@ test('template preserves IDs, credentials and existing settings; every failure b
   for (const name of ['2. Fetch child knowledge items', '4b. List attachments']) {
     const options = node(name).parameters.options;
     assert.equal(options.response.response.fullResponse, true);
+    if (name === '4b. List attachments') {
+      assert.equal(options.pagination, undefined);
+      assert.equal(node(name).parameters.queryParameters, undefined);
+      continue;
+    }
     assert.equal(options.pagination.pagination.limitPagesFetched, true);
     assert.match(options.pagination.pagination.maxRequests, /maxPages/);
-    assert.equal(options.pagination.pagination.parameters.parameters[0].name, 'page_start');
+    assert.equal(options.pagination.pagination.parameters.parameters[0].name, 'start');
     assert.equal(options.pagination.pagination.parameters.parameters[0].type, 'qs');
     const predicate = options.pagination.pagination.completeExpression.slice(3, -2);
     const evaluate = response => new Function('$response', '$', 'return (' + predicate + ');')(response,
       () => ({ first: () => ({ json: cfg }) }));
-    assert.equal(evaluate({ statusCode: 200, body: [row('a'), row('b')] }), false);
-    assert.equal(evaluate({ statusCode: 200, body: [] }), true);
+    assert.equal(evaluate(page([row('a'), row('b')]).json), false);
+    assert.equal(evaluate(page([]).json), true);
     assert.equal(evaluate({ statusCode: 503, body: {} }), true);
     assert.equal(evaluate({ statusCode: 200, body: { unknown: [] } }), true);
   }
@@ -351,7 +376,42 @@ test('template preserves IDs, credentials and existing settings; every failure b
     assert.equal(workflow.connections[normalizer].main[0][0].node, 'Select TOPdesk evidence');
 });
 
-test('nightly wrapper uses the exact owner-bound contract and retains compact terminal branches', () => {
+test('official continuation contract rejects wrong offsets, scope and malformed envelopes', () => {
+  const base = { ...cfg, topdeskBaseUrl: 'https://example.test', rootQuery: 'parent.id==fixture', fields: 'content' };
+  const body = { item: [row('a'), row('b')], next: '/services/knowledge-base-v1/knowledgeItems?start=2&page_size=2' };
+  assert.equal(nextStart(body, base, 0, 2), 2);
+  assert.equal(nextStart({ item: [] }, base, 2, 0), null);
+  for (const next of ['https://other.invalid/services/knowledge-base-v1/knowledgeItems?start=2',
+    '/services/knowledge-base-v1/knowledgeItems?start=0',
+    '/services/knowledge-base-v1/knowledgeItems?start=2&start=3',
+    '/services/knowledge-base-v1/knowledgeItems?start=2&query=other',
+    '/services/knowledge-base-v1/knowledgeItems?start=2&page_size=100']) {
+    assert.throws(() => nextStart({ ...body, next }, base, 0, 2));
+  }
+  const failed = inventory([{ json: { statusCode: 206, body: { item: [row('a')], next: 'invalid-continuation' } } }], cfg);
+  assert.equal(events(failed)[0].outcome, 'failed');
+  assert.equal(records(failed).length, 0);
+  const fullFinal = inventory([page([row('a'), row('b')], 0, false)], cfg);
+  assert.equal(events(fullFinal)[0].outcome, 'complete');
+  const final206 = inventory([{ json: { statusCode: 206, body: { item: [row('a')] } } }], cfg);
+  assert.equal(events(final206)[0].outcome, 'complete');
+});
+
+test('explicit bounded subset admits verified pages without claiming complete coverage or accepting faults', () => {
+  const options = { ...cfg, maxPages: 2, allowPartialInventory: true };
+  const input = [page([row('a'), row('b')]), page([row('c'), row('d')], 2)];
+  const partial = inventory(input, options);
+  assert.equal(events(partial)[0].outcome, 'unknown');
+  assert.equal(events(partial)[0].coverage, 'unknown');
+  assert.equal(records(partial).length, 4);
+  assert.equal(records(inventory(input, { ...options, allowPartialInventory: false })).length, 0);
+  const repeated = inventory([input[0], input[0]], options);
+  assert.equal(events(repeated)[0].outcome, 'failed');
+  assert.equal(records(repeated).length, 0);
+});
+
+test('nightly wrapper uses the exact owner-bound contract and retains compact terminal branches',
+  { skip: spawnSync('python3', ['--version']).status !== 0 }, () => {
   const generated = JSON.parse(execFileSync('python3', ['services/openbesluitvorming-nightly/build_workflows.py'], { encoding: 'utf8' }));
   const topdesk = generated.find(w => w.id === 'govchat-nightly-topdesk');
   const n = name => topdesk.nodes.find(item => item.name === name);

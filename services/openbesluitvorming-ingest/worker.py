@@ -22,6 +22,7 @@ import uuid
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pdf_pages import Pipeline, PdfError, Incomplete, policy_from_env
 
 # Shared metadata materializer in a source checkout; both modules live in /app
 # in the ingest image. The service is not contacted from document workers.
@@ -54,6 +55,11 @@ class IngestError(Exception):
     def __init__(self, code, stage='validation', evidence=None):
         super().__init__(code)
         self.code, self.stage, self.evidence = code, stage, evidence or []
+
+
+class ResumeIncomplete(IngestError):
+    """A bounded delivery stopped; no failure or indexing acknowledgement."""
+    pass
 
 
 def parse_page(body, headers, cursor=None):
@@ -321,7 +327,8 @@ def connect(state):
     ''')
     for table, columns in {
         'runs': [('generation', 'INTEGER NOT NULL DEFAULT 0'), ('refresh_phase', "TEXT NOT NULL DEFAULT 'none'")],
-        'documents': [('has_vector', 'INTEGER NOT NULL DEFAULT 0'), ('refresh_generation', 'INTEGER NOT NULL DEFAULT 0')],
+        'documents': [('has_vector', 'INTEGER NOT NULL DEFAULT 0'), ('refresh_generation', 'INTEGER NOT NULL DEFAULT 0'),
+                      ('resumable_claim', 'INTEGER NOT NULL DEFAULT 0')],
     }.items():
         existing = {r[1] for r in db.execute(f'PRAGMA table_info({table})')}
         for name, declaration in columns:
@@ -352,6 +359,11 @@ class Worker:
         self.metrics = {}
         self.local = threading.local()
         self.catalog = None
+        try:
+            self.pdf_policy = policy_from_env()
+        except PdfError as error:
+            raise IngestError(error.code, 'extraction') from None
+        self.pdf = Pipeline(self.state, self.pdf_policy, self.tika, self.max_chars) if self.pdf_policy else None
 
     def timed(self, stage, function, *args, **kwargs):
         start = time.perf_counter()
@@ -623,12 +635,33 @@ class Worker:
 
     def download_text(self, urls, name):
         errors = []
+        attachment = getattr(self.local, 'attachment_number', 0)
+        self.local.attachment_number = attachment + 1
+        if self.pdf and self.local.attachment_number > self.pdf_policy['max_attachments']:
+            raise IngestError('pdf_document_attachment_limit', 'attachment')
         for url in dict.fromkeys(filter(None, urls)):
             try:
-                data, headers = self.timed('attachment', self.http.request, url, max_bytes=self.max_bytes, attachment=True)
+                data, headers = self.timed('attachment', self.http.request, url,
+                    max_bytes=min(self.max_bytes, self.pdf_policy['max_bytes']) if self.pdf else self.max_bytes, attachment=True)
                 mime = next((v for k, v in headers.items() if k.lower() == 'content-type'), '').split(';')[0]
                 if not data or mime == 'text/html' or data.lstrip()[:30].lower().startswith((b'<!doctype html', b'<html')):
                     raise IngestError('empty_or_html_attachment', 'download')
+                if self.pdf:
+                    self.local.pdf_delivery['bytes'] += len(data)
+                    if self.local.pdf_delivery['bytes'] > self.pdf_policy['max_document_bytes']:
+                        raise IngestError('pdf_document_aggregate_limit', 'attachment')
+                if self.pdf and (mime.lower().strip() == 'application/pdf' or data.startswith(b'%PDF-')
+                        or str(name or '').lower().endswith('.pdf') or urllib.parse.urlsplit(url).path.lower().endswith('.pdf')):
+                    try:
+                        text, proof = self.timed('tika', self.pdf.extract, data, self.local.run_id, self.local.entity_id,
+                            str(attachment), self.local.pdf_delivery, self.http.deadline, self.local.pdf_progress)
+                    except Incomplete as error:
+                        raise ResumeIncomplete(error.code, 'processing') from None
+                    except PdfError as error:
+                        # PDF validation/extraction must not silently choose a
+                        # different candidate after a rejected original.
+                        raise IngestError(error.code, 'extraction') from None
+                    return text, {**proof, 'name': name, 'url': url, 'mime_type': mime, 'fallback_errors': errors}
                 extracted, _ = self.timed('tika', self.http.request, self.tika, 'PUT', data,
                                                  {'Accept': 'text/plain', 'Content-Type': mime or 'application/octet-stream'},
                                                  max_bytes=self.max_chars * 4)
@@ -643,6 +676,10 @@ class Worker:
             except UnicodeError:
                 errors.append({'code': 'invalid_utf8_tika_response', 'stage': 'tika'})
             except IngestError as e:
+                if self.pdf and e.code == 'execution_time_budget_exceeded':
+                    raise ResumeIncomplete('pdf_resume_time_budget', 'processing') from None
+                if isinstance(e, ResumeIncomplete) or e.code.startswith('pdf_'):
+                    raise
                 errors.append({'code': e.code, 'stage': e.stage})
         raise IngestError('all_attachment_candidates_failed', 'attachment', errors)
 
@@ -791,21 +828,30 @@ class Worker:
     def task(self, run, job):
         self.local.timings = {}
         self.local.catalog_payload = None
+        self.local.run_id, self.local.entity_id = run['id'], job['entity_id']
+        self.local.attachment_number = 0
+        self.local.pdf_delivery = {'calls': 0, 'bytes': 0, 'pages': 0}
+        self.local.pdf_progress = {}
         start = time.perf_counter()
         try:
             outcome = self.process(run, job)
-            return outcome, None, self.local.timings, time.perf_counter() - start, self.local.catalog_payload
+            return outcome, None, self.local.timings, time.perf_counter() - start, self.local.catalog_payload, self.local.pdf_progress
         except Exception as error:
             e = error if isinstance(error, IngestError) else IngestError('unexpected_' + type(error).__name__, 'worker')
-            return None, e, self.local.timings, time.perf_counter() - start
+            if self.pdf and e.code == 'execution_time_budget_exceeded':
+                e = ResumeIncomplete('pdf_resume_time_budget', 'processing')
+            return None, e, self.local.timings, time.perf_counter() - start, None, self.local.pdf_progress
         finally:
             del self.local.timings
             del self.local.catalog_payload
+            for key in ('run_id', 'entity_id', 'attachment_number', 'pdf_delivery', 'pdf_progress'):
+                delattr(self.local, key)
 
     def persist_task(self, run_id, job, future):
         result = future.result()
         outcome, error, timings, elapsed = result[:4]
         payload = result[4] if len(result) > 4 else None
+        progress = result[5] if len(result) > 5 else {}
         with self.db:
             if error is None:
                 self.db.execute('UPDATE documents SET status=?,has_vector=?,error=NULL,evidence=NULL,updated_at=? WHERE run_id=? AND entity_id=?',
@@ -816,6 +862,12 @@ class Worker:
                 run = self.run_info(run_id)
                 scope = scope_key(run['collection'], run_id, run['source'])
                 self.catalog.update(scope, job['entity_id'], payload if outcome == 'indexed' else None)
+            elif isinstance(error, ResumeIncomplete):
+                outcome = 'pending'
+                self.db.execute('''UPDATE documents SET status='pending',attempts=MAX(0,attempts-1),
+                    resumable_claim=0,error=NULL,evidence=NULL,next_attempt=0,updated_at=? WHERE run_id=? AND entity_id=?''',
+                    (now(), run_id, job['entity_id']))
+                self.execution_stop = ('processing', 'page_budget' if 'page_budget' in error.code else 'time_budget')
             else:
                 attempts = job['attempts'] + 1
                 outcome = 'dead_letter' if attempts >= bounded_setting('OBV_JOB_MAX_ATTEMPTS', 3, 1, 10) else 'retry'
@@ -824,7 +876,8 @@ class Worker:
                                  time.time() + min(3600, 60 * 2 ** (attempts - 1)), now(), run_id, job['entity_id']))
             self.db.execute('UPDATE runs SET updated_at=? WHERE id=?', (now(), run_id))
             from observation import persist
-            persist(self, job, outcome, error, elapsed)
+            persist(self, job, 'incomplete' if isinstance(error, ResumeIncomplete) else outcome,
+                    error, elapsed, progress)
         self.execution_processed = getattr(self, 'execution_processed', 0) + 1
         print(json.dumps({'entity_id': job['entity_id'], 'outcome': outcome,
                           'elapsed_seconds': elapsed, 'timings_seconds': timings}), flush=True)
@@ -888,6 +941,11 @@ class Worker:
             self.catalog = Catalog(self.state / 'metadata-catalog.sqlite')
         self.catalog.invalidate(scope_key(run['collection'], run_id, run['source']))
         with self.db:
+            # Opt-in pagewise deliveries have durable independent page attempts.
+            # A crashed delivery is not an actual document failure. Replay of
+            # downstream acknowledgements remains deterministic as before.
+            self.db.execute("""UPDATE documents SET status='pending',attempts=MAX(0,attempts-1),resumable_claim=0
+                WHERE run_id=? AND status='processing' AND resumable_claim=1""", (run_id,))
             self.db.execute("""UPDATE documents SET status='dead_letter',error=?,updated_at=?
                 WHERE run_id=? AND status='processing' AND attempts>=?""",
                 (json.dumps({'code': 'crash_attempts_exhausted', 'stage': 'worker'}), now(), run_id,
@@ -923,6 +981,8 @@ class Worker:
                     for future in list(outstanding):
                         if future.done():
                             self.persist_task(run_id, outstanding[future], future)
+                            if self.execution_stop and self.execution_stop[0] == 'processing':
+                                submitted = max_documents
                             del outstanding[future]
                             processed += 1
                     self.flush_contexts()
@@ -937,8 +997,8 @@ class Worker:
                     if job:
                         job = dict(job)
                         with self.db:
-                            self.db.execute("UPDATE documents SET status='processing',attempts=attempts+1,updated_at=? WHERE run_id=? AND entity_id=?",
-                                            (now(), run_id, job['entity_id']))
+                            self.db.execute("UPDATE documents SET status='processing',attempts=attempts+1,resumable_claim=?,updated_at=? WHERE run_id=? AND entity_id=?",
+                                            (int(self.pdf is not None), now(), run_id, job['entity_id']))
                             from observation import claim_attempt
                             claim_attempt(self, job)
                         outstanding[pool.submit(self.task, run, job)] = job

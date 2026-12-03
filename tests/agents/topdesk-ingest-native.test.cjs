@@ -32,7 +32,7 @@ const trace=[],events=new Map();let scenario='success',deliveryRetried=false;
 const row=id=>({id,title:'synthetic',content:'fixture',visibility:{sspVisibility:'VISIBLE'}});
 const server=http.createServer(async(req,res)=>{
  let raw='';for await(const c of req)raw+=c;const u=new URL(req.url,'http://fixture');
- trace.push({method:req.method,path:u.pathname,start:u.searchParams.get('page_start'),size:u.searchParams.get('page_size'),hasQuery:u.searchParams.has('query')});
+ trace.push({method:req.method,path:u.pathname,start:u.searchParams.get('start'),size:u.searchParams.get('page_size'),hasQuery:u.searchParams.has('query')});
  const send=(body,status=200)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(body));};
  if(u.pathname==='/observe/topdesk'){
   const e=JSON.parse(raw).event;events.set(e.event_key,e);
@@ -47,21 +47,22 @@ const server=http.createServer(async(req,res)=>{
  if(u.pathname==='/embeddings')return send({data:[{embedding:[1,2,3]}]});
  if(u.pathname==='/tika'){res.writeHead(200,{'Content-Type':'text/plain'});return res.end('synthetic extracted text');}
  if(u.pathname.endsWith('/download')){if(scenario==='download-failure'||scenario==='download-partial'&&u.pathname.includes('/file-b/'))return send({},503);res.writeHead(200,{'Content-Type':'application/octet-stream'});return res.end('synthetic bytes');}
- const start=Number(u.searchParams.get('page_start')||0);
+ const start=Number(u.searchParams.get('start')||0);
  if(u.pathname.endsWith('/attachments')){
   const parent=u.pathname.split('/').at(-2);
-   if(parent==='00000000-0000-4000-8000-000000000001')return send(start===0?[{id:'file-a'},{id:'file-b'}]:[]);
+   if(parent==='00000000-0000-4000-8000-000000000001')return send([{id:'file-a'},{id:'file-b'}]);
   return send([]);
  }
  if(u.pathname.endsWith('/knowledgeItems')){
    if(scenario==='page-failure'&&start===2)return send({},429);
-   if(scenario==='bounded')return send([row('full-page-'+start+'-a'),row('full-page-'+start+'-b')]);
+   const page=(items,more=false)=>send({item:items,...(more?{next:u.pathname+'?start='+(start+items.length)+'&page_size='+u.searchParams.get('page_size')}:{})},more?206:200);
+   if(scenario==='bounded')return page([row('full-page-'+start+'-a'),row('full-page-'+start+'-b')],true);
    const first=[row('00000000-0000-4000-8000-000000000001'),row('00000000-0000-4000-8000-000000000002')];
-   if(scenario==='ignored-offset')return send({item:first},206);
-   if(scenario==='repeated-short')return send(start===0?first:[first[0]]);
-   if(scenario==='reordered-subset')return send(start===0?[...first,row('third')]:[first[1],first[0]]);
-   if(scenario==='filtered-repeat')return send(start===0?first.map(r=>({...r,visibility:{sspVisibility:'INVISIBLE'}})):[first[0]]);
-   return send(start===0?first:[]);
+   if(scenario==='ignored-offset')return send({item:first,next:u.pathname+'?start=2&page_size=2'},206);
+   if(scenario==='repeated-short')return page(start===0?first:[first[0]],start===0);
+   if(scenario==='reordered-subset')return page(start===0?[...first,row('third')]:[first[1],first[0]],start===0);
+   if(scenario==='filtered-repeat')return page(start===0?first.map(r=>({...r,visibility:{sspVisibility:'INVISIBLE'}})):[first[0]],start===0);
+   return page(start===0?first:[],start===0);
  }send({},404);
 });
 const cli=args=>new Promise(resolve=>{const child=spawn('n8n',args,{env:process.env});let text='';child.stdout.on('data',b=>text+=b);child.stderr.on('data',b=>text+=b);child.on('exit',code=>resolve({code,text}));});
@@ -83,7 +84,7 @@ const cli=args=>new Promise(resolve=>{const child=spawn('n8n',args,{env:process.
    const attachmentRequests=trace.filter(t=>t.path.endsWith('/attachments'));
    const parentA=attachmentRequests.filter(t=>t.path.includes('00000000-0000-4000-8000-000000000001')).map(t=>t.start);
    const parentB=attachmentRequests.filter(t=>t.path.includes('00000000-0000-4000-8000-000000000002')).map(t=>t.start);
-   assert.deepEqual(parentA,['0','2']);assert.deepEqual(parentB,['0']);
+   assert.deepEqual(parentA,[null]);assert.deepEqual(parentB,[null]);
    assert.equal(all.filter(e=>e.version===1&&e.stage==='attachment_inventory'&&e.outcome==='complete').length,2);
   }else{
    assert.notEqual(result.code,0,result.text);assert.ok(all.some(e=>e.outcome==='failed'),result.text);

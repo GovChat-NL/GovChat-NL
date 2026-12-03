@@ -37,13 +37,52 @@ function pageRows(body, attachment = false) {
   throw new Error('TOPdesk inventory response shape is unsupported');
 }
 
+function nextStart(body, cfg, currentStart, rowCount) {
+  if (!body || Array.isArray(body) || !Array.isArray(body.item)) {
+    throw new Error('TOPdesk knowledge collection envelope is invalid');
+  }
+  if (body.next === undefined || body.next === null) return null;
+  if (typeof body.next !== 'string' || body.next.length > 16384 || body.next.includes('#')) {
+    throw new Error('TOPdesk knowledge continuation is invalid');
+  }
+  const path = '/services/knowledge-base-v1/knowledgeItems';
+  const origin = String(cfg.topdeskBaseUrl || '').replace(/\/$/, '');
+  const relative = body.next.startsWith(path + '?') ? body.next :
+    origin && body.next.startsWith(origin + path + '?') ? body.next.slice(origin.length) : null;
+  if (!relative) throw new Error('TOPdesk knowledge continuation changes source');
+  const parameters = new Map();
+  for (const pair of relative.slice(path.length + 1).split('&')) {
+    const separator = pair.indexOf('=');
+    if (separator < 1) throw new Error('TOPdesk knowledge continuation query is invalid');
+    const name = decodeURIComponent(pair.slice(0, separator).replace(/\+/g, ' '));
+    const value = decodeURIComponent(pair.slice(separator + 1).replace(/\+/g, ' '));
+    if (parameters.has(name) || !['start', 'page_size', 'query', 'fields', 'language'].includes(name)) {
+      throw new Error('TOPdesk knowledge continuation query is invalid');
+    }
+    parameters.set(name, value);
+  }
+  const start = parameters.get('start');
+  if (!/^\d{1,9}$/.test(start || '') || !rowCount || Number(start) !== currentStart + rowCount) {
+    throw new Error('TOPdesk knowledge continuation does not advance');
+  }
+  if (parameters.has('page_size') && parameters.get('page_size') !== String(cfg.pageSize)) {
+    throw new Error('TOPdesk knowledge continuation changes page size');
+  }
+  for (const [name, value] of [['query', cfg.rootQuery], ['fields', cfg.fields], ['language', cfg.language]]) {
+    if (parameters.has(name) && parameters.get(name) !== value) {
+      throw new Error('TOPdesk knowledge continuation changes scope');
+    }
+  }
+  return Number(start);
+}
+
 function inventory(inputs, cfg, attachment = false, parentFor = () => null) {
   const groups = new Map();
   for (let index = 0; index < inputs.length; index++) {
     const parent = attachment ? parentFor(index) : null;
     if (attachment && !parent?.id) throw new Error('TOPdesk attachment parent linkage is missing');
     const key = attachment ? String(parent.id) : 'session';
-    if (!groups.has(key)) groups.set(key, { parent, firstIndex: index, pages: [], rawIds: new Set(), records: new Map(), failed: false, reason: null });
+    if (!groups.has(key)) groups.set(key, { parent, firstIndex: index, pages: [], rawIds: new Set(), records: new Map(), failed: false, reason: null, start: 0, terminated: false });
     const group = groups.get(key);
     const response = inputs[index].json;
     try {
@@ -54,7 +93,24 @@ function inventory(inputs, cfg, attachment = false, parentFor = () => null) {
       // fullResponse is mandatory: otherwise n8n can split a page into individual items.
       if (!Number.isInteger(response?.statusCode)) throw new Error('TOPdesk inventory lacks HTTP evidence');
       const rows = pageRows(response.body, attachment);
-      if (rows.length > cfg.pageSize) throw new Error('TOPdesk page exceeds configured bound');
+      if (group.terminated) throw new Error('TOPdesk inventory continued after exhaustion');
+      if (attachment) {
+        // The knowledge-base attachment operation returns one complete array,
+        // not the collection paging contract used for articles.
+        if (response.statusCode !== 200 || !Array.isArray(response.body) ||
+            rows.length > (cfg.maxAttachments || cfg.pageSize)) {
+          throw new Error('TOPdesk attachment list exceeds its contract');
+        }
+        group.terminated = true;
+      } else {
+        if (rows.length > cfg.pageSize) throw new Error('TOPdesk page exceeds configured bound');
+        const continuation = nextStart(response.body, cfg, group.start, rows.length);
+        // The official operation defines the same envelope for 200 and 206.
+        // Its optional next link, not the status or page length alone, decides
+        // continuation after the complete envelope and scope checks pass.
+        group.terminated = continuation === null;
+        if (continuation !== null) group.start = continuation;
+      }
       group.pages.push(rows.length);
       for (const row of rows) {
         if (!row || typeof row.id !== 'string' || !row.id) {
@@ -76,12 +132,14 @@ function inventory(inputs, cfg, attachment = false, parentFor = () => null) {
   if (!groups.size) groups.set('session', { parent: null, pages: [], records: new Map(), failed: true });
   const output = [];
   for (const [key, group] of groups) {
-    const terminated = group.pages.length > 0 && group.pages.at(-1) < cfg.pageSize;
-    const bounded = group.pages.length <= cfg.maxPages;
-    const failed = group.failed || !terminated || !bounded;
+    const terminated = group.pages.length > 0 && group.terminated;
+    const bounded = group.pages.length <= (attachment ? 1 : cfg.maxPages);
+    const deliberateSubset = !attachment && cfg.allowPartialInventory === true && bounded &&
+      !terminated && group.pages.length === cfg.maxPages && group.rawIds.size > 0;
+    const failed = group.failed || (!terminated && !deliberateSubset) || !bounded;
     // Empty article input is not proof of corpus coverage. Empty attachment lists
     // ARE valid evidence for a known parent, after a bounded successful request.
-    const known = !failed && (attachment || group.records.size > 0);
+    const known = !failed && terminated && (attachment || group.records.size > 0);
     output.push({ json: { _topdeskEvent: safeEvent(attachment ? 'attachment_inventory' : 'article_inventory',
       failed ? 'failed' : known ? 'complete' : 'unknown', key,
       { counts: { enumerated: group.records.size, pages: group.pages.length }, coverage: known ? 'complete' : 'unknown',
@@ -105,7 +163,7 @@ function acknowledged(response) {
 }
 
 const code = body => [safeEvent, attemptEvent, failureReason].map(f => f.toString()).join('\n') + '\n' + body;
-const inventoryCode = body => code([pageRows, inventory].map(f => f.toString()).join('\n') + '\n' + body);
+const inventoryCode = body => code([pageRows, nextStart, inventory].map(f => f.toString()).join('\n') + '\n' + body);
 
 function apply(workflow) {
   const w = JSON.parse(JSON.stringify(workflow));
@@ -138,14 +196,18 @@ function apply(workflow) {
     const attachment = name === '4b. List attachments';
     n.parameters.sendQuery = true;
     n.parameters.queryParameters ||= { parameters: [] };
-    if (attachment) n.parameters.queryParameters.parameters.push({ name: 'page_size', value: "={{ String($('1. Configuration (edit after import)').first().json.pageSize) }}" });
     n.parameters.options = { timeout: 60000,
       response: { response: { responseFormat: 'json', fullResponse: true, neverError: true } },
       pagination: { pagination: { paginationMode: 'updateAParameterInEachRequest',
-        parameters: { parameters: [{ type: 'qs', name: 'page_start', value: "={{ $pageCount * $('1. Configuration (edit after import)').first().json.pageSize }}" }] },
+        parameters: { parameters: [{ type: 'qs', name: 'start', value: "={{ $pageCount === 0 ? 0 : Number(new URL($response.body.next, $('1. Configuration (edit after import)').first().json.topdeskBaseUrl).searchParams.get('start')) }}" }] },
         paginationCompleteWhen: 'other',
-        completeExpression: `={{ $response.statusCode < 200 || $response.statusCode >= 300 || (() => { const b=$response.body; const r=Array.isArray(b)?b:${attachment ? '(b?.item ?? b?.items ?? b?.attachments ?? b?.result)' : '(b?.item ?? b?.items ?? b?.result)'}; return !Array.isArray(r) || r.length < $('1. Configuration (edit after import)').first().json.pageSize; })() }}`,
+        completeExpression: "={{ $response.statusCode < 200 || $response.statusCode >= 300 || !Array.isArray($response.body?.item) || $response.body.next === undefined || $response.body.next === null }}",
         limitPagesFetched: true, maxRequests: "={{ $('1. Configuration (edit after import)').first().json.maxPages }}", requestInterval: 0 } } };
+    if (attachment) {
+      delete n.parameters.options.pagination;
+      delete n.parameters.sendQuery;
+      delete n.parameters.queryParameters;
+    }
     // Never silently translate a transport/enumeration failure into an empty list.
     n.onError = 'continueErrorOutput';
   }
@@ -227,17 +289,33 @@ function apply(workflow) {
 }
 
 function upgradeAttempts(w) {
-  // Refresh only the shared guard in already-built templates, preserving the
-  // attempt envelopes, native request serialization and all other contracts.
+  const configuration = w.nodes.find(n => n.name === '1. Configuration (edit after import)');
+  if (!configuration.parameters.jsCode.includes('allowPartialInventory:')) {
+    configuration.parameters.jsCode = configuration.parameters.jsCode.replace('maxPages:100,',
+      'maxPages:100,allowPartialInventory:input.allow_partial_inventory===true,');
+    const inputs = w.nodes.find(n => n.name === 'Run with parameters').parameters.workflowInputs.values;
+    if (!inputs.some(input => input.name === 'allow_partial_inventory')) inputs.push({ name: 'allow_partial_inventory', type: 'boolean' });
+  }
+  // Upgrade already-instrumented exports without replacing configured bindings.
   for (const name of ['3. Normalize knowledge items', '5b. Normalize attachments']) {
     const n = w.nodes.find(n => n.name === name);
     n.parameters.jsCode = n.parameters.jsCode.replace(/function inventory\([\s\S]*?\n\}/, inventory.toString());
+    if (n.parameters.jsCode.includes('function nextStart(')) {
+      n.parameters.jsCode = n.parameters.jsCode.replace(/function nextStart\([\s\S]*?\n\}/, nextStart.toString());
+    } else n.parameters.jsCode = nextStart.toString() + '\n' + n.parameters.jsCode;
   }
-  for (const name of ['2. Fetch child knowledge items', '4b. List attachments']) {
-    const n = w.nodes.find(n => n.name === name);
-    const parameters = n.parameters.options?.pagination?.pagination?.parameters?.parameters || [];
-    for (const parameter of parameters) if (parameter.name === 'page_start') parameter.type = 'qs';
+  const articles = w.nodes.find(n => n.name === '2. Fetch child knowledge items');
+  const paging = articles.parameters.options.pagination.pagination;
+  paging.parameters.parameters = [{ type: 'qs', name: 'start', value:
+    "={{ $pageCount === 0 ? 0 : (() => { const cfg=$('1. Configuration (edit after import)').first().json; return (" + nextStart.toString() + ")( $response.body, cfg, ($pageCount-1)*cfg.pageSize, $response.body.item.length ); })() }}" }];
+  paging.completeExpression = "={{ $response.statusCode < 200 || $response.statusCode >= 300 || !Array.isArray($response.body?.item) || $response.body.next === undefined || $response.body.next === null }}";
+  for (const header of articles.parameters.headerParameters?.parameters || []) {
+    if (header.name.toLowerCase() === 'accept') header.value = 'application/x.topdesk-kb-ki-list-v1+json';
   }
+  const attachments = w.nodes.find(n => n.name === '4b. List attachments');
+  delete attachments.parameters.options.pagination;
+  delete attachments.parameters.sendQuery;
+  delete attachments.parameters.queryParameters;
   if (w.nodes.some(n => n.name === 'Begin TOPdesk collection')) return w;
   const byName = name => w.nodes.find(n => n.name === name);
   byName('TOPdesk attachments disabled').parameters.jsCode = code("return [{json:{_topdeskEvent:safeEvent('attachment_inventory','disabled','session',{coverage:'disabled'})}}];");
@@ -312,7 +390,7 @@ function upgradeAttempts(w) {
   return w;
 }
 
-module.exports = { safeEvent, attemptEvent, failureReason, pageRows, inventory, acknowledged, apply };
+module.exports = { safeEvent, attemptEvent, failureReason, pageRows, nextStart, inventory, acknowledged, apply };
 if (require.main === module) {
   const target = path.resolve(__dirname, '../agents/n8n/workflows/topdesk-knowledge-items-ingest.json');
   fs.writeFileSync(target, JSON.stringify(apply(JSON.parse(fs.readFileSync(target, 'utf8'))), null, 2) + '\n');
