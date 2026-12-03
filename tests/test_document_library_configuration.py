@@ -247,8 +247,15 @@ class DocumentLibraryDocumentationTests(unittest.TestCase):
         for name in ("README.md", "UPGRADE.md", "agents/README.md", "docs/configurable-manual.md"):
             self.assertIn("document-library.md", self.text(name))
             self.assertIn("document-library-user-guide.md", self.text(name))
-        self.assertIn("tools-document-library", self.text("scripts/build-manual-content.py"))
-        self.assertIn("build-manual-content.py:118", self.text(docs[1]))
+        source = json.loads(self.text("docs/manual-content.json"))
+        topics = [item for section in source for item in section["items"]
+                  if item["id"] == "tools-document-library"]
+        self.assertEqual(len(topics), 1)
+        self.assertEqual(topics[0]["requires"], ["document_library"])
+        for folder in ("overlay/defaults", "services/admin-overlay/admin/defaults"):
+            self.assertEqual(json.loads(self.text(f"{folder}/manual.json"))["sections"], source)
+        self.assertIn("docs/manual-content.json", self.text("scripts/build-manual-content.py"))
+        self.assertIn("manual-content.json", self.text(docs[1]))
 
     def test_operator_covers_auth_state_parser_and_recovery_boundaries(self):
         guide = self.text("docs/document-library.md")

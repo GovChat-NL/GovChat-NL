@@ -514,7 +514,7 @@ extension changed only the following files (paths relative to this worktree):
   [docs/document-library-user-guide.md](document-library-user-guide.md),
   [docs/document-library-workflow-integration.md](document-library-workflow-integration.md).
   The watch overlay and base Compose were not edited by this extension.
-- Existing manual topic only: [scripts/build-manual-content.py](../scripts/build-manual-content.py:118),
+- Existing manual topic only: [docs/manual-content.json](manual-content.json),
   [services/admin-overlay/admin/defaults/manual.json](../services/admin-overlay/admin/defaults/manual.json),
   [overlay/defaults/manual.json](../overlay/defaults/manual.json). No new user pages or published-manual changes.
 - Tests/fixtures: [tests/document_library/helpers.py](../tests/document_library/helpers.py),

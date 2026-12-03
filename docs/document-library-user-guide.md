@@ -7,7 +7,7 @@ permissions. Only an administrator can manage this library. Never ask an
 administrator to publish information that is not approved for the entire audience.
 
 The existing native manual topic “Centrale documenten raadplegen” is defined in
-the [actual manual source](../scripts/build-manual-content.py:118) and filtered by
+the [actual manual source](manual-content.json) and filtered by
 the document_library capability. Your installation must enable the feature and
 explicitly publish applicable manual content; imported/published manuals are not
 silently updated. A missing topic or unavailable tool is not extra access.
