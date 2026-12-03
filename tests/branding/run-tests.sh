@@ -8,6 +8,8 @@ repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 wrapper="$repo_root/scripts/apply-branding.sh"
 temporary_root=$(mktemp -d "${TMPDIR:-/tmp}/govchat-branding-tests.XXXXXX")
 trap 'rm -rf "$temporary_root"' EXIT HUP INT TERM
+printf '' > "$temporary_root/settings-noop.js"
+export GOVCHAT_SETTINGS_SCRIPT="$temporary_root/settings-noop.js"
 
 govchat="$temporary_root/govchat"
 custom="$temporary_root/custom"

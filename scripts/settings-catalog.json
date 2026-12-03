@@ -1,0 +1,1185 @@
+{
+  "upstream": "v0.8.8",
+  "commit": "e8f3be08623663d4ad7f7241e693c94469b63bb0",
+  "tabs": [
+    "general",
+    "chat",
+    "speech",
+    "data",
+    "langfuse",
+    "account",
+    "about"
+  ],
+  "sections": [
+    "general.appearance",
+    "general.layout",
+    "general.accessibility",
+    "general.admin",
+    "chat.sending",
+    "chat.commands",
+    "chat.messages",
+    "chat.conversations",
+    "chat.prompts",
+    "speech.stt",
+    "speech.tts",
+    "data.memory",
+    "data.codeExecution",
+    "data.data",
+    "data.apiKeys",
+    "langfuse.langfuse",
+    "data.danger",
+    "account.profile",
+    "account.security",
+    "account.billing",
+    "account.danger",
+    "about.about"
+  ],
+  "entries": [
+    {
+      "id": "theme",
+      "tab": "general",
+      "section": "appearance",
+      "labelKey": "com_nav_theme",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "language",
+      "tab": "general",
+      "section": "appearance",
+      "labelKey": "com_nav_language",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "fontSize",
+      "tab": "general",
+      "section": "appearance",
+      "labelKey": "com_nav_font_size",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "chatDirection",
+      "tab": "general",
+      "section": "appearance",
+      "labelKey": "com_nav_chat_direction",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "clockFormat",
+      "tab": "general",
+      "section": "appearance",
+      "labelKey": "com_nav_clock_format",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "weekStart",
+      "tab": "general",
+      "section": "appearance",
+      "labelKey": "com_nav_week_start",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "maximizeChatSpace",
+      "tab": "general",
+      "section": "layout",
+      "labelKey": "com_nav_maximize_chat_space",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "centerFormOnLanding",
+      "tab": "general",
+      "section": "layout",
+      "labelKey": "com_nav_center_chat_input",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "showScrollButton",
+      "tab": "general",
+      "section": "layout",
+      "labelKey": "com_nav_scroll_button",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "mobileDrawerStrip",
+      "tab": "general",
+      "section": "layout",
+      "labelKey": "com_nav_mobile_drawer_strip",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "chatTitleInTab",
+      "tab": "general",
+      "section": "layout",
+      "labelKey": "com_nav_chat_title_in_tab",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "keepScreenAwake",
+      "tab": "general",
+      "section": "accessibility",
+      "labelKey": "com_nav_keep_screen_awake",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "adminPanel",
+      "tab": "general",
+      "section": "admin",
+      "labelKey": "com_ui_admin_panel",
+      "visible": true,
+      "nativeCondition": "ctx.adminPanelURL !== ''"
+    },
+    {
+      "id": "enterToSend",
+      "tab": "chat",
+      "section": "sending",
+      "labelKey": "com_nav_enter_to_send",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "duringRunDefaultAction",
+      "tab": "chat",
+      "section": "sending",
+      "labelKey": "com_nav_during_run_action",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "steerInterruptsByDefault",
+      "tab": "chat",
+      "section": "sending",
+      "labelKey": "com_ui_steer_interrupts_default",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "saveDrafts",
+      "tab": "chat",
+      "section": "sending",
+      "labelKey": "com_nav_save_drafts",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "clientImageResize",
+      "tab": "chat",
+      "section": "sending",
+      "labelKey": "com_nav_client_image_resize",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "pasteLongTextAsFile",
+      "tab": "chat",
+      "section": "sending",
+      "labelKey": "com_nav_paste_long_text_as_file",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "saveBadgesState",
+      "tab": "chat",
+      "section": "sending",
+      "labelKey": "com_nav_save_badges_state",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "atCommand",
+      "tab": "chat",
+      "section": "commands",
+      "labelKey": "com_nav_at_command_description",
+      "visible": false,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "plusCommand",
+      "tab": "chat",
+      "section": "commands",
+      "labelKey": "com_nav_plus_command_description",
+      "visible": true,
+      "nativeCondition": "ctx.hasMultiConvo"
+    },
+    {
+      "id": "slashCommand",
+      "tab": "chat",
+      "section": "commands",
+      "labelKey": "com_nav_slash_command_description",
+      "visible": true,
+      "nativeCondition": "ctx.hasPrompts"
+    },
+    {
+      "id": "enableUserMsgMarkdown",
+      "tab": "chat",
+      "section": "messages",
+      "labelKey": "com_nav_user_msg_markdown",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "collapseLongUserMessages",
+      "tab": "chat",
+      "section": "messages",
+      "labelKey": "com_nav_collapse_user_messages",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "usernameDisplay",
+      "tab": "chat",
+      "section": "messages",
+      "labelKey": "com_nav_user_name_display",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "latexParsing",
+      "tab": "chat",
+      "section": "messages",
+      "labelKey": "com_nav_latex_parsing",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "showThinking",
+      "tab": "chat",
+      "section": "messages",
+      "labelKey": "com_nav_show_thinking",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "smoothStreaming",
+      "tab": "chat",
+      "section": "messages",
+      "labelKey": "com_nav_smooth_streaming",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "copyRichText",
+      "tab": "chat",
+      "section": "messages",
+      "labelKey": "com_nav_copy_rich_text",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "autoExpandTools",
+      "tab": "chat",
+      "section": "messages",
+      "labelKey": "com_nav_auto_expand_tools",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "newChatSwitchToHistory",
+      "tab": "chat",
+      "section": "conversations",
+      "labelKey": "com_nav_new_chat_switch_to_history",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "autoScroll",
+      "tab": "chat",
+      "section": "conversations",
+      "labelKey": "com_nav_auto_scroll",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "modularChat",
+      "tab": "chat",
+      "section": "conversations",
+      "labelKey": "com_nav_modular_chat",
+      "visible": false,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "defaultTemporaryChat",
+      "tab": "chat",
+      "section": "conversations",
+      "labelKey": "com_nav_default_temporary_chat",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "forkSettings",
+      "tab": "chat",
+      "section": "conversations",
+      "labelKey": "com_ui_fork_default",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "advancedPrompts",
+      "tab": "chat",
+      "section": "prompts",
+      "labelKey": "com_nav_advanced_prompts",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "alwaysMakeProd",
+      "tab": "chat",
+      "section": "prompts",
+      "labelKey": "com_nav_always_make_prod",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "autoSendPrompts",
+      "tab": "chat",
+      "section": "prompts",
+      "labelKey": "com_nav_auto_send_prompts",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "speechToText",
+      "tab": "speech",
+      "section": "stt",
+      "labelKey": "com_nav_speech_to_text",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "engineSTT",
+      "tab": "speech",
+      "section": "stt",
+      "labelKey": "com_ui_settings_label_engine_stt",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "languageSTT",
+      "tab": "speech",
+      "section": "stt",
+      "labelKey": "com_ui_settings_label_language_stt",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "autoTranscribeAudio",
+      "tab": "speech",
+      "section": "stt",
+      "labelKey": "com_nav_auto_transcribe_audio",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "decibelValue",
+      "tab": "speech",
+      "section": "stt",
+      "labelKey": "com_ui_settings_label_decibel",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "autoSendText",
+      "tab": "speech",
+      "section": "stt",
+      "labelKey": "com_nav_auto_send_text",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "textToSpeech",
+      "tab": "speech",
+      "section": "tts",
+      "labelKey": "com_nav_text_to_speech",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "engineTTS",
+      "tab": "speech",
+      "section": "tts",
+      "labelKey": "com_ui_settings_label_engine_tts",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "voice",
+      "tab": "speech",
+      "section": "tts",
+      "labelKey": "com_ui_settings_label_voice",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "conversationMode",
+      "tab": "speech",
+      "section": "tts",
+      "labelKey": "com_ui_settings_label_conversation_mode",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "automaticPlayback",
+      "tab": "speech",
+      "section": "tts",
+      "labelKey": "com_nav_automatic_playback",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "cloudBrowserVoices",
+      "tab": "speech",
+      "section": "tts",
+      "labelKey": "com_nav_enable_cloud_browser_voice",
+      "visible": true,
+      "nativeCondition": "ctx.engineTTS === TTSEndpoints.browser"
+    },
+    {
+      "id": "playbackRate",
+      "tab": "speech",
+      "section": "tts",
+      "labelKey": "com_ui_settings_label_playback_rate",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "cacheTTS",
+      "tab": "speech",
+      "section": "tts",
+      "labelKey": "com_nav_enable_cache_tts",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "referenceSavedMemories",
+      "tab": "data",
+      "section": "memory",
+      "labelKey": "com_ui_reference_saved_memories",
+      "visible": false,
+      "nativeCondition": "ctx.hasMemoryOptOut"
+    },
+    {
+      "id": "defaultStatefulWorkspace",
+      "tab": "data",
+      "section": "codeExecution",
+      "labelKey": "com_ui_default_stateful_workspace",
+      "visible": true,
+      "nativeCondition": "ctx.hasStatefulCodeSessions"
+    },
+    {
+      "id": "codeEnvironments",
+      "tab": "data",
+      "section": "codeExecution",
+      "labelKey": "com_ui_code_environments",
+      "visible": true,
+      "nativeCondition": "ctx.hasStatefulCodeSessions"
+    },
+    {
+      "id": "importConversations",
+      "tab": "data",
+      "section": "data",
+      "labelKey": "com_ui_settings_label_import",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "sharedLinks",
+      "tab": "data",
+      "section": "data",
+      "labelKey": "com_ui_settings_label_shared_links",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "manageFiles",
+      "tab": "data",
+      "section": "data",
+      "labelKey": "com_ui_settings_label_manage_files",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "archiveAllChats",
+      "tab": "data",
+      "section": "data",
+      "labelKey": "com_ui_settings_label_archive_all_chats",
+      "visible": true,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "providerApiKeys",
+      "tab": "data",
+      "section": "apiKeys",
+      "labelKey": "com_ui_settings_label_provider_api_keys",
+      "visible": true,
+      "nativeCondition": "ctx.hasUserProvidedEndpoints"
+    },
+    {
+      "id": "agentApiKeys",
+      "tab": "data",
+      "section": "apiKeys",
+      "labelKey": "com_ui_settings_label_agent_api_keys",
+      "visible": true,
+      "nativeCondition": "ctx.hasRemoteAgents"
+    },
+    {
+      "id": "revokeKeys",
+      "tab": "data",
+      "section": "apiKeys",
+      "labelKey": "com_ui_settings_label_revoke_keys",
+      "visible": false,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "langfuseConnection",
+      "tab": "langfuse",
+      "section": "langfuse",
+      "labelKey": "com_ui_langfuse_title",
+      "visible": false,
+      "nativeCondition": "ctx.langfuseConnectionAccess"
+    },
+    {
+      "id": "deleteCache",
+      "tab": "data",
+      "section": "danger",
+      "labelKey": "com_ui_settings_label_delete_cache",
+      "visible": false,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "clearChats",
+      "tab": "data",
+      "section": "danger",
+      "labelKey": "com_ui_settings_label_clear_chats",
+      "visible": false,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "avatar",
+      "tab": "account",
+      "section": "profile",
+      "labelKey": "com_ui_settings_label_avatar",
+      "visible": false,
+      "nativeCondition": "Always (native component conditions may still apply)"
+    },
+    {
+      "id": "twoFactor",
+      "tab": "account",
+      "section": "security",
+      "labelKey": "com_ui_settings_label_2fa",
+      "visible": false,
+      "nativeCondition": "ctx.isLocalProvider"
+    },
+    {
+      "id": "backupCodes",
+      "tab": "account",
+      "section": "security",
+      "labelKey": "com_ui_settings_label_backup_codes",
+      "visible": false,
+      "nativeCondition": "ctx.isLocalProvider && ctx.twoFactorEnabled"
+    },
+    {
+      "id": "tokenCredits",
+      "tab": "account",
+      "section": "billing",
+      "labelKey": "com_ui_settings_label_credits",
+      "visible": false,
+      "nativeCondition": "ctx.balanceEnabled"
+    },
+    {
+      "id": "autoRefill",
+      "tab": "account",
+      "section": "billing",
+      "labelKey": "com_ui_settings_label_auto_refill",
+      "visible": false,
+      "nativeCondition": "ctx.balanceEnabled"
+    },
+    {
+      "id": "deleteAccount",
+      "tab": "account",
+      "section": "danger",
+      "labelKey": "com_ui_settings_label_delete_account",
+      "visible": false,
+      "nativeCondition": "ctx.allowAccountDeletion"
+    },
+    {
+      "id": "about",
+      "tab": "about",
+      "section": "about",
+      "labelKey": "com_nav_setting_about",
+      "visible": true,
+      "nativeCondition": "ctx.aboutEnabled"
+    }
+  ],
+  "leaves": [
+    {
+      "id": "forkSettings.rememberDefaultFork",
+      "parent": "forkSettings",
+      "anchors": [
+        "remember-default-fork-label",
+        "rememberDefaultFork"
+      ],
+      "tag": "div",
+      "count": 1
+    },
+    {
+      "id": "forkSettings.forkSetting",
+      "parent": "forkSettings",
+      "anchors": [
+        "fork-change-default-label",
+        "fork-setting-dropdown"
+      ],
+      "tag": "div",
+      "count": 1
+    },
+    {
+      "id": "forkSettings.splitAtTarget",
+      "parent": "forkSettings",
+      "anchors": [
+        "split-at-target-label",
+        "splitAtTarget"
+      ],
+      "tag": "div",
+      "count": 1
+    },
+    {
+      "id": "autoSendText.enabled",
+      "parent": "autoSendText",
+      "anchors": [
+        "com_nav_auto_send_text",
+        "autoSendTextToggle"
+      ],
+      "tag": "div",
+      "count": 1
+    },
+    {
+      "id": "autoSendText.delay",
+      "parent": "autoSendText",
+      "anchors": [
+        "auto-send-delay-label",
+        "com_nav_setting_delay",
+        "onDoubleClick"
+      ],
+      "tag": "div",
+      "count": 1
+    },
+    {
+      "id": "decibelValue.slider",
+      "parent": "decibelValue",
+      "anchors": [
+        "decibel-selector-label"
+      ],
+      "prop": "onValueChange",
+      "count": 1
+    },
+    {
+      "id": "decibelValue.input",
+      "parent": "decibelValue",
+      "anchors": [
+        "decibel-selector-label"
+      ],
+      "prop": "onChange",
+      "count": 1
+    },
+    {
+      "id": "playbackRate.slider",
+      "parent": "playbackRate",
+      "anchors": [
+        "playback-rate-label"
+      ],
+      "prop": "onValueChange",
+      "count": 1
+    },
+    {
+      "id": "playbackRate.input",
+      "parent": "playbackRate",
+      "anchors": [
+        "playback-rate-label"
+      ],
+      "prop": "onChange",
+      "count": 1
+    },
+    {
+      "id": "autoSendText.delay.slider",
+      "parent": "autoSendText",
+      "anchors": [
+        "auto-send-delay-label"
+      ],
+      "prop": "onValueChange",
+      "count": 1
+    },
+    {
+      "id": "autoSendText.delay.input",
+      "parent": "autoSendText",
+      "anchors": [
+        "auto-send-delay-label"
+      ],
+      "prop": "onChange",
+      "count": 1
+    },
+    {
+      "id": "about.version",
+      "parent": "about",
+      "anchors": [
+        "com_nav_about_version"
+      ],
+      "prop": "label",
+      "count": 1
+    },
+    {
+      "id": "about.commit",
+      "parent": "about",
+      "anchors": [
+        "com_nav_about_commit"
+      ],
+      "prop": "label",
+      "count": 1
+    },
+    {
+      "id": "about.branch",
+      "parent": "about",
+      "anchors": [
+        "com_nav_about_branch"
+      ],
+      "prop": "label",
+      "count": 1
+    },
+    {
+      "id": "about.buildDate",
+      "parent": "about",
+      "anchors": [
+        "com_nav_about_build_date"
+      ],
+      "prop": "label",
+      "count": 1
+    },
+    {
+      "id": "about.diagnosticsDescription",
+      "parent": "about",
+      "anchors": [
+        "com_nav_about_diagnostics_description"
+      ],
+      "tag": "p",
+      "count": 1
+    },
+    {
+      "id": "about.copyDiagnostics",
+      "parent": "about",
+      "anchors": [
+        "com_nav_about_diagnostics_copy"
+      ],
+      "prop": "onClick",
+      "count": 1
+    },
+    {
+      "id": "langfuseConnection.destination",
+      "parent": "langfuseConnection",
+      "anchors": [
+        "langfuse-destination-label",
+        "langfuse-destination"
+      ],
+      "tag": "div",
+      "count": 1
+    },
+    {
+      "id": "langfuseConnection.publicKey",
+      "parent": "langfuseConnection",
+      "anchors": [
+        "langfuse-public-token",
+        "htmlFor"
+      ],
+      "tag": "div",
+      "count": 1
+    },
+    {
+      "id": "langfuseConnection.secretKey",
+      "parent": "langfuseConnection",
+      "anchors": [
+        "langfuse-private-token",
+        "htmlFor"
+      ],
+      "tag": "div",
+      "count": 1
+    },
+    {
+      "id": "langfuseConnection.enabled",
+      "parent": "langfuseConnection",
+      "anchors": [
+        "com_ui_langfuse_disable",
+        "com_ui_langfuse_enable"
+      ],
+      "prop": "onClick",
+      "count": 1
+    },
+    {
+      "id": "langfuseConnection.save",
+      "parent": "langfuseConnection",
+      "anchors": [
+        "com_ui_langfuse_testing"
+      ],
+      "prop": "onClick",
+      "count": 1
+    },
+    {
+      "id": "langfuseConnection.status",
+      "parent": "langfuseConnection",
+      "anchors": [
+        "langfuse-connection-status"
+      ],
+      "tag": "div",
+      "count": 1
+    },
+    {
+      "id": "langfuseConnection.help",
+      "parent": "langfuseConnection",
+      "anchors": [
+        "com_ui_more_info"
+      ],
+      "prop": "aria-label",
+      "scope": [
+        "langfuse-connection-status"
+      ],
+      "count": 1
+    },
+    {
+      "id": "langfuseConnection.editPublicKey",
+      "parent": "langfuseConnection",
+      "anchors": [
+        "com_ui_edit",
+        "com_ui_langfuse_public_key"
+      ],
+      "prop": "onClick",
+      "count": 1
+    },
+    {
+      "id": "langfuseConnection.editSecretKey",
+      "parent": "langfuseConnection",
+      "anchors": [
+        "com_ui_edit",
+        "com_ui_langfuse_secret_key"
+      ],
+      "prop": "onClick",
+      "count": 1
+    },
+    {
+      "id": "langfuseConnection.retry",
+      "parent": "langfuseConnection",
+      "anchors": [
+        "com_ui_retry"
+      ],
+      "prop": "onClick",
+      "scope": [
+        "langfuse-connection-loading"
+      ],
+      "count": 1
+    },
+    {
+      "id": "codeEnvironments.name",
+      "parent": "codeEnvironments",
+      "anchors": [
+        "code-environment-name"
+      ],
+      "prop": "onChange",
+      "count": 1
+    },
+    {
+      "id": "codeEnvironments.controlPlane",
+      "parent": "codeEnvironments",
+      "anchors": [
+        "com_ui_code_environment_control_plane"
+      ],
+      "prop": "onValueChange",
+      "count": 1
+    },
+    {
+      "id": "codeEnvironments.workerShell",
+      "parent": "codeEnvironments",
+      "anchors": [
+        "com_ui_code_environment_shell"
+      ],
+      "prop": "onValueChange",
+      "count": 1
+    },
+    {
+      "id": "codeEnvironments.pair",
+      "parent": "codeEnvironments",
+      "anchors": [
+        "com_ui_code_environment_pair"
+      ],
+      "prop": "onClick",
+      "count": 1
+    },
+    {
+      "id": "codeEnvironments.fileWrite",
+      "parent": "codeEnvironments",
+      "anchors": [
+        "com_ui_code_environment_file_write"
+      ],
+      "type": "permission"
+    },
+    {
+      "id": "codeEnvironments.commandExecution",
+      "parent": "codeEnvironments",
+      "anchors": [
+        "com_ui_code_environment_command_execution"
+      ],
+      "type": "permission"
+    },
+    {
+      "id": "providerApiKeys.apiKey",
+      "parent": "providerApiKeys",
+      "anchors": [
+        "apiKey"
+      ],
+      "prop": "id"
+    },
+    {
+      "id": "providerApiKeys.baseURL",
+      "parent": "providerApiKeys",
+      "anchors": [
+        "baseURL"
+      ],
+      "prop": "id"
+    },
+    {
+      "id": "providerApiKeys.azureApiKey",
+      "parent": "providerApiKeys",
+      "anchors": [
+        "azureOpenAIApiKey"
+      ],
+      "prop": "id"
+    },
+    {
+      "id": "providerApiKeys.azureInstance",
+      "parent": "providerApiKeys",
+      "anchors": [
+        "azureOpenAIApiInstanceName"
+      ],
+      "prop": "id"
+    },
+    {
+      "id": "providerApiKeys.azureDeployment",
+      "parent": "providerApiKeys",
+      "anchors": [
+        "azureOpenAIApiDeploymentName"
+      ],
+      "prop": "id"
+    },
+    {
+      "id": "providerApiKeys.azureVersion",
+      "parent": "providerApiKeys",
+      "anchors": [
+        "azureOpenAIApiVersion"
+      ],
+      "prop": "id"
+    },
+    {
+      "id": "providerApiKeys.bedrockAccessKeyId",
+      "parent": "providerApiKeys",
+      "anchors": [
+        "bedrockAccessKeyId"
+      ],
+      "prop": "id"
+    },
+    {
+      "id": "providerApiKeys.bedrockSecretAccessKey",
+      "parent": "providerApiKeys",
+      "anchors": [
+        "bedrockSecretAccessKey"
+      ],
+      "prop": "id"
+    },
+    {
+      "id": "providerApiKeys.bedrockSessionToken",
+      "parent": "providerApiKeys",
+      "anchors": [
+        "bedrockSessionToken"
+      ],
+      "prop": "id"
+    },
+    {
+      "id": "providerApiKeys.bedrockBearerToken",
+      "parent": "providerApiKeys",
+      "anchors": [
+        "bedrockBearerToken"
+      ],
+      "prop": "id"
+    },
+    {
+      "id": "providerApiKeys.googleApiKey",
+      "parent": "providerApiKeys",
+      "anchors": [
+        "GOOGLE_API_KEY"
+      ],
+      "prop": "id"
+    },
+    {
+      "id": "providerApiKeys.googleServiceKey",
+      "parent": "providerApiKeys",
+      "anchors": [
+        "GOOGLE_SERVICE_KEY"
+      ],
+      "prop": "id"
+    },
+    {
+      "id": "providerApiKeys.otherKey",
+      "parent": "providerApiKeys",
+      "anchors": [
+        "com_endpoint_config_key_name"
+      ],
+      "prop": "id",
+      "count": 1
+    },
+    {
+      "id": "providerApiKeys.expiration",
+      "parent": "providerApiKeys",
+      "anchors": [
+        "com_endpoint_config_new_key_expiration"
+      ],
+      "tag": "div",
+      "count": 1
+    },
+    {
+      "id": "agentApiKeys.name",
+      "parent": "agentApiKeys",
+      "anchors": [
+        "api-key-name",
+        "com_ui_api_key_name"
+      ],
+      "tag": "div",
+      "count": 1
+    },
+    {
+      "id": "agentApiKeys.expiration",
+      "parent": "agentApiKeys",
+      "anchors": [
+        "api-key-expiry-label",
+        "com_ui_api_key_expiration"
+      ],
+      "tag": "div",
+      "count": 1
+    },
+    {
+      "id": "agentApiKeys.adminRole",
+      "parent": "agentApiKeys",
+      "anchors": [
+        "remote-agents-role-dropdown"
+      ],
+      "prop": "menuId",
+      "count": 1
+    },
+    {
+      "id": "agentApiKeys.adminUse",
+      "parent": "agentApiKeys",
+      "anchors": [
+        "com_ui_remote_agents_allow_use"
+      ],
+      "type": "permission"
+    },
+    {
+      "id": "agentApiKeys.adminCreate",
+      "parent": "agentApiKeys",
+      "anchors": [
+        "com_ui_remote_agents_allow_create"
+      ],
+      "type": "permission"
+    },
+    {
+      "id": "agentApiKeys.adminShare",
+      "parent": "agentApiKeys",
+      "anchors": [
+        "com_ui_remote_agents_allow_share"
+      ],
+      "type": "permission"
+    },
+    {
+      "id": "agentApiKeys.adminSharePublic",
+      "parent": "agentApiKeys",
+      "anchors": [
+        "com_ui_remote_agents_allow_share_public"
+      ],
+      "type": "permission"
+    },
+    {
+      "id": "autoRefill.lastRefill",
+      "parent": "autoRefill",
+      "anchors": [
+        "com_nav_balance_last_refill"
+      ],
+      "tag": "div",
+      "count": 1
+    },
+    {
+      "id": "autoRefill.amount",
+      "parent": "autoRefill",
+      "anchors": [
+        "com_nav_balance_refill_amount"
+      ],
+      "tag": "div",
+      "count": 1
+    },
+    {
+      "id": "autoRefill.interval",
+      "parent": "autoRefill",
+      "anchors": [
+        "com_nav_balance_interval"
+      ],
+      "tag": "div",
+      "count": 1
+    },
+    {
+      "id": "autoRefill.nextRefill",
+      "parent": "autoRefill",
+      "anchors": [
+        "com_nav_balance_next_refill"
+      ],
+      "tag": "div",
+      "count": 1
+    },
+    {
+      "id": "deleteAccount.confirmEmail",
+      "parent": "deleteAccount",
+      "anchors": [
+        "email-confirm-input"
+      ],
+      "tag": "div",
+      "count": 1
+    },
+    {
+      "id": "avatar.zoom",
+      "parent": "avatar",
+      "anchors": [
+        "zoom-slider"
+      ],
+      "prop": "onValueChange",
+      "count": 1
+    },
+    {
+      "id": "avatar.rotate",
+      "parent": "avatar",
+      "anchors": [
+        "com_ui_rotate_90"
+      ],
+      "prop": "onClick",
+      "count": 1
+    },
+    {
+      "id": "avatar.resetAdjustments",
+      "parent": "avatar",
+      "anchors": [
+        "com_ui_reset_adjustments"
+      ],
+      "prop": "onClick",
+      "count": 1
+    }
+  ]
+}

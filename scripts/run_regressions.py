@@ -24,6 +24,7 @@ FILES = {"docker-compose.ingest-history.yml", ".env.example", ".gitignore", ".gi
          "docker-compose.admin-panel-build.yml", "docker-compose.manual-native-build.yml",
          "docs/manual-error-inventory.json", "docker-compose.topdesk-company-graph.yml",
          "docker-compose.mcp-registry-file.yml", "README.md", "docs/versimpelaar.md", "docs/versimpelaar-api.md"}
+FILES.add(".env.settings-visibility.example")
 # Permit this change set before the maintainer's first commit, not arbitrary untracked files.
 NEW_FILES = {"scripts/librechat_release.py", "scripts/librechat-release-pin.js", "scripts/run_regressions.py",
              "tests/test_librechat_release.py", "tests/test_regression_runner.py", "tests/librechat-release-pin.test.js",
@@ -41,6 +42,10 @@ NEW_FILES.update({"scripts/manual-request-authority.js", "scripts/librechat-manu
                    "tests/manual/request-authority.test.js", "tests/manual/native-context.test.js",
                    "tests/manual/invocation-authority.test.js",
                    "tests/n8n-bridge-manual-context.test.js", "tests/orchestrator/n8n-manual-integration.test.js"})
+NEW_FILES.update({"scripts/apply-settings-visibility.js", "scripts/settings-visibility.js",
+                  "scripts/settings-catalog.json", "scripts/build-settings-catalog.cjs",
+                  "tests/settings-visibility.test.js", "tests/settings-visibility-runtime.test.js",
+                  ".env.settings-visibility.example"})
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",
@@ -85,7 +90,7 @@ def public_path(name):
     return (not path.is_absolute() and ".." not in path.parts
             and (name in FILES or path.parts[0] in DIRECTORIES)
             and not any(part in {"node_modules", "runtime", "data", "private", "publish", ".git", "__pycache__"}
-                        or part == ".env" or part.startswith(".env.") and name != ".env.example"
+                        or part == ".env" or part.startswith(".env.") and name not in {".env.example", ".env.settings-visibility.example"}
                         or ".local." in part for part in path.parts))
 
 
