@@ -1152,7 +1152,7 @@
   cursor: pointer;
 }
 
-.gc-bk-general-feedback {
+.gc-bk-doc-body.gc-bk-general-feedback {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1163,7 +1163,7 @@
 .gc-bk-feedback-category {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 20px;
   margin: 0;
   padding: 0;
   border: none;
@@ -1172,7 +1172,7 @@
 
 .gc-bk-feedback-category legend {
   padding: 0;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
   font-weight: 600;
 }
 
