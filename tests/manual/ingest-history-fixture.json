@@ -1,0 +1,65 @@
+[
+  {
+    "source": "openbesluitvorming", "day": "2026-12-03", "session_status": "incomplete",
+    "claimed_at": "2026-12-03T01:00:00Z", "started_at": "2026-12-03T01:01:00Z", "ended_at": "2026-12-03T01:06:00Z", "duration_seconds": 300,
+    "owner": "UNSAFE_HISTORY <img src=x onerror=alert(1)>",
+    "session": {
+      "evidence": "persisted_session_outcomes", "schema_version": 2, "status": "incomplete",
+      "claim_evidence": "persisted_session_claims",
+      "started_at": "2026-12-03T01:01:00Z", "ended_at": "2026-12-03T01:06:00Z", "elapsed_seconds": 299,
+      "stage": "inventory", "reason": "page_budget", "snapshot_complete": false, "coverage": "unknown",
+      "new": 0, "updated": 0, "deleted": 0, "processed": 0, "attempts": 0, "retries": 0, "failures": 0,
+      "errors": [], "event_key": "UNSAFE_HISTORY", "title": "UNSAFE_HISTORY"
+    },
+    "corpus": { "complete": false, "snapshot_complete": false, "phase": "inventory", "checkpoint_counts": { "pending": 8, "processing": 0, "retry": 2, "dead_letter": 1, "indexed": 100 } }
+  },
+  {
+    "source": "openbesluitvorming", "day": "2026-12-02", "session_status": "incomplete",
+    "claimed_at": "2026-12-02T01:00:00Z", "started_at": "2026-12-02T01:01:00Z", "ended_at": "2026-12-02T01:11:00Z", "duration_seconds": 600,
+    "session": {
+      "evidence": "persisted_session_outcomes", "schema_version": 2, "status": "completed_with_failures",
+      "claim_evidence": "persisted_session_claims",
+      "started_at": "2026-12-02T01:01:00Z", "ended_at": "2026-12-02T01:11:00Z", "elapsed_seconds": 599,
+      "stage": "processing", "reason": "dead_letter", "snapshot_complete": true, "corpus_complete": false,
+      "new": 3, "updated": 1, "deleted": 0, "processed": 6, "attempts": 7, "failures": 2, "retries": 3, "dead_letters": 4,
+      "errors": [{ "stage": "embedding", "reason": "rate_limited", "count": 2, "error": "UNSAFE_HISTORY" }, { "stage": "UNSAFE_HISTORY", "reason": "task_failed", "count": 1 }],
+      "snapshot_delta": { "generation": 2, "counts": { "Document:new": 3, "Document:changed": -1, "UNSAFE_HISTORY": 12 } },
+      "performance": { "workers": 2, "peak_inflight": 2, "elapsed_seconds": 598, "documents_per_second": 0.01, "stages": { "embedding": { "calls": 6, "seconds": 9, "url": "UNSAFE_HISTORY" } } }
+    },
+    "corpus": { "complete": true, "snapshot_complete": true, "phase": "apply", "checkpoint_counts": { "pending": 0, "processing": 0, "retry": 2, "dead_letter": 4, "indexed": 104 } }
+  },
+  {
+    "source": "topdesk", "day": "2026-12-03", "session_status": "success",
+    "claimed_at": "2026-12-03T01:00:00Z", "started_at": "2026-12-03T01:02:00Z", "ended_at": "2026-12-03T01:07:00Z", "duration_seconds": 300,
+    "session": {
+      "schema_version": 1, "evidence": "persisted_topdesk_events", "status": "success",
+      "started_at": "2026-12-03T01:02:00Z", "ended_at": "2026-12-03T01:07:00Z", "duration_seconds": 300, "task_seconds": 300,
+      "processed": 2, "article_writes": 2, "attachment_writes": 0, "failures": 0, "events": 4,
+      "attempts": 99, "retries": 88, "new": 77, "deleted": 66,
+      "failure_counts": { "article_inventory": 0, "attachment_inventory": 0, "collection": 0, "article_embedding": 0, "article_write": 0, "attachment_download": 0, "attachment_extract": 0, "attachment_embedding": 0, "attachment_write": 0, "UNSAFE_HISTORY": 1 },
+      "reason_counts": { "stage_failed": 0, "UNSAFE_HISTORY": 9 },
+      "coverage": { "articles": "complete", "attachments": "disabled", "scoped_complete": true, "corpus_complete": true, "url": "UNSAFE_HISTORY" },
+      "inventory": { "article": { "inventories": 1, "complete": 1, "enumerated": 5, "pages": 1, "owner": "UNSAFE_HISTORY" }, "attachment": { "inventories": 0, "complete": 0, "enumerated": 0, "pages": 0 } },
+      "event_key": "UNSAFE_HISTORY", "owner_hash": "UNSAFE_HISTORY", "error": "UNSAFE_HISTORY"
+    },
+    "corpus": { "complete": true, "snapshot_complete": true, "generation": 100, "checkpoint_counts": { "indexed": 500 } }
+  },
+  {
+    "source": "topdesk", "day": "2026-12-02", "session_status": "running",
+    "claimed_at": "2026-12-02T01:00:00Z", "started_at": "2026-12-02T01:02:00Z", "ended_at": "2026-12-02T02:00:00Z", "duration_seconds": 3480,
+    "session": {
+      "schema_version": 1, "evidence": "persisted_topdesk_events", "status": "running",
+      "started_at": "2026-12-02T01:02:00Z", "ended_at": "2026-12-02T02:00:00Z", "duration_seconds": 3480, "task_seconds": 3480,
+      "processed": 3, "article_writes": 1, "attachment_writes": 2, "failures": 1, "events": 5,
+      "failure_counts": { "attachment_extract": 1, "url": "UNSAFE_HISTORY" }, "reason_counts": { "stage_failed": 1 },
+      "coverage": { "articles": "unknown", "attachments": "unknown", "scoped_complete": null, "corpus_complete": null },
+      "inventory": { "article": { "inventories": 1, "complete": 1, "enumerated": 10, "pages": 2 }, "attachment": { "inventories": 1, "complete": 0, "enumerated": 2, "pages": 1 } }
+    }
+  },
+  {
+    "source": "topdesk", "day": "2026-12-01", "session_status": "success",
+    "claimed_at": "2026-12-01T01:00:00Z", "started_at": "2026-12-01T01:00:00Z", "ended_at": "2026-12-01T02:00:00Z", "duration_seconds": 3600,
+    "session": { "schema_version": 1, "evidence": "unknown", "status": "success", "processed": 900, "article_writes": 900, "failures": 0, "attempts": 0, "coverage": { "articles": "complete", "attachments": "complete", "scoped_complete": true }, "inventory": { "article": { "enumerated": 900 } } },
+    "corpus": { "complete": true }
+  }
+]

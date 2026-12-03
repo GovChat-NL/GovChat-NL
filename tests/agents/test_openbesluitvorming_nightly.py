@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'services/openbesluitvorming-ingest'))
 sys.path.insert(0, str(ROOT / 'services/openbesluitvorming-nightly'))
 import controller as c
+from worker import bounded_setting
 
 
 def instant(text):
@@ -25,6 +26,45 @@ def instant(text):
 
 
 class Tests(unittest.TestCase):
+    def test_image_packages_controller_local_imports(self):
+        import ast
+        import shutil
+        import subprocess
+
+        source = ROOT / 'services/openbesluitvorming-nightly'
+        dockerfile = (source / 'Dockerfile').read_text()
+        copies = {}
+        for line in dockerfile.splitlines():
+            parts = line.split()
+            if parts and parts[0] == 'COPY':
+                self.assertEqual(parts[1], '--chown=10001:10001')
+                copies[Path(parts[2]).name] = Path(parts[3]).name
+        self.assertEqual(copies['controller.py'], 'nightly_controller.py')
+        self.assertEqual(copies['history.py'], 'history.py')
+        self.assertEqual(copies['topdesk_journal.py'], 'topdesk_journal.py')
+        # Derive the local module closure, so the next controller dependency
+        # cannot silently be omitted from the image either.
+        pending, visited = ['controller.py'], set()
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory)
+            while pending:
+                name = pending.pop()
+                if name in visited:
+                    continue
+                visited.add(name)
+                self.assertIn(name, copies, name)
+                shutil.copyfile(source / name, destination / copies[name])
+                for node in ast.walk(ast.parse((source / name).read_text())):
+                    modules = [alias.name for alias in node.names] if isinstance(node, ast.Import) else [node.module] if isinstance(node, ast.ImportFrom) and node.module else []
+                    for module in modules:
+                        dependency = module.split('.')[0] + '.py'
+                        if (source / dependency).is_file():
+                            pending.append(dependency)
+            result = subprocess.run([sys.executable, '-I', '-c',
+                'import sys; sys.path.insert(0, sys.argv[1]); import nightly_controller',
+                str(destination)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -132,7 +172,7 @@ class Tests(unittest.TestCase):
         worker.execute.return_value = {'runs': [run]}
         if failure:
             worker.execute.side_effect = RuntimeError('test_failure')
-        module = types.SimpleNamespace(Worker=MagicMock(return_value=worker), lock=MagicMock(return_value=contextlib.nullcontext()))
+        module = types.SimpleNamespace(Worker=MagicMock(return_value=worker), lock=MagicMock(return_value=contextlib.nullcontext()), bounded_setting=bounded_setting)
         with patch.dict('sys.modules', {'worker': module}), patch.object(c, 'checkpoint', return_value=before), patch('observation.begin'), patch('observation.finish', return_value=None):
             c.run_worker(self.ledger, claim, self.temp.name)
         module.lock.assert_called_once()
@@ -143,8 +183,8 @@ class Tests(unittest.TestCase):
         worker, job = self.worker_probe({'snapshot_complete': True, 'refresh_phase': 'complete',
                                          'counts': {'indexed': 56475, 'dead_letter': 203}})
         worker.refresh.assert_called_once_with(c.RUN_ID, approve=True)
-        worker.execute.assert_called_once_with(c.RUN_ID, 1000000, 100000, 100, True, 2)
-        self.assertEqual(job['status'], 'success')
+        worker.execute.assert_called_once_with(c.RUN_ID, 500, 500, 100, True, 2, inventory_seconds=300, processing_seconds=1800)
+        self.assertEqual(job['status'], 'incomplete')
         self.assertFalse(json.loads(job['summary'])['complete'])
 
     def test_worker_resumes_unsettled_generation(self):
@@ -152,15 +192,39 @@ class Tests(unittest.TestCase):
         worker.refresh.assert_not_called()
         self.assertEqual(job['status'], 'incomplete')
 
-    def test_worker_retry_queue_is_not_new_refresh(self):
+    def test_worker_retry_queue_does_not_starve_new_refresh(self):
         worker, job = self.worker_probe({'snapshot_complete': True, 'refresh_phase': 'complete', 'counts': {'retry': 1}})
-        worker.refresh.assert_not_called()
+        worker.refresh.assert_called_once_with(c.RUN_ID, approve=True)
         self.assertEqual(job['status'], 'incomplete')
 
     def test_worker_exception_recorded(self):
         worker, job = self.worker_probe({'snapshot_complete': True, 'refresh_phase': 'complete', 'counts': {}}, failure=True)
         self.assertEqual(job['status'], 'error')
         self.assertEqual(json.loads(job['summary'])['error_type'], 'RuntimeError')
+
+    def test_failed_attempt_then_settled_queue_cannot_leave_ledger_success(self):
+        claim = self.ledger.claim('openbesluitvorming', 'worker-test', self.normal)
+        worker = MagicMock()
+        worker.catalog = None
+        run = {'snapshot_complete': True, 'refresh_phase': 'complete', 'counts': {}, 'complete': True}
+        worker.execute.return_value = {'runs': [run]}
+        module = types.SimpleNamespace(Worker=lambda state: worker, lock=lambda state: contextlib.nullcontext(), bounded_setting=bounded_setting)
+        session = {'status': 'completed_with_failures', 'corpus_complete': False}
+        with patch.dict('sys.modules', {'worker': module}), patch.object(c, 'checkpoint', return_value=run), patch('observation.begin'), patch('observation.finish', return_value=session):
+            c.run_worker(self.ledger, claim, self.temp.name)
+        job = self.ledger.snapshot()[0]
+        self.assertEqual(job['status'], 'incomplete')
+        self.assertEqual(json.loads(job['summary'])['outcome'], 'completed_with_failures')
+        self.assertFalse(json.loads(job['summary'])['complete'])
+
+    def test_checkpoint_reads_pre_refresh_schema_before_worker_migration(self):
+        with sqlite3.connect(Path(self.temp.name) / 'ingest.sqlite') as db:
+            db.execute('CREATE TABLE runs(id TEXT,collection TEXT,source TEXT,model TEXT,snapshot_complete INTEGER)')
+            db.execute('INSERT INTO runs VALUES(?,?,?,?,?)', (c.RUN_ID, c.COLLECTION, c.SOURCE, 'govchat-embedding', 1))
+            db.execute('CREATE TABLE documents(run_id TEXT,status TEXT)')
+            db.execute('INSERT INTO documents VALUES(?,?)', (c.RUN_ID, 'retry'))
+        checkpoint = c.checkpoint(self.temp.name)
+        self.assertEqual((checkpoint['generation'], checkpoint['refresh_phase'], checkpoint['counts']), (0, 'none', {'retry': 1}))
 
 
 class HistoryTests(unittest.TestCase):
@@ -172,7 +236,7 @@ class HistoryTests(unittest.TestCase):
         worker.catalog = None
         run = {'snapshot_complete': True, 'refresh_phase': 'apply', 'counts': {}, 'complete': True}
         worker.execute.return_value = {'runs': [run]}
-        module = types.SimpleNamespace(Worker=MagicMock(return_value=worker), lock=MagicMock(return_value=contextlib.nullcontext()))
+        module = types.SimpleNamespace(Worker=MagicMock(return_value=worker), lock=MagicMock(return_value=contextlib.nullcontext()), bounded_setting=bounded_setting)
         with patch.dict('sys.modules', {'worker': module}), patch.object(c, 'checkpoint', return_value=run), patch('observation.begin'), patch('observation.finish', side_effect=RuntimeError('SECRET_RAW')):
             c.run_worker(self.ledger, claim, self.temp.name)
         worker.db.close.assert_called_once()
@@ -290,20 +354,24 @@ class ObservationTests(unittest.TestCase):
                 self.worker.catalog.close()
         self.addCleanup(close_catalog)
 
-    def outcome(self, job, outcome='indexed', error=None):
+    def outcome(self, job, outcome='indexed', error=None, claim=True):
+        if claim:
+            with self.worker.db:
+                self.o.claim_attempt(self.worker, job)
         future = concurrent.futures.Future()
         future.set_result((outcome, error, {}, 1.25, {}))
         self.worker.persist_task('test', job, future)
 
     def test_unique_successes_failures_retries_and_durable_restart(self):
         self.outcome(self.jobs[0])
-        self.outcome(dict(self.jobs[0], has_vector=1))  # same document, not double-counted as updated
+        self.outcome(dict(self.jobs[0], has_vector=1), claim=False)  # replay, not a new claim/update
         self.outcome(dict(self.jobs[1], has_vector=1))
         self.outcome(self.jobs[2], None, type('Error', (), {'code': 'safe', 'stage': 'test', 'evidence': ['PRIVATE']})())
         self.outcome(dict(self.jobs[2], status='retry', attempts=1))
         self.outcome(dict(self.jobs[3], has_vector=1), 'deleted')
-        self.outcome(dict(self.jobs[3], has_vector=1), 'deleted')
+        self.outcome(dict(self.jobs[3], has_vector=1), 'deleted', claim=False)
         stats = self.o.finish(self.worker, {'performance': {'workers': 2, 'elapsed_seconds': 10}})
+        self.assertEqual(stats['attempts'], 5)
         self.assertEqual({key: stats[key] for key in ('new','updated','deleted','processed','failures','retries')},
                          {'new': 2, 'updated': 1, 'deleted': 1, 'processed': 7, 'failures': 1, 'retries': 1})
         with sqlite3.connect(Path(self.temp.name) / 'ingest.sqlite') as db:
@@ -364,7 +432,7 @@ class ObservationTests(unittest.TestCase):
     def test_actual_controller_wrapper_captures_worker_evidence_without_integrations(self):
         self.worker.http.snapshot = (b'', {'X-Has-More': 'false', 'X-Changes-Cursor': 'fixture'})
         self.worker.process = lambda run, job: 'indexed'
-        module = types.SimpleNamespace(Worker=lambda state: self.worker, lock=lambda state: contextlib.nullcontext())
+        module = types.SimpleNamespace(Worker=lambda state: self.worker, lock=lambda state: contextlib.nullcontext(), bounded_setting=bounded_setting)
         ledger = c.Ledger(Path(self.temp.name) / 'jobs.sqlite')
         claim = ledger.claim('openbesluitvorming', 'owner', instant('2026-12-02T01:00:00Z'))
         # Fixture index outcomes have no real metadata payload; catalog coverage

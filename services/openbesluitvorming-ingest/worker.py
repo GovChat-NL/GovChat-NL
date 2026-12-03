@@ -40,6 +40,16 @@ def now():
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 
+def bounded_setting(name, default, minimum, maximum):
+    try:
+        value = int(os.getenv(name, str(default)))
+    except (ValueError, TypeError):
+        raise IngestError('invalid_execution_bounds') from None
+    if not minimum <= value <= maximum:
+        raise IngestError('invalid_execution_bounds')
+    return value
+
+
 class IngestError(Exception):
     def __init__(self, code, stage='validation', evidence=None):
         super().__init__(code)
@@ -152,8 +162,22 @@ class Http:
         self.download_lock = threading.Lock()
         self.last_download = 0
         self.download_not_before = 0
-        self.timeout = int(os.getenv('OBV_HTTP_TIMEOUT_SECONDS', '120'))
-        self.attempts = int(os.getenv('OBV_HTTP_ATTEMPTS', '4'))
+        self.timeout = bounded_setting('OBV_HTTP_TIMEOUT_SECONDS', 120, 1, 120)
+        self.attempts = bounded_setting('OBV_HTTP_ATTEMPTS', 4, 1, 4)
+        self.deadline = None
+
+    def remaining(self):
+        remaining = self.deadline - time.monotonic() if self.deadline else self.timeout
+        if remaining <= 0:
+            raise IngestError('execution_time_budget_exceeded', 'http')
+        return min(self.timeout, remaining)
+
+    def wait(self, delay):
+        if delay > 300:
+            raise IngestError('cooldown_time_budget_exceeded', 'http')
+        if self.deadline and delay >= self.deadline - time.monotonic():
+            raise IngestError('execution_time_budget_exceeded', 'http')
+        time.sleep(delay)
 
     @staticmethod
     def retry_delay(value, attempt):
@@ -168,7 +192,7 @@ class Http:
 
     def pace_download(self):
         with self.download_lock:
-            time.sleep(max(0, max(self.last_download + 0.5, self.download_not_before) - time.monotonic()))
+            self.wait(max(0, max(self.last_download + 0.5, self.download_not_before) - time.monotonic()))
             self.last_download = time.monotonic()
 
     def request(self, url, method='GET', data=None, headers=None, max_bytes=64 * 1024 * 1024, attachment=False):
@@ -188,13 +212,13 @@ class Http:
             with self.download_slots if attachment else contextlib.nullcontext(), \
                     self.api_lock if source else contextlib.nullcontext():
                 if source:
-                    time.sleep(max(0, max(self.last_api + 1.1, self.api_not_before) - time.monotonic()))
+                    self.wait(max(0, max(self.last_api + 1.1, self.api_not_before) - time.monotonic()))
                     self.last_api = time.monotonic()
                 try:
                     req = urllib.request.Request(url, data=data, headers=hdr, method=method)
                     if attachment:
                         self.pace_download()
-                    with opener.open(req, timeout=self.timeout) as response:
+                    with opener.open(req, timeout=self.remaining()) as response:
                         content = response.read(max_bytes + 1)
                         if len(content) > max_bytes:
                             raise IngestError('response_size_budget_exceeded', 'http')
@@ -215,7 +239,7 @@ class Http:
                     if attempt == self.attempts - 1:
                         raise IngestError('http_transport_failure', 'http') from None
                     delay = 2 ** attempt
-            time.sleep(delay)
+            self.wait(delay)
         raise IngestError('http_attempts_exhausted', 'http')
 
     def json(self, url, method='GET', data=None, headers=None):
@@ -405,12 +429,10 @@ class Worker:
         if not approve:
             raise IngestError('refresh_requires_approve_full_run')
         run = self.run_info(run_id)
-        if run['refresh_phase'] in ('inventory', 'apply'):
+        if run['refresh_phase'] == 'inventory':
             raise IngestError('refresh_already_active_use_run_to_resume')
         if not run['snapshot_complete']:
             raise IngestError('refresh_requires_completed_previous_snapshot')
-        if self.db.execute("SELECT 1 FROM documents WHERE run_id=? AND status IN ('pending','processing','retry') LIMIT 1", (run_id,)).fetchone():
-            raise IngestError('refresh_requires_settled_previous_queue')
         if retry_size and self.max_bytes <= 64 * 1024 * 1024:
             raise IngestError('size_retry_requires_increased_attachment_budget')
         self.validate_collection(run)
@@ -465,7 +487,7 @@ class Worker:
             status='pending',attempts=excluded.attempts,next_attempt=0,updated_at=excluded.updated_at,
             refresh_generation=excluded.refresh_generation''',
             (run['id'], record['entity_id'], json.dumps(record, ensure_ascii=False), now(), run['generation'],
-             int(os.getenv('OBV_JOB_MAX_ATTEMPTS', '3')) - 1 if once else 0))
+              bounded_setting('OBV_JOB_MAX_ATTEMPTS', 3, 1, 10) - 1 if once else 0))
 
     def finish_inventory(self, run):
         # Parent pages come AFTER document pages. Only schedule after all parent
@@ -476,8 +498,11 @@ class Worker:
             FROM source_entities s WHERE s.run_id=? AND NOT EXISTS
             (SELECT 1 FROM refresh_seen a WHERE a.run_id=s.run_id AND a.generation=? AND a.entity_id=s.entity_id)''',
             (run['generation'], run['id'], run['generation']))
-        parents = {r[0] for r in self.db.execute("SELECT entity_id FROM refresh_seen WHERE run_id=? AND generation=? AND entity_type IN ('Meeting','Motion') AND disposition!='unchanged'", args)}
-        for job in self.db.execute('SELECT * FROM documents WHERE run_id=?', (run['id'],)).fetchall():
+        parents = {r[0] for r in self.db.execute("SELECT entity_id FROM refresh_seen WHERE run_id=? AND generation=? AND entity_type IN ('Meeting','Motion') AND disposition IN ('new','changed','deleted_source')", args)}
+        for job in self.db.execute('''SELECT d.* FROM documents d JOIN refresh_seen s
+                ON s.run_id=d.run_id AND s.entity_id=d.entity_id AND s.generation=?
+                WHERE d.run_id=? AND d.status='indexed' AND s.disposition='unchanged' ''',
+                (run['generation'], run['id'])):
             record = json.loads(job['record'])
             reference = record.get('payload', {}).get('is_referenced_by')
             # Older detail-only meetingId dependencies were not checkpointed.
@@ -485,7 +510,7 @@ class Worker:
             # parent changed rather than silently missing those dependencies.
             if (reference in parents or (not reference and parents)) and record['op'] != 'delete':
                 seen = self.db.execute('SELECT disposition FROM refresh_seen WHERE run_id=? AND generation=? AND entity_id=?', (*args, job['entity_id'])).fetchone()
-                if seen and seen[0] == 'unchanged':
+                if seen and seen[0] == 'unchanged' and job['status'] == 'indexed':
                     self.queue_refresh(run, record, job)
                     self.db.execute("UPDATE refresh_seen SET disposition='parent_changed' WHERE run_id=? AND generation=? AND entity_id=?", (*args, job['entity_id']))
         self.db.execute("UPDATE runs SET refresh_phase='apply' WHERE id=?", (run['id'],))
@@ -793,7 +818,7 @@ class Worker:
                 self.catalog.update(scope, job['entity_id'], payload if outcome == 'indexed' else None)
             else:
                 attempts = job['attempts'] + 1
-                outcome = 'dead_letter' if attempts >= int(os.getenv('OBV_JOB_MAX_ATTEMPTS', '3')) else 'retry'
+                outcome = 'dead_letter' if attempts >= bounded_setting('OBV_JOB_MAX_ATTEMPTS', 3, 1, 10) else 'retry'
                 self.db.execute('UPDATE documents SET status=?,error=?,evidence=?,next_attempt=?,updated_at=? WHERE run_id=? AND entity_id=?',
                                 (outcome, json.dumps({'code': error.code, 'stage': error.stage}), json.dumps(error.evidence),
                                  time.time() + min(3600, 60 * 2 ** (attempts - 1)), now(), run_id, job['entity_id']))
@@ -812,17 +837,46 @@ class Worker:
                 'peak_inflight': self.execution_peak,
                 'documents_per_second': self.execution_processed / elapsed, 'stages': self.metrics}
 
-    def execute(self, run_id, max_documents=5, max_pages=5, page_size=20, approve=False, workers=None):
+    def execute(self, run_id, max_documents=5, max_pages=5, page_size=20, approve=False, workers=None,
+                inventory_seconds=300, processing_seconds=1800):
+        from observation import begin, finish
+        owns_session = not getattr(self, 'session_id', None)
+        result, error = None, None
+        self.http.deadline = None
+        if owns_session:
+            self.run_info(run_id)
+            begin(self, str(uuid.uuid4()), run_id, now())
+        try:
+            result = self._execute(run_id, max_documents, max_pages, page_size, approve, workers,
+                                   inventory_seconds, processing_seconds)
+            return result
+        except BaseException as exc:
+            error = exc
+            raise
+        finally:
+            self.http.deadline = None
+            if owns_session:
+                try:
+                    session = finish(self, result, error=error)
+                    if result is not None:
+                        result['session'] = session
+                finally:
+                    self.session_id = None
+
+    def _execute(self, run_id, max_documents, max_pages, page_size, approve, workers,
+                 inventory_seconds, processing_seconds):
         workers = int(os.getenv('OBV_WORKERS', '2')) if workers is None else workers
         if not 1 <= workers <= 4:
             raise IngestError('workers_must_be_between_1_and_4')
-        if not 1 <= page_size <= 100 or max_documents < 1 or max_pages < 1:
-            raise IngestError('invalid_execution_bounds')
         if (max_documents > 10 or max_pages > 10) and not approve:
             raise IngestError('large_run_requires_approve_full_run')
+        if (not 1 <= page_size <= 100 or not 1 <= max_documents <= 10000 or not 1 <= max_pages <= 2000
+                or not 1 <= inventory_seconds <= 3600 or not 1 <= processing_seconds <= 21600):
+            raise IngestError('invalid_execution_bounds')
         start = time.perf_counter()
         self.execution_started, self.execution_workers, self.execution_processed = start, workers, 0
         self.execution_peak = 0
+        self.execution_stop = None
         self.metrics = {stage: {'calls': 0, 'seconds': 0.0}
                         for stage in ('source', 'detail', 'attachment', 'tika', 'embedding', 'upsert')}
         run = self.run_info(run_id)
@@ -834,22 +888,36 @@ class Worker:
             self.catalog = Catalog(self.state / 'metadata-catalog.sqlite')
         self.catalog.invalidate(scope_key(run['collection'], run_id, run['source']))
         with self.db:
+            self.db.execute("""UPDATE documents SET status='dead_letter',error=?,updated_at=?
+                WHERE run_id=? AND status='processing' AND attempts>=?""",
+                (json.dumps({'code': 'crash_attempts_exhausted', 'stage': 'worker'}), now(), run_id,
+                 bounded_setting('OBV_JOB_MAX_ATTEMPTS', 3, 1, 10)))
             self.db.execute("UPDATE documents SET status='pending' WHERE run_id=? AND status='processing'", (run_id,))
         processed, fetched, submitted, peak = 0, 0, 0, 0
         # Inventory is bounded by max_pages independently of the document work
         # budget. Unchanged records require no detail/download/embedding calls.
-        while run['refresh_phase'] == 'inventory' and fetched < max_pages:
+        inventory_deadline = time.monotonic() + inventory_seconds
+        self.http.deadline = inventory_deadline
+        while not run['snapshot_complete'] and fetched < max_pages and time.monotonic() < inventory_deadline:
             self.page(run, page_size)
             fetched += 1
             run = self.run_info(run_id)
+        if not run['snapshot_complete']:
+            self.execution_stop = ('inventory', 'page_budget' if fetched >= max_pages else 'time_budget')
         if run['refresh_phase'] == 'inventory':
             result = self.status(run_id)
             result.update({'session_pages': fetched, 'session_processed': 0, 'performance': self.performance_snapshot()})
             return result
         outstanding = {}
+        processing_deadline = time.monotonic() + processing_seconds
+        self.http.deadline = processing_deadline
         with concurrent.futures.ThreadPoolExecutor(max_workers=workers, thread_name_prefix='obv') as pool:
             try:
                 while submitted < max_documents or outstanding:
+                    if time.monotonic() >= processing_deadline:
+                        # Admission deadline: drain the bounded in-flight set.
+                        self.execution_stop = ('processing', 'time_budget')
+                        submitted = max_documents
                     # Drain acknowledgements before fetching another page. At most
                     # workers jobs are claimed/inflight; no unbounded executor queue.
                     for future in list(outstanding):
@@ -865,22 +933,21 @@ class Worker:
                             break
                         continue
                     job = self.db.execute("""SELECT * FROM documents WHERE run_id=? AND status IN ('pending','retry')
-                        AND next_attempt<=? ORDER BY entity_id LIMIT 1""", (run_id, time.time())).fetchone()
+                        AND next_attempt<=? ORDER BY updated_at,entity_id LIMIT 1""", (run_id, time.time())).fetchone()
                     if job:
                         job = dict(job)
                         with self.db:
                             self.db.execute("UPDATE documents SET status='processing',attempts=attempts+1,updated_at=? WHERE run_id=? AND entity_id=?",
                                             (now(), run_id, job['entity_id']))
+                            from observation import claim_attempt
+                            claim_attempt(self, job)
                         outstanding[pool.submit(self.task, run, job)] = job
                         submitted += 1
                         peak = max(peak, len(outstanding))
                         self.execution_peak = peak
                         continue
                     run = self.run_info(run_id)
-                    if not run['snapshot_complete'] and fetched < max_pages:
-                        self.page(run, min(page_size, max_documents - submitted))
-                        fetched += 1
-                    elif outstanding:
+                    if outstanding:
                         concurrent.futures.wait(outstanding, return_when=concurrent.futures.FIRST_COMPLETED)
                     else:
                         break
@@ -895,6 +962,8 @@ class Worker:
                     processed += 1
                 self.flush_contexts()
         result = self.status(run_id)
+        if submitted >= max_documents and not self.execution_stop and any(result['runs'][0]['counts'].get(s, 0) for s in ('pending', 'processing', 'retry')):
+            self.execution_stop = ('processing', 'document_budget')
         if run['generation'] and not any(result['runs'][0]['counts'].get(s, 0) for s in ('pending', 'processing', 'retry')):
             with self.db:
                 self.db.execute("UPDATE runs SET refresh_phase='complete' WHERE id=?", (run_id,))
@@ -929,6 +998,8 @@ class Worker:
             run['complete'] = bool(run['snapshot_complete'] and not any(counts.get(s, 0) for s in ('pending', 'processing', 'retry', 'dead_letter')))
             if run.get('audit', {}).get('Document', {}).get('missing_retained'):
                 run['complete'] = False
+            run['coverage'] = 'unknown'
+            run['corpus_complete'] = None if run['complete'] else False
             run['failures'] = [dict(r) for r in self.db.execute("SELECT entity_id,status,attempts,error,evidence FROM documents WHERE run_id=? AND status IN ('retry','dead_letter') LIMIT 20", (run['id'],))]
         return {'runs': runs}
 
@@ -1001,6 +1072,8 @@ def main():
     run.add_argument('--max-pages', type=int, default=5)
     run.add_argument('--page-size', type=int, default=20)
     run.add_argument('--workers', type=int, help='1..4 document pipelines; default OBV_WORKERS or 2')
+    run.add_argument('--inventory-seconds', type=int, default=300)
+    run.add_argument('--processing-seconds', type=int, default=1800)
     run.add_argument('--approve-full-run', action='store_true')
     refresh = sub.add_parser('refresh', help='start all-entity inventory generation in existing run; use run to process/resume')
     refresh.add_argument('--run-id', required=True)
@@ -1030,7 +1103,8 @@ def main():
                 if args.command == 'fresh':
                     result = w.fresh(args.run_id, args.collection)
                 elif args.command == 'run':
-                    result = w.execute(args.run_id, args.max_documents, args.max_pages, args.page_size, args.approve_full_run, args.workers)
+                    result = w.execute(args.run_id, args.max_documents, args.max_pages, args.page_size, args.approve_full_run, args.workers,
+                                       args.inventory_seconds, args.processing_seconds)
                 elif args.command == 'refresh':
                     result = w.refresh(args.run_id, args.approve_full_run, args.retry_size_failures_once)
                 elif args.command == 'retry':

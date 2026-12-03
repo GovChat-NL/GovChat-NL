@@ -5,35 +5,51 @@
 <body><nav><a href="dashboard">Dashboard</a> · <a href="logout">Uitloggen</a></nav>
 <h1>Nightly-ingesthistorie</h1>
 <p>Alleen lezen. Tijdstippen: Europe/Amsterdam. Nieuw/aangepast/verwijderd zijn unieke, succesvol vastgelegde documentuitkomsten <strong>in deze sessie</strong>, geen dagelijkse corpustotalen.</p>
-<p>Processed = vastgelegde taakpogingen; failures = mislukte pogingen; retries = pogingen na een eerdere fout. Een afgeronde sessie is niet automatisch een volledig corpus. Onbekend betekent: geen historisch bewijs.</p>
+<p>OBV: processed = vastgelegde taakuitkomsten (inclusief fouten); attempts = vastgelegde claims; failures = mislukte taakpogingen; retries = documentpogingen na een eerdere claim/fout, niet HTTP-retries. TOPdesk: processed = bevestigde writes (ondergrens van vastgelegd bewijs), failures = afzonderlijke vastgelegde stage-fouten; pogingen/retries en mutaties zijn onbekend.</p>
+<p>Een afgeronde sessie of voltooide bronscan is niet automatisch een volledig corpus. TOPdesk-inventaris telt scanobservaties, pagina's en opgesomde items, geen writes of corpustotalen. Artikelen en bijlagen hebben afzonderlijke dekking; uitgeschakeld betekent buiten scope. Onbekend betekent: geen historisch bewijs. Nul betekent geen vastgelegd bewijs, niet noodzakelijk nul externe operaties.</p>
 <p>Snapshotdelta = audittoevoegingen/-overgangen tijdens deze sessie, ook bij hervatting. Generatie-audit en checkpointaantallen zijn expliciet cumulatief en bewijzen niet de volledige actuele brondekking. Performance meet workeruitvoering, duur meet daadwerkelijke sessiestart tot einde.</p>
 <button id="refresh">Vernieuwen</button><button id="previous" disabled>Vorige</button><button id="next" disabled>Volgende</button>
-<p id="message" role="status" aria-live="polite"></p><div class="scroll"><table><thead><tr><th>Dag / bron</th><th>Claim / start / einde / duur</th><th>Sessie</th><th>Nieuw / aangepast / verwijderd</th><th>Processed / failures / retries</th><th>Corpus compleet</th><th>Bewijs / performance</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="message" role="status" aria-live="polite"></p><div class="scroll"><table><thead><tr><th>Dag / bron</th><th>Claim / start / einde / duur</th><th>Sessie / stage / reden</th><th>Bronscan / inventaris</th><th>Nieuw / aangepast / verwijderd</th><th>Verwerking / fouten / pogingen</th><th>Queues / dead letters</th><th>Werkelijke dekking</th><th>Bewijs / performance</th></tr></thead><tbody id="rows"></tbody></table></div>
 <script>
 'use strict';
 let offset = 0; const limit = 20;
 const el = id => document.getElementById(id);
 const show = value => value === null || value === undefined ? 'onbekend' : String(value);
 const time = value => value ? new Intl.DateTimeFormat('nl-NL', {dateStyle:'short',timeStyle:'medium',timeZone:'Europe/Amsterdam'}).format(new Date(value)) : 'onbekend';
-const statuses = {running:'actief',success:'afgerond',incomplete:'afgerond met open werk',error:'fout',interrupted:'onderbroken',unknown:'onbekend'};
+const statuses = {running:'actief',success:'afgerond',incomplete:'afgerond met open werk',completed_with_failures:'afgerond met fouten',error:'fout',interrupted:'onderbroken',unknown:'onbekend'};
+const phases = {inventory:'inventarisatie / bronscan',apply:'verwerking',complete:'checkpointfase afgerond',idle:'inactief'};
+const coverage = value => value === 'complete' ? 'voltooid (gemeten scope)' : value === 'disabled' ? 'uitgeschakeld (buiten scope)' : 'onbekend';
+const flag = value => value === true ? 'ja' : value === false ? 'nee' : 'onbekend';
+const inventory = (label, value = {}) => label+': observaties '+show(value.inventories)+', voltooide scans '+show(value.complete)+', opgesomd '+show(value.enumerated)+', pagina’s '+show(value.pages);
 async function load() {
   for (const id of ['refresh','previous','next']) el(id).disabled = true;
   el('message').textContent = 'Laden…'; el('rows').replaceChildren();
+  let failureMessage = 'Historie niet beschikbaar of sessie verlopen. Log opnieuw in of vraag beheer om configuratiecontrole.';
   try {
     const response = await fetch(new URL(`api/ingest-history?limit=${limit}&offset=${offset}`, new URL('.', location.href)), {credentials:'same-origin',cache:'no-store',redirect:'error'});
-    if (!response.ok) throw new Error(response.status === 429 ? 'Te veel verzoeken; wacht een minuut.' : 'Historie niet beschikbaar of sessie verlopen. Log opnieuw in of vraag beheer om configuratiecontrole.');
+    if (!response.ok) { if (response.status === 429) failureMessage = 'Te veel verzoeken; wacht een minuut.'; throw new Error('unavailable'); }
     const data = await response.json();
     for (const job of data.jobs) {
-      const s = job.session || {}, c = job.corpus || {}, row = document.createElement('tr');
-      const values = [show(job.day)+' / '+show(job.source), 'Claim: '+time(job.claimed_at)+'\nStart: '+time(job.started_at)+'\nEinde: '+time(job.ended_at)+'\nDuur: '+show(job.duration_seconds)+' s', statuses[job.session_status] || 'onbekend', ['new','updated','deleted'].map(k=>show(s[k])).join(' / '), ['processed','failures','retries'].map(k=>show(s[k])).join(' / '), c.complete === null ? 'onbekend' : c.complete ? 'ja (checkpoint; geen onafhankelijke bronverificatie)' : 'nee'];
+      const s = job.session || {}, c = job.corpus || {}, row = document.createElement('tr'), topdesk = job.source === 'topdesk';
+      const scan = topdesk ? [inventory('Artikelen',s.inventory?.article),inventory('Bijlagen',s.inventory?.attachment)].join('\n') :
+        'Fase: '+(phases[c.phase] || 'onbekend')+'\nTerminale paginatie: '+flag(s.snapshot_complete ?? c.snapshot_complete)+' (geen atomair corpusbewijs)';
+      const faultStages = Object.entries(s.failure_counts || {}).filter(([,count])=>count>0).map(([stage,count])=>stage+': '+count).join(', ');
+      const work = (topdesk ? 'Bevestigde writes: '+show(s.processed)+'\nArtikelen: '+show(s.article_writes)+' / bijlagen: '+show(s.attachment_writes)+'\nStage-fouten: ' : 'Taakuitkomsten: '+show(s.processed)+'\nMislukte taakpogingen: ')+show(s.failures)+'\nPogingen: '+show(s.attempts)+' / retries: '+show(s.retries)+
+        (topdesk ? '\nFoutstages: '+(faultStages || (s.failures === 0 ? 'geen vastgelegd' : 'onbekend'))+'\nRedenbewijs stage_failed: '+show(s.reason_counts?.stage_failed) : '');
+      const queues = ['pending','processing','retry','dead_letter'].map(k=>k+': '+show(c.checkpoint_counts?.[k])).join('\n')+'\nDead letters bij sessie-einde (cumulatief): '+show(s.dead_letters);
+      const scope = topdesk ? 'Artikelen: '+coverage(s.coverage?.articles)+'\nBijlagen: '+coverage(s.coverage?.attachments)+'\nScope compleet: '+flag(s.coverage?.scoped_complete)+'\nCorpus: onbekend' :
+        'Corpuscheckpoint: '+flag(c.complete)+' (geen onafhankelijke bronverificatie)\nBrondekking: onbekend';
+      const values = [show(job.day)+' / '+show(job.source), 'Claim: '+time(job.claimed_at)+'\nStart: '+time(job.started_at)+'\nEinde: '+time(job.ended_at)+'\nDuur: '+show(job.duration_seconds)+' s\nWorkerduur: '+show(s.elapsed_seconds)+' s',
+        'Ledger: '+(statuses[job.session_status] || 'onbekend')+'\nGemeten sessie: '+(s.evidence === 'unknown' ? 'onbekend (legacy status is geen meting)' : statuses[s.status] || 'onbekend')+'\nStage: '+show(s.stage)+' / reden: '+show(s.reason), scan,
+        ['new','updated','deleted'].map(k=>show(s[k])).join(' / '), work, queues, scope];
       for (const value of values) { const cell=document.createElement('td'); cell.textContent=value; cell.style.whiteSpace='pre-line'; row.append(cell); }
       const cell=document.createElement('td'), details=document.createElement('details'), summary=document.createElement('summary'), pre=document.createElement('pre');
-      summary.textContent='Gesanitiseerde metingen'; pre.textContent=JSON.stringify({recovery_vastgesteld:job.recovered_at,snapshot_delta:s.snapshot_delta ?? null,performance:s.performance ?? null,task_seconds:s.task_seconds ?? null,corpus:c},null,2);
+      summary.textContent='Gesanitiseerde metingen'; pre.textContent=JSON.stringify({recovery_vastgesteld:job.recovered_at,bewijs:s.evidence ?? null,schema_version:s.schema_version ?? null,fouten:s.errors ?? null,stage_fouten:s.failure_counts ?? null,redenen:s.reason_counts ?? null,events:s.events ?? null,snapshot_delta:s.snapshot_delta ?? null,performance:s.performance ?? null,task_seconds:s.task_seconds ?? null,corpus:c},null,2);
       details.append(summary,pre); cell.append(details); row.append(cell); el('rows').append(row);
     }
     el('message').textContent = data.jobs.length ? `Sessiehistorie ${offset+1}–${offset+data.jobs.length}` : 'Geen opgeslagen sessies.';
     el('previous').disabled=offset===0; el('next').disabled=!data.has_more || offset+limit>10000;
-  } catch (error) { el('message').textContent=error.message; }
+  } catch { el('message').textContent=failureMessage; }
   finally { el('refresh').disabled=false; }
 }
 el('refresh').onclick=load; el('previous').onclick=()=>{offset=Math.max(0,offset-limit);load();}; el('next').onclick=()=>{offset+=limit;load();}; load();

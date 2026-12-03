@@ -41,13 +41,31 @@ def workflow(source):
     if source == 'topdesk':
         w['settings']['executionTimeout'] = 72000
         w['nodes'] += [node('Only new claim', 'code', {'jsCode': 'return $input.all().filter(item => item.json.claimed === true);'}, 500, 2),
+                       http('Start TOPdesk session', '/start/topdesk',
+                            '={{ JSON.stringify({day: $("Claim nightly run").first().json.day, owner: $("Claim nightly run").first().json.owner}) }}', 625),
+                       node('Require TOPdesk session acknowledgement', 'code',
+                            {'jsCode': "if($json.started!==true)throw new Error('TOPdesk session start was not durably acknowledged');return $input.all();"}, 700, 2),
                        node('Run existing TOPdesk ingest', 'executeWorkflow',
-                            {'workflowId': {'__rl': True, 'mode': 'list', 'value': '3d74c6d5-0475-4b79-9f11-2a876fd1c001',
-                                            'cachedResultName': 'TOPdesk - Ingest Knowledge Items'},
-                             'options': {'waitForSubWorkflow': True}}, 750, 1.3,
-                            alwaysOutputData=True, onError='continueErrorOutput')]
+                             {'workflowId': {'__rl': True, 'mode': 'list', 'value': '3d74c6d5-0475-4b79-9f11-2a876fd1c001',
+                                             'cachedResultName': 'TOPdesk - Ingest Knowledge Items'},
+                              'workflowInputs': {'mappingMode': 'defineBelow', 'value': {
+                                  'nightly_day': '={{ $("Claim nightly run").first().json.day }}',
+                                  'nightly_owner': '={{ $("Claim nightly run").first().json.owner }}'},
+                                  'attemptToConvertTypes': False, 'convertFieldsToString': False},
+                              'options': {'waitForSubWorkflow': True}}, 750, 1.3,
+                             alwaysOutputData=True, onError='continueErrorOutput')]
         connect(w, 'Claim nightly run', 'Only new claim')
-        connect(w, 'Only new claim', 'Run existing TOPdesk ingest')
+        connect(w, 'Only new claim', 'Start TOPdesk session')
+        connect(w, 'Start TOPdesk session', 'Require TOPdesk session acknowledgement')
+        connect(w, 'Require TOPdesk session acknowledgement', 'Run existing TOPdesk ingest')
+        # Start retries are safe only under the owner-bound idempotent contract.
+        start = next(n for n in w['nodes'] if n['name'] == 'Start TOPdesk session')
+        start.update(retryOnFail=True, maxTries=3, waitBetweenTries=1000,
+                     onError='continueErrorOutput')
+        connect(w, 'Start TOPdesk session', 'Compact TOPdesk error', 1)
+        ack = next(n for n in w['nodes'] if n['name'] == 'Require TOPdesk session acknowledgement')
+        ack['onError'] = 'continueErrorOutput'
+        connect(w, ack['name'], 'Compact TOPdesk error', 1)
         for status in ('success', 'error'):
             name = 'Record ' + status
             compact = 'Compact TOPdesk ' + status
@@ -56,8 +74,13 @@ def workflow(source):
             w['nodes'].append(node(compact, 'code', {'jsCode': 'return [{json:{status:"' + status + '"}}];'}, 900, 2))
             body = '={{ JSON.stringify({day: $("Claim nightly run").first().json.day, owner: $("Claim nightly run").first().json.owner, status: "' + status + '"}) }}'
             w['nodes'].append(http(name, '/finish/topdesk', body, 1000))
+            w['nodes'][-1].update(retryOnFail=True, maxTries=3, waitBetweenTries=1000)
             connect(w, 'Run existing TOPdesk ingest', compact, 0 if status == 'success' else 1)
             connect(w, compact, name)
+            if status == 'success':
+                w['nodes'].append(node('Require complete TOPdesk finish', 'code', {'jsCode':
+                    "if($json.finished!==true||$json.status!=='success')throw new Error('TOPdesk run is incomplete or finish was not durably acknowledged');return $input.all();"}, 1250, 2))
+                connect(w, name, 'Require complete TOPdesk finish')
         w['nodes'].append(node('Report TOPdesk failure', 'stopAndError',
                               {'errorMessage': 'TOPdesk nightly ingest failed; see child execution and dispatcher ledger.'}, 1250))
         connect(w, 'Record error', 'Report TOPdesk failure')
