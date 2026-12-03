@@ -1,0 +1,93 @@
+/* The document viewer (document-viewer.js): a panel over the page with a
+   thin bar and the document under it. */
+
+.gc-doc-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.gc-doc-viewer-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(960px, 94vw);
+  height: 92vh;
+  overflow: hidden;
+  background: #f1f5f9;
+  border-radius: 12px;
+  box-shadow: 0 16px 50px rgba(15, 23, 42, 0.35);
+}
+
+/* Close at the left, the title in the middle, download at the right. */
+.gc-doc-viewer-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  color: #0f172a;
+  background: #fff;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.gc-doc-viewer-title {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gc-doc-viewer-close {
+  justify-self: start;
+  border: none;
+  background: transparent;
+  font-size: 16px;
+  line-height: 1;
+  color: inherit;
+  cursor: pointer;
+}
+
+.gc-doc-viewer-download {
+  justify-self: end;
+  font-size: 13px;
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.gc-doc-viewer-close:focus-visible,
+.gc-doc-viewer-download:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+/* PDF.js needs the element that scrolls the pages to be positioned
+   absolutely, so it fills this one. */
+.gc-doc-viewer-body {
+  position: relative;
+  flex: 1;
+}
+
+.gc-doc-viewer-pages {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+}
+
+.dark .gc-doc-viewer-panel {
+  background: #1f2937;
+}
+
+.dark .gc-doc-viewer-bar {
+  color: #f9fafb;
+  background: #111827;
+  border-bottom-color: #374151;
+}
+
+.dark .gc-doc-viewer-download {
+  color: #93c5fd;
+}
