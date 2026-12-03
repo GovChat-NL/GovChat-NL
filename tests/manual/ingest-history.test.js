@@ -70,9 +70,17 @@ test('independent proxy schemas preserve measured scope and unknown legacy, atte
   assert.equal(rows[2].session.coverage.scoped_complete, true);
   for (const row of rows.slice(2)) {
     assert.ok(Object.values(row.corpus).every(v => v === null));
-    for (const key of ['attempts', 'failed_attempts', 'retries', 'new', 'updated', 'deleted', 'snapshot_delta', 'performance']) assert.equal(row.session[key], null);
+    for (const key of ['new', 'updated', 'deleted', 'snapshot_delta', 'performance']) assert.equal(row.session[key], null);
     assert.equal(row.session.coverage.corpus_complete, null);
   }
+  for (const row of rows.slice(2, 5))
+    for (const key of ['attempts', 'failed_attempts', 'completed_attempts', 'unfinished_attempts', 'retries']) assert.equal(row.session[key], null);
+  for (const key of ['attempts', 'failed_attempts', 'completed_attempts', 'unfinished_attempts', 'retries'])
+    assert.equal(rows[5].session[key], require('./ingest-history-fixture.json')[5].session[key]);
+  assert.equal(rows[5].session.failures, 5, 'stage failures are distinct from failed attempts');
+  assert.equal(rows[6].session.failed_attempts, 0);
+  assert.equal(rows[6].session.unfinished_attempts, 0);
+  assert.equal(rows[6].session.retries, 0);
   assert.equal(rows[3].ended_at, null);
   assert.equal(rows[3].duration_seconds, null);
   assert.equal(rows[3].session.task_seconds, null);

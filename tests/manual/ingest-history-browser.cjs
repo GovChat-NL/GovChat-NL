@@ -34,7 +34,7 @@ const jobs = require('./ingest-history-fixture.json');
         await page.waitForURL(base + '/ingest-history');
         await page.locator('#message').filter({ hasText: /Sessiehistorie/ }).waitFor();
         const rows = page.locator('#rows tr');
-        assert.equal(await rows.count(), 5);
+        assert.equal(await rows.count(), 7);
         assert.match(await rows.nth(0).innerText(), /inventarisatie \/ bronscan/);
         assert.match(await rows.nth(0).innerText(), /Terminale paginatie: nee/);
         assert.match(await rows.nth(0).innerText(), /page_budget/);
@@ -54,6 +54,21 @@ const jobs = require('./ingest-history-fixture.json');
         assert.match(await rows.nth(4).innerText(), /Bevestigde writes: onbekend/);
         assert.match(await rows.nth(4).innerText(), /Scope compleet: onbekend/);
         assert.match(await rows.nth(4).innerText(), /Gemeten sessie: onbekend \(legacy status is geen meting\)/);
+        // Assert visible cells, not hidden JSON details or API-only measurements.
+        for (const index of [2, 3, 4]) {
+          const work = await rows.nth(index).locator('td').nth(5).innerText();
+          for (const label of ['Logische taakpogingen', 'Voltooide taakpogingen', 'Mislukte taakpogingen', 'Onafgeronde taakpogingen', 'Delivery-retries (geen werkpogingen)'])
+            assert.ok(work.includes(label + ': onbekend'), 'unmeasured attempts stay unknown');
+        }
+        const measured = rows.nth(5).locator('td').nth(5);
+        assert.equal(await measured.isVisible(), true);
+        for (const text of ['Bevestigde writes: 4', 'Artikelen: 3 / bijlagen: 1', 'Logische taakpogingen: 6', 'Voltooide taakpogingen: 3', 'Mislukte taakpogingen: 2', 'Onafgeronde taakpogingen: 1', 'Delivery-retries (geen werkpogingen): 4', 'Stage-fouten: 5'])
+          assert.ok((await measured.innerText()).includes(text), text);
+        assert.equal(await rows.nth(5).locator('td').nth(4).innerText(), 'onbekend / onbekend / onbekend', 'writes are not mutation counts');
+        const zero = await rows.nth(6).locator('td').nth(5).innerText();
+        for (const text of ['Bevestigde writes: 0', 'Logische taakpogingen: 1', 'Voltooide taakpogingen: 1', 'Mislukte taakpogingen: 0', 'Onafgeronde taakpogingen: 0', 'Delivery-retries (geen werkpogingen): 0'])
+          assert.ok(zero.includes(text), 'measured zero is not unknown: ' + text);
+        assert.match(await page.locator('body > p').nth(1).innerText(), /herhaalde eventleveringen, geen nieuwe werkpogingen/);
         for (const index of [1, 2, 3]) await rows.nth(index).locator('summary').click();
         assert.match(await rows.nth(1).innerText(), /rate_limited/);
         assert.match(await rows.nth(3).innerText(), /attachment_extract/);
