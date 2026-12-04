@@ -19,8 +19,6 @@ function createTemplateRepository(pool, defaultSettings = {}) {
 
   async function insertVersion(db, templateId, flow, note = "") {
     const docIds = [...new Set((flow.steps || []).flatMap((s) => s.document_ids || []).map(requireId))];
-    const { rows: deleted } = await db.query("SELECT filename FROM documents WHERE id = ANY($1::int[]) AND NOT available", [docIds]);
-    if (deleted.length) throw new HttpError(400, `Vink eerst de verwijderde document(en) uit: ${deleted.map((d) => d.filename).join(", ")}`);
     const { rows } = await db.query(
       `INSERT INTO template_versions (template_id, version, note, snapshot)
        SELECT $1, COALESCE(MAX(version), 0) + 1, $2, $3::jsonb FROM template_versions WHERE template_id = $1 RETURNING *`,
