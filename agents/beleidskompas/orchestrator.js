@@ -47,20 +47,20 @@ const { stepFromTemplate } = require('./template');
 const MESSAGES = {
   // The page asked for a report of a substep that does not exist.
   unknown_step:
-    'Beleidskompas kon niet bepalen voor welke stap dit bericht is en heeft het daarom niet beantwoord. ' +
-    'Stel je vraag opnieuw vanaf de Beleidskompas-pagina, met een stap gekozen.',
+    'Beleidskompas weet niet bij welke deelstap dit bericht hoort en heeft het daarom niet beantwoord. ' +
+    'Kies een stap op de Beleidskompas-pagina en stel je vraag opnieuw.',
   // The store is not set up, or the request names no conversation or user.
-  store_missing: 'Beleidskompas kan zijn opslag niet gebruiken en heeft dit bericht daarom niet beantwoord. Meld dit bij de beheerder.',
+  store_missing: 'Beleidskompas kan zijn opslag niet gebruiken. Meld dit bij de beheerder.',
   // The store or the template could not be read, or the message of the user
   // could not be stored.
-  store_failed: 'De opslag van Beleidskompas gaf een fout. Dit bericht is daarom niet beantwoord; probeer het later opnieuw.',
+  store_failed: 'Beleidskompas kon zijn gegevens niet ophalen of opslaan. Probeer het zo opnieuw.',
   // Goes in front of an answer that could not be stored.
-  store_warning: 'Let op: de opslag van Beleidskompas gaf een fout. Dit antwoord is mogelijk niet bewaard.',
+  store_warning: 'Let op: dit antwoord is mogelijk niet bewaard en ontbreekt dan als je de casus later opent.',
   // The orchestrator failed or said nothing.
-  no_answer: 'Beleidskompas kon dit bericht niet beantwoorden. Probeer het later opnieuw.',
+  no_answer: 'Beleidskompas gaf geen antwoord. Probeer het zo opnieuw.',
   // The referral to the kennisteam. {{email}} is the address from the
   // template, {{topic}} what the user needs help with (" bij …", or nothing).
-  referral: 'Wil je hulp{{topic}}? Dan kun je altijd contact opnemen met het kennisteam: {{email}}',
+  referral: 'Wil je hulp{{topic}}? Neem dan contact op met het kennisteam: {{email}}',
 };
 
 // The tool with which the orchestrator refers the user to the kennisteam.
