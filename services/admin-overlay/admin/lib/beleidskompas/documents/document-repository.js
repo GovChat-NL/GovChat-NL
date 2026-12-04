@@ -258,13 +258,14 @@ function createDocumentRepository(pool) {
   }
 
   /** A document with its file in `content`, as a user opens it from case
-   *  `caseId`. The case has to be of `userId`, and the document of the
-   *  library or of that case. */
+   *  `caseId`. The case has to be of `userId`, and the document of that
+   *  case or a library document of the live version. */
   async function getCaseFile({ caseId, userId, documentId }) {
     const { rows } = await pool.query(
       `SELECT d.filename, d.content_type AS mime_type, d.content FROM documents d
        JOIN cases c ON c.id = $2 AND c.user_id = $3
-       WHERE d.id = $1 AND (d.case_id IS NULL OR d.case_id = c.id)`,
+       WHERE d.id = $1 AND (d.case_id = c.id OR (d.case_id IS NULL AND EXISTS (
+         SELECT 1 FROM version_documents vd JOIN live ON live.version_id = vd.version_id WHERE vd.document_id = d.id)))`,
       [requireId(documentId), String(caseId), String(userId)],
     );
     if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
