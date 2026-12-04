@@ -161,7 +161,7 @@ function docPreview(doc, { store, reloadDocs }) {
             .map((t) => ({ name: t.name, versions: t.versions.filter((v) => (v.snapshot.steps || []).some((s) => api.stepDocumentIds(s).has(doc.id))).sort((a, b) => a.version - b.version) }))
             .filter((t) => t.versions.length);
           const ok = await askConfirm({
-            title: "Document verwijderen",
+            title: "Document verwijderen?",
             body: [
               h("p", {}, "Weet je zeker dat je ", h("u", {}, doc.filename), " wilt verwijderen?"),
               templates.length ? h("p", {}, "Het document wordt gebruikt in de volgende templates. Na het verwijderen kun je deze versies niet meer live zetten:") : null,
