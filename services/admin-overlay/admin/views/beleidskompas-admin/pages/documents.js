@@ -1,6 +1,6 @@
 // Document library: the template's documents in a Finder list, with a wide preview.
 import * as api from "../api.js";
-import { h, icon, toast, askText, formatDate, formatBytes } from "../dom.js";
+import { h, icon, toast, askText, askConfirm, formatDate, formatBytes } from "../dom.js";
 import { finder } from "../components/finder.js";
 
 // How the index_status of a document shows: the text and the look of its badge.
@@ -19,7 +19,8 @@ const canUpload = (file) => UPLOAD_FORMATS.some((format) => file.name.toLowerCas
 const REFRESH_EVERY_MS = 3000;
 let refreshTimer = null;
 
-const isBusy = (doc) => doc.index_status === "pending" || doc.index_status === "indexing";
+// A deleted document is never indexed again, so it is never busy.
+const isBusy = (doc) => doc.available && (doc.index_status === "pending" || doc.index_status === "indexing");
 const statusesOf = (docs) => docs.map((doc) => `${doc.id}:${doc.index_status}`).join();
 const onThisPage = () => location.hash.includes("editor/documents");
 
@@ -44,7 +45,7 @@ function watchIndexing(store, render) {
 }
 
 export function renderDocuments({ store, render }) {
-  const docs = store.documents;
+  const docs = store.documents.filter((d) => d.available);
   const ui = store.ui;
   const selected = docs.find((d) => d.id === ui.docId) || null;
 
@@ -169,11 +170,27 @@ function docPreview(doc, { store, reloadDocs }) {
       {
         class: "btn btn-small btn-danger",
         onClick: async () => {
-          if (!confirm(`“${doc.filename}” verwijderen?`)) return;
+          // The saved versions that tick the document, per template.
+          const templates = store.templates
+            .map((t) => ({ name: t.name, versions: t.versions.filter((v) => (v.snapshot.steps || []).some((s) => api.stepDocumentIds(s).has(doc.id))).sort((a, b) => a.version - b.version) }))
+            .filter((t) => t.versions.length);
+          const ok = await askConfirm({
+            title: "Document verwijderen?",
+            body: [
+              h("p", {}, "Weet je zeker dat je ", h("u", {}, doc.filename), " wilt verwijderen?"),
+              templates.length ? h("p", {}, "Het document wordt gebruikt in de volgende templates. Na het verwijderen kun je deze versies niet meer live zetten:") : null,
+              templates.length ? h("ul", {}, templates.map((t) => h("li", {}, h("strong", {}, t.name), `: ${t.versions.map((v) => `v${v.version}`).join(", ")}`))) : null,
+            ],
+            confirm: "Verwijderen",
+          });
+          if (!ok) return;
           try {
             await api.deleteDocument(doc.id);
+            toast(`Document “${doc.filename}” verwijderd.`, "success");
             store.ui.docId = null;
             await reloadDocs();
+            if (!store.documents.some((d) => d.id === doc.id))
+              for (const s of store.flow.steps) if (s.document_ids) s.document_ids = s.document_ids.filter((id) => String(id) !== doc.id);
           } catch (err) {
             toast(`Verwijderen mislukt: ${err.message}`, "error");
           }

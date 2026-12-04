@@ -53,9 +53,9 @@ function flowOf(tpl) {
   return tpl ? structuredClone(newestVersion(tpl)?.snapshot || store.state.default_flow) : null;
 }
 
+// Also without a selected template: Deploy checks the versions against the library.
 async function loadDocuments() {
-  const tpl = template();
-  store.documents = tpl ? await api.listDocuments() : [];
+  store.documents = await api.listDocuments();
 }
 
 export async function reload() {

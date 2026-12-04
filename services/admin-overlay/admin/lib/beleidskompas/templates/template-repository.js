@@ -3,6 +3,7 @@
 const { HttpError, FOREIGN_KEY_VIOLATION } = require("../shared/errors");
 const { requireId } = require("../shared/ids");
 const { inTransaction } = require("../shared/transaction");
+const { DELETE_UNUSED } = require("../documents/document-repository");
 
 const versionView = (v) => ({
   id: String(v.id), version: v.version, note: v.note, snapshot: v.snapshot,
@@ -100,6 +101,8 @@ function createTemplateRepository(pool, defaultSettings = {}) {
       await db.query("LOCK TABLE live IN EXCLUSIVE MODE");
       const { rows } = await db.query("SELECT snapshot FROM template_versions WHERE id = $1 AND template_id = $2", [requireId(versionId), requireId(templateId)]);
       if (!rows[0]) throw new HttpError(404, "Versie niet gevonden voor dit template");
+      const deleted = await db.query("SELECT 1 FROM version_documents vd JOIN documents d ON d.id = vd.document_id WHERE vd.version_id = $1 AND NOT d.available LIMIT 1", [versionId]);
+      if (deleted.rows[0]) throw new HttpError(409, "Deze versie verwijst naar een verwijderd document en kan niet live gaan");
       await db.query("INSERT INTO live (template_id, version_id) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET template_id = EXCLUDED.template_id, version_id = EXCLUDED.version_id", [templateId, versionId]);
       await publish(rows[0].snapshot, String(versionId));
       return rows[0].snapshot;
@@ -117,6 +120,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
       await db.query("DELETE FROM version_documents WHERE version_id IN (SELECT id FROM template_versions WHERE template_id = $1)", [id]);
       await db.query("DELETE FROM template_versions WHERE template_id = $1", [id]);
       await db.query("DELETE FROM templates WHERE id = $1", [id]);
+      await db.query(DELETE_UNUSED);
     });
   }
 
