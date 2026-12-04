@@ -31,7 +31,11 @@ test("general feedback is stored with the e-mail address of the logged-in user, 
   assert.match(calls[0].sql, /^DELETE FROM general_feedback/);
   assert.deepEqual(calls[0].params, [365]);
   assert.match(calls[1].sql, /^INSERT INTO general_feedback/);
-  assert.deepEqual(calls[1].params, ["a@example.nl", "Knop werkt niet"]);
+  // Without a category the feedback is general.
+  assert.deepEqual(calls[1].params, ["a@example.nl", "Knop werkt niet", "generic"]);
+
+  await handlers.submit({ email: "a@example.nl", body: { text: "Stap 2 is onduidelijk", category: "process" } });
+  assert.deepEqual(calls[3].params, ["a@example.nl", "Stap 2 is onduidelijk", "process"]);
 });
 
 test("it refuses a sender who is not logged in or sends no text, without touching the database", async () => {
@@ -39,6 +43,7 @@ test("it refuses a sender who is not logged in or sends no text, without touchin
   const handlers = createGeneralFeedbackHandlers({ getQuery: () => query });
   assert.equal((await handlers.submit({ email: null, body: { text: "x" } })).status, 401);
   assert.equal((await handlers.submit({ email: "a@example.nl", body: { text: "   " } })).status, 400);
+  assert.equal((await handlers.submit({ email: "a@example.nl", body: { text: "x", category: "anders" } })).status, 400);
   assert.equal(calls.length, 0);
 });
 

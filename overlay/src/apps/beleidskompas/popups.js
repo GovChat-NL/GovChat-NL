@@ -1,19 +1,24 @@
 // The pop-ups of the Beleidskompas screen: the preview of a source, the
-// explanation of a step and the general feedback form, plus the source chip that opens the preview
-// (the chips appear under a chat message and in the step card).
+// explanation of a step and the general feedback form.
 
-import { escapeAttr, escapeHTML } from "../../shared/html.js";
-import { citationLabel } from "./format.js";
+import { escapeHTML } from "../../shared/html.js";
+import { passageHTML } from "./format/citations.js";
 import { fetchOwnEmail, sendBeleidskompasGeneralFeedback } from "./beleidskompas-api.js";
 
-/** Shows what the assistant read in the document of a source. */
-export function openCitationPreview(citation) {
+/** Shows the passages of a source: what the assistant used from the
+ *  document, with the piece it used marked. */
+export function openSourcePreview(source) {
   const existing = document.getElementById("gc-bk-doc-preview");
   if (existing) existing.remove();
 
-  const passages = citation.passages.map((passage) => {
-    const place = [passage.heading, passage.location].filter(Boolean).join(" · ");
-    return `${place ? `<h5>${escapeHTML(place)}</h5>` : ""}<p class="gc-bk-doc-passage">${escapeHTML(passage.text)}</p>`;
+  const passages = source.passages.map((passage) => {
+    // Above the passage: the number of the citation, the heading, and at
+    // the right edge the page.
+    const numberHTML = `<span class="gc-bk-doc-number">${passage.number}</span>`;
+    const headingHTML = `<span class="gc-bk-doc-heading">${escapeHTML(passage.heading || "")}</span>`;
+    const locationHTML = `<span class="gc-bk-doc-location">${escapeHTML(passage.location || "")}</span>`;
+    const placeHTML = `<div class="gc-bk-doc-place">${numberHTML}${headingHTML}${locationHTML}</div>`;
+    return `<div class="gc-bk-doc-cited">${placeHTML}<p class="gc-bk-doc-passage">${passageHTML(passage)}</p></div>`;
   });
 
   const modal = document.createElement("div");
@@ -23,8 +28,8 @@ export function openCitationPreview(citation) {
     <div class="gc-bk-doc-dialog" role="dialog" aria-modal="true" aria-label="Bron">
       <div class="gc-bk-doc-head">
         <div>
-          <div class="gc-bk-doc-title">${escapeHTML(citation.filename)}</div>
-          <div class="gc-bk-doc-meta">Wat de assistent voor deze uitwerking in dit document heeft gelezen</div>
+          <div class="gc-bk-doc-title">${escapeHTML(source.filename)}</div>
+          <div class="gc-bk-doc-meta">Wat de assistent uit dit document heeft gebruikt</div>
         </div>
         <button type="button" class="gc-bk-doc-close" aria-label="Sluiten">✕</button>
       </div>
@@ -72,7 +77,8 @@ export function openStepInfo(step) {
 }
 
 /** The general feedback form: free text about Beleidskompas as a whole,
- *  sent with the user's e-mail address (which the form says). */
+ *  with what it is about (general, the process or the app), sent with the
+ *  user's e-mail address (which the form says). */
 export function openGeneralFeedback() {
   document.getElementById("gc-bk-doc-preview")?.remove();
 
@@ -89,6 +95,12 @@ export function openGeneralFeedback() {
         <button type="button" class="gc-bk-doc-close" aria-label="Sluiten">✕</button>
       </div>
       <form class="gc-bk-doc-body gc-bk-general-feedback">
+        <fieldset class="gc-bk-feedback-category">
+          <legend>Waar gaat je feedback over?</legend>
+          <label><input type="radio" name="category" value="generic" checked /> Algemeen</label>
+          <label><input type="radio" name="category" value="process" /> Proces</label>
+          <label><input type="radio" name="category" value="app" /> App</label>
+        </fieldset>
         <textarea class="gc-bk-feedback-comment" rows="6" maxlength="2000" required aria-label="Je feedback" placeholder="Je feedback"></textarea>
         <p data-note>Je e-mailadres wordt meegestuurd, zodat een beheerder per e-mail kan reageren.</p>
         <p data-status role="status" hidden></p>
@@ -123,7 +135,7 @@ export function openGeneralFeedback() {
     send.disabled = true;
     status.hidden = true;
     try {
-      await sendBeleidskompasGeneralFeedback(text);
+      await sendBeleidskompasGeneralFeedback(text, new FormData(form).get("category"));
       form.innerHTML = "<p>Bedankt, je feedback is verstuurd.</p>";
     } catch (err) {
       status.textContent = `Versturen mislukt (${String(err?.message || err)}), probeer opnieuw.`;
@@ -154,22 +166,4 @@ function wireModal(modal) {
     if (e.target === modal) close();
   });
   modal.querySelector(".gc-bk-doc-close")?.focus();
-}
-
-export function citationButtonHTML(citation) {
-  const pages = citationLabel(citation);
-  return `<button type="button" class="gc-bk-citation-btn" data-doc-id="${escapeAttr(citation.id)}" title="${escapeAttr(
-    citation.filename,
-  )}"><span class="gc-bk-citation-file">${escapeHTML(citation.filename)}</span>${
-    pages ? `<span class="gc-bk-citation-meta">${escapeHTML(pages)}</span>` : ""
-  }</button>`;
-}
-
-/** Click listener for a list of source chips. `citations` are the sources
- *  the chips were made from. */
-export function openCitationFromClick(e, citations) {
-  const btn = e.target.closest(".gc-bk-citation-btn");
-  if (!btn) return;
-  const citation = citations.find((candidate) => candidate.id === btn.getAttribute("data-doc-id"));
-  if (citation) openCitationPreview(citation);
 }

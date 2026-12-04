@@ -22,6 +22,9 @@ async function librechatEmailFromBearer(req, { baseUrl, fetchImpl = fetch }) {
   return (await resp.json()).email;
 }
 
+// What a feedback item can be about. The first is the default.
+const CATEGORIES = ["generic", "process", "app"];
+
 function createGeneralFeedbackHandlers({ getQuery, retentionDays = 365 }) {
   const unavailable = { status: 503, body: { error: "Feedback kan nu niet worden opgeslagen" } };
 
@@ -30,11 +33,13 @@ function createGeneralFeedbackHandlers({ getQuery, retentionDays = 365 }) {
     if (!email) return { status: 401, body: { error: "Niet ingelogd" } };
     const text = String((body && body.text) || "").trim().slice(0, 2000);
     if (!text) return { status: 400, body: { error: 'Veld "text" is verplicht' } };
+    const category = (body && body.category) || CATEGORIES[0];
+    if (!CATEGORIES.includes(category)) return { status: 400, body: { error: 'Veld "category" is ongeldig' } };
     const query = getQuery();
     if (!query) return unavailable;
 
     await query(PURGE_SQL, [retentionDays]);
-    await query("INSERT INTO general_feedback (email, text) VALUES ($1, $2)", [email, text]);
+    await query("INSERT INTO general_feedback (email, text, category) VALUES ($1, $2, $3)", [email, text, category]);
     return { status: 201, body: { ok: true } };
   }
 
@@ -43,7 +48,7 @@ function createGeneralFeedbackHandlers({ getQuery, retentionDays = 365 }) {
     if (!query) return unavailable;
     await query(PURGE_SQL, [retentionDays]);
     const { rows } = await query(
-      "SELECT id::text, email, text, created_at FROM general_feedback ORDER BY created_at DESC, id DESC",
+      "SELECT id::text, email, text, category, created_at FROM general_feedback ORDER BY created_at DESC, id DESC",
       [],
     );
     return { status: 200, body: { items: rows.map((r) => ({ ...r, created_at: new Date(r.created_at).toISOString() })) } };

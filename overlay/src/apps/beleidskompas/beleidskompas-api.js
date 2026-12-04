@@ -53,11 +53,11 @@ export async function fetchOwnEmail() {
 /** Sends general feedback (free text about Beleidskompas as a whole) to the
  *  admin. Not anonymous: the admin looks up the sender's e-mail address from
  *  the access token, so an admin can reply. */
-export async function sendBeleidskompasGeneralFeedback(text) {
+export async function sendBeleidskompasGeneralFeedback(text, category) {
   const resp = await librechatFetch("/govchat-api/beleidskompas-general-feedback", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify({ text, category }),
   });
   if (!resp.ok) {
     const data = await resp.json().catch(() => ({}));
@@ -273,6 +273,15 @@ export async function fetchCaseState(caseId) {
   return resp.json();
 }
 
+/** The citations of a case: what the markers in its reports and answers
+ *  point to. */
+export async function fetchCaseCitations(caseId) {
+  const resp = await fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/citations`, { cache: "no-store" });
+  if (!resp.ok) throw new Error(`Kon de bronnen van de casus niet ophalen (HTTP ${resp.status}).`);
+  const { citations } = await resp.json();
+  return Array.isArray(citations) ? citations : [];
+}
+
 /** Turns the state from the store into what the screen works with: the
  *  report per substep (`results`, in the shape of the step cards), the
  *  chat messages and the substep with the newest report
@@ -283,7 +292,7 @@ export function readCaseState(state) {
   let newest = "";
   for (const [substepId, report] of Object.entries(state?.reports || {})) {
     const updatedAt = String(report.created_at || "");
-    results[substepId] = { report_text: String(report.text || ""), citations: report.citations || [], retrieval_trace: report.retrieval_trace || null, updated_at: updatedAt };
+    results[substepId] = { report_text: String(report.text || ""), retrieval_trace: report.retrieval_trace || null, updated_at: updatedAt };
     if (updatedAt >= newest) {
       newest = updatedAt;
       lastReportSubstepId = substepId;

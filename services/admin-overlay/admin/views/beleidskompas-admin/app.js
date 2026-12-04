@@ -31,7 +31,7 @@ export const store = {
   documents: [],
   answerFeedback: null,
   generalFeedback: null,
-  ui: { docId: null, stepId: null, fbTemplate: "all", fbVersion: "all", fbPeriod: "30", fbFrom: "", fbTo: "", depTemplate: null, depVersion: null },
+  ui: { docId: null, stepId: null, fbTemplate: "all", fbVersion: "all", fbPeriod: "30", fbCategory: "all", fbFrom: "", fbTo: "", depTemplate: null, depVersion: null },
 };
 
 export const template = () => store.templates.find((t) => t.id === store.templateId) || null;

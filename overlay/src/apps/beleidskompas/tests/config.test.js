@@ -16,17 +16,15 @@ const STEPS_DATA = {
 test("the step configuration wins over the app's config, which wins over the defaults", () => {
   const defaults = buildConfig(null, null, STEPS_DATA);
   assert.equal(defaults.title, "");
-  assert.ok(defaults.specialistTeam.length > 0);
   assert.deepEqual(defaults.steps.map((s) => s.id), ["stap1", "stap2"]);
 
   const config = buildConfig(
-    { config: { title: " Uit apps.json ", specialist_team: "Team A" } },
+    { config: { title: " Uit apps.json " } },
     { title: "Uit de stappenconfig", disclaimer: " Let op " },
     STEPS_DATA,
   );
   assert.equal(config.title, "Uit de stappenconfig");
   assert.equal(config.disclaimer, "Let op");
-  assert.equal(config.specialistTeam, "Team A");
 });
 
 test("the steps and substeps come from steps.json; the texts around a step from the configuration, else from the defaults", () => {

@@ -4,12 +4,12 @@
 // redraw (subscribe/changed), so code that changes the state does not need
 // to know which parts show it.
 
-import { normalizeCitations } from "./format.js";
+import { citationsInText } from "./format/citations.js";
 
 const CONVERSATION_STORAGE_KEY = "gc_bk_conversation_id";
 
 function emptyResult() {
-  return { report_text: "", citations: [], retrieval_trace: null, updated_at: "" };
+  return { report_text: "", retrieval_trace: null, updated_at: "" };
 }
 
 function emptyResults(substeps) {
@@ -31,7 +31,6 @@ function createMessage(role, text, meta = {}) {
     role,
     text: String(text || "").trim(),
     ts: meta.ts || new Date().toISOString(),
-    citations: normalizeCitations(meta.citations),
     retrieval_trace: meta.retrieval_trace || null,
     agent: meta.agent ? String(meta.agent) : null,
     substepId: String(meta.substepId || ""),
@@ -71,6 +70,9 @@ export function createStore(steps) {
     lastMessageId: null,
     messages: [createMessage("assistant", "Hallo! Ik ben je beleidsassistent. Beschrijf je casus en ik help je stap voor stap.", { notice: true })],
     results: emptyResults(substeps),
+    // The citations of the open case. A marker like [^3] in a report or an
+    // answer points to the citation with that number.
+    citations: [],
   };
 
   const listeners = new Map();
@@ -116,14 +118,31 @@ export function createStore(steps) {
     return Boolean(step && step.substeps.length && step.substeps.every((s) => substepDone(s.id)));
   }
 
-  /** Puts the reports as the store has them on the cards, all at once:
-   *  the ones given replace what there was, the others are empty again. */
-  function replaceResults(resultsById) {
-    state.results = emptyResults(substeps);
-    for (const [substepId, result] of Object.entries(resultsById || {})) {
-      if (substepId in state.results) state.results[substepId] = { ...emptyResult(), ...result, citations: normalizeCitations(result.citations) };
+  /**
+   * Replaces the reports and the citations of the open case by the ones
+   * read from the server, and redraws the step cards.
+   *
+   * - `resultsBySubstepId` has the report of every substep that has one,
+   *   under the id of the substep. A substep that is not in
+   *   `resultsBySubstepId` gets an empty report.
+   * - `citations` are the citations of the case. A marker like [^3] in a
+   *   report points to the citation with that number.
+   */
+  function replaceResults(resultsBySubstepId, citations = []) {
+    state.results = {};
+    for (const substep of substeps) {
+      // The report of the substep, or an empty report when it has none.
+      state.results[substep.id] = { ...emptyResult(), ...resultsBySubstepId?.[substep.id] };
     }
+
+    state.citations = citations;
     changed("steps");
+  }
+
+  /** The citations `text` points to with its markers, in the order of the
+   *  markers. */
+  function citationsOf(text) {
+    return citationsInText(text, state.citations);
   }
 
   function setAsking(substepId, { report = false } = {}) {
@@ -209,6 +228,7 @@ export function createStore(steps) {
     forgetRequest();
     state.lastMessageId = null;
     state.results = emptyResults(substeps);
+    state.citations = [];
     state.activeSubstep = 0;
     state.messages = [createMessage("assistant", "Nieuwe sessie gestart. Beschrijf je casus en we lopen de stappen samen door.", { notice: true })];
     setConversationId(null);
@@ -229,6 +249,7 @@ export function createStore(steps) {
     substepDone,
     stepDone,
     replaceResults,
+    citationsOf,
     setAsking,
     reportUnderWay,
     caseStarted,
