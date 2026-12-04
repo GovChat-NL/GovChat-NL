@@ -110,7 +110,7 @@ function openBeleidskompas(config, help) {
       // The stored case is gone or inaccessible (deleted, session expired):
       // forget it, so the next message does not fail on it again.
       store.setConversationId(null);
-      showError(`Kon vorige casus niet laden (${String(err?.message || err)}). Start een nieuwe chat.`);
+      showError(`Kon vorige casus niet laden: ${String(err?.message || err)} Start een nieuwe chat.`);
     });
   }
 }

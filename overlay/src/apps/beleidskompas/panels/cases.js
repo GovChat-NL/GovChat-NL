@@ -76,7 +76,7 @@ export function setupCases(store, { showError }) {
     try {
       await resumeConversation(conversationId);
     } catch (err) {
-      showError(`Kon deze casus niet laden (${String(err?.message || err)}).`);
+      showError(`Kon deze casus niet laden: ${String(err?.message || err)}`);
     }
   });
 
