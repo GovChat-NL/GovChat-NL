@@ -1469,6 +1469,39 @@
   outline-offset: 1px;
 }
 
+/* The card of a citation, shown at its number. The page places it; the
+   pointer goes through it, so it never takes the pointer from the number. */
+.gc-bk-ref-card {
+  position: fixed;
+  z-index: 10045;
+  width: max-content;
+  max-width: min(340px, calc(100vw - 16px));
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #0f172a;
+  background: #fff;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.18);
+  pointer-events: none;
+}
+
+.gc-bk-ref-card-source {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.gc-bk-ref-card-source strong {
+  color: #0f172a;
+}
+
+.gc-bk-ref-card-text {
+  margin: 6px 0 0;
+  padding-left: 8px;
+  border-left: 2px solid #93c5fd;
+}
+
 /* --- Modals (source preview and step explanation) ----------------------- */
 
 .gc-bk-doc-modal {
@@ -1796,6 +1829,20 @@
 .dark .gc-bk-ref:hover,
 .dark .gc-bk-ref:focus-visible {
   background: #1e3a8a;
+}
+
+.dark .gc-bk-ref-card {
+  color: #e5e7eb;
+  background: #111827;
+  border-color: #374151;
+}
+
+.dark .gc-bk-ref-card-source {
+  color: #9ca3af;
+}
+
+.dark .gc-bk-ref-card-source strong {
+  color: #f9fafb;
 }
 
 /* Not see-through: the lines of a piece overlap, and a see-through
