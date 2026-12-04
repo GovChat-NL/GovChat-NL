@@ -30,6 +30,9 @@ export const saveSettings = (settings) => request("POST", `${BASE}/settings`, se
 // Creating and saving do not deploy: the selected saved version goes live via Deploy.
 export const saveVersion = (templateId, flow, note) => request("POST", `${BASE}/templates/${templateId}/versions`, { flow, note });
 
+// Saves an earlier version again as the newest version; the server copies its content.
+export const restoreVersion = (tpl, versionId) => request("POST", `${BASE}/templates/${tpl.id}/versions/${versionId}/restore`);
+
 export const deployVersion = (tpl, versionId) => request("POST", `${BASE}/templates/${tpl.id}/versions/${versionId}/deploy`);
 
 // WIRED: DELETE /api/beleidskompas/templates/:id (409 when the template is live)

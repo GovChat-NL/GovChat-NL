@@ -33,6 +33,10 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
     const version = await repository.saveVersion(req.params.templateId, flow(req.body?.flow), req.body?.note);
     res.status(201).json({ ok: true, version });
   });
+  repositoryRoute("post", "/api/beleidskompas/templates/:templateId/versions/:versionId/restore", async (repository, req, res) => {
+    const version = await repository.restoreVersion(req.params.templateId, req.params.versionId);
+    res.status(201).json({ ok: true, version });
+  });
   repositoryRoute("post", "/api/beleidskompas/templates/:templateId/versions/:versionId/deploy", async (repository, req, res) => {
     const live = await repository.deployVersion(req.params.templateId, req.params.versionId, publishLive);
     res.json({ ok: true, live });
