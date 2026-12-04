@@ -8,12 +8,19 @@ import { passageHTML, placeInDocument } from "./format/citations.js";
 import { caseDocumentFileUrl, fetchOwnEmail, sendBeleidskompasGeneralFeedback } from "./beleidskompas-api.js";
 
 /** Shows a citation of case `caseId` in its document: the document viewer
- *  opens the document on the quote. When the document cannot be shown,
- *  because it is not a PDF or no longer there, `source` is shown as
- *  openSourcePreview shows it. */
+ *  opens the document on the quote. `source` is the source of the citation. */
 export function openCitation(citation, caseId, source) {
-  const url = caseDocumentFileUrl(caseId, citation.document_id);
-  openDocumentViewer({ url, filename: citation.filename, ...placeInDocument(citation) }).catch(() => openSourcePreview(source));
+  openSourceDocument(source, caseId, placeInDocument(citation));
+}
+
+/** Shows the document of a source of case `caseId` in the document viewer.
+ *  `place` is where the viewer opens it, as placeInDocument gives it;
+ *  without it the document opens at the start. When the document cannot be
+ *  shown, because it is not a PDF or no longer there, the source is shown
+ *  as openSourcePreview shows it. */
+export function openSourceDocument(source, caseId, place) {
+  const url = caseDocumentFileUrl(caseId, source.id);
+  openDocumentViewer({ url, filename: source.filename, ...place }).catch(() => openSourcePreview(source));
 }
 
 /** Shows the passages of a source: what the assistant used from the
