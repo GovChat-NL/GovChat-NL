@@ -43,6 +43,8 @@ function reasonOf(err) {
 // The failure texts of the orchestrator (MESSAGES in agents/beleidskompas/orchestrator.js) go to the notice, not the chat.
 const FAILED_ANSWER = /^(Beleidskompas weet niet bij welke deelstap|Beleidskompas kan zijn opslag niet|Beleidskompas kon zijn gegevens niet|Beleidskompas gaf geen antwoord)/;
 
+const CLOSE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>';
+
 const CHART_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>';
 
@@ -114,23 +116,29 @@ export function setupChat(store, { refreshState, versionId }) {
   let documentsTimer = null;
   let attachPanelOpen = false;
   const failedEl = requireElement("gc-bk-send-failed");
-  const failedTextEl = requireElement("gc-bk-send-failed-text");
-  const retryBtn = requireElement("gc-bk-send-retry");
-  // The request that got no answer (for the retry button) or an error of
-  // the page; null when there is neither.
-  let failed = null;
+  // The notices above the text field, newest last: a request that got no
+  // answer (with a retry button) or an error of the page (only a `text`).
+  let notices = [];
 
-  /** Shows above the text field why a request got no answer; null hides it.
-   *  A failure with only a `text` is an error of the page itself: it is
-   *  shown as is, without the retry button. */
+  function noticeText(n) {
+    if (n.text) return n.text;
+    const what = n.message ? "Je bericht is niet beantwoord" : `Deelstap ${n.substep.label} is niet uitgewerkt`;
+    return `${what}: ${n.reason}.`;
+  }
+
+  function renderNotices(next) {
+    notices = next;
+    failedEl.hidden = !notices.length;
+    failedEl.innerHTML = notices
+      .map((n, i) => `<div class="gc-bk-step-stale gc-bk-note"><span>${escapeHTML(noticeText(n))}</span>${n.text ? "" : `<button class="gc-bk-feedback-send" type="button" data-retry="${i}">Opnieuw proberen</button>`}<button class="gc-bk-head-btn" type="button" data-close="${i}" title="Sluiten" aria-label="Melding sluiten">${CLOSE_ICON}</button></div>`)
+      .join("");
+  }
+
+  /** Adds a notice above the text field, at most 2 and the same text once;
+   *  null clears them all. */
   function showFailure(next) {
-    failed = next;
-    failedEl.hidden = !failed;
-    if (!failed) return;
-    retryBtn.hidden = Boolean(failed.text);
-    if (failed.text) return void (failedTextEl.textContent = failed.text);
-    const what = failed.message ? "Je bericht is niet beantwoord" : `Deelstap ${failed.substep.label} is niet uitgewerkt`;
-    failedTextEl.textContent = `${what}: ${failed.reason}.`;
+    if (!next) return renderNotices([]);
+    renderNotices([...notices.filter((n) => noticeText(n) !== noticeText(next)), next].slice(-2));
   }
 
   function stepLabel(stepId) {
@@ -193,8 +201,8 @@ export function setupChat(store, { refreshState, versionId }) {
         errors.push(`Het document "${file.name}" is niet toegevoegd: ${reasonOf(err)}.`);
       }
     }
-    if (errors.length && state.session === session) showFailure({ text: errors.join(" "), session });
-    else if (failed?.text && failed.session === session) showFailure(null);
+    if (errors.length && state.session === session) errors.forEach((text) => showFailure({ text, session }));
+    else if (!errors.length) renderNotices(notices.filter((n) => !n.text || n.session !== session));
     if (added) attachPanelOpen = true;
     loadDocuments();
   }
@@ -243,7 +251,7 @@ export function setupChat(store, { refreshState, versionId }) {
     chatInputEl.placeholder = store.caseStarted()
       ? `Stel een vraag of reageer op deelstap ${store.activeSubstep().label}`
       : "Beschrijf je casus";
-    if (failed && failed.session !== state.session) showFailure(null);
+    if (notices.some((n) => n.session !== state.session)) showFailure(null);
     sendBtn.disabled = Boolean(state.asking);
     chatInputEl.disabled = Boolean(state.asking);
   }
@@ -347,9 +355,13 @@ export function setupChat(store, { refreshState, versionId }) {
     store.startNewSession();
     noteEl.hidden = false;
   });
-  retryBtn.addEventListener("click", () => {
-    if (!failed.message) return ask(failed.substep, "");
-    if (!chatInputEl.value.trim()) chatInputEl.value = failed.message;
+  failedEl.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    const n = btn && notices[Number(btn.dataset.close ?? btn.dataset.retry)];
+    if (!n) return;
+    if (btn.dataset.close) return renderNotices(notices.filter((x) => x !== n));
+    if (!n.message) return ask(n.substep, "");
+    if (!chatInputEl.value.trim()) chatInputEl.value = n.message;
     sendUserMessage();
   });
   sendBtn.addEventListener("click", sendUserMessage);
