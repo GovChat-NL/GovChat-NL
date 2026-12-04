@@ -1406,13 +1406,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  /* A chip stays on one line but must never run outside the card: long
-     document titles are cut off with an ellipsis (the full title is in the
-     title attribute and in the source preview). */
-  max-width: 100%;
+  /* A chip stays on one line and small: long document titles are cut off
+     with an ellipsis (the full title is in the title attribute and in the
+     document viewer). */
+  max-width: min(100%, 220px);
   min-width: 0;
   white-space: nowrap;
-  padding: 4px 9px;
+  padding: 2px 8px;
   font-size: 11px;
   color: #1e3a8a;
   background: #eff6ff;
@@ -1429,7 +1429,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .gc-bk-citation-meta {
