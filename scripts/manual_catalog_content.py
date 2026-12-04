@@ -107,6 +107,12 @@ LABEL = re.compile(r'(?:_title|_label|_prefix|_subject|_hover|_suggestion|_descr
 
 def explain(key, message, source, rules):
     """Return title, meaning, safe step, admin step, disposition and rationale."""
+    if source == 'services/admin-overlay/admin/lib/ingest-history.js' and key == 'invalid_response':
+        return ('Ingesthistorie niet beschikbaar',
+                'De alleen-lezen historieaanvraag heeft geen betrouwbaar resultaat. Dit bewijst niet dat ingest is mislukt of dat er geen documenten zijn. Onbekende of oudere metingen zijn geen nul. Een afgeronde sessie is geen bewijs van een volledig corpus; uitgeschakelde bijlagen vallen buiten de gemeten scope.',
+                'Vernieuw één keer als dat nodig is en meld aanhoudende onbeschikbaarheid met tijdstip en code. Start ingest niet opnieuw om alleen de historie te herstellen. Deel geen broninhoud, identifiers, hashes of toegangstokens.',
+                'Controleer de vaste historieverbindingsroute, de afzonderlijke alleen-lezen credential en de compatibiliteit van controller, worker en viewer. Beoordeel vastgelegde stage/reason-codes, retry- en dead-letterwachtrijen en onafgeronde pogingen via bevoegd beheer. Transport-, paginatie-, extractie-, embedding- of schrijffouten kunnen naast behouden bevestigde writes bestaan. write_unconfirmed is geen bevestigde write; missing_retained is geen bevestigde bronverwijdering. Een budgetgrens of incomplete status is geen volledige bronscan. Herhaal writes niet blind en verlaag geen validatie, authenticatie of limieten.',
+                'appendix', 'Interne adapterdiagnose achter de generieke historiemelding; beheerbetekenis expliciet begrensd, geen zelfstandige gebruikerscode.')
     low = key + ' ' + message
     if 'document-library' in source:
         admin = 'Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.'

@@ -41,7 +41,9 @@ const fetchTopdeskNode = nodeByName(ingest, '2. Fetch child knowledge items');
 const fetchTopdeskHeaders = fetchTopdeskNode.parameters.headerParameters.parameters;
 assert(fetchTopdeskHeaders.some((header) => header.name === 'Accept' && header.value === 'application/json'), 'TOPdesk list request must accept JSON');
 assert(fetchTopdeskHeaders.some((header) => header.name === 'Content-Type' && header.value === 'application/json'), 'TOPdesk list request must match the working sample Content-Type header');
-assert(fetchTopdeskNode.parameters.options.timeout === undefined, 'TOPdesk list request should not impose the previous 60-second timeout');
+assert(fetchTopdeskNode.parameters.options.timeout === 60000, 'TOPdesk inventory requests must have the reviewed bounded timeout');
+assert(fetchTopdeskNode.parameters.options.response.response.fullResponse === true, 'TOPdesk inventory must retain HTTP evidence');
+assert(fetchTopdeskNode.parameters.options.pagination.pagination.limitPagesFetched === true, 'TOPdesk inventory pagination must remain bounded');
 assert(nodeByName(ingest, '1b. Check Qdrant collection'), 'TOPdesk ingest must check for its Qdrant collection');
 assert(nodeByName(ingest, '1d. Create Qdrant collection'), 'TOPdesk ingest must create a missing Qdrant collection');
 assert(nodeByName(ingest, '1. Configuration (edit after import)').parameters.jsCode.includes("configuredRootKnowledgeItemNumber='KI 0975'"), 'TOPdesk root item number default is missing');
@@ -55,17 +57,21 @@ for (const nodeName of ['4a. Prepare article text', '6a. Build article point', '
   assert(nodeByName(ingest, nodeName).parameters.mode === 'runOnceForEachItem', `${nodeName} must process every incoming item independently`);
 }
 const attachmentNormalizer = nodeByName(ingest, '5b. Normalize attachments');
-const normalizeAttachments = new Function('$input', '$', attachmentNormalizer.parameters.jsCode);
+const normalizeAttachments = new Function('$input', '$', 'require', attachmentNormalizer.parameters.jsCode);
 const fakeParents = [
-  { json: { id: 'parent-1', _govchat: { includeAttachments: true } } },
-  { json: { id: 'parent-2', _govchat: { includeAttachments: true } } },
+  { json: { id: 'parent-1', _govchat: defaultIngestConfig, _topdeskAttempt: { stage: 'attachment_inventory', task_key: '1'.repeat(64), attempt_key: 'a'.repeat(64) } } },
+  { json: { id: 'parent-2', _govchat: defaultIngestConfig, _topdeskAttempt: { stage: 'attachment_inventory', task_key: '2'.repeat(64), attempt_key: 'b'.repeat(64) } } },
 ];
 const normalizedAttachments = normalizeAttachments(
-  { all: () => [{ json: { item: [{ id: 'attachment-1' }] } }, { json: { item: [{ id: 'attachment-2' }] } }] },
-  () => ({ all: () => fakeParents }),
+  { all: () => [{ json: { statusCode: 200, body: { item: [{ id: 'attachment-1' }] } } }, { json: { statusCode: 200, body: { item: [{ id: 'attachment-2' }] } } }] },
+  () => ({ first: () => ({ json: defaultIngestConfig }), itemMatching: index => fakeParents[index] }),
+  name => { assert(name === 'crypto', 'Normalizer may only load the hash builtin'); return require(name); },
 );
-assert(normalizedAttachments.length === 2, 'Attachment normalizer must fan out attachments for every parent item');
-assert(normalizedAttachments[1].json.knowledgeItemId === 'parent-2', 'Attachment normalizer must preserve parent-to-attachment pairing');
+const attachmentRows = normalizedAttachments.filter(item => item.json.id);
+assert(attachmentRows.length === 2, 'Attachment normalizer must fan out attachments for every parent item');
+assert(attachmentRows[1].json.knowledgeItemId === 'parent-2', 'Attachment normalizer must preserve parent-to-attachment pairing');
+assert(attachmentRows[1].pairedItem.item === 1, 'Attachment normalizer must retain the native input pairing');
+assert(normalizedAttachments.filter(item => item.json._topdeskEvent?.version === 2 && item.json._topdeskEvent.outcome === 'succeeded').length === 2, 'Each complete parent inventory must retain its own terminal attempt evidence');
 const collectionDecisionCode = nodeByName(ingest, '1c. Validate or create collection').parameters.jsCode;
 const runCollectionDecision = new Function('$', '$json', collectionDecisionCode);
 const decisionContext = () => ({ first: () => ({ json: defaultIngestConfig }) });
@@ -130,6 +136,18 @@ const renderedIngest = JSON.parse(renderWorkflowTemplate(require('fs').readFileS
 const renderedConfig = nodeByName(renderedIngest, '1. Configuration (edit after import)').parameters.jsCode;
 assert(renderedConfig.includes("topdeskBaseUrl:'https://example.service.example'"), 'TOPdesk API base URL placeholder was not rendered');
 assert(renderedConfig.includes("publicKnowledgeItemUrl:'https://portal.example/knowledge'"), 'TOPdesk public base URL placeholder was not rendered');
+// Assert resolved destinations, not literal expression formatting. The exact
+// allowlisted endpoint remains mandatory after the observability rewrite.
+const renderedDefaults = new Function('$input', renderedConfig)({ first: () => ({ json: {} }) })[0].json;
+function resolvedIngestUrl(name) {
+  const value = nodeByName(renderedIngest, name).parameters.url;
+  assert(value.startsWith('={{') && value.endsWith('}}'), `${name} must retain a complete n8n expression`);
+  return new Function('$', 'return (' + value.slice(3, -2) + ')')(() => ({
+    first: () => ({ json: renderedDefaults }), item: { json: { _govchat: renderedDefaults } },
+  }));
+}
+assert(resolvedIngestUrl('2. Fetch child knowledge items') === 'https://example.service.example/services/knowledge-base-v1/knowledgeItems', 'Rendered inventory must use only the configured source endpoint');
+assert(resolvedIngestUrl('7b. Extract attachment text (Apache Tika)') === 'http://tika:9998/tika', 'Attachment extraction must retain the exact shared parser endpoint');
 
 for (const workflow of [ingest, search]) {
   const names = new Set(workflow.nodes.map((node) => node.name));

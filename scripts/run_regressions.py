@@ -190,6 +190,7 @@ def execute_suite(source, offline=False):
     nginx_image = "nginx:1.28-alpine"  # same isolated proxy-test default
     admin_image = "govchat-regression-admin:" + uuid.uuid4().hex
     bridge_image = "govchat-regression-bridge:" + uuid.uuid4().hex
+    worker_image = "govchat-regression-worker:" + uuid.uuid4().hex
     for pinned in (image, n8n_image, nginx_image):
         run(["docker", "pull", pinned], source)
     try:
@@ -198,6 +199,15 @@ def execute_suite(source, offline=False):
         admin_recipe = (source / "services/admin-overlay/admin/Dockerfile").read_text()
         run(["docker", "build", "--tag", admin_image, "--file", "-", "services/admin-overlay/admin"], source,
             input_text=admin_recipe + "\nUSER root\nRUN apk add --no-cache python3\nUSER node\n")
+        run(["docker", "build", "--tag", worker_image, "--file",
+             "services/openbesluitvorming-ingest/Dockerfile", "services"], source)
+        run(["docker", "run", "--rm", "--pull", "never", "--network", "none",
+             "--security-opt", "no-new-privileges:true", "--cap-drop", "ALL",
+             "--mount", f"type=bind,source={source},target=/repo,readonly",
+             "--workdir", "/repo", "--entrypoint", "python", worker_image,
+             "-m", "unittest", "discover", "-s", "tests/agents", "-p", "test_pdf_pages.py", "-v"], source)
+        run(container_args(source, n8n_image,
+            ["node", "--test", "tests/agents/topdesk-ingest-observability.test.cjs"]), source)
         run(["docker", "build", "--tag", bridge_image, "--file", "-", BRIDGE_CONTEXT], source,
             input_text=BRIDGE_DOCKERFILE)
         # Fail rather than let upstream contract tests silently skip in a wrong image.
@@ -232,7 +242,7 @@ def execute_suite(source, offline=False):
         run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"], source, env)
     finally:
         # Remove only unique regression images, never deployment images/containers.
-        subprocess.run(["docker", "image", "rm", admin_image, bridge_image], cwd=source,
+        subprocess.run(["docker", "image", "rm", admin_image, bridge_image, worker_image], cwd=source,
                        env={**clean_env(), "DOCKER_CONFIG": str(source / ".regression-docker-config")}, check=False)
 
 

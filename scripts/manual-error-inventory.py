@@ -94,11 +94,15 @@ def repo_sources():
     explicit = ['overlay/locales/nl/translation.json', 'services/document-extractor/validation-errors.json',
                 'scripts/patch-manual-native.js', 'scripts/orchestrator-manual-workflow.js',
                 'scripts/manual_catalog_content.py', 'scripts/build-manual-content.py',
-                'scripts/manual-error-inventory.py']
+                'scripts/manual-error-inventory.py', 'scripts/topdesk-ingest-observability.js']
     result = set(explicit)
     # Explicit source roots work in sanitized regression snapshots without Git metadata.
     # Never discover runtime/export/secret directories or local deployment overrides.
-    for folder, pattern in [('services/document-extractor', '*.py'), ('services/admin-overlay/admin/lib', '*.js'), ('overlay/src/apps', '*.js'), ('nginx', '*.conf')]:
+    for folder, pattern in [('services/document-extractor', '*.py'),
+                            ('services/openbesluitvorming-ingest', '*.py'),
+                            ('services/openbesluitvorming-nightly', '*.py'),
+                            ('services/admin-overlay/admin/lib', '*.js'),
+                            ('overlay/src/apps', '*.js'), ('nginx', '*.conf')]:
         for p in (ROOT / folder).rglob(pattern):
             if '.local.' not in p.name: result.add(p.relative_to(ROOT).as_posix())
     for p in (ROOT / 'scripts').glob('*.js'):

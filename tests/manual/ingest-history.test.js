@@ -20,6 +20,123 @@ test('allowlist redacts tokens, owners, raw records, errors and injected strings
   assert.equal(sanitizeJob({ corpus: { checkpoint_counts: { indexed: 56649 } } }).session, null);
 });
 
+test('legacy queue completion stays unknown while contrary evidence remains false', () => {
+  for (const corpus of [{ complete: true }, { complete: true, snapshot_complete: true,
+    checkpoint_counts: { indexed: 9, pending: 0, retry: 0, dead_letter: 0 } }]) {
+    assert.equal(sanitizeJob({ source: 'openbesluitvorming', corpus }).corpus.complete, null);
+  }
+  for (const corpus of [{ complete: false }, { complete: true, snapshot_complete: false },
+    ...['pending', 'processing', 'retry', 'dead_letter'].map(k => ({ complete: true, checkpoint_counts: { [k]: 1 } })),
+    { complete: true, generation_audit: { Document: { missing_retained: 1 } } }]) {
+    assert.equal(sanitizeJob({ source: 'openbesluitvorming', corpus }).corpus.complete, false);
+  }
+  const row = sanitizeJob({ source: 'openbesluitvorming', corpus: { complete: true },
+    session: { evidence: 'persisted_session_outcomes', corpus_complete: false } });
+  assert.equal(row.corpus.complete, false);
+});
+
+test('claim counters require versioned evidence and never substitute outcome totals', () => {
+  const base = { evidence: 'persisted_session_outcomes', attempts: 9, retries: 3, processed: 7 };
+  for (const schema_version of [undefined, 1, 2]) {
+    const s = sanitizeJob({ session: { ...base, schema_version } }).session;
+    assert.equal(s.attempts, null);
+    assert.equal(s.retries, null);
+    assert.equal(s.processed, 7);
+    assert.equal(s.claim_evidence, 'unknown');
+    assert.equal(s.status, null);
+  }
+  for (const [attempts, retries] of [[9, 3], [0, 0]]) {
+    const s = sanitizeJob({ session: { ...base, schema_version: 2, claim_evidence: 'persisted_session_claims', attempts, retries } }).session;
+    assert.equal(s.attempts, attempts);
+    assert.equal(s.retries, retries);
+    assert.equal(s.processed, 7);
+  }
+});
+
+test('independent proxy schemas preserve measured scope and unknown legacy, attempts and clocks', () => {
+  const rows = require('./ingest-history-fixture.json').map(sanitizeJob);
+  assert.ok(!JSON.stringify(rows).includes('UNSAFE_HISTORY'));
+  assert.equal(rows[0].session.reason, 'page_budget');
+  assert.equal(rows[0].session.snapshot_complete, false);
+  assert.equal(rows[1].session.status, 'completed_with_failures');
+  assert.equal(rows[1].session.attempts, 7);
+  assert.equal(rows[1].session.processed, 6);
+  assert.equal(rows[1].session.snapshot_delta.counts['Document:changed'], -1);
+  assert.deepEqual(rows[1].session.errors, [{ stage: 'embedding', reason: 'rate_limited', count: 2 }]);
+  assert.equal(rows[1].corpus.complete, false);
+  assert.equal(rows[2].session.article_writes, 2);
+  assert.equal(rows[2].session.inventory.article.enumerated, 5);
+  assert.equal(rows[2].session.coverage.attachments, 'disabled');
+  assert.equal(rows[2].session.coverage.scoped_complete, true);
+  for (const row of rows.slice(2)) {
+    assert.ok(Object.values(row.corpus).every(v => v === null));
+    for (const key of ['new', 'updated', 'deleted', 'snapshot_delta', 'performance']) assert.equal(row.session[key], null);
+    assert.equal(row.session.coverage.corpus_complete, null);
+  }
+  for (const row of rows.slice(2, 5))
+    for (const key of ['attempts', 'failed_attempts', 'completed_attempts', 'unfinished_attempts', 'retries']) assert.equal(row.session[key], null);
+  for (const key of ['attempts', 'failed_attempts', 'completed_attempts', 'unfinished_attempts', 'retries'])
+    assert.equal(rows[5].session[key], require('./ingest-history-fixture.json')[5].session[key]);
+  assert.equal(rows[5].session.failures, 5, 'stage failures are distinct from failed attempts');
+  assert.equal(rows[6].session.failed_attempts, 0);
+  assert.equal(rows[6].session.unfinished_attempts, 0);
+  assert.equal(rows[6].session.retries, 0);
+  assert.equal(rows[3].ended_at, null);
+  assert.equal(rows[3].duration_seconds, null);
+  assert.equal(rows[3].session.task_seconds, null);
+  assert.equal(rows[3].session.attachment_writes, 2);
+  assert.equal(rows[4].started_at, null);
+  assert.equal(rows[4].session.processed, null);
+  assert.equal(rows[4].session.coverage.articles, 'unknown');
+  assert.equal(rows[4].session.inventory.article.enumerated, null);
+});
+
+test('numeric, time, enum and error array bounds reject injection and type coercion', () => {
+  for (const bad of [true, false, '1', [], {}, -1, 0.5, NaN, Infinity, 1e12 + 1]) {
+    const row = sanitizeJob({ session: { evidence: 'persisted_session_outcomes', attempts: bad, stage: bad, reason: bad,
+      errors: [{ stage: 'embedding', reason: 'task_failed', count: bad }] }, corpus: { checkpoint_counts: { indexed: bad } } });
+    assert.equal(row.session.attempts, null);
+    assert.equal(row.session.stage, null);
+    assert.equal(row.session.reason, null);
+    assert.deepEqual(row.session.errors, []);
+    assert.equal(row.corpus.checkpoint_counts.indexed, null);
+  }
+  assert.equal(sanitizeJob({ session: { evidence: 'persisted_session_outcomes', processed: 1e12 } }).session.processed, 1e12);
+  assert.equal(sanitizeJob({ session: { evidence: 'persisted_session_outcomes', errors: Array(513).fill({}) } }).session.errors, null);
+  assert.equal(sanitizeJob({ source: 'topdesk', session: { evidence: 'persisted_topdesk_events', schema_version: true } }).session, null);
+  for (const bad of ['2026-02-30T01:00:00Z', '2026-12-03', '2026-12-03T01:00:00', 'UNSAFE_HISTORY'])
+    assert.equal(sanitizeJob({ claimed_at: bad }).claimed_at, null);
+  assert.equal(sanitizeJob({ day: '2026-02-30' }).day, null);
+  const fixture = require('./ingest-history-fixture.json')[1];
+  const interrupted = sanitizeJob({ ...fixture, session_status: 'interrupted', recovered_at: fixture.ended_at });
+  assert.equal(interrupted.ended_at, null);
+  assert.equal(interrupted.duration_seconds, null);
+  assert.equal(interrupted.session.ended_at, null);
+  assert.equal(interrupted.session.elapsed_seconds, null);
+  assert.ok(interrupted.recovered_at);
+  const unfinished = sanitizeJob({ ...fixture, session_status: 'error', session: { ...fixture.session, status: 'running' } });
+  assert.equal(unfinished.ended_at, null);
+  assert.equal(unfinished.duration_seconds, null);
+  assert.equal(sanitizeJob({ ...fixture, source: 'topdesk' }).session, null);
+  assert.equal(sanitizeJob({ ...require('./ingest-history-fixture.json')[2], source: 'openbesluitvorming' }).session, null);
+});
+
+test('real authenticated proxy sanitizes synthetic nested upstream injection without changing data', async t => {
+  const app = express(), jobs = require('./ingest-history-fixture.json');
+  registerIngestHistoryRoutes(app, { requireAuth: (req, res, next) => next(),
+    env: { INGEST_HISTORY_TOKEN_FILE: '/synthetic-only' }, readFile: () => 'r'.repeat(48),
+    read: async () => ({ jobs, has_more: false, owner: 'UNSAFE_HISTORY' }) });
+  const base = await listen(t, app);
+  const response = await fetch(base + '/api/ingest-history?limit=30&offset=10000');
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.deepEqual(data.jobs, jobs.map(sanitizeJob));
+  assert.ok(!JSON.stringify(data).includes('UNSAFE_HISTORY'));
+  assert.equal(data.offset, 10000);
+  assert.equal(data.limit, 30);
+  assert.equal(jobs[2].session.attempts, 99, 'sanitization does not mutate its input');
+});
+
 async function listen(t, app) {
   const server = app.listen(0, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));

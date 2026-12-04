@@ -1,251 +1,2637 @@
 {
   "id": "3d74c6d5-0475-4b79-9f11-2a876fd1c001",
   "name": "TOPdesk - Ingest Knowledge Items",
-  "description": "Configurable TOPdesk Knowledge Base child-item and attachment ingestion into Qdrant.",
+  "description": "Configurable TOPdesk Knowledge Base child-item and attachment ingestion into Qdrant. Bounded inventories and owner-bound safe durable evidence; see public observability contract.",
   "active": false,
-  "settings": { "executionOrder": "v1", "availableInMCP": false },
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
   "nodes": [
     {
-      "parameters": {}, "type": "n8n-nodes-base.manualTrigger", "typeVersion": 1,
-      "position": [-1000, -120], "id": "tdki-ingest-manual", "name": "Manual run"
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1000,
+        -120
+      ],
+      "id": "tdki-ingest-manual",
+      "name": "Manual run"
     },
     {
-      "parameters": { "rule": { "interval": [{ "field": "weeks", "weeksInterval": 1 }] } },
-      "type": "n8n-nodes-base.scheduleTrigger", "typeVersion": 1.2,
-      "position": [-1000, 80], "id": "tdki-ingest-schedule", "name": "Weekly schedule"
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1000,
+        80
+      ],
+      "id": "tdki-ingest-schedule",
+      "name": "Weekly schedule"
     },
     {
-      "parameters": { "workflowInputs": { "values": [ { "name": "root_knowledge_item_id" }, { "name": "root_knowledge_item_number" }, { "name": "include_attachments", "type": "boolean" } ] } },
-      "type": "n8n-nodes-base.executeWorkflowTrigger", "typeVersion": 1.1,
-      "position": [-1000, 280], "id": "tdki-ingest-subworkflow-trigger", "name": "Run with parameters"
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "root_knowledge_item_id"
+            },
+            {
+              "name": "root_knowledge_item_number"
+            },
+            {
+              "name": "include_attachments",
+              "type": "boolean"
+            },
+            {
+              "name": "nightly_day"
+            },
+            {
+              "name": "nightly_owner"
+            },
+            {
+              "name": "allow_partial_inventory",
+              "type": "boolean"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1000,
+        280
+      ],
+      "id": "tdki-ingest-subworkflow-trigger",
+      "name": "Run with parameters"
     },
     {
       "parameters": {
         "conditions": {
-          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
-          "conditions": [ { "leftValue": "={{ $json._govchat.includeAttachments }}", "rightValue": true, "operator": { "type": "boolean", "operation": "true", "singleValue": true } } ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json._govchat.includeAttachments }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
           "combinator": "and"
         },
         "options": {}
       },
-      "type": "n8n-nodes-base.if", "typeVersion": 2.2,
-      "position": [20, 0], "id": "tdki-ingest-attachments-enabled", "name": "Attachments enabled?"
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        20,
+        0
+      ],
+      "id": "tdki-ingest-attachments-enabled",
+      "name": "Attachments enabled?"
     },
     {
       "parameters": {
-        "jsCode": "// Set the collection vector configuration together with the other non-secret deployment defaults. Runtime root/attachment inputs override their defaults.\nconst configuredRootKnowledgeItemId='';const configuredRootKnowledgeItemNumber='KI 0975';const configuredIncludeAttachments=true;const input=$input.first()?.json||{};const rootKnowledgeItemId=String(input.root_knowledge_item_id||input.rootKnowledgeItemId||configuredRootKnowledgeItemId).trim();const rootKnowledgeItemNumber=String(input.root_knowledge_item_number||input.rootKnowledgeItemNumber||configuredRootKnowledgeItemNumber).trim();if(!rootKnowledgeItemId&&!rootKnowledgeItemNumber)throw new Error('Provide root_knowledge_item_id or root_knowledge_item_number');const rootQueryField=rootKnowledgeItemId?'parent.id':'parent.number';const rootQueryValue=rootKnowledgeItemId||rootKnowledgeItemNumber;if(rootQueryValue.includes(\"'\"))throw new Error('Root item selector cannot contain a single quote');const rootQuery=rootQueryField+\"=='\"+rootQueryValue+\"'\";const rawAttachments=input.include_attachments??input.includeAttachments;const includeAttachments=rawAttachments===undefined?configuredIncludeAttachments:(rawAttachments===true||String(rawAttachments).toLowerCase()==='true');return [{json:{topdeskBaseUrl:'__TOPDESK_BASE_URL__',rootKnowledgeItemId,rootKnowledgeItemNumber,rootQuery,pageSize:500,fields:'content,title,status,visibility,description,keywords,creationDate,modificationDate',publicKnowledgeItemUrl:'__TOPDESK_PUBLIC_BASE_URL__',includeAttachments,tikaUrl:'http://tika:9998/tika',embeddingUrl:'http://litellm:4000/embeddings',embeddingModel:'govchat-embedding',qdrantUrl:'http://qdrant:6333',collection:'topdesk_knowledge_items',vectorSize:3072,vectorDistance:'Cosine',visibleOnly:true}}];"
+        "jsCode": "// Set the collection vector configuration together with the other non-secret deployment defaults. Runtime root/attachment inputs override their defaults.\nconst configuredRootKnowledgeItemId='';const configuredRootKnowledgeItemNumber='KI 0975';const configuredIncludeAttachments=true;const input=$input.first()?.json||{};const rootKnowledgeItemId=String(input.root_knowledge_item_id||input.rootKnowledgeItemId||configuredRootKnowledgeItemId).trim();const rootKnowledgeItemNumber=String(input.root_knowledge_item_number||input.rootKnowledgeItemNumber||configuredRootKnowledgeItemNumber).trim();if(!rootKnowledgeItemId&&!rootKnowledgeItemNumber)throw new Error('Provide root_knowledge_item_id or root_knowledge_item_number');const rootQueryField=rootKnowledgeItemId?'parent.id':'parent.number';const rootQueryValue=rootKnowledgeItemId||rootKnowledgeItemNumber;if(rootQueryValue.includes(\"'\"))throw new Error('Root item selector cannot contain a single quote');const rootQuery=rootQueryField+\"=='\"+rootQueryValue+\"'\";const rawAttachments=input.include_attachments??input.includeAttachments;const includeAttachments=rawAttachments===undefined?configuredIncludeAttachments:(rawAttachments===true||String(rawAttachments).toLowerCase()==='true');const output=[{json:{topdeskBaseUrl:'__TOPDESK_BASE_URL__',rootKnowledgeItemId,rootKnowledgeItemNumber,rootQuery,pageSize:500,maxPages:100,allowPartialInventory:input.allow_partial_inventory===true,nightlyDay:input.nightly_day||null,nightlyOwner:input.nightly_owner||null,fields:'content,title,status,visibility,description,keywords,creationDate,modificationDate',publicKnowledgeItemUrl:'__TOPDESK_PUBLIC_BASE_URL__',includeAttachments,tikaUrl:'http://tika:9998/tika',embeddingUrl:'http://litellm:4000/embeddings',embeddingModel:'govchat-embedding',qdrantUrl:'http://qdrant:6333',collection:'topdesk_knowledge_items',vectorSize:3072,vectorDistance:'Cosine',visibleOnly:true}}];const cfg=output[0].json;if(!Number.isInteger(cfg.pageSize)||cfg.pageSize<1||cfg.pageSize>500||!Number.isInteger(cfg.maxPages)||cfg.maxPages<1||cfg.maxPages>100)throw new Error('TOPdesk pagination bounds are invalid');if(Boolean(cfg.nightlyDay)!==Boolean(cfg.nightlyOwner))throw new Error('TOPdesk nightly context must include both day and owner');if(cfg.nightlyDay&&(typeof cfg.nightlyDay!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(cfg.nightlyDay)||typeof cfg.nightlyOwner!=='string'||!/^[A-Za-z0-9._:-]{1,128}$/.test(cfg.nightlyOwner)))throw new Error('TOPdesk nightly context is invalid');return output;"
       },
-      "type": "n8n-nodes-base.code", "typeVersion": 2,
-      "position": [-760, 0], "id": "tdki-ingest-config", "name": "1. Configuration (edit after import)"
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -760,
+        0
+      ],
+      "id": "tdki-ingest-config",
+      "name": "1. Configuration (edit after import)"
     },
     {
       "parameters": {
         "url": "={{ $('1. Configuration (edit after import)').first().json.qdrantUrl.replace(/\\/$/,'') + '/collections/' + encodeURIComponent($('1. Configuration (edit after import)').first().json.collection) }}",
-        "options": { "timeout": 15000, "response": { "response": { "responseFormat": "json", "fullResponse": true, "neverError": true } } }
+        "options": {
+          "timeout": 15000,
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
       },
-      "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2,
-      "position": [-520, -180], "id": "tdki-qdrant-check", "name": "1b. Check Qdrant collection"
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -520,
+        -180
+      ],
+      "id": "tdki-qdrant-check",
+      "name": "1b. Check Qdrant collection",
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
     },
     {
       "parameters": {
         "jsCode": "const cfg=$('1. Configuration (edit after import)').first().json;const response=$json;const status=Number(response.statusCode||0);if(status===404)return [{json:{...cfg,createCollection:true}}];if(status<200||status>=300)throw new Error('Qdrant collection check failed with HTTP '+status);const body=response.body||response;const vectors=body.result?.config?.params?.vectors;if(!vectors||typeof vectors.size!=='number')throw new Error('Existing Qdrant collection uses named vectors or has an unsupported vector configuration; expected a single unnamed vector');if(Number(vectors.size)!==Number(cfg.vectorSize)||String(vectors.distance)!==String(cfg.vectorDistance))throw new Error('Existing Qdrant collection vector config mismatch: expected '+cfg.vectorSize+' '+cfg.vectorDistance+', got '+vectors.size+' '+vectors.distance);return [{json:{...cfg,createCollection:false}}];"
       },
-      "type": "n8n-nodes-base.code", "typeVersion": 2,
-      "position": [-280, -180], "id": "tdki-qdrant-decision", "name": "1c. Validate or create collection"
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -280,
+        -180
+      ],
+      "id": "tdki-qdrant-decision",
+      "name": "1c. Validate or create collection",
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
     },
     {
       "parameters": {
         "conditions": {
-          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict", "version": 2 },
-          "conditions": [ { "leftValue": "={{ $json.createCollection }}", "rightValue": true, "operator": { "type": "boolean", "operation": "true", "singleValue": true } } ],
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.createCollection }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
           "combinator": "and"
         },
         "options": {}
       },
-      "type": "n8n-nodes-base.if", "typeVersion": 2.2,
-      "position": [-40, -180], "id": "tdki-qdrant-if-missing", "name": "Collection missing?"
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -40,
+        -180
+      ],
+      "id": "tdki-qdrant-if-missing",
+      "name": "Collection missing?"
     },
     {
       "parameters": {
-        "method": "PUT", "url": "={{ $json.qdrantUrl.replace(/\\/$/,'') + '/collections/' + encodeURIComponent($json.collection) }}",
-        "sendHeaders": true, "headerParameters": { "parameters": [ { "name": "Content-Type", "value": "application/json" } ] },
-        "sendBody": true, "specifyBody": "json", "jsonBody": "={{ JSON.stringify({ vectors: { size: $json.vectorSize, distance: $json.vectorDistance } }) }}",
-        "options": { "timeout": 30000 }
+        "method": "PUT",
+        "url": "={{ $json.qdrantUrl.replace(/\\/$/,'') + '/collections/' + encodeURIComponent($json.collection) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ vectors: { size: $json.vectorSize, distance: $json.vectorDistance } }) }}",
+        "options": {
+          "timeout": 30000
+        }
       },
-      "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2,
-      "position": [200, -280], "id": "tdki-qdrant-create", "name": "1d. Create Qdrant collection"
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        200,
+        -280
+      ],
+      "id": "tdki-qdrant-create",
+      "name": "1d. Create Qdrant collection",
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
     },
     {
       "parameters": {
         "jsCode": "const cfg=$('1. Configuration (edit after import)').first().json;const response=$json;if(response.error||response.status==='error')throw new Error('Qdrant collection creation failed: '+JSON.stringify(response));return [{json:cfg}];"
       },
-      "type": "n8n-nodes-base.code", "typeVersion": 2,
-      "position": [440, -280], "id": "tdki-qdrant-created", "name": "1e. Continue after collection create"
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        -280
+      ],
+      "id": "tdki-qdrant-created",
+      "name": "1e. Continue after collection create",
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
     },
     {
       "parameters": {
         "url": "={{ $('1. Configuration (edit after import)').first().json.topdeskBaseUrl.replace(/\\/$/,'') + '/services/knowledge-base-v1/knowledgeItems' }}",
-        "authentication": "genericCredentialType", "genericAuthType": "httpBasicAuth",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
         "sendQuery": true,
-        "queryParameters": { "parameters": [
-          { "name": "page_size", "value": "={{ String($('1. Configuration (edit after import)').first().json.pageSize) }}" },
-          { "name": "query", "value": "={{ $('1. Configuration (edit after import)').first().json.rootQuery }}" },
-          { "name": "fields", "value": "={{ $('1. Configuration (edit after import)').first().json.fields }}" }
-        ] },
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "page_size",
+              "value": "={{ String($('1. Configuration (edit after import)').first().json.pageSize) }}"
+            },
+            {
+              "name": "query",
+              "value": "={{ $('1. Configuration (edit after import)').first().json.rootQuery }}"
+            },
+            {
+              "name": "fields",
+              "value": "={{ $('1. Configuration (edit after import)').first().json.fields }}"
+            }
+          ]
+        },
         "sendHeaders": true,
-        "headerParameters": { "parameters": [ { "name": "Accept", "value": "application/json" }, { "name": "Content-Type", "value": "application/json" } ] },
-        "options": { "response": { "response": { "responseFormat": "json" } } }
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/x.topdesk-kb-ki-list-v1+json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "start",
+                    "value": "={{ $pageCount === 0 ? 0 : (() => { const cfg=$('1. Configuration (edit after import)').first().json; return (function nextStart(body, cfg, currentStart, rowCount) {\n  if (!body || Array.isArray(body) || !Array.isArray(body.item)) {\n    throw new Error('TOPdesk knowledge collection envelope is invalid');\n  }\n  if (body.next === undefined || body.next === null) return null;\n  if (typeof body.next !== 'string' || body.next.length > 16384 || body.next.includes('#')) {\n    throw new Error('TOPdesk knowledge continuation is invalid');\n  }\n  const path = '/services/knowledge-base-v1/knowledgeItems';\n  const origin = String(cfg.topdeskBaseUrl || '').replace(/\\/$/, '');\n  const relative = body.next.startsWith(path + '?') ? body.next :\n    origin && body.next.startsWith(origin + path + '?') ? body.next.slice(origin.length) : null;\n  if (!relative) throw new Error('TOPdesk knowledge continuation changes source');\n  const parameters = new Map();\n  for (const pair of relative.slice(path.length + 1).split('&')) {\n    const separator = pair.indexOf('=');\n    if (separator < 1) throw new Error('TOPdesk knowledge continuation query is invalid');\n    const name = decodeURIComponent(pair.slice(0, separator).replace(/\\+/g, ' '));\n    const value = decodeURIComponent(pair.slice(separator + 1).replace(/\\+/g, ' '));\n    if (parameters.has(name) || !['start', 'page_size', 'query', 'fields', 'language'].includes(name)) {\n      throw new Error('TOPdesk knowledge continuation query is invalid');\n    }\n    parameters.set(name, value);\n  }\n  const start = parameters.get('start');\n  if (!/^\\d{1,9}$/.test(start || '') || !rowCount || Number(start) !== currentStart + rowCount) {\n    throw new Error('TOPdesk knowledge continuation does not advance');\n  }\n  if (parameters.has('page_size') && parameters.get('page_size') !== String(cfg.pageSize)) {\n    throw new Error('TOPdesk knowledge continuation changes page size');\n  }\n  for (const [name, value] of [['query', cfg.rootQuery], ['fields', cfg.fields], ['language', cfg.language]]) {\n    if (parameters.has(name) && parameters.get(name) !== value) {\n      throw new Error('TOPdesk knowledge continuation changes scope');\n    }\n  }\n  return Number(start);\n})( $response.body, cfg, ($pageCount-1)*cfg.pageSize, $response.body.item.length ); })() }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.statusCode < 200 || $response.statusCode >= 300 || !Array.isArray($response.body?.item) || $response.body.next === undefined || $response.body.next === null }}",
+              "limitPagesFetched": true,
+              "maxRequests": "={{ $('1. Configuration (edit after import)').first().json.maxPages }}",
+              "requestInterval": 0
+            }
+          }
+        }
       },
-      "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2,
-      "position": [-500, 0], "id": "tdki-ingest-list", "name": "2. Fetch child knowledge items",
-      "credentials": { "httpBasicAuth": { "id": "00000000-0000-4000-8000-000000000222", "name": "TOPdesk API - Knowledge Items" } }
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -500,
+        0
+      ],
+      "id": "tdki-ingest-list",
+      "name": "2. Fetch child knowledge items",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "00000000-0000-4000-8000-000000000222",
+          "name": "TOPdesk API - Knowledge Items"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
     },
     {
       "parameters": {
-        "jsCode": "const cfg=$('1. Configuration (edit after import)').first().json;const inputs=$input.all();const records=[];for(const entry of inputs){const body=entry.json||{};const rows=Array.isArray(body)?body:(Array.isArray(body.item)?body.item:(Array.isArray(body.items)?body.items:(Array.isArray(body.result)?body.result:[body])));for(const row of rows){if(!row||!row.id)continue;const visible=row.visibility?.sspVisibility==='VISIBLE';if(cfg.visibleOnly&&!visible)continue;records.push({json:{...row,_govchat:{visible,topdeskBaseUrl:cfg.topdeskBaseUrl,publicKnowledgeItemUrl:cfg.publicKnowledgeItemUrl,includeAttachments:cfg.includeAttachments,tikaUrl:cfg.tikaUrl,embeddingUrl:cfg.embeddingUrl,embeddingModel:cfg.embeddingModel,qdrantUrl:cfg.qdrantUrl,collection:cfg.collection,vectorSize:cfg.vectorSize}}});}}return records;"
+        "jsCode": "function nextStart(body, cfg, currentStart, rowCount) {\n  if (!body || Array.isArray(body) || !Array.isArray(body.item)) {\n    throw new Error('TOPdesk knowledge collection envelope is invalid');\n  }\n  if (body.next === undefined || body.next === null) return null;\n  if (typeof body.next !== 'string' || body.next.length > 16384 || body.next.includes('#')) {\n    throw new Error('TOPdesk knowledge continuation is invalid');\n  }\n  const path = '/services/knowledge-base-v1/knowledgeItems';\n  const origin = String(cfg.topdeskBaseUrl || '').replace(/\\/$/, '');\n  const relative = body.next.startsWith(path + '?') ? body.next :\n    origin && body.next.startsWith(origin + path + '?') ? body.next.slice(origin.length) : null;\n  if (!relative) throw new Error('TOPdesk knowledge continuation changes source');\n  const parameters = new Map();\n  for (const pair of relative.slice(path.length + 1).split('&')) {\n    const separator = pair.indexOf('=');\n    if (separator < 1) throw new Error('TOPdesk knowledge continuation query is invalid');\n    const name = decodeURIComponent(pair.slice(0, separator).replace(/\\+/g, ' '));\n    const value = decodeURIComponent(pair.slice(separator + 1).replace(/\\+/g, ' '));\n    if (parameters.has(name) || !['start', 'page_size', 'query', 'fields', 'language'].includes(name)) {\n      throw new Error('TOPdesk knowledge continuation query is invalid');\n    }\n    parameters.set(name, value);\n  }\n  const start = parameters.get('start');\n  if (!/^\\d{1,9}$/.test(start || '') || !rowCount || Number(start) !== currentStart + rowCount) {\n    throw new Error('TOPdesk knowledge continuation does not advance');\n  }\n  if (parameters.has('page_size') && parameters.get('page_size') !== String(cfg.pageSize)) {\n    throw new Error('TOPdesk knowledge continuation changes page size');\n  }\n  for (const [name, value] of [['query', cfg.rootQuery], ['fields', cfg.fields], ['language', cfg.language]]) {\n    if (parameters.has(name) && parameters.get(name) !== value) {\n      throw new Error('TOPdesk knowledge continuation changes scope');\n    }\n  }\n  return Number(start);\n}\nfunction safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nfunction pageRows(body, attachment = false) {\n  if (Array.isArray(body)) return body;\n  for (const key of attachment ? ['item', 'items', 'attachments', 'result'] : ['item', 'items', 'result']) {\n    if (Array.isArray(body?.[key])) return body[key];\n  }\n  throw new Error('TOPdesk inventory response shape is unsupported');\n}\nfunction inventory(inputs, cfg, attachment = false, parentFor = () => null) {\n  const groups = new Map();\n  for (let index = 0; index < inputs.length; index++) {\n    const parent = attachment ? parentFor(index) : null;\n    if (attachment && !parent?.id) throw new Error('TOPdesk attachment parent linkage is missing');\n    const key = attachment ? String(parent.id) : 'session';\n    if (!groups.has(key)) groups.set(key, { parent, firstIndex: index, pages: [], rawIds: new Set(), records: new Map(), failed: false, reason: null, start: 0, terminated: false });\n    const group = groups.get(key);\n    const response = inputs[index].json;\n    try {\n      if (response?.error || Number(response?.statusCode) < 200 || Number(response?.statusCode) >= 300) {\n        group.reason = failureReason(response, attachment ? 'attachment_inventory' : 'article_inventory');\n        throw new Error('TOPdesk inventory request failed');\n      }\n      // fullResponse is mandatory: otherwise n8n can split a page into individual items.\n      if (!Number.isInteger(response?.statusCode)) throw new Error('TOPdesk inventory lacks HTTP evidence');\n      const rows = pageRows(response.body, attachment);\n      if (group.terminated) throw new Error('TOPdesk inventory continued after exhaustion');\n      if (attachment) {\n        // The knowledge-base attachment operation returns one complete array,\n        // not the collection paging contract used for articles.\n        if (response.statusCode !== 200 || !Array.isArray(response.body) ||\n            rows.length > (cfg.maxAttachments || cfg.pageSize)) {\n          throw new Error('TOPdesk attachment list exceeds its contract');\n        }\n        group.terminated = true;\n      } else {\n        if (rows.length > cfg.pageSize) throw new Error('TOPdesk page exceeds configured bound');\n        const continuation = nextStart(response.body, cfg, group.start, rows.length);\n        // The official operation defines the same envelope for 200 and 206.\n        // Its optional next link, not the status or page length alone, decides\n        // continuation after the complete envelope and scope checks pass.\n        group.terminated = continuation === null;\n        if (continuation !== null) group.start = continuation;\n      }\n      group.pages.push(rows.length);\n      for (const row of rows) {\n        if (!row || typeof row.id !== 'string' || !row.id) {\n          group.reason = 'missing_identity';\n          throw new Error('TOPdesk inventory record lacks identity');\n        }\n        // Check raw identities before filtering or deduplication: a repeated\n        // page, reordered subset or overlap cannot prove inventory completion.\n        // Keep the existing invalid_response reason and fail the whole group.\n        if (group.rawIds.has(row.id)) throw new Error('TOPdesk inventory repeats a raw identity');\n        group.rawIds.add(row.id);\n      }\n      for (const row of rows) {\n        if (!attachment && cfg.visibleOnly && row.visibility?.sspVisibility !== 'VISIBLE') continue;\n        if (!group.records.has(row.id)) group.records.set(row.id, { row, index });\n      }\n    } catch (_) { group.failed = true; group.reason ||= 'invalid_response'; }\n  }\n  if (!groups.size) groups.set('session', { parent: null, pages: [], records: new Map(), failed: true });\n  const output = [];\n  for (const [key, group] of groups) {\n    const terminated = group.pages.length > 0 && group.terminated;\n    const bounded = group.pages.length <= (attachment ? 1 : cfg.maxPages);\n    const deliberateSubset = !attachment && cfg.allowPartialInventory === true && bounded &&\n      !terminated && group.pages.length === cfg.maxPages && group.rawIds.size > 0;\n    const failed = group.failed || (!terminated && !deliberateSubset) || !bounded;\n    // Empty article input is not proof of corpus coverage. Empty attachment lists\n    // ARE valid evidence for a known parent, after a bounded successful request.\n    const known = !failed && terminated && (attachment || group.records.size > 0);\n    output.push({ json: { _topdeskEvent: safeEvent(attachment ? 'attachment_inventory' : 'article_inventory',\n      failed ? 'failed' : known ? 'complete' : 'unknown', key,\n      { counts: { enumerated: group.records.size, pages: group.pages.length }, coverage: known ? 'complete' : 'unknown',\n        ...(failed ? { reason: group.reason || (!terminated || !bounded ? 'pagination_bound' : 'inventory_failed') } : {}) }) }, pairedItem: { item: group.firstIndex || 0 } });\n    if (failed) continue;\n    for (const { row, index } of group.records.values()) {\n      if (attachment) output.push({ json: { ...row, knowledgeItemId: group.parent.id,\n        knowledgeItem: group.parent, _govchat: group.parent._govchat }, pairedItem: { item: index } });\n      else output.push({ json: { ...row, _govchat: { ...cfg,\n        visible: row.visibility?.sspVisibility === 'VISIBLE' } }, pairedItem: { item: index } });\n    }\n  }\n  return output;\n}\nconst output=inventory($input.all(),$('1. Configuration (edit after import)').first().json,false,index=>$('Attachments enabled?').itemMatching(index).json);return output.flatMap(item=>{if(!item.json._topdeskEvent)return [item];const e=item.json._topdeskEvent;const start=$('Begin TOPdesk article_inventory').itemMatching(item.pairedItem.item).json._topdeskAttempt;if(e.outcome==='failed')item={...item,json:{_topdeskEvent:safeEvent('article_inventory','failed',start.attempt_key,{counts:e.counts,coverage:e.coverage,reason:e.reason})}};return [item,{json:{_topdeskEvent:attemptEvent(start,e.outcome==='failed'?'failed':'succeeded',e.reason)},pairedItem:item.pairedItem}];});"
       },
-      "type": "n8n-nodes-base.code", "typeVersion": 2,
-      "position": [-240, 0], "id": "tdki-ingest-normalize", "name": "3. Normalize knowledge items"
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        0
+      ],
+      "id": "tdki-ingest-normalize",
+      "name": "3. Normalize knowledge items",
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
     },
     {
       "parameters": {
         "mode": "runOnceForEachItem",
         "jsCode": "const x=$json,c=x._govchat||{};const t=x.translation?.content||{};const title=String(t.title||x.title||'').trim();const body=String(t.content||x.content||'').trim();const description=String(t.description||x.description||'').trim();const keywords=t.keywords||x.keywords||[];const url=c.publicKnowledgeItemUrl?c.publicKnowledgeItemUrl.replace(/\\/$/,'')+'?unid='+encodeURIComponent(x.id):null;const payload={source:'topdesk',source_id:String(x.id),knowledge_item_id:String(x.id),number:x.number||null,title,description,content:[title,description,body,Array.isArray(keywords)?keywords.join(', '):String(keywords)].filter(Boolean).join('\\n\\n'),keywords,visible:Boolean(c.visible),creation_date:x.creationDate||null,modification_date:x.modificationDate||null,url};return {json:{...c,pointId:String(x.id),payload,embeddingText:payload.content}};"
       },
-      "type": "n8n-nodes-base.code", "typeVersion": 2,
-      "position": [20, -180], "id": "tdki-ingest-article", "name": "4a. Prepare article text"
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        20,
+        -180
+      ],
+      "id": "tdki-ingest-article",
+      "name": "4a. Prepare article text",
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
     },
     {
       "parameters": {
-        "method": "POST", "url": "={{ $json.embeddingUrl }}",
-        "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true, "headerParameters": { "parameters": [ { "name": "Content-Type", "value": "application/json" } ] },
-        "sendBody": true, "specifyBody": "json",
+        "method": "POST",
+        "url": "={{ $json.embeddingUrl }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({model:$json.embeddingModel,input:[$json.embeddingText]}) }}",
-        "options": { "timeout": 60000 }
+        "options": {
+          "timeout": 60000
+        }
       },
-      "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2,
-      "position": [280, -180], "id": "tdki-ingest-article-embed", "name": "5a. Embed article",
-      "credentials": { "httpHeaderAuth": { "id": "00000000-0000-4000-8000-000000000333", "name": "LiteLLM Embeddings Header Auth" } }
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        280,
+        -180
+      ],
+      "id": "tdki-ingest-article-embed",
+      "name": "5a. Embed article",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "00000000-0000-4000-8000-000000000333",
+          "name": "LiteLLM Embeddings Header Auth"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
     },
     {
       "parameters": {
         "mode": "runOnceForEachItem",
         "jsCode": "const source=$('4a. Prepare article text').item.json;const vector=$json.data?.[0]?.embedding;if(!Array.isArray(vector)||vector.length!==Number(source.vectorSize))throw new Error('Embedding dimension mismatch: expected '+source.vectorSize+', received '+(Array.isArray(vector)?vector.length:'no vector'));return {json:{...source,point:{id:source.pointId,vector,payload:source.payload}}};"
       },
-      "type": "n8n-nodes-base.code", "typeVersion": 2,
-      "position": [540, -180], "id": "tdki-ingest-article-point", "name": "6a. Build article point"
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        -180
+      ],
+      "id": "tdki-ingest-article-point",
+      "name": "6a. Build article point",
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
     },
     {
       "parameters": {
-        "method": "PUT", "url": "={{ $json.qdrantUrl.replace(/\\/$/,'') + '/collections/' + encodeURIComponent($json.collection) + '/points?wait=true' }}",
-        "sendHeaders": true, "headerParameters": { "parameters": [ { "name": "Content-Type", "value": "application/json" } ] },
-        "sendBody": true, "specifyBody": "json", "jsonBody": "={{ JSON.stringify({points:[$json.point]}) }}",
-        "options": { "timeout": 60000 }
+        "method": "PUT",
+        "url": "={{ $json.qdrantUrl.replace(/\\/$/,'') + '/collections/' + encodeURIComponent($json.collection) + '/points?wait=true' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({points:[$json.point]}) }}",
+        "options": {
+          "timeout": 60000
+        }
       },
-      "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2,
-      "position": [800, -180], "id": "tdki-ingest-article-upsert", "name": "7a. Upsert article in Qdrant"
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        -180
+      ],
+      "id": "tdki-ingest-article-upsert",
+      "name": "7a. Upsert article in Qdrant",
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
     },
     {
       "parameters": {
         "url": "={{ $json._govchat.topdeskBaseUrl.replace(/\\/$/,'') + '/services/knowledge-base-v1/knowledgeItems/' + encodeURIComponent($json.id) + '/attachments' }}",
-        "authentication": "genericCredentialType", "genericAuthType": "httpBasicAuth",
-        "sendHeaders": true, "headerParameters": { "parameters": [ { "name": "Accept", "value": "application/x.topdesk-kb-attachment-list-v1+json" } ] },
-        "options": { "response": { "response": { "responseFormat": "json" } }, "timeout": 60000 }
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/x.topdesk-kb-attachment-list-v1+json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "responseFormat": "json",
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
       },
-      "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2,
-      "position": [20, 180], "id": "tdki-ingest-attachments", "name": "4b. List attachments",
-      "credentials": { "httpBasicAuth": { "id": "00000000-0000-4000-8000-000000000222", "name": "TOPdesk API - Knowledge Items" } },
-      "onError": "continueRegularOutput"
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        20,
+        180
+      ],
+      "id": "tdki-ingest-attachments",
+      "name": "4b. List attachments",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "00000000-0000-4000-8000-000000000222",
+          "name": "TOPdesk API - Knowledge Items"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
     },
     {
       "parameters": {
-        "jsCode": "const responses=$input.all();const parents=$('3. Normalize knowledge items').all();const output=[];for(let index=0;index<responses.length;index++){const parent=parents[index]?.json;const data=responses[index]?.json||{};if(!parent)continue;const files=Array.isArray(data)?data:(Array.isArray(data.item)?data.item:(Array.isArray(data.attachments)?data.attachments:[]));for(const file of files){if(file?.id)output.push({json:{...file,knowledgeItemId:parent.id,knowledgeItem:parent,_govchat:parent._govchat}});}}return output;"
+        "jsCode": "function nextStart(body, cfg, currentStart, rowCount) {\n  if (!body || Array.isArray(body) || !Array.isArray(body.item)) {\n    throw new Error('TOPdesk knowledge collection envelope is invalid');\n  }\n  if (body.next === undefined || body.next === null) return null;\n  if (typeof body.next !== 'string' || body.next.length > 16384 || body.next.includes('#')) {\n    throw new Error('TOPdesk knowledge continuation is invalid');\n  }\n  const path = '/services/knowledge-base-v1/knowledgeItems';\n  const origin = String(cfg.topdeskBaseUrl || '').replace(/\\/$/, '');\n  const relative = body.next.startsWith(path + '?') ? body.next :\n    origin && body.next.startsWith(origin + path + '?') ? body.next.slice(origin.length) : null;\n  if (!relative) throw new Error('TOPdesk knowledge continuation changes source');\n  const parameters = new Map();\n  for (const pair of relative.slice(path.length + 1).split('&')) {\n    const separator = pair.indexOf('=');\n    if (separator < 1) throw new Error('TOPdesk knowledge continuation query is invalid');\n    const name = decodeURIComponent(pair.slice(0, separator).replace(/\\+/g, ' '));\n    const value = decodeURIComponent(pair.slice(separator + 1).replace(/\\+/g, ' '));\n    if (parameters.has(name) || !['start', 'page_size', 'query', 'fields', 'language'].includes(name)) {\n      throw new Error('TOPdesk knowledge continuation query is invalid');\n    }\n    parameters.set(name, value);\n  }\n  const start = parameters.get('start');\n  if (!/^\\d{1,9}$/.test(start || '') || !rowCount || Number(start) !== currentStart + rowCount) {\n    throw new Error('TOPdesk knowledge continuation does not advance');\n  }\n  if (parameters.has('page_size') && parameters.get('page_size') !== String(cfg.pageSize)) {\n    throw new Error('TOPdesk knowledge continuation changes page size');\n  }\n  for (const [name, value] of [['query', cfg.rootQuery], ['fields', cfg.fields], ['language', cfg.language]]) {\n    if (parameters.has(name) && parameters.get(name) !== value) {\n      throw new Error('TOPdesk knowledge continuation changes scope');\n    }\n  }\n  return Number(start);\n}\nfunction safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nfunction pageRows(body, attachment = false) {\n  if (Array.isArray(body)) return body;\n  for (const key of attachment ? ['item', 'items', 'attachments', 'result'] : ['item', 'items', 'result']) {\n    if (Array.isArray(body?.[key])) return body[key];\n  }\n  throw new Error('TOPdesk inventory response shape is unsupported');\n}\nfunction inventory(inputs, cfg, attachment = false, parentFor = () => null) {\n  const groups = new Map();\n  for (let index = 0; index < inputs.length; index++) {\n    const parent = attachment ? parentFor(index) : null;\n    if (attachment && !parent?.id) throw new Error('TOPdesk attachment parent linkage is missing');\n    const key = attachment ? String(parent.id) : 'session';\n    if (!groups.has(key)) groups.set(key, { parent, firstIndex: index, pages: [], rawIds: new Set(), records: new Map(), failed: false, reason: null, start: 0, terminated: false });\n    const group = groups.get(key);\n    const response = inputs[index].json;\n    try {\n      if (response?.error || Number(response?.statusCode) < 200 || Number(response?.statusCode) >= 300) {\n        group.reason = failureReason(response, attachment ? 'attachment_inventory' : 'article_inventory');\n        throw new Error('TOPdesk inventory request failed');\n      }\n      // fullResponse is mandatory: otherwise n8n can split a page into individual items.\n      if (!Number.isInteger(response?.statusCode)) throw new Error('TOPdesk inventory lacks HTTP evidence');\n      const rows = pageRows(response.body, attachment);\n      if (group.terminated) throw new Error('TOPdesk inventory continued after exhaustion');\n      if (attachment) {\n        // The knowledge-base attachment operation returns one complete array,\n        // not the collection paging contract used for articles.\n        if (response.statusCode !== 200 || !Array.isArray(response.body) ||\n            rows.length > (cfg.maxAttachments || cfg.pageSize)) {\n          throw new Error('TOPdesk attachment list exceeds its contract');\n        }\n        group.terminated = true;\n      } else {\n        if (rows.length > cfg.pageSize) throw new Error('TOPdesk page exceeds configured bound');\n        const continuation = nextStart(response.body, cfg, group.start, rows.length);\n        // The official operation defines the same envelope for 200 and 206.\n        // Its optional next link, not the status or page length alone, decides\n        // continuation after the complete envelope and scope checks pass.\n        group.terminated = continuation === null;\n        if (continuation !== null) group.start = continuation;\n      }\n      group.pages.push(rows.length);\n      for (const row of rows) {\n        if (!row || typeof row.id !== 'string' || !row.id) {\n          group.reason = 'missing_identity';\n          throw new Error('TOPdesk inventory record lacks identity');\n        }\n        // Check raw identities before filtering or deduplication: a repeated\n        // page, reordered subset or overlap cannot prove inventory completion.\n        // Keep the existing invalid_response reason and fail the whole group.\n        if (group.rawIds.has(row.id)) throw new Error('TOPdesk inventory repeats a raw identity');\n        group.rawIds.add(row.id);\n      }\n      for (const row of rows) {\n        if (!attachment && cfg.visibleOnly && row.visibility?.sspVisibility !== 'VISIBLE') continue;\n        if (!group.records.has(row.id)) group.records.set(row.id, { row, index });\n      }\n    } catch (_) { group.failed = true; group.reason ||= 'invalid_response'; }\n  }\n  if (!groups.size) groups.set('session', { parent: null, pages: [], records: new Map(), failed: true });\n  const output = [];\n  for (const [key, group] of groups) {\n    const terminated = group.pages.length > 0 && group.terminated;\n    const bounded = group.pages.length <= (attachment ? 1 : cfg.maxPages);\n    const deliberateSubset = !attachment && cfg.allowPartialInventory === true && bounded &&\n      !terminated && group.pages.length === cfg.maxPages && group.rawIds.size > 0;\n    const failed = group.failed || (!terminated && !deliberateSubset) || !bounded;\n    // Empty article input is not proof of corpus coverage. Empty attachment lists\n    // ARE valid evidence for a known parent, after a bounded successful request.\n    const known = !failed && terminated && (attachment || group.records.size > 0);\n    output.push({ json: { _topdeskEvent: safeEvent(attachment ? 'attachment_inventory' : 'article_inventory',\n      failed ? 'failed' : known ? 'complete' : 'unknown', key,\n      { counts: { enumerated: group.records.size, pages: group.pages.length }, coverage: known ? 'complete' : 'unknown',\n        ...(failed ? { reason: group.reason || (!terminated || !bounded ? 'pagination_bound' : 'inventory_failed') } : {}) }) }, pairedItem: { item: group.firstIndex || 0 } });\n    if (failed) continue;\n    for (const { row, index } of group.records.values()) {\n      if (attachment) output.push({ json: { ...row, knowledgeItemId: group.parent.id,\n        knowledgeItem: group.parent, _govchat: group.parent._govchat }, pairedItem: { item: index } });\n      else output.push({ json: { ...row, _govchat: { ...cfg,\n        visible: row.visibility?.sspVisibility === 'VISIBLE' } }, pairedItem: { item: index } });\n    }\n  }\n  return output;\n}\nconst output=inventory($input.all(),$('1. Configuration (edit after import)').first().json,true,index=>$('Attachments enabled?').itemMatching(index).json);return output.flatMap(item=>{if(!item.json._topdeskEvent)return [item];const e=item.json._topdeskEvent;const start=$('Begin TOPdesk attachment_inventory').itemMatching(item.pairedItem.item).json._topdeskAttempt;if(e.outcome==='failed')item={...item,json:{_topdeskEvent:safeEvent('attachment_inventory','failed',start.attempt_key,{counts:e.counts,coverage:e.coverage,reason:e.reason})}};return [item,{json:{_topdeskEvent:attemptEvent(start,e.outcome==='failed'?'failed':'succeeded',e.reason)},pairedItem:item.pairedItem}];});"
       },
-      "type": "n8n-nodes-base.code", "typeVersion": 2,
-      "position": [280, 180], "id": "tdki-ingest-attachment-normalize", "name": "5b. Normalize attachments"
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        180
+      ],
+      "id": "tdki-ingest-attachment-normalize",
+      "name": "5b. Normalize attachments",
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
     },
     {
       "parameters": {
         "url": "={{ $json._govchat.topdeskBaseUrl.replace(/\\/$/,'') + '/services/knowledge-base-v1/knowledgeItems/' + encodeURIComponent($json.knowledgeItemId) + '/attachments/' + encodeURIComponent($json.id) + '/download' }}",
-        "authentication": "genericCredentialType", "genericAuthType": "httpBasicAuth",
-        "options": { "response": { "response": { "responseFormat": "file" } }, "timeout": 120000 }
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          },
+          "timeout": 120000
+        }
       },
-      "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2,
-      "position": [540, 180], "id": "tdki-ingest-attachment-download", "name": "6b. Download attachment",
-      "credentials": { "httpBasicAuth": { "id": "00000000-0000-4000-8000-000000000222", "name": "TOPdesk API - Knowledge Items" } }
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        540,
+        180
+      ],
+      "id": "tdki-ingest-attachment-download",
+      "name": "6b. Download attachment",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "00000000-0000-4000-8000-000000000222",
+          "name": "TOPdesk API - Knowledge Items"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
     },
     {
       "parameters": {
-        "method": "PUT", "url": "={{ $('5b. Normalize attachments').item.json._govchat.tikaUrl }}",
-        "sendHeaders": true, "headerParameters": { "parameters": [ { "name": "Accept", "value": "text/plain" } ] },
-        "sendBody": true, "contentType": "binaryData", "inputDataFieldName": "data",
-        "options": { "timeout": 120000 }
+        "method": "PUT",
+        "url": "={{ $('5b. Normalize attachments').item.json._govchat.tikaUrl }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "text/plain"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "binaryData",
+        "inputDataFieldName": "data",
+        "options": {
+          "timeout": 120000
+        }
       },
-      "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2,
-      "position": [800, 180], "id": "tdki-ingest-tika", "name": "7b. Extract attachment text (Apache Tika)"
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        180
+      ],
+      "id": "tdki-ingest-tika",
+      "name": "7b. Extract attachment text (Apache Tika)",
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
     },
     {
       "parameters": {
         "mode": "runOnceForEachItem",
-        "jsCode": "const attachment=$('5b. Normalize attachments').item.json;const parent=attachment.knowledgeItem;const c=attachment._govchat;const t=parent.translation?.content||{};const title=String(t.title||parent.title||'');const attachmentName=String(attachment.filename||attachment.name||'attachment');const extracted=String($json.data||$json.body||$json.text||'').trim();const payload={source:'topdesk',source_id:String(parent.id)+':'+String(attachment.id),knowledge_item_id:String(parent.id),attachment_id:String(attachment.id),attachment_name:attachmentName,number:parent.number||null,title:title+' - '+attachmentName,content:[title,attachmentName,extracted].filter(Boolean).join('\\n\\n'),visible:parent.visibility?.sspVisibility==='VISIBLE',url:c.publicKnowledgeItemUrl?c.publicKnowledgeItemUrl.replace(/\\/$/,'')+'?unid='+encodeURIComponent(parent.id):null};const stableUuid=s=>{let h1=0x811c9dc5,h2=0x9e3779b9;for(let i=0;i<s.length;i++){h1=Math.imul(h1^s.charCodeAt(i),0x01000193);h2=Math.imul(h2+s.charCodeAt(i),0x85ebca6b);}const hex=(n)=>('00000000'+(n>>>0).toString(16)).slice(-8);const raw=(hex(h1)+hex(h2)+hex(Math.imul(h1^h2,0xc2b2ae35))+hex(Math.imul(h2^h1,0x27d4eb2f))).split('');raw[12]='5';raw[16]=((parseInt(raw[16],16)&3)|8).toString(16);const v=raw.join('');return v.slice(0,8)+'-'+v.slice(8,12)+'-'+v.slice(12,16)+'-'+v.slice(16,20)+'-'+v.slice(20);};return {json:{...c,pointId:stableUuid(String(parent.id)+':'+String(attachment.id)),payload,embeddingText:payload.content}};"
+        "jsCode": "const attachment=$('5b. Normalize attachments').item.json;const parent=attachment.knowledgeItem;const c=attachment._govchat;const t=parent.translation?.content||{};const title=String(t.title||parent.title||'');const attachmentName=String(attachment.filename||attachment.name||'attachment');const extracted=String($json.data||$json.body||$json.text||'').trim();if(!extracted)throw new Error('TOPdesk attachment extraction returned no text');const payload={source:'topdesk',source_id:String(parent.id)+':'+String(attachment.id),knowledge_item_id:String(parent.id),attachment_id:String(attachment.id),attachment_name:attachmentName,number:parent.number||null,title:title+' - '+attachmentName,content:[title,attachmentName,extracted].filter(Boolean).join('\\n\\n'),visible:parent.visibility?.sspVisibility==='VISIBLE',url:c.publicKnowledgeItemUrl?c.publicKnowledgeItemUrl.replace(/\\/$/,'')+'?unid='+encodeURIComponent(parent.id):null};const stableUuid=s=>{let h1=0x811c9dc5,h2=0x9e3779b9;for(let i=0;i<s.length;i++){h1=Math.imul(h1^s.charCodeAt(i),0x01000193);h2=Math.imul(h2+s.charCodeAt(i),0x85ebca6b);}const hex=(n)=>('00000000'+(n>>>0).toString(16)).slice(-8);const raw=(hex(h1)+hex(h2)+hex(Math.imul(h1^h2,0xc2b2ae35))+hex(Math.imul(h2^h1,0x27d4eb2f))).split('');raw[12]='5';raw[16]=((parseInt(raw[16],16)&3)|8).toString(16);const v=raw.join('');return v.slice(0,8)+'-'+v.slice(8,12)+'-'+v.slice(12,16)+'-'+v.slice(16,20)+'-'+v.slice(20);};return {json:{...c,pointId:stableUuid(String(parent.id)+':'+String(attachment.id)),payload,embeddingText:payload.content}};"
       },
-      "type": "n8n-nodes-base.code", "typeVersion": 2,
-      "position": [1060, 180], "id": "tdki-ingest-attachment-text", "name": "8b. Prepare attachment text"
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        180
+      ],
+      "id": "tdki-ingest-attachment-text",
+      "name": "8b. Prepare attachment text",
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
     },
     {
       "parameters": {
-        "method": "POST", "url": "={{ $json.embeddingUrl }}",
-        "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true, "headerParameters": { "parameters": [ { "name": "Content-Type", "value": "application/json" } ] },
-        "sendBody": true, "specifyBody": "json", "jsonBody": "={{ JSON.stringify({model:$json.embeddingModel,input:[$json.embeddingText]}) }}",
-        "options": { "timeout": 60000 }
+        "method": "POST",
+        "url": "={{ $json.embeddingUrl }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({model:$json.embeddingModel,input:[$json.embeddingText]}) }}",
+        "options": {
+          "timeout": 60000
+        }
       },
-      "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2,
-      "position": [1320, 180], "id": "tdki-ingest-attachment-embed", "name": "9b. Embed attachment",
-      "credentials": { "httpHeaderAuth": { "id": "00000000-0000-4000-8000-000000000333", "name": "LiteLLM Embeddings Header Auth" } }
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        180
+      ],
+      "id": "tdki-ingest-attachment-embed",
+      "name": "9b. Embed attachment",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "00000000-0000-4000-8000-000000000333",
+          "name": "LiteLLM Embeddings Header Auth"
+        }
+      },
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
     },
     {
       "parameters": {
         "mode": "runOnceForEachItem",
         "jsCode": "const source=$('8b. Prepare attachment text').item.json;const vector=$json.data?.[0]?.embedding;if(!Array.isArray(vector)||vector.length!==Number(source.vectorSize))throw new Error('Embedding dimension mismatch: expected '+source.vectorSize+', received '+(Array.isArray(vector)?vector.length:'no vector'));return {json:{...source,point:{id:source.pointId,vector,payload:source.payload}}};"
       },
-      "type": "n8n-nodes-base.code", "typeVersion": 2,
-      "position": [1580, 180], "id": "tdki-ingest-attachment-point", "name": "10b. Build attachment point"
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        180
+      ],
+      "id": "tdki-ingest-attachment-point",
+      "name": "10b. Build attachment point",
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
     },
     {
       "parameters": {
-        "method": "PUT", "url": "={{ $json.qdrantUrl.replace(/\\/$/,'') + '/collections/' + encodeURIComponent($json.collection) + '/points?wait=true' }}",
-        "sendHeaders": true, "headerParameters": { "parameters": [ { "name": "Content-Type", "value": "application/json" } ] },
-        "sendBody": true, "specifyBody": "json", "jsonBody": "={{ JSON.stringify({points:[$json.point]}) }}",
-        "options": { "timeout": 60000 }
+        "method": "PUT",
+        "url": "={{ $json.qdrantUrl.replace(/\\/$/,'') + '/collections/' + encodeURIComponent($json.collection) + '/points?wait=true' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({points:[$json.point]}) }}",
+        "options": {
+          "timeout": 60000
+        }
       },
-      "type": "n8n-nodes-base.httpRequest", "typeVersion": 4.2,
-      "position": [1840, 180], "id": "tdki-ingest-attachment-upsert", "name": "11b. Upsert attachment in Qdrant"
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1840,
+        180
+      ],
+      "id": "tdki-ingest-attachment-upsert",
+      "name": "11b. Upsert attachment in Qdrant",
+      "onError": "continueErrorOutput",
+      "retryOnFail": false
+    },
+    {
+      "id": "tdki-observe-select-topdesk-evidence",
+      "name": "Select TOPdesk evidence",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return $input.all().flatMap((i,index) => i.json._topdeskEvent ? [{json:{event:i.json._topdeskEvent},pairedItem:{item:index}}] : []);"
+      },
+      "position": [
+        2200,
+        -700
+      ]
+    },
+    {
+      "id": "tdki-observe-owner-bound-evidence-",
+      "name": "Owner-bound evidence?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ Boolean($('1. Configuration (edit after import)').first().json.nightlyDay && $('1. Configuration (edit after import)').first().json.nightlyOwner) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        2440,
+        -700
+      ]
+    },
+    {
+      "id": "tdki-observe-observe-topdesk-evidence",
+      "name": "Observe TOPdesk evidence",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://nightly-sync:8091/observe/topdesk",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({day:$('1. Configuration (edit after import)').first().json.nightlyDay,owner:$('1. Configuration (edit after import)').first().json.nightlyOwner,event:$json.event}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "position": [
+        2680,
+        -700
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "govchat-nightly-sync-auth",
+          "name": "GovChat Nightly Sync Internal Auth"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "tdki-observe-check-topdesk-evidence-acknowledgement",
+      "name": "Check TOPdesk evidence acknowledgement",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "if($json.accepted!==true)throw new Error('TOPdesk evidence was not durably acknowledged');return {json:$('Owner-bound evidence?').item.json};",
+        "mode": "runOnceForEachItem"
+      },
+      "position": [
+        2920,
+        -700
+      ]
+    },
+    {
+      "id": "tdki-observe-reject-failed-topdesk-evidence",
+      "name": "Reject failed TOPdesk evidence",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "if($input.all().some(i=>i.json.event?.outcome==='failed'))throw new Error('TOPdesk ingest stage failed; durable safe evidence available for nightly runs');return $input.all();"
+      },
+      "position": [
+        3160,
+        -700
+      ]
+    },
+    {
+      "id": "tdki-observe-select-topdesk-article-records",
+      "name": "Select TOPdesk article records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return $input.all().flatMap((i,index)=>i.json._topdeskEvent?[]:[{...i,pairedItem:{item:index}}]);"
+      },
+      "position": [
+        -100,
+        0
+      ]
+    },
+    {
+      "id": "tdki-observe-select-topdesk-attachment-records",
+      "name": "Select TOPdesk attachment records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return $input.all().flatMap((i,index)=>i.json._topdeskEvent?[]:[{...i,pairedItem:{item:index}}]);"
+      },
+      "position": [
+        400,
+        0
+      ]
+    },
+    {
+      "id": "tdki-observe-topdesk-attachments-disabled",
+      "name": "TOPdesk attachments disabled",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn [{json:{_topdeskEvent:safeEvent('attachment_inventory','disabled','session',{coverage:'disabled'})}}];"
+      },
+      "position": [
+        300,
+        400
+      ]
+    },
+    {
+      "id": "tdki-observe-safe-failure-1b-check-qdrant-collection",
+      "name": "Safe failure: 1b. Check Qdrant collection",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().flatMap((item,index)=>{let start;try{start=$('Begin TOPdesk collection').itemMatching(index).json._topdeskAttempt;}catch(_){}const reason=start?failureReason(item.json,'collection'):'linkage_unknown';const identity=start?.attempt_key||'session';const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('collection','failed',identity,{coverage:'unknown',reason})},pairedItem},...(start?[{json:{_topdeskEvent:attemptEvent(start,'failed',reason)},pairedItem}]:[])];});"
+      },
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "id": "tdki-observe-safe-failure-1c-validate-or-create-collection",
+      "name": "Safe failure: 1c. Validate or create collection",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().flatMap((item,index)=>{let start;try{start=$('Begin TOPdesk collection').itemMatching(index).json._topdeskAttempt;}catch(_){}const reason=start?failureReason(item.json,'collection'):'linkage_unknown';const identity=start?.attempt_key||'session';const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('collection','failed',identity,{coverage:'unknown',reason})},pairedItem},...(start?[{json:{_topdeskEvent:attemptEvent(start,'failed',reason)},pairedItem}]:[])];});"
+      },
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "id": "tdki-observe-safe-failure-1d-create-qdrant-collection",
+      "name": "Safe failure: 1d. Create Qdrant collection",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().flatMap((item,index)=>{let start;try{start=$('Begin TOPdesk collection').itemMatching(index).json._topdeskAttempt;}catch(_){}const reason=start?failureReason(item.json,'collection'):'linkage_unknown';const identity=start?.attempt_key||'session';const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('collection','failed',identity,{coverage:'unknown',reason})},pairedItem},...(start?[{json:{_topdeskEvent:attemptEvent(start,'failed',reason)},pairedItem}]:[])];});"
+      },
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "id": "tdki-observe-safe-failure-1e-continue-after-collection-create",
+      "name": "Safe failure: 1e. Continue after collection create",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().flatMap((item,index)=>{let start;try{start=$('Begin TOPdesk collection').itemMatching(index).json._topdeskAttempt;}catch(_){}const reason=start?failureReason(item.json,'collection'):'linkage_unknown';const identity=start?.attempt_key||'session';const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('collection','failed',identity,{coverage:'unknown',reason})},pairedItem},...(start?[{json:{_topdeskEvent:attemptEvent(start,'failed',reason)},pairedItem}]:[])];});"
+      },
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "id": "tdki-observe-safe-failure-2-fetch-child-knowledge-items",
+      "name": "Safe failure: 2. Fetch child knowledge items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().flatMap((item,index)=>{let start;try{start=$('Begin TOPdesk article_inventory').itemMatching(index).json._topdeskAttempt;}catch(_){}const reason=start?failureReason(item.json,'article_inventory'):'linkage_unknown';const identity=start?.attempt_key||'session';const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('article_inventory','failed',identity,{coverage:'unknown',reason})},pairedItem},...(start?[{json:{_topdeskEvent:attemptEvent(start,'failed',reason)},pairedItem}]:[])];});"
+      },
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "id": "tdki-observe-safe-failure-3-normalize-knowledge-items",
+      "name": "Safe failure: 3. Normalize knowledge items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().flatMap((item,index)=>{let start;try{start=$('Begin TOPdesk article_inventory').itemMatching(index).json._topdeskAttempt;}catch(_){}const reason=start?failureReason(item.json,'article_inventory'):'linkage_unknown';const identity=start?.attempt_key||'session';const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('article_inventory','failed',identity,{coverage:'unknown',reason})},pairedItem},...(start?[{json:{_topdeskEvent:attemptEvent(start,'failed',reason)},pairedItem}]:[])];});"
+      },
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "id": "tdki-observe-safe-failure-4a-prepare-article-text",
+      "name": "Safe failure: 4a. Prepare article text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().flatMap((item,index)=>{let start;try{start=$('Begin TOPdesk article_write').itemMatching(index).json._topdeskAttempt;}catch(_){}const reason=start?failureReason(item.json,'article_embedding'):'linkage_unknown';const identity=start?.attempt_key||'session';const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('article_embedding','failed',identity,{coverage:'unknown',reason})},pairedItem},...(start?[{json:{_topdeskEvent:attemptEvent(start,'failed',reason)},pairedItem}]:[])];});"
+      },
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "id": "tdki-observe-safe-failure-5a-embed-article",
+      "name": "Safe failure: 5a. Embed article",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().flatMap((item,index)=>{let start;try{start=$('Begin TOPdesk article_write').itemMatching(index).json._topdeskAttempt;}catch(_){}const reason=start?failureReason(item.json,'article_embedding'):'linkage_unknown';const identity=start?.attempt_key||'session';const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('article_embedding','failed',identity,{coverage:'unknown',reason})},pairedItem},...(start?[{json:{_topdeskEvent:attemptEvent(start,'failed',reason)},pairedItem}]:[])];});"
+      },
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "id": "tdki-observe-safe-failure-6a-build-article-point",
+      "name": "Safe failure: 6a. Build article point",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().flatMap((item,index)=>{let start;try{start=$('Begin TOPdesk article_write').itemMatching(index).json._topdeskAttempt;}catch(_){}const reason=start?failureReason(item.json,'article_embedding'):'linkage_unknown';const identity=start?.attempt_key||'session';const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('article_embedding','failed',identity,{coverage:'unknown',reason})},pairedItem},...(start?[{json:{_topdeskEvent:attemptEvent(start,'failed',reason)},pairedItem}]:[])];});"
+      },
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "id": "tdki-observe-safe-failure-7a-upsert-article-in-qdrant",
+      "name": "Safe failure: 7a. Upsert article in Qdrant",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().flatMap((item,index)=>{let start;try{start=$('Begin TOPdesk article_write').itemMatching(index).json._topdeskAttempt;}catch(_){}const reason=start?failureReason(item.json,'article_write'):'linkage_unknown';const identity=start?.attempt_key||'session';const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('article_write','failed',identity,{coverage:'unknown',reason})},pairedItem},...(start?[{json:{_topdeskEvent:attemptEvent(start,'failed',reason)},pairedItem}]:[])];});"
+      },
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "id": "tdki-observe-safe-failure-4b-list-attachments",
+      "name": "Safe failure: 4b. List attachments",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().flatMap((item,index)=>{let start;try{start=$('Begin TOPdesk attachment_inventory').itemMatching(index).json._topdeskAttempt;}catch(_){}const reason=start?failureReason(item.json,'attachment_inventory'):'linkage_unknown';const identity=start?.attempt_key||'session';const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('attachment_inventory','failed',identity,{coverage:'unknown',reason})},pairedItem},...(start?[{json:{_topdeskEvent:attemptEvent(start,'failed',reason)},pairedItem}]:[])];});"
+      },
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "id": "tdki-observe-safe-failure-5b-normalize-attachments",
+      "name": "Safe failure: 5b. Normalize attachments",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().flatMap((item,index)=>{let start;try{start=$('Begin TOPdesk attachment_inventory').itemMatching(index).json._topdeskAttempt;}catch(_){}const reason=start?failureReason(item.json,'attachment_inventory'):'linkage_unknown';const identity=start?.attempt_key||'session';const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('attachment_inventory','failed',identity,{coverage:'unknown',reason})},pairedItem},...(start?[{json:{_topdeskEvent:attemptEvent(start,'failed',reason)},pairedItem}]:[])];});"
+      },
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "id": "tdki-observe-safe-failure-6b-download-attachment",
+      "name": "Safe failure: 6b. Download attachment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().flatMap((item,index)=>{let start;try{start=$('Begin TOPdesk attachment_write').itemMatching(index).json._topdeskAttempt;}catch(_){}const reason=start?failureReason(item.json,'attachment_download'):'linkage_unknown';const identity=start?.attempt_key||'session';const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('attachment_download','failed',identity,{coverage:'unknown',reason})},pairedItem},...(start?[{json:{_topdeskEvent:attemptEvent(start,'failed',reason)},pairedItem}]:[])];});"
+      },
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "id": "tdki-observe-safe-failure-7b-extract-attachment-text-apache-tika-",
+      "name": "Safe failure: 7b. Extract attachment text (Apache Tika)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().flatMap((item,index)=>{let start;try{start=$('Begin TOPdesk attachment_write').itemMatching(index).json._topdeskAttempt;}catch(_){}const reason=start?failureReason(item.json,'attachment_extract'):'linkage_unknown';const identity=start?.attempt_key||'session';const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('attachment_extract','failed',identity,{coverage:'unknown',reason})},pairedItem},...(start?[{json:{_topdeskEvent:attemptEvent(start,'failed',reason)},pairedItem}]:[])];});"
+      },
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "id": "tdki-observe-safe-failure-8b-prepare-attachment-text",
+      "name": "Safe failure: 8b. Prepare attachment text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().flatMap((item,index)=>{let start;try{start=$('Begin TOPdesk attachment_write').itemMatching(index).json._topdeskAttempt;}catch(_){}const reason=start?failureReason(item.json,'attachment_extract'):'linkage_unknown';const identity=start?.attempt_key||'session';const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('attachment_extract','failed',identity,{coverage:'unknown',reason})},pairedItem},...(start?[{json:{_topdeskEvent:attemptEvent(start,'failed',reason)},pairedItem}]:[])];});"
+      },
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "id": "tdki-observe-safe-failure-9b-embed-attachment",
+      "name": "Safe failure: 9b. Embed attachment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().flatMap((item,index)=>{let start;try{start=$('Begin TOPdesk attachment_write').itemMatching(index).json._topdeskAttempt;}catch(_){}const reason=start?failureReason(item.json,'attachment_embedding'):'linkage_unknown';const identity=start?.attempt_key||'session';const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('attachment_embedding','failed',identity,{coverage:'unknown',reason})},pairedItem},...(start?[{json:{_topdeskEvent:attemptEvent(start,'failed',reason)},pairedItem}]:[])];});"
+      },
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "id": "tdki-observe-safe-failure-10b-build-attachment-point",
+      "name": "Safe failure: 10b. Build attachment point",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().flatMap((item,index)=>{let start;try{start=$('Begin TOPdesk attachment_write').itemMatching(index).json._topdeskAttempt;}catch(_){}const reason=start?failureReason(item.json,'attachment_embedding'):'linkage_unknown';const identity=start?.attempt_key||'session';const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('attachment_embedding','failed',identity,{coverage:'unknown',reason})},pairedItem},...(start?[{json:{_topdeskEvent:attemptEvent(start,'failed',reason)},pairedItem}]:[])];});"
+      },
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "id": "tdki-observe-safe-failure-11b-upsert-attachment-in-qdrant",
+      "name": "Safe failure: 11b. Upsert attachment in Qdrant",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().flatMap((item,index)=>{let start;try{start=$('Begin TOPdesk attachment_write').itemMatching(index).json._topdeskAttempt;}catch(_){}const reason=start?failureReason(item.json,'attachment_write'):'linkage_unknown';const identity=start?.attempt_key||'session';const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('attachment_write','failed',identity,{coverage:'unknown',reason})},pairedItem},...(start?[{json:{_topdeskEvent:attemptEvent(start,'failed',reason)},pairedItem}]:[])];});"
+      },
+      "position": [
+        2100,
+        900
+      ]
+    },
+    {
+      "id": "tdki-observe-acknowledge-topdesk-article-writes",
+      "name": "Acknowledge TOPdesk article writes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nfunction acknowledged(response) {\n  // wait=true must confirm completion, not merely acceptance or a transport 2xx.\n  const body = response?.body ?? response;\n  const httpOK = response?.statusCode === undefined || (response.statusCode >= 200 && response.statusCode < 300);\n  return httpOK && !response?.error && body?.status === 'ok' && body?.result?.status === 'completed';\n}\nreturn $input.all().flatMap((item,index)=>{const source=$('4a. Prepare article text').itemMatching(index).json;const start=$('Begin TOPdesk article_write').itemMatching(index).json._topdeskAttempt;const ok=acknowledged(item.json);const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('article_write',ok?'acknowledged':'failed',ok?source.payload.source_id:start.attempt_key,ok?{}:{coverage:'unknown',reason:'write_unconfirmed'})},pairedItem},{json:{_topdeskEvent:attemptEvent(start,ok?'succeeded':'failed','write_unconfirmed')},pairedItem}];});"
+      },
+      "position": [
+        2100,
+        -180
+      ]
+    },
+    {
+      "id": "tdki-observe-acknowledge-topdesk-attachment-writes",
+      "name": "Acknowledge TOPdesk attachment writes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nfunction acknowledged(response) {\n  // wait=true must confirm completion, not merely acceptance or a transport 2xx.\n  const body = response?.body ?? response;\n  const httpOK = response?.statusCode === undefined || (response.statusCode >= 200 && response.statusCode < 300);\n  return httpOK && !response?.error && body?.status === 'ok' && body?.result?.status === 'completed';\n}\nreturn $input.all().flatMap((item,index)=>{const source=$('8b. Prepare attachment text').itemMatching(index).json;const start=$('Begin TOPdesk attachment_write').itemMatching(index).json._topdeskAttempt;const ok=acknowledged(item.json);const pairedItem={item:index};return [{json:{_topdeskEvent:safeEvent('attachment_write',ok?'acknowledged':'failed',ok?source.payload.source_id:start.attempt_key,ok?{}:{coverage:'unknown',reason:'write_unconfirmed'})},pairedItem},{json:{_topdeskEvent:attemptEvent(start,ok?'succeeded':'failed','write_unconfirmed')},pairedItem}];});"
+      },
+      "position": [
+        2100,
+        180
+      ]
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-collection",
+      "name": "Begin TOPdesk collection",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().map((item,index)=>{const hash=v=>require('crypto').createHash('sha256').update(JSON.stringify(v)).digest('hex');const identity='session';if(!identity||(Array.isArray(identity)&&identity.some(v=>!v)))throw new Error('TOPdesk task identity is missing');const start={stage:'collection',task_key:hash(['topdesk-task-v2','collection',identity]),attempt_key:hash(['topdesk-attempt-v2',$execution.id,'collection',$runIndex,index,identity])};return {json:{...item.json,_topdeskAttempt:start,event:attemptEvent(start,'started')},...(item.binary?{binary:item.binary}:{}),pairedItem:{item:index}};});"
+      },
+      "position": [
+        1400,
+        -900
+      ]
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-collection-owner-bound-",
+      "name": "Begin TOPdesk collection owner-bound?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ Boolean($('1. Configuration (edit after import)').first().json.nightlyDay && $('1. Configuration (edit after import)').first().json.nightlyOwner) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1400,
+        -900
+      ]
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-collection-journal",
+      "name": "Begin TOPdesk collection journal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://nightly-sync:8091/observe/topdesk",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({day:$('1. Configuration (edit after import)').first().json.nightlyDay,owner:$('1. Configuration (edit after import)').first().json.nightlyOwner,event:$json.event}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "position": [
+        1400,
+        -900
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "govchat-nightly-sync-auth",
+          "name": "GovChat Nightly Sync Internal Auth"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-collection-resume",
+      "name": "Begin TOPdesk collection resume",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const cfg=$('1. Configuration (edit after import)').first().json;if(cfg.nightlyDay&&$json.accepted!==true)throw new Error('TOPdesk attempt was not durably acknowledged');const original=$('Begin TOPdesk collection').item.json;const {event,...json}=original;return {json};"
+      },
+      "position": [
+        1400,
+        -900
+      ]
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-article-inventory",
+      "name": "Begin TOPdesk article_inventory",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().map((item,index)=>{const hash=v=>require('crypto').createHash('sha256').update(JSON.stringify(v)).digest('hex');const identity='session';if(!identity||(Array.isArray(identity)&&identity.some(v=>!v)))throw new Error('TOPdesk task identity is missing');const start={stage:'article_inventory',task_key:hash(['topdesk-task-v2','article_inventory',identity]),attempt_key:hash(['topdesk-attempt-v2',$execution.id,'article_inventory',$runIndex,index,identity])};return {json:{...item.json,_topdeskAttempt:start,event:attemptEvent(start,'started')},...(item.binary?{binary:item.binary}:{}),pairedItem:{item:index}};});"
+      },
+      "position": [
+        1400,
+        -900
+      ]
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-article-inventory-owner-bound-",
+      "name": "Begin TOPdesk article_inventory owner-bound?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ Boolean($('1. Configuration (edit after import)').first().json.nightlyDay && $('1. Configuration (edit after import)').first().json.nightlyOwner) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1400,
+        -900
+      ]
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-article-inventory-journal",
+      "name": "Begin TOPdesk article_inventory journal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://nightly-sync:8091/observe/topdesk",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({day:$('1. Configuration (edit after import)').first().json.nightlyDay,owner:$('1. Configuration (edit after import)').first().json.nightlyOwner,event:$json.event}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "position": [
+        1400,
+        -900
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "govchat-nightly-sync-auth",
+          "name": "GovChat Nightly Sync Internal Auth"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-article-inventory-resume",
+      "name": "Begin TOPdesk article_inventory resume",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const cfg=$('1. Configuration (edit after import)').first().json;if(cfg.nightlyDay&&$json.accepted!==true)throw new Error('TOPdesk attempt was not durably acknowledged');const original=$('Begin TOPdesk article_inventory').item.json;const {event,...json}=original;return {json};"
+      },
+      "position": [
+        1400,
+        -900
+      ]
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-attachment-inventory",
+      "name": "Begin TOPdesk attachment_inventory",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().map((item,index)=>{const hash=v=>require('crypto').createHash('sha256').update(JSON.stringify(v)).digest('hex');const identity=item.json.id;if(!identity||(Array.isArray(identity)&&identity.some(v=>!v)))throw new Error('TOPdesk task identity is missing');const start={stage:'attachment_inventory',task_key:hash(['topdesk-task-v2','attachment_inventory',identity]),attempt_key:hash(['topdesk-attempt-v2',$execution.id,'attachment_inventory',$runIndex,index,identity])};return {json:{...item.json,_topdeskAttempt:start,event:attemptEvent(start,'started')},...(item.binary?{binary:item.binary}:{}),pairedItem:{item:index}};});"
+      },
+      "position": [
+        1400,
+        -900
+      ]
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-attachment-inventory-owner-bound-",
+      "name": "Begin TOPdesk attachment_inventory owner-bound?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ Boolean($('1. Configuration (edit after import)').first().json.nightlyDay && $('1. Configuration (edit after import)').first().json.nightlyOwner) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1400,
+        -900
+      ]
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-attachment-inventory-journal",
+      "name": "Begin TOPdesk attachment_inventory journal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://nightly-sync:8091/observe/topdesk",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({day:$('1. Configuration (edit after import)').first().json.nightlyDay,owner:$('1. Configuration (edit after import)').first().json.nightlyOwner,event:$json.event}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "position": [
+        1400,
+        -900
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "govchat-nightly-sync-auth",
+          "name": "GovChat Nightly Sync Internal Auth"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-attachment-inventory-resume",
+      "name": "Begin TOPdesk attachment_inventory resume",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const cfg=$('1. Configuration (edit after import)').first().json;if(cfg.nightlyDay&&$json.accepted!==true)throw new Error('TOPdesk attempt was not durably acknowledged');const original=$('Begin TOPdesk attachment_inventory').item.json;const {event,...json}=original;return {json};"
+      },
+      "position": [
+        1400,
+        -900
+      ]
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-article-write",
+      "name": "Begin TOPdesk article_write",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().map((item,index)=>{const hash=v=>require('crypto').createHash('sha256').update(JSON.stringify(v)).digest('hex');const identity=item.json.id;if(!identity||(Array.isArray(identity)&&identity.some(v=>!v)))throw new Error('TOPdesk task identity is missing');const start={stage:'article_write',task_key:hash(['topdesk-task-v2','article_write',identity]),attempt_key:hash(['topdesk-attempt-v2',$execution.id,'article_write',$runIndex,index,identity])};return {json:{...item.json,_topdeskAttempt:start,event:attemptEvent(start,'started')},...(item.binary?{binary:item.binary}:{}),pairedItem:{item:index}};});"
+      },
+      "position": [
+        1400,
+        -900
+      ]
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-article-write-owner-bound-",
+      "name": "Begin TOPdesk article_write owner-bound?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ Boolean($('1. Configuration (edit after import)').first().json.nightlyDay && $('1. Configuration (edit after import)').first().json.nightlyOwner) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1400,
+        -900
+      ]
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-article-write-journal",
+      "name": "Begin TOPdesk article_write journal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://nightly-sync:8091/observe/topdesk",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({day:$('1. Configuration (edit after import)').first().json.nightlyDay,owner:$('1. Configuration (edit after import)').first().json.nightlyOwner,event:$json.event}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "position": [
+        1400,
+        -900
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "govchat-nightly-sync-auth",
+          "name": "GovChat Nightly Sync Internal Auth"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-article-write-resume",
+      "name": "Begin TOPdesk article_write resume",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const cfg=$('1. Configuration (edit after import)').first().json;if(cfg.nightlyDay&&$json.accepted!==true)throw new Error('TOPdesk attempt was not durably acknowledged');const original=$('Begin TOPdesk article_write').item.json;const {event,...json}=original;return {json};"
+      },
+      "position": [
+        1400,
+        -900
+      ]
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-attachment-write",
+      "name": "Begin TOPdesk attachment_write",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nreturn $input.all().map((item,index)=>{const hash=v=>require('crypto').createHash('sha256').update(JSON.stringify(v)).digest('hex');const identity=[item.json.knowledgeItemId,item.json.id];if(!identity||(Array.isArray(identity)&&identity.some(v=>!v)))throw new Error('TOPdesk task identity is missing');const start={stage:'attachment_write',task_key:hash(['topdesk-task-v2','attachment_write',identity]),attempt_key:hash(['topdesk-attempt-v2',$execution.id,'attachment_write',$runIndex,index,identity])};return {json:{...item.json,_topdeskAttempt:start,event:attemptEvent(start,'started')},...(item.binary?{binary:item.binary}:{}),pairedItem:{item:index}};});"
+      },
+      "position": [
+        1400,
+        -900
+      ]
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-attachment-write-owner-bound-",
+      "name": "Begin TOPdesk attachment_write owner-bound?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ Boolean($('1. Configuration (edit after import)').first().json.nightlyDay && $('1. Configuration (edit after import)').first().json.nightlyOwner) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1400,
+        -900
+      ]
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-attachment-write-journal",
+      "name": "Begin TOPdesk attachment_write journal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://nightly-sync:8091/observe/topdesk",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({day:$('1. Configuration (edit after import)').first().json.nightlyDay,owner:$('1. Configuration (edit after import)').first().json.nightlyOwner,event:$json.event}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "position": [
+        1400,
+        -900
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "govchat-nightly-sync-auth",
+          "name": "GovChat Nightly Sync Internal Auth"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "tdki-observe-begin-topdesk-attachment-write-resume",
+      "name": "Begin TOPdesk attachment_write resume",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const cfg=$('1. Configuration (edit after import)').first().json;if(cfg.nightlyDay&&$json.accepted!==true)throw new Error('TOPdesk attempt was not durably acknowledged');const original=$('Begin TOPdesk attachment_write').item.json;const {event,...json}=original;return {json};"
+      },
+      "position": [
+        1400,
+        -900
+      ]
+    },
+    {
+      "id": "tdki-observe-complete-topdesk-collection",
+      "name": "Complete TOPdesk collection",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "function safeEvent(stage, outcome, identity, extra = {}) {\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v1', stage, outcome, identity])).digest('hex');\n  return { version: 1, stage, outcome, event_key, ...extra };\n}\nfunction attemptEvent(start, outcome, reason) {\n  const { stage, task_key, attempt_key } = start;\n  const event_key = require('crypto').createHash('sha256')\n    .update(JSON.stringify(['topdesk-v2', attempt_key, outcome])).digest('hex');\n  return { version: 2, stage, outcome, task_key, attempt_key, event_key,\n    ...(outcome === 'failed' ? { reason } : {}) };\n}\nfunction failureReason(response, stage) {\n  // Only numeric HTTP metadata is classified; error strings/bodies are never parsed.\n  const status = response?.statusCode ?? response?.error?.statusCode ?? response?.error?.httpCode;\n  if (Number(status) === 429) return 'rate_limited';\n  if (Number(status) >= 500 && Number(status) <= 599) return 'http_server';\n  if (Number(status) >= 400 && Number(status) <= 499) return 'http_client';\n  return stage === 'collection' ? 'collection_failed' : stage.endsWith('_inventory') ? 'inventory_failed' :\n    stage.endsWith('_embedding') ? 'embedding_failed' : stage.endsWith('_download') ? 'download_failed' :\n    stage.endsWith('_extract') ? 'extraction_failed' : 'write_failed';\n}\nconst start=$('Begin TOPdesk collection').first().json._topdeskAttempt;return $input.all().map((item,index)=>({json:{...item.json,event:attemptEvent(start,'succeeded')},pairedItem:{item:index}}));"
+      },
+      "position": [
+        1400,
+        -900
+      ]
+    },
+    {
+      "id": "tdki-observe-complete-topdesk-collection-owner-bound-",
+      "name": "Complete TOPdesk collection owner-bound?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ Boolean($('1. Configuration (edit after import)').first().json.nightlyDay && $('1. Configuration (edit after import)').first().json.nightlyOwner) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "position": [
+        1400,
+        -900
+      ]
+    },
+    {
+      "id": "tdki-observe-complete-topdesk-collection-journal",
+      "name": "Complete TOPdesk collection journal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://nightly-sync:8091/observe/topdesk",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({day:$('1. Configuration (edit after import)').first().json.nightlyDay,owner:$('1. Configuration (edit after import)').first().json.nightlyOwner,event:$json.event}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "position": [
+        1400,
+        -900
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "govchat-nightly-sync-auth",
+          "name": "GovChat Nightly Sync Internal Auth"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "id": "tdki-observe-complete-topdesk-collection-resume",
+      "name": "Complete TOPdesk collection resume",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const cfg=$('1. Configuration (edit after import)').first().json;if(cfg.nightlyDay&&$json.accepted!==true)throw new Error('TOPdesk attempt was not durably acknowledged');const original=$('Complete TOPdesk collection').item.json;const {event,...json}=original;return {json};"
+      },
+      "position": [
+        1400,
+        -900
+      ]
     }
   ],
   "connections": {
-    "Manual run": { "main": [[{ "node": "1. Configuration (edit after import)", "type": "main", "index": 0 }]] },
-    "Weekly schedule": { "main": [[{ "node": "1. Configuration (edit after import)", "type": "main", "index": 0 }]] },
-    "Run with parameters": { "main": [[{ "node": "1. Configuration (edit after import)", "type": "main", "index": 0 }]] },
-    "1. Configuration (edit after import)": { "main": [[{ "node": "1b. Check Qdrant collection", "type": "main", "index": 0 }]] },
-    "1b. Check Qdrant collection": { "main": [[{ "node": "1c. Validate or create collection", "type": "main", "index": 0 }]] },
-    "1c. Validate or create collection": { "main": [[{ "node": "Collection missing?", "type": "main", "index": 0 }]] },
-    "Collection missing?": { "main": [[{ "node": "1d. Create Qdrant collection", "type": "main", "index": 0 }], [{ "node": "2. Fetch child knowledge items", "type": "main", "index": 0 }]] },
-    "1d. Create Qdrant collection": { "main": [[{ "node": "1e. Continue after collection create", "type": "main", "index": 0 }]] },
-    "1e. Continue after collection create": { "main": [[{ "node": "2. Fetch child knowledge items", "type": "main", "index": 0 }]] },
-    "2. Fetch child knowledge items": { "main": [[{ "node": "3. Normalize knowledge items", "type": "main", "index": 0 }]] },
-    "3. Normalize knowledge items": { "main": [[{ "node": "4a. Prepare article text", "type": "main", "index": 0 }, { "node": "Attachments enabled?", "type": "main", "index": 0 }]] },
-    "Attachments enabled?": { "main": [[{ "node": "4b. List attachments", "type": "main", "index": 0 }], []] },
-    "4a. Prepare article text": { "main": [[{ "node": "5a. Embed article", "type": "main", "index": 0 }]] },
-    "5a. Embed article": { "main": [[{ "node": "6a. Build article point", "type": "main", "index": 0 }]] },
-    "6a. Build article point": { "main": [[{ "node": "7a. Upsert article in Qdrant", "type": "main", "index": 0 }]] },
-    "4b. List attachments": { "main": [[{ "node": "5b. Normalize attachments", "type": "main", "index": 0 }]] },
-    "5b. Normalize attachments": { "main": [[{ "node": "6b. Download attachment", "type": "main", "index": 0 }]] },
-    "6b. Download attachment": { "main": [[{ "node": "7b. Extract attachment text (Apache Tika)", "type": "main", "index": 0 }]] },
-    "7b. Extract attachment text (Apache Tika)": { "main": [[{ "node": "8b. Prepare attachment text", "type": "main", "index": 0 }]] },
-    "8b. Prepare attachment text": { "main": [[{ "node": "9b. Embed attachment", "type": "main", "index": 0 }]] },
-    "9b. Embed attachment": { "main": [[{ "node": "10b. Build attachment point", "type": "main", "index": 0 }]] },
-    "10b. Build attachment point": { "main": [[{ "node": "11b. Upsert attachment in Qdrant", "type": "main", "index": 0 }]] }
+    "Manual run": {
+      "main": [
+        [
+          {
+            "node": "1. Configuration (edit after import)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly schedule": {
+      "main": [
+        [
+          {
+            "node": "1. Configuration (edit after import)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run with parameters": {
+      "main": [
+        [
+          {
+            "node": "1. Configuration (edit after import)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. Configuration (edit after import)": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk collection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1b. Check Qdrant collection": {
+      "main": [
+        [
+          {
+            "node": "1c. Validate or create collection",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe failure: 1b. Check Qdrant collection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1c. Validate or create collection": {
+      "main": [
+        [
+          {
+            "node": "Collection missing?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe failure: 1c. Validate or create collection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collection missing?": {
+      "main": [
+        [
+          {
+            "node": "1d. Create Qdrant collection",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Complete TOPdesk collection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1d. Create Qdrant collection": {
+      "main": [
+        [
+          {
+            "node": "1e. Continue after collection create",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe failure: 1d. Create Qdrant collection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1e. Continue after collection create": {
+      "main": [
+        [
+          {
+            "node": "Complete TOPdesk collection",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe failure: 1e. Continue after collection create",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Fetch child knowledge items": {
+      "main": [
+        [
+          {
+            "node": "3. Normalize knowledge items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe failure: 2. Fetch child knowledge items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Normalize knowledge items": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Select TOPdesk article records",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe failure: 3. Normalize knowledge items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attachments enabled?": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk attachment_inventory",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "TOPdesk attachments disabled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4a. Prepare article text": {
+      "main": [
+        [
+          {
+            "node": "5a. Embed article",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe failure: 4a. Prepare article text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5a. Embed article": {
+      "main": [
+        [
+          {
+            "node": "6a. Build article point",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe failure: 5a. Embed article",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6a. Build article point": {
+      "main": [
+        [
+          {
+            "node": "7a. Upsert article in Qdrant",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe failure: 6a. Build article point",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4b. List attachments": {
+      "main": [
+        [
+          {
+            "node": "5b. Normalize attachments",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe failure: 4b. List attachments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5b. Normalize attachments": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Select TOPdesk attachment records",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe failure: 5b. Normalize attachments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6b. Download attachment": {
+      "main": [
+        [
+          {
+            "node": "7b. Extract attachment text (Apache Tika)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe failure: 6b. Download attachment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7b. Extract attachment text (Apache Tika)": {
+      "main": [
+        [
+          {
+            "node": "8b. Prepare attachment text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe failure: 7b. Extract attachment text (Apache Tika)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8b. Prepare attachment text": {
+      "main": [
+        [
+          {
+            "node": "9b. Embed attachment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe failure: 8b. Prepare attachment text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9b. Embed attachment": {
+      "main": [
+        [
+          {
+            "node": "10b. Build attachment point",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe failure: 9b. Embed attachment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10b. Build attachment point": {
+      "main": [
+        [
+          {
+            "node": "11b. Upsert attachment in Qdrant",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe failure: 10b. Build attachment point",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select TOPdesk evidence": {
+      "main": [
+        [
+          {
+            "node": "Owner-bound evidence?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner-bound evidence?": {
+      "main": [
+        [
+          {
+            "node": "Observe TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject failed TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Observe TOPdesk evidence": {
+      "main": [
+        [
+          {
+            "node": "Check TOPdesk evidence acknowledgement",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check TOPdesk evidence acknowledgement": {
+      "main": [
+        [
+          {
+            "node": "Reject failed TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select TOPdesk article records": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk article_write",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Attachments enabled?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select TOPdesk attachment records": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk attachment_write",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TOPdesk attachments disabled": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe failure: 1b. Check Qdrant collection": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe failure: 1c. Validate or create collection": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe failure: 1d. Create Qdrant collection": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe failure: 1e. Continue after collection create": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe failure: 2. Fetch child knowledge items": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe failure: 3. Normalize knowledge items": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe failure: 4a. Prepare article text": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe failure: 5a. Embed article": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe failure: 6a. Build article point": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7a. Upsert article in Qdrant": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge TOPdesk article writes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe failure: 7a. Upsert article in Qdrant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe failure: 7a. Upsert article in Qdrant": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe failure: 4b. List attachments": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe failure: 5b. Normalize attachments": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe failure: 6b. Download attachment": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe failure: 7b. Extract attachment text (Apache Tika)": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe failure: 8b. Prepare attachment text": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe failure: 9b. Embed attachment": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe failure: 10b. Build attachment point": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11b. Upsert attachment in Qdrant": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge TOPdesk attachment writes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Safe failure: 11b. Upsert attachment in Qdrant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Safe failure: 11b. Upsert attachment in Qdrant": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acknowledge TOPdesk article writes": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Acknowledge TOPdesk attachment writes": {
+      "main": [
+        [
+          {
+            "node": "Select TOPdesk evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk collection": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk collection owner-bound?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk collection owner-bound?": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk collection journal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Begin TOPdesk collection resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk collection journal": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk collection resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk collection resume": {
+      "main": [
+        [
+          {
+            "node": "1b. Check Qdrant collection",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk article_inventory": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk article_inventory owner-bound?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk article_inventory owner-bound?": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk article_inventory journal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Begin TOPdesk article_inventory resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk article_inventory journal": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk article_inventory resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk article_inventory resume": {
+      "main": [
+        [
+          {
+            "node": "2. Fetch child knowledge items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk attachment_inventory": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk attachment_inventory owner-bound?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk attachment_inventory owner-bound?": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk attachment_inventory journal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Begin TOPdesk attachment_inventory resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk attachment_inventory journal": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk attachment_inventory resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk attachment_inventory resume": {
+      "main": [
+        [
+          {
+            "node": "4b. List attachments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk article_write": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk article_write owner-bound?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk article_write owner-bound?": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk article_write journal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Begin TOPdesk article_write resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk article_write journal": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk article_write resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk article_write resume": {
+      "main": [
+        [
+          {
+            "node": "4a. Prepare article text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk attachment_write": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk attachment_write owner-bound?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk attachment_write owner-bound?": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk attachment_write journal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Begin TOPdesk attachment_write resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk attachment_write journal": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk attachment_write resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Begin TOPdesk attachment_write resume": {
+      "main": [
+        [
+          {
+            "node": "6b. Download attachment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Complete TOPdesk collection": {
+      "main": [
+        [
+          {
+            "node": "Complete TOPdesk collection owner-bound?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Complete TOPdesk collection owner-bound?": {
+      "main": [
+        [
+          {
+            "node": "Complete TOPdesk collection journal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Complete TOPdesk collection resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Complete TOPdesk collection journal": {
+      "main": [
+        [
+          {
+            "node": "Complete TOPdesk collection resume",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Complete TOPdesk collection resume": {
+      "main": [
+        [
+          {
+            "node": "Begin TOPdesk article_inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
   }
 }

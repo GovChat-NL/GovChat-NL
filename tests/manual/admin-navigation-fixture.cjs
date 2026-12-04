@@ -12,7 +12,7 @@ async function listen(server) {
   return `http://127.0.0.1:${server.address().port}`;
 }
 
-async function startFixture() {
+async function startFixture({ jobs } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "admin-navigation-"));
   const password = "fixture-only-admin-password";
   const token = "fixture-only-history-token".repeat(2);
@@ -22,7 +22,7 @@ async function startFixture() {
       res.writeHead(401); return res.end();
     }
     res.setHeader("Content-Type", "application/json");
-    res.end(JSON.stringify({ jobs: [
+    res.end(JSON.stringify({ jobs: jobs || [
       { source: "topdesk", day: "2025-01-01", session_status: "success" },
       { source: "openbesluitvorming", day: "2025-01-01", session_status: "success" },
     ], has_more: false }));

@@ -78,6 +78,8 @@ class FakeHttp:
     def request(self, url, method='GET', data=None, headers=None, **kwargs):
         self.calls.append((url, method, data))
         if '/export/snapshot?' in url:
+            if self.snapshot[1] is HEADERS and 'cursor=' in url:
+                return b'', {'X-Has-More': 'false', 'X-Changes-Cursor': '111032'}
             return self.snapshot
         if url == 'http://tika:9998/tika':
             return self.tika, {'Content-Type': 'text/plain'}
@@ -326,7 +328,7 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(result['runs'][0]['counts']['retry'], 1)
         job = self.worker.db.execute("SELECT * FROM documents WHERE status='retry'").fetchone()
         with self.worker.db:
-            self.worker.db.execute("UPDATE documents SET attempts=2,next_attempt=0 WHERE entity_id=?", (job['entity_id'],))
+            self.worker.db.execute("UPDATE documents SET attempts=2,next_attempt=0,updated_at='2000-01-01' WHERE entity_id=?", (job['entity_id'],))
         self.worker.execute('test', 1, 1)
         self.assertEqual(self.worker.status('test')['runs'][0]['counts']['dead_letter'], 1)
         self.assertEqual(self.worker.retry('test', job['entity_id'])['requeued'], 1)
@@ -414,7 +416,7 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual(json.loads(failure['error']), {'code': 'unexpected_RuntimeError', 'stage': 'worker'})
         self.assertNotIn('private response', json.dumps(result))
 
-    def test_page_exception_drains_outstanding_success_and_failure(self):
+    def test_inventory_exception_preserves_unclaimed_work(self):
         for exception in (obv.IngestError('http_429', 'http'), RuntimeError('page failed'), KeyboardInterrupt()):
             with self.subTest(exception=type(exception).__name__):
                 with self.worker.db:
@@ -435,7 +437,8 @@ class WorkerTests(unittest.TestCase):
                 self.worker.page = page
                 with self.assertRaises(type(exception)):
                     self.worker.execute('test', 3, 1, workers=3)
-                self.assertEqual(self.worker.status('test')['runs'][0]['counts'], {'indexed': 1, 'retry': 1})
+                self.assertEqual(self.worker.status('test')['runs'][0]['counts'], {'pending': 2})
+                self.assertEqual(self.worker.db.execute('SELECT sum(attempts) FROM documents').fetchone()[0], 0)
 
     def test_parallel_page_budget_and_remaining_document_request_are_exact(self):
         calls = []
@@ -444,7 +447,7 @@ class WorkerTests(unittest.TestCase):
             # Non-document pages must still count toward the invocation bound.
         self.worker.page = page
         result = self.worker.execute('test', 3, 2, page_size=100, workers=4)
-        self.assertEqual(calls, [3, 3])
+        self.assertEqual(calls, [100, 100])
         self.assertEqual((result['session_pages'], result['session_processed']), (2, 0))
 
     def test_reference_cache_is_deduplicated_durable_and_bounded(self):

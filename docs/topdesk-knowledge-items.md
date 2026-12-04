@@ -29,7 +29,7 @@ Open de workflow in n8n en pas in de node **1. Configuration (edit after import)
 | --- | --- |
 | `topdeskBaseUrl` | Wordt bij bootstrap opgebouwd uit `TOPDESK_TENANT` en `TOPDESK_BASE_DOMAIN`; niet hardcoded in het workflowtemplate. |
 | `configuredRootKnowledgeItemNumber` | TOPdesk-nummer voor handmatige/geplande runs; staat standaard op `KI 0975`. Een ID kan in plaats daarvan worden ingesteld met `configuredRootKnowledgeItemId`. |
-| `pageSize` | TOPdesk paginaomvang (standaard 500). De workflow vraagt één pagina op; verhoog de waarde niet boven de limiet van jouw TOPdesk-tenant. Gebruik bij grotere datasets de pagination-opties van de API/node of voer ingest in gecontroleerde batches uit. |
+| `pageSize`, `maxPages` | Begrensde offsetpaginering: standaard 500 items per pagina en maximaal 100 pagina's per artikel-/bijlage-inventory. Geldige bereiken zijn 1–500 en 1–100. Een volle laatste pagina, ongeldige response of requestfout is geen bewijs van volledigheid. Zie het [TOPdesk observabilitycontract](topdesk-ingest-observability.md). |
 | `fields` | TOPdesk velden die nodig zijn voor inhoud en metadata. |
 | `publicKnowledgeItemUrl` | Wordt gevuld vanuit `TOPDESK_PUBLIC_BASE_URL`; leeg laten om geen publieke URL in de bronpayload te zetten. |
 | `configuredIncludeAttachments` | Default om bijlagen via Tika mee te nemen (standaard `true`); bij subworkflow-aanroepen kan `include_attachments` dit per run overschrijven. |
@@ -54,6 +54,16 @@ De ingest-workflow heeft ook een **Run with parameters**-trigger zodat een boven
 ```
 
 Als `include_attachments` ontbreekt wordt `configuredIncludeAttachments` gebruikt (standaard `true`). Een rootnummer of ID is vereist voor runtime-aanroepen; geplande/handmatige runs gebruiken standaard `configuredRootKnowledgeItemNumber`.
+
+De nightly-wrapper geeft daarnaast uitsluitend de geclaimde dag en owner door.
+Deze context hoort niet bij agentinput of publieke historie. Duurzaam gemeten
+nightly-runs vereisen de owner-gebonden start/observe/finish-endpoints en versie-2
+pogingregistratie vóór verwerking. Logische pogingen, mislukte pogingen/taken en
+herhaalde verwerking worden apart van unieke schrijfresultaten gemeten; retries
+van bewijsaflevering tellen niet als verwerkingsretry. Automatische retries op
+verwerkingsnodes zijn uitgeschakeld. Handmatige runs zonder die context blijven
+lokaal uitvoerbaar zonder persistente metingen. Zie het
+[exacte contract, veilige events, tests en bewijsgrenzen](topdesk-ingest-observability.md).
 
 ## 2. Configureer TOPdesk Basic Auth via environment
 
@@ -123,6 +133,7 @@ De zoekoutput bevat de gerangschikte bronnen; laat een antwoordagent de inhoud u
 - Tika verwerkt bestanden intern en krijgt geen publiek gepubliceerde Compose-poort. Beperk toegestane bestandstypen/grootte aan de bronzijde en voer software-updates volgens het reguliere patchbeleid uit.
 - De workflows verwijderen geen punten die in TOPdesk zijn verwijderd of niet langer onder het hoofditem vallen. Plan voor productie een expliciete reconcile/cleanup-strategie voordat de bronstructuur verandert.
 - `pageSize` en de API-paginering verschillen mogelijk per TOPdesk-release. Test met meer records dan één pagina voordat je de workflow voor een volledige dataset activeert.
+- Artikel- en bijlagecoverage worden apart bewezen. Een lege artikel-inventory is onbekend, geen volledig corpus. Bijlagelijstfouten en lege Tika-extractie stoppen ingest expliciet. Alleen bevestigde voltooide Qdrant-writes tellen als sessiesucces; nieuw/aangepast/verwijderd en historische onbekenden worden niet uit upserts afgeleid. Zie het [observabilitycontract](topdesk-ingest-observability.md).
 ## Beveiliging bij chat-retrieval
 
 TOPdesk-search vereist nu een verse server-side exacte bedrijfscontrole via

@@ -257,18 +257,36 @@ class RunnerTests(unittest.TestCase):
         commands = [call.args[0] for call in run.call_args_list]
         self.assertTrue(any(command[-1] == "tests/orchestrator/run-document-smoke.js" for command in commands))
         builds = [command for command in commands if command[:2] == ["docker", "build"]]
-        self.assertEqual(len(builds), 2)
-        admin_image = builds[0][3]
-        bridge_image = builds[1][3]
+        self.assertEqual(len(builds), 3)
+        admin_image = next(command[3] for command in builds if command[3].startswith('govchat-regression-admin:'))
+        bridge_image = next(command[3] for command in builds if command[3].startswith('govchat-regression-bridge:'))
+        worker_image = next(command[3] for command in builds if command[3].startswith('govchat-regression-worker:'))
         admin_build = next(call for call in run.call_args_list if call.args[0] == builds[0])
         self.assertIn('RUN apk add --no-cache python3', admin_build.kwargs['input_text'])
         self.assertEqual(builds[0][-1], 'services/admin-overlay/admin')
         self.assertTrue(admin_image.startswith("govchat-regression-admin:"))
         self.assertTrue(bridge_image.startswith("govchat-regression-bridge:"))
-        self.assertEqual(builds[1], ["docker", "build", "--tag", bridge_image, "--file", "-", runner.BRIDGE_CONTEXT])
-        bridge_build = next(call for call in run.call_args_list if call.args[0] == builds[1])
+        expected_bridge = ["docker", "build", "--tag", bridge_image, "--file", "-", runner.BRIDGE_CONTEXT]
+        self.assertIn(expected_bridge, builds)
+        bridge_build = next(call for call in run.call_args_list if call.args[0] == expected_bridge)
         self.assertEqual(bridge_build.kwargs["input_text"], runner.BRIDGE_DOCKERFILE)
-        self.assertEqual(cleanup.call_args.args[0], ["docker", "image", "rm", admin_image, bridge_image])
+        self.assertEqual(cleanup.call_args.args[0], ["docker", "image", "rm", admin_image, bridge_image, worker_image])
+        worker_runs = [command for command in commands if command[:2] == ['docker', 'run'] and worker_image in command]
+        self.assertEqual(len(worker_runs), 1)
+        self.assertIn('test_pdf_pages.py', worker_runs[0])
+        self.assertEqual(worker_runs[0][worker_runs[0].index('--network') + 1], 'none')
+        self.assertIn(f'type=bind,source={ROOT},target=/repo,readonly', worker_runs[0])
+        self.assertNotIn('--env-file', worker_runs[0])
+        library_runs = [command for command in commands if command[:2] == ['docker', 'run']
+                        and 'tests/document-library-admin-ui.test.cjs' in command]
+        self.assertEqual(len(library_runs), 1, "Library tests must survive the worker-suite integration")
+        self.assertIn(admin_image, library_runs[0])
+        for name in runner.node_tests(ROOT, runner.LIBRARY_ADMIN_TEST_PATTERNS)[3:]:
+            self.assertIn(name, library_runs[0])
+        topdesk_runs = [command for command in commands if command[:2] == ['docker', 'run']
+                        and 'tests/agents/topdesk-ingest-observability.test.cjs' in command]
+        self.assertEqual(len(topdesk_runs), 1, "Native TOPdesk observability must remain selected")
+        self.assertIn('docker.n8n.io/n8nio/n8n:2.25.7', topdesk_runs[0])
         bridge_runs = [command for command in commands if command[:2] == ["docker", "run"] and bridge_image in command]
         self.assertEqual(len(bridge_runs), 2, "Bridge preflight and tests must both run")
         self.assertIn("/app/src/n8nClient.js", bridge_runs[0][-1])
@@ -288,7 +306,7 @@ class RunnerTests(unittest.TestCase):
             self.assertNotIn(".env", command)
 
     def test_build_failure_still_cleans_only_unique_test_image(self):
-        for prefix in ("govchat-regression-admin:", "govchat-regression-bridge:"):
+        for prefix in ("govchat-regression-admin:", "govchat-regression-bridge:", "govchat-regression-worker:"):
             with self.subTest(prefix=prefix):
                 def fail_build(args, *unused, **kwargs):
                     if args[:2] == ["docker", "build"] and args[3].startswith(prefix):
@@ -298,6 +316,7 @@ class RunnerTests(unittest.TestCase):
                 self.assertEqual(cleanup.call_args.args[0][:3], ["docker", "image", "rm"])
                 self.assertTrue(cleanup.call_args.args[0][3].startswith("govchat-regression-admin:"))
                 self.assertTrue(cleanup.call_args.args[0][4].startswith("govchat-regression-bridge:"))
+                self.assertTrue(cleanup.call_args.args[0][5].startswith("govchat-regression-worker:"))
 
     def test_bridge_test_failure_is_fatal_and_cleans_test_images(self):
         def fail_test(args, *unused, **kwargs):
@@ -306,7 +325,7 @@ class RunnerTests(unittest.TestCase):
         with patch.object(runner, "run", side_effect=fail_test), patch.object(runner.subprocess, "run") as cleanup, self.assertRaises(runner.subprocess.CalledProcessError):
             runner.execute_suite(ROOT)
         self.assertEqual(cleanup.call_args.args[0][:3], ["docker", "image", "rm"])
-        self.assertEqual(len(cleanup.call_args.args[0]), 5)
+        self.assertEqual(len(cleanup.call_args.args[0]), 6)
 
 
 if __name__ == "__main__":

@@ -31,3 +31,4 @@
 *.private.*
 /tests/manual/evidence/*
 !/tests/manual/evidence/README.md
+.validation/
