@@ -2720,7 +2720,7 @@ if (require.main === module) {
       const readableDocuments = createReadableDocuments({ templates: templateRepository, documents: documentRepository });
       documentSearch = createDocumentSearch({ readableDocuments, documents: documentRepository });
       citationRepository = createCitationRepository(pool);
-      citationService = createCitationService({ templates: templateRepository, documents: documentRepository, citations: citationRepository });
+      citationService = createCitationService({ readableDocuments, documents: documentRepository, citations: citationRepository });
       createDocumentIndexer(documentRepository).start();
       ensureLiveBeleidskompasTemplate().catch((err) => console.error("[govchat-admin] Could not publish deployed template:", err));
     },
