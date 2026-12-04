@@ -186,17 +186,10 @@
 }
 
 /* The progress pill sits right after the title; the free space goes behind
-   it. Its icon stands before the word. */
+   it. */
 #gc-bk-progress {
   flex-shrink: 0;
   margin-right: auto;
-}
-
-/* Not for a hidden pill: a display here would show it. */
-#gc-bk-progress:not([hidden]) {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
 }
 
 /* --- Overview of the four steps ----------------------------------------- */
@@ -1198,6 +1191,14 @@
   border: 1px solid transparent;
 }
 
+/* The icon of a progress pill stands before the word, in the middle of the
+   line. Not for a hidden pill: a display here would show it. */
+.gc-bk-verdict:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .gc-bk-verdict.is-yes {
   color: #166534;
   background: #dcfce7;
@@ -1406,13 +1407,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  /* A chip stays on one line but must never run outside the card: long
-     document titles are cut off with an ellipsis (the full title is in the
-     title attribute and in the source preview). */
-  max-width: 100%;
+  /* A chip stays on one line and small: long document titles are cut off
+     with an ellipsis (the full title is in the title attribute and in the
+     document viewer). */
+  max-width: min(100%, 220px);
   min-width: 0;
   white-space: nowrap;
-  padding: 4px 9px;
+  padding: 2px 8px;
   font-size: 11px;
   color: #1e3a8a;
   background: #eff6ff;
@@ -1429,7 +1430,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .gc-bk-citation-meta {
@@ -1466,6 +1467,39 @@
 .gc-bk-ref:focus-visible {
   outline: 2px solid #93c5fd;
   outline-offset: 1px;
+}
+
+/* The card of a citation, shown at its number. The page places it; the
+   pointer goes through it, so it never takes the pointer from the number. */
+.gc-bk-ref-card {
+  position: fixed;
+  z-index: 10045;
+  width: max-content;
+  max-width: min(340px, calc(100vw - 16px));
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #0f172a;
+  background: #fff;
+  border: 1px solid #dbeafe;
+  border-radius: 10px;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.18);
+  pointer-events: none;
+}
+
+.gc-bk-ref-card-source {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.gc-bk-ref-card-source strong {
+  color: #0f172a;
+}
+
+.gc-bk-ref-card-text {
+  margin: 6px 0 0;
+  padding-left: 8px;
+  border-left: 2px solid #93c5fd;
 }
 
 /* --- Modals (source preview and step explanation) ----------------------- */
@@ -1795,6 +1829,20 @@
 .dark .gc-bk-ref:hover,
 .dark .gc-bk-ref:focus-visible {
   background: #1e3a8a;
+}
+
+.dark .gc-bk-ref-card {
+  color: #e5e7eb;
+  background: #111827;
+  border-color: #374151;
+}
+
+.dark .gc-bk-ref-card-source {
+  color: #9ca3af;
+}
+
+.dark .gc-bk-ref-card-source strong {
+  color: #f9fafb;
 }
 
 /* Not see-through: the lines of a piece overlap, and a see-through

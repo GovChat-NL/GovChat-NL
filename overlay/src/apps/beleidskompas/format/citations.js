@@ -62,13 +62,29 @@ function shownNumber(citation, cited) {
 
 /** The button of one marker, for example
  *
- *    <button … data-citation="7" title="kader.pdf · pagina 3">1</button>
+ *    <button … data-citation="7">1</button>
  *
  *  The user sees `shownNumber`. data-citation keeps the number of the
- *  citation, so a click on the button can find the citation. */
+ *  citation, so the page can find the citation of the button. */
 function markerButtonHTML(citation, shownNumber) {
-  const title = [citation.filename, citation.location].filter(Boolean).join(" · ");
-  return `<button type="button" class="gc-bk-ref" data-citation="${citation.number}" title="${escapeAttr(title)}">${shownNumber}</button>`;
+  return `<button type="button" class="gc-bk-ref" data-citation="${citation.number}">${shownNumber}</button>`;
+}
+
+// --- The card of a citation ---
+
+// A passage without a quote shows this many characters in the card.
+const CARD_PASSAGE_LENGTH = 200;
+
+/** What the card of a citation shows while the pointer is on its number:
+ *  the document and the place in it, and the quote. A citation without a
+ *  quote shows the start of its passage. */
+export function citationCardHTML(citation) {
+  const { filename, location, text, quote_range: range } = citation;
+  const start = text.length > CARD_PASSAGE_LENGTH ? `${text.slice(0, CARD_PASSAGE_LENGTH).trimEnd()}…` : text;
+  const shown = range ? text.slice(range.start, range.end) : start;
+
+  const sourceHTML = `<div class="gc-bk-ref-card-source"><strong>${escapeHTML(filename)}</strong> ${escapeHTML(location)}</div>`;
+  return `${sourceHTML}<p class="gc-bk-ref-card-text">${escapeHTML(shown)}</p>`;
 }
 
 // --- Sources ---
@@ -163,4 +179,13 @@ export function passageHTML(passage) {
 /** `quote` as marked text. */
 function markedHTML(quote) {
   return `<mark class="gc-bk-doc-quote">${escapeHTML(quote)}</mark>`;
+}
+
+// --- The document of a citation ---
+
+/** Where `citation` stands in its document, for the document viewer: the
+ *  page, and the quote to find and highlight there. */
+export function placeInDocument(citation) {
+  const { text, quote_range: range, page } = citation;
+  return { page: page || 1, quote: range ? text.slice(range.start, range.end) : "" };
 }

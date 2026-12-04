@@ -8,11 +8,11 @@
 import { escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
 import { parseAdvice, verdictClass } from "../format/advice.js";
-import { sourceButtonHTML, sourceOfCitation, sourcesOf } from "../format/citations.js";
+import { citationCardHTML, sourceButtonHTML, sourceOfCitation, sourcesOf } from "../format/citations.js";
 import { formatTime } from "../format/dates.js";
 import { progressIconHTML, progressLevel } from "../format/progress.js";
 import { formatRichText } from "../format/rich-text.js";
-import { openSourcePreview, openStepInfo } from "../popups.js";
+import { openCitation, openSourceDocument, openStepInfo } from "../popups.js";
 
 /** `cited` are the citations of the report, for the markers in its sections. */
 function adviceHTML(advice, cited) {
@@ -154,20 +154,57 @@ export function setupStepCard(store, { requestReport }) {
   // The report and its sources are redrawn as a whole, so each has one
   // click listener on the element around the buttons.
 
-  // A click on the number of a citation shows that citation.
-  reportBodyEl.addEventListener("click", (e) => {
-    const number = e.target.closest(".gc-bk-ref")?.getAttribute("data-citation");
+  /** The citation of the number of a citation that `e` happened on, if
+   *  it happened on one, with that number and the citations of the report. */
+  function citationAt(e) {
+    const ref = e.target.closest(".gc-bk-ref");
     const cited = reportCitations();
-    const citation = cited.find((candidate) => candidate.number === Number(number));
-    if (citation) openSourcePreview(sourceOfCitation(citation, cited));
+    const citation = ref && cited.find((candidate) => candidate.number === Number(ref.getAttribute("data-citation")));
+    return citation ? { ref, citation, cited } : null;
+  }
+
+  // The card of a citation shows while the pointer or the keyboard focus
+  // is on the number of the citation: above the number, or under it when
+  // there is no room above, and within the window.
+  const cardEl = document.createElement("div");
+  cardEl.className = "gc-bk-ref-card";
+  cardEl.hidden = true;
+  document.body.append(cardEl);
+
+  function showCitationCard(e) {
+    const at = citationAt(e);
+    if (!at) return;
+    cardEl.innerHTML = citationCardHTML(at.citation);
+    cardEl.hidden = false;
+
+    const EDGE = 8;
+    const number = at.ref.getBoundingClientRect();
+    const left = number.left + number.width / 2 - cardEl.offsetWidth / 2;
+    const above = number.top - cardEl.offsetHeight - EDGE;
+    cardEl.style.left = `${Math.max(EDGE, Math.min(left, window.innerWidth - cardEl.offsetWidth - EDGE))}px`;
+    cardEl.style.top = `${above >= EDGE ? above : number.bottom + EDGE}px`;
+  }
+  function hideCitationCard() {
+    cardEl.hidden = true;
+  }
+  reportBodyEl.addEventListener("mouseover", showCitationCard);
+  reportBodyEl.addEventListener("focusin", showCitationCard);
+  reportBodyEl.addEventListener("mouseout", hideCitationCard);
+  reportBodyEl.addEventListener("focusout", hideCitationCard);
+
+  // A click on the number of a citation shows that citation in its document.
+  reportBodyEl.addEventListener("click", (e) => {
+    const at = citationAt(e);
+    if (!at) return;
+    hideCitationCard();
+    openCitation(at.citation, state.conversationId, sourceOfCitation(at.citation, at.cited));
   });
 
-  // A click on a source under the report shows everything that was cited
-  // from that document.
+  // A click on a source under the report shows that document.
   reportSourcesEl.addEventListener("click", (e) => {
     const documentId = e.target.closest(".gc-bk-citation-btn")?.getAttribute("data-doc-id");
     const source = reportSources().find((candidate) => candidate.id === documentId);
-    if (source) openSourcePreview(source);
+    if (source) openSourceDocument(source, state.conversationId);
   });
 
   prevBtn.addEventListener("click", () => store.setActiveSubstep(state.activeSubstep - 1));

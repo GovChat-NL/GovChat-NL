@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { citationsInText, passageHTML, sourcesOf } from "../format/citations.js";
+import { citationCardHTML, citationsInText, passageHTML, placeInDocument, sourcesOf } from "../format/citations.js";
 import { formatRichText } from "../format/rich-text.js";
 
 // A citation of a case, as the store gives it. `number` is the number
@@ -73,4 +73,23 @@ test("sourcesOf puts the citations of a text together per document", () => {
 test("passageHTML marks the piece the assistant used, and escapes the text", () => {
   assert.equal(passageHTML(kader), 'Eerste zin. <mark class="gc-bk-doc-quote">Tweede zin.</mark>');
   assert.equal(passageHTML({ text: "Een <b> teken.", quote_range: null }), "Een &lt;b&gt; teken.");
+});
+
+test("placeInDocument gives the page of a citation and the quote to find there", () => {
+  assert.deepEqual(placeInDocument(kader), { page: 3, quote: "Tweede zin." });
+  // Without a page and a quote the document opens at the start.
+  assert.deepEqual(placeInDocument(nota), { page: 1, quote: "" });
+});
+
+test("citationCardHTML shows where a citation is from and the quote, or the start of the passage without a quote", () => {
+  assert.equal(
+    citationCardHTML(kader),
+    '<div class="gc-bk-ref-card-source"><strong>kader.pdf</strong> pagina 3</div><p class="gc-bk-ref-card-text">Tweede zin.</p>',
+  );
+  assert.ok(citationCardHTML(nota).endsWith('<p class="gc-bk-ref-card-text">Losse tekst.</p>'));
+
+  // A long passage is cut off, and its text is escaped.
+  const long = citationCardHTML({ ...nota, text: `<b>${"woord ".repeat(60)}` });
+  assert.match(long, /<p class="gc-bk-ref-card-text">&lt;b&gt;woord .*woord…<\/p>$/);
+  assert.ok(long.length < 400);
 });

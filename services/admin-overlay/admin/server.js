@@ -2212,6 +2212,9 @@ app.use(
   requireAuth,
   express.static(path.join(__dirname, "views", "beleidskompas-admin"), { maxAge: 0 }),
 );
+// The document viewer the admin UI shares with the overlay
+// (overlay/src/shared and overlay/src/vendor, see docker-compose.yml).
+app.use("/beleidskompas-admin/overlay", requireAuth, express.static(path.join(__dirname, "overlay"), { maxAge: 0 }));
 
 // ── Admin API endpoints (auth required) ────────────────────────────
 app.post("/api/config/help-content", requireAuth, (req, res) => {
@@ -2242,7 +2245,7 @@ templateRoutes.mount(app, {
 });
 documentRoutes.mount(app, { requireAuth, getRepository: () => documentRepository });
 searchRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getSearch: () => documentSearch });
-citationRoutes.mount(app, { resolveUser: resolveUserFromVerifiedRefreshToken, getRepository: () => citationRepository });
+citationRoutes.mount(app, { resolveUser: resolveUserFromVerifiedRefreshToken, getRepository: () => citationRepository, getDocuments: () => documentRepository });
 
 // ── Beleidskompas feedback ───────────────────────────────────────
 //

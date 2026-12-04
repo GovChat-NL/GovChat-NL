@@ -126,6 +126,20 @@ function indexFailure(doc, reloadDocs) {
   );
 }
 
+/** What the document holds. A PDF is shown in the document viewer of the
+ *  overlay; any other document, and a PDF the viewer cannot show, as the
+ *  text that was kept at the upload. */
+function docContent(doc) {
+  const text = h("pre", { class: "preview-text" }, doc.preview_text || "Geen voorbeeld beschikbaar.");
+  if (doc.mime_type !== "application/pdf") return text;
+
+  const viewer = h("div", { class: "preview-document" });
+  import("/beleidskompas-admin/overlay/shared/document-viewer.js")
+    .then(({ showDocument }) => showDocument(viewer, { url: api.downloadUrl(doc.id) }))
+    .catch(() => viewer.replaceWith(text));
+  return viewer;
+}
+
 function docPreview(doc, { store, reloadDocs }) {
   const usedIn = store.flow.steps.filter((s) => api.stepDocumentIds(s).has(doc.id));
 
@@ -184,6 +198,6 @@ function docPreview(doc, { store, reloadDocs }) {
       h("dt", {}, "Status"), h("dd", {}, statusBadge(doc)),
     ),
     doc.index_status === "failed" ? indexFailure(doc, reloadDocs) : null,
-    h("pre", { class: "preview-text" }, doc.preview_text || "Geen voorbeeld beschikbaar."),
+    docContent(doc),
   );
 }

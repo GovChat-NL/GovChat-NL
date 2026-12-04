@@ -172,6 +172,7 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .preview-head h2 { font-size: 16px; word-break: break-word; }
 .preview-actions { display: flex; gap: 6px; }
 .preview-text { white-space: pre-wrap; font-family: var(--mono); font-size: 12px; line-height: 1.55; padding: 14px; border-radius: 8px; background: #f7f7f9; border: 1px solid var(--line); min-height: 240px; }
+.preview-document { height: 70vh; overflow: hidden; border-radius: 8px; border: 1px solid var(--line); }
 .preview-empty { height: 100%; display: grid; place-content: center; justify-items: center; gap: 10px; color: #b0b0b8; }
 
 /* ── Flow builder ─────────────────────────────────── */
