@@ -923,6 +923,9 @@ services:
       - /opt/librechat/overlay/data:/data
       - /opt/librechat/overlay/publish:/publish
       - ./overlay/defaults:/app/defaults:ro
+      # The document viewer of the overlay, for the document library.
+      - ./overlay/src/shared:/app/overlay/shared:ro
+      - ./overlay/src/vendor:/app/overlay/vendor:ro
     profiles:
       - admin-overlay
     # Started after the Beleidskompas database, but not held up by it: the
