@@ -10,6 +10,8 @@ const versionView = (v) => ({
   published_at: new Date(v.created_at).toISOString(), published_by: v.created_by,
 });
 
+const documentIdsOf = (flow) => [...new Set((flow.steps || []).flatMap((s) => s.document_ids || []).map(requireId))];
+
 function createTemplateRepository(pool, defaultSettings = {}) {
   async function requireTemplate(db, templateId, lock = false) {
     const { rows } = await db.query(`SELECT * FROM templates WHERE id = $1${lock ? " FOR UPDATE" : ""}`, [requireId(templateId)]);
@@ -17,10 +19,14 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     return rows[0];
   }
 
-  async function insertVersion(db, templateId, flow, note = "") {
-    const docIds = [...new Set((flow.steps || []).flatMap((s) => s.document_ids || []).map(requireId))];
-    const { rows: deleted } = await db.query("SELECT filename FROM documents WHERE id = ANY($1::int[]) AND NOT available", [docIds]);
+  /** Refuses a flow in which a step ticks a deleted document. */
+  async function requireAvailableDocuments(db, flow) {
+    const { rows: deleted } = await db.query("SELECT filename FROM documents WHERE id = ANY($1::int[]) AND NOT available", [documentIdsOf(flow)]);
     if (deleted.length) throw new HttpError(400, `Vink eerst de verwijderde document(en) uit: ${deleted.map((d) => d.filename).join(", ")}`);
+  }
+
+  async function insertVersion(db, templateId, flow, note = "") {
+    const docIds = documentIdsOf(flow);
     const { rows } = await db.query(
       `INSERT INTO template_versions (template_id, version, note, snapshot)
        SELECT $1, COALESCE(MAX(version), 0) + 1, $2, $3::jsonb FROM template_versions WHERE template_id = $1 RETURNING *`,
@@ -40,6 +46,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
   async function insertTemplate(db, name, flow) {
     const title = String(name || "").trim();
     if (!title) throw new HttpError(400, "Naam van het template is verplicht");
+    await requireAvailableDocuments(db, flow);
     const { rows } = await db.query("INSERT INTO templates (name) VALUES ($1) RETURNING id", [title]);
     await insertVersion(db, rows[0].id, flow, "Eerste versie");
     return String(rows[0].id);
@@ -93,7 +100,20 @@ function createTemplateRepository(pool, defaultSettings = {}) {
   async function saveVersion(templateId, flow, note) {
     return inTransaction(pool, async (db) => {
       await requireTemplate(db, templateId, true); // Serialize numbering for concurrent saves.
+      await requireAvailableDocuments(db, flow);
       return insertVersion(db, templateId, flow, note);
+    });
+  }
+
+  /** Saves the content of an earlier version as the newest version of its
+   *  template. A deleted document stays ticked. The restored version cannot
+   *  go live until the document is unticked or uploaded again. */
+  async function restoreVersion(templateId, versionId) {
+    return inTransaction(pool, async (db) => {
+      await requireTemplate(db, templateId, true); // Serialize numbering for concurrent saves.
+      const { rows } = await db.query("SELECT version, snapshot FROM template_versions WHERE id = $1 AND template_id = $2", [requireId(versionId), requireId(templateId)]);
+      if (!rows[0]) throw new HttpError(404, "Versie niet gevonden voor dit template");
+      return insertVersion(db, templateId, rows[0].snapshot, `Hersteld van v${rows[0].version}`);
     });
   }
 
@@ -131,7 +151,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     return { ...defaultSettings, ...rows[0].data };
   }
 
-  return { getState, getLiveDocumentIds, getTemplate, createTemplate, insertTemplate, saveVersion, deployVersion, deleteTemplate, saveSettings };
+  return { getState, getLiveDocumentIds, getTemplate, createTemplate, insertTemplate, saveVersion, restoreVersion, deployVersion, deleteTemplate, saveSettings };
 }
 
 module.exports = { createTemplateRepository };
