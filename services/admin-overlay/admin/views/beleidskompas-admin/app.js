@@ -4,6 +4,7 @@ import { h, icon, toast, askText } from "./dom.js";
 import { sidebar } from "./components/sidebar.js";
 import { toolbar } from "./components/toolbar.js";
 import { header } from "./components/header.js";
+import { dropdown } from "./components/dropdown.js";
 import { renderGeneral } from "./pages/general.js";
 import { renderEditor } from "./pages/editor.js";
 import { renderDocuments } from "./pages/documents.js";
@@ -26,7 +27,8 @@ export const store = {
   state: null, // server state: templates, live, settings, default_flow
   templates: [],
   templateId: null, // nothing selected until the admin picks a template in the Editor
-  flow: null, // working copy of the selected template's newest version; saved as a whole
+  versionId: null, // version the working copy starts from; null means the newest
+  flow: null, // working copy of the chosen version; saved as a whole, always as a new version
   dirty: false,
   documents: [],
   answerFeedback: null,
@@ -48,9 +50,11 @@ export const newestVersion = (tpl) => tpl.versions[0];
 export const versionOptions = (tpl) =>
   tpl.versions.map((v) => ({ value: v.id, label: `${versionLabel(tpl, v.id)}${v.id === tpl.live_version_id ? " (live)" : ""}` }));
 
-// The editor always works on the newest saved version, live or not.
+// The version the admin edits: the one picked in the header, else the newest, live or not.
+const baseVersion = (tpl) => tpl.versions.find((v) => v.id === store.versionId) || newestVersion(tpl);
+
 function flowOf(tpl) {
-  return tpl ? structuredClone(newestVersion(tpl)?.snapshot || store.state.default_flow) : null;
+  return tpl ? structuredClone(baseVersion(tpl)?.snapshot || store.state.default_flow) : null;
 }
 
 async function loadDocuments() {
@@ -72,6 +76,7 @@ export async function reload() {
 export async function selectTemplate(id) {
   if (store.dirty && !confirm("Er zijn niet-opgeslagen wijzigingen. Toch wisselen van template?")) return;
   store.templateId = id;
+  store.versionId = null;
   store.flow = flowOf(template());
   store.dirty = false;
   store.ui.stepId = null;
@@ -80,20 +85,38 @@ export async function selectTemplate(id) {
   render();
 }
 
+function selectVersion(id) {
+  if (!store.dirty || confirm("Er zijn niet-opgeslagen wijzigingen. Toch wisselen van versie?")) {
+    store.versionId = id;
+    store.flow = flowOf(template());
+    store.dirty = false;
+  }
+  render();
+}
+
+// Header dropdown of the Editor pages: which saved version to edit.
+export const versionPicker = (tpl) =>
+  dropdown({ label: "Versie", value: baseVersion(tpl).id, options: versionOptions(tpl), onChange: selectVersion });
+
 export function markDirty() {
   store.dirty = true;
   const el = document.getElementById("dirty-flag");
   if (el) el.hidden = false;
+  const save = document.getElementById("save-version");
+  if (save) save.disabled = false;
 }
 
 async function saveVersion() {
   const tpl = template();
-  const note = await askText({ title: `Opslaan als nieuwe versie van ${tpl.name}`, label: "Wat is er veranderd? (optioneel)", placeholder: "Bijv. typfout in stap 2 hersteld", confirm: "Opslaan" });
+  const base = baseVersion(tpl);
+  const basedOn = `op basis van ${versionLabel(tpl, base.id)}`;
+  const note = await askText({ title: `Opslaan als nieuwe versie van ${tpl.name} (${basedOn})`, label: "Wat is er veranderd? (optioneel)", placeholder: "Bijv. typfout in stap 2 hersteld", value: base === newestVersion(tpl) ? "" : `Op basis van ${versionLabel(tpl, base.id)}`, confirm: "Opslaan" });
   if (note === null) return;
   try {
     const { version } = await api.saveVersion(tpl.id, store.flow, note);
+    store.versionId = null; // continue on the new, newest version
     await reload();
-    toast(`Opgeslagen als ${versionLabel(template(), version.id)}. Live zetten doe je via Deploy.`, "success");
+    toast(`Opgeslagen als ${versionLabel(template(), version.id)}, ${basedOn}. Live zetten doe je via Deploy.`, "success");
     render();
   } catch (err) {
     toast(`Opslaan mislukt: ${err.message}`, "error");
@@ -146,7 +169,7 @@ export const dirtyFlag = () =>
 function subtitleFor(def) {
   if (!def.editor) return null;
   const tpl = template();
-  return ["Template ", h("strong", {}, tpl.name), ` · ${versionStatus(tpl)}`, dirtyFlag()];
+  return ["Template ", h("strong", {}, tpl.name), ` · ${versionStatus(tpl)} · `, versionPicker(tpl), dirtyFlag()];
 }
 
 // "v2 live", or "v3 nieuwste · v2 live" when the newest version is not deployed yet.
@@ -168,7 +191,7 @@ export function render() {
   const actions = def.editor && tpl
     ? [
         h("button", { class: "btn btn-secondary", onClick: saveAsNewTemplate }, icon("branch", 14), "Opslaan als nieuw template"),
-        h("button", { class: "btn btn-primary", onClick: saveVersion }, "Opslaan als nieuwe versie"),
+        h("button", { id: "save-version", class: "btn btn-primary", disabled: !store.dirty, onClick: saveVersion }, "Opslaan als nieuwe versie"),
       ]
     : [];
   document.getElementById("toolbar").replaceChildren(

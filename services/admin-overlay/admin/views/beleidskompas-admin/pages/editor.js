@@ -2,7 +2,7 @@
 import * as api from "../api.js";
 import { h, icon, card, field, bound, toast, formatDate, reveal } from "../dom.js";
 import { templateSelector } from "../components/template-selector.js";
-import { template, versionLabel, versionStatus, dirtyFlag } from "../app.js";
+import { template, versionLabel, versionStatus, versionPicker, dirtyFlag } from "../app.js";
 
 export function renderEditor({ store, render, markDirty, selectTemplate, saveAsNewTemplate, reload }) {
   const tpl = template();
@@ -138,5 +138,5 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
   );
 
   versionsCard.id = "versions"; // scrolled into view after a restore
-  return { subtitle: [picker, dirtyFlag()], content: h("div", { class: "stack" }, settingsCard, versionsCard, transferCard, deleteCard) };
+  return { subtitle: [picker, " ", versionPicker(tpl), dirtyFlag()], content: h("div", { class: "stack" }, settingsCard, versionsCard, transferCard, deleteCard) };
 }
