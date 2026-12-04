@@ -64,7 +64,7 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
                         if (!confirm(`${label} herstellen als nieuwe versie? Niet-opgeslagen wijzigingen gaan verloren.`)) return;
                         try {
                           // Restoring saves the old content as a new version (not live), so the history only grows.
-                          const { version } = await api.saveVersion(tpl.id, v.snapshot, `Hersteld van ${label}`);
+                          const { version } = await api.restoreVersion(tpl, v.id);
                           await reload();
                           toast(`${label} hersteld als ${versionLabel(template(), version.id)}. Live zetten doe je via Deploy.`, "success");
                           render();
