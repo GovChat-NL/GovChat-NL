@@ -8,6 +8,7 @@ const assert = require("node:assert/strict");
 
 const { connectionSettings, applyMigrations } = require("../db/connection");
 const { createDocumentRepository } = require("../lib/beleidskompas/documents/document-repository");
+const { createReadableDocuments } = require("../lib/beleidskompas/documents/readable-documents");
 const { INDEX_VERSION } = require("../lib/beleidskompas/documents/index-documents");
 const { createCitationRepository } = require("../lib/beleidskompas/citations/citation-repository");
 const { createCitationService } = require("../lib/beleidskompas/citations/citation-service");
@@ -36,26 +37,33 @@ test("storeCitations", { skip: !enabled && "set BELEIDSKOMPAS_DB_TEST=true and t
 
   const documents = createDocumentRepository(pool);
 
+  async function ensureCase(caseId) {
+    await pool.query(`INSERT INTO ${schema}.cases (id, user_id) VALUES ($1, 'user-1') ON CONFLICT DO NOTHING`, [caseId]);
+  }
+
   /** Stores a document with one chunk. Returns the document and the id of
-   *  the chunk as a search gives it, which is the id an agent gets. */
-  async function documentWithChunk(filename, text) {
-    const document = await documents.uploadDocument({ filename, content_base64: Buffer.from(filename).toString("base64") });
+   *  the chunk as a search gives it, which is the id an agent gets. With
+   *  `caseId` the document is one a user added in that case. */
+  async function documentWithChunk(filename, text, caseId) {
+    if (caseId) await ensureCase(caseId);
+    const document = await documents.uploadDocument({ filename, content_base64: Buffer.from(filename).toString("base64"), case_id: caseId });
     await documents.saveChunks(document.id, [{ number: 1, heading: "Belang", text, location: "pagina 3", page: 3, embedding: EMBEDDING, embeddingModel: "test" }], INDEX_VERSION);
     const [found] = await documents.searchChunks({ question: "belang", embedding: EMBEDDING, documentIds: [document.id], limit: 1 });
     return { document, chunkId: found.id };
   }
 
   const kader = await documentWithChunk("kader.pdf", KADER_TEXT);
-  // A document that is not of the step, like one of another user's chat.
-  const other = await documentWithChunk("other.pdf", "Dit is van iemand anders.");
+  const inChat = await documentWithChunk("notitie.pdf", "De gebruiker wil een fietspad.", "case-chat");
+  const inOtherChat = await documentWithChunk("other.pdf", "Dit is van iemand anders.", "case-of-someone-else");
 
   const citationRepository = createCitationRepository(pool);
-  const service = createCitationService({ templates: { getLiveDocumentIds: async () => [kader.document.id] }, documents, citations: citationRepository });
+  const readableDocuments = createReadableDocuments({ templates: { getLiveDocumentIds: async () => [kader.document.id] }, documents });
+  const service = createCitationService({ readableDocuments, documents, citations: citationRepository });
 
   /** Runs storeCitations for a case that is made here. Every test has a
    *  case of its own, so its numbers start at 1. */
   async function storeCitationsIn(caseId, text) {
-    await pool.query(`INSERT INTO ${schema}.cases (id, user_id) VALUES ($1, 'user-1') ON CONFLICT DO NOTHING`, [caseId]);
+    await ensureCase(caseId);
     return service.storeCitations({ caseId, stepId: "stap1", text });
   }
 
@@ -79,8 +87,15 @@ test("storeCitations", { skip: !enabled && "set BELEIDSKOMPAS_DB_TEST=true and t
     assert.equal(citations[0].quote_range, null);
   });
 
-  await t.test("a reference to a chunk of a document that is not of the step is removed", async () => {
-    const cited = await storeCitationsIn("case-other", `Dit mag de agent niet lezen [${other.chunkId}: "Dit is van iemand anders."].`);
+  await t.test("a reference to a chunk of a document of the chat becomes a citation with the source chat", async () => {
+    const { text, citations } = await storeCitationsIn("case-chat", `Er is een wens [${inChat.chunkId}: "De gebruiker wil een fietspad."].`);
+
+    assert.equal(text, "Er is een wens [^1].");
+    assert.deepEqual(citations.map(({ source, filename }) => ({ source, filename })), [{ source: "chat", filename: "notitie.pdf" }]);
+  });
+
+  await t.test("a reference to a chunk of a document of another chat is removed", async () => {
+    const cited = await storeCitationsIn("case-chat", `Dit mag de agent niet lezen [${inOtherChat.chunkId}: "Dit is van iemand anders."].`);
 
     assert.deepEqual(cited, { text: "Dit mag de agent niet lezen.", citations: [] });
   });

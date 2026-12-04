@@ -12,10 +12,11 @@
  * reports of the case, and when it copies a sentence with its marker, the
  * marker still points to the same citation.
  *
- * createCitationService takes three repositories:
- * - `templates` tells which documents a step has in the live template;
- * - `documents` gives the chunks of those documents;
- * - `citations` stores the citations of a case.
+ * createCitationService takes:
+ * - `readableDocuments`, which tells which documents the agent of a step
+ *   may read in a chat (see ../documents/readable-documents.js);
+ * - `documents`, the repository that gives the chunks of those documents;
+ * - `citations`, the repository that stores the citations of a case.
  */
 
 const { readReferences, findQuote } = require("./references");
@@ -29,7 +30,7 @@ function markerNumbers(text) {
   return [...new Set([...text.matchAll(MARKER)].map((match) => Number(match[1])))];
 }
 
-function createCitationService({ templates, documents, citations }) {
+function createCitationService({ readableDocuments, documents, citations }) {
   /** `text` without the markers that do not point to a citation of the
    *  case. An agent can make up a marker. */
   async function withoutUnknownMarkers(caseId, text) {
@@ -44,9 +45,9 @@ function createCitationService({ templates, documents, citations }) {
    * reference, which is the text to store and to show, and the citations
    * its markers point to.
    *
-   * - A reference the agent wrote stays only when its chunk comes from one
-   *   of the documents of step `stepId`. Which documents a step has is read
-   *   from the live template. Every other reference is removed.
+   * - A reference the agent wrote stays only when its chunk comes from a
+   *   document the agent of step `stepId` may read in the case. Every other
+   *   reference is removed.
    * - The citations the case already has are not touched.
    * - The same quote from the same chunk gets the same number, also when
    *   an earlier text of the case already cited it.
@@ -62,9 +63,11 @@ function createCitationService({ templates, documents, citations }) {
     const references = readReferences(written);
 
     let chunks = [];
+    const sourceByDocumentId = new Map();
     if (references.length) {
-      const documentIds = (await templates.getLiveDocumentIds(stepId)) || [];
-      chunks = await documents.getChunks({ chunkIds: references.map((reference) => reference.chunkId), documentIds });
+      const readable = (await readableDocuments(stepId, caseId)) || [];
+      for (const document of readable) sourceByDocumentId.set(document.id, document.source);
+      chunks = await documents.getChunks({ chunkIds: references.map((reference) => reference.chunkId), documentIds: [...sourceByDocumentId.keys()] });
     }
 
     // Builds the text again from front to back. For every reference: first
@@ -89,8 +92,7 @@ function createCitationService({ templates, documents, citations }) {
       }
 
       const number = await citations.addCitation(caseId, {
-        // Every document is of the document library.
-        source: "library",
+        source: sourceByDocumentId.get(chunk.document_id),
         document_id: chunk.document_id,
         filename: chunk.filename,
         heading: chunk.heading,
