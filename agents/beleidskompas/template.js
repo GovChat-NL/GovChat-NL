@@ -12,6 +12,9 @@ const {
   REPORT_PROMPT_TEMPLATE,
   CONVERSATION_PROMPT_TEMPLATE,
   ORCHESTRATOR_PROMPT_TEMPLATE,
+  FACTSHEET_PROMPT_TEMPLATE,
+  FACTSHEET_GUIDELINES,
+  FACTSHEET_EXAMPLE,
   COMMON_RULES,
   DISCLAIMER,
 } = require('./shared');
@@ -58,6 +61,9 @@ const DEFAULT_TEMPLATE = {
   report_prompt: REPORT_PROMPT_TEMPLATE,
   conversation_prompt: CONVERSATION_PROMPT_TEMPLATE,
   orchestrator_prompt: ORCHESTRATOR_PROMPT_TEMPLATE,
+  factsheet_prompt: FACTSHEET_PROMPT_TEMPLATE,
+  factsheet_guidelines: FACTSHEET_GUIDELINES,
+  factsheet_example: FACTSHEET_EXAMPLE,
   sources: [
     'SiS 4.0 Strategisch kader',
     'SiS 4.0 Uitvoeringskader',

@@ -45,10 +45,14 @@ test("the endpoints answer 503 until the database can be reached, and work after
   let releaseWait;
   const wait = () => new Promise((resolve) => (releaseWait = resolve));
 
-  const ready = start(app, {}, { BELEIDSKOMPAS_STORE_TOKEN: TOKEN }, { openPool: () => pool, migrate, wait, log: silent });
+  const storeCitations = async ({ text }) => ({ text });
+  const ready = start(app, { storeCitations }, { BELEIDSKOMPAS_STORE_TOKEN: TOKEN }, { openPool: () => pool, migrate, wait, log: silent });
 
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal((await app.call("GET", "/api/beleidskompas/cases", asN8n)).status, 503);
+  // Every write waits for the database in the same way.
+  const write = { headers: asN8n.headers, params: { id: "conv-1" }, body: { user_id: "user-a", substep_id: "1.1", text: "Tekst" } };
+  for (const path of ["reports", "factsheets"]) assert.equal((await app.call("POST", `/api/beleidskompas/cases/:id/${path}`, write)).status, 503, path);
 
   releaseWait();
   await ready;

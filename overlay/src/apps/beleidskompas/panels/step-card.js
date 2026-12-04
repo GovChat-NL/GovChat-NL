@@ -1,5 +1,6 @@
 // The step card on the right. It shows the title and the report of the
-// active substep, its sources, the arrows to browse the substeps and the
+// active substep, or its factsheet (the short version of the report, by
+// the switch above it), its sources, the arrows to browse the substeps and the
 // buttons that ask for a report (for the first time, or again after the
 // conversation about it). Browsing never asks for anything, only the
 // buttons do. Redraws itself when the active substep, a report, the chat or
@@ -59,25 +60,36 @@ export function setupStepCard(store, { requestReport }) {
   const reportBodyEl = requireElement("gc-bk-report-body");
   const reportMetaEl = requireElement("gc-bk-report-meta");
   const reportSourcesEl = requireElement("gc-bk-report-sources");
+  const viewButtons = { report: requireElement("gc-bk-view-report"), factsheet: requireElement("gc-bk-view-factsheet") };
 
-  /** The sources under the report of the active substep: the documents
-   *  its markers cite. */
+  // Which text of the active substep the card shows: its report or its factsheet.
+  let view = "report";
+
+  /** The text of the active substep that the card shows. */
+  function shownText() {
+    const data = store.substepResult(store.activeSubstep().id);
+    return String((view === "factsheet" ? data.factsheet_text : data.report_text) || "").trim();
+  }
+
+  /** The sources under the text the card shows: the documents its markers
+   *  cite. */
   function reportSources() {
     return sourcesOf(reportCitations());
   }
 
-  /** The citations of the report of the active substep, in the order of
-   *  its markers. */
+  /** The citations of the text the card shows, in the order of its
+   *  markers. */
   function reportCitations() {
-    const data = store.substepResult(store.activeSubstep().id);
-    return store.citationsOf(data.report_text);
+    return store.citationsOf(shownText());
   }
 
   function renderStepCard() {
     const substep = store.activeSubstep();
     const step = substep.step;
     const data = store.substepResult(substep.id);
-    const cited = store.citationsOf(data.report_text);
+    const text = shownText();
+    const cited = store.citationsOf(text);
+    for (const [name, button] of Object.entries(viewButtons)) button.setAttribute("aria-pressed", String(name === view));
     formTitleEl.textContent = `Stap ${step.nr} · ${step.title} · ${substep.label} ${substep.title}`;
     reportStatusEl.textContent = data.report_text ? `Uitwerking beschikbaar voor deelstap ${substep.label}.` : "";
     staleEl.hidden = !store.talkedSinceReport(substep.id);
@@ -101,13 +113,15 @@ export function setupStepCard(store, { requestReport }) {
       progressEl.title = level.hint;
       progressEl.className = `gc-bk-verdict ${level.look}`;
     }
-    if (advice) reportBodyEl.innerHTML = adviceHTML(advice, cited);
-    else if (hasReport) reportBodyEl.innerHTML = formatRichText(data.report_text, cited);
+    const shown = view === "report" ? advice : parseAdvice(text);
+    if (shown) reportBodyEl.innerHTML = adviceHTML(shown, cited);
+    else if (text) reportBodyEl.innerHTML = formatRichText(text, cited);
     else if (busy) reportBodyEl.textContent = "";
     else if (!store.caseStarted()) reportBodyEl.textContent = "Beschrijf je casus in de chat om te beginnen. De uitwerking van elke deelstap verschijnt hier.";
+    else if (hasReport) reportBodyEl.textContent = "Van deze deelstap is nog geen factsheet gemaakt. Werk de deelstap opnieuw uit om die te maken.";
     else reportBodyEl.textContent = "Deze deelstap is nog niet uitgewerkt.";
-    reportBodyEl.classList.toggle("is-placeholder", !hasReport);
-    reportBodyEl.classList.toggle("is-replacing", busy && hasReport);
+    reportBodyEl.classList.toggle("is-placeholder", !text);
+    reportBodyEl.classList.toggle("is-replacing", busy && Boolean(text));
 
     const trace = data.retrieval_trace || null;
     const tsText = data.updated_at ? ` · bijgewerkt: ${formatTime(data.updated_at)}` : "";
@@ -206,6 +220,13 @@ export function setupStepCard(store, { requestReport }) {
     const source = reportSources().find((candidate) => candidate.id === documentId);
     if (source) openSourceDocument(source, state.conversationId);
   });
+
+  for (const [name, button] of Object.entries(viewButtons)) {
+    button.addEventListener("click", () => {
+      view = name;
+      renderStepCard();
+    });
+  }
 
   prevBtn.addEventListener("click", () => store.setActiveSubstep(state.activeSubstep - 1));
   nextBtn.addEventListener("click", () => store.setActiveSubstep(state.activeSubstep + 1));

@@ -794,6 +794,32 @@
   padding: 12px;
 }
 
+/* The switch between the report of a substep and its factsheet. */
+.gc-bk-view-switch {
+  display: flex;
+  align-self: flex-start;
+  padding: 2px;
+  background: #e5e7eb;
+  border-radius: 8px;
+}
+
+.gc-bk-view-switch button {
+  padding: 3px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4b5563;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.gc-bk-view-switch button[aria-pressed="true"] {
+  color: #111827;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
 .gc-bk-step-status {
   font-size: 11px;
   color: #6b7280;
@@ -1748,6 +1774,19 @@
   color: #f9fafb;
   background: #111827;
   border-color: #4b5563;
+}
+
+.dark .gc-bk-view-switch {
+  background: #1f2937;
+}
+
+.dark .gc-bk-view-switch button {
+  color: #9ca3af;
+}
+
+.dark .gc-bk-view-switch button[aria-pressed="true"] {
+  color: #f9fafb;
+  background: #374151;
 }
 
 .dark .gc-bk-step-nav button:hover:not(:disabled) {

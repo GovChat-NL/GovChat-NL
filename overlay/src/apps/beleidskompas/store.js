@@ -9,7 +9,7 @@ import { citationsInText } from "./format/citations.js";
 const CONVERSATION_STORAGE_KEY = "gc_bk_conversation_id";
 
 function emptyResult() {
-  return { report_text: "", retrieval_trace: null, updated_at: "" };
+  return { report_text: "", factsheet_text: "", retrieval_trace: null, updated_at: "" };
 }
 
 function emptyResults(substeps) {

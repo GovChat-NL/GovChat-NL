@@ -47,6 +47,11 @@ const CONVERSATION_PROMPT_TEMPLATE = readPrompt('conversation-prompt.md');
 // The system prompt of the orchestrator agent (prompts/orchestrator-prompt.md):
 // {{steps}} is the list of step agents it can call.
 const ORCHESTRATOR_PROMPT_TEMPLATE = readPrompt('orchestrator-prompt.md');
+// The factsheet of a substep is made from its report (prompts/factsheet-prompt.md):
+// {{guidelines}} and {{example}} are the two texts below.
+const FACTSHEET_PROMPT_TEMPLATE = readPrompt('factsheet-prompt.md');
+const FACTSHEET_GUIDELINES = readPrompt('factsheet-guidelines.md');
+const FACTSHEET_EXAMPLE = readPrompt('factsheet-example.md');
 
 // One rule per line in rules.md.
 const COMMON_RULES = readPrompt('rules.md')
@@ -190,6 +195,9 @@ module.exports = {
   REPORT_PROMPT_TEMPLATE,
   CONVERSATION_PROMPT_TEMPLATE,
   ORCHESTRATOR_PROMPT_TEMPLATE,
+  FACTSHEET_PROMPT_TEMPLATE,
+  FACTSHEET_GUIDELINES,
+  FACTSHEET_EXAMPLE,
   COMMON_RULES,
   toolCalls,
   nodeError,

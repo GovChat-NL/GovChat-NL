@@ -424,12 +424,13 @@ function documentSearchToolNode(step, position) {
 function buildStepAgentWorkflow(step) {
   const agentName = `AI Agent Stap ${step.nr}`;
   const modelName = `OpenAI Chat Model (Stap ${step.nr})`;
+  const factsheetModelName = `OpenAI Chat Model (Factsheet stap ${step.nr})`;
 
   const nodes = [
     triggerNode(at(0, 1), STEP_AGENT_INPUTS),
 
     codeNode('Opdracht opbouwen', at(1, 1), {
-      constants: { CITING_INSTRUCTION: stepAgent.CITING_INSTRUCTION },
+      constants: { CITING_INSTRUCTION: stepAgent.CITING_INSTRUCTION, FACTSHEET_CITING_INSTRUCTION: stepAgent.FACTSHEET_CITING_INSTRUCTION },
       functions: ['asksForReport', 'buildSystemPrompt', 'buildUserPrompt', 'readStepTemplate', 'buildAssignment'],
       run: 'return [{ json: buildAssignment({ input: $json }) }];',
     }),
@@ -445,7 +446,7 @@ function buildStepAgentWorkflow(step) {
     documentSearchToolNode(step, at(4, 1)),
 
     codeNode('Antwoord verwerken', at(5, 0), {
-      functions: ['toolCalls', 'nodeError', 'unwrapCodeBlock', 'processReply'],
+      functions: ['toolCalls', 'nodeError', 'unwrapCodeBlock', 'sectionText', 'processReply'],
       run: `return [{ json: processReply({ assignment: ${outputOf('Opdracht opbouwen')}, agent: $json }) }];`,
     }),
 
@@ -458,7 +459,33 @@ function buildStepAgentWorkflow(step) {
       body: { user_id: '$json.user_id', step_id: '$json.step_id', substep_id: '$json.substep_id', text: '$json.report_text' },
     }),
 
-    codeNode('Resultaat voor de orchestrator', at(8, 1), {
+    // The factsheet of the report: one call of the model, on the report as it was stored.
+    codeNode('Factsheet voorbereiden', at(8, 0), {
+      functions: ['buildFactsheetAssignment'],
+      run: `return [{ json: buildFactsheetAssignment({ assignment: ${outputOf('Opdracht opbouwen')}, saved: $json }) }];`,
+    }),
+
+    ifNode('Rapport opgeslagen?', at(9, 0), '$json.make === true'),
+
+    llmChainNode('Factsheet maken', at(10, 0), {
+      prompt: expression('$json.user_prompt'),
+      systemPrompt: expression('$json.system_prompt'),
+    }),
+    chatModelNode(factsheetModelName, at(10, 1), expression(`${outputOf('Opdracht opbouwen')}.model`)),
+
+    codeNode('Factsheet verwerken', at(11, 0), {
+      functions: ['unwrapCodeBlock', 'sectionText', 'processFactsheet'],
+      run: `return [{ json: processFactsheet({ assignment: ${outputOf('Opdracht opbouwen')}, chain: $json }) }];`,
+    }),
+
+    storeNode('Factsheet opslaan', at(12, 0), {
+      method: 'POST',
+      caseId: '$json.case_id',
+      casePath: '/factsheets',
+      body: { user_id: '$json.user_id', step_id: '$json.step_id', substep_id: '$json.substep_id', text: '$json.factsheet_text' },
+    }),
+
+    codeNode('Resultaat voor de orchestrator', at(13, 1), {
       functions: ['buildResult'],
       run: [
         `const assignment = ${outputOf('Opdracht opbouwen')};`,
@@ -466,10 +493,13 @@ function buildStepAgentWorkflow(step) {
         '// The agent did not run for an invalid assignment, so there is no reply then.',
         `const reply = assignment.valid ? ${outputOf('Antwoord verwerken')} : null;`,
         '',
-        '// Only after a report was stored does this node get the answer of the store.',
-        'const saved = reply && reply.save ? $json : null;',
+        '// Only after a report was made did the nodes that store it and prepare its factsheet run.',
+        `const prepared = reply && reply.save ? ${outputOf('Factsheet voorbereiden')} : null;`,
         '',
-        'return [{ json: buildResult({ assignment, reply, saved }) }];',
+        '// Only after a factsheet was made does this node get the answer of the store to it.',
+        'const factsheet = prepared && prepared.make ? $json : null;',
+        '',
+        'return [{ json: buildResult({ assignment, reply, saved: prepared && prepared.saved, factsheet }) }];',
       ].join('\n'),
     }),
   ];
@@ -483,7 +513,13 @@ function buildStepAgentWorkflow(step) {
   connect(connections, agentName, 'Antwoord verwerken');
   connect(connections, 'Antwoord verwerken', 'Rapport gemaakt?');
   connectIf(connections, 'Rapport gemaakt?', { whenTrue: 'Rapport opslaan', whenFalse: 'Resultaat voor de orchestrator' });
-  connect(connections, 'Rapport opslaan', 'Resultaat voor de orchestrator');
+  connect(connections, 'Rapport opslaan', 'Factsheet voorbereiden');
+  connect(connections, 'Factsheet voorbereiden', 'Rapport opgeslagen?');
+  connectIf(connections, 'Rapport opgeslagen?', { whenTrue: 'Factsheet maken', whenFalse: 'Resultaat voor de orchestrator' });
+  attachToAgent(connections, 'ai_languageModel', factsheetModelName, 'Factsheet maken');
+  connect(connections, 'Factsheet maken', 'Factsheet verwerken');
+  connect(connections, 'Factsheet verwerken', 'Factsheet opslaan');
+  connect(connections, 'Factsheet opslaan', 'Resultaat voor de orchestrator');
 
   return makeWorkflow({ id: stepAgentWorkflowId(step), name: stepAgentWorkflowName(step), active: false, nodes, connections });
 }

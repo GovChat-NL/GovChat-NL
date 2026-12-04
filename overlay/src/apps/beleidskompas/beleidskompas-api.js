@@ -289,7 +289,8 @@ export function caseDocumentFileUrl(caseId, documentId) {
 }
 
 /** Turns the state from the store into what the screen works with: the
- *  report per substep (`results`, in the shape of the step cards), the
+ *  report per substep with its factsheet, the short version of the report
+ *  (`results`, in the shape of the step cards), the
  *  chat messages and the substep with the newest report
  *  (`lastReportSubstepId`), so a reopened case continues there. */
 export function readCaseState(state) {
@@ -298,7 +299,8 @@ export function readCaseState(state) {
   let newest = "";
   for (const [substepId, report] of Object.entries(state?.reports || {})) {
     const updatedAt = String(report.created_at || "");
-    results[substepId] = { report_text: String(report.text || ""), retrieval_trace: report.retrieval_trace || null, updated_at: updatedAt };
+    const factsheetText = String(state.factsheets?.[substepId]?.text || "");
+    results[substepId] = { report_text: String(report.text || ""), factsheet_text: factsheetText, retrieval_trace: report.retrieval_trace || null, updated_at: updatedAt };
     if (updatedAt >= newest) {
       newest = updatedAt;
       lastReportSubstepId = substepId;

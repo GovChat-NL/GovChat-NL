@@ -39,6 +39,11 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     assert.deepEqual(await repository.addReport({ caseId: "conv-1", userId: "user-a", substepId: "1.1", text: "Rapport 1.1 v2" }), { version: 2 });
     assert.deepEqual(await repository.addReport({ caseId: "conv-1", userId: "user-a", substepId: "1.2", text: "Rapport 1.2" }), { version: 1 });
 
+    // The factsheet of a substep is kept apart from its report, with versions of its own.
+    assert.deepEqual(await repository.addFactsheet({ caseId: "conv-1", userId: "user-a", substepId: "1.1", text: "Factsheet 1.1 v1" }), { version: 1 });
+    assert.deepEqual(await repository.addFactsheet({ caseId: "conv-1", userId: "user-a", substepId: "1.1", text: "Factsheet 1.1 v2" }), { version: 2 });
+    await assert.rejects(repository.addFactsheet({ caseId: "conv-1", userId: "user-b", substepId: "1.1", text: "x" }), (err) => err.status === 403);
+
     assert.deepEqual(await repository.addTurn({ caseId: "conv-1", userId: "user-a", role: "user", askedFrom: "1.1", text: "Welke instrumenten?" }), { seq: 1 });
     assert.deepEqual(await repository.addTurn({ caseId: "conv-1", userId: "user-a", role: "assistant", stepId: "stap3", askedFrom: "1.1", text: "Subsidie of verordening." }), { seq: 2 });
     await repository.setTitle({ caseId: "conv-1", userId: "user-a", title: "Beleidskompas - Laadpalen" });
@@ -50,6 +55,7 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     assert.deepEqual(Object.keys(state.reports).sort(), ["1.1", "1.2"]);
     assert.equal(state.reports["1.1"].version, 2, "the newest version of a report counts");
     assert.equal(state.reports["1.1"].text, "Rapport 1.1 v2");
+    assert.deepEqual(Object.entries(state.factsheets).map(([id, f]) => [id, f.version, f.text]), [["1.1", 2, "Factsheet 1.1 v2"]]);
     assert.deepEqual(state.turns.map((t) => [t.seq, t.role, t.step_id]), [[1, "user", null], [2, "assistant", "stap3"]]);
 
     const lastTurnOnly = await repository.getState({ caseId: "conv-1", userId: "user-a", maxTurns: 1 });

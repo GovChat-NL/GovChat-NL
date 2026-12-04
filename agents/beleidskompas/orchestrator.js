@@ -171,7 +171,9 @@ function prepareRequest({ body, headers, env, now }) {
  *  it. The agent of a step gets the reports as `findings`. For a typed
  *  message that is every report too. For a request for a report it is
  *  every report up to and including the substep asked for, because a report
- *  builds on what came before.
+ *  builds on what came before. In both, only the substep the request is
+ *  about is there as its report; the others are there as their factsheet,
+ *  the short version of the report.
  *
  *  From the template: the instruction of the orchestrator (`system_prompt`),
  *  the referral to the kennisteam with its address filled in (`referral`,
@@ -211,6 +213,9 @@ function buildContext({ request, state, live, stepIds }) {
       report_prompt: String(flow.report_prompt || ''),
       conversation_prompt: String(flow.conversation_prompt || ''),
       report_disclaimer: String(flow.report_disclaimer || ''),
+      factsheet_prompt: String(flow.factsheet_prompt || ''),
+      factsheet_guidelines: String(flow.factsheet_guidelines || ''),
+      factsheet_example: String(flow.factsheet_example || ''),
       step,
     });
   }
@@ -220,9 +225,12 @@ function buildContext({ request, state, live, stepIds }) {
   const ids = Object.keys(reports)
     .filter((id) => order.includes(id))
     .sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  // The substep the request is about is read in full, as its report. Every
+  // other substep is read in short, as its factsheet.
+  const factsheets = state.factsheets || {};
   const reportTexts = (reportIds) =>
     reportIds
-      .map((id) => String(reports[id].text || '').trim())
+      .map((id) => String(((id === substep_id ? reports[id] : factsheets[id]) || {}).text || '').trim())
       .filter(Boolean)
       .join('\n\n');
 

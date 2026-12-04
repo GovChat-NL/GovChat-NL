@@ -17,6 +17,10 @@
  * orchestrator gets the report to read. Anything else is a question, and
  * its answer goes back as it is.
  *
+ * After a report is stored, the workflow makes its factsheet, the short
+ * version of the report, with one more call of the model, and stores that
+ * too (buildFactsheetAssignment and processFactsheet).
+ *
  * The workflow holds no texts of its own. The orchestrator passes what the
  * agent needs from the template the admin published: the step with its
  * substeps, the rules, the prompt texts, the disclaimer and the model.
@@ -39,6 +43,11 @@ const CITING_INSTRUCTION = [
   'Staat er in de bevindingen een marker zoals [^3] achter iets wat je overneemt, neem die marker dan mee.',
   'Zet een verwijzing of een marker alleen in gewone tekst of in een punt van een opsomming, niet in een kopje en niet op de regel van een oordeel.',
 ].join(' ');
+
+// What the model is told about the markers, with every factsheet. It is
+// here and not in the template of the admin, like CITING_INSTRUCTION.
+const FACTSHEET_CITING_INSTRUCTION =
+  'Staat er in het rapport een marker zoals [^3] achter iets wat je overneemt, neem die marker dan mee. Zet een marker in gewone tekst of in een punt van een opsomming.';
 
 /** True when the assignment asks for a report: the word "uitwerken". */
 function asksForReport(assignmentText) {
@@ -149,6 +158,11 @@ function buildAssignment({ input }) {
       valid: true,
       system_prompt: `${buildSystemPrompt({ template: String(template.report_prompt || ''), step, substeps, rules })}\n\n${CITING_INSTRUCTION}`,
       user_prompt: buildUserPrompt({ input: given, task: `Opdracht: werk deelstap ${substep.label} (${substep.title}) uit.` }),
+      // The instruction for the factsheet, which is made from the report once it is stored.
+      factsheet_prompt:
+        String(template.factsheet_prompt || '')
+          .replaceAll('{{guidelines}}', String(template.factsheet_guidelines || ''))
+          .replaceAll('{{example}}', String(template.factsheet_example || '')) + `\n\n${FACTSHEET_CITING_INSTRUCTION}`,
     };
   }
 
@@ -170,6 +184,14 @@ function unwrapCodeBlock(text) {
   return wrapped ? wrapped[1].trim() : trimmed;
 }
 
+/** A text about a substep as it is stored: the step heading, the text, and
+ *  the disclaimer of the template when it has one. */
+function sectionText(assignment, text) {
+  const heading = `**Stap ${assignment.step_nr} · ${assignment.step_title} · ${assignment.substep_label} ${assignment.substep_title}**`;
+  const footer = assignment.report_disclaimer ? '---\n' + assignment.report_disclaimer : '';
+  return [heading, text, footer].filter(Boolean).join('\n\n');
+}
+
 /** Takes the agent's reply apart. `assignment` is what buildAssignment
  *  returned, `agent` the output of the AI Agent node.
  *
@@ -184,9 +206,6 @@ function processReply({ assignment, agent }) {
   let error = nodeError(agent);
   if (!error && !text) error = `De agent van stap ${assignment.step_nr} gaf geen antwoord.`;
 
-  const heading = `**Stap ${assignment.step_nr} · ${assignment.step_title} · ${assignment.substep_label} ${assignment.substep_title}**`;
-  const footer = assignment.report_disclaimer ? '---\n' + assignment.report_disclaimer : '';
-
   return {
     mode: assignment.mode,
     case_id: assignment.case_id,
@@ -195,27 +214,58 @@ function processReply({ assignment, agent }) {
     substep_id: assignment.substep_id,
     substep_label: assignment.substep_label,
     save: assignment.mode === 'report' && !error,
-    report_text: [heading, text, footer].filter(Boolean).join('\n\n'),
+    report_text: sectionText(assignment, text),
     answer: text,
     tools: toolCalls(agent),
     error,
   };
 }
 
-// --- 3. What the orchestrator gets back ---
+// --- 3. After a report: its factsheet ---
+
+/** What the model is asked for the factsheet of a substep. `saved` is what
+ *  the store answered to storing the report: the report with markers in
+ *  place of the references, so the factsheet can take the markers over.
+ *  `make` says whether there is a stored report to make a factsheet of. */
+function buildFactsheetAssignment({ assignment, saved }) {
+  const stored = Boolean(saved) && Number.isInteger(saved.version);
+  return {
+    make: stored,
+    saved,
+    system_prompt: assignment.factsheet_prompt,
+    user_prompt: stored ? `Rapport van deelstap ${assignment.substep_label} (${assignment.substep_title}):\n\n${saved.text}` : '',
+  };
+}
+
+/** The factsheet to store, from what the model replied: `chain` is the
+ *  output of the Basic LLM Chain node. Without a reply the text is empty,
+ *  and the store refuses it. */
+function processFactsheet({ assignment, chain }) {
+  const text = unwrapCodeBlock(chain && chain.text);
+  return {
+    case_id: assignment.case_id,
+    user_id: assignment.user_id,
+    step_id: assignment.step_id,
+    substep_id: assignment.substep_id,
+    factsheet_text: text && sectionText(assignment, text),
+  };
+}
+
+// --- 4. What the orchestrator gets back ---
 
 /** The result of the tool call, as the orchestrator's model reads it.
  *
  *  `reply` is what processReply returned; it is absent when the assignment
  *  was invalid, because the agent did not run then. `saved` is what the
  *  store answered to storing the report; it is absent when nothing was
- *  stored.
+ *  stored. `factsheet` is what the store answered to storing the factsheet
+ *  of that report; it is absent when no factsheet was made.
  *
  *  The result has a `kind`:
  *  - "error": something went wrong; `error` says what
  *  - "answer": the answer to a question, as the agent gave it
  *  - "report": the report, and whether the store has it */
-function buildResult({ assignment, reply, saved }) {
+function buildResult({ assignment, reply, saved, factsheet }) {
   if (assignment.mode === 'invalid') {
     return { kind: 'error', error: assignment.error };
   }
@@ -229,6 +279,7 @@ function buildResult({ assignment, reply, saved }) {
   // The store answers with the version number of the report it stored and
   // the text as it stored it, with markers in place of the references.
   const stored = Boolean(saved) && Number.isInteger(saved.version);
+  const summarised = Boolean(factsheet) && Number.isInteger(factsheet.version);
 
   return {
     kind: 'report',
@@ -236,10 +287,24 @@ function buildResult({ assignment, reply, saved }) {
     substep_label: reply.substep_label,
     saved: stored,
     version: stored ? saved.version : null,
-    error: stored ? null : 'Het rapport is gemaakt, maar opslaan is mislukt.',
+    error: !stored ? 'Het rapport is gemaakt, maar opslaan is mislukt.' : summarised ? null : 'Het rapport is opgeslagen, maar de factsheet is niet gemaakt.',
     report: stored ? saved.text : reply.report_text,
     tools: reply.tools,
   };
 }
 
-module.exports = { CITING_INSTRUCTION, asksForReport, buildSystemPrompt, buildUserPrompt, readStepTemplate, buildAssignment, unwrapCodeBlock, processReply, buildResult };
+module.exports = {
+  CITING_INSTRUCTION,
+  FACTSHEET_CITING_INSTRUCTION,
+  asksForReport,
+  buildSystemPrompt,
+  buildUserPrompt,
+  readStepTemplate,
+  buildAssignment,
+  unwrapCodeBlock,
+  sectionText,
+  processReply,
+  buildFactsheetAssignment,
+  processFactsheet,
+  buildResult,
+};

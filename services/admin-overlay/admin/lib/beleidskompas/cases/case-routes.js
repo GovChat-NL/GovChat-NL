@@ -108,7 +108,7 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
     getCase: (req) =>
       handle(req, async () => {
         const state = await repository.getState({ caseId: p(req).id, userId: userOf(req), maxTurns: q(req).max_turns });
-        return state || { id: p(req).id, case_text: null, reports: {}, turns: [] };
+        return state || { id: p(req).id, case_text: null, reports: {}, factsheets: {}, turns: [] };
       }),
 
     setText: (req) => handle(req, () => repository.setCaseText({ caseId: p(req).id, userId: userOf(req), text: b(req).text })),
@@ -130,6 +130,17 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
         await repository.ensureCase({ id: caseId, userId });
         const cited = await storeCitations({ caseId, stepId: b(req).step_id, text: b(req).text });
         const saved = await repository.addReport({ caseId, userId, substepId: b(req).substep_id, text: cited.text, retrievalTrace: b(req).retrieval_trace });
+        return { ...saved, text: cited.text };
+      }),
+
+    // The factsheet of a report, made of the report as it was stored. It
+    // goes through `storeCitations` like a report, so the markers it took
+    // over from the report are checked.
+    addFactsheet: (req) =>
+      handle(req, async () => {
+        const caseId = p(req).id;
+        const cited = await storeCitations({ caseId, stepId: b(req).step_id, text: b(req).text });
+        const saved = await repository.addFactsheet({ caseId, userId: userOf(req), substepId: b(req).substep_id, text: cited.text });
         return { ...saved, text: cited.text };
       }),
 
@@ -166,6 +177,7 @@ function mount(app, { repository, internalToken, resolveUser, getLive, getDocume
   app.put("/api/beleidskompas/cases/:id/text", route(handlers.setText));
   app.put("/api/beleidskompas/cases/:id/title", route(handlers.setTitle));
   app.post("/api/beleidskompas/cases/:id/reports", route(handlers.addReport));
+  app.post("/api/beleidskompas/cases/:id/factsheets", route(handlers.addFactsheet));
   app.post("/api/beleidskompas/cases/:id/turns", route(handlers.addTurn));
 }
 

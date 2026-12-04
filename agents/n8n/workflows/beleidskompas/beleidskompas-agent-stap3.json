@@ -56,7 +56,7 @@
       },
       {
         "parameters": {
-          "jsCode": "const CITING_INSTRUCTION = \"Bronnen: haal je iets uit een passage die je met \\\"Zoeken in documenten\\\" hebt gevonden, zet er dan direct achter een verwijzing met het id van die passage en het stuk van de passage waar je het uit haalt: [412: \\\"het stuk uit de passage\\\"]. Neem dat stuk letterlijk over, zonder iets te veranderen of in te korten. Zet elke verwijzing tussen eigen haken, ook als er meer achter elkaar staan: [412: \\\"...\\\"] [87: \\\"...\\\"]. Verwijs alleen naar een passage die je zelf hebt gevonden. Staat er in de bevindingen een marker zoals [^3] achter iets wat je overneemt, neem die marker dan mee. Zet een verwijzing of een marker alleen in gewone tekst of in een punt van een opsomming, niet in een kopje en niet op de regel van een oordeel.\";\n\nfunction asksForReport(assignmentText) {\n  return /^uitwerk/i.test(String(assignmentText || '').trim());\n}\n\nfunction buildSystemPrompt({ template, step, substeps, rules }) {\n  const values = {\n    role: step.role,\n    substeps: substeps.map((substep) => `Deelstap ${substep.label}: ${substep.title}\\n${substep.instruction}`).join('\\n\\n'),\n    rules: rules.map((rule) => '- ' + rule).join('\\n'),\n    substep_format: substeps.map((substep) => substep.format).join('\\n\\n'),\n  };\n  // {{name}} in the template becomes values.name; an unknown name stays.\n  return template.replace(/\\{\\{(\\w+)\\}\\}/g, (placeholder, name) => (name in values ? values[name] : placeholder));\n}\n\nfunction buildUserPrompt({ input, task }) {\n  const parts = [];\n\n  if (input.documents) parts.push(`Documenten die de gebruiker in dit gesprek heeft toegevoegd (zoek erin met \"Zoeken in documenten\"):\\n${input.documents}`);\n  if (input.findings) parts.push(`Bevindingen tot nu toe:\\n${input.findings}`);\n  if (input.conversation) parts.push(`Laatste beurten van het gesprek:\\n${input.conversation}`);\n  parts.push(task);\n\n  return parts.join('\\n\\n');\n}\n\nfunction readStepTemplate(text) {\n  try {\n    const template = JSON.parse(String(text || ''));\n    const complete = template && template.step && Array.isArray(template.step.substeps);\n    return complete ? template : null;\n  } catch (_) {\n    return null;\n  }\n}\n\nfunction buildAssignment({ input }) {\n  const given = input || {};\n\n  const template = readStepTemplate(given.template);\n  if (!template) {\n    const error = 'De agent van deze stap kreeg geen template mee.';\n    return { case_id: given.case_id, user_id: given.user_id, mode: 'invalid', valid: false, error };\n  }\n  const step = template.step;\n\n  // The orchestrator's model names the substep by its label. The store uses the id.\n  const substepLabel = String(given.substep_label || '').trim();\n  const substep = step.substeps.find((candidate) => candidate.label === substepLabel) || null;\n  const forReport = asksForReport(given.assignment);\n\n  // What every result carries, whatever the mode.\n  const about = {\n    case_id: given.case_id,\n    user_id: given.user_id,\n    step_id: step.id,\n    step_nr: step.nr,\n    step_title: step.title,\n    substep_id: substep ? substep.id : '',\n    substep_label: substep ? substep.label : '',\n    substep_title: substep ? substep.title : '',\n    model: template.model,\n    report_disclaimer: String(template.report_disclaimer || ''),\n  };\n\n  if (forReport && !substep) {\n    const known = step.substeps.map((candidate) => candidate.label).join(', ');\n    const error = `Stap ${step.nr} kent deelstap \"${substepLabel}\" niet. Bekende deelstappen: ${known}.`;\n    return { ...about, mode: 'invalid', valid: false, error };\n  }\n\n  // One rule per line.\n  const rules = String(template.rules || '')\n    .split('\\n')\n    .map((line) => line.trim())\n    .filter(Boolean);\n  // A question without a substep is about the whole step.\n  const substeps = substep ? [substep] : step.substeps;\n\n  if (forReport) {\n    return {\n      ...about,\n      mode: 'report',\n      valid: true,\n      system_prompt: `${buildSystemPrompt({ template: String(template.report_prompt || ''), step, substeps, rules })}\\n\\n${CITING_INSTRUCTION}`,\n      user_prompt: buildUserPrompt({ input: given, task: `Opdracht: werk deelstap ${substep.label} (${substep.title}) uit.` }),\n    };\n  }\n\n  return {\n    ...about,\n    mode: 'conversation',\n    valid: true,\n    system_prompt: buildSystemPrompt({ template: String(template.conversation_prompt || ''), step, substeps, rules }),\n    user_prompt: buildUserPrompt({ input: given, task: `Bericht van de gebruiker:\\n${String(given.assignment || '').trim()}` }),\n  };\n}\n\nreturn [{ json: buildAssignment({ input: $json }) }];"
+          "jsCode": "const CITING_INSTRUCTION = \"Bronnen: haal je iets uit een passage die je met \\\"Zoeken in documenten\\\" hebt gevonden, zet er dan direct achter een verwijzing met het id van die passage en het stuk van de passage waar je het uit haalt: [412: \\\"het stuk uit de passage\\\"]. Neem dat stuk letterlijk over, zonder iets te veranderen of in te korten. Zet elke verwijzing tussen eigen haken, ook als er meer achter elkaar staan: [412: \\\"...\\\"] [87: \\\"...\\\"]. Verwijs alleen naar een passage die je zelf hebt gevonden. Staat er in de bevindingen een marker zoals [^3] achter iets wat je overneemt, neem die marker dan mee. Zet een verwijzing of een marker alleen in gewone tekst of in een punt van een opsomming, niet in een kopje en niet op de regel van een oordeel.\";\nconst FACTSHEET_CITING_INSTRUCTION = \"Staat er in het rapport een marker zoals [^3] achter iets wat je overneemt, neem die marker dan mee. Zet een marker in gewone tekst of in een punt van een opsomming.\";\n\nfunction asksForReport(assignmentText) {\n  return /^uitwerk/i.test(String(assignmentText || '').trim());\n}\n\nfunction buildSystemPrompt({ template, step, substeps, rules }) {\n  const values = {\n    role: step.role,\n    substeps: substeps.map((substep) => `Deelstap ${substep.label}: ${substep.title}\\n${substep.instruction}`).join('\\n\\n'),\n    rules: rules.map((rule) => '- ' + rule).join('\\n'),\n    substep_format: substeps.map((substep) => substep.format).join('\\n\\n'),\n  };\n  // {{name}} in the template becomes values.name; an unknown name stays.\n  return template.replace(/\\{\\{(\\w+)\\}\\}/g, (placeholder, name) => (name in values ? values[name] : placeholder));\n}\n\nfunction buildUserPrompt({ input, task }) {\n  const parts = [];\n\n  if (input.documents) parts.push(`Documenten die de gebruiker in dit gesprek heeft toegevoegd (zoek erin met \"Zoeken in documenten\"):\\n${input.documents}`);\n  if (input.findings) parts.push(`Bevindingen tot nu toe:\\n${input.findings}`);\n  if (input.conversation) parts.push(`Laatste beurten van het gesprek:\\n${input.conversation}`);\n  parts.push(task);\n\n  return parts.join('\\n\\n');\n}\n\nfunction readStepTemplate(text) {\n  try {\n    const template = JSON.parse(String(text || ''));\n    const complete = template && template.step && Array.isArray(template.step.substeps);\n    return complete ? template : null;\n  } catch (_) {\n    return null;\n  }\n}\n\nfunction buildAssignment({ input }) {\n  const given = input || {};\n\n  const template = readStepTemplate(given.template);\n  if (!template) {\n    const error = 'De agent van deze stap kreeg geen template mee.';\n    return { case_id: given.case_id, user_id: given.user_id, mode: 'invalid', valid: false, error };\n  }\n  const step = template.step;\n\n  // The orchestrator's model names the substep by its label. The store uses the id.\n  const substepLabel = String(given.substep_label || '').trim();\n  const substep = step.substeps.find((candidate) => candidate.label === substepLabel) || null;\n  const forReport = asksForReport(given.assignment);\n\n  // What every result carries, whatever the mode.\n  const about = {\n    case_id: given.case_id,\n    user_id: given.user_id,\n    step_id: step.id,\n    step_nr: step.nr,\n    step_title: step.title,\n    substep_id: substep ? substep.id : '',\n    substep_label: substep ? substep.label : '',\n    substep_title: substep ? substep.title : '',\n    model: template.model,\n    report_disclaimer: String(template.report_disclaimer || ''),\n  };\n\n  if (forReport && !substep) {\n    const known = step.substeps.map((candidate) => candidate.label).join(', ');\n    const error = `Stap ${step.nr} kent deelstap \"${substepLabel}\" niet. Bekende deelstappen: ${known}.`;\n    return { ...about, mode: 'invalid', valid: false, error };\n  }\n\n  // One rule per line.\n  const rules = String(template.rules || '')\n    .split('\\n')\n    .map((line) => line.trim())\n    .filter(Boolean);\n  // A question without a substep is about the whole step.\n  const substeps = substep ? [substep] : step.substeps;\n\n  if (forReport) {\n    return {\n      ...about,\n      mode: 'report',\n      valid: true,\n      system_prompt: `${buildSystemPrompt({ template: String(template.report_prompt || ''), step, substeps, rules })}\\n\\n${CITING_INSTRUCTION}`,\n      user_prompt: buildUserPrompt({ input: given, task: `Opdracht: werk deelstap ${substep.label} (${substep.title}) uit.` }),\n      // The instruction for the factsheet, which is made from the report once it is stored.\n      factsheet_prompt:\n        String(template.factsheet_prompt || '')\n          .replaceAll('{{guidelines}}', String(template.factsheet_guidelines || ''))\n          .replaceAll('{{example}}', String(template.factsheet_example || '')) + `\\n\\n${FACTSHEET_CITING_INSTRUCTION}`,\n    };\n  }\n\n  return {\n    ...about,\n    mode: 'conversation',\n    valid: true,\n    system_prompt: buildSystemPrompt({ template: String(template.conversation_prompt || ''), step, substeps, rules }),\n    user_prompt: buildUserPrompt({ input: given, task: `Bericht van de gebruiker:\\n${String(given.assignment || '').trim()}` }),\n  };\n}\n\nreturn [{ json: buildAssignment({ input: $json }) }];"
         },
         "id": "Opdrachtopbouwen",
         "name": "Opdracht opbouwen",
@@ -183,7 +183,7 @@
       },
       {
         "parameters": {
-          "jsCode": "function toolCalls(agentOutput) {\n  const steps = agentOutput && Array.isArray(agentOutput.intermediateSteps) ? agentOutput.intermediateSteps : [];\n  return steps.map((step) => ({\n    tool: (step && step.action && step.action.tool) || null,\n    input: step && step.action ? step.action.toolInput : null,\n  }));\n}\n\nfunction nodeError(output) {\n  const error = output && output.error;\n  if (!error) return null;\n  return String((typeof error === 'object' && error.message) || error);\n}\n\nfunction unwrapCodeBlock(text) {\n  const trimmed = String(text || '').trim();\n  const wrapped = /^```(?:markdown|md)?\\s*\\n([\\s\\S]*?)\\n```$/i.exec(trimmed);\n  return wrapped ? wrapped[1].trim() : trimmed;\n}\n\nfunction processReply({ assignment, agent }) {\n  const text = unwrapCodeBlock(agent && agent.output);\n\n  let error = nodeError(agent);\n  if (!error && !text) error = `De agent van stap ${assignment.step_nr} gaf geen antwoord.`;\n\n  const heading = `**Stap ${assignment.step_nr} · ${assignment.step_title} · ${assignment.substep_label} ${assignment.substep_title}**`;\n  const footer = assignment.report_disclaimer ? '---\\n' + assignment.report_disclaimer : '';\n\n  return {\n    mode: assignment.mode,\n    case_id: assignment.case_id,\n    user_id: assignment.user_id,\n    step_id: assignment.step_id,\n    substep_id: assignment.substep_id,\n    substep_label: assignment.substep_label,\n    save: assignment.mode === 'report' && !error,\n    report_text: [heading, text, footer].filter(Boolean).join('\\n\\n'),\n    answer: text,\n    tools: toolCalls(agent),\n    error,\n  };\n}\n\nreturn [{ json: processReply({ assignment: $('Opdracht opbouwen').first().json, agent: $json }) }];"
+          "jsCode": "function toolCalls(agentOutput) {\n  const steps = agentOutput && Array.isArray(agentOutput.intermediateSteps) ? agentOutput.intermediateSteps : [];\n  return steps.map((step) => ({\n    tool: (step && step.action && step.action.tool) || null,\n    input: step && step.action ? step.action.toolInput : null,\n  }));\n}\n\nfunction nodeError(output) {\n  const error = output && output.error;\n  if (!error) return null;\n  return String((typeof error === 'object' && error.message) || error);\n}\n\nfunction unwrapCodeBlock(text) {\n  const trimmed = String(text || '').trim();\n  const wrapped = /^```(?:markdown|md)?\\s*\\n([\\s\\S]*?)\\n```$/i.exec(trimmed);\n  return wrapped ? wrapped[1].trim() : trimmed;\n}\n\nfunction sectionText(assignment, text) {\n  const heading = `**Stap ${assignment.step_nr} · ${assignment.step_title} · ${assignment.substep_label} ${assignment.substep_title}**`;\n  const footer = assignment.report_disclaimer ? '---\\n' + assignment.report_disclaimer : '';\n  return [heading, text, footer].filter(Boolean).join('\\n\\n');\n}\n\nfunction processReply({ assignment, agent }) {\n  const text = unwrapCodeBlock(agent && agent.output);\n\n  let error = nodeError(agent);\n  if (!error && !text) error = `De agent van stap ${assignment.step_nr} gaf geen antwoord.`;\n\n  return {\n    mode: assignment.mode,\n    case_id: assignment.case_id,\n    user_id: assignment.user_id,\n    step_id: assignment.step_id,\n    substep_id: assignment.substep_id,\n    substep_label: assignment.substep_label,\n    save: assignment.mode === 'report' && !error,\n    report_text: sectionText(assignment, text),\n    answer: text,\n    tools: toolCalls(agent),\n    error,\n  };\n}\n\nreturn [{ json: processReply({ assignment: $('Opdracht opbouwen').first().json, agent: $json }) }];"
         },
         "id": "Antwoordverwerken",
         "name": "Antwoord verwerken",
@@ -261,14 +261,154 @@
       },
       {
         "parameters": {
-          "jsCode": "function buildResult({ assignment, reply, saved }) {\n  if (assignment.mode === 'invalid') {\n    return { kind: 'error', error: assignment.error };\n  }\n  if (reply.error) {\n    return { kind: 'error', error: reply.error };\n  }\n  if (reply.mode === 'conversation') {\n    return { kind: 'answer', step_id: assignment.step_id, answer: reply.answer, tools: reply.tools };\n  }\n\n  // The store answers with the version number of the report it stored and\n  // the text as it stored it, with markers in place of the references.\n  const stored = Boolean(saved) && Number.isInteger(saved.version);\n\n  return {\n    kind: 'report',\n    step_id: assignment.step_id,\n    substep_label: reply.substep_label,\n    saved: stored,\n    version: stored ? saved.version : null,\n    error: stored ? null : 'Het rapport is gemaakt, maar opslaan is mislukt.',\n    report: stored ? saved.text : reply.report_text,\n    tools: reply.tools,\n  };\n}\n\nconst assignment = $('Opdracht opbouwen').first().json;\n\n// The agent did not run for an invalid assignment, so there is no reply then.\nconst reply = assignment.valid ? $('Antwoord verwerken').first().json : null;\n\n// Only after a report was stored does this node get the answer of the store.\nconst saved = reply && reply.save ? $json : null;\n\nreturn [{ json: buildResult({ assignment, reply, saved }) }];"
+          "jsCode": "function buildFactsheetAssignment({ assignment, saved }) {\n  const stored = Boolean(saved) && Number.isInteger(saved.version);\n  return {\n    make: stored,\n    saved,\n    system_prompt: assignment.factsheet_prompt,\n    user_prompt: stored ? `Rapport van deelstap ${assignment.substep_label} (${assignment.substep_title}):\\n\\n${saved.text}` : '',\n  };\n}\n\nreturn [{ json: buildFactsheetAssignment({ assignment: $('Opdracht opbouwen').first().json, saved: $json }) }];"
+        },
+        "id": "Factsheetvoorbereiden",
+        "name": "Factsheet voorbereiden",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1760,
+          0
+        ]
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.make === true }}",
+                "rightValue": true,
+                "operator": {
+                  "type": "boolean",
+                  "operation": "equals"
+                }
+              }
+            ],
+            "combinator": "and"
+          }
+        },
+        "id": "Rapportopgeslagen",
+        "name": "Rapport opgeslagen?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          1980,
+          0
+        ]
+      },
+      {
+        "parameters": {
+          "promptType": "define",
+          "text": "={{ $json.user_prompt }}",
+          "messages": {
+            "messageValues": [
+              {
+                "type": "SystemMessagePromptTemplate",
+                "message": "={{ $json.system_prompt }}"
+              }
+            ]
+          }
+        },
+        "id": "Factsheetmaken",
+        "name": "Factsheet maken",
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "typeVersion": 1.9,
+        "position": [
+          2200,
+          0
+        ],
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "model": {
+            "__rl": true,
+            "mode": "id",
+            "value": "={{ $('Opdracht opbouwen').first().json.model }}"
+          },
+          "options": {
+            "baseURL": "={{ (String($env.LITELLM_URL || 'http://litellm:4000').replace(/\\/$/, '')) + '/v1' }}"
+          }
+        },
+        "id": "OpenAIChatModelFactsheetstap3",
+        "name": "OpenAI Chat Model (Factsheet stap 3)",
+        "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+        "typeVersion": 1.3,
+        "position": [
+          2200,
+          180
+        ],
+        "credentials": {
+          "openAiApi": {
+            "id": "00000000-0000-4000-8000-000000000111",
+            "name": "LiteLLM API"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "jsCode": "function unwrapCodeBlock(text) {\n  const trimmed = String(text || '').trim();\n  const wrapped = /^```(?:markdown|md)?\\s*\\n([\\s\\S]*?)\\n```$/i.exec(trimmed);\n  return wrapped ? wrapped[1].trim() : trimmed;\n}\n\nfunction sectionText(assignment, text) {\n  const heading = `**Stap ${assignment.step_nr} · ${assignment.step_title} · ${assignment.substep_label} ${assignment.substep_title}**`;\n  const footer = assignment.report_disclaimer ? '---\\n' + assignment.report_disclaimer : '';\n  return [heading, text, footer].filter(Boolean).join('\\n\\n');\n}\n\nfunction processFactsheet({ assignment, chain }) {\n  const text = unwrapCodeBlock(chain && chain.text);\n  return {\n    case_id: assignment.case_id,\n    user_id: assignment.user_id,\n    step_id: assignment.step_id,\n    substep_id: assignment.substep_id,\n    factsheet_text: text && sectionText(assignment, text),\n  };\n}\n\nreturn [{ json: processFactsheet({ assignment: $('Opdracht opbouwen').first().json, chain: $json }) }];"
+        },
+        "id": "Factsheetverwerken",
+        "name": "Factsheet verwerken",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          2420,
+          0
+        ]
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "={{ $env.BELEIDSKOMPAS_STORE_URL }}/api/beleidskompas/cases/{{ encodeURIComponent($json.case_id) }}/factsheets",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "Authorization",
+                "value": "=Bearer {{ $env.BELEIDSKOMPAS_STORE_TOKEN }}"
+              }
+            ]
+          },
+          "options": {
+            "timeout": 10000
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({\n  user_id: $json.user_id,\n  step_id: $json.step_id,\n  substep_id: $json.substep_id,\n  text: $json.factsheet_text,\n}) }}"
+        },
+        "id": "Factsheetopslaan",
+        "name": "Factsheet opslaan",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          2640,
+          0
+        ],
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "jsCode": "function buildResult({ assignment, reply, saved, factsheet }) {\n  if (assignment.mode === 'invalid') {\n    return { kind: 'error', error: assignment.error };\n  }\n  if (reply.error) {\n    return { kind: 'error', error: reply.error };\n  }\n  if (reply.mode === 'conversation') {\n    return { kind: 'answer', step_id: assignment.step_id, answer: reply.answer, tools: reply.tools };\n  }\n\n  // The store answers with the version number of the report it stored and\n  // the text as it stored it, with markers in place of the references.\n  const stored = Boolean(saved) && Number.isInteger(saved.version);\n  const summarised = Boolean(factsheet) && Number.isInteger(factsheet.version);\n\n  return {\n    kind: 'report',\n    step_id: assignment.step_id,\n    substep_label: reply.substep_label,\n    saved: stored,\n    version: stored ? saved.version : null,\n    error: !stored ? 'Het rapport is gemaakt, maar opslaan is mislukt.' : summarised ? null : 'Het rapport is opgeslagen, maar de factsheet is niet gemaakt.',\n    report: stored ? saved.text : reply.report_text,\n    tools: reply.tools,\n  };\n}\n\nconst assignment = $('Opdracht opbouwen').first().json;\n\n// The agent did not run for an invalid assignment, so there is no reply then.\nconst reply = assignment.valid ? $('Antwoord verwerken').first().json : null;\n\n// Only after a report was made did the nodes that store it and prepare its factsheet run.\nconst prepared = reply && reply.save ? $('Factsheet voorbereiden').first().json : null;\n\n// Only after a factsheet was made does this node get the answer of the store to it.\nconst factsheet = prepared && prepared.make ? $json : null;\n\nreturn [{ json: buildResult({ assignment, reply, saved: prepared && prepared.saved, factsheet }) }];"
         },
         "id": "Resultaatvoordeorchestrator",
         "name": "Resultaat voor de orchestrator",
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          1760,
+          2860,
           180
         ]
       }
@@ -377,6 +517,79 @@
         ]
       },
       "Rapport opslaan": {
+        "main": [
+          [
+            {
+              "node": "Factsheet voorbereiden",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Factsheet voorbereiden": {
+        "main": [
+          [
+            {
+              "node": "Rapport opgeslagen?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Rapport opgeslagen?": {
+        "main": [
+          [
+            {
+              "node": "Factsheet maken",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Resultaat voor de orchestrator",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "OpenAI Chat Model (Factsheet stap 3)": {
+        "ai_languageModel": [
+          [
+            {
+              "node": "Factsheet maken",
+              "type": "ai_languageModel",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Factsheet maken": {
+        "main": [
+          [
+            {
+              "node": "Factsheet verwerken",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Factsheet verwerken": {
+        "main": [
+          [
+            {
+              "node": "Factsheet opslaan",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Factsheet opslaan": {
         "main": [
           [
             {
