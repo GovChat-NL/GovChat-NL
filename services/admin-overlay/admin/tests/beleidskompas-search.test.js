@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
+const { createReadableDocuments } = require("../lib/beleidskompas/documents/readable-documents");
 const { createDocumentSearch } = require("../lib/beleidskompas/documents/search");
 
 test("a search looks in the documents of the step and in those of the chat it is asked for", async () => {
@@ -12,7 +13,8 @@ test("a search looks in the documents of the step and in those of the chat it is
     caseDocumentIds: async (caseId) => (caseId === "conv-1" ? ["8"] : []),
     searchChunks: async (args) => { searched.push(args.documentIds); return [{ document_id: args.documentIds[0] }]; },
   };
-  const search = createDocumentSearch({ templates, documents }, { embed: async () => [0.1] });
+  const readableDocuments = createReadableDocuments({ templates, documents });
+  const search = createDocumentSearch({ readableDocuments, documents }, { embed: async () => [0.1] });
 
   assert.equal((await search.searchStep("stap1", "Welke rol?", "conv-1")).document_count, 3);
   assert.equal((await search.searchStep("stap1", "Welke rol?", "conv-2")).document_count, 2);
