@@ -7,7 +7,7 @@ import { requireElement } from "../../../shared/dom.js";
 import { fetchCaseCitations, fetchCaseState, fetchLastMessageId, listBeleidskompasCases, readCaseState } from "../beleidskompas-api.js";
 import { formatRelativeCaseDate } from "../format/dates.js";
 
-export function setupCases(store) {
+export function setupCases(store, { showError }) {
   const { state } = store;
   const recentCasesListEl = requireElement("gc-bk-recent-cases-list");
   const convoTitleEl = requireElement("gc-bk-convo-title");
@@ -81,7 +81,7 @@ export function setupCases(store) {
     try {
       await resumeConversation(conversationId);
     } catch (err) {
-      store.addMessage("assistant", `Kon deze casus niet laden (${String(err?.message || err)}).`);
+      showError(`Kon deze casus niet laden: ${String(err?.message || err)}`);
     }
   });
 
