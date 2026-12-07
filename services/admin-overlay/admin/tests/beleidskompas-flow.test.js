@@ -32,6 +32,12 @@ test("moved substeps are saved and published in their new order, with their own 
   assert.deepEqual(publicBeleidskompasConfig(flow, "v1").steps[0].substeps.map((s) => s.id), [c, b, a, ...rest].map((s) => s.id));
 });
 
+test("a lean new template keeps its empty deelstappen and sources; the SiS 4.0 defaults stay out", () => {
+  const seed = normalizeBeleidskompasFlow({});
+  const flow = normalizeBeleidskompasFlow({ ...seed, sources: [], steps: seed.steps.map((s, i) => ({ ...s, substeps: [{ id: `sub_new${i}`, title: "Nieuwe deelstap", prompt: "", answer_format: "" }] })) });
+  assert.deepEqual([flow.sources, flow.steps.map((s) => s.substeps.map((x) => [x.prompt, x.answer_format]))], [[], [[["", ""]], [["", ""]], [["", ""]], [["", ""]]]]);
+});
+
 test("the public config holds only what the Beleidskompas page reads", () => {
   const flow = normalizeBeleidskompasFlow({
     rules: "r",
