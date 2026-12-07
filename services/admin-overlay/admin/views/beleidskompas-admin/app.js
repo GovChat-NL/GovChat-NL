@@ -17,7 +17,7 @@ const ROUTES = {
   // gated: only open once a template is selected in the Editor.
   "editor/documents": { title: "Documentenbibliotheek", page: renderDocuments, editor: true, gated: true },
   "editor/flow": { title: "Flow builder", page: renderFlow, editor: true, gated: true },
-  deploy: { title: "Deploy (live)", page: renderDeploy },
+  deploy: { title: "Deploy live", page: renderDeploy },
   feedback: { title: "Feedback", page: renderFeedback },
 };
 const DEFAULT_ROUTE = "general";

@@ -34,9 +34,8 @@ export function renderFlow({ store, render, markDirty }) {
     "p",
     { class: "notice notice-info" },
     icon("info", 14),
-    `Je bewerkt v${version.version}, de geselecteerde versie${version.id === tpl.live_version_id ? " (live)" : ", niet de live versie"}. Opslaan maakt een nieuwe versie die pas live gaat via Deploy (live). `,
-    "Titel, beschrijving, deelstappen, documenten, instructies, regels en prompts gaan bij Deploy naar de pagina en de assistent. " +
-      "De vier stappen zelf staan vast (SiS 4.0).",
+    `Je bewerkt v${version.version} (${version.id === tpl.live_version_id ? "live" : "niet live"}). Opslaan maakt v${tpl.versions[0].version + 1}, die pas live gaat via “Deploy live”. `,
+    "Stappen toevoegen of verwijderen kan niet, deelstappen wel.",
   );
 
   const list = flowList({
