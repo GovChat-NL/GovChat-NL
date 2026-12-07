@@ -34,7 +34,7 @@ export function renderFlow({ store, render, markDirty }) {
     "p",
     { class: "notice notice-info" },
     icon("info", 14),
-    `Je bewerkt v${version.version} (${version.id === tpl.live_version_id ? "live" : "niet live"}). Opslaan maakt v${tpl.versions[0].version + 1}, die pas live gaat via “Deploy live”. `,
+    `Je bewerkt v${version.version} (${version.id === tpl.live_version_id ? "live" : "niet live"}) van ${tpl.name}. Opslaan maakt v${tpl.versions[0].version + 1}, die pas live gaat via “Deploy live”. `,
     "Stappen toevoegen of verwijderen kan niet, deelstappen wel.",
   );
 
