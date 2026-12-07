@@ -36,11 +36,11 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
 
   const versionsCard = card(
     "Versies",
-    h("p", { class: "muted" }, "Kleine wijzigingen sla je op als nieuwe versie. Grotere, bewuste wijzigingen sla je op als nieuw template. Live zetten doe je via Deploy."),
+    h("p", { class: "muted" }, "Een andere versie kies je in het templatemenu bovenaan (›). Kleine wijzigingen sla je op als nieuwe versie. Grotere, bewuste wijzigingen sla je op als nieuw template, ook via dat menu. Live zetten doe je via Deploy."),
     h(
       "table",
-      { class: "table" },
-      h("thead", {}, h("tr", {}, h("th", {}, "Versie"), h("th", {}, "Opgeslagen"), h("th", {}, "Omschrijving"), h("th", {}, ""))),
+      { class: "table table-versions" },
+      h("thead", {}, h("tr", {}, h("th", {}, "Versie"), h("th", {}, "Opgeslagen"), h("th", {}, "Omschrijving"))),
       h(
         "tbody",
         {},
@@ -48,16 +48,15 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
           h(
             "tr",
             {},
-            h("td", {}, h("strong", {}, versionLabel(tpl, v.id))),
-            h("td", {}, formatDate(v.published_at)),
-            h("td", {}, v.note || h("span", { class: "muted" }, "—")),
             h(
               "td",
-              { class: "cell-right" },
-              v.id === tpl.live_version_id ? [h("span", { class: "badge badge-live" }, "Live"), " "] : null,
-              // Opens this version in the Editor pages; saving makes it a new version, nothing is copied before that.
-              h("button", { class: "btn btn-small btn-secondary", disabled: v.id === selectedVersion(tpl).id, onClick: () => selectTemplate(tpl.id, v.id) }, "Bewerken"),
+              {},
+              h("strong", {}, versionLabel(tpl, v.id)),
+              v.id === tpl.live_version_id ? [" ", h("span", { class: "badge badge-live" }, "Live")] : null,
+              v.id === selectedVersion(tpl).id ? [" ", h("span", { class: "badge badge-waiting" }, "Geselecteerd")] : null,
             ),
+            h("td", {}, formatDate(v.published_at)),
+            h("td", {}, v.note || h("span", { class: "muted" }, "—")),
           ),
         ),
       ),

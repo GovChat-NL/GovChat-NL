@@ -112,6 +112,7 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .badge-failed { background: #fdf1f0; color: var(--red); }
 .finder-item .badge { flex: none; }
 .table { width: 100%; border-collapse: collapse; }
+.table-versions th:nth-child(-n+2), .table-versions td:nth-child(-n+2) { width: 1%; white-space: nowrap; padding-right: 24px; }
 .table th { text-align: left; font-size: 11px; font-weight: 600; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .table td { padding: 8px; border-bottom: 1px solid #f0f0f3; vertical-align: middle; }
 .table tr:last-child td { border-bottom: none; }
@@ -152,7 +153,7 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .tpl-option { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #f0f0f3; cursor: pointer; }
 .tpl-option:hover, .tpl-option:focus { background: #f6f8fa; outline: none; }
 .tpl-meta { color: var(--muted); font-size: 12px; }
-.tpl-toggle { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px; border: none; border-radius: 4px; background: none; color: var(--muted); font-size: 12px; cursor: pointer; }
+.tpl-toggle { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 4px 20px 4px 32px; border: none; border-radius: 6px; background: none; color: var(--muted); font-size: 12px; cursor: pointer; }
 .tpl-toggle:hover { background: #eef1f4; }
 .tpl-toggle svg { transform: rotate(-90deg); }
 .tpl-toggle[aria-expanded="true"] { background: #eef1f4; color: var(--text); }

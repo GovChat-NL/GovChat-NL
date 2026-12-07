@@ -1,6 +1,6 @@
 // Beleidskompas admin UI: state, routing and the page frame (sidebar, toolbar, header).
 import * as api from "./api.js";
-import { h, icon, toast, askText } from "./dom.js";
+import { h, toast, askText } from "./dom.js";
 import { sidebar } from "./components/sidebar.js";
 import { toolbar } from "./components/toolbar.js";
 import { header } from "./components/header.js";
@@ -174,7 +174,6 @@ export function render() {
   const tpl = template();
   const actions = def.editor && tpl
     ? [
-        h("button", { class: "btn btn-secondary", onClick: saveAsNewTemplate }, icon("branch", 14), "Opslaan als nieuw template"),
         h("button", { class: "btn btn-primary", onClick: saveVersion }, "Opslaan als nieuwe versie"),
       ]
     : [];

@@ -24,7 +24,7 @@ export function templateSelector({ templates, currentId, versionId, meta, onSele
     filter,
     list,
     onNew
-      ? h("button", { class: "tpl-new", onClick: () => { close(); onNew(); } }, icon("plus", 14), current ? "Nieuw template op basis van huidige…" : "Nieuw template…")
+      ? h("button", { class: "tpl-new", onClick: () => { close(); onNew(); } }, icon("plus", 14), current ? "Geselecteerde versie opslaan als nieuw template" : "Nieuw template")
       : null,
   );
 
