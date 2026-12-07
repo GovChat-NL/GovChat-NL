@@ -167,6 +167,7 @@ let lastRoute = null;
 
 export function render() {
   const route = currentRoute();
+  if (route !== lastRoute) Object.assign(store.ui, { depTemplate: null, depVersion: null }); // Deploy live starts from the Editor's selection.
   const def = ROUTES[route];
   document.title = `${def.title} - Beleidskompas Admin`;
   document.getElementById("sidebar").replaceChildren(...sidebar(route, { locked: !template() }));
