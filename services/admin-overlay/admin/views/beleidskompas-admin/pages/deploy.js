@@ -45,7 +45,7 @@ export function renderDeploy({ store, render, reload }) {
           onClick: async () => {
             const label = `${tpl.name} ${versionLabel(tpl, version.id)}`;
             const newest = newestVersion(tpl).version;
-            const newer = version.version === newest ? "" : ` Nieuwere versies (${version.version + 1 === newest ? "" : `v${version.version + 1}–`}v${newest}) blijven bewaard.`;
+            const newer = version.version === newest ? "" : version.version + 1 === newest ? ` Nieuwere versie v${newest} blijft bewaard.` : ` Nieuwere versies (v${version.version + 1}–v${newest}) blijven bewaard.`;
             const lose = store.dirty ? " Je hebt niet-opgeslagen wijzigingen in de Editor; die gaan verloren." : "";
             const message = `Gebruikers zien deze versie direct op de Beleidskompas-pagina.${newer}${lose}`;
             if ((await askText({ title: `${label} live zetten?`, message, confirm: "Live zetten" })) === null) return;

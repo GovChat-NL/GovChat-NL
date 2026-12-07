@@ -100,7 +100,7 @@ async function saveVersion() {
     const { version } = await api.saveVersion(tpl.id, store.flow, note);
     store.versionId = version.id;
     await reload();
-    toast(`Opgeslagen als ${versionLabel(template(), version.id)}. Live zetten doe je via Deploy.`, "success");
+    toast(`Opgeslagen als ${versionLabel(template(), version.id)}. Live zetten doe je via Deploy live.`, "success");
     render();
   } catch (err) {
     toast(`Opslaan mislukt: ${err.message}`, "error");
@@ -114,7 +114,7 @@ async function saveAsNewTemplate() {
     const tpl = await api.saveAsNewTemplate(name, store.flow || store.state.default_flow);
     await reload();
     await selectTemplate(tpl.id);
-    toast(`Template “${name}” opgeslagen. Live zetten doe je via Deploy.`, "success");
+    toast(`Template “${name}” opgeslagen. Live zetten doe je via Deploy live.`, "success");
   } catch (err) {
     toast(`Aanmaken mislukt: ${err.message}`, "error");
   }

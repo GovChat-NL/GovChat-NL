@@ -42,8 +42,10 @@ export function templateSelector({ templates, currentId, versionId, meta, onSele
             h("span", { class: "tpl-name" }, t.name, t.live_version_id ? [" ", h("span", { class: "badge badge-live" }, "Live")] : null),
             onSelectVersion
               ? h("button", {
-                  class: "tpl-toggle", "aria-expanded": String(expanded),
-                  onClick: (e) => { e.stopPropagation(); expandedId = expanded ? null : t.id; renderList(); },
+                  class: "tpl-toggle", "aria-expanded": String(expanded), "data-id": t.id,
+                  // renderList replaces this button, so focus moves to the versions or back to the new button.
+                  onClick: (e) => { e.stopPropagation(); expandedId = expanded ? null : t.id; renderList();
+                    (expanded ? list.querySelector(`[data-id="${t.id}"]`) : versionPanel.querySelector(".tpl-option"))?.focus(); },
                 }, count, icon("chevronDown", 12))
               : h("span", { class: "tpl-meta" }, count),
           );

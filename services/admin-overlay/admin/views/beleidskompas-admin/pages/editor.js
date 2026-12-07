@@ -36,7 +36,7 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
 
   const versionsCard = card(
     "Versies",
-    h("p", { class: "muted" }, "Een andere versie kies je in het templatemenu bovenaan (›). Kleine wijzigingen sla je op als nieuwe versie. Grotere, bewuste wijzigingen sla je op als nieuw template, ook via dat menu. Live zetten doe je via Deploy."),
+    h("p", { class: "muted" }, "Een andere versie kies je in het templatemenu bovenaan (›). Kleine wijzigingen sla je op als nieuwe versie. Grotere, bewuste wijzigingen sla je op als nieuw template, ook via dat menu. Live zetten doe je via Deploy live."),
     h(
       "table",
       { class: "table table-versions" },
@@ -83,7 +83,7 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
   });
   const transferCard = card(
     "Export en import",
-    h("p", { class: "muted" }, "Exporteer de geselecteerde versie met de gekoppelde documenten. Importeren maakt een nieuw template; live zetten doe je via Deploy."),
+    h("p", { class: "muted" }, "Exporteer de geselecteerde versie met de gekoppelde documenten. Importeren maakt een nieuw template; live zetten doe je via Deploy live."),
     h(
       "div",
       { class: "card-actions" },
@@ -97,7 +97,7 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
   const deleteCard = card(
     "Template verwijderen",
     h("p", { class: "muted" }, live
-      ? "Dit template is live en kan niet worden verwijderd. Zet eerst een ander template live via Deploy."
+      ? "Dit template is live en kan niet worden verwijderd. Zet eerst een ander template live via Deploy live."
       : "Verwijdert het template met al zijn versies. Documenten blijven in de Documentenbibliotheek; casussen en feedback blijven leesbaar."),
     h("div", { class: "card-actions" }, h("button", {
       class: "btn btn-danger",
