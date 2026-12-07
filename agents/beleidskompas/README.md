@@ -47,7 +47,7 @@ Welke casus en welke gebruiker het is, geeft de workflow door aan een tool. Het 
 
 De stand van elke casus staat in de database van de beheeromgeving. De workflows lezen en schrijven die met HTTP Request nodes. Daarvoor zijn `BELEIDSKOMPAS_STORE_URL` en `BELEIDSKOMPAS_STORE_TOKEN` nodig. Het template komt van dezelfde dienst.
 
-Zonder opslag of zonder template wordt een bericht niet beantwoord. De gebruiker krijgt dan een melding in de chat. Anders zou een agent antwoorden alsof de casus nieuw is, of met andere teksten dan de beheerder heeft gepubliceerd. Alleen het titelverzoek werkt zonder opslag.
+Zonder opslag of zonder template wordt een bericht niet beantwoord. De gebruiker krijgt dan een melding boven het tekstveld. Anders zou een agent antwoorden alsof de casus nieuw is, of met andere teksten dan de beheerder heeft gepubliceerd. Alleen het titelverzoek werkt zonder opslag.
 
 ## Documenten van de gebruiker in de chat
 
