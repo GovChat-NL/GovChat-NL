@@ -153,9 +153,9 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .tpl-option { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #f0f0f3; cursor: pointer; }
 .tpl-option:hover, .tpl-option:focus { background: #f6f8fa; outline: none; }
 .tpl-meta { color: var(--muted); font-size: 12px; }
-.tpl-toggle { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 4px 20px 4px 40px; border: none; border-radius: 6px; background: none; color: var(--muted); font-size: 12px; cursor: pointer; }
+.tpl-toggle { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 4px 42px; border: none; border-radius: 6px; background: none; color: var(--muted); font-size: 12px; cursor: pointer; }
 .tpl-toggle:hover { background: #eef1f4; }
-.tpl-toggle svg { transform: rotate(-90deg); }
+.tpl-toggle svg { position: absolute; right: 12px; transform: rotate(-90deg); } /* outside the centring: only "N versies" is centred */
 .tpl-toggle[aria-expanded="true"] { background: #eef1f4; color: var(--text); }
 .tpl-versions { left: 308px; width: 180px; }
 .tpl-new { display: flex; align-items: center; gap: 6px; width: 100%; padding: 9px 12px; border: none; border-top: 1px solid var(--line); background: #fff; color: var(--select); cursor: pointer; text-align: left; }
