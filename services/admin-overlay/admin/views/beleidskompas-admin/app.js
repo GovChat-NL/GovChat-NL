@@ -111,7 +111,7 @@ async function saveAsNewTemplate(fromSelected = false) {
   const base = fromSelected ? template() : null;
   const message = base
     ? `Het nieuwe template begint met ${versionLabel(base, selectedVersion(base).id)} van ${base.name}${store.dirty ? ", inclusief je niet-opgeslagen wijzigingen" : ""}.`
-    : `Het nieuwe template begint met de standaardstappen en -teksten, zonder documenten.${store.dirty ? " Je niet-opgeslagen wijzigingen gaan verloren." : ""}`;
+    : `Het nieuwe template begint met de standaardinhoud: de vier vaste stappen met hun deelstappen en prompts, zonder documenten.${store.dirty ? " Je niet-opgeslagen wijzigingen gaan verloren." : ""}`;
   const name = await askText({ title: "Opslaan als nieuw template", message, label: "Naam van het nieuwe template", placeholder: "Bijv. SiS 4.0 – Mobiliteit", confirm: "Opslaan", required: true });
   if (!name) return;
   try {

@@ -22,7 +22,7 @@ export function templateSelector({ templates, currentId, versionId, meta, onSele
     h("div", { class: "tpl-popover-title" }, "Kies een template"),
     filter,
     list,
-    onNew ? h("button", { class: "tpl-new", onClick: () => { close(); onNew(); } }, icon("plus", 14), "Nieuw template") : null,
+    onNew ? h("button", { class: "tpl-new", onClick: () => { close(); onNew(); } }, icon("plus", 14), "Nieuw template met standaardinhoud") : null,
     onNew && current
       ? h("button", { class: "tpl-new", onClick: () => { close(); onNew(true); } }, icon("plus", 14), `Nieuw template op basis van ${current.name},\u00a0v${current.versions.find((v) => v.id === versionId)?.version}`)
       : null,
