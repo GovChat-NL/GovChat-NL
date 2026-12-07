@@ -89,6 +89,7 @@ export function buildConfig(app, flowConfig, stepsData) {
     disclaimer: String(cfg.disclaimer || "").trim(),
     specialistTeam: String(cfg.specialist_team || DEFAULT_SPECIALIST_TEAM).trim(),
     versionId: String(cfg.version_id || "").trim(),
+    failureMarker: String(stepsData?.failure_marker || ""),
     steps: buildSteps(cfg, stepsData),
   };
 }

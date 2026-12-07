@@ -40,9 +40,6 @@ function reasonOf(err) {
   return String(err?.message || err).replace(/\.+$/, "");
 }
 
-// The failure texts of the orchestrator (MESSAGES in agents/beleidskompas/orchestrator.js) go to the notice, not the chat.
-const FAILED_ANSWER = /^(Beleidskompas weet niet bij welke deelstap|Beleidskompas kan zijn opslag niet|Beleidskompas kon zijn gegevens niet|Beleidskompas gaf geen antwoord)/;
-
 const CLOSE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>';
 
 const CHART_ICON =
@@ -98,7 +95,7 @@ function messageHTML(m, idx, stepLabel) {
  *  has it; the chat calls it after every answer.
  *  `versionId` is the template version the page runs on; it goes along
  *  with feedback. */
-export function setupChat(store, { refreshState, versionId }) {
+export function setupChat(store, { refreshState, versionId, failureMarker }) {
   const { state } = store;
   const chatLogEl = requireElement("gc-bk-chat-log");
   const chatInputEl = requireElement("gc-bk-chat-input");
@@ -240,7 +237,8 @@ export function setupChat(store, { refreshState, versionId }) {
     });
 
     if (!result.text) throw new Error("Beleidskompas gaf geen antwoord terug");
-    if (FAILED_ANSWER.test(result.text)) throw new Error(result.text);
+    // The orchestrator ends the text of a failure with this line: it goes to the notice, not the chat.
+    if (failureMarker && result.text.includes(failureMarker)) throw new Error(result.text.replace(failureMarker, "").trim());
     return result;
   }
 

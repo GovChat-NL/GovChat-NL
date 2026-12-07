@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { REQUEST_META_LABEL, TITLE_REQUEST_MARKER } = require('../shared');
+const { REQUEST_META_LABEL, TITLE_REQUEST_MARKER, FAILURE_MARKER } = require('../shared');
 const {
   MESSAGES,
   REFERRAL_TOOL,
@@ -16,6 +16,9 @@ const {
 } = require('../orchestrator');
 const { STEPS } = require('../generate-workflow');
 const { DEFAULT_TEMPLATE, stepFromTemplate } = require('../template');
+
+// A failure text as the page gets it, with the line it knows a failure by.
+const asFailure = (message) => `${message}\n\n${FAILURE_MARKER}`;
 
 const env = { N8N_WEBHOOK_TOKEN: 'geheim', BELEIDSKOMPAS_STORE_URL: 'http://store', BELEIDSKOMPAS_STORE_TOKEN: 'store-token' };
 const headers = { authorization: 'Bearer geheim' };
@@ -70,9 +73,9 @@ test('a message typed in the chat of LibreChat has no substep', () => {
 
 test('without a store, or without the conversation and the user from the bridge, the request is refused', () => {
   const noStore = prepare({ currentMessage: 'Vraag' }, { env: { N8N_WEBHOOK_TOKEN: 'geheim' } });
-  assert.deepEqual([noStore.kind, noStore.text], ['refused', MESSAGES.store_missing]);
+  assert.deepEqual([noStore.kind, noStore.text], ['refused', asFailure(MESSAGES.store_missing)]);
   const noUser = prepareRequest({ body: { sessionId: 'c1', currentMessage: 'Vraag' }, headers, env, now: 1 });
-  assert.deepEqual([noUser.kind, noUser.text], ['refused', MESSAGES.store_missing]);
+  assert.deepEqual([noUser.kind, noUser.text], ['refused', asFailure(MESSAGES.store_missing)]);
 });
 
 test('a title request is recognised in the message and in the system prompt, and works without a store', () => {
@@ -148,15 +151,15 @@ test('a new case has no reports and no conversation yet', () => {
 test('when the store or the template cannot be read, there is no answer but a message for the chat', () => {
   const request = prepare({ currentMessage: 'Vraag' });
   const unreadable = buildContext({ request, state: { error: { message: 'ECONNREFUSED' } }, live, stepIds });
-  assert.deepEqual([unreadable.ok, unreadable.text, unreadable.error], [false, MESSAGES.store_failed, 'state: ECONNREFUSED']);
+  assert.deepEqual([unreadable.ok, unreadable.text, unreadable.error], [false, asFailure(MESSAGES.store_failed), 'state: ECONNREFUSED']);
   const noTemplate = buildContext({ request, state, live: { error: { message: 'HTTP 503' } }, stepIds });
-  assert.deepEqual([noTemplate.ok, noTemplate.text, noTemplate.error], [false, MESSAGES.store_failed, 'template: HTTP 503']);
+  assert.deepEqual([noTemplate.ok, noTemplate.text, noTemplate.error], [false, asFailure(MESSAGES.store_failed), 'template: HTTP 503']);
 });
 
 test('a request for a report of a substep that does not exist is refused with a message for the chat', () => {
   const request = prepare({ currentMessage: pageMessage({ substep_id: '9.9', message: '' }) });
   const refused = buildContext({ request, state, live, stepIds });
-  assert.deepEqual([refused.ok, refused.text, refused.answer], [false, MESSAGES.unknown_step, MESSAGES.unknown_step]);
+  assert.deepEqual([refused.ok, refused.text, refused.answer], [false, asFailure(MESSAGES.unknown_step), asFailure(MESSAGES.unknown_step)]);
 });
 
 test('the context holds what the agents need from the template', () => {
@@ -269,9 +272,9 @@ test('the answer to a question that involved two steps names the first one', () 
 
 test('a failing or silent orchestrator gives a message for the chat, not an empty answer', () => {
   const failed = buildAnswer({ context, agent: { error: { message: 'LiteLLM 500' } }, now: 2000 });
-  assert.deepEqual([failed.ok, failed.text, failed.answer, failed.error], [false, MESSAGES.no_answer, MESSAGES.no_answer, 'LiteLLM 500']);
+  assert.deepEqual([failed.ok, failed.text, failed.answer, failed.error], [false, asFailure(MESSAGES.no_answer), asFailure(MESSAGES.no_answer), 'LiteLLM 500']);
   const silent = buildAnswer({ context, agent: { output: '  ' }, now: 2000 });
-  assert.deepEqual([silent.ok, silent.text], [false, MESSAGES.no_answer]);
+  assert.deepEqual([silent.ok, silent.text], [false, asFailure(MESSAGES.no_answer)]);
 });
 
 test('when storing the turn of the orchestrator failed, the answer goes back with a warning in front', () => {

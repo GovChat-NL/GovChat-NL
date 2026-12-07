@@ -573,6 +573,7 @@ function buildOrchestratorWorkflow(steps) {
       constants: {
         REQUEST_META_LABEL: shared.REQUEST_META_LABEL,
         TITLE_REQUEST_MARKER: shared.TITLE_REQUEST_MARKER,
+        FAILURE_MARKER: shared.FAILURE_MARKER,
         MESSAGES: orchestrator.MESSAGES,
       },
       functions: ['extractSuppliedToken', 'parsePageMessage', 'isTitleRequest', 'extractConvoUserText', 'incomingMessage', 'failure', 'prepareRequest'],
@@ -644,6 +645,7 @@ function buildOrchestratorWorkflow(steps) {
     codeNode('Gegevens voor de agents klaarzetten', at(6, 3), {
       constants: {
         MESSAGES: orchestrator.MESSAGES,
+        FAILURE_MARKER: shared.FAILURE_MARKER,
         STEP_IDS: stepIds,
       },
       functions: ['nodeError', 'failure', 'stepFromTemplate', 'stepToolName', 'buildOrchestratorPrompt', 'buildContext'],
@@ -667,7 +669,7 @@ function buildOrchestratorWorkflow(steps) {
 
   nodes.push(
     codeNode('Opslagfout melden', at(11, 1), {
-      constants: { MESSAGES: orchestrator.MESSAGES },
+      constants: { MESSAGES: orchestrator.MESSAGES, FAILURE_MARKER: shared.FAILURE_MARKER },
       functions: ['nodeError', 'failure', 'userTurnFailure'],
       run: 'return [{ json: userTurnFailure({ saved: $json }) }];',
     }),
@@ -708,7 +710,7 @@ function buildOrchestratorWorkflow(steps) {
 
   nodes.push(
     codeNode('Antwoord opbouwen', at(toolColumn, 3), {
-      constants: { MESSAGES: orchestrator.MESSAGES, REFERRAL_TOOL: orchestrator.REFERRAL_TOOL },
+      constants: { MESSAGES: orchestrator.MESSAGES, FAILURE_MARKER: shared.FAILURE_MARKER, REFERRAL_TOOL: orchestrator.REFERRAL_TOOL },
       functions: ['toolCalls', 'nodeError', 'failure', 'buildAnswer'],
       run: `return [{ json: buildAnswer({ context: ${context}, agent: $json, now: Date.now() }) }];`,
     }),
@@ -792,7 +794,7 @@ function buildAll() {
     });
   }
 
-  files.push({ path: PAGE_STEPS_FILE, data: pageSteps(STEPS) });
+  files.push({ path: PAGE_STEPS_FILE, data: { ...pageSteps(STEPS), failure_marker: shared.FAILURE_MARKER } });
   files.push({ path: ADMIN_DEFAULTS_FILE, data: template.DEFAULT_TEMPLATE });
 
   return files;

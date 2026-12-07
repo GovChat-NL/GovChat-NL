@@ -27,6 +27,7 @@
 
 const {
   TITLE_REQUEST_MARKER,
+  FAILURE_MARKER,
   extractSuppliedToken,
   parsePageMessage,
   isTitleRequest,
@@ -72,7 +73,8 @@ const REFERRAL_TOOL = 'kennisteam';
 /** The result when a message is not answered: `text` is what the chat
  *  shows, `error` says what went wrong for whoever reads the execution.
  *  `base` is what the result carries along. */
-function failure(base, error, text) {
+function failure(base, error, message) {
+  const text = message && `${message}\n\n${FAILURE_MARKER}`;
   return { step_id: null, ...base, ok: false, error, text, answer: text };
 }
 
