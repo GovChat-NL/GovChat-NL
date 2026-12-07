@@ -1,6 +1,6 @@
 // Deploy: pick a template and one of its saved versions, and make that version live.
 import * as api from "../api.js";
-import { h, icon, card, toast, formatDate } from "../dom.js";
+import { h, icon, card, toast, formatDate, askText } from "../dom.js";
 import { dropdown } from "../components/dropdown.js";
 import { templateSelector } from "../components/template-selector.js";
 import { versionLabel, newestVersion, versionOptions } from "../app.js";
@@ -41,8 +41,11 @@ export function renderDeploy({ store, render, reload }) {
           disabled: isLive,
           onClick: async () => {
             const label = `${tpl.name} ${versionLabel(tpl, version.id)}`;
-            const lose = store.dirty ? " Niet-opgeslagen wijzigingen in de Editor gaan verloren." : "";
-            if (!confirm(`${label} live zetten? Gebruikers zien deze versie direct op de Beleidskompas-pagina.${lose}`)) return;
+            const newest = newestVersion(tpl).version;
+            const newer = version.version === newest ? "" : ` Nieuwere versies (${version.version + 1 === newest ? "" : `v${version.version + 1}–`}v${newest}) blijven bewaard.`;
+            const lose = store.dirty ? " Je hebt niet-opgeslagen wijzigingen in de Editor; die gaan verloren." : "";
+            const message = `Gebruikers zien deze versie direct op de Beleidskompas-pagina.${newer}${lose}`;
+            if ((await askText({ title: `${label} live zetten?`, message, confirm: "Live zetten" })) === null) return;
             try {
               await api.deployVersion(tpl, version.id);
               await reload();

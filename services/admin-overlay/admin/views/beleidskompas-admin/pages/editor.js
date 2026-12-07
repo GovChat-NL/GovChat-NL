@@ -2,7 +2,7 @@
 import * as api from "../api.js";
 import { h, icon, card, field, bound, toast, formatDate, reveal } from "../dom.js";
 import { templateSelector } from "../components/template-selector.js";
-import { template, versionLabel, versionStatus, dirtyFlag } from "../app.js";
+import { template, versionLabel, versionStatus, selectedVersion, dirtyFlag } from "../app.js";
 
 export function renderEditor({ store, render, markDirty, selectTemplate, saveAsNewTemplate, reload }) {
   const tpl = template();
@@ -12,8 +12,10 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
   const picker = templateSelector({
     templates: store.templates,
     currentId: tpl?.id,
+    versionId: tpl ? selectedVersion(tpl).id : null,
     meta: tpl ? versionStatus(tpl) : null,
     onSelect: selectTemplate,
+    onSelectVersion: selectTemplate,
     onNew: saveAsNewTemplate,
   });
 
@@ -38,7 +40,7 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
     h(
       "table",
       { class: "table" },
-      h("thead", {}, h("tr", {}, h("th", {}, "Versie"), h("th", {}, "Opgeslagen"), h("th", {}, "Door"), h("th", {}, "Omschrijving"), h("th", {}, ""))),
+      h("thead", {}, h("tr", {}, h("th", {}, "Versie"), h("th", {}, "Opgeslagen"), h("th", {}, "Omschrijving"), h("th", {}, ""))),
       h(
         "tbody",
         {},
@@ -48,7 +50,6 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
             {},
             h("td", {}, h("strong", {}, versionLabel(tpl, v.id))),
             h("td", {}, formatDate(v.published_at)),
-            h("td", {}, v.published_by || "—"),
             h("td", {}, v.note || h("span", { class: "muted" }, "—")),
             h(
               "td",
