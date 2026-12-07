@@ -35,7 +35,8 @@ export function renderDeploy({ store, render, reload }) {
   const deployCard = card(
     "Live zetten",
     h("dl", { class: "kv" }, h("dt", {}, "Nu live"), h("dd", {}, describe(liveTpl, live)), h("dt", {}, "Gekozen"), h("dd", {}, describe(tpl, version)),
-      h("dt", {}, "Ontbrekende documenten"), h("dd", {}, missing.length ? h("ul", { class: "missing-docs" }, missing.map((m) => h("li", {}, m))) : "geen")),
+      h("dt", {}, "Ontbrekende documenten"), h("dd", {}, missing.length ? h("ul", { class: "missing-docs" }, missing.map((m) => h("li", {}, m))) : "geen",
+        missing.length ? h("p", { class: "field-hint" }, "Upload hetzelfde bestand opnieuw, of vink het document uit in de Flow builder en sla een nieuwe versie op.") : null)),
     h(
       "div",
       { class: "card-actions" },

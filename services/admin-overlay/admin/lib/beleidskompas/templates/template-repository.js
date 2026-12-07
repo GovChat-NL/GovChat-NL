@@ -3,7 +3,6 @@
 const { HttpError, FOREIGN_KEY_VIOLATION } = require("../shared/errors");
 const { requireId } = require("../shared/ids");
 const { inTransaction } = require("../shared/transaction");
-const { DELETE_UNUSED } = require("../documents/document-repository");
 
 const versionView = (v) => ({
   id: String(v.id), version: v.version, note: v.note, snapshot: v.snapshot,
@@ -120,7 +119,6 @@ function createTemplateRepository(pool, defaultSettings = {}) {
       await db.query("DELETE FROM version_documents WHERE version_id IN (SELECT id FROM template_versions WHERE template_id = $1)", [id]);
       await db.query("DELETE FROM template_versions WHERE template_id = $1", [id]);
       await db.query("DELETE FROM templates WHERE id = $1", [id]);
-      await db.query(DELETE_UNUSED);
     });
   }
 

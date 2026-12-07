@@ -1,6 +1,6 @@
 // Document library: the template's documents in a Finder list, with a wide preview.
 import * as api from "../api.js";
-import { h, icon, toast, askText, askConfirm, formatDate, formatBytes } from "../dom.js";
+import { h, icon, toast, askText, formatDate, formatBytes } from "../dom.js";
 import { finder } from "../components/finder.js";
 
 // How the index_status of a document shows: the text and the look of its badge.
@@ -160,23 +160,14 @@ function docPreview(doc, { store, reloadDocs }) {
           const templates = store.templates
             .map((t) => ({ name: t.name, versions: t.versions.filter((v) => (v.snapshot.steps || []).some((s) => api.stepDocumentIds(s).has(doc.id))).sort((a, b) => a.version - b.version) }))
             .filter((t) => t.versions.length);
-          const ok = await askConfirm({
-            title: "Document verwijderen?",
-            body: [
-              h("p", {}, "Weet je zeker dat je ", h("u", {}, doc.filename), " wilt verwijderen?"),
-              templates.length ? h("p", {}, "Het document wordt gebruikt in de volgende templates. Na het verwijderen kun je deze versies niet meer live zetten:") : null,
-              templates.length ? h("ul", {}, templates.map((t) => h("li", {}, h("strong", {}, t.name), `: ${t.versions.map((v) => `v${v.version}`).join(", ")}`))) : null,
-            ],
-            confirm: "Verwijderen",
-          });
-          if (!ok) return;
+          const used = templates.map((t) => `${t.name} (${t.versions.map((v) => `v${v.version}`).join(", ")})`).join(", ");
+          const message = `Weet je zeker dat je “${doc.filename}” wilt verwijderen?${used ? ` Het wordt gebruikt in ${used}. Na het verwijderen kun je deze versies niet meer live zetten.` : ""}`;
+          if ((await askText({ title: "Document verwijderen?", message, confirm: "Verwijderen" })) === null) return;
           try {
             await api.deleteDocument(doc.id);
             toast(`Document “${doc.filename}” verwijderd.`, "success");
             store.ui.docId = null;
             await reloadDocs();
-            if (!store.documents.some((d) => d.id === doc.id))
-              for (const s of store.flow.steps) if (s.document_ids) s.document_ids = s.document_ids.filter((id) => String(id) !== doc.id);
           } catch (err) {
             toast(`Verwijderen mislukt: ${err.message}`, "error");
           }

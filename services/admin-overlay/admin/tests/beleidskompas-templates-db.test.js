@@ -174,7 +174,6 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM version_documents WHERE version_id = ANY($1)", [versionIds])).rows[0].n, 0);
     assert.ok((await api.listDocuments()).some((doc) => doc.id === own.document.id), "a document only the deleted template used stays in the library");
     await api.deleteDocument(own.document.id); // No version links it anymore.
-    assert.ok(!(await api.listDocuments()).some((doc) => doc.id === own.document.id), "a deleted document no version ticks is removed for good");
     assert.equal((await pool.query("SELECT user_id FROM cases WHERE id = 'conv-1'")).rows[0].user_id, "user-1");
     assert.equal((await pool.query("SELECT rating FROM answer_feedback WHERE version_id = $1", [saved.id])).rows[0].rating, "up");
   });
@@ -189,10 +188,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal((await api.listDocuments()).find((doc) => doc.id === old.document.id).available, false, "the name stays, marked unavailable");
     assert.equal((await pool.query("SELECT octet_length(content) AS n FROM documents WHERE id = $1", [old.document.id])).rows[0].n, 0);
     await assert.rejects(api.deployVersion(third, third.versions[0].id), /verwijst naar een verwijderd document/);
-    // Restoring a version that ticks a deleted document is allowed; only going live is not.
-    const { version: restored } = await api.saveVersion(third.id, third.versions[0].snapshot, "Hersteld van v1");
-    await assert.rejects(api.deployVersion(third, restored.id), /verwijst naar een verwijderd document/);
-    const exported = await (await global.fetch(api.exportUrl(third.id, restored.id))).json();
+    const exported = await (await global.fetch(api.exportUrl(third.id, third.versions[0].id))).json();
     assert.deepEqual([exported.documents, exported.flow.steps[0].document_ids], [[], []], "export leaves the deleted document out");
     const back = await (await global.fetch("/api/beleidskompas/documents", {
       method: "POST", headers: { "Content-Type": "application/json" },

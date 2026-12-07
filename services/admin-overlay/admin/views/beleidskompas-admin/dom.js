@@ -112,8 +112,8 @@ export function bound(obj, key, { multiline = false, rows = 3, type = "text", on
 }
 
 // Small modal asking for one line of text. Resolves to the text, or null when cancelled.
-// value prefills the input, with the cursor at the start.
-export function askText({ title, label, placeholder = "", value = "", confirm = "OK", required = false }) {
+// value prefills the input, with the cursor at the start. Without label it only shows message and resolves to "".
+export function askText({ title, label, message, placeholder = "", value = "", confirm = "OK", required = false }) {
   return new Promise((resolve) => {
     const input = h("input", { class: "input", type: "text", placeholder, "aria-label": label, required });
     input.value = value;
@@ -124,7 +124,8 @@ export function askText({ title, label, placeholder = "", value = "", confirm = 
         "form",
         { method: "dialog" },
         h("h2", {}, title),
-        h("label", { class: "field" }, h("span", { class: "field-label" }, label), input),
+        message ? h("p", {}, message) : null,
+        label ? h("label", { class: "field" }, h("span", { class: "field-label" }, label), input) : null,
         h(
           "div",
           { class: "dialog-actions" },
@@ -141,34 +142,6 @@ export function askText({ title, label, placeholder = "", value = "", confirm = 
     document.body.append(dialog);
     dialog.showModal();
     input.setSelectionRange(0, 0);
-  });
-}
-
-// Small modal with a yes/no question about a destructive action. Resolves to true on confirm.
-export function askConfirm({ title, body, confirm }) {
-  return new Promise((resolve) => {
-    const dialog = h(
-      "dialog",
-      { class: "dialog" },
-      h(
-        "form",
-        { method: "dialog" },
-        h("h2", {}, title),
-        h("div", { class: "dialog-body" }, body),
-        h(
-          "div",
-          { class: "dialog-actions" },
-          h("button", { class: "btn btn-secondary", type: "button", onClick: () => dialog.close("cancel") }, "Annuleren"),
-          h("button", { class: "btn btn-danger", value: "ok" }, confirm),
-        ),
-      ),
-    );
-    dialog.addEventListener("close", () => {
-      resolve(dialog.returnValue === "ok");
-      dialog.remove();
-    });
-    document.body.append(dialog);
-    dialog.showModal();
   });
 }
 
