@@ -157,9 +157,7 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .tpl-toggle:hover { background: #eef1f4; }
 .tpl-toggle svg { transform: rotate(-90deg); }
 .tpl-toggle[aria-expanded="true"] { background: #eef1f4; color: var(--text); }
-.tpl-versions { left: 308px; }
-.tpl-versions .tpl-name { min-width: 0; }
-.tpl-note { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tpl-versions { left: 308px; width: 180px; }
 .tpl-new { display: flex; align-items: center; gap: 6px; width: 100%; padding: 9px 12px; border: none; border-top: 1px solid var(--line); background: #fff; color: var(--select); cursor: pointer; text-align: left; }
 .tpl-new:hover { background: #f6f8fa; }
 

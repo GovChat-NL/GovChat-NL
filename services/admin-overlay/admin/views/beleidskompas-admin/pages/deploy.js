@@ -1,9 +1,8 @@
 // Deploy: pick a template and one of its saved versions, and make that version live.
 import * as api from "../api.js";
 import { h, icon, card, toast, formatDate, askText } from "../dom.js";
-import { dropdown } from "../components/dropdown.js";
 import { templateSelector } from "../components/template-selector.js";
-import { versionLabel, newestVersion, versionOptions } from "../app.js";
+import { versionLabel, newestVersion } from "../app.js";
 
 export function renderDeploy({ store, render, reload }) {
   const ui = store.ui;
@@ -20,9 +19,11 @@ export function renderDeploy({ store, render, reload }) {
     templateSelector({
       templates: store.templates,
       currentId: tpl.id,
+      versionId: version.id,
+      meta: `${versionLabel(tpl, version.id)}${version.id === tpl.live_version_id ? " (live)" : ""}`,
       onSelect: (v) => { ui.depTemplate = v; ui.depVersion = null; render(); },
+      onSelectVersion: (t, v) => { ui.depTemplate = t; ui.depVersion = v; render(); },
     }),
-    dropdown({ label: "Versie", value: version.id, options: versionOptions(tpl), onChange: (v) => { ui.depVersion = v; render(); } }),
   );
 
   const describe = (t, v) => (v ? `${t.name} ${versionLabel(t, v.id)} · opgeslagen ${formatDate(v.published_at)}${v.note ? ` · ${v.note}` : ""}` : "—");

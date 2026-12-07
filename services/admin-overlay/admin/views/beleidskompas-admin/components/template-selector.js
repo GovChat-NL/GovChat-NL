@@ -1,4 +1,4 @@
-import { h, icon, formatDate } from "../dom.js";
+import { h, icon } from "../dom.js";
 
 // GitHub-style selector (like the branch picker): a button that opens a filterable list.
 // With onSelectVersion, a chevron on each template opens its versions in a panel on the right; versionId is the selected one.
@@ -15,7 +15,6 @@ export function templateSelector({ templates, currentId, versionId, meta, onSele
   const filter = h("input", { class: "tpl-filter", type: "search", placeholder: "Zoek een template…", "aria-label": "Zoek een template" });
   const list = h("ul", { class: "tpl-list", role: "listbox" });
   let expandedId = null;
-  const versionList = h("ul", { class: "tpl-list", role: "listbox" });
   const versionPanel = h("div", { class: "tpl-popover tpl-versions", hidden: true });
   const popover = h(
     "div",
@@ -55,20 +54,15 @@ export function templateSelector({ templates, currentId, versionId, meta, onSele
     versionPanel.hidden = !templates.some((t) => t.id === expandedId && (!q || t.name.toLowerCase().includes(q)));
   };
 
-  const renderVersions = (t) => {
-    versionPanel.replaceChildren(h("div", { class: "tpl-popover-title" }, `Versies van ${t.name}`), versionList);
-    versionList.replaceChildren(
-      ...t.versions.map((v) => {
+  const renderVersions = (t) =>
+    versionPanel.replaceChildren(
+      h("div", { class: "tpl-popover-title" }, "Versies"),
+      h("ul", { class: "tpl-list", role: "listbox" }, t.versions.map((v) => {
         const selected = t.id === current?.id && v.id === versionId;
-        return option(
-          selected,
-          () => { if (!selected) onSelectVersion(t.id, v.id); },
-          h("span", { class: "tpl-name" }, `v${v.version}`, v.id === t.live_version_id ? [" ", h("span", { class: "badge badge-live" }, "Live")] : null, v.note ? h("span", { class: "tpl-note", title: v.note }, v.note) : null),
-          h("span", { class: "tpl-meta" }, formatDate(v.published_at)),
-        );
-      }),
+        return option(selected, () => { if (!selected) onSelectVersion(t.id, v.id); },
+          h("span", { class: "tpl-name" }, `v${v.version}`, v.id === t.live_version_id ? [" ", h("span", { class: "badge badge-live" }, "Live")] : null));
+      })),
     );
-  };
 
   // One row of the list; pick decides whether the click changes anything.
   const option = (selected, pick, ...content) =>
