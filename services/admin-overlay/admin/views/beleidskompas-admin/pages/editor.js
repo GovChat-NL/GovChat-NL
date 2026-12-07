@@ -83,11 +83,11 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
   });
   const transferCard = card(
     "Export en import",
-    h("p", { class: "muted" }, "Exporteer de nieuwste versie met de gekoppelde documenten. Importeren maakt een nieuw template; live zetten doe je via Deploy."),
+    h("p", { class: "muted" }, "Exporteer de geselecteerde versie met de gekoppelde documenten. Importeren maakt een nieuw template; live zetten doe je via Deploy."),
     h(
       "div",
       { class: "card-actions" },
-      h("a", { class: "btn btn-secondary", href: api.exportUrl(tpl.id), download: "beleidskompas-template.json" }, icon("download", 14), "Exporteren"),
+      h("a", { class: "btn btn-secondary", href: api.exportUrl(tpl.id, selectedVersion(tpl).id), download: "beleidskompas-template.json" }, icon("download", 14), "Exporteren"),
       h("button", { class: "btn btn-secondary", onClick: () => importInput.click() }, icon("upload", 14), "Importeren"),
       importInput,
     ),
