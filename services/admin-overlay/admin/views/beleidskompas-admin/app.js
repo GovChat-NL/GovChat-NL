@@ -108,7 +108,9 @@ async function saveVersion() {
 }
 
 async function saveAsNewTemplate() {
-  const name = await askText({ title: "Opslaan als nieuw template", label: "Naam van het nieuwe template", placeholder: "Bijv. SiS 4.0 – Mobiliteit", confirm: "Opslaan", required: true });
+  const base = template();
+  const message = base && `Het nieuwe template begint met ${versionLabel(base, selectedVersion(base).id)} van ${base.name}${store.dirty ? ", inclusief je niet-opgeslagen wijzigingen" : ""}.`;
+  const name = await askText({ title: "Opslaan als nieuw template", message, label: "Naam van het nieuwe template", placeholder: "Bijv. SiS 4.0 – Mobiliteit", confirm: "Opslaan", required: true });
   if (!name) return;
   try {
     const tpl = await api.saveAsNewTemplate(name, store.flow || store.state.default_flow);

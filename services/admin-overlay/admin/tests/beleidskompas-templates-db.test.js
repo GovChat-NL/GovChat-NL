@@ -139,6 +139,9 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
   await t.test("export/import creates a persistent copy with documents; settings survive reload", async () => {
     const exported = await (await global.fetch(api.exportUrl(second.id, second.versions[0].id))).json();
     assert.equal(exported.documents.length, 1);
+    const older = await (await global.fetch(api.exportUrl(first.id, saved.id))).json(); // v2 of 4, not the newest
+    assert.deepEqual([older.flow.title, older.documents.length], ["Edited", 1]);
+    assert.equal((await global.fetch(api.exportUrl(second.id, saved.id))).status, 404); // version of another template
     const imported = (await api.importState({ ...exported, name: "Imported" })).template;
     assert.equal(imported.live_version_id, null);
     assert.equal(imported.versions[0].snapshot.steps[0].document_ids[0], document.id);

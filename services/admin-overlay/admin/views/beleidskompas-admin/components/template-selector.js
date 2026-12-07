@@ -23,7 +23,7 @@ export function templateSelector({ templates, currentId, versionId, meta, onSele
     filter,
     list,
     onNew
-      ? h("button", { class: "tpl-new", onClick: () => { close(); onNew(); } }, icon("plus", 14), current ? "Geselecteerde versie opslaan als nieuw template" : "Nieuw template")
+      ? h("button", { class: "tpl-new", onClick: () => { close(); onNew(); } }, icon("plus", 14), current ? `Nieuw template op basis van v${current.versions.find((v) => v.id === versionId)?.version}` : "Nieuw template")
       : null,
   );
 
