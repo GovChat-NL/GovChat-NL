@@ -28,12 +28,18 @@ export const store = {
   templateId: null, // nothing selected until the admin picks a template in the Editor
   versionId: null, // selected version, the base of the next save; null means the newest
   flow: null, // working copy of the selected version; saved as a whole, always as a new version
-  dirty: false,
+  saved: null, // the selected version as text
+  get dirty() {
+    return this.flow !== null && flowText() !== this.saved;
+  },
   documents: [],
   answerFeedback: null,
   generalFeedback: null,
   ui: { docId: null, stepId: null, fbTemplate: "all", fbVersion: "all", fbPeriod: "30", fbCategory: "all", fbFrom: "", fbTo: "", depTemplate: null, depVersion: null },
 };
+
+// The working copy as text; an empty field or list counts as a missing one, and the order of a step's documents is ignored.
+const flowText = () => JSON.stringify(store.flow, (k, v) => (v?.length === 0 ? undefined : k === "document_ids" ? [...v].sort() : v));
 
 export const template = () => store.templates.find((t) => t.id === store.templateId) || null;
 
@@ -67,7 +73,7 @@ export async function reload() {
   store.templates = api.listTemplates(state);
   if (!store.templates.some((t) => t.id === store.templateId)) store.templateId = null;
   store.flow = flowOf(template());
-  store.dirty = false;
+  store.saved = flowText();
   store.answerFeedback = null;
   await loadDocuments();
 }
@@ -77,7 +83,7 @@ export async function selectTemplate(id, versionId = null) {
   store.templateId = id;
   store.versionId = versionId;
   store.flow = flowOf(template());
-  store.dirty = false;
+  store.saved = flowText();
   store.ui.stepId = null;
   store.ui.docId = null;
   await loadDocuments();
@@ -85,9 +91,8 @@ export async function selectTemplate(id, versionId = null) {
 }
 
 export function markDirty() {
-  store.dirty = true;
   const el = document.getElementById("dirty-flag");
-  if (el) el.hidden = false;
+  if (el) el.hidden = !store.dirty;
 }
 
 async function saveVersion() {
