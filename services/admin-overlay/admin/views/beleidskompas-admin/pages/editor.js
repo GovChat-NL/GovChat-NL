@@ -1,6 +1,6 @@
 // Editor landing page: template picker, template settings, versions, export/import.
 import * as api from "../api.js";
-import { h, icon, card, field, bound, toast, formatDate, reveal } from "../dom.js";
+import { h, icon, card, field, bound, toast, formatDate } from "../dom.js";
 import { templateSelector } from "../components/template-selector.js";
 import { template, versionLabel, versionStatus, selectedVersion, dirtyFlag } from "../app.js";
 
@@ -54,29 +54,9 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
             h(
               "td",
               { class: "cell-right" },
-              v.id === tpl.live_version_id
-                ? h("span", { class: "badge badge-live" }, "Live")
-                : h(
-                    "button",
-                    {
-                      class: "btn btn-small btn-secondary",
-                      onClick: async () => {
-                        const label = versionLabel(tpl, v.id);
-                        if (!confirm(`${label} herstellen als nieuwe versie? Niet-opgeslagen wijzigingen gaan verloren.`)) return;
-                        try {
-                          // Restoring saves the old content as a new version (not live), so the history only grows.
-                          const { version } = await api.saveVersion(tpl.id, v.snapshot, `Hersteld van ${label}`);
-                          await reload();
-                          toast(`${label} hersteld als ${versionLabel(template(), version.id)}. Live zetten doe je via Deploy.`, "success");
-                          render();
-                          reveal(document.getElementById("versions"));
-                        } catch (err) {
-                          toast(`Herstellen mislukt: ${err.message}`, "error");
-                        }
-                      },
-                    },
-                    "Herstellen als nieuwe versie",
-                  ),
+              v.id === tpl.live_version_id ? [h("span", { class: "badge badge-live" }, "Live"), " "] : null,
+              // Opens this version in the Editor pages; saving makes it a new version, nothing is copied before that.
+              h("button", { class: "btn btn-small btn-secondary", disabled: v.id === selectedVersion(tpl).id, onClick: () => selectTemplate(tpl.id, v.id) }, "Bewerken"),
             ),
           ),
         ),
@@ -138,6 +118,5 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
     }, icon("trash", 14), "Template verwijderen")),
   );
 
-  versionsCard.id = "versions"; // scrolled into view after a restore
   return { subtitle: [picker, dirtyFlag()], content: h("div", { class: "stack" }, settingsCard, versionsCard, transferCard, deleteCard) };
 }
