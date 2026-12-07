@@ -192,7 +192,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     // Restoring a version that ticks a deleted document is allowed; only going live is not.
     const { version: restored } = await api.saveVersion(third.id, third.versions[0].snapshot, "Hersteld van v1");
     await assert.rejects(api.deployVersion(third, restored.id), /verwijst naar een verwijderd document/);
-    const exported = await (await global.fetch(api.exportUrl(third.id))).json();
+    const exported = await (await global.fetch(api.exportUrl(third.id, restored.id))).json();
     assert.deepEqual([exported.documents, exported.flow.steps[0].document_ids], [[], []], "export leaves the deleted document out");
     const back = await (await global.fetch("/api/beleidskompas/documents", {
       method: "POST", headers: { "Content-Type": "application/json" },

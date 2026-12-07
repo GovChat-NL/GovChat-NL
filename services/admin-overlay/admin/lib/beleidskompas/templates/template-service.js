@@ -20,12 +20,16 @@ function createTemplateService({ pool, templates, documents }) {
   async function exportTemplate(templateId) {
     const template = await templates.getTemplate(templateId);
     const flow = template.versions[0].snapshot;
-    const found = await Promise.all(documentIdsOf(flow).map((id) => documents.getDocument(id).catch((err) => (err.status === 404 ? null : Promise.reject(err)))));
-    const files = found.filter(Boolean).map(({ content, ...document }) => ({ ...document, content_base64: content.toString("base64") }));
-    // A deleted document is left out, and so are its ids in the steps.
-    const kept = new Set(files.map((file) => file.id));
+    const files = await Promise.all(documentIdsOf(flow).map(async (documentId) => {
+      // A deleted document is left out, and so are its ids in the steps.
+      const found = await documents.getDocument(documentId).catch((err) => (err.status === 404 ? null : Promise.reject(err)));
+      if (!found) return null;
+      const { content, ...document } = found;
+      return { ...document, content_base64: content.toString("base64") };
+    }));
+    const kept = new Set(files.filter(Boolean).map((file) => file.id));
     const steps = (flow.steps || []).map((s) => (s.document_ids ? { ...s, document_ids: s.document_ids.filter((id) => kept.has(String(id))) } : s));
-    return { name: template.name, flow: { ...flow, steps }, documents: files };
+    return { name: template.name, flow: { ...flow, steps }, documents: files.filter(Boolean) };
   }
 
   /** Stores the documents of an export and a new template that points to
