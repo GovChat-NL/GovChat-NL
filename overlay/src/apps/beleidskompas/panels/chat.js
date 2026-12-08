@@ -235,6 +235,7 @@ export function setupChat(store, { refreshState, versionId }) {
     if (failed && failed.session !== state.session) showFailure(null);
     sendBtn.disabled = Boolean(state.asking);
     chatInputEl.disabled = Boolean(state.asking);
+    autoGrowInput();
   }
 
   /** Sends a request about `substep` to Beleidskompas.
@@ -328,8 +329,11 @@ export function setupChat(store, { refreshState, versionId }) {
 
   /** The field grows with its text, up to the CSS max-height. */
   function autoGrowInput() {
+    const typed = chatInputEl.value;
+    chatInputEl.value = typed || chatInputEl.placeholder; // empty: fit the placeholder
     chatInputEl.style.height = "auto";
     chatInputEl.style.height = `${chatInputEl.scrollHeight + 2}px`;
+    chatInputEl.value = typed;
   }
 
   newChatBtn.addEventListener("click", () => {
@@ -373,6 +377,7 @@ export function setupChat(store, { refreshState, versionId }) {
     addDocuments([...e.dataTransfer.files]);
   });
   chatInputEl.addEventListener("input", autoGrowInput);
+  new ResizeObserver(autoGrowInput).observe(chatInputEl);
   chatInputEl.addEventListener("keydown", (e) => {
     // Shift+Enter inserts a newline; Enter sends.
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
