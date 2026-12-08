@@ -86,7 +86,8 @@ function extractSuppliedToken(headers) {
 // Without a message, the request is for the report of the substep.
 const REQUEST_META_LABEL = 'beleidskompas-request';
 
-// The last line of the text of a failure. The page knows a failure by it
+// Starts the last line of the text of a failure; the code of the failure
+// follows it. The page knows a failure by it
 // and shows it in its notice, not in the chat (it gets the line through
 // steps.json). Markdown reads it as a link definition and shows nothing.
 const FAILURE_MARKER = '[beleidskompas-error]: #';

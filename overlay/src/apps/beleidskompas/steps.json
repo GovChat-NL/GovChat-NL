@@ -81,5 +81,9 @@
       ]
     }
   ],
-  "failure_marker": "[beleidskompas-error]: #"
+  "failure_marker": "[beleidskompas-error]: #",
+  "failure_no_retry": [
+    "store_missing",
+    "unknown_step"
+  ]
 }

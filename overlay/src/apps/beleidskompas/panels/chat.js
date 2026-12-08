@@ -95,7 +95,7 @@ function messageHTML(m, idx, stepLabel) {
  *  has it; the chat calls it after every answer.
  *  `versionId` is the template version the page runs on; it goes along
  *  with feedback. */
-export function setupChat(store, { refreshState, versionId, failureMarker }) {
+export function setupChat(store, { refreshState, versionId, failureMarker, failureNoRetry }) {
   const { state } = store;
   const chatLogEl = requireElement("gc-bk-chat-log");
   const chatInputEl = requireElement("gc-bk-chat-input");
@@ -127,7 +127,7 @@ export function setupChat(store, { refreshState, versionId, failureMarker }) {
     notices = next;
     failedEl.hidden = !notices.length;
     failedEl.innerHTML = notices
-      .map((n, i) => `<div class="gc-bk-step-stale gc-bk-note"><span>${escapeHTML(noticeText(n))}</span>${n.text ? "" : `<button class="gc-bk-feedback-send" type="button" data-retry="${i}">Opnieuw proberen</button>`}<button class="gc-bk-head-btn" type="button" data-close="${i}" title="Sluiten" aria-label="Melding sluiten">${CLOSE_ICON}</button></div>`)
+      .map((n, i) => `<div class="gc-bk-step-stale gc-bk-note"><span>${escapeHTML(noticeText(n))}</span>${n.text || n.noRetry ? "" : `<button class="gc-bk-feedback-send" type="button" data-retry="${i}">Opnieuw proberen</button>`}<button class="gc-bk-head-btn" type="button" data-close="${i}" title="Sluiten" aria-label="Melding sluiten">${CLOSE_ICON}</button></div>`)
       .join("");
   }
 
@@ -237,8 +237,9 @@ export function setupChat(store, { refreshState, versionId, failureMarker }) {
     });
 
     if (!result.text) throw new Error("Beleidskompas gaf geen antwoord terug");
-    // The orchestrator ends the text of a failure with this line: it goes to the notice, not the chat.
-    if (failureMarker && result.text.includes(failureMarker)) throw new Error(result.text.replace(failureMarker, "").trim());
+    // The orchestrator ends the text of a failure with this line and the code of the failure: it goes to the notice, not the chat.
+    const at = failureMarker ? result.text.lastIndexOf(failureMarker) : -1;
+    if (at !== -1) throw Object.assign(new Error(result.text.slice(0, at).trim()), { code: result.text.slice(at + failureMarker.length).trim() });
     return result;
   }
 
@@ -325,7 +326,7 @@ export function setupChat(store, { refreshState, versionId, failureMarker }) {
       store.removeMessages(userMessage, pendingMessage);
       if (message) chatInputEl.value = message;
       autoGrowInput();
-      showFailure({ substep, message, reason: reasonOf(err), session });
+      showFailure({ substep, message, reason: reasonOf(err), session, noRetry: failureNoRetry.includes(err.code) });
     } finally {
       if (stillOpen()) {
         store.setAsking("");

@@ -64,6 +64,10 @@ const MESSAGES = {
   referral: 'Wil je hulp{{topic}}? Neem dan contact op met het kennisteam: {{email}}',
 };
 
+// The failures a retry cannot help with: the page shows these without its
+// retry button (it gets the list through steps.json).
+const NO_RETRY = ['store_missing', 'unknown_step'];
+
 // The tool with which the orchestrator refers the user to the kennisteam.
 // The model passes what the user needs help with, in a few words.
 // The referral is stored as a turn of its own with this name as its step,
@@ -72,9 +76,10 @@ const REFERRAL_TOOL = 'kennisteam';
 
 /** The result when a message is not answered: `text` is what the page
  *  shows in its notice, `error` says what went wrong for whoever reads the execution.
- *  `base` is what the result carries along. */
-function failure(base, error, message) {
-  const text = message && `${message}\n\n${FAILURE_MARKER}`;
+ *  `base` is what the result carries along. `code` is the key of the text
+ *  in MESSAGES; it goes behind the marker, so the page knows which failure it is. */
+function failure(base, error, code) {
+  const text = code && `${MESSAGES[code]}\n\n${FAILURE_MARKER}${code}`;
   return { step_id: null, ...base, ok: false, error, text, answer: text };
 }
 
@@ -148,8 +153,8 @@ function prepareRequest({ body, headers, env, now }) {
   }
 
   const storeConfigured = Boolean(String((env && env.BELEIDSKOMPAS_STORE_URL) || '').trim() && String((env && env.BELEIDSKOMPAS_STORE_TOKEN) || '').trim());
-  if (!storeConfigured) return refuse('Store not configured', MESSAGES.store_missing);
-  if (!case_id || !user_id) return refuse('No conversation or user from the bridge', MESSAGES.store_missing);
+  if (!storeConfigured) return refuse('Store not configured', 'store_missing');
+  if (!case_id || !user_id) return refuse('No conversation or user from the bridge', 'store_missing');
 
   const parts = parsePageMessage(text);
   return {
@@ -189,10 +194,10 @@ function prepareRequest({ body, headers, env, now }) {
 function buildContext({ request, state, live, stepIds }) {
   const flow = live && live.flow;
   const templateError = nodeError(live) || (flow && Array.isArray(flow.steps) ? null : 'No template in the answer of the admin');
-  if (templateError) return failure(request, `template: ${templateError}`, MESSAGES.store_failed);
+  if (templateError) return failure(request, `template: ${templateError}`, 'store_failed');
 
   const stateError = nodeError(state) || (state && state.reports !== null && typeof state.reports === 'object' ? null : 'No state in the answer of the store');
-  if (stateError) return failure(request, `state: ${stateError}`, MESSAGES.store_failed);
+  if (stateError) return failure(request, `state: ${stateError}`, 'store_failed');
 
   const steps = flow.steps
     .filter((step) => step && Array.isArray(step.substeps) && stepIds.includes(step.id))
@@ -202,7 +207,7 @@ function buildContext({ request, state, live, stepIds }) {
   const substep_id = order.includes(request.substep_id) ? request.substep_id : '';
   // The models read the number a person sees, not the id.
   const label = substep_id ? substeps.find((substep) => substep.id === substep_id).label : '';
-  if (request.kind === 'report' && !substep_id) return failure(request, 'No substep recognised in the request', MESSAGES.unknown_step);
+  if (request.kind === 'report' && !substep_id) return failure(request, 'No substep recognised in the request', 'unknown_step');
 
   const model = String((live.settings && live.settings.default_model) || '').trim() || 'govchat-default';
   const step_templates = {};
@@ -270,7 +275,7 @@ function buildContext({ request, state, live, stepIds }) {
 /** The result when the message the user typed could not be stored. `saved`
  *  is what the store answered. */
 function userTurnFailure({ saved }) {
-  return failure({}, `user_turn: ${nodeError(saved)}`, MESSAGES.store_failed);
+  return failure({}, `user_turn: ${nodeError(saved)}`, 'store_failed');
 }
 
 /** The title LibreChat asked for, from what the model replied. Never fails:
@@ -315,7 +320,7 @@ function buildAnswer({ context, agent, now }) {
     referral: referred ? context.referral.replace('{{topic}}', topic ? ` bij ${topic}` : '') : '',
     duration_ms: now - context.started_at,
   };
-  if (!text) return failure(base, error || 'The orchestrator returned no text', MESSAGES.no_answer);
+  if (!text) return failure(base, error || 'The orchestrator returned no text', 'no_answer');
   return { ...base, ok: true, text, answer: text };
 }
 
@@ -329,6 +334,7 @@ function finishAnswer({ answer, saveError }) {
 
 module.exports = {
   MESSAGES,
+  NO_RETRY,
   REFERRAL_TOOL,
   failure,
   TITLE_SYSTEM_PROMPT,
