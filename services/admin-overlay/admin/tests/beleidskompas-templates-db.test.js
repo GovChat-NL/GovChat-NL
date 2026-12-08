@@ -188,6 +188,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     })).json();
     const third = await api.saveAsNewTemplate("Third template", { title: "Third", steps: [{ id: "one", document_ids: [old.document.id] }] });
     await api.deleteDocument(old.document.id);
+    assert.ok(api.ticksDeletedDocument(third.versions[0], await api.listDocuments()), "the version gets the badge");
     assert.equal((await api.listDocuments()).find((doc) => doc.id === old.document.id).available, false, "the name stays, marked unavailable");
     assert.equal((await pool.query("SELECT octet_length(content) AS n FROM documents WHERE id = $1", [old.document.id])).rows[0].n, 0);
     await assert.rejects(api.deployVersion(third, third.versions[0].id), /verwijst naar een verwijderd document/);
@@ -201,6 +202,9 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal(back.document.index_status, "pending", "a restored document is indexed again");
     assert.equal((await pool.query("SELECT octet_length(content) AS n FROM documents WHERE id = $1", [old.document.id])).rows[0].n, 10, "its file is back");
     await api.deployVersion(third, third.versions[0].id); // Its version can go live again.
+    const { templates } = (await api.getState()).state;
+    const docs = await api.listDocuments();
+    assert.ok(templates.every((tpl) => !tpl.versions.some((v) => v.id === tpl.live_version_id && api.ticksDeletedDocument(v, docs))), "a live version never gets the badge");
   });
 
   await t.test("an uploaded document is stored in chunks, and keeps them when indexing it again fails", async () => {
