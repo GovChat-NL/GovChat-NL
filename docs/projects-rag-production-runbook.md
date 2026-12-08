@@ -166,9 +166,18 @@ against the actual installed config schema before replacing the mounted file. Th
 prints configuration values. The four new Python checks are discovered by the ordinary regression
 runner, which now includes the project stack files in its secret-free snapshot.
 
+Install the pinned host test dependencies from scripts/requirements-regression.txt before invoking
+the runner (including offline mode). The public CI workflow installs these into its Python 3.12
+environment; PyYAML is required by the renderer and Compose/config contract tests. A preconfigured
+developer host is not evidence that a clean CI environment has those dependencies.
+
 The installed-source native checks cover the upload guard, extraction fallback, project context,
 instruction save/reload and revision/length validation. Their storage dependencies are fixtures;
-they do not impersonate an authenticated browser and cannot certify browser acceptance. For the
+all three project/upload test files run in the pinned public LibreChat v0.8.9 image in the full CI suite,
+with networking disabled and a read-only public source snapshot (not in offline mode).
+The existing v0.8.8 baseline suite and deployment pins are unchanged. Logging/Redis are disabled
+only for the disposable project fixture process. They do not impersonate an authenticated browser
+and cannot certify browser acceptance. For the
 live upload-handler variant, use the existing synthetic fixture manifest and set its fixture-dir
 option. Disable Redis only in the disposable test process and use the test runner's force-exit
 option so imported caches do not keep the harness alive. Never disable Redis in the web service.
@@ -179,3 +188,12 @@ and DOCX alongside three tiny text documents, retrieves them and deletes all fiv
 Copy fixtures only into a disposable container temp directory and remove that directory afterward.
 Scanned-document OCR for native RAG is not certified by this PDF/DOCX test; the separate Tika
 message-upload test does cover scans and damaged PDF text layers.
+
+## n8n endpoint acceptance boundary
+
+Native project helper/handler tests and successful vector retrieval do not establish that a custom
+n8n endpoint receives project instructions or project file context. Verify the actual selected
+endpoint's outgoing request and n8n input with synthetic markers using an authorized user session.
+Distinguish saved project instructions, attached resources, retrieved excerpts, and provider-visible
+messages. Until that trace is verified, project guidance/files reaching n8n remain unverified;
+do not describe the deployment as accepted end to end or bypass SSO to obtain that evidence.
