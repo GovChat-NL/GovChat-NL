@@ -73,7 +73,8 @@ function createDocumentRepository(pool) {
          content_type = CASE WHEN documents.available THEN documents.content_type ELSE EXCLUDED.content_type END,
          content = CASE WHEN documents.available THEN documents.content ELSE EXCLUDED.content END,
          preview_text = CASE WHEN documents.available THEN documents.preview_text ELSE EXCLUDED.preview_text END,
-         index_status = CASE WHEN documents.available THEN documents.index_status ELSE 'pending' END
+         index_status = CASE WHEN documents.available THEN documents.index_status ELSE 'pending' END,
+         created_at = CASE WHEN documents.available THEN documents.created_at ELSE now() END
        RETURNING ${documentColumns}`,
       [crypto.createHash("sha256").update(content).digest("hex"), filename, mime, content.length, preview, content, doc.case_id || null],
     )).rows[0];
