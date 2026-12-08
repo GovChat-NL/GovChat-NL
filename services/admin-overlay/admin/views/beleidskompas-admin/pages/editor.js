@@ -7,7 +7,6 @@ import { template, versionLabel, versionStatus, selectedVersion, dirtyFlag } fro
 export function renderEditor({ store, render, markDirty, selectTemplate, saveAsNewTemplate, reload }) {
   const tpl = template();
   const flow = store.flow;
-  const ticksDeleted = (v) => (v.snapshot.steps || []).some((s) => [...api.stepDocumentIds(s)].some((id) => store.documents.some((d) => d.id === id && !d.available)));
 
   // The picker replaces the subtitle: it already names the template and its versions.
   const picker = templateSelector({
@@ -55,7 +54,7 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
               h("strong", {}, versionLabel(tpl, v.id)),
               v.id === tpl.live_version_id ? [" ", h("span", { class: "badge badge-live" }, "Live")] : null,
               v.id === selectedVersion(tpl).id ? [" ", h("span", { class: "badge badge-waiting" }, "Geselecteerd")] : null,
-              ticksDeleted(v) ? [" ", h("span", { class: "badge badge-failed", title: "Vinkt een verwijderd document aan en kan niet live" }, "Verwijderd document")] : null,
+              api.ticksDeletedDocument(v, store.documents) ? h("div", {}, h("span", { class: "badge badge-failed", title: "Vinkt een verwijderd document aan en kan niet live" }, "Mist document")) : null,
             ),
             h("td", {}, formatDate(v.published_at)),
             h("td", {}, v.note || h("span", { class: "muted" }, "—")),
