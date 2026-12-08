@@ -30,6 +30,8 @@ FILES.update({"docker-compose.document-library.yml", "docker-compose.document-li
               "services/document-library/README.md", "UPGRADE.md", "docs/configurable-manual.md",
               "docs/deployment-configuration.md", "docs/document-library-validation.md"})
 FILES.add(".env.settings-visibility.example")
+FILES.update({"docker-compose.projects-rag.yml", ".env.projects.example",
+              "docs/projects-rag-production-runbook.md"})
 # Permit this change set before the maintainer's first commit, not arbitrary untracked files.
 NEW_FILES = {"scripts/librechat_release.py", "scripts/librechat-release-pin.js", "scripts/run_regressions.py",
              "tests/test_librechat_release.py", "tests/test_regression_runner.py", "tests/librechat-release-pin.test.js",
@@ -48,6 +50,11 @@ NEW_FILES.update({"scripts/manual-request-authority.js", "scripts/librechat-manu
                    "tests/manual/invocation-authority.test.js",
                     "tests/n8n-bridge-manual-context.test.js", "tests/orchestrator/n8n-manual-integration.test.js"})
 NEW_FILES.add("tests/document_library/test_full_read.py")
+NEW_FILES.update({"docker-compose.projects-rag.yml", ".env.projects.example",
+                  "docs/projects-rag-production-runbook.md", "scripts/render-projects-config.py",
+                  "scripts/validate-project-rag.cjs", "services/projects-rag-router/nginx.conf",
+                  "tests/test_projects_config.py", "tests/test_projects_rag_contract.py",
+                  "tests/document-processing/project-context.test.cjs"})
 NEW_FILES.update({"scripts/apply-settings-visibility.js", "scripts/settings-visibility.js",
                   "scripts/settings-catalog.json", "scripts/build-settings-catalog.cjs",
                   "tests/settings-visibility.test.js", "tests/settings-visibility-runtime.test.js",
