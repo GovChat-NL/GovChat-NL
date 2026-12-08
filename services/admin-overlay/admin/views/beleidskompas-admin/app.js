@@ -7,7 +7,7 @@ import { header } from "./components/header.js";
 import { renderGeneral } from "./pages/general.js";
 import { renderEditor } from "./pages/editor.js";
 import { renderDocuments } from "./pages/documents.js";
-import { renderFlow, newSubstepId } from "./pages/flow.js";
+import { renderFlow, standardStart } from "./pages/flow.js";
 import { renderDeploy } from "./pages/deploy.js";
 import { renderFeedback } from "./pages/feedback.js";
 
@@ -107,18 +107,15 @@ async function saveVersion() {
   }
 }
 
-// The default without its SiS 4.0 deelstappen and sources; the page needs one deelstap per fixed step.
-const standardStart = (d = store.state.default_flow) => ({ ...d, sources: [], steps: d.steps.map((s) => ({ ...s, substeps: [{ id: newSubstepId(), title: "Nieuwe deelstap", prompt: "", answer_format: "" }] })) });
-
 async function saveAsNewTemplate(fromSelected = false) {
   const base = fromSelected ? template() : null;
   const message = base
     ? `Het nieuwe template begint met ${versionLabel(base, selectedVersion(base).id)} van ${base.name}${store.dirty ? ", inclusief je niet-opgeslagen wijzigingen" : ""}.`
-    : `Het nieuwe template begint met de standaardinhoud: de vier vaste stappen met hun prompts en per stap één lege deelstap, zonder bronnen en documenten.${store.dirty ? " Je niet-opgeslagen wijzigingen gaan verloren." : ""}`;
+    : `Het nieuwe template begint met de standaardinhoud: de vier vaste stappen met hun prompts en per stap één lege deelstap, zonder documenten.${store.dirty ? " Je niet-opgeslagen wijzigingen gaan verloren." : ""}`;
   const name = await askText({ title: "Opslaan als nieuw template", message, label: "Naam van het nieuwe template", placeholder: "Bijv. SiS 4.0 – Mobiliteit", confirm: "Opslaan", required: true });
   if (!name) return;
   try {
-    const tpl = await api.saveAsNewTemplate(name, base ? store.flow : standardStart());
+    const tpl = await api.saveAsNewTemplate(name, base ? store.flow : standardStart(store.state.default_flow));
     await reload();
     await selectTemplate(tpl.id);
     toast(`Template “${name}” opgeslagen. Live zetten doe je via Deploy live.`, "success");
