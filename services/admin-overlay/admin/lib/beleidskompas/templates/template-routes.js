@@ -59,7 +59,7 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
     res.json({ ok: true, settings: await repository.saveSettings(settings) });
   });
   serviceRoute("get", "/api/beleidskompas/templates/:templateId/export", async (service, req, res) => {
-    res.json(await service.exportTemplate(req.params.templateId));
+    res.json(await service.exportTemplate(req.params.templateId, req.query.version));
   });
   serviceRoute("post", "/api/beleidskompas/import", async (service, req, res) => {
     const template = await service.importTemplate({ ...req.body, flow: flow(req.body?.flow) });

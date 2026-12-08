@@ -16,10 +16,12 @@ function documentIdsOf(flow) {
 }
 
 function createTemplateService({ pool, templates, documents }) {
-  /** The newest version of a template, with the files of its documents. */
-  async function exportTemplate(templateId) {
+  /** A version of a template, with the files of its documents. */
+  async function exportTemplate(templateId, versionId) {
     const template = await templates.getTemplate(templateId);
-    const flow = template.versions[0].snapshot;
+    const version = template.versions.find((v) => v.id === String(versionId));
+    if (!version) throw new HttpError(404, "Exporteren mislukt: versie niet gevonden. Kies een versie in het templatemenu en probeer het opnieuw.");
+    const flow = version.snapshot;
     const files = await Promise.all(documentIdsOf(flow).map(async (documentId) => {
       // A deleted document is left out, and so are its ids in the steps.
       const found = await documents.getDocument(documentId).catch((err) => (err.status === 404 ? null : Promise.reject(err)));

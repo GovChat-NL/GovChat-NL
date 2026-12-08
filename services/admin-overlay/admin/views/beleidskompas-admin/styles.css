@@ -113,6 +113,7 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .badge-failed { background: #fdf1f0; color: var(--red); }
 .finder-item .badge { flex: none; }
 .table { width: 100%; border-collapse: collapse; }
+.table-versions th:nth-child(-n+2), .table-versions td:nth-child(-n+2) { width: 1%; white-space: nowrap; padding-right: 24px; }
 .table th { text-align: left; font-size: 11px; font-weight: 600; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .table td { padding: 8px; border-bottom: 1px solid #f0f0f3; vertical-align: middle; }
 .table tr:last-child td { border-bottom: none; }
@@ -149,10 +150,15 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .tpl-popover { position: absolute; left: 0; top: 42px; z-index: 20; width: 300px; background: #fff; border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.14); overflow: hidden; }
 .tpl-popover-title { font-weight: 600; padding: 9px 12px; border-bottom: 1px solid var(--line); }
 .tpl-filter { display: block; width: calc(100% - 20px); margin: 10px; padding: 5px 9px; border: 1px solid var(--line-strong); border-radius: 6px; outline: none; }
-.tpl-list { list-style: none; max-height: 240px; overflow-y: auto; border-top: 1px solid var(--line); }
+.tpl-list { list-style: none; max-height: 360px; overflow-y: auto; border-top: 1px solid var(--line); }
 .tpl-option { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #f0f0f3; cursor: pointer; }
 .tpl-option:hover, .tpl-option:focus { background: #f6f8fa; outline: none; }
 .tpl-meta { color: var(--muted); font-size: 12px; }
+.tpl-toggle { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 30px; padding: 4px 42px; border: none; border-radius: 6px; background: none; color: var(--muted); font-size: 12px; cursor: pointer; }
+.tpl-toggle:hover { background: #eef1f4; }
+.tpl-toggle svg { position: absolute; right: 12px; transform: rotate(-90deg); } /* outside the centring: only "N versies" is centred */
+.tpl-toggle[aria-expanded="true"] { background: #eef1f4; color: var(--text); }
+.tpl-versions { left: 308px; width: 180px; }
 .tpl-new { display: flex; align-items: center; gap: 6px; width: 100%; padding: 9px 12px; border: none; border-top: 1px solid var(--line); background: #fff; color: var(--select); cursor: pointer; text-align: left; }
 .tpl-new:hover { background: #f6f8fa; }
 
@@ -173,6 +179,7 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .preview-head h2 { font-size: 16px; word-break: break-word; }
 .preview-actions { display: flex; gap: 6px; }
 .preview-text { white-space: pre-wrap; font-family: var(--mono); font-size: 12px; line-height: 1.55; padding: 14px; border-radius: 8px; background: #f7f7f9; border: 1px solid var(--line); min-height: 240px; }
+.preview-document { height: 70vh; overflow: hidden; border-radius: 8px; border: 1px solid var(--line); }
 .preview-empty { height: 100%; display: grid; place-content: center; justify-items: center; gap: 10px; color: #b0b0b8; }
 
 /* ── Flow builder ─────────────────────────────────── */

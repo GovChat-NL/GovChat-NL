@@ -25,14 +25,17 @@ function randomCode() {
 export function renderFlow({ store, render, markDirty }) {
   const steps = store.flow.steps;
   const flow = store.flow;
+  // Not from app.js: importing it starts the admin page, which breaks the unit tests.
+  const tpl = store.templates.find((t) => t.id === store.templateId);
+  const version = tpl.versions.find((v) => v.id === store.versionId) || tpl.versions[0];
   const text = (obj, key, rows, hint) => field(LABELS[key], bound(obj, key, { multiline: true, rows, onInput: markDirty }), hint);
 
   const notice = h(
     "p",
     { class: "notice notice-info" },
     icon("info", 14),
-    "Titel, beschrijving, deelstappen, documenten, instructies, regels en prompts gaan bij Deploy naar de pagina en de assistent. " +
-      "De vier stappen zelf staan vast (SiS 4.0).",
+    `Je bewerkt v${version.version} (${version.id === tpl.live_version_id ? "live" : "niet live"}) van ${tpl.name}. Opslaan maakt v${tpl.versions[0].version + 1}, die pas live gaat via “Deploy live”. `,
+    "Stappen toevoegen of verwijderen kan niet, deelstappen wel.",
   );
 
   const list = flowList({

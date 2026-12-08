@@ -10,6 +10,7 @@ const { connectionSettings, applyMigrations } = require("../db/connection");
 const { createCaseRepository } = require("../lib/beleidskompas/cases/case-repository");
 const { createDocumentRepository } = require("../lib/beleidskompas/documents/document-repository");
 const { createDocumentIndexer } = require("../lib/beleidskompas/documents/index-documents");
+const { createTemplateRepository } = require("../lib/beleidskompas/templates/template-repository");
 
 const enabled = String(process.env.BELEIDSKOMPAS_DB_TEST || "").toLowerCase() === "true" && connectionSettings().host;
 
@@ -63,6 +64,19 @@ test("a document a user adds in a chat belongs to that chat only", { skip: !enab
   assert.deepEqual((await cases.getState({ caseId: "conv-1", userId: "user-a" })).documents, [
     { id: inChat1.id, filename: "nota.txt", index_status: "ready", index_error: "", summary: "Een nota over subsidie." },
   ]);
+
+  // A user opens the file of a library document of the live version from any
+  // chat of their own, and the file of a chat document only from the chat it
+  // belongs to.
+  const templates = createTemplateRepository(pool, { retention_days: 365 });
+  const template = await templates.createTemplate("Beleid", { steps: [{ id: "stap-1", document_ids: [inLibrary.id] }] });
+  await assert.rejects(documents.getCaseFile({ caseId: "conv-1", userId: "user-a", documentId: inLibrary.id }), { status: 404 });
+  await templates.deployVersion(template.id, template.versions[0].id, async () => {});
+  assert.equal((await documents.getCaseFile({ caseId: "conv-1", userId: "user-a", documentId: inLibrary.id })).filename, "bibliotheek.txt");
+  assert.equal((await documents.getCaseFile({ caseId: "conv-1", userId: "user-a", documentId: inChat1.id })).content.toString(), "# Nota\nDe provincie verleent subsidie.");
+  await assert.rejects(documents.getCaseFile({ caseId: "conv-1", userId: "user-a", documentId: inChat2.id }), { status: 404 });
+  await assert.rejects(documents.getCaseFile({ caseId: "conv-1", userId: "user-b", documentId: inChat1.id }), { status: 404 });
+  await assert.rejects(documents.getCaseFile({ caseId: "conv-2", userId: "user-b", documentId: inChat1.id }), { status: 404 });
 
   // Another user cannot remove it; the owner can, and its chunks go with it.
   await assert.rejects(documents.deleteCaseDocument({ caseId: "conv-1", userId: "user-b", documentId: inChat1.id }), { status: 404 });
