@@ -740,7 +740,7 @@ function buildOrchestratorWorkflow(steps) {
 
   nodes.push(
     codeNode('Antwoord afronden', at(toolColumn + 5, 2), {
-      constants: { MESSAGES: orchestrator.MESSAGES },
+      constants: { MESSAGES: orchestrator.MESSAGES, WARNING_MARKER: shared.WARNING_MARKER },
       functions: ['nodeError', 'finishAnswer'],
       // $json is what the node before this one returned: the referral that was just stored, or, without a referral, the stored answer.
       run: `return [{ json: finishAnswer({ answer: ${answer}, saveError: nodeError(${outputOf('Antwoord opslaan')}) || nodeError($json) }) }];`,
@@ -794,7 +794,7 @@ function buildAll() {
     });
   }
 
-  files.push({ path: PAGE_STEPS_FILE, data: { ...pageSteps(STEPS), failure_marker: shared.FAILURE_MARKER, failure_no_retry: orchestrator.NO_RETRY } });
+  files.push({ path: PAGE_STEPS_FILE, data: { ...pageSteps(STEPS), failure_marker: shared.FAILURE_MARKER, warning_marker: shared.WARNING_MARKER, failure_no_retry: orchestrator.NO_RETRY } });
   files.push({ path: ADMIN_DEFAULTS_FILE, data: template.DEFAULT_TEMPLATE });
 
   return files;

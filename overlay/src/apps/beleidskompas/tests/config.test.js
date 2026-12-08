@@ -31,8 +31,8 @@ test("the step configuration wins over the app's config, which wins over the def
 
 test("the steps and substeps come from steps.json; the texts around a step from the configuration, else from the defaults", () => {
   const defaults = buildConfig(null, null, STEPS_DATA).steps;
-  const failures = buildConfig(null, null, { ...STEPS_DATA, failure_marker: "x", failure_no_retry: ["y"] });
-  assert.deepEqual([failures.failureMarker, failures.failureNoRetry], ["x", ["y"]]);
+  const failures = buildConfig(null, null, { ...STEPS_DATA, failure_marker: "x", warning_marker: "w", failure_no_retry: ["y"] });
+  assert.deepEqual([failures.failureMarker, failures.warningMarker, failures.failureNoRetry], ["x", "w", ["y"]]);
   assert.equal(defaults[0].nr, 1);
   assert.equal(defaults[0].title, "Publiek en provinciaal belang");
   assert.deepEqual(defaults[0].substeps, [{ id: "1.1", label: "1.1", title: "Probleemdefinitie" }, { id: "1.2", label: "1.2", title: "Overheidsinterventie" }]);

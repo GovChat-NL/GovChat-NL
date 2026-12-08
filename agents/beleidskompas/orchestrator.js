@@ -28,6 +28,7 @@
 const {
   TITLE_REQUEST_MARKER,
   FAILURE_MARKER,
+  WARNING_MARKER,
   extractSuppliedToken,
   parsePageMessage,
   isTitleRequest,
@@ -325,10 +326,10 @@ function buildAnswer({ context, agent, now }) {
 }
 
 /** The answer as it goes back, after the turn of the orchestrator was
- *  written to the store: with a warning in front when that failed. */
+ *  written to the store: with a warning after it when that failed. */
 function finishAnswer({ answer, saveError }) {
   if (!saveError) return answer;
-  const text = `${MESSAGES.store_warning}\n\n${answer.text}`;
+  const text = `${answer.text}\n\n${WARNING_MARKER}store_warning\n\n${MESSAGES.store_warning}`;
   return { ...answer, text, answer: text, store_error: `assistant_turn: ${saveError}` };
 }
 

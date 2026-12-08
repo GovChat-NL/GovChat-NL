@@ -95,7 +95,7 @@ function messageHTML(m, idx, stepLabel) {
  *  has it; the chat calls it after every answer.
  *  `versionId` is the template version the page runs on; it goes along
  *  with feedback. */
-export function setupChat(store, { refreshState, versionId, failureMarker, failureNoRetry }) {
+export function setupChat(store, { refreshState, versionId, failureMarker, warningMarker, failureNoRetry }) {
   const { state } = store;
   const chatLogEl = requireElement("gc-bk-chat-log");
   const chatInputEl = requireElement("gc-bk-chat-input");
@@ -240,7 +240,10 @@ export function setupChat(store, { refreshState, versionId, failureMarker, failu
     // The orchestrator ends the text of a failure with this line and the code of the failure: it goes to the notice, not the chat.
     const at = failureMarker ? result.text.lastIndexOf(failureMarker) : -1;
     if (at !== -1) throw Object.assign(new Error(result.text.slice(0, at).trim()), { code: result.text.slice(at + failureMarker.length).trim() });
-    return result;
+    // A warning comes after the answer: the answer goes to the chat, the warning to the notice.
+    const warnAt = warningMarker ? result.text.lastIndexOf(warningMarker) : -1;
+    if (warnAt === -1) return result;
+    return { ...result, text: result.text.slice(0, warnAt).trim(), warning: result.text.slice(warnAt + warningMarker.length).replace(/^\S*/, "").trim() };
   }
 
   /** The text field invites the user to describe the case at the start,
@@ -292,6 +295,7 @@ export function setupChat(store, { refreshState, versionId, failureMarker, failu
         store.changed("conversation");
         return;
       }
+      if (result.warning) showFailure({ text: result.warning, session });
       const conversationIdBefore = state.conversationId;
       if (result.conversationId) store.setConversationId(result.conversationId);
       if (result.messageId) store.setLastMessageId(result.messageId);

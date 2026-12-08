@@ -90,6 +90,7 @@ export function buildConfig(app, flowConfig, stepsData) {
     specialistTeam: String(cfg.specialist_team || DEFAULT_SPECIALIST_TEAM).trim(),
     versionId: String(cfg.version_id || "").trim(),
     failureMarker: String(stepsData?.failure_marker || ""),
+    warningMarker: String(stepsData?.warning_marker || ""),
     failureNoRetry: stepsData?.failure_no_retry || [],
     steps: buildSteps(cfg, stepsData),
   };

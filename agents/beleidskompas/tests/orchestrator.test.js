@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { REQUEST_META_LABEL, TITLE_REQUEST_MARKER, FAILURE_MARKER } = require('../shared');
+const { REQUEST_META_LABEL, TITLE_REQUEST_MARKER, FAILURE_MARKER, WARNING_MARKER } = require('../shared');
 const {
   MESSAGES,
   REFERRAL_TOOL,
@@ -277,9 +277,10 @@ test('a failing or silent orchestrator gives a message for the chat, not an empt
   assert.deepEqual([silent.ok, silent.text], [false, asFailure('no_answer')]);
 });
 
-test('when storing the turn of the orchestrator failed, the answer goes back with a warning in front', () => {
+test('when storing the turn of the orchestrator failed, the answer goes back with a warning after it', () => {
   const answer = { ok: true, text: 'Antwoord.', answer: 'Antwoord.' };
   assert.equal(finishAnswer({ answer, saveError: null }), answer);
   const warned = finishAnswer({ answer, saveError: 'HTTP 500' });
-  assert.deepEqual([warned.ok, warned.text, warned.answer, warned.store_error], [true, `${MESSAGES.store_warning}\n\nAntwoord.`, `${MESSAGES.store_warning}\n\nAntwoord.`, 'assistant_turn: HTTP 500']);
+  const text = `Antwoord.\n\n${WARNING_MARKER}store_warning\n\n${MESSAGES.store_warning}`;
+  assert.deepEqual([warned.ok, warned.text, warned.answer, warned.store_error], [true, text, text, 'assistant_turn: HTTP 500']);
 });
