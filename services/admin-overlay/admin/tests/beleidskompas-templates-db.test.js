@@ -103,7 +103,6 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal(state.templates.find((tpl) => tpl.id === first.id).versions[0].snapshot.title, "Edited");
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM version_documents")).rows[0].n, 2);
     assert.equal(published, null, "saving never publishes");
-    await assert.rejects(api.deleteDocument(document.id), /opgeslagen versie/);
     await api.updateDocument(document.id, { filename: "renamed.md" });
     const download = await global.fetch(api.downloadUrl(document.id));
     assert.equal(await download.text(), content.toString());
@@ -128,6 +127,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal(state.templates.find((tpl) => tpl.id === first.id).live_version_id, null);
     assert.deepEqual(await repository.getLiveDocumentIds("one"), [document.id]);
     assert.equal(await repository.getLiveDocumentIds("two"), null);
+    await assert.rejects(api.deleteDocument(document.id), /live versie van Second template \(v1\)/);
     failPublication = true;
     const errorLog = console.error;
     console.error = () => {};
@@ -181,6 +181,28 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal((await pool.query("SELECT rating FROM answer_feedback WHERE version_id = $1", [saved.id])).rows[0].rating, "up");
   });
 
+  await t.test("a document outside the live version can be deleted, and a version that used it cannot go live", async () => {
+    const old = await (await global.fetch("/api/beleidskompas/documents", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ filename: "old.md", mime_type: "text/markdown", content_base64: Buffer.from("# Not live").toString("base64") }),
+    })).json();
+    const third = await api.saveAsNewTemplate("Third template", { title: "Third", steps: [{ id: "one", document_ids: [old.document.id] }] });
+    await api.deleteDocument(old.document.id);
+    assert.equal((await api.listDocuments()).find((doc) => doc.id === old.document.id).available, false, "the name stays, marked unavailable");
+    assert.equal((await pool.query("SELECT octet_length(content) AS n FROM documents WHERE id = $1", [old.document.id])).rows[0].n, 0);
+    await assert.rejects(api.deployVersion(third, third.versions[0].id), /verwijst naar een verwijderd document/);
+    const exported = await (await global.fetch(api.exportUrl(third.id, third.versions[0].id))).json();
+    assert.deepEqual([exported.documents, exported.flow.steps[0].document_ids], [[], []], "export leaves the deleted document out");
+    const back = await (await global.fetch("/api/beleidskompas/documents", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ filename: "old.md", mime_type: "text/markdown", content_base64: Buffer.from("# Not live").toString("base64") }),
+    })).json();
+    assert.deepEqual([back.document.id, back.document.available], [old.document.id, true], "uploading the same file brings it back");
+    assert.equal(back.document.index_status, "pending", "a restored document is indexed again");
+    assert.equal((await pool.query("SELECT octet_length(content) AS n FROM documents WHERE id = $1", [old.document.id])).rows[0].n, 10, "its file is back");
+    await api.deployVersion(third, third.versions[0].id); // Its version can go live again.
+  });
+
   await t.test("an uploaded document is stored in chunks, and keeps them when indexing it again fails", async () => {
     const text = "# Doel\n\nEerste alinea.\n\n# Aanpak\n\nTweede alinea.";
     const uploaded = await global.fetch("/api/beleidskompas/documents", {
@@ -211,5 +233,8 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     await createDocumentIndexer(documentRepository, { embed: failing, log: silent }).indexPending();
     assert.deepEqual(await listed().then((d) => [d.index_status, d.index_error]), ["failed", "model unavailable"]);
     assert.deepEqual(await chunks(), stored);
+    await api.saveAsNewTemplate("Fourth template", { title: "Fourth", steps: [{ id: "one", document_ids: [kader.id] }] });
+    await api.deleteDocument(kader.id);
+    assert.deepEqual(await chunks(), [], "a delete removes the chunks, also when the row stays");
   });
 });
