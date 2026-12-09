@@ -102,7 +102,7 @@ function createWorkflowSync(deps = {}) {
   async function applyNow(flow) {
     const created = [];
     const replaced = [];
-    // The orchestrator first. With the generator's settings: n8n can refuse the ones it returns itself.
+    // In reverse order, so the orchestrator goes back first. With the generator's settings: n8n can refuse the ones it returns itself.
     const putBack = async () => {
       for (const [old, settings] of replaced.reverse()) {
         await call("PUT", `/workflows/${old.id}`, { ...bodyOf(old), settings }).catch((e) => {
