@@ -24,6 +24,13 @@ test("a new substep gets a random code, not a number that says where it is", asy
   assert.notEqual(newSubstepId(), first);
 });
 
+test("a new step gets a random id too, never one that says where it is", async () => {
+  const { newStepId } = await import("../views/beleidskompas-admin/pages/flow.js");
+  const first = newStepId();
+  assert.match(first, /^stap_[a-z0-9]{8}$/);
+  assert.notEqual(newStepId(), first);
+});
+
 test("moved substeps are saved and published in their new order, with their own ids and prompts", () => {
   const seed = normalizeBeleidskompasFlow({});
   const [a, b, c, ...rest] = seed.steps[0].substeps;

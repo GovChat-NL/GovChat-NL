@@ -1,6 +1,6 @@
 import { h } from "../dom.js";
 
-// Flow builder list: the fixed steps shown vertically, connected, each expandable into its editor.
+// Flow builder list: the steps shown vertically, connected, each expandable into its editor.
 export function flowList({ steps, expandedId, onToggle, renderEditor }) {
   return h(
     "ol",

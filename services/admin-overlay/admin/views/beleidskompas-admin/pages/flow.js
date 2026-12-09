@@ -1,6 +1,6 @@
-// Flow builder: the four fixed steps, each with its texts, role, substeps and documents; plus the rules and prompts for all steps.
+// Flow builder: the steps, each with its texts, role, substeps and documents; plus the rules and prompts for all steps.
 import * as api from "../api.js";
-import { h, icon, card, field, bound, reveal } from "../dom.js";
+import { h, icon, card, field, bound, reveal, askText } from "../dom.js";
 import { flowList } from "../components/flow-list.js";
 import { toggle } from "../components/toggle.js";
 
@@ -11,6 +11,11 @@ const stepEl = (idx) => document.querySelectorAll(".flow-list > .flow-step")[idx
 // substep gets a random code that says nothing about its position, like sub_k3x9q2m7.
 export function newSubstepId() {
   return `sub_${randomCode()}`;
+}
+
+// Same for a step: never shown, and never reused, so a deleted step's turns and feedback don't pass to a new one.
+export function newStepId() {
+  return `stap_${randomCode()}`;
 }
 
 // Not crypto.randomUUID: that only works over HTTPS or on localhost.
@@ -35,7 +40,6 @@ export function renderFlow({ store, render, markDirty }) {
     { class: "notice notice-info" },
     icon("info", 14),
     `Je bewerkt v${version.version} (${version.id === tpl.live_version_id ? "live" : "niet live"}) van ${tpl.name}. Opslaan maakt v${tpl.versions[0].version + 1}, die pas live gaat via “Deploy live”. `,
-    "Stappen toevoegen of verwijderen kan niet, deelstappen wel.",
   );
 
   const list = flowList({
@@ -61,7 +65,25 @@ export function renderFlow({ store, render, markDirty }) {
     text(flow, "report_disclaimer", 2, "Staat onder elk stapresultaat."),
   );
 
-  return { content: h("div", { class: "stack" }, notice, rules, prompts, list) };
+  const addStep = h(
+    "button",
+    {
+      class: "btn btn-small btn-secondary",
+      onClick: () => {
+        const step = { id: newStepId(), title: "", description: "", prompt: "", document_ids: [], substeps: [] };
+        steps.push(step);
+        store.ui.stepId = step.id;
+        markDirty();
+        render();
+        reveal(stepEl(steps.length - 1));
+        stepEl(steps.length - 1)?.querySelector(".flow-editor input")?.focus({ preventScroll: true });
+      },
+    },
+    icon("plus", 14),
+    "Stap toevoegen",
+  );
+
+  return { content: h("div", { class: "stack" }, notice, rules, prompts, list, h("div", {}, addStep)) };
 }
 
 const LABELS = {
@@ -154,7 +176,7 @@ function stepEditor(step, { store, markDirty, render }) {
     ),
   );
 
-  // Not shown: the step id (fixed, stap1..stap4).
+  // Not shown: the step id.
   return h(
     "div",
     { class: "stack" },
@@ -168,6 +190,23 @@ function stepEditor(step, { store, markDirty, render }) {
     h(
       "div",
       { class: "flow-editor-foot" },
+      h(
+        "button",
+        {
+          class: "btn btn-danger",
+          disabled: store.flow.steps.length === 1,
+          onClick: async () => {
+            const idx = store.flow.steps.indexOf(step);
+            const message = "De stap en zijn deelstappen verdwijnen bij “Opslaan als nieuwe versie”.";
+            if ((await askText({ title: `“${step.title || `Stap ${idx + 1}`}” verwijderen?`, message, confirm: "Verwijderen" })) === null) return;
+            store.flow.steps.splice(idx, 1);
+            store.ui.stepId = null;
+            markDirty();
+            render();
+          },
+        },
+        "Stap verwijderen",
+      ),
       // Edits are already in the working copy; this only closes the step. The server gets them with "Opslaan als nieuwe versie".
       h(
         "button",
