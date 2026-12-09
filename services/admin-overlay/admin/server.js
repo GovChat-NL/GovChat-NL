@@ -15,6 +15,8 @@ const documentRoutes = require("./lib/beleidskompas/documents/document-routes");
 const { createReadableDocuments } = require("./lib/beleidskompas/documents/readable-documents");
 const { createDocumentSearch } = require("./lib/beleidskompas/documents/search");
 const searchRoutes = require("./lib/beleidskompas/documents/search-routes");
+const { readInstrumentProfiles } = require("./lib/beleidskompas/instruments/instrument-profiles");
+const instrumentScoreRoutes = require("./lib/beleidskompas/instruments/score-routes");
 const { createCitationRepository } = require("./lib/beleidskompas/citations/citation-repository");
 const citationRoutes = require("./lib/beleidskompas/citations/citation-routes");
 const { createCitationService } = require("./lib/beleidskompas/citations/citation-service");
@@ -2247,6 +2249,7 @@ templateRoutes.mount(app, {
 });
 documentRoutes.mount(app, { requireAuth, getRepository: () => documentRepository });
 searchRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getSearch: () => documentSearch });
+instrumentScoreRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getProfiles: readInstrumentProfiles });
 citationRoutes.mount(app, { resolveUser: resolveUserFromVerifiedRefreshToken, getRepository: () => citationRepository, getDocuments: () => documentRepository });
 
 // ── Beleidskompas feedback ───────────────────────────────────────
