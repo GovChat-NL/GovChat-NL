@@ -160,9 +160,7 @@ function buildAssignment({ input }) {
       user_prompt: buildUserPrompt({ input: given, task: `Opdracht: werk deelstap ${substep.label} (${substep.title}) uit.` }),
       // The instruction for the factsheet, which is made from the report once it is stored.
       factsheet_prompt:
-        String(template.factsheet_prompt || '')
-          .replaceAll('{{guidelines}}', String(template.factsheet_guidelines || ''))
-          .replaceAll('{{example}}', String(template.factsheet_example || '')) + `\n\n${FACTSHEET_CITING_INSTRUCTION}`,
+        String(template.factsheet_prompt || '').replaceAll('{{guidelines}}', String(template.factsheet_guidelines || '')) + `\n\n${FACTSHEET_CITING_INSTRUCTION}`,
     };
   }
 
@@ -238,15 +236,17 @@ function buildFactsheetAssignment({ assignment, saved }) {
 }
 
 /** The factsheet to store, from what the model replied: `chain` is the
- *  output of the Basic LLM Chain node. Without a reply the text is empty,
- *  and the store refuses it. */
-function processFactsheet({ assignment, chain }) {
+ *  output of the Basic LLM Chain node. `saved` is what the store answered
+ *  to storing the report; the factsheet is stored with the version of that
+ *  report. Without a reply the text is empty, and the store refuses it. */
+function processFactsheet({ assignment, saved, chain }) {
   const text = unwrapCodeBlock(chain && chain.text);
   return {
     case_id: assignment.case_id,
     user_id: assignment.user_id,
     step_id: assignment.step_id,
     substep_id: assignment.substep_id,
+    report_version: saved.version,
     factsheet_text: text && sectionText(assignment, text),
   };
 }
@@ -279,7 +279,7 @@ function buildResult({ assignment, reply, saved, factsheet }) {
   // The store answers with the version number of the report it stored and
   // the text as it stored it, with markers in place of the references.
   const stored = Boolean(saved) && Number.isInteger(saved.version);
-  const summarised = Boolean(factsheet) && Number.isInteger(factsheet.version);
+  const summarised = Boolean(factsheet) && Number.isInteger(factsheet.report_version);
 
   return {
     kind: 'report',

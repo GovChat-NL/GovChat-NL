@@ -156,7 +156,7 @@ export function setupStepCard(store, { requestReport, requestCoherence }) {
   /** The button says what it does. It asks for the report of this substep
    *  when there is none yet, and otherwise moves on to the next substep and
    *  asks for that report. After the last substep, once every substep has a
-   *  report, it asks to check the coherence of the whole report. The button waits while a request is under way,
+   *  report, it sends the chat message that asks to check the whole report. The button waits while a request is under way,
    *  and until the user has written something, because a report is made
    *  from the conversation. */
   function renderReportButton(substep) {

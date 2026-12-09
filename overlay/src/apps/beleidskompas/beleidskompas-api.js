@@ -77,11 +77,9 @@ const REQUEST_META_LABEL = "beleidskompas-request";
  *  far are not sent along: the orchestrator reads those from the store. A
  *  typed message means a conversation turn. Without one, Beleidskompas
  *  writes the report of the substep. */
-export function composePrompt({ substep, message, coherence = false }) {
+export function composePrompt({ substep, message }) {
   const request = { substep_id: substep.id, message: String(message || "").trim() };
-  // A request to check the coherence of the whole report says so.
-  if (coherence) request.coherence = true;
-  const visible = request.message || (coherence ? "Samenhang van het rapport controleren" : `Deelstap ${substep.label}: ${substep.title}`);
+  const visible = request.message || `Deelstap ${substep.label}: ${substep.title}`;
   return `${visible}\n\n[${REQUEST_META_LABEL}]: data:application/json;base64,${base64Utf8(JSON.stringify(request))}`;
 }
 

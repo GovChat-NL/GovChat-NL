@@ -37,13 +37,9 @@ function prepare(body, overrides = {}) {
 
 const report11 = '**Stap 1 · Publiek en provinciaal belang · 1.1 Probleemdefinitie**\n\n### Samenvatting casus\nKort.\n\n### Probleemdefinitie\n**Probleem:** x\n\n---\nDisclaimer';
 const report12 = '**Stap 1 · Publiek en provinciaal belang · 1.2 Overheidsinterventie**\n\n### Overheidsinterventie\n**Oordeel:** beperkt\n\n---\nDisclaimer';
-// The factsheet of a report: its short version.
-const factsheet11 = '**Stap 1 · Publiek en provinciaal belang · 1.1 Probleemdefinitie**\n\n### Probleem\nKort x.';
-const factsheet12 = '**Stap 1 · Publiek en provinciaal belang · 1.2 Overheidsinterventie**\n\n### Interventie\nBeperkt.';
 const state = {
   id: 'c1',
   reports: { [idOf('1.1')]: { version: 2, text: report11 }, [idOf('1.2')]: { version: 1, text: report12 } },
-  factsheets: { [idOf('1.1')]: { version: 2, text: factsheet11 }, [idOf('1.2')]: { version: 1, text: factsheet12 } },
   turns: [
     { role: 'user', text: 'hallo' },
     { role: 'assistant', text: 'dag' },
@@ -60,15 +56,6 @@ test('a wrong token is refused without a text, so the caller learns nothing', ()
 test('a request for a report: the block of the page names the substep', () => {
   const request = prepare({ currentMessage: pageMessage({ substep_id: '3.2', message: '' }) });
   assert.deepEqual(request, { kind: 'report', ok: true, case_id: 'c1', user_id: 'u1', substep_id: '3.2', message: '', started_at: 1000 });
-});
-
-test('a request to check the whole report: every report in full, and the request says what is asked', () => {
-  const request = prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: '', coherence: true }) });
-  assert.equal(request.kind, 'coherence');
-
-  const context = buildContext({ request, state, live, stepIds });
-  assert.equal(context.ok, true);
-  assert.equal(context.prompt, `Bevindingen tot nu toe:\n${report11}\n\n${report12}\n\nLaatste beurten van het gesprek:\nGebruiker: hallo\nBeleidskompas: dag\n\nVerzoek: controleer de samenhang van het rapport.`);
 });
 
 test('a typed message from the page keeps the substep the user is in', () => {
@@ -99,16 +86,16 @@ test('a title request is recognised in the message and in the system prompt, and
 
 // --- buildContext ---
 
-test('the context holds the factsheet of every earlier substep, the conversation and the request', () => {
+test('the context holds every report in full, the conversation and the request', () => {
   const request = prepare({ currentMessage: pageMessage({ substep_id: idOf('1.3'), message: '' }) });
   const context = buildContext({ request, state, live, stepIds });
 
   assert.equal(context.ok, true);
   assert.equal(context.conversation, 'Gebruiker: hallo\nBeleidskompas: dag');
-  assert.equal(context.findings, `${factsheet11}\n\n${factsheet12}`);
+  assert.equal(context.findings, `${report11}\n\n${report12}`);
   assert.equal(
     context.prompt,
-    `Bevindingen tot nu toe:\n${factsheet11}\n\n${factsheet12}\n\nLaatste beurten van het gesprek:\nGebruiker: hallo\nBeleidskompas: dag\n\nVerzoek: werk deelstap 1.3 uit.`,
+    `Bevindingen tot nu toe:\n${report11}\n\n${report12}\n\nLaatste beurten van het gesprek:\nGebruiker: hallo\nBeleidskompas: dag\n\nVerzoek: werk deelstap 1.3 uit.`,
   );
 });
 
@@ -126,23 +113,22 @@ test('the agents get the list of the documents the user added in the chat that a
   assert.equal(buildContext({ request, state, live, stepIds }).documents, '');
 });
 
-test('the agent of a step gets the substeps up to and including the one of a report, and all of them for a question: the substep at hand as its report, the others as their factsheet', () => {
+test('the agent of a step gets the reports up to and including the one of a report, and all of them for a question', () => {
   const later = {
     ...state,
     reports: { [idOf('2.1')]: { version: 1, text: 'Rapport 2.1' }, ...state.reports },
-    factsheets: { [idOf('2.1')]: { version: 1, text: 'Factsheet 2.1' }, ...state.factsheets },
   };
 
   const report = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: '' }) }), state: later, live, stepIds });
-  assert.equal(report.findings, `${factsheet11}\n\n${report12}`);
-  assert.ok(report.prompt.includes('Factsheet 2.1'), 'the orchestrator reads every substep');
+  assert.equal(report.findings, `${report11}\n\n${report12}`);
+  assert.ok(report.prompt.includes('Rapport 2.1'), 'the orchestrator reads every report');
 
   const question = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: 'Waarom?' }) }), state: later, live, stepIds });
-  assert.equal(question.findings, `${factsheet11}\n\n${report12}\n\nFactsheet 2.1`);
+  assert.equal(question.findings, `${report11}\n\n${report12}\n\nRapport 2.1`);
 });
 
 test('a report of a substep that is no longer in the template reaches no model', () => {
-  const withOld = { ...state, reports: { '1.1': { version: 1, text: 'Oud rapport' }, ...state.reports }, factsheets: { '1.1': { version: 1, text: 'Oud rapport' }, ...state.factsheets } };
+  const withOld = { ...state, reports: { '1.1': { version: 1, text: 'Oud rapport' }, ...state.reports } };
   for (const message of ['', 'Waarom?']) {
     const context = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message }) }), state: withOld, live, stepIds });
     assert.ok(!context.findings.includes('Oud rapport') && !context.prompt.includes('Oud rapport'));

@@ -475,14 +475,14 @@ function buildStepAgentWorkflow(step) {
 
     codeNode('Factsheet verwerken', at(11, 0), {
       functions: ['unwrapCodeBlock', 'sectionText', 'processFactsheet'],
-      run: `return [{ json: processFactsheet({ assignment: ${outputOf('Opdracht opbouwen')}, chain: $json }) }];`,
+      run: `return [{ json: processFactsheet({ assignment: ${outputOf('Opdracht opbouwen')}, saved: ${outputOf('Factsheet voorbereiden')}.saved, chain: $json }) }];`,
     }),
 
     storeNode('Factsheet opslaan', at(12, 0), {
       method: 'POST',
       caseId: '$json.case_id',
       casePath: '/factsheets',
-      body: { user_id: '$json.user_id', step_id: '$json.step_id', substep_id: '$json.substep_id', text: '$json.factsheet_text' },
+      body: { user_id: '$json.user_id', step_id: '$json.step_id', substep_id: '$json.substep_id', report_version: '$json.report_version', text: '$json.factsheet_text' },
     }),
 
     codeNode('Resultaat voor de orchestrator', at(13, 1), {

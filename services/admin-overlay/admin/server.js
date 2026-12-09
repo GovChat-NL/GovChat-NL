@@ -466,7 +466,6 @@ function normalizeBeleidskompasFlow(input) {
     orchestrator_prompt: textOrDefault(src.orchestrator_prompt, fallback.orchestrator_prompt),
     factsheet_prompt: textOrDefault(src.factsheet_prompt, fallback.factsheet_prompt),
     factsheet_guidelines: textOrDefault(src.factsheet_guidelines, fallback.factsheet_guidelines),
-    factsheet_example: textOrDefault(src.factsheet_example, fallback.factsheet_example),
     sources: normalizeTags(src.sources || fallback.sources),
     steps,
   };

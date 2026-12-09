@@ -48,10 +48,9 @@ const CONVERSATION_PROMPT_TEMPLATE = readPrompt('conversation-prompt.md');
 // {{steps}} is the list of step agents it can call.
 const ORCHESTRATOR_PROMPT_TEMPLATE = readPrompt('orchestrator-prompt.md');
 // The factsheet of a substep is made from its report (prompts/factsheet-prompt.md):
-// {{guidelines}} and {{example}} are the two texts below.
+// {{guidelines}} is the text below.
 const FACTSHEET_PROMPT_TEMPLATE = readPrompt('factsheet-prompt.md');
 const FACTSHEET_GUIDELINES = readPrompt('factsheet-guidelines.md');
-const FACTSHEET_EXAMPLE = readPrompt('factsheet-example.md');
 
 // One rule per line in rules.md.
 const COMMON_RULES = readPrompt('rules.md')
@@ -85,12 +84,10 @@ function extractSuppliedToken(headers) {
 // know about a request behind the visible text of the message, in a
 // markdown link definition with base64 JSON (composePrompt in
 // overlay/src/apps/beleidskompas/beleidskompas-api.js writes it):
-// the substep, the message the user typed just now, and whether the page
-// asks to check the coherence of the whole report. A markdown view does not show the definition, and what
+// the substep and the message the user typed just now. A markdown view does not show the definition, and what
 // the user typed sits inside the JSON, so it can never be mistaken for one
 // of those fields. A message that was typed means a conversation turn.
-// Without a message, the request is for the report of the substep, or for
-// the check of the whole report.
+// Without a message, the request is for the report of the substep.
 const REQUEST_META_LABEL = 'beleidskompas-request';
 
 /** Takes a message apart. `fromPage` says whether the message carries the
@@ -99,7 +96,7 @@ const REQUEST_META_LABEL = 'beleidskompas-request';
  *  the block. A part that is missing is ''. */
 function parsePageMessage(text) {
   const raw = String(text || '');
-  const parts = { fromPage: false, substepId: '', coherence: false, message: raw.trim(), shown: raw.trim() };
+  const parts = { fromPage: false, substepId: '', message: raw.trim(), shown: raw.trim() };
   const marker = `[${REQUEST_META_LABEL}]: data:application/json;base64,`;
   const idx = raw.lastIndexOf(marker);
   if (idx === -1) return parts;
@@ -115,7 +112,6 @@ function parsePageMessage(text) {
   parts.shown = raw.slice(0, idx).trim();
   parts.substepId = String(request.substep_id || '').trim();
   parts.message = String(request.message || '').trim();
-  parts.coherence = request.coherence === true;
   return parts;
 }
 
@@ -200,7 +196,6 @@ module.exports = {
   ORCHESTRATOR_PROMPT_TEMPLATE,
   FACTSHEET_PROMPT_TEMPLATE,
   FACTSHEET_GUIDELINES,
-  FACTSHEET_EXAMPLE,
   COMMON_RULES,
   toolCalls,
   nodeError,

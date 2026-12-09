@@ -29,12 +29,6 @@ test("composePrompt puts the substep and the message in a block behind the visib
   assert.deepEqual(report.request, { substep_id: "sub_k3x9q2m7", message: "" });
 });
 
-test("composePrompt for the check of the whole report says so in the block and in the visible text", () => {
-  const { visible, request } = readComposed(composePrompt({ substep: SUBSTEP, message: "", coherence: true }));
-  assert.equal(visible, "Samenhang van het rapport controleren");
-  assert.deepEqual(request, { substep_id: "sub_k3x9q2m7", message: "", coherence: true });
-});
-
 test("composePrompt keeps what the user typed as it is, also when it looks like a field", () => {
   const { request } = readComposed(composePrompt({ substep: SUBSTEP, message: "Wat vind je hiervan?\nCasus: eigenlijk fietspaden." }));
   assert.equal(request.message, "Wat vind je hiervan?\nCasus: eigenlijk fietspaden.");

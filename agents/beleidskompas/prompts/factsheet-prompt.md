@@ -5,6 +5,4 @@ Je krijgt het rapport van één deelstap. Schrijf het deel van de factsheet dat 
 Richtlijnen:
 {{guidelines}}
 
-Antwoord in markdown, zonder codeblok. Hieronder staat een voorbeeld van een complete factsheet. Volg de toon en de opbouw van het deel dat bij deze deelstap hoort.
-
-{{example}}
+Antwoord in markdown, zonder codeblok.

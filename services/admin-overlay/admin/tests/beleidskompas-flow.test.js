@@ -57,8 +57,7 @@ test("an empty kennisteam address means the default one, so the assistant always
 test("an empty prompt-like field means the seed text; the four steps are fixed", () => {
   const seed = normalizeBeleidskompasFlow({});
   assert.ok(seed.rules.includes("\n") && seed.report_prompt.includes("{{substeps}}"));
-  assert.ok(seed.factsheet_prompt.includes("{{guidelines}}") && seed.factsheet_prompt.includes("{{example}}") && seed.factsheet_guidelines);
-  assert.equal(normalizeBeleidskompasFlow({ factsheet_example: " Een voorbeeld. " }).factsheet_example, "Een voorbeeld.");
+  assert.ok(seed.factsheet_prompt.includes("{{guidelines}}") && seed.factsheet_guidelines);
   assert.ok(seed.steps[0].substeps[0].answer_format.startsWith("###"));
   const firstId = seed.steps[0].substeps[0].id;
   const flow = normalizeBeleidskompasFlow({

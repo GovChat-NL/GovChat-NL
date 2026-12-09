@@ -2,6 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
 
 const { completeDocument, exportDocument } = require("../lib/beleidskompas/export/complete-document");
 const { createBeleidskompasHandlers } = require("../lib/beleidskompas/cases/case-routes");
@@ -19,9 +20,9 @@ const state = {
   id: "conv-1",
   title: "Laadpalen",
   reports: {
-    // Out of order, and with the working sections of a report.
+    // Out of order.
     b: { text: report("### Noodzaak\nNodig [^2].") },
-    a: { text: report("### Samenvatting casus\nKort.\n\n### Wat is het probleem?\nHet probleem [^1].\n\n### Voortgang\n**Voortgang:** 75%\n\n### Redenering\n1. Stap.\n\n### Aannames en ontbrekende informatie\n- budget") },
+    a: { text: report("### Samenvatting casus\nKort.\n\n### Wat is het probleem?\nHet probleem [^1].\n\n### Aannames en ontbrekende informatie\n- budget") },
   },
   factsheets: { a: { text: report("### Probleem\nKort [^1].") } },
 };
@@ -31,14 +32,14 @@ const citations = [
   { number: 9, filename: "ongebruikt.pdf", location: "", page: 1, text: "x", quote_range: null },
 ];
 
-test("the complete Rapport has a chapter per step and a section per substep, in the order of the template, without the working sections", () => {
+test("the complete Rapport has a chapter per step and a section per substep, in the order of the template, with every section of the report", () => {
   const markdown = completeDocument({ flow, state, citations, kind: "rapport" });
   assert.equal(
     markdown,
     [
       "# Stap 1 · Publiek belang",
       "## 1.1 Probleem",
-      "### Wat is het probleem?\nHet probleem [^1].",
+      "### Samenvatting casus\nKort.\n\n### Wat is het probleem?\nHet probleem [^1].\n\n### Aannames en ontbrekende informatie\n- budget",
       "## 1.2 Interventie",
       "### Noodzaak\nNodig [^2].",
       "Dit is een concept.",
@@ -83,4 +84,16 @@ test("the export endpoint needs a LibreChat login and gives the file of a case o
   const answer = await handlers.myExport(request("user-a"));
   assert.deepEqual([answer.status, answer.body.filename, answer.body.content.toString()], [200, "rapport.docx", "docx"]);
   assert.deepEqual(asked.at(-1), { caseId: "conv-1", userId: "user-a" });
+});
+
+// pandoc and typst are in the admin container; `make test-beleidskompas-db` runs this there.
+const hasConverter = ["pandoc", "typst"].every((tool) => spawnSync(tool, ["--version"]).status === 0);
+
+test("pandoc makes a Word and a PDF file, and reads no file the text points to", { skip: !hasConverter && "needs pandoc and typst" }, async () => {
+  const linked = { ...state, reports: { a: { text: report("### Probleem\nTekst ![x](/etc/hostname) einde.") } } };
+  for (const [name, start] of [["rapport.docx", "PK"], ["rapport.pdf", "%PDF-"]]) {
+    const file = await exportDocument({ flow, state: linked, citations, name });
+    assert.equal(file.content.subarray(0, start.length).toString(), start, name);
+    assert.ok(!file.content.includes("word/media/"), name);
+  }
 });

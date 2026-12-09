@@ -23,9 +23,8 @@ function templateFor(step, template = DEFAULT_TEMPLATE) {
     report_prompt: REPORT_PROMPT_TEMPLATE,
     conversation_prompt: CONVERSATION_PROMPT_TEMPLATE,
     report_disclaimer: DISCLAIMER,
-    factsheet_prompt: 'Vat samen.\n{{guidelines}}\n{{example}}',
+    factsheet_prompt: 'Vat samen.\n{{guidelines}}',
     factsheet_guidelines: 'Kort.',
-    factsheet_example: 'Een voorbeeld.',
     step: stepFromTemplate(template, step.id),
   });
 }
@@ -140,7 +139,7 @@ test('the orchestrator gets the report as it was stored', () => {
   const processed = processReply({ assignment, agent });
   // The store put markers in place of the references the agent wrote.
   const saved = { version: 3, text: 'Het rapport met markers [^1].' };
-  const result = buildResult({ assignment, reply: processed, saved, factsheet: { version: 1, text: 'De factsheet.' } });
+  const result = buildResult({ assignment, reply: processed, saved, factsheet: { report_version: 3, text: 'De factsheet.' } });
   assert.deepEqual(result, {
     kind: 'report',
     step_id: 'stap1',
@@ -159,23 +158,25 @@ test('a report that could not be stored says so', () => {
   assert.deepEqual([result.saved, result.version, result.error], [false, null, 'Het rapport is gemaakt, maar opslaan is mislukt.']);
 });
 
-test('the factsheet is asked of the report as it was stored, with the prompt, the guidelines and the example of the template', () => {
+test('the factsheet is asked of the report as it was stored, with the prompt and the guidelines of the template', () => {
   const saved = { version: 3, text: 'Het rapport met markers [^1].' };
   const prepared = buildFactsheetAssignment({ assignment, saved });
 
   assert.equal(prepared.make, true);
-  assert.equal(prepared.system_prompt, `Vat samen.\nKort.\nEen voorbeeld.\n\n${FACTSHEET_CITING_INSTRUCTION}`);
+  assert.equal(prepared.system_prompt, `Vat samen.\nKort.\n\n${FACTSHEET_CITING_INSTRUCTION}`);
   assert.equal(prepared.user_prompt, 'Rapport van deelstap 1.2 (Overheidsinterventie):\n\nHet rapport met markers [^1].');
 
   assert.equal(buildFactsheetAssignment({ assignment, saved: { error: { message: 'HTTP 500' } } }).make, false);
 });
 
-test('the factsheet is stored with the step heading and the disclaimer, like the report, and a silent model gives no text to store', () => {
-  const processed = processFactsheet({ assignment, chain: { text: '```markdown\n### Interventie\nBeperkt [^1].\n```' } });
+test('the factsheet is stored with the step heading and the disclaimer, like the report, and with the version of its report; a silent model gives no text to store', () => {
+  const saved = { version: 3, text: 'Het rapport.' };
+  const processed = processFactsheet({ assignment, saved, chain: { text: '```markdown\n### Interventie\nBeperkt [^1].\n```' } });
   assert.deepEqual([processed.case_id, processed.user_id, processed.step_id, processed.substep_id], ['c1', 'u1', 'stap1', idOf('1.2')]);
+  assert.equal(processed.report_version, 3);
   assert.equal(processed.factsheet_text, `**Stap 1 · Publiek en provinciaal belang · 1.2 Overheidsinterventie**\n\n### Interventie\nBeperkt [^1].\n\n---\n${DISCLAIMER}`);
 
-  assert.equal(processFactsheet({ assignment, chain: { error: { message: 'LiteLLM 500' } } }).factsheet_text, '');
+  assert.equal(processFactsheet({ assignment, saved, chain: { error: { message: 'LiteLLM 500' } } }).factsheet_text, '');
 });
 
 test('a factsheet that was not made or not stored says so', () => {

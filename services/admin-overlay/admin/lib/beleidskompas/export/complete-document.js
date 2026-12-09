@@ -22,25 +22,13 @@ const CONTENT_TYPES = {
   pdf: "application/pdf",
 };
 
-// The sections of a report that are for working on a substep, not for the
-// complete Rapport. Their headings are fixed in the report prompt.
-const WORKING_SECTION = /^(samenvatting casus|voortgang|redenering|aannames)/i;
-
 /** The text of a substep as it goes in the complete document: without its
- *  step heading and disclaimer, and for a report without its working
- *  sections. */
-function sectionBody(text, kind) {
+ *  step heading and disclaimer. */
+function sectionBody(text) {
   let body = String(text || "").trim().replace(/^\*\*Stap [^\n]*\*\*\s*/, "");
   const footer = body.lastIndexOf("\n---\n");
   if (footer > -1) body = body.slice(0, footer);
-  if (kind !== "rapport") return body.trim();
-
-  // Each part starts at a heading; the text before the first heading stays.
-  return body
-    .split(/^(?=#{2,6}\s)/m)
-    .filter((part) => !WORKING_SECTION.test(part.replace(/^#{2,6}\s*/, "")))
-    .join("")
-    .trim();
+  return body.trim();
 }
 
 /** The complete document of `kind` ("rapport" or "factsheet") as markdown.
@@ -53,7 +41,7 @@ function completeDocument({ flow, state, citations, kind }) {
 
   flow.steps.forEach((step, stepIndex) => {
     const sections = (step.substeps || [])
-      .map((substep, position) => ({ label: `${stepIndex + 1}.${position + 1}`, title: substep.title, body: sectionBody((texts[substep.id] || {}).text, kind) }))
+      .map((substep, position) => ({ label: `${stepIndex + 1}.${position + 1}`, title: substep.title, body: sectionBody((texts[substep.id] || {}).text) }))
       .filter((section) => section.body);
     if (!sections.length) return;
     parts.push(`# Stap ${stepIndex + 1} · ${step.title}`);
@@ -84,7 +72,10 @@ async function convert(markdown, { format, title }) {
     // The texts are written for the page: a heading or a list can follow a
     // line directly, and a line break is a line break.
     const from = "markdown-blank_before_header+lists_without_preceding_blankline+hard_line_breaks-raw_html-raw_tex";
-    const args = [input, "-f", from, "-o", output, "--metadata", `title=${title}`, "--metadata", "lang=nl"];
+    // The text may point to a file or an address, in an image. --sandbox keeps
+    // pandoc from reading it, and the filter takes the image out, so typst
+    // does not read it either.
+    const args = [input, "--sandbox", "--lua-filter", path.join(__dirname, "no-images.lua"), "-f", from, "-o", output, "--metadata", `title=${title}`, "--metadata", "lang=nl"];
     // typst needs a font by name; this one comes with typst itself.
     if (format === "pdf") args.push("--pdf-engine=typst", "-V", "mainfont=Libertinus Serif");
     await promisify(execFile)("pandoc", args, { timeout: 120000 });

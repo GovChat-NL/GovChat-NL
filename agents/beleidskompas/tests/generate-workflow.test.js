@@ -119,7 +119,6 @@ const live = { version_id: 'v1', flow: DEFAULT_TEMPLATE, settings: { default_mod
 const state = {
   id: 'c1',
   reports: { [idOf('1.1')]: { version: 1, text: '### Probleemdefinitie\n**Probleem:** x\n\n---\nDisclaimer' } },
-  factsheets: { [idOf('1.1')]: { version: 1, text: '### Probleem\nKort x.' } },
   turns: [],
 };
 
@@ -130,13 +129,13 @@ test('a request for a report passes through the Code nodes of the orchestrator a
   const context = runCode(orchestrator, 'Gegevens voor de agents klaarzetten', state, { 'Verzoek voorbereiden': request, 'Template ophalen': live });
   assert.equal(context.ok, true);
   assert.ok(context.prompt.endsWith('Verzoek: werk deelstap 2.1 uit.'));
-  assert.equal(context.findings, state.factsheets[idOf('1.1')].text);
+  assert.equal(context.findings, state.reports[idOf('1.1')].text);
 
   // What the orchestrator's tool call hands the agent of step 2.
   const toolInput = { substep_label: '2.1', assignment: 'uitwerken', case_id: context.case_id, user_id: context.user_id, findings: context.findings, conversation: context.conversation, template: context.step_templates.stap2 };
   const assignment = runCode(agents[1], 'Opdracht opbouwen', toolInput);
   assert.deepEqual([assignment.mode, assignment.step_id, assignment.model], ['report', 'stap2', 'een-model']);
-  assert.ok(assignment.user_prompt.includes(`Bevindingen tot nu toe:\n${state.factsheets[idOf('1.1')].text}`));
+  assert.ok(assignment.user_prompt.includes(`Bevindingen tot nu toe:\n${state.reports[idOf('1.1')].text}`));
 
   const agentReply = { output: '### Rolbepaling\n**Oordeel:** regisserend\n\n### Aannames en ontbrekende informatie\n- budget onbekend' };
   const reply = runCode(agents[1], 'Antwoord verwerken', agentReply, { 'Opdracht opbouwen': assignment });
@@ -146,10 +145,12 @@ test('a request for a report passes through the Code nodes of the orchestrator a
   // The factsheet is made of the stored report, and stored too.
   const prepared = runCode(agents[1], 'Factsheet voorbereiden', saved, { 'Opdracht opbouwen': assignment });
   assert.deepEqual([prepared.make, prepared.user_prompt.endsWith(saved.text)], [true, true]);
-  const factsheet = runCode(agents[1], 'Factsheet verwerken', { text: '### Rol\nRegisserend.' }, { 'Opdracht opbouwen': assignment });
+  const factsheet = runCode(agents[1], 'Factsheet verwerken', { text: '### Rol\nRegisserend.' }, { 'Opdracht opbouwen': assignment, 'Factsheet voorbereiden': prepared });
   assert.ok(factsheet.factsheet_text.includes('### Rol\nRegisserend.'));
+  // It is stored with the version of the report it was made of.
+  assert.equal(factsheet.report_version, saved.version);
   const earlier = { 'Opdracht opbouwen': assignment, 'Antwoord verwerken': reply, 'Factsheet voorbereiden': prepared };
-  const result = runCode(agents[1], 'Resultaat voor de orchestrator', { version: 1, text: factsheet.factsheet_text }, earlier);
+  const result = runCode(agents[1], 'Resultaat voor de orchestrator', { report_version: 1, text: factsheet.factsheet_text }, earlier);
   assert.deepEqual([result.kind, result.saved, result.report, result.error], ['report', true, saved.text, null]);
 
   // A report that could not be stored gets no factsheet.

@@ -79,7 +79,7 @@ test("getCase passes the case, the user from the query and the turn limit to the
 });
 
 test("the writes take the user and the fields from the body", async () => {
-  const repository = fakeRepository({ setCaseText: { version: 1, unchanged: false }, addReport: { version: 2 }, addFactsheet: { version: 4 }, addTurn: { seq: 3 }, setTitle: undefined });
+  const repository = fakeRepository({ setCaseText: { version: 1, unchanged: false }, addReport: { version: 2 }, addFactsheet: { report_version: 2 }, addTurn: { seq: 3 }, setTitle: undefined });
   // Stands in for the citations: it puts a marker in place of the reference.
   const storeCitations = async ({ caseId, stepId, text }) => ({ text: `${text.replace(' [5: "Zin."]', "")} [^1] (${caseId}, ${stepId})` });
   const handlers = createBeleidskompasHandlers({ repository, internalToken: TOKEN, storeCitations });
@@ -95,9 +95,9 @@ test("the writes take the user and the fields from the body", async () => {
   assert.deepEqual(repository.calls[2].args, { caseId: "conv-1", userId: "user-a", substepId: "1.1", text: "Rapport [^1] (conv-1, stap1)", retrievalTrace: { x: 1 } });
 
   // The factsheet of that report is stored on its own, with its markers checked like those of a report.
-  const factsheet = await handlers.addFactsheet(withToken({ params: { id: "conv-1" }, body: { user_id: "user-a", step_id: "stap1", substep_id: "1.1", text: "Kort" } }));
-  assert.deepEqual(factsheet, { status: 200, body: { version: 4, text: "Kort [^1] (conv-1, stap1)" } });
-  assert.deepEqual(repository.calls[3], { name: "addFactsheet", args: { caseId: "conv-1", userId: "user-a", substepId: "1.1", text: "Kort [^1] (conv-1, stap1)" } });
+  const factsheet = await handlers.addFactsheet(withToken({ params: { id: "conv-1" }, body: { user_id: "user-a", step_id: "stap1", substep_id: "1.1", report_version: 2, text: "Kort" } }));
+  assert.deepEqual(factsheet, { status: 200, body: { report_version: 2, text: "Kort [^1] (conv-1, stap1)" } });
+  assert.deepEqual(repository.calls[3], { name: "addFactsheet", args: { caseId: "conv-1", userId: "user-a", substepId: "1.1", reportVersion: 2, text: "Kort [^1] (conv-1, stap1)" } });
 
   const turn = await handlers.addTurn(withToken({ params: { id: "conv-1" }, body: { user_id: "user-a", role: "assistant", step_id: "stap3", asked_from: "1.1", text: "Antwoord" } }));
   assert.deepEqual(turn, { status: 200, body: { seq: 3 } });

@@ -152,7 +152,7 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
       handle(req, async () => {
         const caseId = p(req).id;
         const cited = await storeCitations({ caseId, stepId: b(req).step_id, text: b(req).text });
-        const saved = await repository.addFactsheet({ caseId, userId: userOf(req), substepId: b(req).substep_id, text: cited.text });
+        const saved = await repository.addFactsheet({ caseId, userId: userOf(req), substepId: b(req).substep_id, reportVersion: b(req).report_version, text: cited.text });
         return { ...saved, text: cited.text };
       }),
 
