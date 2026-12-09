@@ -426,12 +426,14 @@ function normalizeBeleidskompasFlow(input) {
   const src = input && typeof input === "object" ? input : {};
   const stepsRaw = Array.isArray(src.steps) ? src.steps : fallback.steps;
 
-  // The four steps are fixed (the SiS 4.0 pillars): a saved step is matched by id, the rest is dropped.
-  const steps = fallback.steps.map((fb, idx) => {
-    const step = stepsRaw.find((s) => s && String(s.id || "").trim() === fb.id) || {};
+  // The steps are the saved ones, in their order. A step with the id of a seed step gets the seed
+  // texts where its own are missing. A step without an id is left out, like a substep.
+  const steps = stepsRaw.filter((s) => String(s?.id || "").trim()).map((step, idx) => {
+    const id = String(step.id).trim();
+    const fb = fallback.steps.find((d) => d.id === id) || { title: `Stap ${idx + 1}`, substeps: [] };
     const substepsRaw = Array.isArray(step.substeps) ? step.substeps : fb.substeps;
     return {
-      id: fb.id,
+      id,
       nr: idx + 1,
       title: String(step.title || fb.title).trim() || fb.title,
       // An empty string is the admin's choice; defaults only fill fields that are missing.
