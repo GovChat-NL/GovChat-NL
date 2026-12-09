@@ -45,7 +45,11 @@ function createTemplateService({ pool, templates, documents }) {
       for (const step of snapshot.steps || []) {
         step.document_ids = (step.document_ids || []).map((documentId) => storedIds.get(String(documentId)) || String(documentId));
       }
-      return templates.insertTemplate(db, name, snapshot);
+      // A name that is taken gets a number, so the picker can tell the two apart.
+      const base = String(name || "").trim(), taken = new Set((await db.query("SELECT name FROM templates")).rows.map((r) => r.name));
+      let title = base;
+      for (let n = 2; taken.has(title); n++) title = `${base} (${n})`;
+      return templates.insertTemplate(db, title, snapshot);
     });
     return templates.getTemplate(templateId);
   }

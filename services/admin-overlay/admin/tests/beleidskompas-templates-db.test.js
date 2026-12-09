@@ -145,6 +145,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     const imported = (await api.importState({ ...exported, name: "Imported" })).template;
     assert.equal(imported.live_version_id, null);
     assert.equal(imported.versions[0].snapshot.steps[0].document_ids[0], document.id);
+    assert.equal((await api.importState({ ...exported, name: "Imported" })).template.name, "Imported (2)", "a taken name gets a number");
     await api.saveSettings({ retention_days: 30 });
     repository = createTemplateRepository(pool, { retention_days: 365 });
     assert.equal((await api.getState()).state.settings.retention_days, 30);
