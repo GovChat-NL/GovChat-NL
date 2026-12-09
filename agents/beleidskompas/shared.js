@@ -86,6 +86,15 @@ function extractSuppliedToken(headers) {
 // Without a message, the request is for the report of the substep.
 const REQUEST_META_LABEL = 'beleidskompas-request';
 
+// Starts the last line of the text of a failure; the code of the failure
+// follows it. The page knows a failure by it
+// and shows it in its notice, not in the chat (it gets the line through
+// steps.json). Markdown reads it as a link definition and shows nothing.
+const FAILURE_MARKER = '[beleidskompas-error]: #';
+// The same for a warning that comes with an answer: the answer stands before
+// this line, the code and the text of the warning after it.
+const WARNING_MARKER = '[beleidskompas-warning]: #';
+
 /** Takes a message apart. `fromPage` says whether the message carries the
  *  block of the page; without it the message was typed in LibreChat's own
  *  chat and all of it is the message. `shown` is the visible text, without
@@ -180,6 +189,8 @@ module.exports = {
   DISCLAIMER,
   TITLE_REQUEST_MARKER,
   REQUEST_META_LABEL,
+  FAILURE_MARKER,
+  WARNING_MARKER,
   extractSuppliedToken,
   parsePageMessage,
   isTitleRequest,
