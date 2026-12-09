@@ -23,8 +23,7 @@ function templateFor(step, template = DEFAULT_TEMPLATE) {
     report_prompt: REPORT_PROMPT_TEMPLATE,
     conversation_prompt: CONVERSATION_PROMPT_TEMPLATE,
     report_disclaimer: DISCLAIMER,
-    factsheet_prompt: 'Vat samen.\n{{guidelines}}',
-    factsheet_guidelines: 'Kort.',
+    factsheet_prompt: 'Vat samen.',
     step: stepFromTemplate(template, step.id),
   });
 }
@@ -158,12 +157,12 @@ test('a report that could not be stored says so', () => {
   assert.deepEqual([result.saved, result.version, result.error], [false, null, 'Het rapport is gemaakt, maar opslaan is mislukt.']);
 });
 
-test('the factsheet is asked of the report as it was stored, with the prompt and the guidelines of the template', () => {
+test('the factsheet is asked of the report as it was stored, with the prompt of the template', () => {
   const saved = { version: 3, text: 'Het rapport met markers [^1].' };
   const prepared = buildFactsheetAssignment({ assignment, saved });
 
   assert.equal(prepared.make, true);
-  assert.equal(prepared.system_prompt, `Vat samen.\nKort.\n\n${FACTSHEET_CITING_INSTRUCTION}`);
+  assert.equal(prepared.system_prompt, `Vat samen.\n\n${FACTSHEET_CITING_INSTRUCTION}`);
   assert.equal(prepared.user_prompt, 'Rapport van deelstap 1.2 (Overheidsinterventie):\n\nHet rapport met markers [^1].');
 
   assert.equal(buildFactsheetAssignment({ assignment, saved: { error: { message: 'HTTP 500' } } }).make, false);

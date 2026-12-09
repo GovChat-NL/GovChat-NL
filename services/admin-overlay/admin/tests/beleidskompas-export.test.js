@@ -22,9 +22,8 @@ const state = {
   reports: {
     // Out of order.
     b: { text: report("### Noodzaak\nNodig [^2].") },
-    a: { text: report("### Samenvatting casus\nKort.\n\n### Wat is het probleem?\nHet probleem [^1].\n\n### Aannames en ontbrekende informatie\n- budget") },
+    a: { factsheet: report("### Probleem\nKort [^1]."), text: report("### Samenvatting casus\nKort.\n\n### Wat is het probleem?\nHet probleem [^1].\n\n### Aannames en ontbrekende informatie\n- budget") },
   },
-  factsheets: { a: { text: report("### Probleem\nKort [^1].") } },
 };
 const citations = [
   { number: 1, filename: "kader.pdf", location: "", page: 3, text: "Er is  een\nprovinciaal belang. En meer.", quote_range: { start: 0, end: 30 } },
@@ -64,7 +63,7 @@ test("a document is asked for by its file name, and is made of the markdown with
   assert.deepEqual(asked, [["# Stap 1", { format: "pdf", title: "Factsheet · Laadpalen" }]]);
 
   await assert.rejects(exportDocument({ flow, state, citations, name: "rapport.md" }, { convert }), { status: 404 });
-  await assert.rejects(exportDocument({ flow, state: { reports: {}, factsheets: {} }, citations, name: "rapport.docx" }, { convert }), { status: 404 });
+  await assert.rejects(exportDocument({ flow, state: { reports: {} }, citations, name: "rapport.docx" }, { convert }), { status: 404 });
 });
 
 test("the export endpoint needs a LibreChat login and gives the file of a case of that user", async () => {

@@ -58,12 +58,8 @@ export function renderFlow({ store, render, markDirty }) {
     text(flow, "report_disclaimer", 2, "Staat onder elk stapresultaat."),
   );
 
-  // The factsheet of a substep is made of its report, with these two texts.
-  const factsheet = card(
-    "Factsheet",
-    text(flow, "factsheet_prompt", 10, "Prompt waarmee van het rapport van een deelstap de factsheet wordt gemaakt; standaard uit prompts/factsheet-prompt.md. Plaatshouder: {{guidelines}}."),
-    text(flow, "factsheet_guidelines", 6, "Richtlijnen voor de factsheet; komen op de plaats van {{guidelines}}."),
-  );
+  // The factsheet of a substep is made of its report, with this prompt.
+  const factsheet = card("Factsheet", text(flow, "factsheet_prompt", 10, "Prompt waarmee van het rapport van een deelstap de factsheet wordt gemaakt; standaard uit prompts/factsheet-prompt.md."));
 
   return { content: h("div", { class: "stack" }, notice, rules, prompts, factsheet, list) };
 }
@@ -75,7 +71,6 @@ const LABELS = {
   orchestrator_prompt: "Orchestrator prompt",
   report_disclaimer: "Disclaimer onder stapresultaat",
   factsheet_prompt: "Factsheet prompt",
-  factsheet_guidelines: "Richtlijnen",
 };
 
 function stepEditor(step, { store, markDirty, render }) {

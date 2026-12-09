@@ -160,7 +160,7 @@ function buildAssignment({ input }) {
       user_prompt: buildUserPrompt({ input: given, task: `Opdracht: werk deelstap ${substep.label} (${substep.title}) uit.` }),
       // The instruction for the factsheet, which is made from the report once it is stored.
       factsheet_prompt:
-        String(template.factsheet_prompt || '').replaceAll('{{guidelines}}', String(template.factsheet_guidelines || '')) + `\n\n${FACTSHEET_CITING_INSTRUCTION}`,
+        `${String(template.factsheet_prompt || '')}\n\n${FACTSHEET_CITING_INSTRUCTION}`,
     };
   }
 

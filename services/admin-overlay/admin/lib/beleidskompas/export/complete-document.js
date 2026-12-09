@@ -36,12 +36,12 @@ function sectionBody(text) {
  *  `citations` the citations of the case. A substep without a text is left
  *  out; without any text the document is empty. */
 function completeDocument({ flow, state, citations, kind }) {
-  const texts = (kind === "rapport" ? state.reports : state.factsheets) || {};
+  const field = kind === "rapport" ? "text" : "factsheet";
   const parts = [];
 
   flow.steps.forEach((step, stepIndex) => {
     const sections = (step.substeps || [])
-      .map((substep, position) => ({ label: `${stepIndex + 1}.${position + 1}`, title: substep.title, body: sectionBody((texts[substep.id] || {}).text) }))
+      .map((substep, position) => ({ label: `${stepIndex + 1}.${position + 1}`, title: substep.title, body: sectionBody((state.reports[substep.id] || {})[field]) }))
       .filter((section) => section.body);
     if (!sections.length) return;
     parts.push(`# Stap ${stepIndex + 1} · ${step.title}`);

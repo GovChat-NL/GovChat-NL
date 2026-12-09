@@ -13,7 +13,6 @@ const {
   CONVERSATION_PROMPT_TEMPLATE,
   ORCHESTRATOR_PROMPT_TEMPLATE,
   FACTSHEET_PROMPT_TEMPLATE,
-  FACTSHEET_GUIDELINES,
   COMMON_RULES,
   DISCLAIMER,
 } = require('./shared');
@@ -61,7 +60,6 @@ const DEFAULT_TEMPLATE = {
   conversation_prompt: CONVERSATION_PROMPT_TEMPLATE,
   orchestrator_prompt: ORCHESTRATOR_PROMPT_TEMPLATE,
   factsheet_prompt: FACTSHEET_PROMPT_TEMPLATE,
-  factsheet_guidelines: FACTSHEET_GUIDELINES,
   sources: [
     'SiS 4.0 Strategisch kader',
     'SiS 4.0 Uitvoeringskader',

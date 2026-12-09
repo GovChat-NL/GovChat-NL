@@ -212,7 +212,6 @@ function buildContext({ request, state, live, stepIds }) {
       conversation_prompt: String(flow.conversation_prompt || ''),
       report_disclaimer: String(flow.report_disclaimer || ''),
       factsheet_prompt: String(flow.factsheet_prompt || ''),
-      factsheet_guidelines: String(flow.factsheet_guidelines || ''),
       step,
     });
   }

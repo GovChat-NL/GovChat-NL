@@ -37,10 +37,9 @@ test("composePrompt keeps what the user typed as it is, also when it looks like 
 test("readCaseState turns the state from the store into the cards and the chat", () => {
   const read = readCaseState({
     reports: {
-      "1.1": { text: "## Samenvatting\nEen.", retrieval_trace: { algorithm: "hybrid" }, created_at: "2026-11-08T10:00:00.000Z" },
+      "1.1": { text: "## Samenvatting\nEen.", factsheet: "## Kort\nEen.", retrieval_trace: { algorithm: "hybrid" }, created_at: "2026-11-08T10:00:00.000Z" },
       "1.2": { text: "## Samenvatting\nTwee.", retrieval_trace: null, created_at: "2026-11-08T10:05:00.000Z" },
     },
-    factsheets: { "1.1": { text: "## Kort\nEen.", created_at: "2026-11-08T10:00:30.000Z" } },
     turns: [
       { seq: 1, role: "user", step_id: null, asked_from: "1.1", text: "Hoezo?", created_at: "2026-11-08T10:01:00.000Z" },
       { seq: 2, role: "assistant", step_id: "stap3", asked_from: "1.1", text: "Daarom.", created_at: "2026-11-08T10:02:00.000Z" },

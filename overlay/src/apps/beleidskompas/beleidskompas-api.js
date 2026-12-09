@@ -305,8 +305,7 @@ export function readCaseState(state) {
   let newest = "";
   for (const [substepId, report] of Object.entries(state?.reports || {})) {
     const updatedAt = String(report.created_at || "");
-    const factsheetText = String(state.factsheets?.[substepId]?.text || "");
-    results[substepId] = { report_text: String(report.text || ""), factsheet_text: factsheetText, retrieval_trace: report.retrieval_trace || null, updated_at: updatedAt };
+    results[substepId] = { report_text: String(report.text || ""), factsheet_text: String(report.factsheet || ""), retrieval_trace: report.retrieval_trace || null, updated_at: updatedAt };
     if (updatedAt >= newest) {
       newest = updatedAt;
       lastReportSubstepId = substepId;

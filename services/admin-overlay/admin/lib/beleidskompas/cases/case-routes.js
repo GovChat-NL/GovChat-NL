@@ -120,7 +120,7 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
     getCase: (req) =>
       handle(req, async () => {
         const state = await repository.getState({ caseId: p(req).id, userId: userOf(req), maxTurns: q(req).max_turns });
-        return state || { id: p(req).id, case_text: null, reports: {}, factsheets: {}, turns: [] };
+        return state || { id: p(req).id, case_text: null, reports: {}, turns: [] };
       }),
 
     setText: (req) => handle(req, () => repository.setCaseText({ caseId: p(req).id, userId: userOf(req), text: b(req).text })),

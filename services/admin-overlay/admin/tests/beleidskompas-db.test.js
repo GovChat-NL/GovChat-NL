@@ -39,11 +39,11 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     assert.deepEqual(await repository.addReport({ caseId: "conv-1", userId: "user-a", substepId: "1.1", text: "Rapport 1.1 v2" }), { version: 2 });
     assert.deepEqual(await repository.addReport({ caseId: "conv-1", userId: "user-a", substepId: "1.2", text: "Rapport 1.2" }), { version: 1 });
 
-    // The factsheet of a substep is kept apart from its report, with the version of the report it was made of.
+    // The factsheet of a substep is kept with the version of the report it was made of.
     assert.deepEqual(await repository.addFactsheet({ caseId: "conv-1", userId: "user-a", substepId: "1.1", reportVersion: 1, text: "Factsheet 1.1 v1" }), { report_version: 1 });
     assert.deepEqual(await repository.addFactsheet({ caseId: "conv-1", userId: "user-a", substepId: "1.1", reportVersion: 2, text: "Factsheet 1.1 v2" }), { report_version: 2 });
     await assert.rejects(repository.addFactsheet({ caseId: "conv-1", userId: "user-b", substepId: "1.1", reportVersion: 1, text: "x" }), (err) => err.status === 403);
-    await assert.rejects(repository.addFactsheet({ caseId: "conv-1", userId: "user-a", substepId: "1.1", text: "x" }), (err) => err.status === 400);
+    await assert.rejects(repository.addFactsheet({ caseId: "conv-1", userId: "user-a", substepId: "1.1", reportVersion: 9, text: "x" }), (err) => err.status === 404);
 
     assert.deepEqual(await repository.addTurn({ caseId: "conv-1", userId: "user-a", role: "user", askedFrom: "1.1", text: "Welke instrumenten?" }), { seq: 1 });
     assert.deepEqual(await repository.addTurn({ caseId: "conv-1", userId: "user-a", role: "assistant", stepId: "stap3", askedFrom: "1.1", text: "Subsidie of verordening." }), { seq: 2 });
@@ -56,10 +56,10 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     assert.deepEqual(Object.keys(state.reports).sort(), ["1.1", "1.2"]);
     assert.equal(state.reports["1.1"].version, 2, "the newest version of a report counts");
     assert.equal(state.reports["1.1"].text, "Rapport 1.1 v2");
-    assert.deepEqual(Object.entries(state.factsheets).map(([id, f]) => [id, f.text]), [["1.1", "Factsheet 1.1 v2"]]);
+    assert.deepEqual([state.reports["1.1"].factsheet, state.reports["1.2"].factsheet], ["Factsheet 1.1 v2", null]);
     // A report that is newer than the factsheet has no factsheet.
     await repository.addReport({ caseId: "conv-1", userId: "user-a", substepId: "1.1", text: "Rapport 1.1 v3" });
-    assert.deepEqual((await repository.getState({ caseId: "conv-1", userId: "user-a" })).factsheets, {});
+    assert.equal((await repository.getState({ caseId: "conv-1", userId: "user-a" })).reports["1.1"].factsheet, null);
     assert.deepEqual(state.turns.map((t) => [t.seq, t.role, t.step_id]), [[1, "user", null], [2, "assistant", "stap3"]]);
 
     const lastTurnOnly = await repository.getState({ caseId: "conv-1", userId: "user-a", maxTurns: 1 });

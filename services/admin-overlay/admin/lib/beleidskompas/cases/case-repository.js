@@ -91,22 +91,17 @@ function createCaseRepository(query) {
     return { version: rows[0].version };
   }
 
-  /** Stores the factsheet of a substep, the short version of its report,
-   *  with the version of the report it was made of. */
+  /** Stores the factsheet of a report, its short version, with the version
+   *  of the report it was made of. */
   async function addFactsheet({ caseId, userId, substepId, reportVersion, text }) {
     const substep = requireText(substepId, "substep id");
     const content = requireText(text, "factsheet text");
-    if (!Number.isInteger(reportVersion)) throw new HttpError(400, "report version is required");
     const { id } = await ensureCase({ id: caseId, userId });
-    await withOneRetry(() =>
-      query(
-        `INSERT INTO factsheets (case_id, substep_id, report_version, text) VALUES ($1, $2, $3, $4)
-         ON CONFLICT (case_id, substep_id, report_version) DO UPDATE SET text = EXCLUDED.text, created_at = now()`,
-        [id, substep, reportVersion, content],
-      ),
+    const { rows } = await withOneRetry(() =>
+      query("UPDATE reports SET factsheet = $4 WHERE case_id = $1 AND substep_id = $2 AND version = $3 RETURNING version", [id, substep, reportVersion, content]),
     );
-    await touch(id);
-    return { report_version: reportVersion };
+    if (!rows.length) throw new HttpError(404, "Unknown report");
+    return { report_version: rows[0].version };
   }
 
   /** Appends a turn to the conversation of the case: what the user typed
@@ -137,23 +132,17 @@ function createCaseRepository(query) {
   }
 
   /** The state of a case: the case row, the newest case text, the newest
-   *  report per substep with the factsheet that was made of it, and the conversation (the last `maxTurns` turns, in
+   *  report per substep, with its factsheet when it has one, and the conversation (the last `maxTurns` turns, in
    *  order). Null when there is no such case for this user. */
   async function getState({ caseId, userId, maxTurns }) {
     const row = await ownedCase(requireText(caseId, "case id"), requireText(userId, "user id"));
     if (!row) return null;
     const limit = Math.max(1, Number.parseInt(String(maxTurns || 200), 10) || 200);
-    const [texts, reports, factsheets, turns, documents] = await Promise.all([
+    const [texts, reports, turns, documents] = await Promise.all([
       query("SELECT version, text, created_at FROM case_texts WHERE case_id = $1 ORDER BY version DESC LIMIT 1", [row.id]),
       query(
-        `SELECT DISTINCT ON (substep_id) substep_id, version, text, retrieval_trace, created_at
+        `SELECT DISTINCT ON (substep_id) substep_id, version, text, factsheet, retrieval_trace, created_at
          FROM reports WHERE case_id = $1 ORDER BY substep_id, version DESC`,
-        [row.id],
-      ),
-      // Only the factsheet of the newest report of a substep.
-      query(
-        `SELECT f.substep_id, f.text, f.created_at FROM factsheets f
-         WHERE f.case_id = $1 AND f.report_version = (SELECT MAX(version) FROM reports r WHERE r.case_id = f.case_id AND r.substep_id = f.substep_id)`,
         [row.id],
       ),
       query(
@@ -170,6 +159,7 @@ function createCaseRepository(query) {
       byId[r.substep_id] = {
         version: r.version,
         text: r.text,
+        factsheet: r.factsheet,
         retrieval_trace: r.retrieval_trace || null,
         created_at: r.created_at,
       };
@@ -182,7 +172,6 @@ function createCaseRepository(query) {
       updated_at: row.updated_at,
       case_text: texts.rows[0] ? { version: texts.rows[0].version, text: texts.rows[0].text, created_at: texts.rows[0].created_at } : null,
       reports: byId,
-      factsheets: Object.fromEntries(factsheets.rows.map((f) => [f.substep_id, { text: f.text, created_at: f.created_at }])),
       documents: documents.rows,
       turns: turns.rows.map((t) => ({ seq: t.seq, role: t.role, step_id: t.step_id, asked_from: t.asked_from, text: t.text, created_at: t.created_at })),
     };
