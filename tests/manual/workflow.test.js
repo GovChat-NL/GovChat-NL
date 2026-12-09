@@ -29,7 +29,7 @@ test("published prompts point to the real manual entrypoints and distinguish loo
   assert.match(patch, /bottom-0 right-0.*data-govchat-manual-slot="mobile"/);
 });
 test("manual guidance upgrades every previous prompt in place without duplicate rules", () => {
-  for (const previous of [builder.LEGACY_RULE, builder.PREVIOUS_RULE, builder.PREVIOUS_CURRENT_RULE]) {
+  for (const previous of [builder.LEGACY_RULE, builder.PREVIOUS_RULE, builder.PREVIOUS_CURRENT_RULE, builder.PREVIOUS_LOOKUP_RULE]) {
     for (const userRule of [builder.PREVIOUS_USER_RULE, builder.PREVIOUS_CURRENT_USER_RULE]) {
       for (const dynamic of [false, true]) {
         const old = "Organisatiebeleid " + previous + " " + userRule + "\n[govchat-stream-id:abc]";
@@ -46,6 +46,45 @@ test("manual guidance upgrades every previous prompt in place without duplicate 
         const before = JSON.stringify(graph); builder.applyManualTool(graph);
         assert.equal(JSON.stringify(graph), before);
       }
+    }
+  }
+});
+test("published manual tool contract bounds recovery and requires revision-bound full passages", () => {
+  const workflow = JSON.parse(fs.readFileSync(path.join(__dirname, "../../agents/n8n/workflows/algemeen/orchestrator-litellm.json"), "utf8"))[0];
+  const tool = workflow.nodes.find(n => n.id === "ToolManual");
+  assert.ok(tool.parameters.toolDescription.includes(builder.SEARCH_RULE));
+  assert.match(tool.parameters.toolDescription, /alle zoekwoorden moeten in dezelfde passage voorkomen/);
+  assert.match(tool.parameters.toolDescription, /één kernwoord.*niet meerdere synoniemen/);
+  assert.match(tool.parameters.toolDescription, /foutcode of foutmelding wel eerst exact en volledig/);
+  assert.match(tool.parameters.toolDescription, /geheel getal van 1–8; gebruik nooit limit 10/);
+  assert.match(tool.parameters.toolDescription, /hoogstens twee extra zoekopdrachten/);
+  assert.match(tool.parameters.toolDescription, /INVALID_INPUT is een afgewezen aanvraag, geen zoekresultaat/);
+  assert.match(tool.parameters.toolDescription, /binnen hetzelfde maximum van twee extra zoekopdrachten/);
+  assert.match(tool.parameters.toolDescription, /eenmaal de actuele inhoudsopgave/);
+  assert.match(tool.parameters.toolDescription, /altijd de volledige passage.*action get.*ontvangen ID.*ontvangen revisie/);
+  assert.match(tool.parameters.toolDescription, /zoeksnippet of inhoudsopgave is geen volledige inhoudsbron/);
+  assert.match(tool.parameters.toolDescription, /geen garantie/);
+  const requested = [];
+  const body = new Function("$fromAI", "return " + tool.parameters.jsonBody.slice(3, -2));
+  const request = '{"action":"search","query":"kennisgrens","limit":5}';
+  assert.equal(body((...args) => { requested.push(args); return request; }), request);
+  assert.match(requested[0][1], /limit weglaten \(5\) of geheel getal 1–8/);
+  assert.match(requested[0][1], /geen lijst synoniemen/);
+  for (const agent of workflow.nodes.filter(n => ["AIAgentOrchestrator", "AIAgentAuthorizedMcp", "AIAgentInternal"].includes(n.id))) {
+    assert.ok(agent.parameters.options.systemMessage.includes(builder.SEARCH_RULE));
+  }
+});
+test("search-only hot update preserves newer organization guidance and final stream marker", () => {
+  for (const dynamic of [false, true]) {
+    for (const stream of ["", "\n[govchat-stream-id:test-stream]"]) {
+      const original = "Nieuw organisatiebeleid en bronselectie blijven ongewijzigd." + stream;
+      const expression = dynamic ? "={{ " + JSON.stringify(original) + " }}" : original;
+      const updated = builder.appendSearchRule(expression);
+      const output = dynamic ? new Function("return " + updated.slice(3, -2))() : updated;
+      const expected = stream ? original.slice(0, -stream.length) + " " + builder.SEARCH_RULE + stream : original + " " + builder.SEARCH_RULE;
+      assert.equal(output, expected);
+      assert.equal(builder.appendSearchRule(updated), updated);
+      assert.equal(output.split(builder.SEARCH_RULE).length - 1, 1);
     }
   }
 });
