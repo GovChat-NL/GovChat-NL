@@ -67,7 +67,7 @@ Optioneel:
   2. Open n8n met `make n8n-open` (op de server bereikbaar via een SSH-tunnel naar poort 5678) en log in met `N8N_OWNER_EMAIL` en `N8N_OWNER_PASSWORD`. Maak onder Settings > n8n API een sleutel met alleen deze scopes: `workflow:list`, `workflow:read`, `workflow:create`, `workflow:update`, `workflow:activate` en `workflow:delete`. Die laatste vraagt n8n voor archiveren; de beheeromgeving verwijdert geen workflows. Sluit daarna met `make n8n-close`.
   3. Zet de sleutel in `.env` als `N8N_API_KEY` en start de beheeromgeving opnieuw: `docker compose up -d govchat-overlay-admin`. In `docker compose logs govchat-overlay-admin` staat dan `n8n follows the live version`.
   4. Controleer in een casus dat elke stap antwoord geeft.
-  5. Terugdraaien: haal `N8N_API_KEY` weer uit `.env`, start de beheeromgeving opnieuw en laad de standaardworkflows met `make reload-workflows`. Gearchiveerde agents zet je in n8n terug via de gearchiveerde workflows.
+  5. Terugdraaien: haal `N8N_API_KEY` weer uit `.env`, start de beheeromgeving opnieuw en laad de standaardworkflows met `make reload-workflows`.
 
 ### Ongewijzigd
 

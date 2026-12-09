@@ -2256,7 +2256,7 @@ templateRoutes.mount(app, {
   normalizeFlow: normalizeBeleidskompasFlow,
   defaultFlow: defaultBeleidskompasFlow,
   publishLive: deployTemplateLive,
-  afterDeploy: workflowSync.archiveRemoved,
+  afterDeploy: workflowSync.deleteRemoved,
   syncProblem: workflowSync.problem,
 });
 documentRoutes.mount(app, { requireAuth, getRepository: () => documentRepository });

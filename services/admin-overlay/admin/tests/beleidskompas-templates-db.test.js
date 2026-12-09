@@ -146,7 +146,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     try { await assert.rejects(api.deployVersion(first, saved.id), /n8n is niet bereikbaar\. De vorige versie blijft live/); }
     finally { syncFailure = null; }
     assert.equal((await api.getState()).state.templates.find((tpl) => tpl.id === second.id).live_version_id, second.versions[0].id);
-    assert.equal(afterDeployed, null, "nothing is archived after a failed deploy");
+    assert.equal(afterDeployed, null, "nothing is deleted after a failed deploy");
   });
 
   await t.test("export/import creates a persistent copy with documents; settings survive reload", async () => {

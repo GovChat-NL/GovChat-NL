@@ -75,10 +75,9 @@ function createWorkflowSync(deps = {}) {
     return all.filter((workflow) => !workflow.isArchived);
   }
 
-  // n8n switches a workflow off when it archives it.
-  const archive = (id) => call("POST", `/workflows/${id}/archive`);
-  const archiveAll = async (ids) => {
-    for (const id of ids) await archive(id).catch((e) => log.error(`[workflow-sync] Could not archive agent ${id}:`, e.message));
+  const remove = (id) => call("DELETE", `/workflows/${id}`);
+  const removeAll = async (ids) => {
+    for (const id of ids) await remove(id).catch((e) => log.error(`[workflow-sync] Could not delete agent ${id}:`, e.message));
   };
   const agentsCalledBy = (orchestrator) => new Set(orchestrator.nodes.filter((node) => node.type.endsWith("toolWorkflow")).map((node) => node.parameters.workflowId.value));
 
@@ -95,7 +94,7 @@ function createWorkflowSync(deps = {}) {
 
   /** Creates or updates the agent of every step, then the orchestrator. On a
    *  failure the workflows replaced here are put back, the agents created here
-   *  are archived and an HttpError is thrown; n8n then still runs the previous
+   *  are deleted and an HttpError is thrown; n8n then still runs the previous
    *  version. Returns undo(), which does the same after a deploy that failed later. */
   const apply = (flow) => (disabledReason ? Promise.resolve(async () => {}) : serial(() => applyNow(flow)));
 
@@ -110,7 +109,7 @@ function createWorkflowSync(deps = {}) {
           log.error(`[workflow-sync] Could not put "${old.name}" back:`, e.message);
         });
       }
-      await archiveAll(created);
+      await removeAll(created);
     };
     try {
       const workflows = await listWorkflows();
@@ -156,24 +155,24 @@ function createWorkflowSync(deps = {}) {
     }
   }
 
-  /** Archives every Beleidskompas agent that the orchestrator in n8n does not
+  /** Deletes every Beleidskompas agent that the orchestrator in n8n does not
    *  call, so it always matches the version n8n runs. Logs its errors instead
    *  of throwing: the deploy has already happened. */
-  const archiveRemoved = () => (disabledReason ? Promise.resolve() : serial(archiveRemovedNow));
+  const deleteRemoved = () => (disabledReason ? Promise.resolve() : serial(deleteRemovedNow));
 
-  async function archiveRemovedNow() {
+  async function deleteRemovedNow() {
     try {
       const workflows = await listWorkflows();
       const orchestrator = await call("GET", `/workflows/${ORCHESTRATOR_ID}`);
       const used = agentsCalledBy(orchestrator);
       for (const workflow of workflows) {
         if (workflow.name.startsWith(AGENT_PREFIX) && !used.has(workflow.id)) {
-          await archive(workflow.id);
-          log.log(`[workflow-sync] Archived "${workflow.name}" (${workflow.id})`);
+          await remove(workflow.id);
+          log.log(`[workflow-sync] Deleted "${workflow.name}" (${workflow.id})`);
         }
       }
     } catch (err) {
-      log.error("[workflow-sync] Archiving the agents of removed steps failed:", err.message);
+      log.error("[workflow-sync] Deleting the agents of removed steps failed:", err.message);
     }
   }
 
@@ -193,7 +192,7 @@ function createWorkflowSync(deps = {}) {
           return live;
         });
         if (!flow) return;
-        await archiveRemoved();
+        await deleteRemoved();
         log.log("[workflow-sync] n8n follows the live version");
         return;
       } catch (err) {
@@ -207,7 +206,7 @@ function createWorkflowSync(deps = {}) {
     log.error("[workflow-sync] Gave up: n8n does not follow the live version");
   }
 
-  return { enabled: !disabledReason, apply, archiveRemoved, syncInBackground, problem: () => problem };
+  return { enabled: !disabledReason, apply, deleteRemoved, syncInBackground, problem: () => problem };
 }
 
 module.exports = { createWorkflowSync, AGENT_PREFIX, ORCHESTRATOR_ID };
