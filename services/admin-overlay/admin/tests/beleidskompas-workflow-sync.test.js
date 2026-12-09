@@ -36,6 +36,7 @@ function fakeN8n(workflows, fail = () => undefined) {
     if (method === "PUT") Object.assign(workflow, input);
     if (action === "activate") workflow.active = true;
     if (action === "archive") Object.assign(workflow, { isArchived: true, active: false });
+    if (action === "unarchive") workflow.isArchived = false;
     return answer(200, workflow);
   }
   return { fetch, store, calls };
@@ -99,6 +100,18 @@ test("an agent of bootstrap with the older name is found by its id and renamed, 
   await createWorkflowSync({ fetch: n8n.fetch, env, log: quiet() }).apply({ steps: steps("stap1") });
   assert.equal(n8n.store.get("govchat-beleidskompas-agent-stap1").name, "Beleidskompas - Agent stap1");
   assert.ok(!n8n.calls.includes("POST /workflows"));
+});
+
+test("a step that comes back gets its archived agent back, and a failed deploy archives it again", async () => {
+  const archivedStap4 = (w) => (w.id === "govchat-beleidskompas-agent-stap4" ? { ...w, isArchived: true, active: false } : w);
+  const n8n = fakeN8n(bootstrapped(["stap1"]).map(archivedStap4));
+  await createWorkflowSync({ fetch: n8n.fetch, env, log: quiet() }).apply({ steps: steps("stap1", "stap4") });
+  assert.ok(n8n.calls.includes("POST /workflows/govchat-beleidskompas-agent-stap4/unarchive") && !n8n.calls.includes("POST /workflows"));
+  assert.deepEqual([n8n.store.get("govchat-beleidskompas-agent-stap4").isArchived, n8n.store.get("govchat-beleidskompas-agent-stap4").active], [false, true]);
+  assert.deepEqual(toolIds(n8n), ["govchat-beleidskompas-agent-stap1", "govchat-beleidskompas-agent-stap4"]);
+  const failing = fakeN8n(bootstrapped(["stap1"]).map(archivedStap4), (method, route) => (method === "PUT" && route.endsWith(ORCHESTRATOR_ID) ? 400 : undefined));
+  await assert.rejects(createWorkflowSync({ fetch: failing.fetch, env, log: quiet() }).apply({ steps: steps("stap1", "stap4") }), /De vorige versie blijft live/);
+  assert.equal(failing.store.get("govchat-beleidskompas-agent-stap4").isArchived, true);
 });
 
 test("syncs run one at a time: a second deploy starts after the first one is done", async () => {

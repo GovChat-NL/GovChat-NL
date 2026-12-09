@@ -72,7 +72,7 @@ function createWorkflowSync(deps = {}) {
       all.push(...(page.data || []));
       cursor = page.nextCursor || "";
     } while (cursor);
-    return all.filter((workflow) => !workflow.isArchived);
+    return all; // Archived ones included: an agent of a step that comes back is brought back.
   }
 
   // The agent of a step: by name, the one bootstrap imported (the id of its file) first.
@@ -97,10 +97,10 @@ function createWorkflowSync(deps = {}) {
     return result;
   };
 
-  /** Creates or updates the agent of every step, then the orchestrator. On a
-   *  failure the agents created here are archived again and an HttpError is
-   *  thrown; n8n then still runs the previous version. Returns undo(), which
-   *  puts the previous orchestrator back and archives the agents created here. */
+  /** Creates, unarchives or updates the agent of every step, then the orchestrator.
+   *  On a failure the agents created or unarchived here are archived again and an
+   *  HttpError is thrown; n8n then still runs the previous version. Returns undo(),
+   *  which puts the previous orchestrator back and archives those agents again. */
   const apply = (flow) => (disabledReason ? Promise.resolve(async () => {}) : serial(() => applyNow(flow)));
 
   async function applyNow(flow) {
@@ -110,14 +110,20 @@ function createWorkflowSync(deps = {}) {
       const agentIds = {};
       for (const step of flow.steps) {
         const [agent] = generator.buildStepAgentWorkflow(step);
-        const found = agentOf(workflows, step);
+        const found = agentOf(workflows.filter((workflow) => !workflow.isArchived), step);
         if (found) {
           await call("PUT", `/workflows/${found.id}`, bodyOf(agent));
           agentIds[step.id] = found.id;
           continue;
         }
-        const { id } = await call("POST", "/workflows", bodyOf(agent));
+        // An archived agent of this step keeps its history; otherwise a new one.
+        const archived = workflows.find((workflow) => workflow.isArchived && workflow.name === agent.name);
+        const id = archived ? archived.id : (await call("POST", "/workflows", bodyOf(agent))).id;
         created.push(id);
+        if (archived) {
+          await call("POST", `/workflows/${id}/unarchive`);
+          await call("PUT", `/workflows/${id}`, bodyOf(agent));
+        }
         await call("POST", `/workflows/${id}/activate`);
         agentIds[step.id] = id;
       }
@@ -146,7 +152,7 @@ function createWorkflowSync(deps = {}) {
       const orchestrator = await call("GET", `/workflows/${ORCHESTRATOR_ID}`);
       const used = new Set(orchestrator.nodes.filter((node) => node.type.endsWith("toolWorkflow")).map((node) => node.parameters.workflowId.value));
       for (const workflow of workflows) {
-        if (workflow.name.startsWith(AGENT_PREFIX) && !used.has(workflow.id)) {
+        if (!workflow.isArchived && workflow.name.startsWith(AGENT_PREFIX) && !used.has(workflow.id)) {
           await archive(workflow.id);
           log.log(`[workflow-sync] Archived "${workflow.name}" (${workflow.id})`);
         }

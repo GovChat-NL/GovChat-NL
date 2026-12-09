@@ -35,7 +35,7 @@ Bij het live zetten van een versie bouwt de beheeromgeving met `generate-workflo
 - De agent van een stap heet `Beleidskompas - Agent <stap-id>`. Zo vindt de beheeromgeving hem terug; een stap zonder agent krijgt er een.
 - Daarna krijgt de orchestrator een tool per stap van de nieuwe versie.
 - Mislukt dat, dan gaat de versie niet live. De agents die net zijn gemaakt, worden weer gearchiveerd, en de beheerder ziet waarom ("n8n is niet bereikbaar", "de n8n-sleutel wordt geweigerd" of "n8n weigert de workflow").
-- Na het live zetten worden de agents van stappen die niet meer bestaan gearchiveerd, niet verwijderd. In n8n staan ze bij de gearchiveerde workflows en zijn ze terug te zetten.
+- Na het live zetten worden de agents van stappen die niet meer bestaan gearchiveerd, niet verwijderd. In n8n staan ze bij de gearchiveerde workflows en zijn ze terug te zetten. Komt een stap-id terug, dan haalt de sync zijn oude agent zelf uit het archief.
 - Bij elke start doet de beheeromgeving hetzelfde voor de live versie, want na `make rebuild` of `make reload-workflows` staan de standaardworkflows weer in n8n.
 
 De sync staat alleen aan met `N8N_API_KEY` in `.env` (zie `UPGRADE.md`). Zonder sleutel verandert het live zetten niets in n8n.
