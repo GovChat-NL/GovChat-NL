@@ -55,3 +55,42 @@ test("ordinary chat/document/prompt queries lead with meaningful topics, appendi
   }
   assert.ok(!document.errorCategories.some(c => c.id === "appendix-errors"));
 });
+test("synonym-list incident recovers with one keyword and a revision-bound full passage, not relaxed matching", () => {
+  const model = fixture();
+  model.sections[0].content = "<p>Welkom</p>";
+  model.sections[0].items = [{ id: "model-actualiteit", title: "Taalmodellen en actualiteit", content: "<p>" + "Algemene toelichting. ".repeat(20) + "De kennisgrens in deze testhandleiding is mei 2026.</p>" }];
+  const document = compile(model, { capabilities: CAPABILITIES, rights: RIGHTS, audience: "agent", revision: "test-revision" });
+  const queries = [
+    "kennisgrens kennisafkapdatum modelkennis actualiteit LAICA",
+    "kennisgrens modelkennis kennisafkapdatum",
+    "kennisgrens kennisafkapdatum kennisgrens taalmodel"
+  ];
+  for (const query of queries) {
+    assert.equal(readManual(document, { action: "search", query, limit: 5 }, true).total, 0);
+    assert.throws(() => readManual(document, { action: "search", query, limit: 10 }, true), e => e.code === "INVALID_INPUT");
+  }
+  const found = readManual(document, { action: "search", query: "kennisgrens" }, true);
+  assert.equal(found.results[0].id, "model-actualiteit");
+  assert.doesNotMatch(found.results[0].snippet, /mei 2026/);
+  const full = readManual(document, { action: "get", id: found.results[0].id, revision: found.revision }, true);
+  assert.match(full.passage.text, /mei 2026/);
+  assert.equal(full.passage.href, found.results[0].href);
+  assert.equal(full.revision, found.revision);
+  assert.throws(() => readManual(document, { action: "get", id: found.results[0].id, revision: "stale-revision" }, true), e => e.code === "REVISION_CHANGED");
+  assert.equal(readManual(document, { action: "search", query: "kennisgrens", limit: 8 }, true).total, 1);
+  for (const limit of [0, 9, 10, 1.5]) assert.throws(() => readManual(document, { action: "search", query: "kennisgrens", limit }, true), e => e.code === "INVALID_INPUT");
+});
+test("simplified recovery queries and toc cannot expose hidden or unauthorized passages", () => {
+  const model = fixture();
+  model.sections[0].content = "<p>Welkom</p>";
+  model.sections[0].items = [
+    { id: "hidden-cutoff", title: "Verborgen", content: "<p>kennisgrens geheim</p>" },
+    { id: "protected-cutoff", title: "Beschermd", content: "<p>kennisgrens geheim</p>", requires: ["upload"] }
+  ];
+  model.visibility.topics["hidden-cutoff"] = false;
+  const document = compile(model, { capabilities: ["chat"], rights: [], audience: "agent" });
+  for (const query of ["kennisgrens kennisafkapdatum", "kennisgrens", "geheim"]) assert.equal(readManual(document, { action: "search", query }, true).total, 0);
+  const toc = readManual(document, { action: "toc" }, true);
+  assert.equal(toc.sections[0].itemCount, 0);
+  for (const id of ["hidden-cutoff", "protected-cutoff"]) assert.throws(() => readManual(document, { action: "get", id, revision: toc.revision }, true), e => e.code === "PASSAGE_NOT_FOUND");
+});
