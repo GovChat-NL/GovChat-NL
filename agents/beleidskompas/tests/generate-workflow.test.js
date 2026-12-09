@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const { REQUEST_META_LABEL, TITLE_REQUEST_MARKER } = require('../shared');
-const { STEPS, STEP_AGENT_INPUTS, buildOrchestratorWorkflow, buildStepAgentWorkflow, buildAll } = require('../generate-workflow');
+const { STEPS, STEP_AGENT_INPUTS, stepAgentWorkflowName, buildOrchestratorWorkflow, buildStepAgentWorkflow, buildAll } = require('../generate-workflow');
 const { DEFAULT_TEMPLATE, stepFromTemplate } = require('../template');
 // The id of a default substep, by its number in the default template.
 const idOf = (label) =>
@@ -185,4 +185,27 @@ test('a title request, and the message when the turn of the user cannot be store
   const failed = runCode(orchestrator, 'Opslagfout melden', { error: { message: 'HTTP 500' } });
   assert.deepEqual([failed.ok, failed.error], [false, 'user_turn: HTTP 500']);
   assert.ok(failed.text.length > 0);
+});
+
+test('the workflows follow the steps of any template: three or five steps, with the agent ids n8n gave', () => {
+  for (const ids of [['ov1', 'ov2', 'ov3'], ['a', 'b-2', 'c', 'd', 'e']]) {
+    const steps = ids.map((id, i) => ({ id, nr: i + 1, title: `Stap ${id}`, substeps: [{ id: `sub_${i}`, title: 'Deelstap' }] }));
+    const built = buildOrchestratorWorkflow(steps, Object.fromEntries(ids.map((id) => [id, `n8n-${id}`])))[0];
+    const tools = built.nodes.filter((n) => n.type.endsWith('toolWorkflow'));
+    assert.deepEqual(tools.map((t) => t.name), ids.map((id) => `${id}_agent`));
+    assert.deepEqual(tools.map((t) => t.parameters.workflowId.value), ids.map((id) => `n8n-${id}`));
+    assert.deepEqual(tools.map((t) => t.parameters.workflowId.cachedResultName), ids.map((id) => stepAgentWorkflowName({ id })));
+    // The template is read by key, so an id with a dash stays one property in the expression.
+    assert.ok(tools[1].parameters.workflowInputs.value.template.endsWith(`.step_templates["${ids[1]}"] }}`));
+
+    const request = runCode(built, 'Verzoek voorbereiden', webhook({ currentMessage: pageMessage({ substep_id: 'sub_1', message: '' }) }), {}, env);
+    const flow = { ...DEFAULT_TEMPLATE, steps };
+    const context = runCode(built, 'Gegevens voor de agents klaarzetten', { reports: {}, turns: [] }, { 'Verzoek voorbereiden': request, 'Template ophalen': { flow, settings: {} } });
+    assert.equal(context.ok, true);
+    assert.deepEqual(Object.keys(context.step_templates), ids);
+
+    const agent = buildStepAgentWorkflow(steps[1])[0];
+    assert.equal(agent.name, `Beleidskompas - Agent ${ids[1]}`);
+    assert.ok(agent.nodes.find((n) => n.type.endsWith('httpRequestTool')).parameters.jsonBody.includes(`step_id: "${ids[1]}"`));
+  }
 });

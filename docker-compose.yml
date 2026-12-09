@@ -556,7 +556,10 @@ services:
       EXECUTIONS_DATA_HARD_DELETE_BUFFER: ${N8N_EXECUTION_HARD_DELETE_BUFFER_HOURS:-0}
       EXECUTIONS_DATA_PRUNE_HARD_DELETE_INTERVAL: ${N8N_EXECUTION_HARD_DELETE_INTERVAL_MINUTES:-15}
       EXECUTIONS_DATA_PRUNE_SOFT_DELETE_INTERVAL: ${N8N_EXECUTION_SOFT_DELETE_INTERVAL_MINUTES:-60}
-      N8N_PUBLIC_API_DISABLED: "true"
+      # De beheeromgeving laadt de Beleidskompas-workflows via de API; alleen binnen het
+      # Docker-netwerk bereikbaar (nginx stuurt geen /n8n/api door, zie docs/nginx-security.md).
+      N8N_PUBLIC_API_DISABLED: "false"
+      N8N_PUBLIC_API_SWAGGERUI_DISABLED: "true"
       N8N_BLOCK_FILE_ACCESS_TO_N8N_FILES: "true"
       # Nodig voor Code node gebruik van $env.* in external runners mode
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
@@ -896,6 +899,9 @@ services:
       - BELEIDSKOMPAS_DB_HOST=beleidskompas-postgres
       - BELEIDSKOMPAS_DB_PASSWORD=${BELEIDSKOMPAS_POSTGRES_PASSWORD}
       - BELEIDSKOMPAS_STORE_TOKEN=${BELEIDSKOMPAS_STORE_TOKEN}
+      # Workflow-sync: zonder sleutel verandert een deploy niets in n8n.
+      - N8N_API_KEY=${N8N_API_KEY:-}
+      - BELEIDSKOMPAS_AGENTS_DIR=/agents/beleidskompas
       - LITELLM_URL=${LITELLM_URL:-http://litellm:4000}
       - LITELLM_API_KEY=${LITELLM_API_KEY}
       - IMAGE_JOBS_ENABLED=${IMAGE_JOBS_ENABLED:-false}
@@ -926,6 +932,8 @@ services:
       # The document viewer of the overlay, for the document library.
       - ./overlay/src/shared:/app/overlay/shared:ro
       - ./overlay/src/vendor:/app/overlay/vendor:ro
+      # The workflow generator, for the workflow-sync at deploy.
+      - ./agents/beleidskompas:/agents/beleidskompas:ro
     profiles:
       - admin-overlay
     # Started after the Beleidskompas database, but not held up by it: the

@@ -484,7 +484,7 @@
             "__rl": true,
             "mode": "list",
             "value": "govchat-beleidskompas-agent-stap1",
-            "cachedResultName": "Beleidskompas - Agent stap 1"
+            "cachedResultName": "Beleidskompas - Agent stap1"
           },
           "workflowInputs": {
             "mappingMode": "defineBelow",
@@ -496,7 +496,7 @@
               "documents": "={{ $('Gegevens voor de agents klaarzetten').first().json.documents }}",
               "findings": "={{ $('Gegevens voor de agents klaarzetten').first().json.findings }}",
               "conversation": "={{ $('Gegevens voor de agents klaarzetten').first().json.conversation }}",
-              "template": "={{ $('Gegevens voor de agents klaarzetten').first().json.step_templates.stap1 }}"
+              "template": "={{ $('Gegevens voor de agents klaarzetten').first().json.step_templates[\"stap1\"] }}"
             },
             "matchingColumns": [],
             "schema": [
@@ -594,7 +594,7 @@
             "__rl": true,
             "mode": "list",
             "value": "govchat-beleidskompas-agent-stap2",
-            "cachedResultName": "Beleidskompas - Agent stap 2"
+            "cachedResultName": "Beleidskompas - Agent stap2"
           },
           "workflowInputs": {
             "mappingMode": "defineBelow",
@@ -606,7 +606,7 @@
               "documents": "={{ $('Gegevens voor de agents klaarzetten').first().json.documents }}",
               "findings": "={{ $('Gegevens voor de agents klaarzetten').first().json.findings }}",
               "conversation": "={{ $('Gegevens voor de agents klaarzetten').first().json.conversation }}",
-              "template": "={{ $('Gegevens voor de agents klaarzetten').first().json.step_templates.stap2 }}"
+              "template": "={{ $('Gegevens voor de agents klaarzetten').first().json.step_templates[\"stap2\"] }}"
             },
             "matchingColumns": [],
             "schema": [
@@ -704,7 +704,7 @@
             "__rl": true,
             "mode": "list",
             "value": "govchat-beleidskompas-agent-stap3",
-            "cachedResultName": "Beleidskompas - Agent stap 3"
+            "cachedResultName": "Beleidskompas - Agent stap3"
           },
           "workflowInputs": {
             "mappingMode": "defineBelow",
@@ -716,7 +716,7 @@
               "documents": "={{ $('Gegevens voor de agents klaarzetten').first().json.documents }}",
               "findings": "={{ $('Gegevens voor de agents klaarzetten').first().json.findings }}",
               "conversation": "={{ $('Gegevens voor de agents klaarzetten').first().json.conversation }}",
-              "template": "={{ $('Gegevens voor de agents klaarzetten').first().json.step_templates.stap3 }}"
+              "template": "={{ $('Gegevens voor de agents klaarzetten').first().json.step_templates[\"stap3\"] }}"
             },
             "matchingColumns": [],
             "schema": [
@@ -814,7 +814,7 @@
             "__rl": true,
             "mode": "list",
             "value": "govchat-beleidskompas-agent-stap4",
-            "cachedResultName": "Beleidskompas - Agent stap 4"
+            "cachedResultName": "Beleidskompas - Agent stap4"
           },
           "workflowInputs": {
             "mappingMode": "defineBelow",
@@ -826,7 +826,7 @@
               "documents": "={{ $('Gegevens voor de agents klaarzetten').first().json.documents }}",
               "findings": "={{ $('Gegevens voor de agents klaarzetten').first().json.findings }}",
               "conversation": "={{ $('Gegevens voor de agents klaarzetten').first().json.conversation }}",
-              "template": "={{ $('Gegevens voor de agents klaarzetten').first().json.step_templates.stap4 }}"
+              "template": "={{ $('Gegevens voor de agents klaarzetten').first().json.step_templates[\"stap4\"] }}"
             },
             "matchingColumns": [],
             "schema": [

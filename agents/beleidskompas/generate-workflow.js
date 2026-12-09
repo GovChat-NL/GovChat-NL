@@ -390,8 +390,9 @@ function stepAgentWorkflowId(step) {
   return `govchat-beleidskompas-agent-${step.id}`;
 }
 
+// By id, not by number: the admin finds the agent of a step in n8n by this name.
 function stepAgentWorkflowName(step) {
-  return `Beleidskompas - Agent stap ${step.nr}`;
+  return `Beleidskompas - Agent ${step.id}`;
 }
 
 const SEARCH_TOOL_NAME = 'Zoeken in documenten';
@@ -494,7 +495,7 @@ function buildStepAgentWorkflow(step) {
 
 /** The tool with which the orchestrator calls the agent of one step. What
  *  the step is about, the orchestrator reads in its instruction. */
-function stepAgentToolNode(step, position) {
+function stepAgentToolNode(step, position, workflowId) {
   const description =
     `De agent van stap ${step.nr}. ` +
     'Werkt een deelstap van deze stap uit, of beantwoordt een vraag over deze stap. ' +
@@ -504,7 +505,7 @@ function stepAgentToolNode(step, position) {
 
   return workflowToolNode(orchestrator.stepToolName(step), position, {
     description,
-    workflowId: stepAgentWorkflowId(step),
+    workflowId,
     workflowName: stepAgentWorkflowName(step),
     filledByModel: [
       { name: 'substep_label', description: `Het nummer van de deelstap zoals in de lijst, bijvoorbeeld ${step.nr}.1. Leeg bij een vraag over de hele stap.`, optional: true },
@@ -516,7 +517,7 @@ function stepAgentToolNode(step, position) {
       { name: 'documents', value: `${context}.documents`, optional: true },
       { name: 'findings', value: `${context}.findings`, optional: true },
       { name: 'conversation', value: `${context}.conversation`, optional: true },
-      { name: 'template', value: `${context}.step_templates.${step.id}` },
+      { name: 'template', value: `${context}.step_templates[${JSON.stringify(step.id)}]` },
     ],
   });
 }
@@ -544,7 +545,9 @@ function referralToolNode(position) {
   });
 }
 
-function buildOrchestratorWorkflow(steps) {
+/** `agentIds`: the n8n id of the agent of a step, by step id; a step without
+ *  one gets the id of the committed workflow file. */
+function buildOrchestratorWorkflow(steps, agentIds = {}) {
   const workflowId = 'govchat-beleidskompas-orchestrator';
   const agentName = 'AI Agent Orchestrator';
 
@@ -696,7 +699,7 @@ function buildOrchestratorWorkflow(steps) {
 
   let toolColumn = 12;
   for (const step of steps) {
-    const tool = stepAgentToolNode(step, at(toolColumn, 4));
+    const tool = stepAgentToolNode(step, at(toolColumn, 4), agentIds[step.id] || stepAgentWorkflowId(step));
     nodes.push(tool);
     attachToAgent(connections, 'ai_tool', tool.name, agentName);
     toolColumn += 1;
@@ -806,7 +809,7 @@ function main() {
   }
 }
 
-module.exports = { STEPS, STEP_AGENT_INPUTS, buildOrchestratorWorkflow, buildStepAgentWorkflow, buildAll };
+module.exports = { STEPS, STEP_AGENT_INPUTS, stepAgentWorkflowName, buildOrchestratorWorkflow, buildStepAgentWorkflow, buildAll };
 
 if (require.main === module) {
   main();

@@ -26,7 +26,19 @@ De orchestrator geeft elke agent van een stap zijn deel van het template mee. Zo
 
 De bestanden in `steps/` en `prompts/` zijn alleen het begin: het template dat de beheeromgeving heeft zolang er niets is aangepast.
 
-Een stap uit het template werkt alleen als hij een eigen workflow heeft. Dit script maakt er een voor elke stap in `steps/`.
+Een stap uit het template werkt alleen als hij een eigen workflow heeft. Dit script maakt er een voor elke stap in `steps/`; voor de stappen van een andere versie maakt de beheeromgeving ze bij het live zetten (zie hieronder).
+
+## De workflow-sync
+
+Bij het live zetten van een versie bouwt de beheeromgeving met `generate-workflow.js` de workflows voor de stappen van die versie en laadt ze via de API van n8n:
+
+- De agent van een stap heet `Beleidskompas - Agent <stap-id>`. Zo vindt de beheeromgeving hem terug; een stap zonder agent krijgt er een.
+- Daarna krijgt de orchestrator een tool per stap van de nieuwe versie.
+- Mislukt dat, dan gaat de versie niet live. De agents die net zijn gemaakt, worden weer gearchiveerd, en de beheerder ziet waarom ("n8n is niet bereikbaar", "de n8n-sleutel wordt geweigerd" of "n8n weigert de workflow").
+- Na het live zetten worden de agents van stappen die niet meer bestaan gearchiveerd, niet verwijderd. In n8n staan ze bij de gearchiveerde workflows en zijn ze terug te zetten.
+- Bij elke start doet de beheeromgeving hetzelfde voor de live versie, want na `make rebuild` of `make reload-workflows` staan de standaardworkflows weer in n8n.
+
+De sync staat alleen aan met `N8N_API_KEY` in `.env` (zie `UPGRADE.md`). Zonder sleutel verandert het live zetten niets in n8n.
 
 ## Hoe een bericht loopt
 
@@ -78,4 +90,4 @@ make test-beleidskompas
 make reload-workflows
 ```
 
-Voor een andere prompt of regel is dit niet nodig. Die pas je aan in de beheeromgeving.
+Voor een andere prompt of regel is dit niet nodig. Die pas je aan in de beheeromgeving. Voor een stap die erbij komt of weggaat ook niet: dat doet de workflow-sync bij het live zetten.
