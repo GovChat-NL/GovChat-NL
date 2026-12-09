@@ -4,7 +4,7 @@
 
 import { escapeHTML, escapeAttr } from "../../shared/html.js";
 import { getLibreChatAuthToken } from "../../shared/librechat-api.js";
-import { initializeManual, openHelpModal, scheduleManualAuto } from "../../shared/help.js";
+import { initializeManual, openHelpModal, scheduleManualAuto } from "../../shared/help.js?v=20261209-tools-wrench";
 import { applyLibreChatTheme } from "../../shared/theme.js";
 
 const APPS_URL = "/govchat-overlay/apps.json";
