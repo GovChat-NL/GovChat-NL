@@ -117,6 +117,9 @@ export function askText({ title, label, message, placeholder = "", value = "", c
   return new Promise((resolve) => {
     const input = h("input", { class: "input", type: "text", placeholder, "aria-label": label, required });
     input.value = value;
+    // A required field keeps the confirm button disabled until it holds text, instead of the browser tooltip.
+    const ok = h("button", { class: "btn btn-primary", value: "ok", disabled: required && !value.trim() }, confirm);
+    input.addEventListener("input", () => { ok.disabled = required && !input.value.trim(); });
     const dialog = h(
       "dialog",
       { class: "dialog" },
@@ -131,7 +134,7 @@ export function askText({ title, label, message, placeholder = "", value = "", c
           { class: "dialog-actions" },
           // type "button": Enter submits with the first submit button, which must be the confirm button.
           h("button", { class: "btn btn-secondary", type: "button", onClick: () => dialog.close("cancel") }, "Annuleren"),
-          h("button", { class: "btn btn-primary", value: "ok" }, confirm),
+          ok,
         ),
       ),
     );
