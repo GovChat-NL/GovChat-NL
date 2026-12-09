@@ -1,3 +1,3 @@
-De factsheet van alle deelstappen samen is ongeveer negen pagina's. Het deel van één deelstap is dus kort: de kern in enkele alinea's of een korte opsomming.
+Schrijf de kern van de deelstap, zo beknopt als de inhoud toelaat en zo lang als de inhoud vraagt.
 Schrijf voor een lezer die het rapport niet heeft gelezen.
 Begin met een kopje van de vorm "### Kopje".
