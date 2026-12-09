@@ -16,6 +16,8 @@ const STEP = {
   nr: 3,
   title: 'Instrumentkeuze',
   role: readPrompt('step3/role.md'),
+  // The extra tools of the agent of this step, by their name in STEP_TOOLS of generate-workflow.js.
+  tools: ['instrument_score'],
   substeps: [
     { id: 'sub_ye4ug2sn', title: 'Sturingsbepaling', ...readSubstepPrompt('step3/3.1-sturingsbepaling.md') },
     { id: 'sub_jqwhro6k', title: 'Instrumentarium', ...readSubstepPrompt('step3/3.2-instrumentarium.md') },

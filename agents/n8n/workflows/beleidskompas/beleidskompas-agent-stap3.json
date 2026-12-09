@@ -183,6 +183,41 @@
       },
       {
         "parameters": {
+          "method": "POST",
+          "url": "={{ $env.BELEIDSKOMPAS_STORE_URL }}/api/beleidskompas/instruments/score",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "Authorization",
+                "value": "=Bearer {{ $env.BELEIDSKOMPAS_STORE_TOKEN }}"
+              }
+            ]
+          },
+          "options": {
+            "timeout": 10000
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({\n  intervention_reasons: $fromAI('redenen', 'Waarom de overheid moet ingrijpen. Een of meer van: marktfalen, publiek_goed_dienst, sociale_rechtvaardigheid, externe_effecten, bescherming_burgers. Meer dan een: met een komma ertussen. Leeg als je het niet weet.', 'string').split(',').map((value) => value.trim()).filter(Boolean),\n  role: $fromAI('rol', 'De rol die de provincie kiest. Een van: faciliteren, stimuleren, regisseren, reguleren. Leeg als je het niet weet.', 'string').trim() || undefined,\n  steering: $fromAI('sturing', 'Hoe actief de provincie wil sturen. Een van: zeer_passief, passief, neutraal, actief, zeer_actief. Leeg als je het niet weet.', 'string').trim() || undefined,\n  legal_basis: $fromAI('wettelijke_basis', 'Een van: wettelijk (een wettelijke taak van de provincie), bovenwettelijk (eigen beleid van de provincie), beide. Leeg als je het niet weet.', 'string').trim() || undefined,\n  stakeholders: $fromAI('belanghebbenden', 'Voor wie het bedoeld is. Een of meer van: inwoners, bedrijven_instellingen, gemeenten_overheden. Meer dan een: met een komma ertussen. Leeg als je het niet weet.', 'string').split(',').map((value) => value.trim()).filter(Boolean),\n}) }}",
+          "toolDescription": "Berekent welke beleidsinstrumenten van de provincie het best bij de casus passen. Je geeft vijf antwoorden over de casus. Elk instrument krijgt daarmee een score van 0 tot 100. Haal de antwoorden uit de bevindingen tot nu toe en uit het gesprek. Staat een antwoord daar niet in, laat het dan leeg en verzin het niet. Geeft de tien best passende instrumenten terug, de beste eerst. Bij elk instrument staan de score en de punten per antwoord, van 0 tot 100: hoe goed het instrument bij dat ene antwoord past. instrument_count is het totale aantal instrumenten waaruit gekozen is. Gebruik voor elk antwoord alleen de waarden die erbij genoemd staan, precies zo geschreven. Staat er in het resultaat \"Unknown value\", dan bestaat een waarde niet. In die melding staan de waarden die wel kunnen. De score is een indicatie en geen besluit."
+        },
+        "id": "Passendeinstrumentenberekenen",
+        "name": "Passende instrumenten berekenen",
+        "type": "n8n-nodes-base.httpRequestTool",
+        "typeVersion": 4.2,
+        "position": [
+          880,
+          360
+        ],
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
           "jsCode": "function toolCalls(agentOutput) {\n  const steps = agentOutput && Array.isArray(agentOutput.intermediateSteps) ? agentOutput.intermediateSteps : [];\n  return steps.map((step) => ({\n    tool: (step && step.action && step.action.tool) || null,\n    input: step && step.action ? step.action.toolInput : null,\n  }));\n}\n\nfunction nodeError(output) {\n  const error = output && output.error;\n  if (!error) return null;\n  return String((typeof error === 'object' && error.message) || error);\n}\n\nfunction unwrapCodeBlock(text) {\n  const trimmed = String(text || '').trim();\n  const wrapped = /^```(?:markdown|md)?\\s*\\n([\\s\\S]*?)\\n```$/i.exec(trimmed);\n  return wrapped ? wrapped[1].trim() : trimmed;\n}\n\nfunction processReply({ assignment, agent }) {\n  const text = unwrapCodeBlock(agent && agent.output);\n\n  let error = nodeError(agent);\n  if (!error && !text) error = `De agent van stap ${assignment.step_nr} gaf geen antwoord.`;\n\n  const heading = `**Stap ${assignment.step_nr} · ${assignment.step_title} · ${assignment.substep_label} ${assignment.substep_title}**`;\n  const footer = assignment.report_disclaimer ? '---\\n' + assignment.report_disclaimer : '';\n\n  return {\n    mode: assignment.mode,\n    case_id: assignment.case_id,\n    user_id: assignment.user_id,\n    step_id: assignment.step_id,\n    substep_id: assignment.substep_id,\n    substep_label: assignment.substep_label,\n    save: assignment.mode === 'report' && !error,\n    report_text: [heading, text, footer].filter(Boolean).join('\\n\\n'),\n    answer: text,\n    tools: toolCalls(agent),\n    error,\n  };\n}\n\nreturn [{ json: processReply({ assignment: $('Opdracht opbouwen').first().json, agent: $json }) }];"
         },
         "id": "Antwoordverwerken",
@@ -326,6 +361,17 @@
         ]
       },
       "Zoeken in documenten": {
+        "ai_tool": [
+          [
+            {
+              "node": "AI Agent Stap 3",
+              "type": "ai_tool",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Passende instrumenten berekenen": {
         "ai_tool": [
           [
             {

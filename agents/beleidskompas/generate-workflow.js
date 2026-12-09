@@ -421,9 +421,64 @@ function documentSearchToolNode(step, position) {
   });
 }
 
+const SCORE_TOOL_NAME = 'Passende instrumenten berekenen';
+
+/** The tool with which an agent asks which policy instruments fit the case.
+ *  The model fills in the five answers about the case, as far as it knows
+ *  them. The scoring counts an answer that was left empty as not given. */
+function instrumentScoreToolNode(step, position) {
+  // The model writes a list as text with commas between the values.
+  const listFromModel = (name, description) => `$fromAI('${name}', '${description}', 'string').split(',').map((value) => value.trim()).filter(Boolean)`;
+  // JSON.stringify leaves out a field that is undefined, so an empty answer is not sent.
+  const valueFromModel = (name, description) => `$fromAI('${name}', '${description}', 'string').trim() || undefined`;
+
+  return adminNode(SCORE_TOOL_NAME, position, {
+    method: 'POST',
+    address: `${ADMIN_ADDRESS}/instruments/score`,
+    body: {
+      intervention_reasons: listFromModel('redenen', 'Waarom de overheid moet ingrijpen. Een of meer van: marktfalen, publiek_goed_dienst, sociale_rechtvaardigheid, externe_effecten, bescherming_burgers. Meer dan een: met een komma ertussen. Leeg als je het niet weet.'),
+      role: valueFromModel('rol', 'De rol die de provincie kiest. Een van: faciliteren, stimuleren, regisseren, reguleren. Leeg als je het niet weet.'),
+      steering: valueFromModel('sturing', 'Hoe actief de provincie wil sturen. Een van: zeer_passief, passief, neutraal, actief, zeer_actief. Leeg als je het niet weet.'),
+      legal_basis: valueFromModel('wettelijke_basis', 'Een van: wettelijk (een wettelijke taak van de provincie), bovenwettelijk (eigen beleid van de provincie), beide. Leeg als je het niet weet.'),
+      stakeholders: listFromModel('belanghebbenden', 'Voor wie het bedoeld is. Een of meer van: inwoners, bedrijven_instellingen, gemeenten_overheden. Meer dan een: met een komma ertussen. Leeg als je het niet weet.'),
+    },
+    toolDescription: [
+      'Berekent welke beleidsinstrumenten van de provincie het best bij de casus passen.',
+      'Je geeft vijf antwoorden over de casus. Elk instrument krijgt daarmee een score van 0 tot 100.',
+      'Haal de antwoorden uit de bevindingen tot nu toe en uit het gesprek. Staat een antwoord daar niet in, laat het dan leeg en verzin het niet.',
+      'Geeft de tien best passende instrumenten terug, de beste eerst. Bij elk instrument staan de score en de punten per antwoord, van 0 tot 100: hoe goed het instrument bij dat ene antwoord past.',
+      'instrument_count is het totale aantal instrumenten waaruit gekozen is.',
+      'Gebruik voor elk antwoord alleen de waarden die erbij genoemd staan, precies zo geschreven.',
+      'Staat er in het resultaat "Unknown value", dan bestaat een waarde niet. In die melding staan de waarden die wel kunnen.',
+      'De score is een indicatie en geen besluit.',
+    ].join(' '),
+  });
+}
+
+/** The extra tools the agent of a step can have, on top of the search in
+ *  documents that every agent has. A step lists the names of its extra
+ *  tools in `tools` (see steps/). Each function makes the node of one tool
+ *  from the step and the place of the node on the canvas. */
+const STEP_TOOLS = {
+  instrument_score: instrumentScoreToolNode,
+};
+
+/** The nodes of the tools of a step, one below the other on the canvas. */
+function stepToolNodes(step) {
+  const makers = [documentSearchToolNode];
+
+  for (const toolName of step.tools || []) {
+    if (!STEP_TOOLS[toolName]) throw new Error(`Step "${step.id}" lists the tool "${toolName}", which is not in STEP_TOOLS`);
+    makers.push(STEP_TOOLS[toolName]);
+  }
+
+  return makers.map((makeToolNode, index) => makeToolNode(step, at(4, 1 + index)));
+}
+
 function buildStepAgentWorkflow(step) {
   const agentName = `AI Agent Stap ${step.nr}`;
   const modelName = `OpenAI Chat Model (Stap ${step.nr})`;
+  const toolNodes = stepToolNodes(step);
 
   const nodes = [
     triggerNode(at(0, 1), STEP_AGENT_INPUTS),
@@ -442,7 +497,7 @@ function buildStepAgentWorkflow(step) {
       maxIterations: 8,
     }),
     chatModelNode(modelName, at(3, 1), expression(`${outputOf('Opdracht opbouwen')}.model`)),
-    documentSearchToolNode(step, at(4, 1)),
+    ...toolNodes,
 
     codeNode('Antwoord verwerken', at(5, 0), {
       functions: ['toolCalls', 'nodeError', 'unwrapCodeBlock', 'processReply'],
@@ -479,7 +534,9 @@ function buildStepAgentWorkflow(step) {
   connect(connections, 'Opdracht opbouwen', 'Opdracht opgebouwd?');
   connectIf(connections, 'Opdracht opgebouwd?', { whenTrue: agentName, whenFalse: 'Resultaat voor de orchestrator' });
   attachToAgent(connections, 'ai_languageModel', modelName, agentName);
-  attachToAgent(connections, 'ai_tool', SEARCH_TOOL_NAME, agentName);
+  for (const toolNode of toolNodes) {
+    attachToAgent(connections, 'ai_tool', toolNode.name, agentName);
+  }
   connect(connections, agentName, 'Antwoord verwerken');
   connect(connections, 'Antwoord verwerken', 'Rapport gemaakt?');
   connectIf(connections, 'Rapport gemaakt?', { whenTrue: 'Rapport opslaan', whenFalse: 'Resultaat voor de orchestrator' });
