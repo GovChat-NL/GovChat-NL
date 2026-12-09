@@ -12,7 +12,8 @@ const { createDocumentRepository } = require("../lib/beleidskompas/documents/doc
 
 const sqlOf = async (call) => {
   let sql = "";
-  const repository = createDocumentRepository({ query: async (text) => { sql = text; return { rows: [] }; } });
+  const query = async (text) => { sql += `${text}\n`; return { rows: [] }; };
+  const repository = createDocumentRepository({ query, connect: async () => ({ query, release() {} }) });
   await call(repository).catch(() => {});
   return sql;
 };

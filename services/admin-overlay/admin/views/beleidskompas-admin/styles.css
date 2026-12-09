@@ -105,6 +105,7 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .notice-error span { flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; }
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
 .kv dt { color: var(--muted); }
+.missing-docs { padding-left: 18px; }
 .kv-inline { grid-template-columns: max-content 1fr max-content 1fr; }
 .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
 .badge-live { background: #eaf6ee; color: var(--green); }
