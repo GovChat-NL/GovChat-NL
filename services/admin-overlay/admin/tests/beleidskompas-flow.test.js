@@ -39,6 +39,13 @@ test("moved substeps are saved and published in their new order, with their own 
   assert.deepEqual(publicBeleidskompasConfig(flow, "v1").steps[0].substeps.map((s) => s.id), [c, b, a, ...rest].map((s) => s.id));
 });
 
+test("moved steps keep their ids and are numbered by their new place", () => {
+  const seed = normalizeBeleidskompasFlow({});
+  const [a, b, ...rest] = seed.steps;
+  const flow = normalizeBeleidskompasFlow({ ...seed, steps: [b, a, ...rest] });
+  assert.deepEqual(flow.steps.slice(0, 2).map((s) => [s.id, s.nr]), [[b.id, 1], [a.id, 2]]);
+});
+
 test("the public config holds only what the Beleidskompas page reads", () => {
   const flow = normalizeBeleidskompasFlow({
     rules: "r",

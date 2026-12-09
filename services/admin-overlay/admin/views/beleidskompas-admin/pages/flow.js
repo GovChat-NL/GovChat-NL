@@ -50,6 +50,11 @@ export function renderFlow({ store, render, markDirty }) {
       render();
       if (id) reveal(stepEl(steps.findIndex((s) => s.id === id)));
     },
+    onMove: (idx, delta) => {
+      steps.splice(idx + delta, 0, ...steps.splice(idx, 1));
+      markDirty();
+      render();
+    },
     renderEditor: (step) => stepEditor(step, { store, markDirty, render }),
   });
 
