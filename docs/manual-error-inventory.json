@@ -7275,7 +7275,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/beleidskompas/page.js",
-      "sha256": "b1a4204129f8d89a324ec521106c8bc4e0a25cdfe43ffd025d33f24847b97c35",
+      "sha256": "1bf14081119d61108467f3303a980e62e4c588ef4f76d9df31d18071130d800a",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7289,7 +7289,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/beleidskompas/panels/chat.js",
-      "sha256": "817369ef65fec502da8ec477f92b5d5838a47db52c6968bd756533030c8a1ea8",
+      "sha256": "1313eeddd755de749fc860e741876056633ed4a4a7e3db9d1a458386114fdd40",
       "entries": [
         {
           "code": "<span class=\"gc-bk-feedback-label\" data-govchat-manual-error=\"feedback\" data-govchat-error-message=\"${escapeHTML(message.feedbackError)}\">Versturen mislukt (${escapeHTML(message.feedbackError)}), probeer opnieuw.<span data-govchat-manual-error-actions></span></span>",
@@ -7375,7 +7375,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/start/start.js",
-      "sha256": "a6c9794188d7ab6cea137206965764267f94c64b06dcf4c79361f39701240ea2",
+      "sha256": "e4704f6ee13b2694990b199a7f09294f3fcc084b2cb8267949f3c7e8db8801cf",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
