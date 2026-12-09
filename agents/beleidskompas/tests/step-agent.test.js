@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { DISCLAIMER, COMMON_RULES, REPORT_PROMPT_TEMPLATE, CONVERSATION_PROMPT_TEMPLATE } = require('../shared');
-const { CITING_INSTRUCTION, buildAssignment, processReply, buildResult } = require('../step-agent');
+const { CITING_INSTRUCTION, FACTSHEET_CITING_INSTRUCTION, buildAssignment, processReply, buildFactsheetAssignment, processFactsheet, buildResult } = require('../step-agent');
 const { STEPS } = require('../generate-workflow');
 const { DEFAULT_TEMPLATE, stepFromTemplate } = require('../template');
 // The id of a default substep, by its number in the default template.
@@ -23,6 +23,7 @@ function templateFor(step, template = DEFAULT_TEMPLATE) {
     report_prompt: REPORT_PROMPT_TEMPLATE,
     conversation_prompt: CONVERSATION_PROMPT_TEMPLATE,
     report_disclaimer: DISCLAIMER,
+    factsheet_prompt: 'Vat samen.',
     step: stepFromTemplate(template, step.id),
   });
 }
@@ -45,7 +46,7 @@ test('the assignment for a report holds only the asked substep, with its answer 
   assert.ok(a.system_prompt.includes('Deelstap 1.2: Overheidsinterventie'));
   assert.ok(!a.system_prompt.includes('Deelstap 1.1:'));
   assert.ok(!/\{\{\w+\}\}/.test(a.system_prompt), 'every placeholder is filled');
-  const format = ['### Samenvatting casus', '### Overheidsinterventie', '### Redenering', '### Aannames en ontbrekende informatie'];
+  const format = ['### Samenvatting casus', '### Noodzaak van overheidsingrijpen', '### Conclusie', '### Redenering', '### Aannames en ontbrekende informatie'];
   assert.deepEqual(format.map((h) => a.system_prompt.indexOf(h)).sort((x, y) => x - y), format.map((h) => a.system_prompt.indexOf(h)));
   assert.ok(format.every((h) => a.system_prompt.includes(h)));
 
@@ -137,7 +138,7 @@ test('the orchestrator gets the report as it was stored', () => {
   const processed = processReply({ assignment, agent });
   // The store put markers in place of the references the agent wrote.
   const saved = { version: 3, text: 'Het rapport met markers [^1].' };
-  const result = buildResult({ assignment, reply: processed, saved });
+  const result = buildResult({ assignment, reply: processed, saved, factsheet: { report_version: 3, text: 'De factsheet.' } });
   assert.deepEqual(result, {
     kind: 'report',
     step_id: 'stap1',
@@ -154,6 +155,36 @@ test('a report that could not be stored says so', () => {
   const processed = processReply({ assignment, agent });
   const result = buildResult({ assignment, reply: processed, saved: { error: { message: 'HTTP 500' } } });
   assert.deepEqual([result.saved, result.version, result.error], [false, null, 'Het rapport is gemaakt, maar opslaan is mislukt.']);
+});
+
+test('the factsheet is asked of the report as it was stored, with the prompt of the template', () => {
+  const saved = { version: 3, text: 'Het rapport met markers [^1].' };
+  const prepared = buildFactsheetAssignment({ assignment, saved });
+
+  assert.equal(prepared.make, true);
+  assert.equal(prepared.system_prompt, `Vat samen.\n\n${FACTSHEET_CITING_INSTRUCTION}`);
+  assert.equal(prepared.user_prompt, 'Rapport van deelstap 1.2 (Overheidsinterventie):\n\nHet rapport met markers [^1].');
+
+  assert.equal(buildFactsheetAssignment({ assignment, saved: { error: { message: 'HTTP 500' } } }).make, false);
+});
+
+test('the factsheet is stored with the step heading and the disclaimer, like the report, and with the version of its report; a silent model gives no text to store', () => {
+  const saved = { version: 3, text: 'Het rapport.' };
+  const processed = processFactsheet({ assignment, saved, chain: { text: '```markdown\n### Interventie\nBeperkt [^1].\n```' } });
+  assert.deepEqual([processed.case_id, processed.user_id, processed.step_id, processed.substep_id], ['c1', 'u1', 'stap1', idOf('1.2')]);
+  assert.equal(processed.report_version, 3);
+  assert.equal(processed.factsheet_text, `**Stap 1 · Publiek en provinciaal belang · 1.2 Overheidsinterventie**\n\n### Interventie\nBeperkt [^1].\n\n---\n${DISCLAIMER}`);
+
+  assert.equal(processFactsheet({ assignment, saved, chain: { error: { message: 'LiteLLM 500' } } }).factsheet_text, '');
+});
+
+test('a factsheet that was not made or not stored says so', () => {
+  const processed = processReply({ assignment, agent });
+  const saved = { version: 3, text: 'Het rapport.' };
+  for (const factsheet of [null, { error: { message: 'HTTP 400' } }]) {
+    const result = buildResult({ assignment, reply: processed, saved, factsheet });
+    assert.deepEqual([result.saved, result.error], [true, 'Het rapport is opgeslagen, maar de factsheet is niet gemaakt.']);
+  }
 });
 
 test('a failing or silent agent stores nothing and gives the orchestrator an error', () => {

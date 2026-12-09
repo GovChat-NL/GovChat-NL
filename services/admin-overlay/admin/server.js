@@ -466,6 +466,7 @@ function normalizeBeleidskompasFlow(input) {
     report_prompt: textOrDefault(src.report_prompt, fallback.report_prompt),
     conversation_prompt: textOrDefault(src.conversation_prompt, fallback.conversation_prompt),
     orchestrator_prompt: textOrDefault(src.orchestrator_prompt, fallback.orchestrator_prompt),
+    factsheet_prompt: textOrDefault(src.factsheet_prompt, fallback.factsheet_prompt),
     sources: normalizeTags(src.sources || fallback.sources),
     steps,
   };
@@ -2716,6 +2717,7 @@ if (require.main === module) {
     resolveUser: resolveUserFromVerifiedRefreshToken,
     getLive: liveBeleidskompasTemplate,
     getDocuments: () => documentRepository,
+    getCitations: () => citationRepository,
     storeCitations: (report) => citationService.storeCitations(report),
     onReady(pool) {
       beleidskompasPool = pool;

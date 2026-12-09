@@ -116,8 +116,11 @@ test('the agents get the list of the documents the user added in the chat that a
   assert.equal(buildContext({ request, state, live, stepIds }).documents, '');
 });
 
-test('the agent of a step gets the reports up to and including the substep of a report, and all of them for a question', () => {
-  const later = { ...state, reports: { [idOf('2.1')]: { version: 1, text: 'Rapport 2.1' }, ...state.reports } };
+test('the agent of a step gets the reports up to and including the one of a report, and all of them for a question', () => {
+  const later = {
+    ...state,
+    reports: { [idOf('2.1')]: { version: 1, text: 'Rapport 2.1' }, ...state.reports },
+  };
 
   const report = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: '' }) }), state: later, live, stepIds });
   assert.equal(report.findings, `${report11}\n\n${report12}`);

@@ -282,6 +282,12 @@ export async function fetchCaseCitations(caseId) {
   return Array.isArray(citations) ? citations : [];
 }
 
+/** The address of the complete Rapport or Factsheet of a case as a file.
+ *  `document` is "rapport" or "factsheet", `format` "docx" or "pdf". */
+export function caseExportUrl(caseId, document, format) {
+  return `${STORE_URL}/cases/${encodeURIComponent(caseId)}/export/${document}.${format}`;
+}
+
 /** The address of the file of a document, as the user opens it from the
  *  case: a document of the library, or one of this chat. */
 export function caseDocumentFileUrl(caseId, documentId) {
@@ -289,7 +295,8 @@ export function caseDocumentFileUrl(caseId, documentId) {
 }
 
 /** Turns the state from the store into what the screen works with: the
- *  report per substep (`results`, in the shape of the step cards), the
+ *  report per substep with its factsheet, the short version of the report
+ *  (`results`, in the shape of the step cards), the
  *  chat messages and the substep with the newest report
  *  (`lastReportSubstepId`), so a reopened case continues there. */
 export function readCaseState(state) {
@@ -298,7 +305,7 @@ export function readCaseState(state) {
   let newest = "";
   for (const [substepId, report] of Object.entries(state?.reports || {})) {
     const updatedAt = String(report.created_at || "");
-    results[substepId] = { report_text: String(report.text || ""), retrieval_trace: report.retrieval_trace || null, updated_at: updatedAt };
+    results[substepId] = { report_text: String(report.text || ""), factsheet_text: String(report.factsheet || ""), retrieval_trace: report.retrieval_trace || null, updated_at: updatedAt };
     if (updatedAt >= newest) {
       newest = updatedAt;
       lastReportSubstepId = substepId;

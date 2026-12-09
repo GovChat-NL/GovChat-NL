@@ -440,6 +440,8 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
    *  substep. */
   return {
     requestReport: (substep) => ask(substep, ""),
+    // The check of the whole report is a message like one the user types.
+    requestCoherence: (substep) => ask(substep, "Controleer de samenhang van het rapport."),
     // Shows an error of another panel in the notice above the text field.
     showError: (text) => showFailure({ text, session: state.session }),
   };

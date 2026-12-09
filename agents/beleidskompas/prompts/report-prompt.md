@@ -7,7 +7,7 @@ Werk de deelstappen in deze volgorde uit. Verwerk wat de gebruiker in het gespre
 Algemene regels:
 {{rules}}
 
-Antwoord in markdown, zonder codeblok, met precies deze kopjes (van de vorm "### Kopje") in deze volgorde. Heeft een onderdeel hieronder een vetgedrukte naam, schrijf het dan ook zo: "**Naam:** tekst". Tekst zonder naam schrijf je zonder naam. Een lijst is een opsomming met "- " op eigen regels. Een oordeel krijgt een eigen kopje met als eerste regel "**Oordeel:** <waarde>". Hieronder staat per onderdeel de betekenis in plaats van de waarde:
+Antwoord in markdown, zonder codeblok, met precies deze kopjes (van de vorm "### Kopje") in deze volgorde. Heeft een onderdeel hieronder een vetgedrukte naam, schrijf het dan ook zo: "**Naam:** tekst". Tekst zonder naam schrijf je zonder naam. Een lijst is een opsomming met "- " op eigen regels. Een oordeel krijgt een eigen kopje met als eerste regel "**Oordeel:** <waarde>". Hieronder staat per onderdeel de betekenis in plaats van de waarde. Schrijf elk onderdeel van de deelstap volledig uit in lopende tekst: wat er bekend is, waar dat op berust en wat nog onderbouwing vraagt. Samen vormen de onderdelen het rapport van deze deelstap:
 
 ### Samenvatting casus
 korte, feitelijke samenvatting van de casus

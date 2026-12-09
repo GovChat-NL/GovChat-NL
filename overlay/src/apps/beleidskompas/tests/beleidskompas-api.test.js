@@ -37,7 +37,7 @@ test("composePrompt keeps what the user typed as it is, also when it looks like 
 test("readCaseState turns the state from the store into the cards and the chat", () => {
   const read = readCaseState({
     reports: {
-      "1.1": { text: "## Samenvatting\nEen.", retrieval_trace: { algorithm: "hybrid" }, created_at: "2026-11-08T10:00:00.000Z" },
+      "1.1": { text: "## Samenvatting\nEen.", factsheet: "## Kort\nEen.", retrieval_trace: { algorithm: "hybrid" }, created_at: "2026-11-08T10:00:00.000Z" },
       "1.2": { text: "## Samenvatting\nTwee.", retrieval_trace: null, created_at: "2026-11-08T10:05:00.000Z" },
     },
     turns: [
@@ -46,7 +46,9 @@ test("readCaseState turns the state from the store into the cards and the chat",
     ],
   });
 
-  assert.deepEqual(read.results["1.1"], { report_text: "## Samenvatting\nEen.", retrieval_trace: { algorithm: "hybrid" }, updated_at: "2026-11-08T10:00:00.000Z" });
+  assert.deepEqual(read.results["1.1"], { report_text: "## Samenvatting\nEen.", factsheet_text: "## Kort\nEen.", retrieval_trace: { algorithm: "hybrid" }, updated_at: "2026-11-08T10:00:00.000Z" });
+  // A report without a factsheet has an empty one.
+  assert.equal(read.results["1.2"].factsheet_text, "");
   assert.equal(read.lastReportSubstepId, "1.2");
   // The chat has the conversation; the reports stay on the cards.
   assert.deepEqual(read.messages, [

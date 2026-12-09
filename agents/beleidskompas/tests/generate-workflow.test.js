@@ -116,7 +116,11 @@ const pageMessage = (request) => `Zichtbaar\n\n[${REQUEST_META_LABEL}]: data:app
 const webhook = (body) => ({ headers: { authorization: 'Bearer geheim' }, body: { sessionId: 'c1', userId: 'u1', ...body } });
 // What the admin answers: the published template and its settings.
 const live = { version_id: 'v1', flow: DEFAULT_TEMPLATE, settings: { default_model: 'een-model' } };
-const state = { id: 'c1', reports: { [idOf('1.1')]: { version: 1, text: '### Probleemdefinitie\n**Probleem:** x\n\n---\nDisclaimer' } }, turns: [] };
+const state = {
+  id: 'c1',
+  reports: { [idOf('1.1')]: { version: 1, text: '### Probleemdefinitie\n**Probleem:** x\n\n---\nDisclaimer' } },
+  turns: [],
+};
 
 test('a request for a report passes through the Code nodes of the orchestrator and a step agent', () => {
   const request = runCode(orchestrator, 'Verzoek voorbereiden', webhook({ currentMessage: pageMessage({ substep_id: idOf('2.1'), message: '' }) }), {}, env);
@@ -138,8 +142,21 @@ test('a request for a report passes through the Code nodes of the orchestrator a
   assert.equal(reply.save, true);
   // The store answers with the text as it stored it.
   const saved = { version: 1, text: 'Het rapport zoals het is opgeslagen.' };
-  const result = runCode(agents[1], 'Resultaat voor de orchestrator', saved, { 'Opdracht opbouwen': assignment, 'Antwoord verwerken': reply });
-  assert.deepEqual([result.kind, result.saved, result.report], ['report', true, saved.text]);
+  // The factsheet is made of the stored report, and stored too.
+  const prepared = runCode(agents[1], 'Factsheet voorbereiden', saved, { 'Opdracht opbouwen': assignment });
+  assert.deepEqual([prepared.make, prepared.user_prompt.endsWith(saved.text)], [true, true]);
+  const factsheet = runCode(agents[1], 'Factsheet verwerken', { text: '### Rol\nRegisserend.' }, { 'Opdracht opbouwen': assignment, 'Factsheet voorbereiden': prepared });
+  assert.ok(factsheet.factsheet_text.includes('### Rol\nRegisserend.'));
+  // It is stored with the version of the report it was made of.
+  assert.equal(factsheet.report_version, saved.version);
+  const earlier = { 'Opdracht opbouwen': assignment, 'Antwoord verwerken': reply, 'Factsheet voorbereiden': prepared };
+  const result = runCode(agents[1], 'Resultaat voor de orchestrator', { report_version: 1, text: factsheet.factsheet_text }, earlier);
+  assert.deepEqual([result.kind, result.saved, result.report, result.error], ['report', true, saved.text, null]);
+
+  // A report that could not be stored gets no factsheet.
+  const notStored = runCode(agents[1], 'Factsheet voorbereiden', { error: { message: 'HTTP 500' } }, { 'Opdracht opbouwen': assignment });
+  const failed = runCode(agents[1], 'Resultaat voor de orchestrator', notStored, { ...earlier, 'Factsheet voorbereiden': notStored });
+  assert.deepEqual([failed.saved, failed.error], [false, 'Het rapport is gemaakt, maar opslaan is mislukt.']);
 
   const orchestratorReply = { output: 'Deelstap 2.1 is uitgewerkt. Het budget ontbreekt nog.', intermediateSteps: [{ action: { tool: 'stap2_agent', toolInput: { substep_label: '2.1', assignment: 'uitwerken' } } }] };
   const answer = runCode(orchestrator, 'Antwoord opbouwen', orchestratorReply, { 'Gegevens voor de agents klaarzetten': context });

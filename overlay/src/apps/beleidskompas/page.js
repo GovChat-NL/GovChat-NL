@@ -93,9 +93,9 @@ function openBeleidskompas(config, help) {
 
   // A case is opened after setupChat ran, so its notice exists by then.
   const { resumeConversation, refreshState } = setupCases(store, { showError: (text) => showError(text) });
-  const { requestReport, showError } = setupChat(store, { refreshState, versionId: config.versionId, failureMarker: config.failureMarker, warningMarker: config.warningMarker, failureNoRetry: config.failureNoRetry });
+  const { requestReport, requestCoherence, showError } = setupChat(store, { refreshState, versionId: config.versionId, failureMarker: config.failureMarker, warningMarker: config.warningMarker, failureNoRetry: config.failureNoRetry });
   setupStepper(store);
-  setupStepCard(store, { requestReport });
+  setupStepCard(store, { requestReport, requestCoherence });
   const { setView } = setupOverview(store);
   setupLayout();
 

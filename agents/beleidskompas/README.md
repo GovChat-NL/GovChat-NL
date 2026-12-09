@@ -37,7 +37,10 @@ Elk bericht voor Beleidskompas komt binnen bij de orchestrator. Dat geldt voor d
 3. De orchestrator kiest de stap en roept de agent van die stap aan. Gaat een vraag over meer stappen, dan roept hij er meer aan. Zijn instructie komt uit het template.
 4. De agent van de stap doet het werk. Hij krijgt het gesprek en de eerdere rapporten volledig mee. Bij een uitwerking zijn dat de rapporten tot en met de gevraagde deelstap, bij een vraag alle rapporten.
 5. Bij een uitwerking slaat de agent van de stap het rapport zelf op. Wat de pagina toont, is dus wat de agent van de stap schreef. De orchestrator krijgt het rapport te lezen.
-6. De orchestrator schrijft het bericht voor de chat. Na een uitwerking zegt hij wat er nog ontbreekt.
+6. Van het opgeslagen rapport maakt de workflow de factsheet van de deelstap: de korte versie, met één extra aanroep van het model. De prompt daarvoor komt uit het template. De factsheet wordt opgeslagen bij de versie van het rapport waarvan hij is gemaakt.
+7. De orchestrator schrijft het bericht voor de chat. Na een uitwerking zegt hij wat er nog ontbreekt.
+
+Heeft elke deelstap een rapport, dan stuurt de knop "Samenhang controleren" een gewoon bericht met die vraag. De orchestrator heeft alle rapporten en schrijft zelf in de chat wat aandacht vraagt. Het complete rapport en de complete factsheet downloadt de gebruiker als Word of PDF bij de beheeromgeving, die ze uit de opgeslagen deelstappen samenstelt.
 
 Een titelverzoek van LibreChat gaat niet naar de orchestrator. Een Basic LLM Chain node maakt de titel met één aanroep van het model.
 

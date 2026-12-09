@@ -82,7 +82,10 @@ export function renderFlow({ store, render, markDirty }) {
     text(flow, "report_disclaimer", 2, "Staat onder elk stapresultaat."),
   );
 
-  return { content: h("div", { class: "stack" }, notice, rules, prompts, list) };
+  // The factsheet of a substep is made of its report, with this prompt.
+  const factsheet = card("Factsheet", text(flow, "factsheet_prompt", 10, "Prompt waarmee van het rapport van een deelstap de factsheet wordt gemaakt; standaard uit prompts/factsheet-prompt.md."));
+
+  return { content: h("div", { class: "stack" }, notice, rules, prompts, factsheet, list) };
 }
 
 const LABELS = {
@@ -91,6 +94,7 @@ const LABELS = {
   conversation_prompt: "Conversation prompt",
   orchestrator_prompt: "Orchestrator prompt",
   report_disclaimer: "Disclaimer onder stapresultaat",
+  factsheet_prompt: "Factsheet prompt",
 };
 
 function stepEditor(step, { store, markDirty, render }) {
