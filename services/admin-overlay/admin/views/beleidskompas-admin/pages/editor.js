@@ -1,8 +1,8 @@
 // Editor landing page: template picker, template settings, versions, export/import.
 import * as api from "../api.js";
-import { h, icon, card, field, bound, toast, formatDate, reveal } from "../dom.js";
+import { h, icon, card, field, bound, toast, formatDate } from "../dom.js";
 import { templateSelector } from "../components/template-selector.js";
-import { template, versionLabel, versionStatus, dirtyFlag } from "../app.js";
+import { template, versionLabel, versionStatus, selectedVersion, dirtyFlag } from "../app.js";
 
 export function renderEditor({ store, render, markDirty, selectTemplate, saveAsNewTemplate, reload }) {
   const tpl = template();
@@ -12,8 +12,10 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
   const picker = templateSelector({
     templates: store.templates,
     currentId: tpl?.id,
+    versionId: tpl ? selectedVersion(tpl).id : null,
     meta: tpl ? versionStatus(tpl) : null,
     onSelect: selectTemplate,
+    onSelectVersion: selectTemplate,
     onNew: saveAsNewTemplate,
   });
 
@@ -34,11 +36,11 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
 
   const versionsCard = card(
     "Versies",
-    h("p", { class: "muted" }, "Kleine wijzigingen sla je op als nieuwe versie. Grotere, bewuste wijzigingen sla je op als nieuw template. Live zetten doe je via Deploy."),
+    h("p", { class: "muted" }, "Een andere versie kies je in het templatemenu bovenaan (›). Kleine wijzigingen sla je op als nieuwe versie. Grotere, bewuste wijzigingen sla je op als nieuw template, ook via dat menu. Live zetten doe je via Deploy live."),
     h(
       "table",
-      { class: "table" },
-      h("thead", {}, h("tr", {}, h("th", {}, "Versie"), h("th", {}, "Opgeslagen"), h("th", {}, "Door"), h("th", {}, "Omschrijving"), h("th", {}, ""))),
+      { class: "table table-versions" },
+      h("thead", {}, h("tr", {}, h("th", {}, "Versie"), h("th", {}, "Opgeslagen"), h("th", {}, "Omschrijving"))),
       h(
         "tbody",
         {},
@@ -46,37 +48,15 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
           h(
             "tr",
             {},
-            h("td", {}, h("strong", {}, versionLabel(tpl, v.id))),
-            h("td", {}, formatDate(v.published_at)),
-            h("td", {}, v.published_by || "—"),
-            h("td", {}, v.note || h("span", { class: "muted" }, "—")),
             h(
               "td",
-              { class: "cell-right" },
-              v.id === tpl.live_version_id
-                ? h("span", { class: "badge badge-live" }, "Live")
-                : h(
-                    "button",
-                    {
-                      class: "btn btn-small btn-secondary",
-                      onClick: async () => {
-                        const label = versionLabel(tpl, v.id);
-                        if (!confirm(`${label} herstellen als nieuwe versie? Niet-opgeslagen wijzigingen gaan verloren.`)) return;
-                        try {
-                          // Restoring saves the old content as a new version (not live), so the history only grows.
-                          const { version } = await api.saveVersion(tpl.id, v.snapshot, `Hersteld van ${label}`);
-                          await reload();
-                          toast(`${label} hersteld als ${versionLabel(template(), version.id)}. Live zetten doe je via Deploy.`, "success");
-                          render();
-                          reveal(document.getElementById("versions"));
-                        } catch (err) {
-                          toast(`Herstellen mislukt: ${err.message}`, "error");
-                        }
-                      },
-                    },
-                    "Herstellen als nieuwe versie",
-                  ),
+              {},
+              h("strong", {}, versionLabel(tpl, v.id)),
+              v.id === tpl.live_version_id ? [" ", h("span", { class: "badge badge-live" }, "Live")] : null,
+              v.id === selectedVersion(tpl).id ? [" ", h("span", { class: "badge badge-waiting" }, "Geselecteerd")] : null,
             ),
+            h("td", {}, formatDate(v.published_at)),
+            h("td", {}, v.note || h("span", { class: "muted" }, "—")),
           ),
         ),
       ),
@@ -103,11 +83,11 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
   });
   const transferCard = card(
     "Export en import",
-    h("p", { class: "muted" }, "Exporteer de nieuwste versie met de gekoppelde documenten. Importeren maakt een nieuw template; live zetten doe je via Deploy."),
+    h("p", { class: "muted" }, "Exporteer de geselecteerde versie met de gekoppelde documenten. Importeren maakt een nieuw template; live zetten doe je via Deploy live."),
     h(
       "div",
       { class: "card-actions" },
-      h("a", { class: "btn btn-secondary", href: api.exportUrl(tpl.id), download: "beleidskompas-template.json" }, icon("download", 14), "Exporteren"),
+      h("a", { class: "btn btn-secondary", href: api.exportUrl(tpl.id, selectedVersion(tpl).id), download: "beleidskompas-template.json" }, icon("download", 14), "Exporteren"),
       h("button", { class: "btn btn-secondary", onClick: () => importInput.click() }, icon("upload", 14), "Importeren"),
       importInput,
     ),
@@ -117,7 +97,7 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
   const deleteCard = card(
     "Template verwijderen",
     h("p", { class: "muted" }, live
-      ? "Dit template is live en kan niet worden verwijderd. Zet eerst een ander template live via Deploy."
+      ? "Dit template is live en kan niet worden verwijderd. Zet eerst een ander template live via Deploy live."
       : "Verwijdert het template met al zijn versies. Documenten blijven in de Documentenbibliotheek; casussen en feedback blijven leesbaar."),
     h("div", { class: "card-actions" }, h("button", {
       class: "btn btn-danger",
@@ -137,6 +117,5 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
     }, icon("trash", 14), "Template verwijderen")),
   );
 
-  versionsCard.id = "versions"; // scrolled into view after a restore
   return { subtitle: [picker, dirtyFlag()], content: h("div", { class: "stack" }, settingsCard, versionsCard, transferCard, deleteCard) };
 }

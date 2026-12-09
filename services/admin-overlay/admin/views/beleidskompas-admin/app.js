@@ -1,6 +1,6 @@
 // Beleidskompas admin UI: state, routing and the page frame (sidebar, toolbar, header).
 import * as api from "./api.js";
-import { h, icon, toast, askText } from "./dom.js";
+import { h, toast, askText } from "./dom.js";
 import { sidebar } from "./components/sidebar.js";
 import { toolbar } from "./components/toolbar.js";
 import { header } from "./components/header.js";
@@ -17,7 +17,7 @@ const ROUTES = {
   // gated: only open once a template is selected in the Editor.
   "editor/documents": { title: "Documentenbibliotheek", page: renderDocuments, editor: true, gated: true },
   "editor/flow": { title: "Flow builder", page: renderFlow, editor: true, gated: true },
-  deploy: { title: "Deploy", page: renderDeploy },
+  deploy: { title: "Deploy live", page: renderDeploy },
   feedback: { title: "Feedback", page: renderFeedback },
 };
 const DEFAULT_ROUTE = "general";
@@ -26,7 +26,8 @@ export const store = {
   state: null, // server state: templates, live, settings, default_flow
   templates: [],
   templateId: null, // nothing selected until the admin picks a template in the Editor
-  flow: null, // working copy of the selected template's newest version; saved as a whole
+  versionId: null, // selected version, the base of the next save; null means the newest
+  flow: null, // working copy of the selected version; saved as a whole, always as a new version
   dirty: false,
   documents: [],
   answerFeedback: null,
@@ -48,14 +49,16 @@ export const newestVersion = (tpl) => tpl.versions[0];
 export const versionOptions = (tpl) =>
   tpl.versions.map((v) => ({ value: v.id, label: `${versionLabel(tpl, v.id)}${v.id === tpl.live_version_id ? " (live)" : ""}` }));
 
-// The editor always works on the newest saved version, live or not.
+// The version the editor works on: the selected one, else the newest, live or not.
+export const selectedVersion = (tpl) => tpl.versions.find((v) => v.id === store.versionId) || newestVersion(tpl);
+
 function flowOf(tpl) {
-  return tpl ? structuredClone(newestVersion(tpl)?.snapshot || store.state.default_flow) : null;
+  return tpl ? structuredClone(selectedVersion(tpl)?.snapshot || store.state.default_flow) : null;
 }
 
+// Also without a selected template: Deploy checks the versions against the library.
 async function loadDocuments() {
-  const tpl = template();
-  store.documents = tpl ? await api.listDocuments() : [];
+  store.documents = await api.listDocuments();
 }
 
 export async function reload() {
@@ -69,9 +72,10 @@ export async function reload() {
   await loadDocuments();
 }
 
-export async function selectTemplate(id) {
-  if (store.dirty && !confirm("Er zijn niet-opgeslagen wijzigingen. Toch wisselen van template?")) return;
+export async function selectTemplate(id, versionId = null) {
+  if (store.dirty && !confirm("Er zijn niet-opgeslagen wijzigingen. Toch wisselen?")) return;
   store.templateId = id;
+  store.versionId = versionId;
   store.flow = flowOf(template());
   store.dirty = false;
   store.ui.stepId = null;
@@ -88,12 +92,15 @@ export function markDirty() {
 
 async function saveVersion() {
   const tpl = template();
-  const note = await askText({ title: `Opslaan als nieuwe versie van ${tpl.name}`, label: "Wat is er veranderd? (optioneel)", placeholder: "Bijv. typfout in stap 2 hersteld", confirm: "Opslaan" });
+  const base = selectedVersion(tpl);
+  const basedOn = base === newestVersion(tpl) ? "" : ` (op basis van ${versionLabel(tpl, base.id)})`;
+  const note = await askText({ title: `Opslaan als v${newestVersion(tpl).version + 1} van ${tpl.name}${basedOn}`, label: "Wat is er veranderd? (optioneel)", placeholder: "Bijv. typfout in stap 2 hersteld", confirm: "Opslaan" });
   if (note === null) return;
   try {
     const { version } = await api.saveVersion(tpl.id, store.flow, note);
+    store.versionId = version.id;
     await reload();
-    toast(`Opgeslagen als ${versionLabel(template(), version.id)}. Live zetten doe je via Deploy.`, "success");
+    toast(`Opgeslagen als ${versionLabel(template(), version.id)}. Live zetten doe je via Deploy live.`, "success");
     render();
   } catch (err) {
     toast(`Opslaan mislukt: ${err.message}`, "error");
@@ -101,13 +108,15 @@ async function saveVersion() {
 }
 
 async function saveAsNewTemplate() {
-  const name = await askText({ title: "Opslaan als nieuw template", label: "Naam van het nieuwe template", placeholder: "Bijv. SiS 4.0 – Mobiliteit", confirm: "Opslaan", required: true });
+  const base = template();
+  const message = base && `Het nieuwe template begint met ${versionLabel(base, selectedVersion(base).id)} van ${base.name}${store.dirty ? ", inclusief je niet-opgeslagen wijzigingen" : ""}.`;
+  const name = await askText({ title: "Opslaan als nieuw template", message, label: "Naam van het nieuwe template", placeholder: "Bijv. SiS 4.0 – Mobiliteit", confirm: "Opslaan", required: true });
   if (!name) return;
   try {
     const tpl = await api.saveAsNewTemplate(name, store.flow || store.state.default_flow);
     await reload();
     await selectTemplate(tpl.id);
-    toast(`Template “${name}” opgeslagen. Live zetten doe je via Deploy.`, "success");
+    toast(`Template “${name}” opgeslagen. Live zetten doe je via Deploy live.`, "success");
   } catch (err) {
     toast(`Aanmaken mislukt: ${err.message}`, "error");
   }
@@ -149,17 +158,18 @@ function subtitleFor(def) {
   return ["Template ", h("strong", {}, tpl.name), ` · ${versionStatus(tpl)}`, dirtyFlag()];
 }
 
-// "v2 live", or "v3 nieuwste · v2 live" when the newest version is not deployed yet.
+// "v3 geselecteerd (live)", or "v8 geselecteerd · v3 live" when the selected version is not the live one.
 export function versionStatus(tpl) {
-  const newest = newestVersion(tpl);
-  const live = tpl.live_version_id ? `${versionLabel(tpl, tpl.live_version_id)} live` : "niet live";
-  return newest.id === tpl.live_version_id ? live : `${versionLabel(tpl, newest.id)} nieuwste · ${live}`;
+  const selected = `${versionLabel(tpl, selectedVersion(tpl).id)} geselecteerd`;
+  if (selectedVersion(tpl).id === tpl.live_version_id) return `${selected} (live)`;
+  return `${selected} · ${tpl.live_version_id ? `${versionLabel(tpl, tpl.live_version_id)} live` : "niet live"}`;
 }
 
 let lastRoute = null;
 
 export function render() {
   const route = currentRoute();
+  if (route !== lastRoute) Object.assign(store.ui, { depTemplate: null, depVersion: null }); // Deploy live starts from the Editor's selection.
   const def = ROUTES[route];
   document.title = `${def.title} - Beleidskompas Admin`;
   document.getElementById("sidebar").replaceChildren(...sidebar(route, { locked: !template() }));
@@ -167,7 +177,6 @@ export function render() {
   const tpl = template();
   const actions = def.editor && tpl
     ? [
-        h("button", { class: "btn btn-secondary", onClick: saveAsNewTemplate }, icon("branch", 14), "Opslaan als nieuw template"),
         h("button", { class: "btn btn-primary", onClick: saveVersion }, "Opslaan als nieuwe versie"),
       ]
     : [];

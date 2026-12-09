@@ -35,7 +35,7 @@ export const deployVersion = (tpl, versionId) => request("POST", `${BASE}/templa
 // WIRED: DELETE /api/beleidskompas/templates/:id (409 when the template is live)
 export const deleteTemplate = (templateId) => request("DELETE", `${BASE}/templates/${templateId}`);
 
-export const exportUrl = (templateId) => `${BASE}/templates/${templateId}/export`;
+export const exportUrl = (templateId, versionId) => `${BASE}/templates/${templateId}/export?version=${versionId}`;
 export const importState = (json) => request("POST", `${BASE}/import`, json);
 export const listTemplates = (state) => state.templates;
 export const saveAsNewTemplate = (name, flow) => request("POST", `${BASE}/templates`, { name, flow }).then((data) => data.template);

@@ -19,7 +19,8 @@ const canUpload = (file) => UPLOAD_FORMATS.some((format) => file.name.toLowerCas
 const REFRESH_EVERY_MS = 3000;
 let refreshTimer = null;
 
-const isBusy = (doc) => doc.index_status === "pending" || doc.index_status === "indexing";
+// A deleted document is never indexed again, so it is never busy.
+const isBusy = (doc) => doc.available && (doc.index_status === "pending" || doc.index_status === "indexing");
 const statusesOf = (docs) => docs.map((doc) => `${doc.id}:${doc.index_status}`).join();
 const onThisPage = () => location.hash.includes("editor/documents");
 
@@ -44,7 +45,7 @@ function watchIndexing(store, render) {
 }
 
 export function renderDocuments({ store, render }) {
-  const docs = store.documents;
+  const docs = store.documents.filter((d) => d.available);
   const ui = store.ui;
   const selected = docs.find((d) => d.id === ui.docId) || null;
 
@@ -169,9 +170,16 @@ function docPreview(doc, { store, reloadDocs }) {
       {
         class: "btn btn-small btn-danger",
         onClick: async () => {
-          if (!confirm(`“${doc.filename}” verwijderen?`)) return;
+          // The saved versions that tick the document, per template.
+          const templates = store.templates
+            .map((t) => ({ name: t.name, versions: t.versions.filter((v) => (v.snapshot.steps || []).some((s) => api.stepDocumentIds(s).has(doc.id))).sort((a, b) => a.version - b.version) }))
+            .filter((t) => t.versions.length);
+          const used = templates.map((t) => `${t.name} (${t.versions.map((v) => `v${v.version}`).join(", ")})`).join(", ");
+          const message = `Weet je zeker dat je “${doc.filename}” wilt verwijderen?${used ? ` Het wordt gebruikt in ${used}. Na het verwijderen kun je deze versies niet meer live zetten.` : ""}`;
+          if ((await askText({ title: "Document verwijderen?", message, confirm: "Verwijderen" })) === null) return;
           try {
             await api.deleteDocument(doc.id);
+            toast(`Document “${doc.filename}” verwijderd.`, "success");
             store.ui.docId = null;
             await reloadDocs();
           } catch (err) {
