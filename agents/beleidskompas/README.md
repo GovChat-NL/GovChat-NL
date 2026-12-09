@@ -40,6 +40,8 @@ Elk bericht voor Beleidskompas komt binnen bij de orchestrator. Dat geldt voor d
 6. Van het opgeslagen rapport maakt de workflow de factsheet van de deelstap: de korte versie, met één extra aanroep van het model. De prompt, de richtlijnen en het voorbeeld daarvoor komen uit het template. De factsheet wordt apart van het rapport opgeslagen.
 7. De orchestrator schrijft het bericht voor de chat. Na een uitwerking zegt hij wat er nog ontbreekt.
 
+Heeft elke deelstap een rapport, dan kan de pagina vragen om de samenhang van het hele rapport te controleren. De orchestrator krijgt dan alle rapporten volledig mee en schrijft zelf in de chat wat aandacht vraagt. Het complete rapport en de complete factsheet downloadt de gebruiker als Word of PDF bij de beheeromgeving, die ze uit de opgeslagen deelstappen samenstelt.
+
 Een titelverzoek van LibreChat gaat niet naar de orchestrator. Een Basic LLM Chain node maakt de titel met één aanroep van het model.
 
 Welke casus en welke gebruiker het is, geeft de workflow door aan een tool. Het model vult alleen de deelstap en de opdracht in.

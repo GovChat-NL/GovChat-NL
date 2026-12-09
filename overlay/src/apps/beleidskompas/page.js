@@ -92,9 +92,9 @@ function openBeleidskompas(config, help) {
   });
 
   const { resumeConversation, refreshState } = setupCases(store);
-  const { requestReport } = setupChat(store, { refreshState, versionId: config.versionId });
+  const { requestReport, requestCoherence } = setupChat(store, { refreshState, versionId: config.versionId });
   setupStepper(store);
-  setupStepCard(store, { requestReport });
+  setupStepCard(store, { requestReport, requestCoherence });
   const { setView } = setupOverview(store);
   setupLayout();
 

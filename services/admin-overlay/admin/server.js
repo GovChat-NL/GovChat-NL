@@ -2717,6 +2717,7 @@ if (require.main === module) {
     resolveUser: resolveUserFromVerifiedRefreshToken,
     getLive: liveBeleidskompasTemplate,
     getDocuments: () => documentRepository,
+    getCitations: () => citationRepository,
     storeCitations: (report) => citationService.storeCitations(report),
     onReady(pool) {
       beleidskompasPool = pool;

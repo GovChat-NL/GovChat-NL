@@ -62,6 +62,15 @@ test('a request for a report: the block of the page names the substep', () => {
   assert.deepEqual(request, { kind: 'report', ok: true, case_id: 'c1', user_id: 'u1', substep_id: '3.2', message: '', started_at: 1000 });
 });
 
+test('a request to check the whole report: every report in full, and the request says what is asked', () => {
+  const request = prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: '', coherence: true }) });
+  assert.equal(request.kind, 'coherence');
+
+  const context = buildContext({ request, state, live, stepIds });
+  assert.equal(context.ok, true);
+  assert.equal(context.prompt, `Bevindingen tot nu toe:\n${report11}\n\n${report12}\n\nLaatste beurten van het gesprek:\nGebruiker: hallo\nBeleidskompas: dag\n\nVerzoek: controleer de samenhang van het rapport.`);
+});
+
 test('a typed message from the page keeps the substep the user is in', () => {
   const request = prepare({ chatInput: pageMessage({ substep_id: '1.2', message: 'Waarom beperkt?' }) });
   assert.deepEqual([request.kind, request.substep_id, request.message], ['message', '1.2', 'Waarom beperkt?']);

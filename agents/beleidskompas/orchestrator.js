@@ -113,6 +113,8 @@ function buildOrchestratorPrompt(steps, promptText) {
  *    wrong token, so the caller learns nothing);
  *  - "title": LibreChat asks for a conversation title, made from `title_source`;
  *  - "report": the page asks for the report of `substep_id`;
+ *  - "coherence": the page asks to check the whole report, once every
+ *    substep has one;
  *  - "message": the user typed `message`, from `substep_id` when the page
  *    said where the user is.
  *  Whether `substep_id` exists is checked later, against the template. The
@@ -151,7 +153,7 @@ function prepareRequest({ body, headers, env, now }) {
 
   const parts = parsePageMessage(text);
   return {
-    kind: parts.message ? 'message' : 'report',
+    kind: parts.coherence ? 'coherence' : parts.message ? 'message' : 'report',
     ok: true,
     case_id,
     user_id,
@@ -173,7 +175,8 @@ function prepareRequest({ body, headers, env, now }) {
  *  every report up to and including the substep asked for, because a report
  *  builds on what came before. In both, only the substep the request is
  *  about is there as its report; the others are there as their factsheet,
- *  the short version of the report.
+ *  the short version of the report. For the check of the whole report,
+ *  every report is there in full.
  *
  *  From the template: the instruction of the orchestrator (`system_prompt`),
  *  the referral to the kennisteam with its address filled in (`referral`,
@@ -226,11 +229,13 @@ function buildContext({ request, state, live, stepIds }) {
     .filter((id) => order.includes(id))
     .sort((a, b) => order.indexOf(a) - order.indexOf(b));
   // The substep the request is about is read in full, as its report. Every
-  // other substep is read in short, as its factsheet.
+  // other substep is read in short, as its factsheet. The check of the
+  // whole report reads every report in full.
   const factsheets = state.factsheets || {};
+  const inFull = (id) => request.kind === 'coherence' || id === substep_id;
   const reportTexts = (reportIds) =>
     reportIds
-      .map((id) => String(((id === substep_id ? reports[id] : factsheets[id]) || {}).text || '').trim())
+      .map((id) => String(((inFull(id) ? reports[id] : factsheets[id]) || {}).text || '').trim())
       .filter(Boolean)
       .join('\n\n');
 
@@ -242,7 +247,9 @@ function buildContext({ request, state, live, stepIds }) {
   const asked =
     request.kind === 'message'
       ? `Bericht van de gebruiker (de gebruiker zit in deelstap ${label || 'onbekend'}):\n${request.message}`
-      : `Verzoek: werk deelstap ${label} uit.`;
+      : request.kind === 'coherence'
+        ? 'Verzoek: controleer de samenhang van het rapport.'
+        : `Verzoek: werk deelstap ${label} uit.`;
 
   // Only documents that are indexed: the others cannot be searched yet.
   const documents = (Array.isArray(state.documents) ? state.documents : [])

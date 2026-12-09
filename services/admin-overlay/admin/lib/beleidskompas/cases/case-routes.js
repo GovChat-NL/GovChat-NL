@@ -26,8 +26,9 @@
 
 const { HttpError } = require("../shared/errors");
 const { createTokenCheck } = require("../shared/internal-token");
+const { exportDocument } = require("../export/complete-document");
 
-function createBeleidskompasHandlers({ repository, internalToken, resolveUser, getLive, getDocuments, storeCitations }) {
+function createBeleidskompasHandlers({ repository, internalToken, resolveUser, getLive, getDocuments, getCitations, storeCitations, convert }) {
   const refuseToken = createTokenCheck(internalToken);
 
   /** The answer when a request from n8n may not go through, or null when
@@ -84,6 +85,17 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
         const state = await repository.getState({ caseId: p(req).id, userId, maxTurns: q(req).max_turns });
         if (!state) throw new HttpError(404, "Unknown case");
         return state;
+      }),
+
+    // The complete Rapport or Factsheet of a case as a file, like
+    // "rapport.docx" (see ../export/complete-document.js). `getCitations`
+    // gives the repository of the citations.
+    myExport: (req) =>
+      handleMine(req, async (userId) => {
+        const state = await repository.getState({ caseId: p(req).id, userId, maxTurns: 1 });
+        if (!state) throw new HttpError(404, "Unknown case");
+        const [live, citations] = await Promise.all([getLive(), getCitations().listCitations({ caseId: state.id, userId })]);
+        return exportDocument({ flow: live.flow, state, citations, name: p(req).name }, { convert });
       }),
 
     // A document the user adds in a chat goes to the document repository
@@ -161,8 +173,8 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
 /** Ties the handlers to an express app under `/api/beleidskompas`. The
  *  page's endpoints get the whole request, because `resolveUser` reads the
  *  cookies. */
-function mount(app, { repository, internalToken, resolveUser, getLive, getDocuments, storeCitations }) {
-  const handlers = createBeleidskompasHandlers({ repository, internalToken, resolveUser, getLive, getDocuments, storeCitations });
+function mount(app, { repository, internalToken, resolveUser, getLive, getDocuments, getCitations, storeCitations }) {
+  const handlers = createBeleidskompasHandlers({ repository, internalToken, resolveUser, getLive, getDocuments, getCitations, storeCitations });
   const route = (handler) => (req, res) =>
     handler({ headers: req.headers, params: req.params, query: req.query, body: req.body, cookies: req.cookies }).then((answer) =>
       res.status(answer.status).json(answer.body),
@@ -170,6 +182,15 @@ function mount(app, { repository, internalToken, resolveUser, getLive, getDocume
   app.get("/api/beleidskompas/live", route(handlers.live));
   app.get("/api/beleidskompas/my/cases", route(handlers.myCases));
   app.get("/api/beleidskompas/my/cases/:id", route(handlers.myCase));
+  // The one endpoint that answers a file. An error is JSON, like everywhere.
+  app.get("/api/beleidskompas/my/cases/:id/export/:name", (req, res) =>
+    handlers.myExport({ headers: req.headers, params: req.params, cookies: req.cookies }).then((answer) => {
+      if (answer.status !== 200) return res.status(answer.status).json(answer.body);
+      res.setHeader("Content-Type", answer.body.contentType);
+      res.setHeader("Content-Disposition", `attachment; filename="${answer.body.filename}"`);
+      res.send(answer.body.content);
+    }),
+  );
   app.post("/api/beleidskompas/my/cases/:id/documents", route(handlers.addMyDocument));
   app.delete("/api/beleidskompas/my/cases/:id/documents/:docId", route(handlers.removeMyDocument));
   app.get("/api/beleidskompas/cases", route(handlers.listCases));

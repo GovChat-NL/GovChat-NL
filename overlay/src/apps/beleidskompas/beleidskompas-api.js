@@ -77,9 +77,11 @@ const REQUEST_META_LABEL = "beleidskompas-request";
  *  far are not sent along: the orchestrator reads those from the store. A
  *  typed message means a conversation turn. Without one, Beleidskompas
  *  writes the report of the substep. */
-export function composePrompt({ substep, message }) {
+export function composePrompt({ substep, message, coherence = false }) {
   const request = { substep_id: substep.id, message: String(message || "").trim() };
-  const visible = request.message || `Deelstap ${substep.label}: ${substep.title}`;
+  // A request to check the coherence of the whole report says so.
+  if (coherence) request.coherence = true;
+  const visible = request.message || (coherence ? "Samenhang van het rapport controleren" : `Deelstap ${substep.label}: ${substep.title}`);
   return `${visible}\n\n[${REQUEST_META_LABEL}]: data:application/json;base64,${base64Utf8(JSON.stringify(request))}`;
 }
 
@@ -280,6 +282,12 @@ export async function fetchCaseCitations(caseId) {
   if (!resp.ok) throw new Error(`Kon de bronnen van de casus niet ophalen (HTTP ${resp.status}).`);
   const { citations } = await resp.json();
   return Array.isArray(citations) ? citations : [];
+}
+
+/** The address of the complete Rapport or Factsheet of a case as a file.
+ *  `document` is "rapport" or "factsheet", `format` "docx" or "pdf". */
+export function caseExportUrl(caseId, document, format) {
+  return `${STORE_URL}/cases/${encodeURIComponent(caseId)}/export/${document}.${format}`;
 }
 
 /** The address of the file of a document, as the user opens it from the

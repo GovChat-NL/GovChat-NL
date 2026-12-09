@@ -13,6 +13,7 @@ import { citationCardHTML, sourceButtonHTML, sourceOfCitation, sourcesOf } from 
 import { formatTime } from "../format/dates.js";
 import { progressIconHTML, progressLevel } from "../format/progress.js";
 import { formatRichText } from "../format/rich-text.js";
+import { caseExportUrl } from "../beleidskompas-api.js";
 import { openCitation, openSourceDocument, openStepInfo } from "../popups.js";
 
 /** `cited` are the citations of the report, for the markers in its sections. */
@@ -45,7 +46,7 @@ function adviceHTML(advice, cited) {
   return `${demoBadge}<div class="gc-bk-advice">${blocks}</div>${disclaimer}`;
 }
 
-export function setupStepCard(store, { requestReport }) {
+export function setupStepCard(store, { requestReport, requestCoherence }) {
   const { state, substeps } = store;
   const stepInfoBtn = requireElement("gc-bk-step-info");
   const formTitleEl = requireElement("gc-bk-form-title");
@@ -60,6 +61,9 @@ export function setupStepCard(store, { requestReport }) {
   const reportBodyEl = requireElement("gc-bk-report-body");
   const reportMetaEl = requireElement("gc-bk-report-meta");
   const reportSourcesEl = requireElement("gc-bk-report-sources");
+  const exportEl = requireElement("gc-bk-export");
+  const exportLabelEl = requireElement("gc-bk-export-label");
+  const exportLinks = { docx: requireElement("gc-bk-export-docx"), pdf: requireElement("gc-bk-export-pdf") };
   const viewButtons = { report: requireElement("gc-bk-view-report"), factsheet: requireElement("gc-bk-view-factsheet") };
 
   // Which text of the active substep the card shows: its report or its factsheet.
@@ -132,31 +136,48 @@ export function setupStepCard(store, { requestReport }) {
       : "";
     reportSourcesEl.innerHTML = reportSources().map(sourceButtonHTML).join("");
 
+    // Once every substep has a report, the complete Rapport or Factsheet
+    // (by the switch) can be downloaded.
+    exportEl.hidden = !allDone();
+    const document = view === "factsheet" ? "factsheet" : "rapport";
+    exportLabelEl.textContent = view === "factsheet" ? "Complete factsheet downloaden:" : "Compleet rapport downloaden:";
+    for (const [format, link] of Object.entries(exportLinks)) link.href = caseExportUrl(state.conversationId || "", document, format);
+
     prevBtn.disabled = state.activeSubstep <= 0;
     nextBtn.disabled = state.activeSubstep >= substeps.length - 1;
     renderReportButton(substep);
   }
 
+  /** Whether every substep has a report. */
+  function allDone() {
+    return substeps.every((s) => store.substepDone(s.id));
+  }
+
   /** The button says what it does. It asks for the report of this substep
    *  when there is none yet, and otherwise moves on to the next substep and
-   *  asks for that report. The button waits while a request is under way,
+   *  asks for that report. After the last substep, once every substep has a
+   *  report, it asks to check the coherence of the whole report. The button waits while a request is under way,
    *  and until the user has written something, because a report is made
    *  from the conversation. */
   function renderReportButton(substep) {
     const isLast = state.activeSubstep >= substeps.length - 1;
     const done = store.substepDone(substep.id);
     const working = Boolean(state.asking) && state.askingReport;
+    const check = isLast && allDone();
     if (working) reportBtn.innerHTML = '<span class="gc-bk-spinner" aria-hidden="true"></span>Bezig met uitwerken…';
-    else reportBtn.textContent = done ? "Volgende deelstap uitwerken" : "Deze deelstap uitwerken";
+    else reportBtn.textContent = check ? "Samenhang controleren" : done ? "Volgende deelstap uitwerken" : "Deze deelstap uitwerken";
     reportBtn.classList.toggle("is-working", working);
-    reportBtn.disabled = Boolean(state.asking) || !store.caseStarted() || (done && isLast);
+    reportBtn.disabled = Boolean(state.asking) || !store.caseStarted() || (done && isLast && !check);
     redoBtn.hidden = !done;
     redoBtn.disabled = Boolean(state.asking);
   }
 
   function requestReportForThisOrNext() {
     if (store.substepDone(store.activeSubstep().id)) {
-      if (state.activeSubstep >= substeps.length - 1) return;
+      if (state.activeSubstep >= substeps.length - 1) {
+        if (allDone()) requestCoherence(store.activeSubstep());
+        return;
+      }
       store.setActiveSubstep(state.activeSubstep + 1);
     }
     const substep = store.activeSubstep();

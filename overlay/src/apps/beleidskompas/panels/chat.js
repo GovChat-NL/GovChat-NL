@@ -122,7 +122,7 @@ export function setupChat(store, { refreshState, versionId }) {
     failed = next;
     failedEl.hidden = !failed;
     if (!failed) return;
-    const what = failed.message ? "Je bericht is niet beantwoord" : `Deelstap ${failed.substep.label} is niet uitgewerkt`;
+    const what = failed.message ? "Je bericht is niet beantwoord" : failed.coherence ? "De samenhang is niet gecontroleerd" : `Deelstap ${failed.substep.label} is niet uitgewerkt`;
     failedTextEl.textContent = `${what}: ${failed.reason}.`;
   }
 
@@ -241,7 +241,9 @@ export function setupChat(store, { refreshState, versionId }) {
    *
    *  If the user typed a `message`, Beleidskompas answers it in the chat.
    *  If there is no message, Beleidskompas writes the report of the
-   *  substep, and the report goes to the step card, not to the chat. After
+   *  substep, and the report goes to the step card, not to the chat. With
+   *  `coherence`, Beleidskompas checks the whole report and says in the
+   *  chat what it found. After
    *  the answer the cards are filled from the store, so a report lands on
    *  the card of its substep, even if the user has gone to another substep
    *  in the meantime.
@@ -252,17 +254,17 @@ export function setupChat(store, { refreshState, versionId }) {
    *  request is under way. Its answer then belongs to a case that is no
    *  longer on the screen, so it is dropped here; the store keeps it with
    *  its own case. */
-  async function ask(substep, message) {
+  async function ask(substep, message, { coherence = false } = {}) {
     if (state.asking) return;
     // The disclaimer under the message box is for the start of a chat.
     noteEl.hidden = true;
     showFailure(null);
-    const text = composePrompt({ substep, message });
+    const text = composePrompt({ substep, message, coherence });
     const userMessage = message ? store.addMessage("user", message, { substepId: substep.id }) : null;
     // Without text, the answer bubble shows typing dots until the answer
     // arrives.
-    const pendingMessage = message ? store.addMessage("assistant", "", { pending: true, substepId: substep.id }) : null;
-    store.setAsking(substep.id, { report: !message });
+    const pendingMessage = message || coherence ? store.addMessage("assistant", "", { pending: true, substepId: substep.id }) : null;
+    store.setAsking(substep.id, { report: !message && !coherence });
 
     const session = state.session;
     const stillOpen = () => state.session === session;
@@ -308,7 +310,7 @@ export function setupChat(store, { refreshState, versionId }) {
       store.removeMessages(userMessage, pendingMessage);
       if (message) chatInputEl.value = message;
       autoGrowInput();
-      showFailure({ substep, message, reason: reasonOf(err), session });
+      showFailure({ substep, message, coherence, reason: reasonOf(err), session });
     } finally {
       if (stillOpen()) {
         store.setAsking("");
@@ -337,7 +339,7 @@ export function setupChat(store, { refreshState, versionId }) {
     noteEl.hidden = false;
   });
   requireElement("gc-bk-send-retry").addEventListener("click", () => {
-    if (!failed.message) return ask(failed.substep, "");
+    if (!failed.message) return ask(failed.substep, "", { coherence: failed.coherence });
     if (!chatInputEl.value.trim()) chatInputEl.value = failed.message;
     sendUserMessage();
   });
@@ -414,5 +416,5 @@ export function setupChat(store, { refreshState, versionId }) {
 
   /** The buttons in step-card.js call this to ask for the report of a
    *  substep. */
-  return { requestReport: (substep) => ask(substep, "") };
+  return { requestReport: (substep) => ask(substep, ""), requestCoherence: (substep) => ask(substep, "", { coherence: true }) };
 }
