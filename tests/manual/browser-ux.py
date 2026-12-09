@@ -83,14 +83,16 @@ def browser_test(channel=None):
         assert page.locator('.gc-manual-chapter').get_attribute('aria-expanded') == 'true'
         selected = page.locator('#gc-manual-nav [aria-current=page]')
         assert selected.get_attribute('data-manual-id') == 'topic34'
-        assert page.locator('#gc-manual-nav').evaluate('(el) => el.scrollTop') > 0
-        assert page.locator('.gc-manual-tools button').count() == 9
+        assert page.locator('#gc-manual-nav').is_visible()
+        assert page.locator('.gc-manual-tools-toggle').get_attribute('aria-expanded') == 'false'
+        assert page.locator('.gc-manual-nav-list').evaluate('(el) => el.scrollTop') > 0
+        assert page.locator('.gc-manual-tool button').count() == 9
         assert page.locator('.gc-manual-tool').count() == 9
         assert page.locator('.gc-manual-tool-status').count() == 0
-        assert page.locator('.gc-manual-tools').evaluate('(el) => el.scrollHeight <= el.clientHeight + 1'), 'Nine desktop rows should fit without overview scrolling'
+        assert page.locator('.gc-manual-tool-groups').is_hidden(), 'Tools start collapsed in the header'
         assert page.locator('.gc-manual-tool-group h3').all_text_contents()[0].startswith('Tools')
         assert page.locator('.gc-manual-tool-group summary').count() == 0
-        assert page.locator('.gc-manual-tools').bounding_box()['y'] >= page.locator('.gc-manual-intro').bounding_box()['y']
+        assert page.locator('.gc-manual-tools').bounding_box()['y'] < page.locator('.gc-manual-intro').bounding_box()['y']
 
         # Root/header/overview geometry stays fixed through actual repeated
         # click navigation, no ancestor scroll or unsolicited authentication.
@@ -117,7 +119,7 @@ def browser_test(channel=None):
         page.evaluate('async () => { await window.manualUX.recheckManual(true, true); }')
         assert page.evaluate('() => window.__articleNode === document.querySelector(".gc-manual-article")')
         assert page.locator('.gc-manual-pane').evaluate('(el) => el.scrollTop') == 150
-        assert page.locator('.gc-manual-tools-toggle').get_attribute('aria-expanded') == 'false'
+        assert page.locator('.gc-manual-tools-toggle').get_attribute('aria-expanded') == 'true'
         assert page.evaluate('() => window.__overviewNode === document.querySelector(".gc-manual-tool-groups")')
         page.locator('.gc-manual-tools-toggle').click()
 

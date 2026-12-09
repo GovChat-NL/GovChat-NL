@@ -14,7 +14,10 @@ class Element {
   setAttribute(name, value) { this.attrs[name] = String(value); }
   getAttribute(name) { return this.attrs[name] ?? null; }
   hasAttribute(name) { return Object.hasOwn(this.attrs, name); }
-  appendChild(child) { child.parentNode = this; this.childNodes.push(child); return child; }
+  get parentElement() { return this.parentNode; }
+  appendChild(child) { child.remove(); child.parentNode = this; this.childNodes.push(child); return child; }
+  append(...children) { for (const child of children) this.appendChild(child); }
+  insertBefore(child, before) { child.remove(); child.parentNode = this; this.childNodes.splice(this.childNodes.indexOf(before), 0, child); return child; }
   remove() { if (this.parentNode) this.parentNode.childNodes = this.parentNode.childNodes.filter(n => n !== this); this.parentNode = null; }
   get isConnected() { return this.name === 'html' || Boolean(this.parentNode?.isConnected); }
   get textContent() { return this.nodeType === 3 ? this.text : this.childNodes.map(n => n.textContent).join(''); }
@@ -23,9 +26,11 @@ class Element {
   removeEventListener(type, listener) { this.listeners.get(type)?.delete(listener); }
   click() { for (const listener of this.listeners.get('click') || []) listener({ preventDefault() {} }); }
   querySelectorAll(selector) {
-    const attribute = selector.slice(1, -1);
+    const attr = /^\[([^=\]]+)(?:="([^"]*)")?\]$/.exec(selector);
+    const matches = child => selector.startsWith('#') ? child.id === selector.slice(1)
+      : attr ? child.hasAttribute(attr[1]) && (attr[2] === undefined || child.getAttribute(attr[1]) === attr[2]) : child.name === selector;
     return this.childNodes.flatMap(child => [
-      ...(child.hasAttribute(attribute) ? [child] : []), ...child.querySelectorAll(selector),
+      ...(matches(child) ? [child] : []), ...child.querySelectorAll(selector),
     ]);
   }
   querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
@@ -40,15 +45,18 @@ function harness(timers = { setTimeout, clearTimeout }) {
   };
   const document = {
     documentElement: root, createElement: name => new Element(name),
+    createElementNS: (_namespace, name) => new Element(name),
     querySelectorAll: selector => root.querySelectorAll(selector), querySelector: selector => root.querySelector(selector),
   };
   const context = vm.createContext({ window, document, AbortController, setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout,
     CustomEvent: class { constructor(type) { this.type = type; } preventDefault() { this.defaultPrevented = true; } },
   });
   const source = fs.readFileSync(path.resolve(__dirname, '../../overlay/src/shared/manual-entrypoints.js'), 'utf8');
-  vm.runInContext(source.replace(/export function /g, 'function ') +
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../overlay/src/shared/header-actions.js'), 'utf8').replace(/export function /g, 'function '), context);
+  vm.runInContext(source.replace(/^import .*;\n/gm, '').replace(/export function /g, 'function ') +
     '\nthis.adapter = {syncManualEntrypoints, cleanupManualEntrypoints};', context);
   function slot(kind) { const node = root.appendChild(new Element('span')); node.setAttribute('data-govchat-manual-slot', kind); return node; }
+  function header() { const node = root.appendChild(new Element('div')); node.setAttribute('data-testid', 'chat-header'); return node; }
   function error(code, text) {
     const node = root.appendChild(new Element('div'));
     node.setAttribute('data-govchat-manual-error', 'message');
@@ -57,31 +65,34 @@ function harness(timers = { setTimeout, clearTimeout }) {
     const actions = node.appendChild(new Element('span')); actions.setAttribute('data-govchat-manual-error-actions', '');
     return { node, actions };
   }
-  return { root, window, document, listeners, slot, error, ...context.adapter };
+  return { root, window, document, listeners, slot, header, error, ...context.adapter };
 }
 const settle = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setImmediate(resolve)); };
 const doc = passages => ({ ok: true, enabled: true, revision: 'revision-1', passages });
 const article = { id: 'err-known', codes: ['NETWORK_ERROR', 'BadRequest'], messages: ['Exact network failure'], aliases: ['known-alias'] };
 const general = { id: 'probleem-algemeen', codes: [], messages: [], aliases: [] };
 
-test('repeat sync yields one desktop/mobile button, preserves native content, routes menu, cleans listeners', () => {
-  const h = harness(); const desktop = h.slot('desktop'); const mobile = h.slot('mobile');
+test('repeat sync yields one header button, no footer buttons, preserves native content and cleans listeners', () => {
+  const h = harness(); const header = h.header(); const desktop = h.slot('desktop'); const mobile = h.slot('mobile');
   const native = desktop.appendChild(new Element('a')); native.textContent = 'Privacy'; native.setAttribute('href', '/privacy');
   const opened = []; const config = { enabled: true, open: target => opened.push(target) };
   for (let i = 0; i < 10; i++) h.syncManualEntrypoints(config);
-  assert.equal(desktop.childNodes.length, 2); assert.equal(mobile.childNodes.length, 1);
-  assert.equal(mobile.childNodes[0].getAttribute('aria-label'), 'Open handleiding');
-  assert.equal(mobile.childNodes[0].type, 'button');
-  desktop.childNodes[1].click(); mobile.childNodes[0].click();
+  assert.equal(desktop.childNodes.length, 1); assert.equal(mobile.childNodes.length, 0);
+  const button = header.querySelector('[data-govchat-manual-owned]');
+  assert.equal(header.querySelectorAll('[data-govchat-manual-owned]').length, 1);
+  assert.equal(button.getAttribute('aria-label'), 'Open handleiding');
+  assert.equal(button.type, 'button');
+  assert.equal(button.querySelector('svg').getAttribute('aria-hidden'), 'true');
+  button.click(); button.click();
   h.window.dispatchEvent({ type: 'govchat:manual-open', preventDefault() {} });
   assert.equal(opened.length, 3); assert.deepEqual(JSON.parse(JSON.stringify(opened)), [{}, {}, {}]);
-  const removed = mobile.childNodes[0];
+  const removed = button;
   h.cleanupManualEntrypoints(); h.cleanupManualEntrypoints(); removed.click();
   assert.equal(opened.length, 3); assert.equal(desktop.childNodes.length, 1);
   assert.equal(native.textContent, 'Privacy'); assert.equal(native.getAttribute('href'), '/privacy');
   assert.equal(h.listeners.get('govchat:manual-open').size, 0);
   assert.equal(h.root.getAttribute('data-govchat-manual-enabled'), 'false');
-  h.syncManualEntrypoints(config); assert.equal(mobile.childNodes.length, 1);
+  h.syncManualEntrypoints(config); assert.equal(header.querySelectorAll('[data-govchat-manual-owned]').length, 1);
   h.syncManualEntrypoints({ enabled: false }); assert.equal(mobile.childNodes.length, 0);
 });
 
@@ -172,11 +183,11 @@ test('failed/preview/disabled/malformed documents are rejected once and native e
 });
 
 test('open failures go through the parent error handler without replacing native text', async () => {
-  const h = harness(); const slot = h.slot('desktop'); const errors = [];
+  const h = harness(); const slot = h.header(); const errors = [];
   h.syncManualEntrypoints({ enabled: true, open() { throw new Error('get denied'); }, onError: e => errors.push(e.message) });
-  slot.childNodes[0].click();
+  slot.querySelector('[data-govchat-manual-owned]').click();
   h.syncManualEntrypoints({ enabled: true, open: async () => { throw new Error('revision changed'); }, onError: e => errors.push(e.message) });
-  slot.childNodes[0].click(); await settle();
+  slot.querySelector('[data-govchat-manual-owned]').click(); await settle();
   assert.deepEqual(errors, ['get denied', 'revision changed']); h.cleanupManualEntrypoints();
 });
 

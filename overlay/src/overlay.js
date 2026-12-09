@@ -4,8 +4,8 @@
  * /govchat-overlay/src/overlay.js.
  */
 import { escapeHTML, escapeAttr } from "./shared/html.js";
-import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manualRouteCheck, scheduleManualAuto, suspendManual } from "./shared/help.js";
-import "./launcher.js";
+import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manualRouteCheck, scheduleManualAuto, suspendManual } from "./shared/help.js?v=20261209-tools-wrench";
+import "./launcher.js?v=20261209-header-controls";
 
 (function () {
   "use strict";
@@ -284,6 +284,7 @@ import "./launcher.js";
       launcherBtn.id = "gc-launcher-btn";
       launcherBtn.type = "button";
       launcherBtn.title = "Apps openen";
+      launcherBtn.setAttribute("aria-label", "Apps openen");
       launcherBtn.setAttribute("aria-haspopup", "dialog");
       launcherBtn.setAttribute("aria-controls", "gc-app-backdrop");
       launcherBtn.setAttribute("aria-expanded", "false");
@@ -298,7 +299,7 @@ import "./launcher.js";
           <rect x="3" y="17" width="4" height="4" rx="0.8"></rect>
           <rect x="10" y="17" width="4" height="4" rx="0.8"></rect>
           <rect x="17" y="17" width="4" height="4" rx="0.8"></rect>
-        </svg><span>Apps</span>`;
+        </svg>`;
       launcherBtn.addEventListener("click", openAppLauncher);
       document.body.appendChild(launcherBtn);
     }
@@ -324,7 +325,7 @@ import "./launcher.js";
 
     if (appsData.enabled === false) {
       const btn = document.getElementById("gc-launcher-btn");
-      if (btn) btn.style.display = "none";
+      if (btn) btn.hidden = true;
     }
   }
 

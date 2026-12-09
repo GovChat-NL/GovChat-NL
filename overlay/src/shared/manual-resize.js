@@ -16,7 +16,7 @@ export function installManualResize(modal, backdrop, win = window) {
   const doc = modal.ownerDocument || document;
   const directions = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
   const labels = ['bovenrand', 'rechterbovenhoek', 'rechterrand', 'rechteronderhoek', 'onderrand', 'linkeronderhoek', 'linkerrand', 'linkerbovenhoek'];
-  let box = null, drag = null;
+  let box = null, drag = null, manuallySized = false;
   const viewport = () => ({ width: win.innerWidth, height: win.innerHeight });
   const fullscreen = () => win.innerWidth <= 760 || modal.classList.contains('gc-manual-full');
   const handles = directions.map((direction, index) => {
@@ -34,7 +34,11 @@ export function installManualResize(modal, backdrop, win = window) {
     backdrop.classList.remove('gc-manual-resizing');
   };
   const apply = () => {
-    Object.assign(modal.style, { position: 'fixed', left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+    // Default CSS proportions are preserved until the user explicitly resizes.
+    if (manuallySized) {
+      modal.classList.add('gc-manual-user-sized');
+      Object.assign(modal.style, { position: 'fixed', left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+    }
     handles.forEach((handle, index) => {
       const d = directions[index], corner = d.length === 2, size = corner ? 20 : 10;
       const x = d.includes('w') ? box.left : d.includes('e') ? box.left + box.width : box.left + box.width / 2;
@@ -50,7 +54,7 @@ export function installManualResize(modal, backdrop, win = window) {
     const full = fullscreen();
     handles.forEach(handle => { handle.hidden = full; });
     if (full) return;
-    const rect = box || modal.getBoundingClientRect(), v = viewport();
+    const rect = manuallySized && box ? box : modal.getBoundingClientRect(), v = viewport();
     const width = Math.max(1, Math.min(rect.width, v.width - 48));
     const height = Math.max(1, Math.min(rect.height, v.height - 48));
     box = { width, height, left: Math.max(24, Math.min(rect.left, v.width - 24 - width)), top: Math.max(24, Math.min(rect.top, v.height - 24 - height)) };
@@ -66,6 +70,7 @@ export function installManualResize(modal, backdrop, win = window) {
     });
     handle.addEventListener('pointermove', event => {
       if (!drag || drag.handle !== handle || drag.id !== event.pointerId) return;
+      manuallySized = true;
       box = resizeGeometry(drag.box, direction, event.clientX - drag.x, event.clientY - drag.y, viewport()); apply();
     });
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) handle.addEventListener(type, cancel);
@@ -73,9 +78,12 @@ export function installManualResize(modal, backdrop, win = window) {
       const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
       if (!delta || fullscreen()) return;
       event.preventDefault(); const step = event.shiftKey ? 40 : 10;
+      manuallySized = true;
       box = resizeGeometry(box, direction, delta[0] * step, delta[1] * step, viewport()); apply();
     });
   });
   win.addEventListener('resize', sync); sync();
-  return { sync, cancel, destroy() { cancel(); win.removeEventListener('resize', sync); handles.forEach(handle => handle.remove()); } };
+  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (!drag) sync(); }) : null;
+  observer?.observe(modal);
+  return { sync, cancel, destroy() { cancel(); observer?.disconnect(); win.removeEventListener('resize', sync); handles.forEach(handle => handle.remove()); } };
 }

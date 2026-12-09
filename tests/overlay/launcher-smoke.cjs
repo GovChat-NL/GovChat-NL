@@ -29,8 +29,8 @@ const server = http.createServer((req,res)=>{
     for(const [name,width,height] of [['desktop',1440,900],['mobile',390,844]]) {
       await page.setViewportSize({width,height});await page.goto(origin+'/c/new');
       const button=page.locator('#gc-launcher-btn');await button.waitFor({state:'visible'});
-      assert.equal(await button.textContent().then(t=>t.trim()),'Apps');
-      assert.equal(await button.evaluate(el=>el.parentElement.id),'header');
+      assert.equal(await button.getAttribute('aria-label'),'Apps openen');
+      assert.equal(await button.evaluate(el=>el.closest('#header').id),'header');
       assert.ok(await button.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<80;}));
       await page.waitForTimeout(1200);assert.equal(await button.count(),1);
       await button.focus();await page.keyboard.press('Enter');await page.locator('#gc-app-backdrop').waitFor({state:'visible'});

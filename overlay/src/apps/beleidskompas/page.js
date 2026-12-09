@@ -3,7 +3,7 @@
 // from the store and the panels.
 
 import { getLibreChatAuthToken } from "../../shared/librechat-api.js";
-import { initializeManual, openHelpModal, scheduleManualAuto } from "../../shared/help.js";
+import { initializeManual, openHelpModal, scheduleManualAuto } from "../../shared/help.js?v=20261209-tools-wrench";
 import { applyLibreChatTheme } from "../../shared/theme.js";
 import { requireElement } from "../../shared/dom.js";
 import { buildConfig } from "./config.js";

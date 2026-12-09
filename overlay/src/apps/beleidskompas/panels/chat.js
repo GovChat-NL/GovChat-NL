@@ -6,7 +6,7 @@ import { requireElement } from "../../../shared/dom.js";
 import { composePrompt, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
 import { formatRichText, formatTime, normalizeCitations, parseAdvice, verdictClass } from "../format.js";
 import { citationButtonHTML, openCitationFromClick } from "../popups.js";
-import { manualRouteCheck } from "../../../shared/help.js";
+import { manualRouteCheck } from "../../../shared/help.js?v=20261209-tools-wrench";
 
 /** Reveals `fullText` progressively over ~`durationMs`, calling
  *  `onTick(partialText)` each frame - a client-side typewriter effect,

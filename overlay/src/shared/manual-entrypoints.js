@@ -1,3 +1,5 @@
+import { chatHeader, headerActionHost, styleHeaderAction, bookIcon } from './header-actions.js?v=20261209-header-controls';
+
 /** Native markers only. Called by the parent's existing route loop; no observer/timer loop.
  * getDocument must return the authenticated /document response (never an admin preview).
  * Replace its identity after auth/config/revision changes, or call cleanup first.
@@ -54,6 +56,7 @@ function attach(host, kind, target = {}) {
   const previous = owned.get(host);
   if (previous?.key === key && previous.button.parentNode === host) return;
   if (previous) removeOwned((_entry, node) => node === host);
+  if (kind === 'header') host.querySelector('#gc-header-manual-btn')?.remove();
   const button = document.createElement('button');
   button.type = 'button';
   button.setAttribute('data-govchat-manual-owned', kind);
@@ -61,9 +64,18 @@ function attach(host, kind, target = {}) {
   button.setAttribute('aria-label', kind === 'error' ? 'Open handleiding: hulp bij deze fout' : 'Open handleiding');
   // Native slots provide layout/breakpoints. Never restyle or replace native text/links.
   button.className = 'rounded px-2 py-1 text-xs text-text-muted underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
+  if (kind === 'header') {
+    button.id = 'gc-header-manual-btn';
+    button.title = 'Handleiding openen';
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.setAttribute('aria-controls', 'gc-manual-backdrop');
+    button.textContent = ''; button.append(bookIcon());
+    styleHeaderAction(button, chatHeader());
+  }
   const click = () => invoke(target);
   button.addEventListener('click', click);
-  host.appendChild(button);
+  if (kind === 'header' && host.querySelector('#gc-launcher-btn')) host.insertBefore(button, host.querySelector('#gc-launcher-btn'));
+  else host.appendChild(button);
   owned.set(host, { button, click, key, kind });
 }
 
@@ -162,9 +174,11 @@ export function syncManualEntrypoints({ enabled, open, onError, getDocument } = 
   }
   setNativeState(true);
   removeOwned((_entry, host) => !host.isConnected);
-  for (const host of document.querySelectorAll('[data-govchat-manual-slot]')) {
-    const kind = host.getAttribute('data-govchat-manual-slot');
-    if (kind === 'desktop' || kind === 'mobile') attach(host, kind);
+  removeOwned(entry => entry.kind === 'desktop' || entry.kind === 'mobile');
+  const header = headerActionHost();
+  if (header) {
+    attach(header, 'header');
+    styleHeaderAction(owned.get(header).button, chatHeader());
   }
   syncErrors();
   loadDocument();

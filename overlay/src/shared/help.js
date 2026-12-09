@@ -2,9 +2,9 @@
 // Legacy signatures are intentional: passed raw helpData/URLs are NEVER rendered.
 import { manualRequest, manualAuthBootstrap, ManualFailure, parseManualHref, failureText } from './manual-client.js';
 import { preferenceScope, createManualPreferences } from './manual-preferences.js';
-import { node, articleNode, loadManualStyles } from './manual-render.js';
-import { syncManualEntrypoints, cleanupManualEntrypoints } from './manual-entrypoints.js';
-import { installManualResize } from './manual-resize.js';
+import { node, articleNode, manualButtonIcon, loadManualStyles } from './manual-render.js?v=20261209-tools-wrench';
+import { syncManualEntrypoints, cleanupManualEntrypoints } from './manual-entrypoints.js?v=20261209-header-controls';
+import { installManualResize } from './manual-resize.js?v=20261209-tools-wrench';
 import { captureManualComposer, prepareManualHandoff } from './manual-handoff.js';
 import { projectManualTools } from './manual-tools.js';
 
@@ -107,7 +107,7 @@ export async function recheckManual(force = false, refreshContent = false) {
       toc = null; active = null; operation++;
       if (dialog) { dialog.resizer.cancel(); dialog.tools.replaceChildren(); dialog.toolsSignature = null; }
       if (dialog) {
-        dialog.nav.replaceChildren(); dialog.article.replaceChildren();
+        clearNavigation(dialog); dialog.article.replaceChildren();
         if (!next.enabled) { dialog.title.textContent = 'Handleiding'; dialog.article.append(node('p', failureText({ code: 'MANUAL_DISABLED' }))); }
         status(next.enabled ? 'De handleiding is gewijzigd. Kies een actueel onderwerp; de vorige passage is niet meer getoond.' : failureText({ code: 'MANUAL_DISABLED' }));
         if (next.enabled) await loadToc();
@@ -142,7 +142,7 @@ export async function recheckManual(force = false, refreshContent = false) {
     config = { enabled: false }; toc = null; active = null; operation++;
     if (error?.code === 'UNAUTHORIZED') { authenticated = false; identity = null; prefs = null; }
     cleanupManualEntrypoints();
-    if (dialog) { dialog.resizer.cancel(); dialog.title.textContent = 'Handleiding'; dialog.tools.replaceChildren(); dialog.toolsSignature = null; dialog.nav.replaceChildren(); dialog.article.replaceChildren(node('h2', 'Handleiding niet beschikbaar'), node('p', failureText(error))); status(failureText(error)); }
+    if (dialog) { dialog.resizer.cancel(); dialog.title.textContent = 'Handleiding'; dialog.tools.replaceChildren(); dialog.toolsSignature = null; clearNavigation(dialog); dialog.article.replaceChildren(node('h2', 'Handleiding niet beschikbaar'), node('p', failureText(error))); status(failureText(error)); }
   }
   updateEntrypoints();
   return config;
@@ -156,7 +156,7 @@ function setAccessBusy(owner, busy) {
   owner.modal.setAttribute('aria-busy', String(busy));
   // Do not disable close/overview controls, only access-dependent mutations.
   for (const root of [owner.nav, owner.article, owner.tools]) for (const button of root.querySelectorAll('button')) {
-    if (button.classList.contains('gc-manual-tools-toggle')) continue;
+    if (button.classList.contains('gc-manual-tools-toggle') || button.classList.contains('gc-manual-tools-close') || button.classList.contains('gc-manual-nav-close')) continue;
     if (busy && !button.disabled) { button.setAttribute('data-access-disabled', 'true'); button.disabled = true; }
     else if (!busy && button.hasAttribute('data-access-disabled')) { button.removeAttribute('data-access-disabled'); button.disabled = false; }
   }
@@ -224,7 +224,7 @@ export async function openManual(target = {}, { automatic = false } = {}) {
   }
   ensureDialog({ focusReturn, focusHost, focusKind });
   const serial = ++operation;
-  if (!current.enabled) { dialog.nav.replaceChildren(); dialog.article.replaceChildren(); status(failureText(bootstrapFailure || { code: 'MANUAL_DISABLED' })); return; }
+  if (!current.enabled) { clearNavigation(dialog); dialog.article.replaceChildren(); status(failureText(bootstrapFailure || { code: 'MANUAL_DISABLED' })); return; }
   prefs?.opened(current.revision);
   updatePreferences();
   status('Handleiding laden…');
@@ -244,59 +244,163 @@ function ensureDialog({ focusReturn = document.activeElement, focusHost = null, 
   if (dialog) return;
   const overflow = document.body.style.overflow;
   const backdrop = node('div', null, { id: 'gc-manual-backdrop', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'gc-manual-title' });
-  const modal = node('section', null, { id: 'gc-manual-modal', tabindex: '-1' });
+  const modal = node('section', null, { id: 'gc-manual-modal', tabindex: '-1', 'data-manual-layout': '20261209-tools-wrench' });
   const header = node('header', null, { class: 'gc-manual-header' });
   const title = node('h1', 'Handleiding', { id: 'gc-manual-title' });
   const actions = node('div', null, { class: 'gc-manual-actions' });
-  const navToggle = node('button', 'Onderwerpen', { type: 'button', 'aria-controls': 'gc-manual-nav', 'aria-expanded': 'false', class: 'gc-manual-nav-toggle' });
-  const full = node('button', 'Volledig scherm', { type: 'button', 'aria-pressed': 'false', class: 'gc-manual-full-toggle' });
-  const print = node('button', 'Print / PDF', { type: 'button' });
-  const close = node('button', 'Sluiten', { type: 'button', 'aria-label': 'Handleiding sluiten' });
-  actions.append(navToggle, full, print, close); header.append(title, actions);
-  const intro = node('p', 'Je kunt ook je vraag aan de chatbot stellen. Antwoorden op basis van deze handleiding zijn alleen beschikbaar als de handleidingfunctie voor de chatbot is ingeschakeld.', { class: 'gc-manual-intro' });
   const tools = node('section', null, { class: 'gc-manual-tools', 'aria-label': 'Beschikbare tools' });
+  const navToggle = node('button', 'Inhoudsopgave', { type: 'button', 'aria-label': 'Inhoudsopgave', 'aria-controls': 'gc-manual-nav', 'aria-expanded': 'false', class: 'gc-manual-nav-toggle' });
+  const full = node('button', 'Volledig scherm', { type: 'button', 'aria-pressed': 'false', class: 'gc-manual-full-toggle' });
+  const print = node('button', 'Print / PDF', { type: 'button', class: 'gc-manual-print-toggle' });
+  full.replaceChildren(manualButtonIcon('expand'), node('span', 'Volledig scherm'));
+  print.replaceChildren(manualButtonIcon('print'), node('span', 'Print / PDF'));
+  const close = node('button', '×', { type: 'button', class: 'gc-manual-close', 'aria-label': 'Handleiding sluiten', title: 'Handleiding sluiten' });
+  const leading = node('div', null, { class: 'gc-manual-header-leading' });
+  leading.append(navToggle, title);
+  actions.append(full, print, tools, close); header.append(leading, actions);
+  const intro = node('p', null, { class: 'gc-manual-intro' });
+  const introText = node('span', 'Je kunt ook je vraag aan de chatbot stellen. Antwoorden op basis van deze handleiding zijn alleen beschikbaar als de handleidingfunctie voor de chatbot is ingeschakeld.');
+  const dismissIntro = node('button', '×', { type: 'button', class: 'gc-manual-intro-dismiss', 'aria-label': 'Melding over de chatbot verbergen', title: 'Melding verbergen' });
+  dismissIntro.addEventListener('click', event => {
+    event.stopPropagation(); intro.hidden = true; modal.focus({ preventScroll: true });
+  });
+  intro.append(introText, dismissIntro);
   const message = node('p', '', { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true', class: 'gc-manual-status' });
   const body = node('div', null, { class: 'gc-manual-body' });
-  const nav = node('nav', null, { id: 'gc-manual-nav', 'aria-label': 'Onderwerpen handleiding' });
+  const nav = node('nav', null, { id: 'gc-manual-nav', 'aria-label': 'Inhoudsopgave handleiding' });
+  const navHeader = node('div', null, { class: 'gc-manual-nav-header' });
+  const navClose = node('button', '×', { type: 'button', class: 'gc-manual-nav-close', 'aria-label': 'Inhoudsopgave sluiten' });
+  navHeader.append(node('h2', 'Onderwerpen'), navClose);
+  const navList = node('div', null, { class: 'gc-manual-nav-list', tabindex: '0', role: 'region', 'aria-label': 'Onderwerpen in de inhoudsopgave' });
+  nav.append(navHeader, navList);
+  const navShade = node('button', null, { type: 'button', class: 'gc-manual-nav-shade', tabindex: '-1', 'aria-label': 'Inhoudsopgave sluiten' });
+  navShade.hidden = true;
   const article = node('div', null, { class: 'gc-manual-pane', tabindex: '0', 'aria-label': 'Handleidingtekst' });
   const reader = node('div', null, { class: 'gc-manual-reader' });
-  reader.append(article); body.append(nav, reader);
+  article.append(intro); reader.append(article); body.append(nav, reader);
   const footer = node('footer', null, { class: 'gc-manual-preferences' });
   const optLabel = node('label'); const opt = node('input', null, { type: 'checkbox' });
   optLabel.append(opt, document.createTextNode(' Niet meer automatisch openen'));
   const restore = node('button', 'Opnieuw toestaan', { type: 'button' });
   const prefNote = node('span');
   footer.append(optLabel, restore, prefNote);
-  modal.append(header, intro, tools, message, body, footer); backdrop.append(modal);
+  modal.append(header, message, body, footer, navShade); backdrop.append(modal);
   const inert = new Map();
   const makeInert = () => { for (const child of document.body.children) if (child !== backdrop && !inert.has(child)) { inert.set(child, child.inert); child.inert = true; } };
   document.body.append(backdrop); makeInert(); document.body.style.overflow = 'hidden';
   // Narrow observer exists only while modal is open, to inert newly mounted
   // native menus/routes. It does not fetch, scan content or poll activation.
   const observer = new MutationObserver(makeInert); observer.observe(document.body, { childList: true });
-  dialog = { backdrop, modal, title, tools, nav, article, message, footer, opt, optLabel, restore, prefNote, observer, inert, focusReturn, focusHost, focusKind, overflow, openChapters: new Set(), composer: captureManualComposer(), toolsOpen: modal.getBoundingClientRect().width > 760, validating: false };
+  dialog = { backdrop, modal, title, intro, tools, nav, navList, navToggle, navHeader, navClose, navShade, article, message, footer, opt, optLabel, restore, prefNote, observer, inert, focusReturn, focusHost, focusKind, overflow, drawerBackground: [header, intro, tools, message, reader, footer], desktopNavOpen: true, layoutCompact: false, openChapters: new Set(), composer: captureManualComposer(), toolsOpen: false, validating: false };
   dialog.resizer = installManualResize(modal, backdrop);
+  dialog.layoutCompact = compactManual();
+  setNavOpen(!dialog.layoutCompact, false);
+  const toolsObserver = new ResizeObserver(() => {
+    if (dialog?.modal !== modal) return;
+    syncNavigationLayout();
+    if (dialog.toolsOpen) setToolsOpen(true, false);
+  });
+  toolsObserver.observe(modal); toolsObserver.observe(header); dialog.toolsObserver = toolsObserver;
   const keydown = event => {
-    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeHelpModal(); }
+    if (event.key === 'Escape') {
+      event.preventDefault(); event.stopPropagation();
+      if (modal.classList.contains('gc-manual-nav-overlay')) setNavOpen(false);
+      else if (dialog?.toolsOpen) setToolsOpen(false);
+      else closeHelpModal();
+    }
     if (event.key === 'Tab') {
-      const focusable = [...backdrop.querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]')].filter(el => !el.disabled && !el.hidden && el.getClientRects().length);
+      const root = modal.classList.contains('gc-manual-nav-overlay') ? nav : backdrop;
+      const focusable = [...root.querySelectorAll('button,input,select,textarea,a[href],[tabindex="0"]')].filter(el => !el.disabled && !el.hidden && !el.closest('[inert]') && el.getClientRects().length);
       const first = focusable[0], last = focusable.at(-1);
       if (!first) { event.preventDefault(); modal.focus({ preventScroll: true }); }
-      else if (event.shiftKey && (document.activeElement === first || !backdrop.contains(document.activeElement))) { event.preventDefault(); last.focus({ preventScroll: true }); }
-      else if (!event.shiftKey && (document.activeElement === last || !backdrop.contains(document.activeElement))) { event.preventDefault(); first.focus({ preventScroll: true }); }
+      else if (event.shiftKey && (document.activeElement === first || !root.contains(document.activeElement))) { event.preventDefault(); last.focus({ preventScroll: true }); }
+      else if (!event.shiftKey && (document.activeElement === last || !root.contains(document.activeElement))) { event.preventDefault(); first.focus({ preventScroll: true }); }
     }
   };
   dialog.keydown = keydown; document.addEventListener('keydown', keydown, true);
-  dialog.focusin = () => { if (dialog && !backdrop.contains(document.activeElement)) modal.focus({ preventScroll: true }); };
+  dialog.focusin = () => {
+    if (!dialog) return;
+    if (modal.classList.contains('gc-manual-nav-overlay') && !nav.contains(document.activeElement)) navClose.focus({ preventScroll: true });
+    else {
+      if (dialog.toolsOpen && !tools.contains(document.activeElement)) setToolsOpen(false, false);
+      if (!backdrop.contains(document.activeElement)) modal.focus({ preventScroll: true });
+    }
+  };
   document.addEventListener('focusin', dialog.focusin);
+  dialog.toolsOutsideClick = event => {
+    if (dialog?.toolsOpen && !tools.contains(event.target)) setToolsOpen(false, false);
+  };
+  document.addEventListener('click', dialog.toolsOutsideClick, true);
   close.addEventListener('click', closeHelpModal);
   backdrop.addEventListener('click', event => { if (event.target === backdrop) closeHelpModal(); });
-  full.addEventListener('click', () => { const on = modal.classList.toggle('gc-manual-full'); full.setAttribute('aria-pressed', String(on)); full.textContent = on ? 'Vensterweergave' : 'Volledig scherm'; dialog.resizer.sync(); });
-  navToggle.addEventListener('click', () => { const on = modal.classList.toggle('gc-manual-show-nav'); navToggle.setAttribute('aria-expanded', String(on)); });
+  full.addEventListener('click', () => {
+    const on = modal.classList.toggle('gc-manual-full'); full.setAttribute('aria-pressed', String(on));
+    full.replaceChildren(manualButtonIcon(on ? 'collapse' : 'expand'), node('span', on ? 'Vensterweergave' : 'Volledig scherm'));
+    dialog.resizer.sync();
+  });
+  navToggle.addEventListener('click', () => setNavOpen(!modal.classList.contains('gc-manual-show-nav')));
+  navClose.addEventListener('click', () => setNavOpen(false));
+  navShade.addEventListener('click', event => { event.stopPropagation(); setNavOpen(false); });
   print.addEventListener('click', printManual);
   opt.addEventListener('change', () => { prefs?.suppress(opt.checked); updatePreferences(); });
   restore.addEventListener('click', () => { prefs?.restore(); updatePreferences(); status('Voorkeur hersteld. Automatische opening wordt vanaf een volgende sessie opnieuw beoordeeld.'); });
   updatePreferences(); modal.focus({ preventScroll: true });
+}
+
+function compactManual() {
+  return !!dialog && (window.innerWidth <= 760 || dialog.modal.getBoundingClientRect().width <= 760);
+}
+
+function syncNavigationLayout() {
+  if (!dialog) return;
+  const compact = compactManual();
+  if (compact === dialog.layoutCompact) return;
+  const focusedNav = dialog.nav.contains(document.activeElement);
+  dialog.layoutCompact = compact;
+  // Entering the phone/narrow layout always starts with a closed overlay.
+  // Returning to desktop restores the explicit desktop sidebar preference.
+  setNavOpen(compact ? false : dialog.desktopNavOpen, false);
+  if (compact && focusedNav) dialog.navToggle.focus({ preventScroll: true });
+}
+
+function setNavOpen(open, focus = true) {
+  if (!dialog) return;
+  const on = !!open;
+  const compact = compactManual(), overlay = on && compact;
+  if (!compact) dialog.desktopNavOpen = on;
+  if (on) setToolsOpen(false, false);
+  if (on) dialog.modal.classList.add('gc-manual-show-nav'); else dialog.modal.classList.remove('gc-manual-show-nav');
+  if (overlay) dialog.modal.classList.add('gc-manual-nav-overlay'); else dialog.modal.classList.remove('gc-manual-nav-overlay');
+  dialog.navToggle.setAttribute('aria-expanded', String(on));
+  dialog.nav.inert = !on;
+  dialog.navShade.hidden = !overlay;
+  for (const element of dialog.drawerBackground) element.inert = overlay;
+  if (on) {
+    if (!dialog.nav.contains(dialog.navList)) dialog.nav.replaceChildren(dialog.navHeader, dialog.navList);
+    dialog.modal.scrollTop = 0;
+    renderNav(); // Scroll the selected item only once the drawer is visible.
+    if (focus) (overlay ? dialog.navClose : dialog.navToggle).focus({ preventScroll: true });
+  } else if (focus) dialog.navToggle.focus({ preventScroll: true });
+}
+
+function setToolsOpen(open, focus = true) {
+  if (!dialog) return;
+  const body = dialog.tools.querySelector('.gc-manual-tool-groups');
+  const toggle = dialog.tools.querySelector('.gc-manual-tools-toggle');
+  if (!body || !toggle) { dialog.toolsOpen = false; return; }
+  const on = !!open;
+  if (on) {
+    if (compactManual()) setNavOpen(false, false);
+    // Keep the anchored menu inside even a narrow or short manual window.
+    const modal = dialog.modal.getBoundingClientRect(), anchor = toggle.getBoundingClientRect();
+    const width = Math.max(1, Math.min(360, modal.width - 32));
+    const left = Math.max(modal.left + 16, Math.min(anchor.left + anchor.width - width, modal.left + modal.width - width - 16));
+    body.style.width = `${width}px`; body.style.left = `${left - anchor.left}px`;
+    body.style.maxHeight = `${Math.max(96, Math.min(420, modal.top + modal.height - anchor.top - anchor.height - 16))}px`;
+  }
+  dialog.toolsOpen = on; body.hidden = !on;
+  toggle.setAttribute('aria-expanded', String(on));
+  if (!on && focus) toggle.focus({ preventScroll: true });
 }
 
 function updatePreferences() {
@@ -316,8 +420,10 @@ export function closeHelpModal() {
   if (!dialog) return;
   const previous = dialog; dialog = null; active = null; ++operation;
   previous.observer.disconnect();
+  previous.toolsObserver.disconnect();
   previous.resizer.destroy(); previous.composer = null;
   document.removeEventListener('keydown', previous.keydown, true); document.removeEventListener('focusin', previous.focusin);
+  document.removeEventListener('click', previous.toolsOutsideClick, true);
   previous.backdrop.remove();
   for (const [element, value] of previous.inert) element.inert = value;
   document.body.style.overflow = previous.overflow;
@@ -379,15 +485,40 @@ async function loadTools(owner, serial, generation, verifiedDocument = null) {
     const signature = JSON.stringify({ tools, unknownCategories });
     if (signature === owner.toolsSignature) return;
     owner.toolsSignature = signature;
-    const scroll = owner.tools.scrollTop;
+    const scroll = owner.tools.querySelector('.gc-manual-tool-groups')?.scrollTop || 0;
     const toggle = node('button', 'Beschikbare tools', {
-      type: 'button', class: 'gc-manual-tools-toggle', 'aria-expanded': String(owner.toolsOpen), 'aria-controls': 'gc-manual-tool-groups' });
+      type: 'button', class: 'gc-manual-tools-toggle', 'aria-label': 'Beschikbare tools', 'aria-expanded': String(owner.toolsOpen), 'aria-controls': 'gc-manual-tool-groups' });
+    toggle.replaceChildren(manualButtonIcon('wrench'), node('span', 'Beschikbare tools'));
     const heading = node('h2'); heading.append(toggle);
-    const body = node('div', null, { id: 'gc-manual-tool-groups', class: 'gc-manual-tool-groups' });
+    const body = node('div', null, { id: 'gc-manual-tool-groups', class: 'gc-manual-tool-groups', role: 'region', 'aria-label': 'Kies een beschikbare tool' });
+    const panelHeader = node('div', null, { class: 'gc-manual-tools-header' });
+    const panelClose = node('button', '×', { type: 'button', class: 'gc-manual-tools-close', 'aria-label': 'Tooloverzicht sluiten' });
+    panelClose.addEventListener('click', () => setToolsOpen(false));
+    panelHeader.append(node('h2', 'Beschikbare tools'), panelClose); body.append(panelHeader);
     body.hidden = !owner.toolsOpen;
-    toggle.addEventListener('click', event => { event.stopPropagation(); owner.toolsOpen = !owner.toolsOpen; body.hidden = !owner.toolsOpen; toggle.setAttribute('aria-expanded', String(owner.toolsOpen)); });
+    toggle.addEventListener('click', event => { event.stopPropagation(); setToolsOpen(!owner.toolsOpen, false); });
+    toggle.addEventListener('keydown', event => {
+      if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+      event.preventDefault(); setToolsOpen(true, false);
+      const entries = [...body.querySelectorAll('.gc-manual-tool button')].filter(button => !button.disabled);
+      (event.key === 'ArrowUp' ? entries.at(-1) : entries[0])?.focus({ preventScroll: true });
+    });
+    body.addEventListener('keydown', event => {
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+      const entries = [...body.querySelectorAll('.gc-manual-tool button')].filter(button => !button.disabled);
+      if (!entries.length) return;
+      event.preventDefault();
+      const index = entries.indexOf((owner.modal.ownerDocument || globalThis.document).activeElement);
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? entries.length - 1
+        : (index + (event.key === 'ArrowDown' ? 1 : -1) + entries.length) % entries.length;
+      entries[next].focus();
+    });
     owner.tools.replaceChildren(heading, body);
-    if (!tools) { body.append(node('p', 'Tooloverzicht niet beschikbaar.')); return; }
+    if (!tools) {
+      body.append(node('p', 'Tooloverzicht niet beschikbaar.'));
+      if (owner.toolsOpen) setToolsOpen(true, false);
+      return;
+    }
     for (const [category, title] of [['action', 'Tools'], ['retrieval', 'Informatie ophalen']]) {
       const entries = tools.filter(tool => tool.category === category);
       const group = node('section', null, { class: 'gc-manual-tool-group', 'data-tool-category': category });
@@ -397,13 +528,14 @@ async function loadTools(owner, serial, generation, verifiedDocument = null) {
       for (const tool of entries) {
         const row = node('div', null, { class: 'gc-manual-tool' });
         const name = node('button', tool.name, { type: 'button', 'aria-label': tool.name });
-        name.addEventListener('click', event => { event.stopPropagation(); navigate(tool.passageId, document.revision); });
+        name.addEventListener('click', event => { event.stopPropagation(); setToolsOpen(false, false); navigate(tool.passageId, document.revision); });
         row.append(name);
         group.append(row);
       }
       body.append(group);
     }
-    owner.tools.scrollTop = scroll;
+    body.scrollTop = scroll;
+    if (owner.toolsOpen) setToolsOpen(true, false);
     if (owner.validating) setAccessBusy(owner, true);
    } catch (error) { if (dialog === owner && serial === operation && generation === lifecycle) throw error; }
 }
@@ -414,10 +546,15 @@ function passageButton(passage, revision, className = '') {
   return button;
 }
 
+function clearNavigation(owner) {
+  owner.navList.replaceChildren();
+  owner.nav.replaceChildren(owner.navHeader, owner.navList);
+}
+
 function renderNav() {
   if (!dialog || !toc) return;
-  const scroll = dialog.nav.scrollTop;
-  dialog.nav.replaceChildren();
+  const scroll = dialog.navList.scrollTop;
+  dialog.navList.replaceChildren();
   for (const section of toc.sections) {
     const group = node('div', null, { class: 'gc-manual-nav-group' });
     const heading = node('h2');
@@ -433,16 +570,16 @@ function renderNav() {
     });
     heading.append(chapter); group.append(heading, children);
     for (const item of section.items) children.append(passageButton(item, toc.revision, 'gc-manual-topic'));
-    dialog.nav.append(group);
+    dialog.navList.append(group);
   }
   for (const button of dialog.nav.querySelectorAll('[data-manual-id]')) if (button.getAttribute('data-manual-id') === active) button.setAttribute('aria-current', 'page');
-  dialog.nav.scrollTop = scroll;
+  dialog.navList.scrollTop = scroll;
   const selected = dialog.nav.querySelector('[aria-current="page"]');
   if (selected) {
     // Scroll only this sidebar, never modal/document/native chat ancestors.
-    const box = selected.getBoundingClientRect(), navBox = dialog.nav.getBoundingClientRect();
-    if (box.top < navBox.top) dialog.nav.scrollTop += box.top - navBox.top;
-    else if (box.bottom > navBox.bottom) dialog.nav.scrollTop += box.bottom - navBox.bottom;
+    const box = selected.getBoundingClientRect(), navBox = dialog.navList.getBoundingClientRect();
+    if (box.top < navBox.top) dialog.navList.scrollTop += box.top - navBox.top;
+    else if (box.bottom > navBox.bottom) dialog.navList.scrollTop += box.bottom - navBox.bottom;
   }
   if (dialog.validating) setAccessBusy(dialog, true);
 }
@@ -456,7 +593,7 @@ async function navigate(id, revision, expand = true, openingDocument = null) {
       const passage = toc.sections.flatMap(section => [section, ...section.items]).find(item => item.id === id);
       status(`Geopend: ${passage?.title || ''}`);
     }
-    renderNav(); return;
+    renderNav(); showReader(); dialog.article.scrollTop = 0; return;
   }
   const serial = ++operation;
   dialog.article.setAttribute('aria-busy', 'true'); status('Passage laden…');
@@ -474,24 +611,29 @@ async function navigate(id, revision, expand = true, openingDocument = null) {
   finally { if (dialog && serial === operation) dialog.article.setAttribute('aria-busy', 'false'); }
 }
 
+function showReader() {
+  if (!dialog) return;
+  if (compactManual()) setNavOpen(false, false);
+  // Choosing a passage returns to the same uncluttered reader on every device.
+  // Authorization-only refreshes do not change the user's expansion state.
+  setToolsOpen(false, false);
+  dialog.article.focus({ preventScroll: true });
+}
+
 function renderPassage(passage, revision, expand = true, focus = true) {
     active = passage.id;
     dialog.passageSignature = JSON.stringify(passage);
     const chapter = toc.sections.find(section => [section, ...section.items].some(passage => passage.id === active));
     if (expand || chapter?.id !== active) dialog.openChapters.add(chapter.id);
     const article = articleNode(passage);
-    article.classList.add('gc-manual-highlight');
-    setTimeout(() => article.classList.remove('gc-manual-highlight'), 1600);
     const related = node('div', null, { class: 'gc-manual-related' });
     for (const ref of passage.related || []) {
       const target = userPassages(toc).find(p => p.id === ref.id);
       if (target) related.append(passageButton(target, revision));
     }
-    dialog.article.replaceChildren(article, questionAction(passage, revision), related); dialog.article.scrollTop = 0;
+    dialog.article.replaceChildren(dialog.intro, article, questionAction(passage, revision), related); dialog.article.scrollTop = 0;
     renderNav();
-    dialog.modal.classList.remove('gc-manual-show-nav');
-    dialog.modal.querySelector('.gc-manual-nav-toggle').setAttribute('aria-expanded', 'false');
-    if (focus) dialog.article.focus({ preventScroll: true }); status(`Geopend: ${passage.title}`);
+    if (focus) showReader(); status(`Geopend: ${passage.title}`);
 }
 
 function questionAction(passage, revision) {
@@ -546,7 +688,7 @@ function questionAction(passage, revision) {
 function showFailure(error) {
   if (!dialog || error?.code === 'CANCELLED') return;
   if (['UNAUTHORIZED', 'MANUAL_DISABLED', 'MANUAL_UNAVAILABLE', 'REVISION_CHANGED'].includes(error?.code)) {
-    toc = null; dialog.resizer.cancel(); dialog.tools.replaceChildren(); dialog.toolsSignature = null; dialog.nav.replaceChildren(); dialog.title.textContent = 'Handleiding';
+    toc = null; dialog.resizer.cancel(); dialog.tools.replaceChildren(); dialog.toolsSignature = null; clearNavigation(dialog); dialog.title.textContent = 'Handleiding';
     dialog.openChapters.clear();
     clearPrint(); cleanupManualEntrypoints();
     if (error.code === 'UNAUTHORIZED') { authenticated = false; identity = null; config = { enabled: false }; prefs = null; updateEntrypoints(); }
@@ -554,6 +696,7 @@ function showFailure(error) {
   }
   active = null; dialog.article.replaceChildren(node('h2', 'Passage niet beschikbaar'), node('p', failureText(error)));
   renderNav();
+  showReader();
   status(failureText(error));
   const retry = node('button', 'Actuele onderwerpen laden', { type: 'button' });
   retry.addEventListener('click', async () => { await recheckManual(true); if (isManualEnabled()) { try { await loadToc(); dialog?.article.replaceChildren(node('h2', 'Kies een actueel onderwerp')); status('Actuele onderwerpen geladen. Het oude citaat is niet opnieuw geopend.'); } catch (err) { status(failureText(err)); } } });
