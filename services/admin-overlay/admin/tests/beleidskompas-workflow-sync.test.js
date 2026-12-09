@@ -80,6 +80,7 @@ test("a deploy updates the agents that exist, creates and activates a new one, t
     "PUT /workflows/govchat-beleidskompas-agent-stap2",
     `GET /workflows/${ORCHESTRATOR_ID}`,
     `PUT /workflows/${ORCHESTRATOR_ID}`,
+    "GET /workflows",
   ]);
   assert.deepEqual([n8n.store.get("n8n-1").name, n8n.store.get("n8n-1").active], ["Beleidskompas - Agent nieuw", true]);
   assert.deepEqual(toolIds(n8n), ["govchat-beleidskompas-agent-stap1", "n8n-1", "govchat-beleidskompas-agent-stap2"]);
@@ -126,7 +127,7 @@ for (const [name, fail, cause] of [
   ["the key is refused when the orchestrator is updated", (method, route) => (method === "PUT" && route.endsWith(ORCHESTRATOR_ID) ? 401 : undefined), "de n8n-sleutel wordt geweigerd"],
   ["n8n goes away when the orchestrator is read", (method, route) => (method === "GET" && route.endsWith(ORCHESTRATOR_ID) ? "down" : undefined), "n8n is niet bereikbaar"],
 ]) {
-  test(`when ${name}, the deploy fails with that cause and the agents created for it are archived again`, async () => {
+  test(`when ${name}, the deploy fails with that cause, the agents created for it are archived again and the others are put back`, async () => {
     const log = quiet();
     const n8n = fakeN8n(bootstrapped(), fail);
     const sync = createWorkflowSync({ fetch: n8n.fetch, env, log });
@@ -138,17 +139,29 @@ for (const [name, fail, cause] of [
     const created = [...n8n.store.values()].filter((w) => w.id.startsWith("n8n-"));
     assert.ok(created.length >= 1 && created.every((w) => w.isArchived && !w.active));
     assert.deepEqual(toolIds(n8n), bootstrapped()[0].nodes.slice(1).map((n) => n.parameters.workflowId.value), "the orchestrator still runs the previous version");
+    assert.deepEqual(n8n.store.get("govchat-beleidskompas-agent-stap1").nodes, [], "the agent that existed is as it was");
     assert.match(log.lines.join("\n"), /Loading the workflows failed: (POST|PUT|GET) \/workflows/);
   });
 }
 
-test("undo puts the previous orchestrator back and archives the agents the apply created", async () => {
+test("when n8n does not run the orchestrator after loading, the deploy fails and n8n is put back", async () => {
+  const before = bootstrapped().map((w) => (w.id === ORCHESTRATOR_ID ? { ...w, active: false } : w));
+  const n8n = fakeN8n(before);
+  await assert.rejects(createWorkflowSync({ fetch: n8n.fetch, env, log: quiet() }).apply({ steps: steps("stap1", "nieuw") }), /n8n weigert de workflow/);
+  assert.deepEqual(n8n.store.get(ORCHESTRATOR_ID).nodes, before[0].nodes);
+  assert.deepEqual(n8n.store.get("govchat-beleidskompas-agent-stap1").nodes, []);
+  assert.equal(n8n.store.get("n8n-1").isArchived, true);
+});
+
+test("undo puts the previous orchestrator and agents back and archives the agents the apply created", async () => {
   const n8n = fakeN8n(bootstrapped());
   const before = toolIds(n8n);
   const undo = await createWorkflowSync({ fetch: n8n.fetch, env, log: quiet() }).apply({ steps: steps("stap1", "nieuw") });
   assert.deepEqual(toolIds(n8n), ["govchat-beleidskompas-agent-stap1", "n8n-1"]);
   await undo();
   assert.deepEqual(toolIds(n8n), before);
+  assert.deepEqual(n8n.store.get("govchat-beleidskompas-agent-stap1").nodes, [], "the agent that existed is as it was");
+  assert.deepEqual(n8n.store.get(ORCHESTRATOR_ID).settings, { executionOrder: "v1" }, "with the generator's settings, not the ones n8n returned");
   assert.deepEqual([n8n.store.get("n8n-1").isArchived, n8n.store.get("n8n-1").active], [true, false]);
 });
 
@@ -160,4 +173,27 @@ test("at start the sync waits for n8n, then makes it follow the live version", a
   assert.match(log.lines.join("\n"), /attempt 1 of 5: Workflows laden in n8n mislukt: n8n is niet bereikbaar/);
   assert.deepEqual(toolIds(n8n), ["govchat-beleidskompas-agent-stap1", "govchat-beleidskompas-agent-stap2"]);
   assert.equal(n8n.store.get("govchat-beleidskompas-agent-stap3").isArchived, true);
+});
+
+test("at start a refused key is not retried; the admin is told until a sync succeeds", async () => {
+  const log = quiet();
+  let refused = true;
+  const n8n = fakeN8n(bootstrapped(), () => (refused ? 401 : undefined));
+  const sync = createWorkflowSync({ fetch: n8n.fetch, env, log });
+  await sync.syncInBackground(async () => ({ steps: steps("stap1") }), { delayMs: 0 });
+  assert.deepEqual(n8n.calls, ["GET /workflows"]);
+  assert.equal(sync.problem(), "n8n volgt de live versie niet: de n8n-sleutel wordt geweigerd. Los dit op en herstart de beheeromgeving.");
+  assert.match(log.lines.at(-1), /Gave up: n8n does not follow the live version/);
+  refused = false;
+  await sync.apply({ steps: steps("stap1") });
+  assert.equal(sync.problem(), "");
+});
+
+test("when the previous workflows cannot be put back, that is logged and the admin is told", async () => {
+  const log = quiet();
+  const n8n = fakeN8n(bootstrapped(), (method, route) => (method === "PUT" && route.endsWith(ORCHESTRATOR_ID) ? 500 : undefined));
+  const sync = createWorkflowSync({ fetch: n8n.fetch, env, log });
+  await assert.rejects(sync.apply({ steps: steps("stap1") }), /n8n weigert de workflow/);
+  assert.match(sync.problem(), /^n8n draait niet de live versie: de vorige workflows terugzetten is mislukt/);
+  assert.match(log.lines.join("\n"), /Could not put "Beleidskompas - Orchestrator" back: PUT/);
 });

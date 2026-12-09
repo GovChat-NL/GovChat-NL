@@ -9,7 +9,7 @@ const { createRoute } = require("../shared/route");
 // A step id names the agent of the step in n8n.
 const STEP_ID = /^[a-z][a-z0-9-]{0,31}$/;
 
-function mount(app, { requireAuth, getRepository, getService, normalizeFlow, defaultFlow, publishLive, afterDeploy = async () => {} }) {
+function mount(app, { requireAuth, getRepository, getService, normalizeFlow, defaultFlow, publishLive, afterDeploy = async () => {}, syncProblem = () => "" }) {
   const failure = "Template request failed";
   const repositoryRoute = createRoute(app, { requireAuth, get: getRepository, failure });
   const serviceRoute = createRoute(app, { requireAuth, get: getService, failure });
@@ -31,7 +31,7 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
   };
 
   repositoryRoute("get", "/api/beleidskompas/state", async (repository, req, res) => {
-    res.json({ ok: true, state: { ...await repository.getState(), default_flow: defaultFlow() } });
+    res.json({ ok: true, state: { ...await repository.getState(), default_flow: defaultFlow(), workflow_sync_problem: syncProblem() } });
   });
   repositoryRoute("post", "/api/beleidskompas/templates", async (repository, req, res) => {
     const template = await repository.createTemplate(req.body?.name, flow(req.body?.flow ?? defaultFlow()));

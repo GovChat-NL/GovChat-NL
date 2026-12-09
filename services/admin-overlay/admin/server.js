@@ -564,7 +564,7 @@ async function deployTemplateLive(flow, versionId) {
   try {
     await publishTemplateLive(flow, versionId);
   } catch (err) {
-    await undo().catch((e) => console.error("[workflow-sync] Could not put the previous orchestrator back:", e.message));
+    await undo(); // Logs its own errors.
     throw err;
   }
 }
@@ -2257,6 +2257,7 @@ templateRoutes.mount(app, {
   defaultFlow: defaultBeleidskompasFlow,
   publishLive: deployTemplateLive,
   afterDeploy: workflowSync.archiveRemoved,
+  syncProblem: workflowSync.problem,
 });
 documentRoutes.mount(app, { requireAuth, getRepository: () => documentRepository });
 searchRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getSearch: () => documentSearch });

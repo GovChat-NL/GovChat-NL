@@ -88,6 +88,10 @@ function createWorkflowSync(deps = {}) {
   const archiveAll = async (ids) => {
     for (const id of ids) await archive(id).catch((e) => log.error(`[workflow-sync] Could not archive agent ${id}:`, e.message));
   };
+  const agentsCalledBy = (orchestrator) => new Set(orchestrator.nodes.filter((node) => node.type.endsWith("toolWorkflow")).map((node) => node.parameters.workflowId.value));
+
+  // For the admin, in Dutch: why n8n does not follow the live version. Empty when it does.
+  let problem = "";
 
   // One sync at a time, so a later deploy never meets an earlier one halfway.
   let queue = Promise.resolve();
@@ -98,13 +102,24 @@ function createWorkflowSync(deps = {}) {
   };
 
   /** Creates or updates the agent of every step, then the orchestrator. On a
-   *  failure the agents created here are archived again and an HttpError is
-   *  thrown; n8n then still runs the previous version. Returns undo(), which
-   *  puts the previous orchestrator back and archives the agents created here. */
+   *  failure the workflows replaced here are put back, the agents created here
+   *  are archived and an HttpError is thrown; n8n then still runs the previous
+   *  version. Returns undo(), which does the same after a deploy that failed later. */
   const apply = (flow) => (disabledReason ? Promise.resolve(async () => {}) : serial(() => applyNow(flow)));
 
   async function applyNow(flow) {
     const created = [];
+    const replaced = [];
+    // The orchestrator first. With the generator's settings: n8n can refuse the ones it returns itself.
+    const putBack = async () => {
+      for (const [old, settings] of replaced.reverse()) {
+        await call("PUT", `/workflows/${old.id}`, { ...bodyOf(old), settings }).catch((e) => {
+          problem = "n8n draait niet de live versie: de vorige workflows terugzetten is mislukt. Controleer n8n en herstart de beheeromgeving.";
+          log.error(`[workflow-sync] Could not put "${old.name}" back:`, e.message);
+        });
+      }
+      await archiveAll(created);
+    };
     try {
       const workflows = await listWorkflows();
       const agentIds = {};
@@ -112,6 +127,7 @@ function createWorkflowSync(deps = {}) {
         const [agent] = generator.buildStepAgentWorkflow(step);
         const found = agentOf(workflows, step);
         if (found) {
+          replaced.push([found, bodyOf(agent).settings]);
           await call("PUT", `/workflows/${found.id}`, bodyOf(agent));
           agentIds[step.id] = found.id;
           continue;
@@ -123,15 +139,27 @@ function createWorkflowSync(deps = {}) {
       }
       const previous = await call("GET", `/workflows/${ORCHESTRATOR_ID}`);
       const [orchestrator] = generator.buildOrchestratorWorkflow(flow.steps, agentIds);
+      replaced.push([previous, bodyOf(orchestrator).settings]);
       await call("PUT", `/workflows/${ORCHESTRATOR_ID}`, bodyOf(orchestrator));
+
+      // Read back: the orchestrator runs and calls these agents; an agent runs unless it was off before.
+      const loaded = new Map((await listWorkflows()).map((workflow) => [workflow.id, workflow]));
+      const ids = Object.values(agentIds);
+      const called = loaded.get(ORCHESTRATOR_ID)?.active ? agentsCalledBy(loaded.get(ORCHESTRATOR_ID)) : new Set();
+      const wasOff = (id) => workflows.some((workflow) => workflow.id === id && !workflow.active);
+      const wrong = called.size !== ids.length || ids.some((id) => !called.has(id) || !(loaded.get(id)?.active || (loaded.has(id) && wasOff(id))));
+      if (wrong) throw new Error("after loading, n8n does not run the orchestrator with the agents of this version");
+      const before = problem;
+      problem = "";
       return () => serial(async () => {
-        await call("PUT", `/workflows/${ORCHESTRATOR_ID}`, bodyOf(previous));
-        await archiveAll(created);
+        await putBack();
+        problem ||= before; // n8n is as it was before this deploy.
       });
     } catch (err) {
-      await archiveAll(created);
+      await putBack();
       log.error("[workflow-sync] Loading the workflows failed:", err.message);
-      throw new HttpError(502, `Workflows laden in n8n mislukt: ${CAUSES[err.reason] || CAUSES.refused}. De vorige versie blijft live.`);
+      const message = `Workflows laden in n8n mislukt: ${CAUSES[err.reason] || CAUSES.refused}. De vorige versie blijft live.`;
+      throw Object.assign(new HttpError(502, message), { reason: err.reason || "refused" });
     }
   }
 
@@ -144,7 +172,7 @@ function createWorkflowSync(deps = {}) {
     try {
       const workflows = await listWorkflows();
       const orchestrator = await call("GET", `/workflows/${ORCHESTRATOR_ID}`);
-      const used = new Set(orchestrator.nodes.filter((node) => node.type.endsWith("toolWorkflow")).map((node) => node.parameters.workflowId.value));
+      const used = agentsCalledBy(orchestrator);
       for (const workflow of workflows) {
         if (workflow.name.startsWith(AGENT_PREFIX) && !used.has(workflow.id)) {
           await archive(workflow.id);
@@ -157,12 +185,13 @@ function createWorkflowSync(deps = {}) {
   }
 
   /** At start: makes n8n follow the live version, retrying while n8n starts.
-   *  Never throws and never changes what is live. */
+   *  Never throws and never changes what is live. Giving up sets the problem. */
   async function syncInBackground(getLiveFlow, { attempts = 5, delayMs = 30000 } = {}) {
     if (disabledReason) {
       log.warn(`[workflow-sync] Off: ${disabledReason}. A deploy does not change the workflows in n8n.`);
       return;
     }
+    let last;
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
       try {
         const flow = await serial(async () => {
@@ -175,13 +204,17 @@ function createWorkflowSync(deps = {}) {
         log.log("[workflow-sync] n8n follows the live version");
         return;
       } catch (err) {
+        last = err;
         log.warn(`[workflow-sync] Start sync, attempt ${attempt} of ${attempts}: ${err.message}`);
+        if (err.reason === "key") break; // Waiting does not help.
         if (attempt < attempts) await sleep(delayMs);
       }
     }
+    problem = `n8n volgt de live versie niet: ${CAUSES[last.reason] || "de live versie kon niet worden gelezen"}. Los dit op en herstart de beheeromgeving.`;
+    log.error("[workflow-sync] Gave up: n8n does not follow the live version");
   }
 
-  return { enabled: !disabledReason, apply, archiveRemoved, syncInBackground };
+  return { enabled: !disabledReason, apply, archiveRemoved, syncInBackground, problem: () => problem };
 }
 
 module.exports = { createWorkflowSync, AGENT_PREFIX, ORCHESTRATOR_ID };
