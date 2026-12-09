@@ -70,6 +70,30 @@ test("without a key the sync is off: a deploy does not call n8n, and the start s
   assert.match(log.lines[0], /Off: N8N_API_KEY is not set/);
 });
 
+test("with a key but without the generator, a deploy fails before n8n is called and the start gives up at once", async () => {
+  const n8n = fakeN8n(bootstrapped());
+  const sync = createWorkflowSync({ fetch: n8n.fetch, env: { ...env, BELEIDSKOMPAS_AGENTS_DIR: "/bestaat-niet" }, log: quiet() });
+  await assert.rejects(sync.apply({ steps: five }), /workflow-generator kan niet worden geladen\. De vorige versie blijft live/);
+  await sync.syncInBackground(async () => ({ steps: five }), { delayMs: 60000 });
+  assert.match(sync.problem(), /workflow-generator kan niet worden geladen/);
+  assert.deepEqual(n8n.calls, []);
+});
+
+test("the workflows are listed page by page: an agent on a later page is updated, not created again", async () => {
+  const n8n = fakeN8n(bootstrapped());
+  const before = toolIds(n8n);
+  const fetch = async (url, init) => {
+    const response = await n8n.fetch(url, init);
+    if (init.method !== "GET" || !url.includes("/workflows?")) return response;
+    const { data } = JSON.parse(await response.text());
+    const second = url.includes("cursor=p2");
+    return { ...response, text: async () => JSON.stringify({ data: second ? data.slice(1) : data.slice(0, 1), nextCursor: second ? null : "p2" }) };
+  };
+  await createWorkflowSync({ fetch, env, log: quiet() }).apply({ steps: five });
+  assert.deepEqual(toolIds(n8n), [...before, "n8n-1"]);
+  assert.equal(n8n.store.has("n8n-2"), false);
+});
+
 test("a deploy updates the agents that exist, creates and activates a new one, then points the orchestrator at them", async () => {
   const n8n = fakeN8n(bootstrapped());
   const before = toolIds(n8n);

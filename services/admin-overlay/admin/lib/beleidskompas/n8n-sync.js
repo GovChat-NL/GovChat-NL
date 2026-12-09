@@ -20,6 +20,7 @@ const CAUSES = {
   unreachable: "n8n is niet bereikbaar",
   key: "de n8n-sleutel wordt geweigerd",
   refused: "n8n weigert de workflow",
+  generator: "de workflow-generator kan niet worden geladen",
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -36,11 +37,12 @@ function createWorkflowSync(deps = {}) {
 
   let generator = deps.generator;
   let disabledReason = apiKey ? "" : "N8N_API_KEY is not set";
+  let generatorError = "";
   if (!disabledReason && !generator) {
     try {
       generator = require(path.join(agentsDir, "generate-workflow.js"));
     } catch (err) {
-      disabledReason = `the generator could not be loaded from ${agentsDir} (${err.message})`;
+      generatorError = `the generator could not be loaded from ${agentsDir} (${err.message})`;
     }
   }
 
@@ -112,6 +114,7 @@ function createWorkflowSync(deps = {}) {
       await removeAll(created);
     };
     try {
+      if (generatorError) throw Object.assign(new Error(generatorError), { reason: "generator" });
       const workflows = await listWorkflows();
       const agentIds = {};
       for (const step of flow.steps) {
@@ -198,7 +201,7 @@ function createWorkflowSync(deps = {}) {
       } catch (err) {
         last = err;
         log.warn(`[workflow-sync] Start sync, attempt ${attempt} of ${attempts}: ${err.message}`);
-        if (err.reason === "key") break; // Waiting does not help.
+        if (err.reason === "key" || err.reason === "generator") break; // Waiting does not help.
         if (attempt < attempts) await sleep(delayMs);
       }
     }

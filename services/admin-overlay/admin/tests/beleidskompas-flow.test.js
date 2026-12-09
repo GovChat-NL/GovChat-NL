@@ -102,7 +102,7 @@ test("saving a flow is refused without steps, with an invalid step id or with a 
     return [res.status, (await res.json()).error];
   };
   try {
-    assert.deepEqual(await save([]), [400, "A template flow with steps is required"]);
+    assert.deepEqual(await save([]), [400, "Een template heeft minstens één stap nodig"]);
     for (const id of ["Stap1", "1stap", "stap 1", "ov-1", "a".repeat(33), ""]) assert.equal((await save([{ id }]))[0], 400, JSON.stringify(id));
     assert.deepEqual(await save([{ id: "ov1" }, { id: "ov1" }]), [400, "Stap-id ov1 wordt meer dan één keer gebruikt"]);
     assert.equal(saved.length, 0);

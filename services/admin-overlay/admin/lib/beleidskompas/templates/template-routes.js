@@ -14,7 +14,7 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
   const repositoryRoute = createRoute(app, { requireAuth, get: getRepository, failure });
   const serviceRoute = createRoute(app, { requireAuth, get: getService, failure });
   const flow = (input) => {
-    if (!input || typeof input !== "object" || !Array.isArray(input.steps) || !input.steps.length) throw new HttpError(400, "A template flow with steps is required");
+    if (!input || typeof input !== "object" || !Array.isArray(input.steps) || !input.steps.length) throw new HttpError(400, "Een template heeft minstens één stap nodig");
     const stepIds = input.steps.map((step) => String(step?.id ?? "").trim());
     const badStep = stepIds.find((id) => !STEP_ID.test(id));
     if (badStep !== undefined) throw new HttpError(400, `Stap-id "${badStep}" is ongeldig: kleine letters, cijfers en _, beginnend met een letter, hoogstens 32 tekens`);
