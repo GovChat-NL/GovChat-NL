@@ -63,20 +63,21 @@ test("an empty prompt-like field means the seed text; the saved steps are kept i
     rules: " ",
     webhook_token: "oud",
     steps: [
-      { id: "ov1", title: "Eigen stap" },
       { id: "stap1", prompt: "", workflow_id: "oud", substeps: [{ id: firstId, prompt: "eigen", answer_format: "" }, { id: "1.9", title: "Nieuw" }] },
+      { id: "ov1", title: "Eigen stap" },
     ],
   });
   assert.equal(flow.rules, seed.rules);
-  assert.deepEqual(flow.steps.map((s) => [s.id, s.nr]), [["ov1", 1], ["stap1", 2]]);
+  assert.deepEqual(seed.steps.map((s) => s.id), ["stap1", "stap2", "stap3", "stap4"]);
+  assert.deepEqual(flow.steps.map((s) => [s.id, s.nr]), [["stap1", 1], ["ov1", 2]]);
+  assert.equal(flow.steps[0].prompt, seed.steps[0].prompt);
+  assert.equal(flow.steps[0].substeps[0].prompt, "eigen");
+  assert.equal(flow.steps[0].substeps[0].answer_format, seed.steps[0].substeps[0].answer_format);
+  assert.deepEqual(flow.steps[0].substeps[1], { id: "1.9", title: "Nieuw", description: "", prompt: "", answer_format: "" });
+  assert.ok(!("webhook_token" in flow) && !("workflow_id" in flow.steps[0]));
   // A step the default template does not know keeps its own texts and has no substeps to fall back on.
-  assert.deepEqual([flow.steps[0].title, flow.steps[0].prompt, flow.steps[0].substeps], ["Eigen stap", "", []]);
+  assert.deepEqual([flow.steps[1].title, flow.steps[1].prompt, flow.steps[1].substeps], ["Eigen stap", "", []]);
   assert.equal(normalizeBeleidskompasFlow({ steps: [{ id: "ov1" }] }).steps[0].title, "Stap 1");
-  assert.equal(flow.steps[1].prompt, seed.steps[0].prompt);
-  assert.equal(flow.steps[1].substeps[0].prompt, "eigen");
-  assert.equal(flow.steps[1].substeps[0].answer_format, seed.steps[0].substeps[0].answer_format);
-  assert.deepEqual(flow.steps[1].substeps[1], { id: "1.9", title: "Nieuw", description: "", prompt: "", answer_format: "" });
-  assert.ok(!("webhook_token" in flow) && !("workflow_id" in flow.steps[1]));
 });
 
 test("saving a flow is refused without steps, with an invalid step id or with a step id used twice", async () => {
@@ -102,10 +103,10 @@ test("saving a flow is refused without steps, with an invalid step id or with a 
   };
   try {
     assert.deepEqual(await save([]), [400, "A template flow with steps is required"]);
-    for (const id of ["Stap1", "1stap", "stap 1", "a".repeat(33), ""]) assert.equal((await save([{ id }]))[0], 400, JSON.stringify(id));
+    for (const id of ["Stap1", "1stap", "stap 1", "ov-1", "a".repeat(33), ""]) assert.equal((await save([{ id }]))[0], 400, JSON.stringify(id));
     assert.deepEqual(await save([{ id: "ov1" }, { id: "ov1" }]), [400, "Stap-id ov1 wordt meer dan één keer gebruikt"]);
     assert.equal(saved.length, 0);
-    assert.equal((await save([{ id: "ov-1" }, { id: "a".repeat(32) }]))[0], 201);
+    assert.equal((await save([{ id: "ov_1" }, { id: "a".repeat(32) }]))[0], 201);
     assert.deepEqual(saved[0].steps.map((s) => s.nr), [1, 2]);
   } finally {
     server.close();

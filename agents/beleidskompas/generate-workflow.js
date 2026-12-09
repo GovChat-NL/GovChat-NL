@@ -390,9 +390,8 @@ function stepAgentWorkflowId(step) {
   return `govchat-beleidskompas-agent-${step.id}`;
 }
 
-// By id, not by number: the admin finds the agent of a step in n8n by this name.
 function stepAgentWorkflowName(step) {
-  return `Beleidskompas - Agent ${step.id}`;
+  return `Beleidskompas - Agent stap ${step.nr}`;
 }
 
 const SEARCH_TOOL_NAME = 'Zoeken in documenten';
@@ -517,7 +516,7 @@ function stepAgentToolNode(step, position, workflowId) {
       { name: 'documents', value: `${context}.documents`, optional: true },
       { name: 'findings', value: `${context}.findings`, optional: true },
       { name: 'conversation', value: `${context}.conversation`, optional: true },
-      { name: 'template', value: `${context}.step_templates[${JSON.stringify(step.id)}]` },
+      { name: 'template', value: `${context}.step_templates.${step.id}` },
     ],
   });
 }
@@ -809,7 +808,7 @@ function main() {
   }
 }
 
-module.exports = { STEPS, STEP_AGENT_INPUTS, stepAgentWorkflowName, buildOrchestratorWorkflow, buildStepAgentWorkflow, buildAll };
+module.exports = { STEPS, STEP_AGENT_INPUTS, buildOrchestratorWorkflow, buildStepAgentWorkflow, buildAll };
 
 if (require.main === module) {
   main();

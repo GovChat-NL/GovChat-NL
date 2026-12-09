@@ -28,7 +28,7 @@ Dit document is bedoeld voor beheerders die GovChat-NL installeren en bijwerken.
 - Het chatmodel wordt ingesteld in `.env` met `AZURE_OPENAI_CHAT_MODEL`, in plaats van vast `azure/gpt-5.4`.
 - Mongo bewaart zijn gegevens in het Docker-volume `mongodb-data` in plaats van in de map `/opt/librechat/data/mongodb`.
 - De workflows staan per functie in een submap van `agents/n8n/workflows/`.
-- Beleidskompas: met `N8N_API_KEY` laadt de beheeromgeving bij het live zetten van een versie de workflows van die versie in n8n (de workflow-sync). Daarvoor staat de API van n8n aan, alleen binnen het Docker-netwerk. De agents heten nu naar hun stap-id (`Beleidskompas - Agent stap1`).
+- Beleidskompas: met `N8N_API_KEY` laadt de beheeromgeving bij het live zetten van een versie de workflows van die versie in n8n (de workflow-sync). Daarvoor staat de API van n8n aan, alleen binnen het Docker-netwerk.
 - nginx laadt de overlay rechtstreeks uit `overlay/src/`. De publicatiemap van de beheeromgeving bevat alleen nog instellingen.
 - Beleidskompas is een eigen pagina op `/beleidskompas/`, met een eigen endpoint in LibreChat. Na het inloggen komt de gebruiker op een startscherm op `/start/`. Met `landing.enabled` op `false` in `apps.json` komt hij zoals voorheen direct in de chat. Het startscherm en de feedback van Beleidskompas werken alleen als de beheeromgeving draait (profiel `admin-overlay`).
 

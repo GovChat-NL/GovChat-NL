@@ -32,7 +32,8 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
   try { await applyMigrations((sql, params) => client.query(sql, params)); } finally { client.release(); }
 
   let repository = createTemplateRepository(pool, { retention_days: 365 });
-  let failPublication = null;
+  let failPublication = false;
+  let syncFailure = null;
   let published = null;
   let afterDeployed = null;
   const app = express();
@@ -47,7 +48,8 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     getService: () => createTemplateService({ pool, templates: repository, documents: documentRepository }),
     normalizeFlow: (flow) => structuredClone(flow), defaultFlow,
     publishLive: async (flow) => {
-      if (failPublication) throw failPublication;
+      if (failPublication) throw new Error("publication unavailable");
+      if (syncFailure) throw syncFailure;
       published = flow;
     },
     afterDeploy: async (flow) => { afterDeployed = flow; },
@@ -84,9 +86,6 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     await assert.rejects(api.saveAsNewTemplate(" ", defaultFlow()), /Naam van het template is verplicht/);
     await assert.rejects(api.saveAsNewTemplate("Twice", { steps: [{ id: "stap1", substeps: [{ id: "1.1" }, { id: "1.1" }] }] }), /meer dan één keer gebruikt/);
     await assert.rejects(api.saveAsNewTemplate("No id", { steps: [{ id: "stap1", substeps: [{ title: "x" }] }] }), /heeft een id nodig/);
-    await assert.rejects(api.saveAsNewTemplate("No steps", { steps: [] }), /flow with steps is required/);
-    await assert.rejects(api.saveAsNewTemplate("Bad step", { steps: [{ id: "Stap 1" }] }), /Stap-id "Stap 1" is ongeldig/);
-    await assert.rejects(api.saveAsNewTemplate("Same step", { steps: [{ id: "ov1" }, { id: "ov1" }] }), /Stap-id ov1 wordt meer dan één keer gebruikt/);
   });
 
   await t.test("documents, saved versions and copies persist independently", async () => {
@@ -135,17 +134,17 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.deepEqual(await repository.getLiveDocumentIds("one"), [document.id]);
     assert.equal(await repository.getLiveDocumentIds("two"), null);
     await assert.rejects(api.deleteDocument(document.id), /live versie van Second template \(v1\)/);
-    failPublication = new Error("publication unavailable");
+    failPublication = true;
     const errorLog = console.error;
     console.error = () => {};
     try { await assert.rejects(api.deployVersion(first, saved.id), /Template request failed/); }
-    finally { console.error = errorLog; failPublication = null; }
+    finally { console.error = errorLog; failPublication = false; }
     assert.equal((await api.getState()).state.templates.find((tpl) => tpl.id === second.id).live_version_id, second.versions[0].id);
     // A failed workflow-sync reaches the admin with its message, and the previous version stays live.
     afterDeployed = null;
-    failPublication = new HttpError(502, "Workflows laden in n8n mislukt: n8n is niet bereikbaar. De vorige versie blijft live.");
+    syncFailure = new HttpError(502, "Workflows laden in n8n mislukt: n8n is niet bereikbaar. De vorige versie blijft live.");
     try { await assert.rejects(api.deployVersion(first, saved.id), /n8n is niet bereikbaar\. De vorige versie blijft live/); }
-    finally { failPublication = null; }
+    finally { syncFailure = null; }
     assert.equal((await api.getState()).state.templates.find((tpl) => tpl.id === second.id).live_version_id, second.versions[0].id);
     assert.equal(afterDeployed, null, "nothing is archived after a failed deploy");
   });

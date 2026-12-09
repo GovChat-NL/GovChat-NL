@@ -5,8 +5,8 @@
  * template version, one agent workflow per step plus the orchestrator.
  *
  * The workflows are built by agents/beleidskompas/generate-workflow.js and
- * loaded through the n8n public API. The agent of a step is found by its
- * name ("Beleidskompas - Agent <step id>"), because n8n gives a new workflow
+ * loaded through the n8n public API. The agent of step N is found by its
+ * name ("Beleidskompas - Agent stap N"), because n8n gives a new workflow
  * an id of its own. Without N8N_API_KEY the sync is off and does nothing.
  */
 
@@ -75,14 +75,6 @@ function createWorkflowSync(deps = {}) {
     return all.filter((workflow) => !workflow.isArchived);
   }
 
-  // The agent of a step: by name, the one bootstrap imported (the id of its file) first.
-  // An agent of bootstrap with an older name is found by that id, and renamed by the update.
-  function agentOf(workflows, step) {
-    const [own] = generator.buildStepAgentWorkflow(step);
-    const named = workflows.filter((workflow) => workflow.name === own.name);
-    return named.find((workflow) => workflow.id === own.id) || named[0] || workflows.find((workflow) => workflow.id === own.id);
-  }
-
   // n8n switches a workflow off when it archives it.
   const archive = (id) => call("POST", `/workflows/${id}/archive`);
   const archiveAll = async (ids) => {
@@ -125,7 +117,7 @@ function createWorkflowSync(deps = {}) {
       const agentIds = {};
       for (const step of flow.steps) {
         const [agent] = generator.buildStepAgentWorkflow(step);
-        const found = agentOf(workflows, step);
+        const found = workflows.find((workflow) => workflow.name === agent.name);
         if (found) {
           replaced.push([found, bodyOf(agent).settings]);
           await call("PUT", `/workflows/${found.id}`, bodyOf(agent));
@@ -147,8 +139,9 @@ function createWorkflowSync(deps = {}) {
       const ids = Object.values(agentIds);
       const called = loaded.get(ORCHESTRATOR_ID)?.active ? agentsCalledBy(loaded.get(ORCHESTRATOR_ID)) : new Set();
       const wasOff = (id) => workflows.some((workflow) => workflow.id === id && !workflow.active);
-      const wrong = called.size !== ids.length || ids.some((id) => !called.has(id) || !(loaded.get(id)?.active || (loaded.has(id) && wasOff(id))));
-      if (wrong) throw new Error("after loading, n8n does not run the orchestrator with the agents of this version");
+      const runs = (id) => loaded.get(id)?.active || (loaded.has(id) && wasOff(id));
+      const right = called.size === ids.length && ids.every((id) => called.has(id) && runs(id));
+      if (!right) throw new Error("after loading, n8n does not run the orchestrator with the agents of this version");
       const before = problem;
       problem = "";
       return () => serial(async () => {

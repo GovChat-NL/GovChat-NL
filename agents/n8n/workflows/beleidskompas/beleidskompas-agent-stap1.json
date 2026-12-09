@@ -1,7 +1,7 @@
 [
   {
     "id": "govchat-beleidskompas-agent-stap1",
-    "name": "Beleidskompas - Agent stap1",
+    "name": "Beleidskompas - Agent stap 1",
     "active": false,
     "isArchived": false,
     "nodes": [

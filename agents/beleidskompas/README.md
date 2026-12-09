@@ -32,7 +32,7 @@ Een stap uit het template werkt alleen als hij een eigen workflow heeft. Dit scr
 
 Bij het live zetten van een versie bouwt de beheeromgeving met `generate-workflow.js` de workflows voor de stappen van die versie en laadt ze via de API van n8n:
 
-- De agent van een stap heet `Beleidskompas - Agent <stap-id>`. Zo vindt de beheeromgeving hem terug; een stap zonder agent krijgt er een.
+- De agent van stap N heet `Beleidskompas - Agent stap N`. Zo vindt de beheeromgeving hem terug; een stap zonder agent krijgt er een.
 - Daarna krijgt de orchestrator een tool per stap van de nieuwe versie.
 - Mislukt dat, dan gaat de versie niet live. De workflows die al zijn aangepast, worden teruggezet, de agents die net zijn gemaakt, worden weer gearchiveerd, en de beheerder ziet waarom ("n8n is niet bereikbaar", "de n8n-sleutel wordt geweigerd" of "n8n weigert de workflow").
 - Na het live zetten worden de agents van stappen die niet meer bestaan gearchiveerd, niet verwijderd. In n8n staan ze bij de gearchiveerde workflows en zijn ze terug te zetten.
