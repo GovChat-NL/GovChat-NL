@@ -36,6 +36,7 @@ Bij het live zetten van een versie bouwt de beheeromgeving met `generate-workflo
 - Daarna krijgt de orchestrator een tool per stap van de nieuwe versie.
 - Mislukt dat, dan gaat de versie niet live. De workflows die al zijn aangepast, worden teruggezet, de agents die net zijn gemaakt, worden weer verwijderd, en de beheerder ziet waarom ("n8n is niet bereikbaar", "de n8n-sleutel wordt geweigerd" of "n8n weigert de workflow").
 - Na het live zetten worden de agents van stappen die niet meer bestaan verwijderd.
+- Pas de agents en de orchestrator niet met de hand aan in n8n: elk live zetten overschrijft ze. Wijzig de stappen in de Flow Builder.
 - Bij elke start doet de beheeromgeving hetzelfde voor de live versie, want na `make rebuild` of `make reload-workflows` staan de standaardworkflows weer in n8n.
 - Lukt de sync bij de start niet, of lukt het terugzetten niet, dan staat dat in het log en als melding op de pagina Live zetten, tot een sync slaagt.
 

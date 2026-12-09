@@ -78,9 +78,10 @@ Gebruik je geen `make`, dan zijn dit de onderliggende commando's:
 AGENTS_BOOTSTRAP_FORCE=true docker compose up -d --force-recreate n8n-bootstrap
 docker compose wait n8n-bootstrap
 docker compose restart n8n
+docker compose --profile admin-overlay restart govchat-overlay-admin
 ```
 
 Laat `AGENTS_BOOTSTRAP_FORCE` in `.env` op `false` staan. Zet je hem daar op `true`, dan importeert bootstrap bij elke start opnieuw.
 
-Daarna staan de standaardworkflows van Beleidskompas in n8n. Is er een andere versie live en staat de workflow-sync aan, herstart dan ook de beheeromgeving (`docker compose restart govchat-overlay-admin`); die zet bij de start de workflows van de live versie terug.
+Daarna herstart ook de beheeromgeving. Staat de workflow-sync aan, dan zet die bij de start de workflows van de live versie terug.
 
