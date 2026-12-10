@@ -126,7 +126,7 @@ function markdown(report) {
     '| Case | Resultaat | Toelichting |', '|---|---|---|',
   ];
   for (const r of report.results) {
-    const why = r.runs.map((x) => x.error ? `fout: ${x.error}` : x.reason).join(' / ').replace(/\|/g, '\\|').replace(/\n/g, ' ');
+    const why = r.runs.map((x) => x.error ? `fout: ${x.error}` : x.reason).join(' / ').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s+/g, ' ');
     lines.push(`| ${r.id} | ${r.pass ? '✅' : '❌'} ${r.passedRuns}/${r.runs.length} | ${why} |`);
   }
   if (report.uncovered.length) lines.push('', `Tools zonder positieve case: ${report.uncovered.join(', ')}`);
