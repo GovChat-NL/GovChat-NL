@@ -115,9 +115,14 @@ def preview_url(context, config=None):
     doc, parent = valid_uuid(context.get('document_id')), valid_uuid(context.get('context_id'))
     kind = context.get('kind')
     item = context.get('agenda_item_id')
+    viewer = context.get('viewer_document_id')
     if not doc or not parent or kind not in ('report', 'agenda') or (item is not None and not valid_uuid(item)):
         return None
-    url = f'{config.portal_url}/{"Reports" if kind == "report" else "Agenda"}/Document/{parent}?documentId={doc}'
+    if viewer is not None and (kind != 'report' or not valid_uuid(viewer)):
+        return None
+    # iBabs gives the report copy of an agenda document its own document ID.
+    shown = valid_uuid(viewer) if viewer is not None else doc
+    url = f'{config.portal_url}/{"Reports" if kind == "report" else "Agenda"}/Document/{parent}?documentId={shown}'
     return url + ('&agendaItemId=' + valid_uuid(item) if kind == 'agenda' and item else '')
 
 
@@ -194,10 +199,44 @@ def relation_context(result):
     return context
 
 
+def _title_key(value):
+    return ' '.join(value.split()).casefold() if isinstance(value, str) else ''
+
+
+def report_twin_context(exact, results):
+    """Prefer the report copy of an agenda-only document when it is unambiguous.
+
+    iBabs stores a file on an agenda item and the same file in a report list
+    (e.g. "Ingekomen stukken") as two document objects with different IDs. The
+    exact document still anchors identity; the report copy must be the only other
+    result with the same title and extension that has a report relation.
+    """
+    context = relation_context(exact)
+    if not context or context['kind'] != 'agenda' or not _title_key(exact.get('Title')):
+        return context
+    twins = {}
+    for row in results:
+        if not isinstance(row, dict) or type(row.get('ObjectType')) is not int or row['ObjectType'] != 7:
+            continue
+        identity = valid_uuid(row.get('ObjectId'))
+        if (not identity or identity == context['document_id']
+                or _title_key(row.get('Title')) != _title_key(exact.get('Title'))
+                or _title_key(row.get('Extension')) != _title_key(exact.get('Extension'))):
+            continue
+        twin = relation_context(row)
+        if twin and twin['kind'] == 'report':
+            twins[identity] = twin
+    if len(twins) != 1:
+        return context
+    twin = next(iter(twins.values()))
+    return {'document_id': context['document_id'], 'kind': 'report', 'context_id': twin['context_id'],
+            'viewer_document_id': twin['document_id'], 'source': context['source']}
+
+
 def exact_context(results, doc):
     matches = [r for r in results if isinstance(r, dict) and type(r.get('ObjectType')) is int
                and r['ObjectType'] == 7 and valid_uuid(r.get('ObjectId')) == doc]
-    return relation_context(matches[0]) if len(matches) == 1 else None
+    return report_twin_context(matches[0], results) if len(matches) == 1 else None
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -299,7 +338,9 @@ class PortalResolver:
                         context = json.loads(row[0])
                     except (ValueError, TypeError):
                         context = None
-                    if preview_url(context, self.config) and context['document_id'] == doc:
+                    # Agenda contexts are re-checked: an older lookup did not search for a report copy.
+                    if (preview_url(context, self.config) and context['document_id'] == doc
+                            and context.get('kind') == 'report'):
                         return context, 'resolved'
                     with db:
                         db.execute('DELETE FROM previews WHERE document_id=?', (doc,))
@@ -308,7 +349,7 @@ class PortalResolver:
                 if not isinstance(title, str) or not title.strip():
                     return None, 'unresolved'
                 query = re.sub(r'\.pdf$', '', title.strip(), flags=re.I).replace('_', ' ')[:500]
-                matches = []
+                rows_seen = []
                 baseline = None
                 for page in range(1, self.max_pages + 1):
                     time.sleep(max(0, self.last_request + 0.2 - time.monotonic()))
@@ -318,13 +359,13 @@ class PortalResolver:
                     if baseline is not None and baseline != signature:
                         raise PortalError('search_changed_during_lookup')
                     baseline = signature
-                    matches.extend(r for r in rows if isinstance(r, dict) and valid_uuid(r.get('ObjectId')) == doc)
+                    rows_seen.extend(rows)
                     if page >= pager['TotalNumberOfPages']:
                         break
                     if page == self.max_pages:
                         # Cannot prove unique identity in a truncated candidate list.
                         return None, 'unresolved'
-                context = bind_context(exact_context(matches, doc), self.config)
+                context = bind_context(exact_context(rows_seen, doc), self.config)
                 if context:
                     db.execute('INSERT OR REPLACE INTO previews VALUES(?,?,?)', (doc, json.dumps(context), time.time()))
                     db.commit()

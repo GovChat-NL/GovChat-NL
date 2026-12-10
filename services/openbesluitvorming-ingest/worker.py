@@ -814,7 +814,9 @@ class Worker:
         title = detail.get('title') or p.get('name') or record['entity_id']
         links = public_links(record['entity_id'], reference, p.get('original_url'), p.get('public_url'), config=self.preview_config)
         preview_context = None
-        if not links['public_url'] and self.preview_config.enabled:
+        # An agenda viewer is usable, but the report viewer is preferred when the portal has one.
+        agenda_fallback = dict(links) if '/agenda/document/' in (links['public_url'] or '').lower() else None
+        if (not links['public_url'] or agenda_fallback) and self.preview_config.enabled:
             from preview_links import document_uuid, preview_url, matches_source
             links['preview_status'] = 'lookup_failed'
             try:
@@ -828,6 +830,8 @@ class Worker:
                         links['preview_status'] = 'unresolved' if status == 'unresolved' else 'lookup_failed'
             except Exception:
                 preview_context = None
+            if agenda_fallback and '/reports/document/' not in (links['public_url'] or '').lower():
+                links, preview_context = agenda_fallback, None
         # Resolve before embeddings/upsert; source payload/reference stays exact.
         vector, stats = self.timed('embedding', self.embed, text, title, run['model'])
         payload = {
