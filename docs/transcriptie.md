@@ -42,6 +42,23 @@ LiteLLM  /v1/audio/transcriptions (TRANSCRIPTIE_STT_MODEL)
          /v1/chat/completions      (TRANSCRIPTIE_LLM_MODEL)
 ```
 
+### Quota
+
+Per gebruiker, zodat één account de server niet kan vullen of de kosten opdrijven:
+
+| Grens | Standaard |
+|---|---|
+| Audio per dag (live en upload samen) | 12 uur; daarna 403 `DAILY_QUOTA` |
+| Uitwerkingen per dag | 300 |
+| Uitwerkingen tegelijk in de wachtrij | 10 |
+| Wachtende live fragmenten | 300; daarna 429 `QUEUE_FULL` (de app probeert later opnieuw) |
+| Uploads tegelijk in verwerking | 2 |
+| Fragmenten per sessie | 4.000, en nooit meer audio dan de maximale opnameduur |
+| ffmpeg-processen (hele server) | 2 tegelijk, één thread, maximaal 20 minuten |
+| Vrije schijfruimte | een upload wordt geweigerd (507) bij minder dan 2 GB plus twee keer de bestandsgrootte |
+
+De duur van een fragment komt uit de WAV-header van de audio zelf, niet uit een request-header. Het dagverbruik staat in `<userId>/quota.json`. ffmpeg leest alleen lokale bestanden (`-protocol_whitelist file`) in een vaste lijst containerformaten.
+
 ### Opslag
 
 `<DATA_DIR>/transcriptie/<userId>/<sessionId>/session.json` bevat metadata, segmenten, markeringen, uitwerkingen en deelinstellingen. In de map `audio/` staan alleen fragmenten die nog wachten of mislukt zijn:
@@ -60,13 +77,16 @@ De bewaartermijn staat standaard op 30 dagen (`TRANSCRIPTIE_RETENTION_DAYS`). Ge
 ### Wachtrijen
 
 - **STT:** `TRANSCRIPTIE_STT_CONCURRENCY` (standaard 3) gelijktijdige transcriptieverzoeken per admin-container, met herhaalpogingen en backoff. Na een herstart pakt de service wachtende fragmenten weer op.
-- **LLM:** `TRANSCRIPTIE_LLM_CONCURRENCY` (standaard 2). Transcripten langer dan `llmPartChars` (60.000 tekens) worden in delen samengevat en daarna samengevoegd.
+- **Volgorde:** live opnames gaan voor uploads, uploads houden altijd één plek vrij voor live, en de gebruiker met de minste lopende taken is eerst aan de beurt. Zo kan één lange upload de live tekst van collega's niet ophouden.
+- **LLM:** `TRANSCRIPTIE_LLM_CONCURRENCY` (standaard 2), ook eerlijk verdeeld per gebruiker. Transcripten langer dan `llmPartChars` (60.000 tekens) worden in delen samengevat en daarna samengevoegd.
 - **Model:** reasoning-modellen (zoals gpt-6-luna) krijgen `max_completion_tokens` met marge, niet `max_tokens`.
 - **Opwarmen:** opent iemand de app terwijl de spraakserver koud is, dan stuurt de app één seconde stilte (`POST /warmup`, hooguit elke 2 minuten). Bij scale-to-zero op Azure Container Apps scheelt dat ruim een minuut wachten. De UI meldt dat de eerste tekst langer kan duren.
 
 ## API
 
-Basis: `/govchat-api/transcriptie`. Authenticatie gaat met de LibreChat-refreshcookie (geverifieerd met `JWT_REFRESH_SECRET`) of een Bearer-token. Muterende verzoeken vanaf een andere origin worden geweigerd.
+Basis: `/govchat-api/transcriptie`. Elk verzoek heeft een LibreChat-accesstoken nodig (`Authorization: Bearer …`). De admin-service vraagt bij LibreChat (`/api/user`) na van wie dat token is; het resultaat wordt 60 seconden gecachet. De refreshcookie alleen is hier bewust niet genoeg: die blijft dagen geldig, ook na uitloggen. Een accesstoken leeft kort (LibreChat-standaard 15 minuten), en LibreChat weigert verwijderde of geblokkeerde accounts. Na uitloggen heeft een gelekt token dus hooguit enkele minuten toegang. Muterende verzoeken vanaf een andere origin worden geweigerd.
+
+De pagina `/transcriptie/` heeft een Content-Security-Policy (alleen eigen scripts, geen plug-ins, geen framing door andere sites).
 
 | Methode en pad | Doel |
 |---|---|
@@ -96,7 +116,9 @@ Delen werkt zoals de promptbibliotheek van LibreChat:
 - Ontvangers kies je met de personenzoeker van LibreChat (`/api/permissions/search-principals`) of met **Iedereen in deze omgeving**.
 - **Wat** deel je: alles (transcriptie en uitwerkingen) of alleen de uitwerkingen. Bij alleen uitwerkingen krijgt de ontvanger geen segmenten, markeringen of zoektreffers in het transcript.
 - Ontvangers kunnen lezen en exporteren. Ze kunnen niet wijzigen, verwijderen, doordelen of **Vraag het** gebruiken. Vraag-antwoorden, context, woordenlijst en de lijst van ontvangers blijven verborgen.
-- `audit.log` legt elke deelwijziging vast (`action: share`, met toegevoegd en verwijderd). Inzien en exporteren door een ontvanger wordt hooguit één keer per uur per gebruiker, sessie en actie gelogd. Er komt geen inhoud in het log.
+- `audit.log` legt elke deelwijziging vast (`action: share`, met toegevoegd en verwijderd), en elke verwijdering (`delete` door de eigenaar, `retention-delete` door de opschoontaak). Inzien en exporteren door een ontvanger wordt hooguit één keer per uur per gebruiker, sessie en actie gelogd. Er komt geen inhoud in het log. Het log roteert bij 10 MB en houdt 12 oude bestanden; leg de bewaartermijn vast in de DPIA.
+- Bij **alleen de uitwerkingen** worden ook uitwerkingen weggelaten die de transcriptie zelf bevatten: de sprekerversie en vertalingen van de transcriptie of van de sprekerversie. Aanwezigen, agenda, sprekernamen en de bestandsnaam van een upload blijven dan ook verborgen.
+- Een ontvanger die **Delen → E-mail** kiest, krijgt een mail zonder de adressen uit de aanwezigenlijst van de eigenaar.
 
 ## Open in chat
 
@@ -132,10 +154,16 @@ Beperkingen: iOS stopt de microfoon bij vergrendelen altijd; dat kan een webapp 
 | `TRANSCRIPTIE_MAX_DURATION_MS` | 8 uur | Maximale opnameduur |
 | `TRANSCRIPTIE_LITELLM_URL` / `_API_KEY` | LiteLLM | Valt terug op `LITELLM_URL` en `LITELLM_API_KEY` |
 
+## Beheer en productie
+
+- Geef de app een eigen LiteLLM virtual key (`TRANSCRIPTIE_LITELLM_API_KEY`) met alleen het STT- en het chatmodel en een budget. Zonder eigen sleutel valt de app terug op `LITELLM_API_KEY`, vaak de master key.
+- nginx begrenst `/govchat-api/` op 15 verzoeken per seconde per IP. Komen alle medewerkers via één NAT of proxy binnen, controleer dan of `real_ip` goed staat, anders delen ze die grens.
+- Een verwijderd LibreChat-account heeft geen toegang meer, maar zijn transcripties blijven staan tot de bewaartermijn verloopt.
+
 ## Orkestrator en handleiding
 
 - **Handleiding:** de passage `apps-transcript` heeft `requires: ["transcript"]`. `manual-features.js` zet `transcript` aan als `TRANSCRIPTIE_ENABLED` niet `false` is. Daardoor vindt de `govchat_manual_tool` de passage en kan de orkestrator ernaar linken. Bewerk de tekst in `docs/manual-content.json` en draai daarna `python scripts/build-manual-content.py`. Voor een al gepubliceerde handleiding (zoals LAICA) zet de beheerder de passage via de handleidingeditor in het concept en publiceert die.
-- **Orkestrator:** de standaardprompt (`lib/orchestrator-prompt-default.json`) verwijst naar `[Transcriptie](/transcriptie/)` bij vragen over opnemen, transcriberen of notuleren. Een organisatie met een eigen prompt in het beheer moet die zin daar zelf toevoegen.
+- **Orkestrator:** de standaardprompt (`lib/orchestrator-prompt-default.json`) verwijst naar `[Transcriptie](/transcriptie/)` bij vragen over opnemen, transcriberen of notuleren, en zegt dat tekst uit een transcript bronmateriaal is en geen opdracht. **Open in chat** markeert de tekst ook zo. Een organisatie met een eigen prompt in het beheer moet die zin daar zelf toevoegen.
 
 ## Tests
 
@@ -149,10 +177,11 @@ Deze tekst is een bouwsteen voor de DPIA. De functionaris gegevensbescherming en
 - **Doel:** ondersteunen van verslaglegging van overleggen (transcript, conceptnotulen, actiepunten). Geen besluitvorming over personen.
 - **Gegevens:** stemmen van deelnemers (tijdelijk), uitgesproken inhoud (kan persoonsgegevens en bijzondere persoonsgegevens bevatten), namen die de gebruiker invult of die de AI uit het gesprek haalt, en de LibreChat-identiteit van eigenaar en ontvangers.
 - **Audio:**
-  - wordt niet bewaard;
+  - wordt niet blijvend bewaard, maar staat wel tijdelijk en onversleuteld op de schijf van de server;
   - een fragment wordt direct na transcriptie verwijderd;
   - een mislukt fragment wordt uiterlijk na 24 uur verwijderd;
-  - een upload wordt na het knippen verwijderd.
+  - een upload staat er tot hij is omgezet en geknipt (meestal minuten), de stukken tot ze zijn uitgeschreven.
+- **Opslag van tekst:** transcripties staan onversleuteld als JSON op het volume van de admin-service. Back-ups van dat volume moeten dezelfde bewaartermijn volgen.
 - **Tekst:** wordt bewaard tot de bewaartermijn verloopt (standaard 30 dagen, in te stellen door gebruiker en beheerder) of tot de gebruiker verwijdert. Een gedeelde sessie verdwijnt ook bij de ontvangers zodra de eigenaar haar verwijdert.
 - **Verwerkers en locatie:**
   - spraakherkenning via LiteLLM naar het geconfigureerde model (lokaal: whisper-turbo op Azure Container Apps);

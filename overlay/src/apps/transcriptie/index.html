@@ -7,10 +7,10 @@
   <meta name="theme-color" content="#176252">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Transcriptie · GovChat-NL</title>
-  <link rel="stylesheet" href="/govchat-overlay/src/apps/transcriptie/transcriptie.css?v=20261210-2">
+  <link rel="stylesheet" href="/govchat-overlay/src/apps/transcriptie/transcriptie.css?v=20261210-4">
   <link rel="stylesheet" href="/govchat-overlay/src/launcher.css?v=20261130-3">
   <script type="module" src="/govchat-overlay/src/overlay.js?minimal=1&amp;mount=transcriptie&amp;v=20261210-1"></script>
-  <script type="module" src="/govchat-overlay/src/apps/transcriptie/page.js?v=20261210-2"></script>
+  <script type="module" src="/govchat-overlay/src/apps/transcriptie/page.js?v=20261210-4"></script>
 </head>
 <body>
   <a class="skip" href="#main">Direct naar de inhoud</a>
@@ -130,7 +130,7 @@
               </div>
  <button id="chat-btn" class="secondary" type="button" title="Open in een nieuw chatgesprek om er verder mee te werken">💬 Open in chat</button>
               <div class="menu">
-                <button id="share-btn" class="secondary" type="button" aria-haspopup="true" aria-expanded="false">✉ Delen</button>
+                <button id="share-btn" class="secondary" type="button" aria-haspopup="true" aria-expanded="false"><svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg> Delen</button>
                 <div id="share-menu" class="menu-list" hidden>
                   <p id="share-what" class="menu-note"></p>
                   <button type="button" data-share="people" id="share-people">Delen met collega's in LAICA…</button>
@@ -155,7 +155,13 @@
           </details>
         </header>
 
-        <div class="tabs" role="tablist" id="tabs"></div>
+        <div class="tabs-row">
+          <div class="tabs" role="tablist" id="tabs" aria-label="Transcriptie en uitwerkingen"></div>
+          <div class="menu" id="more-wrap">
+            <button id="more-btn" class="secondary small" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="more-menu">＋ Uitwerking</button>
+            <div id="more-menu" class="menu-list" hidden></div>
+          </div>
+        </div>
         <div id="tab-panel" class="tab-panel" role="tabpanel" tabindex="0"></div>
         <p class="ai-note">Automatisch gemaakt met AI. Controleer de inhoud voordat je deze deelt of vaststelt.</p>
       </section>

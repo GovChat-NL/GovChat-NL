@@ -29,24 +29,22 @@ export function errorMessage(e) {
   return MESSAGES[e.code] || (e.status && STATUS[e.status]) || (e.status ? e.message : "Geen verbinding met de server. We proberen het opnieuw.");
 }
 
-// The login cookie is checked first; when that is not enough (for example
-// a reverse proxy without cookies) a LibreChat token is added. The token is
-// cached and shared, and only refreshed once after a 401: refreshing on
-// every request would rotate the LibreChat session to death.
-let useBearer = false;
-async function send(path, init, force) {
-  const headers = { ...(init.headers || {}) };
-  if (useBearer || force) headers.Authorization = `Bearer ${await getLibreChatAuthToken(force)}`;
-  return fetch(BASE + path, { ...init, headers });
+// Every request carries a short-lived LibreChat access token; the server
+// checks it at LibreChat, so logging out or blocking an account takes
+// effect within minutes. The token is cached and shared, and only
+// refreshed once after a 401: refreshing on every request would rotate the
+// LibreChat session to death.
+export async function authHeader(force = false) {
+  try { return `Bearer ${await getLibreChatAuthToken(force)}`; }
+  catch (e) { if (e instanceof TypeError) throw e; throw new ApiError(401, "UNAUTHORIZED"); }
 }
-export async function request(path, options = {}, { raw = false, bearer = false } = {}) {
-  const init = { credentials: "include", cache: "no-store", ...options };
-  if (bearer) init.headers = { ...(init.headers || {}), Authorization: `Bearer ${await getLibreChatAuthToken(false)}` };
+async function send(path, init, force) {
+  return fetch(BASE + path, { ...init, headers: { ...(init.headers || {}), Authorization: await authHeader(force) } });
+}
+export async function request(path, options = {}, { raw = false } = {}) {
+  const init = { credentials: "same-origin", cache: "no-store", ...options };
   let response = await send(path, init, false);
-  if (response.status === 401) {
-    try { response = await send(path, init, true); useBearer = response.status !== 401; }
-    catch { throw new ApiError(401, "UNAUTHORIZED"); }
-  }
+  if (response.status === 401) response = await send(path, init, true);
   if (raw && response.ok) return response;
   const data = await response.json().catch(() => null);
   if (!response.ok || !data || data.ok !== true) throw new ApiError(response.status, data?.error?.code, data?.error?.message);
@@ -64,7 +62,7 @@ export const api = {
   create: body => request("/sessions", json("POST", body)),
   patch: (sid, body) => request(`/sessions/${id(sid)}`, json("PATCH", body)),
   // With a token so the server can look up the owner's name at LibreChat.
-  setShares: (sid, body) => request(`/sessions/${id(sid)}/shares`, json("PUT", body), { bearer: true }),
+  setShares: (sid, body) => request(`/sessions/${id(sid)}/shares`, json("PUT", body)),
   // LibreChat's own people picker (the one behind sharing prompts).
   searchPeople: async q => {
     const res = await librechatFetch(`/api/permissions/search-principals?q=${encodeURIComponent(q)}&type=user&limit=10`);
@@ -79,13 +77,15 @@ export const api = {
   putChunk: (sid, idx, wav, startMs, durationMs) => request(`/sessions/${id(sid)}/chunks/${idx}`, {
     method: "PUT", body: wav, headers: { "Content-Type": "audio/wav", "X-Start-Ms": String(startMs), "X-Duration-Ms": String(durationMs) },
   }),
-  exportUrl: (sid, format, include) => `${BASE}/sessions/${id(sid)}/export?format=${format}${include ? `&include=${encodeURIComponent(include)}` : ""}`,
+  // Returns the Response, so the caller can save or share the file.
+  exportFile: (sid, format, include, extra = "") => request(`/sessions/${id(sid)}/export?format=${encodeURIComponent(format)}${include ? `&include=${encodeURIComponent(include)}` : ""}${extra}`, {}, { raw: true }),
   // Upload with progress (fetch has no upload progress).
-  upload(sid, file, onProgress) {
+  async upload(sid, file, onProgress) {
+    const auth = await authHeader(false);
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("POST", `${BASE}/sessions/${id(sid)}/upload`);
-      xhr.withCredentials = true;
+      xhr.setRequestHeader("Authorization", auth);
       xhr.setRequestHeader("Content-Type", "application/octet-stream");
       xhr.setRequestHeader("X-Filename", encodeURIComponent(file.name));
       xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress?.(e.loaded / e.total); };

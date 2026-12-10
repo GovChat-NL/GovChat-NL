@@ -129,7 +129,11 @@ label .muted { font-weight:400; }
 .menu-list button:hover { background:var(--soft); }
 .menu-check { flex-direction:row; align-items:center; gap:8px; font-weight:500; font-size:13.5px; padding:9px 12px; border-top:1px solid var(--line); margin-top:4px; }
 
-.tabs { display:flex; gap:4px; border-bottom:1px solid var(--line); overflow-x:auto; scrollbar-width:none; margin-bottom:18px; }
+.tabs-row { display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--line); margin-bottom:18px; }
+.tabs { display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; flex:1; min-width:0; }
+#more-wrap { flex-shrink:0; padding-bottom:4px; }
+#more-menu { max-height:60vh; overflow-y:auto; }
+.menu-state { color:var(--muted); font-size:12.5px; font-weight:400; margin-left:6px; }
 .tabs::-webkit-scrollbar { display:none; }
 .tab { padding:10px 14px; border-radius:10px 10px 0 0; border-bottom:2px solid transparent; color:var(--muted); white-space:nowrap; font-weight:600; }
 .tab[aria-selected=true] { color:var(--ink); border-bottom-color:var(--accent); }
@@ -264,3 +268,4 @@ body.viewer #chat-btn { display:inline-flex; }
 .seg.marker > span { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .seg.marker .marker-note { flex:1 1 220px; }
 .tabs { overflow-x:auto; scrollbar-width:thin; }
+.btn-icon { vertical-align:-3px; margin-right:2px; }

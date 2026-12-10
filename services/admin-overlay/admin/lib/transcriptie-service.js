@@ -57,6 +57,22 @@ function dedupeOverlap(previous, incoming) {
   return words.join(' ');
 }
 
+function runningFor(jobs, user) { let n = 0; for (const j of jobs) if (j.user === user) n++; return n; }
+// Takes the next job from the queue: live before upload, uploads only while
+// fewer than uploadSlots uploads run, and the user with the fewest running
+// jobs first; within that, oldest first.
+function pickJob(queue, running, { uploadSlots = Infinity } = {}) {
+  let uploadsRunning = 0; for (const j of running) if (j.live === false) uploadsRunning++;
+  let best = -1, bestScore = Infinity;
+  for (let i = 0; i < queue.length; i++) {
+    const j = queue[i];
+    if (j.live === false && uploadsRunning >= uploadSlots) continue;
+    const score = (j.live === false ? 1e12 : 0) + runningFor(running, j.user) * 1e9 + i;
+    if (score < bestScore) { best = i; bestScore = score; }
+  }
+  return best < 0 ? null : queue.splice(best, 1)[0];
+}
+
 function createTranscriptieService(options = {}) {
   const config = {
     enabled: options.enabled !== false,
@@ -80,6 +96,18 @@ function createTranscriptieService(options = {}) {
     maxDurationMs: clampInt(options.maxDurationMs, 60000, 24 * 3600 * 1000, 8 * 3600 * 1000),
     maxSessionsPerUser: clampInt(options.maxSessionsPerUser, 10, 5000, 500),
     llmPartChars: clampInt(options.llmPartChars, 10000, 400000, 60000),
+    // Quota per user, so one account cannot fill the disk or run up costs.
+    maxActiveUploadsPerUser: clampInt(options.maxActiveUploadsPerUser, 1, 10, 2),
+    maxQueuedChunksPerUser: clampInt(options.maxQueuedChunksPerUser, 20, 5000, 300),
+    maxChunksPerSession: clampInt(options.maxChunksPerSession, 100, 20000, 4000),
+    dailyAudioMinutes: clampInt(options.dailyAudioMinutes, 10, 24 * 60 * 7, 12 * 60),
+    dailyOutputs: clampInt(options.dailyOutputs, 10, 10000, 300),
+    maxQueuedOutputsPerUser: clampInt(options.maxQueuedOutputsPerUser, 1, 100, 10),
+    ffmpegConcurrency: clampInt(options.ffmpegConcurrency, 1, 8, 2),
+    ffmpegTimeoutMs: clampInt(options.ffmpegTimeoutMs, 60000, 4 * 3600000, 20 * 60000),
+    minFreeDiskBytes: clampInt(options.minFreeDiskBytes, 0, 1024 * 1024 * 1024 * 1024, 2 * 1024 * 1024 * 1024),
+    auditMaxBytes: clampInt(options.auditMaxBytes, 64 * 1024, 1024 * 1024 * 1024, 10 * 1024 * 1024),
+    auditKeepFiles: clampInt(options.auditKeepFiles, 1, 100, 12),
     ffmpegPath: options.ffmpegPath || 'ffmpeg',
   };
   const fetchImpl = options.fetch || globalThis.fetch;
@@ -384,9 +412,10 @@ function createTranscriptieService(options = {}) {
     persist(user, s, { immediate: true });
     return full(s);
   }
-  async function remove(user, id) {
+  async function remove(user, id, { reason = 'delete' } = {}) {
     const dir = sessionDir(user, id);
-    load(user, id);
+    const existing = load(user, id);
+    audit({ action: reason, actor: reason === 'delete' ? user : 'system', owner: user, session: id, wasShared: Boolean(existing.shares && (existing.shares.public || (existing.shares.users || []).length)) });
     const key = `${user}/${id}`;
     clearTimeout(writeTimers.get(key)); writeTimers.delete(key);
     cache.delete(key);
@@ -405,7 +434,46 @@ function createTranscriptieService(options = {}) {
   const viewLogged = new Map();
   function audit(entry) {
     const line = JSON.stringify({ at: new Date().toISOString(), ...entry });
-    try { fs.appendFileSync(path.join(config.dataDir, 'audit.log'), `${line}\n`); } catch (e) { log.error('[transcriptie] audit-log mislukt', e.message); }
+    const file = path.join(config.dataDir, 'audit.log');
+    try {
+      // Size-based rotation: audit.log.1 .. audit.log.<auditKeepFiles>.
+      try {
+        if (fs.statSync(file).size > config.auditMaxBytes) {
+          fs.rmSync(`${file}.${config.auditKeepFiles}`, { force: true });
+          for (let i = config.auditKeepFiles - 1; i >= 1; i--) if (fs.existsSync(`${file}.${i}`)) fs.renameSync(`${file}.${i}`, `${file}.${i + 1}`);
+          fs.renameSync(file, `${file}.1`);
+        }
+      } catch { /* no log yet */ }
+      fs.appendFileSync(file, `${line}\n`, { mode: 0o600 });
+    } catch (e) { log.error('[transcriptie] audit-log mislukt', e.message); }
+  }
+
+  // ── quota ─────────────────────────────────────────────────────────
+  // Per user and per day (Europe/Amsterdam): audio minutes received and
+  // AI work-outs requested. Kept in <user>/quota.json.
+  function today() { return new Date(now()).toLocaleDateString('sv-SE', { timeZone: 'Europe/Amsterdam' }); }
+  function quotaFile(user) { return path.join(userDir(user), 'quota.json'); }
+  function usage(user) {
+    const q = readJson(quotaFile(user));
+    return q && q.day === today() ? q : { day: today(), audioMs: 0, outputs: 0 };
+  }
+  function addUsage(user, field, amount) {
+    const q = usage(user); q[field] = (q[field] || 0) + amount;
+    try { fs.mkdirSync(userDir(user), { recursive: true }); fs.writeFileSync(quotaFile(user), JSON.stringify(q)); } catch (e) { log.error('[transcriptie] quota opslaan mislukt', e.message); }
+  }
+  function checkAudioQuota(user, ms) {
+    if (usage(user).audioMs + ms > config.dailyAudioMinutes * 60000) throw new ApiError(403, 'DAILY_QUOTA', `Je hebt vandaag het maximum van ${Math.round(config.dailyAudioMinutes / 60)} uur audio bereikt. Morgen kan het weer.`);
+  }
+  function queuedChunks(user) { let n = 0; for (const j of sttQueue) if (j.user === user) n++; return n; }
+  const activeUploads = new Map(); // user -> Set(session id) while receiving or splitting
+  function busyUploads(user) {
+    const ids = new Set(activeUploads.get(user) || []);
+    for (const j of sttQueue) if (j.user === user && !j.live) ids.add(j.id);
+    for (const j of sttRunning) if (j.user === user && !j.live) ids.add(j.id);
+    return ids;
+  }
+  function freeDisk() {
+    try { const st = fs.statfsSync(config.dataDir); return Number(st.bavail) * Number(st.bsize); } catch { return Infinity; }
   }
   function indexShares(owner, s) {
     const sh = s.shares;
@@ -455,13 +523,27 @@ function createTranscriptieService(options = {}) {
   // What a colleague sees: the transcript (unless only the outputs were
   // shared) and the finished outputs; never the owner's questions, the
   // list of people it is shared with, or anything that changes it.
+  // Outputs that reproduce the transcript itself (speaker version and any
+  // translation of the transcript or of that version). They are not shared
+  // when the owner shares only the outputs.
+  const TRANSCRIPT_COPIES = new Set(['transcript', 'sprekers']);
+  function revealsTranscript(kind, o) {
+    const tr = o?.translate || prompts.parseTranslationKind(kind);
+    return TRANSCRIPT_COPIES.has(kind) || Boolean(tr && TRANSCRIPT_COPIES.has(tr.source));
+  }
+  function shareableOutputs(s) {
+    const onlyOutputs = s.shares?.scope === 'outputs';
+    return Object.fromEntries(Object.entries(s.outputs || {}).filter(([k, o]) => k !== 'vraag' && o.status === 'done' && !(onlyOutputs && revealsTranscript(k, o))));
+  }
   function sharedView(owner, s, user) {
     const f = full(s);
-    const outputs = Object.fromEntries(Object.entries(f.outputs).filter(([k, o]) => k !== 'vraag' && o.status === 'done'));
+    const outputs = shareableOutputs({ ...s, outputs: f.outputs });
     const onlyOutputs = s.shares?.scope === 'outputs';
     return {
       ...f, outputs, qa: [], context: '', vocabulary: '',
       segments: onlyOutputs ? [] : f.segments, markers: onlyOutputs ? [] : f.markers, chunkList: [], gaps: onlyOutputs ? [] : f.gaps,
+      upload: f.upload ? { status: f.upload.status, progress: f.upload.progress } : null,
+      ...(onlyOutputs ? { attendees: '', agenda: '', speakers: {}, sourceLabel: '' } : {}),
       access: 'viewer', sharedBy: s.shares?.ownerName || '', shareScope: s.shares?.scope || 'all',
       outputs: Object.fromEntries(Object.entries(outputs).map(([k, o]) => [k, { status: o.status, text: o.text, label: o.label, generatedAt: o.generatedAt, edited: o.edited }])),
       shares: undefined, viewer: user,
@@ -485,7 +567,7 @@ function createTranscriptieService(options = {}) {
     for (const [id, e] of shareIndex) {
       if (!canRead(user, id)) continue;
       let s; try { s = load(e.owner, id); } catch { continue; }
-      const hit = query ? searchHit(s.shares?.scope === 'outputs' ? { ...s, segments: [], markers: [] } : s, query) : null;
+      const hit = query ? searchHit({ ...s, outputs: shareableOutputs(s), ...(s.shares?.scope === 'outputs' ? { segments: [], markers: [] } : {}) }, query) : null;
       if (query && !hit) continue;
       const onlyOutputs = s.shares?.scope === 'outputs';
       out.push({ ...summary(s), preview: onlyOutputs ? '' : summary(s).preview, words: onlyOutputs ? 0 : summary(s).words, shared: undefined, access: 'viewer', sharedBy: s.shares?.ownerName || '', ...(hit ? { match: hit } : {}) });
@@ -505,9 +587,16 @@ function createTranscriptieService(options = {}) {
     const existing = s.chunks[index];
     // Idempotent: a retried upload of a chunk we already have is fine.
     if (existing && existing.status !== 'failed') return { idx: index, status: existing.status, duplicate: true };
+    if (s.source === 'upload') throw new ApiError(409, 'INVALID_INPUT', 'Deze sessie verwerkt een upload');
+    if (index >= config.maxChunksPerSession || (!existing && Object.keys(s.chunks).length >= config.maxChunksPerSession)) throw new ApiError(413, 'TOO_LONG', 'Maximale opnameduur bereikt');
+    // The length comes from the audio itself, never from a request header.
+    const duration = Math.min(120000, wav.durationMs);
     const start = clampInt(startMs, 0, config.maxDurationMs, 0);
-    const duration = clampInt(durationMs, 0, 120000, wav.durationMs);
     if (start + duration > config.maxDurationMs) throw new ApiError(413, 'TOO_LONG', 'Maximale opnameduur bereikt');
+    const receivedMs = Object.values(s.chunks).reduce((sum, c) => sum + (c.durationMs || 0), 0) - (existing?.durationMs || 0);
+    if (receivedMs + duration > config.maxDurationMs) throw new ApiError(413, 'TOO_LONG', 'Maximale opnameduur bereikt');
+    if (queuedChunks(user) >= config.maxQueuedChunksPerUser) throw new ApiError(429, 'QUEUE_FULL', 'Er wachten nog veel stukjes op verwerking. Ze worden zo opnieuw verstuurd.');
+    if (!existing) checkAudioQuota(user, duration);
     const dir = path.join(sessionDir(user, id), 'audio');
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, `${index}.wav`), buffer);
@@ -515,7 +604,8 @@ function createTranscriptieService(options = {}) {
     s.durationMs = Math.max(s.durationMs || 0, start + duration);
     if (s.status !== 'recording') s.status = 'processing';
     persist(user, s);
-    enqueueStt(user, id, index);
+    if (!existing) addUsage(user, 'audioMs', duration);
+    enqueueStt(user, id, index, true);
     return { idx: index, status: 'queued' };
   }
   function finish(user, id, body = {}) {
@@ -535,21 +625,27 @@ function createTranscriptieService(options = {}) {
       if (c.status !== 'failed') continue;
       if (!fs.existsSync(path.join(sessionDir(user, id), 'audio', `${idx}.wav`))) continue;
       c.status = 'queued'; c.error = ''; c.attempts = 0; n++;
-      enqueueStt(user, id, Number(idx));
+      enqueueStt(user, id, Number(idx), s.source !== 'upload');
     }
     if (n) { s.status = 'processing'; persist(user, s, { immediate: true }); }
     return { requeued: n, session: full(s) };
   }
 
-  function enqueueStt(user, id, idx) {
-    sttQueue.push({ user, id, idx });
+  // Scheduling: live recordings go before uploads, uploads never take the
+  // last free slot, and among users the one with the fewest running jobs
+  // goes first (so one user's long upload cannot hold up everyone).
+  function enqueueStt(user, id, idx, live) {
+    if (live === undefined) { try { live = load(user, id).source !== 'upload'; } catch { live = true; } }
+    sttQueue.push({ user, id, idx, live: Boolean(live), at: now() });
     pumpStt();
   }
+  const sttRunning = new Set();
   function pumpStt() {
     while (sttActive < config.sttConcurrency && sttQueue.length) {
-      const job = sttQueue.shift();
-      sttActive++;
-      runStt(job).catch(e => log.error('[transcriptie] stt-taak', e.message)).finally(() => { sttActive--; pumpStt(); });
+      const job = pickJob(sttQueue, sttRunning, { uploadSlots: Math.max(1, config.sttConcurrency - 1) });
+      if (!job) break;
+      sttActive++; sttRunning.add(job);
+      runStt(job).catch(e => log.error('[transcriptie] stt-taak', e.message)).finally(() => { sttActive--; sttRunning.delete(job); pumpStt(); });
     }
   }
   function previousText(s, idx) {
@@ -666,6 +762,19 @@ function createTranscriptieService(options = {}) {
     const ext = (name.split('.').pop() || '').toLowerCase();
     if (!UPLOAD_EXTENSIONS.has(ext)) throw new ApiError(415, 'UNSUPPORTED_FORMAT', 'Bestandstype niet ondersteund');
     if (Number(contentLength) > config.maxUploadBytes) throw new ApiError(413, 'UPLOAD_TOO_LARGE', 'Bestand is te groot');
+    if (Object.keys(s.chunks || {}).length) throw new ApiError(409, 'INVALID_INPUT', 'Deze sessie heeft al een opname');
+    const busy = busyUploads(user); busy.delete(id);
+    if (busy.size >= config.maxActiveUploadsPerUser) throw new ApiError(429, 'UPLOADS_BUSY', `Je hebt al ${busy.size} upload(s) in verwerking. Wacht tot die klaar zijn.`);
+    if (usage(user).audioMs >= config.dailyAudioMinutes * 60000) checkAudioQuota(user, 1);
+    if (freeDisk() < config.minFreeDiskBytes + Math.max(Number(contentLength) || 0, 0) * 2) throw new ApiError(507, 'DISK_FULL', 'Er is op dit moment te weinig opslagruimte. Probeer het later opnieuw.');
+    if (!activeUploads.has(user)) activeUploads.set(user, new Set());
+    activeUploads.get(user).add(id);
+    const release = () => { activeUploads.get(user)?.delete(id); if (!activeUploads.get(user)?.size) activeUploads.delete(user); };
+    try { return await receiveUploadBody(user, id, s, req, { name, ext }); }
+    catch (e) { release(); throw e; }
+    finally { if (s.upload?.status !== 'splitting') release(); }
+  }
+  async function receiveUploadBody(user, id, s, req, { name, ext }) {
     const dir = sessionDir(user, id);
     fs.mkdirSync(dir, { recursive: true });
     const target = path.join(dir, `upload.${ext}`);
@@ -700,7 +809,7 @@ function createTranscriptieService(options = {}) {
     }
     s.upload.bytes = bytes; s.upload.status = 'splitting'; s.upload.progress = 0;
     persist(user, s, { immediate: true });
-    splitUpload(user, id, target).catch(e => {
+    splitUpload(user, id, target).finally(() => { activeUploads.get(user)?.delete(id); if (!activeUploads.get(user)?.size) activeUploads.delete(user); }).catch(e => {
       log.error('[transcriptie] upload splitsen mislukt', id, e.message);
       try {
         const cur = load(user, id);
@@ -712,21 +821,38 @@ function createTranscriptieService(options = {}) {
   }
   function decodeURIComponentSafe(v) { try { return decodeURIComponent(String(v || '')); } catch { return String(v || ''); } }
 
+  // At most ffmpegConcurrency conversions at once, each with a time limit.
+  let ffmpegActive = 0; const ffmpegWaiting = [];
+  async function withFfmpegSlot(fn) {
+    if (ffmpegActive >= config.ffmpegConcurrency) await new Promise(resolve => ffmpegWaiting.push(resolve));
+    ffmpegActive++;
+    try { return await fn(); } finally { ffmpegActive--; ffmpegWaiting.shift()?.(); }
+  }
   function runFfmpeg(args, onStderr) {
-    return new Promise((resolve, reject) => {
+    return withFfmpegSlot(() => new Promise((resolve, reject) => {
       const child = spawn(config.ffmpegPath, args, { stdio: ['ignore', 'ignore', 'pipe'] });
       let tail = '';
+      const timer = setTimeout(() => { child.kill('SIGKILL'); }, config.ffmpegTimeoutMs);
       child.stderr.on('data', d => { const t = d.toString(); tail = (tail + t).slice(-4000); onStderr?.(t); });
-      child.on('error', e => { const err = new Error(`ffmpeg niet beschikbaar: ${e.message}`); err.userMessage = 'Uploads verwerken is niet beschikbaar (ffmpeg ontbreekt).'; reject(err); });
-      child.on('close', code => code === 0 ? resolve() : reject(new Error(`ffmpeg exit ${code}: ${tail.slice(-400)}`)));
-    });
+      child.on('error', e => { clearTimeout(timer); const err = new Error(`ffmpeg niet beschikbaar: ${e.message}`); err.userMessage = 'Uploads verwerken is niet beschikbaar (ffmpeg ontbreekt).'; reject(err); });
+      child.on('close', (code, signal) => {
+        clearTimeout(timer);
+        if (code === 0) return resolve();
+        const err = new Error(`ffmpeg exit ${code ?? signal}: ${tail.slice(-400)}`);
+        if (signal === 'SIGKILL') err.userMessage = 'Het omzetten van de opname duurde te lang.';
+        reject(err);
+      });
+    }));
   }
 
   async function splitUpload(user, id, source) {
     const dir = sessionDir(user, id);
     const wavPath = path.join(dir, 'upload-16k.wav');
     let totalSec = 0;
-    await runFfmpeg(['-nostdin', '-hide_banner', '-y', '-i', source, '-vn', '-ac', '1', '-ar', String(audio.SAMPLE_RATE), '-c:a', 'pcm_s16le', '-f', 'wav', wavPath], text => {
+    // Untrusted media: local files only and only the listed container
+    // formats (no playlists or network protocols), one thread.
+    await runFfmpeg(['-nostdin', '-hide_banner', '-y', '-threads', '1', '-protocol_whitelist', 'file',
+      '-format_whitelist', 'mp3,mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,ogg,wav,flac,aac,asf,amr', '-i', source, '-threads', '1', '-vn', '-ac', '1', '-ar', String(audio.SAMPLE_RATE), '-c:a', 'pcm_s16le', '-f', 'wav', wavPath], text => {
       const d = text.match(/Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/);
       if (d) totalSec = Number(d[1]) * 3600 + Number(d[2]) * 60 + Number(d[3]);
       const t = [...text.matchAll(/time=(\d+):(\d+):(\d+(?:\.\d+)?)/g)].pop();
@@ -746,6 +872,8 @@ function createTranscriptieService(options = {}) {
       const durationMs = Math.round((dataBytes / audio.BYTES_PER_SECOND) * 1000);
       if (durationMs < 500) { const err = new Error('Geen audio'); err.userMessage = 'Er zit geen (bruikbare) audio in dit bestand.'; throw err; }
       if (durationMs > config.maxDurationMs) { const err = new Error('Te lang'); err.userMessage = `De opname is langer dan ${Math.round(config.maxDurationMs / 3600000)} uur.`; throw err; }
+      if (usage(user).audioMs + durationMs > config.dailyAudioMinutes * 60000) { const err = new Error('Dagquotum'); err.userMessage = `Met deze opname kom je boven het maximum van ${Math.round(config.dailyAudioMinutes / 60)} uur audio per dag.`; throw err; }
+      addUsage(user, 'audioMs', durationMs);
       // Energies per 20 ms frame, read in blocks so a 3-hour file does not
       // have to fit in memory at once.
       const frameBytes = audio.BYTES_PER_SECOND / 50;
@@ -775,7 +903,7 @@ function createTranscriptieService(options = {}) {
       s.status = 'processing';
       s.finishedAt = now();
       persist(user, s, { immediate: true });
-      for (const idx of Object.keys(s.chunks)) enqueueStt(user, id, Number(idx));
+      for (const idx of Object.keys(s.chunks)) enqueueStt(user, id, Number(idx), false);
       if (!Object.keys(s.chunks).length) { s.status = 'attention'; s.upload.error = 'Geen spraak gevonden in deze opname.'; persist(user, s, { immediate: true }); }
     } finally {
       fs.closeSync(fd);
@@ -817,7 +945,10 @@ function createTranscriptieService(options = {}) {
     const question = cleanText(body.question, 1000);
     if (kind === 'vraag' && !question) throw new ApiError(400, 'INVALID_INPUT', 'Stel een vraag');
     const current = s.outputs[kind];
-    if (current && current.status === 'running') return full(s);
+    if (current && (current.status === 'running' || current.status === 'queued')) return full(s);
+    if (runningFor(llmQueue, user) + runningFor(llmRunning, user) >= config.maxQueuedOutputsPerUser) throw new ApiError(429, 'QUEUE_FULL', 'Er staan nog uitwerkingen in de wachtrij. Wacht tot die klaar zijn.');
+    if (usage(user).outputs >= config.dailyOutputs) throw new ApiError(403, 'DAILY_QUOTA', 'Je hebt vandaag het maximum aantal uitwerkingen bereikt. Morgen kan het weer.');
+    addUsage(user, 'outputs', 1);
     if (template.translate && template.translate.source !== 'transcript' && !(s.outputs[template.translate.source]?.status === 'done' && s.outputs[template.translate.source].text)) {
       throw new ApiError(409, 'NO_SOURCE', 'Maak eerst de uitwerking die je wilt vertalen');
     }
@@ -827,11 +958,13 @@ function createTranscriptieService(options = {}) {
     pumpLlm();
     return full(s);
   }
+  const llmRunning = new Set();
   function pumpLlm() {
     while (llmActive < config.llmConcurrency && llmQueue.length) {
-      const job = llmQueue.shift();
-      llmActive++;
-      runOutput(job).catch(e => log.error('[transcriptie] llm-taak', e.message)).finally(() => { llmActive--; pumpLlm(); });
+      const job = pickJob(llmQueue, llmRunning);
+      if (!job) break;
+      llmActive++; llmRunning.add(job);
+      runOutput(job).catch(e => log.error('[transcriptie] llm-taak', e.message)).finally(() => { llmActive--; llmRunning.delete(job); pumpLlm(); });
     }
   }
   function qaHistory(s) {
@@ -920,7 +1053,7 @@ function createTranscriptieService(options = {}) {
         let s; try { s = load(user, id); } catch { continue; }
         // A recording nobody finished (browser closed) is closed after 6 hours of silence.
         if (s.status === 'recording' && (s.updatedAt || 0) < now() - 6 * 3600000) { s.status = 'processing'; s.finishedAt = now(); updateStatus(s); persist(user, s, { immediate: true }); }
-        if (s.createdAt < cutoff && s.status !== 'recording') { remove(user, id).catch(() => {}); continue; }
+        if (s.createdAt < cutoff && s.status !== 'recording') { remove(user, id, { reason: 'retention-delete' }).catch(() => {}); continue; }
         // Leftover audio (failed chunks, interrupted uploads) never outlives the window.
         if (s.status !== 'recording' && (s.updatedAt || 0) < audioCutoff) {
           const dir = sessionDir(user, id);
@@ -943,7 +1076,7 @@ function createTranscriptieService(options = {}) {
         let s; try { s = load(user, id); } catch { continue; }
         let touched = false;
         for (const [idx, c] of Object.entries(s.chunks || {})) {
-          if (c.status === 'queued' || c.status === 'running') { c.status = 'queued'; enqueueStt(user, id, Number(idx)); touched = true; }
+          if (c.status === 'queued' || c.status === 'running') { c.status = 'queued'; enqueueStt(user, id, Number(idx), s.source !== 'upload'); touched = true; }
         }
         if (s.upload && ['receiving', 'splitting'].includes(s.upload.status)) { s.upload.status = 'failed'; s.upload.error = 'Server is herstart tijdens de upload. Upload opnieuw.'; s.status = 'attention'; touched = true; }
         for (const out of Object.values(s.outputs || {})) if (['queued', 'running'].includes(out.status)) { out.status = 'failed'; out.error = 'Server is herstart. Probeer opnieuw.'; touched = true; }
@@ -980,4 +1113,4 @@ function createTranscriptieService(options = {}) {
   };
 }
 
-module.exports = { createTranscriptieService, ApiError, dedupeOverlap, isHallucination, UPLOAD_EXTENSIONS };
+module.exports = { createTranscriptieService, ApiError, dedupeOverlap, isHallucination, UPLOAD_EXTENSIONS, pickJob };

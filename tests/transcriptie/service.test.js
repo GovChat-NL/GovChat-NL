@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const lib = path.resolve(__dirname, '../../services/admin-overlay/admin/lib');
-const { createTranscriptieService, dedupeOverlap, isHallucination } = require(path.join(lib, 'transcriptie-service.js'));
+const { createTranscriptieService, dedupeOverlap, isHallucination, pickJob } = require(path.join(lib, 'transcriptie-service.js'));
 const audio = require(path.join(lib, 'transcriptie-audio.js'));
 const { exportSession, markdownBlocks } = require(path.join(lib, 'transcriptie-export.js'));
 
@@ -326,4 +326,66 @@ test('share index survives a restart', async t => {
   const b = createTranscriptieService({ dataDir: dir, fetch: fake.fetch, fastRetry: true, logger: { error() {}, log() {} } });
   b.start(); t.after(() => b.stop());
   assert.equal(b.canRead('user2', s.id), true);
+});
+
+test('sharing only outputs hides everything that reproduces the transcript', async t => {
+  const { svc, cleanup } = setup(); t.after(cleanup);
+  const s = svc.create('owner1', { source: 'mic', attendees: 'Anna (anna@example.nl)', agenda: 'Begroting' });
+  svc.putChunk('owner1', s.id, 0, tone(3), { startMs: 0, durationMs: 3000 });
+  await waitFor(() => svc.get('owner1', s.id).chunks.done === 1);
+  for (const k of ['notulen', 'sprekers', 'vertaal_transcript_en']) svc.requestOutput('owner1', s.id, k);
+  await waitFor(() => ['notulen', 'sprekers', 'vertaal_transcript_en'].every(k => svc.get('owner1', s.id).outputs[k]?.status === 'done'));
+  svc.requestOutput('owner1', s.id, 'vertaal_sprekers_de');
+  svc.requestOutput('owner1', s.id, 'vertaal_notulen_en');
+  await waitFor(() => ['vertaal_sprekers_de', 'vertaal_notulen_en'].every(k => svc.get('owner1', s.id).outputs[k]?.status === 'done'));
+
+  svc.setShares('owner1', s.id, { users: [{ id: 'user2' }], scope: 'all' });
+  assert.ok(svc.getShared('user2', s.id).view.outputs.vertaal_transcript_en, 'full share includes the translated transcript');
+
+  svc.setShares('owner1', s.id, { users: [{ id: 'user2' }], scope: 'outputs' });
+  const view = svc.getShared('user2', s.id, { action: 'export' }).view;
+  assert.deepEqual(Object.keys(view.outputs).sort(), ['notulen', 'vertaal_notulen_en']);
+  assert.equal(view.attendees, '');
+  assert.equal(view.agenda, '');
+  assert.deepEqual(view.speakers, {});
+  assert.equal(svc.listShared('user2', { q: 'fragment' }).length, 0, 'search finds nothing in hidden copies of the transcript');
+});
+
+test('quota: duration from the audio, queue and daily limits', async t => {
+  const { svc, cleanup } = setup({ service: { dailyAudioMinutes: 10, dailyOutputs: 10, maxQueuedOutputsPerUser: 1, maxChunksPerSession: 100 } });
+  t.after(cleanup);
+  const s = svc.create('user1', { source: 'mic' });
+  svc.putChunk('user1', s.id, 0, tone(3), { startMs: 0, durationMs: 0 });
+  await waitFor(() => svc.get('user1', s.id).chunks.done === 1);
+  assert.equal(svc.get('user1', s.id).chunkList[0].durationMs, 3000, 'the header cannot shrink the length');
+  assert.throws(() => svc.putChunk('user1', s.id, 100, tone(3), { startMs: 6000 }), /opnameduur/, 'chunk index is capped');
+
+  const big = svc.create('user1', { source: 'mic' });
+  for (let i = 0; i < 9; i++) svc.putChunk('user1', big.id, i, tone(60), { startMs: i * 60000 });
+  assert.throws(() => svc.putChunk('user1', big.id, 9, tone(60), { startMs: 540000 }), e => e.code === 'DAILY_QUOTA' && e.status === 403);
+
+  svc.requestOutput('user1', s.id, 'notulen');
+  assert.throws(() => svc.requestOutput('user1', s.id, 'actielijst'), e => e.code === 'QUEUE_FULL');
+});
+
+test('scheduler: live before uploads, uploads keep one slot free, fair per user', () => {
+  const q = [
+    { user: 'a', live: false, idx: 1 }, { user: 'a', live: false, idx: 2 },
+    { user: 'b', live: true, idx: 1 }, { user: 'c', live: true, idx: 1 }, { user: 'b', live: true, idx: 2 },
+  ];
+  const running = new Set();
+  const order = [];
+  for (let i = 0; i < 3; i++) { const j = pickJob(q, running, { uploadSlots: 1 }); order.push(`${j.user}${j.idx}${j.live ? 'L' : 'U'}`); running.add(j); }
+  assert.deepEqual(order, ['b1L', 'c1L', 'b2L'], 'live jobs first, user c before b\'s second chunk');
+  const up = pickJob(q, running, { uploadSlots: 1 }); running.add(up);
+  assert.equal(up.idx, 1, 'then an upload');
+  assert.equal(pickJob(q, running, { uploadSlots: 1 }), null, 'a second upload waits while one runs');
+});
+
+test('deletes are audited, also by retention', async t => {
+  const { dir, svc, cleanup } = setup(); t.after(cleanup);
+  const s = svc.create('user1', { source: 'mic' });
+  await svc.remove('user1', s.id);
+  const lines = fs.readFileSync(path.join(dir, 'transcriptie', 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
+  assert.ok(lines.some(l => l.action === 'delete' && l.session === s.id && l.actor === 'user1'));
 });

@@ -347,7 +347,11 @@ const transcriptieService = createTranscriptieService({
   maxDurationMs: process.env.TRANSCRIPTIE_MAX_DURATION_MS,
 });
 transcriptieService.start();
-registerTranscriptieRoutes(app, { service: transcriptieService, resolveUser: resolveLibreChatUserFromRequest, resolveProfile: req => resolveLibreChatUserFromRequest(req, { profile: true }), publicBaseUrl: PUBLIC_BASE_URL });
+// Transcripts are sensitive, so the transcription routes do not trust a
+// locally verified refresh cookie (valid for days, also after logging out).
+// Every request needs a LibreChat access token that LibreChat itself accepts
+// (short-lived; LibreChat also refuses deleted or banned accounts).
+registerTranscriptieRoutes(app, { service: transcriptieService, resolveUser: resolveLibreChatUserByBearer, resolveProfile: resolveLibreChatUserByBearer, publicBaseUrl: PUBLIC_BASE_URL });
 for (const signal of ["SIGTERM", "SIGINT"]) {
   process.once(signal, () => { transcriptieService.stop().finally(() => process.exit(0)); });
 }
@@ -1912,6 +1916,26 @@ function sortTranscriptSessions(items, sort = "newest") {
     return arr.sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "nl"));
   }
   return arr.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+}
+
+// Asks LibreChat who owns the bearer token; no cookies, no refresh.
+async function resolveLibreChatUserByBearer(req) {
+  const auth = String(req.headers?.authorization || "").trim();
+  if (!/^Bearer [A-Za-z0-9._~+/=-]{20,4096}$/.test(auth)) return null;
+  try {
+    const res = await fetch(`${LIBRECHAT_INTERNAL_URL}/api/user`, {
+      headers: { accept: "application/json", authorization: auth, "x-requested-with": "govchat-overlay-admin" },
+      redirect: "error", signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return null;
+    const u = await res.json().catch(() => null);
+    const id = String(u?.id || u?._id || "").trim();
+    if (!id) return null;
+    const email = String(u.email || "").trim(), name = String(u.name || u.username || "").trim();
+    return { id, email: email || undefined, username: name || undefined, name, label: email || name || id, source: "librechat" };
+  } catch {
+    return null;
+  }
 }
 
 async function resolveLibreChatUserFromRequest(req, { profile = false } = {}) {
