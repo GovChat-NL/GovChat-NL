@@ -151,7 +151,7 @@ function stepEditor(step, { store, markDirty, render }) {
           field("Titel", bound(sub, "title", { onInput: markDirty })),
           field("Instructies", bound(sub, "prompt", { multiline: true, rows: 3, onInput: markDirty })),
           field("Vereiste antwoordstructuur", bound(sub, "answer_format", { multiline: true, rows: 3, onInput: markDirty })),
-          substepDocuments({ sub, docs: docs.filter((d) => docIds.has(d.id)), onChange: markDirty }),
+          substepDocuments({ sub, docs: docs.filter((d) => d.available && docIds.has(d.id)), onChange: markDirty }),
         ),
         h(
           "div",
