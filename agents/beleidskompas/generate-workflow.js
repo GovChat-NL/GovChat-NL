@@ -494,7 +494,7 @@ function buildStepAgentWorkflow(step) {
 
 /** The tool with which the orchestrator calls the agent of one step. What
  *  the step is about, the orchestrator reads in its instruction. */
-function stepAgentToolNode(step, position) {
+function stepAgentToolNode(step, position, workflowId) {
   const description =
     `De agent van stap ${step.nr}. ` +
     'Werkt een deelstap van deze stap uit, of beantwoordt een vraag over deze stap. ' +
@@ -504,7 +504,7 @@ function stepAgentToolNode(step, position) {
 
   return workflowToolNode(orchestrator.stepToolName(step), position, {
     description,
-    workflowId: stepAgentWorkflowId(step),
+    workflowId,
     workflowName: stepAgentWorkflowName(step),
     filledByModel: [
       { name: 'substep_label', description: `Het nummer van de deelstap zoals in de lijst, bijvoorbeeld ${step.nr}.1. Leeg bij een vraag over de hele stap.`, optional: true },
@@ -544,7 +544,9 @@ function referralToolNode(position) {
   });
 }
 
-function buildOrchestratorWorkflow(steps) {
+/** `agentIds`: the n8n id of the agent of a step, by step id; a step without
+ *  one gets the id of the committed workflow file. */
+function buildOrchestratorWorkflow(steps, agentIds = {}) {
   const workflowId = 'govchat-beleidskompas-orchestrator';
   const agentName = 'AI Agent Orchestrator';
 
@@ -698,7 +700,7 @@ function buildOrchestratorWorkflow(steps) {
 
   let toolColumn = 12;
   for (const step of steps) {
-    const tool = stepAgentToolNode(step, at(toolColumn, 4));
+    const tool = stepAgentToolNode(step, at(toolColumn, 4), agentIds[step.id] || stepAgentWorkflowId(step));
     nodes.push(tool);
     attachToAgent(connections, 'ai_tool', tool.name, agentName);
     toolColumn += 1;

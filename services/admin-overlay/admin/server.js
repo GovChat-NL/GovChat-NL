@@ -21,6 +21,8 @@ const { createCitationService } = require("./lib/beleidskompas/citations/citatio
 const { createAnswerFeedbackHandlers } = require("./lib/beleidskompas/answer-feedback");
 const { HttpError } = require("./lib/beleidskompas/shared/errors");
 const templateRoutes = require("./lib/beleidskompas/templates/template-routes");
+const { createWorkflowSync } = require("./lib/beleidskompas/n8n-sync");
+const workflowSync = createWorkflowSync();
 const { createGeneralFeedbackHandlers, librechatEmailFromBearer } = require("./lib/beleidskompas/general-feedback");
 let templateRepository = null;
 let templateService = null;
@@ -538,8 +540,8 @@ function normalizeBeleidskompasState(input) {
   };
 }
 
-// PostgreSQL is the source of template state. Public JSON and workflow files are
-// generated from the deployed version; saving a draft never changes them.
+// PostgreSQL is the source of template state. The public JSON and the n8n workflows
+// follow the deployed version; saving a draft never changes them.
 async function publishStoredBeleidskompasLive() {
   if (!templateRepository) return;
   const state = await templateRepository.getState();
@@ -555,6 +557,17 @@ async function ensureLiveBeleidskompasTemplate() {
 
 async function publishTemplateLive(flow, versionId) {
   publishBeleidskompasLiveConfig(flow, versionId);
+}
+
+// Deploy: n8n follows the version first, inside the deploy transaction, so a failure keeps the previous version live.
+async function deployTemplateLive(flow, versionId) {
+  const undo = await workflowSync.apply(flow);
+  try {
+    await publishTemplateLive(flow, versionId);
+  } catch (err) {
+    await undo(); // Logs its own errors.
+    throw err;
+  }
 }
 
 // beleidskompas-config.json is public (nginx serves it without auth), so it holds only what the
@@ -2243,7 +2256,9 @@ templateRoutes.mount(app, {
   getService: () => templateService,
   normalizeFlow: normalizeBeleidskompasFlow,
   defaultFlow: defaultBeleidskompasFlow,
-  publishLive: publishTemplateLive,
+  publishLive: deployTemplateLive,
+  afterDeploy: workflowSync.deleteRemoved,
+  syncProblem: workflowSync.problem,
 });
 documentRoutes.mount(app, { requireAuth, getRepository: () => documentRepository });
 searchRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getSearch: () => documentSearch });
@@ -2727,7 +2742,10 @@ if (require.main === module) {
       citationRepository = createCitationRepository(pool);
       citationService = createCitationService({ readableDocuments, documents: documentRepository, citations: citationRepository });
       createDocumentIndexer(documentRepository).start();
-      ensureLiveBeleidskompasTemplate().catch((err) => console.error("[govchat-admin] Could not publish deployed template:", err));
+      ensureLiveBeleidskompasTemplate()
+        .catch((err) => console.error("[govchat-admin] Could not publish deployed template:", err))
+        // After a rebuild n8n holds the default workflows again; make it follow the live version.
+        .then(() => workflowSync.syncInBackground(async () => (await templateRepository.getState()).live));
     },
   });
   server.listen(PORT, "0.0.0.0", () => {

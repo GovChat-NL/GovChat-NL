@@ -12,6 +12,7 @@ const { createDocumentRepository } = require("../lib/beleidskompas/documents/doc
 const { createDocumentIndexer, INDEX_VERSION } = require("../lib/beleidskompas/documents/index-documents");
 const documentRoutes = require("../lib/beleidskompas/documents/document-routes");
 const { mount } = require("../lib/beleidskompas/templates/template-routes");
+const { HttpError } = require("../lib/beleidskompas/shared/errors");
 
 const enabled = process.env.BELEIDSKOMPAS_DB_TEST === "true" && connectionSettings().host;
 
@@ -32,10 +33,12 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
 
   let repository = createTemplateRepository(pool, { retention_days: 365 });
   let failPublication = false;
+  let syncFailure = null;
   let published = null;
+  let afterDeployed = null;
   const app = express();
   app.use(express.json());
-  const defaultFlow = () => ({ title: "Default", steps: [] });
+  const defaultFlow = () => ({ title: "Default", steps: [{ id: "stap1", substeps: [] }] });
   const requireAuth = (req, res, next) => req.headers["x-test-admin"] === "yes" ? next() : res.sendStatus(401);
   const documentRepository = createDocumentRepository(pool);
   documentRoutes.mount(app, { requireAuth, getRepository: () => documentRepository });
@@ -46,8 +49,10 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     normalizeFlow: (flow) => structuredClone(flow), defaultFlow,
     publishLive: async (flow) => {
       if (failPublication) throw new Error("publication unavailable");
+      if (syncFailure) throw syncFailure;
       published = flow;
     },
+    afterDeploy: async (flow) => { afterDeployed = flow; },
   });
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -112,7 +117,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     const results = await Promise.all([api.saveVersion(first.id, defaultFlow(), "A"), api.saveVersion(first.id, defaultFlow(), "B")]);
     assert.deepEqual(results.map((r) => r.version.version).sort(), [3, 4]);
     const before = (await pool.query("SELECT count(*)::int AS n FROM templates")).rows[0].n;
-    await assert.rejects(api.saveAsNewTemplate("Invalid document", { steps: [{ document_ids: ["999999"] }] }), /bestaat niet meer/);
+    await assert.rejects(api.saveAsNewTemplate("Invalid document", { steps: [{ id: "stap1", document_ids: ["999999"] }] }), /bestaat niet meer/);
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM templates")).rows[0].n, before, "failed creation rolls back the template too");
   });
 
@@ -120,6 +125,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     await assert.rejects(api.deployVersion(second, saved.id), /niet gevonden voor dit template/);
     await api.deployVersion(first, saved.id);
     assert.equal(published.title, "Edited");
+    assert.equal(afterDeployed.title, "Edited");
     assert.equal((await api.getState()).state.templates.find((tpl) => tpl.id === first.id).live_version_id, saved.id);
     await api.deployVersion(second, second.versions[0].id);
     const state = (await api.getState()).state;
@@ -134,6 +140,13 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     try { await assert.rejects(api.deployVersion(first, saved.id), /Template request failed/); }
     finally { console.error = errorLog; failPublication = false; }
     assert.equal((await api.getState()).state.templates.find((tpl) => tpl.id === second.id).live_version_id, second.versions[0].id);
+    // A failed workflow-sync reaches the admin with its message, and the previous version stays live.
+    afterDeployed = null;
+    syncFailure = new HttpError(502, "Workflows laden in n8n mislukt: n8n is niet bereikbaar. De vorige versie blijft live.");
+    try { await assert.rejects(api.deployVersion(first, saved.id), /n8n is niet bereikbaar\. De vorige versie blijft live/); }
+    finally { syncFailure = null; }
+    assert.equal((await api.getState()).state.templates.find((tpl) => tpl.id === second.id).live_version_id, second.versions[0].id);
+    assert.equal(afterDeployed, null, "nothing is deleted after a failed deploy");
   });
 
   await t.test("export/import creates a persistent copy with documents; settings survive reload", async () => {

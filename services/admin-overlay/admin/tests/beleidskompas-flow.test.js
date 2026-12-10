@@ -77,3 +77,36 @@ test("an empty prompt-like field means the seed text; the steps are the saved on
   assert.deepEqual(flow.steps[1].substeps[1], { id: "1.9", title: "Nieuw", description: "", prompt: "", answer_format: "" });
   assert.ok(!("webhook_token" in flow) && !("workflow_id" in flow.steps[1]));
 });
+
+test("saving a flow is refused without steps, with an invalid step id or with a step id used twice", async () => {
+  const express = require("express");
+  const { mount } = require("../lib/beleidskompas/templates/template-routes");
+  const saved = [];
+  const app = express();
+  app.use(express.json());
+  mount(app, {
+    requireAuth: (req, res, next) => next(),
+    getRepository: () => ({ saveVersion: async (id, flow) => (saved.push(flow), { id: "v1" }) }),
+    getService: () => null,
+    normalizeFlow: normalizeBeleidskompasFlow,
+    defaultFlow: () => normalizeBeleidskompasFlow({}),
+  });
+  const server = app.listen(0, "127.0.0.1");
+  await require("node:events").once(server, "listening");
+  const save = async (steps) => {
+    const res = await fetch(`http://127.0.0.1:${server.address().port}/api/beleidskompas/templates/1/versions`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ flow: { steps } }),
+    });
+    return [res.status, (await res.json()).error];
+  };
+  try {
+    assert.deepEqual(await save([]), [400, "Een template heeft minstens één stap nodig"]);
+    for (const id of ["Stap1", "1stap", "stap 1", "ov-1", "a".repeat(33), ""]) assert.equal((await save([{ id }]))[0], 400, JSON.stringify(id));
+    assert.deepEqual(await save([{ id: "ov1" }, { id: "ov1" }]), [400, "Stap-id ov1 wordt meer dan één keer gebruikt"]);
+    assert.equal(saved.length, 0);
+    assert.equal((await save([{ id: "ov_1" }, { id: "a".repeat(32) }]))[0], 201);
+    assert.deepEqual(saved[0].steps.map((s) => s.nr), [1, 2]);
+  } finally {
+    server.close();
+  }
+});

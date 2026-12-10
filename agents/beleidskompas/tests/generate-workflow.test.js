@@ -186,3 +186,10 @@ test('a title request, and the message when the turn of the user cannot be store
   assert.deepEqual([failed.ok, failed.error], [false, 'user_turn: HTTP 500']);
   assert.ok(failed.text.length > 0);
 });
+
+test('the orchestrator calls the agent of each step by the id n8n gave it; a step without one gets the id of its file', () => {
+  const steps = ['ov1', 'ov2', 'ov3'].map((id, i) => ({ id, nr: i + 1, title: `Stap ${id}`, substeps: [] }));
+  const tools = buildOrchestratorWorkflow(steps, { ov1: 'n8n-1', ov3: 'n8n-3' })[0].nodes.filter((n) => n.type.endsWith('toolWorkflow'));
+  assert.deepEqual(tools.map((t) => t.name), ['ov1_agent', 'ov2_agent', 'ov3_agent']);
+  assert.deepEqual(tools.map((t) => t.parameters.workflowId.value), ['n8n-1', 'govchat-beleidskompas-agent-ov2', 'n8n-3']);
+});

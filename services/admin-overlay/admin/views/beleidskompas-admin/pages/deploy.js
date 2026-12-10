@@ -15,6 +15,7 @@ export function renderDeploy({ store, render, reload }) {
   const version = tpl.versions.find((v) => v.id === ui.depVersion) || (!picked && template() ? selectedVersion(tpl) : newestVersion(tpl));
   const live = liveTpl?.versions.find((v) => v.id === liveTpl.live_version_id);
 
+  const syncProblem = store.state.workflow_sync_problem ? h("div", { class: "notice notice-error" }, h("span", {}, store.state.workflow_sync_problem)) : null;
   const filters = h(
     "div",
     { class: "filter-bar" },
@@ -62,6 +63,7 @@ export function renderDeploy({ store, render, reload }) {
               render();
             } catch (err) {
               toast(`Live zetten mislukt: ${err.message}`, "error");
+              await reload().then(render, () => {}); // Shows the notice when n8n could not be put back.
             }
           },
         },
@@ -71,5 +73,5 @@ export function renderDeploy({ store, render, reload }) {
     ),
   );
 
-  return { subtitle: "Kies een template en een opgeslagen versie om live te zetten.", content: h("div", { class: "stack" }, filters, deployCard) };
+  return { subtitle: "Kies een template en een opgeslagen versie om live te zetten.", content: h("div", { class: "stack" }, syncProblem, filters, deployCard) };
 }

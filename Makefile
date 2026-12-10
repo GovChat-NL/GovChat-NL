@@ -30,10 +30,11 @@ n8n-open: n8n-close ## Open the n8n editor on http://localhost:5678 (this machin
 n8n-close: ## Close the n8n editor; successful executions are saved until the next make up
 	@docker rm -f govchat-n8n-editor >/dev/null 2>&1 || true
 
-reload-workflows: ## Re-import and publish the workflows from agents/n8n/workflows, then restart n8n
+reload-workflows: ## Re-import and publish the workflows from agents/n8n/workflows, then restart n8n and the admin
 	AGENTS_BOOTSTRAP_FORCE=true $(COMPOSE) up -d --force-recreate n8n-bootstrap
 	$(COMPOSE) wait n8n-bootstrap
 	$(COMPOSE) restart n8n
+	$(COMPOSE) restart govchat-overlay-admin
 
 rebuild: generate-workflows n8n-close ## Regenerate the workflows, rebuild the images and restart the whole stack, including the overlay admin, with the workflows re-imported (keeps the data)
 	$(COMPOSE) down

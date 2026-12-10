@@ -28,6 +28,20 @@ De bestanden in `steps/` en `prompts/` zijn alleen het begin: het template dat d
 
 Een stap uit het template werkt alleen als hij een eigen workflow heeft. Dit script maakt er een voor elke stap in `steps/`.
 
+## De workflow-sync
+
+Bij het live zetten van een versie bouwt de beheeromgeving met `generate-workflow.js` de workflows voor de stappen van die versie en laadt ze via de API van n8n:
+
+- De agent van stap N heet `Beleidskompas - Agent stap N`. Zo vindt de beheeromgeving hem terug; een stap zonder agent krijgt er een.
+- Daarna krijgt de orchestrator een tool per stap van de nieuwe versie.
+- Mislukt dat, dan gaat de versie niet live. De workflows die al zijn aangepast, worden teruggezet, de agents die net zijn gemaakt, worden weer verwijderd, en de beheerder ziet waarom ("n8n is niet bereikbaar", "de n8n-sleutel wordt geweigerd" of "n8n weigert de workflow").
+- Na het live zetten worden de agents van stappen die niet meer bestaan verwijderd.
+- Pas de agents en de orchestrator niet met de hand aan in n8n: elk live zetten overschrijft ze. Wijzig de stappen in de Flow Builder.
+- Bij elke start doet de beheeromgeving hetzelfde voor de live versie, want na `make rebuild` of `make reload-workflows` staan de standaardworkflows weer in n8n.
+- Lukt de sync bij de start niet, of lukt het terugzetten niet, dan staat dat in het log en als melding op de pagina Live zetten, tot een sync slaagt.
+
+De sync staat alleen aan met `N8N_API_KEY` in `.env` (zie `UPGRADE.md`). Zonder sleutel verandert het live zetten niets in n8n.
+
 ## Hoe een bericht loopt
 
 Elk bericht voor Beleidskompas komt binnen bij de orchestrator. Dat geldt voor de Beleidskompas-pagina en voor de gewone chat van LibreChat.
@@ -78,4 +92,4 @@ make test-beleidskompas
 make reload-workflows
 ```
 
-Voor een andere prompt of regel is dit niet nodig. Die pas je aan in de beheeromgeving.
+Voor een andere prompt of regel is dit niet nodig. Die pas je aan in de beheeromgeving. Voor een stap die erbij komt of weggaat ook niet: dat doet de workflow-sync bij het live zetten.
