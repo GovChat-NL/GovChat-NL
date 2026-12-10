@@ -9,7 +9,6 @@ import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
 import { addCaseDocument, composePrompt, fetchCaseState, removeCaseDocument, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
 import { formatTime } from "../format/dates.js";
-import { emailIn } from "../format/email.js";
 import { formatRichText } from "../format/rich-text.js";
 
 /** A rating per answer, sent anonymously (no user or case id) to the
@@ -63,7 +62,6 @@ function messageHTML(m, idx, stepLabel) {
   const label = !isUser && m.agent ? stepLabel(m.agent) : "";
   // A referral is a card that asks the user something, not an answer.
   const isReferral = m.agent === REFERRAL_AGENT;
-  const referralEmail = isReferral ? emailIn(m.text) : "";
   return `
     <div class="gc-bk-msg-row ${isUser ? "is-user" : "is-assistant"}${isReferral ? " is-help" : ""}">
       <div class="gc-bk-msg-col">
@@ -80,7 +78,6 @@ function messageHTML(m, idx, stepLabel) {
               ? '<span class="gc-bk-typing-dots"><span></span><span></span><span></span></span>'
               : formatRichText(m.text)
           }</div>
-          ${referralEmail ? `<button type="button" class="gc-bk-help-copy" data-copy="${escapeAttr(referralEmail)}">E-mailadres kopiëren</button>` : ""}
           ${!isUser && !m.pending && !m.notice && m.text && !isReferral ? feedbackHTML(m, idx) : ""}
         </div>
         <div class="gc-bk-msg-time">${escapeHTML(formatTime(m.ts))}</div>
@@ -405,15 +402,6 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
     }
   });
   chatLogEl.addEventListener("click", (e) => {
-    const copy = e.target.closest("[data-copy]");
-    if (copy) {
-      // The button says for a moment that the address is copied.
-      navigator.clipboard.writeText(copy.getAttribute("data-copy")).then(
-        () => { copy.textContent = "Gekopieerd ✓"; },
-        () => { copy.textContent = "Kopiëren mislukt"; },
-      ).finally(() => setTimeout(() => { copy.textContent = "E-mailadres kopiëren"; }, 2000));
-      return;
-    }
     const feedbackRow = e.target.closest("[data-feedback-for]");
     if (!feedbackRow) return;
     const message = state.messages[Number(feedbackRow.getAttribute("data-feedback-for"))];

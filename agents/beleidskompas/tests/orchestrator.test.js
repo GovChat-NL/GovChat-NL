@@ -239,10 +239,10 @@ test('the answer after a report: the message of the orchestrator and the step it
   });
 });
 
-test('an answer in which the orchestrator called the kennisteam tool carries the referral, with the address from the template', () => {
-  const withAddress = { ...live, flow: { ...live.flow, specialist_email: 'kennisteam@provincie.example' } };
+test('an answer in which the orchestrator called the kennisteam tool carries the referral, with the contact text from the template', () => {
+  const withAddress = { ...live, flow: { ...live.flow, specialist_contact: 'kennisteam@provincie.example\n043 123 45 67\nKamer 2.14' } };
   const helpContext = buildContext({ request: prepare({ currentMessage: 'Ik snap niet wat ik hier moet doen.' }), state, live: withAddress, stepIds });
-  const contact = 'Neem dan contact op met het kennisteam: kennisteam@provincie.example';
+  const contact = 'Neem dan contact op met het kennisteam:\nkennisteam@provincie.example\n043 123 45 67\nKamer 2.14';
   assert.equal(helpContext.referral, `Wil je hulp{{topic}}? ${contact}`);
 
   const referred = buildAnswer({ context: helpContext, agent: { output: 'Het kennisteam kan je hierbij helpen.', intermediateSteps: [{ action: { tool: REFERRAL_TOOL, toolInput: { query: ' het kiezen van een instrument. ' } } }] }, now: 2000 });
@@ -257,8 +257,8 @@ test('an answer in which the orchestrator called the kennisteam tool carries the
   const answered = buildAnswer({ context: helpContext, agent: { output: 'Beschrijf eerst je casus.', intermediateSteps: [] }, now: 2000 });
   assert.equal(answered.referral, '');
 
-  // Without an address in the template there is no referral, also when the agent called the tool.
-  const noAddress = buildContext({ request: prepare({ currentMessage: 'Kan iemand mij helpen?' }), state, live: { ...live, flow: { ...live.flow, specialist_email: '' } }, stepIds });
+  // Without contact text in the template there is no referral, also when the agent called the tool.
+  const noAddress = buildContext({ request: prepare({ currentMessage: 'Kan iemand mij helpen?' }), state, live: { ...live, flow: { ...live.flow, specialist_contact: '' } }, stepIds });
   assert.equal(noAddress.referral, '');
   assert.equal(buildAnswer({ context: noAddress, agent: { output: 'Ok.', intermediateSteps: [{ action: { tool: REFERRAL_TOOL, toolInput: 'de stappen' } }] }, now: 2000 }).referral, '');
 });

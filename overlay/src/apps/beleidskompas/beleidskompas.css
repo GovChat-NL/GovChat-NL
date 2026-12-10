@@ -439,23 +439,6 @@
   height: 16px;
 }
 
-.gc-bk-help-copy {
-  margin-top: 8px;
-  padding: 5px 10px;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: #fff;
-  background: #2563eb;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.gc-bk-help-copy:hover {
-  background: #1d4ed8;
-}
-
 .gc-bk-msg-author {
   display: flex;
   align-items: center;
