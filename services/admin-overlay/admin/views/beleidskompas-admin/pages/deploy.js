@@ -34,10 +34,18 @@ export function renderDeploy({ store, render, reload }) {
   const docsById = new Map(store.documents.map((d) => [d.id, d]));
   const missing = (version.snapshot.steps || []).flatMap((s) =>
     [...api.stepDocumentIds(s)].map((id) => docsById.get(id)).filter((d) => d && !d.available).map((d) => `${s.title}: ${d.filename}`));
+  // The chosen steps against the live ones: a new step is marked, a dropped one struck through.
+  const steps = version.snapshot.steps || [];
+  const liveSteps = live?.snapshot.steps || [];
+  const stepItems = [
+    ...steps.map((s) => h("li", {}, s.title, live && !liveSteps.some((l) => l.id === s.id) ? [" ", h("span", { class: "badge badge-waiting" }, "Nieuw")] : null)),
+    ...liveSteps.filter((l) => !steps.some((s) => s.id === l.id)).map((l) => h("li", {}, h("s", {}, l.title), " ", h("span", { class: "badge badge-failed" }, "Verwijderd"))),
+  ];
 
   const deployCard = card(
     "Live zetten",
     h("dl", { class: "kv" }, h("dt", {}, "Nu live"), h("dd", {}, describe(liveTpl, live)), h("dt", {}, "Gekozen"), h("dd", {}, describe(tpl, version)),
+      h("dt", {}, "Stappen"), h("dd", {}, stepItems.length ? h("ul", { class: "missing-docs" }, stepItems) : "geen"),
       h("dt", {}, "Ontbrekende documenten"), h("dd", {}, missing.length ? h("ul", { class: "missing-docs" }, missing.map((m) => h("li", {}, m))) : "geen",
         missing.length ? h("p", { class: "field-hint" }, "Upload hetzelfde bestand opnieuw, of vink het document uit in de Flow builder en sla een nieuwe versie op.") : null)),
     h(
