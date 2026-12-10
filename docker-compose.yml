@@ -50,6 +50,10 @@ services:
       - ./services/admin-overlay/admin/lib/manual-features.js:/app/govchat-overlay/manual-features.js:ro
       - ./agents/n8n/workflows/algemeen/orchestrator-litellm.json:/app/configured-orchestrator.json:ro
       - ./services/admin-overlay/admin/lib/orchestrator-name.js:/app/govchat-overlay/orchestrator-name.js:ro
+      # Chat projects (LibreChat v0.8.9+): inert unless GOVCHAT_PROJECT_CONTEXT_ENABLED=true,
+      # which only docker-compose.librechat-v0.8.9.yml sets.
+      - ./scripts/librechat-project-context.js:/app/govchat-overlay/librechat-project-context.js:ro
+      - ./scripts/librechat-project-context-preload.js:/app/govchat-overlay/librechat-project-context-preload.js:ro
       # Public metadata only; never mount overlay/data/private in LibreChat.
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/publish:/app/govchat-public:ro
     environment:
@@ -66,7 +70,7 @@ services:
       HOST: 0.0.0.0
       PORT: "3080"
       NODE_ENV: production
-      NODE_OPTIONS: --require=/app/govchat-overlay/librechat-tool-event-preload.js --require=/app/govchat-overlay/librechat-orchestrator-name-preload.js --require=/app/govchat-overlay/librechat-tika-upload-preload.js --require=/app/govchat-overlay/librechat-manual-context-preload.js
+      NODE_OPTIONS: --require=/app/govchat-overlay/librechat-tool-event-preload.js --require=/app/govchat-overlay/librechat-orchestrator-name-preload.js --require=/app/govchat-overlay/librechat-tika-upload-preload.js --require=/app/govchat-overlay/librechat-manual-context-preload.js --require=/app/govchat-overlay/librechat-project-context-preload.js
       GOVCHAT_MANUAL_USER_CONTEXT: ${GOVCHAT_MANUAL_USER_CONTEXT:-true}
       GOVCHAT_MANUAL_HARD_DISABLED: ${GOVCHAT_MANUAL_HARD_DISABLED:-false}
       GOVCHAT_MINIMAL_UI: ${GOVCHAT_MINIMAL_UI:-false}
@@ -808,6 +812,8 @@ services:
       - ./scripts/mcp-local-registry.js:/scripts/mcp-local-registry.js:ro
       - ./scripts/mcp-schema-policy.js:/scripts/mcp-schema-policy.js:ro
       - ./scripts/workflow-function-source.js:/scripts/workflow-function-source.js:ro
+      - ./scripts/orchestrator-project-workflow.js:/scripts/orchestrator-project-workflow.js:ro
+      - ./scripts/n8n-project-context.js:/scripts/n8n-project-context.js:ro
     entrypoint: ["node", "/bootstrap/bootstrap.js"]
     networks:
       - librechat-net
@@ -840,7 +846,7 @@ services:
       MODEL_LOADER_TYPE: file
       MODELS_CONFIG_FILE: /app/models.json
       GOVCHAT_AUTHORITATIVE_TOOL_EVENTS: "true"
-      NODE_OPTIONS: --require=/app/govchat-overlay/n8n-bridge-tool-events.js --require=/app/govchat-overlay/bridge-manual-context-preload.js
+      NODE_OPTIONS: --require=/app/govchat-overlay/n8n-bridge-tool-events.js --require=/app/govchat-overlay/bridge-manual-context-preload.js --require=/app/govchat-overlay/bridge-project-context-preload.js
       GOVCHAT_MANUAL_USER_CONTEXT: ${GOVCHAT_MANUAL_USER_CONTEXT:-true}
       CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}
       LOG_REQUESTS: ${N8N_OPENAI_BRIDGE_LOG_REQUESTS:-false}
@@ -855,6 +861,7 @@ services:
       - ./scripts/n8n-bridge-tool-events.js:/app/govchat-overlay/n8n-bridge-tool-events.js:ro
       - ./scripts/bridge-manual-context-preload.js:/app/govchat-overlay/bridge-manual-context-preload.js:ro
       - ./scripts/manual-request-authority.js:/app/govchat-overlay/manual-request-authority.js:ro
+      - ./scripts/bridge-project-context-preload.js:/app/govchat-overlay/bridge-project-context-preload.js:ro
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3333/health"]
       interval: 30s

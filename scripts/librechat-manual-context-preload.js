@@ -58,7 +58,9 @@ function install({ token = process.env.CRAWLER_INTERNAL_TOKEN, port = 3091, cont
     const exported = original.apply(this, arguments);
     const filename = Module._resolveFilename(request, parent, isMain);
     if (filename === "/app/api/server/middleware/config/app.js" && typeof exported === "function") {
-      if (!wrapped.has(exported)) wrapped.set(exported, (req, res, next) => exported(req, res, async error => {
+      // Object.assign keeps helpers attached to the export, such as LibreChat
+      // v0.8.9's strictConfigMiddleware; dropping them breaks route registration.
+      if (!wrapped.has(exported)) wrapped.set(exported, Object.assign((req, res, next) => exported(req, res, async error => {
         if (error) return next(error);
         const endpoint = req.body?.endpoint || req.body?.endpointOption?.endpoint;
         if (endpoint !== "govchat-orchestrator" || !req.user) return next();
@@ -78,7 +80,7 @@ function install({ token = process.env.CRAWLER_INTERNAL_TOKEN, port = 3091, cont
           req.config = { ...req.config, endpoints: { ...req.config.endpoints, custom: req.config.endpoints.custom.map(item => item.name === endpoint ? { ...item, headers } : item) } };
           return next();
         } catch { return next(new Error("Authenticated manual context unavailable")); }
-      }));
+      }), exported));
       return wrapped.get(exported);
     }
     return exported;
