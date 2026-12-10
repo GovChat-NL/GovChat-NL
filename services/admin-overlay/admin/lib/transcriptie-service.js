@@ -570,7 +570,8 @@ function createTranscriptieService(options = {}) {
       const hit = query ? searchHit({ ...s, outputs: shareableOutputs(s), ...(s.shares?.scope === 'outputs' ? { segments: [], markers: [] } : {}) }, query) : null;
       if (query && !hit) continue;
       const onlyOutputs = s.shares?.scope === 'outputs';
-      out.push({ ...summary(s), preview: onlyOutputs ? '' : summary(s).preview, words: onlyOutputs ? 0 : summary(s).words, shared: undefined, access: 'viewer', sharedBy: s.shares?.ownerName || '', ...(hit ? { match: hit } : {}) });
+      const visible = { ...s, outputs: shareableOutputs(s) };
+      out.push({ ...summary(visible), preview: onlyOutputs ? '' : summary(s).preview, words: onlyOutputs ? 0 : summary(s).words, shared: undefined, access: 'viewer', sharedBy: s.shares?.ownerName || '', ...(hit ? { match: hit } : {}) });
     }
     return out.sort((a, b) => b.createdAt - a.createdAt);
   }
@@ -948,9 +949,9 @@ function createTranscriptieService(options = {}) {
     if (current && (current.status === 'running' || current.status === 'queued')) return full(s);
     if (runningFor(llmQueue, user) + runningFor(llmRunning, user) >= config.maxQueuedOutputsPerUser) throw new ApiError(429, 'QUEUE_FULL', 'Er staan nog uitwerkingen in de wachtrij. Wacht tot die klaar zijn.');
     if (usage(user).outputs >= config.dailyOutputs) throw new ApiError(403, 'DAILY_QUOTA', 'Je hebt vandaag het maximum aantal uitwerkingen bereikt. Morgen kan het weer.');
-    addUsage(user, 'outputs', 1);
     if (template.translate && template.translate.source !== 'transcript' && !(s.outputs[template.translate.source]?.status === 'done' && s.outputs[template.translate.source].text)) {
       throw new ApiError(409, 'NO_SOURCE', 'Maak eerst de uitwerking die je wilt vertalen');
+    addUsage(user, 'outputs', 1);
     }
     s.outputs[kind] = { status: 'queued', text: current?.text || '', label: template.label, instruction: template.instruction, question, translate: template.translate || null, requestedAt: now(), error: '' };
     persist(user, s, { immediate: true });

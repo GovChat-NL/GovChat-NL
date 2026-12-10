@@ -1181,7 +1181,7 @@ services:
       - CRAWLER_RUNS_LIMIT=${CRAWLER_RUNS_LIMIT:-200}
       - CRAWLER_EMBEDDING_MODEL=${CRAWLER_EMBEDDING_MODEL:-govchat-embedding}
       - REALTIME_STT_TOKEN=${REALTIME_STT_TOKEN:-${N8N_WEBHOOK_TOKEN}}
-      # Transcription app (/transcriptie/): audio is never stored, only text.
+      # Transcription app (/transcriptie/): audio is kept only until it is transcribed; text is kept.
       - TRANSCRIPTIE_ENABLED=${TRANSCRIPTIE_ENABLED:-true}
       - TRANSCRIPTIE_LITELLM_URL=${TRANSCRIPTIE_LITELLM_URL:-${LITELLM_URL:-http://litellm:4000}}
       - TRANSCRIPTIE_LITELLM_API_KEY=${TRANSCRIPTIE_LITELLM_API_KEY:-${LITELLM_API_KEY}}

@@ -70,7 +70,7 @@ De duur van een fragment komt uit de WAV-header van de audio zelf, niet uit een 
 Andere bestanden:
 
 - `admin-settings.json`: standaardtaal, bewaartermijn en standaardsjablonen.
-- `audit.log`: JSON-regels voor delen en inzien.
+- `audit.log`: JSON-regels voor delen, inzien, exporteren en verwijderen (ook door de opschoontaak), zonder inhoud.
 
 De bewaartermijn staat standaard op 30 dagen (`TRANSCRIPTIE_RETENTION_DAYS`). Gebruikers kunnen die zelf instellen tot het maximum (`TRANSCRIPTIE_RETENTION_DAYS_MAX`, standaard 365 dagen). Daarna ruimt een opschoontaak de sessie op.
 
@@ -84,7 +84,7 @@ De bewaartermijn staat standaard op 30 dagen (`TRANSCRIPTIE_RETENTION_DAYS`). Ge
 
 ## API
 
-Basis: `/govchat-api/transcriptie`. Elk verzoek heeft een LibreChat-accesstoken nodig (`Authorization: Bearer …`). De admin-service vraagt bij LibreChat (`/api/user`) na van wie dat token is; het resultaat wordt 60 seconden gecachet. De refreshcookie alleen is hier bewust niet genoeg: die blijft dagen geldig, ook na uitloggen. Een accesstoken leeft kort (LibreChat-standaard 15 minuten), en LibreChat weigert verwijderde of geblokkeerde accounts. Na uitloggen heeft een gelekt token dus hooguit enkele minuten toegang. Muterende verzoeken vanaf een andere origin worden geweigerd.
+Basis: `/govchat-api/transcriptie`. Elk verzoek heeft een LibreChat-accesstoken nodig (`Authorization: Bearer …`). De admin-service vraagt bij LibreChat (`/api/user`) na van wie dat token is; het resultaat wordt 60 seconden gecachet. De refreshcookie alleen is hier bewust niet genoeg: die blijft dagen geldig, ook na uitloggen. Een accesstoken leeft kort (LibreChat-standaard 15 minuten). LibreChat weigert verwijderde accounts. `/api/user` kijkt niet naar bans, dus de service vraagt ook een LibreChat-route achter `checkBan` na (`/api/permissions/promptGroup/roles`); een geblokkeerd account krijgt dan 401. Bans werken alleen als `BAN_VIOLATIONS` aan staat in LibreChat. Een account dat in Entra is uitgeschakeld, kan niet opnieuw inloggen, maar een lopende LibreChat-sessie blijft geldig tot de refreshtoken verloopt; verwijder of ban het account in LibreChat om direct af te sluiten. Na uitloggen heeft een gelekt token dus hooguit enkele minuten toegang. Muterende verzoeken vanaf een andere origin worden geweigerd.
 
 De pagina `/transcriptie/` heeft een Content-Security-Policy (alleen eigen scripts, geen plug-ins, geen framing door andere sites).
 

@@ -349,10 +349,11 @@ test('sharing only outputs hides everything that reproduces the transcript', asy
   assert.equal(view.agenda, '');
   assert.deepEqual(view.speakers, {});
   assert.equal(svc.listShared('user2', { q: 'fragment' }).length, 0, 'search finds nothing in hidden copies of the transcript');
+  assert.deepEqual(Object.keys(svc.listShared('user2')[0].outputs).sort(), ['notulen', 'vertaal_notulen_en'], 'the list does not name hidden outputs');
 });
 
 test('quota: duration from the audio, queue and daily limits', async t => {
-  const { svc, cleanup } = setup({ service: { dailyAudioMinutes: 10, dailyOutputs: 10, maxQueuedOutputsPerUser: 1, maxChunksPerSession: 100 } });
+  const { dir, svc, cleanup } = setup({ service: { dailyAudioMinutes: 10, dailyOutputs: 10, maxQueuedOutputsPerUser: 1, maxChunksPerSession: 100 } });
   t.after(cleanup);
   const s = svc.create('user1', { source: 'mic' });
   svc.putChunk('user1', s.id, 0, tone(3), { startMs: 0, durationMs: 0 });
@@ -364,6 +365,9 @@ test('quota: duration from the audio, queue and daily limits', async t => {
   for (let i = 0; i < 9; i++) svc.putChunk('user1', big.id, i, tone(60), { startMs: i * 60000 });
   assert.throws(() => svc.putChunk('user1', big.id, 9, tone(60), { startMs: 540000 }), e => e.code === 'DAILY_QUOTA' && e.status === 403);
 
+  const before = JSON.parse(fs.readFileSync(path.join(dir, 'transcriptie', 'user1', 'quota.json'), 'utf8')).outputs || 0;
+  assert.throws(() => svc.requestOutput('user1', s.id, 'vertaal_notulen_en'), /eerst/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'transcriptie', 'user1', 'quota.json'), 'utf8')).outputs || 0, before, 'a refused request does not count');
   svc.requestOutput('user1', s.id, 'notulen');
   assert.throws(() => svc.requestOutput('user1', s.id, 'actielijst'), e => e.code === 'QUEUE_FULL');
 });

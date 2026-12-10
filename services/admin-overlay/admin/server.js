@@ -1919,15 +1919,19 @@ function sortTranscriptSessions(items, sort = "newest") {
 }
 
 // Asks LibreChat who owns the bearer token; no cookies, no refresh.
+// LibreChat's /api/user refuses deleted accounts but does not look at bans,
+// so a cheap route behind LibreChat's checkBan is asked as well (bans only
+// apply when BAN_VIOLATIONS is on).
 async function resolveLibreChatUserByBearer(req) {
   const auth = String(req.headers?.authorization || "").trim();
   if (!/^Bearer [A-Za-z0-9._~+/=-]{20,4096}$/.test(auth)) return null;
+  const ask = (endpoint) => fetch(`${LIBRECHAT_INTERNAL_URL}${endpoint}`, {
+    headers: { accept: "application/json", authorization: auth, "x-requested-with": "govchat-overlay-admin" },
+    redirect: "error", signal: AbortSignal.timeout(5000),
+  });
   try {
-    const res = await fetch(`${LIBRECHAT_INTERNAL_URL}/api/user`, {
-      headers: { accept: "application/json", authorization: auth, "x-requested-with": "govchat-overlay-admin" },
-      redirect: "error", signal: AbortSignal.timeout(5000),
-    });
-    if (!res.ok) return null;
+    const [res, banCheck] = await Promise.all([ask("/api/user"), ask("/api/permissions/promptGroup/roles")]);
+    if (!res.ok || !banCheck.ok) return null;
     const u = await res.json().catch(() => null);
     const id = String(u?.id || u?._id || "").trim();
     if (!id) return null;
