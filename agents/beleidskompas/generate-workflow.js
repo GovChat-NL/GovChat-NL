@@ -394,85 +394,45 @@ function stepAgentWorkflowName(step) {
   return `Beleidskompas - Agent stap ${step.nr}`;
 }
 
-const SEARCH_TOOL_NAME = 'Zoeken in documenten';
-
-/** The tool with which the agent of a step searches the documents the
- *  admin linked to that step and the documents the user added in the chat.
- *  The step is filled in here and the case by the workflow, so an agent can
- *  only search the documents of its own step and of the chat it works for.
- *  The model writes the question. */
-function documentSearchToolNode(step, position) {
-  return adminNode(SEARCH_TOOL_NAME, position, {
-    method: 'POST',
-    address: `${ADMIN_ADDRESS}/search`,
-    body: {
-      step_id: JSON.stringify(step.id),
-      case_id: `${outputOf('Opdracht opbouwen')}.case_id`,
-      question: "$fromAI('zoekvraag', 'Waar je naar zoekt, als vraag of als een paar trefwoorden', 'string')",
-    },
-    toolDescription: [
-      'Zoekt in de documenten die de beheerder aan deze stap heeft gekoppeld en in de documenten die de gebruiker in dit gesprek heeft toegevoegd.',
-      'Geeft de passages terug die het best bij de zoekvraag passen, de beste eerst, elk met een id, het document, het kopje en de pagina.',
-      'Zoek voordat je een deelstap uitwerkt, en bij een vraag waarop het antwoord in de documenten kan staan.',
-      'Zoek opnieuw met een andere zoekvraag als je over meer dan één onderwerp iets nodig hebt.',
-      'Is document_count 0, dan zijn er geen documenten om in te zoeken.',
-      'Staat er in de passages niets over wat je zoekt, zeg dan dat de documenten er niets over zeggen.',
-    ].join(' '),
-  });
-}
-
-const SCORE_TOOL_NAME = 'Passende instrumenten berekenen';
-
-/** The tool with which an agent asks which policy instruments fit the case.
- *  The model fills in the five answers about the case, as far as it knows
- *  them. The scoring counts an answer that was left empty as not given. */
-function instrumentScoreToolNode(step, position) {
-  // The model writes a list as text with commas between the values.
-  const listFromModel = (name, description) => `$fromAI('${name}', '${description}', 'string').split(',').map((value) => value.trim()).filter(Boolean)`;
-  // JSON.stringify leaves out a field that is undefined, so an empty answer is not sent.
-  const valueFromModel = (name, description) => `$fromAI('${name}', '${description}', 'string').trim() || undefined`;
-
-  return adminNode(SCORE_TOOL_NAME, position, {
-    method: 'POST',
-    address: `${ADMIN_ADDRESS}/instruments/score`,
-    body: {
-      intervention_reasons: listFromModel('redenen', 'Waarom de overheid moet ingrijpen. Een of meer van: marktfalen, publiek_goed_dienst, sociale_rechtvaardigheid, externe_effecten, bescherming_burgers. Meer dan een: met een komma ertussen. Leeg als je het niet weet.'),
-      role: valueFromModel('rol', 'De rol die de provincie kiest. Een van: faciliteren, stimuleren, regisseren, reguleren. Leeg als je het niet weet.'),
-      steering: valueFromModel('sturing', 'Hoe actief de provincie wil sturen. Een van: zeer_passief, passief, neutraal, actief, zeer_actief. Leeg als je het niet weet.'),
-      legal_basis: valueFromModel('wettelijke_basis', 'Een van: wettelijk (een wettelijke taak van de provincie), bovenwettelijk (eigen beleid van de provincie), beide. Leeg als je het niet weet.'),
-      stakeholders: listFromModel('belanghebbenden', 'Voor wie het bedoeld is. Een of meer van: inwoners, bedrijven_instellingen, gemeenten_overheden. Meer dan een: met een komma ertussen. Leeg als je het niet weet.'),
-    },
-    toolDescription: [
-      'Berekent welke beleidsinstrumenten van de provincie het best bij de casus passen.',
-      'Je geeft vijf antwoorden over de casus. Elk instrument krijgt daarmee een score van 0 tot 100.',
-      'Haal de antwoorden uit de bevindingen tot nu toe en uit het gesprek. Staat een antwoord daar niet in, laat het dan leeg en verzin het niet.',
-      'Geeft de tien best passende instrumenten terug, de beste eerst. Bij elk instrument staan de score en de punten per antwoord, van 0 tot 100: hoe goed het instrument bij dat ene antwoord past.',
-      'instrument_count is het totale aantal instrumenten waaruit gekozen is.',
-      'Gebruik voor elk antwoord alleen de waarden die erbij genoemd staan, precies zo geschreven.',
-      'Staat er in het resultaat "Unknown value", dan bestaat een waarde niet. In die melding staan de waarden die wel kunnen.',
-      'De score is een indicatie en geen besluit.',
-    ].join(' '),
-  });
-}
-
-/** The extra tools the agent of a step can have, on top of the search in
- *  documents that every agent has. A step lists the names of its extra
- *  tools in `tools` (see steps/). Each function makes the node of one tool
- *  from the step and the place of the node on the canvas. */
-const STEP_TOOLS = {
-  instrument_score: instrumentScoreToolNode,
+/**
+ * The tools an agent of a step can have, by the name a step uses for the
+ * tool in `tools` (see steps/).
+ *
+ * A tool calls an address of the admin. The file of a tool in tools/ has:
+ * - `name`: the name of the tool in n8n, which the model sees
+ * - `description`: what the model reads to know what the tool is for
+ * - `address`: the address the tool calls, after /api/beleidskompas
+ * - `body`: a function that returns the fields the tool sends, each with the
+ *   n8n expression for its value. The function gets the `step` of the agent
+ *   and `caseId`, the expression for the case the agent works on.
+ */
+const TOOLS = {
+  document_search: require('./tools/document-search'),
+  instrument_score: require('./tools/instrument-score'),
 };
+
+// Every agent of a step can search the documents of its step. The other
+// tools of a step are the ones the step lists in `tools`.
+const TOOLS_OF_EVERY_STEP = ['document_search'];
+
+/** The node of one tool of the agent of `step`. `toolName` is the name of
+ *  the tool in TOOLS. */
+function toolNode(toolName, step, position) {
+  const tool = TOOLS[toolName];
+  if (!tool) throw new Error(`Step "${step.id}" lists the tool "${toolName}", which is not in TOOLS`);
+
+  return adminNode(tool.name, position, {
+    method: 'POST',
+    address: `${ADMIN_ADDRESS}${tool.address}`,
+    body: tool.body({ step, caseId: `${outputOf('Opdracht opbouwen')}.case_id` }),
+    toolDescription: tool.description,
+  });
+}
 
 /** The nodes of the tools of a step, one below the other on the canvas. */
 function stepToolNodes(step) {
-  const makers = [documentSearchToolNode];
-
-  for (const toolName of step.tools || []) {
-    if (!STEP_TOOLS[toolName]) throw new Error(`Step "${step.id}" lists the tool "${toolName}", which is not in STEP_TOOLS`);
-    makers.push(STEP_TOOLS[toolName]);
-  }
-
-  return makers.map((makeToolNode, index) => makeToolNode(step, at(4, 1 + index)));
+  const toolNames = [...TOOLS_OF_EVERY_STEP, ...(step.tools || [])];
+  return toolNames.map((toolName, index) => toolNode(toolName, step, at(4, 1 + index)));
 }
 
 function buildStepAgentWorkflow(step) {
