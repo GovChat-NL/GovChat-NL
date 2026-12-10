@@ -1,0 +1,74 @@
+# Dependabot versie-updates. Alle PR's gaan naar dev (de integratiebranch).
+# Let op: Dependabot *security*-updates gaan altijd naar de standaardbranch (main);
+# zie docs/kwaliteit-en-beveiliging.md.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    labels: [dependencies, github-actions]
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: /services/admin-overlay/admin
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    labels: [dependencies, admin]
+    open-pull-requests-limit: 5
+    groups:
+      admin-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directories:
+      - /services/document-extractor
+      - /services/openbesluitvorming-ingest
+      - /services/tika-decoder
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    labels: [dependencies, python]
+    open-pull-requests-limit: 5
+    groups:
+      python-minor-patch:
+        update-types: [minor, patch]
+
+  # Basisimages in de eigen Dockerfiles. De LibreChat-image volgt het eigen
+  # releaseproces (scripts/librechat_release.py) en wordt hier niet bijgewerkt.
+  - package-ecosystem: docker
+    directories:
+      - /services/admin-overlay/admin
+      - /services/document-extractor
+      - /services/document-library
+      - /services/n8n-log-retention
+      - /services/openbesluitvorming-ingest
+      - /services/openbesluitvorming-statistics
+      - /services/tika
+      - /services/tika-decoder
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    labels: [dependencies, docker]
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "registry.librechat.ai/*"
+    groups:
+      docker-images:
+        patterns: ["*"]

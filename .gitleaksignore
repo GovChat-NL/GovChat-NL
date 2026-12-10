@@ -1,0 +1,11 @@
+# Bekende vals-positieven van gitleaks (geen echte geheimen).
+# Formaat: <commit>:<bestand>:<regel-id>:<regelnummer> voor historie, <bestand>:<regel-id>:<regelnummer> voor de werkmap.
+# Synthetische sleutel voor de geïsoleerde document-library-runtime-test.
+cf312ea98830ad536bab58380eb8d7ddee7e1d52:tests/document-library-runtime/run.py:generic-api-key:54
+aa7166258f6a2fbabc1ce54783cb56d0472103fe:tests/document-library-runtime/run.py:generic-api-key:54
+tests/document-library-runtime/run.py:generic-api-key:54
+# SHA-256-controlesom van een LibreChat-bronbestand, geen sleutel.
+242cbad5f8389a0fc25e0f24719168b9ec25753d:scripts/librechat-openid-recovery-preload.js:generic-api-key:11
+# Lege voorbeeldwaarden in .env.example.
+fb03736b17574c16cbc79f31e16b73eff68934b6:.env.example:generic-api-key:44
+.env.example:generic-api-key:151

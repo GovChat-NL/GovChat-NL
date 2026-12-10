@@ -41,6 +41,7 @@ De workflowbron staat in `agents/` van de GovChat-NL-hoofdrepository. Dien workf
 - Controleer token-validatie (`N8N_WEBHOOK_TOKEN`) waar van toepassing.
 - Zorg dat model-nodes de LiteLLM base URL via env gebruiken.
 - Voor orchestrator-flows: behoud verwerking van volledige chatgeschiedenis.
+- Nieuwe of gewijzigde orkestratortool of toolbeschrijving: voeg een positieve en een negatieve case toe aan [`tests/orchestrator/llm-eval/cases.json`](../tests/orchestrator/llm-eval/cases.json) en draai `make eval-static` (zie [de eval-uitleg](../tests/orchestrator/llm-eval/README.md)).
 
 ### Wat betekent workflow-`id`?
 

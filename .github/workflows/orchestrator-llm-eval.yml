@@ -1,0 +1,68 @@
+name: Orchestrator LLM-eval
+
+# Controleert met een klein model (GitHub Models, alleen het GITHUB_TOKEN) of de
+# orkestrator bij vaste testvragen de juiste tool kiest. Voorlopig rapporterend:
+# de score staat in de samenvatting van de run en blokkeert niets.
+# Zie tests/orchestrator/llm-eval/README.md.
+
+on:
+  pull_request:
+    paths:
+      - 'agents/n8n/workflows/algemeen/orchestrator-litellm.json'
+      - 'services/admin-overlay/admin/lib/orchestrator-prompt-default.json'
+      - 'tests/orchestrator/llm-eval/**'
+      - '.github/workflows/orchestrator-llm-eval.yml'
+  schedule:
+    - cron: '7 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      model:
+        description: 'Model (GitHub Models-id)'
+        default: 'openai/gpt-4.1-mini'
+      repeat:
+        description: 'Herhalingen per case'
+        default: '1'
+      judge:
+        description: 'Antwoorden laten beoordelen (--judge)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  models: read
+
+concurrency:
+  group: llm-eval-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    # Fork-PR's krijgen geen models-token; daar alleen de statische check.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Statische controle
+        run: node tests/orchestrator/llm-eval/run.js --static
+      - name: Modelrun
+        continue-on-error: true
+        env:
+          EVAL_API_KEY: ${{ secrets.GITHUB_TOKEN }}
+          EVAL_MODEL: ${{ inputs.model || 'openai/gpt-4.1-mini' }}
+          REPEAT: ${{ inputs.repeat || '1' }}
+          JUDGE: ${{ inputs.judge && '--judge' || '' }}
+        run: |
+          # shellcheck disable=SC2086
+          node tests/orchestrator/llm-eval/run.js --repeat "$REPEAT" $JUDGE --concurrency 1 --out "$RUNNER_TEMP/llm-eval.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: llm-eval-rapport
+          path: ${{ runner.temp }}/llm-eval.json
+          if-no-files-found: ignore

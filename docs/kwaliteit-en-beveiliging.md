@@ -1,0 +1,68 @@
+# Kwaliteit en beveiliging van de repository
+
+Dit document beschrijft welke automatische controles er op deze repository draaien, wat je lokaal kunt draaien en welke instellingen een beheerder van de GitHub-repository nog moet aanzetten. Werkregels voor bijdragers (mensen en AI-assistenten) staan in [AGENTS.md](../AGENTS.md).
+
+## Overzicht van de controles
+
+| Workflow | Wanneer | Wat | Blokkerend |
+|---|---|---|---|
+| **Kwaliteitschecks** (`kwaliteit.yml`) | Iedere PR, push naar `dev`/`main` | `node --check` op alle JS, Python-compilatie, geldige JSON, Compose-config, Ruff (alleen echte fouten), ShellCheck (foutniveau), statische LLM-eval, actionlint en zizmor | Ja, behalve de n8n-workflowvalidatie (zie bekende problemen) |
+| **Beveiliging** (`beveiliging.yml`) | Iedere PR, push, wekelijks | Dependency review (nieuwe afhankelijkheden met kwetsbaarheid *high* of hoger), gitleaks op nieuwe commits, CodeQL voor JavaScript, Python en Actions | Ja |
+| **Orchestrator LLM-eval** (`orchestrator-llm-eval.yml`) | PR's die de orkestrator, standaardprompt of cases raken; wekelijks; handmatig | Laat een klein model via GitHub Models de vaste testvragen beantwoorden en controleert de toolkeuze | Nee, rapporterend |
+| **OpenSSF Scorecard** (`scorecard.yml`) | Push naar `main`, wekelijks | Score voor supply-chain-hygiëne | Nee |
+| LibreChat public regression | Bestaand | Geïsoleerde regressiesuite | Ja |
+| MCP runtime regression | Bestaand | MCP-registry en expressieparser | Ja |
+
+Daarnaast houdt **Dependabot** (`.github/dependabot.yml`) wekelijks op maandag GitHub Actions, de npm-afhankelijkheden van de admin, de Python-requirements en de Docker-basisimages bij. Updates worden per ecosysteem gebundeld en gaan naar `dev`. De LibreChat-image valt erbuiten: die volgt het eigen releaseproces (`scripts/librechat_release.py`).
+
+## Lokaal draaien
+
+```sh
+make lint               # zelfde statische checks als CI (ontbrekende tools worden overgeslagen)
+make check              # Compose en n8n-workflowexports
+make eval-static        # eval-cases tegen de workflow, zonder model
+EVAL_API_KEY=$(gh auth token) make eval-orchestrator   # toolkeuze met GitHub Models
+python3 scripts/run_regressions.py                     # volledige publieke regressiesuite
+```
+
+Optionele tools: `pip install ruff shellcheck-py zizmor` en [actionlint](https://github.com/rhysd/actionlint).
+
+## De LLM-eval van de orkestrator
+
+De orkestrator kiest op basis van de systeemprompt en de toolbeschrijvingen welke tool hij aanroept. Een kleine wijziging in een beschrijving kan die keuze ongemerkt veranderen. De eval bouwt zonder draaiende stack na wat het model ziet en legt een vaste set Nederlandse testvragen voor aan een goedkoop model. Zo zie je per PR of de routering nog klopt. Uitleg, opties en het toevoegen van cases staan in [tests/orchestrator/llm-eval/README.md](../tests/orchestrator/llm-eval/README.md).
+
+Zet de modelrun pas op blokkerend als de score een paar weken stabiel is (verwijder dan `continue-on-error` in de workflow).
+
+## Instellingen die een beheerder moet aanzetten
+
+Deze instellingen staan nu **uit** en kunnen niet vanuit de code worden aangezet. Alle onderdelen zijn gratis voor een publieke repository.
+
+1. **Settings → Code security**
+   - *Dependabot alerts*: aan.
+   - *Dependabot security updates*: aan. Let op: deze PR's gaan altijd naar de standaardbranch (`main`), niet naar `dev`. Overweeg daarom `dev` de standaardbranch te maken; dan landen ook beveiligingsupdates en externe PR's standaard op de integratiebranch.
+   - *Secret scanning* en *Push protection*: aan. Push protection weigert een push met een herkend geheim.
+   - *Private vulnerability reporting*: aan (nodig voor [SECURITY.md](../SECURITY.md)).
+   - *Code scanning*: laat *default setup* **uit**; de workflow `beveiliging.yml` doet CodeQL al (beide tegelijk geeft een conflict).
+2. **Settings → Rules → Rulesets**, een ruleset voor `dev` en `main`:
+   - Pull request verplicht, minimaal één goedkeuring (voor `main` ook *Require review from Code Owners*).
+   - *Require status checks to pass*: `Syntax en structuur`, `GitHub Actions lint en beveiliging`, `Geheimen (gitleaks)`, `Nieuwe afhankelijkheden controleren`, `CodeQL (javascript-typescript)`, `CodeQL (python)`, `CodeQL (actions)` en `regression`.
+   - *Block force pushes* en *Restrict deletions*.
+3. **Settings → Actions → General**: *Workflow permissions* op *Read repository contents* (de workflows vragen zelf om meer waar nodig) en *Allow GitHub Actions to create and approve pull requests* uit.
+
+Met de GitHub CLI kan het eerste blok zo (als beheerder):
+
+```sh
+gh api -X PUT repos/govchat-nl/govchat-nl/vulnerability-alerts
+gh api -X PUT repos/govchat-nl/govchat-nl/automated-security-fixes
+gh api -X PUT repos/govchat-nl/govchat-nl/private-vulnerability-reporting
+gh api -X PATCH repos/govchat-nl/govchat-nl \
+  -f 'security_and_analysis[secret_scanning][status]=enabled' \
+  -f 'security_and_analysis[secret_scanning_push_protection][status]=enabled'
+```
+
+## Bekende problemen (gevonden bij het opzetten)
+
+- **`make check` faalt op `dev`.** `tests/agents/validate-workflows.js` loopt sinds de TOPdesk-ingest-herziening (#105) achter op de workflow: hij verwacht onder meer `Accept: application/json` terwijl de workflow bewust `application/x.topdesk-kb-ki-list-v1+json` gebruikt, en een attachment-normalizer die anders is opgebouwd. Omdat geen CI-job dit script draaide, viel dat niet op. In `kwaliteit.yml` staat de stap daarom tijdelijk op `continue-on-error`. Werk de asserties bij en haal die regel weg.
+- **De Python-testsuite draait niet in CI** en heeft op `dev` bestaande fouten (onder meer in `test_openbesluitvorming_transfer.py` en `test_pdf_pages.py`). Een volgende stap is een rapporterende pytest-job, en die blokkerend maken zodra de suite groen is.
+- **Ongepinde images in `docker-compose.yml`**: onder meer `librechat-rag-api-dev-lite:latest`, `librechat-admin-panel:latest`, `pgadmin4:latest`, `litellm-database:main-stable` en de bridge op `:main`. Een herstart kan daardoor ongemerkt een andere versie ophalen. Pin ze op een versie (en liefst een digest).
+- **Ruff en ShellCheck** draaien nu alleen op het strengste foutniveau, omdat de bestaande code op lagere niveaus meldingen heeft (31 Ruff-meldingen in de `F`-regels, 10 ShellCheck-waarschuwingen). Verhoog het niveau stap voor stap als die zijn opgelost.
