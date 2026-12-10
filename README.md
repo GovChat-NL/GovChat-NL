@@ -145,6 +145,9 @@ defaults, migratie van lokale overrides en de bijbehorende tests.
 - [LibreChat-overrides](docs/OVERRIDES.md)
 - [Nederlandse LibreChat-vertalingen](docs/TRANSLATIONS.md)
 - [Bijdragen aan agents en workflows](agents/CONTRIBUTING.md)
+- [Werkregels voor bijdragers en AI-assistenten](AGENTS.md)
+- [Kwaliteit en beveiliging van de repository](docs/kwaliteit-en-beveiliging.md)
+- [Een kwetsbaarheid melden](SECURITY.md)
 - [Bridge voor n8n](https://github.com/GovChat-NL/n8n-openai-bridge)
 
 De oude OpenWebUI-installatie staat in [GovChat-NL-legacy](https://github.com/GovChat-NL/GovChat-NL-legacy). Gesprekken, accounts en configuratie uit die installatie worden niet automatisch naar LibreChat overgezet.
