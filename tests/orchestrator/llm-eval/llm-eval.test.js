@@ -70,7 +70,7 @@ test('volledige run tegen een nep-provider', async () => {
     req.on('data', (d) => { body += d; });
     req.on('end', () => {
       const payload = JSON.parse(body);
-      seen.push({ auth: req.headers.authorization, payload });
+      seen.push({ auth: req.headers.authorization, apiKey: req.headers['api-key'], payload });
       const input = payload.messages[payload.messages.length - 1].content;
       const message = /B1-niveau/.test(input)
         ? { role: 'assistant', content: null, tool_calls: [{ id: '1', type: 'function', function: { name: 'versimpelaar_b1_tool', arguments: '{}' } }] }
@@ -90,9 +90,13 @@ test('volledige run tegen een nep-provider', async () => {
     assert.match(result.stdout, /tijd-nu \| ❌/);
     assert.equal(seen.length, 3);
     assert.equal(seen[0].auth, 'Bearer test-key');
+    assert.equal(seen[0].apiKey, undefined);
     assert.equal(seen[0].payload.model, 'nep-model');
     assert.ok(seen[0].payload.tools.length >= 10);
     assert.match(seen[0].payload.messages[0].content, /FINAL_ANSWER/);
+
+    const azure = await runCli(['--only', 'b1-expliciet'], { EVAL_BASE_URL: `http://127.0.0.1:${port}/v1`, EVAL_API_KEY: 'az', EVAL_API_KEY_HEADER: 'api-key' });
+    assert.equal(azure.code, 0, azure.stderr + azure.stdout);
 
     const strict = await runCli(['--only', 'b1-expliciet,tijd-nu'], { EVAL_BASE_URL: `http://127.0.0.1:${port}/v1`, EVAL_API_KEY: 'k' });
     assert.equal(strict.code, 1, 'onder de drempel faalt de run');
@@ -105,4 +109,16 @@ test('zonder sleutel geeft de run een duidelijke fout', async () => {
   const result = await runCli([], {});
   assert.equal(result.code, 2);
   assert.match(result.stderr, /EVAL_API_KEY/);
+});
+
+test('niet-JSON-antwoord van de provider geeft een duidelijke fout', async () => {
+  const server = http.createServer((req, res) => { req.resume(); req.on('end', () => res.end('OK\n')); });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  try {
+    const result = await runCli(['--only', 'b1-expliciet'], { EVAL_BASE_URL: `http://127.0.0.1:${server.address().port}`, EVAL_API_KEY: 'k' });
+    assert.equal(result.code, 2);
+    assert.match(result.stdout, /geen JSON/);
+  } finally {
+    server.close();
+  }
 });

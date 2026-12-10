@@ -1,9 +1,15 @@
 name: Orchestrator LLM-eval
 
-# Controleert met een klein model (GitHub Models, alleen het GITHUB_TOKEN) of de
-# orkestrator bij vaste testvragen de juiste tool kiest. Voorlopig rapporterend:
-# de score staat in de samenvatting van de run en blokkeert niets.
-# Zie tests/orchestrator/llm-eval/README.md.
+# Controleert met een klein model of de orkestrator bij vaste testvragen de juiste
+# tool kiest. Voorlopig rapporterend: de score staat in de samenvatting van de run
+# en blokkeert niets. Zie tests/orchestrator/llm-eval/README.md.
+#
+# Benodigd (Settings → Secrets and variables → Actions):
+#   secret   EVAL_BASE_URL         OpenAI-compatibele endpoint (Azure OpenAI v1 of een publiek bereikbare LiteLLM)
+#   secret   EVAL_API_KEY          sleutel voor die endpoint
+#   variable EVAL_MODEL            model of deploymentnaam (bijvoorbeeld gpt-4.1-mini)
+#   variable EVAL_API_KEY_HEADER   optioneel: api-key voor Azure OpenAI
+# Zonder deze secrets draait alleen de statische controle.
 
 on:
   pull_request:
@@ -16,9 +22,6 @@ on:
     - cron: '7 6 * * 1'
   workflow_dispatch:
     inputs:
-      model:
-        description: 'Model (GitHub Models-id)'
-        default: 'openai/gpt-4.1-mini'
       repeat:
         description: 'Herhalingen per case'
         default: '1'
@@ -29,7 +32,6 @@ on:
 
 permissions:
   contents: read
-  models: read
 
 concurrency:
   group: llm-eval-${{ github.ref }}
@@ -37,8 +39,6 @@ concurrency:
 
 jobs:
   eval:
-    # Fork-PR's krijgen geen models-token; daar alleen de statische check.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -50,16 +50,24 @@ jobs:
           node-version: '22'
       - name: Statische controle
         run: node tests/orchestrator/llm-eval/run.js --static
+      # Secrets zijn niet beschikbaar voor fork-PR's; dan wordt de modelrun overgeslagen.
       - name: Modelrun
         continue-on-error: true
         env:
-          EVAL_API_KEY: ${{ secrets.GITHUB_TOKEN }}
-          EVAL_MODEL: ${{ inputs.model || 'openai/gpt-4.1-mini' }}
+          EVAL_BASE_URL: ${{ secrets.EVAL_BASE_URL }}
+          EVAL_API_KEY: ${{ secrets.EVAL_API_KEY }}
+          EVAL_MODEL: ${{ vars.EVAL_MODEL }}
+          EVAL_API_KEY_HEADER: ${{ vars.EVAL_API_KEY_HEADER }}
           REPEAT: ${{ inputs.repeat || '1' }}
           JUDGE: ${{ inputs.judge && '--judge' || '' }}
         run: |
+          if [ -z "$EVAL_BASE_URL" ] || [ -z "$EVAL_API_KEY" ]; then
+            echo "::notice::Geen EVAL_BASE_URL/EVAL_API_KEY ingesteld; modelrun overgeslagen."
+            echo "Modelrun overgeslagen: stel de secrets EVAL_BASE_URL en EVAL_API_KEY in." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           # shellcheck disable=SC2086
-          node tests/orchestrator/llm-eval/run.js --repeat "$REPEAT" $JUDGE --concurrency 1 --out "$RUNNER_TEMP/llm-eval.json"
+          node tests/orchestrator/llm-eval/run.js --repeat "$REPEAT" $JUDGE --concurrency 2 --out "$RUNNER_TEMP/llm-eval.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

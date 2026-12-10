@@ -10,11 +10,14 @@
  *       Stuurt iedere case met de echte systeemprompt en tooldefinities naar een
  *       OpenAI-compatibele endpoint en controleert welke tool het model kiest.
  *
- * Omgeving (alle optioneel behalve sleutel):
- *   EVAL_BASE_URL   standaard https://models.github.ai/inference (GitHub Models)
- *                   lokaal bijvoorbeeld http://localhost:4000/v1 (LiteLLM)
- *   EVAL_API_KEY    sleutel; valt terug op GITHUB_TOKEN
- *   EVAL_MODEL      standaard openai/gpt-4.1-mini
+ * Omgeving:
+ *   EVAL_BASE_URL   verplicht; OpenAI-compatibele basis-URL, bijvoorbeeld
+ *                   http://localhost:4000/v1 (LiteLLM) of
+ *                   https://<resource>.openai.azure.com/openai/v1 (Azure OpenAI)
+ *   EVAL_API_KEY    verplicht; sleutel voor die endpoint
+ *   EVAL_API_KEY_HEADER  optioneel, bijvoorbeeld "api-key" voor Azure OpenAI
+ *                   (standaard: Authorization: Bearer <sleutel>)
+ *   EVAL_MODEL      model of deploymentnaam, standaard gpt-4.1-mini
  *   EVAL_JUDGE_MODEL  model voor --judge, standaard EVAL_MODEL
  *   EVAL_PROMPT_FILE  eigen (private) masterprompt i.p.v. de gebundelde standaard
  */
@@ -50,7 +53,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function chat(config, body, attempt = 0) {
   const res = await fetch(`${config.baseUrl.replace(/\/$/, '')}/chat/completions`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.apiKey}` },
+    headers: { 'Content-Type': 'application/json', ...(config.apiKeyHeader ? { [config.apiKeyHeader]: config.apiKey } : { Authorization: `Bearer ${config.apiKey}` }) },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(config.timeoutMs),
   });
@@ -61,7 +64,11 @@ async function chat(config, body, attempt = 0) {
   }
   const text = await res.text();
   if (!res.ok) throw new Error(`HTTP ${res.status} van provider: ${text.slice(0, 300)}`);
-  return JSON.parse(text);
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(`provider gaf geen JSON terug (controleer EVAL_BASE_URL): ${text.slice(0, 120).replace(/\s+/g, ' ')}`);
+  }
 }
 
 async function judge(config, testCase, answer) {
@@ -151,13 +158,15 @@ async function main() {
     return 0;
   }
 
-  const apiKey = process.env.EVAL_API_KEY || process.env.GITHUB_TOKEN || '';
-  if (!apiKey) { console.error('Geen EVAL_API_KEY of GITHUB_TOKEN gezet. Gebruik --static voor een controle zonder model.'); return 2; }
+  const apiKey = process.env.EVAL_API_KEY || '';
+  const baseUrl = process.env.EVAL_BASE_URL || '';
+  if (!apiKey || !baseUrl) { console.error('Zet EVAL_BASE_URL en EVAL_API_KEY. Gebruik --static voor een controle zonder model.'); return 2; }
   const config = {
-    baseUrl: process.env.EVAL_BASE_URL || 'https://models.github.ai/inference',
+    baseUrl,
     apiKey,
-    model: process.env.EVAL_MODEL || 'openai/gpt-4.1-mini',
-    judgeModel: process.env.EVAL_JUDGE_MODEL || process.env.EVAL_MODEL || 'openai/gpt-4.1-mini',
+    apiKeyHeader: process.env.EVAL_API_KEY_HEADER || '',
+    model: process.env.EVAL_MODEL || 'gpt-4.1-mini',
+    judgeModel: process.env.EVAL_JUDGE_MODEL || process.env.EVAL_MODEL || 'gpt-4.1-mini',
     judge: args.judge,
     timeoutMs: Number(process.env.EVAL_TIMEOUT_MS) || 120000,
   };

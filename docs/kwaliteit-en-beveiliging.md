@@ -8,7 +8,7 @@ Dit document beschrijft welke automatische controles er op deze repository draai
 |---|---|---|---|
 | **Kwaliteitschecks** (`kwaliteit.yml`) | Iedere PR, push naar `dev`/`main` | `node --check` op alle JS, Python-compilatie, geldige JSON, Compose-config, Ruff (alleen echte fouten), ShellCheck (foutniveau), statische LLM-eval, actionlint en zizmor | Ja, behalve de n8n-workflowvalidatie (zie bekende problemen) |
 | **Beveiliging** (`beveiliging.yml`) | Iedere PR, push, wekelijks | Dependency review (nieuwe afhankelijkheden met kwetsbaarheid *high* of hoger), gitleaks op nieuwe commits, CodeQL voor JavaScript, Python en Actions | Ja |
-| **Orchestrator LLM-eval** (`orchestrator-llm-eval.yml`) | PR's die de orkestrator, standaardprompt of cases raken; wekelijks; handmatig | Laat een klein model via GitHub Models de vaste testvragen beantwoorden en controleert de toolkeuze | Nee, rapporterend |
+| **Orchestrator LLM-eval** (`orchestrator-llm-eval.yml`) | PR's die de orkestrator, standaardprompt of cases raken; wekelijks; handmatig | Laat een klein model (Azure OpenAI of LiteLLM, via secrets) de vaste testvragen beantwoorden en controleert de toolkeuze | Nee, rapporterend |
 | **OpenSSF Scorecard** (`scorecard.yml`) | Push naar `main`, wekelijks | Score voor supply-chain-hygiëne | Nee |
 | LibreChat public regression | Bestaand | Geïsoleerde regressiesuite | Ja |
 | MCP runtime regression | Bestaand | MCP-registry en expressieparser | Ja |
@@ -21,7 +21,7 @@ Daarnaast houdt **Dependabot** (`.github/dependabot.yml`) wekelijks op maandag G
 make lint               # zelfde statische checks als CI (ontbrekende tools worden overgeslagen)
 make check              # Compose en n8n-workflowexports
 make eval-static        # eval-cases tegen de workflow, zonder model
-EVAL_API_KEY=$(gh auth token) make eval-orchestrator   # toolkeuze met GitHub Models
+EVAL_BASE_URL=http://localhost:4000/v1 EVAL_API_KEY=$LITELLM_API_KEY make eval-orchestrator   # toolkeuze via de lokale LiteLLM
 python3 scripts/run_regressions.py                     # volledige publieke regressiesuite
 ```
 
@@ -30,6 +30,8 @@ Optionele tools: `pip install ruff shellcheck-py zizmor` en [actionlint](https:/
 ## De LLM-eval van de orkestrator
 
 De orkestrator kiest op basis van de systeemprompt en de toolbeschrijvingen welke tool hij aanroept. Een kleine wijziging in een beschrijving kan die keuze ongemerkt veranderen. De eval bouwt zonder draaiende stack na wat het model ziet en legt een vaste set Nederlandse testvragen voor aan een goedkoop model. Zo zie je per PR of de routering nog klopt. Uitleg, opties en het toevoegen van cases staan in [tests/orchestrator/llm-eval/README.md](../tests/orchestrator/llm-eval/README.md).
+
+Voor de modelrun in CI zijn de secrets `EVAL_BASE_URL` en `EVAL_API_KEY` en de variabele `EVAL_MODEL` nodig (zie de kop van de workflow). Zonder die secrets draait alleen de statische controle.
 
 Zet de modelrun pas op blokkerend als de score een paar weken stabiel is (verwijder dan `continue-on-error` in de workflow).
 

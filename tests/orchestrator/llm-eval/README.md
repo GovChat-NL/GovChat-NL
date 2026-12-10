@@ -14,8 +14,9 @@ Dat stuurt het naar een OpenAI-compatibele endpoint met een klein model. Een kle
 # Zonder model: valideert cases.json tegen de workflow (draait ook in CI)
 node tests/orchestrator/llm-eval/run.js --static
 
-# Met GitHub Models (gratis tier, sleutel = GitHub-token met models:read)
-EVAL_API_KEY=$(gh auth token) node tests/orchestrator/llm-eval/run.js
+# Met Azure OpenAI (v1-API, deploymentnaam als model)
+EVAL_BASE_URL=https://<resource>.openai.azure.com/openai/v1 EVAL_API_KEY=... \
+  EVAL_API_KEY_HEADER=api-key EVAL_MODEL=gpt-4.1-mini node tests/orchestrator/llm-eval/run.js
 
 # Tegen de lokale LiteLLM uit de stack
 EVAL_BASE_URL=http://localhost:4000/v1 EVAL_API_KEY=$LITELLM_API_KEY EVAL_MODEL=gpt-5.4-mini \
@@ -35,7 +36,7 @@ node tests/orchestrator/llm-eval/run.js --only b1-expliciet,tijd-nu
 | `--include-disabled` | Ook tools meenemen die in de export uitgeschakeld zijn (zoals TOPdesk). |
 | `--out rapport.json` | Volledig rapport als JSON. |
 
-Omgeving: `EVAL_BASE_URL` (standaard `https://models.github.ai/inference`), `EVAL_API_KEY` (valt terug op `GITHUB_TOKEN`), `EVAL_MODEL` (standaard `openai/gpt-4.1-mini`), `EVAL_JUDGE_MODEL`, `EVAL_PROMPT_FILE` (eigen masterprompt), `EVAL_WORKFLOW_FILE`.
+Omgeving: `EVAL_BASE_URL` en `EVAL_API_KEY` (verplicht), `EVAL_API_KEY_HEADER` (bijvoorbeeld `api-key` voor Azure; standaard `Authorization: Bearer`), `EVAL_MODEL` (standaard `gpt-4.1-mini`), `EVAL_JUDGE_MODEL`, `EVAL_PROMPT_FILE` (eigen masterprompt), `EVAL_WORKFLOW_FILE`.
 
 ## Een case toevoegen
 
@@ -58,10 +59,10 @@ Voeg een object toe aan [`cases.json`](cases.json):
 
 ## In CI
 
-[`orchestrator-llm-eval.yml`](../../../.github/workflows/orchestrator-llm-eval.yml) draait de statische controle bij iedere relevante PR, en de modelrun met GitHub Models (alleen `models: read`, geen extra secrets) handmatig, wekelijks en bij PR's die de orkestrator, de standaardprompt of de cases wijzigen. De modelrun is voorlopig **niet blokkerend**: hij schrijft de score in de samenvatting van de run. Zet hem op blokkerend zodra de score een paar weken stabiel is.
+[`orchestrator-llm-eval.yml`](../../../.github/workflows/orchestrator-llm-eval.yml) draait de statische controle bij iedere relevante PR, en de modelrun handmatig, wekelijks en bij PR's die de orkestrator, de standaardprompt of de cases wijzigen. Voor de modelrun zijn de secrets `EVAL_BASE_URL` en `EVAL_API_KEY` nodig, plus de variabelen `EVAL_MODEL` en eventueel `EVAL_API_KEY_HEADER`. Zonder secrets slaat de workflow de modelrun over. GitHub Models is sinds juli 2026 opgeheven en kan niet meer gebruikt worden. Gebruik een aparte, goedkope deployment met een eigen budgetlimiet, niet de productiesleutel. De modelrun is voorlopig **niet blokkerend**: hij schrijft de score in de samenvatting van de run. Zet hem op blokkerend zodra de score een paar weken stabiel is.
 
 ## Grenzen
 
 - Er wordt alleen de **eerste** modelbeurt beoordeeld: welke tool het model kiest. Tools worden niet echt uitgevoerd.
-- GitHub Models heeft lage limieten (aantal verzoeken per minuut en per dag). Houd de set compact en gebruik `--concurrency 1` als je 429-fouten ziet.
+- Iedere run kost per case één of twee modelaanroepen met een systeemprompt van ruim 10.000 tekens. Houd de set compact en gebruik `--concurrency 1` als je 429-fouten ziet.
 - Voor een end-to-end check met de echte stack en het productiemodel blijft `tests/orchestrator/run-validation.js` de aangewezen test.
