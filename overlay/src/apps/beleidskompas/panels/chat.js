@@ -11,6 +11,7 @@ import { addCaseDocument, composePrompt, fetchCaseState, removeCaseDocument, sen
 import { formatTime } from "../format/dates.js";
 import { emailIn } from "../format/email.js";
 import { formatRichText } from "../format/rich-text.js";
+import { openSourceDocument } from "../popups.js";
 
 /** A rating per answer, sent anonymously (no user or case id) to the
  *  admin overlay, where administrators can see it. A comment is optional
@@ -151,7 +152,10 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
     documentsListEl.innerHTML = documents
       .map((d) => {
         const status = d.index_status === "ready" || d.index_status === "failed" ? d.index_status : "busy";
-        return `<div class="gc-bk-attach-row" title="${escapeAttr(d.index_error || d.filename)}"><span class="gc-bk-attach-dot is-${status}"></span><span class="gc-bk-citation-file">${escapeHTML(d.filename)}</span><button type="button" class="gc-bk-head-btn" data-remove-document="${escapeAttr(d.id)}" title="Verwijderen" aria-label="${escapeAttr(d.filename)} verwijderen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></div>`;
+        const nameHTML = `<span class="gc-bk-citation-file">${escapeHTML(d.filename)}</span>`;
+        // The document viewer shows a PDF, so only a PDF opens from here.
+        const fileHTML = /\.pdf$/i.test(d.filename) ? `<button type="button" class="gc-bk-citation-btn" data-open-document="${escapeAttr(d.id)}">${nameHTML}</button>` : nameHTML;
+        return `<div class="gc-bk-attach-row" title="${escapeAttr(d.index_error || d.filename)}"><span class="gc-bk-attach-dot is-${status}"></span>${fileHTML}<button type="button" class="gc-bk-head-btn" data-remove-document="${escapeAttr(d.id)}" title="Verwijderen" aria-label="${escapeAttr(d.filename)} verwijderen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></div>`;
       })
       .join("");
     attachCountEl.hidden = !documents.length;
@@ -426,6 +430,9 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
   });
 
   documentsEl.addEventListener("click", async (e) => {
+    const open = e.target.closest("[data-open-document]");
+    const opened = open && documents.find((d) => String(d.id) === open.getAttribute("data-open-document"));
+    if (opened) return openSourceDocument({ id: opened.id, filename: opened.filename, passages: [] }, state.conversationId);
     const remove = e.target.closest("[data-remove-document]");
     if (!remove) return;
     await removeCaseDocument(state.conversationId, remove.getAttribute("data-remove-document")).catch(() => {});
