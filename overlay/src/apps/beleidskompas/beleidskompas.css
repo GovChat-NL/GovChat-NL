@@ -946,6 +946,18 @@
   border-radius: 8px;
 }
 
+/* Up to 2 notices above the text field, newest last. */
+.gc-bk-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.gc-bk-notices .gc-bk-step-stale {
+  margin-bottom: 0;
+}
+
 /* --- Stepper (left column) ---------------------------------------------- */
 
 .gc-bk-stepper {

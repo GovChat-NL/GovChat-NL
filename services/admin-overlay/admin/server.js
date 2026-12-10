@@ -428,8 +428,9 @@ function normalizeBeleidskompasFlow(input) {
   const src = input && typeof input === "object" ? input : {};
   const stepsRaw = Array.isArray(src.steps) ? src.steps : fallback.steps;
 
-  // The saved steps, in their order; a default step with the same id fills the texts that are missing.
-  const steps = stepsRaw.filter((s) => s && String(s.id || "").trim()).map((step, idx) => {
+  // The steps are the saved ones, in their order. A step with the id of a seed step gets the seed
+  // texts where its own are missing. A step without an id is left out, like a substep.
+  const steps = stepsRaw.filter((s) => String(s?.id || "").trim()).map((step, idx) => {
     const id = String(step.id).trim();
     const fb = fallback.steps.find((d) => d.id === id) || { title: `Stap ${idx + 1}`, substeps: [] };
     const substepsRaw = Array.isArray(step.substeps) ? step.substeps : fb.substeps;

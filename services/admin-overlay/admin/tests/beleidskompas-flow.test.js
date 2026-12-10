@@ -54,7 +54,7 @@ test("an empty kennisteam address means the default one, so the assistant always
   assert.equal(normalizeBeleidskompasFlow({ specialist_email: " team@provincie.nl " }).specialist_email, "team@provincie.nl");
 });
 
-test("an empty prompt-like field means the seed text; the saved steps are kept in their order", () => {
+test("an empty prompt-like field means the seed text; the steps are the saved ones, in their order", () => {
   const seed = normalizeBeleidskompasFlow({});
   assert.ok(seed.rules.includes("\n") && seed.report_prompt.includes("{{substeps}}"));
   assert.ok(seed.steps[0].substeps[0].answer_format.startsWith("###"));
@@ -63,21 +63,19 @@ test("an empty prompt-like field means the seed text; the saved steps are kept i
     rules: " ",
     webhook_token: "oud",
     steps: [
+      { id: "step_new", title: "" },
+      { title: "Zonder id" },
       { id: "stap1", prompt: "", workflow_id: "oud", substeps: [{ id: firstId, prompt: "eigen", answer_format: "" }, { id: "1.9", title: "Nieuw" }] },
-      { id: "ov1", title: "Eigen stap" },
     ],
   });
   assert.equal(flow.rules, seed.rules);
-  assert.deepEqual(seed.steps.map((s) => s.id), ["stap1", "stap2", "stap3", "stap4"]);
-  assert.deepEqual(flow.steps.map((s) => [s.id, s.nr]), [["stap1", 1], ["ov1", 2]]);
-  assert.equal(flow.steps[0].prompt, seed.steps[0].prompt);
-  assert.equal(flow.steps[0].substeps[0].prompt, "eigen");
-  assert.equal(flow.steps[0].substeps[0].answer_format, seed.steps[0].substeps[0].answer_format);
-  assert.deepEqual(flow.steps[0].substeps[1], { id: "1.9", title: "Nieuw", description: "", prompt: "", answer_format: "" });
-  assert.ok(!("webhook_token" in flow) && !("workflow_id" in flow.steps[0]));
-  // A step the default template does not know keeps its own texts and has no substeps to fall back on.
-  assert.deepEqual([flow.steps[1].title, flow.steps[1].prompt, flow.steps[1].substeps], ["Eigen stap", "", []]);
-  assert.equal(normalizeBeleidskompasFlow({ steps: [{ id: "ov1" }] }).steps[0].title, "Stap 1");
+  assert.deepEqual(flow.steps.map((s) => [s.id, s.nr]), [["step_new", 1], ["stap1", 2]]);
+  assert.deepEqual(flow.steps[0], { id: "step_new", nr: 1, title: "Stap 1", description: "", prompt: "", doc_tags: [], document_ids: undefined, substeps: [] });
+  assert.equal(flow.steps[1].prompt, seed.steps[0].prompt);
+  assert.equal(flow.steps[1].substeps[0].prompt, "eigen");
+  assert.equal(flow.steps[1].substeps[0].answer_format, seed.steps[0].substeps[0].answer_format);
+  assert.deepEqual(flow.steps[1].substeps[1], { id: "1.9", title: "Nieuw", description: "", prompt: "", answer_format: "" });
+  assert.ok(!("webhook_token" in flow) && !("workflow_id" in flow.steps[1]));
 });
 
 test("saving a flow is refused without steps, with an invalid step id or with a step id used twice", async () => {
