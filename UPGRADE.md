@@ -72,5 +72,4 @@ Optioneel:
 ### Ongewijzigd
 
 - De instellingen van de beheeromgeving.
-- Zonder `N8N_API_KEY` verandert het live zetten niets in n8n.
 - De chat en de andere apps werken zoals voorheen.

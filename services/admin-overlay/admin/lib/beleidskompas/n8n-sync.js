@@ -32,7 +32,7 @@ const bodyOf = (workflow) => ({ name: workflow.name, nodes: workflow.nodes, conn
 function createWorkflowSync(deps = {}) {
   const { fetch = global.fetch, env = process.env, log = console } = deps;
   const apiKey = String(env.N8N_API_KEY || "").trim();
-  const baseUrl = String(env.N8N_API_URL || "http://n8n:5678/api/v1").replace(/\/$/, "");
+  const baseUrl = "http://n8n:5678/api/v1";
   const agentsDir = env.BELEIDSKOMPAS_AGENTS_DIR || path.join(__dirname, "..", "..", "..", "..", "..", "agents", "beleidskompas");
 
   let generator = deps.generator;
@@ -123,6 +123,7 @@ function createWorkflowSync(deps = {}) {
         if (found) {
           replaced.push([found, bodyOf(agent).settings]);
           await call("PUT", `/workflows/${found.id}`, bodyOf(agent));
+          if (!found.active) await call("POST", `/workflows/${found.id}/activate`);
           agentIds[step.id] = found.id;
           continue;
         }
@@ -136,13 +137,11 @@ function createWorkflowSync(deps = {}) {
       replaced.push([previous, bodyOf(orchestrator).settings]);
       await call("PUT", `/workflows/${ORCHESTRATOR_ID}`, bodyOf(orchestrator));
 
-      // Read back: the orchestrator runs and calls these agents; an agent runs unless it was off before.
+      // Read back: the orchestrator runs and calls these agents, and they run.
       const loaded = new Map((await listWorkflows()).map((workflow) => [workflow.id, workflow]));
       const ids = Object.values(agentIds);
       const called = loaded.get(ORCHESTRATOR_ID)?.active ? agentsCalledBy(loaded.get(ORCHESTRATOR_ID)) : new Set();
-      const wasOff = (id) => workflows.some((workflow) => workflow.id === id && !workflow.active);
-      const runs = (id) => loaded.get(id)?.active || (loaded.has(id) && wasOff(id));
-      const right = called.size === ids.length && ids.every((id) => called.has(id) && runs(id));
+      const right = called.size === ids.length && ids.every((id) => called.has(id) && loaded.get(id)?.active);
       if (!right) throw new Error("after loading, n8n does not run the orchestrator with the agents of this version");
       const before = problem;
       problem = "";
@@ -209,7 +208,7 @@ function createWorkflowSync(deps = {}) {
     log.error("[workflow-sync] Gave up: n8n does not follow the live version");
   }
 
-  return { enabled: !disabledReason, apply, deleteRemoved, syncInBackground, problem: () => problem };
+  return { apply, deleteRemoved, syncInBackground, problem: () => problem };
 }
 
 module.exports = { createWorkflowSync, AGENT_PREFIX, ORCHESTRATOR_ID };

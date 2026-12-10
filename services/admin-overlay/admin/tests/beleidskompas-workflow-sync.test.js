@@ -4,8 +4,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createWorkflowSync, ORCHESTRATOR_ID } = require("../lib/beleidskompas/n8n-sync");
 
-const BASE = "http://n8n.test/api/v1";
-const env = { N8N_API_KEY: "sleutel", N8N_API_URL: BASE };
+const BASE = "http://n8n:5678/api/v1";
+const env = { N8N_API_KEY: "sleutel" };
 const steps = (...ids) => ids.map((id, i) => ({ id, nr: i + 1, title: id, substeps: [] }));
 // One step more than the four agents n8n has, so the fifth agent is new.
 const five = steps("stap1", "nieuw", "stap2", "stap3", "stap4");
@@ -61,7 +61,6 @@ test("without a key the sync is off: a deploy does not call n8n, and the start s
   const n8n = fakeN8n(bootstrapped());
   const log = quiet();
   const sync = createWorkflowSync({ fetch: n8n.fetch, env: {}, log });
-  assert.equal(sync.enabled, false);
   await (await sync.apply({ steps: steps("stap1") }))();
   await sync.deleteRemoved();
   await sync.syncInBackground(async () => ({ steps: steps("stap1") }));

@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const { REQUEST_META_LABEL, TITLE_REQUEST_MARKER } = require('../shared');
-const { STEPS, STEP_AGENT_INPUTS, buildOrchestratorWorkflow,buildStepAgentWorkflow, buildAll } = require('../generate-workflow');
+const { STEPS, STEP_AGENT_INPUTS, buildOrchestratorWorkflow, buildStepAgentWorkflow, buildAll } = require('../generate-workflow');
 const { DEFAULT_TEMPLATE, stepFromTemplate } = require('../template');
 // The id of a default substep, by its number in the default template.
 const idOf = (label) =>

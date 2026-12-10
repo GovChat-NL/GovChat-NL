@@ -26,7 +26,7 @@ De orchestrator geeft elke agent van een stap zijn deel van het template mee. Zo
 
 De bestanden in `steps/` en `prompts/` zijn alleen het begin: het template dat de beheeromgeving heeft zolang er niets is aangepast.
 
-Een stap uit het template werkt alleen als hij een eigen workflow heeft. Dit script maakt er een voor elke stap in `steps/`; voor de stappen van een andere versie maakt de beheeromgeving ze bij het live zetten (zie hieronder).
+Een stap uit het template werkt alleen als hij een eigen workflow heeft. Dit script maakt er een voor elke stap in `steps/`.
 
 ## De workflow-sync
 

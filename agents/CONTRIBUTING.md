@@ -53,7 +53,7 @@ Workflow-`id` is de unieke technische sleutel van een n8n-workflow.
 
 - Plaats workflow-exports in een submap per functie van `n8n/workflows/`, bijvoorbeeld `algemeen/` of `beleidskompas/`. Bootstrap scant deze map en de submappen automatisch; ieder gevonden `.json`-bestand wordt geïmporteerd en gepubliceerd, dus zet er geen andere JSON-bestanden neer.
 - Gebruik beschrijvende bestandsnamen in kleine letters met streepjes, zonder spaties, bijvoorbeeld `orchestrator-litellm.json`.
-- De bestanden in `beleidskompas/` worden gegenereerd vanuit [`../beleidskompas/`](../beleidskompas/README.md). Pas die bestanden niet met de hand aan. Voor de stappen van de live versie maakt de beheeromgeving de workflows zelf (de workflow-sync); een agent die zo ontstaat, krijgt een `id` van n8n.
+- De bestanden in `beleidskompas/` worden gegenereerd vanuit [`../beleidskompas/`](../beleidskompas/README.md). Pas die bestanden niet met de hand aan.
 
 ## Versiebeheer-richtlijn
 
