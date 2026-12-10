@@ -993,6 +993,7 @@ services:
       LITELLM_URL: ${LITELLM_URL:-http://litellm:4000}
       LITELLM_API_KEY: ${LITELLM_API_KEY}
       OBV_QDRANT_URL: http://qdrant:6333
+      OBV_QDRANT_API_KEY: ${OBV_QDRANT_API_KEY:-}
       OBV_TIKA_URL: http://tika:9998/tika
       OBV_PREVIEW_ADAPTER: ${OBV_PREVIEW_ADAPTER:-none}
       OBV_PREVIEW_SOURCE_KEY: ${OBV_PREVIEW_SOURCE_KEY:-}
