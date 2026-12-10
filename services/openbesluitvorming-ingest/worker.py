@@ -947,6 +947,7 @@ class Worker:
         if (not 1 <= page_size <= 100 or not 1 <= max_documents <= 10000 or not 1 <= max_pages <= 2000
                 or not 1 <= inventory_seconds <= 3600 or not 1 <= processing_seconds <= 21600):
             raise IngestError('invalid_execution_bounds')
+        process_during_inventory = bounded_setting('OBV_PROCESS_DURING_INVENTORY', 1, 0, 1)
         start = time.perf_counter()
         self.execution_started, self.execution_workers, self.execution_processed = start, workers, 0
         self.execution_peak = 0
@@ -983,7 +984,13 @@ class Worker:
             run = self.run_info(run_id)
         if not run['snapshot_complete']:
             self.execution_stop = ('inventory', 'page_budget' if fetched >= max_pages else 'time_budget')
-        if run['refresh_phase'] == 'inventory':
+        # A full refresh inventory spans several nights. Documents it already
+        # admitted (new/changed/deleted_source) and earlier retry work are
+        # independent of the remaining pages, so process them now instead of
+        # starving the queue until the terminal parent page. Generation
+        # completion below still requires the inventory to have finished.
+        # OBV_PROCESS_DURING_INVENTORY=0 restores the inventory-only behaviour.
+        if run['refresh_phase'] == 'inventory' and not process_during_inventory:
             result = self.status(run_id)
             result.update({'session_pages': fetched, 'session_processed': 0, 'performance': self.performance_snapshot()})
             return result
@@ -1045,7 +1052,9 @@ class Worker:
         result = self.status(run_id)
         if submitted >= max_documents and not self.execution_stop and any(result['runs'][0]['counts'].get(s, 0) for s in ('pending', 'processing', 'retry')):
             self.execution_stop = ('processing', 'document_budget')
-        if run['generation'] and not any(result['runs'][0]['counts'].get(s, 0) for s in ('pending', 'processing', 'retry')):
+        run = self.run_info(run_id)
+        if (run['generation'] and run['refresh_phase'] == 'apply'
+                and not any(result['runs'][0]['counts'].get(s, 0) for s in ('pending', 'processing', 'retry'))):
             with self.db:
                 self.db.execute("UPDATE runs SET refresh_phase='complete' WHERE id=?", (run_id,))
             result = self.status(run_id)

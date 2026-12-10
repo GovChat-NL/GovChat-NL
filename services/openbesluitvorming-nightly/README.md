@@ -73,6 +73,13 @@ standaard, 30 per API-pagina, offset maximaal 10000.
   actuele source count. Complete=true betekent slechts het bestaande checkpoint-
   criterium; een onafhankelijke volledige actuele bronverificatie ontbreekt.
 
+* Een volledige refresh-inventory duurt meestal meerdere nachten
+  (`OBV_NIGHTLY_INVENTORY_SECONDS`, standaard 300). Documenten die de inventory al
+  heeft toegelaten (nieuw, gewijzigd, verwijderd in de bron) en bestaande retries
+  worden in dezelfde nacht verwerkt; de generatie wordt pas `complete` na de
+  laatste inventorypagina. `OBV_PROCESS_DURING_INVENTORY=0` herstelt het oude
+  gedrag (alleen inventory tot de laatste pagina) als noodschakelaar.
+
 ## Beveiliging en opslag
 
 De bestaande starttokenfile blijft alleen in n8n/controller. De nieuwe, **andere**
