@@ -219,3 +219,111 @@ test('exports: markdown, srt, docx', async () => {
   assert.ok(markdownBlocks('# a\n- b\n| x |\n|--|\n| y |', 1).length >= 3);
   assert.equal(await exportSession(session, 'exe'), null);
 });
+
+test('markers are stored, passed to the model, and found by search', async t => {
+  const { svc, fake, cleanup } = setup(); t.after(cleanup);
+  const s = svc.create('user1', { source: 'mic' });
+  svc.putChunk('user1', s.id, 0, tone(3), { startMs: 0, durationMs: 3000 });
+  await waitFor(() => svc.get('user1', s.id).chunks.done === 1);
+  const patched = svc.patch('user1', s.id, { markers: [{ atMs: 65000, kind: 'besluit', note: 'Begroting akkoord' }, { atMs: 1000, kind: 'raar' }] });
+  assert.equal(patched.markers.length, 2);
+  assert.equal(patched.markers[0].kind, 'belangrijk', 'unknown kind falls back');
+  assert.equal(patched.markers[1].atMs, 65000, 'sorted by time');
+  svc.requestOutput('user1', s.id, 'notulen');
+  await waitFor(() => svc.get('user1', s.id).outputs.notulen.status === 'done');
+  const prompt = fake.calls.chatBodies.find(b => /Transcriptie:/.test(b.messages[1].content)).messages[1].content;
+  assert.match(prompt, /\[01:05\] Besluit: Begroting akkoord/);
+  const hits = svc.list('user1', { q: 'fragment' });
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].match.where, 'transcript');
+  assert.match(hits[0].match.snippet, /fragment/);
+  assert.equal(svc.list('user1', { q: 'begroting akkoord' })[0].match.where, 'marker');
+  assert.equal(svc.list('user1', { q: 'niet aanwezig' }).length, 0);
+});
+
+test('translations of an output and of the transcript', async t => {
+  const { svc, fake, cleanup } = setup(); t.after(cleanup);
+  const s = svc.create('user1', { source: 'mic' });
+  svc.putChunk('user1', s.id, 0, tone(3), { startMs: 0, durationMs: 3000 });
+  await waitFor(() => svc.get('user1', s.id).chunks.done === 1);
+  assert.throws(() => svc.requestOutput('user1', s.id, 'vertaal_notulen_en'), /eerst/);
+  assert.throws(() => svc.requestOutput('user1', s.id, 'vertaal_notulen_xx'), /Onbekend/);
+  svc.requestOutput('user1', s.id, 'notulen');
+  await waitFor(() => svc.get('user1', s.id).outputs.notulen.status === 'done');
+  svc.requestOutput('user1', s.id, 'vertaal_notulen_en');
+  svc.requestOutput('user1', s.id, 'vertaal_transcript_de');
+  await waitFor(() => ['vertaal_notulen_en', 'vertaal_transcript_de'].every(k => svc.get('user1', s.id).outputs[k]?.status === 'done'));
+  const out = svc.get('user1', s.id).outputs;
+  assert.equal(out.vertaal_notulen_en.label, 'Notulen (Engels)');
+  assert.equal(out.vertaal_transcript_de.label, 'Transcriptie (Duits)');
+  const sys = fake.calls.chatBodies.filter(b => /Translate the user's text/.test(b.messages[0].content));
+  assert.equal(sys.length, 2);
+  assert.ok(sys.some(b => /\[00:00\]/.test(b.messages[1].content)), 'transcript translation keeps timestamps in the source');
+});
+
+test('sharing: private by default, read-only for named colleagues or everyone, audited', async t => {
+  const { dir, svc, cleanup } = setup(); t.after(cleanup);
+  const s = svc.create('owner1', { source: 'mic' });
+  svc.putChunk('owner1', s.id, 0, tone(3), { startMs: 0, durationMs: 3000 });
+  await waitFor(() => svc.get('owner1', s.id).chunks.done === 1);
+  svc.requestOutput('owner1', s.id, 'notulen');
+  svc.requestOutput('owner1', s.id, 'vraag', { question: 'geheim?' });
+  await waitFor(() => ['notulen', 'vraag'].every(k => svc.get('owner1', s.id).outputs[k]?.status === 'done'));
+
+  assert.equal(svc.canRead('user2', s.id), false, 'private by default');
+  assert.throws(() => svc.getShared('user2', s.id), /niet gevonden/);
+  assert.deepEqual(svc.listShared('user2'), []);
+  assert.throws(() => svc.get('user2', s.id), /niet gevonden/, 'other users cannot load it as their own');
+  assert.throws(() => svc.setShares('user2', s.id, { public: true }), /niet gevonden/, 'only the owner can share');
+
+  const shared = svc.setShares('owner1', s.id, { users: [{ id: 'user2', name: 'Twee' }, { id: 'owner1' }, { id: '../x' }], scope: 'all' }, { name: 'Eigenaar Een' });
+  assert.deepEqual(shared.shares.users.map(u => u.id), ['user2'], 'owner and invalid ids are dropped');
+  assert.equal(svc.canRead('user2', s.id), true);
+  assert.equal(svc.canRead('user3', s.id), false);
+  const view = svc.getShared('user2', s.id).view;
+  assert.equal(view.access, 'viewer');
+  assert.equal(view.sharedBy, 'Eigenaar Een');
+  assert.equal(view.qa.length, 0, 'questions are never shared');
+  assert.equal(view.outputs.vraag, undefined);
+  assert.ok(view.outputs.notulen.text);
+  assert.equal(view.shares, undefined, 'who else it is shared with stays private');
+  assert.equal(view.segments.length, 1);
+  assert.equal(svc.listShared('user2').length, 1);
+  assert.equal(svc.list('user2').length, 0, 'shared items are not in the own list');
+  assert.equal(svc.list('owner1')[0].shared, true);
+
+  svc.setShares('owner1', s.id, { users: [{ id: 'user2' }], scope: 'outputs' });
+  const limited = svc.getShared('user2', s.id).view;
+  assert.equal(limited.segments.length, 0, 'transcript hidden when only outputs are shared');
+  assert.equal(svc.listShared('user2')[0].preview, '');
+  assert.equal(svc.listShared('user2', { q: 'fragment' }).length, 0, 'search does not reveal the hidden transcript');
+
+  svc.setShares('owner1', s.id, { public: true, users: [] });
+  assert.equal(svc.canRead('user3', s.id), true, 'shared with everyone');
+  svc.setShares('owner1', s.id, { public: false, users: [] });
+  assert.equal(svc.canRead('user3', s.id), false, 'unshared');
+  assert.equal(svc.canRead('user2', s.id), false);
+
+  const lines = fs.readFileSync(path.join(dir, 'transcriptie', 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
+  assert.ok(lines.some(l => l.action === 'share' && l.added?.includes('user2')));
+  assert.ok(lines.some(l => l.action === 'view' && l.actor === 'user2' && l.owner === 'owner1'));
+  assert.ok(lines.some(l => l.action === 'share' && l.removed?.includes('user2')));
+
+  svc.setShares('owner1', s.id, { users: [{ id: 'user2' }] });
+  await svc.remove('owner1', s.id);
+  assert.equal(svc.canRead('user2', s.id), false, 'deleted sessions disappear for colleagues');
+});
+
+test('share index survives a restart', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'transcriptie-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const fake = fakeLiteLLM();
+  const a = createTranscriptieService({ dataDir: dir, fetch: fake.fetch, fastRetry: true, logger: { error() {}, log() {} } });
+  a.start();
+  const s = a.create('owner1', { source: 'mic' });
+  a.setShares('owner1', s.id, { users: [{ id: 'user2' }] });
+  await a.stop();
+  const b = createTranscriptieService({ dataDir: dir, fetch: fake.fetch, fastRetry: true, logger: { error() {}, log() {} } });
+  b.start(); t.after(() => b.stop());
+  assert.equal(b.canRead('user2', s.id), true);
+});

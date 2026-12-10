@@ -103,7 +103,7 @@ function createManualContext({ baseUrl, fetchImpl = fetch, minimal = false, read
       if (apps?.enabled === true) for (const app of apps.apps || []) if (app.enabled !== false) {
         const key = { beleidskompas: "beleidskompas", versimpelaar: "simplifier", transcriptie: "transcript", "afbeelding-generator": "image" }[app.id];
         // A launcher entry is not sufficient evidence that an optional backend works.
-        if (key && key !== "transcript" && (key !== "image" || features.image === true)) effective.capabilities.push(key);
+        if (key && (key !== "transcript" || features.transcript === true) && (key !== "image" || features.image === true)) effective.capabilities.push(key);
       }
       applyConfiguredApps(effective, features, apps);
       effective.toolAvailability = configuredToolAvailability({ features, tools, apps });

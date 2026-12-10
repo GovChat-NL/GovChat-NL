@@ -1,4 +1,4 @@
-import { getLibreChatAuthToken } from "../../shared/librechat-api.js";
+import { getLibreChatAuthToken, librechatFetch } from "../../shared/librechat-api.js";
 
 export const BASE = "/govchat-api/transcriptie";
 
@@ -12,6 +12,8 @@ const MESSAGES = {
   UPLOAD_TOO_LARGE: "Het bestand is te groot.",
   NO_TRANSCRIPT: "Er is nog geen tekst om uit te werken.",
   TOO_LONG: "De maximale opnameduur is bereikt.",
+  NO_PEOPLE_PICKER: "Je hebt geen rechten om collega's op te zoeken. Vraag je beheerder.",
+  PEOPLE_SEARCH_FAILED: "Zoeken naar collega's lukte niet.",
   DISABLED: "Transcriptie staat uit. Neem contact op met je beheerder.",
 };
 const STATUS = {
@@ -27,14 +29,23 @@ export function errorMessage(e) {
   return MESSAGES[e.code] || (e.status && STATUS[e.status]) || (e.status ? e.message : "Geen verbinding met de server. We proberen het opnieuw.");
 }
 
-// Same-origin cookies; on 401 retry once with a fresh LibreChat token.
-export async function request(path, options = {}, { raw = false } = {}) {
+// The login cookie is checked first; when that is not enough (for example
+// a reverse proxy without cookies) a LibreChat token is added. The token is
+// cached and shared, and only refreshed once after a 401: refreshing on
+// every request would rotate the LibreChat session to death.
+let useBearer = false;
+async function send(path, init, force) {
+  const headers = { ...(init.headers || {}) };
+  if (useBearer || force) headers.Authorization = `Bearer ${await getLibreChatAuthToken(force)}`;
+  return fetch(BASE + path, { ...init, headers });
+}
+export async function request(path, options = {}, { raw = false, bearer = false } = {}) {
   const init = { credentials: "include", cache: "no-store", ...options };
-  let response = await fetch(BASE + path, init);
+  if (bearer) init.headers = { ...(init.headers || {}), Authorization: `Bearer ${await getLibreChatAuthToken(false)}` };
+  let response = await send(path, init, false);
   if (response.status === 401) {
-    let token;
-    try { token = await getLibreChatAuthToken(true); } catch { throw new ApiError(401, "UNAUTHORIZED"); }
-    response = await fetch(BASE + path, { ...init, headers: { ...(init.headers || {}), Authorization: `Bearer ${token}` } });
+    try { response = await send(path, init, true); useBearer = response.status !== 401; }
+    catch { throw new ApiError(401, "UNAUTHORIZED"); }
   }
   if (raw && response.ok) return response;
   const data = await response.json().catch(() => null);
@@ -46,11 +57,21 @@ const id = v => encodeURIComponent(v);
 
 export const api = {
   config: () => request("/config"),
+  warmup: () => request("/warmup", { method: "POST" }),
   saveSettings: body => request("/settings", json("PUT", body)),
   sessions: q => request(`/sessions${q ? `?q=${encodeURIComponent(q)}` : ""}`),
   session: (sid, rev) => request(`/sessions/${id(sid)}${rev !== undefined ? `?rev=${rev}` : ""}`),
   create: body => request("/sessions", json("POST", body)),
   patch: (sid, body) => request(`/sessions/${id(sid)}`, json("PATCH", body)),
+  // With a token so the server can look up the owner's name at LibreChat.
+  setShares: (sid, body) => request(`/sessions/${id(sid)}/shares`, json("PUT", body), { bearer: true }),
+  // LibreChat's own people picker (the one behind sharing prompts).
+  searchPeople: async q => {
+    const res = await librechatFetch(`/api/permissions/search-principals?q=${encodeURIComponent(q)}&type=user&limit=10`);
+    if (!res.ok) throw new ApiError(res.status, res.status === 403 ? "NO_PEOPLE_PICKER" : "PEOPLE_SEARCH_FAILED");
+    const data = await res.json().catch(() => ({}));
+    return (data.principals || data.results || []).filter(p => (p.type || "user") === "user").map(p => ({ id: String(p.id || p._id || ""), name: p.name || p.username || "", email: p.email || "" })).filter(p => p.id);
+  },
   remove: sid => request(`/sessions/${id(sid)}`, { method: "DELETE" }),
   finish: (sid, body) => request(`/sessions/${id(sid)}/finish`, json("POST", body)),
   retry: sid => request(`/sessions/${id(sid)}/retry`, { method: "POST" }),

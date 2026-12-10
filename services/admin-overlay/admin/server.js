@@ -95,7 +95,9 @@ const manualContext = createManualContext({ baseUrl: LIBRECHAT_INTERNAL_URL,
     policy: readOrchestratorConfig(),
     // Native image-tool opt-in is not the independent image-jobs endpoint flag.
     image: process.env.N8N_ENABLE_IMAGE_TOOL === "true" ? true : process.env.N8N_ENABLE_IMAGE_TOOL === "false" ? false : undefined,
-    topdesk: process.env.N8N_ENABLE_TOPDESK_SEARCH === "true" ? true : process.env.N8N_ENABLE_TOPDESK_SEARCH === "false" ? false : undefined }) });
+    topdesk: process.env.N8N_ENABLE_TOPDESK_SEARCH === "true" ? true : process.env.N8N_ENABLE_TOPDESK_SEARCH === "false" ? false : undefined,
+    // The transcription app has its own backend in this service.
+    transcript: process.env.TRANSCRIPTIE_ENABLED !== "false" }) });
 const TRANSCRIPT_SESSIONS_FILE = "transcript-sessions.json";
 const BELEIDSKOMPAS_STATE_FILE = "beleidskompas-state.json";
 const BELEIDSKOMPAS_LIVE_FILE = "beleidskompas-config.json";
@@ -345,7 +347,7 @@ const transcriptieService = createTranscriptieService({
   maxDurationMs: process.env.TRANSCRIPTIE_MAX_DURATION_MS,
 });
 transcriptieService.start();
-registerTranscriptieRoutes(app, { service: transcriptieService, resolveUser: resolveLibreChatUserFromRequest, publicBaseUrl: PUBLIC_BASE_URL });
+registerTranscriptieRoutes(app, { service: transcriptieService, resolveUser: resolveLibreChatUserFromRequest, resolveProfile: req => resolveLibreChatUserFromRequest(req, { profile: true }), publicBaseUrl: PUBLIC_BASE_URL });
 for (const signal of ["SIGTERM", "SIGINT"]) {
   process.once(signal, () => { transcriptieService.stop().finally(() => process.exit(0)); });
 }
@@ -1912,8 +1914,10 @@ function sortTranscriptSessions(items, sort = "newest") {
   return arr.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
 }
 
-async function resolveLibreChatUserFromRequest(req) {
-  const trustedUser = resolveUserFromVerifiedRefreshToken(req);
+async function resolveLibreChatUserFromRequest(req, { profile = false } = {}) {
+  // profile: also when the cookie alone identifies the user, ask LibreChat
+  // for the profile (name, email), e.g. to show who shared something.
+  const trustedUser = profile ? null : resolveUserFromVerifiedRefreshToken(req);
   if (trustedUser) return trustedUser;
 
   const debugAttempts = [];

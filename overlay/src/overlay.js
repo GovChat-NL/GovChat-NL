@@ -6,6 +6,7 @@
 import { escapeHTML, escapeAttr } from "./shared/html.js";
 import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manualRouteCheck, scheduleManualAuto, suspendManual } from "./shared/help.js?v=20261209-tools-wrench";
 import "./launcher.js?v=20261209-header-controls";
+import { deliverTranscriptHandoff } from "./shared/transcript-handoff.js?v=20261210-1";
 
 (function () {
   "use strict";
@@ -45,6 +46,7 @@ import "./launcher.js?v=20261209-header-controls";
     if (launcherOnly) { observeRouteChanges(); refreshOverlayState(); return; }
     rememberRequestedScreen();
     if (forwardToStartPage()) return;
+    deliverTranscriptHandoff();
     observeRouteChanges();
     refreshOverlayState();
   }

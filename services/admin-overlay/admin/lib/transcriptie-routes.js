@@ -1,5 +1,6 @@
 'use strict';
 const express = require('express');
+const cookieParser = require('cookie-parser');
 const crypto = require('node:crypto');
 const { ApiError } = require('./transcriptie-service');
 const { exportSession, FORMATS } = require('./transcriptie-export');
@@ -8,8 +9,11 @@ const { exportSession, FORMATS } = require('./transcriptie-export');
 // Versimpelaar. Resolving the LibreChat user costs a request to LibreChat,
 // and the page polls while a meeting is transcribed, so a successful
 // resolution is cached for 60 seconds per credential.
-function registerTranscriptieRoutes(app, { service, resolveUser, publicBaseUrl, requireAdmin }) {
+function registerTranscriptieRoutes(app, { service, resolveUser, resolveProfile, publicBaseUrl, requireAdmin }) {
   const router = express.Router();
+  // These routes are registered before the app-wide cookie parser, and the
+  // login check reads the refresh-token cookie.
+  router.use(cookieParser());
   const userCache = new Map();
   const sendError = (res, e) => {
     const status = e.status || 503;
@@ -59,15 +63,28 @@ function registerTranscriptieRoutes(app, { service, resolveUser, publicBaseUrl, 
     settings: service.userSettings(user(req)),
     limits: { maxUploadBytes: service.config.maxUploadBytes, maxChunkBytes: service.config.maxChunkBytes, maxDurationMs: service.config.maxDurationMs },
     exportFormats: Object.keys(FORMATS),
+    stt: service.sttState(),
   })));
+  router.post('/warmup', route((req, res) => res.json({ ok: true, stt: service.warmup() })));
   router.put('/settings', ...json, route((req, res) => res.json({ ok: true, settings: service.saveUserSettings(user(req), req.body) })));
-  router.get('/sessions', route((req, res) => res.json({ ok: true, sessions: service.list(user(req), { q: req.query.q }) })));
+  router.get('/sessions', route((req, res) => res.json({ ok: true, sessions: service.list(user(req), { q: req.query.q }), shared: service.listShared(user(req), { q: req.query.q }) })));
   router.post('/sessions', ...json, route((req, res) => res.status(201).json({ ok: true, session: service.create(user(req), req.body) })));
   router.get('/sessions/:id', route((req, res) => {
     const since = Number(req.query.rev);
-    const s = service.get(user(req), req.params.id);
+    let s;
+    try { s = service.get(user(req), req.params.id); }
+    catch (e) { if (e.status !== 404 || !service.canRead(user(req), req.params.id)) throw e; s = service.getShared(user(req), req.params.id).view; }
     if (Number.isFinite(since) && since === s.rev) return res.json({ ok: true, changed: false, rev: s.rev });
     res.json({ ok: true, changed: true, session: s });
+  }));
+  // The owner's name shown to colleagues comes from LibreChat, not from the request body.
+  router.put('/sessions/:id/shares', ...json, route(async (req, res) => {
+    let name = '';
+    try {
+      const profile = resolveProfile ? await resolveProfile(req) : null;
+      if (profile && String(profile.id || profile._id || '') === user(req)) name = profile.name || profile.username || profile.email || '';
+    } catch { name = ''; }
+    res.json({ ok: true, session: service.setShares(user(req), req.params.id, req.body, { name }) });
   }));
   router.patch('/sessions/:id', ...json, route((req, res) => res.json({ ok: true, session: service.patch(user(req), req.params.id, req.body) })));
   router.delete('/sessions/:id', route(async (req, res) => { await service.remove(user(req), req.params.id); res.json({ ok: true }); }));
@@ -84,7 +101,10 @@ function registerTranscriptieRoutes(app, { service, resolveUser, publicBaseUrl, 
   router.post('/sessions/:id/outputs/:kind', ...json, route((req, res) => res.status(202).json({ ok: true, session: service.requestOutput(user(req), req.params.id, req.params.kind, req.body) })));
   router.get('/sessions/:id/export', route(async (req, res) => {
     const include = req.query.include ? String(req.query.include).split(',').map(s => s.trim()).filter(Boolean).slice(0, 20) : null;
-    const out = await exportSession(service.fullForExport(user(req), req.params.id), String(req.query.format || 'docx'), { include, timestamps: req.query.timestamps !== '0' });
+    let source;
+    try { source = service.fullForExport(user(req), req.params.id); }
+    catch (e) { if (e.status !== 404 || !service.canRead(user(req), req.params.id)) throw e; source = service.getShared(user(req), req.params.id, { action: 'export' }).view; }
+    const out = await exportSession(source, String(req.query.format || 'docx'), { include, timestamps: req.query.timestamps !== '0' });
     if (!out) throw new ApiError(400, 'INVALID_FORMAT', 'Onbekend exportformaat');
     res.set('Content-Type', out.type);
     res.set('Content-Disposition', `attachment; filename="${out.filename.replace(/[^\x20-\x7e]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(out.filename)}`);

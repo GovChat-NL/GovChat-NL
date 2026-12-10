@@ -23,6 +23,7 @@ class ApiError extends Error {
 const ID_RE = /^[A-Za-z0-9_-]{6,64}$/;
 const USER_RE = /^[A-Za-z0-9_-]{1,128}$/;
 const SOURCES = new Set(['mic', 'meeting', 'upload']);
+const MARKER_KINDS = new Set(['besluit', 'actie', 'belangrijk']);
 const LANGUAGES = new Set(['nl', 'en', 'de', 'fr', 'es', 'it', 'pt', 'pl', 'tr', 'ar', 'uk', 'auto']);
 const UPLOAD_EXTENSIONS = new Set(['mp3', 'm4a', 'wav', 'mp4', 'webm', 'ogg', 'oga', 'opus', 'aac', 'flac', 'mov', 'mkv', 'wma', 'amr', '3gp']);
 // Whisper produces these on silence or noise; never show them as speech.
@@ -236,6 +237,11 @@ function createTranscriptieService(options = {}) {
   }
   function templateFor(user, id) {
     if (id === 'vraag') return { id, label: prompts.KINDS.vraag.label, instruction: prompts.KINDS.vraag.instruction };
+    const tr = prompts.parseTranslationKind(id);
+    if (tr) {
+      const sourceLabel = tr.source === 'transcript' ? 'Transcriptie' : (templateFor(user, tr.source)?.label || tr.source);
+      return { id, label: `${sourceLabel} (${prompts.TRANSLATION_LANGUAGES[tr.language]})`, instruction: prompts.translationInstruction(tr.language), translate: tr };
+    }
     return userSettings(user).templates.find(t => t.id === id) || null;
   }
 
@@ -254,6 +260,7 @@ function createTranscriptieService(options = {}) {
       durationMs: session.durationMs, words: text ? text.split(/\s+/).length : 0, preview: text.slice(0, 220), chunks: chunkCounts(session),
       outputs: Object.fromEntries(Object.entries(session.outputs || {}).map(([k, v]) => [k, v.status])), rev: session.rev,
       upload: session.upload ? { name: session.upload.name, status: session.upload.status, progress: session.upload.progress } : null,
+      shared: Boolean(session.shares && (session.shares.public || (session.shares.users || []).length)),
     };
   }
   function full(session) {
@@ -263,7 +270,8 @@ function createTranscriptieService(options = {}) {
       speakers: session.speakers || {},
       context: session.context || '',
       attendees: session.attendees || '', agenda: session.agenda || '', vocabulary: session.vocabulary || '', qa: session.qa || [],
-      gaps: session.gaps || [],
+      gaps: session.gaps || [], markers: session.markers || [], access: 'owner',
+      shares: session.shares ? { public: Boolean(session.shares.public), scope: session.shares.scope || 'all', users: session.shares.users || [] } : { public: false, scope: 'all', users: [] },
       outputs: session.outputs || {},
       chunkList: Object.entries(session.chunks || {}).map(([idx, c]) => ({ idx: Number(idx), status: c.status, startMs: c.startMs, durationMs: c.durationMs, attempts: c.attempts, error: c.error || '' })).sort((a, b) => a.idx - b.idx),
     };
@@ -282,10 +290,30 @@ function createTranscriptieService(options = {}) {
     const out = [];
     for (const id of listIds(user)) {
       let s; try { s = load(user, id); } catch { continue; }
-      if (query && !(`${s.title} ${plainText(s)}`.toLowerCase().includes(query))) continue;
-      out.push(summary(s));
+      if (!query) { out.push(summary(s)); continue; }
+      const hit = searchHit(s, query);
+      if (hit) out.push({ ...summary(s), match: hit });
     }
     return out.sort((a, b) => b.createdAt - a.createdAt);
+  }
+  // Where a search term occurs: title, transcript (with time) or an output.
+  function searchHit(s, query) {
+    if (s.title.toLowerCase().includes(query)) return { where: 'title' };
+    const around = (text, at) => {
+      const from = Math.max(0, at - 60); const to = Math.min(text.length, at + query.length + 80);
+      return `${from > 0 ? '…' : ''}${text.slice(from, to).replace(/\s+/g, ' ').trim()}${to < text.length ? '…' : ''}`;
+    };
+    for (const seg of s.segments || []) {
+      const at = seg.text.toLowerCase().indexOf(query);
+      if (at >= 0) return { where: 'transcript', atMs: seg.start, snippet: around(seg.text, at) };
+    }
+    for (const [kind, o] of Object.entries(s.outputs || {})) {
+      if (o.status !== 'done' || !o.text) continue;
+      const at = o.text.toLowerCase().indexOf(query);
+      if (at >= 0) return { where: kind, label: o.label, snippet: around(o.text, at) };
+    }
+    for (const m of s.markers || []) if ((m.note || '').toLowerCase().includes(query)) return { where: 'marker', atMs: m.atMs, snippet: m.note };
+    return null;
   }
   function create(user, body = {}) {
     const ids = listIds(user);
@@ -297,7 +325,7 @@ function createTranscriptieService(options = {}) {
       createdAt: now(), updatedAt: now(), status: source === 'upload' ? 'processing' : 'recording', source,
       sourceLabel: cleanText(body.sourceLabel, 120), language, context: cleanText(body.context, 600),
       attendees: cleanText(body.attendees, 1000), agenda: cleanText(body.agenda, 3000), vocabulary: cleanText(body.vocabulary, 1500) || userSettings(user).vocabulary,
-      durationMs: 0, rev: 0, qa: [],
+      durationMs: 0, rev: 0, qa: [], markers: [],
       chunks: {}, segments: [], speakers: {}, outputs: {}, upload: null, finishedAt: null,
     };
     cache.set(`${user}/${session.id}`, session);
@@ -324,6 +352,13 @@ function createTranscriptieService(options = {}) {
     // Interruptions of a live recording (locked phone, sleeping laptop).
     if (Array.isArray(body.gaps)) {
       s.gaps = body.gaps.slice(0, 500).map(g => ({ atMs: clampInt(g?.atMs, 0, config.maxDurationMs, 0), durationMs: clampInt(g?.durationMs, 0, config.maxDurationMs, 0), reason: cleanText(g?.reason, 80) })).filter(g => g.durationMs > 0);
+    }
+    // Moments the user marked during or after the recording.
+    if (Array.isArray(body.markers)) {
+      s.markers = body.markers.slice(0, 500).map(m => ({
+        id: cleanText(m?.id, 40) || newId('m'), atMs: clampInt(m?.atMs, 0, config.maxDurationMs, 0),
+        kind: MARKER_KINDS.has(m?.kind) ? m.kind : 'belangrijk', note: cleanText(m?.note, 300),
+      })).sort((a, b) => a.atMs - b.atMs);
     }
     if (body.speakers && typeof body.speakers === 'object') {
       const next = {};
@@ -355,8 +390,107 @@ function createTranscriptieService(options = {}) {
     const key = `${user}/${id}`;
     clearTimeout(writeTimers.get(key)); writeTimers.delete(key);
     cache.delete(key);
+    if (shareIndex.get(id)?.owner === user) shareIndex.delete(id);
     for (const q of [sttQueue, llmQueue]) for (let i = q.length - 1; i >= 0; i--) if (q[i].user === user && q[i].id === id) q.splice(i, 1);
     await fsp.rm(dir, { recursive: true, force: true });
+  }
+
+  // ── sharing ───────────────────────────────────────────────────────
+  // Like prompts in LibreChat's prompt library: private by default, the
+  // owner can share read-only with named colleagues or with everyone.
+  // Index in memory (id -> owner and who may read), rebuilt on start.
+  // Every share change and every view by someone else is written to
+  // <dataDir>/audit.log (JSON lines).
+  const shareIndex = new Map();
+  const viewLogged = new Map();
+  function audit(entry) {
+    const line = JSON.stringify({ at: new Date().toISOString(), ...entry });
+    try { fs.appendFileSync(path.join(config.dataDir, 'audit.log'), `${line}\n`); } catch (e) { log.error('[transcriptie] audit-log mislukt', e.message); }
+  }
+  function indexShares(owner, s) {
+    const sh = s.shares;
+    if (!sh || (!sh.public && !(sh.users || []).length)) { shareIndex.delete(s.id); return; }
+    shareIndex.set(s.id, { owner, public: Boolean(sh.public), users: new Set((sh.users || []).map(u => u.id)) });
+  }
+  function buildShareIndex() {
+    shareIndex.clear();
+    let users = [];
+    try { users = fs.readdirSync(config.dataDir).filter(u => USER_RE.test(u)); } catch { return; }
+    for (const owner of users) {
+      for (const id of listIds(owner)) {
+        const s = cache.get(`${owner}/${id}`) || readJson(path.join(config.dataDir, owner, id, 'session.json'));
+        if (s && s.id === id && s.shares) indexShares(owner, s);
+      }
+    }
+  }
+  function cleanShares(body, owner) {
+    const users = [];
+    for (const u of Array.isArray(body?.users) ? body.users.slice(0, 100) : []) {
+      const id = String(u?.id || '');
+      if (!USER_RE.test(id) || id === owner || users.some(x => x.id === id)) continue;
+      users.push({ id, name: cleanText(u.name, 120), email: cleanText(u.email, 200) });
+    }
+    return { public: body?.public === true, scope: body?.scope === 'outputs' ? 'outputs' : 'all', users };
+  }
+  function setShares(user, id, body, actor = {}) {
+    const s = load(user, id);
+    const before = s.shares || { public: false, users: [], scope: 'all' };
+    const next = cleanShares(body, user);
+    s.shares = { ...next, ownerName: cleanText(actor.name, 120) || before.ownerName || '', updatedAt: now() };
+    indexShares(user, s);
+    persist(user, s, { immediate: true });
+    const beforeIds = new Set((before.users || []).map(u => u.id));
+    const afterIds = new Set(next.users.map(u => u.id));
+    audit({
+      action: 'share', actor: user, owner: user, session: id, public: next.public, scope: next.scope,
+      added: next.users.filter(u => !beforeIds.has(u.id)).map(u => u.id),
+      removed: [...beforeIds].filter(x => !afterIds.has(x)),
+    });
+    return full(s);
+  }
+  function canRead(user, id) {
+    const e = shareIndex.get(id);
+    return Boolean(e && e.owner !== user && (e.public || e.users.has(user)));
+  }
+  // What a colleague sees: the transcript (unless only the outputs were
+  // shared) and the finished outputs; never the owner's questions, the
+  // list of people it is shared with, or anything that changes it.
+  function sharedView(owner, s, user) {
+    const f = full(s);
+    const outputs = Object.fromEntries(Object.entries(f.outputs).filter(([k, o]) => k !== 'vraag' && o.status === 'done'));
+    const onlyOutputs = s.shares?.scope === 'outputs';
+    return {
+      ...f, outputs, qa: [], context: '', vocabulary: '',
+      segments: onlyOutputs ? [] : f.segments, markers: onlyOutputs ? [] : f.markers, chunkList: [], gaps: onlyOutputs ? [] : f.gaps,
+      access: 'viewer', sharedBy: s.shares?.ownerName || '', shareScope: s.shares?.scope || 'all',
+      outputs: Object.fromEntries(Object.entries(outputs).map(([k, o]) => [k, { status: o.status, text: o.text, label: o.label, generatedAt: o.generatedAt, edited: o.edited }])),
+      shares: undefined, viewer: user,
+    };
+  }
+  function getShared(user, id, { action = 'view' } = {}) {
+    if (!ID_RE.test(String(id || '')) || !canRead(user, id)) throw new ApiError(404, 'NOT_FOUND', 'Sessie niet gevonden');
+    const owner = shareIndex.get(id).owner;
+    const s = load(owner, id);
+    const key = `${user}/${id}/${action}`;
+    if (action !== 'view' || !viewLogged.has(key) || viewLogged.get(key) < now() - 3600000) {
+      viewLogged.set(key, now());
+      if (viewLogged.size > 20000) viewLogged.clear();
+      audit({ action, actor: user, owner, session: id });
+    }
+    return { owner, session: s, view: sharedView(owner, s, user) };
+  }
+  function listShared(user, { q = '' } = {}) {
+    const query = cleanText(q, 200).toLowerCase();
+    const out = [];
+    for (const [id, e] of shareIndex) {
+      if (!canRead(user, id)) continue;
+      let s; try { s = load(e.owner, id); } catch { continue; }
+      const hit = query ? searchHit(s.shares?.scope === 'outputs' ? { ...s, segments: [], markers: [] } : s, query) : null;
+      if (query && !hit) continue;
+      const onlyOutputs = s.shares?.scope === 'outputs';
+      out.push({ ...summary(s), preview: onlyOutputs ? '' : summary(s).preview, words: onlyOutputs ? 0 : summary(s).words, shared: undefined, access: 'viewer', sharedBy: s.shares?.ownerName || '', ...(hit ? { match: hit } : {}) });
+    }
+    return out.sort((a, b) => b.createdAt - a.createdAt);
   }
 
   // ── live chunks ───────────────────────────────────────────────────
@@ -425,6 +559,26 @@ function createTranscriptieService(options = {}) {
     return s.segments.filter(seg => seg.idx === best.idx).map(seg => seg.text).join(' ');
   }
 
+  // The speech server scales to zero and needs about a minute to start.
+  // Opening the app sends one second of silence to wake it, so it is
+  // usually ready by the time the first fragment arrives. At most once per
+  // two minutes; every successful transcription also counts as warm.
+  const stt = { lastOkAt: 0, warming: null, lastWarmupAt: 0 };
+  const WARM_MS = 5 * 60 * 1000;
+  function sttState() {
+    return { warm: now() - stt.lastOkAt < WARM_MS, warming: Boolean(stt.warming) };
+  }
+  function warmup() {
+    if (sttState().warm || stt.warming || now() - stt.lastWarmupAt < 120000) return sttState();
+    stt.lastWarmupAt = now();
+    const silence = Buffer.concat([audio.wavHeader(32000), Buffer.alloc(32000)]);
+    stt.warming = transcribe(silence, { language: 'nl' })
+      .then(() => { stt.lastOkAt = now(); })
+      .catch(e => log.error('[transcriptie] opwarmen spraakserver mislukt', e.message))
+      .finally(() => { stt.warming = null; });
+    return sttState();
+  }
+
   async function transcribe(buffer, { language, prompt }) {
     const form = new FormData();
     form.append('file', new Blob([buffer], { type: 'audio/wav' }), 'chunk.wav');
@@ -444,6 +598,7 @@ function createTranscriptieService(options = {}) {
       throw err;
     }
     let data; try { data = JSON.parse(raw); } catch { data = { text: raw }; }
+    stt.lastOkAt = now();
     return data;
   }
 
@@ -633,7 +788,9 @@ function createTranscriptieService(options = {}) {
     const res = await fetchImpl(`${config.litellmUrl}/v1/chat/completions`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${config.litellmKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: config.llmModel, messages, max_tokens: maxTokens }),
+      // max_completion_tokens: newer (reasoning) models reject max_tokens and
+      // count their thinking within this budget, hence the margin.
+      body: JSON.stringify({ model: config.llmModel, messages, max_completion_tokens: Math.max(maxTokens * 2, maxTokens + 4000) }),
       signal: AbortSignal.timeout(config.llmTimeoutMs),
     });
     const raw = await res.text();
@@ -661,7 +818,10 @@ function createTranscriptieService(options = {}) {
     if (kind === 'vraag' && !question) throw new ApiError(400, 'INVALID_INPUT', 'Stel een vraag');
     const current = s.outputs[kind];
     if (current && current.status === 'running') return full(s);
-    s.outputs[kind] = { status: 'queued', text: current?.text || '', label: template.label, instruction: template.instruction, question, requestedAt: now(), error: '' };
+    if (template.translate && template.translate.source !== 'transcript' && !(s.outputs[template.translate.source]?.status === 'done' && s.outputs[template.translate.source].text)) {
+      throw new ApiError(409, 'NO_SOURCE', 'Maak eerst de uitwerking die je wilt vertalen');
+    }
+    s.outputs[kind] = { status: 'queued', text: current?.text || '', label: template.label, instruction: template.instruction, question, translate: template.translate || null, requestedAt: now(), error: '' };
     persist(user, s, { immediate: true });
     llmQueue.push({ user, id, kind });
     pumpLlm();
@@ -679,7 +839,7 @@ function createTranscriptieService(options = {}) {
   }
   function meetingInfo(s) {
     return {
-      title: s.title, context: s.context, attendees: s.attendees, agenda: s.agenda, vocabulary: s.vocabulary,
+      title: s.title, context: s.context, attendees: s.attendees, agenda: s.agenda, vocabulary: s.vocabulary, markers: s.markers || [],
       date: new Date(s.createdAt).toLocaleString('nl-NL', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Amsterdam' }),
     };
   }
@@ -693,7 +853,20 @@ function createTranscriptieService(options = {}) {
       const transcript = prompts.transcriptForModel(segments);
       const parts = prompts.splitForModel(transcript, config.llmPartChars);
       let text;
-      if (kind === 'sprekers') {
+      if (out.translate) {
+        // Translation keeps the full text: translate part by part and join.
+        const source = out.translate.source === 'transcript'
+          ? transcript
+          : (s.outputs[out.translate.source]?.text || '');
+        if (!source.trim()) throw new Error('Geen brontekst');
+        const pieces = prompts.splitForModel(source, Math.min(config.llmPartChars, 24000));
+        const done = [];
+        for (let i = 0; i < pieces.length; i++) {
+          out.progress = i / pieces.length; persist(user, s);
+          done.push(await chatWithRetry(prompts.translationMessages(out.translate.language, pieces[i], s.vocabulary), { maxTokens: 16000 }));
+        }
+        text = done.join('\n\n');
+      } else if (kind === 'sprekers') {
         // Output is as long as the input: do it per part and join.
         const pieces = [];
         for (let i = 0; i < parts.length; i++) {
@@ -783,6 +956,7 @@ function createTranscriptieService(options = {}) {
   function start() {
     fs.mkdirSync(config.dataDir, { recursive: true });
     recover();
+    buildShareIndex();
     sweep();
     sweepTimer = setInterval(sweep, 3600000);
     sweepTimer.unref?.();
@@ -799,7 +973,8 @@ function createTranscriptieService(options = {}) {
 
   return {
     config, start, stop, flush, onChange, queueState,
-    list, create, get, patch, remove, putChunk, finish, retryFailed, receiveUpload, requestOutput,
+    sttState, warmup,
+    list, create, get, patch, remove, setShares, getShared, listShared, canRead, audit, putChunk, finish, retryFailed, receiveUpload, requestOutput,
     adminSettings, saveAdminSettings, userSettings, saveUserSettings, fullForExport: (user, id) => load(user, id),
     _internals: { applyResult, dedupeOverlap, isHallucination, load },
   };

@@ -86,7 +86,11 @@ export class Recorder extends EventTarget {
     for (const s of this.streams) for (const t of s.getAudioTracks()) {
       t.addEventListener("mute", () => this.interrupt("track-muted"));
       t.addEventListener("unmute", () => this.resumeAfterInterrupt());
-      t.addEventListener("ended", () => { if (this.state === "recording" && this.source === "mic") this.interrupt("track-ended"); });
+      t.addEventListener("ended", () => {
+        if (this.state !== "recording" || this.source !== "mic") return;
+        this.interrupt("track-ended");
+        if (document.visibilityState === "visible") setTimeout(() => this.resumeAfterInterrupt(), 800);
+      });
     }
   }
 
@@ -122,6 +126,15 @@ export class Recorder extends EventTarget {
   // Wall clock ran on while no audio came in: the device slept or the
   // phone was locked. Record the gap so timestamps stay right.
   checkGap() {
+    // Still interrupted while the page is in front (for example the
+    // microphone was taken by a phone call or stopped by the system): try
+    // again every few seconds. A failure leaves a button for the user.
+    if (this.state === "interrupted" && document.visibilityState === "visible" && !this.resuming
+        && Date.now() - (this.lastResumeTry || 0) > 4000) {
+      this.lastResumeTry = Date.now();
+      this.resumeAfterInterrupt();
+      return;
+    }
     if (this.state !== "recording") return;
     const gap = this.gaps.check();
     if (gap) this.addGap(gap, "slaapstand of vergrendeling");
@@ -159,10 +172,12 @@ export class Recorder extends EventTarget {
       const away = Date.now() - this.interruptedAt;
       this.gaps.reset();
       this.state = "recording";
+      this.resumeFailed = false;
       if (away > 1000) this.addGap(away, this.interruptReason === "pagehide" || document.hidden ? "app op de achtergrond of scherm vergrendeld" : "geluid onderbroken");
       await this.requestWakeLock();
       this.emit("state", { state: this.state, resumed: true, awayMs: away });
     } catch (e) {
+      this.resumeFailed = true;
       this.emit("error", { code: "RESUME_FAILED", error: e });
     } finally { this.resuming = false; }
   }

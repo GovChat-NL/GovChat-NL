@@ -3,19 +3,22 @@ import { api, errorMessage } from "./api.js";
 import { Outbox } from "./outbox.js";
 import { Recorder, listMicrophones, meetingCaptureSupported, wakeLockSupported } from "./recorder.js";
 import { renderMarkdown, escapeHtml } from "./markdown.js";
+import { storeTranscriptHandoff } from "../../shared/transcript-handoff.js?v=20261210-2";
 
 const $ = id => document.getElementById(id);
-const WORKLET_URL = "/govchat-overlay/src/apps/transcriptie/worklet.js?v=20261210-1";
+const WORKLET_URL = "/govchat-overlay/src/apps/transcriptie/worklet.js?v=20261210-2";
 const ACTIVE_KEY = "gc-tr-active";
 const LANG_LABELS = { nl: "Nederlands", en: "Engels", de: "Duits", fr: "Frans", es: "Spaans", it: "Italiaans", pl: "Pools", tr: "Turks", ar: "Arabisch", uk: "Oekraïens", auto: "Automatisch" };
+const MARK_LABELS = { besluit: "✓ Besluit", actie: "→ Actiepunt", belangrijk: "★ Belangrijk" };
+const TRANSLATE_TO = { en: "Engels", de: "Duits", fr: "Frans", nl: "Nederlands", es: "Spaans", pl: "Pools", uk: "Oekraïens", ar: "Arabisch", tr: "Turks" };
 const SOURCE_LABELS = { mic: "Microfoon", meeting: "Online vergadering", upload: "Upload" };
 const STATUS = {
-  recording: ["Live", "live"], processing: ["Wordt verwerkt", "busy"], ready: ["Klaar", "ok"], attention: ["Aandacht nodig", "bad"],
+  recording: ["Opname loopt of is niet afgerond", "busy"], processing: ["Wordt verwerkt", "busy"], ready: ["Klaar", "ok"], attention: ["Aandacht nodig", "bad"],
 };
 
 const state = {
   config: null, settings: null, sessions: [], current: null, currentId: "", tab: "transcript",
-  rec: null, recSessionId: "", localGaps: [], pendingChunks: new Map(), editingOutput: "", follow: true, search: "",
+  rec: null, recSessionId: "", localGaps: [], localMarkers: [], pendingChunks: new Map(), editingOutput: "", follow: true, search: "",
 };
 const outbox = new Outbox();
 
@@ -71,6 +74,9 @@ async function boot() {
     $("history").innerHTML = "";
     return;
   }
+  // Wake the speech server (it sleeps when unused) while the user is
+  // still filling in the form.
+  if (!state.config.stt?.warm) api.warmup().catch(() => {});
   $("f-language").value = state.settings.language || "nl";
   $("f-vocabulary").value = state.settings.vocabulary || "";
   $("retention-note").textContent = `Transcripties worden ${state.settings.retentionDays} dagen bewaard. Audio wordt nooit bewaard.`;
@@ -107,8 +113,8 @@ let searchTimer;
 $("search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(refreshHistory, 250); });
 async function refreshHistory() {
   try {
-    const { sessions } = await api.sessions($("search").value.trim());
-    state.sessions = sessions;
+    const { sessions, shared } = await api.sessions($("search").value.trim());
+    state.sessions = sessions; state.shared = shared || [];
     renderHistory();
   } catch (e) { $("history").innerHTML = `<li class="muted pad">${escapeHtml(errorMessage(e))}</li>`; }
 }
@@ -117,7 +123,16 @@ function groupName(ts) {
   const diff = (today - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000;
   if (diff <= 0) return "Vandaag"; if (diff === 1) return "Gisteren"; if (diff < 7) return "Deze week"; if (diff < 31) return "Deze maand"; return "Ouder";
 }
+function renderShared() {
+  const list = state.shared || [];
+  $("shared-head").hidden = $("shared-history").hidden = !list.length;
+  $("shared-history").innerHTML = list.map(s => `<li><button type="button" data-id="${escapeHtml(s.id)}" aria-current="${s.id === state.currentId}">
+      <span class="h-title">${escapeHtml(s.title)}</span>
+      ${s.match?.snippet ? `<span class="h-snippet">${highlight(s.match.snippet, $("search").value.trim())}</span>` : ""}
+      <span class="h-meta">${escapeHtml(s.sharedBy || "Collega")} · ${new Date(s.createdAt).toLocaleDateString("nl-NL", { day: "numeric", month: "short" })}</span></button></li>`).join("");
+}
 function renderHistory() {
+  renderShared();
   const ul = $("history");
   if (!state.sessions.length) { ul.innerHTML = `<li class="muted pad">${$("search").value ? "Niets gevonden." : "Nog geen transcripties. Start je eerste opname."}</li>`; return; }
   let html = ""; let last = "";
@@ -128,16 +143,30 @@ function renderHistory() {
     const live = state.recSessionId === s.id;
     html += `<li><button type="button" data-id="${escapeHtml(s.id)}" aria-current="${s.id === state.currentId}">
       <span class="h-title">${escapeHtml(s.title)}</span>
+      ${s.match?.snippet ? `<span class="h-snippet">${s.match.label ? `<em>${escapeHtml(s.match.label)}:</em> ` : ""}${highlight(s.match.snippet, $("search").value.trim())}</span>` : ""}
       <span class="h-meta">${new Date(s.createdAt).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })} · ${fmtDuration(s.durationMs)}${s.words ? ` · ${s.words.toLocaleString("nl-NL")} woorden` : ""}
-      ${live ? `<span class="pill live">● Live</span>` : s.status !== "ready" ? `<span class="pill ${cls}">${label}</span>` : ""}</span></button></li>`;
+      ${live ? `<span class="pill live">● Live</span>` : s.status !== "ready" ? `<span class="pill ${cls}">${label}</span>` : ""}${s.shared ? `<span class="pill" title="Gedeeld met collega's">Gedeeld</span>` : ""}</span></button></li>`;
   }
   ul.innerHTML = html;
 }
+$("shared-history").addEventListener("click", e => {
+  const b = e.target.closest("button[data-id]"); if (!b) return;
+  setSidebar(false); location.hash = `s=${b.dataset.id}`;
+});
 $("history").addEventListener("click", e => {
   const b = e.target.closest("button[data-id]"); if (!b) return;
   setSidebar(false);
+  const q = $("search").value.trim();
+  const hit = state.sessions.find(s => s.id === b.dataset.id)?.match;
+  if (q && hit) state.pendingJump = { id: b.dataset.id, q, hit };
   location.hash = `s=${b.dataset.id}`;
 });
+function highlight(text, q) {
+  const safe = escapeHtml(text);
+  if (!q) return safe;
+  const re = new RegExp(escapeHtml(q).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "ig");
+  return safe.replace(re, m => `<mark>${m}</mark>`);
+}
 
 // ── new session form ────────────────────────────────────────────────
 function source() { return document.querySelector('input[name="source"]:checked').value; }
@@ -202,7 +231,7 @@ async function startRecording(src) {
     const deviceLabel = src === "meeting" ? "Vergadering + microfoon" : ($("f-device").selectedOptions[0]?.textContent || "Microfoon");
     ({ session } = await api.create({ ...meta, source: src, sourceLabel: deviceLabel }));
   } catch (e) { await rec.stop(); throw e; }
-  state.rec = rec; state.recSessionId = session.id; state.localGaps = []; state.pendingChunks = new Map();
+  state.rec = rec; state.recSessionId = session.id; state.localGaps = []; state.localMarkers = []; state.pendingChunks = new Map();
   localStorage.setItem(ACTIVE_KEY, session.id);
   rec.addEventListener("chunk", ({ detail }) => {
     if (!detail.voiced) return;
@@ -221,7 +250,7 @@ async function startRecording(src) {
   });
   rec.addEventListener("wakelock", renderRecorder);
   rec.addEventListener("warning", ({ detail }) => { if (detail.code === "NO_MIC_IN_MEETING") toast("Je eigen microfoon kon niet worden toegevoegd. Alleen het vergadergeluid wordt opgenomen.", 6000); });
-  rec.addEventListener("error", () => banner("De opname kon niet automatisch hervatten. Stop en start een nieuwe opname.", "error"));
+  rec.addEventListener("error", renderRecorder);
   $("f-title").value = ""; $("f-attendees").value = ""; $("f-agenda").value = "";
   location.hash = `s=${session.id}`;
   startMeter();
@@ -249,6 +278,24 @@ async function waitForOutbox(sid, maxMs) {
   while (Date.now() < end && await outbox.count(sid)) await new Promise(r => setTimeout(r, 500));
 }
 $("stop-btn").addEventListener("click", finishRecording);
+$("resume-btn").addEventListener("click", async () => { if (state.rec) { state.rec.lastResumeTry = Date.now(); await state.rec.resumeAfterInterrupt(); renderRecorder(); } });
+// One tap marks this moment as a decision, action or highlight. The
+// notulen and action list take marked moments into account.
+document.querySelectorAll("[data-mark]").forEach(b => b.addEventListener("click", () => {
+  if (!state.rec) return;
+  const marker = { id: `m${Date.now().toString(36)}`, atMs: Math.max(0, state.rec.elapsedMs - 3000), kind: b.dataset.mark, note: "" };
+  state.localMarkers.push(marker);
+  saveMarkers(state.recSessionId, [...serverMarkers(state.recSessionId), marker]);
+  b.classList.add("flash"); setTimeout(() => b.classList.remove("flash"), 600);
+  toast(`${MARK_LABELS[marker.kind]} gemarkeerd op ${fmtTime(marker.atMs)}`);
+  if (state.currentId === state.recSessionId) renderTab();
+}));
+function serverMarkers(sid) { return state.current?.id === sid ? (state.current.markers || []) : []; }
+async function saveMarkers(sid, markers) {
+  const unique = [...new Map(markers.map(m => [m.id, m])).values()];
+  try { const { session } = await api.patch(sid, { markers: unique }); if (state.currentId === sid) { state.current = session; renderTab(); } }
+  catch { /* kept locally; saved with the next marker */ }
+}
 $("pause-btn").addEventListener("click", () => {
   if (!state.rec) return;
   if (state.rec.state === "paused") state.rec.resume(); else state.rec.pause();
@@ -265,7 +312,10 @@ function renderRecorder() {
   $("rec-state").className = `rec-badge ${st === "recording" ? "live" : ""}`;
   $("pause-btn").textContent = st === "paused" ? "▶ Hervat" : "⏸ Pauze";
   const notes = [];
-  if (st === "interrupted") notes.push("Het geluid is weggevallen (scherm vergrendeld, app op de achtergrond of laptop in slaapstand). De opname gaat vanzelf verder zodra je terug bent.");
+  if (st === "interrupted" && rec.resumeFailed) notes.push("Het geluid is weggevallen en de opname kon niet vanzelf verder. Tik op de knop om verder te gaan; wat al is opgenomen blijft bewaard.");
+  else if (st === "interrupted") notes.push("Het geluid is weggevallen (scherm vergrendeld, app op de achtergrond, microfoon door een ander programma gebruikt of laptop in slaapstand). De opname gaat vanzelf verder zodra het kan.");
+  $("resume-btn").hidden = st !== "interrupted";
+  document.querySelectorAll("[data-mark]").forEach(b => { b.disabled = st !== "recording"; });
   if (rec.wakeLock && !rec.wakeLock.released) notes.push("Scherm blijft aan tijdens de opname.");
   else if (!wakeLockSupported()) notes.push("Let op: zet je scherm niet op slot en sluit de laptop niet tijdens de opname.");
   if (rec.source === "meeting") notes.push("Vergadergeluid en je eigen microfoon worden opgenomen.");
@@ -360,6 +410,7 @@ async function loadCurrent(force) {
       for (const c of res.session.chunkList) if (c.status === "done") state.pendingChunks.delete(c.idx);
       renderSession();
       if (prevStatus && prevStatus !== res.session.status) refreshHistory();
+      if (state.pendingJump?.id === id) jumpToSearchHit();
     }
   } catch (e) {
     if (e.status === 404) { toast("Deze sessie bestaat niet meer."); location.hash = ""; refreshHistory(); return; }
@@ -368,6 +419,18 @@ async function loadCurrent(force) {
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && state.currentId) loadCurrent(false); });
 
+function jumpToSearchHit() {
+  const { q, hit } = state.pendingJump; state.pendingJump = null;
+  if (hit.where === "transcript" || hit.where === "marker" || hit.where === "title") {
+    state.tab = "transcript"; state.search = hit.where === "title" ? "" : q;
+  } else if (state.current.outputs?.[hit.where]) { state.tab = hit.where; }
+  renderTabs(); renderTab();
+  setTimeout(() => {
+    const target = document.querySelector("#tr-list .hit") || [...document.querySelectorAll("#tab-panel .doc *")].find(el => !el.children.length && el.textContent.toLowerCase().includes(q.toLowerCase()));
+    target?.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (target && !target.classList.contains("hit")) { target.classList.add("hit"); setTimeout(() => target.classList.remove("hit"), 2500); }
+  }, 50);
+}
 function renderSession() {
   const s = state.current;
   document.title = `${s.title} · Transcriptie`;
@@ -377,6 +440,12 @@ function renderSession() {
   if (document.activeElement?.closest?.("#s-details") == null) {
     $("s-attendees").value = s.attendees || ""; $("s-agenda").value = s.agenda || ""; $("s-vocabulary").value = s.vocabulary || "";
   }
+  const viewer = s.access === "viewer";
+  document.body.classList.toggle("viewer", viewer);
+  $("s-viewer").hidden = !viewer;
+  if (viewer) $("s-viewer").textContent = `Gedeeld door ${s.sharedBy || "een collega"} · alleen lezen${s.shareScope === "outputs" ? " · alleen de uitwerkingen" : ""}`;
+  $("delete-btn").hidden = viewer; $("s-details").hidden = viewer;
+  $("s-title").classList.toggle("editable", !viewer);
   renderProgress();
   renderTabs();
   renderTab();
@@ -393,7 +462,7 @@ function renderProgress() {
     show = true; pct = c.total ? c.done / c.total : 0;
     text = state.recSessionId === s.id ? `${c.done} van ${c.total} stukjes uitgeschreven` : `Uitschrijven… ${c.done} van ${c.total} stukjes`;
     if (c.failed) text += ` · ${c.failed} mislukt`;
-    if (c.done === 0 && c.total) text += " · de eerste keer kan het een minuut duren";
+    if (c.done === 0 && c.total) text += " · de spraakherkenning start op, de eerste tekst kan een minuut duren. De opname loopt gewoon door.";
   }
   $("s-progress").hidden = !show;
   $("s-progress-bar").style.width = `${Math.round(pct * 100)}%`;
@@ -404,6 +473,12 @@ $("retry-btn").addEventListener("click", async () => { await api.retry(state.cur
 
 // Tabs: transcript, every enabled template, and the question tab.
 function tabList() {
+  if (state.current?.access === "viewer") {
+    const t = state.current.segments.length ? [{ id: "transcript", label: "Transcriptie" }] : [];
+    for (const [k, o] of Object.entries(state.current.outputs || {})) t.push({ id: k, label: o.label || labelFor(k) });
+    if (!t.some(x => x.id === state.tab) && t.length) state.tab = t[0].id;
+    return t;
+  }
   const t = [{ id: "transcript", label: "Transcriptie" }];
   for (const tpl of templates()) t.push({ id: tpl.id, label: tpl.label });
   for (const k of Object.keys(state.current?.outputs || {})) if (k !== "vraag" && !t.some(x => x.id === k)) t.push({ id: k, label: labelFor(k) });
@@ -434,11 +509,17 @@ function renderTab() {
 // ── transcript tab ──────────────────────────────────────────────────
 function renderTranscript() {
   const s = state.current; const panel = $("tab-panel");
-  if (panel.querySelector(".txt:focus")) return; // do not disturb an edit
+  if (panel.querySelector(".txt:focus, .marker-note:focus")) return; // do not disturb an edit
   const nearBottom = window.innerHeight + window.scrollY >= document.body.scrollHeight - 160;
   const items = s.segments.map(seg => ({ t: seg.start, html: segHtml(seg) }));
   for (const g of [...(s.gaps || []), ...(state.recSessionId === s.id ? state.localGaps : [])].filter((g, i, a) => a.findIndex(x => x.atMs === g.atMs) === i)) {
     items.push({ t: g.atMs + 0.5, html: `<div class="seg gap">— Opname ${fmtDuration(g.durationMs)} onderbroken (${escapeHtml(g.reason || "")}) —</div>` });
+  }
+  const markers = [...(s.markers || []), ...(state.recSessionId === s.id ? state.localMarkers : [])].filter((m, i, a) => a.findIndex(x => x.id === m.id) === i);
+  for (const m of markers) {
+    items.push({ t: m.atMs + 0.3, html: `<div class="seg marker ${escapeHtml(m.kind)}" data-marker="${escapeHtml(m.id)}"><time>${fmtTime(m.atMs)}</time><span><strong>${MARK_LABELS[m.kind] || "★"}</strong>
+      ${s.access === "viewer" ? escapeHtml(m.note || "") : `<input class="marker-note" type="text" maxlength="300" placeholder="Notitie (optioneel)" value="${escapeHtml(m.note || "")}" data-marker="${escapeHtml(m.id)}" aria-label="Notitie bij markering">
+      <button type="button" class="link marker-del" data-marker-del="${escapeHtml(m.id)}" aria-label="Markering verwijderen">✕</button>`}</span></div>` });
   }
   const done = new Set(s.chunkList.filter(c => c.status === "done").map(c => c.idx));
   const pending = [...s.chunkList.filter(c => c.status !== "done").map(c => ({ idx: c.idx, startMs: c.startMs, failed: c.status === "failed", error: c.error })),
@@ -447,7 +528,7 @@ function renderTranscript() {
   items.sort((a, b) => a.t - b.t);
   const tools = `<div class="transcript-tools">
     <input id="tr-search" type="search" placeholder="Zoek in transcriptie…" value="${escapeHtml(state.search)}" aria-label="Zoek in transcriptie">
-    <div><button type="button" class="secondary" id="tr-copy">Kopieer tekst</button></div></div>`;
+    <div><button type="button" class="secondary" id="tr-copy">Kopieer tekst</button>${s.access === "viewer" ? "" : translateMenu("transcript")}</div></div>`;
   if (!items.length) {
     const live = state.recSessionId === s.id;
     panel.innerHTML = `<div class="empty-state"><h3>${live ? "Luistert…" : s.status === "processing" ? "Bezig met uitschrijven" : "Nog geen tekst"}</h3><p>${live ? "De tekst verschijnt hier na de eerste pauze in het gesprek (na ongeveer 10 tot 30 seconden)." : s.upload?.status === "splitting" ? "De opname wordt voorbereid." : "Er is (nog) geen spraak gevonden."}</p></div>`;
@@ -459,7 +540,7 @@ function renderTranscript() {
 }
 function segHtml(seg) {
   const who = seg.speaker ? `<strong>${escapeHtml(state.current.speakers?.[seg.speaker] || seg.speaker)}:</strong> ` : "";
-  return `<div class="seg" data-id="${escapeHtml(seg.id)}"><time>${fmtTime(seg.start)}</time><span><span class="txt" contenteditable="true" spellcheck="true" data-id="${escapeHtml(seg.id)}">${who}${escapeHtml(seg.text)}</span></span></div>`;
+  return `<div class="seg" data-id="${escapeHtml(seg.id)}"><time>${fmtTime(seg.start)}</time><span><span class="txt" contenteditable="${state.current.access === "viewer" ? "false" : "true"}" spellcheck="true" data-id="${escapeHtml(seg.id)}">${who}${escapeHtml(seg.text)}</span></span></div>`;
 }
 function applySearch() {
   const q = state.search.trim().toLowerCase();
@@ -476,7 +557,19 @@ $("tab-panel").addEventListener("focusout", async e => {
   try { const { session } = await api.patch(state.currentId, { segments: [{ id: seg.id, text }] }); state.current = session; toast("Wijziging opgeslagen"); }
   catch (err) { toast(errorMessage(err)); }
 });
-$("tab-panel").addEventListener("keydown", e => { if (e.target.matches?.(".txt") && e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
+$("tab-panel").addEventListener("change", e => {
+  if (e.target.matches?.(".marker-note")) {
+    const sid = state.currentId; const all = [...serverMarkers(sid), ...(state.recSessionId === sid ? state.localMarkers : [])];
+    const m = all.find(x => x.id === e.target.dataset.marker); if (!m) return;
+    m.note = e.target.value.trim();
+    saveMarkers(sid, all);
+  } else if (e.target.matches?.("select.translate")) {
+    const lang = e.target.value; const src = e.target.dataset.source; e.target.value = "";
+    if (lang) requestOutput(`vertaal_${src}_${lang}`, true);
+  }
+});
+$("tab-panel").addEventListener("keydown", e => {
+  if (e.target.matches?.(".marker-note") && e.key === "Enter") { e.preventDefault(); e.target.blur(); return; } if (e.target.matches?.(".txt") && e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
 
 // ── output tabs ─────────────────────────────────────────────────────
 const DESCRIPTIONS = {
@@ -514,6 +607,10 @@ function renderOutput(kind) {
     panel.innerHTML = `<div class="output-empty"><h3>${escapeHtml(label)}</h3><p class="error">${escapeHtml(out.error || "Uitwerken mislukt.")}</p><button type="button" class="primary" data-act="make" data-kind="${escapeHtml(kind)}">Opnieuw proberen</button></div>`;
     return;
   }
+  if (s.access === "viewer") {
+    panel.innerHTML = out?.text ? `<div class="output-toolbar"><button type="button" class="secondary" data-act="copy">Kopieer</button><button type="button" class="secondary" data-act="word" data-kind="${escapeHtml(kind)}">Word</button></div><article class="doc">${renderMarkdown(out.text)}</article>` : `<p class="muted">Niet beschikbaar.</p>`;
+    return;
+  }
   const stale = state.recSessionId === s.id || (out.generatedAt && s.updatedAt && s.chunks?.done && out.generatedAt < (s.finishedAt || 0));
   panel.innerHTML = `<div class="output-toolbar">
       ${out.edited ? `<span class="pill">Handmatig aangepast</span>` : ""}
@@ -521,12 +618,19 @@ function renderOutput(kind) {
       <button type="button" class="secondary" data-act="edit">Bewerk</button>
       <button type="button" class="secondary" data-act="word" data-kind="${escapeHtml(kind)}">Word</button>
       <button type="button" class="secondary" data-act="make" data-kind="${escapeHtml(kind)}">${stale ? "Bijwerken" : "Opnieuw maken"}</button>
+      ${out.translate ? "" : translateMenu(kind)}
     </div><article class="doc">${renderMarkdown(out.text)}</article>`;
 }
 $("tab-panel").addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
   const act = b.dataset.act; const kind = state.tab;
   if (b.classList.contains("ts-link")) { jumpTo(b.dataset.ts); return; }
+  if (b.dataset.markerDel) {
+    const sid = state.currentId;
+    state.localMarkers = state.localMarkers.filter(m => m.id !== b.dataset.markerDel);
+    saveMarkers(sid, serverMarkers(sid).filter(m => m.id !== b.dataset.markerDel));
+    return;
+  }
   if (b.id === "tr-copy") { const text = state.current.segments.map(s => s.text).join("\n"); await navigator.clipboard.writeText(text).then(() => toast("Tekst gekopieerd")).catch(() => toast("Kopiëren lukte niet")); return; }
   if (act === "make") {
     if (state.current.outputs?.[kind]?.edited && !(await confirmDialog("Opnieuw maken?", "Je handmatige wijzigingen gaan verloren.", "Opnieuw maken"))) return;
@@ -548,6 +652,17 @@ $("tab-panel").addEventListener("click", async e => {
   } else if (act === "word") { download("docx", `${b.dataset.kind}`); }
   else if (b.dataset.q) { askQuestion(b.dataset.q); }
 });
+function translateMenu(source) {
+  if (source === "vraag") return "";
+  return `<select class="translate secondary" data-source="${escapeHtml(source)}" aria-label="Vertalen"><option value="">Vertaal…</option>${Object.entries(TRANSLATE_TO).map(([k, v]) => `<option value="${k}">naar het ${v}</option>`).join("")}</select>`;
+}
+async function requestOutput(kind, open) {
+  try {
+    const { session } = await api.output(state.currentId, kind, {}); state.current = session;
+    if (open) state.tab = kind;
+    renderTabs(); renderTab(); schedulePoll(1500);
+  } catch (err) { toast(errorMessage(err)); }
+}
 function jumpTo(ts) {
   const parts = ts.split(":").map(Number); const ms = (parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : parts[0] * 60 + parts[1]) * 1000;
   state.tab = "transcript"; renderTabs(); renderTab();
@@ -586,7 +701,7 @@ async function askQuestion(q) {
 
 // ── title, details, export, delete ──────────────────────────────────
 function editTitle() {
-  const h = $("s-title"); if (h.querySelector("input")) return;
+  const h = $("s-title"); if (h.querySelector("input") || state.current?.access === "viewer") return;
   const input = document.createElement("input"); input.type = "text"; input.className = "title-input"; input.value = state.current.title; input.maxLength = 140;
   h.textContent = ""; h.append(input); input.focus(); input.select();
   const done = async save => {
@@ -614,6 +729,131 @@ function download(format, only) {
   const ts = $("export-ts").checked ? "" : "&timestamps=0";
   const a = document.createElement("a"); a.href = api.exportUrl(state.currentId, format, include) + ts; a.rel = "noopener"; document.body.append(a); a.click(); a.remove();
 }
+// ── open in chat, share ─────────────────────────────────────────────
+// What "this" is: the output tab that is open, otherwise the notulen if
+// they exist, otherwise the transcript.
+function shareable() {
+  const s = state.current; const outs = s.outputs || {};
+  const pick = k => outs[k]?.status === "done" && outs[k].text ? { kind: k, label: outs[k].label || labelFor(k), text: outs[k].text, markdown: true } : null;
+  const fromTab = state.tab !== "transcript" && state.tab !== "vraag" ? pick(state.tab) : null;
+  if (fromTab) return fromTab;
+  if (state.tab !== "transcript") { const n = pick("notulen"); if (n) return n; }
+  return { kind: "transcriptie", label: "Transcriptie", text: s.segments.map(x => `[${fmtTime(x.start)}] ${x.text}`).join("\n"), markdown: false };
+}
+$("chat-btn").addEventListener("click", () => {
+  const s = state.current; if (!s?.segments.length) { toast("Er is nog geen tekst."); return; }
+  const what = shareable();
+  const which = what.kind === "transcriptie" ? "de transcriptie" : `de uitwerking "${what.label}"`;
+  const intro = `Hieronder staat ${which} van "${s.title}" (${fmtDate(s.createdAt)}). Gebruik dit als context voor mijn vragen.\n\nMijn vraag: \n\n"""\n${what.text}\n"""`;
+  try { storeTranscriptHandoff(intro); } catch { toast("Doorzetten lukte niet in deze browser."); return; }
+  location.href = "/c/new";
+});
+$("share-btn").addEventListener("click", e => {
+  e.stopPropagation();
+  const open = $("share-menu").hidden;
+  if (open) {
+    const what = shareable();
+    $("share-what").textContent = `Deelt: ${what.label}`;
+    $("share-people").hidden = state.current.access === "viewer";
+    let canFiles = false;
+    try { canFiles = Boolean(navigator.canShare && navigator.canShare({ files: [new File([""], "x.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" })] })); } catch { canFiles = false; }
+    $("share-native").hidden = !canFiles;
+  }
+  $("share-menu").hidden = !open; $("share-btn").setAttribute("aria-expanded", String(open));
+});
+document.addEventListener("click", e => { if (!e.target.closest(".menu")) { $("share-menu").hidden = true; $("share-btn").setAttribute("aria-expanded", "false"); } });
+async function copyRich(what) {
+  try {
+    const html = what.markdown ? renderMarkdown(what.text) : `<pre>${escapeHtml(what.text)}</pre>`;
+    await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([html], { type: "text/html" }), "text/plain": new Blob([what.text], { type: "text/plain" }) })]);
+    return true;
+  } catch { return navigator.clipboard.writeText(what.text).then(() => true, () => false); }
+}
+function emailsIn(text) { return [...new Set((text || "").match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || [])].slice(0, 30); }
+$("share-menu").addEventListener("click", async e => {
+  const b = e.target.closest("[data-share]"); if (!b) return;
+  $("share-menu").hidden = true;
+  const s = state.current; const what = shareable();
+  const subject = `${what.label}: ${s.title}`;
+  const footer = "(Gemaakt met AI op basis van een opname; controleer de inhoud.)";
+  if (b.dataset.share === "people") { openPeopleDialog(); return; }
+  if (b.dataset.share === "mail") {
+    // Mail links have a length limit. Long text goes via the clipboard,
+    // with its layout, so it can be pasted into the mail.
+    const plain = what.text.replace(/\*\*/g, "");
+    const short = plain.length <= 1500;
+    if (!short) await copyRich(what);
+    const body = short ? `${plain}\n\n${footer}` : `(Plak hier de ${what.label.toLowerCase()}: Ctrl+V of Cmd+V. De tekst staat al op je klembord.)\n\n${footer}`;
+    location.href = `mailto:${emailsIn(s.attendees).join(",")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    if (!short) toast("De tekst staat op je klembord. Plak hem in de mail.", 6000);
+  } else if (b.dataset.share === "copy") {
+    toast((await copyRich(what)) ? "Gekopieerd. Plakken in Word, Outlook of Teams behoudt de opmaak." : "Kopiëren lukte niet");
+  } else if (b.dataset.share === "word") {
+    download("docx", what.kind);
+  } else if (b.dataset.share === "native") {
+    try {
+      const res = await fetch(api.exportUrl(state.currentId, "docx", what.kind), { credentials: "include" });
+      if (!res.ok) throw new Error("export");
+      const name = `${s.title.replace(/[^\w\- ]+/g, "").trim() || "transcriptie"}.docx`;
+      const file = new File([await res.blob()], name, { type: res.headers.get("Content-Type") || "application/octet-stream" });
+      await navigator.share({ files: [file], title: subject });
+    } catch (err) { if (err?.name !== "AbortError") toast("Delen lukte niet. Download het Word-bestand en voeg het toe."); }
+  }
+});
+
+// ── share with colleagues ───────────────────────────────────────────
+let peopleDraft = [];
+let peopleTimer = 0;
+function renderChosen() {
+  $("people-chosen").innerHTML = peopleDraft.length
+    ? peopleDraft.map(p => `<li><span>${escapeHtml(p.name || p.email || p.id)}${p.email && p.name ? ` <small class="muted">${escapeHtml(p.email)}</small>` : ""}</span><button type="button" class="link" data-unshare="${escapeHtml(p.id)}" aria-label="${escapeHtml(`Delen met ${p.name || p.email} intrekken`)}">Intrekken</button></li>`).join("")
+    : `<li class="muted small">Nog met niemand persoonlijk gedeeld.</li>`;
+}
+function openPeopleDialog() {
+  const sh = state.current.shares || { public: false, scope: "all", users: [] };
+  peopleDraft = (sh.users || []).map(u => ({ ...u }));
+  $("people-public").checked = Boolean(sh.public);
+  $("people-scope").value = sh.scope || "all";
+  $("people-search").value = ""; $("people-results").innerHTML = ""; $("people-hint").textContent = "Typ minstens 2 tekens.";
+  renderChosen();
+  $("people-dialog").showModal();
+  $("people-search").focus();
+}
+$("people-search").addEventListener("input", () => {
+  clearTimeout(peopleTimer);
+  const q = $("people-search").value.trim();
+  if (q.length < 2) { $("people-results").innerHTML = ""; $("people-hint").textContent = "Typ minstens 2 tekens."; return; }
+  peopleTimer = setTimeout(async () => {
+    try {
+      const people = (await api.searchPeople(q)).filter(p => p.id !== state.config?.user?.id);
+      if ($("people-search").value.trim() !== q) return;
+      $("people-hint").textContent = people.length ? `${people.length} gevonden. Kies wie je wilt toevoegen.` : "Niemand gevonden.";
+      $("people-results").innerHTML = people.map(p => `<li><button type="button" class="person" data-person='${escapeHtml(JSON.stringify(p))}' ${peopleDraft.some(x => x.id === p.id) ? "disabled" : ""}><strong>${escapeHtml(p.name || p.email)}</strong>${p.email ? ` <small>${escapeHtml(p.email)}</small>` : ""}</button></li>`).join("");
+    } catch (e) { $("people-hint").textContent = errorMessage(e); }
+  }, 250);
+});
+$("people-results").addEventListener("click", e => {
+  const b = e.target.closest("[data-person]"); if (!b) return;
+  const p = JSON.parse(b.dataset.person);
+  if (!peopleDraft.some(x => x.id === p.id)) peopleDraft.push(p);
+  b.disabled = true; renderChosen();
+  toast(`${p.name || p.email} toegevoegd. Klik op Opslaan om te delen.`);
+});
+$("people-chosen").addEventListener("click", e => {
+  const b = e.target.closest("[data-unshare]"); if (!b) return;
+  peopleDraft = peopleDraft.filter(p => p.id !== b.dataset.unshare); renderChosen();
+});
+$("people-form").addEventListener("submit", async e => {
+  if (e.submitter?.value !== "save") return;
+  e.preventDefault();
+  try {
+    const { session } = await api.setShares(state.currentId, { public: $("people-public").checked, scope: $("people-scope").value, users: peopleDraft });
+    state.current = session; $("people-dialog").close(); renderSession(); refreshHistory();
+    const n = session.shares.users.length;
+    toast(session.shares.public ? "Iedereen in LAICA kan dit nu bekijken." : n ? `Gedeeld met ${n} collega${n === 1 ? "" : "'s"}.` : "Niet meer gedeeld.");
+  } catch (err) { toast(errorMessage(err)); }
+});
+
 $("delete-btn").addEventListener("click", async () => {
   const live = state.recSessionId === state.currentId;
   if (!(await confirmDialog("Transcriptie verwijderen?", `"${state.current.title}" en alle uitwerkingen worden definitief verwijderd.${live ? " De opname wordt gestopt." : ""}`))) return;

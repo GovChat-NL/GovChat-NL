@@ -119,7 +119,30 @@ function splitForModel(text, maxChars) {
 }
 
 // instruction: the (possibly user- or admin-adjusted) template text.
-function messagesFor(instruction, transcript, { title, question, context, attendees, agenda, vocabulary, date, history } = {}) {
+// Translations are outputs with the id vertaal_<source>_<language>.
+const TRANSLATION_LANGUAGES = { en: 'Engels', de: 'Duits', fr: 'Frans', nl: 'Nederlands', es: 'Spaans', pl: 'Pools', ar: 'Arabisch', uk: 'Oekraïens', tr: 'Turks' };
+const TRANSLATION_TARGET = { en: 'English', de: 'German (Deutsch)', fr: 'French (français)', nl: 'Dutch (Nederlands)', es: 'Spanish (español)', pl: 'Polish (polski)', ar: 'Arabic', uk: 'Ukrainian', tr: 'Turkish' };
+function parseTranslationKind(id) {
+  const m = /^vertaal_([a-z0-9-]{1,40})_([a-z]{2})$/.exec(String(id || ''));
+  if (!m || !TRANSLATION_LANGUAGES[m[2]] || m[1] === 'vraag' || m[1].startsWith('vertaal')) return null;
+  return { source: m[1], language: m[2] };
+}
+function translationInstruction(language) {
+  return `Vertaal de tekst naar het ${TRANSLATION_LANGUAGES[language]}.`;
+}
+function translationMessages(language, text, vocabulary) {
+  return [
+    { role: 'system', content: `Translate the user's text into ${TRANSLATION_TARGET[language]}. Translate everything, completely and faithfully: add nothing, leave nothing out, do not summarize. Keep the Markdown structure, tables, timestamps such as [12:34] and speaker labels exactly as they are. Keep names of people, places and organisations as they are.${vocabulary ? ` Spelling of names and terms: ${vocabulary}.` : ''} Output only the translation.` },
+    { role: 'user', content: text },
+  ];
+}
+
+const MARKER_LABELS = { besluit: 'Besluit', actie: 'Actiepunt', belangrijk: 'Belangrijk' };
+function markerLines(markers) {
+  return (markers || []).slice(0, 200).map(m => `[${formatTime(m.atMs)}] ${MARKER_LABELS[m.kind] || 'Belangrijk'}${m.note ? `: ${m.note}` : ''}`).join('\n');
+}
+
+function messagesFor(instruction, transcript, { title, question, context, attendees, agenda, vocabulary, date, history, markers } = {}) {
   const system = `${BASE_RULES}\n\n${instruction}`;
   const header = [
     title ? `Titel: ${title}` : '',
@@ -128,6 +151,7 @@ function messagesFor(instruction, transcript, { title, question, context, attend
     agenda ? `Agenda (opgegeven door gebruiker):\n${agenda}` : '',
     vocabulary ? `Juiste schrijfwijze van namen en begrippen: ${vocabulary}` : '',
     context ? `Achtergrond van de gebruiker: ${context}` : '',
+    markers && markers.length ? `Momenten die de gebruiker tijdens de vergadering markeerde (neem deze zeker mee, op de juiste plek; het tijdstip is ongeveer het moment van markeren, kijk ook naar wat net daarvoor gezegd werd):\n${markerLines(markers)}` : '',
     history ? `Eerdere vragen en antwoorden in dit gesprek:\n${history}` : '',
     question ? `Vraag: ${question}` : '',
   ].filter(Boolean).join('\n');
@@ -146,4 +170,4 @@ function partialMessages(part, index, total) {
   ];
 }
 
-module.exports = { KINDS, TITLE_INSTRUCTION, BASE_RULES, formatTime, transcriptForModel, splitForModel, messagesFor, partialMessages };
+module.exports = { KINDS, TITLE_INSTRUCTION, BASE_RULES, formatTime, transcriptForModel, splitForModel, messagesFor, partialMessages, TRANSLATION_LANGUAGES, parseTranslationKind, translationInstruction, translationMessages, markerLines };
