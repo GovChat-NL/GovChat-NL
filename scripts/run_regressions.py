@@ -30,6 +30,7 @@ FILES.update({"docker-compose.document-library.yml", "docker-compose.document-li
               "services/document-library/README.md", "UPGRADE.md", "docs/configurable-manual.md",
               "docs/deployment-configuration.md", "docs/document-library-validation.md"})
 FILES.add(".env.settings-visibility.example")
+FILES.add("docker-compose.librechat-v0.8.9.yml")
 # Permit this change set before the maintainer's first commit, not arbitrary untracked files.
 NEW_FILES = {"scripts/librechat_release.py", "scripts/librechat-release-pin.js", "scripts/run_regressions.py",
              "tests/test_librechat_release.py", "tests/test_regression_runner.py", "tests/librechat-release-pin.test.js",
