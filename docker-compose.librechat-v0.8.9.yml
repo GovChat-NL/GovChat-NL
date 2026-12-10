@@ -1,0 +1,37 @@
+# Opt-in overlay: LibreChat v0.8.9 with chat projects (project instructions and
+# project files) for chats that run through the n8n orchestrator.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.librechat-v0.8.9.yml up -d
+#
+# The default stack stays on the pinned v0.8.8. See docs/librechat-v0.8.9-projects.md.
+services:
+  librechat:
+    image: ${LIBRECHAT_V089_IMAGE:-registry.librechat.ai/librechat-ai/librechat:v0.8.9}
+    environment:
+      GOVCHAT_PROJECT_CONTEXT_ENABLED: "true"
+      # Custom bridge endpoints whose chats get project context (comma separated).
+      GOVCHAT_PROJECT_CONTEXT_ENDPOINTS: ${GOVCHAT_PROJECT_CONTEXT_ENDPOINTS:-govchat-orchestrator}
+      # Upper bound for instructions plus file text per turn, in characters.
+      GOVCHAT_PROJECT_CONTEXT_MAX_CHARS: ${GOVCHAT_PROJECT_CONTEXT_MAX_CHARS:-60000}
+      GOVCHAT_PROJECT_CONTEXT_MAX_FILES: ${GOVCHAT_PROJECT_CONTEXT_MAX_FILES:-25}
+      # RAG API for embedded (file search) project files. Empty uses RAG_API_URL.
+      # Set it when RAG_API_URL points at the text-only Tika extractor.
+      GOVCHAT_PROJECT_CONTEXT_RAG_URL: ${GOVCHAT_PROJECT_CONTEXT_RAG_URL:-}
+
+  # The retention worker must run the same LibreChat image as the app.
+  govchat-retention:
+    image: ${LIBRECHAT_V089_IMAGE:-registry.librechat.ai/librechat-ai/librechat:v0.8.9}
+
+  n8n-openai-bridge:
+    environment:
+      GOVCHAT_PROJECT_CONTEXT_ENABLED: "true"
+
+  n8n:
+    environment:
+      N8N_PROJECT_CONTEXT_URL: http://librechat:3092/project-context
+      N8N_PROJECT_CONTEXT_MAX_CHARS: ${GOVCHAT_PROJECT_CONTEXT_MAX_CHARS:-60000}
+
+  n8n-runners:
+    environment:
+      N8N_PROJECT_CONTEXT_URL: http://librechat:3092/project-context
+      N8N_PROJECT_CONTEXT_MAX_CHARS: ${GOVCHAT_PROJECT_CONTEXT_MAX_CHARS:-60000}

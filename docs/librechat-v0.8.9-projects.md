@@ -1,0 +1,114 @@
+# LibreChat v0.8.9: projectinstructies en projectbestanden via n8n (opt-in)
+
+De standaardstack blijft op de gepinde **v0.8.8**. Met de overlay
+[`docker-compose.librechat-v0.8.9.yml`](../docker-compose.librechat-v0.8.9.yml) draait
+LibreChat op v0.8.9 en werken de **projecten** van v0.8.9 ook voor chats die via de
+n8n-orchestrator lopen.
+
+```sh
+docker compose -f docker-compose.yml -f docker-compose.librechat-v0.8.9.yml up -d
+# terug naar v0.8.8: start opnieuw zonder de overlay
+docker compose -f docker-compose.yml up -d
+```
+
+## Waarom dit niet vanzelf werkt
+
+LibreChat v0.8.9 voegt de projectinstructies toe aan de systeemprompt van het model en
+maakt projectbestanden alleen bereikbaar via zijn eigen `file_search`-tool. Bij GovChat is
+het "model" de n8n-orchestrator achter de bridge:
+
+- de bridge stuurt de systeemprompt apart mee, maar de orchestrator gebruikt bewust
+  alleen de masterprompt van de organisatie, dus de projectinstructies vallen weg;
+- n8n voert de LibreChat-tools niet uit, dus `file_search` op projectbestanden gebeurt nooit.
+
+## Hoe het nu werkt
+
+```
+LibreChat (v0.8.9)                 bridge                     n8n orchestrator
+ config-middleware                  header → payload           Load Project Context
+ ├─ bepaalt project van de beurt     govchatProjectGrant  ───►  POST librechat:3092/project-context
+ └─ zet header X-GovChat-Project-                                ◄── instructies + bestandsinhoud
+    Context (ondertekende grant)                               systeemprompt += [PROJECTCONTEXT]
+```
+
+1. **LibreChat** ([preload](../scripts/librechat-project-context-preload.js),
+   [logica](../scripts/librechat-project-context.js)): voor chats naar
+   `govchat-orchestrator` bepaalt de config-middleware het project met dezelfde regel als
+   LibreChat zelf: een opgeslagen gesprek is leidend, een nieuw gesprek gebruikt het gekozen
+   project. Op een kopie van de endpointconfiguratie van dát verzoek komt de header
+   `X-GovChat-Project-Context`: een grant met gebruiker, project en vervaltijd (15 minuten),
+   ondertekend met een sleutel afgeleid van `JWT_SECRET`. De gedeelde configuratie wordt niet
+   gewijzigd en een header uit de configuratie zelf wordt altijd verwijderd.
+2. **Bridge** ([preload](../scripts/bridge-project-context-preload.js)): zet alleen die header
+   door als `govchatProjectGrant` in de n8n-payload. Een grant in de requestbody wordt genegeerd
+   en de header wordt in logs gemaskeerd.
+3. **n8n** ([Code-node](../scripts/n8n-project-context.js), ingevoegd vóór
+   *Extract Document Context* door [de applicator](../scripts/orchestrator-project-workflow.js)):
+   wisselt de grant met het interne token (`CRAWLER_INTERNAL_TOKEN`) in bij de private
+   LibreChat-listener op poort 3092 (alleen op het Compose-netwerk, geen hostpoort). De listener
+   controleert handtekening, vervaltijd en dat de gebruiker van de grant gelijk is aan de
+   gebruiker van de beurt, en leest alleen projecten en bestanden van die gebruiker.
+4. Het resultaat komt als blok `[PROJECTCONTEXT]` achter de organisatiemasterprompt van beide
+   agents (extern en intern). Projectinstructies zijn daarin expliciet ondergeschikt aan de
+   organisatie-, veiligheids- en toolregels; bestandsinhoud is brondata, geen instructie.
+
+Zonder grant (elke beurt op v0.8.8, en chats buiten een project) doet de node niets.
+
+## Projectbestanden
+
+LibreChat v0.8.9 accepteert in een project alleen bestanden die voor *file search* zijn
+geüpload (`embedded`). Per bestand:
+
+| Bestand | Wat de orchestrator krijgt |
+|---|---|
+| Heeft opgeslagen tekst (bijvoorbeeld via de Tika-uploadroute) | de tekst, tot de limiet |
+| Alleen embeddings | de 5 meest relevante fragmenten voor de huidige vraag, via de RAG API (`/query`, met een kortlevend LibreChat-token van de gebruiker) |
+| Verlopen, van een ander, verwijderd of RAG-fout | alleen de naam, als "niet beschikbaar" |
+
+Voor fragmenten is een RAG API nodig (Compose-profiel `rag`, of de native RAG uit PR #117).
+Wijst `RAG_API_URL` naar de Tika-extractor, die geen `/query` heeft, zet dan
+`GOVCHAT_PROJECT_CONTEXT_RAG_URL` op de echte RAG API.
+
+## Instellingen
+
+| Variabele | Standaard | Betekenis |
+|---|---|---|
+| `GOVCHAT_PROJECT_CONTEXT_ENDPOINTS` | `govchat-orchestrator` | Bridge-endpoints die projectcontext krijgen (komma's) |
+| `GOVCHAT_PROJECT_CONTEXT_MAX_CHARS` | `60000` | Maximum tekens voor instructies plus bestanden per beurt (plafond 400.000) |
+| `GOVCHAT_PROJECT_CONTEXT_MAX_FILES` | `25` | Maximum aantal projectbestanden per beurt |
+| `GOVCHAT_PROJECT_CONTEXT_RAG_URL` | leeg (`RAG_API_URL`) | RAG API voor fragmenten uit embedded bestanden |
+| `LIBRECHAT_V089_IMAGE` | `registry.librechat.ai/librechat-ai/librechat:v0.8.9` | Image voor app en retentieworker |
+
+Een groter maximum kost meer tokens en kan de modelcontext vullen.
+
+## Foutgedrag
+
+Krijgt n8n een grant maar kan het de context niet laden, dan beantwoordt de orchestrator de
+vraag niet en meldt hij `PROJECT_CONTEXT_NOT_CONFIGURED`, `PROJECT_CONTEXT_UNREACHABLE`,
+`PROJECT_CONTEXT_FORBIDDEN` of `PROJECT_CONTEXT_UNAVAILABLE`. Zo antwoordt de agent nooit
+alsof de projectinstructies niet bestaan. Kan LibreChat het project niet bepalen (database
+niet bereikbaar), dan faalt het chatverzoek met "Project context unavailable".
+
+## Ook in deze wijziging
+
+- De handleiding-preload wikkelt LibreChat's config-middleware. Die wrapper liet de extra
+  exports `strictConfigMiddleware` en `loadStreamKeepaliveMs` van v0.8.9 vallen, waardoor
+  routeregistratie bij opstarten faalt. De wrapper neemt ze nu over.
+- De bestaande preloads (toolevents, Tika-uploadguard) zijn op hun bronankers gecontroleerd
+  tegen de v0.8.9-broncode.
+
+## Testen
+
+```sh
+node --test tests/project-context.test.js
+python3 -m pytest tests/test_librechat_v089_projects.py
+```
+
+De bridge-test draait tegen de echte bridge in de regressierunner (of lokaal met
+`GOVCHAT_BRIDGE_SRC=<bridge>/src`). Een browsertest met een echte v0.8.9-container, SSO en een
+project met instructies en bestanden is nog niet gedaan; doe die op DEV vóór productie:
+
+1. Maak een project met een instructie die zichtbaar is in elk antwoord (bijvoorbeeld "eindig
+   elk antwoord met PROJECTTEST") en een bestand met een uniek feit.
+2. Start een nieuwe chat in het project met `govchat-orchestrator` en vraag naar het feit.
+3. Controleer een tweede beurt, een chat buiten het project, en een tweede gebruiker.
