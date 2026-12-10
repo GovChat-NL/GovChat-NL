@@ -12500,7 +12500,7 @@
     {
       "origin": "repo",
       "path": "services/openbesluitvorming-nightly/controller.py",
-      "sha256": "32b6f69615b0375c80498f72b5c188c8bf6be4badd9aea37a2dd77cca891ddba",
+      "sha256": "8fa43a40292c274a6f2a19219c53a294d906956782a0b14426d46564a4d95165",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -12508,6 +12508,13 @@
       "origin": "repo",
       "path": "services/openbesluitvorming-nightly/history.py",
       "sha256": "c35c3fe37fca65d4aadee812487d9023163bcf49e7a9898316a6b596efd2d732",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
+      "path": "services/openbesluitvorming-nightly/host_runtime.py",
+      "sha256": "c8e356245bccdaa90c70ffa0da4ebf8c592db791ee54e593690bbb26e525a8be",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },

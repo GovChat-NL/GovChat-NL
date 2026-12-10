@@ -4,11 +4,13 @@ import copy
 import json
 import itertools
 import sqlite3
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'services/openbesluitvorming-ingest'))
 import observation
 import test_openbesluitvorming_refresh as refresh_tests
 from test_openbesluitvorming_ingest import obv, RECORDS, Encoder

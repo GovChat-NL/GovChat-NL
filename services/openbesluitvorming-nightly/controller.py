@@ -139,6 +139,19 @@ class Ledger:
         with self.connect() as db:
             return [dict(row) for row in db.execute('SELECT * FROM jobs ORDER BY started_at DESC LIMIT 30')]
 
+    def fail_dispatch(self, claim):
+        """Account only for this unobserved OBV claim; never reclaim or reset."""
+        if claim.get('source') != 'openbesluitvorming' or claim.get('claimed') is not True:
+            return False
+        with self.connect() as db:
+            changed = db.execute("""UPDATE jobs SET status='error',ended_at=?,summary=?
+                WHERE source='openbesluitvorming' AND day=? AND owner=?
+                AND status='running' AND observation_id IS NULL""",
+                (dt.datetime.now(dt.timezone.utc).isoformat(),
+                 json.dumps({'complete': False, 'error_code': 'worker_dispatch_not_started'}),
+                 claim['day'], claim['owner'])).rowcount
+        return changed == 1
+
     def recover_worker(self):
         # This process owns the only OBV background thread. A restart kills it;
         # the worker's kernel lock and SQLite checkpoints make next-day resume safe.
@@ -162,13 +175,31 @@ def checkpoint(state):
         return result
 
 
-def run_worker(ledger, claim, state):
+def run_worker(ledger, claim, state, *, before_work=None, host_bounded=False):
     from worker import Worker, lock, bounded_setting
+
+    def setting(name, default, maximum, host_maximum):
+        value = bounded_setting(name, default, 1, maximum)
+        return min(value, host_maximum) if host_bounded else value
+
+    def execution_settings():
+        return (setting('OBV_NIGHTLY_MAX_DOCUMENTS', 500, 10000, 1),
+                setting('OBV_NIGHTLY_MAX_PAGES', 500, 2000, 1),
+                bounded_setting('OBV_NIGHTLY_PAGE_SIZE', 100, 1, 100),
+                setting('OBV_WORKERS', 2, 4, 1),
+                bounded_setting('OBV_NIGHTLY_INVENTORY_SECONDS', 300, 1, 3600),
+                bounded_setting('OBV_NIGHTLY_PROCESSING_SECONDS', 1800, 1, 21600))
+
     summary = {}
     status = 'error'
     try:
         # Held across refresh AND processing, not just each separate CLI command.
         with lock(Path(state)):
+            if before_work is not None:
+                before_work('worker_start')
+            # Host limits are validated before any worker/refresh mutation.
+            # Standalone retains its existing validation point before execute.
+            settings = execution_settings() if host_bounded else None
             before = checkpoint(state)
             worker = Worker(state)
             completed_call = False
@@ -180,17 +211,17 @@ def run_worker(ledger, claim, state):
                 ledger.observe(claim, session_id)
                 begin(worker, session_id, RUN_ID, dt.datetime.now(dt.timezone.utc).isoformat())
                 if before['snapshot_complete'] and before['refresh_phase'] != 'inventory':
+                    if before_work is not None:
+                        before_work('refresh')
                     worker.refresh(RUN_ID, approve=True)
                 # Inventory always has its own budget, before queue processing.
                 # Incomplete snapshots resume; complete ones permit fresh discovery
                 # even when retry/pending work remains from the previous generation.
-                result = worker.execute(RUN_ID,
-                                        bounded_setting('OBV_NIGHTLY_MAX_DOCUMENTS', 500, 1, 10000),
-                                        bounded_setting('OBV_NIGHTLY_MAX_PAGES', 500, 1, 2000),
-                                        bounded_setting('OBV_NIGHTLY_PAGE_SIZE', 100, 1, 100), True,
-                                        bounded_setting('OBV_WORKERS', 2, 1, 4),
-                                        inventory_seconds=bounded_setting('OBV_NIGHTLY_INVENTORY_SECONDS', 300, 1, 3600),
-                                        processing_seconds=bounded_setting('OBV_NIGHTLY_PROCESSING_SECONDS', 1800, 1, 21600))
+                if before_work is not None:
+                    before_work('execute')
+                documents, pages, page_size, workers, inventory_seconds, processing_seconds = settings or execution_settings()
+                result = worker.execute(RUN_ID, documents, pages, page_size, True, workers,
+                                        inventory_seconds=inventory_seconds, processing_seconds=processing_seconds)
                 completed_call = True
                 run = result['runs'][0]
                 summary = {key: run.get(key) for key in ('id', 'collection', 'generation', 'refresh_phase', 'snapshot_complete', 'counts', 'complete', 'audit')}
@@ -235,6 +266,41 @@ def run_worker(ledger, claim, state):
         summary['error_type'] = type(exc).__name__
     ledger.finish('openbesluitvorming', claim['day'], claim['owner'], status, summary)
     print(json.dumps({'event': 'nightly_finished', 'source': 'openbesluitvorming', 'status': status, 'summary': summary}), flush=True)
+
+
+def dispatch_worker(ledger, claim, state):
+    """Cancel entry on start failure, or preserve an already-entered worker.
+
+    Thread.start failure alone does not prove non-start. This local barrier
+    excludes worker execution even when the OS thread enters after cancellation.
+    No recovery, historical reconciliation, reset or replay is performed.
+    """
+    entry_lock = threading.Lock()
+    entered = cancelled = False
+
+    def target():
+        nonlocal entered
+        with entry_lock:
+            if cancelled:
+                return
+            entered = True
+        run_worker(ledger, claim, state)
+
+    try:
+        threading.Thread(target=target, daemon=True).start()
+        return True
+    except Exception:
+        with entry_lock:
+            if entered:
+                return False
+            cancelled = True
+        try:
+            ledger.fail_dispatch(claim)
+        except Exception:
+            # Failed durable accounting preserves the claim conservatively.
+            # No private exception text, retry, reset or successful response.
+            pass
+        return False
 
 
 class BoundedHTTPServer(ThreadingHTTPServer):
@@ -354,7 +420,8 @@ class Handler(BaseHTTPRequestHandler):
                     checkpoint(self.server.state)
                 claim = self.server.ledger.claim(source, body['owner'], dt.datetime.now(dt.timezone.utc))
                 if claim['claimed'] and source == 'openbesluitvorming':
-                    threading.Thread(target=run_worker, args=(self.server.ledger, claim, self.server.state), daemon=True).start()
+                    if not dispatch_worker(self.server.ledger, claim, self.server.state):
+                        return self.reply(503, {'error': 'controller_unavailable'})
                 return self.reply(200, claim)
             if self.path == '/start/topdesk':
                 if set(body) != {'day', 'owner'}:

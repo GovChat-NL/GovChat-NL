@@ -48,6 +48,9 @@ NEW_FILES.update({"scripts/manual-request-authority.js", "scripts/librechat-manu
                    "tests/manual/invocation-authority.test.js",
                     "tests/n8n-bridge-manual-context.test.js", "tests/orchestrator/n8n-manual-integration.test.js"})
 NEW_FILES.add("tests/document_library/test_full_read.py")
+NEW_FILES.update({"services/openbesluitvorming-nightly/host_runtime.py",
+                  "services/openbesluitvorming-nightly/HOST-RUNTIME.md",
+                  "tests/agents/test_openbesluitvorming_host_runtime.py"})
 NEW_FILES.update({"scripts/apply-settings-visibility.js", "scripts/settings-visibility.js",
                   "scripts/settings-catalog.json", "scripts/build-settings-catalog.cjs",
                   "tests/settings-visibility.test.js", "tests/settings-visibility-runtime.test.js",
@@ -178,6 +181,10 @@ def execute_suite(source, offline=False):
     # changing the scope of unrelated legacy agent suites.
     run([sys.executable, "-m", "unittest", "discover", "-s", "tests/agents",
          "-p", "test_openbesluitvorming_nightly.py", "-v"], source)
+    for pattern in ("test_openbesluitvorming_host_runtime.py", "test_openbesluitvorming_ingest.py",
+                    "test_openbesluitvorming_refresh.py", "test_openbesluitvorming_observation.py"):
+        run([sys.executable, "-m", "unittest", "discover", "-s", "tests/agents",
+             "-p", pattern, "-v"], source)
     # Stdlib-only synthetic backend suite, not the opt-in Docker runtime harness.
     run([sys.executable, "-m", "unittest", "discover", "-s", "tests/document_library", "-v"], source)
     if offline:

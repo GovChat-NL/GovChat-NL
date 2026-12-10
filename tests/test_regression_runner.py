@@ -46,6 +46,11 @@ class RunnerTests(unittest.TestCase):
         setup = source[start:branch]
         self.assertIn('"tests/agents"', setup)
         self.assertIn('"test_openbesluitvorming_nightly.py"', setup)
+        for pattern in ('test_openbesluitvorming_host_runtime.py', 'test_openbesluitvorming_ingest.py',
+                        'test_openbesluitvorming_refresh.py', 'test_openbesluitvorming_observation.py'):
+            self.assertIn('"' + pattern + '"', setup)
+        self.assertIn('services/openbesluitvorming-nightly/host_runtime.py', runner.NEW_FILES)
+        self.assertIn('tests/agents/test_openbesluitvorming_host_runtime.py', runner.NEW_FILES)
 
     def test_source_suite_includes_policy_and_start_page_regressions(self):
         args = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS)

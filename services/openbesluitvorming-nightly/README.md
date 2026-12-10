@@ -212,3 +212,14 @@ Gericht: Python discovery onder `tests/agents` voor
 tests/manual/ingest-history.test.js`. Fixtures bewijzen migratie, DST/ownership/
 recovery, unieke sessiesuccessen, retry/failure-semantiek, atomaire journaling,
 snapshotdelta, auth/readtoken-isolatie, redactie, grenzen, timeouts en menu/wiring.
+
+## Host-runtime admission
+
+See [host admission and dispatch failure accounting](HOST-RUNTIME.md).
+This optional adapter is no-authorization hardening, not broker restart recovery.
+Installation rejects the current protected worker interface before wrapper or
+claim mutation. Replacing that controller with the source controller is not an
+integration path. A separate source dispatch fix records only proven non-start
+of a newly owned claim; it does not explain the missed production nights.
+Production integration and recovery remain blocked; no production deployment,
+activation, scoped grant, reset or replay is included.
