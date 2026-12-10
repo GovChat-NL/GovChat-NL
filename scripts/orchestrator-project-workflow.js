@@ -7,6 +7,7 @@ const { loadProjectContext } = require("./n8n-project-context");
 const NAME = "Load Project Context";
 const ID = "LoadProjectContext";
 const FIELD = "govchat_project_prompt";
+const LIBRECHAT_FIELD = "govchat_librechat_prompt";
 
 /**
  * Inserts the project context loader before document extraction and appends its
@@ -38,8 +39,12 @@ function applyProjectContext(workflow) {
 
   const options = agent.parameters.options ||= {};
   const message = String(options.systemMessage || "");
-  if (!message.includes(FIELD)) {
-    const rule = `(typeof $json.${FIELD} === 'string' ? $json.${FIELD} : '')`;
+  const field = (name) => `(typeof $json.${name} === 'string' ? $json.${name} : '')`;
+  const rule = `${field(LIBRECHAT_FIELD)} + ${field(FIELD)}`;
+  if (message.includes(field(FIELD)) && !message.includes(LIBRECHAT_FIELD)) {
+    // Upgrade the earlier project-only wrapper in place.
+    options.systemMessage = message.replace(`const rule = ${field(FIELD)};`, `const rule = ${rule};`);
+  } else if (!message.includes(FIELD)) {
     options.systemMessage = message.startsWith("={{")
       ? `={{ (() => { const message = (${message.slice(3, -2).trim()}); const marker = message.match(/\\n\\[govchat-stream-id:[^\\]]+\\]$/); const rule = ${rule}; return marker ? message.slice(0, -marker[0].length) + rule + marker[0] : message + rule; })() }}`
       : `={{ ${JSON.stringify(message)} + ${rule} }}`;
@@ -55,4 +60,4 @@ if (require.main === module) {
   applyProjectContext(Array.isArray(data) ? data[0] : data);
   fs.writeFileSync(filename, JSON.stringify(data, null, 2) + "\n");
 }
-module.exports = { applyProjectContext, NAME, ID, FIELD };
+module.exports = { applyProjectContext, NAME, ID, FIELD, LIBRECHAT_FIELD };

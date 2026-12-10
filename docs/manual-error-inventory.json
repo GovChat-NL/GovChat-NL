@@ -8162,12 +8162,12 @@
     {
       "origin": "repo",
       "path": "scripts/n8n-project-context.js",
-      "sha256": "1210c7616cb2abd479975e5a20777d296a1a933515430019a92de1f174d79eb5",
+      "sha256": "8bd42e985f2fceb13e8fa3356ca2202f1fb3f63db03d6b5ba92121f1562a9be4",
       "entries": [
         {
           "code": "PROJECT_CONTEXT_NOT_CONFIGURED",
           "message": "",
-          "line": 74,
+          "line": 106,
           "article": "err-project_context_not_configured",
           "disposition": "appendix",
           "reviewReason": "Optionele functie niet aangetoond.",
@@ -8177,7 +8177,7 @@
         {
           "code": "PROJECT_CONTEXT_UNREACHABLE",
           "message": "",
-          "line": 79,
+          "line": 111,
           "article": "err-project_context_unreachable",
           "disposition": "appendix",
           "reviewReason": "Optionele functie niet aangetoond.",
@@ -8187,7 +8187,7 @@
         {
           "code": "PROJECT_CONTEXT_FORBIDDEN",
           "message": "",
-          "line": 83,
+          "line": 115,
           "article": "err-project_context_forbidden",
           "disposition": "appendix",
           "reviewReason": "Optionele functie niet aangetoond.",
@@ -8197,7 +8197,7 @@
         {
           "code": "PROJECT_CONTEXT_UNAVAILABLE",
           "message": "",
-          "line": 83,
+          "line": 115,
           "article": "err-project_context_unavailable",
           "disposition": "appendix",
           "reviewReason": "Optionele functie niet aangetoond.",

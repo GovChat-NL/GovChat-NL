@@ -30,6 +30,7 @@ class LibreChatV089ProjectsTests(unittest.TestCase):
         self.assertNotIn("GOVCHAT_PROJECT_CONTEXT_ENABLED", services["librechat"]["environment"])
         self.assertNotIn("GOVCHAT_PROJECT_CONTEXT_ENABLED", services["n8n-openai-bridge"]["environment"])
         self.assertNotIn("N8N_PROJECT_CONTEXT_URL", services["n8n-runners"]["environment"])
+        self.assertNotIn("N8N_LIBRECHAT_SYSTEM_CONTEXT", services["n8n-runners"]["environment"])
         # The preloads are mounted read-only but stay inert without the flag.
         self.assertIn(LIBRECHAT_PRELOAD, services["librechat"]["environment"]["NODE_OPTIONS"])
         self.assertIn(BRIDGE_PRELOAD, services["n8n-openai-bridge"]["environment"]["NODE_OPTIONS"])
@@ -51,8 +52,10 @@ class LibreChatV089ProjectsTests(unittest.TestCase):
         self.assertEqual(services["n8n-openai-bridge"]["environment"]["GOVCHAT_PROJECT_CONTEXT_ENABLED"], "true")
         for name in ("n8n", "n8n-runners"):
             self.assertEqual(services[name]["environment"]["N8N_PROJECT_CONTEXT_URL"], "http://librechat:3092/project-context")
+            self.assertEqual(services[name]["environment"]["N8N_LIBRECHAT_SYSTEM_CONTEXT"], "true")
         allowed = json.loads((ROOT / "n8n/task-runners.json").read_text())["task-runners"][0]["allowed-env"]
         for name in ("N8N_PROJECT_CONTEXT_URL", "N8N_PROJECT_CONTEXT_MAX_CHARS", "N8N_PROJECT_CONTEXT_TIMEOUT_MS",
+                     "N8N_LIBRECHAT_SYSTEM_CONTEXT", "N8N_LIBRECHAT_SYSTEM_MAX_CHARS",
                      "CRAWLER_INTERNAL_TOKEN"):
             self.assertIn(name, allowed)
         self.assertNotIn("JWT_SECRET", allowed)
