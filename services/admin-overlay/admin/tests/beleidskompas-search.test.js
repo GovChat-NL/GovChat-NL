@@ -22,7 +22,7 @@ test("a search looks in the documents of the step and in those of the chat it is
   // For a substep, only the documents that substep uses.
   assert.equal((await search.searchStep("stap1", "Welke rol?", undefined, "1.2")).document_count, 1);
   assert.equal((await search.searchStep("stap2", "Welke rol?", "conv-1")).document_count, 1);
-  assert.deepEqual(searched, [["1", "2", "8"], ["1", "2"], ["1", "2"], ["8"]]);
+  assert.deepEqual(searched, [["1", "2", "8"], ["1", "2"], ["1", "2"], ["2"], ["8"]]);
 
   // Nothing to search in, an unknown step and an empty question.
   assert.deepEqual(await search.searchStep("stap2", "Welke rol?"), { document_count: 0, chunks: [] });
