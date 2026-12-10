@@ -12389,7 +12389,7 @@
     {
       "origin": "repo",
       "path": "services/openbesluitvorming-ingest/preview_links.py",
-      "sha256": "52a014aaeca40885b62a434bc7734dc53e9f6aaa430df8e74cbca1a06e172ed1",
+      "sha256": "9e8a670bbaf8368cd4436324c84245caf4233ae8e4cdd4455e52728d54a22149",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
