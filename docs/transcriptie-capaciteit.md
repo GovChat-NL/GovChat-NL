@@ -4,7 +4,7 @@ Gemeten op 10 december 2026 vanaf de lokale ontwikkelomgeving tegen de huidige s
 
 ## Meting
 
-**Opzet:** het testscript (`load-stt.js`) bootst N gelijktijdige live vergaderingen na:
+**Opzet:** het testscript `scripts/transcriptie-load-stt.js` (draait in de admin-container) bootst N gelijktijdige live vergaderingen na:
 
 - elke vergadering stuurt elke 20 seconden een fragment van 20 seconden echte Nederlandse vergaderspraak;
 - de belasting wordt stap voor stap opgevoerd, steeds 2 minuten per stap;
@@ -75,5 +75,5 @@ Deze stappen voert de beheerder van de Azure-omgeving uit. Claude past niets aan
 
 1. Zet in de schaalregel van de spraakserver `concurrentRequests` op 1 en `maxReplicas` op minimaal 6.
 2. Kies voor de pilot `minReplicas: 1` tijdens kantooruren, bijvoorbeeld met twee revisies of een geplande taak.
-3. Meet opnieuw met `load-stt.js` (stappen 1, 2, 4, 8 en 12). Herhaal de meting met een T4-profiel als dat beschikbaar is.
+3. Meet opnieuw met `scripts/transcriptie-load-stt.js` (stappen 1, 2, 4, 8 en 12). Herhaal de meting met een T4-profiel als dat beschikbaar is.
 4. Zet `TRANSCRIPTIE_STT_CONCURRENCY` gelijk aan het aantal verzoeken dat de spraakserver tegelijk aankan.
