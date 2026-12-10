@@ -20,7 +20,8 @@ const folded = new Set();
 
 export function renderFeedback(ctx) {
   const sections = [["answer", "Antwoordfeedback", renderAnswerFeedback(ctx)], ["general", "Algemene feedback", renderGeneralFeedback(ctx)]];
-  return { content: h("div", { class: "stack" }, sections.map(([key, title, part]) => section(key, title, part))) };
+  const exportLink = h("div", { class: "card-actions" }, h("a", { class: "btn btn-secondary", href: api.feedbackExportUrl, download: "beleidskompas-feedback.xlsx" }, icon("download", 14), "Exporteren"));
+  return { content: h("div", { class: "stack" }, exportLink, sections.map(([key, title, part]) => section(key, title, part))) };
 }
 
 function section(key, title, { subtitle, content }) {
