@@ -12389,14 +12389,14 @@
     {
       "origin": "repo",
       "path": "services/openbesluitvorming-ingest/preview_links.py",
-      "sha256": "489a06b535664763fe4d249f08a2e3ffc3f7899073d88abbd5117bdea8e3c8e7",
+      "sha256": "52a014aaeca40885b62a434bc7734dc53e9f6aaa430df8e74cbca1a06e172ed1",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "services/openbesluitvorming-ingest/worker.py",
-      "sha256": "dba80c161ab7f7fce144c06c2c13c007bd4c29696fb67d4960835122ae9ff6ad",
+      "sha256": "24ebdb33fb2ad03b6c3005f4b7a55d8bb9351e366bd076b8e2dfac06444929ee",
       "entries": [
         {
           "code": "UPDATE runs SET generation=?,refresh_phase='inventory',cursor=NULL,changes_cursor=NULL,snapshot_complete=0,last_error=NULL,updated_at=? WHERE id=?",
@@ -12441,7 +12441,7 @@
         {
           "code": "execution_time_budget_exceeded",
           "message": "",
-          "line": 875,
+          "line": 879,
           "article": "err-execution_time_budget_exceeded",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -12451,7 +12451,7 @@
         {
           "code": "UPDATE documents SET status=?,has_vector=?,error=NULL,evidence=NULL,updated_at=? WHERE run_id=? AND entity_id=?",
           "message": "UPDATE documents SET status=?,has_vector=?,error=NULL,evidence=NULL,updated_at=? WHERE run_id=? AND entity_id=?",
-          "line": 891,
+          "line": 895,
           "article": "err-update-documents-set-status---has_vector---error-null-evidence-nu",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -12461,7 +12461,7 @@
         {
           "code": "UPDATE documents SET status=?,error=?,evidence=?,next_attempt=?,updated_at=? WHERE run_id=? AND entity_id=?",
           "message": "UPDATE documents SET status=?,error=?,evidence=?,next_attempt=?,updated_at=? WHERE run_id=? AND entity_id=?",
-          "line": 908,
+          "line": 912,
           "article": "err-update-documents-set-status---error---evidence---next_attempt---u",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",

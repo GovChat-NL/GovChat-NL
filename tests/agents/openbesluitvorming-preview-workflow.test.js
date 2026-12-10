@@ -106,6 +106,30 @@ test('agenda item relationships use agenda ID and retain optional agendaItemId',
   assert.equal(s.public_url, `https://limburg.bestuurlijkeinformatie.nl/Agenda/Document/${report}?documentId=${doc}&agendaItemId=${other}`);
 });
 
+test('agenda documents prefer the unique report copy with the same title', async () => {
+  const copy = '5eb94eb5-3774-480b-8d6e-2b235ef03bf8';
+  const title = 'Mededeling portefeuillehouder (GS DOC-01027856)';
+  const agendaRow = { ...row(), Title: title, Extension: 'pdf', Relations: [{ ObjectType: 2, ObjectId: other, AgendaId: category }] };
+  const copyRow = { ...row(), ObjectId: copy, Title: title, Extension: 'pdf' };
+  const agendaUrl = `https://limburg.bestuurlijkeinformatie.nl/Agenda/Document/${category}?documentId=${doc}&agendaItemId=${other}`;
+  const s = { ...source(), public_url: agendaUrl, original_url: agendaUrl };
+  await enrichPreviewResults(items(s), async () => response([copyRow, agendaRow]));
+  assert.equal(s.public_url, `https://limburg.bestuurlijkeinformatie.nl/Reports/Document/${report}?documentId=${copy}`);
+  assert.equal(s.preview_context.viewer_document_id, copy);
+  assert.equal(s.preview_status, 'resolved');
+  // Without exactly one report copy, the working agenda viewer is kept.
+  for (const rows of [[agendaRow], [copyRow, { ...copyRow, ObjectId: '9d3e5f60-1111-4222-8333-944455556666' }, agendaRow]]) {
+    const kept = { ...source(), public_url: agendaUrl, original_url: agendaUrl };
+    await enrichPreviewResults(items(kept), async () => response(rows));
+    assert.equal(kept.public_url, agendaUrl);
+    assert.equal(kept.preview_status, 'resolved');
+  }
+  const failed = { ...source(), public_url: agendaUrl, original_url: agendaUrl };
+  await enrichPreviewResults(items(failed), async () => { throw new Error('portal down'); });
+  assert.equal(failed.public_url, agendaUrl);
+  assert.equal(failed.preview_status, 'resolved');
+});
+
 test('matching title with a different UUID cannot create a preview', async () => {
   const s = source();
   await enrichPreviewResults(items(s), async () => response([{ ...row(), ObjectId: other }]));

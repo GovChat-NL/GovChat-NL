@@ -55,6 +55,27 @@ class RelationTests(unittest.TestCase):
         self.assertEqual(portal.preview_url(CONTEXT, config=CONFIG), VIEWER)
         self.assertIsNone(portal.relation_context(result(relations=[{'ObjectType': 8, 'ObjectId': REPORT}])))
 
+    def test_agenda_document_prefers_unique_report_copy(self):
+        title = 'Mededeling portefeuillehouder (GS DOC-01027856)'
+        agenda = {**result(relations=[{'ObjectType': 2, 'ObjectId': CATEGORY, 'AgendaId': OTHER}]),
+                  'Title': title, 'Extension': 'pdf'}
+        copy_id = '5eb94eb5-3774-480b-8d6e-2b235ef03bf8'
+        copy = {**result(copy_id), 'Title': ' ' + title + ' ', 'Extension': 'PDF'}
+        context = portal.exact_context([copy, agenda], DOC)
+        self.assertEqual(context, {'document_id': DOC, 'kind': 'report', 'context_id': REPORT,
+                                   'viewer_document_id': copy_id, 'source': 'ibabs_public_portal'})
+        self.assertEqual(portal.preview_url(portal.bind_context(context, CONFIG), config=CONFIG),
+                         BASE + f'/Reports/Document/{REPORT}?documentId={copy_id}')
+        # Ambiguous, differently named or differently typed copies keep the agenda viewer.
+        second = {**copy, 'ObjectId': '9d3e5f60-1111-4222-8333-944455556666'}
+        for rows in ([copy, second, agenda], [{**copy, 'Title': 'Bijlage 1'}, agenda],
+                     [{**copy, 'Extension': 'docx'}, agenda]):
+            self.assertEqual(portal.exact_context(rows, DOC)['kind'], 'agenda')
+        # A report copy is never invented for a document the portal did not return.
+        self.assertIsNone(portal.exact_context([copy], DOC))
+        bad = portal.bind_context({**context, 'kind': 'agenda'}, CONFIG)
+        self.assertIsNone(portal.preview_url(bad, config=CONFIG))
+
     def test_agenda_item_and_agenda_relation_merge(self):
         context = portal.relation_context(result(relations=[{'ObjectType': 2, 'ObjectId': OTHER, 'AgendaId': REPORT},
                                                             {'ObjectType': 1, 'ObjectId': REPORT}]))
@@ -615,14 +636,18 @@ class IngestIntegrationTests(unittest.TestCase):
                 finally:
                     worker.db.close()
 
-    def test_existing_context_does_not_lookup_and_fake_http_is_offline(self):
+    def test_agenda_link_is_kept_when_no_report_copy_and_fake_http_is_offline(self):
         from test_openbesluitvorming_ingest import obv, FakeHttp, Encoder, RECORDS
         with tempfile.TemporaryDirectory() as directory:
             resolver, http = Mock(), FakeHttp()
+            resolver.resolve.return_value = (None, 'unresolved')
             worker = obv.Worker(directory, http, Encoder(), resolver, preview_config=CONFIG)
             try:
                 worker.process({'collection': 'limburg_test', 'id': 'test', 'model': 'test'}, {'record': json.dumps(RECORDS[0])})
-                resolver.resolve.assert_not_called()
+                resolver.resolve.assert_called_once()
+                self.assertIn('/Agenda/Document/', http.payload['payload']['public_url'])
+                self.assertEqual(http.payload['payload']['preview_status'], 'resolved')
+                self.assertIsNone(http.payload['payload']['preview_context'])
             finally:
                 worker.db.close()
             with patch.object(portal, 'request_json', side_effect=AssertionError('live network forbidden')):
