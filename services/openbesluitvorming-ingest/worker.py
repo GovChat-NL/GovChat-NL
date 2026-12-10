@@ -1129,7 +1129,11 @@ class Worker:
         count = self.http.json(url + '/count', 'POST', {'exact': True,
                               'filter': {'must': [{'key': 'ingest_run_id', 'match': {'value': run_id}}]}})
         actual = count.get('result', {}).get('count')
-        expected = self.db.execute("SELECT count(*) FROM documents WHERE run_id=? AND status='indexed'", (run_id,)).fetchone()[0]
+        indexed = self.db.execute("SELECT count(*) FROM documents WHERE run_id=? AND status='indexed'", (run_id,)).fetchone()[0]
+        # Compare with every checkpoint that owns a point (has_vector), not only
+        # 'indexed': during a refresh, queued documents retain their previous
+        # vector until reprocessed, and deletes clear has_vector on acknowledgement.
+        expected = self.db.execute('SELECT count(*) FROM documents WHERE run_id=? AND has_vector=1', (run_id,)).fetchone()[0]
         if actual != expected:
             raise IngestError('qdrant_and_checkpoint_count_mismatch', 'verification')
         jobs = self.db.execute("SELECT entity_id,record FROM documents WHERE run_id=? AND status='indexed' ORDER BY entity_id LIMIT ?",
@@ -1155,7 +1159,7 @@ class Worker:
                             'methods': [e['method'] for e in p['extraction']], 'chunks': p['chunk_count'],
                             'dimensions': len(v), 'metadata_exact': True})
         result = {'run_id': run_id, 'collection': run['collection'], 'qdrant_count': actual,
-                  'checkpoint_indexed': expected, 'samples': samples}
+                  'checkpoint_indexed': indexed, 'checkpoint_vectors': expected, 'samples': samples}
         if query:
             vector, _ = self.embed(query, 'Verification query', run['model'])
             hits = self.http.json(url + '/query', 'POST', {'query': vector, 'limit': 5, 'with_payload': ['source_id', 'title']})
