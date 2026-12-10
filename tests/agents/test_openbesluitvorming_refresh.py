@@ -191,18 +191,33 @@ class RefreshTests(unittest.TestCase):
         self.inventory([self.parent_record])
         self.assertEqual(self.w.status('test')['runs'][0]['audit']['Document'], {'unchanged': 5})
 
-    def test_bounded_execute_inventory_queues_no_downstream_until_terminal_page(self):
+    def test_bounded_execute_processes_admitted_change_before_terminal_page(self):
+        # Previously the admitted change waited (for days in production) until
+        # the terminal parent page; see test_openbesluitvorming_inventory_progress.
         self.start()
         changed = copy.deepcopy(RECORDS)
         changed[0]['payload']['name'] = 'Metadata changed'
         self.http.snapshot = ('\n'.join(json.dumps(r) for r in changed).encode(),
             {'X-Has-More': 'true', 'X-Next-Cursor': changed[-1]['entity_id'], 'X-Changes-Cursor': '111358'})
+        original = self.http.json
+        old = {'id': obv.point_id(changed[0]['entity_id']), 'payload': {'old': True}, 'vector': [1.0] + [0.0] * 3071}
+        def http(url, method='GET', data=None, headers=None):
+            if url.endswith('/points') and method == 'POST':
+                return {'result': [old]}
+            return original(url, method, data, headers)
+        self.http.json = http
         self.http.calls.clear()
         result = self.w.execute('test', 1, 1, page_size=100)
         self.assertEqual(result['session_pages'], 1)
-        self.assertEqual(result['session_processed'], 0)
-        self.assertEqual(result['runs'][0]['counts']['pending'], 1)
-        self.assertFalse(any('/entities/' in u or '/embeddings' in u for u, _, _ in self.http.calls))
+        self.assertEqual(result['session_processed'], 1)
+        self.assertEqual(result['runs'][0]['counts'], {'indexed': 5})
+        # The previous vector is still archived before the in-inventory upsert.
+        self.assertEqual(len(list((Path(self.tmp.name) / 'vector-history').rglob('*.gz'))), 1)
+        self.assertEqual(result['runs'][0]['refresh_phase'], 'inventory')
+        self.assertNotIn('pending', result['runs'][0]['counts'])
+        self.assertEqual(self.http.payload['payload']['source_record'], changed[0])
+        # Only the admitted change goes downstream; unchanged records do not.
+        self.assertEqual(sum('/embeddings' in u for u, _, _ in self.http.calls), 1)
 
     def test_http_failure_durable_without_advancing_cursor(self):
         self.start()
