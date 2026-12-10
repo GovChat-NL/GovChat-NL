@@ -38,6 +38,7 @@ Zet de modelrun pas op blokkerend als de score een paar weken stabiel is (verwij
 Deze instellingen staan nu **uit** en kunnen niet vanuit de code worden aangezet. Alle onderdelen zijn gratis voor een publieke repository.
 
 1. **Settings → Code security**
+   - *Dependency graph*: aan. Zonder dit faalt `Nieuwe afhankelijkheden controleren` met 403; die job staat daarom tijdelijk op `continue-on-error`. Haal dat weg in `beveiliging.yml` zodra de graph aanstaat.
    - *Dependabot alerts*: aan.
    - *Dependabot security updates*: aan. Let op: deze PR's gaan altijd naar de standaardbranch (`main`), niet naar `dev`. Overweeg daarom `dev` de standaardbranch te maken; dan landen ook beveiligingsupdates en externe PR's standaard op de integratiebranch.
    - *Secret scanning* en *Push protection*: aan. Push protection weigert een push met een herkend geheim.
@@ -52,7 +53,7 @@ Deze instellingen staan nu **uit** en kunnen niet vanuit de code worden aangezet
 Met de GitHub CLI kan het eerste blok zo (als beheerder):
 
 ```sh
-gh api -X PUT repos/govchat-nl/govchat-nl/vulnerability-alerts
+gh api -X PUT repos/govchat-nl/govchat-nl/vulnerability-alerts   # zet ook de dependency graph aan
 gh api -X PUT repos/govchat-nl/govchat-nl/automated-security-fixes
 gh api -X PUT repos/govchat-nl/govchat-nl/private-vulnerability-reporting
 gh api -X PATCH repos/govchat-nl/govchat-nl \
