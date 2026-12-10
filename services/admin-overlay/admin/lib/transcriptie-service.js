@@ -263,6 +263,7 @@ function createTranscriptieService(options = {}) {
       speakers: session.speakers || {},
       context: session.context || '',
       attendees: session.attendees || '', agenda: session.agenda || '', vocabulary: session.vocabulary || '', qa: session.qa || [],
+      gaps: session.gaps || [],
       outputs: session.outputs || {},
       chunkList: Object.entries(session.chunks || {}).map(([idx, c]) => ({ idx: Number(idx), status: c.status, startMs: c.startMs, durationMs: c.durationMs, attempts: c.attempts, error: c.error || '' })).sort((a, b) => a.idx - b.idx),
     };
@@ -320,6 +321,10 @@ function createTranscriptieService(options = {}) {
     if (Object.prototype.hasOwnProperty.call(body, 'agenda')) s.agenda = cleanText(body.agenda, 3000);
     if (Object.prototype.hasOwnProperty.call(body, 'vocabulary')) s.vocabulary = cleanText(body.vocabulary, 1500);
     if (body.language && LANGUAGES.has(body.language)) s.language = body.language;
+    // Interruptions of a live recording (locked phone, sleeping laptop).
+    if (Array.isArray(body.gaps)) {
+      s.gaps = body.gaps.slice(0, 500).map(g => ({ atMs: clampInt(g?.atMs, 0, config.maxDurationMs, 0), durationMs: clampInt(g?.durationMs, 0, config.maxDurationMs, 0), reason: cleanText(g?.reason, 80) })).filter(g => g.durationMs > 0);
+    }
     if (body.speakers && typeof body.speakers === 'object') {
       const next = {};
       for (const [k, v] of Object.entries(body.speakers).slice(0, 50)) { const key = cleanText(k, 40); const val = cleanText(v, 80); if (key && val) next[key] = val; }

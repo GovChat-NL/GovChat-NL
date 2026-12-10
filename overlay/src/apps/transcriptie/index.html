@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="same-origin">
+  <meta name="theme-color" content="#176252">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Transcriptie · GovChat-NL</title>
+  <link rel="stylesheet" href="/govchat-overlay/src/apps/transcriptie/transcriptie.css?v=20261210-1">
+  <link rel="stylesheet" href="/govchat-overlay/src/launcher.css?v=20261130-3">
+  <script type="module" src="/govchat-overlay/src/overlay.js?minimal=1&amp;mount=transcriptie&amp;v=20261210-1"></script>
+  <script type="module" src="/govchat-overlay/src/apps/transcriptie/page.js?v=20261210-1"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Direct naar de inhoud</a>
+  <header class="topbar">
+    <div class="brand">
+      <button id="nav-toggle" class="icon-btn only-mobile" type="button" aria-label="Historie tonen" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a class="brand-chat" href="/c/new"><span class="brand-mark" aria-hidden="true">G</span><span class="brand-name">GovChat-NL</span></a>
+      <span class="brand-divider" aria-hidden="true">/</span><span aria-current="page">Transcriptie</span>
+    </div>
+    <nav aria-label="Appnavigatie">
+      <span data-govchat-launcher-mount="transcriptie"></span>
+      <button id="settings-btn" type="button" class="nav-btn">⚙ <span class="hide-sm">Instellingen</span></button>
+      <button id="help-btn" type="button" class="nav-btn">? <span class="hide-sm">Hulp</span></button>
+      <button id="theme" type="button" class="nav-btn" aria-label="Donkere modus" aria-pressed="false">◐</button>
+    </nav>
+  </header>
+
+  <div id="banner" class="banner" role="status" hidden></div>
+
+  <div class="shell">
+    <aside id="sidebar" class="sidebar" aria-label="Historie">
+      <button id="new-btn" class="primary wide" type="button">＋ Nieuwe transcriptie</button>
+      <label class="search"><span class="sr-only">Zoek in historie</span><input id="search" type="search" placeholder="Zoek in titels en tekst…" autocomplete="off"></label>
+      <div id="outbox-status" class="outbox" hidden></div>
+      <ul id="history" class="history" aria-live="polite"><li class="muted pad">Historie laden…</li></ul>
+      <p id="retention-note" class="muted small pad"></p>
+    </aside>
+
+    <main id="main" class="main" tabindex="-1">
+      <!-- New session -->
+      <section id="view-new" class="view" aria-labelledby="new-title">
+        <div class="hero">
+          <h1 id="new-title">Nieuwe transcriptie</h1>
+          <p>Neem een gesprek op of upload een opname. Je krijgt de tekst live te zien en kunt daarna notulen, een actielijst of besluitenlijst laten maken.</p>
+        </div>
+        <div class="sources" role="radiogroup" aria-label="Bron">
+          <label class="source-card"><input type="radio" name="source" value="mic" checked><span class="source-icon" aria-hidden="true">🎙</span><span><strong>Microfoon</strong><small>Overleg in de ruimte, of je eigen dictaat. Werkt ook op je telefoon.</small></span></label>
+          <label class="source-card" id="meeting-card"><input type="radio" name="source" value="meeting"><span class="source-icon" aria-hidden="true">🖥</span><span><strong>Online vergadering</strong><small>Teams of ander tabblad/scherm met geluid, samen met je microfoon.</small></span></label>
+          <label class="source-card"><input type="radio" name="source" value="upload"><span class="source-icon" aria-hidden="true">📁</span><span><strong>Opname uploaden</strong><small>mp3, m4a, wav, mp4 en meer. Ook lange opnames.</small></span></label>
+        </div>
+
+        <form id="new-form" class="card form" novalidate>
+          <div class="grid2">
+            <label>Titel <span class="muted">(optioneel)</span><input id="f-title" type="text" maxlength="140" placeholder="Bijvoorbeeld: Teamoverleg Mobiliteit"></label>
+            <label>Taal
+              <select id="f-language">
+                <option value="nl">Nederlands</option><option value="en">Engels</option><option value="de">Duits</option><option value="fr">Frans</option>
+                <option value="es">Spaans</option><option value="it">Italiaans</option><option value="pl">Pools</option><option value="tr">Turks</option>
+                <option value="ar">Arabisch</option><option value="uk">Oekraïens</option><option value="auto">Automatisch herkennen</option>
+              </select>
+            </label>
+          </div>
+          <label id="mic-wrap">Microfoon<select id="f-device"><option value="">Standaardmicrofoon</option></select></label>
+          <div id="upload-wrap" class="dropzone" hidden>
+            <input id="f-file" type="file" accept="audio/*,video/*,.mp3,.m4a,.wav,.mp4,.webm,.ogg,.opus,.aac,.flac,.mov,.mkv,.wma,.amr,.3gp" hidden>
+            <button id="choose-file" type="button" class="secondary">Kies een bestand</button>
+            <span id="file-name" class="muted">of sleep het hierheen</span>
+          </div>
+          <details class="extras">
+            <summary>Aanwezigen, agenda en woordenlijst <span class="muted">(optioneel, maakt notulen beter)</span></summary>
+            <label>Aanwezigen<input id="f-attendees" type="text" maxlength="1000" placeholder="Anna de Vries (voorzitter), Piet Janssen, …"></label>
+            <label>Agenda<textarea id="f-agenda" rows="3" maxlength="3000" placeholder="1. Opening&#10;2. Begroting 2027&#10;3. Rondvraag"></textarea></label>
+            <label>Woordenlijst <span class="muted">(namen, afkortingen, vaktermen)</span><input id="f-vocabulary" type="text" maxlength="1500" placeholder="GS, PS, Omgevingsvisie, Maasvallei"></label>
+          </details>
+          <div id="meeting-hint" class="hint" hidden>
+            <strong>Zo neem je een Teams-vergadering op:</strong> klik op Starten, kies in het deelvenster het <em>tabblad</em> met Teams (in de browser) of <em>Volledig scherm</em> (Teams-app), en zet <em>Ook geluid delen</em> aan. Kies je een los venster, dan komt er meestal geen geluid mee.
+          </div>
+          <div class="consent">
+            <span aria-hidden="true">ℹ</span>
+            <p>Vertel de deelnemers dat je opneemt en transcribeert. <strong>Audio wordt niet bewaard</strong>: alleen de tekst, en die kun je altijd verwijderen. AI kan fouten maken: controleer het resultaat voordat je het deelt.</p>
+          </div>
+          <div class="form-actions">
+            <button id="start-btn" class="primary big" type="submit"><span class="rec-dot" aria-hidden="true"></span> <span id="start-label">Start opname</span></button>
+          </div>
+          <p id="new-error" class="error" role="alert" hidden></p>
+        </form>
+      </section>
+
+      <!-- Session -->
+      <section id="view-session" class="view" hidden aria-labelledby="s-title">
+        <div id="recorder" class="recorder" hidden>
+          <div class="rec-left">
+            <span id="rec-state" class="rec-badge live">● Live</span>
+            <span id="rec-timer" class="rec-timer" aria-live="off">00:00</span>
+          </div>
+          <canvas id="rec-meter" class="rec-meter" width="600" height="56" aria-hidden="true"></canvas>
+          <div class="rec-actions">
+            <button id="pause-btn" class="secondary" type="button">⏸ Pauze</button>
+            <button id="stop-btn" class="danger" type="button">■ Stop</button>
+          </div>
+          <p id="rec-note" class="rec-note"></p>
+        </div>
+
+        <header class="session-head">
+          <div class="title-row">
+            <h1 id="s-title" class="editable" tabindex="0" title="Klik om de titel te wijzigen"></h1>
+            <div class="head-actions">
+              <div class="menu">
+                <button id="export-btn" class="secondary" type="button" aria-haspopup="true" aria-expanded="false">⤓ Exporteren</button>
+                <div id="export-menu" class="menu-list" hidden>
+                  <button type="button" data-format="docx">Word (.docx)</button>
+                  <button type="button" data-format="md">Markdown (.md)</button>
+                  <button type="button" data-format="txt">Tekst (.txt)</button>
+                  <button type="button" data-format="srt">Ondertitels (.srt)</button>
+                  <button type="button" data-format="vtt">Ondertitels (.vtt)</button>
+                  <label class="menu-check"><input id="export-ts" type="checkbox" checked> Tijden in transcriptie</label>
+                </div>
+              </div>
+              <button id="delete-btn" class="icon-btn danger-text" type="button" aria-label="Sessie verwijderen" title="Verwijderen">🗑</button>
+            </div>
+          </div>
+          <p id="s-meta" class="meta"></p>
+          <div id="s-progress" class="progress-line" hidden><div class="bar"><span id="s-progress-bar"></span></div><span id="s-progress-text"></span><button id="retry-btn" class="link" type="button" hidden>Opnieuw proberen</button></div>
+          <details id="s-details" class="extras small-extras">
+            <summary>Aanwezigen, agenda en woordenlijst</summary>
+            <label>Aanwezigen<input id="s-attendees" type="text" maxlength="1000"></label>
+            <label>Agenda<textarea id="s-agenda" rows="3" maxlength="3000"></textarea></label>
+            <label>Woordenlijst<input id="s-vocabulary" type="text" maxlength="1500"></label>
+            <button id="s-details-save" class="secondary" type="button">Opslaan</button>
+          </details>
+        </header>
+
+        <div class="tabs" role="tablist" id="tabs"></div>
+        <div id="tab-panel" class="tab-panel" role="tabpanel" tabindex="0"></div>
+        <p class="ai-note">Automatisch gemaakt met AI. Controleer de inhoud voordat je deze deelt of vaststelt.</p>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="settings-dialog" class="dialog wide-dialog" aria-labelledby="settings-title">
+    <form method="dialog" class="dialog-body">
+      <div class="dialog-head"><h2 id="settings-title">Instellingen</h2><button class="icon-btn" value="cancel" aria-label="Sluiten">✕</button></div>
+      <div class="grid2">
+        <label>Bewaartermijn<select id="set-retention"></select></label>
+        <label>Standaardtaal<select id="set-language"></select></label>
+      </div>
+      <label>Vaste woordenlijst <span class="muted">(wordt bij elke nieuwe opname ingevuld)</span><input id="set-vocabulary" type="text" maxlength="1500"></label>
+      <h3>Sjablonen</h3>
+      <p class="muted small">Pas aan hoe notulen, actielijsten en andere uitwerkingen eruitzien. Schrijf in gewone taal welke kopjes, tabellen en toon je wilt. Je wijzigingen gelden alleen voor jou.</p>
+      <div id="set-templates"></div>
+      <button id="add-template" class="secondary" type="button">＋ Eigen sjabloon</button>
+      <div class="dialog-actions"><button class="secondary" value="cancel">Annuleren</button><button id="settings-save" class="primary" value="ok">Opslaan</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="help-dialog" class="dialog" aria-labelledby="help-title">
+    <form method="dialog" class="dialog-body">
+      <div class="dialog-head"><h2 id="help-title">Hulp bij transcriptie</h2><button class="icon-btn" value="cancel" aria-label="Sluiten">✕</button></div>
+      <h3>Opnemen op laptop of telefoon</h3>
+      <ul>
+        <li>Houd deze pagina open tijdens de opname. Het scherm blijft dan aan.</li>
+        <li><strong>iPhone:</strong> vergrendel je telefoon niet en wissel niet van app. iOS stopt de microfoon dan. De app gaat verder zodra je terugkomt, en markeert het gat in de tekst.</li>
+        <li><strong>Laptop:</strong> sluit de klep niet. Een ander tabblad of venster gebruiken mag wel.</li>
+        <li>Valt de verbinding weg? De opname gaat door en de stukjes worden later verstuurd.</li>
+      </ul>
+      <h3>Teams-vergadering</h3>
+      <ol>
+        <li>Kies <em>Online vergadering</em> en klik op Starten.</li>
+        <li>Teams in de browser: kies het tabblad van de vergadering en zet <em>Ook tabbladaudio delen</em> aan.</li>
+        <li>Teams-app: kies <em>Volledig scherm</em> en zet <em>Ook systeemaudio delen</em> aan (Windows).</li>
+        <li>Je eigen microfoon wordt automatisch meegenomen.</li>
+      </ol>
+      <h3>Privacy</h3>
+      <ul>
+        <li>Vertel deelnemers vooraf dat je opneemt en transcribeert.</li>
+        <li>Audio wordt direct na het uitschrijven gewist. Alleen de tekst blijft bewaard, tot de bewaartermijn verloopt of tot je hem verwijdert.</li>
+        <li>Controleer AI-uitwerkingen altijd voordat je ze deelt of vaststelt.</li>
+      </ul>
+      <div class="dialog-actions"><button class="primary" value="ok">Begrepen</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-dialog" class="dialog" aria-labelledby="confirm-title">
+    <form method="dialog" class="dialog-body">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text"></p>
+      <div class="dialog-actions"><button class="secondary" value="cancel">Annuleren</button><button id="confirm-ok" class="danger" value="ok">Verwijderen</button></div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

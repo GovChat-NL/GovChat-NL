@@ -5,7 +5,7 @@
         {
             "id": "chat",
             "name": "Chat",
-            "icon": "\uD83D\uDCAC",
+            "icon": "\ud83d\udcac",
             "description": "Terug naar de chatomgeving",
             "url": "/",
             "target": "navigate"
@@ -13,7 +13,7 @@
         {
             "id": "versimpelaar",
             "name": "Versimpelaar",
-            "icon": "\uD83D\uDD24",
+            "icon": "\ud83d\udd24",
             "description": "Maak teksten duidelijker op B1- of B2-niveau, met documentupload en eigen geschiedenis",
             "url": "/versimpelaar/",
             "target": "navigate"
@@ -21,12 +21,12 @@
         {
             "id": "beleidskompas",
             "name": "Beleidskompas",
-            "icon": "\uD83E\uDDED",
+            "icon": "\ud83e\udded",
             "description": "Vier-stappen ondersteuning voor provinciale beleidsafweging (SiS 4.0)",
             "url": "/c/new",
             "target": "beleidskompas",
             "config": {
-                "specialist_team": "Bij hoge juridische/financiële impact: betrek concernjurist, financieel adviseur en programmaregisseur.",
+                "specialist_team": "Bij hoge juridische/financi\u00eble impact: betrek concernjurist, financieel adviseur en programmaregisseur.",
                 "sources": [
                     "SiS 4.0 Strategisch kader",
                     "SiS 4.0 Uitvoeringskader",
@@ -38,20 +38,11 @@
         },
         {
             "id": "transcriptie",
-            "name": "Live transcriptie",
-            "icon": "\uD83C\uDFA4",
-            "description": "Live spraak-naar-tekst met sprekerbeheer",
-            "url": "https://n8n.example.com/webhook/transcriptie-litellm",
-            "target": "transcriptie",
-            "config": {
-                "webhook_token": "change-me",
-                "chunk_ms": 5000,
-                "max_duration_minutes": 120,
-                "litellm_model": "gpt-4o-transcribe",
-                "language": "nl",
-                "enable_speaker_labels": true,
-                "include_timestamps": true
-            }
+            "name": "Transcriptie",
+            "icon": "\ud83c\udfa4",
+            "description": "Neem vergaderingen op of upload een opname, en maak notulen, actielijsten en besluitenlijsten",
+            "url": "/transcriptie/",
+            "target": "navigate"
         }
     ]
 }
