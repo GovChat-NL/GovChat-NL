@@ -12396,23 +12396,13 @@
     {
       "origin": "repo",
       "path": "services/openbesluitvorming-ingest/worker.py",
-      "sha256": "cb4d6724fa7632ea14d27bb3ab1f96cf23955fbf5e88a397fbebe26e8414ee95",
+      "sha256": "dba80c161ab7f7fce144c06c2c13c007bd4c29696fb67d4960835122ae9ff6ad",
       "entries": [
         {
           "code": "UPDATE runs SET generation=?,refresh_phase='inventory',cursor=NULL,changes_cursor=NULL,snapshot_complete=0,last_error=NULL,updated_at=? WHERE id=?",
           "message": "UPDATE runs SET generation=?,refresh_phase='inventory',cursor=NULL,changes_cursor=NULL,snapshot_complete=0,last_error=NULL,updated_at=? WHERE id=?",
-          "line": 467,
+          "line": 480,
           "article": "err-update-runs-set-generation---refresh_phase--inventory--cursor-nul",
-          "disposition": "appendix",
-          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
-        {
-          "code": "UPDATE runs SET last_error=?,updated_at=? WHERE id=?",
-          "message": "UPDATE runs SET last_error=?,updated_at=? WHERE id=?",
-          "line": 570,
-          "article": "err-update-runs-set-last_error---updated_at---where-id--",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
           "reachableAt": [],
@@ -12429,9 +12419,19 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
         {
+          "code": "UPDATE runs SET last_error=?,updated_at=? WHERE id=?",
+          "message": "UPDATE runs SET last_error=?,updated_at=? WHERE id=?",
+          "line": 596,
+          "article": "err-update-runs-set-last_error---updated_at---where-id--",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
           "code": "execution_time_budget_exceeded",
           "message": "",
-          "line": 682,
+          "line": 695,
           "article": "err-execution_time_budget_exceeded",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -12441,7 +12441,7 @@
         {
           "code": "execution_time_budget_exceeded",
           "message": "",
-          "line": 862,
+          "line": 875,
           "article": "err-execution_time_budget_exceeded",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -12451,7 +12451,7 @@
         {
           "code": "UPDATE documents SET status=?,has_vector=?,error=NULL,evidence=NULL,updated_at=? WHERE run_id=? AND entity_id=?",
           "message": "UPDATE documents SET status=?,has_vector=?,error=NULL,evidence=NULL,updated_at=? WHERE run_id=? AND entity_id=?",
-          "line": 878,
+          "line": 891,
           "article": "err-update-documents-set-status---has_vector---error-null-evidence-nu",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -12461,7 +12461,7 @@
         {
           "code": "UPDATE documents SET status=?,error=?,evidence=?,next_attempt=?,updated_at=? WHERE run_id=? AND entity_id=?",
           "message": "UPDATE documents SET status=?,error=?,evidence=?,next_attempt=?,updated_at=? WHERE run_id=? AND entity_id=?",
-          "line": 895,
+          "line": 908,
           "article": "err-update-documents-set-status---error---evidence---next_attempt---u",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",

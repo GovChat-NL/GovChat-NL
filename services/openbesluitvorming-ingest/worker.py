@@ -150,8 +150,17 @@ class SafeRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Credentialed internal calls never follow redirects (no key forwarding)."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class Http:
     def __init__(self):
+        # Optional internal Qdrant API key, sent only to OBV_QDRANT_URL; never logged.
+        self.qdrant_base = os.getenv('OBV_QDRANT_URL', 'http://qdrant:6333').rstrip('/') + '/'
+        self.qdrant_key = os.getenv('OBV_QDRANT_API_KEY', '').strip()
         self.last_api = 0
         self.api_lock = threading.Lock()
         self.api_not_before = 0
@@ -199,7 +208,11 @@ class Http:
         if isinstance(data, dict):
             data = json.dumps(data, ensure_ascii=False, allow_nan=False).encode()
             hdr['Content-Type'] = 'application/json'
-        opener = urllib.request.build_opener(SafeRedirect(self.pace_download)) if attachment else urllib.request.build_opener()
+        qdrant = not attachment and url.startswith(self.qdrant_base)
+        if qdrant and self.qdrant_key:
+            hdr['api-key'] = self.qdrant_key
+        opener = (urllib.request.build_opener(SafeRedirect(self.pace_download)) if attachment
+                  else urllib.request.build_opener(NoRedirect()) if qdrant else urllib.request.build_opener())
         for attempt in range(self.attempts):
             source = url.startswith(API + '/')
             # Serialize actual source starts (and response reads), not just slot
