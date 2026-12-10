@@ -54,11 +54,11 @@ const DEFAULT_TEMPLATE = {
   // this address.
   specialist_email: 'kennisteam@provincie.example',
   // The chapter about Beleidskompas in the manual of the page. A line that
-  // starts with "### " starts a section. The first sentence of the first
+  // starts with "### " starts a section. The first paragraph of the first
   // section also shows in the card of the word "casus" in a start message.
   help: [
     '### Wat is een casus?',
-    'Een casus is het beleidsvraagstuk dat je met Beleidskompas wilt uitwerken. Beschrijf het in je eigen woorden in het gesprek; een paar zinnen is genoeg om te beginnen.',
+    'Een casus is het beleidsvraagstuk dat je met Beleidskompas wilt uitwerken. Beschrijf in een paar zinnen het probleem of de opgave, de aanleiding, wat de provincie wil bereiken en wat je al weet.',
     '',
     'Een goede beschrijving noemt:',
     '- het probleem of de opgave, en wie er last van heeft;',

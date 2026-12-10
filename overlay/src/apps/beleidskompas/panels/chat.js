@@ -80,7 +80,7 @@ function messageHTML(m, idx, stepLabel, caseHint) {
             m.pending && !m.text
               ? '<span class="gc-bk-typing-dots"><span></span><span></span><span></span></span>'
               : m.notice && caseHint
-              ? formatRichText(m.text).replace(" casus", () => ` <button type="button" class="gc-bk-term" data-open-help>casus<span class="gc-bk-ref-card">${escapeHTML(caseHint)}</span></button>`)
+              ? formatRichText(m.text).replace(" casus", () => ` <button type="button" class="gc-bk-term" data-open-help>casus<span class="gc-bk-ref-card">${escapeHTML(caseHint)}<span class="gc-bk-ref-card-source">Klik voor meer uitleg.</span></span></button>`)
               : formatRichText(m.text)
           }</div>
           ${referralEmail ? `<button type="button" class="gc-bk-help-copy" data-copy="${escapeAttr(referralEmail)}">E-mailadres kopiëren</button>` : ""}

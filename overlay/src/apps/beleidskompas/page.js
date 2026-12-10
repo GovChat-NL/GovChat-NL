@@ -97,8 +97,8 @@ function openBeleidskompas(config, help) {
       ] }
     : help.data;
   const openHelp = () => openHelpModal(manual, { appName: help.appName, storageKey: HELP_STORAGE_KEY, chapter: 1 });
-  // What the card of the word "casus" in a start message says: the first sentence of the chapter.
-  const caseHint = ownSections.length ? ownSections[0].text.split(/(?<=[.!?])\s/)[0] : "";
+  // What the card of the word "casus" in a start message says: the first paragraph of the chapter.
+  const caseHint = ownSections.length ? ownSections[0].text.split(/\n\s*\n/)[0] : "";
   requireElement("gc-bk-help").addEventListener("click", openHelp);
 
   requireElement("gc-bk-general-feedback").addEventListener("click", () => {

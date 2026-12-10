@@ -1524,6 +1524,11 @@
   text-align: left;
 }
 
+.gc-bk-term .gc-bk-ref-card-source {
+  display: block;
+  margin-top: 6px;
+}
+
 .gc-bk-term:hover .gc-bk-ref-card,
 .gc-bk-term:focus-visible .gc-bk-ref-card {
   display: block;
