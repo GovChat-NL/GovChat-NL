@@ -30,6 +30,9 @@ FILES.update({"docker-compose.document-library.yml", "docker-compose.document-li
               "services/document-library/README.md", "UPGRADE.md", "docs/configurable-manual.md",
               "docs/deployment-configuration.md", "docs/document-library-validation.md"})
 FILES.add(".env.settings-visibility.example")
+FILES.update({"docker-compose.projects-rag.yml", ".env.projects.example",
+              "docs/projects-rag-production-runbook.md"})
+FILES.add(".github/workflows/librechat-regression.yml")
 # Permit this change set before the maintainer's first commit, not arbitrary untracked files.
 NEW_FILES = {"scripts/librechat_release.py", "scripts/librechat-release-pin.js", "scripts/run_regressions.py",
              "tests/test_librechat_release.py", "tests/test_regression_runner.py", "tests/librechat-release-pin.test.js",
@@ -48,6 +51,12 @@ NEW_FILES.update({"scripts/manual-request-authority.js", "scripts/librechat-manu
                    "tests/manual/invocation-authority.test.js",
                     "tests/n8n-bridge-manual-context.test.js", "tests/orchestrator/n8n-manual-integration.test.js"})
 NEW_FILES.add("tests/document_library/test_full_read.py")
+NEW_FILES.update({"docker-compose.projects-rag.yml", ".env.projects.example",
+                  "docs/projects-rag-production-runbook.md", "scripts/render-projects-config.py",
+                  "scripts/requirements-regression.txt",
+                  "scripts/validate-project-rag.cjs", "services/projects-rag-router/nginx.conf",
+                  "tests/test_projects_config.py", "tests/test_projects_rag_contract.py",
+                  "tests/document-processing/project-context.test.cjs"})
 NEW_FILES.update({"scripts/apply-settings-visibility.js", "scripts/settings-visibility.js",
                   "scripts/settings-catalog.json", "scripts/build-settings-catalog.cjs",
                   "tests/settings-visibility.test.js", "tests/settings-visibility-runtime.test.js",
@@ -61,6 +70,11 @@ BRIDGE_TEST_PATTERNS = ["tests/n8n-bridge-tool-events.test.js", "tests/n8n-bridg
 # Native SDK/source contracts require LibreChat's dependencies, not the admin image.
 MANUAL_NATIVE_TEST_PATTERNS = ["tests/manual/native-patch.test.js", "tests/manual/entrypoints-native.test.js",
                                "tests/manual/invocation-authority.test.js"]
+PROJECT_NATIVE_TEST_PATTERNS = ["tests/document-processing/project-context.test.cjs",
+                                "tests/document-processing/tika-upload-guard.test.cjs",
+                                "tests/document-processing/upload-handler.test.cjs"]
+# Opt-in projects require v0.8.9; retain the existing v0.8.8 public baseline suite.
+PROJECT_NATIVE_IMAGE = "registry.librechat.ai/librechat-ai/librechat:v0.8.9"
 LIBRARY_ADMIN_TEST_PATTERNS = ["tests/document-library-*.test.cjs",
                                "tests/orchestrator/document-library-*.test.cjs"]
 BRIDGE_REVISION = "8aef82cf1cad904408b0b5fb86b51b401ba65d6d"
@@ -154,7 +168,7 @@ def node_tests(source, patterns, exclude=()):
     return ["node", "--test", "--test-concurrency=2", *files]
 
 
-def container_args(source, image, command, mounts=(), image_storage=False, native_source=False):
+def container_args(source, image, command, mounts=(), image_storage=False, native_source=False, project_native=False):
     args = ["docker", "run", "--rm", "--pull", "never", "--network", "none",
             "--security-opt", "no-new-privileges:true", "--cap-drop", "ALL",
             "--env", "CI=true", "--env", "NODE_PATH=/app/node_modules",
@@ -165,6 +179,12 @@ def container_args(source, image, command, mounts=(), image_storage=False, nativ
         args += ["--tmpfs", "/shared-images:uid=1000,gid=1000,mode=0700"]
     if native_source:
         args += ["--env", "GOVCHAT_TEST_LIBRECHAT_ROOT=/app", "--env", "MANUAL_NATIVE_SOURCE_ROOT=/app"]
+    if project_native:
+        # Disposable process only: imported log/cache services must not write source
+        # or contact Redis. Force exit after assertions, not before test completion.
+        args += ["--env", "LOG_TO_FILE=false", "--env", "LIBRECHAT_LOG_DIR=/tmp/librechat-test-logs",
+                 "--env", "USE_REDIS=false"]
+        command = [command[0], "--test-force-exit", *command[1:]]
     return [*args, "--entrypoint", "node", image, *command[1:]]
 
 
@@ -191,7 +211,7 @@ def execute_suite(source, offline=False):
     admin_image = "govchat-regression-admin:" + uuid.uuid4().hex
     bridge_image = "govchat-regression-bridge:" + uuid.uuid4().hex
     worker_image = "govchat-regression-worker:" + uuid.uuid4().hex
-    for pinned in (image, n8n_image, nginx_image):
+    for pinned in (image, n8n_image, nginx_image, PROJECT_NATIVE_IMAGE):
         run(["docker", "pull", pinned], source)
     try:
         # Synthetic ingestion tests spawn Python/stub processes, not Docker or
@@ -230,6 +250,8 @@ def execute_suite(source, offline=False):
         run(container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js"], exclude=native_manual_tests[3:])), source)
         run(container_args(source, admin_image, node_tests(source, LIBRARY_ADMIN_TEST_PATTERNS)), source)
         run(container_args(source, image, native_manual_tests, native_source=True), source)
+        run(container_args(source, PROJECT_NATIVE_IMAGE, node_tests(source, PROJECT_NATIVE_TEST_PATTERNS),
+                           project_native=True), source)
         run(container_args(source, n8n_image, ["node", "--test", "tests/versimpelaar/n8n-runtime.test.js"]), source)
         run(container_args(source, n8n_image, ["node", "--test", "tests/orchestrator/n8n-utility-integration.test.js",
                                              "tests/orchestrator/n8n-image-integration.test.js", "tests/orchestrator/n8n-manual-integration.test.js",

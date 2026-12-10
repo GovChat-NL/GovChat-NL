@@ -7505,7 +7505,7 @@
     {
       "origin": "repo",
       "path": "scripts/librechat-tika-upload-preload.js",
-      "sha256": "c4d7a04feadb49c03b883641a04f3b270ea117f0af3ae621ddc0ff77a13883fb",
+      "sha256": "a2ee4fd66fdf4924fad168e11b12025fe0331e4cb84438628cbcc0dad12fe196",
       "entries": [
         {
           "code": "Document extraction failed. Please try again later or upload a readable, smaller document.",

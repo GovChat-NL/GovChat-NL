@@ -11,6 +11,41 @@ from scripts.librechat_release import ReleaseError, ROOT
 
 
 class RunnerTests(unittest.TestCase):
+    def test_ci_installs_pinned_yaml_before_public_suite(self):
+        import yaml
+        workflow = yaml.safe_load((ROOT / '.github/workflows/librechat-regression.yml').read_text())
+        commands = [step.get('run', '') for step in workflow['jobs']['regression']['steps']]
+        install = 'python3 -m pip install --disable-pip-version-check -r scripts/requirements-regression.txt'
+        self.assertIn(install, commands)
+        self.assertLess(commands.index(install), commands.index('python3 scripts/run_regressions.py'))
+        self.assertEqual((ROOT / 'scripts/requirements-regression.txt').read_text().splitlines()[-1],
+                         'PyYAML==6.0.3')
+        self.assertTrue(runner.public_path('.github/workflows/librechat-regression.yml'))
+        self.assertFalse(runner.public_path('.github/workflows/private.yml'))
+
+    def test_project_native_fixtures_run_once_in_isolated_public_image(self):
+        expected = ['tests/document-processing/project-context.test.cjs',
+                    'tests/document-processing/tika-upload-guard.test.cjs',
+                    'tests/document-processing/upload-handler.test.cjs']
+        self.assertEqual(runner.node_tests(ROOT, runner.PROJECT_NATIVE_TEST_PATTERNS)[3:], expected)
+        with patch.object(runner, 'run') as run, patch.object(runner.subprocess, 'run'):
+            runner.execute_suite(ROOT)
+        commands = [call.args[0] for call in run.call_args_list]
+        image = runner.PROJECT_NATIVE_IMAGE
+        self.assertEqual(image, 'registry.librechat.ai/librechat-ai/librechat:v0.8.9')
+        for name in expected:
+            selected = [command for command in commands if name in command]
+            self.assertEqual(len(selected), 1, name)
+            self.assertIn(image, selected[0])
+            self.assertEqual(selected[0][selected[0].index('--network') + 1], 'none')
+            self.assertNotIn('--env-file', selected[0])
+            self.assertIn('LOG_TO_FILE=false', selected[0])
+            self.assertIn('USE_REDIS=false', selected[0])
+            self.assertIn('--test-force-exit', selected[0])
+        with patch.object(runner, 'run') as run:
+            runner.execute_suite(ROOT, offline=True)
+        self.assertFalse(any(name in call.args[0] for call in run.call_args_list for name in expected))
+
     def test_library_synthetic_suites_are_selected_without_runtime_harness(self):
         args = runner.node_tests(ROOT, runner.LIBRARY_ADMIN_TEST_PATTERNS)
         self.assertEqual(len(args[3:]), 6)

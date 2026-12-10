@@ -1,0 +1,2 @@
+# Host-side project configuration/Compose contract tests (Python 3.12 in CI).
+PyYAML==6.0.3

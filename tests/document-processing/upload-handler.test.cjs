@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createRequire } = require('node:module');
-const { test } = require('node:test');
+const { test, after } = require('node:test');
 const installed = createRequire('/app/package.json');
 const api = installed('@librechat/api');
 const lc = installed('librechat-data-provider');
@@ -15,6 +15,13 @@ const routes = require('../../services/document-extractor/routes.json');
 const source = fs.readFileSync('/app/api/server/services/Files/process.js', 'utf8');
 const readable = 'Synthetische financiële verantwoording 2026, bedrag 12345,67';
 const garbage = '\ufffd'.repeat(100);
+// v0.8.9 selects the configured extraction plan only when a RAG origin exists.
+const previousRagOrigin = process.env.RAG_API_URL;
+process.env.RAG_API_URL ||= 'http://govchat-upload-extractor:8000';
+after(() => {
+  if (previousRagOrigin === undefined) delete process.env.RAG_API_URL;
+  else process.env.RAG_API_URL = previousRagOrigin;
+});
 
 function harness({ patch = true, extraction = async () => ({ text: readable }), failDB = false } = {}) {
   const records = [], counters = { extraction: 0, fallback: 0, storage: 0 };
@@ -121,7 +128,7 @@ test('persistence errors do not trigger a second extraction; plain text remains 
 test('real client → Tika → upload handler → captured persistence → file context', {
   skip: process.env.LIVE_UPLOAD_HANDLER !== 'true',
 }, async () => {
-  const root = '/fixtures';
+  const root = process.env.UPLOAD_FIXTURES_DIR || '/fixtures';
   assert.equal(JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'))).synthetic_only, true);
   const h = harness({ extraction: api.parseText });
   const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'synthetic-upload-handler-'));
