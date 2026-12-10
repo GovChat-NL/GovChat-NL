@@ -1,0 +1,803 @@
+'use strict';
+// Transcription service: sessions per user, audio chunks transcribed through
+// LiteLLM in a bounded queue, uploads split on pauses with ffmpeg, and
+// AI work-outs (minutes, actions, decisions) through the chat model.
+//
+// Storage: <dataDir>/transcriptie/<userId>/<sessionId>/
+//   session.json      metadata, chunk states, segments, outputs
+//   audio/<n>.wav     16 kHz mono chunks, removed after the retention window
+//   upload.<ext>      an uploaded recording until it has been split
+
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { spawn } = require('node:child_process');
+const audio = require('./transcriptie-audio');
+const prompts = require('./transcriptie-prompts');
+
+class ApiError extends Error {
+  constructor(status, code, message) { super(message || code); this.status = status; this.code = code; }
+}
+
+const ID_RE = /^[A-Za-z0-9_-]{6,64}$/;
+const USER_RE = /^[A-Za-z0-9_-]{1,128}$/;
+const SOURCES = new Set(['mic', 'meeting', 'upload']);
+const LANGUAGES = new Set(['nl', 'en', 'de', 'fr', 'es', 'it', 'pt', 'pl', 'tr', 'ar', 'uk', 'auto']);
+const UPLOAD_EXTENSIONS = new Set(['mp3', 'm4a', 'wav', 'mp4', 'webm', 'ogg', 'oga', 'opus', 'aac', 'flac', 'mov', 'mkv', 'wma', 'amr', '3gp']);
+// Whisper produces these on silence or noise; never show them as speech.
+const HALLUCINATIONS = [
+  /^ondertiteling(en)? (door|van)/i, /^ondertiteld door/i, /amara\.org/i, /^bedankt voor het kijken/i,
+  /^bedankt voor (uw|jullie) aandacht\.?$/i, /^tv gelderland/i, /^thanks for watching/i, /^subtitles by/i,
+  /^\[?muziek\]?$/i, /^\(?stilte\)?$/i, /^♪+$/, /^\.+$/, /^ik zie je in de volgende video/i, /^abonneer/i,
+];
+
+function now() { return Date.now(); }
+function newId(prefix) { return `${prefix}${now().toString(36)}${crypto.randomBytes(6).toString('hex')}`; }
+function clampInt(v, lo, hi, dflt) { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt; }
+function cleanText(v, max) { return String(v ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').trim().slice(0, max); }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function isHallucination(text) {
+  const t = String(text || '').trim();
+  return !t || HALLUCINATIONS.some(re => re.test(t));
+}
+
+// Removes words the previous chunk already ended with (overlap or repeated
+// prompt). Compares up to 12 normalised words.
+function dedupeOverlap(previous, incoming) {
+  const norm = w => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const prev = String(previous || '').split(/\s+/).filter(Boolean).slice(-12).map(norm);
+  const words = String(incoming || '').split(/\s+/).filter(Boolean);
+  for (let k = Math.min(prev.length, words.length, 12); k >= 3; k--) {
+    const head = words.slice(0, k).map(norm).join(' ');
+    if (prev.slice(-k).join(' ') === head) return words.slice(k).join(' ');
+  }
+  return words.join(' ');
+}
+
+function createTranscriptieService(options = {}) {
+  const config = {
+    enabled: options.enabled !== false,
+    dataDir: path.join(options.dataDir || '/data', 'transcriptie'),
+    litellmUrl: String(options.litellmUrl || 'http://litellm:4000').replace(/\/$/, ''),
+    litellmKey: String(options.litellmKey || ''),
+    sttModel: options.sttModel || 'gpt-4o-transcribe',
+    llmModel: options.llmModel || 'govchat-default',
+    sttTimeoutMs: clampInt(options.sttTimeoutMs, 10000, 600000, 180000),
+    llmTimeoutMs: clampInt(options.llmTimeoutMs, 10000, 900000, 300000),
+    sttConcurrency: clampInt(options.sttConcurrency, 1, 16, 3),
+    llmConcurrency: clampInt(options.llmConcurrency, 1, 8, 2),
+    // Fallbacks; the admin settings file (see adminSettings) overrides them.
+    retentionDays: clampInt(options.retentionDays, 1, 3650, 30),
+    retentionDaysMax: clampInt(options.retentionDaysMax, 1, 3650, 365),
+    // Audio is never kept: it is deleted as soon as a chunk is transcribed.
+    // Audio of a chunk that failed is kept this long so it can be retried.
+    failedAudioHours: clampInt(options.failedAudioHours, 1, 24 * 7, 24),
+    maxChunkBytes: clampInt(options.maxChunkBytes, 64 * 1024, 32 * 1024 * 1024, 4 * 1024 * 1024),
+    maxUploadBytes: clampInt(options.maxUploadBytes, 1024 * 1024, 4 * 1024 * 1024 * 1024, 1024 * 1024 * 1024),
+    maxDurationMs: clampInt(options.maxDurationMs, 60000, 24 * 3600 * 1000, 8 * 3600 * 1000),
+    maxSessionsPerUser: clampInt(options.maxSessionsPerUser, 10, 5000, 500),
+    llmPartChars: clampInt(options.llmPartChars, 10000, 400000, 60000),
+    ffmpegPath: options.ffmpegPath || 'ffmpeg',
+  };
+  const fetchImpl = options.fetch || globalThis.fetch;
+  const log = options.logger || console;
+
+  const cache = new Map(); // `${user}/${id}` -> session
+  const writeTimers = new Map();
+  const sttQueue = [];
+  const llmQueue = [];
+  let sttActive = 0;
+  let llmActive = 0;
+  const listeners = new Set();
+
+  // ── storage ───────────────────────────────────────────────────────
+  function userDir(user) {
+    if (!USER_RE.test(String(user || ''))) throw new ApiError(401, 'UNAUTHORIZED', 'Niet ingelogd');
+    return path.join(config.dataDir, user);
+  }
+  function sessionDir(user, id) {
+    if (!ID_RE.test(String(id || ''))) throw new ApiError(404, 'NOT_FOUND', 'Sessie niet gevonden');
+    return path.join(userDir(user), id);
+  }
+  function readJson(file) {
+    try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; }
+  }
+  function writeNow(user, session) {
+    const dir = sessionDir(user, session.id);
+    fs.mkdirSync(dir, { recursive: true });
+    const tmp = path.join(dir, `.session.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`);
+    fs.writeFileSync(tmp, JSON.stringify(session));
+    fs.renameSync(tmp, path.join(dir, 'session.json'));
+  }
+  // Coalesces frequent writes (every chunk result) into one per 400 ms.
+  function persist(user, session, { immediate = false } = {}) {
+    session.rev = (session.rev || 0) + 1;
+    session.updatedAt = now();
+    const key = `${user}/${session.id}`;
+    for (const fn of listeners) { try { fn(user, session.id, session.rev); } catch { /* listener errors are not ours */ } }
+    if (immediate) {
+      clearTimeout(writeTimers.get(key)); writeTimers.delete(key);
+      writeNow(user, session);
+      return;
+    }
+    if (writeTimers.has(key)) return;
+    writeTimers.set(key, setTimeout(() => {
+      writeTimers.delete(key);
+      if (cache.get(key) === session) {
+        try { writeNow(user, session); } catch (e) { log.error('[transcriptie] opslaan mislukt', e.message); }
+      }
+    }, 400));
+  }
+  function load(user, id) {
+    const key = `${user}/${id}`;
+    if (cache.has(key)) return cache.get(key);
+    const session = readJson(path.join(sessionDir(user, id), 'session.json'));
+    if (!session || session.id !== id) throw new ApiError(404, 'NOT_FOUND', 'Sessie niet gevonden');
+    cache.set(key, session);
+    return session;
+  }
+  function listIds(user) {
+    try { return fs.readdirSync(userDir(user)).filter(n => ID_RE.test(n)); } catch { return []; }
+  }
+
+  // ── settings and templates ───────────────────────────────────────
+  // Admin settings: <dataDir>/admin-settings.json. User settings:
+  // <dataDir>/<user>/settings.json. A template the user changed wins over
+  // the admin version, which wins over the built-in one.
+  const BUILTIN_ORDER = ['notulen', 'actielijst', 'besluiten', 'kortverslag', 'samenvatting', 'eenopeen', 'sprekers'];
+  const TEMPLATE_ID_RE = /^(c-[a-z0-9]{6,20}|notulen|actielijst|besluiten|kortverslag|samenvatting|eenopeen|sprekers)$/;
+  function builtinTemplates() {
+    return BUILTIN_ORDER.map(id => ({ id, label: prompts.KINDS[id].label, instruction: prompts.KINDS[id].instruction, builtin: true, enabled: true }));
+  }
+  function sanitizeTemplate(t, { allowCustomId = true } = {}) {
+    const id = String(t?.id || '');
+    if (!TEMPLATE_ID_RE.test(id) || (!allowCustomId && id.startsWith('c-'))) return null;
+    const label = cleanText(t.label, 60);
+    const instruction = cleanText(t.instruction, 6000);
+    if (!label || !instruction) return null;
+    return { id, label, instruction, enabled: t.enabled !== false };
+  }
+  function adminSettings() {
+    const stored = readJson(path.join(config.dataDir, 'admin-settings.json')) || {};
+    const maxDays = clampInt(stored.retentionDaysMax, 1, 3650, config.retentionDaysMax);
+    const templates = builtinTemplates().map(b => {
+      const o = (stored.templates || []).find(t => t?.id === b.id);
+      return o ? { ...b, label: cleanText(o.label, 60) || b.label, instruction: cleanText(o.instruction, 6000) || b.instruction, enabled: o.enabled !== false, adminChanged: true } : b;
+    });
+    for (const t of stored.templates || []) {
+      if (String(t?.id || '').startsWith('c-')) { const c = sanitizeTemplate(t); if (c) templates.push({ ...c, builtin: false, admin: true }); }
+    }
+    return {
+      retentionDaysDefault: Math.min(maxDays, clampInt(stored.retentionDaysDefault, 1, 3650, config.retentionDays)),
+      retentionDaysMax: maxDays,
+      defaultLanguage: LANGUAGES.has(stored.defaultLanguage) ? stored.defaultLanguage : 'nl',
+      templates,
+    };
+  }
+  function saveAdminSettings(body = {}) {
+    const current = adminSettings();
+    const next = {
+      retentionDaysDefault: clampInt(body.retentionDaysDefault, 1, 3650, current.retentionDaysDefault),
+      retentionDaysMax: clampInt(body.retentionDaysMax, 1, 3650, current.retentionDaysMax),
+      defaultLanguage: LANGUAGES.has(body.defaultLanguage) ? body.defaultLanguage : current.defaultLanguage,
+      templates: (Array.isArray(body.templates) ? body.templates : []).slice(0, 30).map(t => sanitizeTemplate(t)).filter(Boolean),
+    };
+    if (next.retentionDaysDefault > next.retentionDaysMax) next.retentionDaysDefault = next.retentionDaysMax;
+    fs.mkdirSync(config.dataDir, { recursive: true });
+    const tmp = path.join(config.dataDir, `.admin-settings.${crypto.randomBytes(4).toString('hex')}.tmp`);
+    fs.writeFileSync(tmp, JSON.stringify(next, null, 2));
+    fs.renameSync(tmp, path.join(config.dataDir, 'admin-settings.json'));
+    return adminSettings();
+  }
+  function userSettingsRaw(user) { return readJson(path.join(userDir(user), 'settings.json')) || {}; }
+  function userSettings(user) {
+    const admin = adminSettings();
+    const raw = userSettingsRaw(user);
+    const retentionDays = Math.min(admin.retentionDaysMax, clampInt(raw.retentionDays, 1, 3650, admin.retentionDaysDefault));
+    const overrides = raw.templates && typeof raw.templates === 'object' ? raw.templates : {};
+    const templates = admin.templates.filter(t => t.enabled).map(t => {
+      const o = overrides[t.id];
+      return o ? { ...t, label: cleanText(o.label, 60) || t.label, instruction: cleanText(o.instruction, 6000) || t.instruction, userChanged: true, defaultInstruction: t.instruction } : { ...t, defaultInstruction: t.instruction };
+    });
+    for (const t of raw.customTemplates || []) { const c = sanitizeTemplate(t); if (c) templates.push({ ...c, builtin: false, own: true }); }
+    return {
+      retentionDays, retentionDaysDefault: admin.retentionDaysDefault, retentionDaysMax: admin.retentionDaysMax,
+      language: LANGUAGES.has(raw.language) ? raw.language : admin.defaultLanguage,
+      context: cleanText(raw.context, 600),
+      vocabulary: cleanText(raw.vocabulary, 1500),
+      templates,
+    };
+  }
+  function saveUserSettings(user, body = {}) {
+    const admin = adminSettings();
+    const raw = userSettingsRaw(user);
+    if (body.retentionDays !== undefined) raw.retentionDays = Math.min(admin.retentionDaysMax, clampInt(body.retentionDays, 1, 3650, admin.retentionDaysDefault));
+    if (body.language !== undefined && LANGUAGES.has(body.language)) raw.language = body.language;
+    if (body.context !== undefined) raw.context = cleanText(body.context, 600);
+    if (body.vocabulary !== undefined) raw.vocabulary = cleanText(body.vocabulary, 1500);
+    if (body.templates && typeof body.templates === 'object') {
+      raw.templates = {};
+      for (const [id, o] of Object.entries(body.templates).slice(0, 30)) {
+        if (!admin.templates.some(t => t.id === id) || !o) continue;
+        const instruction = cleanText(o.instruction, 6000);
+        if (instruction) raw.templates[id] = { label: cleanText(o.label, 60), instruction };
+      }
+    }
+    if (Array.isArray(body.customTemplates)) {
+      raw.customTemplates = body.customTemplates.slice(0, 20).map(t => sanitizeTemplate({ ...t, id: TEMPLATE_ID_RE.test(String(t?.id || '')) && String(t.id).startsWith('c-') ? t.id : `c-${crypto.randomBytes(5).toString('hex')}` })).filter(Boolean);
+    }
+    fs.mkdirSync(userDir(user), { recursive: true });
+    const tmp = path.join(userDir(user), `.settings.${crypto.randomBytes(4).toString('hex')}.tmp`);
+    fs.writeFileSync(tmp, JSON.stringify(raw));
+    fs.renameSync(tmp, path.join(userDir(user), 'settings.json'));
+    return userSettings(user);
+  }
+  function templateFor(user, id) {
+    if (id === 'vraag') return { id, label: prompts.KINDS.vraag.label, instruction: prompts.KINDS.vraag.instruction };
+    return userSettings(user).templates.find(t => t.id === id) || null;
+  }
+
+  // ── public shapes ─────────────────────────────────────────────────
+  function chunkCounts(session) {
+    const counts = { total: 0, done: 0, queued: 0, running: 0, failed: 0 };
+    for (const c of Object.values(session.chunks || {})) { counts.total++; counts[c.status] = (counts[c.status] || 0) + 1; }
+    return counts;
+  }
+  function plainText(session) { return (session.segments || []).map(s => s.text).join(' '); }
+  function summary(session) {
+    const text = plainText(session);
+    return {
+      id: session.id, title: session.title, titleSource: session.titleSource, status: session.status, source: session.source,
+      sourceLabel: session.sourceLabel, language: session.language, createdAt: session.createdAt, updatedAt: session.updatedAt,
+      durationMs: session.durationMs, words: text ? text.split(/\s+/).length : 0, preview: text.slice(0, 220), chunks: chunkCounts(session),
+      outputs: Object.fromEntries(Object.entries(session.outputs || {}).map(([k, v]) => [k, v.status])), rev: session.rev,
+      upload: session.upload ? { name: session.upload.name, status: session.upload.status, progress: session.upload.progress } : null,
+    };
+  }
+  function full(session) {
+    return {
+      ...summary(session),
+      segments: session.segments,
+      speakers: session.speakers || {},
+      context: session.context || '',
+      attendees: session.attendees || '', agenda: session.agenda || '', vocabulary: session.vocabulary || '', qa: session.qa || [],
+      outputs: session.outputs || {},
+      chunkList: Object.entries(session.chunks || {}).map(([idx, c]) => ({ idx: Number(idx), status: c.status, startMs: c.startMs, durationMs: c.durationMs, attempts: c.attempts, error: c.error || '' })).sort((a, b) => a.idx - b.idx),
+    };
+  }
+  function updateStatus(session) {
+    const c = chunkCounts(session);
+    const uploading = session.upload && ['receiving', 'splitting'].includes(session.upload.status);
+    if (session.status === 'recording' || uploading) return;
+    if (c.queued || c.running) session.status = 'processing';
+    else if (session.status === 'processing' || session.status === 'finishing') session.status = c.failed ? 'attention' : 'ready';
+  }
+
+  // ── sessions ──────────────────────────────────────────────────────
+  function list(user, { q = '' } = {}) {
+    const query = cleanText(q, 200).toLowerCase();
+    const out = [];
+    for (const id of listIds(user)) {
+      let s; try { s = load(user, id); } catch { continue; }
+      if (query && !(`${s.title} ${plainText(s)}`.toLowerCase().includes(query))) continue;
+      out.push(summary(s));
+    }
+    return out.sort((a, b) => b.createdAt - a.createdAt);
+  }
+  function create(user, body = {}) {
+    const ids = listIds(user);
+    if (ids.length >= config.maxSessionsPerUser) throw new ApiError(429, 'TOO_MANY_SESSIONS', 'Maximaal aantal sessies bereikt. Verwijder oude sessies.');
+    const source = SOURCES.has(body.source) ? body.source : 'mic';
+    const language = LANGUAGES.has(body.language) ? body.language : userSettings(user).language;
+    const session = {
+      id: newId('t'), title: cleanText(body.title, 140) || defaultTitle(source), titleSource: body.title ? 'user' : 'auto',
+      createdAt: now(), updatedAt: now(), status: source === 'upload' ? 'processing' : 'recording', source,
+      sourceLabel: cleanText(body.sourceLabel, 120), language, context: cleanText(body.context, 600),
+      attendees: cleanText(body.attendees, 1000), agenda: cleanText(body.agenda, 3000), vocabulary: cleanText(body.vocabulary, 1500) || userSettings(user).vocabulary,
+      durationMs: 0, rev: 0, qa: [],
+      chunks: {}, segments: [], speakers: {}, outputs: {}, upload: null, finishedAt: null,
+    };
+    cache.set(`${user}/${session.id}`, session);
+    persist(user, session, { immediate: true });
+    return full(session);
+  }
+  function defaultTitle(source) {
+    const when = new Date().toLocaleString('nl-NL', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
+    return `${source === 'upload' ? 'Upload' : source === 'meeting' ? 'Vergadering' : 'Opname'} ${when}`;
+  }
+  function get(user, id) { return full(load(user, id)); }
+  function patch(user, id, body = {}) {
+    const s = load(user, id);
+    if (Object.prototype.hasOwnProperty.call(body, 'title')) {
+      const title = cleanText(body.title, 140);
+      if (!title) throw new ApiError(400, 'INVALID_INPUT', 'Titel mag niet leeg zijn');
+      s.title = title; s.titleSource = 'user';
+    }
+    if (Object.prototype.hasOwnProperty.call(body, 'context')) s.context = cleanText(body.context, 600);
+    if (Object.prototype.hasOwnProperty.call(body, 'attendees')) s.attendees = cleanText(body.attendees, 1000);
+    if (Object.prototype.hasOwnProperty.call(body, 'agenda')) s.agenda = cleanText(body.agenda, 3000);
+    if (Object.prototype.hasOwnProperty.call(body, 'vocabulary')) s.vocabulary = cleanText(body.vocabulary, 1500);
+    if (body.language && LANGUAGES.has(body.language)) s.language = body.language;
+    if (body.speakers && typeof body.speakers === 'object') {
+      const next = {};
+      for (const [k, v] of Object.entries(body.speakers).slice(0, 50)) { const key = cleanText(k, 40); const val = cleanText(v, 80); if (key && val) next[key] = val; }
+      s.speakers = next;
+    }
+    if (Array.isArray(body.segments)) {
+      const byId = new Map(s.segments.map(seg => [seg.id, seg]));
+      for (const edit of body.segments.slice(0, 5000)) {
+        const seg = byId.get(String(edit?.id || ''));
+        if (!seg) continue;
+        if (typeof edit.text === 'string') { seg.text = cleanText(edit.text, 5000); seg.edited = true; }
+        if (typeof edit.speaker === 'string') seg.speaker = cleanText(edit.speaker, 80);
+      }
+      s.segments = s.segments.filter(seg => seg.text);
+    }
+    if (body.outputs && typeof body.outputs === 'object') {
+      for (const [kind, text] of Object.entries(body.outputs)) {
+        if (typeof text !== 'string' || !s.outputs[kind]) continue;
+        s.outputs[kind] = { ...s.outputs[kind], text: cleanText(text, 400000), edited: true, status: 'done' };
+      }
+    }
+    persist(user, s, { immediate: true });
+    return full(s);
+  }
+  async function remove(user, id) {
+    const dir = sessionDir(user, id);
+    load(user, id);
+    const key = `${user}/${id}`;
+    clearTimeout(writeTimers.get(key)); writeTimers.delete(key);
+    cache.delete(key);
+    for (const q of [sttQueue, llmQueue]) for (let i = q.length - 1; i >= 0; i--) if (q[i].user === user && q[i].id === id) q.splice(i, 1);
+    await fsp.rm(dir, { recursive: true, force: true });
+  }
+
+  // ── live chunks ───────────────────────────────────────────────────
+  function putChunk(user, id, idx, buffer, { startMs, durationMs } = {}) {
+    const s = load(user, id);
+    const index = clampInt(idx, 0, 100000, -1);
+    if (index < 0) throw new ApiError(400, 'INVALID_INPUT', 'Ongeldig chunknummer');
+    if (!Buffer.isBuffer(buffer) || buffer.length < 1000) throw new ApiError(400, 'INVALID_AUDIO', 'Audio ontbreekt of is te kort');
+    if (buffer.length > config.maxChunkBytes) throw new ApiError(413, 'INPUT_TOO_LARGE', 'Audiofragment is te groot');
+    const wav = audio.parseWav(buffer);
+    if (!wav || wav.format !== 1 || wav.channels !== 1 || wav.bitsPerSample !== 16) throw new ApiError(415, 'INVALID_AUDIO', 'Verwacht WAV, 16-bit mono');
+    const existing = s.chunks[index];
+    // Idempotent: a retried upload of a chunk we already have is fine.
+    if (existing && existing.status !== 'failed') return { idx: index, status: existing.status, duplicate: true };
+    const start = clampInt(startMs, 0, config.maxDurationMs, 0);
+    const duration = clampInt(durationMs, 0, 120000, wav.durationMs);
+    if (start + duration > config.maxDurationMs) throw new ApiError(413, 'TOO_LONG', 'Maximale opnameduur bereikt');
+    const dir = path.join(sessionDir(user, id), 'audio');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, `${index}.wav`), buffer);
+    s.chunks[index] = { status: 'queued', startMs: start, durationMs: duration, attempts: 0, bytes: buffer.length, receivedAt: now() };
+    s.durationMs = Math.max(s.durationMs || 0, start + duration);
+    if (s.status !== 'recording') s.status = 'processing';
+    persist(user, s);
+    enqueueStt(user, id, index);
+    return { idx: index, status: 'queued' };
+  }
+  function finish(user, id, body = {}) {
+    const s = load(user, id);
+    if (body.durationMs) s.durationMs = Math.max(s.durationMs || 0, clampInt(body.durationMs, 0, config.maxDurationMs, 0));
+    if (s.status === 'recording') s.status = 'processing';
+    s.finishedAt = now();
+    updateStatus(s);
+    persist(user, s, { immediate: true });
+    maybeAutoTitle(user, s);
+    return full(s);
+  }
+  function retryFailed(user, id) {
+    const s = load(user, id);
+    let n = 0;
+    for (const [idx, c] of Object.entries(s.chunks)) {
+      if (c.status !== 'failed') continue;
+      if (!fs.existsSync(path.join(sessionDir(user, id), 'audio', `${idx}.wav`))) continue;
+      c.status = 'queued'; c.error = ''; c.attempts = 0; n++;
+      enqueueStt(user, id, Number(idx));
+    }
+    if (n) { s.status = 'processing'; persist(user, s, { immediate: true }); }
+    return { requeued: n, session: full(s) };
+  }
+
+  function enqueueStt(user, id, idx) {
+    sttQueue.push({ user, id, idx });
+    pumpStt();
+  }
+  function pumpStt() {
+    while (sttActive < config.sttConcurrency && sttQueue.length) {
+      const job = sttQueue.shift();
+      sttActive++;
+      runStt(job).catch(e => log.error('[transcriptie] stt-taak', e.message)).finally(() => { sttActive--; pumpStt(); });
+    }
+  }
+  function previousText(s, idx) {
+    let best = null;
+    for (const seg of s.segments) if (seg.idx < idx && (!best || seg.idx > best.idx || (seg.idx === best.idx && seg.start > best.start))) best = seg;
+    if (!best) return '';
+    return s.segments.filter(seg => seg.idx === best.idx).map(seg => seg.text).join(' ');
+  }
+
+  async function transcribe(buffer, { language, prompt }) {
+    const form = new FormData();
+    form.append('file', new Blob([buffer], { type: 'audio/wav' }), 'chunk.wav');
+    form.append('model', config.sttModel);
+    form.append('response_format', 'verbose_json');
+    form.append('temperature', '0');
+    if (language && language !== 'auto') form.append('language', language);
+    if (prompt) form.append('prompt', prompt.slice(-600));
+    const res = await fetchImpl(`${config.litellmUrl}/v1/audio/transcriptions`, {
+      method: 'POST', headers: { Authorization: `Bearer ${config.litellmKey}` }, body: form, signal: AbortSignal.timeout(config.sttTimeoutMs),
+    });
+    const raw = await res.text();
+    if (!res.ok) {
+      const err = new Error(`STT HTTP ${res.status}`);
+      err.retryable = res.status >= 500 || res.status === 429 || res.status === 408;
+      err.detail = raw.slice(0, 300);
+      throw err;
+    }
+    let data; try { data = JSON.parse(raw); } catch { data = { text: raw }; }
+    return data;
+  }
+
+  async function runStt({ user, id, idx }) {
+    let s; try { s = load(user, id); } catch { return; }
+    const chunk = s.chunks[idx];
+    if (!chunk || chunk.status === 'done') return;
+    const file = path.join(sessionDir(user, id), 'audio', `${idx}.wav`);
+    let buffer; try { buffer = fs.readFileSync(file); } catch { chunk.status = 'failed'; chunk.error = 'Audio niet meer beschikbaar'; updateStatus(s); persist(user, s); return; }
+    chunk.status = 'running'; chunk.attempts = (chunk.attempts || 0) + 1; persist(user, s);
+    const backoff = [3000, 8000, 20000, 45000];
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const glossary = [s.vocabulary, s.attendees].filter(Boolean).join(', ').slice(0, 300);
+        const data = await transcribe(buffer, { language: s.language, prompt: [glossary, previousText(s, idx)].filter(Boolean).join('. ') });
+        applyResult(s, idx, data);
+        chunk.status = 'done'; chunk.error = ''; chunk.doneAt = now();
+        fs.rmSync(file, { force: true });
+        break;
+      } catch (e) {
+        const retryable = e.retryable !== false || e.name === 'TimeoutError';
+        if (!cache.has(`${user}/${id}`)) return; // deleted meanwhile
+        if (retryable && attempt < backoff.length) {
+          chunk.error = `Nieuwe poging (${attempt + 2}/${backoff.length + 1})`; persist(user, s);
+          await sleep(options.fastRetry ? 5 : backoff[attempt]);
+          continue;
+        }
+        chunk.status = 'failed';
+        chunk.error = e.name === 'TimeoutError' ? 'Spraakherkenning reageerde niet op tijd' : 'Spraakherkenning mislukt';
+        log.error('[transcriptie] chunk mislukt', id, idx, e.message, e.detail || '');
+        break;
+      }
+    }
+    updateStatus(s);
+    persist(user, s);
+    if (s.status === 'ready') maybeAutoTitle(user, s);
+  }
+
+  function applyResult(s, idx, data) {
+    const chunk = s.chunks[idx];
+    const segs = Array.isArray(data?.segments) && data.segments.length
+      ? data.segments.filter(seg => !(Number(seg.no_speech_prob) > 0.7 && Number(seg.avg_logprob) < -0.8))
+        .map(seg => ({ start: Number(seg.start) || 0, end: Number(seg.end) || Number(seg.start) || 0, text: String(seg.text || '').trim() }))
+      : [{ start: 0, end: (chunk.durationMs || 0) / 1000, text: String(data?.text || '').trim() }];
+    s.segments = s.segments.filter(seg => seg.idx !== idx);
+    let prev = previousText(s, idx);
+    let n = 0;
+    for (const seg of segs) {
+      if (isHallucination(seg.text)) continue;
+      const text = n === 0 ? dedupeOverlap(prev, seg.text) : seg.text;
+      if (!text || isHallucination(text)) continue;
+      s.segments.push({ id: `${idx}-${n++}`, idx, start: chunk.startMs + Math.round(seg.start * 1000), end: chunk.startMs + Math.round(Math.max(seg.end, seg.start) * 1000), text });
+      prev = text;
+    }
+    s.segments.sort((a, b) => a.start - b.start || a.idx - b.idx);
+  }
+
+  // ── uploads ───────────────────────────────────────────────────────
+  // Streams the request body to disk, then converts and splits in the
+  // background. The request returns as soon as the file is stored.
+  async function receiveUpload(user, id, req, { filename, contentLength }) {
+    const s = load(user, id);
+    if (s.upload && ['receiving', 'splitting'].includes(s.upload.status)) throw new ApiError(409, 'UPLOAD_BUSY', 'Er loopt al een upload voor deze sessie');
+    const name = cleanText(decodeURIComponentSafe(filename), 200) || 'opname';
+    const ext = (name.split('.').pop() || '').toLowerCase();
+    if (!UPLOAD_EXTENSIONS.has(ext)) throw new ApiError(415, 'UNSUPPORTED_FORMAT', 'Bestandstype niet ondersteund');
+    if (Number(contentLength) > config.maxUploadBytes) throw new ApiError(413, 'UPLOAD_TOO_LARGE', 'Bestand is te groot');
+    const dir = sessionDir(user, id);
+    fs.mkdirSync(dir, { recursive: true });
+    const target = path.join(dir, `upload.${ext}`);
+    s.upload = { name, bytes: 0, status: 'receiving', progress: 0, error: '' };
+    s.source = 'upload'; s.status = 'processing';
+    if (s.titleSource !== 'user') s.title = name.replace(/\.[^.]+$/, '').slice(0, 140) || s.title;
+    persist(user, s, { immediate: true });
+    let bytes = 0;
+    try {
+      await new Promise((resolve, reject) => {
+        const out = fs.createWriteStream(target);
+        req.on('data', chunk => {
+          bytes += chunk.length;
+          if (bytes > config.maxUploadBytes) { req.destroy(); out.destroy(); reject(new ApiError(413, 'UPLOAD_TOO_LARGE', 'Bestand is te groot')); }
+        });
+        req.on('aborted', () => { out.destroy(); reject(new ApiError(400, 'UPLOAD_ABORTED', 'Upload afgebroken')); });
+        req.on('error', reject);
+        out.on('error', reject);
+        out.on('finish', resolve);
+        req.pipe(out);
+      });
+    } catch (e) {
+      s.upload.status = 'failed'; s.upload.error = e.message; s.status = 'attention';
+      persist(user, s, { immediate: true });
+      fs.rmSync(target, { force: true });
+      throw e;
+    }
+    if (bytes < 1000) {
+      s.upload.status = 'failed'; s.upload.error = 'Bestand is leeg'; s.status = 'attention'; persist(user, s, { immediate: true });
+      fs.rmSync(target, { force: true });
+      throw new ApiError(400, 'EMPTY_UPLOAD', 'Bestand is leeg');
+    }
+    s.upload.bytes = bytes; s.upload.status = 'splitting'; s.upload.progress = 0;
+    persist(user, s, { immediate: true });
+    splitUpload(user, id, target).catch(e => {
+      log.error('[transcriptie] upload splitsen mislukt', id, e.message);
+      try {
+        const cur = load(user, id);
+        cur.upload.status = 'failed'; cur.upload.error = e.userMessage || 'Kon de opname niet lezen. Is het een geldig audio- of videobestand?';
+        cur.status = 'attention'; persist(user, cur, { immediate: true });
+      } catch { /* deleted meanwhile */ }
+    });
+    return full(s);
+  }
+  function decodeURIComponentSafe(v) { try { return decodeURIComponent(String(v || '')); } catch { return String(v || ''); } }
+
+  function runFfmpeg(args, onStderr) {
+    return new Promise((resolve, reject) => {
+      const child = spawn(config.ffmpegPath, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+      let tail = '';
+      child.stderr.on('data', d => { const t = d.toString(); tail = (tail + t).slice(-4000); onStderr?.(t); });
+      child.on('error', e => { const err = new Error(`ffmpeg niet beschikbaar: ${e.message}`); err.userMessage = 'Uploads verwerken is niet beschikbaar (ffmpeg ontbreekt).'; reject(err); });
+      child.on('close', code => code === 0 ? resolve() : reject(new Error(`ffmpeg exit ${code}: ${tail.slice(-400)}`)));
+    });
+  }
+
+  async function splitUpload(user, id, source) {
+    const dir = sessionDir(user, id);
+    const wavPath = path.join(dir, 'upload-16k.wav');
+    let totalSec = 0;
+    await runFfmpeg(['-nostdin', '-hide_banner', '-y', '-i', source, '-vn', '-ac', '1', '-ar', String(audio.SAMPLE_RATE), '-c:a', 'pcm_s16le', '-f', 'wav', wavPath], text => {
+      const d = text.match(/Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/);
+      if (d) totalSec = Number(d[1]) * 3600 + Number(d[2]) * 60 + Number(d[3]);
+      const t = [...text.matchAll(/time=(\d+):(\d+):(\d+(?:\.\d+)?)/g)].pop();
+      if (t && totalSec) {
+        const cur = Number(t[1]) * 3600 + Number(t[2]) * 60 + Number(t[3]);
+        try { const s = load(user, id); s.upload.progress = Math.min(0.99, cur / totalSec); persist(user, s); } catch { /* deleted */ }
+      }
+    });
+    fs.rmSync(source, { force: true });
+    const fd = fs.openSync(wavPath, 'r');
+    try {
+      const head = Buffer.alloc(4096);
+      fs.readSync(fd, head, 0, head.length, 0);
+      const info = audio.parseWav(head);
+      if (!info) throw new Error('Geen geldige WAV na conversie');
+      const dataBytes = fs.fstatSync(fd).size - info.dataOffset;
+      const durationMs = Math.round((dataBytes / audio.BYTES_PER_SECOND) * 1000);
+      if (durationMs < 500) { const err = new Error('Geen audio'); err.userMessage = 'Er zit geen (bruikbare) audio in dit bestand.'; throw err; }
+      if (durationMs > config.maxDurationMs) { const err = new Error('Te lang'); err.userMessage = `De opname is langer dan ${Math.round(config.maxDurationMs / 3600000)} uur.`; throw err; }
+      // Energies per 20 ms frame, read in blocks so a 3-hour file does not
+      // have to fit in memory at once.
+      const frameBytes = audio.BYTES_PER_SECOND / 50;
+      const frames = new Float32Array(Math.ceil(dataBytes / frameBytes));
+      const block = Buffer.alloc(frameBytes * 500);
+      for (let pos = 0, f = 0; pos < dataBytes; pos += block.length) {
+        const n = fs.readSync(fd, block, 0, Math.min(block.length, dataBytes - pos), info.dataOffset + pos);
+        const e = audio.frameEnergies(block.subarray(0, n), 20);
+        frames.set(e.subarray(0, Math.min(e.length, frames.length - f)), f); f += e.length;
+      }
+      const cuts = [0, ...audio.chooseCuts(frames, { frameMs: 20 }), frames.length];
+      const s = load(user, id);
+      fs.mkdirSync(path.join(dir, 'audio'), { recursive: true });
+      for (let i = 0; i < cuts.length - 1; i++) {
+        const startByte = cuts[i] * frameBytes;
+        const endByte = Math.min(dataBytes, cuts[i + 1] * frameBytes);
+        const pcm = Buffer.alloc(endByte - startByte);
+        fs.readSync(fd, pcm, 0, pcm.length, info.dataOffset + startByte);
+        // Skip pieces that are entirely silent.
+        const e = audio.frameEnergies(pcm, 20);
+        if (Math.max(...e) < 0.004) continue;
+        fs.writeFileSync(path.join(dir, 'audio', `${i}.wav`), Buffer.concat([audio.wavHeader(pcm.length), pcm]));
+        s.chunks[i] = { status: 'queued', startMs: Math.round((startByte / audio.BYTES_PER_SECOND) * 1000), durationMs: Math.round((pcm.length / audio.BYTES_PER_SECOND) * 1000), attempts: 0, bytes: pcm.length + 44, receivedAt: now() };
+      }
+      s.durationMs = durationMs;
+      s.upload.status = 'done'; s.upload.progress = 1;
+      s.status = 'processing';
+      s.finishedAt = now();
+      persist(user, s, { immediate: true });
+      for (const idx of Object.keys(s.chunks)) enqueueStt(user, id, Number(idx));
+      if (!Object.keys(s.chunks).length) { s.status = 'attention'; s.upload.error = 'Geen spraak gevonden in deze opname.'; persist(user, s, { immediate: true }); }
+    } finally {
+      fs.closeSync(fd);
+      fs.rmSync(wavPath, { force: true });
+    }
+  }
+
+  // ── AI work-outs ──────────────────────────────────────────────────
+  async function chat(messages, { maxTokens = 6000 } = {}) {
+    const res = await fetchImpl(`${config.litellmUrl}/v1/chat/completions`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${config.litellmKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: config.llmModel, messages, max_tokens: maxTokens }),
+      signal: AbortSignal.timeout(config.llmTimeoutMs),
+    });
+    const raw = await res.text();
+    if (!res.ok) { const e = new Error(`LLM HTTP ${res.status}`); e.detail = raw.slice(0, 300); e.retryable = res.status >= 500 || res.status === 429; throw e; }
+    const data = JSON.parse(raw);
+    const text = String(data?.choices?.[0]?.message?.content || '').trim();
+    if (!text) throw new Error('Leeg antwoord van het taalmodel');
+    return text;
+  }
+  async function chatWithRetry(messages, opts) {
+    for (let attempt = 0; ; attempt++) {
+      try { return await chat(messages, opts); } catch (e) {
+        if (attempt < 2 && (e.retryable || e.name === 'TimeoutError')) { await sleep(options.fastRetry ? 5 : 4000 * (attempt + 1)); continue; }
+        throw e;
+      }
+    }
+  }
+
+  function requestOutput(user, id, kind, body = {}) {
+    const template = templateFor(user, kind);
+    if (!template) throw new ApiError(404, 'NOT_FOUND', 'Onbekend type uitwerking');
+    const s = load(user, id);
+    if (!s.segments.length) throw new ApiError(409, 'NO_TRANSCRIPT', 'Er is nog geen transcriptie om uit te werken');
+    const question = cleanText(body.question, 1000);
+    if (kind === 'vraag' && !question) throw new ApiError(400, 'INVALID_INPUT', 'Stel een vraag');
+    const current = s.outputs[kind];
+    if (current && current.status === 'running') return full(s);
+    s.outputs[kind] = { status: 'queued', text: current?.text || '', label: template.label, instruction: template.instruction, question, requestedAt: now(), error: '' };
+    persist(user, s, { immediate: true });
+    llmQueue.push({ user, id, kind });
+    pumpLlm();
+    return full(s);
+  }
+  function pumpLlm() {
+    while (llmActive < config.llmConcurrency && llmQueue.length) {
+      const job = llmQueue.shift();
+      llmActive++;
+      runOutput(job).catch(e => log.error('[transcriptie] llm-taak', e.message)).finally(() => { llmActive--; pumpLlm(); });
+    }
+  }
+  function qaHistory(s) {
+    return (s.qa || []).slice(-5).map(x => `V: ${x.q}\nA: ${x.a.slice(0, 1500)}`).join('\n\n');
+  }
+  function meetingInfo(s) {
+    return {
+      title: s.title, context: s.context, attendees: s.attendees, agenda: s.agenda, vocabulary: s.vocabulary,
+      date: new Date(s.createdAt).toLocaleString('nl-NL', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Amsterdam' }),
+    };
+  }
+  async function runOutput({ user, id, kind }) {
+    let s; try { s = load(user, id); } catch { return; }
+    const out = s.outputs[kind];
+    if (!out) return;
+    out.status = 'running'; out.startedAt = now(); persist(user, s);
+    try {
+      const segments = s.segments.map(seg => ({ ...seg, speaker: seg.speaker ? (s.speakers?.[seg.speaker] || seg.speaker) : '' }));
+      const transcript = prompts.transcriptForModel(segments);
+      const parts = prompts.splitForModel(transcript, config.llmPartChars);
+      let text;
+      if (kind === 'sprekers') {
+        // Output is as long as the input: do it per part and join.
+        const pieces = [];
+        for (let i = 0; i < parts.length; i++) {
+          out.progress = i / parts.length; persist(user, s);
+          pieces.push(await chatWithRetry(prompts.messagesFor(out.instruction, parts[i], meetingInfo(s)), { maxTokens: 16000 }));
+        }
+        text = pieces.join('\n\n');
+      } else if (parts.length === 1) {
+        text = await chatWithRetry(prompts.messagesFor(out.instruction, transcript, { ...meetingInfo(s), question: out.question, history: kind === 'vraag' ? qaHistory(s) : '' }));
+      } else {
+        const notes = [];
+        for (let i = 0; i < parts.length; i++) {
+          out.progress = i / (parts.length + 1); persist(user, s);
+          notes.push(`### Deel ${i + 1}\n${await chatWithRetry(prompts.partialMessages(parts[i], i, parts.length), { maxTokens: 4000 })}`);
+        }
+        out.progress = parts.length / (parts.length + 1); persist(user, s);
+        text = await chatWithRetry(prompts.messagesFor(out.instruction, `(Aantekeningen per deel van een lange vergadering)\n${notes.join('\n\n')}`, { ...meetingInfo(s), question: out.question, history: kind === 'vraag' ? qaHistory(s) : '' }));
+      }
+      if (!cache.has(`${user}/${id}`)) return;
+      Object.assign(out, { status: 'done', text, error: '', generatedAt: now(), model: config.llmModel, edited: false, progress: 1 });
+      if (kind === 'vraag') { s.qa = [...(s.qa || []), { q: out.question, a: text, at: now() }].slice(-30); }
+    } catch (e) {
+      log.error('[transcriptie] uitwerking mislukt', id, kind, e.message, e.detail || '');
+      Object.assign(out, { status: 'failed', error: e.name === 'TimeoutError' ? 'Het taalmodel reageerde niet op tijd' : 'Uitwerken mislukt. Probeer het opnieuw.' });
+    }
+    persist(user, s, { immediate: true });
+  }
+
+  async function maybeAutoTitle(user, s) {
+    if (s.titleSource !== 'auto' || s.titleGenerating || s.status !== 'ready' || plainText(s).length < 12) return;
+    s.titleGenerating = true;
+    try {
+      const transcript = prompts.transcriptForModel(s.segments).slice(0, 12000);
+      const title = await chatWithRetry([{ role: 'system', content: `${prompts.TITLE_INSTRUCTION}\nAntwoord alleen met de titel.` }, { role: 'user', content: transcript }], { maxTokens: 60 });
+      const clean = cleanText(title.replace(/^["'#\s]+|["'.\s]+$/g, ''), 100);
+      if (clean && s.titleSource === 'auto') { s.title = clean; s.titleSource = 'ai'; }
+    } catch (e) { log.error('[transcriptie] titel mislukt', s.id, e.message); }
+    s.titleGenerating = false;
+    persist(user, s, { immediate: true });
+  }
+
+  // ── retention and recovery ───────────────────────────────────────
+  function sweep() {
+    let users = [];
+    try { users = fs.readdirSync(config.dataDir).filter(u => USER_RE.test(u)); } catch { return; }
+    const audioCutoff = now() - config.failedAudioHours * 3600000;
+    for (const user of users) {
+      let days; try { days = userSettings(user).retentionDays; } catch { continue; }
+      const cutoff = now() - days * 86400000;
+      for (const id of listIds(user)) {
+        let s; try { s = load(user, id); } catch { continue; }
+        // A recording nobody finished (browser closed) is closed after 6 hours of silence.
+        if (s.status === 'recording' && (s.updatedAt || 0) < now() - 6 * 3600000) { s.status = 'processing'; s.finishedAt = now(); updateStatus(s); persist(user, s, { immediate: true }); }
+        if (s.createdAt < cutoff && s.status !== 'recording') { remove(user, id).catch(() => {}); continue; }
+        // Leftover audio (failed chunks, interrupted uploads) never outlives the window.
+        if (s.status !== 'recording' && (s.updatedAt || 0) < audioCutoff) {
+          const dir = sessionDir(user, id);
+          fs.rmSync(path.join(dir, 'audio'), { recursive: true, force: true });
+          for (const f of fs.readdirSync(dir)) if (f.startsWith('upload')) fs.rmSync(path.join(dir, f), { force: true });
+          let changed = false;
+          for (const c of Object.values(s.chunks)) if (c.status === 'failed' && c.error !== 'Audio verwijderd na bewaartermijn') { c.error = 'Audio verwijderd na bewaartermijn'; changed = true; }
+          if (changed) persist(user, s, { immediate: true });
+        }
+      }
+    }
+  }
+  // After a restart: requeue chunks that were waiting or running, and mark
+  // uploads that were interrupted.
+  function recover() {
+    let users = [];
+    try { users = fs.readdirSync(config.dataDir).filter(u => USER_RE.test(u)); } catch { return; }
+    for (const user of users) {
+      for (const id of listIds(user)) {
+        let s; try { s = load(user, id); } catch { continue; }
+        let touched = false;
+        for (const [idx, c] of Object.entries(s.chunks || {})) {
+          if (c.status === 'queued' || c.status === 'running') { c.status = 'queued'; enqueueStt(user, id, Number(idx)); touched = true; }
+        }
+        if (s.upload && ['receiving', 'splitting'].includes(s.upload.status)) { s.upload.status = 'failed'; s.upload.error = 'Server is herstart tijdens de upload. Upload opnieuw.'; s.status = 'attention'; touched = true; }
+        for (const out of Object.values(s.outputs || {})) if (['queued', 'running'].includes(out.status)) { out.status = 'failed'; out.error = 'Server is herstart. Probeer opnieuw.'; touched = true; }
+        if (touched) persist(user, s, { immediate: true });
+      }
+    }
+  }
+
+  let sweepTimer = null;
+  function start() {
+    fs.mkdirSync(config.dataDir, { recursive: true });
+    recover();
+    sweep();
+    sweepTimer = setInterval(sweep, 3600000);
+    sweepTimer.unref?.();
+  }
+  async function flush() {
+    for (const [key, timer] of writeTimers) {
+      clearTimeout(timer); writeTimers.delete(key);
+      const [user] = key.split('/'); const s = cache.get(key); if (s) writeNow(user, s);
+    }
+  }
+  function stop() { clearInterval(sweepTimer); return flush(); }
+  function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+  function queueState() { return { sttQueued: sttQueue.length, sttActive, llmQueued: llmQueue.length, llmActive }; }
+
+  return {
+    config, start, stop, flush, onChange, queueState,
+    list, create, get, patch, remove, putChunk, finish, retryFailed, receiveUpload, requestOutput,
+    adminSettings, saveAdminSettings, userSettings, saveUserSettings, fullForExport: (user, id) => load(user, id),
+    _internals: { applyResult, dedupeOverlap, isHallucination, load },
+  };
+}
+
+module.exports = { createTranscriptieService, ApiError, dedupeOverlap, isHallucination, UPLOAD_EXTENSIONS };

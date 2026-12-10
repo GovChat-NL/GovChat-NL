@@ -18,6 +18,8 @@ const { registerManualRoutes } = require("./lib/manual-routes");
 const { ADMIN_SESSION_TTL_MS, isAdminSessionValid } = require("./lib/admin-session");
 const { createVersimpelaarService } = require("./lib/versimpelaar-service");
 const { registerVersimpelaarRoutes } = require("./lib/versimpelaar-routes");
+const { createTranscriptieService } = require("./lib/transcriptie-service");
+const { registerTranscriptieRoutes, registerTranscriptieAdminRoutes } = require("./lib/transcriptie-routes");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
 const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require("./lib/document-library-routes");
 const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
@@ -325,6 +327,28 @@ registerVersimpelaarRoutes(app, {
   },
   publicBaseUrl: PUBLIC_BASE_URL,
 });
+// Transcription app: also before the global body parser, because uploads
+// are streamed to disk and audio chunks are raw bodies.
+const transcriptieService = createTranscriptieService({
+  dataDir: DATA_DIR,
+  enabled: process.env.TRANSCRIPTIE_ENABLED !== "false",
+  litellmUrl: process.env.TRANSCRIPTIE_LITELLM_URL || process.env.LITELLM_URL || "http://litellm:4000",
+  litellmKey: process.env.TRANSCRIPTIE_LITELLM_API_KEY || process.env.LITELLM_API_KEY || "",
+  sttModel: process.env.TRANSCRIPTIE_STT_MODEL || "gpt-4o-transcribe",
+  llmModel: process.env.TRANSCRIPTIE_LLM_MODEL || "govchat-default",
+  sttConcurrency: process.env.TRANSCRIPTIE_STT_CONCURRENCY,
+  llmConcurrency: process.env.TRANSCRIPTIE_LLM_CONCURRENCY,
+  sttTimeoutMs: process.env.TRANSCRIPTIE_STT_TIMEOUT_MS,
+  retentionDays: process.env.TRANSCRIPTIE_RETENTION_DAYS,
+  retentionDaysMax: process.env.TRANSCRIPTIE_RETENTION_DAYS_MAX,
+  maxUploadBytes: process.env.TRANSCRIPTIE_MAX_UPLOAD_BYTES,
+  maxDurationMs: process.env.TRANSCRIPTIE_MAX_DURATION_MS,
+});
+transcriptieService.start();
+registerTranscriptieRoutes(app, { service: transcriptieService, resolveUser: resolveLibreChatUserFromRequest, publicBaseUrl: PUBLIC_BASE_URL });
+for (const signal of ["SIGTERM", "SIGINT"]) {
+  process.once(signal, () => { transcriptieService.stop().finally(() => process.exit(0)); });
+}
 app.use("/api/orchestrator/name", (req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
@@ -2758,6 +2782,8 @@ app.get("/apps-editor", requireAuth, (req, res) => {
     jsonData: JSON.stringify(data),
   });
 });
+
+registerTranscriptieAdminRoutes(app, { service: transcriptieService, requireAdmin: requireAuth, sendView });
 
 app.get("/beleidskompas-editor", requireAuth, (req, res) => {
   sendView(res, "beleidskompas-editor.html", {
