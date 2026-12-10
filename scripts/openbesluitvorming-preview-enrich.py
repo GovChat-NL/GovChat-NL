@@ -96,9 +96,11 @@ def patch_for(payload, index):
         return None, 'out_of_scope'
     existing = public_links(entity, payload.get('referenced_by') or payload.get('meeting_id'),
                             payload.get('original_url'), payload.get('public_url'), config=config)
-    if existing['public_url']:
-        return None, 'existing_context'
     context = index.get(entity)
+    if existing['public_url']:
+        # A stored agenda viewer is replaced only by a proven report viewer.
+        if '/agenda/document/' not in existing['public_url'].lower() or not context or context['kind'] != 'report':
+            return None, 'existing_context'
     if context is None:
         return None, 'unresolved'
     url = preview_url(context, config)

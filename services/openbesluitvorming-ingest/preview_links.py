@@ -226,11 +226,17 @@ def report_twin_context(exact, results):
         twin = relation_context(row)
         if twin and twin['kind'] == 'report':
             twins[identity] = twin
-    if len(twins) != 1:
+    return with_report_twin(context, list(twins.values()))
+
+
+def with_report_twin(context, twins):
+    """Use the report viewer of exactly one report copy; otherwise keep the agenda context."""
+    twins = [t for t in twins if t and t.get('kind') == 'report' and t.get('document_id') != context.get('document_id')]
+    if not context or context.get('kind') != 'agenda' or len({t['document_id'] for t in twins}) != 1:
         return context
-    twin = next(iter(twins.values()))
-    return {'document_id': context['document_id'], 'kind': 'report', 'context_id': twin['context_id'],
-            'viewer_document_id': twin['document_id'], 'source': context['source']}
+    twin = twins[0]
+    kept = {k: v for k, v in context.items() if k != 'agenda_item_id'}
+    return {**kept, 'kind': 'report', 'context_id': twin['context_id'], 'viewer_document_id': twin['document_id']}
 
 
 def exact_context(results, doc):
@@ -388,7 +394,8 @@ def build_index(path, request=None, list_ids=(), max_pages=1000, config=None):
     with contextlib.closing(private_database(path)) as db:
         db.executescript('''CREATE TABLE IF NOT EXISTS metadata (key TEXT PRIMARY KEY,value TEXT);
             CREATE TABLE IF NOT EXISTS documents (document_id TEXT PRIMARY KEY,context TEXT,ambiguous INTEGER);
-            DELETE FROM metadata; DELETE FROM documents;''')
+            CREATE TABLE IF NOT EXISTS titles (document_id TEXT PRIMARY KEY,title_key TEXT,extension TEXT);
+            DELETE FROM metadata; DELETE FROM documents; DELETE FROM titles;''')
         db.execute('INSERT INTO metadata VALUES(?,?)', ('complete', 'false'))
         db.executemany('INSERT INTO metadata VALUES(?,?)',
                        [('adapter', config.adapter), ('source_key', config.source_key), ('portal_url', config.portal_url)])
@@ -415,11 +422,14 @@ def build_index(path, request=None, list_ids=(), max_pages=1000, config=None):
                     doc, context = valid_uuid(row['ObjectId']), bind_context(relation_context(row), config)
                     db.execute('''INSERT INTO documents VALUES(?,?,0) ON CONFLICT(document_id)
                         DO UPDATE SET context=NULL,ambiguous=1''', (doc, json.dumps(context) if context else None))
+                    db.execute('INSERT OR REPLACE INTO titles VALUES(?,?,?)',
+                               (doc, _title_key(row.get('Title')), _title_key(row.get('Extension'))))
                 seen += len(rows)
             if page >= pager['TotalNumberOfPages']:
                 if seen != pager['TotalNumberOfItems']:
                     raise PortalError('incomplete_portal_index')
                 with db:
+                    _apply_report_twins(db)
                     db.executemany('INSERT OR REPLACE INTO metadata VALUES(?,?)',
                         [('complete', 'true'), ('rows', str(seen)), ('pages', str(page)),
                          ('created_at', str(time.time())), ('list_ids', json.dumps(list(list_ids)))])
@@ -427,6 +437,22 @@ def build_index(path, request=None, list_ids=(), max_pages=1000, config=None):
                         'unique_resolved': db.execute('SELECT count(*) FROM documents WHERE context IS NOT NULL AND ambiguous=0').fetchone()[0]}
             time.sleep(0.2)
         raise PortalError('portal_index_page_budget_exceeded')
+
+
+def _apply_report_twins(db):
+    """Point agenda-only documents at the unique report copy with the same title/extension."""
+    rows = db.execute('''SELECT d.document_id,d.context,t.title_key,t.extension FROM documents d
+        JOIN titles t USING(document_id) WHERE d.ambiguous=0 AND d.context IS NOT NULL AND t.title_key<>?''', ('',)).fetchall()
+    reports = {}
+    for doc, context, title, extension in rows:
+        context = json.loads(context)
+        if context.get('kind') == 'report':
+            reports.setdefault((title, extension), []).append(context)
+    for doc, context, title, extension in rows:
+        context = json.loads(context)
+        upgraded = with_report_twin(context, reports.get((title, extension), []))
+        if upgraded is not context:
+            db.execute('UPDATE documents SET context=? WHERE document_id=?', (json.dumps(upgraded), doc))
 
 
 class PortalIndex:
