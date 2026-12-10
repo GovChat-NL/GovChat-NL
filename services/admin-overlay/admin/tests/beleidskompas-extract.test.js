@@ -74,7 +74,7 @@ test("a real Excel file gives a block per row, with its sheet", async () => {
 test("a real PDF gives its heading and the text of every page, with the page", async () => {
   assert.deepEqual(await extractText(fixture("nota.pdf")), [
     { heading: true, text: "Context en aanleiding", location: "pagina 1", page: 1 },
-    { heading: false, text: "De provincie verleent een subsidie.\nDit is de tweede regel.", location: "pagina 1", page: 1 },
+    { heading: false, text: "De provincie verleent een subsidie. Dit is de tweede regel.", location: "pagina 1", page: 1 },
     { heading: false, text: "Vervolg op pagina twee.", location: "pagina 2", page: 2 },
   ]);
 });
