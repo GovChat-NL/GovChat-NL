@@ -165,6 +165,23 @@ body[data-theme="light"] #gc-launcher-btn {
   margin: 6px 0 12px;
 }
 
+.gc-help-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.gc-help-tabs [aria-pressed="true"] {
+  color: #fff;
+  background: #111827;
+  border-color: #111827;
+}
+
+.dark .gc-help-tabs [aria-pressed="true"] {
+  color: #111827;
+  background: #f9fafb;
+  border-color: #f9fafb;
+}
+
 .gc-help-content section {
   border-top: 1px solid #e5e7eb;
   padding-top: 10px;

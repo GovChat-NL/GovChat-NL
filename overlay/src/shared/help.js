@@ -34,8 +34,19 @@ function fillAppName(text, appName) {
   return (text || "").replace(/\{\{APP_NAME\}\}/g, appName);
 }
 
-export function openHelpModal(helpData, { appName, storageKey }) {
+// With `helpData.chapters`, each `{ title, sections }`, the manual has a tab
+// per chapter and opens on tab `chapter`.
+export function openHelpModal(helpData, { appName, storageKey, chapter = 0 }) {
   if (!helpData || document.getElementById("gc-help-backdrop")) return;
+
+  const chapters = helpData.chapters || [{ sections: helpData.sections || [] }];
+  const tabsHTML = chapters.length > 1
+    ? `<div class="gc-help-tabs">${chapters.map((c, i) => `<button type="button" class="gc-mini-nav-btn" data-chapter="${i}">${escapeHTML(c.title)}</button>`).join("")}</div>`
+    : "";
+  const showChapter = (index) => {
+    backdrop.querySelectorAll(".gc-help-content").forEach((el, i) => { el.hidden = i !== index; });
+    backdrop.querySelectorAll("[data-chapter]").forEach((el, i) => el.setAttribute("aria-pressed", String(i === index)));
+  };
 
   const backdrop = document.createElement("div");
   backdrop.id = "gc-help-backdrop";
@@ -46,22 +57,30 @@ export function openHelpModal(helpData, { appName, storageKey }) {
         <button id="gc-help-close">✕</button>
       </div>
       <div class="gc-modal-sub">${escapeHTML(fillAppName(helpData.subtitle || "", appName))}</div>
-      <div class="gc-help-content">
-        ${(helpData.sections || [])
+      ${tabsHTML}
+      ${chapters
+        .map(
+          (c) => `<div class="gc-help-content">
+        ${c.sections
           .map(
             (s) =>
               `<section><h3>${escapeHTML(s.emoji || "")} ${escapeHTML(fillAppName(s.title || "", appName))}</h3>${fillAppName(s.content || "", appName)}</section>`
           )
           .join("")}
-      </div>
+      </div>`
+        )
+        .join("")}
       <label class="gc-dont-show"><input id="gc-help-dont-show" type="checkbox"/> Niet meer automatisch tonen</label>
     </div>`;
 
   backdrop.addEventListener("click", (e) => {
     if (e.target === backdrop) closeHelpModal();
+    const tab = e.target.closest("[data-chapter]");
+    if (tab) showChapter(Number(tab.dataset.chapter));
   });
   document.body.appendChild(backdrop);
   document.body.style.overflow = "hidden";
+  showChapter(Math.min(chapter, chapters.length - 1));
 
   const closeBtn = document.getElementById("gc-help-close");
   if (closeBtn) closeBtn.addEventListener("click", closeHelpModal);

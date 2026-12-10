@@ -84,6 +84,7 @@ export function buildConfig(app, flowConfig, stepsData) {
   return {
     title: String(cfg.title || "").trim(),
     disclaimer: String(cfg.disclaimer || "").trim(),
+    help: String(cfg.help || "").trim(),
     versionId: String(cfg.version_id || "").trim(),
     failureMarker: String(stepsData?.failure_marker || ""),
     warningMarker: String(stepsData?.warning_marker || ""),

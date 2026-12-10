@@ -57,8 +57,9 @@ const HELP_ICON =
 /** `stepLabel(agent)` names the step that answered a message in the
  *  conversation ("Stap 3 · Instrumentkeuze"), shown next to the author so
  *  the user sees which step answered, also when it is another step than
- *  the one they are in. */
-function messageHTML(m, idx, stepLabel) {
+ *  the one they are in. With `caseHint`, the word "casus" in a start
+ *  message is a button with that text in its card. */
+function messageHTML(m, idx, stepLabel, caseHint) {
   const isUser = m.role === "user";
   const label = !isUser && m.agent ? stepLabel(m.agent) : "";
   // A referral is a card that asks the user something, not an answer.
@@ -78,6 +79,8 @@ function messageHTML(m, idx, stepLabel) {
           <div class="gc-bk-msg-text">${
             m.pending && !m.text
               ? '<span class="gc-bk-typing-dots"><span></span><span></span><span></span></span>'
+              : m.notice && caseHint
+              ? formatRichText(m.text).replace(" casus", () => ` <button type="button" class="gc-bk-term" data-open-help>casus<span class="gc-bk-ref-card">${escapeHTML(caseHint)}</span></button>`)
               : formatRichText(m.text)
           }</div>
           ${referralEmail ? `<button type="button" class="gc-bk-help-copy" data-copy="${escapeAttr(referralEmail)}">E-mailadres kopiëren</button>` : ""}
@@ -93,7 +96,7 @@ function messageHTML(m, idx, stepLabel) {
  *  has it; the chat calls it after every answer.
  *  `versionId` is the template version the page runs on; it goes along
  *  with feedback. */
-export function setupChat(store, { refreshState, versionId, failureMarker, warningMarker, failureNoRetry }) {
+export function setupChat(store, { refreshState, openHelp, caseHint, versionId, failureMarker, warningMarker, failureNoRetry }) {
   const { state } = store;
   const chatLogEl = requireElement("gc-bk-chat-log");
   const chatInputEl = requireElement("gc-bk-chat-input");
@@ -203,7 +206,7 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
   }
 
   function renderChat() {
-    chatLogEl.innerHTML = state.messages.map((m, idx) => messageHTML(m, idx, stepLabel)).join("");
+    chatLogEl.innerHTML = state.messages.map((m, idx) => messageHTML(m, idx, stepLabel, caseHint)).join("");
     chatLogEl.scrollTop = chatLogEl.scrollHeight;
   }
 
@@ -405,6 +408,8 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
     }
   });
   chatLogEl.addEventListener("click", (e) => {
+    // The word "casus" in a start message opens the manual.
+    if (e.target.closest("[data-open-help]")) return openHelp();
     const copy = e.target.closest("[data-copy]");
     if (copy) {
       // The button says for a moment that the address is copied.

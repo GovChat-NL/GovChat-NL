@@ -20,11 +20,12 @@ test("the step configuration wins over the app's config, which wins over the def
 
   const config = buildConfig(
     { config: { title: " Uit apps.json " } },
-    { title: "Uit de stappenconfig", disclaimer: " Let op " },
+    { title: "Uit de stappenconfig", disclaimer: " Let op ", help: " ### Casus\nUitleg. " },
     STEPS_DATA,
   );
   assert.equal(config.title, "Uit de stappenconfig");
   assert.equal(config.disclaimer, "Let op");
+  assert.deepEqual([config.help, defaults.help], ["### Casus\nUitleg.", ""]);
 });
 
 test("the steps and substeps come from steps.json; the texts around a step from the configuration, else from the defaults", () => {

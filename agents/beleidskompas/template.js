@@ -53,6 +53,21 @@ const DEFAULT_TEMPLATE = {
   // orchestrator.js). An administrator can change it; an empty field means
   // this address.
   specialist_email: 'kennisteam@provincie.example',
+  // The chapter about Beleidskompas in the manual of the page. A line that
+  // starts with "### " starts a section. The first sentence of the first
+  // section also shows in the card of the word "casus" in a start message.
+  help: [
+    '### Wat is een casus?',
+    'Een casus is het beleidsvraagstuk dat je met Beleidskompas wilt uitwerken. Beschrijf het in je eigen woorden in het gesprek; een paar zinnen is genoeg om te beginnen.',
+    '',
+    'Een goede beschrijving noemt:',
+    '- het probleem of de opgave, en wie er last van heeft;',
+    '- de aanleiding: waarom dit nu speelt;',
+    '- wat de provincie wil bereiken;',
+    '- wat je al weet, zoals betrokken partijen, budget en planning.',
+    '',
+    'Je kunt je casus later aanvullen. Beleidskompas vraagt door waar informatie ontbreekt.',
+  ].join('\n'),
   report_disclaimer: DISCLAIMER,
   rules: COMMON_RULES.join('\n'),
   report_prompt: REPORT_PROMPT_TEMPLATE,
