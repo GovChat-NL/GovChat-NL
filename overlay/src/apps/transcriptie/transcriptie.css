@@ -170,7 +170,7 @@ label .muted { font-weight:400; }
 .table-wrap { overflow-x:auto; margin:10px 0; }
 .doc table { border-collapse:collapse; width:100%; font-size:14px; }
 .doc th,.doc td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
-.doc th { background:var(--surface-2); }
+.doc th { background:var(--surface-2); white-space:nowrap; }
 .ts-link { padding:0 4px; font-weight:600; font-size:.92em; color:var(--accent); background:var(--soft); border-radius:6px; }
 .editor { width:100%; min-height:420px; font-family:ui-monospace,Consolas,monospace; font-size:13.5px; line-height:1.55; }
 .working { display:flex; align-items:center; gap:12px; padding:22px; border-radius:var(--radius); background:var(--surface); border:1px solid var(--line); }

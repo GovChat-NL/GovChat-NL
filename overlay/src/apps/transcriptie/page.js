@@ -3,10 +3,10 @@ import { api, errorMessage } from "./api.js";
 import { Outbox } from "./outbox.js";
 import { Recorder, listMicrophones, meetingCaptureSupported, wakeLockSupported } from "./recorder.js";
 import { renderMarkdown, escapeHtml } from "./markdown.js";
-import { storeTranscriptHandoff } from "../../shared/transcript-handoff.js?v=20261210-4";
+import { storeTranscriptHandoff } from "../../shared/transcript-handoff.js?v=20261210-5";
 
 const $ = id => document.getElementById(id);
-const WORKLET_URL = "/govchat-overlay/src/apps/transcriptie/worklet.js?v=20261210-4";
+const WORKLET_URL = "/govchat-overlay/src/apps/transcriptie/worklet.js?v=20261210-5";
 const ACTIVE_KEY = "gc-tr-active";
 const LANG_LABELS = { nl: "Nederlands", en: "Engels", de: "Duits", fr: "Frans", es: "Spaans", it: "Italiaans", pl: "Pools", tr: "Turks", ar: "Arabisch", uk: "Oekraïens", auto: "Automatisch" };
 const MARK_LABELS = { besluit: "✓ Besluit", actie: "→ Actiepunt", belangrijk: "★ Belangrijk" };
