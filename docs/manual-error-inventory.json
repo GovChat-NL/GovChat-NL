@@ -12396,7 +12396,7 @@
     {
       "origin": "repo",
       "path": "services/openbesluitvorming-ingest/worker.py",
-      "sha256": "964044905733dce16f16fd8387fd3c6659c35db3fe23e45b3df3cb7c3012b2af",
+      "sha256": "cb4d6724fa7632ea14d27bb3ab1f96cf23955fbf5e88a397fbebe26e8414ee95",
       "entries": [
         {
           "code": "UPDATE runs SET generation=?,refresh_phase='inventory',cursor=NULL,changes_cursor=NULL,snapshot_complete=0,last_error=NULL,updated_at=? WHERE id=?",
