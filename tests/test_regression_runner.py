@@ -59,7 +59,8 @@ class RunnerTests(unittest.TestCase):
         all_tests = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS)[3:]
         bridge_tests = runner.node_tests(ROOT, runner.BRIDGE_TEST_PATTERNS)[3:]
         librechat_tests = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS, exclude=bridge_tests)[3:]
-        self.assertEqual(bridge_tests, ["tests/n8n-bridge-manual-context.test.js", "tests/n8n-bridge-tool-events.test.js"])
+        self.assertEqual(bridge_tests, ["tests/n8n-bridge-manual-context.test.js", "tests/n8n-bridge-tool-events.test.js",
+                                        "tests/project-context.test.js"])
         self.assertFalse(set(librechat_tests) & set(bridge_tests))
         self.assertEqual(sorted(librechat_tests + bridge_tests), all_tests)
 
@@ -291,7 +292,8 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(len(bridge_runs), 2, "Bridge preflight and tests must both run")
         self.assertIn("/app/src/n8nClient.js", bridge_runs[0][-1])
         self.assertIn("patchSource", bridge_runs[0][-1])
-        self.assertEqual(bridge_runs[1][-1], "tests/n8n-bridge-tool-events.test.js")
+        self.assertEqual(bridge_runs[1][-3:], ["tests/n8n-bridge-manual-context.test.js",
+                                               "tests/n8n-bridge-tool-events.test.js", "tests/project-context.test.js"])
         for command in bridge_runs:
             self.assertEqual(command[command.index("--network") + 1], "none")
             self.assertIn(f"type=bind,source={ROOT},target=/repo,readonly", command)
@@ -320,7 +322,7 @@ class RunnerTests(unittest.TestCase):
 
     def test_bridge_test_failure_is_fatal_and_cleans_test_images(self):
         def fail_test(args, *unused, **kwargs):
-            if args[:2] == ["docker", "run"] and args[-1] == "tests/n8n-bridge-tool-events.test.js":
+            if args[:2] == ["docker", "run"] and "tests/n8n-bridge-tool-events.test.js" in args:
                 raise runner.subprocess.CalledProcessError(1, args)
         with patch.object(runner, "run", side_effect=fail_test), patch.object(runner.subprocess, "run") as cleanup, self.assertRaises(runner.subprocess.CalledProcessError):
             runner.execute_suite(ROOT)

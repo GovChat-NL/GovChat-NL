@@ -14,7 +14,7 @@ services:
       INTERNAL_COMPANY_OBO_CLIENT_SECRET_FILE: /run/secrets/topdesk-obo-client-secret
       TOPDESK_OBO_CLIENT_SECRET_FILE: /run/secrets/topdesk-obo-client-secret
       # Compose replaces this value; preserve both preloads in later overrides.
-      NODE_OPTIONS: --require=/app/govchat-overlay/n8n-bridge-tool-events.js --require=/app/govchat-overlay/topdesk/bridge-preload.cjs
+      NODE_OPTIONS: --require=/app/govchat-overlay/n8n-bridge-tool-events.js --require=/app/govchat-overlay/topdesk/bridge-preload.cjs --require=/app/govchat-overlay/bridge-project-context-preload.js
     volumes:
       - ./security/topdesk:/app/govchat-overlay/topdesk:ro
       - type: bind

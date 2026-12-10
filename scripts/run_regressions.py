@@ -30,6 +30,7 @@ FILES.update({"docker-compose.document-library.yml", "docker-compose.document-li
               "services/document-library/README.md", "UPGRADE.md", "docs/configurable-manual.md",
               "docs/deployment-configuration.md", "docs/document-library-validation.md"})
 FILES.add(".env.settings-visibility.example")
+FILES.add("docker-compose.librechat-v0.8.9.yml")
 # Permit this change set before the maintainer's first commit, not arbitrary untracked files.
 NEW_FILES = {"scripts/librechat_release.py", "scripts/librechat-release-pin.js", "scripts/run_regressions.py",
              "tests/test_librechat_release.py", "tests/test_regression_runner.py", "tests/librechat-release-pin.test.js",
@@ -57,7 +58,8 @@ SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/ag
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",
                         "tests/overlay/*.test.cjs"]
 # These contracts need the actual external bridge client, not LibreChat's /app.
-BRIDGE_TEST_PATTERNS = ["tests/n8n-bridge-tool-events.test.js", "tests/n8n-bridge-manual-context.test.js"]
+BRIDGE_TEST_PATTERNS = ["tests/n8n-bridge-tool-events.test.js", "tests/n8n-bridge-manual-context.test.js",
+                        "tests/project-context.test.js"]
 # Native SDK/source contracts require LibreChat's dependencies, not the admin image.
 MANUAL_NATIVE_TEST_PATTERNS = ["tests/manual/native-patch.test.js", "tests/manual/entrypoints-native.test.js",
                                "tests/manual/invocation-authority.test.js"]
