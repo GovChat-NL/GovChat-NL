@@ -3,6 +3,7 @@ import * as api from "../api.js";
 import { h, icon, card, field, bound, reveal } from "../dom.js";
 import { flowList } from "../components/flow-list.js";
 import { toggle } from "../components/toggle.js";
+import { substepDocuments } from "../components/substep-documents.js";
 
 // The step's <li> in the rendered list (index in store.flow.steps).
 const stepEl = (idx) => document.querySelectorAll(".flow-list > .flow-step")[idx];
@@ -119,7 +120,10 @@ function stepEditor(step, { store, markDirty, render }) {
               if (v) docIds.add(d.id);
               else docIds.delete(d.id);
               step.document_ids = [...docIds];
+              // A document that is new for the step is on for every substep.
+              if (v) for (const sub of step.substeps || []) sub.document_ids?.push(d.id);
               markDirty();
+              render();
             },
           }),
         )
@@ -147,6 +151,7 @@ function stepEditor(step, { store, markDirty, render }) {
           field("Titel", bound(sub, "title", { onInput: markDirty })),
           field("Instructies", bound(sub, "prompt", { multiline: true, rows: 3, onInput: markDirty })),
           field("Vereiste antwoordstructuur", bound(sub, "answer_format", { multiline: true, rows: 3, onInput: markDirty })),
+          substepDocuments({ sub, docs: docs.filter((d) => docIds.has(d.id)), onChange: markDirty }),
         ),
         h(
           "div",

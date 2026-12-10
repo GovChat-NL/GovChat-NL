@@ -407,6 +407,8 @@ function documentSearchToolNode(step, position) {
     address: `${ADMIN_ADDRESS}/search`,
     body: {
       step_id: JSON.stringify(step.id),
+      // Empty for a question about the whole step: then every document of the step is searched.
+      substep_id: `${outputOf('Opdracht opbouwen')}.substep_id`,
       case_id: `${outputOf('Opdracht opbouwen')}.case_id`,
       question: "$fromAI('zoekvraag', 'Waar je naar zoekt, als vraag of als een paar trefwoorden', 'string')",
     },
