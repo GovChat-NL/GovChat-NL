@@ -74,6 +74,9 @@ test("an empty prompt-like field means the seed text; the steps are the saved on
   assert.equal(flow.steps[1].prompt, seed.steps[0].prompt);
   assert.equal(flow.steps[1].substeps[0].prompt, "eigen");
   assert.equal(flow.steps[1].substeps[0].answer_format, seed.steps[0].substeps[0].answer_format);
-  assert.deepEqual(flow.steps[1].substeps[1], { id: "1.9", title: "Nieuw", description: "", prompt: "", answer_format: "" });
+  assert.deepEqual(flow.steps[1].substeps[1], { id: "1.9", title: "Nieuw", description: "", prompt: "", answer_format: "", document_ids: undefined });
+  // A substep keeps its own choice of documents, as far as the step still has them.
+  const chosen = normalizeBeleidskompasFlow({ steps: [{ id: "stap1", document_ids: [1, 2], substeps: [{ id: "a", document_ids: ["2", "9"] }, { id: "b" }] }] }).steps[0].substeps;
+  assert.deepEqual(chosen.map((s) => s.document_ids), [["2"], undefined]);
   assert.ok(!("webhook_token" in flow) && !("workflow_id" in flow.steps[1]));
 });

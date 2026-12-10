@@ -93,7 +93,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal(uploaded.status, 201);
     document = (await uploaded.json()).document;
     assert.equal((await api.listDocuments())[0].preview_text, content.toString());
-    const flow = { title: "Edited", steps: [{ id: "one", document_ids: [document.id] }] };
+    const flow = { title: "Edited", steps: [{ id: "one", document_ids: [document.id], substeps: [{ id: "all" }, { id: "none", document_ids: [] }] }] };
     saved = (await api.saveVersion(first.id, flow, "An edit")).version;
     assert.equal(saved.version, 2);
     second = await api.saveAsNewTemplate("Second template", flow);
@@ -126,6 +126,9 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal(state.templates.filter((tpl) => tpl.live_version_id).length, 1);
     assert.equal(state.templates.find((tpl) => tpl.id === first.id).live_version_id, null);
     assert.deepEqual(await repository.getLiveDocumentIds("one"), [document.id]);
+    // A substep uses the documents of its step, or its own choice of them.
+    assert.deepEqual(await repository.getLiveDocumentIds("one", "all"), [document.id]);
+    assert.deepEqual(await repository.getLiveDocumentIds("one", "none"), []);
     assert.equal(await repository.getLiveDocumentIds("two"), null);
     await assert.rejects(api.deleteDocument(document.id), /live versie van Second template \(v1\)/);
     failPublication = true;

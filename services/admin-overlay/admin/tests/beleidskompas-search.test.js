@@ -8,7 +8,7 @@ const { createDocumentSearch } = require("../lib/beleidskompas/documents/search"
 
 test("a search looks in the documents of the step and in those of the chat it is asked for", async () => {
   const searched = [];
-  const templates = { getLiveDocumentIds: async (stepId) => ({ stap1: ["1", "2"], stap2: [] })[stepId] || null };
+  const templates = { getLiveDocumentIds: async (stepId, substepId) => (substepId === "1.2" ? ["2"] : { stap1: ["1", "2"], stap2: [] }[stepId] || null) };
   const documents = {
     caseDocumentIds: async (caseId) => (caseId === "conv-1" ? ["8"] : []),
     searchChunks: async (args) => { searched.push(args.documentIds); return [{ document_id: args.documentIds[0] }]; },
@@ -19,6 +19,8 @@ test("a search looks in the documents of the step and in those of the chat it is
   assert.equal((await search.searchStep("stap1", "Welke rol?", "conv-1")).document_count, 3);
   assert.equal((await search.searchStep("stap1", "Welke rol?", "conv-2")).document_count, 2);
   assert.equal((await search.searchStep("stap1", "Welke rol?")).document_count, 2);
+  // For a substep, only the documents that substep uses.
+  assert.equal((await search.searchStep("stap1", "Welke rol?", undefined, "1.2")).document_count, 1);
   assert.equal((await search.searchStep("stap2", "Welke rol?", "conv-1")).document_count, 1);
   assert.deepEqual(searched, [["1", "2", "8"], ["1", "2"], ["1", "2"], ["8"]]);
 
