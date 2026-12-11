@@ -82,15 +82,19 @@ const server = http.createServer(async(req,res)=>{
   page.on('dialog',dialog=>dialog.accept());
   const visible=async id=>{await page.locator('#'+id).waitFor({state:'visible'});};
   const confirm=async()=>{await visible('confirm-dialog');await page.locator('#confirm-ok').click();};
-  const fresh=async()=>{if(await page.locator('#menu').isVisible()&&!await page.evaluate(()=>document.body.classList.contains('sidebar-open'))){await page.locator('#menu').click();await page.waitForTimeout(250);}await page.locator('#new').click();if(await page.locator('#confirm-dialog').isVisible())await confirm();await page.waitForFunction(()=>document.getElementById('source').value===''&&!document.getElementById('choose').disabled);};
+  const fresh=async()=>{if(await page.evaluate(()=>matchMedia('(max-width: 900px)').matches&&!document.body.classList.contains('sidebar-open'))){await page.locator('#menu').click();await page.waitForTimeout(250);}await page.locator('#new').click();if(await page.locator('#confirm-dialog').isVisible())await confirm();await page.waitForFunction(()=>document.getElementById('source').value===''&&!document.getElementById('choose').disabled);};
   try {
     await page.goto(origin+'/versimpelaar/');await page.locator('#source').waitFor();
     await page.waitForFunction(()=>!document.getElementById('source').disabled);
     assert.equal(await page.locator('#title').textContent(),'Versimpelaar');
     assert.equal(await page.locator('.terms').getAttribute('open'),null);
-    assert.equal(await page.locator('#sidebar').isVisible(),true);assert.equal(await page.locator('#menu').isVisible(),false);
+    assert.equal(await page.locator('#sidebar').isVisible(),true);assert.equal(await page.locator('#menu').getAttribute('aria-expanded'),'true');
     await page.locator('#refresh').click();
     assert.equal(refreshes,1);assert.equal(configRequests,2);assert.equal(await page.locator('#run').isDisabled(),true);
+    await page.locator('#menu').click();assert.equal(await page.locator('#sidebar').isVisible(),false);assert.equal(await page.locator('#menu').getAttribute('aria-expanded'),'false');
+    await page.screenshot({path:path.join(out,'desktop-light-sidebar-collapsed.png')});
+    await page.reload();await page.waitForFunction(()=>!document.getElementById('source').disabled);assert.equal(await page.locator('#sidebar').isVisible(),false);
+    await page.locator('#menu').click();assert.equal(await page.locator('#sidebar').isVisible(),true);assert.equal(await page.evaluate(()=>localStorage.getItem('versimpelaar-sidebar')),null);
     await page.screenshot({path:path.join(out,'desktop-light-empty.png'),fullPage:true});
     await page.locator('#theme').click();assert.equal(await page.locator('#theme').getAttribute('aria-pressed'),'true');
     await page.screenshot({path:path.join(out,'desktop-dark-empty.png'),fullPage:true});
@@ -137,7 +141,7 @@ const server = http.createServer(async(req,res)=>{
     mode='failure';await page.locator('#retry').click();await confirm();await visible('terminal');await page.waitForFunction(()=>document.getElementById('terminal-title').textContent==='Vereenvoudigen is niet gelukt');assert.match(await page.locator('#terminal-detail').textContent(),/opnieuw gestart/);
     await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(out,'mobile-light-failure.png'),fullPage:true});
     await fresh();await page.locator('.terms').evaluate(el=>el.open=false);await page.screenshot({path:path.join(out,'mobile-light-empty.png'),fullPage:true});
-    assert.equal(await page.locator('#sidebar').isVisible(),true);assert.equal(await page.locator('#menu').isVisible(),true);assert.equal(await page.locator('#scrim').isVisible(),false);
+    await page.locator('#sidebar').waitFor({state:'hidden'});assert.equal(await page.locator('#menu').isVisible(),true);assert.equal(await page.locator('#scrim').isVisible(),false);
     await page.locator('#menu').click();await page.waitForFunction(()=>document.body.classList.contains('sidebar-open'));assert.equal(await page.locator('#menu').getAttribute('aria-expanded'),'true');await page.waitForTimeout(300);
     await page.screenshot({path:path.join(out,'mobile-light-sidebar.png')});
     await page.keyboard.press('Escape');assert.equal(await page.evaluate(()=>document.body.classList.contains('sidebar-open')),false);assert.equal(await page.locator('#menu').evaluate(el=>el===document.activeElement),true);

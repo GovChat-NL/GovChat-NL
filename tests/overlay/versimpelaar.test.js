@@ -201,6 +201,6 @@ test('integration serves dedicated page, existing mount is reused, launcher conf
     new vm.Script(read(name).replace(/^import .*;\s*$/gm,'').replaceAll('import.meta.url', '"https://govchat.test/govchat-overlay/src/overlay.js"'));
   }
   const page=read(app+'page.js');assert.doesNotMatch(page,/innerHTML|insertAdjacentHTML/);assert.match(page,/clipboard.writeText\(output\)/);
-  assert.equal((page.match(/localStorage.setItem/g)||[]).length,1);assert.match(page,/localStorage.setItem\("color-theme"/);
+  assert.equal((page.match(/localStorage.setItem/g)||[]).length,2);assert.match(page,/localStorage.setItem\("color-theme"/);assert.match(page,/localStorage.setItem\("versimpelaar-sidebar", "collapsed"\)/);
   assert.match(read(app+'index.html'),/<html lang="nl">/);
 });

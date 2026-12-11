@@ -379,15 +379,30 @@ on($("retry"), "click", async () => {
 on($("refresh"), "click", () => controller.refresh());
 on($("history-search"), "input", () => render(controller.state));
 // Mobile: the list is a drawer behind the menu button, as in Transcriptie.
+const narrow = window.matchMedia("(max-width: 900px)");
+function menuState() {
+  const open = narrow.matches ? document.body.classList.contains("sidebar-open") : !document.body.classList.contains("sidebar-collapsed");
+  $("menu").setAttribute("aria-expanded", String(open));
+  $("menu").setAttribute("aria-label", open ? "Mijn teksten verbergen" : "Mijn teksten tonen");
+  $("menu").title = open ? "Zijbalk inklappen" : "Zijbalk uitklappen";
+}
 function setMenu(open) {
   document.body.classList.toggle("sidebar-open", open); show("scrim", open);
-  $("menu").setAttribute("aria-expanded", String(open));
+  menuState();
   if (open) $("history-search").focus();
 }
-on($("menu"), "click", () => setMenu(!document.body.classList.contains("sidebar-open")));
+function setCollapsed(collapsed) {
+  document.body.classList.toggle("sidebar-collapsed", collapsed);
+  try { collapsed ? localStorage.setItem("versimpelaar-sidebar", "collapsed") : localStorage.removeItem("versimpelaar-sidebar"); } catch { /* optional preference */ }
+  menuState();
+}
+try { document.body.classList.toggle("sidebar-collapsed", localStorage.getItem("versimpelaar-sidebar") === "collapsed"); } catch { /* optional preference */ }
+menuState();
+on(narrow, "change", () => { setMenu(false); });
+on($("menu"), "click", () => narrow.matches ? setMenu(!document.body.classList.contains("sidebar-open")) : setCollapsed(!document.body.classList.contains("sidebar-collapsed")));
 on($("scrim"), "click", () => setMenu(false));
 on(document, "keydown", event => { if (event.key === "Escape" && document.body.classList.contains("sidebar-open")) { setMenu(false); $("menu").focus(); } });
-on($("sidebar"), "click", event => { if (event.target.closest('[data-action="open"], #new')) setMenu(false); });
+on($("sidebar"), "click", event => { if (narrow.matches && event.target.closest('[data-action="open"], #new')) setMenu(false); });
 on($("boot-retry"), "click", () => controller.boot());
 on($("choose"), "click", () => $("file").click());
 async function upload(file) {
