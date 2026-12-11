@@ -19,6 +19,7 @@ const { createCitationRepository } = require("./lib/beleidskompas/citations/cita
 const citationRoutes = require("./lib/beleidskompas/citations/citation-routes");
 const { createCitationService } = require("./lib/beleidskompas/citations/citation-service");
 const { createAnswerFeedbackHandlers } = require("./lib/beleidskompas/answer-feedback");
+const { feedbackWorkbook } = require("./lib/beleidskompas/feedback-export");
 const { HttpError } = require("./lib/beleidskompas/shared/errors");
 const templateRoutes = require("./lib/beleidskompas/templates/template-routes");
 const { createGeneralFeedbackHandlers, librechatEmailFromBearer } = require("./lib/beleidskompas/general-feedback");
@@ -2281,6 +2282,23 @@ app.post(
   ),
 );
 app.get("/api/beleidskompas-general-feedback", requireAuth, sendFeedbackResult("General feedback", () => generalFeedback.list()));
+
+// All feedback as one Excel file (lib/beleidskompas/feedback-export.js).
+app.get("/api/beleidskompas-feedback-export", requireAuth, async (_req, res) => {
+  try {
+    const [answers, general] = await Promise.all([answerFeedback.list(), generalFeedback.list()]);
+    const failed = [answers, general].find((out) => out.status !== 200);
+    if (failed) return res.status(failed.status).json(failed.body);
+    const { templates } = await templateRepository.getState();
+    const file = await feedbackWorkbook({ answers: answers.body.items, general: general.body.items, templates });
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", 'attachment; filename="beleidskompas-feedback.xlsx"');
+    return res.send(file);
+  } catch (err) {
+    console.error("[govchat-admin] Feedback export failed:", err.message);
+    return res.status(500).json({ error: "Feedback kon niet worden geëxporteerd" });
+  }
+});
 
 app.get("/api/transcript-sessions", requireLibreChatUser, (req, res) => {
   const userId = String(req.librechatUser?.id || "").trim();
