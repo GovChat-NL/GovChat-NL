@@ -75,6 +75,13 @@ const NO_RETRY = ['store_missing', 'unknown_step'];
 // which is how the page knows the turn (REFERRAL_AGENT in panels/chat.js).
 const REFERRAL_TOOL = 'kennisteam';
 
+// The tool with which the orchestrator says that the message of the user
+// holds new information about the case. The model passes the numbers of
+// the worked-out substeps whose report that information changes. They are
+// stored with the answer, and the page asks the user to work those
+// substeps out again before going on.
+const NEW_INFORMATION_TOOL = 'nieuwe_informatie';
+
 /** The result when a message is not answered: `text` is what the page
  *  shows in its notice, `error` says what went wrong for whoever reads the execution.
  *  `base` is what the result carries along. `code` is the key of the text
@@ -268,6 +275,8 @@ function buildContext({ request, state, live, stepIds }) {
     prompt,
     system_prompt: buildOrchestratorPrompt(steps, flow.orchestrator_prompt),
     referral: String(flow.specialist_email || '').trim() && MESSAGES.referral.replace('{{email}}', String(flow.specialist_email).trim()),
+    // The id of every substep by the number a person sees, which is what the models write.
+    substep_ids: Object.fromEntries(substeps.map((substep) => [substep.label, substep.id])),
     model,
     step_templates,
   };
@@ -307,9 +316,14 @@ function buildAnswer({ context, agent, now }) {
 
   // The topic is the one text the model passed to the tool, whatever n8n
   // named it. It goes inside a sentence, so it ends without a full stop.
+  const passedTo = (tool) => String((tool && (typeof tool.input === 'string' ? tool.input : Object.values(tool.input || {}).find((value) => typeof value === 'string'))) || '');
   const referred = tools.find((t) => t.tool === REFERRAL_TOOL);
-  const passed = referred && (typeof referred.input === 'string' ? referred.input : Object.values(referred.input || {}).find((value) => typeof value === 'string'));
-  const topic = String(passed || '').trim().replace(/[.?!]+$/, '');
+  const topic = passedTo(referred).trim().replace(/[.?!]+$/, '');
+
+  // The substeps the user gave new information about, from the numbers the
+  // model passed to the tool.
+  const numbers = passedTo(tools.find((t) => t.tool === NEW_INFORMATION_TOOL)).match(/\d+\.\d+/g) || [];
+  const new_information = [...new Set(numbers.map((number) => context.substep_ids[number]).filter(Boolean))];
 
   const base = {
     case_id: context.case_id,
@@ -319,6 +333,7 @@ function buildAnswer({ context, agent, now }) {
     asked_from: context.substep_id || null,
     tools,
     referral: referred ? context.referral.replace('{{topic}}', topic ? ` bij ${topic}` : '') : '',
+    new_information,
     duration_ms: now - context.started_at,
   };
   if (!text) return failure(base, error || 'The orchestrator returned no text', 'no_answer');
@@ -337,6 +352,7 @@ module.exports = {
   MESSAGES,
   NO_RETRY,
   REFERRAL_TOOL,
+  NEW_INFORMATION_TOOL,
   failure,
   TITLE_SYSTEM_PROMPT,
   MAX_TURNS,

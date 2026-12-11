@@ -102,16 +102,22 @@ test("a case has begun once there is a message from the user or a report", () =>
   assert.equal(withReport.caseStarted(), false);
 });
 
-test("only the conversation about a substep makes its report fall behind", () => {
+test("a report falls behind when the user gave new information about its substep after it", () => {
   const store = createStore(STEPS);
+  const behind = () => store.behindSubsteps().map((substep) => substep.id);
   store.replaceResults({ "1.1": { report_text: "Een.", updated_at: "2026-11-08T10:00:00.000Z" } });
-  // A notice of the page carries no substep.
-  store.addMessage("assistant", "De opslag gaf een fout.", { ts: "2026-11-08T10:05:00.000Z" });
-  assert.equal(store.talkedSinceReport("1.1"), false);
-
+  // A question about the substep, and its answer, change nothing.
   store.addMessage("user", "Hoezo?", { substepId: "1.1", ts: "2026-11-08T10:06:00.000Z" });
-  assert.equal(store.talkedSinceReport("1.1"), true);
-  assert.equal(store.talkedSinceReport("1.2"), false);
+  store.addMessage("assistant", "Daarom.", { substepId: "1.1", ts: "2026-11-08T10:06:05.000Z" });
+  assert.deepEqual(behind(), []);
+
+  // New information about 1.1, given from whatever substep. A substep without a report cannot be behind.
+  store.addMessage("assistant", "Genoteerd.", { substepId: "1.2", newInformation: ["1.1", "1.2"], ts: "2026-11-08T10:07:00.000Z" });
+  assert.deepEqual(behind(), ["1.1"]);
+
+  // Working the substep out again brings its report up to date.
+  store.replaceResults({ "1.1": { report_text: "Een, opnieuw.", updated_at: "2026-11-08T10:08:00.000Z" } });
+  assert.deepEqual(behind(), []);
 });
 
 test("a report counts as under way only while its own substep asks for it", () => {

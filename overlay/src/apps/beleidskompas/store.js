@@ -34,6 +34,8 @@ function createMessage(role, text, meta = {}) {
     retrieval_trace: meta.retrieval_trace || null,
     agent: meta.agent ? String(meta.agent) : null,
     substepId: String(meta.substepId || ""),
+    // The substeps the user gave new information about in this turn.
+    newInformation: meta.newInformation || [],
   };
   if (meta.pending) message.pending = true;
   if (meta.notice) message.notice = true;
@@ -162,12 +164,13 @@ export function createStore(steps) {
     return state.messages.some((m) => m.role === "user") || substeps.some((s) => substepDone(s.id));
   }
 
-  /** Whether the conversation about a substep went on after its report, so
-   *  the report does not reflect that conversation yet. */
-  function talkedSinceReport(substepId) {
-    const since = substepResult(substepId).updated_at;
-    if (!since) return false;
-    return state.messages.some((m) => m.substepId === substepId && m.text && m.ts > since);
+  /** The substeps with a report that does not hold what the user said
+   *  since: the user gave new information about them after their report. */
+  function behindSubsteps() {
+    return substeps.filter((substep) => {
+      const since = substepResult(substep.id).updated_at;
+      return Boolean(since) && state.messages.some((m) => m.newInformation.includes(substep.id) && m.ts > since);
+    });
   }
 
   function addMessage(role, text, meta) {
@@ -253,7 +256,7 @@ export function createStore(steps) {
     setAsking,
     reportUnderWay,
     caseStarted,
-    talkedSinceReport,
+    behindSubsteps,
     addMessage,
     replaceMessages,
     removeMessages,

@@ -42,7 +42,7 @@ test("readCaseState turns the state from the store into the cards and the chat",
     },
     turns: [
       { seq: 1, role: "user", step_id: null, asked_from: "1.1", text: "Hoezo?", created_at: "2026-11-08T10:01:00.000Z" },
-      { seq: 2, role: "assistant", step_id: "stap3", asked_from: "1.1", text: "Daarom.", created_at: "2026-11-08T10:02:00.000Z" },
+      { seq: 2, role: "assistant", step_id: "stap3", asked_from: "1.1", text: "Daarom.", new_information: ["1.2"], created_at: "2026-11-08T10:02:00.000Z" },
     ],
   });
 
@@ -50,8 +50,8 @@ test("readCaseState turns the state from the store into the cards and the chat",
   assert.equal(read.lastReportSubstepId, "1.2");
   // The chat has the conversation; the reports stay on the cards.
   assert.deepEqual(read.messages, [
-    { role: "user", text: "Hoezo?", agent: null, substepId: "1.1", ts: "2026-11-08T10:01:00.000Z" },
-    { role: "assistant", text: "Daarom.", agent: "stap3", substepId: "1.1", ts: "2026-11-08T10:02:00.000Z" },
+    { role: "user", text: "Hoezo?", agent: null, substepId: "1.1", newInformation: [], ts: "2026-11-08T10:01:00.000Z" },
+    { role: "assistant", text: "Daarom.", agent: "stap3", substepId: "1.1", newInformation: ["1.2"], ts: "2026-11-08T10:02:00.000Z" },
   ]);
 });
 

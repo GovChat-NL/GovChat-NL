@@ -7,6 +7,7 @@ const { REQUEST_META_LABEL, TITLE_REQUEST_MARKER, FAILURE_MARKER, WARNING_MARKER
 const {
   MESSAGES,
   REFERRAL_TOOL,
+  NEW_INFORMATION_TOOL,
   buildOrchestratorPrompt,
   prepareRequest,
   buildContext,
@@ -232,11 +233,21 @@ test('the answer after a report: the message of the orchestrator and the step it
     asked_from: idOf('1.2'),
     tools: [{ tool: 'stap1_agent', input: { substep_label: '1.2', assignment: 'uitwerken' } }],
     referral: '',
+    new_information: [],
     duration_ms: 17500,
     ok: true,
     text: 'Deelstap 1.2 is uitgewerkt. Het budget ontbreekt nog.',
     answer: 'Deelstap 1.2 is uitgewerkt. Het budget ontbreekt nog.',
   });
+});
+
+test('an answer in which the orchestrator called the new information tool names the substeps the user gave new information about', () => {
+  const inform = (toolInput) => buildAnswer({ context, agent: { output: 'Ok.', intermediateSteps: [{ action: { tool: NEW_INFORMATION_TOOL, toolInput } }] }, now: 2000 }).new_information;
+  // By the numbers a person sees; each substep once, and a number without a substep is left out.
+  assert.deepEqual(inform({ query: '1.1, 1.2 en 1.1' }), [idOf('1.1'), idOf('1.2')]);
+  assert.deepEqual(inform('deelstap 9.9'), []);
+  // A question calls no tool.
+  assert.deepEqual(buildAnswer({ context, agent: { output: 'Daarom.', intermediateSteps: [] }, now: 2000 }).new_information, []);
 });
 
 test('an answer in which the orchestrator called the kennisteam tool carries the referral, with the address from the template', () => {

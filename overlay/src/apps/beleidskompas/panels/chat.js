@@ -314,8 +314,10 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
       // knows.
       const turn = stored.findLast((m) => m.role === "assistant" && m.text === answer);
       const agent = turn ? turn.agent : null;
-      if (pendingMessage) store.updateMessage(pendingMessage, { agent });
-      else if (stillOpen() && answer) store.addMessage("assistant", answer, { agent });
+      // The store also knows which substeps the user gave new information about.
+      const newInformation = turn ? turn.newInformation : [];
+      if (pendingMessage) store.updateMessage(pendingMessage, { agent, newInformation });
+      else if (stillOpen() && answer) store.addMessage("assistant", answer, { agent, newInformation });
       // A referral to the kennisteam was stored right after the answer.
       const referral = stored.at(-1);
       if (stillOpen() && referral && referral.agent === REFERRAL_AGENT && stored.indexOf(turn) < stored.length - 1) {

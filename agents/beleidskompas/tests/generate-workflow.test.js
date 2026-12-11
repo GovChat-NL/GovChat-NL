@@ -152,6 +152,9 @@ test('a request for a report passes through the Code nodes of the orchestrator a
 test('the orchestrator has the kennisteam tool, and a referral is stored as a turn of its own after the answer', () => {
   const tool = orchestrator.nodes.find((n) => n.type.endsWith('toolCode'));
   assert.equal(tool.name, 'kennisteam');
+  // The tool for new information is a tool of the orchestrator too, and what it names is stored with the answer.
+  assert.equal(orchestrator.connections.nieuwe_informatie.ai_tool[0][0].node, 'AI Agent Orchestrator');
+  assert.ok(orchestrator.nodes.find((n) => n.name === 'Antwoord opslaan').parameters.jsonBody.includes('new_information: $json.new_information'));
   assert.equal(orchestrator.connections[tool.name].ai_tool[0][0].node, 'AI Agent Orchestrator');
 
   const next = (name, branch = 0) => orchestrator.connections[name].main[branch][0].node;
