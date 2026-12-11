@@ -26,7 +26,7 @@
         <form id="form">
           <div class="workspace-head"><button id="new" class="secondary" type="button">Nieuwe tekst</button></div>
 
-          <div class="actionbar"><fieldset id="levels" disabled><legend>Taalniveau</legend><div class="level-options"><label class="level" title="Korte zinnen, alledaagse woorden"><input type="radio" name="level" value="B1" checked> B1</label><label class="level" title="Meer nuance, minder vaktaal"><input type="radio" name="level" value="B2"> B2</label></div></fieldset><button id="run" class="primary" type="submit" disabled>Vereenvoudigen</button><p id="action-hint" class="sr-only">Je resultaat wordt automatisch in je servergeschiedenis bewaard.</p></div>
+          <div class="actionbar"><fieldset id="levels" disabled><legend>Taalniveau</legend><div class="level-options"><label class="level"><input type="radio" name="level" value="B1" checked><span class="level-text"><strong>B1 <em class="tag">aanbevolen</em></strong><span>Voor inwoners: korte zinnen, alledaagse woorden</span></span></label><label class="level"><input type="radio" name="level" value="B2"><span class="level-text"><strong>B2</strong><span>Voor professionals: meer nuance, vaktaal met uitleg</span></span></label></div></fieldset><div class="run-wrap"><button id="run" class="primary" type="submit" disabled>Vereenvoudigen</button><span class="kbd-hint" aria-hidden="true">of Ctrl + Enter</span></div><p id="action-hint" class="sr-only">Je resultaat wordt automatisch in je servergeschiedenis bewaard.</p></div>
           <div class="comparison">
             <section class="text-panel source-panel" aria-labelledby="source-title">
               <div class="panel-head"><h3 id="source-title">Oorspronkelijke tekst</h3><span id="source-count" class="count">0 tekens</span></div>
@@ -36,20 +36,24 @@
               <p id="source-hint" class="panel-foot">Je kunt de uitgelezen tekst aanpassen voordat je begint.</p>
             </section>
             <section class="text-panel output-panel" aria-labelledby="output-title">
-              <div class="panel-head"><h3 id="output-title">Resultaat</h3><span id="result-level" class="badge" hidden></span></div>
+              <div class="panel-head"><h3 id="output-title">Resultaat <span id="result-level" class="badge" hidden></span></h3><div id="result-tools" class="result-tools" hidden><div class="view-toggle" role="group" aria-label="Weergave"><button id="view-text" type="button" aria-pressed="true">Tekst</button><button id="view-diff" type="button" aria-pressed="false">Wijzigingen</button></div><button id="copy" class="copy-button" type="button">Kopieer tekst</button></div></div>
               <div id="empty" class="empty"><p>Je vereenvoudigde tekst verschijnt hier.</p></div>
-              <div id="progress" class="progress-box" role="status" hidden><span class="pulse" aria-hidden="true"></span><h4 id="progress-title">Tekst wordt verwerkt</h4><p id="progress-detail"></p><progress id="progress-bar" max="100" value="0" aria-label="Succesvol verwerkte tekstdelen"></progress><p class="hint">Voortgang telt afgeronde tekstdelen, niet verstreken tijd. Eén deel kan enkele minuten duren. Er verschijnt geen gedeeltelijk resultaat.</p><button id="cancel" class="secondary" type="button">Verwerking annuleren</button><button id="resume" class="secondary" type="button" hidden>Status opnieuw ophalen</button></div>
+              <div id="progress" class="progress-box" role="status" hidden><span class="pulse" aria-hidden="true"></span><h4 id="progress-title">Even geduld, je tekst wordt vereenvoudigd</h4><p id="progress-detail"></p><progress id="progress-bar" max="100" value="0" aria-label="Succesvol verwerkte tekstdelen"></progress><p class="hint">Iedere alinea wordt herschreven én gecontroleerd. Lange teksten kunnen enkele minuten duren; je mag deze pagina open laten staan of later terugkomen via Geschiedenis.</p><button id="cancel" class="secondary" type="button">Verwerking annuleren</button><button id="resume" class="secondary" type="button" hidden>Status opnieuw ophalen</button></div>
               <div id="terminal" class="terminal" role="status" hidden><h4 id="terminal-title"></h4><p id="terminal-detail"></p><button id="retry" class="secondary" type="button">Opnieuw proberen</button></div>
-              <div id="result-notice" class="result-notice" role="note" hidden><strong id="result-notice-title"></strong><p id="result-notice-detail"></p><a href="#review">Bekijk de aandachtspunten</a></div>
+              <div id="result-notice" class="result-notice" role="note" hidden><strong id="result-notice-title"></strong><p id="result-notice-detail"></p><a href="#review-title">Bekijk de aandachtspunten</a></div>
               <pre id="output" class="output" tabindex="0" aria-label="Vereenvoudigde tekst" hidden></pre>
-              <div id="result-actions" class="panel-foot result-actions" hidden><span id="output-count" class="count"></span><button id="copy" class="quiet" type="button">Kopieer tekst</button></div>
+              <div id="result-actions" class="panel-foot result-actions" hidden><span id="output-count" class="count"></span><span id="diff-legend" class="diff-legend" hidden><span class="legend-del">weggehaald</span><span class="legend-add">nieuw</span></span></div>
             </section>
           </div>
 
+          <section id="insight" class="insight" aria-labelledby="insight-title" hidden>
+            <div class="insight-head"><h3 id="insight-title">Leesbaarheid</h3><span class="insight-note">Indicatie op basis van zinslengte en woordlengte, geen officiële B1-toets.</span></div>
+            <div id="insight-tiles" class="insight-tiles"></div>
+          </section>
           <div class="settings"><details class="terms"><summary>Opties <span id="term-count">0</span></summary><label for="terms">Belangrijke termen behouden — één per regel</label><textarea id="terms" rows="4" placeholder="Bijvoorbeeld: Algemene wet bestuursrecht" aria-describedby="terms-hint terms-error"></textarea><p id="terms-error" class="field-error" role="alert" hidden></p><p id="terms-hint" class="hint">Maximaal 100 termen van 120 tekens. Alleen termen die in je tekst staan, blijven letterlijk behouden. Ook met deze controle moet je het resultaat zelf beoordelen.</p><button id="terms-reset" class="quiet" type="button">Standaardlijst herstellen</button></details></div>
         </form>
         <p class="ai-note">AI kan fouten maken. Controleer betekenis en feiten vóór je deelt. <button id="help-tip" class="quiet" type="button" aria-label="Uitleg over AI en controle">ⓘ</button></p>
-        <section id="review" class="review" aria-labelledby="review-title" hidden><div class="review-head"><h3 id="review-title">Wijzigingen en aandachtspunten</h3><span id="result-status" class="badge"></span></div><p>AI kan fouten maken, ook na automatische controles. Controleer betekenis, feiten en formuleringen voordat je de tekst gebruikt.</p><div class="review-lists"><div><h4>Wat is aangepast?</h4><ul id="changes"></ul></div><div><h4>Aandachtspunten</h4><ul id="warnings"></ul></div></div></section>
+        <section id="review" class="review" aria-labelledby="review-title" hidden><div class="review-head"><h3 id="review-title">Aandachtspunten <span id="warning-count" class="count-pill">0</span></h3><span id="result-status" class="badge"></span></div><p>Lees deze punten voordat je de tekst gebruikt. Klik op <strong>Toon in tekst</strong> om de zin in het resultaat te zien.</p><ul id="warnings" class="warning-list"></ul><details class="changes-details"><summary>Wat heeft de AI aangepast? <span id="changes-count" class="count-pill">0</span></summary><ul id="changes"></ul></details></section>
       </section>
 
     </div>

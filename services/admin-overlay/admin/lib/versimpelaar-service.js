@@ -109,6 +109,8 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
   function list(user, type) { purge(); return records.filter(r => r.owner === owner(user) && r.type === type).sort((a, b) => b.createdAt - a.createdAt); }
   function summary(r) {
     const visible = publicRecord(r); delete visible.input; delete visible.result;
+    // Enough for a recognisable history list, without the text itself.
+    if (r.result) { visible.resultStatus = r.result.status; visible.needsReview = r.result.checks?.factual_equivalence === false; visible.level = r.input.level; }
     return visible;
   }
   async function invoke(request, signal) {

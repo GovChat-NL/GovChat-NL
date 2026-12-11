@@ -106,7 +106,7 @@ const server = http.createServer(async(req,res)=>{
     const completed=[...jobs.values()].find(j=>j.id.startsWith('job-'));assert.equal(completed.input.level,'B2');assert.deepEqual(completed.input.preserved_words,['Awb','artikel 5']);
     await page.locator('#copy').click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),resultText);
     assert.equal(await page.locator('#download').count(),0);
-    assert.equal(await page.locator('#review details').count(),0);assert.equal(await page.locator('#changes').isVisible(),true);assert.equal(await page.locator('#warnings').isVisible(),true);assert.equal(await page.locator('#changes img').count(),0);
+    assert.equal(await page.locator('#warnings').isVisible(),true);await page.locator('.changes-details summary').click();assert.equal(await page.locator('#changes').isVisible(),true);assert.equal(await page.locator('#warnings').isVisible(),true);assert.equal(await page.locator('#changes img').count(),0);
     await page.screenshot({path:path.join(out,'desktop-light-result.png'),fullPage:true});
     await page.locator('#history-section > summary').click();
     await page.locator(`[data-action="rename"][data-id="${completed.id}"]`).click();await visible('rename-value');await page.locator('#rename-value').fill('Brief voor inwoners');await confirm();
@@ -135,7 +135,7 @@ const server = http.createServer(async(req,res)=>{
     await page.locator('#file').setInputFiles({name:'fout.exe',mimeType:'application/octet-stream',buffer:Buffer.from('x')});assert.match(await page.locator('#error').textContent(),/Kies een PDF/);
     if(await page.locator('#history-section').getAttribute('open')===null)await page.locator('#history-section > summary').click();await page.locator('.uploads-section summary').click();const uploadId=[...uploads.keys()][0];await page.locator(`[data-action="delete"][data-id="${uploadId}"]`).click();await confirm();await page.waitForFunction(id=>!document.querySelector(`#uploads [data-id="${id}"]`),uploadId);assert.equal(uploads.has(uploadId),false);await page.keyboard.press('Escape');
     mode='hold';pollFailure=1;await page.locator('#source').fill(source);await page.locator('#run').click();await visible('resume');assert.match(await page.locator('#progress-title').textContent(),/niet bereikbaar/);
-    const pollsBefore=polls;await page.waitForTimeout(1800);assert.equal(polls,pollsBefore);await page.locator('#resume').click();await page.waitForFunction(()=>document.getElementById('progress-title').textContent==='Wordt verwerkt');
+    const pollsBefore=polls;await page.waitForTimeout(1800);assert.equal(polls,pollsBefore);await page.locator('#resume').click();await page.waitForFunction(()=>document.getElementById('progress-title').textContent==='Even geduld, je tekst wordt vereenvoudigd');
     await page.locator('#cancel').click();await confirm();await visible('terminal');assert.match(await page.locator('#terminal-title').textContent(),/geannuleerd/);assert.equal(await page.locator('#output').isVisible(),false);
     mode='failure';await page.locator('#retry').click();await confirm();await visible('terminal');await page.waitForFunction(()=>document.getElementById('terminal-title').textContent==='Vereenvoudigen is niet gelukt');assert.match(await page.locator('#terminal-detail').textContent(),/opnieuw gestart/);
     await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(out,'mobile-light-failure.png'),fullPage:true});

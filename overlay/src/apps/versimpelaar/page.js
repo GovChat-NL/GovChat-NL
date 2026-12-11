@@ -1,6 +1,7 @@
 import { applyLibreChatTheme } from "../../shared/theme.js";
 import { createApi, errorMessage, parseTerms, validateFile } from "./api.js";
 import { createController, isActive } from "./controller.js";
+import { diffStats, diffWords, locate, readability, warningKind } from "./insights.js";
 
 const $ = id => document.getElementById(id);
 const events = new AbortController();
@@ -10,9 +11,16 @@ const show = (id, value) => { $(id).hidden = !value; };
 const number = value => Number(value || 0).toLocaleString("nl-NL");
 const chars = value => `${number(value)} ${Number(value) === 1 ? "teken" : "tekens"}`;
 const date = value => new Date(value).toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
+const dateTime = value => new Date(value).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+function historyStatus(record) {
+  if (record.status !== "completed") return statusNames[record.status] || "";
+  if (record.resultStatus === "partial") return "Deels vereenvoudigd";
+  if (record.resultStatus === "unchanged") return "Niet vereenvoudigd";
+  return record.needsReview ? "Vereenvoudigd · controleren" : "Vereenvoudigd";
+}
 const statusNames = { queued: "In de wachtrij", running: "Wordt verwerkt", failed: "Mislukt", cancelled: "Geannuleerd", completed: "Gereed" };
 let defaultTerms = [], configured = false, localError = "", listSignature = "", resultSignature = "", filename = "", dirty = false;
-let controller;
+let controller, view = "text", highlight = null, insightSignature = "";
 applyLibreChatTheme();
 function themeButton() {
   const dark = document.documentElement.classList.contains("dark");
@@ -69,11 +77,12 @@ function renderList(id, records, kind, empty) {
   for (const record of records) {
     const item = document.createElement("li");
     if (controller.state.job?.id === record.id) item.classList.add("selected");
+    if (kind !== "uploads") item.dataset.tone = record.resultStatus === "partial" || record.resultStatus === "unchanged" || record.needsReview ? "attention" : "";
     if (kind === "uploads") {
       const title = document.createElement("div"); title.className = "record-title"; title.textContent = record.filename; item.append(title);
     } else item.append(action(record.title, "open", kind, record, "record-open"));
     const meta = document.createElement("p"); meta.className = "record-meta";
-    meta.textContent = kind === "uploads" ? `${chars(record.characters)} · vervalt ${date(record.expiresAt)}` : [record.input?.level || record.level, date(record.createdAt), statusNames[record.status] || "Gereed"].filter(Boolean).join(" · ");
+    meta.textContent = kind === "uploads" ? `${chars(record.characters)} · vervalt ${date(record.expiresAt)}` : [record.input?.level || record.level, dateTime(record.createdAt), historyStatus(record)].filter(Boolean).join(" · ");
     item.append(meta);
     const buttons = document.createElement("div"); buttons.className = "record-buttons";
     if (kind === "history") buttons.append(action("Naam wijzigen", "rename", kind, record));
@@ -98,6 +107,97 @@ function resultNotice(result) {
   if (result.status === "unchanged") return ["Deze tekst is niet vereenvoudigd", "Hieronder staat je oorspronkelijke tekst. Bij de aandachtspunten lees je waarom. Je kunt het opnieuw proberen of de tekst zelf aanpassen."];
   if (result.status === "partial") return ["Een deel van de tekst is niet vereenvoudigd", "Die delen staan er nog in de oorspronkelijke vorm. Bij de aandachtspunten lees je welke delen en waarom."];
   return ["Controleer dit resultaat extra goed", "De automatische controle twijfelt over een of meer zinnen. Lees de aandachtspunten voordat je de tekst gebruikt."];
+}
+// Result text, with either highlighted doubtful passages or marked changes.
+// Built from text nodes only: model output is never interpreted as HTML.
+function renderOutput(result, job = controller.state.job) {
+  const output = $("output"), body = result?.text || "";
+  $("view-text").setAttribute("aria-pressed", String(view === "text"));
+  $("view-diff").setAttribute("aria-pressed", String(view === "diff"));
+  show("diff-legend", result && view === "diff");
+  if (!result) { output.replaceChildren(); text("output-count", ""); return; }
+  const fragment = document.createDocumentFragment();
+  if (view === "diff") {
+    const segments = diffWords(job?.input?.text || "", body);
+    for (const segment of segments) {
+      if (segment.type === "same") { fragment.append(segment.text); continue; }
+      const mark = document.createElement(segment.type === "add" ? "ins" : "del"); mark.textContent = segment.text; fragment.append(mark);
+    }
+    const stats = diffStats(segments);
+    text("output-count", `${number(stats.removed)} woorden weggehaald · ${number(stats.added)} nieuw`);
+  } else {
+    let cursor = 0;
+    if (highlight && highlight.end <= body.length) {
+      fragment.append(body.slice(0, highlight.start));
+      const mark = document.createElement("mark"); mark.id = "passage"; mark.textContent = body.slice(highlight.start, highlight.end); fragment.append(mark);
+      cursor = highlight.end;
+    }
+    fragment.append(body.slice(cursor));
+    text("output-count", chars(body.length));
+  }
+  output.replaceChildren(fragment);
+  output.setAttribute("aria-label", view === "diff" ? "Vereenvoudigde tekst met gemarkeerde wijzigingen" : "Vereenvoudigde tekst");
+}
+function renderWarnings(result) {
+  const list = $("warnings");
+  const warnings = result?.warnings || [];
+  text("warning-count", warnings.length);
+  if (!warnings.length) { list.replaceChildren(listItem("Geen aandachtspunten gemeld. Lees de tekst wel altijd zelf na.", "warning info")); return; }
+  const order = { original: 0, review: 1, info: 2 };
+  const sorted = [...warnings].sort((a, b) => order[warningKind(a)] - order[warningKind(b)]);
+  list.replaceChildren(...sorted.map(warning => {
+    const kind = warningKind(warning), item = document.createElement("li");
+    item.className = `warning ${kind}`;
+    const label = document.createElement("span"); label.className = "warning-kind";
+    label.textContent = kind === "original" ? "Niet vereenvoudigd" : kind === "review" ? "Controleer" : "Info";
+    const body = document.createElement("span"); body.className = "warning-text";
+    body.textContent = warning.replace(/^Deel (\d+): /, "Deel $1 · ").replace(/Controleer dit zelf\. De automatische controle twijfelt: /, "");
+    item.append(label, body);
+    const range = locate(result.text, warning);
+    if (range) {
+      const button = document.createElement("button"); button.type = "button"; button.className = "quiet show-passage"; button.textContent = "Toon in tekst";
+      button.addEventListener("click", () => {
+        view = "text"; highlight = range; renderOutput(controller.state.job?.result);
+        const mark = $("passage"); mark?.scrollIntoView({ block: "center", behavior: "smooth" }); $("output").focus({ preventScroll: true });
+      }, { signal: events.signal });
+      item.append(button);
+    }
+    return item;
+  }));
+}
+// Live readability of the source; after a result: before → after.
+function renderInsight(result, job) {
+  const sourceText = result ? job?.input?.text || "" : $("source").value;
+  const signature = JSON.stringify([sourceText.length, sourceText.slice(0, 64), sourceText.slice(-64), result?.text?.length, result?.text?.slice(0, 64)]);
+  if (signature === insightSignature) return;
+  insightSignature = signature;
+  const before = readability(sourceText), after = result && result.status !== "unchanged" ? readability(result.text) : null;
+  show("insight", before);
+  if (!before) return;
+  const tiles = [
+    ["Leesgemak", "Flesch-Douma, hoger is makkelijker", m => m.douma, (a, b) => b >= a, v => number(v)],
+    ["Woorden per zin", "B1: gemiddeld hooguit 15", m => m.avgSentence, (a, b) => b <= a, v => number(v)],
+    ["Lange zinnen", "Meer dan 20 woorden", m => m.longSentences, (a, b) => b <= a, v => number(v)],
+    ["Moeilijke woorden", "4+ lettergrepen of 13+ letters", m => m.hardPercent, (a, b) => b <= a, v => `${number(v)}%`],
+    ["Niveau-indicatie", "Grove inschatting", m => m.level, (a, b) => b <= a, v => v],
+  ];
+  $("insight-tiles").replaceChildren(...tiles.map(([name, hint, pick, better, format]) => {
+    const tile = document.createElement("div"); tile.className = "tile";
+    const title = document.createElement("span"); title.className = "tile-name"; title.textContent = name;
+    const values = document.createElement("span"); values.className = "tile-values";
+    const from = document.createElement("span"); from.className = after ? "tile-from" : "tile-now"; from.textContent = format(pick(before));
+    values.append(from);
+    if (after) {
+      const arrow = document.createElement("span"); arrow.className = "tile-arrow"; arrow.textContent = "→"; arrow.setAttribute("aria-label", "wordt");
+      const to = document.createElement("span"); to.className = "tile-to"; to.textContent = format(pick(after));
+      const same = pick(before) === pick(after);
+      tile.dataset.trend = same ? "same" : better(pick(before), pick(after)) ? "better" : "worse";
+      values.append(arrow, to);
+    }
+    const sub = document.createElement("span"); sub.className = "tile-hint"; sub.textContent = hint;
+    tile.append(title, values, sub); return tile;
+  }));
+  text("insight-title", after ? "Leesbaarheid: voor en na" : "Leesbaarheid van je tekst");
 }
 function formValid(state) {
   try { parseTerms($("terms").value); } catch { return false; }
@@ -142,12 +242,13 @@ function render(state) {
   text("upload-status", uploading ? "Bestand uploaden en tekst uitlezen… Dit kan enkele minuten duren." : state.upload ? `${state.upload.filename} · ${chars(state.upload.characters)} uitgelezen. Controleer de tekst hieronder.` : "");
   const job = state.job, result = job?.status === "completed" ? job.result : null;
   show("empty", !job); show("progress", isActive(job)); show("terminal", job && ["failed", "cancelled"].includes(job.status));
-  show("output", result); show("result-actions", result); show("review", result); show("result-level", result);
+  show("output", result); show("result-actions", result); show("review", result); show("result-level", result); show("result-tools", result);
+  renderInsight(result, job);
   show("resume", state.pollError);
   if (isActive(job)) {
-    text("progress-title", state.pollError ? "Status niet bereikbaar" : statusNames[job.status]);
+    text("progress-title", state.pollError ? "Status niet bereikbaar" : job.status === "queued" ? "In de wachtrij, je bent zo aan de beurt" : "Even geduld, je tekst wordt vereenvoudigd");
     const progress = job.progress || {};
-    text("progress-detail", `${number(progress.completedChunks)} van ${number(progress.totalChunks)} tekstdelen afgerond (${number(progress.percent)}%).${state.pollError ? " De server kan nog bezig zijn." : ""}`);
+    text("progress-detail", `${progress.totalChunks > 1 ? `Deel ${number(progress.completedChunks)} van ${number(progress.totalChunks)} is klaar.` : progress.completedChunks ? "Bijna klaar." : "Dit duurt meestal minder dan een minuut."}${state.pollError ? " De server kan nog bezig zijn." : ""}`);
     $("progress-bar").value = progress.percent || 0;
   }
   if (job?.status === "failed" || job?.status === "cancelled") {
@@ -156,17 +257,20 @@ function render(state) {
   }
   const nextResult = JSON.stringify(result);
   if (nextResult !== resultSignature) {
-    resultSignature = nextResult; text("copy", "Kopieer tekst");
-    text("output", result?.text || ""); text("result-level", result?.level || "");
-    text("output-count", chars(result?.text?.length));
+    resultSignature = nextResult; text("copy", "Kopieer tekst"); highlight = null;
+    renderOutput(result, job); text("result-level", result?.level || "");
     const notice = resultNotice(result);
     show("result-notice", notice);
     if (notice) { text("result-notice-title", notice[0]); text("result-notice-detail", notice[1]); }
     text("result-status", resultLabel(result));
     $("result-status").dataset.tone = !result ? "" : result.status === "simplified" && result.checks?.factual_equivalence !== false ? "ok" : "attention";
     $("changes").replaceChildren(...(result?.changes?.length ? result.changes : ["Geen wijzigingen gemeld."]).map(value => listItem(value)));
-    $("warnings").replaceChildren(...(result?.warnings?.length ? result.warnings : ["Geen aanvullende aandachtspunten gemeld. Controleer de tekst altijd zelf."]).map(value => listItem(value)));
+    text("changes-count", result?.changes?.length || 0);
+    renderWarnings(result);
+    if (result) $("source").scrollTop = 0;
     if (result && document.activeElement === document.body) $("output").focus({ preventScroll: true });
+    // On phones the result is below the source: bring it into view.
+    if (result && window.matchMedia("(max-width: 600px)").matches) $("output-title").scrollIntoView({ block: "start" });
     if (result) announce(result.status === "unchanged" ? "De tekst is ongewijzigd. Bekijk de aandachtspunten voor de reden." : result.status === "partial" || result.checks?.factual_equivalence === false ? "Je resultaat is gereed. Er zijn aandachtspunten: lees die voordat je de tekst deelt." : "Je resultaat is gereed en staat in je servergeschiedenis. Controleer de tekst voor je deelt.");
   }
   const signature = JSON.stringify([state.history, state.jobs, state.uploads, job?.id, state.listsLoaded, state.listError]);
@@ -274,6 +378,11 @@ for (const id of ["history", "jobs", "uploads"]) on($(id), "click", async event 
       }
     }
   }
+});
+for (const [id, mode] of [["view-text", "text"], ["view-diff", "diff"]]) on($(id), "click", () => { view = mode; highlight = null; renderOutput(controller.state.job?.result); });
+// Ctrl/Cmd + Enter starts simplifying from anywhere in the form.
+on(document, "keydown", event => {
+  if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !$("run").disabled && !document.querySelector("dialog[open]")) { event.preventDefault(); $("form").requestSubmit(); }
 });
 on($("copy"), "click", async () => {
   const output = controller.state.job?.result?.text; if (!output) return;
