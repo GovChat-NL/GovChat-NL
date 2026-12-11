@@ -879,22 +879,23 @@
 }
 
 /* The two buttons of the step card: this substep again on the left, the
-   next substep on the right. They are of one size and stay in place. */
+   next substep on the right. They are of one size and stay in place, and
+   look like the other plain buttons of the page (.gc-bk-step-nav button). */
 #gc-bk-redo,
 #gc-bk-request-report {
-  padding: 8px 12px;
+  padding: 7px 12px;
   font-size: 12px;
-  font-weight: 600;
-  color: #0f172a;
-  background: #e2e8f0;
-  border: none;
+  font-weight: 500;
+  color: #374151;
+  background: #fff;
+  border: 1px solid #d1d5db;
   border-radius: 8px;
   cursor: pointer;
 }
 
 #gc-bk-redo:hover:not(:disabled),
 #gc-bk-request-report:hover:not(:disabled) {
-  background: #cbd5e1;
+  background: #f3f4f6;
 }
 
 #gc-bk-redo:disabled,
@@ -937,6 +938,7 @@
 .gc-bk-step-foot[data-lead="next"] > #gc-bk-request-report {
   color: #fff;
   background: #15803d;
+  border-color: #15803d;
 }
 
 .gc-bk-step-foot[data-lead="redo"] > #gc-bk-redo:hover:not(:disabled),
@@ -1749,16 +1751,9 @@
   background: #374151;
 }
 
-.dark .gc-bk-chat-compose,
-.dark #gc-bk-redo,
-.dark #gc-bk-request-report {
+.dark .gc-bk-chat-compose {
   color: #f9fafb;
   background: #374151;
-}
-
-.dark #gc-bk-redo:hover:not(:disabled),
-.dark #gc-bk-request-report:hover:not(:disabled) {
-  background: #4b5563;
 }
 
 .dark .gc-bk-step-stale {
@@ -1772,13 +1767,17 @@
 
 .dark .gc-bk-attach-panel,
 .dark .gc-bk-compose-field textarea,
-.dark .gc-bk-step-nav button {
+.dark .gc-bk-step-nav button,
+.dark #gc-bk-redo,
+.dark #gc-bk-request-report {
   color: #f9fafb;
   background: #111827;
   border-color: #4b5563;
 }
 
-.dark .gc-bk-step-nav button:hover:not(:disabled) {
+.dark .gc-bk-step-nav button:hover:not(:disabled),
+.dark #gc-bk-redo:hover:not(:disabled),
+.dark #gc-bk-request-report:hover:not(:disabled) {
   background: #1f2937;
 }
 
