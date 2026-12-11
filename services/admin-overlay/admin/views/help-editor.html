@@ -6,20 +6,21 @@
 <title>Handleiding bewerken - GovChat Admin</title>
 <link rel="stylesheet" href="/beleidskompas-admin/assets/styles.css">
 <style>
-  /* What the Beleidskompas admin has no component for: a row of fields, the content box and the emoji picker. */
-  .row { display: flex; gap: 10px; align-items: flex-end; }
-  .row > .field { flex: 0 0 160px; }
-  .row > .field:has(.emoji) { flex: 0 0 44px; }
-  .row > .field:nth-last-child(1 of .field) { flex: 1; }
-  .rich { border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; background: #fff; }
-  .rich-bar { display: flex; gap: 4px; padding: 5px; background: #fafafb; border-bottom: 1px solid var(--line); }
+  /* What the Beleidskompas admin has no component for: a section as one row, the content box and the emoji picker. */
+  .row { display: flex; gap: 6px; align-items: center; }
+  .row > .input { flex: 1; font-weight: 600; }
+  .row .input:not(:hover, :focus) { border-color: transparent; background: none; }
+  .subs { display: flex; flex-direction: column; gap: 14px; padding-left: 26px; }
+  .rich { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #fff; }
+  .rich-bar { display: flex; padding: 2px 4px; border-bottom: 1px solid var(--line); }
+  .rich-bar .icon-btn { width: auto; min-width: 26px; padding: 0 6px; font-weight: 600; }
   .rich-bar :last-child { margin-left: auto; }
-  .rich-text, .rich-source { display: block; width: 100%; min-height: 90px; padding: 8px 10px; border: none; outline: none; line-height: 1.55; }
+  .rich-text, .rich-source { display: block; width: 100%; min-height: 60px; padding: 8px 10px; border: none; outline: none; line-height: 1.55; }
   .rich-source { font-family: var(--mono); font-size: 12px; resize: vertical; }
   .rich-text :is(h2, h3, p, ul, ol) { margin: 4px 0; }
   .rich-text :is(ul, ol) { margin-left: 20px; }
   .rich-text a { color: var(--orange); }
-  .emoji { position: relative; }
+  .emoji { position: relative; flex: 0 0 40px; }
   .emoji > summary { list-style: none; height: 30px; padding: 0; line-height: 28px; text-align: center; cursor: pointer; }
   .emoji > summary::-webkit-details-marker { display: none; }
   .emoji-panel { position: absolute; z-index: 20; top: 36px; left: 0; width: 280px; max-height: 240px; overflow-y: auto; padding: 8px; background: #fff; border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,.12); }
@@ -27,7 +28,9 @@
   .emoji-panel button:hover { background: #f0f0f3; }
   .grip { padding: 0 6px; font-size: 18px; color: var(--muted); cursor: grab; }
   .side-item > span { flex: 1; }
-  .side-item .icon-btn { width: 20px; height: 20px; }
+  .side-item .field-hint { display: block; }
+  .page-header h1 { display: flex; align-items: center; gap: 4px; }
+  .page-header h1 input { font: inherit; letter-spacing: inherit; border: none; outline: none; background: none; }
 </style>
 </head>
 <body>
@@ -40,7 +43,7 @@
 </div>
 <div class="toasts" id="toasts"></div>
 <script type="module">
-import { h, icon, card, field, bound, askText, toast } from "/beleidskompas-admin/assets/dom.js";
+import { h, icon, field, bound, toast } from "/beleidskompas-admin/assets/dom.js";
 import { toolbar } from "/beleidskompas-admin/assets/components/toolbar.js";
 import { header } from "/beleidskompas-admin/assets/components/header.js";
 
@@ -51,10 +54,10 @@ if (!data.tabs) {
   data.tabs = [{ id: "algemeen", title: "Algemeen", sections: data.sections || [] }];
   delete data.sections;
 }
-let tab = data.tabs[0]; // the tab being edited
+let tab = data.tabs[0]; // the tab being edited; null while the title and subtitle of the manual are
 let open = null; // the section that is open
 // What the manual window fills in when it shows the text.
-const VARIABLES = ["{{APP_NAME}}"];
+const VARIABLES = [{ name: "{{APP_NAME}}", hint: "Naam van de applicatie" }];
 
 const EMOJI_SETS = {
   "Algemeen": ["📋","📄","📝","📖","📚","📑","📌","📎","💡","🔍","⚙️","🛠️","🔧","🔒","🔓","✅","❌","⚠️","ℹ️","❓"],
@@ -63,8 +66,6 @@ const EMOJI_SETS = {
   "Acties": ["✏️","🖊️","🗑️","📥","📤","🔄","▶️","⏸️","⏹️","🚀","💾","📋","🔎","➕","➖","⬆️","⬇️","↗️","🆕","✨"],
   "Smileys": ["😊","👍","👎","👋","🙌","💪","🎉","⭐","❤️","🔥","💯","🏆","🎯","🤖","🧑‍💻","📐","🧩","🎨","🔐","🛡️"],
 };
-
-const label = (item) => `${item.emoji || ""} ${item.title || ""}`.trim();
 
 function emojiPicker(item) {
   return h(
@@ -85,7 +86,7 @@ function richText(item) {
   const text = h("div", { class: "rich-text", contenteditable: "true", onInput: () => { item.content = text.innerHTML; } });
   text.innerHTML = item.content || "";
   const source = h("textarea", { class: "rich-source", hidden: true, "aria-label": "HTML", onInput: () => { item.content = source.value; } });
-  const button = (name, title, onClick) => h("button", { class: "btn btn-small btn-secondary", type: "button", title, onMousedown: (e) => e.preventDefault(), onClick }, name);
+  const button = (name, title, onClick) => h("button", { class: "icon-btn", type: "button", title, onMousedown: (e) => e.preventDefault(), onClick }, name);
   const format = (name, title, command, value) => button(name, title, () => {
     text.focus();
     document.execCommand(command, false, value);
@@ -102,9 +103,9 @@ function richText(item) {
       format("P", "Paragraaf", "formatBlock", "<P>"),
       format("B", "Vet", "bold"),
       format("I", "Cursief", "italic"),
-      format("• Lijst", "Opsomming", "insertUnorderedList"),
-      format("1. Lijst", "Genummerde lijst", "insertOrderedList"),
-      button("Link", "Link invoegen", () => {
+      format("•", "Opsomming", "insertUnorderedList"),
+      format("1.", "Genummerde lijst", "insertOrderedList"),
+      button("↗", "Link invoegen", () => {
         const url = prompt("URL invoeren:", "https://");
         if (!url) return;
         text.focus();
@@ -140,50 +141,27 @@ function sortable(handle, target, list, item) {
   });
   return target;
 }
-const grip = () => h("span", { class: "grip", title: "Sleep om te verplaatsen" }, "⠿");
-
-// Emoji, ID and title of a section or subsection; `onTitle` runs while the title is typed.
-const head = (item, onTitle) => h("div", { class: "row" }, field("Emoji", emojiPicker(item)), field("ID", bound(item, "id")), field("Titel", bound(item, "title", { onInput: onTitle })));
-
-function sectionEditor(sec) {
-  const items = sec.items || [];
-  return h(
-    "div",
-    { class: "stack" },
-    head(sec, () => { document.querySelector(".flow-card.is-open .flow-title strong").textContent = label(sec); }),
-    field("Content", richText(sec)),
-    card(
-      "Subsecties",
-      h(
-        "div",
-        { class: "substeps" },
-        items.map((item) => {
-          const handle = grip();
-          return sortable(handle, h("div", { class: "substep" }, handle, h("div", { class: "stack-sm" }, head(item), field("Content", richText(item))), remove(items, item, "Subsectie")), items, item);
-        }),
-        h(
-          "button",
-          {
-            class: "btn btn-small btn-secondary",
-            onClick: () => {
-              sec.items = [...items, { id: sec.id + String.fromCharCode(97 + items.length), emoji: "", title: "Nieuwe subsectie", content: "<p>Inhoud hier...</p>" }];
-              render();
-            },
-          },
-          icon("plus", 14),
-          "Subsectie toevoegen",
-        ),
-      ),
-    ),
-  );
+// A section or subsection as one row: grip, emoji, title, then `more` and the delete icon.
+function row(list, item, noun, ...more) {
+  const title = bound(item, "title");
+  title.setAttribute("aria-label", "Titel");
+  return h("div", { class: "row" }, h("span", { class: "grip", title: "Sleep om te verplaatsen" }, "⠿"), emojiPicker(item), title, more, remove(list, item, noun));
 }
 
-// Asks the title of a tab; its ID follows from the title.
-async function nameTab(t) {
-  const title = await askText({ title: t.title ? "Tabblad hernoemen" : "Nieuw tabblad", label: "Titel", value: t.title, confirm: "Opslaan", required: true, message: "Bij het woord casus opent de Beleidskompas-pagina het tabblad met de titel Beleidskompas." });
-  if (!title) return false;
-  Object.assign(t, { title, id: title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") });
-  return true;
+function section(sec) {
+  const items = sec.items || [];
+  const toggle = h("button", { class: "icon-btn", "aria-label": "Sectie openen of sluiten", "aria-expanded": String(sec === open), onClick: () => { open = sec === open ? null : sec; render(); } }, icon("chevronDown"));
+  const head = row(tab.sections, sec, "Sectie", toggle);
+  head.classList.add("flow-card-head");
+  const el = sortable(head.firstChild, h("div", { class: "flow-card" }, head), tab.sections, sec);
+  if (sec !== open) return el;
+  const subs = items.map((item) => {
+    const subHead = row(items, item, "Subsectie");
+    return sortable(subHead.firstChild, h("div", { class: "stack-sm" }, subHead, richText(item)), items, item);
+  });
+  const add = h("button", { class: "btn btn-small btn-secondary", onClick: () => { sec.items = [...items, { emoji: "", title: "Nieuwe subsectie", content: "<p>Inhoud hier...</p>" }]; render(); } }, icon("plus", 14), "Subsectie toevoegen");
+  el.append(h("div", { class: "flow-editor stack" }, richText(sec), h("div", { class: "subs" }, subs, h("div", {}, add))));
+  return el;
 }
 
 // Puts a variable at the cursor of the field being edited.
@@ -197,10 +175,11 @@ function insert(text) {
 }
 
 function render() {
-  if (!data.tabs.includes(tab)) tab = data.tabs[0];
+  if (tab && !data.tabs.includes(tab)) tab = data.tabs[0];
   const select = (t) => (e) => { e.preventDefault(); if (t !== tab) open = null; tab = t; render(); };
   document.getElementById("sidebar").replaceChildren(
     h("div", { class: "side-title" }, "Handleiding"),
+    h("a", { href: "#", class: `side-item${tab ? "" : " is-active"}`, onClick: select(null) }, icon("gear"), h("span", {}, "Titel en ondertitel")),
     h(
       "nav",
       { class: "side-group", "aria-label": "Tabbladen" },
@@ -210,50 +189,47 @@ function render() {
           { href: "#", class: `side-item${t === tab ? " is-active" : ""}`, onClick: select(t) },
           icon("file"),
           h("span", {}, t.title),
-          t === tab ? [h("button", { class: "icon-btn", title: "Hernoemen", "aria-label": "Tabblad hernoemen", onClick: async () => { if (await nameTab(t)) render(); } }, icon("pencil", 14)), remove(data.tabs, t, "Tabblad")] : null,
         );
         return sortable(item, item, data.tabs, t);
       }),
-      h("a", { href: "#", class: "side-item", onClick: async (e) => { e.preventDefault(); const t = { sections: [] }; if (await nameTab(t)) { data.tabs.push(t); select(t)(e); } } }, icon("plus"), h("span", {}, "Tabblad toevoegen")),
+      h(
+        "a",
+        {
+          href: "#",
+          class: "side-item",
+          onClick: (e) => {
+            data.tabs.push({ id: "nieuw-tabblad", title: "Nieuw tabblad", sections: [] });
+            select(data.tabs.at(-1))(e);
+            document.querySelector(".page-header input").select();
+          },
+        },
+        icon("plus"),
+        h("span", {}, "Tabblad toevoegen"),
+      ),
     ),
     h("hr", { class: "side-sep" }),
     h(
       "div",
       { class: "side-group" },
-      h("span", { class: "side-item field-hint" }, "Variabelen: klik om in te voegen op de plek van de cursor"),
-      VARIABLES.map((v) => h("a", { href: "#", class: "side-item", onMousedown: (e) => e.preventDefault(), onClick: (e) => { e.preventDefault(); insert(v); } }, icon("plus"), h("span", {}, v))),
+      VARIABLES.map((v) => h("a", { href: "#", class: "side-item", title: "Klik om in te voegen op de plek van de cursor", onMousedown: (e) => e.preventDefault(), onClick: (e) => { e.preventDefault(); insert(v.name); } }, icon("plus"), h("span", {}, v.name, h("span", { class: "field-hint" }, v.hint)))),
     ),
     h("hr", { class: "side-sep" }),
     h("a", { href: "/dashboard", class: "side-item" }, icon("home"), h("span", {}, "Terug naar dashboard")),
   );
-  document.getElementById("toolbar").replaceChildren(...toolbar({ crumbs: [{ label: "Handleiding" }], actions: [h("button", { class: "btn btn-primary", onClick: save }, "Opslaan")] }));
+  document.getElementById("toolbar").replaceChildren(...toolbar({ crumbs: [], actions: [h("button", { class: "btn btn-primary", onClick: save }, "Opslaan")] }));
 
-  const sections = tab.sections.map((sec) => {
-    const handle = grip();
-    return sortable(
-      handle,
-      h(
-        "div",
-        { class: `flow-card${sec === open ? " is-open" : ""}` },
-        h(
-          "div",
-          { class: "flow-card-head" },
-          handle,
-          h("button", { class: "flow-title", "aria-expanded": String(sec === open), onClick: () => { open = sec === open ? null : sec; render(); } }, h("strong", {}, label(sec))),
-          remove(tab.sections, sec, "Sectie"),
-        ),
-        sec === open ? h("div", { class: "flow-editor" }, sectionEditor(sec)) : null,
-      ),
-      tab.sections,
-      sec,
-    );
-  });
+  const body = document.getElementById("body");
+  const scrollTop = body.scrollTop;
+  if (!tab) {
+    body.replaceChildren(h("div", { class: "stack" }, field("Titel", bound(data, "title")), field("Ondertitel", bound(data, "subtitle"))));
+    return;
+  }
   const addSection = h(
     "button",
     {
       class: "btn btn-secondary",
       onClick: () => {
-        open = { id: `sec${tab.sections.length + 1}`, emoji: "", title: "Nieuwe sectie", content: "<h2>Nieuwe sectie</h2><p>Beschrijving hier...</p>", items: [] };
+        open = { emoji: "", title: "Nieuwe sectie", content: "<h2>Nieuwe sectie</h2><p>Beschrijving hier...</p>", items: [] };
         tab.sections.push(open);
         render();
       },
@@ -262,22 +238,33 @@ function render() {
     "Sectie toevoegen",
   );
 
-  const body = document.getElementById("body");
-  const scrollTop = body.scrollTop;
+  // The title of the tab is the heading, typed in place; the ID of the tab follows from it.
+  const title = bound(tab, "title", {
+    onInput: () => {
+      tab.id = tab.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      title.size = tab.title.length || 1;
+      document.querySelector(".side-item.is-active span").textContent = tab.title;
+    },
+  });
+  title.className = "";
+  title.size = tab.title.length || 1;
+  title.title = "Bij het woord casus opent de Beleidskompas-pagina het tabblad met de titel Beleidskompas.";
+
   body.replaceChildren(
-    header({ title: "Handleiding" }),
-    h(
-      "div",
-      { class: "stack" },
-      card("Algemeen", field("Titel", bound(data, "title")), field("Ondertitel", bound(data, "subtitle"))),
-      sections,
-      h("div", {}, addSection),
-    ),
+    header({ title: [title, h("button", { class: "icon-btn", title: "Hernoemen", "aria-label": "Tabblad hernoemen", onClick: () => title.select() }, icon("pencil")), remove(data.tabs, tab, "Tabblad")] }),
+    h("div", { class: "stack" }, tab.sections.map(section), h("div", {}, addSection)),
   );
   body.scrollTop = scrollTop;
 }
 
 async function save() {
+  // The IDs of sections and subsections follow their order.
+  for (const t of data.tabs) {
+    t.sections.forEach((sec, i) => {
+      sec.id = `sec${i + 1}`;
+      (sec.items || []).forEach((item, j) => { item.id = sec.id + String.fromCharCode(97 + j); });
+    });
+  }
   try {
     const resp = await fetch("/api/config/help-content", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
     if (!resp.ok) throw new Error(resp.statusText);
