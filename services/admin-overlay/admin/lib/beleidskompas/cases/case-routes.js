@@ -141,6 +141,7 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
           role: b(req).role,
           stepId: b(req).step_id,
           askedFrom: b(req).asked_from,
+          newInformation: b(req).new_information,
           text: b(req).text,
         }),
       ),

@@ -256,8 +256,8 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
       ? `Stel een vraag of reageer op deelstap ${store.activeSubstep().label}`
       : "Beschrijf je casus";
     if (notices.some((n) => n.session !== state.session)) showFailure(null);
+    // While a request is under way the user can type on, and send after it.
     sendBtn.disabled = Boolean(state.asking);
-    chatInputEl.disabled = Boolean(state.asking);
   }
 
   /** Sends a request about `substep` to Beleidskompas.
@@ -330,7 +330,8 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
       // No answer came, so a typed message leaves the chat and returns to
       // the text field; the notice above the field says why.
       store.removeMessages(userMessage, pendingMessage);
-      if (message) chatInputEl.value = message;
+      // What the user typed in the meantime stays; the notice can send the message again.
+      if (message && !chatInputEl.value.trim()) chatInputEl.value = message;
       autoGrowInput();
       showFailure({ substep, message, reason: reasonOf(err), session, noRetry: failureNoRetry.includes(err.code) });
     } finally {
@@ -365,9 +366,10 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
     const n = btn && notices[Number(btn.dataset.close ?? btn.dataset.retry)];
     if (!n) return;
     if (btn.dataset.close) return renderNotices(notices.filter((x) => x !== n));
-    if (!n.message) return ask(n.substep, "");
-    if (!chatInputEl.value.trim()) chatInputEl.value = n.message;
-    sendUserMessage();
+    // The message that failed is sent again; what the user typed since stays in the field.
+    if (chatInputEl.value.trim() === n.message) chatInputEl.value = "";
+    autoGrowInput();
+    ask(n.substep, n.message || "");
   });
   sendBtn.addEventListener("click", sendUserMessage);
   attachBtn.addEventListener("click", (e) => {
