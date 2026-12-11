@@ -80,7 +80,11 @@ export function setupStepCard(store, { requestReport }) {
     const cited = store.citationsOf(data.report_text);
     formTitleEl.textContent = `Stap ${step.nr} · ${step.title} · ${substep.label} ${substep.title}`;
     reportStatusEl.textContent = data.report_text ? `Uitwerking beschikbaar voor deelstap ${substep.label}.` : "";
-    staleEl.hidden = !store.talkedSinceReport(substep.id);
+    // New information about a substep has to be in its report before the
+    // user goes on: the line says which substeps to work out again.
+    const behind = store.behindSubsteps();
+    staleEl.hidden = !behind.length;
+    staleEl.textContent = `Er is nieuwe informatie over deelstap ${behind.map((s) => s.label).join(", ")}. Werk ${behind.length > 1 ? "die deelstappen" : "die deelstap"} opnieuw uit om verder te gaan.`;
 
     // While the report is being written, a notice says so above the card.
     // A report that is being written again stays visible, faded, until the
@@ -131,8 +135,9 @@ export function setupStepCard(store, { requestReport }) {
   /** The button says what it does. It asks for the report of this substep
    *  when there is none yet, and otherwise moves on to the next substep and
    *  asks for that report. The button waits while a request is under way,
-   *  and until the user has written something, because a report is made
-   *  from the conversation. */
+   *  until the user has written something, because a report is made
+   *  from the conversation, and while a report is behind on new
+   *  information: that substep is worked out again first. */
   function renderReportButton(substep) {
     const isLast = state.activeSubstep >= substeps.length - 1;
     const done = store.substepDone(substep.id);
@@ -140,7 +145,7 @@ export function setupStepCard(store, { requestReport }) {
     if (working) reportBtn.innerHTML = '<span class="gc-bk-spinner" aria-hidden="true"></span>Bezig met uitwerken…';
     else reportBtn.textContent = done ? "Volgende deelstap uitwerken" : "Deze deelstap uitwerken";
     reportBtn.classList.toggle("is-working", working);
-    reportBtn.disabled = Boolean(state.asking) || !store.caseStarted() || (done && isLast);
+    reportBtn.disabled = Boolean(state.asking) || !store.caseStarted() || (done && isLast) || store.behindSubsteps().length > 0;
     redoBtn.hidden = !done;
     redoBtn.disabled = Boolean(state.asking);
   }

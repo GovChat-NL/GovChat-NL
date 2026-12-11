@@ -433,6 +433,7 @@ function normalizeBeleidskompasFlow(input) {
     const id = String(step.id).trim();
     const fb = fallback.steps.find((d) => d.id === id) || { title: `Stap ${idx + 1}`, substeps: [] };
     const substepsRaw = Array.isArray(step.substeps) ? step.substeps : fb.substeps;
+    const documentIds = Array.isArray(step.document_ids) ? [...new Set(step.document_ids.map(String))] : undefined;
     return {
       id,
       nr: idx + 1,
@@ -442,7 +443,7 @@ function normalizeBeleidskompasFlow(input) {
       prompt: textOrDefault(step.prompt, fb.prompt),
       doc_tags: normalizeTags(step.doc_tags || fb.doc_tags),
       // Documents picked in the Flow builder, which the search for this step looks in. Missing = not picked yet.
-      document_ids: Array.isArray(step.document_ids) ? [...new Set(step.document_ids.map(String))] : undefined,
+      document_ids: documentIds,
       // A substep without an id is left out: reports are stored by id.
       substeps: substepsRaw.filter((sub) => String(sub?.id || "").trim()).map((sub, subIdx) => {
         const id = String(sub?.id || "").trim();
@@ -453,6 +454,8 @@ function normalizeBeleidskompasFlow(input) {
           description: String(sub?.description || "").trim(),
           prompt: textOrDefault(sub?.prompt, sfb.prompt),
           answer_format: textOrDefault(sub?.answer_format, sfb.answer_format),
+          // The documents of the step this substep uses. Missing = all of them.
+          document_ids: Array.isArray(sub?.document_ids) ? (documentIds || []).filter((d) => sub.document_ids.map(String).includes(d)) : undefined,
         };
       }),
     };
@@ -2154,7 +2157,7 @@ app.get("/dashboard", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("[govchat-admin] Could not load template counts:", err.message);
   }
-  const helpSections = helpData?.sections?.length || 0;
+  const helpSections = (helpData?.tabs || [helpData]).reduce((n, t) => n + (t?.sections?.length || 0), 0);
   const appCount = appsData?.apps?.length || 0;
   const beleidskompasStepCount = Array.isArray(beleidskompasState?.live?.steps)
     ? beleidskompasState.live.steps.length

@@ -37,7 +37,7 @@ test("composePrompt keeps what the user typed as it is, also when it looks like 
 test("readCaseState turns the state from the store into the cards and the chat", () => {
   const read = readCaseState({
     reports: {
-      "1.1": { text: "## Samenvatting\nEen.", retrieval_trace: { algorithm: "hybrid" }, created_at: "2026-11-08T10:00:00.000Z" },
+      "1.1": { text: "## Samenvatting\nEen.", retrieval_trace: { algorithm: "hybrid" }, behind: true, created_at: "2026-11-08T10:00:00.000Z" },
       "1.2": { text: "## Samenvatting\nTwee.", retrieval_trace: null, created_at: "2026-11-08T10:05:00.000Z" },
     },
     turns: [
@@ -46,7 +46,9 @@ test("readCaseState turns the state from the store into the cards and the chat",
     ],
   });
 
-  assert.deepEqual(read.results["1.1"], { report_text: "## Samenvatting\nEen.", retrieval_trace: { algorithm: "hybrid" }, updated_at: "2026-11-08T10:00:00.000Z" });
+  assert.deepEqual(read.results["1.1"], { report_text: "## Samenvatting\nEen.", retrieval_trace: { algorithm: "hybrid" }, updated_at: "2026-11-08T10:00:00.000Z", behind: true });
+  // A report the store does not call behind is up to date.
+  assert.equal(read.results["1.2"].behind, false);
   assert.equal(read.lastReportSubstepId, "1.2");
   // The chat has the conversation; the reports stay on the cards.
   assert.deepEqual(read.messages, [

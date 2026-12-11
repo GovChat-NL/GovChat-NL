@@ -407,6 +407,8 @@ function documentSearchToolNode(step, position) {
     address: `${ADMIN_ADDRESS}/search`,
     body: {
       step_id: JSON.stringify(step.id),
+      // Empty for a question about the whole step: then every document of the step is searched.
+      substep_id: `${outputOf('Opdracht opbouwen')}.substep_id`,
       case_id: `${outputOf('Opdracht opbouwen')}.case_id`,
       question: "$fromAI('zoekvraag', 'Waar je naar zoekt, als vraag of als een paar trefwoorden', 'string')",
     },
@@ -541,6 +543,22 @@ function referralToolNode(position) {
       'Noem het kennisteam, de verwijzing en de contactgegevens daarom niet in je eigen antwoord: beantwoord daarin alleen het bericht van de gebruiker.',
     ].join(' '),
     jsCode: "return 'De verwijzing naar het kennisteam komt na je antwoord in de chat. Noem het kennisteam niet in je antwoord.';",
+  });
+}
+
+/** The tool with which the orchestrator says that the user gave new
+ *  information about the case. The tool does nothing itself: the workflow
+ *  sees that it was called and stores the substeps with the answer. */
+function newInformationToolNode(position) {
+  return makeNode(orchestrator.NEW_INFORMATION_TOOL, '@n8n/n8n-nodes-langchain.toolCode', 1.1, position, {
+    name: orchestrator.NEW_INFORMATION_TOOL,
+    description: [
+      'Meldt dat het bericht van de gebruiker nieuwe informatie over de casus bevat.',
+      'Roep deze tool aan wanneer de gebruiker in dit bericht feiten, keuzes of correcties over de casus geeft die het rapport van een uitgewerkte deelstap veranderen.',
+      'Geef als invoer de nummers van die uitgewerkte deelstappen, bijvoorbeeld "1.1, 1.3". De uitgewerkte deelstappen staan in de bevindingen.',
+      'Beantwoord daarna het bericht van de gebruiker zoals je dat altijd doet.',
+    ].join(' '),
+    jsCode: "return 'Genoteerd. Beantwoord nu het bericht van de gebruiker.';",
   });
 }
 
@@ -706,12 +724,15 @@ function buildOrchestratorWorkflow(steps) {
   nodes.push(referralToolNode(at(toolColumn, 4)));
   attachToAgent(connections, 'ai_tool', orchestrator.REFERRAL_TOOL, agentName);
   toolColumn += 1;
+  nodes.push(newInformationToolNode(at(toolColumn, 4)));
+  attachToAgent(connections, 'ai_tool', orchestrator.NEW_INFORMATION_TOOL, agentName);
+  toolColumn += 1;
 
   // --- After the orchestrator: the answer ---
 
   nodes.push(
     codeNode('Antwoord opbouwen', at(toolColumn, 3), {
-      constants: { MESSAGES: orchestrator.MESSAGES, FAILURE_MARKER: shared.FAILURE_MARKER, REFERRAL_TOOL: orchestrator.REFERRAL_TOOL },
+      constants: { MESSAGES: orchestrator.MESSAGES, FAILURE_MARKER: shared.FAILURE_MARKER, REFERRAL_TOOL: orchestrator.REFERRAL_TOOL, NEW_INFORMATION_TOOL: orchestrator.NEW_INFORMATION_TOOL },
       functions: ['toolCalls', 'nodeError', 'failure', 'buildAnswer'],
       run: `return [{ json: buildAnswer({ context: ${context}, agent: $json, now: Date.now() }) }];`,
     }),
@@ -724,7 +745,7 @@ function buildOrchestratorWorkflow(steps) {
       method: 'POST',
       caseId: '$json.case_id',
       casePath: '/turns',
-      body: { user_id: '$json.user_id', role: "'assistant'", step_id: '$json.step_id', asked_from: '$json.asked_from', text: '$json.text' },
+      body: { user_id: '$json.user_id', role: "'assistant'", step_id: '$json.step_id', asked_from: '$json.asked_from', new_information: '$json.new_information', text: '$json.text' },
     }),
   );
 

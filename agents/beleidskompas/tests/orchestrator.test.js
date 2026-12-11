@@ -7,6 +7,7 @@ const { REQUEST_META_LABEL, TITLE_REQUEST_MARKER, FAILURE_MARKER, WARNING_MARKER
 const {
   MESSAGES,
   REFERRAL_TOOL,
+  NEW_INFORMATION_TOOL,
   buildOrchestratorPrompt,
   prepareRequest,
   buildContext,
@@ -232,11 +233,28 @@ test('the answer after a report: the message of the orchestrator and the step it
     asked_from: idOf('1.2'),
     tools: [{ tool: 'stap1_agent', input: { substep_label: '1.2', assignment: 'uitwerken' } }],
     referral: '',
+    new_information: [],
     duration_ms: 17500,
     ok: true,
     text: 'Deelstap 1.2 is uitgewerkt. Het budget ontbreekt nog.',
     answer: 'Deelstap 1.2 is uitgewerkt. Het budget ontbreekt nog.',
   });
+});
+
+test('an answer in which the orchestrator called the new information tool names the substeps the user gave new information about', () => {
+  const typed = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: 'Het gaat om Daalhof.' }) }), state, live, stepIds });
+  const call = (tool, toolInput) => ({ action: { tool, toolInput } });
+  const inform = (given, steps) => buildAnswer({ context: given, agent: { output: 'Ok.', intermediateSteps: steps }, now: 2000 }).new_information;
+
+  // By the numbers a person sees; each substep once, and a number without a substep is left out.
+  assert.deepEqual(inform(typed, [call(NEW_INFORMATION_TOOL, { query: '1.1, 1.2 en 1.1' })]), [idOf('1.1'), idOf('1.2')]);
+  assert.deepEqual(inform(typed, [call(NEW_INFORMATION_TOOL, 'deelstap 9.9')]), []);
+  // A question calls no tool.
+  assert.deepEqual(inform(typed, []), []);
+  // A substep that is worked out in the same turn has the information in its report.
+  assert.deepEqual(inform(typed, [call(NEW_INFORMATION_TOOL, '1.1, 1.2'), call('stap1_agent', { substep_label: '1.1', assignment: 'uitwerken' })]), [idOf('1.2')]);
+  // A request for a report holds no message of the user, so no new information.
+  assert.deepEqual(inform(context, [call(NEW_INFORMATION_TOOL, '1.1')]), []);
 });
 
 test('an answer in which the orchestrator called the kennisteam tool carries the referral, with the contact text from the template', () => {

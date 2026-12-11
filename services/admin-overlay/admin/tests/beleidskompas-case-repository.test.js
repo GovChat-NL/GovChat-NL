@@ -98,10 +98,10 @@ test("an insert that collides on the version number is tried once more", async (
 test("addTurn numbers the turns, creates the case when needed, and only accepts user and assistant", async () => {
   const db = fakeDatabase({ "FROM cases WHERE id": ownedBy(CASE), "INSERT INTO conversation_turns": [{ seq: 4 }] });
   const repository = createCaseRepository(db.query);
-  assert.deepEqual(await repository.addTurn({ caseId: "conv-1", userId: "user-a", role: "assistant", stepId: "stap3", askedFrom: "1.3", text: "Antwoord." }), { seq: 4 });
+  assert.deepEqual(await repository.addTurn({ caseId: "conv-1", userId: "user-a", role: "assistant", stepId: "stap3", askedFrom: "1.3", newInformation: ["1.1"], text: "Antwoord." }), { seq: 4 });
   assert.match(db.calls[0].sql, /INSERT INTO cases .* ON CONFLICT \(id\) DO NOTHING/);
   const insert = db.calls.find((c) => c.sql.startsWith("INSERT INTO conversation_turns"));
-  assert.deepEqual(insert.params, ["conv-1", "assistant", "stap3", "1.3", "Antwoord."]);
+  assert.deepEqual(insert.params, ["conv-1", "assistant", "stap3", "1.3", "Antwoord.", ["1.1"]]);
   await assert.rejects(repository.addTurn({ caseId: "conv-1", userId: "user-a", role: "system", text: "x" }), (err) => err.status === 400);
 });
 
@@ -124,8 +124,10 @@ test("getState puts the newest case text, the newest report per substep and the 
   assert.deepEqual(Object.keys(state.reports), ["1.1", "1.2"]);
   assert.equal(state.reports["1.1"].version, 3);
   assert.deepEqual(state.reports["1.2"].retrieval_trace, { x: 1 });
+  // Whether a report is behind on new information comes from the query; these rows do not say so.
+  assert.equal(state.reports["1.1"].behind, false);
   assert.deepEqual(state.turns.map((t) => [t.seq, t.role, t.step_id]), [[1, "user", null], [2, "assistant", "stap3"]]);
-  const turnsQuery = db.calls.find((c) => c.sql.includes("FROM conversation_turns"));
+  const turnsQuery = db.calls.find((c) => c.sql.includes("SELECT * FROM conversation_turns"));
   assert.deepEqual(turnsQuery.params, ["conv-1", 50]);
 });
 

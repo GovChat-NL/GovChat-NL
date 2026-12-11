@@ -57,8 +57,9 @@ const HELP_ICON =
 /** `stepLabel(agent)` names the step that answered a message in the
  *  conversation ("Stap 3 · Instrumentkeuze"), shown next to the author so
  *  the user sees which step answered, also when it is another step than
- *  the one they are in. */
-function messageHTML(m, idx, stepLabel) {
+ *  the one they are in. With `caseHint`, the word "casus" in a start
+ *  message is a button with that text in its card. */
+function messageHTML(m, idx, stepLabel, caseHint) {
   const isUser = m.role === "user";
   const label = !isUser && m.agent ? stepLabel(m.agent) : "";
   // A referral is a card that asks the user something, not an answer.
@@ -77,6 +78,8 @@ function messageHTML(m, idx, stepLabel) {
           <div class="gc-bk-msg-text">${
             m.pending && !m.text
               ? '<span class="gc-bk-typing-dots"><span></span><span></span><span></span></span>'
+              : m.notice && caseHint
+              ? formatRichText(m.text).replace(" casus", () => ` <button type="button" class="gc-bk-term" data-open-help>casus<span class="gc-bk-ref-card">${escapeHTML(caseHint)}<span class="gc-bk-ref-card-source">Klik voor meer uitleg.</span></span></button>`)
               : formatRichText(m.text)
           }</div>
           ${!isUser && !m.pending && !m.notice && m.text && !isReferral ? feedbackHTML(m, idx) : ""}
@@ -91,7 +94,7 @@ function messageHTML(m, idx, stepLabel) {
  *  has it; the chat calls it after every answer.
  *  `versionId` is the template version the page runs on; it goes along
  *  with feedback. */
-export function setupChat(store, { refreshState, versionId, failureMarker, warningMarker, failureNoRetry }) {
+export function setupChat(store, { refreshState, openHelp, caseHint, versionId, failureMarker, warningMarker, failureNoRetry }) {
   const { state } = store;
   const chatLogEl = requireElement("gc-bk-chat-log");
   const chatInputEl = requireElement("gc-bk-chat-input");
@@ -155,6 +158,9 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
         return `<div class="gc-bk-attach-row" title="${escapeAttr(d.index_error || d.filename)}"><span class="gc-bk-attach-dot is-${status}"></span>${fileHTML}<button type="button" class="gc-bk-head-btn" data-remove-document="${escapeAttr(d.id)}" title="Verwijderen" aria-label="${escapeAttr(d.filename)} verwijderen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></div>`;
       })
       .join("");
+    // A chat exists from its first message; a document can be added after that.
+    attachBtn.disabled = !state.conversationId;
+    attachBtn.title = state.conversationId ? "Document toevoegen" : "Beschrijf eerst je casus. Daarna kun je documenten toevoegen.";
     attachCountEl.hidden = !documents.length;
     attachCountEl.textContent = String(documents.length);
     attachBtn.setAttribute(
@@ -204,7 +210,7 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
   }
 
   function renderChat() {
-    chatLogEl.innerHTML = state.messages.map((m, idx) => messageHTML(m, idx, stepLabel)).join("");
+    chatLogEl.innerHTML = state.messages.map((m, idx) => messageHTML(m, idx, stepLabel, caseHint)).join("");
     chatLogEl.scrollTop = chatLogEl.scrollHeight;
   }
 
@@ -253,8 +259,8 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
       ? `Stel een vraag of reageer op deelstap ${store.activeSubstep().label}`
       : "Beschrijf je casus";
     if (notices.some((n) => n.session !== state.session)) showFailure(null);
+    // While a request is under way the user can type on, and send after it.
     sendBtn.disabled = Boolean(state.asking);
-    chatInputEl.disabled = Boolean(state.asking);
   }
 
   /** Sends a request about `substep` to Beleidskompas.
@@ -327,7 +333,8 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
       // No answer came, so a typed message leaves the chat and returns to
       // the text field; the notice above the field says why.
       store.removeMessages(userMessage, pendingMessage);
-      if (message) chatInputEl.value = message;
+      // What the user typed in the meantime stays; the notice can send the message again.
+      if (message && !chatInputEl.value.trim()) chatInputEl.value = message;
       autoGrowInput();
       showFailure({ substep, message, reason: reasonOf(err), session, noRetry: failureNoRetry.includes(err.code) });
     } finally {
@@ -362,9 +369,10 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
     const n = btn && notices[Number(btn.dataset.close ?? btn.dataset.retry)];
     if (!n) return;
     if (btn.dataset.close) return renderNotices(notices.filter((x) => x !== n));
-    if (!n.message) return ask(n.substep, "");
-    if (!chatInputEl.value.trim()) chatInputEl.value = n.message;
-    sendUserMessage();
+    // The message that failed is sent again; what the user typed since stays in the field.
+    if (chatInputEl.value.trim() === n.message) chatInputEl.value = "";
+    autoGrowInput();
+    ask(n.substep, n.message || "");
   });
   sendBtn.addEventListener("click", sendUserMessage);
   attachBtn.addEventListener("click", (e) => {
@@ -406,6 +414,8 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
     }
   });
   chatLogEl.addEventListener("click", (e) => {
+    // The word "casus" in a start message opens the manual.
+    if (e.target.closest("[data-open-help]")) return openHelp();
     const feedbackRow = e.target.closest("[data-feedback-for]");
     if (!feedbackRow) return;
     const message = state.messages[Number(feedbackRow.getAttribute("data-feedback-for"))];
