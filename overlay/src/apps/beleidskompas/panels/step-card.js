@@ -10,7 +10,7 @@ import { requireElement } from "../../../shared/dom.js";
 import { parseAdvice, verdictClass } from "../format/advice.js";
 import { citationCardHTML, sourceButtonHTML, sourceOfCitation, sourcesOf } from "../format/citations.js";
 import { formatTime } from "../format/dates.js";
-import { progressIconHTML, progressLevel } from "../format/progress.js";
+import { progressLevel } from "../format/progress.js";
 import { formatRichText } from "../format/rich-text.js";
 import { openCitation, openSourceDocument, openStepInfo } from "../popups.js";
 
@@ -26,7 +26,7 @@ function adviceHTML(advice, cited) {
       const badge = s.verdict
         ? `<span class="gc-bk-verdict ${verdictClass(s.verdict)}">${escapeHTML(s.verdict)}</span>`
         : s.level
-          ? `<span class="gc-bk-verdict ${s.level.look}">${progressIconHTML(s.level)}${s.level.label}</span>`
+          ? `<span class="gc-bk-verdict ${s.level.look}">${s.level.label}</span>`
           : "";
       return `<details class="gc-bk-advice-block"${open}><summary><span class="gc-bk-advice-heading">${escapeHTML(
         s.heading,
@@ -100,12 +100,8 @@ export function setupStepCard(store, { requestReport }) {
     const advice = hasReport ? parseAdvice(data.report_text) : null;
     const level = progressLevel(advice ? advice.progress : "");
     progressEl.hidden = !level;
-    if (level) {
-      // The card says what the level means and how to get to the highest;
-      // it shows while the pointer or the focus is on the pill.
-      progressEl.innerHTML = `${progressIconHTML(level)}${level.label}<span class="gc-bk-ref-card">${level.hint}</span>`;
-      progressEl.className = `gc-bk-verdict ${level.look}`;
-    }
+    if (level) progressEl.innerHTML = progressHTML(level, data.behind, busy);
+    progressEl.dataset.tone = data.behind ? "behind" : level ? level.id : "";
     // The button the user is steered to is green: the next substep after a
     // report of the highest level (or without a level), this substep again
     // when its report is behind on new information, and otherwise neither.
@@ -132,6 +128,20 @@ export function setupStepCard(store, { requestReport }) {
     renderReportButton(substep);
   }
 
+  /** The line above the buttons: blocks for the level, the level and what
+   *  to do next. New information about the substep, or a report being
+   *  written, goes before what the level says. */
+  function progressHTML(level, behind, busy) {
+    const blocks = [1, 2, 3].map((n) => `<i class="${n <= level.filled ? "is-filled" : ""}"></i>`).join("");
+    const label = behind ? "Nieuwe informatie" : level.label;
+    const hint = busy
+      ? "de uitwerking wordt bijgewerkt"
+      : behind
+        ? "werk deze deelstap opnieuw uit om verder te gaan"
+        : level.hint;
+    return `<span class="gc-bk-progress-blocks" aria-hidden="true">${blocks}</span><strong>${label}</strong><span>· ${hint}</span>`;
+  }
+
   /** The button says what it does. It asks for the report of this substep
    *  when there is none yet, and otherwise moves on to the next substep and
    *  asks for that report. The button waits while a request is under way,
@@ -141,10 +151,18 @@ export function setupStepCard(store, { requestReport }) {
   function renderReportButton(substep) {
     const isLast = state.activeSubstep >= substeps.length - 1;
     const done = store.substepDone(substep.id);
+    // The button that was clicked shows that the report is being written:
+    // the one on the left when this substep, which already has a report,
+    // is worked out again, and otherwise the one on the right.
     const working = Boolean(state.asking) && state.askingReport;
-    if (working) reportBtn.innerHTML = '<span class="gc-bk-spinner" aria-hidden="true"></span>Bezig met uitwerken…';
+    const redoing = working && done && store.reportUnderWay(substep.id);
+    const busyHTML = '<span class="gc-bk-spinner" aria-hidden="true"></span>Bezig met uitwerken…';
+    if (working && !redoing) reportBtn.innerHTML = busyHTML;
     else reportBtn.textContent = done ? "Volgende deelstap uitwerken" : "Deze deelstap uitwerken";
-    reportBtn.classList.toggle("is-working", working);
+    if (redoing) redoBtn.innerHTML = busyHTML;
+    else redoBtn.textContent = "Opnieuw uitwerken";
+    reportBtn.classList.toggle("is-working", working && !redoing);
+    redoBtn.classList.toggle("is-working", redoing);
     reportBtn.disabled = Boolean(state.asking) || !store.caseStarted() || (done && isLast) || store.behindSubsteps().length > 0;
     redoBtn.hidden = !done;
     redoBtn.disabled = Boolean(state.asking);
