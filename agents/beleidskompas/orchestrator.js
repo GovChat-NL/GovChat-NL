@@ -321,9 +321,11 @@ function buildAnswer({ context, agent, now }) {
   const topic = passedTo(referred).trim().replace(/[.?!]+$/, '');
 
   // The substeps the user gave new information about, from the numbers the
-  // model passed to the tool.
-  const numbers = passedTo(tools.find((t) => t.tool === NEW_INFORMATION_TOOL)).match(/\d+\.\d+/g) || [];
-  const new_information = [...new Set(numbers.map((number) => context.substep_ids[number]).filter(Boolean))];
+  // model passed to the tool. Only a typed message can hold new information,
+  // and a substep that was worked out in this same turn has it in its report.
+  const numbers = context.kind === 'message' ? passedTo(tools.find((t) => t.tool === NEW_INFORMATION_TOOL)).match(/\d+\.\d+/g) || [] : [];
+  const workedOut = tools.filter((t) => /^uitwerk/i.test(String((t.input && t.input.assignment) || '').trim())).map((t) => String(t.input.substep_label || '').trim());
+  const new_information = [...new Set(numbers.filter((number) => !workedOut.includes(number)).map((number) => context.substep_ids[number]).filter(Boolean))];
 
   const base = {
     case_id: context.case_id,

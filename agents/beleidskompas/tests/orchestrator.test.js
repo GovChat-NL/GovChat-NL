@@ -242,12 +242,19 @@ test('the answer after a report: the message of the orchestrator and the step it
 });
 
 test('an answer in which the orchestrator called the new information tool names the substeps the user gave new information about', () => {
-  const inform = (toolInput) => buildAnswer({ context, agent: { output: 'Ok.', intermediateSteps: [{ action: { tool: NEW_INFORMATION_TOOL, toolInput } }] }, now: 2000 }).new_information;
+  const typed = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: 'Het gaat om Daalhof.' }) }), state, live, stepIds });
+  const call = (tool, toolInput) => ({ action: { tool, toolInput } });
+  const inform = (given, steps) => buildAnswer({ context: given, agent: { output: 'Ok.', intermediateSteps: steps }, now: 2000 }).new_information;
+
   // By the numbers a person sees; each substep once, and a number without a substep is left out.
-  assert.deepEqual(inform({ query: '1.1, 1.2 en 1.1' }), [idOf('1.1'), idOf('1.2')]);
-  assert.deepEqual(inform('deelstap 9.9'), []);
+  assert.deepEqual(inform(typed, [call(NEW_INFORMATION_TOOL, { query: '1.1, 1.2 en 1.1' })]), [idOf('1.1'), idOf('1.2')]);
+  assert.deepEqual(inform(typed, [call(NEW_INFORMATION_TOOL, 'deelstap 9.9')]), []);
   // A question calls no tool.
-  assert.deepEqual(buildAnswer({ context, agent: { output: 'Daarom.', intermediateSteps: [] }, now: 2000 }).new_information, []);
+  assert.deepEqual(inform(typed, []), []);
+  // A substep that is worked out in the same turn has the information in its report.
+  assert.deepEqual(inform(typed, [call(NEW_INFORMATION_TOOL, '1.1, 1.2'), call('stap1_agent', { substep_label: '1.1', assignment: 'uitwerken' })]), [idOf('1.2')]);
+  // A request for a report holds no message of the user, so no new information.
+  assert.deepEqual(inform(context, [call(NEW_INFORMATION_TOOL, '1.1')]), []);
 });
 
 test('an answer in which the orchestrator called the kennisteam tool carries the referral, with the address from the template', () => {
