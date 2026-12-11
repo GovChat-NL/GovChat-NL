@@ -106,7 +106,7 @@
           "options": {
             "systemMessage": "={{ $json.system_prompt }}",
             "enableStreaming": false,
-            "maxIterations": 8,
+            "maxIterations": 12,
             "returnIntermediateSteps": true
           }
         },

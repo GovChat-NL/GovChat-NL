@@ -454,7 +454,7 @@ function buildStepAgentWorkflow(step) {
     agentNode(agentName, at(3, 0), {
       prompt: expression('$json.user_prompt'),
       systemPrompt: expression('$json.system_prompt'),
-      maxIterations: 8,
+      maxIterations: 12,
     }),
     chatModelNode(modelName, at(3, 1), expression(`${outputOf('Opdracht opbouwen')}.model`)),
     ...toolNodes,
