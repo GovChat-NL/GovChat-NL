@@ -124,8 +124,10 @@ test("getState puts the newest case text, the newest report per substep and the 
   assert.deepEqual(Object.keys(state.reports), ["1.1", "1.2"]);
   assert.equal(state.reports["1.1"].version, 3);
   assert.deepEqual(state.reports["1.2"].retrieval_trace, { x: 1 });
+  // Whether a report is behind on new information comes from the query; these rows do not say so.
+  assert.equal(state.reports["1.1"].behind, false);
   assert.deepEqual(state.turns.map((t) => [t.seq, t.role, t.step_id]), [[1, "user", null], [2, "assistant", "stap3"]]);
-  const turnsQuery = db.calls.find((c) => c.sql.includes("FROM conversation_turns"));
+  const turnsQuery = db.calls.find((c) => c.sql.includes("SELECT * FROM conversation_turns"));
   assert.deepEqual(turnsQuery.params, ["conv-1", 50]);
 });
 

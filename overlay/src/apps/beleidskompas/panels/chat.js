@@ -314,10 +314,8 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
       // knows.
       const turn = stored.findLast((m) => m.role === "assistant" && m.text === answer);
       const agent = turn ? turn.agent : null;
-      // The store also knows which substeps the user gave new information about.
-      const newInformation = turn ? turn.newInformation : [];
-      if (pendingMessage) store.updateMessage(pendingMessage, { agent, newInformation });
-      else if (stillOpen() && answer) store.addMessage("assistant", answer, { agent, newInformation });
+      if (pendingMessage) store.updateMessage(pendingMessage, { agent });
+      else if (stillOpen() && answer) store.addMessage("assistant", answer, { agent });
       // A referral to the kennisteam was stored right after the answer.
       const referral = stored.at(-1);
       if (stillOpen() && referral && referral.agent === REFERRAL_AGENT && stored.indexOf(turn) < stored.length - 1) {
@@ -364,9 +362,10 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
     const n = btn && notices[Number(btn.dataset.close ?? btn.dataset.retry)];
     if (!n) return;
     if (btn.dataset.close) return renderNotices(notices.filter((x) => x !== n));
-    if (!n.message) return ask(n.substep, "");
-    if (!chatInputEl.value.trim()) chatInputEl.value = n.message;
-    sendUserMessage();
+    // The message that failed is sent again; what the user typed since stays in the field.
+    if (chatInputEl.value.trim() === n.message) chatInputEl.value = "";
+    autoGrowInput();
+    ask(n.substep, n.message || "");
   });
   sendBtn.addEventListener("click", sendUserMessage);
   attachBtn.addEventListener("click", (e) => {

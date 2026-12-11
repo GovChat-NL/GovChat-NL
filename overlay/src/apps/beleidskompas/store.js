@@ -9,7 +9,7 @@ import { citationsInText } from "./format/citations.js";
 const CONVERSATION_STORAGE_KEY = "gc_bk_conversation_id";
 
 function emptyResult() {
-  return { report_text: "", retrieval_trace: null, updated_at: "" };
+  return { report_text: "", retrieval_trace: null, updated_at: "", behind: false };
 }
 
 function emptyResults(substeps) {
@@ -34,8 +34,6 @@ function createMessage(role, text, meta = {}) {
     retrieval_trace: meta.retrieval_trace || null,
     agent: meta.agent ? String(meta.agent) : null,
     substepId: String(meta.substepId || ""),
-    // The substeps the user gave new information about in this turn.
-    newInformation: meta.newInformation || [],
   };
   if (meta.pending) message.pending = true;
   if (meta.notice) message.notice = true;
@@ -165,12 +163,10 @@ export function createStore(steps) {
   }
 
   /** The substeps with a report that does not hold what the user said
-   *  since: the user gave new information about them after their report. */
+   *  since: the user gave new information about them after their report.
+   *  The store of the cases says which those are. */
   function behindSubsteps() {
-    return substeps.filter((substep) => {
-      const since = substepResult(substep.id).updated_at;
-      return Boolean(since) && state.messages.some((m) => m.newInformation.includes(substep.id) && m.ts > since);
-    });
+    return substeps.filter((substep) => substepResult(substep.id).behind);
   }
 
   function addMessage(role, text, meta) {

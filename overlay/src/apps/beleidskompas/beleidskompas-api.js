@@ -298,7 +298,7 @@ export function readCaseState(state) {
   let newest = "";
   for (const [substepId, report] of Object.entries(state?.reports || {})) {
     const updatedAt = String(report.created_at || "");
-    results[substepId] = { report_text: String(report.text || ""), retrieval_trace: report.retrieval_trace || null, updated_at: updatedAt };
+    results[substepId] = { report_text: String(report.text || ""), retrieval_trace: report.retrieval_trace || null, updated_at: updatedAt, behind: Boolean(report.behind) };
     if (updatedAt >= newest) {
       newest = updatedAt;
       lastReportSubstepId = substepId;
@@ -309,7 +309,6 @@ export function readCaseState(state) {
     text: String(t.text || ""),
     agent: t.role === "assistant" ? t.step_id || null : null,
     substepId: t.asked_from || "",
-    newInformation: t.new_information || [],
     ts: t.created_at,
   }));
   return { results, messages, lastReportSubstepId };

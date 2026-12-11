@@ -130,12 +130,14 @@ function createCaseRepository(query) {
     const [texts, reports, turns, documents] = await Promise.all([
       query("SELECT version, text, created_at FROM case_texts WHERE case_id = $1 ORDER BY version DESC LIMIT 1", [row.id]),
       query(
-        `SELECT DISTINCT ON (substep_id) substep_id, version, text, retrieval_trace, created_at
-         FROM reports WHERE case_id = $1 ORDER BY substep_id, version DESC`,
+        // A report is behind when the user gave new information about its substep after it was written.
+        `SELECT DISTINCT ON (substep_id) substep_id, version, text, retrieval_trace, created_at,
+                EXISTS (SELECT 1 FROM conversation_turns t WHERE t.case_id = r.case_id AND r.substep_id = ANY(t.new_information) AND t.created_at > r.created_at) AS behind
+         FROM reports r WHERE case_id = $1 ORDER BY substep_id, version DESC`,
         [row.id],
       ),
       query(
-        `SELECT seq, role, step_id, asked_from, text, new_information, created_at FROM (
+        `SELECT seq, role, step_id, asked_from, text, created_at FROM (
            SELECT * FROM conversation_turns WHERE case_id = $1 ORDER BY seq DESC LIMIT $2
          ) latest ORDER BY seq ASC`,
         [row.id, limit],
@@ -150,6 +152,7 @@ function createCaseRepository(query) {
         text: r.text,
         retrieval_trace: r.retrieval_trace || null,
         created_at: r.created_at,
+        behind: Boolean(r.behind),
       };
     }
     return {
@@ -161,7 +164,7 @@ function createCaseRepository(query) {
       case_text: texts.rows[0] ? { version: texts.rows[0].version, text: texts.rows[0].text, created_at: texts.rows[0].created_at } : null,
       reports: byId,
       documents: documents.rows,
-      turns: turns.rows.map((t) => ({ seq: t.seq, role: t.role, step_id: t.step_id, asked_from: t.asked_from, text: t.text, new_information: t.new_information, created_at: t.created_at })),
+      turns: turns.rows.map((t) => ({ seq: t.seq, role: t.role, step_id: t.step_id, asked_from: t.asked_from, text: t.text, created_at: t.created_at })),
     };
   }
 

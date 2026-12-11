@@ -51,8 +51,10 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     assert.equal(state.reports["1.1"].version, 2, "the newest version of a report counts");
     assert.equal(state.reports["1.1"].text, "Rapport 1.1 v2");
     assert.deepEqual(state.turns.map((t) => [t.seq, t.role, t.step_id]), [[1, "user", null], [2, "assistant", "stap3"]]);
-    // The substeps a turn brought new information about; none for every other turn.
-    assert.deepEqual(state.turns.map((t) => t.new_information), [[], ["1.2"]]);
+    // The user gave new information about 1.2 after its report, so that report is behind; a new report is up to date again.
+    assert.deepEqual([state.reports["1.1"].behind, state.reports["1.2"].behind], [false, true]);
+    await repository.addReport({ caseId: "conv-1", userId: "user-a", substepId: "1.2", text: "Rapport 1.2, opnieuw" });
+    assert.equal((await repository.getState({ caseId: "conv-1", userId: "user-a" })).reports["1.2"].behind, false);
 
     const lastTurnOnly = await repository.getState({ caseId: "conv-1", userId: "user-a", maxTurns: 1 });
     assert.deepEqual(lastTurnOnly.turns.map((t) => t.seq), [2]);
