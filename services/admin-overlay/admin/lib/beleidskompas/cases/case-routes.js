@@ -86,12 +86,12 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
         return state;
       }),
 
-    // The user gives a case a name of their own: one line of at most 120
+    // The user gives a case a name of their own: one line of at most 60
     // characters. An empty name is refused. The answer has the name as it
     // was stored.
     setMyTitle: (req) =>
       handleMine(req, async (userId) => {
-        const title = String(b(req).title || "").replace(/\s+/g, " ").trim().slice(0, 120).trim();
+        const title = String(b(req).title || "").replace(/\s+/g, " ").trim().slice(0, 60).trim();
         if (!title) throw new HttpError(400, "Title is required");
         await repository.setTitle({ caseId: p(req).id, userId, title });
         return { title };

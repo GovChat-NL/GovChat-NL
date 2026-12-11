@@ -64,9 +64,9 @@ test("the page renames its own case, and an empty name is refused", async () => 
   assert.equal((await handlers.setMyTitle({ headers: {}, params: { id: "conv-1" }, body: { title: " \n " } })).status, 400);
   assert.equal(repository.calls.length, 1);
 
-  // A long name is cut at 120 characters.
-  const long = await handlers.setMyTitle({ headers: {}, params: { id: "conv-1" }, body: { title: "a".repeat(119) + " bcd" } });
-  assert.equal(long.body.title, "a".repeat(119));
+  // A long name is cut at 60 characters.
+  const long = await handlers.setMyTitle({ headers: {}, params: { id: "conv-1" }, body: { title: "a".repeat(59) + " bcd" } });
+  assert.equal(long.body.title, "a".repeat(59));
 
   const loggedOut = createBeleidskompasHandlers({ repository, internalToken: TOKEN, resolveUser: () => null });
   assert.equal((await loggedOut.setMyTitle({ headers: {}, params: { id: "conv-1" }, body: { title: "x" } })).status, 401);
