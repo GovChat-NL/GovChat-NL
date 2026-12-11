@@ -150,7 +150,7 @@ test('a failing chunk is retried once and then kept original; the document is st
   const done = service.getJob('alice', job.id);
   assert.equal(done.status, 'completed'); assert.equal(done.result.status, 'partial');
   assert.ok(done.result.text.endsWith('Moeilijk deel. '.repeat(20).trim()));
-  assert.ok(done.result.warnings.some(w => /Deel 2: .*ongewijzigd/.test(w)));
+  assert.ok(done.result.warnings.some(w => /Deel 2: .*niet vereenvoudigd/.test(w)));
   assert.deepEqual(done.result.chunk_report.map(r => r.outcome), ['verified', 'original']);
   assert.equal(calls.get('Moeilijk deel. '.repeat(20).trim()), 2);
 });

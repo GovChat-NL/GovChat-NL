@@ -101,6 +101,11 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
     if (typeof title !== 'string' || !title.trim() || title.length > 160 || /[\x00-\x1f]/.test(title)) error(400, 'INVALID_TITLE', 'Titel moet 1 tot 160 tekens bevatten');
     return title.trim();
   }
+  // A recognisable history name: the first line of the text, shortened.
+  function defaultTitle(text) {
+    const line = text.split('\n').map(l => l.trim()).find(Boolean) || 'Vereenvoudigde tekst';
+    return line.length > 60 ? line.slice(0, 57).replace(/\s+\S*$/, '') + '…' : line;
+  }
   function list(user, type) { purge(); return records.filter(r => r.owner === owner(user) && r.type === type).sort((a, b) => b.createdAt - a.createdAt); }
   function summary(r) {
     const visible = publicRecord(r); delete visible.input; delete visible.result;
@@ -145,8 +150,10 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
         if (!records.includes(record) || record.status !== 'running') return;
         if (!output) {
           failures++;
-          output = { text: source, changes: [], warnings: [`${pieces.length > 1 ? `Deel ${i + 1}: ` : ''}Dit deel is ongewijzigd overgenomen uit de bron, omdat de vereenvoudigingsdienst geen bruikbaar antwoord gaf.`], chunk_report: [{ outcome: 'original', attempts: 2, reason: lastError?.code || 'WORKFLOW_FAILED' }] };
+          output = { text: source, changes: [], warnings: [`Dit deel is niet vereenvoudigd en staat er nog in de oorspronkelijke vorm, omdat de vereenvoudigingsdienst geen bruikbaar antwoord gaf. Herschrijf het zelf of probeer het opnieuw.`], chunk_report: [{ outcome: 'original', attempts: 2, reason: lastError?.code || 'WORKFLOW_FAILED' }] };
         }
+        // The workflow sees one part at a time; label its warnings with the part number.
+        if (pieces.length > 1) output = { ...output, warnings: (output.warnings || []).map(w => /^Deel \d+:/.test(w) ? w : `Deel ${i + 1}: ${w}`) };
         outputs.push(output);
         record.progress = { completedChunks: i + 1, totalChunks: pieces.length, percent: Math.round((i + 1) / pieces.length * 100) };
         record.updatedAt = now(); persist();
@@ -186,7 +193,7 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
     if (activeCount >= Math.min(2, config.historyLimit) || records.filter(r => ['running', 'queued'].includes(r.status)).length >= 100) error(429, 'QUEUE_FULL', 'Er staan te veel verzoeken in de wachtrij');
     if (!config.webhookToken) error(503, 'WORKFLOW_NOT_CONFIGURED', 'Versimpelaar workflow is niet geconfigureerd');
     const record = {
-      id: crypto.randomUUID(), type: 'job', owner: owner(user), title: safeTitle(body.title, source?.filename || 'Vereenvoudigde tekst'),
+      id: crypto.randomUUID(), type: 'job', owner: owner(user), title: safeTitle(body.title, source?.filename || defaultTitle(input.text)),
       createdAt: now(), updatedAt: now(), expiresAt: now() + config.retentionDays * 86400000,
       status: 'queued', input, source: source ? { uploadId: source.id, filename: source.filename } : { kind: 'text' },
       progress: { completedChunks: 0, totalChunks: pieces.length, percent: 0 },

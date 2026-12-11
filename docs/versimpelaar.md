@@ -23,7 +23,11 @@ Een vereenvoudigde term kan minder precies zijn dan het origineel. Behoud waar n
 - **In de wachtrij / Wordt verwerkt:** geen gedeeltelijke uitvoer; de teller geeft alleen afgeronde én gecontroleerde tekstdelen aan.
 - **Status niet bereikbaar:** de server kan nog bezig zijn. Kies **Status opnieuw ophalen**. De app start niet automatisch een tweede verwerking. Controleer bij een onzeker startantwoord eerst **Mijn teksten → Verwerkingen** en vernieuw de lijst.
 - **Verwerking annuleren:** vraagt eerst bevestiging. De server voorkomt dat deze verwerking later een resultaat opslaat. Externe n8n-/modeluitvoering stopt niet gegarandeerd meteen.
-- **Niet veilig afgerond:** er is geen goedgekeurd resultaat. De oorspronkelijke tekst wordt nooit als succesvolle vereenvoudiging gepresenteerd. Je kunt de bron aanpassen of bewust opnieuw proberen.
+- **Altijd een resultaat:** ieder tekstdeel krijgt tot drie pogingen. Een nieuwe poging krijgt de concrete fout van de vorige mee (bijvoorbeeld een veranderd getal of een twijfel van de controle).
+- **Vereenvoudigd · controleer aandachtspunten:** de getallen, termen en wetsverwijzingen kloppen, maar de onafhankelijke AI-controle twijfelt over een of meer zinnen. Je krijgt de herschrijving met een gele melding boven het resultaat en per twijfel een aandachtspunt. Beheerders kunnen dit uitzetten met `VERSIMPELAAR_UNVERIFIED_POLICY=original`; dan blijft zo'n deel ongewijzigd.
+- **Deels vereenvoudigd / Niet vereenvoudigd:** een of meer delen staan er nog in de oorspronkelijke vorm, bijvoorbeeld omdat het filter van de AI-aanbieder het deel tegenhield of omdat getallen niet gelijk bleven. De aandachtspunten noemen het deelnummer en de reden. Oorspronkelijke tekst wordt nooit als vereenvoudigd gelabeld.
+- **Al duidelijk · niet aangepast:** de tekst was al passend; er is niets veranderd.
+- **Vereenvoudigen is niet gelukt:** alleen als de vereenvoudigingsdienst voor geen enkel deel bereikbaar was. Probeer het later opnieuw.
 - **Opnieuw proberen:** vraagt bevestiging en start een nieuwe verwerking. Het oude mislukte/geannuleerde item blijft in de serverlijst tot je het verwijdert of het verloopt.
 - **Sessieverloop:** volg **Opnieuw inloggen**. Je keert via de chat terug naar de app. Niet-opgeslagen bewerkingen overleven herladen niet.
 - **Uploadfout:** je bestaande werktekst blijft staan. Controleer formaat, grootte, leesbaarheid en documentbeveiliging. Bij een verbindingsfout kan de server een upload al hebben opgeslagen: vernieuw eerst **Mijn uploads**.

@@ -8,6 +8,7 @@ const on = (element, event, fn) => element.addEventListener(event, fn, { signal:
 const text = (id, value) => { if ($(id).textContent !== String(value)) $(id).textContent = value; };
 const show = (id, value) => { $(id).hidden = !value; };
 const number = value => Number(value || 0).toLocaleString("nl-NL");
+const chars = value => `${number(value)} ${Number(value) === 1 ? "teken" : "tekens"}`;
 const date = value => new Date(value).toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
 const statusNames = { queued: "In de wachtrij", running: "Wordt verwerkt", failed: "Mislukt", cancelled: "Geannuleerd", completed: "Gereed" };
 let defaultTerms = [], configured = false, localError = "", listSignature = "", resultSignature = "", filename = "", dirty = false;
@@ -72,7 +73,7 @@ function renderList(id, records, kind, empty) {
       const title = document.createElement("div"); title.className = "record-title"; title.textContent = record.filename; item.append(title);
     } else item.append(action(record.title, "open", kind, record, "record-open"));
     const meta = document.createElement("p"); meta.className = "record-meta";
-    meta.textContent = kind === "uploads" ? `${number(record.characters)} tekens · vervalt ${date(record.expiresAt)}` : [record.input?.level || record.level, date(record.createdAt), statusNames[record.status] || "Gereed"].filter(Boolean).join(" · ");
+    meta.textContent = kind === "uploads" ? `${chars(record.characters)} · vervalt ${date(record.expiresAt)}` : [record.input?.level || record.level, date(record.createdAt), statusNames[record.status] || "Gereed"].filter(Boolean).join(" · ");
     item.append(meta);
     const buttons = document.createElement("div"); buttons.className = "record-buttons";
     if (kind === "history") buttons.append(action("Naam wijzigen", "rename", kind, record));
@@ -82,11 +83,21 @@ function renderList(id, records, kind, empty) {
 }
 // Honest status labels: "partial" means some parts kept the original text;
 // a doubtful independent check is surfaced, never hidden.
+const alreadyClear = result => result?.status === "unchanged" && Boolean(result.chunk_report?.length) && result.chunk_report.every(part => part.outcome === "unchanged");
 function resultLabel(result) {
   if (!result) return "";
+  if (alreadyClear(result)) return "Al duidelijk · niet aangepast";
   if (result.status === "unchanged") return "Niet vereenvoudigd";
   if (result.status === "partial") return "Deels vereenvoudigd";
   return result.checks?.factual_equivalence === false ? "Vereenvoudigd · controleer aandachtspunten" : "Vereenvoudigd";
+}
+// Shown above the result, so nobody copies a text without seeing its caveats.
+function resultNotice(result) {
+  if (!result || result.status === "simplified" && result.checks?.factual_equivalence !== false) return null;
+  if (alreadyClear(result)) return null;
+  if (result.status === "unchanged") return ["Deze tekst is niet vereenvoudigd", "Hieronder staat je oorspronkelijke tekst. Bij de aandachtspunten lees je waarom. Je kunt het opnieuw proberen of de tekst zelf aanpassen."];
+  if (result.status === "partial") return ["Een deel van de tekst is niet vereenvoudigd", "Die delen staan er nog in de oorspronkelijke vorm. Bij de aandachtspunten lees je welke delen en waarom."];
+  return ["Controleer dit resultaat extra goed", "De automatische controle twijfelt over een of meer zinnen. Lees de aandachtspunten voordat je de tekst gebruikt."];
 }
 function formValid(state) {
   try { parseTerms($("terms").value); } catch { return false; }
@@ -111,9 +122,12 @@ function render(state) {
   text("error", error); show("error", error); show("login", /sessie.*verlopen/i.test(error || state.listError));
   show("boot-retry", !state.config && !state.pending);
   text("list-error", state.listError); show("list-error", state.listError);
-  text("source-count", `${number($("source").value.length)}${state.config ? " / " + number(state.config.maxCharacters) : ""} tekens`);
-  let terms = 0; try { terms = parseTerms($("terms").value).length; } catch { terms = "!"; }
-  text("term-count", terms);
+  const length = $("source").value.length, tooLong = Boolean(state.config && length > state.config.maxCharacters);
+  text("source-count", state.config ? `${number(length)} / ${chars(state.config.maxCharacters)}${tooLong ? " · te lang, maak de tekst korter" : ""}` : chars(length));
+  $("source-count").classList.toggle("over-limit", tooLong);
+  let terms = 0, termsError = "";
+  try { terms = parseTerms($("terms").value).length; } catch (error) { terms = "!"; termsError = errorMessage(error); }
+  text("term-count", terms); text("terms-error", termsError); show("terms-error", termsError);
   const locked = Boolean(state.pending || isActive(state.job) || !state.config);
   for (const id of ["choose", "terms", "terms-reset", "levels"]) $(id).disabled = locked;
   $("source").disabled = !state.config; $("source").readOnly = locked;
@@ -125,7 +139,7 @@ function render(state) {
   text("run", state.pending === "start" ? "Verwerking starten…" : "Vereenvoudigen");
   const uploading = state.pending === "upload";
   show("upload-status", uploading || state.upload);
-  text("upload-status", uploading ? "Bestand uploaden en tekst uitlezen… Dit kan enkele minuten duren." : state.upload ? `${state.upload.filename} · ${number(state.upload.characters)} tekens uitgelezen. Controleer de tekst hieronder.` : "");
+  text("upload-status", uploading ? "Bestand uploaden en tekst uitlezen… Dit kan enkele minuten duren." : state.upload ? `${state.upload.filename} · ${chars(state.upload.characters)} uitgelezen. Controleer de tekst hieronder.` : "");
   const job = state.job, result = job?.status === "completed" ? job.result : null;
   show("empty", !job); show("progress", isActive(job)); show("terminal", job && ["failed", "cancelled"].includes(job.status));
   show("output", result); show("result-actions", result); show("review", result); show("result-level", result);
@@ -144,11 +158,15 @@ function render(state) {
   if (nextResult !== resultSignature) {
     resultSignature = nextResult; text("copy", "Kopieer tekst");
     text("output", result?.text || ""); text("result-level", result?.level || "");
-    text("output-count", `${number(result?.text?.length)} tekens`);
+    text("output-count", chars(result?.text?.length));
+    const notice = resultNotice(result);
+    show("result-notice", notice);
+    if (notice) { text("result-notice-title", notice[0]); text("result-notice-detail", notice[1]); }
     text("result-status", resultLabel(result));
     $("result-status").dataset.tone = !result ? "" : result.status === "simplified" && result.checks?.factual_equivalence !== false ? "ok" : "attention";
     $("changes").replaceChildren(...(result?.changes?.length ? result.changes : ["Geen wijzigingen gemeld."]).map(value => listItem(value)));
     $("warnings").replaceChildren(...(result?.warnings?.length ? result.warnings : ["Geen aanvullende aandachtspunten gemeld. Controleer de tekst altijd zelf."]).map(value => listItem(value)));
+    if (result && document.activeElement === document.body) $("output").focus({ preventScroll: true });
     if (result) announce(result.status === "unchanged" ? "De tekst is ongewijzigd. Bekijk de aandachtspunten voor de reden." : result.status === "partial" || result.checks?.factual_equivalence === false ? "Je resultaat is gereed. Er zijn aandachtspunten: lees die voordat je de tekst deelt." : "Je resultaat is gereed en staat in je servergeschiedenis. Controleer de tekst voor je deelt.");
   }
   const signature = JSON.stringify([state.history, state.jobs, state.uploads, job?.id, state.listsLoaded, state.listError]);
