@@ -20,14 +20,18 @@
   .rich-text :is(h2, h3, p, ul, ol) { margin: 4px 0; }
   .rich-text :is(ul, ol) { margin-left: 20px; }
   .rich-text a { color: var(--orange); }
-  .emoji { position: relative; flex: 0 0 40px; text-align: center; }
-  .emoji > summary { list-style: none; height: 30px; padding: 0; line-height: 28px; text-align: center; cursor: pointer; }
-  .emoji > summary::-webkit-details-marker { display: none; }
+  details { position: relative; }
+  summary { list-style: none; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  .emoji { flex: 0 0 40px; text-align: center; }
+  .emoji > summary { height: 30px; padding: 0; line-height: 28px; }
+  .tb-actions .emoji-panel { left: auto; right: 0; }
   .emoji-panel { position: absolute; z-index: 20; top: 36px; left: 0; width: 280px; max-height: 240px; overflow-y: auto; padding: 8px; background: #fff; border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,.12); }
   .emoji-panel button { width: 30px; height: 30px; border: none; background: none; border-radius: 6px; font-size: 18px; cursor: pointer; }
   .emoji-panel button:hover { background: #f0f0f3; }
   .grip { padding: 0 6px; font-size: 18px; color: var(--muted); cursor: grab; }
   .side-item > span { flex: 1; }
+  .side-label { padding: 0 8px 4px; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
   .side-item .field-hint { display: block; }
   .page-header h1 { display: flex; align-items: center; gap: 4px; }
   .page-header h1 input { font: inherit; letter-spacing: inherit; border: none; outline: none; background: none; }
@@ -79,7 +83,7 @@ function emojiPicker(item) {
     ])),
   );
 }
-document.addEventListener("click", (e) => document.querySelectorAll(".emoji[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; }));
+document.addEventListener("click", (e) => document.querySelectorAll("details[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; }));
 
 // The content of a section is HTML: a box to write in with a
 // formatting bar behind "Opmaak", and the HTML itself behind "HTML".
@@ -178,6 +182,8 @@ function render() {
   document.getElementById("sidebar").replaceChildren(
     h("div", { class: "side-title" }, "Handleiding"),
     h("a", { href: "#", class: `side-item${tab ? "" : " is-active"}`, onClick: select(null) }, icon("gear"), h("span", {}, "Titel en ondertitel")),
+    h("hr", { class: "side-sep" }),
+    h("div", { class: "side-label" }, "Tabbladen"),
     h(
       "nav",
       { class: "side-group", "aria-label": "Tabbladen" },
@@ -206,15 +212,18 @@ function render() {
       ),
     ),
     h("hr", { class: "side-sep" }),
-    h(
-      "div",
-      { class: "side-group" },
-      VARIABLES.map((v) => h("a", { href: "#", class: "side-item", title: "Klik om in te voegen op de plek van de cursor", onMousedown: (e) => e.preventDefault(), onClick: (e) => { e.preventDefault(); insert(v.name); } }, icon("plus"), h("span", {}, v.name, h("span", { class: "field-hint" }, v.hint)))),
-    ),
-    h("hr", { class: "side-sep" }),
     h("a", { href: "/dashboard", class: "side-item" }, icon("home"), h("span", {}, "Terug naar dashboard")),
   );
-  document.getElementById("toolbar").replaceChildren(...toolbar({ crumbs: [], actions: [h("button", { class: "btn btn-primary", onClick: save }, "Opslaan")] }));
+  // The variables sit behind a button; a click on one puts it at the cursor. The mouse
+  // leaves the cursor where it is, so the field being edited stays the one that gets it.
+  const keepCursor = (e) => e.preventDefault();
+  const variables = h(
+    "details",
+    {},
+    h("summary", { class: "btn btn-secondary", onMousedown: keepCursor }, "Variabelen"),
+    h("div", { class: "emoji-panel" }, VARIABLES.map((v) => h("a", { href: "#", class: "side-item", onMousedown: keepCursor, onClick: (e) => { e.preventDefault(); insert(v.name); variables.open = false; } }, h("span", {}, v.name, h("span", { class: "field-hint" }, v.hint))))),
+  );
+  document.getElementById("toolbar").replaceChildren(...toolbar({ crumbs: [], actions: [variables, h("button", { class: "btn btn-primary", onClick: save }, "Opslaan")] }));
 
   const body = document.getElementById("body");
   const scrollTop = body.scrollTop;
