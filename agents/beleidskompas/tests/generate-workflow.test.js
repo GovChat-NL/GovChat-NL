@@ -183,7 +183,7 @@ test('the orchestrator has the kennisteam tool, and a referral is stored as a tu
   assert.equal(next('Verwezen naar het kennisteam?', 1), 'Antwoord afronden');
   assert.equal(next('Verwijzing opslaan'), 'Antwoord afronden');
   const stored = orchestrator.nodes.find((n) => n.name === 'Verwijzing opslaan').parameters.jsonBody;
-  assert.ok(stored.includes('step_id: "kennisteam"') && stored.includes(".referral"));
+  assert.ok(stored.includes('kind: "kennisteam"') && !stored.includes('step_id') && stored.includes(".referral"));
 });
 
 test('a referral that could not be stored is reported like an answer that could not be stored', () => {

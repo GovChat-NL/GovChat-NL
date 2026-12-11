@@ -776,7 +776,7 @@ function buildOrchestratorWorkflow(steps) {
       method: 'POST',
       caseId: `${answer}.case_id`,
       casePath: '/turns',
-      body: { user_id: `${answer}.user_id`, role: "'assistant'", step_id: JSON.stringify(orchestrator.REFERRAL_TOOL), asked_from: `${answer}.asked_from`, text: `${answer}.referral` },
+      body: { user_id: `${answer}.user_id`, role: "'assistant'", asked_from: `${answer}.asked_from`, kind: JSON.stringify(orchestrator.REFERRAL_TOOL), text: `${answer}.referral` },
     }),
   );
 

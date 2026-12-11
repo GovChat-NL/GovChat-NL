@@ -47,9 +47,9 @@ const CHART_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>';
 
 // A referral to the kennisteam is a message of its own: the store keeps it
-// as a turn with this name where an answer has its step (REFERRAL_TOOL in
+// as a turn of this kind (REFERRAL_TOOL in
 // agents/beleidskompas/orchestrator.js).
-const REFERRAL_AGENT = "kennisteam";
+const REFERRAL_KIND = "kennisteam";
 
 const HELP_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17h.01"/></svg>';
@@ -62,7 +62,7 @@ function messageHTML(m, idx, stepLabel) {
   const isUser = m.role === "user";
   const label = !isUser && m.agent ? stepLabel(m.agent) : "";
   // A referral is a card that asks the user something, not an answer.
-  const isReferral = m.agent === REFERRAL_AGENT;
+  const isReferral = m.kind === REFERRAL_KIND;
   return `
     <div class="gc-bk-msg-row ${isUser ? "is-user" : "is-assistant"}${isReferral ? " is-help" : ""}">
       <div class="gc-bk-msg-col">
@@ -322,8 +322,8 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
       else if (stillOpen() && answer) store.addMessage("assistant", answer, { agent });
       // A referral to the kennisteam was stored right after the answer.
       const referral = stored.at(-1);
-      if (stillOpen() && referral && referral.agent === REFERRAL_AGENT && stored.indexOf(turn) < stored.length - 1) {
-        store.addMessage("assistant", referral.text, { agent: REFERRAL_AGENT });
+      if (stillOpen() && referral && referral.kind === REFERRAL_KIND && stored.indexOf(turn) < stored.length - 1) {
+        store.addMessage("assistant", referral.text, { kind: REFERRAL_KIND });
       }
     } catch (err) {
       if (!stillOpen()) return;
