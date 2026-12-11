@@ -926,14 +926,10 @@
   display: block;
 }
 
-/* The next substep stands at the right edge. Without a report there is one
-   button, over the whole width. */
+/* This button stands at the right edge, also when it is the only one: for
+   a substep without a report. */
 #gc-bk-request-report {
   margin-left: auto;
-}
-
-#gc-bk-redo[hidden] ~ #gc-bk-request-report {
-  flex: 1;
 }
 
 /* The button the user is steered to is green (see renderStepCard). */
