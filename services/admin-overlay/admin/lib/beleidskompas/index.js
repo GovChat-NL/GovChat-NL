@@ -33,7 +33,9 @@ const routes = require("./cases/case-routes");
 // first failure, the second, and so on. The last one repeats.
 const RETRY_DELAYS_MS = [2000, 5000, 10000, 30000, 60000];
 
-const REPOSITORY_FUNCTIONS = ["ensureCase", "setCaseText", "addReport", "addTurn", "setTitle", "getState", "listCases"];
+// The names of the functions of the repository, read from the repository
+// itself, so a new function is passed on without being listed here.
+const REPOSITORY_FUNCTIONS = Object.keys(createCaseRepository(() => {}));
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

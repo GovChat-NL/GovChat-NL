@@ -194,47 +194,64 @@
 
 /* --- Overview of the cases ------------------------------------------------ */
 
-/* A plain list: one row per case, a hairline between the rows. */
+/* A plain list: per case its name and, under it, its progress. */
 .gc-bk-overview {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 12px 20px;
+  padding: 14px 24px 24px;
   background: #fff;
 }
 
-/* The head and every row share their columns: arrow, star, name, date, and
-   the blocks of the steps. */
-.gc-bk-overview-head,
+.gc-bk-overview-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+#gc-bk-new-case {
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: #15803d;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+#gc-bk-new-case:hover {
+  background: #166534;
+}
+
+/* The starred cases and the others each have a heading; a line stands between the two. */
+.gc-bk-cases h4 {
+  margin: 14px 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #86868b;
+}
+
+.gc-bk-cases h4 ~ h4 {
+  padding-top: 14px;
+  border-top: 1px solid #e5e5ea;
+}
+
+/* A case: star, name and date on one line, and the blocks under the name. */
 .gc-bk-case {
   display: grid;
-  grid-template-columns: 18px 20px minmax(0, 1fr) auto minmax(240px, 45%);
+  grid-template-columns: 20px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 8px;
-}
-
-.gc-bk-overview-head {
-  margin-bottom: 4px;
-}
-
-.gc-bk-overview-head button {
-  grid-column: 1 / 5;
-  justify-self: start;
-}
-
-.gc-bk-case {
-  border-top: 1px solid #ececf0;
-  border-radius: 6px;
+  gap: 2px 6px;
+  margin: 0 -8px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  cursor: pointer;
 }
 
 .gc-bk-case:hover {
   background: #f5f5f7;
-}
-
-.gc-bk-case.is-active .gc-bk-case-title {
-  font-weight: 600;
 }
 
 .gc-bk-case button {
@@ -245,22 +262,50 @@
   cursor: pointer;
 }
 
-.gc-bk-case-arrow,
+.gc-bk-case .gc-bk-case-title {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #1d1d1f;
+}
+
+.gc-bk-case.is-active .gc-bk-case-title {
+  font-weight: 700;
+}
+
+/* A closed case stands back: only its name, smaller and grey. */
+.gc-bk-case:not(.is-open) {
+  padding: 3px 8px;
+}
+
+.gc-bk-case:not(.is-open) .gc-bk-case-title {
+  font-size: 12px;
+  font-weight: 400;
+  color: #86868b;
+}
+
+.gc-bk-case-date,
+.gc-bk-cases-note,
+.gc-bk-overview-head .gc-bk-case-steps {
+  font-size: 11px;
+  color: #86868b;
+}
+
+.gc-bk-cases-note {
+  margin: 0;
+  padding: 10px 0;
+}
+
 .gc-bk-case-star {
   display: grid;
   place-items: center;
   color: #aeaeb2;
 }
 
-.gc-bk-case-arrow svg {
-  transition: transform 0.15s ease;
-}
-
-.gc-bk-case-arrow[aria-expanded="true"] svg {
-  transform: rotate(90deg);
-}
-
-/* The star of a case without one shows while the pointer is on the row. */
+/* The star of a case without one shows while the pointer is on the case. */
 .gc-bk-case-star svg {
   fill: none;
 }
@@ -282,45 +327,41 @@
   fill: currentColor;
 }
 
-.gc-bk-case .gc-bk-case-title {
+/* The steps stand next to each other, each as wide as the others, in the
+   head (their names) and under every open case (a block per substep). They
+   start under the name of the case. */
+.gc-bk-case-steps {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 16px;
+}
+
+.gc-bk-overview-head .gc-bk-case-steps {
+  align-self: stretch;
+  margin-left: 26px;
+}
+
+.gc-bk-overview-head .gc-bk-case-steps span {
   overflow: hidden;
-  font-size: 13px;
-  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #1d1d1f;
 }
 
-.gc-bk-case-date,
-.gc-bk-cases-note,
-.gc-bk-overview-head .gc-bk-case-steps {
-  font-size: 11px;
-  color: #86868b;
-}
-
-.gc-bk-cases-note {
-  margin: 0;
-  padding: 10px 8px;
-}
-
-/* Per step a group, as wide as its number of substeps, with a block for
-   every substep. */
-.gc-bk-case-steps {
-  display: flex;
-  gap: 12px;
-  margin-left: 14px;
-  white-space: nowrap;
+.gc-bk-case .gc-bk-case-steps {
+  grid-column: 2 / 4;
+  padding: 3px 0 2px;
 }
 
 .gc-bk-case-steps > div {
   display: flex;
-  gap: 2px;
+  gap: 3px;
 }
 
 .gc-bk-case .gc-bk-case-block {
   flex: 1;
   height: 6px;
-  background: #e5e5ea;
+  background: #ececf0;
   border-radius: 3px;
 }
 
@@ -341,7 +382,7 @@
   background: #0b1220;
 }
 
-.dark .gc-bk-case {
+.dark .gc-bk-cases h4 ~ h4 {
   border-top-color: #1f2937;
 }
 
@@ -349,12 +390,16 @@
   background: #111827;
 }
 
-.dark .gc-bk-case-title {
+.dark .gc-bk-case .gc-bk-case-title {
   color: #f5f5f7;
 }
 
+.dark .gc-bk-case:not(.is-open) .gc-bk-case-title {
+  color: #9ca3af;
+}
+
 .dark .gc-bk-case .gc-bk-case-block:not(.is-yes, .is-unclear) {
-  background: #3a3a3c;
+  background: #1f2937;
 }
 
 /* --- Cards --------------------------------------------------------------- */

@@ -45,7 +45,7 @@ test("the endpoints answer 503 until the database can be reached, and work after
   let releaseWait;
   const wait = () => new Promise((resolve) => (releaseWait = resolve));
 
-  const ready = start(app, {}, { BELEIDSKOMPAS_STORE_TOKEN: TOKEN }, { openPool: () => pool, migrate, wait, log: silent });
+  const ready = start(app, { resolveUser: () => ({ id: "user-a" }) }, { BELEIDSKOMPAS_STORE_TOKEN: TOKEN }, { openPool: () => pool, migrate, wait, log: silent });
 
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal((await app.call("GET", "/api/beleidskompas/cases", asN8n)).status, 503);
@@ -53,4 +53,6 @@ test("the endpoints answer 503 until the database can be reached, and work after
   releaseWait();
   await ready;
   assert.equal((await app.call("GET", "/api/beleidskompas/cases", asN8n)).status, 200);
+  // Every function of the repository is passed on: the star of a case reaches it, and the case is unknown.
+  assert.equal((await app.call("PUT", "/api/beleidskompas/my/cases/:id/star", { params: { id: "conv-1" }, body: { starred: true } })).status, 404);
 });
