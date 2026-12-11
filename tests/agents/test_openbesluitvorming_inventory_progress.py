@@ -103,6 +103,30 @@ class InventoryProgressTests(unittest.TestCase):
             with self.assertRaisesRegex(obv.IngestError, 'invalid_execution_bounds'):
                 self.w.execute('test', 5, 1, page_size=100)
 
+    def test_rejected_source_page_does_not_block_admitted_queue(self):
+        entity = RECORDS[1]['entity_id']
+        with self.w.db:
+            self.w.db.execute("UPDATE documents SET status='retry',next_attempt=0 WHERE entity_id=?", (entity,))
+        self.http.snapshot = (b'{"entity_id": 1}', {'X-Has-More': 'false', 'X-Changes-Cursor': '1'})
+        with self.assertRaisesRegex(obv.IngestError, 'malformed_snapshot_line_1'):
+            self.w.execute('test', 5, 1, page_size=100)
+        self.assertEqual(self.job(entity)['status'], 'indexed')
+        run = self.w.run_info('test')
+        self.assertIsNone(run['cursor'])  # rejected page never advances the cursor
+        self.assertEqual(run['last_error'], 'malformed_snapshot_line_1')
+        self.assertEqual(run['refresh_phase'], 'inventory')
+        self.assertEqual(self.w.db.execute('SELECT count(*) FROM rejected_pages').fetchone()[0], 1)
+
+    def test_rejected_source_page_with_kill_switch_raises_before_processing(self):
+        entity = RECORDS[1]['entity_id']
+        with self.w.db:
+            self.w.db.execute("UPDATE documents SET status='retry',next_attempt=0 WHERE entity_id=?", (entity,))
+        self.http.snapshot = (b'{"entity_id": 1}', {'X-Has-More': 'false', 'X-Changes-Cursor': '1'})
+        with patch.dict(os.environ, {'OBV_PROCESS_DURING_INVENTORY': '0'}):
+            with self.assertRaisesRegex(obv.IngestError, 'malformed_snapshot_line_1'):
+                self.w.execute('test', 5, 1, page_size=100)
+        self.assertEqual(self.job(entity)['status'], 'retry')
+
 
 if __name__ == '__main__':
     unittest.main()
