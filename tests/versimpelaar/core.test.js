@@ -167,3 +167,28 @@ test('both orchestrator agents share the canonical exported simplifier descripti
   assert.deepEqual(tool.parameters, generated.nodes[0].parameters);
   assert.deepEqual(exported.connections[tool.name].ai_tool[0].map(edge => edge.node).sort(), ['AI Agent External', 'AI Agent Internal']);
 });
+test('B1 plain-language check: a verified but difficult rewrite gets a simpler retry; safe fallbacks stay', async () => {
+  const source = 'Indien u binnen 14 dagen na dagtekening van deze brief de ontbrekende stukken alsmede een kopie van uw identiteitsbewijs aan ons toezendt, nemen wij uw aanvraag opnieuw in behandeling.';
+  const hard = 'Indien u binnen 14 dagen na dagtekening van deze brief de ontbrekende stukken en een kopie van uw identiteitsbewijs aan ons stuurt, nemen wij uw aanvraag opnieuw in behandeling.';
+  const easy = 'Stuur ons binnen 14 dagen de stukken die nog ontbreken. Stuur ook een kopie van uw identiteitsbewijs. Dan bekijken wij uw aanvraag opnieuw.';
+  // 1. Difficult but verified, then simple and verified: the simple one wins and the feedback is concrete.
+  let seen = [], calls = 0;
+  let answers = [draft(hard), verified, draft(easy), verified];
+  let result = await core.simplify({ text: source, level: 'B1' }, async messages => { seen.push(JSON.parse(messages[1].content)); return JSON.stringify(answers[calls++]); });
+  assert.equal(result.text, easy); assert.equal(result.status, 'simplified'); assert.equal(result.chunk_report[0].outcome, 'verified');
+  assert.ok(seen[2].previous_attempt_problems.some(p => /te lang/.test(p)));
+  assert.ok(seen[2].previous_attempt_problems.some(p => /indien/.test(p) && /dagtekening/.test(p)));
+  // 2. The simpler retry fails verification: the earlier verified rewrite is delivered, without review warnings.
+  calls = 0; answers = [draft(hard), verified, draft(easy), { ...verified, equivalent: false, discrepancies: ['Termijn veranderd'] }, draft(easy), { ...verified, complete: false, discrepancies: ['x'] }];
+  result = await core.simplify({ text: source, level: 'B1' }, async () => JSON.stringify(answers[calls++]));
+  assert.equal(result.text, hard); assert.equal(result.chunk_report[0].outcome, 'verified'); assert.equal(result.warnings.length, 0);
+  // 3. A difficult source returned unchanged is asked once more; an already simple source is accepted at once.
+  calls = 0; answers = [draft(source), draft(easy), verified];
+  result = await core.simplify({ text: source, level: 'B1' }, async () => JSON.stringify(answers[calls++]));
+  assert.equal(result.text, easy); assert.equal(calls, 3);
+  calls = 0;
+  result = await core.simplify({ text: 'U krijgt hulp. Wij betalen dit.', level: 'B1' }, async () => { calls++; return JSON.stringify(draft('U krijgt hulp. Wij betalen dit.')); });
+  assert.equal(result.status, 'unchanged'); assert.equal(calls, 1);
+  // 4. B2 is checked less strictly.
+  assert.equal(core.style(hard, 'B2').long, 0); assert.ok(core.style(hard, 'B1').long > 0);
+});
