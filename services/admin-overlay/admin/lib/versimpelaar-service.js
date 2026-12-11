@@ -29,6 +29,15 @@ function configuration(env) {
     historyLimit: bounded(env, 'VERSIMPELAAR_HISTORY_LIMIT', 50, 1, 100),
     concurrency: bounded(env, 'VERSIMPELAAR_CONCURRENCY', 2, 1, 8),
     chunkConcurrency: bounded(env, 'VERSIMPELAAR_CHUNK_CONCURRENCY', 4, 1, 8),
+    // When a tokens/requests-per-minute limit is known (explicitly or from the
+    // LiteLLM model configuration), parts are paced by that budget instead of
+    // the fixed concurrency above, up to maxParallel at once.
+    maxParallel: bounded(env, 'VERSIMPELAAR_MAX_PARALLEL', 16, 1, 64),
+    tpm: bounded(env, 'VERSIMPELAAR_TPM', 0, 0, 100000000) || null,
+    rpm: bounded(env, 'VERSIMPELAAR_RPM', 0, 0, 1000000) || null,
+    litellmUrl: String(env.LITELLM_URL || '').replace(/\/+$/, '').replace(/\/v1$/, ''),
+    litellmKey: env.LITELLM_API_KEY || '',
+    model: env.VERSIMPELAAR_MODEL || 'govchat-versimpelaar',
     timeoutMs: bounded(env, 'VERSIMPELAAR_WEBHOOK_TIMEOUT_MS', 570000, 1000, 600000),
     extractionTimeoutMs: bounded(env, 'VERSIMPELAAR_EXTRACTION_TIMEOUT_MS', 280000, 1000, 300000),
     webhookUrl: env.VERSIMPELAAR_WEBHOOK_URL || 'http://n8n:5678/webhook/versimpelaar',
@@ -47,8 +56,50 @@ async function limitedJSON(response, limit) {
   try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); }
   catch { error(502, 'INVALID_UPSTREAM_JSON', 'Upstream returned invalid JSON'); }
 }
-function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fetch, now = Date.now }) {
+// Rough token estimate for one part: rewrite (prompt + source + answer) and
+// verification (prompt + source + rewrite), with headroom for one retry.
+const estimateTokens = chars => Math.ceil((Math.ceil(chars / 3.5) * 4 + 2500) * 1.5);
+// Sliding one-minute budget shared by all jobs. Uses 80% of the limit so other
+// LiteLLM traffic and estimation error keep room; a lone request always runs.
+function createRateLimiter({ now = Date.now, sleep = ms => new Promise(r => setTimeout(r, ms)) } = {}) {
+  let tpm = null, rpm = null, pausedUntil = 0; const window = [];
+  const prune = t => { while (window.length && window[0].at <= t - 60000) window.shift(); };
+  return {
+    set(limits) { tpm = limits.tpm || null; rpm = limits.rpm || null; },
+    get limits() { return { tpm, rpm }; },
+    get known() { return Boolean(tpm || rpm); },
+    pause(ms) { pausedUntil = Math.max(pausedUntil, now() + Math.min(ms, 120000)); },
+    async reserve(tokens, requests, signal) {
+      for (;;) {
+        signal?.throwIfAborted();
+        const t = now(); prune(t);
+        const usedTokens = window.reduce((a, e) => a + e.tokens, 0), usedRequests = window.reduce((a, e) => a + e.requests, 0);
+        const fits = t >= pausedUntil && (!window.length || ((!tpm || usedTokens + tokens <= tpm * 0.8) && (!rpm || usedRequests + requests <= rpm * 0.8)));
+        if (fits) { window.push({ at: t, tokens, requests }); return; }
+        const wait = t < pausedUntil ? pausedUntil - t : Math.max(250, (window[0]?.at ?? t) + 60000 - t);
+        await sleep(Math.min(wait, 5000));
+      }
+    },
+  };
+}
+function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fetch, now = Date.now, ...options }) {
   const config = configuration(env);
+  const limiter = options.limiter || createRateLimiter({ now });
+  limiter.set({ tpm: config.tpm, rpm: config.rpm });
+  // Read tpm/rpm for the Versimpelaar model from LiteLLM (summed over its
+  // deployments) unless set explicitly. Without them the fixed concurrency applies.
+  async function refreshLimits() {
+    if (config.tpm || config.rpm || !config.litellmUrl || !config.litellmKey) return;
+    try {
+      const response = await fetchImpl(config.litellmUrl + '/model/info', { headers: { Authorization: 'Bearer ' + config.litellmKey }, signal: AbortSignal.timeout(5000), redirect: 'error' });
+      if (!response.ok) return;
+      const data = await limitedJSON(response, 4 * 1024 * 1024);
+      const models = (Array.isArray(data?.data) ? data.data : []).filter(m => m?.model_name === config.model);
+      const sum = key => { const values = models.map(m => Number(m?.litellm_params?.[key] ?? m?.model_info?.[key])); return models.length && values.every(v => Number.isFinite(v) && v > 0) ? values.reduce((a, b) => a + b, 0) : null; };
+      limiter.set({ tpm: sum('tpm'), rpm: sum('rpm') });
+    } catch { /* keep the previous limits; the fixed concurrency is the safe fallback */ }
+  }
+  const limitsReady = refreshLimits();
   const filename = path.join(dataDir, 'versimpelaar-state.json');
   fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
   let records = [];
@@ -91,6 +142,7 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
   }
   purge(); persist();
   const timer = setInterval(purge, 60000); timer.unref();
+  const limitsTimer = setInterval(refreshLimits, 300000); limitsTimer.unref();
   const find = (user, id, type) => {
     purge(); const record = records.find(r => r.owner === owner(user) && r.id === id && r.type === type);
     if (!record) error(404, 'NOT_FOUND', 'Item niet gevonden');
@@ -144,10 +196,13 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
         // still fails keeps its original text, so the document is always
         // delivered; only a total outage fails the job.
         for (let attempt = 1; attempt <= 2 && !output; attempt++) {
+          await limiter.reserve(estimateTokens(source.length), 4, controller.signal);
           try { output = await invoke({ ...record.input, text: source }, controller.signal); }
           catch (e) {
             if (controller.signal.aborted || ['WORKFLOW_NOT_CONFIGURED'].includes(e.code)) throw e;
             lastError = e;
+            // The model may be overloaded or rate limited: give it room before retrying.
+            if (e.code === 'MODEL_UNAVAILABLE') limiter.pause(15000);
           }
         }
         controller.signal.throwIfAborted();
@@ -168,7 +223,9 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
           try { await part(i); } catch (e) { fatal = fatal || e; controller.abort(); }
         }
       };
-      await Promise.all(Array.from({ length: Math.min(config.chunkConcurrency, pieces.length) }, worker));
+      await limitsReady;
+      const parallel = limiter.known ? config.maxParallel : config.chunkConcurrency;
+      await Promise.all(Array.from({ length: Math.min(parallel, pieces.length) }, worker));
       if (fatal) throw fatal;
       if (stopped) return;
       if (failures === pieces.length) throw lastError || Object.assign(new Error('failed'), { code: 'WORKFLOW_FAILED' });
@@ -294,8 +351,8 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
     getHistory: (user, id) => { const r = find(user, id, 'job'); if (r.status !== 'completed') error(404, 'NOT_FOUND', 'Item niet gevonden'); return publicRecord(r); },
     rename: (user, id, title) => { const r = find(user, id, 'job'); r.title = safeTitle(title); r.updatedAt = now(); persist(); return publicRecord(r); },
     uploads: user => list(user, 'upload').map(r => { const visible = publicRecord(r); delete visible.text; return visible; }),
-    close: () => { closed = true; queue.length = 0; clearInterval(timer); for (const controller of controllers.values()) controller.abort(); },
+    close: () => { closed = true; queue.length = 0; clearInterval(timer); clearInterval(limitsTimer); for (const controller of controllers.values()) controller.abort(); },
   };
 }
 
-module.exports = { createVersimpelaarService, ApiError, configuration };
+module.exports = { createRateLimiter, estimateTokens, createVersimpelaarService, ApiError, configuration };

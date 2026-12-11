@@ -23,7 +23,10 @@ try {
         const detail = [e?.message, e?.description, (() => { try { return JSON.stringify(e?.response?.data ?? e?.response?.body ?? e?.cause?.response?.data ?? ''); } catch { return ''; } })()].join(' ');
         if (filtered(detail)) throw error('CONTENT_FILTERED');
         const status = Number(e?.httpCode || e?.response?.status || e?.statusCode || 0);
-        if (transient < 2 && (!status || status === 408 || status === 429 || status >= 500)) { if (typeof setTimeout === 'function') await new Promise(r => setTimeout(r, 2000 * (transient + 1))); continue; }
+        // Respect the provider's Retry-After on rate limits (bounded), with a few more tries for 429.
+        const headers = e?.response?.headers || e?.cause?.response?.headers || {};
+        const after = Number(headers['retry-after-ms']) / 1000 || Number(headers['retry-after']) || 0;
+        if ((status === 429 && transient < 4) || (transient < 2 && (!status || status === 408 || status >= 500))) { if (typeof setTimeout === 'function') await new Promise(r => setTimeout(r, Math.min(60000, Math.max(after * 1000, 2000 * (transient + 1))))); continue; }
         throw error('MODEL_UNAVAILABLE');
       }
     }

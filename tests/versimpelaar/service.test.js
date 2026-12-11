@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { createVersimpelaarService, configuration } = require('../../services/admin-overlay/admin/lib/versimpelaar-service');
+const { createVersimpelaarService, configuration, createRateLimiter, estimateTokens } = require('../../services/admin-overlay/admin/lib/versimpelaar-service');
 const { createVersimpelaarCore } = require('../../services/admin-overlay/admin/lib/versimpelaar-core');
 const core = createVersimpelaarCore();
 const response = (text, level = 'B1') => ({ ok: true, text, level, status: 'unchanged', changes: [], warnings: ['Ongewijzigd'], checks: { numbers: true, terminology: true, legal_references: true, factual_equivalence: true } });
@@ -177,4 +177,51 @@ test('parts of one document run in parallel within the bound and keep their orde
   assert.equal(done.progress.completedChunks, done.progress.totalChunks);
   assert.equal(configuration({}).chunkConcurrency, 4);
   assert.throws(() => configuration({ VERSIMPELAAR_CHUNK_CONCURRENCY: '9' }));
+});
+test('rate limiter keeps a shared one-minute budget at 80% of tpm/rpm and honours pauses', async () => {
+  let time = 0; const slept = [];
+  const limiter = createRateLimiter({ now: () => time, sleep: async ms => { slept.push(ms); time += ms; } });
+  assert.equal(limiter.known, false);
+  limiter.set({ tpm: 10000, rpm: null }); assert.equal(limiter.known, true);
+  await limiter.reserve(4000, 4); await limiter.reserve(4000, 4); // 8000 = 80%
+  assert.equal(slept.length, 0);
+  await limiter.reserve(4000, 4); // must wait until the first reservation leaves the window
+  assert.ok(time >= 60000, `waited until ${time}`);
+  limiter.set({ tpm: null, rpm: 10 }); time += 61000; slept.length = 0;
+  await limiter.reserve(1, 4); await limiter.reserve(1, 4); assert.equal(slept.length, 0);
+  const before = time; await limiter.reserve(1, 4); assert.ok(time > before);
+  // A single request larger than the budget still runs when the window is empty.
+  limiter.set({ tpm: 100 }); time += 61000; slept.length = 0; await limiter.reserve(5000, 4); assert.equal(slept.length, 0);
+  time += 61000; limiter.pause(15000); const paused = time; await limiter.reserve(1, 1); assert.ok(time >= paused + 15000);
+  const controller = new AbortController(); controller.abort();
+  await assert.rejects(limiter.reserve(1, 1, controller.signal));
+  assert.ok(estimateTokens(4000) > 4000 && estimateTokens(4000) < 20000);
+});
+test('tpm/rpm are read from LiteLLM model info and allow more parts in parallel', async t => {
+  let active = 0, peak = 0, infoCalls = 0;
+  const fetchImpl = async (url, init) => {
+    if (String(url).endsWith('/model/info')) {
+      infoCalls++; assert.equal(init.headers.Authorization, 'Bearer litellm-key');
+      return Response.json({ data: [
+        { model_name: 'govchat-versimpelaar', litellm_params: { tpm: 600000, rpm: 3000 } },
+        { model_name: 'govchat-versimpelaar', litellm_params: { tpm: 400000, rpm: 2000 } },
+        { model_name: 'other', litellm_params: { tpm: 1 } } ] });
+    }
+    const input = JSON.parse(init.body); active++; peak = Math.max(peak, active);
+    await new Promise(r => setTimeout(r, 40)); active--; return Response.json(response(input.text));
+  };
+  const { service } = setup(t, { fetchImpl, env: { LITELLM_URL: 'http://litellm:4000/v1', LITELLM_API_KEY: 'litellm-key', VERSIMPELAAR_CHUNK_CHARS: '500', VERSIMPELAAR_CHUNK_CONCURRENCY: '2' } });
+  const text = Array.from({ length: 10 }, (_, i) => `Alinea ${i + 1}. ` + 'Dit is een zin met woorden. '.repeat(12)).join('\n\n');
+  const job = service.createJob('alice', { text, level: 'B1' });
+  await wait(() => service.getJob('alice', job.id).status === 'completed');
+  assert.equal(infoCalls, 1);
+  assert.ok(peak > 2, `peak ${peak} should exceed the fixed fallback of 2`);
+  // Without LiteLLM limits the fixed concurrency stays the bound.
+  peak = 0;
+  const { service: fixed } = setup(t, { fetchImpl: async (url, init) => { const input = JSON.parse(init.body); active++; peak = Math.max(peak, active); await new Promise(r => setTimeout(r, 20)); active--; return Response.json(response(input.text)); }, env: { VERSIMPELAAR_CHUNK_CHARS: '500', VERSIMPELAAR_CHUNK_CONCURRENCY: '2' } });
+  const second = fixed.createJob('alice', { text, level: 'B1' });
+  await wait(() => fixed.getJob('alice', second.id).status === 'completed');
+  assert.ok(peak <= 2);
+  assert.throws(() => configuration({ VERSIMPELAAR_TPM: '-1' }));
+  assert.equal(configuration({ VERSIMPELAAR_TPM: '90000' }).tpm, 90000);
 });

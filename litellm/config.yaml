@@ -53,6 +53,11 @@ model_list:
       api_base: os.environ/AZURE_OPENAI_API_BASE
       api_version: os.environ/AZURE_OPENAI_API_VERSION
       api_key: os.environ/AZURE_OPENAI_API_KEY
+      # Zet hier het quotum van de Azure-deployment (tokens en verzoeken per minuut).
+      # LiteLLM gebruikt dit voor routering; de Versimpelaar leest het uit om
+      # documentdelen zo snel mogelijk binnen het quotum parallel te verwerken.
+      # tpm: 250000
+      # rpm: 1500
 
 # Optioneel: als je model aliases in n8n wilt afdwingen, kies daar in de
 # OpenAI Chat Model node exact één van bovenstaande `model_name` waarden.
