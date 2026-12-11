@@ -192,7 +192,7 @@
   margin-right: auto;
 }
 
-/* --- Overview of the four steps ----------------------------------------- */
+/* --- Overview of the cases ------------------------------------------------ */
 
 .gc-bk-overview {
   flex: 1;
@@ -202,124 +202,179 @@
   background: #f3f7fb;
 }
 
-.gc-bk-overview-intro h3 {
-  margin: 0 0 4px;
+.gc-bk-overview-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.gc-bk-overview-head h3 {
+  margin: 0;
   font-size: 15px;
 }
 
-.gc-bk-overview-intro p {
-  margin: 0 0 16px;
+.gc-bk-overview-head button {
+  margin-left: auto;
+  padding: 7px 12px;
   font-size: 12px;
-  color: #4b5563;
+  font-weight: 600;
+  color: #fff;
+  background: #15803d;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
 }
 
-.gc-bk-overview-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 12px;
+.gc-bk-overview-head button:hover {
+  background: #166534;
 }
 
-.gc-bk-overview-card {
+/* What the colours of the blocks mean. */
+.gc-bk-case-legend {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.gc-bk-case-legend i {
+  width: 10px;
+  height: 10px;
+  margin-left: 8px;
+  border-radius: 3px;
+}
+
+.gc-bk-cases {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 14px;
-  text-align: left;
+  gap: 10px;
+}
+
+.gc-bk-cases-note {
+  margin: 0;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.gc-bk-case {
+  padding: 12px 14px;
   background: #fff;
   border: 1px solid #e5e7eb;
   border-radius: 12px;
   cursor: pointer;
 }
 
-.gc-bk-overview-card:hover {
+.gc-bk-case:hover {
   border-color: #bfd4ff;
-  background: #f8fbff;
 }
 
-.gc-bk-overview-card.is-active {
+.gc-bk-case.is-active {
   border-color: #2563eb;
 }
 
-.gc-bk-overview-card.is-done {
-  border-color: #86efac;
+.gc-bk-case-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: #0f172a;
+  background: none;
+  border: none;
+  cursor: pointer;
 }
 
-.gc-bk-overview-nr {
+.gc-bk-case-title span {
   font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
   color: #6b7280;
 }
 
-.gc-bk-overview-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: #0f172a;
+/* Per step a line with a block for every substep. The steps stand next to
+   each other and wrap on a narrow screen. */
+.gc-bk-case-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px 18px;
+  margin-top: 10px;
 }
 
-.gc-bk-overview-short {
-  font-size: 12px;
-  line-height: 1.45;
-  color: #4b5563;
-}
-
-.gc-bk-overview-status {
-  align-self: flex-start;
-  margin-top: 6px;
-  padding: 2px 8px;
+.gc-bk-case-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 11px;
-  font-weight: 700;
-  color: #4b5563;
-  background: #f3f4f6;
-  border-radius: 999px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #6b7280;
 }
 
-.gc-bk-overview-status.is-active {
-  color: #92400e;
-  background: #fef3c7;
+.gc-bk-case-blocks {
+  display: flex;
+  flex: 1;
+  gap: 3px;
 }
 
-.gc-bk-overview-status.is-done {
-  color: #166534;
-  background: #dcfce7;
+.gc-bk-case-block {
+  flex: 1;
+  height: 10px;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.gc-bk-case-block,
+.gc-bk-case-legend i {
+  background: #e5e7eb;
+}
+
+.gc-bk-case-block.is-yes,
+.gc-bk-case-legend .is-yes {
+  background: #22c55e;
+}
+
+.gc-bk-case-block.is-unclear,
+.gc-bk-case-legend .is-unclear {
+  background: #facc15;
+}
+
+.gc-bk-case-block:hover {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
 }
 
 .dark .gc-bk-overview {
   background: #0b1220;
 }
 
-.dark .gc-bk-overview-intro p,
-.dark .gc-bk-overview-short {
-  color: #9ca3af;
-}
-
-.dark .gc-bk-overview-card {
+.dark .gc-bk-case {
   background: #111827;
   border-color: #374151;
 }
 
-.dark .gc-bk-overview-card:hover {
+.dark .gc-bk-case:hover {
   border-color: #1d4ed8;
-  background: #1f2937;
 }
 
-.dark .gc-bk-overview-title {
+.dark .gc-bk-case-title {
   color: #f9fafb;
 }
 
-.dark .gc-bk-overview-status {
-  color: #d1d5db;
+.dark .gc-bk-case-legend,
+.dark .gc-bk-case-step,
+.dark .gc-bk-case-title span,
+.dark .gc-bk-cases-note {
+  color: #9ca3af;
+}
+
+.dark .gc-bk-case-block:not(.is-yes, .is-unclear),
+.dark .gc-bk-case-legend i:not(.is-yes, .is-unclear) {
   background: #374151;
-}
-
-.dark .gc-bk-overview-status.is-active {
-  color: #fde68a;
-  background: rgba(146, 64, 14, 0.4);
-}
-
-.dark .gc-bk-overview-status.is-done {
-  color: #bbf7d0;
-  background: rgba(22, 101, 52, 0.4);
 }
 
 /* --- Cards --------------------------------------------------------------- */
@@ -1073,59 +1128,6 @@
   color: #b91c1c;
 }
 
-.gc-bk-recent-cases {
-  flex-shrink: 0;
-  padding-top: 8px;
-  border-top: 1px solid #e5e7eb;
-}
-
-.gc-bk-recent-cases h4 {
-  margin: 0 0 6px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: #6b7280;
-}
-
-.gc-bk-recent-cases-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 150px;
-  overflow: auto;
-}
-
-.gc-bk-recent-case-link {
-  padding: 4px 6px;
-  font-size: 11px;
-  line-height: 1.35;
-  text-align: left;
-  color: #4b5563;
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.gc-bk-recent-case-link:hover {
-  color: #111827;
-  background: #f3f4f6;
-}
-
-.gc-bk-recent-case-link.is-active {
-  font-weight: 600;
-  color: #1e3a8a;
-  background: #eff6ff;
-}
-
-.gc-bk-recent-cases-empty {
-  font-size: 11px;
-  color: #6b7280;
-}
-
 /* --- Sources ------------------------------------------------------------- */
 
 .gc-bk-citations {
@@ -1844,13 +1846,11 @@
   color: #4ade80;
 }
 
-.dark .gc-bk-step-link,
-.dark .gc-bk-recent-case-link {
+.dark .gc-bk-step-link {
   color: #9ca3af;
 }
 
-.dark .gc-bk-step-link:hover,
-.dark .gc-bk-recent-case-link:hover {
+.dark .gc-bk-step-link:hover {
   color: #93c5fd;
   background: transparent;
 }
@@ -1865,15 +1865,6 @@
 
 .dark .gc-bk-step-link.is-substep.is-done {
   color: #4ade80;
-}
-
-.dark .gc-bk-recent-cases {
-  border-top-color: #374151;
-}
-
-.dark .gc-bk-recent-case-link.is-active {
-  color: #bfdbfe;
-  background: #1f2937;
 }
 
 .dark .gc-bk-citation-btn,

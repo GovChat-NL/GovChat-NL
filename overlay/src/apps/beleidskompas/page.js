@@ -98,7 +98,7 @@ function openBeleidskompas(config, help) {
   const { requestReport, showError } = setupChat(store, { refreshState, openHelp: () => openHelp(help.data.casus_tab), caseHint, versionId: config.versionId, failureMarker: config.failureMarker, warningMarker: config.warningMarker, failureNoRetry: config.failureNoRetry });
   setupStepper(store);
   setupStepCard(store, { requestReport });
-  const { setView } = setupOverview(store);
+  const { setView } = setupOverview(store, { versionId: config.versionId, resumeConversation });
   setupLayout();
 
   store.changed("chat", "steps", "conversation");

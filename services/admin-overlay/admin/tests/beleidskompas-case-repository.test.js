@@ -132,8 +132,8 @@ test("getState puts the newest case text, the newest report per substep and the 
 });
 
 test("listCases returns the cases of one user, newest first, with a capped limit", async () => {
-  const db = fakeDatabase({ "FROM cases WHERE user_id": [{ id: "conv-2", title: null, created_at: "t", updated_at: "t" }] });
+  const db = fakeDatabase({ "FROM cases WHERE user_id": [{ id: "conv-2", title: null, created_at: "t", updated_at: "t", template_version_id: 7, reports: null }] });
   const cases = await createCaseRepository(db.query).listCases({ userId: "user-a", limit: 1000 });
-  assert.deepEqual(cases, [{ id: "conv-2", title: null, created_at: "t", updated_at: "t" }]);
+  assert.deepEqual(cases, [{ id: "conv-2", title: null, created_at: "t", updated_at: "t", template_version_id: 7, reports: {} }]);
   assert.deepEqual(db.calls[0].params, ["user-a", 200]);
 });

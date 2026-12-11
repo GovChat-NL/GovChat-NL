@@ -24,6 +24,9 @@ function requireText(value, name) {
   return text;
 }
 
+// A report `r` is behind when the user gave new information about its substep after it was written.
+const BEHIND = "EXISTS (SELECT 1 FROM conversation_turns t WHERE t.case_id = r.case_id AND r.substep_id = ANY(t.new_information) AND t.created_at > r.created_at)";
+
 function createCaseRepository(query) {
   if (typeof query !== "function") throw new Error("createCaseRepository needs a query function");
 
@@ -43,11 +46,12 @@ function createCaseRepository(query) {
     await query("UPDATE cases SET updated_at = now() WHERE id = $1", [caseId]);
   }
 
-  /** Creates the case when it does not exist yet, and returns it. */
+  /** Creates the case when it does not exist yet, and returns it. A new
+   *  case records the template version that is live. */
   async function ensureCase({ id, userId }) {
     const caseId = requireText(id, "case id");
     const owner = requireText(userId, "user id");
-    await query("INSERT INTO cases (id, user_id) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING", [caseId, owner]);
+    await query("INSERT INTO cases (id, user_id, template_version_id) VALUES ($1, $2, (SELECT version_id FROM live WHERE key = 'live')) ON CONFLICT (id) DO NOTHING", [caseId, owner]);
     const row = await ownedCase(caseId, owner);
     if (!row) throw new HttpError(403, "This case id belongs to another user");
     return row;
@@ -130,9 +134,7 @@ function createCaseRepository(query) {
     const [texts, reports, turns, documents] = await Promise.all([
       query("SELECT version, text, created_at FROM case_texts WHERE case_id = $1 ORDER BY version DESC LIMIT 1", [row.id]),
       query(
-        // A report is behind when the user gave new information about its substep after it was written.
-        `SELECT DISTINCT ON (substep_id) substep_id, version, text, retrieval_trace, created_at,
-                EXISTS (SELECT 1 FROM conversation_turns t WHERE t.case_id = r.case_id AND r.substep_id = ANY(t.new_information) AND t.created_at > r.created_at) AS behind
+        `SELECT DISTINCT ON (substep_id) substep_id, version, text, retrieval_trace, created_at, ${BEHIND} AS behind
          FROM reports r WHERE case_id = $1 ORDER BY substep_id, version DESC`,
         [row.id],
       ),
@@ -168,12 +170,24 @@ function createCaseRepository(query) {
     };
   }
 
-  /** The cases of a user, newest first. */
+  /** The cases of a user, newest first. Each case has the template version
+   *  it started on and, for every substep with a report, how far that
+   *  report is: `{ progress, behind }`. `progress` is the percentage in the
+   *  line "Voortgang: N%" of the newest report, or null without that line;
+   *  the page reads the same line in format/advice.js. */
   async function listCases({ userId, limit }) {
     const owner = requireText(userId, "user id");
     const max = Math.max(1, Math.min(200, Number.parseInt(String(limit || 20), 10) || 20));
-    const { rows } = await query("SELECT id, title, created_at, updated_at FROM cases WHERE user_id = $1 ORDER BY updated_at DESC LIMIT $2", [owner, max]);
-    return rows.map((r) => ({ id: r.id, title: r.title || null, created_at: r.created_at, updated_at: r.updated_at }));
+    const { rows } = await query(
+      `SELECT id, title, created_at, updated_at, template_version_id,
+              (SELECT json_object_agg(substep_id, json_build_object('progress', progress, 'behind', behind)) FROM (
+                 SELECT DISTINCT ON (substep_id) substep_id, substring(text from '(?in)^\\**Voortgang:?\\**\\s*(\\d{1,3})\\s*%') AS progress, ${BEHIND} AS behind
+                 FROM reports r WHERE r.case_id = cases.id ORDER BY substep_id, version DESC
+               ) newest) AS reports
+       FROM cases WHERE user_id = $1 ORDER BY updated_at DESC LIMIT $2`,
+      [owner, max],
+    );
+    return rows.map((r) => ({ id: r.id, title: r.title || null, created_at: r.created_at, updated_at: r.updated_at, template_version_id: r.template_version_id ?? null, reports: r.reports || {} }));
   }
 
   return { ensureCase, setCaseText, addReport, addTurn, setTitle, getState, listCases };

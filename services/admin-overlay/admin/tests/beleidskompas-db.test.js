@@ -66,6 +66,24 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     await repository.setCaseText({ caseId: "conv-2", userId: "user-a", text: "Tweede casus." });
     assert.deepEqual((await repository.listCases({ userId: "user-a" })).map((c) => c.id), ["conv-2", "conv-1"], "newest first");
 
+    // The list says per case how far every substep with a report is: the percentage of its newest report, and whether it is behind.
+    await repository.addReport({ caseId: "conv-2", userId: "user-a", substepId: "2.1", text: "### Voortgang\n**Voortgang:** 50%" });
+    await repository.addReport({ caseId: "conv-2", userId: "user-a", substepId: "2.1", text: "### Conclusie\nKlaar.\n\n### Voortgang\n**Voortgang:** 90%\n\n**Open vragen:**\n- geen" });
+    await repository.addTurn({ caseId: "conv-1", userId: "user-a", role: "assistant", stepId: "stap1", newInformation: ["1.1"], text: "Genoteerd." });
+    const listed = await repository.listCases({ userId: "user-a" });
+    const first = listed.find((c) => c.id === "conv-1");
+    const second = listed.find((c) => c.id === "conv-2");
+    assert.deepEqual(first.reports, { "1.1": { progress: null, behind: true }, "1.2": { progress: null, behind: false } });
+    assert.deepEqual(second.reports, { "2.1": { progress: "90", behind: false } });
+
+    // A new case records the template version that is live; without one it records none.
+    assert.equal(first.template_version_id, null);
+    await client.query("INSERT INTO templates (id, name) VALUES (1, 'T')");
+    await client.query("INSERT INTO template_versions (id, template_id, version, snapshot) VALUES (7, 1, 1, '{}')");
+    await client.query("INSERT INTO live (template_id, version_id) VALUES (1, 7)");
+    await repository.ensureCase({ id: "conv-4", userId: "user-a" });
+    assert.equal((await repository.listCases({ userId: "user-a" })).find((c) => c.id === "conv-4").template_version_id, 7);
+
     // A conversation from LibreChat's own chat starts with a question, without a case text.
     assert.deepEqual(await repository.addTurn({ caseId: "conv-3", userId: "user-a", role: "user", text: "Wat is Beleidskompas?" }), { seq: 1 });
     assert.equal((await repository.getState({ caseId: "conv-3", userId: "user-a" })).case_text, null);

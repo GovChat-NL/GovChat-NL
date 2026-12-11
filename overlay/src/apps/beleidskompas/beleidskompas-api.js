@@ -328,14 +328,18 @@ export async function renameCase(caseId, title) {
 }
 
 /** The user's own cases from the store, newest first, so a case can be
- *  reopened without its id already being in sessionStorage. */
-export async function listBeleidskompasCases(limit) {
-  const resp = await fetch(`${STORE_URL}/cases?limit=${encodeURIComponent(limit || 20)}`, { cache: "no-store" });
+ *  reopened without its id already being in sessionStorage. Each case has
+ *  the template version it started on (`versionId`) and, per substep with
+ *  a report, how far that report is (`reports`, see substepStatus). */
+export async function listBeleidskompasCases() {
+  const resp = await fetch(`${STORE_URL}/cases?limit=200`, { cache: "no-store" });
   if (!resp.ok) throw new Error(`Kon casuslijst niet ophalen (HTTP ${resp.status}).`);
   const cases = await resp.json().catch(() => []);
   return (Array.isArray(cases) ? cases : []).map((c) => ({
     conversationId: c.id,
     title: String(c.title || "").trim() || "Naamloze casus",
     updatedAt: c.updated_at || c.created_at || null,
+    versionId: String(c.template_version_id ?? ""),
+    reports: c.reports || {},
   }));
 }

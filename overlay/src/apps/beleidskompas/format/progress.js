@@ -36,6 +36,19 @@ export function progressLevel(progress) {
   return progress === "" ? null : PROGRESS_LEVELS.find((level) => Number(progress) >= level.from);
 }
 
+/** How far a substep is, for its block in the list of cases. `report` is
+ *  what the store says about the newest report of the substep
+ *  (`{ progress, behind }`), or nothing when there is none. Returns the
+ *  `look` (green "is-yes", yellow "is-unclear", or "" for grey) and the
+ *  `text` that says it in words. */
+export function substepStatus(report) {
+  if (!report) return { look: "", text: "Niet gestart" };
+  if (report.behind) return { look: "is-unclear", text: "Nieuwe informatie nog niet verwerkt" };
+  const level = progressLevel(report.progress ?? "");
+  if (!level) return { look: "is-yes", text: "Uitgewerkt" };
+  return { look: level.id === "excellent" ? "is-yes" : "is-unclear", text: level.label };
+}
+
 /** The icon of a level: a circle that is a quarter, half or fully filled. */
 export function progressIconHTML(level) {
   return `<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>${level.part}</svg>`;
