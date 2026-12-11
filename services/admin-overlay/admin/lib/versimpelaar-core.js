@@ -95,7 +95,7 @@ function createVersimpelaarCore() {
   }
   function localChecks(source, target, terms) {
     const found = issues(source, target, terms);
-    if (found.length) fail('FACT_CHECK_FAILED', found.map(i => i.message).join(' '));
+    if (found.length) fail('FACT_CHECK_FAILED', 'Numbers, terms or legal references changed: ' + found.map(i => i.message).join(' '));
     return true;
   }
   function join(pieces, outputs) {

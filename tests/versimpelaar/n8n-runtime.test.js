@@ -47,7 +47,7 @@ test('pinned n8n Code sandbox executes shared core with real helper interface', 
   } };
   const sandbox = new JavaScriptSandbox({ $json: { request: { text: 'Uw rechten', level: 'B2' } }, $env: { LITELLM_API_KEY: 'synthetic-key' }, helpers }, builder.executionCode(), helpers);
   const output = await sandbox.runCodeAllItems();
-  assert.equal(output[0].json.ok, true); assert.equal(calls, 2);
+  assert.equal(output[0].json.ok, true); assert.equal(calls, 1); // unchanged text needs no verification call
   assert.equal(output[0].json.status, 'unchanged');
 });
 test('pinned n8n structured tool maps B1/B2 request and parses inline workflow string', { skip: !installed }, async () => {

@@ -10461,7 +10461,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/versimpelaar-core.js",
-      "sha256": "c8e9cc5983a6b9e0ddabe01b29a2c666214968d5f918702235afa469882706d8",
+      "sha256": "368f3ef5f520c71adb1b81bf7624608ff4304979a0918fd278a7f7bc57ea2f02",
       "entries": [
         {
           "code": "INVALID_INPUT",
