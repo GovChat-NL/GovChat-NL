@@ -139,11 +139,13 @@ let dragged = null;
 function sortable(handle, target, list, item) {
   handle.draggable = true;
   handle.addEventListener("dragstart", (e) => { dragged = { list, item }; e.dataTransfer.setDragImage(target, 12, 12); });
+  handle.addEventListener("dragend", () => { dragged = null; });
   target.addEventListener("dragover", (e) => { if (dragged?.list === list) e.preventDefault(); });
   target.addEventListener("drop", (e) => {
     if (dragged?.list !== list) return;
     e.preventDefault();
     list.splice(list.indexOf(item), 0, list.splice(list.indexOf(dragged.item), 1)[0]);
+    dragged = null;
     render();
   });
   return target;
@@ -263,6 +265,12 @@ function render() {
   });
   title.className = "";
   title.size = tab.title.length || 1;
+  // A tab keeps a title: an emptied one gets the title of a new tab.
+  title.addEventListener("change", () => {
+    if (title.value.trim()) return;
+    title.value = "Nieuw tabblad";
+    title.dispatchEvent(new Event("input"));
+  });
 
   body.replaceChildren(
     header({ title: [title, h("button", { class: "icon-btn", title: "Hernoemen", "aria-label": "Tabblad hernoemen", onClick: () => title.select() }, icon("pencil")), remove(data.tabs, tab, "Tabblad")] }),
