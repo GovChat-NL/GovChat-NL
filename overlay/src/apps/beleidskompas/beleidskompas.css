@@ -353,6 +353,22 @@
   white-space: nowrap;
 }
 
+/* The title of an open case can be typed over, to rename the case. */
+#gc-bk-convo-title[contenteditable="plaintext-only"] {
+  cursor: text;
+  border-radius: 4px;
+  outline-offset: 3px;
+}
+
+#gc-bk-convo-title[contenteditable="plaintext-only"]:hover,
+#gc-bk-convo-title[contenteditable="plaintext-only"]:focus {
+  outline: 1px solid #9ca3af;
+}
+
+#gc-bk-convo-title:focus {
+  text-overflow: clip;
+}
+
 .gc-bk-head-btn {
   display: inline-flex;
   padding: 4px;
@@ -437,23 +453,6 @@
 .gc-bk-help-title svg {
   width: 16px;
   height: 16px;
-}
-
-.gc-bk-help-copy {
-  margin-top: 8px;
-  padding: 5px 10px;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: #fff;
-  background: #2563eb;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.gc-bk-help-copy:hover {
-  background: #1d4ed8;
 }
 
 .gc-bk-msg-author {
@@ -693,6 +692,11 @@
 .gc-bk-attach-row .gc-bk-citation-file {
   flex: 1;
   font-weight: 400;
+}
+
+/* A PDF opens in the document viewer; the bin stays at the right edge. */
+.gc-bk-attach-row .gc-bk-citation-btn {
+  margin-right: auto;
 }
 
 .gc-bk-attach-dot {

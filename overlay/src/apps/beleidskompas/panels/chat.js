@@ -9,8 +9,8 @@ import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
 import { addCaseDocument, composePrompt, fetchCaseState, removeCaseDocument, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
 import { formatTime } from "../format/dates.js";
-import { emailIn } from "../format/email.js";
 import { formatRichText } from "../format/rich-text.js";
+import { openSourceDocument } from "../popups.js";
 
 /** A rating per answer, sent anonymously (no user or case id) to the
  *  admin overlay, where administrators can see it. A comment is optional
@@ -63,7 +63,6 @@ function messageHTML(m, idx, stepLabel) {
   const label = !isUser && m.agent ? stepLabel(m.agent) : "";
   // A referral is a card that asks the user something, not an answer.
   const isReferral = m.agent === REFERRAL_AGENT;
-  const referralEmail = isReferral ? emailIn(m.text) : "";
   return `
     <div class="gc-bk-msg-row ${isUser ? "is-user" : "is-assistant"}${isReferral ? " is-help" : ""}">
       <div class="gc-bk-msg-col">
@@ -80,7 +79,6 @@ function messageHTML(m, idx, stepLabel) {
               ? '<span class="gc-bk-typing-dots"><span></span><span></span><span></span></span>'
               : formatRichText(m.text)
           }</div>
-          ${referralEmail ? `<button type="button" class="gc-bk-help-copy" data-copy="${escapeAttr(referralEmail)}">E-mailadres kopiëren</button>` : ""}
           ${!isUser && !m.pending && !m.notice && m.text && !isReferral ? feedbackHTML(m, idx) : ""}
         </div>
         <div class="gc-bk-msg-time">${escapeHTML(formatTime(m.ts))}</div>
@@ -151,9 +149,15 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
     documentsListEl.innerHTML = documents
       .map((d) => {
         const status = d.index_status === "ready" || d.index_status === "failed" ? d.index_status : "busy";
-        return `<div class="gc-bk-attach-row" title="${escapeAttr(d.index_error || d.filename)}"><span class="gc-bk-attach-dot is-${status}"></span><span class="gc-bk-citation-file">${escapeHTML(d.filename)}</span><button type="button" class="gc-bk-head-btn" data-remove-document="${escapeAttr(d.id)}" title="Verwijderen" aria-label="${escapeAttr(d.filename)} verwijderen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></div>`;
+        const nameHTML = `<span class="gc-bk-citation-file">${escapeHTML(d.filename)}</span>`;
+        // The document viewer shows a PDF, so only a PDF opens from here.
+        const fileHTML = /\.pdf$/i.test(d.filename) ? `<button type="button" class="gc-bk-citation-btn" data-open-document="${escapeAttr(d.id)}">${nameHTML}</button>` : nameHTML;
+        return `<div class="gc-bk-attach-row" title="${escapeAttr(d.index_error || d.filename)}"><span class="gc-bk-attach-dot is-${status}"></span>${fileHTML}<button type="button" class="gc-bk-head-btn" data-remove-document="${escapeAttr(d.id)}" title="Verwijderen" aria-label="${escapeAttr(d.filename)} verwijderen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></div>`;
       })
       .join("");
+    // A chat exists from its first message; a document can be added after that.
+    attachBtn.disabled = !state.conversationId;
+    attachBtn.title = state.conversationId ? "Document toevoegen" : "Beschrijf eerst je casus. Daarna kun je documenten toevoegen.";
     attachCountEl.hidden = !documents.length;
     attachCountEl.textContent = String(documents.length);
     attachBtn.setAttribute(
@@ -252,8 +256,8 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
       ? `Stel een vraag of reageer op deelstap ${store.activeSubstep().label}`
       : "Beschrijf je casus";
     if (notices.some((n) => n.session !== state.session)) showFailure(null);
+    // While a request is under way the user can type on, and send after it.
     sendBtn.disabled = Boolean(state.asking);
-    chatInputEl.disabled = Boolean(state.asking);
   }
 
   /** Sends a request about `substep` to Beleidskompas.
@@ -326,7 +330,8 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
       // No answer came, so a typed message leaves the chat and returns to
       // the text field; the notice above the field says why.
       store.removeMessages(userMessage, pendingMessage);
-      if (message) chatInputEl.value = message;
+      // What the user typed in the meantime stays; the notice can send the message again.
+      if (message && !chatInputEl.value.trim()) chatInputEl.value = message;
       autoGrowInput();
       showFailure({ substep, message, reason: reasonOf(err), session, noRetry: failureNoRetry.includes(err.code) });
     } finally {
@@ -361,9 +366,10 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
     const n = btn && notices[Number(btn.dataset.close ?? btn.dataset.retry)];
     if (!n) return;
     if (btn.dataset.close) return renderNotices(notices.filter((x) => x !== n));
-    if (!n.message) return ask(n.substep, "");
-    if (!chatInputEl.value.trim()) chatInputEl.value = n.message;
-    sendUserMessage();
+    // The message that failed is sent again; what the user typed since stays in the field.
+    if (chatInputEl.value.trim() === n.message) chatInputEl.value = "";
+    autoGrowInput();
+    ask(n.substep, n.message || "");
   });
   sendBtn.addEventListener("click", sendUserMessage);
   attachBtn.addEventListener("click", (e) => {
@@ -405,15 +411,6 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
     }
   });
   chatLogEl.addEventListener("click", (e) => {
-    const copy = e.target.closest("[data-copy]");
-    if (copy) {
-      // The button says for a moment that the address is copied.
-      navigator.clipboard.writeText(copy.getAttribute("data-copy")).then(
-        () => { copy.textContent = "Gekopieerd ✓"; },
-        () => { copy.textContent = "Kopiëren mislukt"; },
-      ).finally(() => setTimeout(() => { copy.textContent = "E-mailadres kopiëren"; }, 2000));
-      return;
-    }
     const feedbackRow = e.target.closest("[data-feedback-for]");
     if (!feedbackRow) return;
     const message = state.messages[Number(feedbackRow.getAttribute("data-feedback-for"))];
@@ -426,6 +423,9 @@ export function setupChat(store, { refreshState, versionId, failureMarker, warni
   });
 
   documentsEl.addEventListener("click", async (e) => {
+    const open = e.target.closest("[data-open-document]");
+    const opened = open && documents.find((d) => String(d.id) === open.getAttribute("data-open-document"));
+    if (opened) return openSourceDocument({ id: opened.id, filename: opened.filename, passages: [] }, state.conversationId);
     const remove = e.target.closest("[data-remove-document]");
     if (!remove) return;
     await removeCaseDocument(state.conversationId, remove.getAttribute("data-remove-document")).catch(() => {});

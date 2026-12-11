@@ -95,6 +95,7 @@ test('the agent of every step can search the documents of its own step, and the 
     const [tool] = tools;
     assert.equal(agent.connections[tool.name].ai_tool[0][0].node, `AI Agent Stap ${STEPS[i].nr}`);
     assert.ok(tool.parameters.jsonBody.includes(`step_id: "${STEPS[i].id}"`));
+    assert.ok(tool.parameters.jsonBody.includes("substep_id: $('Opdracht opbouwen').first().json.substep_id"));
     assert.equal(tool.parameters.jsonBody.match(/\$fromAI/g).length, 1);
     assert.ok(tool.parameters.jsonBody.includes("question: $fromAI("));
     // The case comes from the workflow, so the model cannot search another chat.
@@ -171,6 +172,9 @@ test('a request for a report passes through the Code nodes of the orchestrator a
 test('the orchestrator has the kennisteam tool, and a referral is stored as a turn of its own after the answer', () => {
   const tool = orchestrator.nodes.find((n) => n.type.endsWith('toolCode'));
   assert.equal(tool.name, 'kennisteam');
+  // The tool for new information is a tool of the orchestrator too, and what it names is stored with the answer.
+  assert.equal(orchestrator.connections.nieuwe_informatie.ai_tool[0][0].node, 'AI Agent Orchestrator');
+  assert.ok(orchestrator.nodes.find((n) => n.name === 'Antwoord opslaan').parameters.jsonBody.includes('new_information: $json.new_information'));
   assert.equal(orchestrator.connections[tool.name].ai_tool[0][0].node, 'AI Agent Orchestrator');
 
   const next = (name, branch = 0) => orchestrator.connections[name].main[branch][0].node;

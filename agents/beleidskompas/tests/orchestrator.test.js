@@ -7,6 +7,7 @@ const { REQUEST_META_LABEL, TITLE_REQUEST_MARKER, FAILURE_MARKER, WARNING_MARKER
 const {
   MESSAGES,
   REFERRAL_TOOL,
+  NEW_INFORMATION_TOOL,
   buildOrchestratorPrompt,
   prepareRequest,
   buildContext,
@@ -232,6 +233,7 @@ test('the answer after a report: the message of the orchestrator and the step it
     asked_from: idOf('1.2'),
     tools: [{ tool: 'stap1_agent', input: { substep_label: '1.2', assignment: 'uitwerken' } }],
     referral: '',
+    new_information: [],
     duration_ms: 17500,
     ok: true,
     text: 'Deelstap 1.2 is uitgewerkt. Het budget ontbreekt nog.',
@@ -239,10 +241,26 @@ test('the answer after a report: the message of the orchestrator and the step it
   });
 });
 
-test('an answer in which the orchestrator called the kennisteam tool carries the referral, with the address from the template', () => {
-  const withAddress = { ...live, flow: { ...live.flow, specialist_email: 'kennisteam@provincie.example' } };
+test('an answer in which the orchestrator called the new information tool names the substeps the user gave new information about', () => {
+  const typed = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: 'Het gaat om Daalhof.' }) }), state, live, stepIds });
+  const call = (tool, toolInput) => ({ action: { tool, toolInput } });
+  const inform = (given, steps) => buildAnswer({ context: given, agent: { output: 'Ok.', intermediateSteps: steps }, now: 2000 }).new_information;
+
+  // By the numbers a person sees; each substep once, and a number without a substep is left out.
+  assert.deepEqual(inform(typed, [call(NEW_INFORMATION_TOOL, { query: '1.1, 1.2 en 1.1' })]), [idOf('1.1'), idOf('1.2')]);
+  assert.deepEqual(inform(typed, [call(NEW_INFORMATION_TOOL, 'deelstap 9.9')]), []);
+  // A question calls no tool.
+  assert.deepEqual(inform(typed, []), []);
+  // A substep that is worked out in the same turn has the information in its report.
+  assert.deepEqual(inform(typed, [call(NEW_INFORMATION_TOOL, '1.1, 1.2'), call('stap1_agent', { substep_label: '1.1', assignment: 'uitwerken' })]), [idOf('1.2')]);
+  // A request for a report holds no message of the user, so no new information.
+  assert.deepEqual(inform(context, [call(NEW_INFORMATION_TOOL, '1.1')]), []);
+});
+
+test('an answer in which the orchestrator called the kennisteam tool carries the referral, with the contact text from the template', () => {
+  const withAddress = { ...live, flow: { ...live.flow, specialist_contact: 'kennisteam@provincie.example\n043 123 45 67\nKamer 2.14' } };
   const helpContext = buildContext({ request: prepare({ currentMessage: 'Ik snap niet wat ik hier moet doen.' }), state, live: withAddress, stepIds });
-  const contact = 'Neem dan contact op met het kennisteam: kennisteam@provincie.example';
+  const contact = 'Neem dan contact op met het kennisteam:\nkennisteam@provincie.example\n043 123 45 67\nKamer 2.14';
   assert.equal(helpContext.referral, `Wil je hulp{{topic}}? ${contact}`);
 
   const referred = buildAnswer({ context: helpContext, agent: { output: 'Het kennisteam kan je hierbij helpen.', intermediateSteps: [{ action: { tool: REFERRAL_TOOL, toolInput: { query: ' het kiezen van een instrument. ' } } }] }, now: 2000 });
@@ -257,8 +275,8 @@ test('an answer in which the orchestrator called the kennisteam tool carries the
   const answered = buildAnswer({ context: helpContext, agent: { output: 'Beschrijf eerst je casus.', intermediateSteps: [] }, now: 2000 });
   assert.equal(answered.referral, '');
 
-  // Without an address in the template there is no referral, also when the agent called the tool.
-  const noAddress = buildContext({ request: prepare({ currentMessage: 'Kan iemand mij helpen?' }), state, live: { ...live, flow: { ...live.flow, specialist_email: '' } }, stepIds });
+  // Without contact text in the template there is no referral, also when the agent called the tool.
+  const noAddress = buildContext({ request: prepare({ currentMessage: 'Kan iemand mij helpen?' }), state, live: { ...live, flow: { ...live.flow, specialist_contact: '' } }, stepIds });
   assert.equal(noAddress.referral, '');
   assert.equal(buildAnswer({ context: noAddress, agent: { output: 'Ok.', intermediateSteps: [{ action: { tool: REFERRAL_TOOL, toolInput: 'de stappen' } }] }, now: 2000 }).referral, '');
 });

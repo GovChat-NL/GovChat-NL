@@ -403,8 +403,9 @@ function stepAgentWorkflowName(step) {
  * - `description`: what the model reads to know what the tool is for
  * - `address`: the address the tool calls, after /api/beleidskompas
  * - `body`: a function that returns the fields the tool sends, each with the
- *   n8n expression for its value. The function gets the `step` of the agent
- *   and `caseId`, the expression for the case the agent works on.
+ *   n8n expression for its value. The function gets the `step` of the agent,
+ *   and `substepId` and `caseId`: the expressions for the substep and the
+ *   case the agent works on.
  */
 const TOOLS = {
   document_search: require('./tools/document-search'),
@@ -424,7 +425,11 @@ function toolNode(toolName, step, position) {
   return adminNode(tool.name, position, {
     method: 'POST',
     address: `${ADMIN_ADDRESS}${tool.address}`,
-    body: tool.body({ step, caseId: `${outputOf('Opdracht opbouwen')}.case_id` }),
+    body: tool.body({
+      step,
+      substepId: `${outputOf('Opdracht opbouwen')}.substep_id`,
+      caseId: `${outputOf('Opdracht opbouwen')}.case_id`,
+    }),
     toolDescription: tool.description,
   });
 }
@@ -554,10 +559,26 @@ function referralToolNode(position) {
       'Dat er informatie ontbreekt of dat een bericht kort of onduidelijk is, is geen reden: stel dan een vraag.',
       'Twijfel je, roep de tool dan niet aan.',
       'Geef als invoer in een paar woorden waar de gebruiker hulp bij nodig heeft, zonder hoofdletter en zonder punt, zodat het past in de zin "Wil je hulp bij …?", bijvoorbeeld "het kiezen van een instrument".',
-      'De verwijzing verschijnt na je antwoord vanzelf in de chat, als een eigen bericht met het e-mailadres.',
-      'Noem het kennisteam, de verwijzing en het adres daarom niet in je eigen antwoord: beantwoord daarin alleen het bericht van de gebruiker.',
+      'De verwijzing verschijnt na je antwoord vanzelf in de chat, als een eigen bericht met de contactgegevens.',
+      'Noem het kennisteam, de verwijzing en de contactgegevens daarom niet in je eigen antwoord: beantwoord daarin alleen het bericht van de gebruiker.',
     ].join(' '),
     jsCode: "return 'De verwijzing naar het kennisteam komt na je antwoord in de chat. Noem het kennisteam niet in je antwoord.';",
+  });
+}
+
+/** The tool with which the orchestrator says that the user gave new
+ *  information about the case. The tool does nothing itself: the workflow
+ *  sees that it was called and stores the substeps with the answer. */
+function newInformationToolNode(position) {
+  return makeNode(orchestrator.NEW_INFORMATION_TOOL, '@n8n/n8n-nodes-langchain.toolCode', 1.1, position, {
+    name: orchestrator.NEW_INFORMATION_TOOL,
+    description: [
+      'Meldt dat het bericht van de gebruiker nieuwe informatie over de casus bevat.',
+      'Roep deze tool aan wanneer de gebruiker in dit bericht feiten, keuzes of correcties over de casus geeft die het rapport van een uitgewerkte deelstap veranderen.',
+      'Geef als invoer de nummers van die uitgewerkte deelstappen, bijvoorbeeld "1.1, 1.3". De uitgewerkte deelstappen staan in de bevindingen.',
+      'Beantwoord daarna het bericht van de gebruiker zoals je dat altijd doet.',
+    ].join(' '),
+    jsCode: "return 'Genoteerd. Beantwoord nu het bericht van de gebruiker.';",
   });
 }
 
@@ -723,12 +744,15 @@ function buildOrchestratorWorkflow(steps) {
   nodes.push(referralToolNode(at(toolColumn, 4)));
   attachToAgent(connections, 'ai_tool', orchestrator.REFERRAL_TOOL, agentName);
   toolColumn += 1;
+  nodes.push(newInformationToolNode(at(toolColumn, 4)));
+  attachToAgent(connections, 'ai_tool', orchestrator.NEW_INFORMATION_TOOL, agentName);
+  toolColumn += 1;
 
   // --- After the orchestrator: the answer ---
 
   nodes.push(
     codeNode('Antwoord opbouwen', at(toolColumn, 3), {
-      constants: { MESSAGES: orchestrator.MESSAGES, FAILURE_MARKER: shared.FAILURE_MARKER, REFERRAL_TOOL: orchestrator.REFERRAL_TOOL },
+      constants: { MESSAGES: orchestrator.MESSAGES, FAILURE_MARKER: shared.FAILURE_MARKER, REFERRAL_TOOL: orchestrator.REFERRAL_TOOL, NEW_INFORMATION_TOOL: orchestrator.NEW_INFORMATION_TOOL },
       functions: ['toolCalls', 'nodeError', 'failure', 'buildAnswer'],
       run: `return [{ json: buildAnswer({ context: ${context}, agent: $json, now: Date.now() }) }];`,
     }),
@@ -741,7 +765,7 @@ function buildOrchestratorWorkflow(steps) {
       method: 'POST',
       caseId: '$json.case_id',
       casePath: '/turns',
-      body: { user_id: '$json.user_id', role: "'assistant'", step_id: '$json.step_id', asked_from: '$json.asked_from', text: '$json.text' },
+      body: { user_id: '$json.user_id', role: "'assistant'", step_id: '$json.step_id', asked_from: '$json.asked_from', new_information: '$json.new_information', text: '$json.text' },
     }),
   );
 
