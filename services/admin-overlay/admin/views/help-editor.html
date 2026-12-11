@@ -58,7 +58,7 @@ if (!data.tabs) {
   data.tabs = [{ id: "algemeen", title: "Algemeen", sections: data.sections || [] }];
   delete data.sections;
 }
-let tab = data.tabs[0]; // the tab being edited; null while the title and subtitle of the manual are
+let tab = data.tabs[0]; // the tab being edited; null while the general settings are
 let open = null; // the section that is open
 let formatting = false; // whether the content box shows its formatting buttons
 // What the manual window fills in when it shows the text.
@@ -181,7 +181,7 @@ function render() {
   const select = (t) => (e) => { e.preventDefault(); if (t !== tab) open = null; tab = t; render(); };
   document.getElementById("sidebar").replaceChildren(
     h("div", { class: "side-title" }, "Handleiding"),
-    h("a", { href: "#", class: `side-item${tab ? "" : " is-active"}`, onClick: select(null) }, icon("gear"), h("span", {}, "Titel en ondertitel")),
+    h("a", { href: "#", class: `side-item${tab ? "" : " is-active"}`, onClick: select(null) }, icon("gear"), h("span", {}, "Algemene instellingen")),
     h("hr", { class: "side-sep" }),
     h("div", { class: "side-label" }, "Tabbladen"),
     h(
@@ -228,7 +228,15 @@ function render() {
   const body = document.getElementById("body");
   const scrollTop = body.scrollTop;
   if (!tab) {
-    body.replaceChildren(h("div", { class: "stack" }, field("Titel", bound(data, "title")), field("Ondertitel", bound(data, "subtitle"))));
+    body.replaceChildren(
+      h(
+        "div",
+        { class: "stack" },
+        field("Titel", bound(data, "title")),
+        field("Ondertitel", bound(data, "subtitle")),
+        field("Casus", bound(data, "casus", { multiline: true, rows: 4 }), "De uitleg bij het woord casus in het startbericht van de Beleidskompas-pagina. Een klik op dat woord opent het tabblad met de titel Beleidskompas."),
+      ),
+    );
     return;
   }
   const addSection = h(
@@ -255,7 +263,6 @@ function render() {
   });
   title.className = "";
   title.size = tab.title.length || 1;
-  title.title = "Bij het woord casus opent de Beleidskompas-pagina het tabblad met de titel Beleidskompas.";
 
   body.replaceChildren(
     header({ title: [title, h("button", { class: "icon-btn", title: "Hernoemen", "aria-label": "Tabblad hernoemen", onClick: () => title.select() }, icon("pencil")), remove(data.tabs, tab, "Tabblad")] }),

@@ -84,12 +84,8 @@ function openBeleidskompas(config, help) {
   // The manual can be opened from this page too; the overlay's floating help
   // button is not shown here.
   const openHelp = (tabId) => openHelpModal(help.data, { appName: help.appName, storageKey: HELP_STORAGE_KEY, tabId });
-  // What the card of the word "casus" in a start message says: the first
-  // paragraph of the first section of the manual's tab "beleidskompas".
-  const caseSection = Object.assign(document.createElement("div"), {
-    innerHTML: (help.data.tabs || []).find((t) => t.id === "beleidskompas")?.sections?.[0]?.content || "",
-  });
-  const caseHint = (caseSection.firstElementChild || caseSection).textContent.trim();
+  // What the card of the word "casus" in a start message says.
+  const caseHint = String(help.data.casus || "").trim();
   requireElement("gc-bk-help").addEventListener("click", () => openHelp());
 
   requireElement("gc-bk-general-feedback").addEventListener("click", () => {
