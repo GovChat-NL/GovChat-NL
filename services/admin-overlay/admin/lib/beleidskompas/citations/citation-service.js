@@ -58,14 +58,14 @@ function createCitationService({ readableDocuments, documents, citations }) {
    *
    * The case `caseId` has to exist.
    */
-  async function storeCitations({ caseId, stepId, text }) {
+  async function storeCitations({ caseId, stepId, substepId, text }) {
     const written = await withoutUnknownMarkers(caseId, String(text || ""));
     const references = readReferences(written);
 
     let chunks = [];
     const sourceByDocumentId = new Map();
     if (references.length) {
-      const readable = (await readableDocuments(stepId, caseId)) || [];
+      const readable = (await readableDocuments(stepId, caseId, substepId)) || [];
       for (const document of readable) sourceByDocumentId.set(document.id, document.source);
       chunks = await documents.getChunks({ chunkIds: references.map((reference) => reference.chunkId), documentIds: [...sourceByDocumentId.keys()] });
     }

@@ -52,7 +52,7 @@ const DEFAULT_TEMPLATE = {
   // Where the assistant refers a user who needs help (see REFERRAL_TOOL in
   // orchestrator.js). An administrator can change it; an empty field means
   // this address.
-  specialist_email: 'kennisteam@provincie.example',
+  specialist_contact: 'kennisteam@provincie.example',
   // The chapter about Beleidskompas in the manual of the page. A line that
   // starts with "### " starts a section. The first paragraph of the first
   // section also shows in the card of the word "casus" in a start message.

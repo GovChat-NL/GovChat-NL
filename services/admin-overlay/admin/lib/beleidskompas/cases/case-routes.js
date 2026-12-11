@@ -128,7 +128,7 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
         const userId = userOf(req);
         // A citation belongs to a case, so the case has to be there first.
         await repository.ensureCase({ id: caseId, userId });
-        const cited = await storeCitations({ caseId, stepId: b(req).step_id, text: b(req).text });
+        const cited = await storeCitations({ caseId, stepId: b(req).step_id, substepId: b(req).substep_id, text: b(req).text });
         const saved = await repository.addReport({ caseId, userId, substepId: b(req).substep_id, text: cited.text, retrievalTrace: b(req).retrieval_trace });
         return { ...saved, text: cited.text };
       }),
@@ -141,6 +141,7 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
           role: b(req).role,
           stepId: b(req).step_id,
           askedFrom: b(req).asked_from,
+          newInformation: b(req).new_information,
           text: b(req).text,
         }),
       ),

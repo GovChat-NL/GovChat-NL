@@ -48,11 +48,12 @@ test("the public config holds only what the Beleidskompas page reads", () => {
   for (const leak of ["secret-token", "Antwoord in markdown", "Deelstap", "prompt"]) assert.ok(!published.includes(leak), leak);
 });
 
-test("an empty kennisteam address means the default one, so the assistant always has someone to refer to", () => {
+test("empty contact text of the kennisteam means the default one, so the assistant always has someone to refer to", () => {
   const seed = normalizeBeleidskompasFlow({});
-  assert.match(seed.specialist_email, /^\S+@\S+$/);
-  assert.equal(normalizeBeleidskompasFlow({ specialist_email: "  " }).specialist_email, seed.specialist_email);
-  assert.equal(normalizeBeleidskompasFlow({ specialist_email: " team@provincie.nl " }).specialist_email, "team@provincie.nl");
+  assert.match(seed.specialist_contact, /^\S+@\S+$/);
+  assert.equal(normalizeBeleidskompasFlow({ specialist_contact: "  " }).specialist_contact, seed.specialist_contact);
+  // The text is kept as the admin wrote it, with its lines.
+  assert.equal(normalizeBeleidskompasFlow({ specialist_contact: " team@provincie.nl\n043 123 45 67 " }).specialist_contact, "team@provincie.nl\n043 123 45 67");
 });
 
 test("an empty prompt-like field means the seed text; the steps are the saved ones, in their order", () => {
@@ -75,6 +76,9 @@ test("an empty prompt-like field means the seed text; the steps are the saved on
   assert.equal(flow.steps[1].prompt, seed.steps[0].prompt);
   assert.equal(flow.steps[1].substeps[0].prompt, "eigen");
   assert.equal(flow.steps[1].substeps[0].answer_format, seed.steps[0].substeps[0].answer_format);
-  assert.deepEqual(flow.steps[1].substeps[1], { id: "1.9", title: "Nieuw", description: "", prompt: "", answer_format: "" });
+  assert.deepEqual(flow.steps[1].substeps[1], { id: "1.9", title: "Nieuw", description: "", prompt: "", answer_format: "", document_ids: undefined });
+  // A substep keeps its own choice of documents, as far as the step still has them.
+  const chosen = normalizeBeleidskompasFlow({ steps: [{ id: "stap1", document_ids: [1, 2], substeps: [{ id: "a", document_ids: ["2", "9"] }, { id: "b" }] }] }).steps[0].substeps;
+  assert.deepEqual(chosen.map((s) => s.document_ids), [["2"], undefined]);
   assert.ok(!("webhook_token" in flow) && !("workflow_id" in flow.steps[1]));
 });

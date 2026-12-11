@@ -439,23 +439,6 @@
   height: 16px;
 }
 
-.gc-bk-help-copy {
-  margin-top: 8px;
-  padding: 5px 10px;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: #fff;
-  background: #2563eb;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.gc-bk-help-copy:hover {
-  background: #1d4ed8;
-}
-
 .gc-bk-msg-author {
   display: flex;
   align-items: center;
@@ -693,6 +676,11 @@
 .gc-bk-attach-row .gc-bk-citation-file {
   flex: 1;
   font-weight: 400;
+}
+
+/* A PDF opens in the document viewer; the bin stays at the right edge. */
+.gc-bk-attach-row .gc-bk-citation-btn {
+  margin-right: auto;
 }
 
 .gc-bk-attach-dot {
