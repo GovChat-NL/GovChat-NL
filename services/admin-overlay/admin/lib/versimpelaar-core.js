@@ -268,13 +268,18 @@ ${level === 'B1' ? `- Schrijf echt op taalniveau B1 (ERK): de tekst moet in zijn
     const request = input(value, options.maxChars || 100000);
     const pieces = chunk(request.text, options.chunkChars || 4000, options.maxChunks || 100);
     const opts = { ...options, deadline: options.deadline || (options.timeBudgetMs ? Date.now() + options.timeBudgetMs : 0) };
-    const outputs = [];
-    for (let index = 0; index < pieces.length; index++) {
-      const source = pieces[index].trim();
-      const part = await simplifyChunk(source, request, complete, opts, index, pieces.length);
-      outputs.push({ text: part.text, changes: part.changes, warnings: part.warnings, chunk_report: [{ outcome: part.outcome, attempts: part.attempts, ...(part.reason ? { reason: part.reason } : {}) }] });
-      if (options.progress) await options.progress(index + 1, pieces.length);
-    }
+    // Parts are independent: run a bounded number at once and keep their order.
+    const outputs = new Array(pieces.length), parallel = Math.max(1, Math.min(8, Number(options.concurrency) || 1));
+    let next = 0, done = 0;
+    const worker = async () => {
+      while (next < pieces.length) {
+        const index = next++;
+        const part = await simplifyChunk(pieces[index].trim(), request, complete, opts, index, pieces.length);
+        outputs[index] = { text: part.text, changes: part.changes, warnings: part.warnings, chunk_report: [{ outcome: part.outcome, attempts: part.attempts, ...(part.reason ? { reason: part.reason } : {}) }] };
+        done++; if (options.progress) await options.progress(done, pieces.length);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(parallel, pieces.length) }, worker));
     const combined = combine(pieces, outputs, request.level);
     if (combined.chunk_report.every(r => r.outcome === 'original') && combined.chunk_report.some(r => r.reason === 'MODEL_UNAVAILABLE' || r.reason === 'DEADLINE')) {
       fail('MODEL_UNAVAILABLE', 'The language model could not be reached for any part of the text');

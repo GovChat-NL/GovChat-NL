@@ -274,6 +274,30 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
     const visible = publicRecord(record); queue.push(record.id); setImmediate(drain);
     return visible;
   }
+  // A result produced by the chat tool (same workflow and checks) is stored in
+  // the user's history so the chat can link to it in the Versimpelaar app.
+  function importResult(user, body) {
+    if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k => !['request', 'result'].includes(k))) error(400, 'INVALID_INPUT', 'Ongeldige velden');
+    let input, result;
+    try {
+      input = core.input(body.request, config.maxChars);
+      result = body.result && typeof body.result === 'object' && !Array.isArray(body.result) ? body.result : error(400, 'INVALID_INPUT', 'Resultaat ontbreekt');
+      core.result(result, input.text, input.level, input.preserved_words);
+    } catch (e) { if (e instanceof ApiError) throw e; error(400, 'INVALID_RESULT', 'Resultaat voldoet niet aan de controles'); }
+    const stored = { text: result.text, level: result.level, status: result.status, changes: result.changes || [], warnings: result.warnings || [], checks: result.checks, ...(Array.isArray(result.chunk_report) ? { chunk_report: result.chunk_report } : {}) };
+    const parts = Array.isArray(result.chunk_report) && result.chunk_report.length ? result.chunk_report.length : 1;
+    const mine = list(user, 'job');
+    const terminal = mine.filter(r => !['running', 'queued'].includes(r.status)), active = mine.length - terminal.length;
+    const record = {
+      id: crypto.randomUUID(), type: 'job', owner: owner(user), title: safeTitle(undefined, defaultTitle(input.text)),
+      createdAt: now(), updatedAt: now(), expiresAt: now() + config.retentionDays * 86400000,
+      status: 'completed', input, source: { kind: 'chat' }, result: stored,
+      progress: { completedChunks: parts, totalChunks: parts, percent: 100 },
+    };
+    const remove = new Set(terminal.slice(Math.max(0, config.historyLimit - 1 - active)).map(r => r.id));
+    records = records.filter(r => !remove.has(r.id)); records.push(record); persist();
+    return { id: record.id };
+  }
   function cancel(user, id) {
     const r = find(user, id, 'job');
     if (['queued', 'running'].includes(r.status)) { r.status = 'cancelled'; r.updatedAt = now(); controllers.get(id)?.abort(); persist(); }
@@ -344,7 +368,7 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
     } finally { extractingUsers.delete(user); extractionActive--; }
   }
   return {
-    config, createJob, upload, cancel, remove,
+    config, createJob, importResult, upload, cancel, remove,
     getJob: (user, id) => publicRecord(find(user, id, 'job')),
     jobs: user => list(user, 'job').map(summary),
     history: user => list(user, 'job').filter(r => r.status === 'completed').map(summary),

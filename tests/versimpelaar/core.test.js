@@ -210,3 +210,14 @@ test('rule-based B1 word check uses the everyday word list, skips protected, exp
   assert.equal(result.text, 'U krijgt hulp die bij u past.');
   assert.ok(seen[2].previous_attempt_problems.some(p => /maatwerkvoorziening/.test(p) && /B1-lezer/.test(p)));
 });
+test('whole documents from the chat tool run parts in parallel within the bound and keep their order', async () => {
+  let active = 0, peak = 0;
+  const text = Array.from({ length: 6 }, (_, i) => `Deel ${i + 1}. ` + 'U krijgt hulp. '.repeat(60)).join('\n\n');
+  const result = await core.simplify({ text, level: 'B1' }, async messages => {
+    const body = JSON.parse(messages[1].content);
+    active++; peak = Math.max(peak, active); await new Promise(r => setTimeout(r, 15)); active--;
+    return JSON.stringify(body.rewritten ? verified : draft(body.source));
+  }, { chunkChars: 1000, concurrency: 3 });
+  assert.ok(peak > 1 && peak <= 3, `peak ${peak}`);
+  assert.equal(result.text.replace(/\s+/g, ' ').trim(), text.replace(/\s+/g, ' ').trim());
+});

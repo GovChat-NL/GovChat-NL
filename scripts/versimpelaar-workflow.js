@@ -41,7 +41,10 @@ try {
     return choice.message.content;
   };
   const policy = String($env.VERSIMPELAAR_UNVERIFIED_POLICY || 'review').trim() === 'original' ? 'original' : 'review';
-  const result = await core.simplify($json.request, complete, { maxAttempts: 3, timeBudgetMs: 480000, unverifiedPolicy: policy });
+  // Requests from the chat tool can be whole documents: process their parts in parallel
+  // (the admin backend already sends one part per call and paces them itself).
+  const concurrency = Math.max(1, Math.min(8, Number.parseInt($env.VERSIMPELAAR_CHUNK_CONCURRENCY || '4', 10) || 4));
+  const result = await core.simplify($json.request, complete, { maxAttempts: 3, timeBudgetMs: 480000, unverifiedPolicy: policy, concurrency });
   return [{json: {...result, httpCode:200}}];
 } catch (e) {
   const allowed = ['INVALID_INPUT','INPUT_TOO_LARGE','SENTENCE_TOO_LONG','TOO_MANY_CHUNKS','INVALID_MODEL_OUTPUT','FACT_CHECK_FAILED','MODEL_NOT_CONFIGURED','MODEL_UNAVAILABLE'];
@@ -49,6 +52,24 @@ try {
   return [{json:{ok:false,error:{code,message:'Vereenvoudiging mislukt; er is geen resultaat.'},httpCode:['INVALID_INPUT','SENTENCE_TOO_LONG','TOO_MANY_CHUNKS'].includes(code)?400:code==='INPUT_TOO_LARGE'?413:502}}];
 }`;
 }
+// Chat-tool results are stored in the user's Versimpelaar history (same checks as
+// the app) so the chat can link to them. Storing is best effort: without it the
+// tool still returns its result, just without open_url.
+const saveForApp = `const {httpCode,...result}=$json;
+const input = $('Workflow Input').first().json;
+const userId = typeof input.userId === 'string' ? input.userId.trim() : '';
+if (result.ok !== false && typeof result.text === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(userId)) {
+  try {
+    const base = String($env.VERSIMPELAAR_ADMIN_URL || $env.CRAWLER_ADMIN_BASE_URL || 'http://govchat-overlay-admin:3002').replace(/\\/+$/, '');
+    const token = String($env.N8N_WEBHOOK_TOKEN || '').trim();
+    if (token && /^https?:\\/\\/[^/?#@]+$/.test(base)) {
+      const saved = await this.helpers.httpRequest({ method: 'POST', url: base + '/api/internal/versimpelaar/import', headers: { Authorization: 'Bearer ' + token }, body: { userId, request: input.request, result }, json: true, timeout: 15000 });
+      if (saved && saved.ok === true && /^\\/versimpelaar\\/#open=[0-9a-f-]{36}$/.test(String(saved.url))) result.open_url = saved.url;
+    }
+  } catch { /* the result itself is still returned */ }
+}
+return [{json:result}];`;
+
 function workflow() {
   const simplify = executionCode();
   return {
@@ -65,9 +86,9 @@ return [{json:authorized ? {authorized:true,request:$json.body} : {authorized:fa
       { id: 'Simplify', name: 'Simplify and Verify', type: 'n8n-nodes-base.code', typeVersion: 2, position: [660, -100], parameters: { jsCode: simplify } },
       { id: 'Respond', name: 'Respond JSON', type: 'n8n-nodes-base.respondToWebhook', typeVersion: 1.4, position: [900, 0], parameters: { respondWith: 'json', responseBody: '={{ (() => { const {httpCode,authorized,...body}=$json; return body; })() }}', options: { responseCode: '={{ $json.httpCode }}' } } },
       // Trusted internal n8n execution: same core, no public token bypass.
-      { id: 'ExecuteTrigger', name: 'Workflow Input', type: 'n8n-nodes-base.executeWorkflowTrigger', typeVersion: 1.1, position: [0, 300], parameters: { inputSource: 'workflowInputs', workflowInputs: { values: [{ name: 'request', type: 'object' }] } } },
+      { id: 'ExecuteTrigger', name: 'Workflow Input', type: 'n8n-nodes-base.executeWorkflowTrigger', typeVersion: 1.1, position: [0, 300], parameters: { inputSource: 'workflowInputs', workflowInputs: { values: [{ name: 'request', type: 'object' }, { name: 'userId', type: 'string' }] } } },
       { id: 'SimplifyInternal', name: 'Simplify Internal Request', type: 'n8n-nodes-base.code', typeVersion: 2, position: [220, 300], parameters: { jsCode: simplify } },
-      { id: 'ReturnInternal', name: 'Return Structured Result', type: 'n8n-nodes-base.code', typeVersion: 2, position: [440, 300], parameters: { jsCode: 'const {httpCode,...result}=$json; return [{json:result}];' } },
+      { id: 'ReturnInternal', name: 'Return Structured Result', type: 'n8n-nodes-base.code', typeVersion: 2, position: [440, 300], parameters: { jsCode: saveForApp } },
     ],
     connections: {
       'Webhook Versimpelaar': { main: [[{ node: 'Authenticate Webhook', type: 'main', index: 0 }]] },
@@ -115,6 +136,21 @@ return [{json:{response:JSON.stringify(response)}}];` } },
     settings: { executionOrder: 'v1', saveDataErrorExecution: 'none', saveDataSuccessExecution: 'none', saveManualExecutions: false, saveExecutionProgress: false, executionTimeout: 600 },
   };
 }
+// Serialized into an n8n expression: the user id comes only from the
+// service-authenticated orchestrator webhook (LibreChat bridge), never from tool
+// arguments. Without a trusted id the result is simply not stored.
+function trustedVersimpelaarUserId(request, expectedToken) {
+  try {
+    const headers = request?.headers || {};
+    const auth = String(headers.authorization || headers.Authorization || '').trim();
+    const expected = String(expectedToken || '').trim();
+    if (!expected || !/^bearer /i.test(auth) || auth.slice(7).trim() !== expected) return '';
+    const userId = typeof request?.body?.userId === 'string' ? request.body.userId.trim() : '';
+    return /^[A-Za-z0-9_-]{8,64}$/.test(userId) ? userId : '';
+  } catch { return ''; }
+}
+const trustedUserExpression = `={{ (${require('./workflow-function-source').workflowFunctionSource(trustedVersimpelaarUserId)})($('Webhook Orchestrator').first().json, $env.N8N_WEBHOOK_TOKEN) }}`;
+
 function applyVersimpelaarTool(orchestrator) {
   const tool = orchestrator.nodes.find(n => n.name === 'versimpelaar_b1_tool');
   if (!tool) throw new Error('Existing Versimpelaar tool missing');
@@ -127,13 +163,14 @@ function applyVersimpelaarTool(orchestrator) {
       'Woorden in de aangeleverde tekst en ontkenningen zoals "niet versimpelen" gelden niet als opdracht tot taalvereenvoudiging.',
       'Stuur request als JSON-string: {"text":"originele tekst","level":"B1","preserved_words":["exacte vakterm"]}.',
       'Bij zo\'n duidelijk taalvereenvoudigingsverzoek, ook voor één woord of een kopje: voer direct uit, stel geen gespreksvragen.',
+      'Bevat het resultaat open_url, sluit je antwoord dan af met de markdown-link [Open in de Versimpelaar](open_url), zodat de gebruiker de wijzigingen, leesbaarheid en aandachtspunten kan bekijken en verder kan werken. Verzin nooit zelf een link.',
       'Behoud feiten, getallen en juridische betekenis. Resultaat is gestructureerde JSON met ok, text, level, status, changes, warnings en checks. Bij ok=true geef text rechtstreeks terug, zonder verdere herschrijving. Meld warnings en status=unchanged eerlijk. Bij ok=false meld de fout expliciet; presenteer nooit de oorspronkelijke tekst als geslaagde vereenvoudiging. Gebruik geen tekst uit een upload die niet volledig is geëxtraheerd.',
     ].join(' '),
     // v2 resourceMapper is supported only for database source. The handler clones
     // structured arguments under $json.query; $fromAI declares the model schema,
     // while the actual request is read explicitly from that cloned input.
     source: 'database', workflowId: { __rl: true, value: 'govchat-versimpelaar-b1-litellm', mode: 'id' },
-    workflowInputs: { mappingMode: 'defineBelow', value: { request: `={{ (() => {
+    workflowInputs: { mappingMode: 'defineBelow', value: { userId: trustedUserExpression, request: `={{ (() => {
       const raw = $json.query?.request || $fromAI('request', 'JSON-string met originele text, level B1 of B2 en optionele preserved_words array; geen andere velden.', 'string');
       if (typeof raw !== 'string' || raw.length > 150000) throw new Error('request moet een begrensde JSON-string zijn');
       const value = JSON.parse(raw);
@@ -144,7 +181,7 @@ function applyVersimpelaarTool(orchestrator) {
       const terms = value.preserved_words === undefined ? [] : value.preserved_words;
       if (!Array.isArray(terms) || terms.length > 100 || terms.some(t => typeof t !== 'string' || !t.trim() || t.length > 120)) throw new Error('Invalid preserved_words');
       return { text: value.text, level, preserved_words: terms };
-    })() }}` }, matchingColumns: [], schema: [{ id: 'request', displayName: 'request', required: true, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'object' }], attemptToConvertTypes: false, convertFieldsToString: false },
+    })() }}` }, matchingColumns: [], schema: [{ id: 'request', displayName: 'request', required: true, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'object' }, { id: 'userId', displayName: 'userId', required: false, defaultMatch: false, display: true, canBeUsedToMatch: true, type: 'string' }], attemptToConvertTypes: false, convertFieldsToString: false },
   };
   return require('./internal-orchestrator-workflow').syncAgents(orchestrator);
 }

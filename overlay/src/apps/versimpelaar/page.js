@@ -567,6 +567,15 @@ on($("dropzone"), "drop", e => {
 });
 // Prevent the browser navigating to documents dropped outside the upload area.
 on(window, "dragover", e => e.preventDefault()); on(window, "drop", e => e.preventDefault());
+async function openRecord(recordId, completed) {
+  const ok = await controller.open(recordId, completed);
+  if (ok) {
+    const job = controller.state.job; $("source").value = job.input.text; $("terms").value = job.input.preserved_words.join("\n");
+    document.querySelector(`[name="level"][value="${job.input.level}"]`).checked = true;
+    filename = job.source?.filename || ""; dirty = false; render(controller.state); $("source").focus();
+  }
+  return ok;
+}
 for (const id of ["history", "uploads"]) on($(id), "click", async event => {
   const button = event.target.closest("[data-action]"); if (!button || controller.state.pending) return;
   const { action: verb, kind, id: recordId } = button.dataset;
@@ -574,12 +583,7 @@ for (const id of ["history", "uploads"]) on($(id), "click", async event => {
   localError = "";
   if (verb === "open") {
     if (!await canReplace("Je niet-opgeslagen bewerkingen verdwijnen. Een andere lopende verwerking blijft op de server doorgaan.")) return;
-    const ok = await controller.open(recordId, kind === "history");
-    if (ok) {
-      const job = controller.state.job; $("source").value = job.input.text; $("terms").value = job.input.preserved_words.join("\n");
-      document.querySelector(`[name="level"][value="${job.input.level}"]`).checked = true;
-      filename = job.source?.filename || ""; dirty = false; render(controller.state); $("source").focus();
-    }
+    await openRecord(recordId, kind === "history");
   } else if (verb === "rename") {
     const title = await ask("Naam wijzigen", "Alleen de naam verandert. De bewaartermijn blijft gelijk.", "Naam opslaan", record.title);
     if (title !== false) await controller.rename(recordId, title);
@@ -612,4 +616,12 @@ on(window, "beforeunload", event => {
 // than reviving a disposed watcher with stale private document text.
 on(window, "pagehide", () => { controller.dispose(); events.abort(); resolveDialog?.(false); });
 window.addEventListener("pageshow", event => { if (event.persisted) window.location.reload(); });
-void controller.boot();
+// A link from the chat (#open=<id>) opens that result directly.
+async function openFromLink() {
+  const match = /^#open=([0-9a-f-]{36})$/.exec(window.location.hash);
+  if (!match || !controller.state.config) return;
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  if (!await openRecord(match[1], true)) { localError = "Deze tekst is niet (meer) beschikbaar. Hij is misschien verwijderd of verlopen."; render(controller.state); }
+}
+void controller.boot().then(openFromLink);
+on(window, "hashchange", () => { void openFromLink(); });

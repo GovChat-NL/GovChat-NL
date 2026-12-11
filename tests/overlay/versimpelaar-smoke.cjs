@@ -171,6 +171,11 @@ const server = http.createServer(async(req,res)=>{
     // Basic semantic coverage. Native dialog keyboard interaction was checked above.
     assert.equal(await page.locator('html').getAttribute('lang'),'nl');assert.equal(await page.locator('main').count(),1);
     const unnamed=await page.locator('button').evaluateAll(nodes=>nodes.filter(el=>!el.hidden&&!el.textContent.trim()&&!el.getAttribute('aria-label')).length);assert.equal(unnamed,0);
+    // A link from the chat opens that result directly and cleans up the address.
+    const chatId='0c4a1f5e-1d2b-4c3d-8e9f-0a1b2c3d4e5f';jobs.set(chatId,{...jobs.get('previous'),id:chatId,title:'Uit de chat',source:{kind:'chat'},result:{...jobs.get('previous').result,text:'Uit de chat vereenvoudigd.',status:'simplified',warnings:[]}});
+    await page.goto(origin+'/versimpelaar/#open='+chatId);await page.waitForFunction(()=>document.getElementById('output').textContent==='Uit de chat vereenvoudigd.');
+    assert.equal(await page.evaluate(()=>location.hash),'');assert.equal(await page.locator('#source').inputValue(),source);
+    await page.goto(origin+'/versimpelaar/#open=11111111-2222-4333-8444-555555555555');await page.waitForFunction(()=>/niet \(meer\) beschikbaar/.test(document.getElementById('error').textContent));
     const storage=await page.evaluate(()=>({local:Object.keys(localStorage),session:Object.keys(sessionStorage)}));assert.deepEqual(storage.local,['color-theme']);assert.deepEqual(storage.session,[]);
     mode='hold';await page.locator('#source').fill(source);await page.locator('#run').click();await visible('progress');
     await page.goto(origin+'/blank');const afterNavigation=polls;await page.waitForTimeout(2000);assert.equal(polls,afterNavigation);
