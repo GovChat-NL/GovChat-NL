@@ -3,8 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-let diffWords, diffStats, readability, locate, warningKind, partNumber;
-test.before(async () => ({ diffWords, diffStats, readability, locate, warningKind, partNumber } = await import(pathToFileURL(path.resolve(__dirname, '../../overlay/src/apps/versimpelaar/insights.js')))));
+let diffWords, diffStats, readability, locate, warningKind, partNumber, suggestTerms;
+test.before(async () => ({ diffWords, diffStats, readability, locate, warningKind, partNumber, suggestTerms } = await import(pathToFileURL(path.resolve(__dirname, '../../overlay/src/apps/versimpelaar/insights.js')))));
 
 test('diff reconstructs both texts and shows phrase-level edits per paragraph', () => {
   const a = 'Naar aanleiding van uw melding van 3 februari.\n\nDe omvang bedraagt 3 uur.';
@@ -35,4 +35,14 @@ test('quoted passages from warnings are found in the result; kinds and parts are
   assert.equal(warningKind('Deel 2: Dit deel is niet vereenvoudigd en staat er nog in de oorspronkelijke vorm, omdat x.'), 'original');
   assert.equal(warningKind('Controleer dit zelf. De automatische controle twijfelt: x'), 'review');
   assert.equal(partNumber('Deel 3: x'), 3);
+});
+test('term suggestions find names and abbreviations, skip sentence starters and known terms', () => {
+  const text = 'Geachte heer, mevrouw,\n\nDe Kamer van Koophandel stuurt een uittreksel. Het CAK stelt de eigen bijdrage vast op grond van de Wmo 2015. Gedeputeerde Staten van Limburg besluiten.';
+  const terms = suggestTerms(text, ['Gedeputeerde Staten']);
+  assert.ok(terms.includes('Kamer van Koophandel'));
+  assert.ok(terms.includes('CAK'));
+  assert.ok(terms.includes('Wmo 2015'));
+  assert.ok(!terms.some(term => /Geachte|^De |^Het |Gedeputeerde/.test(term)));
+  assert.ok(suggestTerms('x '.repeat(10), []).length === 0);
+  assert.ok(suggestTerms(text, [], 2).length <= 2);
 });

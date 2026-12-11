@@ -2,7 +2,7 @@ import { applyLibreChatTheme } from "../../shared/theme.js";
 import { librechatFetch } from "../../shared/librechat-api.js";
 import { createApi, errorMessage, parseTerms, validateFile } from "./api.js";
 import { createController, isActive } from "./controller.js";
-import { diffStats, diffWords, locate, readability, warningKind } from "./insights.js";
+import { diffStats, diffWords, locate, readability, suggestTerms, warningKind } from "./insights.js";
 
 const $ = id => document.getElementById(id);
 const events = new AbortController();
@@ -21,7 +21,7 @@ function historyStatus(record) {
 }
 const statusNames = { queued: "In de wachtrij", running: "Wordt verwerkt", failed: "Mislukt", cancelled: "Geannuleerd", completed: "Gereed" };
 let defaultTerms = [], configured = false, localError = "", listSignature = "", resultSignature = "", filename = "", dirty = false;
-let controller, view = "text", highlight = null, insightSignature = "";
+let controller, view = "text", highlight = null, insightSignature = "", termError = "";
 applyLibreChatTheme();
 function themeButton() {
   const dark = document.documentElement.classList.contains("dark");
@@ -347,9 +347,10 @@ function render(state) {
   $("source-count").classList.toggle("over-limit", tooLong);
   let terms = 0, termsError = "";
   try { terms = parseTerms($("terms").value).length; } catch (error) { terms = "!"; termsError = errorMessage(error); }
-  text("term-count", terms); text("terms-error", termsError); show("terms-error", termsError);
+  text("term-count", terms); text("terms-error", termError || termsError); show("terms-error", termError || termsError);
   const locked = Boolean(state.pending || isActive(state.job) || !state.config);
-  for (const id of ["choose", "terms", "terms-reset", "levels"]) $(id).disabled = locked;
+  for (const id of ["choose", "terms", "terms-reset", "levels", "term-input", "term-add", "terms-bulk"]) $(id).disabled = locked;
+  renderTermChips(locked);
   $("source").disabled = !state.config; $("source").readOnly = locked;
   $("new").disabled = Boolean(state.pending || !state.config); $("run").disabled = !formValid(state);
   $("cancel").disabled = Boolean(state.pending); $("resume").disabled = Boolean(state.pending); $("retry").disabled = Boolean(state.pending);
@@ -416,7 +417,78 @@ function invalidate() {
   render(controller.state);
 }
 on($("source"), "input", invalidate); on($("terms"), "input", invalidate); on($("levels"), "change", invalidate);
-on($("terms-reset"), "click", () => { $("terms").value = defaultTerms.join("\n"); invalidate(); });
+on($("terms-reset"), "click", () => { $("terms").value = defaultTerms.join("\n"); termError = ""; invalidate(); });
+// Terms as removable labels. The textarea stays the single source of truth,
+// so pasting a whole list (one per line) keeps working for power users.
+function termList() { return [...new Set($("terms").value.split(/\r?\n/).map(term => term.trim()).filter(Boolean))]; }
+function setTerms(list) { $("terms").value = list.join("\n"); invalidate(); }
+function addTerms(values) {
+  const list = termList(); termError = "";
+  for (const raw of values) {
+    const term = raw.replace(/\s+/g, " ").trim();
+    if (!term) continue;
+    if (term.length > 120 || /[\x00-\x1f]/.test(term)) { termError = "Een woord mag maximaal 120 tekens hebben."; continue; }
+    if (list.some(item => item === term)) continue;
+    if (list.length >= 100) { termError = "Je kunt maximaal 100 woorden opgeven."; break; }
+    list.push(term);
+  }
+  setTerms(list);
+}
+let termSignature = "";
+function renderTermChips(locked) {
+  const list = termList(), source = $("source").value;
+  const suggestions = locked ? [] : suggestTerms(source, list);
+  const signature = JSON.stringify([list, list.map(term => source.includes(term)), suggestions, locked]);
+  if (signature === termSignature) return;
+  termSignature = signature;
+  const chips = document.createDocumentFragment();
+  for (const term of list) {
+    const present = Boolean(source) && source.includes(term);
+    const item = document.createElement("li"); item.className = `term-chip${present ? " present" : ""}`;
+    const label = document.createElement("span"); label.textContent = term; label.title = !source ? "" : present ? "Staat in je tekst en blijft letterlijk behouden" : "Komt niet voor in je tekst";
+    const remove = document.createElement("button"); remove.type = "button"; remove.className = "term-remove"; remove.dataset.term = term; remove.disabled = locked;
+    remove.setAttribute("aria-label", `${term} verwijderen`); remove.textContent = "×";
+    item.append(label, remove); chips.append(item);
+  }
+  if (!list.length) { const empty = document.createElement("li"); empty.className = "term-empty"; empty.textContent = "Nog geen woorden. Voeg er hieronder een toe."; chips.append(empty); }
+  $("term-chips").replaceChildren(chips);
+  const offered = document.createDocumentFragment();
+  for (const term of suggestions) {
+    const item = document.createElement("li");
+    const add = document.createElement("button"); add.type = "button"; add.className = "term-chip suggestion"; add.dataset.suggest = term;
+    add.setAttribute("aria-label", `${term} toevoegen`); add.textContent = `+ ${term}`;
+    item.append(add); offered.append(item);
+  }
+  $("term-suggestions").replaceChildren(offered); show("term-suggest", suggestions.length > 0);
+}
+on($("term-chips"), "click", event => {
+  const button = event.target.closest("[data-term]"); if (!button) return;
+  const list = termList(), index = list.indexOf(button.dataset.term);
+  setTerms(list.filter(term => term !== button.dataset.term));
+  const next = $("term-chips").querySelectorAll(".term-remove")[Math.min(index, list.length - 2)];
+  (next || $("term-input")).focus();
+});
+on($("term-suggestions"), "click", event => {
+  const button = event.target.closest("[data-suggest]"); if (!button) return;
+  addTerms([button.dataset.suggest]); announce(`${button.dataset.suggest} toegevoegd.`);
+  ($("term-suggestions").querySelector("[data-suggest]") || $("term-input")).focus();
+});
+function addFromInput() { const value = $("term-input").value; if (!value.trim()) return; addTerms([value]); if (!termError) $("term-input").value = ""; $("term-input").focus(); }
+on($("term-add"), "click", addFromInput);
+on($("term-input"), "keydown", event => {
+  if (event.key === "Enter") { event.preventDefault(); addFromInput(); }
+  else if (event.key === "Backspace" && !$("term-input").value) { const list = termList(); if (list.length) { setTerms(list.slice(0, -1)); announce(`${list.at(-1)} verwijderd.`); } }
+});
+on($("term-input"), "paste", event => {
+  const pasted = event.clipboardData?.getData("text") || "";
+  if (!/[\r\n;]/.test(pasted)) return;
+  event.preventDefault(); addTerms(pasted.split(/[\r\n;]+/));
+});
+on($("terms-bulk"), "click", () => {
+  const open = $("terms-list").hidden; show("terms-list", open);
+  $("terms-bulk").setAttribute("aria-expanded", String(open)); $("terms-bulk").textContent = open ? "Klaar met bewerken" : "Lijst plakken of bewerken";
+  if (open) $("terms").focus();
+});
 async function canReplace(message) {
   return !(dirty || controller.state.job) || await ask("Werkruimte vervangen?", message, "Doorgaan");
 }

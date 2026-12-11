@@ -114,7 +114,13 @@ const server = http.createServer(async(req,res)=>{
     await page.locator('#help').click();await visible('help-dialog');assert.ok(await page.locator('#help-dialog').evaluate(el=>el.contains(document.activeElement)));
     await page.keyboard.press('Escape');assert.equal(await page.locator('#help-dialog').isVisible(),false);assert.equal(await page.locator('#help').evaluate(el=>el===document.activeElement),true);
     await page.locator('#theme').click();await page.locator('#source').fill(source);
-    await page.locator('.terms summary').click();await page.locator('#terms').fill('Awb\nartikel 5');await page.locator('input[name="level"][value="B2"]').check();
+    await page.locator('.terms summary').click();
+    assert.equal(await page.locator('#terms').isVisible(),false);const before=await page.locator('#term-chips .term-chip').count();
+    await page.locator('#term-input').fill('Kamer van Koophandel');await page.keyboard.press('Enter');assert.equal(await page.locator('#term-chips .term-chip').count(),before+1);assert.equal(await page.locator('#term-input').inputValue(),'');
+    await page.locator('[data-term="Kamer van Koophandel"]').click();assert.equal(await page.locator('#term-chips .term-chip').count(),before);
+    await page.locator('#terms-bulk').click();assert.equal(await page.locator('#terms').isVisible(),true);await page.locator('#terms').fill('Awb\nartikel 5');await page.locator('#terms-bulk').click();
+    assert.deepEqual(await page.locator('#term-chips .term-chip span').allTextContents(),['Awb','artikel 5']);
+    await page.screenshot({path:path.join(out,'desktop-light-terms.png'),fullPage:true});await page.locator('input[name="level"][value="B2"]').check();
     await page.locator('#run').click();await visible('progress');assert.equal(await page.locator('#output').isVisible(),false);assert.equal(await page.locator('#source').getAttribute('readonly'),'');
     await page.waitForFunction(()=>document.getElementById('progress-bar').value===50);assert.match(await page.locator('#progress-detail').textContent(),/1 van 2/);
     await page.screenshot({path:path.join(out,'desktop-light-progress.png'),fullPage:true});

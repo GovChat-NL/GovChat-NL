@@ -342,3 +342,24 @@ dialog::backdrop { background:#0b172c80; backdrop-filter:blur(4px); }
 .segmented label:has(input:checked) { background:var(--surface); box-shadow:0 1px 3px #0002; color:var(--accent); }
 .segmented label:has(input:disabled) { opacity:.45; cursor:not-allowed; }
 .segmented input { accent-color:var(--accent); }
+
+/* Words that must not change: removable labels, add field and suggestions */
+.terms[open] { padding-bottom:6px; }
+.terms-intro { margin:10px 0 10px; color:var(--muted); font-size:13px; }
+.term-chips { list-style:none; display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; }
+.term-chip { display:inline-flex; align-items:center; gap:2px; padding:3px 4px 3px 11px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--muted); font-size:13px; font-weight:600; line-height:1.4; }
+.term-chip.present { background:var(--soft); border-color:transparent; color:var(--accent); }
+.term-remove { display:grid; place-items:center; width:22px; height:22px; padding:0; border:0; border-radius:50%; background:transparent; color:inherit; font-size:15px; line-height:1; cursor:pointer; opacity:.7; }
+.term-remove:hover,.term-remove:focus-visible { opacity:1; background:var(--surface); }
+.term-remove:disabled { visibility:hidden; }
+.term-empty { color:var(--muted); font-size:13px; }
+.term-add { display:flex; gap:8px; margin-top:12px; max-width:520px; }
+.term-add input { flex:1; min-width:0; padding:8px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); font:inherit; font-size:14px; }
+.term-add input:focus-visible { outline:2px solid var(--accent); outline-offset:0; border-color:transparent; }
+.term-add .secondary { font-size:13px; white-space:nowrap; }
+.term-suggest { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; margin-top:12px; }
+.term-suggest-label { font-size:12px; font-weight:600; color:var(--muted); }
+.term-chip.suggestion { padding:3px 11px; border-style:dashed; background:transparent; color:var(--ink); font:inherit; font-size:13px; font-weight:500; cursor:pointer; }
+.term-chip.suggestion:hover,.term-chip.suggestion:focus-visible { border-style:solid; border-color:var(--accent); color:var(--accent); background:var(--soft); }
+.terms-list { margin-top:12px; }
+.terms-buttons { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:4px; }

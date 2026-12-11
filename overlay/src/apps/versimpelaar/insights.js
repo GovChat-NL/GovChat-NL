@@ -139,3 +139,35 @@ export function warningKind(warning) {
   if (/automatische controle twijfelt/.test(warning)) return "review";
   return "info";
 }
+
+// Suggest names and terms from the source that a writer may want to keep
+// literally: abbreviations (CAK, Wmo) and capitalised multi-word names
+// (Kamer van Koophandel). Numbers and legal references are protected anyway.
+const SMALL = new Set(["van", "de", "der", "den", "het", "en", "'s"]);
+const STARTERS = new Set(["De", "Het", "Een", "Wij", "We", "U", "Uw", "Dit", "Dat", "Deze", "Die", "Als", "Op", "In", "Met", "Voor", "Naar", "Bij", "Om", "Er", "Hij", "Zij", "Ik", "Graag", "Indien", "Teneinde", "Geachte", "Ook", "Dan", "Wilt", "Hierbij", "Daarom", "Omdat", "Wanneer", "Tot", "Na", "Aan", "Van", "Per", "Over", "Mocht", "Neem", "Lees", "Stuur", "Heeft", "Hebt", "Kunt", "Krijgt", "Is", "Zijn", "Wordt"]);
+export function suggestTerms(text, existing = [], limit = 8) {
+  const have = new Set(existing.map(term => term.toLowerCase()));
+  const found = new Map();
+  const add = (term, score) => {
+    term = term.trim().replace(/[,.;:]+$/, "");
+    if (term.length < 2 || term.length > 120 || have.has(term.toLowerCase())) return;
+    const lower = term.toLowerCase();
+    if ([...have].some(h => h.includes(lower) || lower.startsWith(h))) return;
+    found.set(term, (found.get(term) || 0) + score);
+  };
+  const source = String(text).slice(0, 200_000);
+  for (const match of source.matchAll(/\b[A-Z][A-Za-z]{0,1}[A-Z]{1,5}s?\b|\b[A-Z][a-z]{1,3}[A-Z]?\b(?=\s+\d{4}\b)/g)) add(match[0], 2);
+  for (const match of source.matchAll(/\b(?:Wmo|Awb|Wlz|Zvw|Jeugdwet|Participatiewet|Omgevingswet)\b/g)) add(match[0], 2);
+  const words = /[A-ZÀ-Ý][\p{L}'-]+(?:\s+(?:(?:van|de|der|den|het|en|'s)\s+)*(?:[A-ZÀ-Ý][\p{L}'-]+|\d{4}))+/gu;
+  for (const sentence of source.split(/(?<=[.!?:])\s+|\n+/)) {
+    for (const match of sentence.matchAll(words)) {
+      let parts = match[0].split(/\s+/);
+      if (match.index === 0 && STARTERS.has(parts[0])) parts = parts.slice(1);
+      while (parts.length && SMALL.has(parts.at(-1))) parts.pop();
+      while (parts.length && SMALL.has(parts[0])) parts.shift();
+      if (parts.length >= 2 || (parts.length === 1 && match.index > 0 && parts[0].length > 3 && !STARTERS.has(parts[0]))) add(parts.join(" "), parts.length);
+    }
+  }
+  const terms = [...found.entries()].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).map(entry => entry[0]);
+  return terms.filter(term => !terms.some(other => other !== term && other.includes(term))).slice(0, limit);
+}

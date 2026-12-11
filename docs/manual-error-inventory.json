@@ -7436,14 +7436,14 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/versimpelaar/insights.js",
-      "sha256": "f54ccd4c097fd63c0c67426427d33aedf43b3c43d0f9f993bdb8dadfa8dbc4a3",
+      "sha256": "4e3f18563c18150e5431aac2e1a7baa000ea6826704bd9eb4e95ba2bf11adce5",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "overlay/src/apps/versimpelaar/page.js",
-      "sha256": "053da27aacb916e9306ba26ca09973bcac2939e019a496b16585a02e641a5481",
+      "sha256": "389a7f2c5c24c09f83ba66ecc58f502af25cb9fd25903d17309b808b6d7e42f2",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
