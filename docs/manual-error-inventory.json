@@ -10468,7 +10468,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/versimpelaar-core.js",
-      "sha256": "89048b821d31b05d16b26e3d048ea25bd8cf51ba281fda207d61608cd351e538",
+      "sha256": "ad9f9534a79ab74500d2bf1fb0a1db13dd7ae27aa76d80a3d29ad759dcddb53a",
       "entries": [
         {
           "code": "INVALID_INPUT",
@@ -10673,7 +10673,7 @@
         {
           "code": "MODEL_NOT_CONFIGURED",
           "message": "",
-          "line": 210,
+          "line": 212,
           "article": "err-model_not_configured",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10683,7 +10683,7 @@
         {
           "code": "MODEL_NOT_CONFIGURED",
           "message": "",
-          "line": 236,
+          "line": 238,
           "article": "err-model_not_configured",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10693,10 +10693,30 @@
         {
           "code": "MODEL_UNAVAILABLE",
           "message": "",
-          "line": 285,
+          "line": 287,
           "article": "err-model_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "REVISE_TOO_LONG",
+          "message": "",
+          "line": 343,
+          "article": "err-revise_too_long",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_INPUT",
+          "message": "",
+          "line": 344,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
           "reachableAt": [],
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         }
@@ -19881,6 +19901,23 @@
           "aliases": [],
           "codes": [
             "resource_recovery_required"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-revise_too_long",
+          "title": "Melding bij de gevraagde productactie: REVISE_TOO_LONG",
+          "content": "<p>Herkenbare melding/code: REVISE_TOO_LONG</p><h3>Betekenis</h3><p>De beschikbare context- of tekstgrens is bereikt, of het verkleinen van de context is mislukt. Eerdere berichten en bijlagen kunnen samen de grens overschrijden.</p><h3>Wat kun je doen?</h3><p>Beperk de vraag tot de noodzakelijke passages of start een nieuw gesprek met een korte relevante samenvatting. Controleer of de bron nog voldoende volledig is; verander geen serverlimieten.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Vergelijk modelcontext, documentlimieten en eventuele samenvattingsinstellingen; verhoog niet blind de grens.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "REVISE_TOO_LONG"
           ],
           "messages": [],
           "requires": [],
