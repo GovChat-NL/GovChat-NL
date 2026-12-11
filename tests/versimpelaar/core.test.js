@@ -192,3 +192,21 @@ test('B1 plain-language check: a verified but difficult rewrite gets a simpler r
   // 4. B2 is checked less strictly.
   assert.equal(core.style(hard, 'B2').long, 0); assert.ok(core.style(hard, 'B1').long > 0);
 });
+test('rule-based B1 word check uses the everyday word list, skips protected, explained and compound words', async () => {
+  const fs = require('node:fs'); const path = require('node:path');
+  const words = fs.readFileSync(path.join(__dirname, '../../services/admin-overlay/admin/lib/versimpelaar-common-words.txt'), 'utf8').split('\n').filter(l => l && !l.startsWith('#')).join(' ');
+  const b1 = createVersimpelaarCore({ commonWords: words });
+  const hard = b1.style('U krijgt een maatwerkvoorziening. Dat staat in de verordening. Wij hebben de indexatie berekend.', 'B1').hard;
+  assert.deepEqual(hard.sort(), ['indexatie', 'maatwerkvoorziening', 'verordening']);
+  assert.deepEqual(b1.style('U krijgt hulp in het huishouden. Wij hebben een keukentafelgesprek gehad. U betaalt zelf een deel.', 'B1').hard, []);
+  assert.deepEqual(b1.style('U krijgt een maatwerkvoorziening (hulp die past bij u).', 'B1').hard, []);
+  assert.deepEqual(b1.style('U krijgt een maatwerkvoorziening.', 'B1', ['Maatwerkvoorziening']).hard, []);
+  assert.deepEqual(b1.style('U krijgt een maatwerkvoorziening.', 'B2').hard, []);
+  assert.deepEqual(core.style('U krijgt een maatwerkvoorziening.', 'B1').hard, []); // no list: check is off
+  // Flagged words go back to the model as a targeted retry.
+  const seen = []; let calls = 0;
+  const answers = [draft('U krijgt een maatwerkvoorziening.'), verified, draft('U krijgt hulp die bij u past.'), verified];
+  const result = await b1.simplify({ text: 'Aan u wordt een maatwerkvoorziening toegekend.', level: 'B1' }, async messages => { seen.push(JSON.parse(messages[1].content)); return JSON.stringify(answers[calls++]); });
+  assert.equal(result.text, 'U krijgt hulp die bij u past.');
+  assert.ok(seen[2].previous_attempt_problems.some(p => /maatwerkvoorziening/.test(p) && /B1-lezer/.test(p)));
+});

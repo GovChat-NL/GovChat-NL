@@ -10468,7 +10468,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/versimpelaar-core.js",
-      "sha256": "92f7da5c3ce6ec4a2df9a18728b9a031e24efd2a1dba17c43bdd04bcf4523d24",
+      "sha256": "ca26a2f73470b18580b8269e81556b65af86b4b87f88205fd713d17b86522a25",
       "entries": [
         {
           "code": "INVALID_INPUT",
@@ -10673,7 +10673,7 @@
         {
           "code": "MODEL_NOT_CONFIGURED",
           "message": "",
-          "line": 188,
+          "line": 210,
           "article": "err-model_not_configured",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10683,7 +10683,7 @@
         {
           "code": "MODEL_NOT_CONFIGURED",
           "message": "",
-          "line": 214,
+          "line": 236,
           "article": "err-model_not_configured",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10693,7 +10693,7 @@
         {
           "code": "MODEL_UNAVAILABLE",
           "message": "",
-          "line": 258,
+          "line": 280,
           "article": "err-model_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",

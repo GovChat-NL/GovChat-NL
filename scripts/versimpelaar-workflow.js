@@ -2,9 +2,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createVersimpelaarCore } = require('../services/admin-overlay/admin/lib/versimpelaar-core');
 
+// Everyday Dutch word list (CC BY-SA 4.0, see file header) for the rule-based B1 word check.
+const commonWords = fs.readFileSync(path.join(__dirname, '../services/admin-overlay/admin/lib/versimpelaar-common-words.txt'), 'utf8')
+  .split('\n').filter(line => line && !line.startsWith('#')).join(' ');
+
 function executionCode() {
   return `${createVersimpelaarCore.toString()}
-const core = createVersimpelaarCore();
+const core = createVersimpelaarCore({ commonWords: ${JSON.stringify(commonWords)} });
 try {
   const key = String($env.LITELLM_API_KEY || '').trim();
   if (!key) { const e = new Error(); e.code = 'MODEL_NOT_CONFIGURED'; throw e; }
