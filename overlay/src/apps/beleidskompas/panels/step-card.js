@@ -101,6 +101,7 @@ export function setupStepCard(store, { requestReport }) {
     const level = progressLevel(advice ? advice.progress : "");
     progressEl.hidden = !level;
     if (level) progressEl.innerHTML = progressHTML(level, data.behind, busy);
+    progressEl.title = level ? level.meaning : "";
     progressEl.dataset.tone = data.behind ? "behind" : level ? level.id : "";
     // The button the user is steered to is green: the next substep after a
     // report of the highest level (or without a level), this substep again
