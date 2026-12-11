@@ -14,7 +14,7 @@
   .rich { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: #fff; }
   .rich-bar { display: flex; padding: 2px 4px; border-bottom: 1px solid var(--line); }
   .rich-bar .icon-btn { width: auto; min-width: 26px; padding: 0 6px; font-weight: 600; }
-  .rich-bar :last-child { margin-left: auto; }
+  .rich-tools { display: flex; margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--line); }
   .rich-text, .rich-source { display: block; width: 100%; min-height: 60px; padding: 8px 10px; border: none; outline: none; line-height: 1.55; }
   .rich-source { font-family: var(--mono); font-size: 12px; resize: vertical; }
   .rich-text :is(h2, h3, p, ul, ol) { margin: 4px 0; }
@@ -56,6 +56,7 @@ if (!data.tabs) {
 }
 let tab = data.tabs[0]; // the tab being edited; null while the title and subtitle of the manual are
 let open = null; // the section that is open
+let formatting = false; // whether the content box shows its formatting buttons
 // What the manual window fills in when it shows the text.
 const VARIABLES = [{ name: "{{APP_NAME}}", hint: "Naam van de applicatie" }];
 
@@ -81,7 +82,7 @@ function emojiPicker(item) {
 document.addEventListener("click", (e) => document.querySelectorAll(".emoji[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; }));
 
 // The content of a section is HTML: a box to write in with a
-// formatting bar, and the HTML itself behind "</>".
+// formatting bar behind "Opmaak", and the HTML itself behind "HTML".
 function richText(item) {
   const text = h("div", { class: "rich-text", contenteditable: "true", onInput: () => { item.content = text.innerHTML; } });
   text.innerHTML = item.content || "";
@@ -92,33 +93,35 @@ function richText(item) {
     document.execCommand(command, false, value);
     item.content = text.innerHTML;
   });
+  const tools = h(
+    "span",
+    { class: "rich-tools", hidden: !formatting },
+    format("Kop", "Kop", "formatBlock", "<H2>"),
+    format("Subkop", "Subkop", "formatBlock", "<H3>"),
+    format("Tekst", "Gewone tekst", "formatBlock", "<P>"),
+    format("Vet", "Vet", "bold"),
+    format("Cursief", "Cursief", "italic"),
+    format("Lijst", "Opsomming", "insertUnorderedList"),
+    format("Genummerd", "Genummerde lijst", "insertOrderedList"),
+    button("Link", "Link invoegen", () => {
+      const url = prompt("URL invoeren:", "https://");
+      if (!url) return;
+      text.focus();
+      document.execCommand("createLink", false, url);
+      item.content = text.innerHTML;
+    }),
+    button("HTML", "De HTML van de tekst tonen", () => {
+      source.hidden = !source.hidden;
+      text.hidden = !source.hidden;
+      if (source.hidden) text.innerHTML = item.content || "";
+      else source.value = item.content || "";
+    }),
+  );
   return h(
     "div",
     { class: "rich" },
-    h(
-      "div",
-      { class: "rich-bar" },
-      format("H2", "Kop 2", "formatBlock", "<H2>"),
-      format("H3", "Kop 3", "formatBlock", "<H3>"),
-      format("P", "Paragraaf", "formatBlock", "<P>"),
-      format("B", "Vet", "bold"),
-      format("I", "Cursief", "italic"),
-      format("•", "Opsomming", "insertUnorderedList"),
-      format("1.", "Genummerde lijst", "insertOrderedList"),
-      button("↗", "Link invoegen", () => {
-        const url = prompt("URL invoeren:", "https://");
-        if (!url) return;
-        text.focus();
-        document.execCommand("createLink", false, url);
-        item.content = text.innerHTML;
-      }),
-      button("</>", "Broncode bekijken", () => {
-        source.hidden = !source.hidden;
-        text.hidden = !source.hidden;
-        if (source.hidden) text.innerHTML = item.content || "";
-        else source.value = item.content || "";
-      }),
-    ),
+    // The buttons stay shown, also in the next section that is opened, until "Opmaak" is clicked again.
+    h("div", { class: "rich-bar" }, button("Opmaak", "Opmaakknoppen tonen of verbergen", () => { formatting = !formatting; tools.hidden = !formatting; }), tools),
     text,
     source,
   );
