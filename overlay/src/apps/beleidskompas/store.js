@@ -24,6 +24,8 @@ function emptyResults(substeps) {
 // carry the substep the user was in (substepId); other messages carry
 // none. An answer also says which step gave it (agent), which can be
 // another step than the substep's when the question was about that step.
+// A message the page draws in a way of its own says what kind it is
+// (kind), and can hold more than text (data).
 // A notice is what the page itself says, like a greeting or that the
 // cards are not updated. It is not an answer.
 function createMessage(role, text, meta = {}) {
@@ -33,6 +35,8 @@ function createMessage(role, text, meta = {}) {
     ts: meta.ts || new Date().toISOString(),
     retrieval_trace: meta.retrieval_trace || null,
     agent: meta.agent ? String(meta.agent) : null,
+    kind: meta.kind ? String(meta.kind) : null,
+    data: meta.data || null,
     substepId: String(meta.substepId || ""),
   };
   if (meta.pending) message.pending = true;

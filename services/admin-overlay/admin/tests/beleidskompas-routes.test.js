@@ -113,9 +113,9 @@ test("the writes take the user and the fields from the body", async () => {
   assert.deepEqual(repository.calls[1], { name: "ensureCase", args: { id: "conv-1", userId: "user-a" } });
   assert.deepEqual(repository.calls[2].args, { caseId: "conv-1", userId: "user-a", substepId: "1.1", text: "Rapport [^1] (conv-1, stap1)", retrievalTrace: { x: 1 } });
 
-  const turn = await handlers.addTurn(withToken({ params: { id: "conv-1" }, body: { user_id: "user-a", role: "assistant", step_id: "stap3", asked_from: "1.1", new_information: ["1.1"], data: { instruments: [] }, text: "Antwoord" } }));
+  const turn = await handlers.addTurn(withToken({ params: { id: "conv-1" }, body: { user_id: "user-a", role: "assistant", step_id: "stap3", asked_from: "1.1", new_information: ["1.1"], kind: "instrumenten", data: { instruments: [] }, text: "Antwoord" } }));
   assert.deepEqual(turn, { status: 200, body: { seq: 3 } });
-  assert.deepEqual(repository.calls[3].args, { caseId: "conv-1", userId: "user-a", role: "assistant", stepId: "stap3", askedFrom: "1.1", newInformation: ["1.1"], data: { instruments: [] }, text: "Antwoord" });
+  assert.deepEqual(repository.calls[3].args, { caseId: "conv-1", userId: "user-a", role: "assistant", stepId: "stap3", askedFrom: "1.1", newInformation: ["1.1"], kind: "instrumenten", data: { instruments: [] }, text: "Antwoord" });
 
   assert.deepEqual(await handlers.setTitle(withToken({ params: { id: "conv-1" }, body: { user_id: "user-a", title: "Laadpalen" } })), { status: 200, body: { ok: true } });
 });

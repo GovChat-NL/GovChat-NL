@@ -40,7 +40,7 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     assert.deepEqual(await repository.addReport({ caseId: "conv-1", userId: "user-a", substepId: "1.2", text: "Rapport 1.2" }), { version: 1 });
 
     assert.deepEqual(await repository.addTurn({ caseId: "conv-1", userId: "user-a", role: "user", askedFrom: "1.1", text: "Welke instrumenten?" }), { seq: 1 });
-    assert.deepEqual(await repository.addTurn({ caseId: "conv-1", userId: "user-a", role: "assistant", stepId: "stap3", askedFrom: "1.1", newInformation: ["1.2"], data: { instruments: [{ instrument: "Subsidies", score: 89 }] }, text: "Subsidie of verordening." }), { seq: 2 });
+    assert.deepEqual(await repository.addTurn({ caseId: "conv-1", userId: "user-a", role: "assistant", stepId: "stap3", askedFrom: "1.1", newInformation: ["1.2"], kind: "instrumenten", data: { instruments: [{ instrument: "Subsidies", score: 89 }] }, text: "Subsidie of verordening." }), { seq: 2 });
     await repository.setTitle({ caseId: "conv-1", userId: "user-a", title: "Beleidskompas - Laadpalen" });
 
     const state = await repository.getState({ caseId: "conv-1", userId: "user-a" });
@@ -51,7 +51,7 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     assert.equal(state.reports["1.1"].version, 2, "the newest version of a report counts");
     assert.equal(state.reports["1.1"].text, "Rapport 1.1 v2");
     assert.deepEqual(state.turns.map((t) => [t.seq, t.role, t.step_id]), [[1, "user", null], [2, "assistant", "stap3"]]);
-    assert.deepEqual(state.turns.map((t) => t.data), [null, { instruments: [{ instrument: "Subsidies", score: 89 }] }]);
+    assert.deepEqual(state.turns.map((t) => [t.kind, t.data]), [[null, null], ["instrumenten", { instruments: [{ instrument: "Subsidies", score: 89 }] }]]);
     // The user gave new information about 1.2 after its report, so that report is behind; a new report is up to date again.
     assert.deepEqual([state.reports["1.1"].behind, state.reports["1.2"].behind], [false, true]);
     await repository.addReport({ caseId: "conv-1", userId: "user-a", substepId: "1.2", text: "Rapport 1.2, opnieuw" });
