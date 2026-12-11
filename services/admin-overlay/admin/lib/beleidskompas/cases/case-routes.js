@@ -86,13 +86,15 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
         return state;
       }),
 
-    // The user gives a case a name of their own. An empty name is refused.
+    // The user gives a case a name of their own: one line of at most 120
+    // characters. An empty name is refused. The answer has the name as it
+    // was stored.
     setMyTitle: (req) =>
       handleMine(req, async (userId) => {
-        const title = String(b(req).title || "").trim();
+        const title = String(b(req).title || "").replace(/\s+/g, " ").trim().slice(0, 120).trim();
         if (!title) throw new HttpError(400, "Title is required");
         await repository.setTitle({ caseId: p(req).id, userId, title });
-        return { ok: true };
+        return { title };
       }),
 
     // A document the user adds in a chat goes to the document repository

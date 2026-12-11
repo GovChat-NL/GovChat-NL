@@ -70,7 +70,7 @@ export function setupCases(store, { showError }) {
     setConversationTitle(title || titleBefore);
     if (!title || title === titleBefore) return;
     try {
-      await renameCase(state.conversationId, title);
+      setConversationTitle(await renameCase(state.conversationId, title));
       renderRecentCases();
     } catch (err) {
       setConversationTitle(titleBefore);
