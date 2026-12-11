@@ -25,6 +25,9 @@
   .emoji-panel { position: absolute; z-index: 20; top: 36px; left: 0; width: 280px; max-height: 240px; overflow-y: auto; padding: 8px; background: #fff; border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,.12); }
   .emoji-panel button { width: 30px; height: 30px; border: none; background: none; border-radius: 6px; font-size: 18px; cursor: pointer; }
   .emoji-panel button:hover { background: #f0f0f3; }
+  .grip { padding: 0 6px; font-size: 18px; color: var(--muted); cursor: grab; }
+  .side-item > span { flex: 1; }
+  .side-item .icon-btn { width: 20px; height: 20px; }
 </style>
 </head>
 <body>
@@ -37,10 +40,9 @@
 </div>
 <div class="toasts" id="toasts"></div>
 <script type="module">
-import { h, icon, card, field, bound, toast } from "/beleidskompas-admin/assets/dom.js";
+import { h, icon, card, field, bound, askText, toast } from "/beleidskompas-admin/assets/dom.js";
 import { toolbar } from "/beleidskompas-admin/assets/components/toolbar.js";
 import { header } from "/beleidskompas-admin/assets/components/header.js";
-import { flowList } from "/beleidskompas-admin/assets/components/flow-list.js";
 
 const data = {{jsonData}};
 // The manual is a list of tabs, each with its own sections. A manual saved
@@ -50,7 +52,9 @@ if (!data.tabs) {
   delete data.sections;
 }
 let tab = data.tabs[0]; // the tab being edited
-let open = null; // the index of the section that is open
+let open = null; // the section that is open
+// What the manual window fills in when it shows the text.
+const VARIABLES = ["{{APP_NAME}}"];
 
 const EMOJI_SETS = {
   "Algemeen": ["📋","📄","📝","📖","📚","📑","📌","📎","💡","🔍","⚙️","🛠️","🔧","🔒","🔓","✅","❌","⚠️","ℹ️","❓"],
@@ -119,29 +123,44 @@ function richText(item) {
   );
 }
 
-// Up, down and remove for item `i` of `list`.
-const tools = (list, i, noun) => [
-  h("button", { class: "icon-btn", "aria-label": `${noun} omhoog`, disabled: i === 0, onClick: () => { list.splice(i - 1, 2, list[i], list[i - 1]); render(); } }, icon("up", 18)),
-  h("button", { class: "icon-btn", "aria-label": `${noun} omlaag`, disabled: i === list.length - 1, onClick: () => { list.splice(i, 2, list[i + 1], list[i]); render(); } }, icon("down", 18)),
-  h("button", { class: "icon-btn is-danger", "aria-label": `${noun} verwijderen`, onClick: () => { if (confirm(`${noun} verwijderen?`)) { list.splice(i, 1); render(); } } }, icon("trash", 18)),
-];
+const remove = (list, item, noun) =>
+  h("button", { class: "icon-btn is-danger", title: "Verwijderen", "aria-label": `${noun} verwijderen`, disabled: list === data.tabs && list.length < 2, onClick: () => { if (confirm(`${noun} verwijderen?`)) { list.splice(list.indexOf(item), 1); render(); } } }, icon("trash", 16));
+
+// Dragging `handle` moves `item` of `list`; dropping it on the `target` of another item puts it at that place.
+let dragged = null;
+function sortable(handle, target, list, item) {
+  handle.draggable = true;
+  handle.addEventListener("dragstart", (e) => { dragged = { list, item }; e.dataTransfer.setDragImage(target, 12, 12); });
+  target.addEventListener("dragover", (e) => { if (dragged?.list === list) e.preventDefault(); });
+  target.addEventListener("drop", (e) => {
+    if (dragged?.list !== list) return;
+    e.preventDefault();
+    list.splice(list.indexOf(item), 0, list.splice(list.indexOf(dragged.item), 1)[0]);
+    render();
+  });
+  return target;
+}
+const grip = () => h("span", { class: "grip", title: "Sleep om te verplaatsen" }, "⠿");
 
 // Emoji, ID and title of a section or subsection; `onTitle` runs while the title is typed.
 const head = (item, onTitle) => h("div", { class: "row" }, field("Emoji", emojiPicker(item)), field("ID", bound(item, "id")), field("Titel", bound(item, "title", { onInput: onTitle })));
 
-function sectionEditor(sec, nr) {
+function sectionEditor(sec) {
   const items = sec.items || [];
   return h(
     "div",
     { class: "stack" },
-    head(sec, () => { document.querySelector(".flow-step.is-open .flow-title strong").textContent = label(sec); }),
+    head(sec, () => { document.querySelector(".flow-card.is-open .flow-title strong").textContent = label(sec); }),
     field("Content", richText(sec)),
     card(
       "Subsecties",
       h(
         "div",
         { class: "substeps" },
-        items.map((item, i) => h("div", { class: "substep" }, h("span", { class: "substep-id" }, `${nr}.${i + 1}`), h("div", { class: "stack-sm" }, head(item), field("Content", richText(item))), h("div", { class: "stack-sm" }, tools(items, i, "Subsectie")))),
+        items.map((item) => {
+          const handle = grip();
+          return sortable(handle, h("div", { class: "substep" }, handle, h("div", { class: "stack-sm" }, head(item), field("Content", richText(item))), remove(items, item, "Subsectie")), items, item);
+        }),
         h(
           "button",
           {
@@ -159,46 +178,89 @@ function sectionEditor(sec, nr) {
   );
 }
 
+// Asks the title of a tab; its ID follows from the title.
+async function nameTab(t) {
+  const title = await askText({ title: t.title ? "Tabblad hernoemen" : "Nieuw tabblad", label: "Titel", value: t.title, confirm: "Opslaan", required: true, message: "Bij het woord casus opent de Beleidskompas-pagina het tabblad met de titel Beleidskompas." });
+  if (!title) return false;
+  Object.assign(t, { title, id: title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") });
+  return true;
+}
+
+// Puts a variable at the cursor of the field being edited.
+function insert(text) {
+  const el = document.activeElement;
+  if (el.isContentEditable) document.execCommand("insertText", false, text);
+  else if (el.matches("input, textarea")) {
+    el.setRangeText(text, el.selectionStart, el.selectionEnd, "end");
+    el.dispatchEvent(new Event("input"));
+  }
+}
+
 function render() {
   if (!data.tabs.includes(tab)) tab = data.tabs[0];
-  const select = (t) => (e) => { e.preventDefault(); tab = t; open = null; render(); };
+  const select = (t) => (e) => { e.preventDefault(); if (t !== tab) open = null; tab = t; render(); };
   document.getElementById("sidebar").replaceChildren(
     h("div", { class: "side-title" }, "Handleiding"),
     h(
       "nav",
       { class: "side-group", "aria-label": "Tabbladen" },
-      data.tabs.map((t) => h("a", { href: "#", class: `side-item${t === tab ? " is-active" : ""}`, onClick: select(t) }, icon("file"), h("span", {}, t.title || "Nieuw tabblad"))),
-      h("a", { href: "#", class: "side-item", onClick: (e) => { data.tabs.push({ id: `tab${data.tabs.length + 1}`, title: "Nieuw tabblad", sections: [] }); select(data.tabs.at(-1))(e); } }, icon("plus"), h("span", {}, "Tabblad toevoegen")),
+      data.tabs.map((t) => {
+        const item = h(
+          "a",
+          { href: "#", class: `side-item${t === tab ? " is-active" : ""}`, onClick: select(t) },
+          icon("file"),
+          h("span", {}, t.title),
+          t === tab ? [h("button", { class: "icon-btn", title: "Hernoemen", "aria-label": "Tabblad hernoemen", onClick: async () => { if (await nameTab(t)) render(); } }, icon("pencil", 14)), remove(data.tabs, t, "Tabblad")] : null,
+        );
+        return sortable(item, item, data.tabs, t);
+      }),
+      h("a", { href: "#", class: "side-item", onClick: async (e) => { e.preventDefault(); const t = { sections: [] }; if (await nameTab(t)) { data.tabs.push(t); select(t)(e); } } }, icon("plus"), h("span", {}, "Tabblad toevoegen")),
+    ),
+    h("hr", { class: "side-sep" }),
+    h(
+      "div",
+      { class: "side-group" },
+      h("span", { class: "side-item field-hint" }, "Variabelen: klik om in te voegen op de plek van de cursor"),
+      VARIABLES.map((v) => h("a", { href: "#", class: "side-item", onMousedown: (e) => e.preventDefault(), onClick: (e) => { e.preventDefault(); insert(v); } }, icon("plus"), h("span", {}, v))),
     ),
     h("hr", { class: "side-sep" }),
     h("a", { href: "/dashboard", class: "side-item" }, icon("home"), h("span", {}, "Terug naar dashboard")),
   );
   document.getElementById("toolbar").replaceChildren(...toolbar({ crumbs: [{ label: "Handleiding" }], actions: [h("button", { class: "btn btn-primary", onClick: save }, "Opslaan")] }));
 
-  const tabTools = tools(data.tabs, data.tabs.indexOf(tab), "Tabblad");
-  tabTools[2].disabled = data.tabs.length < 2;
-  const sections = flowList({
-    noun: "Sectie",
-    steps: tab.sections.map((sec, i) => ({ id: i, title: label(sec), sec })),
-    expandedId: open,
-    onToggle: (i) => { open = i; render(); },
-    onMove: (i, delta) => {
-      tab.sections.splice(i + delta, 0, tab.sections.splice(i, 1)[0]);
-      open = open === i ? i + delta : open === i + delta ? i : open;
-      render();
-    },
-    onRemove: (i) => {
-      if (!confirm("Sectie verwijderen?")) return;
-      tab.sections.splice(i, 1);
-      open = null;
-      render();
-    },
-    onAdd: () => {
-      open = tab.sections.push({ id: `sec${tab.sections.length + 1}`, emoji: "", title: "Nieuwe sectie", content: "<h2>Nieuwe sectie</h2><p>Beschrijving hier...</p>", items: [] }) - 1;
-      render();
-    },
-    renderEditor: (step) => sectionEditor(step.sec, step.id + 1),
+  const sections = tab.sections.map((sec) => {
+    const handle = grip();
+    return sortable(
+      handle,
+      h(
+        "div",
+        { class: `flow-card${sec === open ? " is-open" : ""}` },
+        h(
+          "div",
+          { class: "flow-card-head" },
+          handle,
+          h("button", { class: "flow-title", "aria-expanded": String(sec === open), onClick: () => { open = sec === open ? null : sec; render(); } }, h("strong", {}, label(sec))),
+          remove(tab.sections, sec, "Sectie"),
+        ),
+        sec === open ? h("div", { class: "flow-editor" }, sectionEditor(sec)) : null,
+      ),
+      tab.sections,
+      sec,
+    );
   });
+  const addSection = h(
+    "button",
+    {
+      class: "btn btn-secondary",
+      onClick: () => {
+        open = { id: `sec${tab.sections.length + 1}`, emoji: "", title: "Nieuwe sectie", content: "<h2>Nieuwe sectie</h2><p>Beschrijving hier...</p>", items: [] };
+        tab.sections.push(open);
+        render();
+      },
+    },
+    icon("plus", 14),
+    "Sectie toevoegen",
+  );
 
   const body = document.getElementById("body");
   const scrollTop = body.scrollTop;
@@ -208,18 +270,8 @@ function render() {
       "div",
       { class: "stack" },
       card("Algemeen", field("Titel", bound(data, "title")), field("Ondertitel", bound(data, "subtitle"))),
-      card(
-        "Tabblad",
-        h(
-          "div",
-          { class: "row" },
-          field("ID", bound(tab, "id")),
-          field("Titel", bound(tab, "title", { onInput: () => { document.querySelector(".side-item.is-active span").textContent = tab.title; } })),
-          h("div", { class: "flow-tools" }, tabTools),
-        ),
-        h("p", { class: "field-hint" }, "Bij het woord casus opent de Beleidskompas-pagina het tabblad met ID beleidskompas."),
-      ),
       sections,
+      h("div", {}, addSection),
     ),
   );
   body.scrollTop = scrollTop;
