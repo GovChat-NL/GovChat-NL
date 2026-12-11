@@ -71,6 +71,59 @@ function action(label, verb, kind, record, className = "") {
   button.dataset.action = verb; button.dataset.kind = kind; button.dataset.id = record.id;
   button.setAttribute("aria-label", `${label}: ${record.title || record.filename || "tekst"}`); return button;
 }
+// Same pattern as the Transcriptie app: one list of your texts in a sidebar,
+// grouped by day, title + "time · level · size" + a status chip, selected item
+// highlighted, actions on the item itself.
+const dayKey = value => new Date(value).toDateString();
+function dayLabel(value) {
+  const day = new Date(value), today = new Date();
+  const yesterday = new Date(); yesterday.setDate(today.getDate() - 1);
+  if (day.toDateString() === today.toDateString()) return "Vandaag";
+  if (day.toDateString() === yesterday.toDateString()) return "Gisteren";
+  return day.toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
+}
+const time = value => new Date(value).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" });
+function chip(record) {
+  if (record.status === "queued" || record.status === "running") return ["Bezig", "busy"];
+  if (record.status === "failed") return ["Mislukt", "error"];
+  if (record.status === "cancelled") return ["Geannuleerd", "muted"];
+  if (record.resultStatus === "partial") return ["Deels vereenvoudigd", "attention"];
+  if (record.resultStatus === "unchanged") return ["Niet vereenvoudigd", "attention"];
+  if (record.needsReview) return ["Controleren", "attention"];
+  return null;
+}
+function renderTexts(state) {
+  const list = $("history"), query = $("history-search").value.trim().toLowerCase();
+  const records = [...state.history.map(r => ({ ...r, kind: "history" })), ...state.jobs.filter(r => r.status !== "completed").map(r => ({ ...r, kind: "jobs" }))]
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .filter(r => !query || String(r.title || "").toLowerCase().includes(query));
+  const fragment = document.createDocumentFragment();
+  if (!records.length) fragment.append(listItem(!state.listsLoaded ? "Laden…" : state.listError ? "Lijst niet beschikbaar. Vernieuw om opnieuw te proberen." : query ? "Geen teksten gevonden." : "Nog geen teksten. Je vereenvoudigde teksten verschijnen hier.", "list-empty"));
+  let lastDay = "";
+  for (const record of records) {
+    if (dayKey(record.createdAt) !== lastDay) {
+      lastDay = dayKey(record.createdAt);
+      const label = document.createElement("li"); label.className = "group-label"; label.setAttribute("role", "presentation"); label.textContent = dayLabel(record.createdAt);
+      fragment.append(label);
+    }
+    const item = document.createElement("li"); item.className = "text-item";
+    if (controller.state.job?.id === record.id) { item.classList.add("selected"); item.setAttribute("aria-current", "true"); }
+    const open = action(record.title, "open", record.kind, record, "record-open");
+    open.setAttribute("aria-label", `Openen: ${record.title}`);
+    const name = document.createElement("span"); name.className = "record-name"; name.textContent = record.title; open.replaceChildren(name);
+    const meta = document.createElement("span"); meta.className = "record-meta";
+    meta.textContent = [time(record.createdAt), record.level || record.input?.level, record.progress?.totalChunks > 1 ? `${number(record.progress.totalChunks)} delen` : ""].filter(Boolean).join(" · ");
+    open.append(meta);
+    const status = chip(record);
+    if (status) { const badge = document.createElement("span"); badge.className = `chip ${status[1]}`; badge.textContent = status[0]; open.append(badge); }
+    item.append(open);
+    const buttons = document.createElement("div"); buttons.className = "record-buttons";
+    if (record.kind === "history") buttons.append(action("Naam wijzigen", "rename", record.kind, record));
+    buttons.append(action("Verwijderen", "delete", record.kind, record));
+    item.append(buttons); fragment.append(item);
+  }
+  list.replaceChildren(fragment);
+}
 function renderList(id, records, kind, empty) {
   const list = $(id); const fragment = document.createDocumentFragment();
   if (!records.length) fragment.append(listItem(empty, "list-empty"));
@@ -215,7 +268,7 @@ function render(state) {
     }
     $("file").accept = state.config.formats.map(format => "." + format).join(",");
     text("formats", `${state.config.formats.join(", ").toUpperCase()} · max. ${number(state.config.maxUploadBytes / 1024 / 1024)} MB`);
-    text("retention", `Maximaal ${state.config.historyLimit} verwerkingen · ${state.config.retentionDays} dagen vanaf aanmaak.`);
+    text("retention", `Teksten worden ${state.config.retentionDays} dagen bewaard, maximaal ${state.config.historyLimit} stuks.`);
     text("help-retention", `Uploads vervallen na ${state.config.uploadRetentionHours} uur. Teksten en resultaten vervallen ${state.config.retentionDays} dagen na aanmaak, ook als je de naam wijzigt. Maximaal ${state.config.historyLimit} verwerkingen; oude afgeronde items kunnen eerder verdwijnen bij nieuwe verwerkingen.`);
   }
   const error = localError || state.error;
@@ -273,15 +326,13 @@ function render(state) {
     if (result && window.matchMedia("(max-width: 600px)").matches) $("output-title").scrollIntoView({ block: "start" });
     if (result) announce(result.status === "unchanged" ? "De tekst is ongewijzigd. Bekijk de aandachtspunten voor de reden." : result.status === "partial" || result.checks?.factual_equivalence === false ? "Je resultaat is gereed. Er zijn aandachtspunten: lees die voordat je de tekst deelt." : "Je resultaat is gereed en staat in je servergeschiedenis. Controleer de tekst voor je deelt.");
   }
-  const signature = JSON.stringify([state.history, state.jobs, state.uploads, job?.id, state.listsLoaded, state.listError]);
+  const signature = JSON.stringify([state.history, state.jobs, state.uploads, job?.id, state.listsLoaded, state.listError, $("history-search").value]);
   if (signature !== listSignature) {
     listSignature = signature;
     const focused = document.activeElement?.dataset;
     const restore = focused?.action ? { ...focused } : null;
-    renderList("history", state.history, "history", !state.listsLoaded ? "Geschiedenis laden…" : state.listError ? "Lijst niet beschikbaar. Vernieuw om opnieuw te proberen." : "Nog geen resultaten. Je afgeronde teksten verschijnen hier.");
-    const jobs = state.jobs.filter(item => item.status !== "completed");
-    renderList("jobs", jobs, "jobs", "Geen verwerkingen."); show("jobs-section", jobs.length);
-    text("history-count", state.history.length);
+    renderTexts(state);
+    text("history-count", state.history.length + state.jobs.filter(item => item.status !== "completed").length);
     text("history-recent", state.history.length ? `Laatste resultaat: ${state.history[0].title}` : "Je resultaten, verwerkingen en uploads op één plek.");
     renderList("uploads", state.uploads, "uploads", "Nog geen uploads."); text("upload-count", state.uploads.length);
     if (restore) {
@@ -326,6 +377,17 @@ on($("retry"), "click", async () => {
   controller.reset(); render(controller.state); $("form").requestSubmit();
 });
 on($("refresh"), "click", () => controller.refresh());
+on($("history-search"), "input", () => render(controller.state));
+// Mobile: the list is a drawer behind the menu button, as in Transcriptie.
+function setMenu(open) {
+  document.body.classList.toggle("sidebar-open", open); show("scrim", open);
+  $("menu").setAttribute("aria-expanded", String(open));
+  if (open) $("history-search").focus();
+}
+on($("menu"), "click", () => setMenu(!document.body.classList.contains("sidebar-open")));
+on($("scrim"), "click", () => setMenu(false));
+on(document, "keydown", event => { if (event.key === "Escape" && document.body.classList.contains("sidebar-open")) { setMenu(false); $("menu").focus(); } });
+on($("sidebar"), "click", event => { if (event.target.closest('[data-action="open"], #new')) setMenu(false); });
 on($("boot-retry"), "click", () => controller.boot());
 on($("choose"), "click", () => $("file").click());
 async function upload(file) {
@@ -351,7 +413,7 @@ on($("dropzone"), "drop", e => {
 });
 // Prevent the browser navigating to documents dropped outside the upload area.
 on(window, "dragover", e => e.preventDefault()); on(window, "drop", e => e.preventDefault());
-for (const id of ["history", "jobs", "uploads"]) on($(id), "click", async event => {
+for (const id of ["history", "uploads"]) on($(id), "click", async event => {
   const button = event.target.closest("[data-action]"); if (!button || controller.state.pending) return;
   const { action: verb, kind, id: recordId } = button.dataset;
   const record = controller.state[kind].find(item => item.id === recordId); if (!record) return;

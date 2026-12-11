@@ -13,9 +13,24 @@
 <body>
   <a class="skip" href="#source">Direct naar de tekst</a>
   <header class="topbar">
-    <div class="brand"><a class="brand-chat" href="/c/new"><span class="brand-mark" aria-hidden="true">G</span> GovChat-NL</a><span class="brand-divider" aria-hidden="true">/</span><span aria-current="page">Versimpelaar</span></div>
-    <nav aria-label="Appnavigatie"><span data-govchat-launcher-mount="versimpelaar"></span><button id="theme" type="button" aria-label="Donkere modus" aria-pressed="false">◐ <span>Thema</span></button><button id="help" type="button">Hulp</button></nav>
+    <div class="brand"><button id="menu" class="icon-button menu-button" type="button" aria-label="Mijn teksten tonen" aria-expanded="false" aria-controls="sidebar">☰</button><a class="brand-chat" href="/c/new"><span class="brand-mark" aria-hidden="true">G</span> GovChat-NL</a><span class="brand-divider" aria-hidden="true">/</span><span aria-current="page">Versimpelaar</span></div>
+    <nav aria-label="Appnavigatie"><span data-govchat-launcher-mount="versimpelaar"></span><button id="help" type="button">? <span>Hulp</span></button><button id="theme" class="icon-button" type="button" aria-label="Donkere modus" aria-pressed="false">◐</button></nav>
   </header>
+  <div class="shell">
+  <aside id="sidebar" class="sidebar" aria-label="Mijn teksten">
+    <button id="new" class="primary new-button" type="button">+ Nieuwe tekst</button>
+    <label class="sr-only" for="history-search">Zoek in je teksten</label><input id="history-search" class="history-search" type="search" placeholder="Zoek in titels…" autocomplete="off">
+    <section id="history-section" class="history-section" aria-labelledby="history-title">
+      <div class="sidebar-head"><h2 id="history-title">Mijn teksten <span id="history-count" class="count-pill">0</span></h2><button id="refresh" class="icon-button" type="button" aria-label="Lijst vernieuwen">↻</button></div>
+      <div id="list-error" class="notice error" role="alert" hidden></div>
+      <ul id="history" class="record-list"><li class="list-empty">Laden…</li></ul>
+      <div id="jobs-section" hidden><ul id="jobs" class="record-list"></ul></div>
+      <details class="uploads-section"><summary>Mijn uploads <span id="upload-count">0</span></summary><p class="hint">Alleen uitgelezen tekst wordt bewaard, niet het oorspronkelijke bestand. Verwijderen wist geen tekst uit bestaande verwerkingen.</p><ul id="uploads" class="record-list"></ul></details>
+      <p id="retention" class="sidebar-foot">Teksten worden op de server bewaard.</p>
+      <span id="history-recent" hidden></span>
+    </section>
+  </aside>
+  <div id="scrim" class="scrim" hidden></div>
   <main class="app">
     <section class="intro" aria-labelledby="title"><div><h1 id="title">Versimpelaar</h1><p class="intro-text">Maak je tekst duidelijker op B1- of B2-niveau.</p></div></section>
     <div id="error" class="notice error" role="alert" hidden></div>
@@ -24,7 +39,6 @@
     <div class="layout">
       <section id="workspace" class="workspace" aria-label="Tekst vereenvoudigen">
         <form id="form">
-          <div class="workspace-head"><button id="new" class="secondary" type="button">Nieuwe tekst</button></div>
 
           <div class="actionbar"><fieldset id="levels" disabled><legend>Taalniveau</legend><div class="level-options"><label class="level"><input type="radio" name="level" value="B1" checked><span class="level-text"><strong>B1 <em class="tag">aanbevolen</em></strong><span>Voor inwoners: korte zinnen, alledaagse woorden</span></span></label><label class="level"><input type="radio" name="level" value="B2"><span class="level-text"><strong>B2</strong><span>Voor professionals: meer nuance, vaktaal met uitleg</span></span></label></div></fieldset><div class="run-wrap"><button id="run" class="primary" type="submit" disabled>Vereenvoudigen</button><span class="kbd-hint" aria-hidden="true">of Ctrl + Enter</span></div><p id="action-hint" class="sr-only">Je resultaat wordt automatisch in je servergeschiedenis bewaard.</p></div>
           <div class="comparison">
@@ -57,13 +71,9 @@
       </section>
 
     </div>
-    <section class="history-region" aria-label="Geschiedenis">
-      <details id="history-section"><summary>Geschiedenis <span id="history-count" class="badge">0</span><span id="history-recent" class="history-recent">Je resultaten, verwerkingen en uploads op één plek.</span></summary>
-        <div class="history-content"><div class="sidebar-head"><h2 id="history-title">Opgeslagen teksten</h2><button id="refresh" class="icon-button" type="button" aria-label="Geschiedenis en bestanden vernieuwen">↻</button></div><p id="retention" class="hint">Geschiedenis wordt op de server bewaard.</p><div id="list-error" class="notice error" role="alert" hidden></div><h3 class="list-heading">Eerdere resultaten</h3><ul id="history" class="record-list"><li class="list-empty">Geschiedenis laden…</li></ul><div id="jobs-section" hidden><h3 class="list-heading">Verwerkingen</h3><ul id="jobs" class="record-list"></ul></div><details class="uploads-section"><summary>Mijn uploads <span id="upload-count">0</span></summary><p class="hint">Alleen uitgelezen tekst wordt bewaard, niet het oorspronkelijke bestand. Verwijderen wist geen tekst uit bestaande verwerkingen.</p><ul id="uploads" class="record-list"></ul></details></div>
-      </details>
-    </section>
     <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
   </main>
+  </div>
   <dialog id="help-dialog" aria-labelledby="help-title"><div class="dialog-head"><h2 id="help-title">Duidelijke taal, bewust gebruik</h2><button data-close class="icon-button" type="button" aria-label="Uitleg sluiten">✕</button></div><div class="help-content"><h3>Wat doen B1 en B2?</h3><p><strong>B1</strong> richt zich op korte zinnen en veelgebruikte woorden. Dit helpt veel lezers, maar is niet voor iedereen eenvoudig genoeg. <strong>B2</strong> biedt meer ruimte voor nuance en uitgebreidere uitleg. Kies het niveau dat past bij je lezers, niet bij de status van je document.</p><h3>AI is een hulpmiddel, geen beoordelaar</h3><p>AI voorspelt taal en kan fouten maken, informatie weglaten of de betekenis veranderen. De tekst wordt automatisch op onder meer feiten, cijfers, termen en wetsverwijzingen gecontroleerd. Ook die controle gebruikt AI en kan fouten missen. Het resultaat is geen gecertificeerde B1- of B2-beoordeling. Test belangrijke communicatie met echte lezers en laat juridische teksten door een deskundige beoordelen.</p><h3>Van document naar tekst</h3><p>Upload PDF, DOCX, DOC, TXT of RTF. We gebruiken dezelfde beveiligde tekstextractie als GovChat-uploads. Opmaak, tabellen en scans kunnen minder goed worden gelezen. Controleer en verbeter de uitgelezen tekst vóór je begint. Je bewerkte tekst wordt gebruikt, niet de oude uploadversie.</p><h3>Voortgang en annuleren</h3><p>De tekst wordt in delen verwerkt. De teller stijgt pas als een deel is herschreven én gecontroleerd. Dat kan minuten duren. Annuleren voorkomt dat deze verwerking later een resultaat opslaat, maar stopt niet gegarandeerd de verwerking bij de externe AI-dienst. Bij verbindingsverlies haal je eerst de status opnieuw op; opnieuw proberen start een nieuwe verwerking.</p><h3>Jouw teksten en privacy</h3><p id="help-retention">Teksten en resultaten worden voor je account op de server bewaard.</p><p>Documentinhoud en aangepaste termen worden niet in browseropslag bewaard. Sluiten verwijdert je niet-opgeslagen bewerkingen, maar stopt een serververwerking niet. Verwijder uploads en verwerkingen apart. Back-ups en logs van beheerders of AI-aanbieders kunnen andere bewaartermijnen hebben. Gebruik alleen informatie die je volgens het beleid van je organisatie mag verwerken.</p></div><button data-close class="primary" type="button">Begrepen</button></dialog>
   <dialog id="confirm-dialog" aria-labelledby="confirm-title"><div class="dialog-head"><h2 id="confirm-title"></h2><button data-close class="icon-button" type="button" aria-label="Dialoog sluiten">✕</button></div><p id="confirm-message"></p><label id="rename-label" for="rename-value" hidden>Naam van de tekst</label><input id="rename-value" type="text" maxlength="160" hidden><p id="dialog-error" class="notice error" role="alert" hidden></p><div class="dialog-actions"><button data-close class="secondary" type="button">Terug</button><button id="confirm-ok" class="primary" type="button">Bevestigen</button></div></dialog>
 </body>
