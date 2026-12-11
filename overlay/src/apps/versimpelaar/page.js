@@ -80,6 +80,14 @@ function renderList(id, records, kind, empty) {
   }
   list.replaceChildren(fragment);
 }
+// Honest status labels: "partial" means some parts kept the original text;
+// a doubtful independent check is surfaced, never hidden.
+function resultLabel(result) {
+  if (!result) return "";
+  if (result.status === "unchanged") return "Niet vereenvoudigd";
+  if (result.status === "partial") return "Deels vereenvoudigd";
+  return result.checks?.factual_equivalence === false ? "Vereenvoudigd · controleer aandachtspunten" : "Vereenvoudigd";
+}
 function formValid(state) {
   try { parseTerms($("terms").value); } catch { return false; }
   return Boolean(state.config && $("source").value.trim() && $("source").value.length <= state.config.maxCharacters && !state.pending && !isActive(state.job));
@@ -129,7 +137,7 @@ function render(state) {
     $("progress-bar").value = progress.percent || 0;
   }
   if (job?.status === "failed" || job?.status === "cancelled") {
-    text("terminal-title", job.status === "failed" ? "Niet veilig afgerond" : "Verwerking geannuleerd");
+    text("terminal-title", job.status === "failed" ? "Vereenvoudigen is niet gelukt" : "Verwerking geannuleerd");
     text("terminal-detail", job.status === "failed" ? errorMessage(job.error) : "Er is geen resultaat opgeslagen. De externe AI-dienst is niet gegarandeerd gestopt. Opnieuw proberen start een nieuwe verwerking.");
   }
   const nextResult = JSON.stringify(result);
@@ -137,10 +145,11 @@ function render(state) {
     resultSignature = nextResult; text("copy", "Kopieer tekst");
     text("output", result?.text || ""); text("result-level", result?.level || "");
     text("output-count", `${number(result?.text?.length)} tekens`);
-    text("result-status", result?.status === "unchanged" ? "Niet vereenvoudigd" : "Vereenvoudigd");
+    text("result-status", resultLabel(result));
+    $("result-status").dataset.tone = !result ? "" : result.status === "simplified" && result.checks?.factual_equivalence !== false ? "ok" : "attention";
     $("changes").replaceChildren(...(result?.changes?.length ? result.changes : ["Geen wijzigingen gemeld."]).map(value => listItem(value)));
     $("warnings").replaceChildren(...(result?.warnings?.length ? result.warnings : ["Geen aanvullende aandachtspunten gemeld. Controleer de tekst altijd zelf."]).map(value => listItem(value)));
-    if (result) announce(result.status === "unchanged" ? "De tekst is ongewijzigd. Er is geen vereenvoudiging uitgevoerd." : "Je resultaat is gereed en staat in je servergeschiedenis. Controleer de tekst voor je deelt.");
+    if (result) announce(result.status === "unchanged" ? "De tekst is ongewijzigd. Bekijk de aandachtspunten voor de reden." : result.status === "partial" || result.checks?.factual_equivalence === false ? "Je resultaat is gereed. Er zijn aandachtspunten: lees die voordat je de tekst deelt." : "Je resultaat is gereed en staat in je servergeschiedenis. Controleer de tekst voor je deelt.");
   }
   const signature = JSON.stringify([state.history, state.jobs, state.uploads, job?.id, state.listsLoaded, state.listError]);
   if (signature !== listSignature) {

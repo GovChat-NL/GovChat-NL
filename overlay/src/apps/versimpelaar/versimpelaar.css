@@ -86,6 +86,8 @@ legend { font-weight:600; margin-bottom:10px; font-size:13px; }
 .empty p { font-size:12px; max-width:260px; }
 .output { margin:0; padding:0 20px 24px; min-height:180px; max-height:480px; overflow:auto; flex:1; white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; line-height:1.8; }
 .badge { color:var(--accent); background:var(--soft); padding:3px 8px; border-radius:5px; font-size:10px; font-weight:650; }
+.badge[data-tone="attention"] { color:#7a4b00; background:#fff3d6; }
+.dark .badge[data-tone="attention"] { color:#ffd58a; background:#3d2e10; }
 .result-actions { flex-wrap:wrap; }
 .result-actions .count { margin-right:auto; }
 .actionbar { padding:12px 20px; display:flex; align-items:center; justify-content:flex-start; gap:18px; }

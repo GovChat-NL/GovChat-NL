@@ -137,7 +137,7 @@ const server = http.createServer(async(req,res)=>{
     mode='hold';pollFailure=1;await page.locator('#source').fill(source);await page.locator('#run').click();await visible('resume');assert.match(await page.locator('#progress-title').textContent(),/niet bereikbaar/);
     const pollsBefore=polls;await page.waitForTimeout(1800);assert.equal(polls,pollsBefore);await page.locator('#resume').click();await page.waitForFunction(()=>document.getElementById('progress-title').textContent==='Wordt verwerkt');
     await page.locator('#cancel').click();await confirm();await visible('terminal');assert.match(await page.locator('#terminal-title').textContent(),/geannuleerd/);assert.equal(await page.locator('#output').isVisible(),false);
-    mode='failure';await page.locator('#retry').click();await confirm();await visible('terminal');await page.waitForFunction(()=>document.getElementById('terminal-title').textContent==='Niet veilig afgerond');assert.match(await page.locator('#terminal-detail').textContent(),/opnieuw gestart/);
+    mode='failure';await page.locator('#retry').click();await confirm();await visible('terminal');await page.waitForFunction(()=>document.getElementById('terminal-title').textContent==='Vereenvoudigen is niet gelukt');assert.match(await page.locator('#terminal-detail').textContent(),/opnieuw gestart/);
     await page.setViewportSize({width:390,height:844});await page.screenshot({path:path.join(out,'mobile-light-failure.png'),fullPage:true});
     await fresh();await page.locator('.terms').evaluate(el=>el.open=false);await page.screenshot({path:path.join(out,'mobile-light-empty.png'),fullPage:true});
     assert.ok(await page.locator('#source').evaluate(el=>el.getBoundingClientRect().height<=280));

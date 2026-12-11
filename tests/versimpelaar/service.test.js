@@ -137,3 +137,26 @@ test('raw and normalized extraction limits never truncate; error reasons are all
   const { service } = setup(t, { fetchImpl: async () => { throw new DOMException('secret', 'TimeoutError'); } });
   await assert.rejects(service.upload('alice', Buffer.from('x'), 'a.pdf', 'application/pdf'), { status: 504, code: 'EXTRACTION_TIMEOUT' });
 });
+test('a failing chunk is retried once and then kept original; the document is still delivered as partial', async t => {
+  const calls = new Map();
+  const { service } = setup(t, { env: { VERSIMPELAAR_CHUNK_CHARS: '500' }, fetchImpl: async (url, init) => {
+    const body = JSON.parse(init.body); calls.set(body.text, (calls.get(body.text) || 0) + 1);
+    if (body.text.startsWith('Moeilijk')) return Response.json({ ok: false, error: { code: 'FACT_CHECK_FAILED', message: 'x' } }, { status: 502 });
+    return Response.json({ ...response('Makkelijk.'), status: 'simplified', warnings: [] });
+  } });
+  const text = 'Eenvoudig deel. '.repeat(20).trim() + '\n\n' + 'Moeilijk deel. '.repeat(20).trim();
+  const job = service.createJob('alice', { text });
+  await wait(() => ['completed', 'failed'].includes(service.getJob('alice', job.id).status));
+  const done = service.getJob('alice', job.id);
+  assert.equal(done.status, 'completed'); assert.equal(done.result.status, 'partial');
+  assert.ok(done.result.text.endsWith('Moeilijk deel. '.repeat(20).trim()));
+  assert.ok(done.result.warnings.some(w => /Deel 2: .*ongewijzigd/.test(w)));
+  assert.deepEqual(done.result.chunk_report.map(r => r.outcome), ['verified', 'original']);
+  assert.equal(calls.get('Moeilijk deel. '.repeat(20).trim()), 2);
+});
+test('a total outage still fails the job with a clear code', async t => {
+  const { service } = setup(t, { fetchImpl: async () => { throw new TypeError('fetch failed'); } });
+  const job = service.createJob('alice', { text: 'Tekst.' });
+  await wait(() => service.getJob('alice', job.id).status === 'failed');
+  assert.equal(service.getJob('alice', job.id).error.code, 'WORKFLOW_UNAVAILABLE');
+});

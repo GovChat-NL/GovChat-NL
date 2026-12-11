@@ -10,21 +10,36 @@ try {
   if (!key) { const e = new Error(); e.code = 'MODEL_NOT_CONFIGURED'; throw e; }
   const base = String($env.LITELLM_URL || 'http://litellm:4000').replace(/\\/$/, '').replace(/\\/v1$/, '');
   const model = String($env.VERSIMPELAAR_MODEL || 'govchat-versimpelaar');
-  const complete = async messages => {
-    const response = await this.helpers.httpRequest({ method: 'POST', url: base + '/v1/chat/completions',
-      headers: { Authorization: 'Bearer ' + key }, body: { model, messages, response_format: {type:'json_object'}, max_completion_tokens: 8000 }, json: true, timeout: 90000 });
-    const choice = response?.choices?.[0];
-    if (!choice || choice.finish_reason !== 'stop' || typeof choice.message?.content !== 'string' || choice.message.content.length > 30000) {
-      const e = new Error(); e.code = 'INVALID_MODEL_OUTPUT'; throw e;
+  const filtered = text => /content[_ ]?filter|content management policy|ResponsibleAIPolicyViolation|jailbreak|prompt shield/i.test(text || '');
+  const error = code => { const e = new Error(); e.code = code; return e; };
+  const complete = async (messages, meta = {}) => {
+    let response;
+    for (let transient = 0; ; transient++) {
+      try {
+        response = await this.helpers.httpRequest({ method: 'POST', url: base + '/v1/chat/completions',
+          headers: { Authorization: 'Bearer ' + key }, body: { model, messages, response_format: {type:'json_object'}, max_completion_tokens: meta.attempt > 1 ? 24000 : 16000 }, json: true, timeout: 120000 });
+        break;
+      } catch (e) {
+        const detail = [e?.message, e?.description, (() => { try { return JSON.stringify(e?.response?.data ?? e?.response?.body ?? e?.cause?.response?.data ?? ''); } catch { return ''; } })()].join(' ');
+        if (filtered(detail)) throw error('CONTENT_FILTERED');
+        const status = Number(e?.httpCode || e?.response?.status || e?.statusCode || 0);
+        if (transient < 2 && (!status || status === 408 || status === 429 || status >= 500)) { if (typeof setTimeout === 'function') await new Promise(r => setTimeout(r, 2000 * (transient + 1))); continue; }
+        throw error('MODEL_UNAVAILABLE');
+      }
     }
+    const choice = response?.choices?.[0];
+    if (choice?.finish_reason === 'content_filter') throw error('CONTENT_FILTERED');
+    if (typeof choice?.message?.refusal === 'string' && choice.message.refusal) throw error('MODEL_REFUSED');
+    if (!choice || choice.finish_reason !== 'stop' || typeof choice.message?.content !== 'string' || choice.message.content.length > 60000) throw error('INVALID_MODEL_OUTPUT');
     return choice.message.content;
   };
-  const result = await core.simplify($json.request, complete);
+  const policy = String($env.VERSIMPELAAR_UNVERIFIED_POLICY || 'review').trim() === 'original' ? 'original' : 'review';
+  const result = await core.simplify($json.request, complete, { maxAttempts: 3, timeBudgetMs: 480000, unverifiedPolicy: policy });
   return [{json: {...result, httpCode:200}}];
 } catch (e) {
-  const allowed = ['INVALID_INPUT','INPUT_TOO_LARGE','SENTENCE_TOO_LONG','TOO_MANY_CHUNKS','INVALID_MODEL_OUTPUT','FACT_CHECK_FAILED','MODEL_NOT_CONFIGURED'];
+  const allowed = ['INVALID_INPUT','INPUT_TOO_LARGE','SENTENCE_TOO_LONG','TOO_MANY_CHUNKS','INVALID_MODEL_OUTPUT','FACT_CHECK_FAILED','MODEL_NOT_CONFIGURED','MODEL_UNAVAILABLE'];
   const code = allowed.includes(e.code) ? e.code : 'MODEL_UNAVAILABLE';
-  return [{json:{ok:false,error:{code,message:'Vereenvoudiging mislukt; er is geen geverifieerd resultaat.'},httpCode:['INVALID_INPUT','SENTENCE_TOO_LONG','TOO_MANY_CHUNKS'].includes(code)?400:code==='INPUT_TOO_LARGE'?413:502}}];
+  return [{json:{ok:false,error:{code,message:'Vereenvoudiging mislukt; er is geen resultaat.'},httpCode:['INVALID_INPUT','SENTENCE_TOO_LONG','TOO_MANY_CHUNKS'].includes(code)?400:code==='INPUT_TOO_LARGE'?413:502}}];
 }`;
 }
 function workflow() {

@@ -28,7 +28,7 @@ function configuration(env) {
     retentionDays: bounded(env, 'VERSIMPELAAR_RETENTION_DAYS', 30, 1, 365),
     historyLimit: bounded(env, 'VERSIMPELAAR_HISTORY_LIMIT', 50, 1, 100),
     concurrency: bounded(env, 'VERSIMPELAAR_CONCURRENCY', 2, 1, 8),
-    timeoutMs: bounded(env, 'VERSIMPELAAR_WEBHOOK_TIMEOUT_MS', 240000, 1000, 600000),
+    timeoutMs: bounded(env, 'VERSIMPELAAR_WEBHOOK_TIMEOUT_MS', 570000, 1000, 600000),
     extractionTimeoutMs: bounded(env, 'VERSIMPELAAR_EXTRACTION_TIMEOUT_MS', 280000, 1000, 300000),
     webhookUrl: env.VERSIMPELAAR_WEBHOOK_URL || 'http://n8n:5678/webhook/versimpelaar',
     webhookToken: env.VERSIMPELAAR_WEBHOOK_TOKEN || env.N8N_WEBHOOK_TOKEN || '',
@@ -114,7 +114,7 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
     });
     const data = await limitedJSON(response, config.chunkChars * 32 + 65536);
     if (!response.ok || data.ok === false) {
-      const known = ['FACT_CHECK_FAILED', 'INVALID_MODEL_OUTPUT', 'SENTENCE_TOO_LONG', 'TOO_MANY_CHUNKS'];
+      const known = ['FACT_CHECK_FAILED', 'INVALID_MODEL_OUTPUT', 'SENTENCE_TOO_LONG', 'TOO_MANY_CHUNKS', 'MODEL_UNAVAILABLE'];
       error(502, known.includes(data.error?.code) ? data.error.code : 'WORKFLOW_FAILED', 'De vereenvoudiging is mislukt; de oorspronkelijke tekst is niet als resultaat opgeslagen.');
     }
     return core.result(data, request.text, request.level, request.preserved_words);
@@ -126,29 +126,40 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
     record.status = 'running'; record.updatedAt = now(); persist();
     try {
       const pieces = core.chunk(record.input.text, config.chunkChars);
-      const outputs = [];
+      const outputs = []; let failures = 0, lastError = null;
       for (let i = 0; i < pieces.length; i++) {
         controller.signal.throwIfAborted();
-        const output = await invoke({ ...record.input, text: pieces[i].trim() }, controller.signal);
+        const source = pieces[i].trim();
+        let output = null;
+        // One automatic retry per chunk for transient failures. A chunk that
+        // still fails keeps its original text, so the document is always
+        // delivered; only a total outage fails the job.
+        for (let attempt = 1; attempt <= 2 && !output; attempt++) {
+          try { output = await invoke({ ...record.input, text: source }, controller.signal); }
+          catch (e) {
+            if (controller.signal.aborted || ['WORKFLOW_NOT_CONFIGURED'].includes(e.code)) throw e;
+            lastError = e;
+          }
+        }
         controller.signal.throwIfAborted();
         if (!records.includes(record) || record.status !== 'running') return;
+        if (!output) {
+          failures++;
+          output = { text: source, changes: [], warnings: [`${pieces.length > 1 ? `Deel ${i + 1}: ` : ''}Dit deel is ongewijzigd overgenomen uit de bron, omdat de vereenvoudigingsdienst geen bruikbaar antwoord gaf.`], chunk_report: [{ outcome: 'original', attempts: 2, reason: lastError?.code || 'WORKFLOW_FAILED' }] };
+        }
         outputs.push(output);
         record.progress = { completedChunks: i + 1, totalChunks: pieces.length, percent: Math.round((i + 1) / pieces.length * 100) };
         record.updatedAt = now(); persist();
       }
-      const text = core.join(pieces, outputs.map(o => o.text));
-      const result = {
-        ok: true, text, level: record.input.level, status: text === record.input.text ? 'unchanged' : 'simplified', chunks: pieces.length,
-        changes: [...new Set(outputs.flatMap(o => o.changes))], warnings: [...new Set(outputs.flatMap(o => o.warnings))],
-        checks: { numbers: true, terminology: true, legal_references: true, factual_equivalence: true },
-      };
+      if (failures === pieces.length) throw lastError || Object.assign(new Error('failed'), { code: 'WORKFLOW_FAILED' });
+      const result = core.combine(pieces, outputs, record.input.level);
       core.result(result, record.input.text, record.input.level, record.input.preserved_words);
       record.result = result; record.status = 'completed'; record.updatedAt = now(); persist();
     } catch (e) {
       if (records.includes(record) && record.status !== 'cancelled') {
         record.status = 'failed'; record.updatedAt = now();
-        const codes = ['FACT_CHECK_FAILED', 'INVALID_MODEL_OUTPUT', 'INVALID_WORKFLOW_OUTPUT', 'WORKFLOW_NOT_CONFIGURED', 'WORKFLOW_FAILED', 'UPSTREAM_RESPONSE_TOO_LARGE', 'INVALID_UPSTREAM_JSON'];
-        record.error = { code: codes.includes(e.code) ? e.code : e.name === 'TimeoutError' ? 'WORKFLOW_TIMEOUT' : 'WORKFLOW_UNAVAILABLE', message: 'De tekst kon niet veilig worden vereenvoudigd. Probeer het opnieuw of neem contact op met de beheerder.' };
+        const codes = ['FACT_CHECK_FAILED', 'INVALID_MODEL_OUTPUT', 'INVALID_WORKFLOW_OUTPUT', 'WORKFLOW_NOT_CONFIGURED', 'WORKFLOW_FAILED', 'UPSTREAM_RESPONSE_TOO_LARGE', 'INVALID_UPSTREAM_JSON', 'MODEL_UNAVAILABLE'];
+        record.error = { code: codes.includes(e.code) ? e.code : e.name === 'TimeoutError' ? 'WORKFLOW_TIMEOUT' : 'WORKFLOW_UNAVAILABLE', message: 'De vereenvoudigingsdienst was niet bereikbaar. Probeer het later opnieuw of neem contact op met de beheerder.' };
         persist();
       }
     } finally { controllers.delete(id); }
