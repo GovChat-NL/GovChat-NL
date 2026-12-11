@@ -194,157 +194,146 @@
 
 /* --- Overview of the cases ------------------------------------------------ */
 
+/* A plain list: one row per case, a hairline between the rows. */
 .gc-bk-overview {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 20px;
-  background: #f3f7fb;
+  padding: 12px 20px;
+  background: #fff;
+}
+
+/* The head and every row share their columns: arrow, star, name, date, and
+   the blocks of the steps. */
+.gc-bk-overview-head,
+.gc-bk-case {
+  display: grid;
+  grid-template-columns: 18px 20px minmax(0, 1fr) auto minmax(240px, 45%);
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 8px;
 }
 
 .gc-bk-overview-head {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 14px;
-}
-
-.gc-bk-overview-head h3 {
-  margin: 0;
-  font-size: 15px;
+  margin-bottom: 4px;
 }
 
 .gc-bk-overview-head button {
-  margin-left: auto;
-  padding: 7px 12px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #fff;
-  background: #15803d;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.gc-bk-overview-head button:hover {
-  background: #166534;
-}
-
-/* What the colours of the blocks mean. */
-.gc-bk-case-legend {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  color: #6b7280;
-}
-
-.gc-bk-case-legend i {
-  width: 10px;
-  height: 10px;
-  margin-left: 8px;
-  border-radius: 3px;
-}
-
-.gc-bk-cases {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.gc-bk-cases-note {
-  margin: 0;
-  font-size: 12px;
-  color: #6b7280;
+  grid-column: 1 / 5;
+  justify-self: start;
 }
 
 .gc-bk-case {
-  padding: 12px 14px;
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  cursor: pointer;
+  border-top: 1px solid #ececf0;
+  border-radius: 6px;
 }
 
 .gc-bk-case:hover {
-  border-color: #bfd4ff;
+  background: #f5f5f7;
 }
 
-.gc-bk-case.is-active {
-  border-color: #2563eb;
+.gc-bk-case.is-active .gc-bk-case-title {
+  font-weight: 600;
 }
 
-.gc-bk-case-title {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  width: 100%;
+.gc-bk-case button {
   padding: 0;
   font: inherit;
-  font-size: 14px;
-  text-align: left;
-  color: #0f172a;
   background: none;
   border: none;
   cursor: pointer;
 }
 
-.gc-bk-case-title span {
-  font-size: 11px;
-  color: #6b7280;
-}
-
-/* Per step a line with a block for every substep. The steps stand next to
-   each other and wrap on a narrow screen. */
-.gc-bk-case-steps {
+.gc-bk-case-arrow,
+.gc-bk-case-star {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 8px 18px;
-  margin-top: 10px;
+  place-items: center;
+  color: #aeaeb2;
 }
 
-.gc-bk-case-step {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  font-weight: 600;
+.gc-bk-case-arrow svg {
+  transition: transform 0.15s ease;
+}
+
+.gc-bk-case-arrow[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+/* The star of a case without one shows while the pointer is on the row. */
+.gc-bk-case-star svg {
+  fill: none;
+}
+
+.gc-bk-case-star[aria-pressed="false"] {
+  opacity: 0;
+}
+
+.gc-bk-case:hover .gc-bk-case-star,
+.gc-bk-case-star:focus-visible {
+  opacity: 1;
+}
+
+.gc-bk-case-star[aria-pressed="true"] {
+  color: #ff9f0a;
+}
+
+.gc-bk-case-star[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+.gc-bk-case .gc-bk-case-title {
+  overflow: hidden;
+  font-size: 13px;
+  text-align: left;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  color: #6b7280;
+  color: #1d1d1f;
 }
 
-.gc-bk-case-blocks {
+.gc-bk-case-date,
+.gc-bk-cases-note,
+.gc-bk-overview-head .gc-bk-case-steps {
+  font-size: 11px;
+  color: #86868b;
+}
+
+.gc-bk-cases-note {
+  margin: 0;
+  padding: 10px 8px;
+}
+
+/* Per step a group, as wide as its number of substeps, with a block for
+   every substep. */
+.gc-bk-case-steps {
   display: flex;
-  flex: 1;
-  gap: 3px;
+  gap: 12px;
+  margin-left: 14px;
+  white-space: nowrap;
 }
 
-.gc-bk-case-block {
+.gc-bk-case-steps > div {
+  display: flex;
+  gap: 2px;
+}
+
+.gc-bk-case .gc-bk-case-block {
   flex: 1;
-  height: 10px;
-  padding: 0;
-  border: none;
+  height: 6px;
+  background: #e5e5ea;
   border-radius: 3px;
-  cursor: pointer;
 }
 
-.gc-bk-case-block,
-.gc-bk-case-legend i {
-  background: #e5e7eb;
+.gc-bk-case .gc-bk-case-block.is-yes {
+  background: #34c759;
 }
 
-.gc-bk-case-block.is-yes,
-.gc-bk-case-legend .is-yes {
-  background: #22c55e;
-}
-
-.gc-bk-case-block.is-unclear,
-.gc-bk-case-legend .is-unclear {
-  background: #facc15;
+.gc-bk-case .gc-bk-case-block.is-unclear {
+  background: #ffcc00;
 }
 
 .gc-bk-case-block:hover {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #0a84ff;
   outline-offset: 1px;
 }
 
@@ -353,28 +342,19 @@
 }
 
 .dark .gc-bk-case {
-  background: #111827;
-  border-color: #374151;
+  border-top-color: #1f2937;
 }
 
 .dark .gc-bk-case:hover {
-  border-color: #1d4ed8;
+  background: #111827;
 }
 
 .dark .gc-bk-case-title {
-  color: #f9fafb;
+  color: #f5f5f7;
 }
 
-.dark .gc-bk-case-legend,
-.dark .gc-bk-case-step,
-.dark .gc-bk-case-title span,
-.dark .gc-bk-cases-note {
-  color: #9ca3af;
-}
-
-.dark .gc-bk-case-block:not(.is-yes, .is-unclear),
-.dark .gc-bk-case-legend i:not(.is-yes, .is-unclear) {
-  background: #374151;
+.dark .gc-bk-case .gc-bk-case-block:not(.is-yes, .is-unclear) {
+  background: #3a3a3c;
 }
 
 /* --- Cards --------------------------------------------------------------- */

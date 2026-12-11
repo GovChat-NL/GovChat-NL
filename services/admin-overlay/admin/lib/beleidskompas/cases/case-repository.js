@@ -124,6 +124,12 @@ function createCaseRepository(query) {
     await query("UPDATE cases SET title = $2 WHERE id = $1", [id, String(title || "").trim() || null]);
   }
 
+  /** Stars a case or takes its star away. The time the case was last worked on stays as it is. */
+  async function setStarred({ caseId, userId, starred }) {
+    const { id } = await requireOwnedCase(requireText(caseId, "case id"), requireText(userId, "user id"));
+    await query("UPDATE cases SET starred = $2 WHERE id = $1", [id, Boolean(starred)]);
+  }
+
   /** The state of a case: the case row, the newest case text, the newest
    *  report per substep and the conversation (the last `maxTurns` turns, in
    *  order). Null when there is no such case for this user. */
@@ -170,7 +176,8 @@ function createCaseRepository(query) {
     };
   }
 
-  /** The cases of a user, newest first. Each case has the template version
+  /** The cases of a user: the starred ones first, and then the one that was
+   *  worked on last first. Each case has the template version
    *  it started on and, for every substep with a report, how far that
    *  report is: `{ progress, behind }`. `progress` is the percentage in the
    *  line "Voortgang: N%" of the newest report, or null without that line;
@@ -179,18 +186,18 @@ function createCaseRepository(query) {
     const owner = requireText(userId, "user id");
     const max = Math.max(1, Math.min(200, Number.parseInt(String(limit || 20), 10) || 20));
     const { rows } = await query(
-      `SELECT id, title, created_at, updated_at, template_version_id,
+      `SELECT id, title, created_at, updated_at, starred, template_version_id,
               (SELECT json_object_agg(substep_id, json_build_object('progress', progress, 'behind', behind)) FROM (
                  SELECT DISTINCT ON (substep_id) substep_id, substring(text from '(?in)^\\**Voortgang:?\\**\\s*(\\d{1,3})\\s*%') AS progress, ${BEHIND} AS behind
                  FROM reports r WHERE r.case_id = cases.id ORDER BY substep_id, version DESC
                ) newest) AS reports
-       FROM cases WHERE user_id = $1 ORDER BY updated_at DESC LIMIT $2`,
+       FROM cases WHERE user_id = $1 ORDER BY starred DESC, updated_at DESC LIMIT $2`,
       [owner, max],
     );
-    return rows.map((r) => ({ id: r.id, title: r.title || null, created_at: r.created_at, updated_at: r.updated_at, template_version_id: r.template_version_id ?? null, reports: r.reports || {} }));
+    return rows.map((r) => ({ id: r.id, title: r.title || null, created_at: r.created_at, updated_at: r.updated_at, starred: Boolean(r.starred), template_version_id: r.template_version_id ?? null, reports: r.reports || {} }));
   }
 
-  return { ensureCase, setCaseText, addReport, addTurn, setTitle, getState, listCases };
+  return { ensureCase, setCaseText, addReport, addTurn, setTitle, setStarred, getState, listCases };
 }
 
 module.exports = { createCaseRepository };

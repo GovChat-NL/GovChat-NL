@@ -76,6 +76,14 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     assert.deepEqual(first.reports, { "1.1": { progress: null, behind: true }, "1.2": { progress: null, behind: false } });
     assert.deepEqual(second.reports, { "2.1": { progress: "90", behind: false } });
 
+    // A starred case stands above the others, whenever it was last worked on; another user cannot star it.
+    await repository.setStarred({ caseId: "conv-1", userId: "user-a", starred: true });
+    await repository.addTurn({ caseId: "conv-2", userId: "user-a", role: "user", text: "Nog iets." });
+    assert.deepEqual((await repository.listCases({ userId: "user-a" })).map((c) => [c.id, c.starred]), [["conv-1", true], ["conv-2", false]]);
+    await assert.rejects(repository.setStarred({ caseId: "conv-1", userId: "user-b", starred: false }), (err) => err.status === 404);
+    await repository.setStarred({ caseId: "conv-1", userId: "user-a", starred: false });
+    assert.deepEqual((await repository.listCases({ userId: "user-a" })).map((c) => c.id), ["conv-2", "conv-1"]);
+
     // A new case records the template version that is live; without one it records none.
     assert.equal(first.template_version_id, null);
     await client.query("INSERT INTO templates (id, name) VALUES (1, 'T')");
