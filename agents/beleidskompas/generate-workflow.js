@@ -394,38 +394,56 @@ function stepAgentWorkflowName(step) {
   return `Beleidskompas - Agent stap ${step.nr}`;
 }
 
-const SEARCH_TOOL_NAME = 'Zoeken in documenten';
+/**
+ * The tools an agent of a step can have, by the name a step uses for the
+ * tool in `tools` (see steps/).
+ *
+ * A tool calls an address of the admin. The file of a tool in tools/ has:
+ * - `name`: the name of the tool in n8n, which the model sees
+ * - `description`: what the model reads to know what the tool is for
+ * - `address`: the address the tool calls, after /api/beleidskompas
+ * - `body`: a function that returns the fields the tool sends, each with the
+ *   n8n expression for its value. The function gets the `step` of the agent,
+ *   and `substepId` and `caseId`: the expressions for the substep and the
+ *   case the agent works on.
+ */
+const TOOLS = {
+  document_search: require('./tools/document-search'),
+  instrument_score: require('./tools/instrument-score'),
+};
 
-/** The tool with which the agent of a step searches the documents the
- *  admin linked to that step and the documents the user added in the chat.
- *  The step is filled in here and the case by the workflow, so an agent can
- *  only search the documents of its own step and of the chat it works for.
- *  The model writes the question. */
-function documentSearchToolNode(step, position) {
-  return adminNode(SEARCH_TOOL_NAME, position, {
+// Every agent of a step can search the documents of its step. The other
+// tools of a step are the ones the step lists in `tools`.
+const TOOLS_OF_EVERY_STEP = ['document_search'];
+
+/** The node of one tool of the agent of `step`. `toolName` is the name of
+ *  the tool in TOOLS. */
+function toolNode(toolName, step, position) {
+  const tool = TOOLS[toolName];
+  if (!tool) throw new Error(`Step "${step.id}" lists the tool "${toolName}", which is not in TOOLS`);
+
+  return adminNode(tool.name, position, {
     method: 'POST',
-    address: `${ADMIN_ADDRESS}/search`,
-    body: {
-      step_id: JSON.stringify(step.id),
-      // Empty for a question about the whole step: then every document of the step is searched.
-      substep_id: `${outputOf('Opdracht opbouwen')}.substep_id`,
-      case_id: `${outputOf('Opdracht opbouwen')}.case_id`,
-      question: "$fromAI('zoekvraag', 'Waar je naar zoekt, als vraag of als een paar trefwoorden', 'string')",
-    },
-    toolDescription: [
-      'Zoekt in de documenten die de beheerder aan deze stap heeft gekoppeld en in de documenten die de gebruiker in dit gesprek heeft toegevoegd.',
-      'Geeft de passages terug die het best bij de zoekvraag passen, de beste eerst, elk met een id, het document, het kopje en de pagina.',
-      'Zoek voordat je een deelstap uitwerkt, en bij een vraag waarop het antwoord in de documenten kan staan.',
-      'Zoek opnieuw met een andere zoekvraag als je over meer dan één onderwerp iets nodig hebt.',
-      'Is document_count 0, dan zijn er geen documenten om in te zoeken.',
-      'Staat er in de passages niets over wat je zoekt, zeg dan dat de documenten er niets over zeggen.',
-    ].join(' '),
+    address: `${ADMIN_ADDRESS}${tool.address}`,
+    body: tool.body({
+      step,
+      substepId: `${outputOf('Opdracht opbouwen')}.substep_id`,
+      caseId: `${outputOf('Opdracht opbouwen')}.case_id`,
+    }),
+    toolDescription: tool.description,
   });
+}
+
+/** The nodes of the tools of a step, one below the other on the canvas. */
+function stepToolNodes(step) {
+  const toolNames = [...TOOLS_OF_EVERY_STEP, ...(step.tools || [])];
+  return toolNames.map((toolName, index) => toolNode(toolName, step, at(4, 1 + index)));
 }
 
 function buildStepAgentWorkflow(step) {
   const agentName = `AI Agent Stap ${step.nr}`;
   const modelName = `OpenAI Chat Model (Stap ${step.nr})`;
+  const toolNodes = stepToolNodes(step);
 
   const nodes = [
     triggerNode(at(0, 1), STEP_AGENT_INPUTS),
@@ -441,10 +459,10 @@ function buildStepAgentWorkflow(step) {
     agentNode(agentName, at(3, 0), {
       prompt: expression('$json.user_prompt'),
       systemPrompt: expression('$json.system_prompt'),
-      maxIterations: 8,
+      maxIterations: 12,
     }),
     chatModelNode(modelName, at(3, 1), expression(`${outputOf('Opdracht opbouwen')}.model`)),
-    documentSearchToolNode(step, at(4, 1)),
+    ...toolNodes,
 
     codeNode('Antwoord verwerken', at(5, 0), {
       functions: ['toolCalls', 'nodeError', 'unwrapCodeBlock', 'processReply'],
@@ -481,7 +499,9 @@ function buildStepAgentWorkflow(step) {
   connect(connections, 'Opdracht opbouwen', 'Opdracht opgebouwd?');
   connectIf(connections, 'Opdracht opgebouwd?', { whenTrue: agentName, whenFalse: 'Resultaat voor de orchestrator' });
   attachToAgent(connections, 'ai_languageModel', modelName, agentName);
-  attachToAgent(connections, 'ai_tool', SEARCH_TOOL_NAME, agentName);
+  for (const toolNode of toolNodes) {
+    attachToAgent(connections, 'ai_tool', toolNode.name, agentName);
+  }
   connect(connections, agentName, 'Antwoord verwerken');
   connect(connections, 'Antwoord verwerken', 'Rapport gemaakt?');
   connectIf(connections, 'Rapport gemaakt?', { whenTrue: 'Rapport opslaan', whenFalse: 'Resultaat voor de orchestrator' });

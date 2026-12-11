@@ -8,6 +8,7 @@
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
+    "csv-parse": "^7.0.3",
     "express": "^4.21.0",
     "officeparser": "^6.1.0",
     "pg": "^8.13.1",
