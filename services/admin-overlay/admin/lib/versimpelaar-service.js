@@ -28,6 +28,7 @@ function configuration(env) {
     retentionDays: bounded(env, 'VERSIMPELAAR_RETENTION_DAYS', 30, 1, 365),
     historyLimit: bounded(env, 'VERSIMPELAAR_HISTORY_LIMIT', 50, 1, 100),
     concurrency: bounded(env, 'VERSIMPELAAR_CONCURRENCY', 2, 1, 8),
+    chunkConcurrency: bounded(env, 'VERSIMPELAAR_CHUNK_CONCURRENCY', 4, 1, 8),
     timeoutMs: bounded(env, 'VERSIMPELAAR_WEBHOOK_TIMEOUT_MS', 570000, 1000, 600000),
     extractionTimeoutMs: bounded(env, 'VERSIMPELAAR_EXTRACTION_TIMEOUT_MS', 280000, 1000, 300000),
     webhookUrl: env.VERSIMPELAAR_WEBHOOK_URL || 'http://n8n:5678/webhook/versimpelaar',
@@ -133,9 +134,10 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
     record.status = 'running'; record.updatedAt = now(); persist();
     try {
       const pieces = core.chunk(record.input.text, config.chunkChars);
-      const outputs = []; let failures = 0, lastError = null;
-      for (let i = 0; i < pieces.length; i++) {
-        controller.signal.throwIfAborted();
+      // Parts are independent, so a few run at the same time (bounded per job
+      // to respect model rate limits). Results keep their original order.
+      const outputs = new Array(pieces.length); let failures = 0, lastError = null, fatal = null, stopped = false, next = 0, done = 0;
+      const part = async i => {
         const source = pieces[i].trim();
         let output = null;
         // One automatic retry per chunk for transient failures. A chunk that
@@ -149,17 +151,26 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
           }
         }
         controller.signal.throwIfAborted();
-        if (!records.includes(record) || record.status !== 'running') return;
+        if (!records.includes(record) || record.status !== 'running') { stopped = true; return; }
         if (!output) {
           failures++;
           output = { text: source, changes: [], warnings: [`Dit deel is niet vereenvoudigd en staat er nog in de oorspronkelijke vorm, omdat de vereenvoudigingsdienst geen bruikbaar antwoord gaf. Herschrijf het zelf of probeer het opnieuw.`], chunk_report: [{ outcome: 'original', attempts: 2, reason: lastError?.code || 'WORKFLOW_FAILED' }] };
         }
         // The workflow sees one part at a time; label its warnings with the part number.
         if (pieces.length > 1) output = { ...output, warnings: (output.warnings || []).map(w => /^Deel \d+:/.test(w) ? w : `Deel ${i + 1}: ${w}`) };
-        outputs.push(output);
-        record.progress = { completedChunks: i + 1, totalChunks: pieces.length, percent: Math.round((i + 1) / pieces.length * 100) };
+        outputs[i] = output; done++;
+        record.progress = { completedChunks: done, totalChunks: pieces.length, percent: Math.round(done / pieces.length * 100) };
         record.updatedAt = now(); persist();
-      }
+      };
+      const worker = async () => {
+        while (!fatal && !stopped && next < pieces.length) {
+          const i = next++;
+          try { await part(i); } catch (e) { fatal = fatal || e; controller.abort(); }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(config.chunkConcurrency, pieces.length) }, worker));
+      if (fatal) throw fatal;
+      if (stopped) return;
       if (failures === pieces.length) throw lastError || Object.assign(new Error('failed'), { code: 'WORKFLOW_FAILED' });
       const result = core.combine(pieces, outputs, record.input.level);
       core.result(result, record.input.text, record.input.level, record.input.preserved_words);

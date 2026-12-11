@@ -160,3 +160,21 @@ test('a total outage still fails the job with a clear code', async t => {
   await wait(() => service.getJob('alice', job.id).status === 'failed');
   assert.equal(service.getJob('alice', job.id).error.code, 'WORKFLOW_UNAVAILABLE');
 });
+test('parts of one document run in parallel within the bound and keep their order', async t => {
+  let active = 0, peak = 0, calls = 0;
+  const { service } = setup(t, { env: { VERSIMPELAAR_CHUNK_CHARS: '500', VERSIMPELAAR_CHUNK_CONCURRENCY: '3' }, fetchImpl: async (url, init) => {
+    const input = JSON.parse(init.body); active++; calls++; peak = Math.max(peak, active);
+    // Later parts finish first, so order must come from the index, not completion.
+    await new Promise(r => setTimeout(r, 60 - Math.min(50, calls * 5)));
+    active--; return Response.json(response(input.text));
+  } });
+  const text = Array.from({ length: 8 }, (_, i) => `Alinea ${i + 1}. ` + 'Dit is een zin met woorden. '.repeat(12)).join('\n\n');
+  const job = service.createJob('alice', { text, level: 'B1' });
+  await wait(() => service.getJob('alice', job.id).status === 'completed');
+  const done = service.getHistory('alice', job.id);
+  assert.ok(peak > 1 && peak <= 3, `peak ${peak}`);
+  assert.equal(done.result.text.replace(/\s+/g, ' ').trim(), text.replace(/\s+/g, ' ').trim());
+  assert.equal(done.progress.completedChunks, done.progress.totalChunks);
+  assert.equal(configuration({}).chunkConcurrency, 4);
+  assert.throws(() => configuration({ VERSIMPELAAR_CHUNK_CONCURRENCY: '9' }));
+});
