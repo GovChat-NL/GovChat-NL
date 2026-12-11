@@ -57,6 +57,8 @@ function renderAnswerFeedback({ store, render }) {
         ]
       : null,
     h("button", { class: "btn btn-secondary filter-refresh", onClick: () => { store.answerFeedback = null; render(); } }, "Vernieuwen"),
+    // All feedback of both kinds, whatever the filters.
+    h("a", { class: "btn btn-secondary", href: api.feedbackExportUrl, download: "beleidskompas-feedback.xlsx" }, "Exporteren"),
   );
 
   const items = store.answerFeedback.filter((i) => matchesTemplate(i, ui) && matchesPeriod(i, ui));

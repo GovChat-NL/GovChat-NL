@@ -19,10 +19,11 @@ function createReadableDocuments({ templates, documents }) {
    * - `source` is "library" for a document of the step, and "chat" for a
    *   document the user added in the case.
    * - Without `caseId` only the documents of the step are returned.
+   * - With `substepId` only the documents of the step that substep uses.
    * - Returns null when the live template has no step `stepId`.
    */
-  return async function readableDocuments(stepId, caseId) {
-    const stepDocumentIds = await templates.getLiveDocumentIds(stepId);
+  return async function readableDocuments(stepId, caseId, substepId) {
+    const stepDocumentIds = await templates.getLiveDocumentIds(stepId, substepId);
     if (!stepDocumentIds) return null;
     const caseDocumentIds = caseId ? await documents.caseDocumentIds(caseId) : [];
 

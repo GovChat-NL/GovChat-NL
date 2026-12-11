@@ -52,7 +52,7 @@ const DEFAULT_TEMPLATE = {
   // Where the assistant refers a user who needs help (see REFERRAL_TOOL in
   // orchestrator.js). An administrator can change it; an empty field means
   // this address.
-  specialist_email: 'kennisteam@provincie.example',
+  specialist_contact: 'kennisteam@provincie.example',
   report_disclaimer: DISCLAIMER,
   rules: COMMON_RULES.join('\n'),
   report_prompt: REPORT_PROMPT_TEMPLATE,

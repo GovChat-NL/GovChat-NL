@@ -407,6 +407,8 @@ function documentSearchToolNode(step, position) {
     address: `${ADMIN_ADDRESS}/search`,
     body: {
       step_id: JSON.stringify(step.id),
+      // Empty for a question about the whole step: then every document of the step is searched.
+      substep_id: `${outputOf('Opdracht opbouwen')}.substep_id`,
       case_id: `${outputOf('Opdracht opbouwen')}.case_id`,
       question: "$fromAI('zoekvraag', 'Waar je naar zoekt, als vraag of als een paar trefwoorden', 'string')",
     },
@@ -537,8 +539,8 @@ function referralToolNode(position) {
       'Dat er informatie ontbreekt of dat een bericht kort of onduidelijk is, is geen reden: stel dan een vraag.',
       'Twijfel je, roep de tool dan niet aan.',
       'Geef als invoer in een paar woorden waar de gebruiker hulp bij nodig heeft, zonder hoofdletter en zonder punt, zodat het past in de zin "Wil je hulp bij …?", bijvoorbeeld "het kiezen van een instrument".',
-      'De verwijzing verschijnt na je antwoord vanzelf in de chat, als een eigen bericht met het e-mailadres.',
-      'Noem het kennisteam, de verwijzing en het adres daarom niet in je eigen antwoord: beantwoord daarin alleen het bericht van de gebruiker.',
+      'De verwijzing verschijnt na je antwoord vanzelf in de chat, als een eigen bericht met de contactgegevens.',
+      'Noem het kennisteam, de verwijzing en de contactgegevens daarom niet in je eigen antwoord: beantwoord daarin alleen het bericht van de gebruiker.',
     ].join(' '),
     jsCode: "return 'De verwijzing naar het kennisteam komt na je antwoord in de chat. Noem het kennisteam niet in je antwoord.';",
   });

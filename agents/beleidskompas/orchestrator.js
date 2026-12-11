@@ -60,9 +60,10 @@ const MESSAGES = {
   store_warning: 'Let op: dit antwoord is mogelijk niet bewaard en ontbreekt dan als je de casus later opent.',
   // The orchestrator failed or said nothing.
   no_answer: 'Beleidskompas gaf geen antwoord. Probeer het zo opnieuw.',
-  // The referral to the kennisteam. {{email}} is the address from the
-  // template, {{topic}} what the user needs help with (" bij …", or nothing).
-  referral: 'Wil je hulp{{topic}}? Neem dan contact op met het kennisteam: {{email}}',
+  // The referral to the kennisteam. {{contact}} is how to reach it, as the
+  // admin wrote it in the template (an address, a phone number, a room),
+  // {{topic}} what the user needs help with (" bij …", or nothing).
+  referral: 'Wil je hulp{{topic}}? Neem dan contact op met het kennisteam:\n{{contact}}',
 };
 
 // The failures a retry cannot help with: the page shows these without its
@@ -189,8 +190,8 @@ function prepareRequest({ body, headers, env, now }) {
  *  builds on what came before.
  *
  *  From the template: the instruction of the orchestrator (`system_prompt`),
- *  the referral to the kennisteam with its address filled in (`referral`,
- *  empty when the template has no address: then there is no referral),
+ *  the referral to the kennisteam with how to reach it filled in (`referral`,
+ *  empty when the template does not say how: then there is no referral),
  *  the model, and per step what its agent needs (`step_templates`, as JSON
  *  text, because an input of a workflow is text). Only the steps in
  *  `stepIds` count, the steps that have an agent.
@@ -274,7 +275,7 @@ function buildContext({ request, state, live, stepIds }) {
     conversation,
     prompt,
     system_prompt: buildOrchestratorPrompt(steps, flow.orchestrator_prompt),
-    referral: String(flow.specialist_email || '').trim() && MESSAGES.referral.replace('{{email}}', String(flow.specialist_email).trim()),
+    referral: String(flow.specialist_contact || '').trim() && MESSAGES.referral.replace('{{contact}}', String(flow.specialist_contact).trim()),
     // The id of every substep by the number a person sees, which is what the models write.
     substep_ids: Object.fromEntries(substeps.map((substep) => [substep.label, substep.id])),
     model,

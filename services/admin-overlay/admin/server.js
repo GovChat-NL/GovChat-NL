@@ -19,6 +19,7 @@ const { createCitationRepository } = require("./lib/beleidskompas/citations/cita
 const citationRoutes = require("./lib/beleidskompas/citations/citation-routes");
 const { createCitationService } = require("./lib/beleidskompas/citations/citation-service");
 const { createAnswerFeedbackHandlers } = require("./lib/beleidskompas/answer-feedback");
+const { feedbackWorkbook } = require("./lib/beleidskompas/feedback-export");
 const { HttpError } = require("./lib/beleidskompas/shared/errors");
 const templateRoutes = require("./lib/beleidskompas/templates/template-routes");
 const { createGeneralFeedbackHandlers, librechatEmailFromBearer } = require("./lib/beleidskompas/general-feedback");
@@ -432,6 +433,7 @@ function normalizeBeleidskompasFlow(input) {
     const id = String(step.id).trim();
     const fb = fallback.steps.find((d) => d.id === id) || { title: `Stap ${idx + 1}`, substeps: [] };
     const substepsRaw = Array.isArray(step.substeps) ? step.substeps : fb.substeps;
+    const documentIds = Array.isArray(step.document_ids) ? [...new Set(step.document_ids.map(String))] : undefined;
     return {
       id,
       nr: idx + 1,
@@ -441,7 +443,7 @@ function normalizeBeleidskompasFlow(input) {
       prompt: textOrDefault(step.prompt, fb.prompt),
       doc_tags: normalizeTags(step.doc_tags || fb.doc_tags),
       // Documents picked in the Flow builder, which the search for this step looks in. Missing = not picked yet.
-      document_ids: Array.isArray(step.document_ids) ? [...new Set(step.document_ids.map(String))] : undefined,
+      document_ids: documentIds,
       // A substep without an id is left out: reports are stored by id.
       substeps: substepsRaw.filter((sub) => String(sub?.id || "").trim()).map((sub, subIdx) => {
         const id = String(sub?.id || "").trim();
@@ -452,6 +454,8 @@ function normalizeBeleidskompasFlow(input) {
           description: String(sub?.description || "").trim(),
           prompt: textOrDefault(sub?.prompt, sfb.prompt),
           answer_format: textOrDefault(sub?.answer_format, sfb.answer_format),
+          // The documents of the step this substep uses. Missing = all of them.
+          document_ids: Array.isArray(sub?.document_ids) ? (documentIds || []).filter((d) => sub.document_ids.map(String).includes(d)) : undefined,
         };
       }),
     };
@@ -460,7 +464,7 @@ function normalizeBeleidskompasFlow(input) {
   return {
     title: String(src.title || fallback.title).trim() || fallback.title,
     disclaimer: String(src.disclaimer || fallback.disclaimer).trim() || fallback.disclaimer,
-    specialist_email: String(src.specialist_email || fallback.specialist_email).trim() || fallback.specialist_email,
+    specialist_contact: String(src.specialist_contact || fallback.specialist_contact).trim() || fallback.specialist_contact,
     report_disclaimer: textOrDefault(src.report_disclaimer, fallback.report_disclaimer),
     rules: textOrDefault(src.rules, fallback.rules),
     report_prompt: textOrDefault(src.report_prompt, fallback.report_prompt),
@@ -2281,6 +2285,23 @@ app.post(
   ),
 );
 app.get("/api/beleidskompas-general-feedback", requireAuth, sendFeedbackResult("General feedback", () => generalFeedback.list()));
+
+// All feedback as one Excel file (lib/beleidskompas/feedback-export.js).
+app.get("/api/beleidskompas-feedback-export", requireAuth, async (_req, res) => {
+  try {
+    const [answers, general] = await Promise.all([answerFeedback.list(), generalFeedback.list()]);
+    const failed = [answers, general].find((out) => out.status !== 200);
+    if (failed) return res.status(failed.status).json(failed.body);
+    const { templates } = await templateRepository.getState();
+    const file = await feedbackWorkbook({ answers: answers.body.items, general: general.body.items, templates });
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", 'attachment; filename="beleidskompas-feedback.xlsx"');
+    return res.send(file);
+  } catch (err) {
+    console.error("[govchat-admin] Feedback export failed:", err.message);
+    return res.status(500).json({ error: "Feedback kon niet worden geëxporteerd" });
+  }
+});
 
 app.get("/api/transcript-sessions", requireLibreChatUser, (req, res) => {
   const userId = String(req.librechatUser?.id || "").trim();
