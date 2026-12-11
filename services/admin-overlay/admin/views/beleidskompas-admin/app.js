@@ -73,7 +73,7 @@ export async function reload() {
 }
 
 export async function selectTemplate(id, versionId = null) {
-  if (store.dirty && !confirm("Er zijn niet-opgeslagen wijzigingen. Toch wisselen?")) return;
+  if (store.dirty && (await askText({ title: "Niet-opgeslagen wijzigingen", message: "Je wijzigingen gaan verloren als je wisselt.", confirm: "Toch wisselen" })) === null) return;
   store.templateId = id;
   store.versionId = versionId;
   store.flow = flowOf(template());
