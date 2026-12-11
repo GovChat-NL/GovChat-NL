@@ -296,10 +296,8 @@ dialog::backdrop { background:#0b172c80; backdrop-filter:blur(4px); }
 .sidebar .uploads-section { margin-top:12px; padding:12px 4px 0; }
 .sidebar-foot { margin-top:auto; padding:16px 8px 0; font-size:12px; color:var(--muted); }
 .scrim { display:none; }
-.menu-button { display:inline-grid; place-items:center; font-size:18px; margin-right:4px; }
+.menu-button { margin-right:4px; }
 @media(min-width:901px) { body.sidebar-collapsed .shell { grid-template-columns:minmax(0,1fr); } body.sidebar-collapsed .sidebar { display:none; } }
-.topbar nav #help { color:var(--muted); }
-.topbar nav #theme { font-size:16px; }
 .shell .app { width:100%; }
 @media(max-width:900px) {
   .shell { grid-template-columns:1fr; }
@@ -309,4 +307,13 @@ dialog::backdrop { background:#0b172c80; backdrop-filter:blur(4px); }
   .scrim[hidden] { display:none!important; }
   .text-item .record-buttons { opacity:1; }
 }
-@media(max-width:600px) { .topbar nav { width:auto; } .topbar { flex-wrap:nowrap; } .topbar nav #help span { display:none; } .brand-divider,.brand-chat .brand-name { display:none; } }
+@media(max-width:600px) { .topbar nav { width:auto; } .topbar { flex-wrap:nowrap; } .help-button span { display:none; } .help-button { width:36px; padding:0!important; } .brand-divider,.brand-chat .brand-name { display:none; } }
+
+/* Header actions match the GovChat launcher button: 36px, thin border, rounded */
+.topbar .header-action { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:36px; min-width:36px; padding:0; margin:0; border:1px solid var(--line); border-radius:.75rem; background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:background .15s ease; }
+.topbar .header-action:hover { background:var(--soft); }
+.topbar .header-action:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.topbar .header-action svg { flex:none; }
+.topbar .help-button { padding:0 12px 0 9px; }
+.topbar .header-action[aria-pressed="true"] { background:var(--soft); color:var(--accent); }
+@media(max-width:600px) { .topbar { padding:12px 12px; gap:8px; } .topbar nav { gap:6px; } .brand { gap:8px; } }
