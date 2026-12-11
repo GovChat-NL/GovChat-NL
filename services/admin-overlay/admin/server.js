@@ -2157,7 +2157,7 @@ app.get("/dashboard", requireAuth, async (req, res) => {
   } catch (err) {
     console.error("[govchat-admin] Could not load template counts:", err.message);
   }
-  const helpSections = helpData?.sections?.length || 0;
+  const helpSections = (helpData?.tabs || [helpData]).reduce((n, t) => n + (t?.sections?.length || 0), 0);
   const appCount = appsData?.apps?.length || 0;
   const beleidskompasStepCount = Array.isArray(beleidskompasState?.live?.steps)
     ? beleidskompasState.live.steps.length

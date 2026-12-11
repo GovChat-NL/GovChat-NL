@@ -1503,6 +1503,45 @@
   pointer-events: none;
 }
 
+/* The word "casus" in a start message: its card shows while the pointer or
+   the keyboard focus is on it, and a click opens the manual. */
+.gc-bk-term {
+  padding: 0;
+  font: inherit;
+  color: #2563eb;
+  background: none;
+  border: none;
+  border-bottom: 1px dotted currentColor;
+  cursor: pointer;
+}
+
+/* Under the message, from its left edge, so the card stays inside the chat. */
+.gc-bk-msg-text:has(.gc-bk-term) {
+  position: relative;
+}
+
+.gc-bk-term .gc-bk-ref-card {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  text-align: left;
+}
+
+.gc-bk-term .gc-bk-ref-card-source {
+  display: block;
+  margin-top: 6px;
+}
+
+.gc-bk-term:hover .gc-bk-ref-card,
+.gc-bk-term:focus-visible .gc-bk-ref-card {
+  display: block;
+}
+
+.dark .gc-bk-term {
+  color: #93c5fd;
+}
+
 .gc-bk-ref-card-source {
   font-size: 11px;
   color: #64748b;
