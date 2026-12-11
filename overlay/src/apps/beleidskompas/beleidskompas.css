@@ -163,7 +163,6 @@
 .gc-bk-chat.is-collapsed .gc-bk-card-head > h2,
 .gc-bk-chat.is-collapsed #gc-bk-new-chat,
 .gc-bk-step.is-collapsed .gc-bk-card-head > h2,
-.gc-bk-step.is-collapsed #gc-bk-progress,
 .gc-bk-step.is-collapsed .gc-bk-step-nav {
   display: none;
 }
@@ -183,13 +182,6 @@
 #gc-bk .gc-bk-panel-toggle,
 #gc-bk-new-chat {
   color: inherit;
-}
-
-/* The progress pill sits right after the title; the free space goes behind
-   it. */
-#gc-bk-progress {
-  flex-shrink: 0;
-  margin-right: auto;
 }
 
 /* --- Overview of the four steps ----------------------------------------- */
@@ -888,43 +880,80 @@
 
 .gc-bk-step-foot {
   display: flex;
+  flex-direction: column;
   gap: 8px;
   flex-shrink: 0;
   padding: 8px 12px;
   border-top: 1px solid #e5e7eb;
 }
 
+/* The progress of the substep, above the buttons: blocks for the level,
+   the level and what to do next, on a tint that goes with the level (see
+   renderStepCard). */
+.gc-bk-progress:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.gc-bk-progress[data-tone="excellent"] {
+  color: #14532d;
+  background: #f0fdf4;
+}
+
+.gc-bk-progress[data-tone="good"],
+.gc-bk-progress[data-tone="moderate"] {
+  color: #78350f;
+  background: #fffbeb;
+}
+
+.gc-bk-progress[data-tone="behind"] {
+  color: #9a3412;
+  background: #fff7ed;
+}
+
+.gc-bk-progress > :last-child {
+  opacity: 0.8;
+}
+
+.gc-bk-progress-blocks {
+  display: flex;
+  gap: 3px;
+  margin-right: 2px;
+}
+
+.gc-bk-progress-blocks i {
+  width: 18px;
+  height: 6px;
+  background: #e5e7eb;
+  border-radius: 3px;
+}
+
+.gc-bk-progress-blocks i.is-filled {
+  background: #f59e0b;
+}
+
+.gc-bk-progress[data-tone="excellent"] .gc-bk-progress-blocks i.is-filled {
+  background: #16a34a;
+}
+
+/* The two buttons of the step card stay in place: this substep again on
+   the left and large, the next substep on the right. Only their colour
+   changes. Without a report there is one button, as wide as the card. */
+.gc-bk-step-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+#gc-bk-redo,
 #gc-bk-request-report {
-  flex: 1;
   padding: 8px 12px;
+  font-family: inherit;
   font-size: 12px;
   font-weight: 600;
-  color: #fff;
-  background: #15803d;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-#gc-bk-request-report:hover:not(:disabled) {
-  background: #166534;
-}
-
-#gc-bk-request-report:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* While it is working, the button stays at full strength, so it reads as
-   busy rather than unavailable. */
-#gc-bk-request-report.is-working:disabled {
-  opacity: 1;
-  cursor: progress;
-}
-
-#gc-bk-redo {
-  padding: 8px 12px;
-  font-size: 12px;
   color: #0f172a;
   background: #e2e8f0;
   border: none;
@@ -932,13 +961,42 @@
   cursor: pointer;
 }
 
-#gc-bk-redo:hover:not(:disabled) {
+#gc-bk-redo,
+#gc-bk-redo[hidden] + #gc-bk-request-report {
+  flex: 1;
+}
+
+#gc-bk-redo:hover:not(:disabled),
+#gc-bk-request-report:hover:not(:disabled) {
   background: #cbd5e1;
 }
 
-#gc-bk-redo:disabled {
+#gc-bk-redo:disabled,
+#gc-bk-request-report:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* The button the user is steered to is green (see renderStepCard), and so
+   is the one that is working: at full strength, so it reads as busy rather
+   than unavailable. */
+.gc-bk-step-buttons[data-lead="redo"] > #gc-bk-redo,
+.gc-bk-step-buttons[data-lead="next"] > #gc-bk-request-report,
+.gc-bk-step-buttons > #gc-bk-redo.is-working,
+.gc-bk-step-buttons > #gc-bk-request-report.is-working {
+  color: #fff;
+  background: #15803d;
+}
+
+.gc-bk-step-buttons[data-lead="redo"] > #gc-bk-redo:hover:not(:disabled),
+.gc-bk-step-buttons[data-lead="next"] > #gc-bk-request-report:hover:not(:disabled) {
+  background: #166534;
+}
+
+.gc-bk-step-buttons > #gc-bk-redo.is-working:disabled,
+.gc-bk-step-buttons > #gc-bk-request-report.is-working:disabled {
+  opacity: 1;
+  cursor: progress;
 }
 
 .gc-bk-step-stale {
@@ -1778,14 +1836,9 @@
   background: #374151;
 }
 
-.dark .gc-bk-chat-compose,
-.dark #gc-bk-redo {
+.dark .gc-bk-chat-compose {
   color: #f9fafb;
   background: #374151;
-}
-
-.dark #gc-bk-redo:hover:not(:disabled) {
-  background: #4b5563;
 }
 
 .dark .gc-bk-step-stale {
@@ -1807,6 +1860,37 @@
 
 .dark .gc-bk-step-nav button:hover:not(:disabled) {
   background: #1f2937;
+}
+
+.dark #gc-bk-redo,
+.dark #gc-bk-request-report {
+  color: #f9fafb;
+  background: #374151;
+}
+
+.dark #gc-bk-redo:hover:not(:disabled),
+.dark #gc-bk-request-report:hover:not(:disabled) {
+  background: #4b5563;
+}
+
+.dark .gc-bk-progress[data-tone="excellent"] {
+  color: #bbf7d0;
+  background: rgba(22, 101, 52, 0.3);
+}
+
+.dark .gc-bk-progress[data-tone="good"],
+.dark .gc-bk-progress[data-tone="moderate"] {
+  color: #fde68a;
+  background: rgba(146, 64, 14, 0.3);
+}
+
+.dark .gc-bk-progress[data-tone="behind"] {
+  color: #fed7aa;
+  background: rgba(154, 52, 18, 0.35);
+}
+
+.dark .gc-bk-progress-blocks i:not(.is-filled) {
+  background: #4b5563;
 }
 
 .dark .gc-bk-info-badge {
