@@ -10,7 +10,7 @@ const PROGRESS_LEVELS = [
     id: "excellent",
     label: "Uitstekend",
     look: "is-yes",
-    hint: "Er zijn geen of nauwelijks open vragen meer voor deze deelstap.",
+    hint: "Uitstekend: er zijn geen of nauwelijks open vragen meer voor deze deelstap. Je kunt door naar de volgende deelstap.",
     part: '<circle cx="12" cy="12" r="9" fill="currentColor"/>',
   },
   {
@@ -18,7 +18,7 @@ const PROGRESS_LEVELS = [
     id: "good",
     label: "Goed",
     look: "is-unclear",
-    hint: "De belangrijkste informatie is er. Enkele open vragen kunnen de uitwerking nog verbeteren.",
+    hint: "Goed: de belangrijkste informatie is er. Beantwoord in het gesprek de open vragen die in de uitwerking onder Voortgang staan en werk de deelstap opnieuw uit om Uitstekend te bereiken.",
     part: '<path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
   },
   {
@@ -26,7 +26,7 @@ const PROGRESS_LEVELS = [
     id: "moderate",
     label: "Matig",
     look: "is-unclear",
-    hint: "Er ontbreekt nog veel informatie. Beantwoord de open vragen om deze deelstap te verbeteren.",
+    hint: "Matig: er ontbreekt nog veel informatie. Beantwoord in het gesprek de open vragen die in de uitwerking onder Voortgang staan en werk de deelstap opnieuw uit om Uitstekend te bereiken.",
     part: '<path d="M12 12V3a9 9 0 0 1 9 9z" fill="currentColor"/>',
   },
 ];

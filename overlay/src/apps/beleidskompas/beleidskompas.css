@@ -878,37 +878,13 @@
   border-top: 1px solid #e5e7eb;
 }
 
+/* The two buttons of the step card: this substep again on the left, the
+   next substep on the right. They are of one size and stay in place. */
+#gc-bk-redo,
 #gc-bk-request-report {
-  flex: 1;
   padding: 8px 12px;
   font-size: 12px;
   font-weight: 600;
-  color: #fff;
-  background: #15803d;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-#gc-bk-request-report:hover:not(:disabled) {
-  background: #166534;
-}
-
-#gc-bk-request-report:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* While it is working, the button stays at full strength, so it reads as
-   busy rather than unavailable. */
-#gc-bk-request-report.is-working:disabled {
-  opacity: 1;
-  cursor: progress;
-}
-
-#gc-bk-redo {
-  padding: 8px 12px;
-  font-size: 12px;
   color: #0f172a;
   background: #e2e8f0;
   border: none;
@@ -916,13 +892,67 @@
   cursor: pointer;
 }
 
-#gc-bk-redo:hover:not(:disabled) {
+#gc-bk-redo:hover:not(:disabled),
+#gc-bk-request-report:hover:not(:disabled) {
   background: #cbd5e1;
 }
 
-#gc-bk-redo:disabled {
+#gc-bk-redo:disabled,
+#gc-bk-request-report:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* The progress pill stands after the button that works the substep out
+   again. Its card shows while the pointer or the focus is on the pill. */
+#gc-bk-progress {
+  position: relative;
+  align-self: center;
+  font-family: inherit;
+  cursor: help;
+}
+
+#gc-bk-progress .gc-bk-ref-card {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  font-weight: 400;
+  text-align: left;
+}
+
+#gc-bk-progress:hover .gc-bk-ref-card,
+#gc-bk-progress:focus .gc-bk-ref-card {
+  display: block;
+}
+
+/* The next substep stands at the right edge. Without a report there is one
+   button, over the whole width. */
+#gc-bk-request-report {
+  margin-left: auto;
+}
+
+#gc-bk-redo[hidden] ~ #gc-bk-request-report {
+  flex: 1;
+}
+
+/* The button the user is steered to is green (see renderStepCard). */
+.gc-bk-step-foot[data-lead="redo"] > #gc-bk-redo,
+.gc-bk-step-foot[data-lead="next"] > #gc-bk-request-report {
+  color: #fff;
+  background: #15803d;
+}
+
+.gc-bk-step-foot[data-lead="redo"] > #gc-bk-redo:hover:not(:disabled),
+.gc-bk-step-foot[data-lead="next"] > #gc-bk-request-report:hover:not(:disabled) {
+  background: #166534;
+}
+
+/* While it is working, the button stays at full strength, so it reads as
+   busy rather than unavailable. */
+#gc-bk-request-report.is-working:disabled {
+  opacity: 1;
+  cursor: progress;
 }
 
 .gc-bk-step-stale {
@@ -1724,12 +1754,14 @@
 }
 
 .dark .gc-bk-chat-compose,
-.dark #gc-bk-redo {
+.dark #gc-bk-redo,
+.dark #gc-bk-request-report {
   color: #f9fafb;
   background: #374151;
 }
 
-.dark #gc-bk-redo:hover:not(:disabled) {
+.dark #gc-bk-redo:hover:not(:disabled),
+.dark #gc-bk-request-report:hover:not(:disabled) {
   background: #4b5563;
 }
 

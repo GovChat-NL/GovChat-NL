@@ -97,10 +97,15 @@ export function setupStepCard(store, { requestReport }) {
     const level = progressLevel(advice ? advice.progress : "");
     progressEl.hidden = !level;
     if (level) {
-      progressEl.innerHTML = `${progressIconHTML(level)}${level.label}`;
-      progressEl.title = level.hint;
+      // The card says what the level means and how to get to the highest;
+      // it shows while the pointer or the focus is on the pill.
+      progressEl.innerHTML = `${progressIconHTML(level)}${level.label}<span class="gc-bk-ref-card">${level.hint}</span>`;
       progressEl.className = `gc-bk-verdict ${level.look}`;
     }
+    // The button the user is steered to is green: the next substep after a
+    // report of the highest level (or without a level), this substep again
+    // when its report is behind on new information, and otherwise neither.
+    redoBtn.parentElement.dataset.lead = data.behind ? "redo" : !level || level.id === "excellent" ? "next" : "";
     if (advice) reportBodyEl.innerHTML = adviceHTML(advice, cited);
     else if (hasReport) reportBodyEl.innerHTML = formatRichText(data.report_text, cited);
     else if (busy) reportBodyEl.textContent = "";
