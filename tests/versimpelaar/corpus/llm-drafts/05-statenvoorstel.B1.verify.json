@@ -1,0 +1,13 @@
+{
+  "equivalent": false,
+  "legal_equivalent": true,
+  "complete": false,
+  "no_added_facts": false,
+  "discrepancies": [
+    "'Deze stijging is autonoom: de provincie heeft er zelf geen invloed op' voegt een interpretatie toe; de bron zegt alleen 'autonome stijging' en stelt niet dat de provincie er geen invloed op heeft.",
+    "'Structurele begrotingsruimte' wordt uitgelegd als 'het geld dat elk jaar vrij te besteden is'; dat is een inhoudelijke versmalling/herdefinitie die niet in de bron staat.",
+    "'Een hamerstuk is een voorstel dat zonder discussie wordt aangenomen' suggereert dat het voorstel wordt aangenomen; de bron zegt alleen dat de commissie adviseert het als hamerstuk te agenderen (afhandelen zonder debat).",
+    "'hogere uitvoeringskosten' is vereenvoudigd tot 'hogere kosten'; het specifieke kostentype ontbreekt.",
+    "'geprogrammeerde projecten' is weergegeven als 'geplande projecten'; licht andere betekenis (geprogrammeerd = opgenomen in het programma)."
+  ]
+}
