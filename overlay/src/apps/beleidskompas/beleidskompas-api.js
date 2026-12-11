@@ -314,6 +314,18 @@ export function readCaseState(state) {
   return { results, messages, lastReportSubstepId };
 }
 
+/** Gives a case a name of the user's own: in the store, and in LibreChat,
+ *  where the case is a conversation with a title of its own. */
+export async function renameCase(caseId, title) {
+  const json = (method, data) => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+  const responses = await Promise.all([
+    fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/title`, json("PUT", { title })),
+    librechatFetch("/api/convos/update", json("POST", { arg: { conversationId: caseId, title } })),
+  ]);
+  const failed = responses.find((resp) => !resp.ok);
+  if (failed) throw new Error(`HTTP ${failed.status}`);
+}
+
 /** The user's own cases from the store, newest first, so a case can be
  *  reopened without its id already being in sessionStorage. */
 export async function listBeleidskompasCases(limit) {
