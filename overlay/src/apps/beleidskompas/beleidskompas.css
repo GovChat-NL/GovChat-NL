@@ -678,6 +678,11 @@
   font-weight: 400;
 }
 
+/* A PDF opens in the document viewer; the bin stays at the right edge. */
+.gc-bk-attach-row .gc-bk-citation-btn {
+  margin-right: auto;
+}
+
 .gc-bk-attach-dot {
   flex-shrink: 0;
   width: 8px;
