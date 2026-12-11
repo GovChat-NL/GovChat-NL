@@ -95,20 +95,29 @@ function createCaseRepository(query) {
    *  (role "user") or what a step answered (role "assistant", with the step
    *  in `stepId`). `askedFrom` is the substep the user was in.
    *  `newInformation` are the substeps the user gave new information about
-   *  in this turn. Creates the
+   *  in this turn. `data` is what the turn holds besides its text, as an
+   *  object, for a turn the page draws as more than text. Creates the
    *  case when needed: a conversation in LibreChat's own chat starts with a
    *  question, not with a case text. */
-  async function addTurn({ caseId, userId, role, stepId, askedFrom, newInformation, text }) {
+  async function addTurn({ caseId, userId, role, stepId, askedFrom, newInformation, data, text }) {
     const content = requireText(text, "turn text");
     const who = requireText(role, "role");
     if (who !== "user" && who !== "assistant") throw new HttpError(400, 'role must be "user" or "assistant"');
     const { id } = await ensureCase({ id: caseId, userId });
     const { rows } = await withOneRetry(() =>
       query(
-        `INSERT INTO conversation_turns (case_id, seq, role, step_id, asked_from, text, new_information)
-         SELECT $1, COALESCE(MAX(seq), 0) + 1, $2, $3, $4, $5, $6 FROM conversation_turns WHERE case_id = $1
+        `INSERT INTO conversation_turns (case_id, seq, role, step_id, asked_from, text, new_information, data)
+         SELECT $1, COALESCE(MAX(seq), 0) + 1, $2, $3, $4, $5, $6, $7::jsonb FROM conversation_turns WHERE case_id = $1
          RETURNING seq`,
-        [id, who, String(stepId || "").trim() || null, String(askedFrom || "").trim() || null, content, Array.isArray(newInformation) ? newInformation.map(String) : []],
+        [
+          id,
+          who,
+          String(stepId || "").trim() || null,
+          String(askedFrom || "").trim() || null,
+          content,
+          Array.isArray(newInformation) ? newInformation.map(String) : [],
+          data && typeof data === "object" ? JSON.stringify(data) : null,
+        ],
       ),
     );
     await touch(id);
@@ -137,7 +146,7 @@ function createCaseRepository(query) {
         [row.id],
       ),
       query(
-        `SELECT seq, role, step_id, asked_from, text, created_at FROM (
+        `SELECT seq, role, step_id, asked_from, text, data, created_at FROM (
            SELECT * FROM conversation_turns WHERE case_id = $1 ORDER BY seq DESC LIMIT $2
          ) latest ORDER BY seq ASC`,
         [row.id, limit],
@@ -164,7 +173,7 @@ function createCaseRepository(query) {
       case_text: texts.rows[0] ? { version: texts.rows[0].version, text: texts.rows[0].text, created_at: texts.rows[0].created_at } : null,
       reports: byId,
       documents: documents.rows,
-      turns: turns.rows.map((t) => ({ seq: t.seq, role: t.role, step_id: t.step_id, asked_from: t.asked_from, text: t.text, created_at: t.created_at })),
+      turns: turns.rows.map((t) => ({ seq: t.seq, role: t.role, step_id: t.step_id, asked_from: t.asked_from, text: t.text, data: t.data || null, created_at: t.created_at })),
     };
   }
 
