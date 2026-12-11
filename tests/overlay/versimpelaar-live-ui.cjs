@@ -22,7 +22,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
     await page.setViewportSize({width:1440,height:1000});
     await page.locator('#file').setInputFiles({name:'synthetic-ui.txt',mimeType:'text/plain',buffer:Buffer.from('De aanvraag moet voor 15 december 2026 binnen zijn. De subsidie is maximaal 250 euro.')});
     await page.waitForFunction(()=>document.getElementById('source').value.includes('250')&&!document.getElementById('choose').disabled);check('live TXT upload/extraction');
-    await page.locator('input[value="B2"]').check();await page.locator('#run').click();await page.locator('#output:not([hidden])').waitFor({timeout:180000});
+    await page.locator('input[name="level"][value="B2"]').check();await page.locator('#run').click();await page.locator('#output:not([hidden])').waitFor({timeout:180000});
     assert.ok((await page.locator('#output').textContent()).length);assert.equal(await page.locator('#result-level').textContent(),'B2');check('live model job completes, safe B2 result');
     const output=await page.locator('#output').textContent();await page.locator('#copy').click();assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),output);
     assert.equal(await page.locator('#download').count(),0);assert.equal(await page.locator('#review details').count(),0);assert.equal(await page.locator('#warnings').isVisible(),true);check('copy exact output; download absent; feedback open');

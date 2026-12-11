@@ -1,4 +1,5 @@
 import { applyLibreChatTheme } from "../../shared/theme.js";
+import { librechatFetch } from "../../shared/librechat-api.js";
 import { createApi, errorMessage, parseTerms, validateFile } from "./api.js";
 import { createController, isActive } from "./controller.js";
 import { diffStats, diffWords, locate, readability, warningKind } from "./insights.js";
@@ -39,6 +40,70 @@ on(media, "change", () => { applyLibreChatTheme(); themeButton(); });
 // Native modal dialogs provide keyboard trapping/Escape and focus restoration.
 for (const button of document.querySelectorAll("[data-close]")) on(button, "click", () => button.closest("dialog").close("cancel"));
 for (const id of ["help", "help-tip"]) on($(id), "click", () => $("help-dialog").showModal());
+
+// Account corner like LibreChat: avatar and name bottom-left, with a menu for
+// settings, help, the chat and signing out. Only display data is read.
+function initials(name) {
+  return String(name || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "?";
+}
+async function loadAccount() {
+  try {
+    const response = await librechatFetch("/api/user", { cache: "no-store", credentials: "include" });
+    if (!response.ok) return;
+    const user = await response.json();
+    const name = String(user?.name || user?.username || user?.email || "").slice(0, 80);
+    if (!name) return;
+    text("account-name", name); text("account-email", String(user?.email || "").slice(0, 120));
+    const avatar = $("account-avatar"), url = String(user?.avatar || "");
+    if (/^(https:\/\/|\/(?!\/))/.test(url)) {
+      const img = document.createElement("img"); img.alt = ""; img.referrerPolicy = "no-referrer"; img.src = url;
+      img.addEventListener("error", () => { avatar.replaceChildren(initials(name)); }, { once: true });
+      avatar.replaceChildren(img);
+    } else avatar.replaceChildren(initials(name));
+  } catch { /* the account corner is optional; the app works without it */ }
+}
+$("account-avatar").textContent = "?";
+loadAccount();
+function setAccountMenu(open) {
+  show("account-menu", open); $("account").setAttribute("aria-expanded", String(open));
+  if (open) $("account-menu").querySelector("[role=menuitem]").focus();
+}
+on($("account"), "click", () => setAccountMenu($("account-menu").hidden));
+on(document, "click", event => { if (!$("account-menu").hidden && !event.target.closest(".account")) setAccountMenu(false); });
+on($("account-menu"), "keydown", event => {
+  const items = [...$("account-menu").querySelectorAll("[role=menuitem]")], index = items.indexOf(document.activeElement);
+  if (event.key === "Escape") { event.stopPropagation(); setAccountMenu(false); $("account").focus(); }
+  else if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); items[(index + (event.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus(); }
+});
+on($("account-help"), "click", () => { setAccountMenu(false); $("help-dialog").showModal(); });
+on($("logout"), "click", async () => {
+  setAccountMenu(false);
+  try { await librechatFetch("/api/auth/logout", { method: "POST", credentials: "include" }); } catch { /* go to login anyway */ }
+  window.location.assign("/login");
+});
+function storedTheme() { try { return localStorage.getItem("color-theme") || "system"; } catch { return "system"; } }
+function storedLevel() { try { return localStorage.getItem("versimpelaar-level"); } catch { return null; } }
+on($("open-settings"), "click", () => {
+  setAccountMenu(false);
+  for (const radio of document.querySelectorAll('[name="setting-theme"]')) radio.checked = radio.value === storedTheme();
+  const level = storedLevel() || document.querySelector('[name="level"]:checked')?.value;
+  for (const radio of document.querySelectorAll('[name="setting-level"]')) {
+    radio.checked = radio.value === level;
+    radio.disabled = Boolean(controller.state.config) && !controller.state.config.levels.includes(radio.value);
+  }
+  $("settings-dialog").showModal();
+});
+on($("settings-dialog"), "change", event => {
+  if (event.target.name === "setting-theme") {
+    try { localStorage.setItem("color-theme", event.target.value); } catch { /* optional preference */ }
+    applyLibreChatTheme(); themeButton();
+  }
+  if (event.target.name === "setting-level") {
+    try { localStorage.setItem("versimpelaar-level", event.target.value); } catch { /* optional preference */ }
+    const radio = document.querySelector(`[name="level"][value="${event.target.value}"]`);
+    if (radio && !radio.disabled && !controller.state.job) { radio.checked = true; render(controller.state); }
+  }
+});
 let resolveDialog = null;
 on($("confirm-dialog"), "close", () => {
   resolveDialog?.($("confirm-dialog").returnValue === "ok" ? $("rename-value").value.trim() || true : false);
@@ -266,6 +331,8 @@ function render(state) {
       radio.checked = radio.value === state.config.defaultLevel;
       radio.disabled = !state.config.levels.includes(radio.value);
     }
+    const preferred = storedLevel();
+    if (preferred && state.config.levels.includes(preferred)) document.querySelector(`[name="level"][value="${preferred}"]`).checked = true;
     $("file").accept = state.config.formats.map(format => "." + format).join(",");
     text("formats", `${state.config.formats.join(", ").toUpperCase()} · max. ${number(state.config.maxUploadBytes / 1024 / 1024)} MB`);
     text("retention", `Teksten worden ${state.config.retentionDays} dagen bewaard, maximaal ${state.config.historyLimit} stuks.`);

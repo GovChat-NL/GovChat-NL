@@ -65,6 +65,7 @@ const service = createVersimpelaarService({ dataDir, fetchImpl, env: { N8N_WEBHO
 const api = express();
 registerVersimpelaarRoutes(api, { service, publicBaseUrl: origin, requireUser: (req, res, next) => { req.librechatUser = { id: 'demo-user' }; next(); } });
 const app = express();
+app.get('/api/user', (req, res) => res.json({ id: 'demo-user', name: 'Jeannot Demo', email: 'demo@example.test' }));
 app.post('/api/auth/refresh', (req, res) => res.json({ token: 'demo-token', user: { id: 'demo-user', name: 'Demo' } }));
 app.use('/govchat-api', (req, res, next) => { req.url = '/api' + req.url; api(req, res, next); });
 app.use((req, res, next) => {

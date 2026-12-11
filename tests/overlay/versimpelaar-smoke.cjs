@@ -19,7 +19,7 @@ const resultText = 'U krijgt binnen 14 dagen een beoordeling van uw aanvraag. Da
 const checks = {numbers:true, terminology:true, legal_references:true, factual_equivalence:true};
 const jobs = new Map([['previous',{id:'previous',title:'Eerdere brief',status:'completed',input:{text:source,level:'B1',preserved_words:[]},source:{kind:'text'},progress:{completedChunks:1,totalChunks:1,percent:100},createdAt:now,expiresAt:now+86400000,result:{ok:true,text:source,level:'B1',status:'unchanged',changes:[],warnings:['Dit is al duidelijke taal.'],checks}}]]);
 const uploads = new Map();
-const requests=[]; let serial=0,refreshes=0,configRequests=0,polls=0,mode='success',uploadFailure=0,pollFailure=0,configFailure=0;
+const requests=[]; let serial=0,logouts=0,refreshes=0,configRequests=0,polls=0,mode='success',uploadFailure=0,pollFailure=0,configFailure=0;
 const metadata = record => { const {input,result,error,text,...data}=record; return data; };
 function send(res,data,status=200) { res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data)); }
 async function body(req) { const chunks=[];for await(const chunk of req)chunks.push(chunk);return Buffer.concat(chunks); }
@@ -29,6 +29,8 @@ const server = http.createServer(async(req,res)=>{
     if(name==='/api/auth/refresh') {
       refreshes++;res.setHeader('Set-Cookie','refreshToken=synthetic-session; HttpOnly; SameSite=Lax; Path=/');send(res,{token:'synthetic-'+refreshes});return;
     }
+    if(name==='/api/user'){assert.match(req.headers.authorization||'',/^Bearer synthetic-/);send(res,{id:'synthetic-user',name:'Sanne de Vries',email:'sanne@example.test',avatar:'javascript:alert(1)'});return;}
+    if(name==='/api/auth/logout'){logouts++;send(res,{message:'ok'});return;}
     if(name.startsWith('/govchat-api/versimpelaar/')) {
       if(req.headers.authorization) assert.match(req.headers.authorization,/^Bearer synthetic-/);
       const part=name.slice('/govchat-api/versimpelaar'.length);
@@ -91,6 +93,17 @@ const server = http.createServer(async(req,res)=>{
     assert.equal(await page.locator('#sidebar').isVisible(),true);assert.equal(await page.locator('#menu').getAttribute('aria-expanded'),'true');
     await page.locator('#refresh').click();
     assert.equal(refreshes,1);assert.equal(configRequests,2);assert.equal(await page.locator('#run').isDisabled(),true);
+    await page.waitForFunction(()=>document.getElementById('account-name').textContent==='Sanne de Vries');assert.equal(await page.locator('#account-avatar').textContent(),'SD');assert.equal(await page.locator('#account-avatar img').count(),0);
+    await page.locator('#account').click();assert.equal(await page.locator('#account-menu').isVisible(),true);assert.equal(await page.locator('#account-email').textContent(),'sanne@example.test');
+    await page.screenshot({path:path.join(out,'desktop-light-account-menu.png')});
+    await page.keyboard.press('ArrowDown');assert.equal(await page.locator('#account-help').evaluate(el=>el===document.activeElement),true);
+    await page.keyboard.press('Escape');assert.equal(await page.locator('#account-menu').isVisible(),false);assert.equal(await page.locator('#account').evaluate(el=>el===document.activeElement),true);
+    await page.locator('#account').click();await page.locator('#open-settings').click();await visible('settings-dialog');
+    await page.locator('[name="setting-level"][value="B2"]').check();assert.equal(await page.locator('[name="level"][value="B2"]').isChecked(),true);
+    await page.screenshot({path:path.join(out,'desktop-light-settings.png')});
+    await page.locator('#settings-dialog [data-close].primary').click();
+    await page.reload();await page.waitForFunction(()=>!document.getElementById('source').disabled);assert.equal(await page.locator('[name="level"][value="B2"]').isChecked(),true);
+    await page.evaluate(()=>localStorage.removeItem('versimpelaar-level'));await page.reload();await page.waitForFunction(()=>!document.getElementById('source').disabled);assert.equal(await page.locator('[name="level"][value="B1"]').isChecked(),true);
     await page.locator('#menu').click();assert.equal(await page.locator('#sidebar').isVisible(),false);assert.equal(await page.locator('#menu').getAttribute('aria-expanded'),'false');
     await page.screenshot({path:path.join(out,'desktop-light-sidebar-collapsed.png')});
     await page.reload();await page.waitForFunction(()=>!document.getElementById('source').disabled);assert.equal(await page.locator('#sidebar').isVisible(),false);
@@ -101,7 +114,7 @@ const server = http.createServer(async(req,res)=>{
     await page.locator('#help').click();await visible('help-dialog');assert.ok(await page.locator('#help-dialog').evaluate(el=>el.contains(document.activeElement)));
     await page.keyboard.press('Escape');assert.equal(await page.locator('#help-dialog').isVisible(),false);assert.equal(await page.locator('#help').evaluate(el=>el===document.activeElement),true);
     await page.locator('#theme').click();await page.locator('#source').fill(source);
-    await page.locator('.terms summary').click();await page.locator('#terms').fill('Awb\nartikel 5');await page.locator('input[value="B2"]').check();
+    await page.locator('.terms summary').click();await page.locator('#terms').fill('Awb\nartikel 5');await page.locator('input[name="level"][value="B2"]').check();
     await page.locator('#run').click();await visible('progress');assert.equal(await page.locator('#output').isVisible(),false);assert.equal(await page.locator('#source').getAttribute('readonly'),'');
     await page.waitForFunction(()=>document.getElementById('progress-bar').value===50);assert.match(await page.locator('#progress-detail').textContent(),/1 van 2/);
     await page.screenshot({path:path.join(out,'desktop-light-progress.png'),fullPage:true});
