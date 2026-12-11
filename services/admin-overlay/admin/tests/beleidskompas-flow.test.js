@@ -38,8 +38,7 @@ test("the public config holds only what the Beleidskompas page reads", () => {
     steps: [{ id: "stap1", title: "T", description: "D", prompt: "P", document_ids: ["d1"], substeps: [{ id: "1.1", title: "S", prompt: "p", answer_format: "a" }] }],
   });
   const pub = publicBeleidskompasConfig(flow, "v7");
-  assert.deepEqual(Object.keys(pub), ["version_id", "title", "disclaimer", "help", "steps"]);
-  assert.ok(pub.help.startsWith("### Wat is een casus?"));
+  assert.deepEqual(Object.keys(pub), ["version_id", "title", "disclaimer", "steps"]);
   assert.equal(pub.version_id, "v7");
   assert.deepEqual(pub.steps[0], { id: "stap1", nr: 1, title: "T", description: "D", substeps: [{ id: "1.1", title: "S" }] });
   assert.equal(pub.steps.length, 1);

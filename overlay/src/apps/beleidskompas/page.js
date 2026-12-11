@@ -7,7 +7,6 @@ import { fetchHelpContent, openHelpModal } from "../../shared/help.js";
 import { applyLibreChatTheme } from "../../shared/theme.js";
 import { requireElement } from "../../shared/dom.js";
 import { buildConfig } from "./config.js";
-import { formatRichText } from "./format/rich-text.js";
 import { createStore } from "./store.js";
 import { setupCases } from "./panels/cases.js";
 import { setupChat } from "./panels/chat.js";
@@ -82,24 +81,16 @@ function openBeleidskompas(config, help) {
   requireElement("gc-bk-back").addEventListener("click", () => {
     window.location.href = CHAT_URL;
   });
-  // The manual of this page has two tabs: the general manual, and the
-  // chapter about Beleidskompas from the template, where a line that starts
-  // with "### " starts a section. It opens on the chapter about Beleidskompas.
-  // The overlay's floating help button is not shown here.
-  const ownSections = config.help.split(/^###\s+/m).filter((part) => part.trim()).map((part) => {
-    const [title, ...lines] = part.split("\n");
-    return { title, text: lines.join("\n").trim() };
+  // The manual can be opened from this page too; the overlay's floating help
+  // button is not shown here.
+  const openHelp = (tabId) => openHelpModal(help.data, { appName: help.appName, storageKey: HELP_STORAGE_KEY, tabId });
+  // What the card of the word "casus" in a start message says: the first
+  // paragraph of the first section of the manual's tab "beleidskompas".
+  const caseSection = Object.assign(document.createElement("div"), {
+    innerHTML: (help.data.tabs || []).find((t) => t.id === "beleidskompas")?.sections?.[0]?.content || "",
   });
-  const manual = ownSections.length
-    ? { ...help.data, chapters: [
-        { title: "Algemeen", sections: help.data.sections || [] },
-        { title: "Beleidskompas", sections: ownSections.map((s) => ({ title: s.title, content: formatRichText(s.text) })) },
-      ] }
-    : help.data;
-  const openHelp = () => openHelpModal(manual, { appName: help.appName, storageKey: HELP_STORAGE_KEY, chapter: 1 });
-  // What the card of the word "casus" in a start message says: the first paragraph of the chapter.
-  const caseHint = ownSections.length ? ownSections[0].text.split(/\n\s*\n/)[0] : "";
-  requireElement("gc-bk-help").addEventListener("click", openHelp);
+  const caseHint = (caseSection.firstElementChild || caseSection).textContent.trim();
+  requireElement("gc-bk-help").addEventListener("click", () => openHelp());
 
   requireElement("gc-bk-general-feedback").addEventListener("click", () => {
     openGeneralFeedback();
@@ -107,7 +98,7 @@ function openBeleidskompas(config, help) {
 
   // A case is opened after setupChat ran, so its notice exists by then.
   const { resumeConversation, refreshState } = setupCases(store, { showError: (text) => showError(text) });
-  const { requestReport, showError } = setupChat(store, { refreshState, openHelp, caseHint, versionId: config.versionId, failureMarker: config.failureMarker, warningMarker: config.warningMarker, failureNoRetry: config.failureNoRetry });
+  const { requestReport, showError } = setupChat(store, { refreshState, openHelp: () => openHelp("beleidskompas"), caseHint, versionId: config.versionId, failureMarker: config.failureMarker, warningMarker: config.warningMarker, failureNoRetry: config.failureNoRetry });
   setupStepper(store);
   setupStepCard(store, { requestReport });
   const { setView } = setupOverview(store);

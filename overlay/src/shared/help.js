@@ -34,18 +34,18 @@ function fillAppName(text, appName) {
   return (text || "").replace(/\{\{APP_NAME\}\}/g, appName);
 }
 
-// With `helpData.chapters`, each `{ title, sections }`, the manual has a tab
-// per chapter and opens on tab `chapter`.
-export function openHelpModal(helpData, { appName, storageKey, chapter = 0 }) {
+// With `helpData.tabs`, each `{ id, title, sections }`, the manual has a tab
+// row and opens on the tab with id `tabId`, else on the first.
+export function openHelpModal(helpData, { appName, storageKey, tabId }) {
   if (!helpData || document.getElementById("gc-help-backdrop")) return;
 
-  const chapters = helpData.chapters || [{ sections: helpData.sections || [] }];
-  const tabsHTML = chapters.length > 1
-    ? `<div class="gc-help-tabs">${chapters.map((c, i) => `<button type="button" class="gc-mini-nav-btn" data-chapter="${i}">${escapeHTML(c.title)}</button>`).join("")}</div>`
+  const tabs = helpData.tabs || [{ sections: helpData.sections || [] }];
+  const tabsHTML = tabs.length > 1
+    ? `<div class="gc-help-tabs">${tabs.map((t, i) => `<button type="button" class="gc-mini-nav-btn" data-tab="${i}">${escapeHTML(t.title)}</button>`).join("")}</div>`
     : "";
-  const showChapter = (index) => {
+  const showTab = (index) => {
     backdrop.querySelectorAll(".gc-help-content").forEach((el, i) => { el.hidden = i !== index; });
-    backdrop.querySelectorAll("[data-chapter]").forEach((el, i) => el.setAttribute("aria-pressed", String(i === index)));
+    backdrop.querySelectorAll("[data-tab]").forEach((el, i) => el.setAttribute("aria-pressed", String(i === index)));
   };
 
   const backdrop = document.createElement("div");
@@ -58,10 +58,10 @@ export function openHelpModal(helpData, { appName, storageKey, chapter = 0 }) {
       </div>
       <div class="gc-modal-sub">${escapeHTML(fillAppName(helpData.subtitle || "", appName))}</div>
       ${tabsHTML}
-      ${chapters
+      ${tabs
         .map(
-          (c) => `<div class="gc-help-content">
-        ${c.sections
+          (t) => `<div class="gc-help-content">
+        ${t.sections
           .map(
             (s) =>
               `<section><h3>${escapeHTML(s.emoji || "")} ${escapeHTML(fillAppName(s.title || "", appName))}</h3>${fillAppName(s.content || "", appName)}</section>`
@@ -75,12 +75,12 @@ export function openHelpModal(helpData, { appName, storageKey, chapter = 0 }) {
 
   backdrop.addEventListener("click", (e) => {
     if (e.target === backdrop) closeHelpModal();
-    const tab = e.target.closest("[data-chapter]");
-    if (tab) showChapter(Number(tab.dataset.chapter));
+    const tab = e.target.closest("[data-tab]");
+    if (tab) showTab(Number(tab.dataset.tab));
   });
   document.body.appendChild(backdrop);
   document.body.style.overflow = "hidden";
-  showChapter(Math.min(chapter, chapters.length - 1));
+  showTab(Math.max(0, tabs.findIndex((t) => t.id === tabId)));
 
   const closeBtn = document.getElementById("gc-help-close");
   if (closeBtn) closeBtn.addEventListener("click", closeHelpModal);

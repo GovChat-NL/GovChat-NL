@@ -31,7 +31,6 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
     "Template-instellingen",
     field("Titel", bound(flow, "title", { onInput: markDirty }), "Getoond boven de Beleidskompas-pagina."),
     field("Disclaimer", bound(flow, "disclaimer", { multiline: true, onInput: markDirty })),
-    field("Handleiding Beleidskompas", bound(flow, "help", { multiline: true, rows: 10, onInput: markDirty }), "Het tabblad Beleidskompas van de Handleiding op de Beleidskompas-pagina. Een regel die met ### begint, start een sectie. De eerste alinea van de eerste sectie staat ook in het kaartje bij het woord casus in het startbericht."),
     field("Contactgegevens kennisteam", bound(flow, "specialist_contact", { multiline: true, rows: 4, onInput: markDirty }), "Hoe een gebruiker het kennisteam bereikt, bijvoorbeeld e-mailadres, telefoonnummer en kamer. De assistent toont deze tekst in de chat als een gebruiker hulp nodig heeft. Leeg laten betekent het standaardadres."),
   );
 
