@@ -10461,7 +10461,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/versimpelaar-core.js",
-      "sha256": "368f3ef5f520c71adb1b81bf7624608ff4304979a0918fd278a7f7bc57ea2f02",
+      "sha256": "7a8dce373c7bb653f1f846d3a8dbe8f52fbc273adca6a97de77bad6734221675",
       "entries": [
         {
           "code": "INVALID_INPUT",
@@ -10616,18 +10616,8 @@
         {
           "code": "FACT_CHECK_FAILED",
           "message": "",
-          "line": 98,
+          "line": 99,
           "article": "err-fact_check_failed",
-          "disposition": "appendix",
-          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
-        {
-          "code": "INVALID_WORKFLOW_OUTPUT",
-          "message": "",
-          "line": 106,
-          "article": "err-invalid_workflow_output",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
           "reachableAt": [],
@@ -10664,9 +10654,19 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
         {
+          "code": "INVALID_WORKFLOW_OUTPUT",
+          "message": "",
+          "line": 110,
+          "article": "err-invalid_workflow_output",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
           "code": "MODEL_NOT_CONFIGURED",
           "message": "",
-          "line": 165,
+          "line": 166,
           "article": "err-model_not_configured",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10676,7 +10676,7 @@
         {
           "code": "MODEL_NOT_CONFIGURED",
           "message": "",
-          "line": 185,
+          "line": 186,
           "article": "err-model_not_configured",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10686,7 +10686,7 @@
         {
           "code": "MODEL_UNAVAILABLE",
           "message": "",
-          "line": 219,
+          "line": 220,
           "article": "err-model_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",

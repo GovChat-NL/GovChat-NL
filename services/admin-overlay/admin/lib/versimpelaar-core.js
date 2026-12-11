@@ -95,7 +95,8 @@ function createVersimpelaarCore() {
   }
   function localChecks(source, target, terms) {
     const found = issues(source, target, terms);
-    if (found.length) fail('FACT_CHECK_FAILED', 'Numbers, terms or legal references changed: ' + found.map(i => i.message).join(' '));
+    // Short message without colons: n8n shortens error messages at ": ".
+    if (found.length) fail('FACT_CHECK_FAILED', `Numbers, terms or legal references changed (${found.map(i => i.code).join(', ')})`);
     return true;
   }
   function join(pieces, outputs) {
