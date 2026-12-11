@@ -353,6 +353,22 @@
   white-space: nowrap;
 }
 
+/* The title of an open case can be typed over, to rename the case. */
+#gc-bk-convo-title[contenteditable="plaintext-only"] {
+  cursor: text;
+  border-radius: 4px;
+  outline-offset: 3px;
+}
+
+#gc-bk-convo-title[contenteditable="plaintext-only"]:hover,
+#gc-bk-convo-title[contenteditable="plaintext-only"]:focus {
+  outline: 1px solid #9ca3af;
+}
+
+#gc-bk-convo-title:focus {
+  text-overflow: clip;
+}
+
 .gc-bk-head-btn {
   display: inline-flex;
   padding: 4px;

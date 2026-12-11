@@ -53,6 +53,25 @@ test("the page adds a document to its own case only, and removes one through the
   assert.equal((await loggedOut.addMyDocument({ headers: {}, params: { id: "conv-1" }, body })).status, 401);
 });
 
+test("the page renames its own case, and an empty name is refused", async () => {
+  const repository = fakeRepository({ setTitle: undefined });
+  const handlers = createBeleidskompasHandlers({ repository, internalToken: TOKEN, resolveUser: () => ({ id: "user-a" }) });
+
+  // The user comes from the login, not from the body.
+  assert.deepEqual(await handlers.setMyTitle({ headers: {}, params: { id: "conv-1" }, body: { title: "  Speeltuin\n  Daalhof ", user_id: "user-b" } }), { status: 200, body: { title: "Speeltuin Daalhof" } });
+  assert.deepEqual(repository.calls, [{ name: "setTitle", args: { caseId: "conv-1", userId: "user-a", title: "Speeltuin Daalhof" } }]);
+
+  assert.equal((await handlers.setMyTitle({ headers: {}, params: { id: "conv-1" }, body: { title: " \n " } })).status, 400);
+  assert.equal(repository.calls.length, 1);
+
+  // A long name is cut at 60 characters.
+  const long = await handlers.setMyTitle({ headers: {}, params: { id: "conv-1" }, body: { title: "a".repeat(59) + " bcd" } });
+  assert.equal(long.body.title, "a".repeat(59));
+
+  const loggedOut = createBeleidskompasHandlers({ repository, internalToken: TOKEN, resolveUser: () => null });
+  assert.equal((await loggedOut.setMyTitle({ headers: {}, params: { id: "conv-1" }, body: { title: "x" } })).status, 401);
+});
+
 test("without a repository or a token the endpoints answer 503, not 401", async () => {
   const noRepository = createBeleidskompasHandlers({ repository: null, internalToken: TOKEN });
   assert.equal((await noRepository.listCases(withToken({}))).status, 503);
