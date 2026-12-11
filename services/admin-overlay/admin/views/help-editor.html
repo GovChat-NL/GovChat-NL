@@ -50,6 +50,7 @@
 import { h, icon, field, bound, toast } from "/beleidskompas-admin/assets/dom.js";
 import { toolbar } from "/beleidskompas-admin/assets/components/toolbar.js";
 import { header } from "/beleidskompas-admin/assets/components/header.js";
+import { dropdown } from "/beleidskompas-admin/assets/components/dropdown.js";
 
 const data = {{jsonData}};
 // The manual is a list of tabs, each with its own sections. A manual saved
@@ -204,7 +205,8 @@ function render() {
           href: "#",
           class: "side-item",
           onClick: (e) => {
-            data.tabs.push({ id: "nieuw-tabblad", title: "Nieuw tabblad", sections: [] });
+            // The ID is given once and stays when the tab is renamed, so a setting can point at the tab.
+            data.tabs.push({ id: `tab_${Math.random().toString(36).slice(2, 8)}`, title: "Nieuw tabblad", sections: [] });
             select(data.tabs.at(-1))(e);
             document.querySelector(".page-header input").select();
           },
@@ -236,7 +238,12 @@ function render() {
         { class: "stack" },
         field("Titel", bound(data, "title")),
         field("Ondertitel", bound(data, "subtitle")),
-        field("Casus", bound(data, "casus", { multiline: true, rows: 4 }), "De uitleg bij het woord casus in het startbericht van de Beleidskompas-pagina. Een klik op dat woord opent het tabblad met de titel Beleidskompas."),
+        field("Casus", bound(data, "casus", { multiline: true, rows: 4 }), "De uitleg bij het woord casus in het startbericht van de Beleidskompas-pagina."),
+        field(
+          "Tabblad bij het woord casus",
+          dropdown({ value: data.casus_tab ?? data.tabs[0].id, options: data.tabs.map((t) => ({ value: t.id, label: t.title })), onChange: (id) => { data.casus_tab = id; } }),
+          "Een klik op het woord casus opent de handleiding op dit tabblad.",
+        ),
       ),
     );
     return;
@@ -255,10 +262,9 @@ function render() {
     "Sectie toevoegen",
   );
 
-  // The title of the tab is the heading, typed in place; the ID of the tab follows from it.
+  // The title of the tab is the heading, typed in place.
   const title = bound(tab, "title", {
     onInput: () => {
-      tab.id = tab.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       title.size = tab.title.length || 1;
       document.querySelector(".side-item.is-active span").textContent = tab.title;
     },
