@@ -52,7 +52,7 @@ test('calm default keeps functional elements, sidebar history like Transcriptie 
   assert.match(html, /data-govchat-launcher-mount="versimpelaar"/);
   assert.match(html, /overlay\.js\?minimal=1&amp;mount=versimpelaar/);
   assert.doesNotMatch(html, /id="download"|id="history-dialog"|<details><summary>Wijzigingen/);
-  assert.match(html, /<details class="terms"><summary>Opties/);
+  assert.match(html, /<details class="terms"><summary>Woorden die niet veranderen/);
   assert.doesNotMatch(html, /class="(?:tip-card|intro-note)"|<details[^>]* open|<dialog[^>]* open/);
   for (const id of ['history','uploads','jobs','copy','cancel','resume','retry','file','levels','terms']) assert.equal((html.match(new RegExp('id="'+id+'"', 'g')) || []).length, 1, id);
 });
