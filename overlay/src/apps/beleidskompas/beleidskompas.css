@@ -194,12 +194,13 @@
 
 /* --- Overview of the cases ------------------------------------------------ */
 
-/* A plain list: per case its name and, under it, its progress. The button,
-   the names of the steps and the starred cases stay in view; the other
-   cases scroll under them. The starred cases take at most half of the
+/* A plain list: per case its name and, under it, its progress. The names
+   of the steps and the starred cases stay in view; the other cases scroll
+   under them. The starred cases take at most half of the
    height and scroll among themselves beyond that, so the other cases
    always keep room. */
 .gc-bk-overview {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -221,28 +222,34 @@
   overflow: auto;
 }
 
+/* The room at the bottom keeps the last case clear of the button that floats there. */
 #gc-bk-cases {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding-bottom: 24px;
+  padding-bottom: 84px;
 }
 
 .gc-bk-overview-head {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
 }
 
+/* The button for a new case floats at the bottom of the overview, in the middle. */
 #gc-bk-new-case {
-  padding: 7px 14px;
+  position: absolute;
+  bottom: 22px;
+  left: 50%;
+  z-index: 5;
+  padding: 10px 20px;
   font-size: 13px;
   font-weight: 600;
   color: #fff;
   background: #15803d;
   border: none;
-  border-radius: 8px;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  transform: translateX(-50%);
   cursor: pointer;
 }
 
