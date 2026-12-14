@@ -33,7 +33,23 @@ const HALLUCINATIONS = [
   /^\[?muziek\]?$/i, /^\(?stilte\)?$/i, /^♪+$/, /^\.+$/, /^ik zie je in de volgende video/i, /^abonneer/i,
 ];
 
-const UTF8 = new TextDecoder('utf-8', { fatal: true });
+// Model output is stored and shown as text: keep printable characters, tabs and
+// newlines; drop other control characters, lone surrogates and noncharacters.
+function printableText(value) {
+  const input = String(value ?? '');
+  const codes = [];
+  for (let i = 0; i < input.length; i++) {
+    const cp = input.codePointAt(i);
+    if (cp > 0xffff) i++;
+    const control = (cp < 0x20 && cp !== 0x09 && cp !== 0x0a) || (cp >= 0x7f && cp < 0xa0);
+    const surrogate = cp >= 0xd800 && cp <= 0xdfff;
+    const nonchar = (cp >= 0xfdd0 && cp <= 0xfdef) || (cp & 0xfffe) === 0xfffe;
+    if (!control && !surrogate && !nonchar) codes.push(cp);
+  }
+  let out = '';
+  for (let i = 0; i < codes.length; i += 4096) out += String.fromCodePoint(...codes.slice(i, i + 4096));
+  return out;
+}
 
 // Plain text that marks a subtitle credit wherever it appears.
 const HALLUCINATION_SNIPPETS = ['amara.org'];
@@ -692,9 +708,7 @@ function createTranscriptieService(options = {}) {
     const res = await fetchImpl(`${config.litellmUrl}/v1/audio/transcriptions`, {
       method: 'POST', headers: { Authorization: `Bearer ${config.litellmKey}` }, body: form, signal: AbortSignal.timeout(config.sttTimeoutMs),
     });
-    // Decode strictly: malformed UTF-8 from the gateway is an error, never stored.
-    let raw;
-    try { raw = UTF8.decode(await res.arrayBuffer()); } catch { throw new Error('Ongeldig antwoord van het taalmodel'); }
+    const raw = await res.text();
     if (!res.ok) {
       const err = new Error(`STT HTTP ${res.status}`);
       err.retryable = res.status >= 500 || res.status === 429 || res.status === 408;
@@ -929,12 +943,10 @@ function createTranscriptieService(options = {}) {
       body: JSON.stringify({ model: config.llmModel, messages, max_completion_tokens: Math.max(maxTokens * 2, maxTokens + 4000) }),
       signal: AbortSignal.timeout(config.llmTimeoutMs),
     });
-    // Decode strictly: malformed UTF-8 from the gateway is an error, never stored.
-    let raw;
-    try { raw = UTF8.decode(await res.arrayBuffer()); } catch { throw new Error('Ongeldig antwoord van het taalmodel'); }
+    const raw = await res.text();
     if (!res.ok) { const e = new Error(`LLM HTTP ${res.status}`); e.detail = raw.slice(0, 300); e.retryable = res.status >= 500 || res.status === 429; throw e; }
     const data = JSON.parse(raw);
-    const text = String(data?.choices?.[0]?.message?.content || '').trim();
+    const text = printableText(data?.choices?.[0]?.message?.content).trim();
     if (!text) throw new Error('Leeg antwoord van het taalmodel');
     return text;
   }

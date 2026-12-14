@@ -10392,12 +10392,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/transcriptie-service.js",
-      "sha256": "9888227931db9043431713d6d61630c75653ff3bae7f5c4ef0ef7ee70027f5df",
+      "sha256": "8b5ba062700a390f93ab520162a5a1c54c962263ed3cfa9674a7ac48eab5f798",
       "entries": [
         {
           "code": "[transcriptie] quota opslaan mislukt",
           "message": "[transcriptie] quota opslaan mislukt",
-          "line": 467,
+          "line": 483,
           "article": "err--transcriptie--quota-opslaan-mislukt",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10407,7 +10407,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 714,
+          "line": 728,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10417,7 +10417,7 @@
         {
           "code": "TimeoutError",
           "message": "",
-          "line": 734,
+          "line": 748,
           "article": "err-timeouterror",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10427,7 +10427,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 808,
+          "line": 822,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10437,7 +10437,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 814,
+          "line": 828,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10447,7 +10447,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 824,
+          "line": 838,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10457,7 +10457,7 @@
         {
           "code": ", label: template.label, instruction: template.instruction, question, translate: template.translate || null, requestedAt: now(), error: ",
           "message": ", label: template.label, instruction: template.instruction, question, translate: template.translate || null, requestedAt: now(), error: ",
-          "line": 965,
+          "line": 977,
           "article": "err---label--template-label--instruction--template-instruction--quest",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -10467,7 +10467,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 1036,
+          "line": 1048,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10477,7 +10477,7 @@
         {
           "code": "TimeoutError",
           "message": "",
-          "line": 1036,
+          "line": 1048,
           "article": "err-timeouterror",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10487,7 +10487,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 1073,
+          "line": 1085,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10497,7 +10497,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 1091,
+          "line": 1103,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10507,7 +10507,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 1092,
+          "line": 1104,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
