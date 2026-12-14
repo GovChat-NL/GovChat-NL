@@ -24,8 +24,13 @@ function overlayAppConfig(config, name) {
       endpoint.name === ENDPOINT ? { ...endpoint, modelDisplayLabel: name } : endpoint) };
   }
   if (config.modelSpecs?.list) {
-    result.modelSpecs = { ...config.modelSpecs, list: config.modelSpecs.list.map(spec =>
-      spec.preset?.endpoint === ENDPOINT ? { ...spec, label: name } : spec) };
+    // One orchestrator spec is "the assistant" and carries its public name. Several
+    // orchestrator specs are a model choice (e.g. Luna/Terra/Sol): keep their own labels.
+    const orchestratorSpecs = config.modelSpecs.list.filter(spec => spec.preset?.endpoint === ENDPOINT).length;
+    if (orchestratorSpecs === 1) {
+      result.modelSpecs = { ...config.modelSpecs, list: config.modelSpecs.list.map(spec =>
+        spec.preset?.endpoint === ENDPOINT ? { ...spec, label: name } : spec) };
+    }
   }
   return result;
 }

@@ -40,6 +40,22 @@ model_list:
       api_version: os.environ/AZURE_OPENAI_API_VERSION
       api_key: os.environ/AZURE_OPENAI_API_KEY
 
+  # Modelkeuze in LibreChat: Terra en Sol (Luna = gpt-5.4).
+  # Zelfde Azure-endpoint en sleutel als gpt-5.4.
+  - model_name: gpt-6.1-terra
+    litellm_params:
+      model: azure/gpt-6.1-terra
+      api_base: os.environ/AZURE_OPENAI_API_BASE
+      api_version: os.environ/AZURE_OPENAI_API_VERSION
+      api_key: os.environ/AZURE_OPENAI_API_KEY
+
+  - model_name: gpt-6.2-sol
+    litellm_params:
+      model: azure/gpt-6.2-sol
+      api_base: os.environ/AZURE_OPENAI_API_BASE
+      api_version: os.environ/AZURE_OPENAI_API_VERSION
+      api_key: os.environ/AZURE_OPENAI_API_KEY
+
   - model_name: govchat-default
     litellm_params:
       model: azure/gpt-5.4
