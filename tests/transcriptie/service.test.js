@@ -429,12 +429,12 @@ test('cutting on silence: env defaults, admin override within limits', async t =
 
 test('AI label: from APP_TITLE, TRANSCRIPTIE_AI_LABEL or admin, used in exports', async t => {
   const { svc, cleanup } = setup({ service: { appTitle: 'LAICA' } }); t.after(cleanup);
-  assert.equal(svc.adminSettings().aiLabel, 'LAICA (AI)');
-  assert.equal(svc.saveAdminSettings({ ...svc.adminSettings(), aiLabel: 'Notulist (AI)' }).aiLabel, 'Notulist (AI)');
-  assert.equal(svc.saveAdminSettings({ ...svc.adminSettings(), aiLabel: '' }).aiLabel, 'LAICA (AI)', 'empty follows the default');
+  assert.equal(svc.adminSettings().aiLabel, 'LAICA');
+  assert.equal(svc.saveAdminSettings({ ...svc.adminSettings(), aiLabel: 'Notulist' }).aiLabel, 'Notulist');
+  assert.equal(svc.saveAdminSettings({ ...svc.adminSettings(), aiLabel: '' }).aiLabel, 'LAICA', 'empty follows the default');
   const own = setup({ service: { appTitle: 'LAICA', aiLabel: 'Provincie AI' } }); t.after(own.cleanup);
   assert.equal(own.svc.adminSettings().aiLabel, 'Provincie AI');
   const session = { title: 'T', createdAt: Date.now(), durationMs: 1000, segments: [{ start: 0, end: 900, text: 'Hoi' }], outputs: {} };
-  assert.match((await exportSession(session, 'md', { aiLabel: 'LAICA (AI)' })).body.toString(), /_Gemaakt door LAICA \(AI\)\. Controleer/);
-  assert.match((await exportSession(session, 'txt', { aiLabel: 'LAICA (AI)' })).body.toString(), /\(Gemaakt door LAICA \(AI\)\./);
+  assert.match((await exportSession(session, 'md', { aiLabel: 'LAICA' })).body.toString(), /_Gemaakt door LAICA\. Controleer/);
+  assert.match((await exportSession(session, 'txt', { aiLabel: 'LAICA' })).body.toString(), /\(Gemaakt door LAICA\./);
 });

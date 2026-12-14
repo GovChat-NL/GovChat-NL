@@ -156,7 +156,7 @@ Beperkingen: iOS stopt de microfoon bij vergrendelen altijd; dat kan een webapp 
 | `TRANSCRIPTIE_MAX_DURATION_MS` | 8 uur | Maximale opnameduur |
 | `TRANSCRIPTIE_CHUNK_MIN_MS` | 4000 | Live opname: een fragment wordt bij de eerste stilte afgesloten zodra het minimaal zo lang is (2000 tot 20000) |
 | `TRANSCRIPTIE_CHUNK_PAUSE_MS` | 350 | Zo lang moet het stil zijn om als pauze te tellen (150 tot 2000) |
-| `TRANSCRIPTIE_AI_LABEL` | `<APP_TITLE> (AI)` | Naam in de regel "Gemaakt door …" onder uitwerkingen, in de app, in e-mails en in exports. Beheer gaat voor |
+| `TRANSCRIPTIE_AI_LABEL` | `APP_TITLE` | Naam in de regel "Gemaakt door …" onder uitwerkingen, in de app, in e-mails en in exports. Beheer gaat voor |
 | `TRANSCRIPTIE_LITELLM_URL` / `_API_KEY` | LiteLLM | Valt terug op `LITELLM_URL` en `LITELLM_API_KEY` |
 
 ## Beheer en productie

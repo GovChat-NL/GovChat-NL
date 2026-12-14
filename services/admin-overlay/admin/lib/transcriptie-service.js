@@ -117,7 +117,7 @@ function createTranscriptieService(options = {}) {
     chunkMinMs: clampInt(options.chunkMinMs, CHUNK_MIN_RANGE[0], CHUNK_MIN_RANGE[1], 4000),
     chunkPauseMs: clampInt(options.chunkPauseMs, CHUNK_PAUSE_RANGE[0], CHUNK_PAUSE_RANGE[1], 350),
     // Shown with everything the AI made: "Gemaakt door <aiLabel>".
-    aiLabel: cleanText(options.aiLabel, 80) || `${cleanText(options.appTitle, 60) || 'GovChat-NL'} (AI)`,
+    aiLabel: cleanText(options.aiLabel, 80) || cleanText(options.appTitle, 60) || 'GovChat-NL',
     // Audio is never kept: it is deleted as soon as a chunk is transcribed.
     // Audio of a chunk that failed is kept this long so it can be retried.
     failedAudioHours: clampInt(options.failedAudioHours, 1, 24 * 7, 24),

@@ -10392,7 +10392,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/transcriptie-service.js",
-      "sha256": "90192e5d29f4bf7dd28a1a3941ea9469e32babcf329bb8e4aa6ca93807b2b9ab",
+      "sha256": "052ed5b529af84ace2740e9a30b1b9134397f081142b5692cfdf71151e31a27b",
       "entries": [
         {
           "code": "[transcriptie] quota opslaan mislukt",
