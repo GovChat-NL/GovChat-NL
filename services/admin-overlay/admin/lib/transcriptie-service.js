@@ -116,6 +116,8 @@ function createTranscriptieService(options = {}) {
     // least chunkMinMs long; a pause is chunkPauseMs of silence.
     chunkMinMs: clampInt(options.chunkMinMs, CHUNK_MIN_RANGE[0], CHUNK_MIN_RANGE[1], 4000),
     chunkPauseMs: clampInt(options.chunkPauseMs, CHUNK_PAUSE_RANGE[0], CHUNK_PAUSE_RANGE[1], 350),
+    // Shown with everything the AI made: "Gemaakt door <aiLabel>".
+    aiLabel: cleanText(options.aiLabel, 80) || cleanText(options.appTitle, 60) || 'GovChat-NL',
     // Audio is never kept: it is deleted as soon as a chunk is transcribed.
     // Audio of a chunk that failed is kept this long so it can be retried.
     failedAudioHours: clampInt(options.failedAudioHours, 1, 24 * 7, 24),
@@ -232,6 +234,8 @@ function createTranscriptieService(options = {}) {
       defaultLanguage: LANGUAGES.has(stored.defaultLanguage) ? stored.defaultLanguage : 'nl',
       chunkMinMs: clampInt(stored.chunkMinMs, CHUNK_MIN_RANGE[0], CHUNK_MIN_RANGE[1], config.chunkMinMs),
       chunkPauseMs: clampInt(stored.chunkPauseMs, CHUNK_PAUSE_RANGE[0], CHUNK_PAUSE_RANGE[1], config.chunkPauseMs),
+      aiLabel: cleanText(stored.aiLabel, 80) || config.aiLabel,
+      aiLabelDefault: config.aiLabel,
       templates,
     };
   }
@@ -243,6 +247,8 @@ function createTranscriptieService(options = {}) {
       defaultLanguage: LANGUAGES.has(body.defaultLanguage) ? body.defaultLanguage : current.defaultLanguage,
       chunkMinMs: clampInt(body.chunkMinMs, CHUNK_MIN_RANGE[0], CHUNK_MIN_RANGE[1], current.chunkMinMs),
       chunkPauseMs: clampInt(body.chunkPauseMs, CHUNK_PAUSE_RANGE[0], CHUNK_PAUSE_RANGE[1], current.chunkPauseMs),
+      // Empty, or the same as the .env default, follows the .env value.
+      aiLabel: body.aiLabel === undefined ? (current.aiLabel === config.aiLabel ? '' : current.aiLabel) : (cleanText(body.aiLabel, 80) === config.aiLabel ? '' : cleanText(body.aiLabel, 80)),
       templates: (Array.isArray(body.templates) ? body.templates : []).slice(0, 30).map(t => sanitizeTemplate(t)).filter(Boolean),
     };
     if (next.retentionDaysDefault > next.retentionDaysMax) next.retentionDaysDefault = next.retentionDaysMax;
