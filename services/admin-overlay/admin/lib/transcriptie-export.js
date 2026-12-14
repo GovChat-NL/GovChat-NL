@@ -29,14 +29,19 @@ function selectedOutputs(session, include) {
     .map(([kind, o]) => ({ kind, label: o.label || kind, text: o.text }));
 }
 
-function toText(session, { include, timestamps } = {}) {
+function aiNote(aiLabel) {
+  return `Gemaakt door ${aiLabel || 'AI'}. Controleer de inhoud voordat je deze deelt of vaststelt.`;
+}
+
+function toText(session, { include, timestamps, aiLabel } = {}) {
   const parts = [session.title, ...metaLines(session), ''];
   for (const o of selectedOutputs(session, include)) parts.push(o.label.toUpperCase(), '', o.text, '');
   if (!include || include.includes('transcriptie')) parts.push('TRANSCRIPTIE', '', ...transcriptLines(session, { timestamps }));
+  parts.push('', `(${aiNote(aiLabel)})`);
   return parts.join('\n');
 }
 
-function toMarkdown(session, { include, timestamps } = {}) {
+function toMarkdown(session, { include, timestamps, aiLabel } = {}) {
   const parts = [`# ${session.title}`, '', ...metaLines(session).map(l => `- ${l}`), ''];
   for (const o of selectedOutputs(session, include)) {
     // Shift headings one level down so they sit under the section heading.
@@ -45,6 +50,7 @@ function toMarkdown(session, { include, timestamps } = {}) {
   if (!include || include.includes('transcriptie')) {
     parts.push('## Transcriptie', '', ...transcriptLines(session, { timestamps }).map(l => `${l}  `));
   }
+  parts.push('', '---', '', `_${aiNote(aiLabel)}_`);
   return parts.join('\n');
 }
 
@@ -117,7 +123,7 @@ function markdownBlocks(md, baseLevel) {
   return blocks;
 }
 
-async function toDocx(session, { include, timestamps } = {}) {
+async function toDocx(session, { include, timestamps, aiLabel } = {}) {
   const children = [
     new docx.Paragraph({ heading: docx.HeadingLevel.TITLE, children: [new docx.TextRun(session.title)] }),
     ...metaLines(session).map(l => new docx.Paragraph({ children: [new docx.TextRun({ text: l, color: '596878' })] })),
@@ -146,7 +152,7 @@ async function toDocx(session, { include, timestamps } = {}) {
     title: session.title,
     styles: { default: { document: { run: { font: 'Calibri', size: 22 } } } },
     sections: [{
-      footers: { default: new docx.Footer({ children: [new docx.Paragraph({ alignment: docx.AlignmentType.CENTER, children: [new docx.TextRun({ text: 'Automatisch gemaakt met AI. Controleer de inhoud voordat je deze deelt.', size: 16, color: '7A8794' })] })] }) },
+      footers: { default: new docx.Footer({ children: [new docx.Paragraph({ alignment: docx.AlignmentType.CENTER, children: [new docx.TextRun({ text: aiNote(aiLabel), size: 16, color: '7A8794' })] })] }) },
       children,
     }],
   });
@@ -176,4 +182,4 @@ async function exportSession(session, format, opts = {}) {
   return { body, type: f.type, filename: `${safeFilename(session.title)}.${f.ext}` };
 }
 
-module.exports = { exportSession, toMarkdown, toText, toSubtitles, markdownBlocks, FORMATS };
+module.exports = { aiNote, exportSession, toMarkdown, toText, toSubtitles, markdownBlocks, FORMATS };

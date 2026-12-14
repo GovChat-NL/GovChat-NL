@@ -156,11 +156,12 @@ Beperkingen: iOS stopt de microfoon bij vergrendelen altijd; dat kan een webapp 
 | `TRANSCRIPTIE_MAX_DURATION_MS` | 8 uur | Maximale opnameduur |
 | `TRANSCRIPTIE_CHUNK_MIN_MS` | 4000 | Live opname: een fragment wordt bij de eerste stilte afgesloten zodra het minimaal zo lang is (2000 tot 20000) |
 | `TRANSCRIPTIE_CHUNK_PAUSE_MS` | 350 | Zo lang moet het stil zijn om als pauze te tellen (150 tot 2000) |
+| `TRANSCRIPTIE_AI_LABEL` | `<APP_TITLE> (AI)` | Naam in de regel "Gemaakt door …" onder uitwerkingen, in de app, in e-mails en in exports. Beheer gaat voor |
 | `TRANSCRIPTIE_LITELLM_URL` / `_API_KEY` | LiteLLM | Valt terug op `LITELLM_URL` en `LITELLM_API_KEY` |
 
 ## Beheer en productie
 
-- In GovChat Admin → Transcriptie stel je de bewaartermijn, de standaardtaal, de sjablonen en het knippen bij stilte in. Wat daar is opgeslagen, gaat voor de waarden uit `.env`. Korter knippen laat de tekst sneller verschijnen, maar geeft meer verzoeken aan de spraakserver.
+- In GovChat Admin → Transcriptie stel je de bewaartermijn, de standaardtaal, de sjablonen, het knippen bij stilte en de naam bij AI-uitwerkingen in. Wat daar is opgeslagen, gaat voor de waarden uit `.env`. Korter knippen laat de tekst sneller verschijnen, maar geeft meer verzoeken aan de spraakserver.
 - Geef de app een eigen LiteLLM virtual key (`TRANSCRIPTIE_LITELLM_API_KEY`) met alleen het STT- en het chatmodel en een budget. Zonder eigen sleutel valt de app terug op `LITELLM_API_KEY`, vaak de master key.
 - nginx begrenst `/govchat-api/` op 15 verzoeken per seconde per IP. Komen alle medewerkers via één NAT of proxy binnen, controleer dan of `real_ip` goed staat, anders delen ze die grens.
 - Een verwijderd LibreChat-account heeft geen toegang meer, maar zijn transcripties blijven staan tot de bewaartermijn verloopt.

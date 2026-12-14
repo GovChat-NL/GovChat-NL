@@ -62,6 +62,7 @@ function registerTranscriptieRoutes(app, { service, resolveUser, resolveProfile,
     user: { id: req.librechatUser.id, name: req.librechatUser.name || req.librechatUser.username || '' },
     settings: service.userSettings(user(req)),
     chunking: (({ chunkMinMs, chunkPauseMs }) => ({ minMs: chunkMinMs, pauseMs: chunkPauseMs }))(service.adminSettings()),
+    aiLabel: service.adminSettings().aiLabel,
     limits: { maxUploadBytes: service.config.maxUploadBytes, maxChunkBytes: service.config.maxChunkBytes, maxDurationMs: service.config.maxDurationMs },
     exportFormats: Object.keys(FORMATS),
     stt: service.sttState(),
@@ -106,7 +107,7 @@ function registerTranscriptieRoutes(app, { service, resolveUser, resolveProfile,
     let source;
     try { source = service.fullForExport(user(req), req.params.id); }
     catch (e) { if (e.status !== 404 || !service.canRead(user(req), req.params.id)) throw e; source = service.getShared(user(req), req.params.id, { action: 'export' }).view; }
-    const out = await exportSession(source, String(req.query.format || 'docx'), { include, timestamps: req.query.timestamps !== '0' });
+    const out = await exportSession(source, String(req.query.format || 'docx'), { include, timestamps: req.query.timestamps !== '0', aiLabel: service.adminSettings().aiLabel });
     if (!out) throw new ApiError(400, 'INVALID_FORMAT', 'Onbekend exportformaat');
     res.set('Content-Type', out.type);
     res.set('Content-Disposition', `attachment; filename="${out.filename.replace(/[^\x20-\x7e]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(out.filename)}`);

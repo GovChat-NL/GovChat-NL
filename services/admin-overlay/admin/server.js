@@ -351,6 +351,8 @@ const transcriptieService = createTranscriptieService({
   maxDurationMs: process.env.TRANSCRIPTIE_MAX_DURATION_MS,
   chunkMinMs: process.env.TRANSCRIPTIE_CHUNK_MIN_MS,
   chunkPauseMs: process.env.TRANSCRIPTIE_CHUNK_PAUSE_MS,
+  appTitle: process.env.APP_TITLE,
+  aiLabel: process.env.TRANSCRIPTIE_AI_LABEL,
 });
 transcriptieService.start();
 // Transcripts are sensitive, so the transcription routes do not trust a

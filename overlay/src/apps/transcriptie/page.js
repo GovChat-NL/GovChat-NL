@@ -4,10 +4,10 @@ import { api, errorMessage } from "./api.js";
 import { Outbox } from "./outbox.js";
 import { Recorder, listMicrophones, meetingCaptureSupported, wakeLockSupported } from "./recorder.js";
 import { renderMarkdown, escapeHtml } from "./markdown.js";
-import { storeTranscriptHandoff } from "../../shared/transcript-handoff.js?v=20261214-3";
+import { storeTranscriptHandoff } from "../../shared/transcript-handoff.js?v=20261214-4";
 
 const $ = id => document.getElementById(id);
-const WORKLET_URL = "/govchat-overlay/src/apps/transcriptie/worklet.js?v=20261214-3";
+const WORKLET_URL = "/govchat-overlay/src/apps/transcriptie/worklet.js?v=20261214-4";
 const ACTIVE_KEY = "gc-tr-active";
 const ORDER_KEY = "transcriptie-volgorde";
 const LANG_LABELS = { nl: "Nederlands", en: "Engels", de: "Duits", fr: "Frans", es: "Spaans", it: "Italiaans", pl: "Pools", tr: "Turks", ar: "Arabisch", uk: "Oekraïens", auto: "Automatisch" };
@@ -43,6 +43,7 @@ function confirmDialog(title, text, okLabel = "Verwijderen") {
   $("confirm-dialog").showModal();
   return new Promise(r => $("confirm-dialog").addEventListener("close", () => r($("confirm-dialog").returnValue === "ok"), { once: true }));
 }
+function aiNote() { return `Gemaakt door ${state.config?.aiLabel || "AI"}. Controleer de inhoud voordat je deze deelt of vaststelt.`; }
 function templates() { return state.settings?.templates || []; }
 function labelFor(kind) { return kind === "vraag" ? "Vraag het" : templates().find(t => t.id === kind)?.label || state.current?.outputs?.[kind]?.label || kind; }
 
@@ -137,6 +138,7 @@ async function boot() {
   // Wake the speech server (it sleeps when unused) while the user is
   // still filling in the form.
   if (!state.config.stt?.warm) api.warmup().catch(() => {});
+  $("ai-note").textContent = aiNote();
   $("f-language").value = state.settings.language || "nl";
   $("f-vocabulary").value = state.settings.vocabulary || "";
   $("retention-note").textContent = `Transcripties worden ${state.settings.retentionDays} dagen bewaard. Audio wordt na het uitschrijven verwijderd.`;
@@ -917,7 +919,7 @@ $("share-menu").addEventListener("click", async e => {
   $("share-menu").hidden = true;
   const s = state.current; const what = shareable();
   const subject = `${what.label}: ${s.title}`;
-  const footer = "(Gemaakt met AI op basis van een opname; controleer de inhoud.)";
+  const footer = `(${aiNote()})`;
   if (b.dataset.share === "people") { openPeopleDialog(); return; }
   if (b.dataset.share === "mail") {
     // Mail links have a length limit. Long text goes via the clipboard,

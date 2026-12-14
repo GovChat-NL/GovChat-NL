@@ -61,6 +61,12 @@
       <div><label for="chunk-min">Minimale lengte van een stukje (seconden)</label><input id="chunk-min" type="number" min="2" max="20" step="0.5"></div>
       <div><label for="chunk-pause">Stilte die telt als pauze (milliseconden)</label><input id="chunk-pause" type="number" min="150" max="2000" step="50"></div>
     </div>
+    <h3 style="margin-top:1.25rem">Vermelding bij AI-uitwerkingen</h3>
+    <p class="muted">Onder notulen, uitwerkingen en exports staat "Gemaakt door …". Laat leeg voor de standaard uit de serverinstellingen.</p>
+    <div class="row">
+      <div><label for="ai-label">Naam</label><input id="ai-label" type="text" maxlength="80"></div>
+      <div><label>Voorbeeld</label><p class="muted" id="ai-preview" style="margin:.5rem 0 0"></p></div>
+    </div>
     <p class="muted" id="queue" style="margin-top:.75rem"></p>
   </div>
   <div class="card">
@@ -85,6 +91,9 @@
     $("lang").value = settings.defaultLanguage;
     $("chunk-min").value = settings.chunkMinMs / 1000;
     $("chunk-pause").value = settings.chunkPauseMs;
+    $("ai-label").value = settings.aiLabel === settings.aiLabelDefault ? "" : settings.aiLabel;
+    $("ai-label").placeholder = settings.aiLabelDefault;
+    preview();
     const box = $("templates"); box.textContent = "";
     settings.templates.forEach((t, i) => {
       const wrap = el("div", { className: "tpl" });
@@ -116,12 +125,15 @@
     const body = {
       retentionDaysDefault: Number($("ret-default").value), retentionDaysMax: Number($("ret-max").value), defaultLanguage: $("lang").value,
       chunkMinMs: Math.round(Number($("chunk-min").value) * 1000), chunkPauseMs: Number($("chunk-pause").value),
+      aiLabel: $("ai-label").value.trim(),
       templates: settings.templates.filter(t => !t.reset && (!t.builtin || t.adminChanged || t.edited || t.enabled === false || true)).filter(t => !t.reset).map(t => ({ id: t.id, label: t.label, instruction: t.instruction, enabled: t.enabled !== false })),
     };
     const r = await fetch("api/admin/transcriptie/settings", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (!r.ok) { toast("Opslaan mislukt", false); return; }
     settings = (await r.json()).settings; render(); toast("Opgeslagen", true);
   }
+  function preview() { $("ai-preview").textContent = `Gemaakt door ${$("ai-label").value.trim() || settings.aiLabelDefault}. Controleer de inhoud voordat je deze deelt of vaststelt.`; }
+  $("ai-label").addEventListener("input", preview);
   $("save").addEventListener("click", save);
   $("add").addEventListener("click", () => {
     const id = "c-" + Math.random().toString(36).slice(2, 10).padEnd(8, "0");
