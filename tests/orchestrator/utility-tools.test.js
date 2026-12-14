@@ -324,7 +324,7 @@ test("authenticated handler rejects missing/bad token, disabled policy and calcu
 test("editor renders/persists all five booleans and timezone without losing image settings", async () => {
   const html = fs.readFileSync(path.join(__dirname, "../../services/admin-overlay/admin/views/orchestrator-editor.html"), "utf8");
   const elements = new Map();
-  for (const id of ["displayName", "nameSave", "nameReset", "nameStatus", "masterPrompt", "promptSave", "promptReset", "promptPreview", "promptStatus", "masterPromptPreview", "orchestrator-seed", "orchestratorImageDataUrlMaxChars", "orchestratorImageMaxResolutionPx", "orchestratorDefaultTimezone", "documentMaxChars", "documentMaxBytes", "documentMaxCount", "documentTimeoutMs", ...Object.keys(config.tools).map((tool) => "tool-" + tool)]) {
+  for (const id of ["displayName", "nameSave", "nameReset", "nameStatus", "masterPrompt", "promptSave", "promptReset", "promptPreview", "promptStatus", "masterPromptPreview", "orchestrator-seed", "modelsStatus", "modelsEnabled", "modelsDefault", "modelsRows", "modelsSave", "modelsReset", "orchestratorImageDataUrlMaxChars", "orchestratorImageMaxResolutionPx", "orchestratorDefaultTimezone", "documentMaxChars", "documentMaxBytes", "documentMaxCount", "documentTimeoutMs", ...Object.keys(config.tools).map((tool) => "tool-" + tool)]) {
     let value = "";
     elements.set(id, { get value() { return value; }, set value(next) { value = String(next); }, checked: false,
       checkValidity: () => Number.isSafeInteger(Number(value)) && Number(value) > 0,

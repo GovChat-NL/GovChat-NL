@@ -35,7 +35,7 @@ test("editor uses literal text, separate API, source display, preview and explic
   await vm.runInContext("changePrompt('DELETE')", context);
   assert.equal(calls.at(-1).options.method, "DELETE");
   assert.equal(calls.at(-1).options.body, undefined);
-  for (const call of calls.filter(call => !call.url.endsWith('/name'))) {
+  for (const call of calls.filter(call => !call.url.endsWith("/name") && !call.url.endsWith("/models"))) {
     assert.equal(call.url, "api/orchestrator/prompt");
     for (const prefix of ["", "/management", "/nested/admin"]) {
       assert.equal(new URL(call.url, "https://example.test" + prefix + "/orchestrator-editor").pathname,

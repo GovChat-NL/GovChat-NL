@@ -157,6 +157,10 @@ De publieke orkestratornaam is configureerbaar via N8N_ORCHESTRATOR_DISPLAY_NAME
 Adminoverride gaat vóór omgeving en generieke standaard; reset verwijdert de override. Dit verandert geen model-ID of masterprompt.
 Zie [naambeheer en veilige uitrol](docs/orchestrator-display-name.md).
 
+Gebruikers kiezen in de chat tussen **Luna**, **Terra** en **Sol** (elk een LiteLLM-model achter dezelfde orkestrator).
+Beheer via GovChat Admin → Orchestrator → Modelkeuze, met `GOVCHAT_MODEL_*` en `N8N_ORCHESTRATOR_MODEL_*` als standaard.
+Zie [modelkeuze](docs/orchestrator-model-choice.md).
+
 # Spraak-naar-tekst
 
 De microfoonknop in de chat herkent standaard **Nederlands** (`nl-NL`). Kies een andere standaardtaal via

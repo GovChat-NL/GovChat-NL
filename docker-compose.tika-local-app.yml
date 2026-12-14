@@ -101,6 +101,7 @@ services:
       - ./scripts/librechat-orchestrator-name.js:/app/govchat-overlay/librechat-orchestrator-name.js:ro
       - ./scripts/librechat-orchestrator-name-preload.js:/app/govchat-overlay/librechat-orchestrator-name-preload.js:ro
       - ./services/admin-overlay/admin/lib/orchestrator-name.js:/app/govchat-overlay/orchestrator-name.js:ro
+      - ./services/admin-overlay/admin/lib/orchestrator-models.js:/app/govchat-overlay/orchestrator-models.js:ro
       - ./scripts/librechat-speech-language.js:/app/govchat-overlay/librechat-speech-language.js:ro
       - ./scripts/librechat-speech-language-preload.js:/app/govchat-overlay/librechat-speech-language-preload.js:ro
       - ./services/admin-overlay/admin/lib/speech-language.js:/app/govchat-overlay/speech-language.js:ro
