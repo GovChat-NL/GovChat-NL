@@ -79,7 +79,7 @@ De bewaartermijn staat standaard op 30 dagen (`TRANSCRIPTIE_RETENTION_DAYS`). Ge
 - **STT:** `TRANSCRIPTIE_STT_CONCURRENCY` (standaard 3) gelijktijdige transcriptieverzoeken per admin-container, met herhaalpogingen en backoff. Na een herstart pakt de service wachtende fragmenten weer op.
 - **Volgorde:** live opnames gaan voor uploads, uploads houden altijd één plek vrij voor live, en de gebruiker met de minste lopende taken is eerst aan de beurt. Zo kan één lange upload de live tekst van collega's niet ophouden.
 - **LLM:** `TRANSCRIPTIE_LLM_CONCURRENCY` (standaard 2), ook eerlijk verdeeld per gebruiker. Transcripten langer dan `llmPartChars` (60.000 tekens) worden in delen samengevat en daarna samengevoegd.
-- **Model:** reasoning-modellen (zoals gpt-6-luna) krijgen `max_completion_tokens` met marge, niet `max_tokens`.
+- **Model:** reasoning-modellen krijgen `max_completion_tokens` met marge, niet `max_tokens`.
 - **Opwarmen:** opent iemand de app terwijl de spraakserver koud is, dan stuurt de app één seconde stilte (`POST /warmup`, hooguit elke 2 minuten). Bij scale-to-zero op Azure Container Apps scheelt dat ruim een minuut wachten. De UI meldt dat de eerste tekst langer kan duren.
 
 ## API
@@ -184,7 +184,7 @@ Deze tekst is een bouwsteen voor de DPIA. De functionaris gegevensbescherming en
 - **Opslag van tekst:** transcripties staan onversleuteld als JSON op het volume van de admin-service. Back-ups van dat volume moeten dezelfde bewaartermijn volgen.
 - **Tekst:** wordt bewaard tot de bewaartermijn verloopt (standaard 30 dagen, in te stellen door gebruiker en beheerder) of tot de gebruiker verwijdert. Een gedeelde sessie verdwijnt ook bij de ontvangers zodra de eigenaar haar verwijdert.
 - **Verwerkers en locatie:**
-  - spraakherkenning via LiteLLM naar het geconfigureerde model (lokaal: whisper-turbo op Azure Container Apps);
+  - spraakherkenning via LiteLLM naar het geconfigureerde model (bijvoorbeeld een faster-whisper-server op Azure Container Apps);
   - uitwerkingen via het geconfigureerde taalmodel (Azure AI Foundry, Sweden Central);
   - opslag op de server van de GovChat-installatie.
   Controleer per omgeving welke regio's en verwerkersovereenkomsten gelden.

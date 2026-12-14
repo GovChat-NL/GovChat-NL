@@ -1,6 +1,6 @@
 # Transcriptie: capaciteit en voorstel voor de Provincie Limburg
 
-Gemeten op 10 december 2026 vanaf de lokale ontwikkelomgeving tegen de huidige spraakserver: whisper-turbo (faster-whisper large-v3-turbo) op Azure Container Apps, scale-to-zero. Er is niets aan Azure veranderd.
+Gemeten op 10 december 2026 vanaf de lokale ontwikkelomgeving tegen de huidige spraakserver (faster-whisper large-v3-turbo) op Azure Container Apps, scale-to-zero. Er is niets aan Azure veranderd.
 
 ## Meting
 
@@ -71,7 +71,7 @@ De taalmodelkosten voor notulen en actielijsten lopen via Azure AI Foundry, per 
 
 ## Vervolgstappen
 
-Deze stappen voert de beheerder van de Azure-omgeving uit. Claude past niets aan in Azure.
+Deze stappen voert de beheerder van de Azure-omgeving uit.
 
 1. Zet in de schaalregel van de spraakserver `concurrentRequests` op 1 en `maxReplicas` op minimaal 6.
 2. Kies voor de pilot `minReplicas: 1` tijdens kantooruren, bijvoorbeeld met twee revisies of een geplande taak.
