@@ -25,12 +25,13 @@ function overlayAppConfig(config, name) {
   }
   if (config.modelSpecs?.list) {
     // One orchestrator spec is "the assistant" and carries its public name. Several
-    // orchestrator specs are a model choice (e.g. Luna/Terra/Sol): keep their own labels.
+    // orchestrator specs are a model choice (e.g. Luna/Terra/Sol): keep their own labels
+    // in the selector.
     const orchestratorSpecs = config.modelSpecs.list.filter(spec => spec.preset?.endpoint === ENDPOINT).length;
-    if (orchestratorSpecs === 1) {
-      result.modelSpecs = { ...config.modelSpecs, list: config.modelSpecs.list.map(spec =>
-        spec.preset?.endpoint === ENDPOINT ? { ...spec, label: name } : spec) };
-    }
+    // Either way the assistant answers under its public name (e.g. LAICA), never the model's.
+    result.modelSpecs = { ...config.modelSpecs, list: config.modelSpecs.list.map(spec =>
+      spec.preset?.endpoint !== ENDPOINT ? spec : orchestratorSpecs === 1 ? { ...spec, label: name } :
+        { ...spec, preset: { ...spec.preset, modelLabel: name } }) };
   }
   return result;
 }

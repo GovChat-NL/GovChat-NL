@@ -27,6 +27,11 @@ Bestaande gesprekken met model `govchat-orchestrator` blijven werken en gebruike
 Labels en omschrijvingen pas je aan in `librechat.yaml`. Een extra keuze vraagt een spec,
 een bridge-regel en een tak in de n8n-expressie.
 
-- De orkestratornaam (Admin → Orchestrator) blijft het endpointlabel. Specs krijgen die naam
-  alleen als er precies één orkestrator-spec is; bij meerdere houden ze hun eigen label.
+- Je praat altijd met de assistent (de orkestratornaam uit Admin → Orchestrator, bv. LAICA).
+  De naamoverlay zet die naam als afzender (`preset.modelLabel`) op elke orkestrator-spec;
+  Luna/Terra/Sol zie je alleen in de kiezer. De modelnaam komt niet in de prompt.
+- `interface.modelSelect: false` + `modelSpecs.enforce: true`: de kiezer toont alleen de specs
+  (Luna/Terra/Sol en Beleidskompas onder "Apps"), geen technische endpoints of "My Agents".
+  Zet `modelSelect` op `true` om die terug te halen. `parameters`/`presets` staan uit omdat
+  LibreChat dat bij `enforce` aanraadt.
 - `GOVCHAT_MINIMAL_UI=true` behoudt de modelkeuze (alleen orkestrator-specs).

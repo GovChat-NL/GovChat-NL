@@ -64,6 +64,8 @@ test("model choice specs keep their own labels; the endpoint still carries the p
   const result = overlayAppConfig(config, 'Nieuwe naam');
   assert.equal(result.endpoints.custom[0].modelDisplayLabel, 'Nieuwe naam');
   assert.deepEqual(result.modelSpecs.list.map(item => item.label), ['Luna', 'Terra', 'Sol']);
+  assert.deepEqual(result.modelSpecs.list.map(item => item.preset.modelLabel), ['Nieuwe naam', 'Nieuwe naam', 'Nieuwe naam']);
+  assert.equal(config.modelSpecs.list[0].preset.modelLabel, undefined);
 });
 
 test("request-time endpoint and modelSpec labels remain coherent without cache/ID mutation", () => {

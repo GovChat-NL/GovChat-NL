@@ -7481,7 +7481,7 @@
     {
       "origin": "repo",
       "path": "scripts/librechat-orchestrator-name.js",
-      "sha256": "c33856181fe420600897efc03a3e609cbe043718909b091c5f8d4a293d0fcc5a",
+      "sha256": "35c9cd3d5a8df6939052c465eda53fd088faef295af5ac543722a1978741edf2",
       "entries": [
         {
           "code": "ENOENT",

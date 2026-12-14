@@ -8,8 +8,12 @@ memory:
   disabled: true
 
 interface:
-  modelSelect: true
-  parameters: true
+  # Uit: de kiezer toont alleen de modelSpecs hieronder (Luna/Terra/Sol + Apps),
+  # niet de technische endpoints of "My Agents". Zet op true om die terug te halen.
+  modelSelect: false
+  # Uit omdat modelSpecs.enforce aan staat (LibreChat raadt dit aan).
+  parameters: false
+  presets: false
   agents: true
   contextUsage: false
   contextCost: false
@@ -19,6 +23,8 @@ interface:
 # N8N_ORCHESTRATOR_MODEL_<NAAM> bepaalt welk LiteLLM-model wordt gebruikt.
 modelSpecs:
   prioritize: true
+  # Alle gesprekken lopen via een spec; Luna/Terra/Sol gaan altijd via de orkestrator.
+  enforce: true
   list:
     - name: luna
       label: Luna
@@ -45,6 +51,14 @@ modelSpecs:
       preset:
         endpoint: govchat-orchestrator
         model: sol
+    - name: beleidskompas
+      label: Beleidskompas
+      description: "Beleidsanalyse in vijf stappen."
+      order: 4
+      group: Apps
+      preset:
+        endpoint: govchat-beleidskompas
+        model: govchat-beleidskompas
 
 endpoints:
   custom:
