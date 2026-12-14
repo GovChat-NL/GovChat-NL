@@ -30,8 +30,8 @@ een bridge-regel en een tak in de n8n-expressie.
 - Je praat altijd met de assistent (de orkestratornaam uit Admin → Orchestrator, bv. LAICA).
   De naamoverlay zet die naam als afzender (`preset.modelLabel`) op elke orkestrator-spec;
   Luna/Terra/Sol zie je alleen in de kiezer. De modelnaam komt niet in de prompt.
-- `interface.modelSelect: false` + `modelSpecs.enforce: true`: de kiezer toont alleen de specs
-  (Luna/Terra/Sol en Beleidskompas onder "Apps"), geen technische endpoints of "My Agents".
-  Zet `modelSelect` op `true` om die terug te halen. `parameters`/`presets` staan uit omdat
-  LibreChat dat bij `enforce` aanraadt.
+- `interface.modelSelect: false`: de kiezer toont alleen Luna/Terra/Sol, geen technische
+  endpoints, "My Agents" of Beleidskompas (apps lopen via de orkestrator). Zet op `true` om
+  die terug te halen. Bewust géén `modelSpecs.enforce`: dat weigert elk verzoek zonder spec,
+  zoals bestaande gesprekken, de Beleidskompas-app en de smoke-tests.
 - `GOVCHAT_MINIMAL_UI=true` behoudt de modelkeuze (alleen orkestrator-specs).
