@@ -107,7 +107,7 @@ open-webui-help-overlay/
 
 Het admin panel draait als aparte container en biedt:
 
-- **Handleiding bewerken** — WYSIWYG editor met rich text toolbar, emoji picker, secties en subsecties toevoegen/verwijderen
+- **Handleiding bewerken** — Tabbladen en secties toevoegen, verwijderen en verslepen; per sectie een emoji, titel en tekst met opmaak
 - **Apps configureren** — Apps toevoegen, verwijderen, herschikken met emoji picker en target type (navigate/iframe/blank/versimpelaar)
 - **App Launcher aan/uit** — Toggle om de app launcher knop te verbergen
 - **Direct publishing** — Wijzigingen worden direct naar Open WebUI gepubliceerd via een shared Docker volume

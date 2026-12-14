@@ -81,11 +81,13 @@ function openBeleidskompas(config, help) {
   requireElement("gc-bk-back").addEventListener("click", () => {
     window.location.href = CHAT_URL;
   });
-  // The manual (with the Beleidskompas chapter) can be opened from this page
-  // too; the overlay's floating help button is not shown here.
-  requireElement("gc-bk-help").addEventListener("click", () => {
-    openHelpModal(help.data, { appName: help.appName, storageKey: HELP_STORAGE_KEY });
-  });
+  // The manual can be opened from this page too; the overlay's floating help
+  // button is not shown here.
+  const openHelp = (tabId) => openHelpModal(help.data, { appName: help.appName, storageKey: HELP_STORAGE_KEY, tabId });
+  // What the card of the word "casus" in a start message says; a click on
+  // the word opens the manual on the tab chosen for it in the admin.
+  const caseHint = String(help.data.casus || "").trim();
+  requireElement("gc-bk-help").addEventListener("click", () => openHelp());
 
   requireElement("gc-bk-general-feedback").addEventListener("click", () => {
     openGeneralFeedback();
@@ -93,7 +95,7 @@ function openBeleidskompas(config, help) {
 
   // A case is opened after setupChat ran, so its notice exists by then.
   const { resumeConversation, refreshState } = setupCases(store, { showError: (text) => showError(text) });
-  const { requestReport, showError } = setupChat(store, { refreshState, versionId: config.versionId, failureMarker: config.failureMarker, warningMarker: config.warningMarker, failureNoRetry: config.failureNoRetry });
+  const { requestReport, showError } = setupChat(store, { refreshState, openHelp: () => openHelp(help.data.casus_tab), caseHint, versionId: config.versionId, failureMarker: config.failureMarker, warningMarker: config.warningMarker, failureNoRetry: config.failureNoRetry });
   setupStepper(store);
   setupStepCard(store, { requestReport });
   const { setView } = setupOverview(store);
