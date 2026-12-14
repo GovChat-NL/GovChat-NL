@@ -5,10 +5,18 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
-const { patchManualNative, patches } = require('../../scripts/patch-manual-native');
-const { patchManualComposer, parsePatch, applyHunks, fingerprints, hookPath, hookHash } = require('../../scripts/patch-manual-composer');
+const native = require('../../scripts/patch-manual-native');
+const composer = require('../../scripts/patch-manual-composer');
+const { parsePatch, applyHunks, hookPath, hookHash } = composer;
 const root = path.resolve(__dirname, '../..');
-const patchFile = path.join(root, 'overlay/native/ChatForm.manual-composer.patch');
+// Opt-in release for the source replay below; v0.8.8 stays the default.
+const release = process.env.MANUAL_NATIVE_RELEASE || native.DEFAULT_RELEASE;
+const patchName = release === 'v0.8.8' ? 'ChatForm.manual-composer.patch' : `ChatForm.manual-composer.${release}.patch`;
+const patchFile = path.join(root, 'overlay/native', patchName);
+const patches = native.patchesFor(release);
+const fingerprints = composer.fingerprintsFor(release);
+const patchManualNative = tree => native.patchManualNative(tree, release);
+const patchManualComposer = (tree, file, hook) => composer.patchManualComposer(tree, file, hook, release);
 const hookFile = path.join(root, 'overlay/native/useManualComposer.ts');
 const patch = fs.readFileSync(patchFile, 'utf8');
 
@@ -19,6 +27,23 @@ test('published composer helper uses LF and matches its pinned fingerprint', () 
   assert.equal(createHash('sha256').update(hook).digest('hex'), hookHash);
   const attributes = fs.readFileSync(path.join(root, '.gitattributes'), 'utf8');
   assert.ok(attributes.split(/\r?\n/).includes('overlay/native/useManualComposer.ts text eol=lf'));
+});
+
+test('every supported release has its own complete native and composer contract', () => {
+  assert.equal(native.DEFAULT_RELEASE, 'v0.8.8');
+  assert.equal(composer.DEFAULT_RELEASE, native.DEFAULT_RELEASE);
+  assert.deepEqual(Object.keys(native.patchesByRelease), Object.keys(composer.fingerprintsByRelease));
+  assert.equal(native.patches, native.patchesByRelease['v0.8.8']);
+  assert.equal(composer.fingerprints, composer.fingerprintsByRelease['v0.8.8']);
+  for (const name of Object.keys(native.patchesByRelease)) {
+    const file = name === 'v0.8.8' ? 'ChatForm.manual-composer.patch' : `ChatForm.manual-composer.${name}.patch`;
+    const text = fs.readFileSync(path.join(root, 'overlay/native', file), 'utf8');
+    assert.deepEqual([...parsePatch(text).keys()], Object.keys(composer.fingerprintsFor(name)));
+    for (const entry of native.patchesFor(name)) assert.match(entry.sha256, /^[a-f0-9]{64}$/);
+    for (const pair of Object.values(composer.fingerprintsFor(name))) for (const value of pair) assert.match(value, /^[a-f0-9]{64}$/);
+  }
+  assert.throws(() => native.patchesFor('v0.0.0'), /Unsupported LibreChat release/);
+  assert.throws(() => composer.fingerprintsFor('v0.0.0'), /Unsupported LibreChat release/);
 });
 
 test('combined patch has exact allowlist and rejects malformed metadata', () => {
@@ -40,11 +65,22 @@ test('native build context is an exact public source allowlist', () => {
   const ignore = fs.readFileSync(path.join(root, 'scripts/manual-native.Dockerfile.dockerignore'), 'utf8');
   const allowed = ignore.split(/\r?\n/).filter(line => line.startsWith('!') && !line.endsWith('/')).map(line => line.slice(1));
   assert.deepEqual(allowed.sort(), ['scripts/patch-manual-native.js', 'scripts/patch-manual-composer.js',
-    'scripts/manual-native.Dockerfile', 'overlay/native/ChatForm.manual-composer.patch', 'overlay/native/useManualComposer.ts'].sort());
+    'scripts/manual-native.Dockerfile', 'overlay/native/ChatForm.manual-composer.patch',
+    'overlay/native/ChatForm.manual-composer.v0.8.9.patch', 'overlay/native/useManualComposer.ts'].sort());
   assert.ok(ignore.split(/\r?\n/).includes('**'));
   const recipe = fs.readFileSync(path.join(root, 'scripts/manual-native.Dockerfile'), 'utf8');
-  assert.ok(recipe.indexOf('RUN node /tmp/patch-manual-native.cjs') < recipe.indexOf('RUN node /tmp/patch-manual-composer.cjs'));
-  assert.match(recipe, /v0\.8\.8@sha256:[a-f0-9]{64}/);
+  assert.ok(recipe.indexOf('RUN node /tmp/patch-manual-native.cjs') < recipe.indexOf('node /tmp/patch-manual-composer.cjs /app'));
+  assert.match(recipe, /^ARG LIBRECHAT_NATIVE_RELEASE=v0\.8\.8$/m);
+  for (const name of Object.keys(native.patchesByRelease)) {
+    assert.match(recipe, new RegExp(`librechat:${name.replace(/\./g, '\\.')}@sha256:[a-f0-9]{64} AS upstream-${name.replace(/\./g, '\\.')}$`, 'm'));
+  }
+  assert.match(recipe, /^FROM upstream-\$\{LIBRECHAT_NATIVE_RELEASE\} AS manual-native$/m);
+  assert.match(recipe, /patch-manual-native\.cjs \/app "\$LIBRECHAT_NATIVE_RELEASE"/);
+  assert.match(recipe, /useManualComposer\.ts "\$LIBRECHAT_NATIVE_RELEASE"/);
+  assert.match(recipe, /USER node\s*$/);
+  const build = fs.readFileSync(path.join(root, 'docker-compose.manual-native-build.yml'), 'utf8');
+  assert.match(build, /image: govchat-manual-native:\$\{LIBRECHAT_NATIVE_RELEASE:-v0\.8\.8\}/);
+  assert.match(build, /LIBRECHAT_NATIVE_RELEASE: \$\{LIBRECHAT_NATIVE_RELEASE:-v0\.8\.8\}/);
   assert.match(recipe, /npm ci --include=dev/);
   assert.match(recipe, /npm run build:client && npm prune --omit=dev/);
 });
@@ -61,6 +97,10 @@ test('pinned replay, idempotence, all-before-write checks and rollback', {
       fs.copyFileSync(path.join(process.env.MANUAL_NATIVE_SOURCE_ROOT, file), target);
     }
     patchManualNative(tree);
+    const nativePaths = patches.map(p => path.join(tree, p.file));
+    const nativeBaseline = nativePaths.map(file => fs.readFileSync(file));
+    patchManualNative(tree);
+    nativePaths.forEach((file, i) => assert.deepEqual(fs.readFileSync(file), nativeBaseline[i]));
     const paths = Object.keys(fingerprints).map(file => path.join(tree, file));
     const baseline = paths.map(file => fs.readFileSync(file));
     const restore = () => {

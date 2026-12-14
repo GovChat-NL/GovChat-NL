@@ -6,7 +6,12 @@ const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
 const { pathToFileURL } = require('node:url');
-const { patchManualNative, patches, helperPath, helper } = require('../../scripts/patch-manual-native.js');
+const native = require('../../scripts/patch-manual-native.js');
+const { helperPath, helper } = native;
+// Opt-in release of the supplied source tree; v0.8.8 stays the default.
+const release = process.env.MANUAL_NATIVE_RELEASE || native.DEFAULT_RELEASE;
+const patches = native.patchesFor(release);
+const patchManualNative = tree => native.patchManualNative(tree, release);
 const root = path.resolve(__dirname, '../..');
 const nativeRoot = process.env.GOVCHAT_TEST_LIBRECHAT_ROOT || path.join(root, '.manual-tools/LibreChat-0.8.8');
 const available = patches.every(patch => fs.existsSync(path.join(nativeRoot, patch.file)));
