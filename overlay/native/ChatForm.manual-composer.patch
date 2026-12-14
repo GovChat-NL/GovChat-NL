@@ -1,0 +1,189 @@
+--- a/client/src/components/Chat/Input/ChatForm.tsx
++++ b/client/src/components/Chat/Input/ChatForm.tsx
+@@ -49,6 +49,7 @@
+ import ProjectLandingChip from '../ProjectLandingChip';
+ import { useGetStartupConfig } from '~/data-provider';
+ import { useManualEntrypoints } from '../useManualEntrypoints';
++import { useManualComposer } from '../useManualComposer';
+ import { mainTextareaId, BadgeItem } from '~/common';
+ import PendingSteerChips from './PendingSteerChips';
+ import PendingQuoteChips from './PendingQuoteChips';
+@@ -285,6 +286,7 @@
+    *  collapsed batch is neither — it hands the composer back to the thread. */
+   const composerReserved = answerMode.composerAnswers || answerMode.composerLocked;
+ 
++  const retainOnNextRun = useRef(false);
+   const consumeDraft = useAutoSave({
+     index,
+     files,
+@@ -296,6 +298,7 @@
+     // swap to the answer's own key, and the conversation draft is restored
+     // when the question resolves.
+     draftId: answerMode.draftId,
++    retainOnNextRun,
+   });
+ 
+   const pastedTextEdit = usePastedTextEdit({ index, files, setFiles, textAreaRef });
+@@ -525,6 +528,34 @@
+   });
+ 
+   useQueryParams({ textAreaRef });
++  const submitManualQuestion = useCallback(
++    (text: string) => {
++      retainOnNextRun.current = true;
++      try {
++        const result = submitMessage({
++          text,
++          overrideFiles: [],
++          overrideQuotes: [],
++          overrideManualSkills: [],
++          preserveComposer: true,
++        });
++        if (result === false) retainOnNextRun.current = false;
++        return result;
++      } catch (error) { retainOnNextRun.current = false; throw error; }
++    },
++    [submitMessage],
++  );
++  const manualComposerContext = useMemo(() => ({ conversation, files }), [conversation, files]);
++  useManualComposer({
++    index,
++    conversationId,
++    textAreaRef,
++    enabled: manualEnabled,
++    blocked: disableInputs || composerReserved || isSubmitting || filesLoading ||
++      steering.duringRunActive || isNotAppendable || !codeWorkspace.canSubmit,
++    contextKey: manualComposerContext,
++    submitQuestion: submitManualQuestion,
++  });
+ 
+   /** Attachments stand in for text only on the normal send path. Answer mode
+    *  hands the composer text straight to the paused run, which answers with
+--- a/client/src/hooks/Messages/useSubmitMessage.ts
++++ b/client/src/hooks/Messages/useSubmitMessage.ts
+@@ -28,6 +28,7 @@
+       overrideRecoverySteerId?: string;
+       overrideExpectedPredecessorCreatedAt?: number;
+       overrideQueuedMessageOrigin?: unknown;
++      preserveComposer?: boolean;
+     }) => {
+       if (!data) {
+         return console.warn('No data provided to submitMessage');
+@@ -64,7 +65,12 @@
+       if (submitted === false) {
+         return false;
+       }
+-      methods.reset();
++      // A validated manual question is explicit input, not the staged draft.
++      // Only the detached, empty-context path may retain the native form.
++      if (!(data.preserveComposer === true && data.overrideFiles?.length === 0 &&
++          data.overrideQuotes?.length === 0 && data.overrideManualSkills?.length === 0)) {
++        methods.reset();
++      }
+     },
+     [ask, methods, addedConvo, setMessages, getMessages, getLatestMessage],
+   );
+--- a/client/src/hooks/Input/useAutoSave.ts
++++ b/client/src/hooks/Input/useAutoSave.ts
+@@ -37,6 +37,7 @@
+   textAreaRef,
+   setFiles,
+   files,
++  retainOnNextRun,
+ }: {
+   index?: number;
+   isSubmitting?: boolean;
+@@ -51,6 +52,7 @@
+   textAreaRef?: React.RefObject<HTMLTextAreaElement>;
+   files: Map<string, ExtendedFile>;
+   setFiles: SetterOrUpdater<Map<string, ExtendedFile>>;
++  retainOnNextRun?: React.MutableRefObject<boolean>;
+ }) => {
+   // setting for auto-save
+   const { setValue } = useChatFormContext();
+@@ -279,6 +281,7 @@
+   const prevConversationIdRef = useRef<string | null>(null);
+   const pendingDestinationRef = useRef<string | null>(null);
+ 
++  const retainedRunDraft = useRef(false);
+   useEffect(() => {
+     // This useEffect is responsible for saving the current conversation's draft and
+     // restoring the new conversation's draft when switching between conversations.
+@@ -286,14 +289,39 @@
+     // across different conversations.
+ 
+     if (!saveDrafts || conversationId == null || conversationId === '') {
++      if (retainOnNextRun) retainOnNextRun.current = false;
+       return;
+     }
+     if (conversationId === currentConversationId) {
+-      return;
+-    }
++      if (conversationId === pendingDraftId && retainOnNextRun?.current) {
++        retainedRunDraft.current = true; retainOnNextRun.current = false;
++      }
++      return;
++    }
++
++    // A detached explicit submission did not consume this composer. On its
++    // one run-start transition keep live RHF text/attachments, rather than
++    // clearing them and restoring the (usually empty) pending draft. Native
++    // ownership-guarded persistence still owns all draft storage.
++    if (conversationId === pendingDraftId && retainOnNextRun?.current) {
++      retainOnNextRun.current = false;
++      retainedRunDraft.current = true;
++      if (isFilesDraftOwnedByThisTab(getFilesDraft(pendingDraftId)) &&
++          mayWriteComposerText(pendingDraftId)) {
++        saveText(pendingDraftId);
++      }
++      prevConversationIdRef.current = pendingDraftId;
++      setCurrentConversationId(pendingDraftId);
++      return;
++    }
++
++    const keepLive = retainedRunDraft.current &&
++      (currentConversationId === pendingDraftId || prevConversationIdRef.current === pendingDraftId) &&
++      conversationId !== pendingDraftId && !isAskAnswerDraftId(conversationId) &&
++      !isNewConversationDraftId(conversationId) && conversationId.length > 3;
+ 
+     // clear attachment files when switching conversation
+-    setFiles(new Map());
++    if (!keepLive) setFiles(new Map());
+ 
+     /** The key the attachments live under once the pending draft has been moved. A move that
+      * storage refuses leaves them behind, and recovery has to read them where they still are. */
+@@ -358,7 +386,10 @@
+            * consumes the text and clears the composer programmatically, and run end must not undo that. */
+           migrateTextDraft(pendingDraftId, conversationId);
+           const liveText = textAreaRef?.current?.value ?? '';
+-          if (liveText !== '' && getDraft(conversationId) !== liveText) {
++          if (keepLive) {
++            // Even a concurrently emptied composer wins over a stored snapshot.
++            saveText(conversationId);
++          } else if (liveText !== '' && getDraft(conversationId) !== liveText) {
+             setDraft({ id: conversationId, value: liveText });
+           }
+           filesDraftId = migrateFilesDraft(pendingDraftId, conversationId);
+@@ -392,7 +423,7 @@
+         saveText(currentConversationId);
+       }
+ 
+-      if (isFilesDraftOwnedByThisTab(getFilesDraft(filesDraftId))) {
++      if (!keepLive && isFilesDraftOwnedByThisTab(getFilesDraft(filesDraftId))) {
+         const pendingPastes = restoreFiles(filesDraftId);
+         restoreText(textDraftId, pendingPastes);
+       }
+@@ -402,11 +433,13 @@
+ 
+     prevConversationIdRef.current = nextConversationId;
+     setCurrentConversationId(nextConversationId);
++    if (nextConversationId !== pendingDraftId) retainedRunDraft.current = false;
+   }, [
+     currentConversationId,
+     conversationId,
+     pendingDraftId,
+     restoreFiles,
++    retainOnNextRun,
+     textAreaRef,
+     restoreText,
+     saveDrafts,

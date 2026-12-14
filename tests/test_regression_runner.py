@@ -1,0 +1,367 @@
+"""Runner isolation/command tests; subprocess and Docker execution are mocked."""
+
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+from scripts import run_regressions as runner
+from scripts.librechat_release import ReleaseError, ROOT
+
+
+class RunnerTests(unittest.TestCase):
+    def test_ci_installs_pinned_yaml_before_public_suite(self):
+        import yaml
+        workflow = yaml.safe_load((ROOT / '.github/workflows/librechat-regression.yml').read_text())
+        commands = [step.get('run', '') for step in workflow['jobs']['regression']['steps']]
+        install = 'python3 -m pip install --disable-pip-version-check -r scripts/requirements-regression.txt'
+        self.assertIn(install, commands)
+        self.assertLess(commands.index(install), commands.index('python3 scripts/run_regressions.py'))
+        self.assertEqual((ROOT / 'scripts/requirements-regression.txt').read_text().splitlines()[-1],
+                         'PyYAML==6.0.3')
+        self.assertTrue(runner.public_path('.github/workflows/librechat-regression.yml'))
+        self.assertFalse(runner.public_path('.github/workflows/private.yml'))
+
+    def test_project_native_fixtures_run_once_in_isolated_public_image(self):
+        expected = ['tests/document-processing/project-context.test.cjs',
+                    'tests/document-processing/tika-upload-guard.test.cjs',
+                    'tests/document-processing/upload-handler.test.cjs']
+        self.assertEqual(runner.node_tests(ROOT, runner.PROJECT_NATIVE_TEST_PATTERNS)[3:], expected)
+        with patch.object(runner, 'run') as run, patch.object(runner.subprocess, 'run'):
+            runner.execute_suite(ROOT)
+        commands = [call.args[0] for call in run.call_args_list]
+        image = runner.PROJECT_NATIVE_IMAGE
+        self.assertEqual(image, 'registry.librechat.ai/librechat-ai/librechat:v0.8.9')
+        for name in expected:
+            selected = [command for command in commands if name in command]
+            self.assertEqual(len(selected), 1, name)
+            self.assertIn(image, selected[0])
+            self.assertEqual(selected[0][selected[0].index('--network') + 1], 'none')
+            self.assertNotIn('--env-file', selected[0])
+            self.assertIn('LOG_TO_FILE=false', selected[0])
+            self.assertIn('USE_REDIS=false', selected[0])
+            self.assertIn('--test-force-exit', selected[0])
+        with patch.object(runner, 'run') as run:
+            runner.execute_suite(ROOT, offline=True)
+        self.assertFalse(any(name in call.args[0] for call in run.call_args_list for name in expected))
+
+    def test_library_synthetic_suites_are_selected_without_runtime_harness(self):
+        args = runner.node_tests(ROOT, runner.LIBRARY_ADMIN_TEST_PATTERNS)
+        self.assertEqual(len(args[3:]), 6)
+        for name in ['tests/document-library-admin-routes.test.cjs',
+                     'tests/document-library-admin-server.test.cjs',
+                     'tests/document-library-admin-ui.test.cjs',
+                     'tests/document-library-invocation-guard.test.cjs',
+                     'tests/orchestrator/document-library-integration.test.cjs',
+                     'tests/orchestrator/document-library-ingestion.test.cjs']:
+            self.assertIn(name, args)
+        self.assertFalse(any('document-library-runtime/' in name or 'run-n8n' in name for name in args))
+        source = (ROOT / 'scripts/run_regressions.py').read_text()
+        self.assertIn('"tests/document_library"', source[:source.index('    if offline:')])
+        for name in ['docker-compose.document-library.yml', 'docker-compose.document-library-watch.yml',
+                     '.env.document-library.example', 'docs/document-library-user-guide.md',
+                     'UPGRADE.md', 'docs/configurable-manual.md',
+                     'docs/deployment-configuration.md', 'docs/document-library-validation.md']:
+            self.assertTrue(runner.public_path(name), name)
+        self.assertFalse(runner.public_path('.env.document-library'))
+
+    def test_merged_feature_examples_do_not_admit_private_environment_files(self):
+        for name in ['.env.example', '.env.document-library.example',
+                     '.env.settings-visibility.example', 'docs/manual-content.json']:
+            self.assertTrue(runner.public_path(name), name)
+        for name in ['.env', '.env.document-library', '.env.settings-visibility',
+                     '.env.private.example', 'services/document-library/.env.example']:
+            self.assertFalse(runner.public_path(name), name)
+
+    def test_obv_python_history_runs_in_both_modes(self):
+        source = (ROOT / 'scripts/run_regressions.py').read_text()
+        start = source.index('def execute_suite(')
+        branch = source.index('    if offline:', start)
+        setup = source[start:branch]
+        self.assertIn('"tests/agents"', setup)
+        self.assertIn('"test_openbesluitvorming_nightly.py"', setup)
+
+    def test_source_suite_includes_policy_and_start_page_regressions(self):
+        args = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS)
+        self.assertIn("agents/beleidskompas/logic.test.js", args)
+        self.assertIn("overlay/src/apps/beleidskompas/tests/store.test.js", args)
+        self.assertIn("tests/overlay/start-page.test.js", args)
+        self.assertIn("tests/native-chat-footer.test.js", args)
+        self.assertIn("--test-concurrency=2", args)
+
+    def test_bridge_suite_is_partitioned_without_losing_or_duplicating_tests(self):
+        all_tests = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS)[3:]
+        bridge_tests = runner.node_tests(ROOT, runner.BRIDGE_TEST_PATTERNS)[3:]
+        librechat_tests = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS, exclude=bridge_tests)[3:]
+        self.assertEqual(bridge_tests, ["tests/n8n-bridge-manual-context.test.js", "tests/n8n-bridge-tool-events.test.js"])
+        self.assertFalse(set(librechat_tests) & set(bridge_tests))
+        self.assertEqual(sorted(librechat_tests + bridge_tests), all_tests)
+
+    def test_manual_native_suite_is_partitioned_without_losing_or_duplicating_tests(self):
+        all_tests = runner.node_tests(ROOT, ["tests/manual/*.test.js"])[3:]
+        native_tests = runner.node_tests(ROOT, runner.MANUAL_NATIVE_TEST_PATTERNS)[3:]
+        admin_tests = runner.node_tests(ROOT, ["tests/manual/*.test.js"], exclude=native_tests)[3:]
+        self.assertIn("tests/manual/invocation-authority.test.js", native_tests)
+        self.assertFalse(set(admin_tests) & set(native_tests))
+        self.assertEqual(sorted(admin_tests + native_tests), all_tests)
+
+    def test_bridge_build_uses_fixed_public_revision_and_locked_dependencies(self):
+        self.assertRegex(runner.BRIDGE_REVISION, r"^[0-9a-f]{40}$")
+        self.assertEqual(runner.BRIDGE_CONTEXT,
+                         "https://github.com/GovChat-NL/n8n-openai-bridge.git#" + runner.BRIDGE_REVISION)
+        self.assertIn("COPY package.json package-lock.json ./", runner.BRIDGE_DOCKERFILE)
+        self.assertIn("npm ci --omit=dev", runner.BRIDGE_DOCKERFILE)
+        self.assertIn("COPY src/ ./src/", runner.BRIDGE_DOCKERFILE)
+        self.assertIn("USER node", runner.BRIDGE_DOCKERFILE)
+        self.assertNotIn(".env", runner.BRIDGE_DOCKERFILE)
+        self.assertNotIn("COPY . ", runner.BRIDGE_DOCKERFILE)
+
+    def test_public_snapshot_contains_tracked_statistics_builder_dependencies(self):
+        names = ("docker-compose.manual-native-build.yml",
+                 "scripts/openbesluitvorming-statistics-workflow.js",
+                 "scripts/openbesluitvorming-tool-inputs.js",
+                 "scripts/openbesluitvorming-search-dataset.js",
+                 "scripts/openbesluitvorming-document-lookup.js",
+                 "scripts/openbesluitvorming-search-performance.js",
+                 "scripts/openbesluitvorming-filter-description.js",
+                 "scripts/workflow-function-source.js")
+        # The suite itself runs in an intentionally empty git repository. Supply
+        # tracked metadata explicitly, as in the other snapshot unit tests.
+        tracked = ("\0".join(("docker-compose.yml", *names)) + "\0").encode()
+        with tempfile.TemporaryDirectory() as directory, patch.object(runner, "run"), patch.object(runner.subprocess, "check_output", return_value=tracked):
+            destination = Path(directory)
+            runner.snapshot(destination)
+            for name in names:
+                with self.subTest(name=name):
+                    self.assertEqual((destination / name).read_bytes(), (ROOT / name).read_bytes())
+                    self.assertNotIn(name, runner.NEW_FILES, "Helpers must come from tracked public source")
+
+    def test_public_snapshot_contains_tracked_internal_deployment_templates(self):
+        names = ("docker-compose.topdesk-company-graph.yml", "docker-compose.mcp-registry-file.yml")
+        tracked = ("\0".join(("docker-compose.yml", *names)) + "\0").encode()
+        with tempfile.TemporaryDirectory() as directory, patch.object(runner, "run"), patch.object(runner.subprocess, "check_output", return_value=tracked):
+            destination = Path(directory)
+            runner.snapshot(destination)
+            for name in names:
+                with self.subTest(name=name):
+                    self.assertEqual((destination / name).read_bytes(), (ROOT / name).read_bytes())
+                    self.assertNotIn(name, runner.NEW_FILES, "Templates must come from tracked public source")
+            self.assertFalse(runner.public_path("docker-compose.internal.local.yml"))
+            self.assertFalse(runner.public_path("security/private/obo-secret"))
+
+    def test_public_snapshot_contains_reviewed_manual_source_without_private_docs(self):
+        name = "docs/manual-content.json"
+        tracked = ("docker-compose.yml\0" + name + "\0docs/private-contacts.json\0").encode()
+        with tempfile.TemporaryDirectory() as directory, patch.object(runner, "run"), patch.object(runner.subprocess, "check_output", return_value=tracked):
+            destination = Path(directory)
+            runner.snapshot(destination)
+            self.assertEqual((destination / name).read_bytes(), (ROOT / name).read_bytes())
+            self.assertFalse((destination / "docs/private-contacts.json").exists())
+        self.assertFalse(runner.public_path("docs/deployment-manual.json"))
+
+    def test_obv_search_regressions_run_in_public_source_and_actual_n8n(self):
+        source_tests = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS)
+        self.assertIn("tests/agents/openbesluitvorming-document-lookup.test.js", source_tests)
+        with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run"):
+            runner.execute_suite(ROOT)
+        commands = [call.args[0] for call in run.call_args_list]
+        runtime = [command for command in commands if "tests/orchestrator/obv-tool-parameters.test.js" in command]
+        self.assertEqual(len(runtime), 1)
+        self.assertIn("docker.n8n.io/n8nio/n8n:2.25.7", runtime[0])
+        self.assertEqual(runtime[0][runtime[0].index("--network") + 1], "none")
+        self.assertNotIn("--env-file", runtime[0])
+
+    def test_environment_drops_secrets_and_integration_settings(self):
+        with patch.dict(os.environ, {"OPENID_CLIENT_SECRET": "sentinel", "NODE_OPTIONS": "bad",
+                         "NODE_PATH": "/private", "GOVCHAT_DOCKER_TESTS": "1", "COMPOSE_FILE": ".env",
+                         "PUBLIC_BASE_URL": "https://private.example", "DOCKER_HOST": "tcp://private.example"}):
+            env = runner.clean_env()
+        self.assertEqual(set(env), {"PATH", "LANG", "CI", "PYTHONDONTWRITEBYTECODE", "GOVCHAT_DOCKER_TESTS"})
+        self.assertEqual(env["GOVCHAT_DOCKER_TESTS"], "0")
+
+    def test_public_path_allowlist_excludes_private_and_local_paths(self):
+        for name in (".env", ".env.production", "runtime/config.json", "overlay/data/token.json",
+                     "services/admin-overlay/data/config.json", "overlay/publish/policy.json",
+                     "overlay/private/config.json", "docker-compose.upgrade-test.local.yml",
+                     "nginx/ingress.local.conf", "tests/node_modules/package.json", "../scripts/a.js",
+                     "/scripts/a.js", "scripts/.env", "scripts/__pycache__/a.pyc"):
+            with self.subTest(name=name):
+                self.assertFalse(runner.public_path(name))
+        for name in (".env.example", "docker-compose.yml", "scripts/librechat_release.py", "overlay/defaults/apps.json"):
+            self.assertTrue(runner.public_path(name))
+
+    def test_snapshot_copies_only_public_tracked_files_and_committed_override(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, dest = Path(directory) / "repo", Path(directory) / "snapshot"
+            root.mkdir()
+            dest.mkdir()
+            compose = (ROOT / "docker-compose.yml").read_bytes()
+            (root / "docker-compose.yml").write_bytes(compose)
+            (root / ".env").write_text("PRIVATE_SENTINEL")
+            (root / ".env.example").write_text("PUBLIC_FIXTURE")
+            (root / "docker-compose.override.yml").write_text("LOCAL_SENTINEL")
+            (root / "scripts").mkdir()
+            (root / "scripts/untracked.js").write_text("UNTRACKED_SENTINEL")
+            tracked = b"docker-compose.yml\0.env\0.env.example\0docker-compose.override.yml\0"
+            with patch.object(runner, "NEW_FILES", set()), patch.object(runner, "run"), patch.object(runner.subprocess, "check_output", side_effect=[tracked, b"services: {}\n"]):
+                runner.snapshot(dest, root)
+            self.assertEqual((dest / "docker-compose.yml").read_bytes(), compose)
+            self.assertEqual((dest / "docker-compose.override.yml").read_text(), "services: {}\n")
+            self.assertFalse((dest / ".env").exists())
+            self.assertFalse((dest / "scripts/untracked.js").exists())
+
+    def test_snapshot_refuses_symlinks_and_missing_tracked_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, dest = Path(directory) / "repo", Path(directory) / "snapshot"
+            root.mkdir()
+            dest.mkdir()
+            (root / "scripts").mkdir()
+            (root / "scripts/link.js").symlink_to("/nonexistent-private-file")
+            for name in ("scripts/link.js", "scripts/missing.js"):
+                with patch.object(runner, "NEW_FILES", set()), patch.object(runner.subprocess, "check_output", return_value=(name + "\0").encode()), self.assertRaises(ReleaseError):
+                    runner.snapshot(dest, root)
+
+    def test_n8n_pin_and_exact_overlay_mounts_derive_from_compose(self):
+        text = (ROOT / "docker-compose.yml").read_text()
+        image, mounts = runner.n8n_spec(text)
+        self.assertEqual(image, "docker.n8n.io/n8nio/n8n:2.25.7")
+        self.assertEqual(len(mounts), 4)
+        self.assertIn(("scripts/n8n-orchestrator-tool-policy.js", "/opt/govchat/n8n-orchestrator-tool-policy.js"), mounts)
+        for invalid in (text.replace("${N8N_VERSION:-2.25.7}", "latest"),
+                        text.replace("./scripts/n8n-toolCalculator.patched.js:", "./scripts/missing.js:"),
+                        text.replace("/opt/govchat/n8n-orchestrator-tool-policy.js:ro", "/tmp/policy.js:ro")):
+            with self.assertRaises(ReleaseError):
+                runner.n8n_spec(invalid)
+
+    def test_container_commands_have_no_network_secrets_or_writable_source(self):
+        args = runner.container_args(Path("/tmp/public-snapshot"), "example:image", ["node", "--test", "tests/a.test.js"])
+        self.assertEqual(args[args.index("--network") + 1], "none")
+        self.assertIn("type=bind,source=/tmp/public-snapshot,target=/repo,readonly", args)
+        self.assertIn("CI=true", args)
+        self.assertIn("NODE_PATH=/app/node_modules", args)
+        self.assertNotIn("--env-file", args)
+        self.assertNotIn("--publish", args)
+        self.assertNotIn("--privileged", args)
+        self.assertNotIn("/var/run/docker.sock", " ".join(args))
+
+    def test_native_patch_group_uses_public_image_source_and_keeps_both_admin_groups(self):
+        with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run"):
+            runner.execute_suite(ROOT)
+        commands = [call.args[0] for call in run.call_args_list]
+        native = [command for command in commands if "GOVCHAT_TEST_LIBRECHAT_ROOT=/app" in command]
+        self.assertEqual(len(native), 1)
+        self.assertIn("MANUAL_NATIVE_SOURCE_ROOT=/app", native[0])
+        self.assertIn("tests/manual/native-patch.test.js", native[0])
+        self.assertIn("tests/manual/entrypoints-native.test.js", native[0])
+        self.assertIn("tests/manual/invocation-authority.test.js", native[0])
+        for command in commands:
+            if "tests/manual/workflow.test.js" in command:
+                self.assertNotIn("tests/manual/invocation-authority.test.js", command)
+        self.assertEqual(native[0][native[0].index("--network") + 1], "none")
+        self.assertTrue(any("tests/manual/workflow.test.js" in command and
+                            "tests/versimpelaar/core.test.js" in command for command in commands))
+
+    def test_docker_commands_use_temporary_empty_client_configuration(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(runner.subprocess, "run") as execute:
+            runner.run(["docker", "image", "inspect", "example:image"], Path(directory))
+            config = Path(directory) / ".regression-docker-config"
+            self.assertTrue(config.is_dir())
+            self.assertEqual(list(config.iterdir()), [])
+            self.assertEqual(config.stat().st_mode & 0o777, 0o700)
+            self.assertEqual(execute.call_args.kwargs["env"]["DOCKER_CONFIG"], str(config))
+
+    def test_offline_never_runs_builds_or_pulls_containers(self):
+        with patch.object(runner, "run") as run:
+            runner.execute_suite(ROOT, offline=True)
+        for call in run.call_args_list:
+            args = list(map(str, call.args[0]))
+            self.assertNotEqual(args[0], "docker")
+            self.assertNotIn("run-image-loader-test.js", " ".join(args))
+
+    def test_source_discovery_includes_commonjs_overlay_contracts_not_live_helpers(self):
+        command = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS)
+        self.assertIn("tests/overlay/launcher.test.cjs", command)
+        self.assertNotIn("tests/overlay/versimpelaar-live-ui.cjs", command)
+        self.assertNotIn("tests/overlay/versimpelaar-live-launcher.cjs", command)
+        self.assertNotIn("tests/overlay/launcher-smoke.cjs", command)
+
+    def test_full_suite_commands_use_unique_admin_image_and_isolated_python(self):
+        with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run") as cleanup:
+            runner.execute_suite(ROOT)
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertTrue(any(command[-1] == "tests/orchestrator/run-document-smoke.js" for command in commands))
+        builds = [command for command in commands if command[:2] == ["docker", "build"]]
+        self.assertEqual(len(builds), 3)
+        admin_image = next(command[3] for command in builds if command[3].startswith('govchat-regression-admin:'))
+        bridge_image = next(command[3] for command in builds if command[3].startswith('govchat-regression-bridge:'))
+        worker_image = next(command[3] for command in builds if command[3].startswith('govchat-regression-worker:'))
+        admin_build = next(call for call in run.call_args_list if call.args[0] == builds[0])
+        self.assertIn('RUN apk add --no-cache python3', admin_build.kwargs['input_text'])
+        self.assertEqual(builds[0][-1], 'services/admin-overlay/admin')
+        self.assertTrue(admin_image.startswith("govchat-regression-admin:"))
+        self.assertTrue(bridge_image.startswith("govchat-regression-bridge:"))
+        expected_bridge = ["docker", "build", "--tag", bridge_image, "--file", "-", runner.BRIDGE_CONTEXT]
+        self.assertIn(expected_bridge, builds)
+        bridge_build = next(call for call in run.call_args_list if call.args[0] == expected_bridge)
+        self.assertEqual(bridge_build.kwargs["input_text"], runner.BRIDGE_DOCKERFILE)
+        self.assertEqual(cleanup.call_args.args[0], ["docker", "image", "rm", admin_image, bridge_image, worker_image])
+        worker_runs = [command for command in commands if command[:2] == ['docker', 'run'] and worker_image in command]
+        self.assertEqual(len(worker_runs), 1)
+        self.assertIn('test_pdf_pages.py', worker_runs[0])
+        self.assertEqual(worker_runs[0][worker_runs[0].index('--network') + 1], 'none')
+        self.assertIn(f'type=bind,source={ROOT},target=/repo,readonly', worker_runs[0])
+        self.assertNotIn('--env-file', worker_runs[0])
+        library_runs = [command for command in commands if command[:2] == ['docker', 'run']
+                        and 'tests/document-library-admin-ui.test.cjs' in command]
+        self.assertEqual(len(library_runs), 1, "Library tests must survive the worker-suite integration")
+        self.assertIn(admin_image, library_runs[0])
+        for name in runner.node_tests(ROOT, runner.LIBRARY_ADMIN_TEST_PATTERNS)[3:]:
+            self.assertIn(name, library_runs[0])
+        topdesk_runs = [command for command in commands if command[:2] == ['docker', 'run']
+                        and 'tests/agents/topdesk-ingest-observability.test.cjs' in command]
+        self.assertEqual(len(topdesk_runs), 1, "Native TOPdesk observability must remain selected")
+        self.assertIn('docker.n8n.io/n8nio/n8n:2.25.7', topdesk_runs[0])
+        bridge_runs = [command for command in commands if command[:2] == ["docker", "run"] and bridge_image in command]
+        self.assertEqual(len(bridge_runs), 2, "Bridge preflight and tests must both run")
+        self.assertIn("/app/src/n8nClient.js", bridge_runs[0][-1])
+        self.assertIn("patchSource", bridge_runs[0][-1])
+        self.assertEqual(bridge_runs[1][-1], "tests/n8n-bridge-tool-events.test.js")
+        for command in bridge_runs:
+            self.assertEqual(command[command.index("--network") + 1], "none")
+            self.assertIn(f"type=bind,source={ROOT},target=/repo,readonly", command)
+            self.assertNotIn("--env-file", command)
+        for command in commands:
+            if command[:2] == ["docker", "run"] and "tests/n8n-bridge-tool-events.test.js" in command:
+                self.assertIn(bridge_image, command)
+        python_call = run.call_args_list[-1]
+        self.assertEqual(python_call.args[2]["GOVCHAT_DOCKER_TESTS"], "1")
+        for command in commands:
+            self.assertNotIn("up", command)
+            self.assertNotIn(".env", command)
+
+    def test_build_failure_still_cleans_only_unique_test_image(self):
+        for prefix in ("govchat-regression-admin:", "govchat-regression-bridge:", "govchat-regression-worker:"):
+            with self.subTest(prefix=prefix):
+                def fail_build(args, *unused, **kwargs):
+                    if args[:2] == ["docker", "build"] and args[3].startswith(prefix):
+                        raise runner.subprocess.CalledProcessError(1, args)
+                with patch.object(runner, "run", side_effect=fail_build), patch.object(runner.subprocess, "run") as cleanup, self.assertRaises(runner.subprocess.CalledProcessError):
+                    runner.execute_suite(ROOT)
+                self.assertEqual(cleanup.call_args.args[0][:3], ["docker", "image", "rm"])
+                self.assertTrue(cleanup.call_args.args[0][3].startswith("govchat-regression-admin:"))
+                self.assertTrue(cleanup.call_args.args[0][4].startswith("govchat-regression-bridge:"))
+                self.assertTrue(cleanup.call_args.args[0][5].startswith("govchat-regression-worker:"))
+
+    def test_bridge_test_failure_is_fatal_and_cleans_test_images(self):
+        def fail_test(args, *unused, **kwargs):
+            if args[:2] == ["docker", "run"] and args[-1] == "tests/n8n-bridge-tool-events.test.js":
+                raise runner.subprocess.CalledProcessError(1, args)
+        with patch.object(runner, "run", side_effect=fail_test), patch.object(runner.subprocess, "run") as cleanup, self.assertRaises(runner.subprocess.CalledProcessError):
+            runner.execute_suite(ROOT)
+        self.assertEqual(cleanup.call_args.args[0][:3], ["docker", "image", "rm"])
+        self.assertEqual(len(cleanup.call_args.args[0]), 6)
+
+
+if __name__ == "__main__":
+    unittest.main()

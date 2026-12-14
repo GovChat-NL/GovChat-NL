@@ -1,0 +1,18 @@
+{
+  "name": "govchat-admin",
+  "version": "1.0.0",
+  "description": "GovChat Admin Panel - beheer handleiding en apps configuratie",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@js-temporal/polyfill": "0.5.1",
+    "cookie-parser": "^1.4.7",
+    "express": "^4.21.0",
+    "fast-xml-parser": "^5.12.0",
+    "htmlparser2": "10.0.0",
+    "sharp": "^0.34.3",
+    "ws": "^8.18.3"
+  }
+}

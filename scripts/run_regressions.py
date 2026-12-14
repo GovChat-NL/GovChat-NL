@@ -1,0 +1,286 @@
+#!/usr/bin/env python3
+"""Run public regressions in a secret-free snapshot, never deployment Compose up."""
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import uuid
+from pathlib import Path
+
+if __package__:
+    from .librechat_release import ROOT, ReleaseError, read_pins, service_block
+else:
+    from librechat_release import ROOT, ReleaseError, read_pins, service_block
+
+# Only public, tracked source is copied. No ignored/untracked integration assets.
+DIRECTORIES = {"agents", "branding", "custom-branding", "overlay", "scripts", "tests",
+               "services", "nginx", "litellm", "n8n", "bridge", "cron", "n8n-openai-bridge"}
+FILES = {"docker-compose.ingest-history.yml", ".env.example", ".gitignore", ".gitattributes", "librechat.yaml", "docker-compose.yml",
+         "docker-compose.override.yml", "docker-compose.sso-only.yml", "docker-compose.management.yml",
+         "docker-compose.admin-panel-build.yml", "docker-compose.manual-native-build.yml",
+         "docs/manual-error-inventory.json", "docs/manual-content.json", "docker-compose.topdesk-company-graph.yml",
+          "docker-compose.mcp-registry-file.yml", "README.md", "docs/versimpelaar.md", "docs/versimpelaar-api.md"}
+FILES.update({"docker-compose.document-library.yml", "docker-compose.document-library-watch.yml",
+              ".env.document-library.example", "docs/document-library.md",
+              "docs/document-library-user-guide.md", "docs/document-library-workflow-integration.md",
+              "services/document-library/README.md", "UPGRADE.md", "docs/configurable-manual.md",
+              "docs/deployment-configuration.md", "docs/document-library-validation.md"})
+FILES.add(".env.settings-visibility.example")
+FILES.update({"docker-compose.projects-rag.yml", ".env.projects.example",
+              "docs/projects-rag-production-runbook.md"})
+FILES.add(".github/workflows/librechat-regression.yml")
+# Permit this change set before the maintainer's first commit, not arbitrary untracked files.
+NEW_FILES = {"scripts/librechat_release.py", "scripts/librechat-release-pin.js", "scripts/run_regressions.py",
+             "tests/test_librechat_release.py", "tests/test_regression_runner.py", "tests/librechat-release-pin.test.js",
+             "scripts/orchestrator-image-workflow.js", "tests/image-tool-identity.test.js",
+             "tests/orchestrator/n8n-image-integration.test.js",
+             "scripts/image-edit-workflow.js", "scripts/orchestrator-image-edit-workflow.js",
+             "scripts/enable-image-to-image.js", "tests/image-edit-workflow.test.js",
+             "tests/orchestrator/run-image-edit-smoke.js",
+             "scripts/manual_catalog_content.py", "tests/test_manual_content_security.py",
+             "tests/manual/content-security-review.test.js", "tests/manual/agent-review.test.js",
+             "tests/manual/admin-session.test.js", "tests/manual/search-ranking.test.js",
+             "services/admin-overlay/admin/lib/admin-session.js"}
+NEW_FILES.update({"scripts/manual-request-authority.js", "scripts/librechat-manual-context-preload.js",
+                   "scripts/bridge-manual-context-preload.js", "services/admin-overlay/admin/lib/manual-features.js",
+                   "tests/manual/request-authority.test.js", "tests/manual/native-context.test.js",
+                   "tests/manual/invocation-authority.test.js",
+                    "tests/n8n-bridge-manual-context.test.js", "tests/orchestrator/n8n-manual-integration.test.js"})
+NEW_FILES.add("tests/document_library/test_full_read.py")
+NEW_FILES.update({"docker-compose.projects-rag.yml", ".env.projects.example",
+                  "docs/projects-rag-production-runbook.md", "scripts/render-projects-config.py",
+                  "scripts/requirements-regression.txt",
+                  "scripts/validate-project-rag.cjs", "services/projects-rag-router/nginx.conf",
+                  "tests/test_projects_config.py", "tests/test_projects_rag_contract.py",
+                  "tests/document-processing/project-context.test.cjs"})
+NEW_FILES.update({"scripts/apply-settings-visibility.js", "scripts/settings-visibility.js",
+                  "scripts/settings-catalog.json", "scripts/build-settings-catalog.cjs",
+                  "tests/settings-visibility.test.js", "tests/settings-visibility-runtime.test.js",
+                  ".env.settings-visibility.example"})
+SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
+                        "agents/beleidskompas/*.test.js",
+                        "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",
+                        "tests/overlay/*.test.cjs"]
+# These contracts need the actual external bridge client, not LibreChat's /app.
+BRIDGE_TEST_PATTERNS = ["tests/n8n-bridge-tool-events.test.js", "tests/n8n-bridge-manual-context.test.js"]
+# Native SDK/source contracts require LibreChat's dependencies, not the admin image.
+MANUAL_NATIVE_TEST_PATTERNS = ["tests/manual/native-patch.test.js", "tests/manual/entrypoints-native.test.js",
+                               "tests/manual/invocation-authority.test.js"]
+PROJECT_NATIVE_TEST_PATTERNS = ["tests/document-processing/project-context.test.cjs",
+                                "tests/document-processing/tika-upload-guard.test.cjs",
+                                "tests/document-processing/upload-handler.test.cjs"]
+# Opt-in projects require v0.8.9; retain the existing v0.8.8 public baseline suite.
+PROJECT_NATIVE_IMAGE = "registry.librechat.ai/librechat-ai/librechat:v0.8.9"
+LIBRARY_ADMIN_TEST_PATTERNS = ["tests/document-library-*.test.cjs",
+                               "tests/orchestrator/document-library-*.test.cjs"]
+BRIDGE_REVISION = "8aef82cf1cad904408b0b5fb86b51b401ba65d6d"
+BRIDGE_CONTEXT = "https://github.com/GovChat-NL/n8n-openai-bridge.git#" + BRIDGE_REVISION
+# Use only public source and locked dependencies; never copy a local bridge
+# checkout, configuration, tokens or the deployment image into the regression.
+BRIDGE_DOCKERFILE = """FROM node:20-alpine
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
+COPY src/ ./src/
+USER node
+"""
+
+
+def clean_env():
+    # Do not inherit integration URLs/tokens, NODE_OPTIONS, Compose or test overrides.
+    return {"PATH": os.environ.get("PATH", ""), "LANG": "C.UTF-8", "CI": "true",
+            "PYTHONDONTWRITEBYTECODE": "1", "GOVCHAT_DOCKER_TESTS": "0"}
+
+
+def run(args, cwd, env=None, input_text=None):
+    print("+ " + " ".join(map(str, args)), flush=True)
+    environment = env or clean_env()
+    if str(args[0]) == "docker":
+        config = Path(cwd) / ".regression-docker-config"
+        config.mkdir(mode=0o700, exist_ok=True)
+        environment = {**environment, "DOCKER_CONFIG": str(config)}
+    subprocess.run(list(map(str, args)), cwd=cwd, env=environment, check=True,
+                   input=input_text, text=True)
+
+
+def public_path(name):
+    path = Path(name)
+    return (not path.is_absolute() and ".." not in path.parts
+            and (name in FILES or path.parts[0] in DIRECTORIES)
+            and not any(part in {"node_modules", "runtime", "data", "private", "publish", ".git", "__pycache__"}
+                        or part == ".env" or part.startswith(".env.") and name not in {".env.example", ".env.document-library.example", ".env.settings-visibility.example"}
+                        or ".local." in part for part in path.parts))
+
+
+def snapshot(destination, root=ROOT):
+    # TemporaryDirectory defaults to 0700. The sanitized public source mount
+    # must be traversable by the official images' non-root users.
+    destination.chmod(0o755)
+    tracked = subprocess.check_output(["git", "ls-files", "-z"], cwd=root, env=clean_env()).decode().split("\0")
+    for name in sorted(set(filter(None, tracked)) | NEW_FILES):
+        if not public_path(name):
+            continue
+        source = root / name
+        # Reject symlinks (including parent directories) rather than follow them.
+        if any((root / Path(*Path(name).parts[:i])).is_symlink() for i in range(1, len(Path(name).parts) + 1)):
+            raise ReleaseError(f"Refusing source symlink: {name}")
+        if not source.is_file():
+            raise ReleaseError(f"Missing public source: {name}")
+        target = destination / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if name == "docker-compose.override.yml":
+            # This public override is a regression fixture, never a local override.
+            target.write_bytes(subprocess.check_output(["git", "show", "HEAD:" + name], cwd=root, env=clean_env()))
+        else:
+            shutil.copy2(source, target)
+    # Existing publication safety tests need a repository for git check-ignore.
+    # No stage, commit, push or access to the original repository metadata.
+    run(["git", "init", "--quiet", destination], destination)
+    read_pins((destination / "docker-compose.yml").read_text())
+
+
+def n8n_spec(text):
+    block = service_block(text, "n8n").group(1)
+    images = re.findall(r"^    image: docker\.n8n\.io/n8nio/n8n:\$\{N8N_VERSION:-(\d+\.\d+\.\d+)\}[ \t]*$", block, re.M)
+    if len(images) != 1:
+        raise ReleaseError("Expected one pinned n8n default")
+    sources = {"scripts/n8n-orchestrator-tool-policy.js", "scripts/n8n-toolCalculator.patched.js",
+               "scripts/n8n-createAgentSequence.patched.js", "scripts/n8n-processEventStream.patched.js"}
+    mounts = re.findall(r"^      - \./(scripts/[^:\s]+):(/[^:\s]+):ro[ \t]*$", block, re.M)
+    mounts = [(source, target) for source, target in mounts if source in sources]
+    if len(mounts) != 4 or {source for source, _ in mounts} != sources or len({target for _, target in mounts}) != 4:
+        raise ReleaseError("Expected all three n8n overlays and /opt/govchat policy mount")
+    if not all(target.startswith("/usr/local/lib/node_modules/n8n/") if "patched" in source
+               else target == "/opt/govchat/n8n-orchestrator-tool-policy.js" for source, target in mounts):
+        raise ReleaseError("Unexpected n8n overlay destination")
+    return f"docker.n8n.io/n8nio/n8n:{images[0]}", mounts
+
+
+def node_tests(source, patterns, exclude=()):
+    files = sorted({path.relative_to(source).as_posix() for pattern in patterns for path in source.glob(pattern)})
+    files = [name for name in files if name not in exclude]
+    if not files:
+        raise ReleaseError("No tests matched")
+    return ["node", "--test", "--test-concurrency=2", *files]
+
+
+def container_args(source, image, command, mounts=(), image_storage=False, native_source=False, project_native=False):
+    args = ["docker", "run", "--rm", "--pull", "never", "--network", "none",
+            "--security-opt", "no-new-privileges:true", "--cap-drop", "ALL",
+            "--env", "CI=true", "--env", "NODE_PATH=/app/node_modules",
+            "--mount", f"type=bind,source={source},target=/repo,readonly", "--workdir", "/repo"]
+    for name, target in mounts:
+        args += ["--mount", f"type=bind,source={source / name},target={target},readonly"]
+    if image_storage:
+        args += ["--tmpfs", "/shared-images:uid=1000,gid=1000,mode=0700"]
+    if native_source:
+        args += ["--env", "GOVCHAT_TEST_LIBRECHAT_ROOT=/app", "--env", "MANUAL_NATIVE_SOURCE_ROOT=/app"]
+    if project_native:
+        # Disposable process only: imported log/cache services must not write source
+        # or contact Redis. Force exit after assertions, not before test completion.
+        args += ["--env", "LOG_TO_FILE=false", "--env", "LIBRECHAT_LOG_DIR=/tmp/librechat-test-logs",
+                 "--env", "USE_REDIS=false"]
+        command = [command[0], "--test-force-exit", *command[1:]]
+    return [*args, "--entrypoint", "node", image, *command[1:]]
+
+
+def execute_suite(source, offline=False):
+    text = (source / "docker-compose.yml").read_text()
+    image, tag = read_pins(text)
+    run([sys.executable, "scripts/build-manual-content.py", "--check"], source)
+    run([sys.executable, "scripts/manual-error-inventory.py"], source)
+    # unittest's root discovery does not recurse into the non-package agents
+    # directory. Add the stdlib/fixture-only history suite in both modes without
+    # changing the scope of unrelated legacy agent suites.
+    run([sys.executable, "-m", "unittest", "discover", "-s", "tests/agents",
+         "-p", "test_openbesluitvorming_nightly.py", "-v"], source)
+    # Stdlib-only synthetic backend suite, not the opt-in Docker runtime harness.
+    run([sys.executable, "-m", "unittest", "discover", "-s", "tests/document_library", "-v"], source)
+    if offline:
+        run(node_tests(source, ["tests/librechat-release-pin.test.js"]), source)
+        run(["node", "tests/translations/run-tests.js"], source)
+        run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"], source)
+        print("OFFLINE ONLY: tooling, translation fixtures and Python tests; public image suite, admin, n8n and proxy integration not validated.")
+        return
+    n8n_image, mounts = n8n_spec(text)
+    nginx_image = "nginx:1.28-alpine"  # same isolated proxy-test default
+    admin_image = "govchat-regression-admin:" + uuid.uuid4().hex
+    bridge_image = "govchat-regression-bridge:" + uuid.uuid4().hex
+    worker_image = "govchat-regression-worker:" + uuid.uuid4().hex
+    for pinned in (image, n8n_image, nginx_image, PROJECT_NATIVE_IMAGE):
+        run(["docker", "pull", pinned], source)
+    try:
+        # Synthetic ingestion tests spawn Python/stub processes, not Docker or
+        # production services. Extend only this disposable dependency image.
+        admin_recipe = (source / "services/admin-overlay/admin/Dockerfile").read_text()
+        run(["docker", "build", "--tag", admin_image, "--file", "-", "services/admin-overlay/admin"], source,
+            input_text=admin_recipe + "\nUSER root\nRUN apk add --no-cache python3\nUSER node\n")
+        run(["docker", "build", "--tag", worker_image, "--file",
+             "services/openbesluitvorming-ingest/Dockerfile", "services"], source)
+        run(["docker", "run", "--rm", "--pull", "never", "--network", "none",
+             "--security-opt", "no-new-privileges:true", "--cap-drop", "ALL",
+             "--mount", f"type=bind,source={source},target=/repo,readonly",
+             "--workdir", "/repo", "--entrypoint", "python", worker_image,
+             "-m", "unittest", "discover", "-s", "tests/agents", "-p", "test_pdf_pages.py", "-v"], source)
+        run(container_args(source, n8n_image,
+            ["node", "--test", "tests/agents/topdesk-ingest-observability.test.cjs"]), source)
+        run(["docker", "build", "--tag", bridge_image, "--file", "-", BRIDGE_CONTEXT], source,
+            input_text=BRIDGE_DOCKERFILE)
+        # Fail rather than let upstream contract tests silently skip in a wrong image.
+        preflight = ("const fs=require('node:fs'); const assert=require('node:assert/strict');"
+                     f"assert.equal(JSON.parse(fs.readFileSync('/app/package.json')).version,{tag!r});"
+                     "for(const p of ['/app/api/package.json','/app/client/src/components/Chat/Footer.tsx'])"
+                     "assert.ok(fs.existsSync(p),p);")
+        run(container_args(source, image, ["node", "-e", preflight]), source)
+        bridge_tests = node_tests(source, BRIDGE_TEST_PATTERNS)
+        run(container_args(source, image, node_tests(source, SOURCE_TEST_PATTERNS, exclude=bridge_tests[3:])), source)
+        bridge_preflight = ("const fs=require('node:fs'); const assert=require('node:assert/strict');"
+                            "assert.equal(JSON.parse(fs.readFileSync('/app/package.json')).name,'n8n-openai-bridge');"
+                            "assert.equal(typeof require('/app/src/n8nClient.js'),'function');"
+                            "require('/repo/scripts/n8n-bridge-tool-events.js').patchSource(fs.readFileSync('/app/src/n8nClient.js','utf8'));")
+        run(container_args(source, bridge_image, ["node", "-e", bridge_preflight]), source)
+        run(container_args(source, bridge_image, bridge_tests), source)
+        for script in ("tests/translations/run-tests.js", "tests/translations/run-image-loader-test.js"):
+            run(container_args(source, image, ["node", script]), source)
+        native_manual_tests = node_tests(source, MANUAL_NATIVE_TEST_PATTERNS)
+        run(container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js"], exclude=native_manual_tests[3:])), source)
+        run(container_args(source, admin_image, node_tests(source, LIBRARY_ADMIN_TEST_PATTERNS)), source)
+        run(container_args(source, image, native_manual_tests, native_source=True), source)
+        run(container_args(source, PROJECT_NATIVE_IMAGE, node_tests(source, PROJECT_NATIVE_TEST_PATTERNS),
+                           project_native=True), source)
+        run(container_args(source, n8n_image, ["node", "--test", "tests/versimpelaar/n8n-runtime.test.js"]), source)
+        run(container_args(source, n8n_image, ["node", "--test", "tests/orchestrator/n8n-utility-integration.test.js",
+                                             "tests/orchestrator/n8n-image-integration.test.js", "tests/orchestrator/n8n-manual-integration.test.js",
+                                             "tests/orchestrator/tool-description-overrides.test.js", "tests/orchestrator/obv-tool-parameters.test.js",
+                                             "tests/topdesk-n8n-runtime.test.cjs"], mounts), source)
+        run(container_args(source, n8n_image, ["node", "tests/orchestrator/run-document-smoke.js"]), source)
+        run(container_args(source, n8n_image, ["node", "tests/orchestrator/run-image-edit-smoke.js"], image_storage=True), source)
+        env = {**clean_env(), "GOVCHAT_DOCKER_TESTS": "1",
+               "DOCKER_CONFIG": str(source / ".regression-docker-config")}
+        run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"], source, env)
+    finally:
+        # Remove only unique regression images, never deployment images/containers.
+        subprocess.run(["docker", "image", "rm", admin_image, bridge_image, worker_image], cwd=source,
+                       env={**clean_env(), "DOCKER_CONFIG": str(source / ".regression-docker-config")}, check=False)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--offline", action="store_true", help="No container run/build/pull; image/admin/n8n/proxy tests excluded")
+    args = parser.parse_args(argv)
+    try:
+        with tempfile.TemporaryDirectory(prefix="govchat-regression-") as directory:
+            source = Path(directory)
+            snapshot(source)
+            execute_suite(source, args.offline)
+    except (ReleaseError, subprocess.CalledProcessError, OSError) as exc:
+        parser.exit(1, f"Regression failed: {exc}\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -2,8 +2,33 @@
 /.env
 /.env.*
 !/.env.example
+!/.env.tika-upload.example
+!/.env.document-library.example
+/.tika-upload-local/
+
+# Private deployment overrides and ingress trust lists.
+/*.local.yml
+/nginx/*.local.conf
+/nginx/*.local.geo
+
+# Organization-specific branding assets; retain the usage guide in Git.
+/custom-branding/*
+!/custom-branding/README.md
 
 # Accidental local artifacts
 /n.type
-/{console.error(e)
-/{const
+/[{]console.error(e)
+/[{]const
+/testdata/openbesluitvorming/
+# Private portable exports; never add bundle payloads to Git.
+/exports/
+**/__pycache__/
+*.py[cod]
+/.manual-tools/
+
+# Local runtime snapshots and generated browser evidence.
+/.manual-local/
+*.private.*
+/tests/manual/evidence/*
+!/tests/manual/evidence/README.md
+.validation/

@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orchestrator - GovChat Admin</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #1e293b; }
+  .navbar { background: #1a365d; padding: 0 1.5rem; height: 56px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+  .nav-brand { display: flex; align-items: center; gap: 0.625rem; }
+  .nav-brand svg { width: 30px; height: 30px; }
+  .nav-brand-text { font-size: 0.9375rem; font-weight: 700; color: #fff; }
+  .nav-brand-text .nl { color: #e65100; }
+  .nav-links { display: flex; gap: 0.25rem; align-items: center; }
+  .nav-links a { color: rgba(255,255,255,0.7); text-decoration: none; font-size: 0.8rem; font-weight: 500; padding: 0.375rem 0.75rem; border-radius: 6px; transition: all 0.15s; }
+  .nav-links a:hover { color: #fff; background: rgba(255,255,255,0.1); }
+  .nav-links .active { color: #fff; background: rgba(255,255,255,0.12); }
+  .breadcrumb { max-width: 860px; margin: 1rem auto 0; padding: 0 1rem; font-size: 0.75rem; color: #94a3b8; }
+  .breadcrumb a { color: #64748b; text-decoration: none; }
+  .container { max-width: 860px; margin: 0.75rem auto 2rem; padding: 0 1rem; }
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); padding: 1.25rem; margin-bottom: 1rem; border: 1px solid #e2e8f0; }
+  .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; gap: .75rem; }
+  .top-bar h2 { font-size: 1rem; color: #1a365d; font-weight: 700; }
+  .row { display: flex; gap: .75rem; }
+  .row .group { flex: 1; }
+  .group { margin-bottom: .75rem; }
+  label { display:block; font-size: .75rem; font-weight: 600; color:#475569; margin-bottom:.375rem; text-transform: uppercase; letter-spacing:.04em; }
+  input[type="number"] { width:100%; padding:.5rem .75rem; border:1.5px solid #e2e8f0; border-radius:8px; font-size:.8125rem; font-family:inherit; }
+  .muted { color:#64748b; font-size:.75rem; }
+  .btn { display:inline-flex; align-items:center; gap:.375rem; padding:.45rem .9rem; border:none; border-radius:8px; font-size:.8rem; font-weight:600; cursor:pointer; }
+  .btn-primary { background:#1a365d; color:#fff; }
+  .btn-primary:hover { background:#e65100; }
+  .btn-secondary { background:#f1f5f9; color:#475569; border:1.5px solid #e2e8f0; text-decoration: none; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: 0.75rem 1.25rem; border-radius: 8px; font-size: 0.8125rem; font-weight: 500; color: #fff; z-index: 9999; }
+  .toast-success { background: #16a34a; }
+  .toast-error { background: #dc2626; }
+  @media (max-width: 800px) { .row { flex-direction: column; } .top-bar { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="nav-brand">
+    <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><circle cx="60" cy="56" r="48" fill="#243f6b"/><line x1="35" y1="25" x2="85" y2="65" stroke="#e65100" stroke-width="7" stroke-linecap="round"/><line x1="85" y1="25" x2="35" y2="65" stroke="#e65100" stroke-width="7" stroke-linecap="round"/></svg>
+    <span class="nav-brand-text">GovChat-<span class="nl">NL</span> Admin</span>
+  </div>
+  <div class="nav-links">
+    <a href="dashboard">Dashboard</a>
+    <a href="help-editor">Handleiding</a>
+    <a href="document-library">Documenten</a>
+    <a href="apps-editor">Apps</a>
+    <a href="crawler-editor">Crawler</a>
+    <a href="orchestrator-editor" class="active">Orchestrator</a>
+    <a href="beleidskompas-editor">Beleidskompas</a>
+    <a href="logout">Uitloggen</a>
+  </div>
+</nav>
+
+<div class="breadcrumb"><a href="dashboard">Dashboard</a> / Orchestrator</div>
+
+<div class="container">
+  <div class="card">
+    <h2>Chatweergavenaam</h2>
+    <p class="muted">Alleen een publiek label, geen model- of versieclaim. Model-ID en masterprompt blijven ongewijzigd.
+      Voorrang: beheerdersoverride → N8N_ORCHESTRATOR_DISPLAY_NAME → GovChat-standaard.
+      Opslaan werkt vanaf het volgende configuratieverzoek; herlaad de chatpagina. Reset verwijdert de override.</p>
+    <p id="nameStatus" role="status">Naam laden…</p>
+    <label for="displayName">Weergavenaam (maximaal 100 tekens platte tekst)</label>
+    <input id="displayName" type="text" maxlength="100" autocomplete="off" disabled>
+    <p>
+      <button id="nameSave" class="btn btn-primary" onclick="changeName('POST')" disabled>Naam opslaan</button>
+      <button id="nameReset" class="btn" onclick="changeName('DELETE')" disabled>Naamoverride verwijderen</button>
+    </p>
+  </div>
+  <div class="card">
+    <h2>Inhoudelijke masterprompt</h2>
+    <p class="muted">Voorrang: opgeslagen beheerdersoverride → omgevingsvariabele → GovChat-standaard.
+      Opslaan werkt vanaf het volgende verzoek. Omgevingswijzigingen vereisen hercreatie van de admin-container.
+      Reset verwijdert uitsluitend de override. Technische instructies en integraties blijven afzonderlijk behouden.</p>
+    <p id="promptStatus" role="status">Masterprompt laden…</p>
+    <label for="masterPrompt">Organisatie-instructies (maximaal 32.000 tekens)</label>
+    <textarea id="masterPrompt" rows="16" maxlength="32000" style="width:100%;box-sizing:border-box" disabled></textarea>
+    <p>
+      <button id="promptSave" class="btn btn-primary" onclick="changePrompt('POST')" disabled>Masterprompt opslaan</button>
+      <button id="promptReset" class="btn" onclick="changePrompt('DELETE')" disabled>Override verwijderen</button>
+      <button id="promptPreview" class="btn" onclick="previewPrompt()" disabled>Preview concept</button>
+    </p>
+    <pre id="masterPromptPreview" style="white-space:pre-wrap;overflow-wrap:anywhere" hidden></pre>
+  </div>
+  <div class="card">
+    <div class="top-bar">
+      <h2>Multimodale invoerlimieten</h2>
+      <div>
+        <button class="btn btn-primary" onclick="save()">Opslaan</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="group">
+        <label>Max tekens voor image data-url</label>
+        <input id="orchestratorImageDataUrlMaxChars" type="number" min="50000" step="1000">
+        <div class="muted">Dit is een tekenlimiet voor afbeeldingspayload, niet een model max-tokens instelling.</div>
+      </div>
+      <div class="group">
+        <label>Max afbeeldingsresolutie (langste zijde in px)</label>
+        <input id="orchestratorImageMaxResolutionPx" type="number" min="512" step="64">
+        <div class="muted">Afbeeldingen boven deze limiet worden verkleind vóór de vision-call.</div>
+      </div>
+    </div>
+    <h2>Documentbijlagen</h2>
+    <p class="muted">Opslaan werkt vanaf de volgende documentaanvraag, zonder herstart. Limieten gelden samen voor alle opnieuw meegestuurde bijlagen in één beurt, ook uit de gesprekshistorie. De contextlimiet van het model en de uploadlimieten blijven afzonderlijk gelden.</p>
+    <div class="row">
+      <div class="group">
+        <label for="documentMaxChars">Maximaal aantal teksttekens per beurt</label>
+        <input id="documentMaxChars" type="number" min="1" max="4000000" step="1">
+        <div class="muted">Standaard 1.000.000; maximaal 4.000.000. Hogere waarden gebruiken meer modelcontext en kunnen meer kosten.</div>
+      </div>
+      <div class="group">
+        <label for="documentMaxBytes">Maximale bestandsgrootte samen (bytes)</label>
+        <input id="documentMaxBytes" type="number" min="1" max="20971520" step="1">
+        <div class="muted">Standaard 10 MiB (10.485.760 bytes); maximaal 20 MiB. Dit verhoogt niet automatisch de uploadlimiet van de app/proxy.</div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="group">
+        <label for="documentMaxCount">Maximaal aantal bijlagen per beurt</label>
+        <input id="documentMaxCount" type="number" min="1" max="50" step="1">
+      </div>
+      <div class="group">
+        <label for="documentTimeoutMs">Maximale extractietijd samen (milliseconden)</label>
+        <input id="documentTimeoutMs" type="number" min="1" max="120000" step="1">
+        <div class="muted">Standaard 60.000 ms (60 seconden); maximaal 120 seconden. Dit is niet de totale antwoordtijd van het model.</div>
+      </div>
+    </div>
+    <h2>Utility-tools</h2>
+    <div class="row">
+      <div class="group">
+        <label><input id="tool-calculator" type="checkbox"> Calculator (n8n)</label>
+        <label><input id="tool-nos_news" type="checkbox"> NOS nieuws</label>
+        <label><input id="tool-l1_news" type="checkbox"> L1 nieuws</label>
+        <label><input id="tool-holidays" type="checkbox"> Officiële feestdagen</label>
+        <label><input id="tool-time" type="checkbox"> Tijd en datum</label>
+      </div>
+      <div class="group">
+        <label for="orchestratorDefaultTimezone">Standaardtijdzone (IANA)</label>
+        <input id="orchestratorDefaultTimezone" type="text" maxlength="100" placeholder="Europe/Amsterdam">
+        <div class="muted">Wordt gebruikt voor de huidige datum, het standaardjaar en lokale tijdstippen. Feestdagen geven niet automatisch recht op verlof.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script id="orchestrator-seed" type="application/json">{{orchestratorData}}</script>
+<script>
+let orchestratorData = {};
+let nameConfig;
+let nameBusy = false;
+function setNameBusy(busy) {
+  nameBusy = busy;
+  for (const id of ['displayName', 'nameSave', 'nameReset']) document.getElementById(id).disabled = busy || !nameConfig;
+}
+function renderName(config) {
+  nameConfig = config;
+  document.getElementById('displayName').value = config.display_name;
+  const sources = { admin: 'opgeslagen beheerdersoverride', environment: 'omgevingsvariabele', default: 'GovChat-standaard' };
+  document.getElementById('nameStatus').textContent = 'Actieve bron: ' + sources[config.source];
+}
+async function nameRequest(method, body) {
+  const response = await fetch('api/orchestrator/name', {
+    method, cache: 'no-store', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Naamverzoek mislukt');
+  if (typeof data.display_name !== 'string' || !['admin', 'environment', 'default'].includes(data.source)) throw new Error('Ongeldige naamconfiguratie');
+  return data;
+}
+async function loadName() {
+  setNameBusy(true);
+  try { renderName(await nameRequest('GET')); }
+  catch (error) { document.getElementById('nameStatus').textContent = error.message; }
+  finally { setNameBusy(false); document.getElementById('nameReset').disabled = false; }
+}
+async function changeName(method) {
+  if (nameBusy) return;
+  if (method === 'DELETE' && !confirm('Naamoverride verwijderen en omgeving/GovChat-standaard gebruiken?')) return;
+  const display_name = document.getElementById('displayName').value;
+  if (method === 'POST' && (!display_name.trim() || display_name.length > 100 || /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}<>]/u.test(display_name))) {
+    return toast('Vul een geldige naam van maximaal 100 tekens platte tekst in', 'error');
+  }
+  setNameBusy(true);
+  try {
+    renderName(await nameRequest(method, method === 'POST' ? { display_name } : undefined));
+    toast(method === 'POST' ? 'Naam opgeslagen; herlaad de chatpagina' : 'Naamoverride verwijderd', 'success');
+  } catch (error) { toast(error.message, 'error'); }
+  finally { setNameBusy(false); document.getElementById('nameReset').disabled = false; }
+}
+let promptConfig;
+let promptBusy = false;
+function setPromptBusy(busy) {
+  promptBusy = busy;
+  for (const id of ['masterPrompt', 'promptSave', 'promptReset', 'promptPreview']) {
+    document.getElementById(id).disabled = busy || !promptConfig;
+  }
+}
+function renderPrompt(config) {
+  promptConfig = config;
+  document.getElementById('masterPrompt').value = config.prompt;
+  const sources = { admin: 'opgeslagen beheerdersoverride', environment: 'omgevingsvariabele', default: 'huidige GovChat-standaard' };
+  document.getElementById('promptStatus').textContent = 'Actieve bron: ' + sources[config.source];
+  document.getElementById('masterPromptPreview').hidden = true;
+}
+async function promptRequest(method, body) {
+  const response = await fetch('api/orchestrator/prompt', {
+    method, cache: 'no-store', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Masterpromptverzoek mislukt');
+  if (typeof data.prompt !== 'string' || !['admin', 'environment', 'default'].includes(data.source)) {
+    throw new Error('Ongeldige masterpromptconfiguratie');
+  }
+  return data;
+}
+async function loadPrompt() {
+  setPromptBusy(true);
+  try { renderPrompt(await promptRequest('GET')); }
+  catch (error) {
+    document.getElementById('promptStatus').textContent = error.message + '. Geen vervangende prompt geladen.';
+    // Allow an explicit reset to repair corrupt private storage; do not silently substitute.
+    document.getElementById('promptReset').disabled = false;
+  }
+  finally {
+    setPromptBusy(false);
+    document.getElementById('promptReset').disabled = false;
+  }
+}
+async function changePrompt(method) {
+  if (promptBusy) return;
+  if (method === 'DELETE' && !confirm('Opgeslagen override verwijderen en de omgeving/GovChat-standaard gebruiken?')) return;
+  const text = document.getElementById('masterPrompt').value;
+  if (method === 'POST' && (!text.trim() || text.length > 32000)) return toast('Vul een niet-lege masterprompt van maximaal 32.000 tekens in', 'error');
+  setPromptBusy(true);
+  try {
+    renderPrompt(await promptRequest(method, method === 'POST' ? { prompt: text } : undefined));
+    toast(method === 'POST' ? 'Masterprompt opgeslagen; actief vanaf volgend verzoek' : 'Override verwijderd', 'success');
+  } catch (error) { toast(error.message, 'error'); }
+  finally { setPromptBusy(false); document.getElementById('promptReset').disabled = false; }
+}
+function previewPrompt() {
+  const preview = document.getElementById('masterPromptPreview');
+  preview.textContent = 'Concept (niet opgeslagen; technische instructies worden apart toegevoegd):\n\n' + document.getElementById('masterPrompt').value;
+  preview.hidden = false;
+}
+try {
+  orchestratorData = JSON.parse(document.getElementById('orchestrator-seed')?.textContent || '{}');
+} catch {
+  orchestratorData = {};
+}
+
+function render() {
+  document.getElementById('orchestratorImageDataUrlMaxChars').value = Number(orchestratorData.image_data_url_max_chars || 450000);
+  document.getElementById('orchestratorImageMaxResolutionPx').value = Number(orchestratorData.image_max_resolution_px || 1568);
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time']) {
+    document.getElementById('tool-' + tool).checked = orchestratorData.tools?.[tool] === true;
+  }
+  document.getElementById('orchestratorDefaultTimezone').value = orchestratorData.default_timezone || 'Europe/Amsterdam';
+  const documents = orchestratorData.documents || {};
+  for (const [id, key, fallback] of [['documentMaxChars', 'max_chars', 1000000], ['documentMaxBytes', 'max_bytes', 10485760],
+    ['documentMaxCount', 'max_count', 10], ['documentTimeoutMs', 'timeout_ms', 60000]]) {
+    document.getElementById(id).value = documents[key] ?? fallback;
+  }
+}
+
+function readForm() {
+  orchestratorData.image_data_url_max_chars = Number(document.getElementById('orchestratorImageDataUrlMaxChars').value || 450000);
+  orchestratorData.image_max_resolution_px = Number(document.getElementById('orchestratorImageMaxResolutionPx').value || 1568);
+  orchestratorData.tools = {};
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time']) {
+    orchestratorData.tools[tool] = document.getElementById('tool-' + tool).checked;
+  }
+  orchestratorData.default_timezone = document.getElementById('orchestratorDefaultTimezone').value.trim();
+  orchestratorData.documents = {};
+  for (const [id, key] of [['documentMaxChars', 'max_chars'], ['documentMaxBytes', 'max_bytes'],
+    ['documentMaxCount', 'max_count'], ['documentTimeoutMs', 'timeout_ms']]) {
+    const input = document.getElementById(id);
+    if (!input.checkValidity() || !input.value.trim()) throw new Error('Vul geldige documentlimieten in');
+    orchestratorData.documents[key] = Number(input.value);
+  }
+}
+
+async function save() {
+  try {
+    readForm();
+    const res = await fetch('api/orchestrator/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(orchestratorData),
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(payload.error || res.statusText || 'Onbekende fout');
+    }
+    orchestratorData = payload.config || orchestratorData;
+    render();
+    toast('Orchestrator-configuratie opgeslagen; actief vanaf de volgende aanvraag', 'success');
+  } catch (err) {
+    toast('Opslaan mislukt: ' + err.message, 'error');
+  }
+}
+
+function toast(msg, type) {
+  const el = document.createElement('div');
+  el.className = 'toast toast-' + type;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => { el.remove(); }, 2800);
+}
+
+render();
+loadName();
+loadPrompt();
+</script>
+</body>
+</html>

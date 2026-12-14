@@ -1,0 +1,23 @@
+{
+  "organization": {
+    "appName": "LAICA",
+    "name": "Provincie Limburg",
+    "helpdeskEmail": "",
+    "aiEmail": "",
+    "trainingEmail": "",
+    "courseUrl": ""
+  },
+  "reviewRequired": [
+    "DPIA",
+    "juridische compliance",
+    "datalocatie",
+    "leveranciers",
+    "logging",
+    "beheerdersinzage",
+    "bewaartermijnen",
+    "modeltraining",
+    "kosten",
+    "beschikbaarheid"
+  ],
+  "note": "Profielgegevens controleren vóór publicatie; geen geverifieerde beleidsgaranties."
+}

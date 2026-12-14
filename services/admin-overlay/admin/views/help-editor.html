@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Handleiding beheren — GovChat</title>
+  <link rel="stylesheet" href="help-editor-assets/editor.css">
+  <script src="help-editor-assets/editor.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#workspace">Direct naar de editor</a>
+  <header class="navbar"><a href="dashboard">GovChat Beheer</a><nav aria-label="Beheernavigatie"><a href="dashboard">Dashboard</a><a href="document-library">Documenten</a><a href="logout">Uitloggen</a></nav></header>
+  <main>
+    <h1>Handleiding beheren</h1>
+    <p>Pas de uitleg voor uw organisatie aan. Bewaar eerst een concept en controleer de preview. Alleen <strong>Publiceren</strong> verandert de handleiding voor gebruikers.</p>
+    <div id="status" class="notice" role="status" aria-live="polite">Handleiding laden…</div>
+    <div id="locks" class="notice warning" hidden></div>
+    <section id="conflict" class="panel warning" aria-labelledby="conflict-title" hidden>
+      <h2 id="conflict-title">Een andere beheerder heeft iets gewijzigd</h2>
+      <p>Uw lokale bewerkingen zijn behouden. We herhalen geen verzoek automatisch. Download uw lokale wijzigingen en vergelijk ze met het actuele concept. Herladen vervangt uw lokale bewerkingen; neem gewenste wijzigingen daarna opnieuw over.</p>
+      <div class="actions"><button id="compare" type="button">Actueel concept vergelijken</button><button id="local-export" type="button">Lokale overrides downloaden</button><button id="reload-conflict" type="button">Actueel concept overnemen</button></div>
+      <div id="comparison"></div>
+    </section>
+    <section class="panel" aria-label="Concept en publicatie">
+      <p id="revision">Nog niet geladen</p>
+      <div class="actions" id="actions">
+        <button type="button" id="save" class="primary" disabled>Concept bewaren</button>
+        <button type="button" id="preview" disabled>Preview controleren</button>
+        <button type="button" id="publish" disabled>Publiceren</button>
+        <button type="button" id="disable" class="danger" disabled>Live handleiding uitschakelen</button>
+        <button type="button" id="export" disabled>Opgeslagen concept exporteren</button>
+        <button type="button" id="reload">Herladen</button>
+      </div>
+      <p class="hint">Export is privé en bevat organisatiegegevens. Bewaar het bestand veilig. Uitschakelen gebruikt de live versie, niet een ander concept.</p>
+    </section>
+    <div class="tabs" role="navigation" aria-label="Editoronderdelen">
+      <button type="button" data-tab="settings" aria-current="page">Instellingen en organisatie</button>
+      <button type="button" data-tab="chapters">Hoofdstukken en onderwerpen</button>
+      <button type="button" data-tab="errors">Foutennaslagwerk</button>
+      <button type="button" data-tab="transfer">Import en historie</button>
+    </div>
+    <div id="workspace" tabindex="-1" aria-busy="true"></div>
+    <section id="preview-panel" class="panel" aria-labelledby="preview-title" hidden>
+      <h2 id="preview-title">Privépreview — geen gebruikersweergave</h2>
+      <p>Deze preview bevat ook verborgen passages. De redenen zijn gebaseerd op de algemene vertrouwde context, niet op de rechten van iedere gebruiker. Zichtbaar maken verleent geen productrechten. Links in de preview zijn niet bedoeld voor navigatie.</p>
+      <p id="preview-state"></p>
+      <label for="preview-filter">Preview filteren</label><input id="preview-filter" type="search" placeholder="Titel, ID of verborgen reden">
+      <div id="preview-list"></div>
+    </section>
+    <noscript><p class="notice warning">JavaScript is nodig voor deze editor. Er is niets gewijzigd.</p></noscript>
+  </main>
+</body>
+</html>

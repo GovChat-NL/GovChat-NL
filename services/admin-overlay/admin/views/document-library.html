@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documentenbibliotheek · GovChat Admin</title>
+  <link rel="stylesheet" href="document-library-assets/document-library.css">
+  <script src="document-library-assets/document-library.js" defer></script>
+</head>
+<body>
+  <nav aria-label="Beheer"><a class="brand" href="dashboard">GovChat-<span>NL</span> Admin</a><div><a href="dashboard">Dashboard</a><a href="help-editor">Handleiding</a><a href="document-library" aria-current="page">Documenten</a><a href="orchestrator-editor">Orchestrator</a><a href="logout">Uitloggen</a></div></nav>
+  <main>
+    <header><div><p class="eyebrow">CENTRALE KENNISBRON</p><h1>Documentenbibliotheek</h1><p>Beheer de documenten die alle aangemelde gebruikers kunnen raadplegen.</p></div><button id="refresh" type="button">Status vernieuwen</button></header>
+    <div id="notice" class="notice" role="status" aria-live="polite">Bibliotheek laden…</div>
+    <noscript>Schakel JavaScript in om documenten veilig te beheren.</noscript>
+    <section class="panel" aria-labelledby="policy-heading">
+      <h2 id="policy-heading">Documenten raadplegen in GovChat</h2>
+      <p id="policy-help">Deze instelling geldt voor ALLE aangemelde gebruikers van deze installatie. Inschakelen maakt gepubliceerde documenten raadpleegbaar in GovChat. Uitschakelen stopt de ingestie en samenvattingen niet en verwijdert geen documenten. Standaard uitgeschakeld.</p>
+      <p id="policy-status" role="status" aria-live="polite">Instelling laden…</p>
+      <button id="policy-toggle" type="button" role="switch" aria-checked="false" aria-describedby="policy-help policy-status" disabled>Raadplegen inschakelen</button>
+    </section>
+    <section class="panel intake" aria-labelledby="upload-heading"><div><h2 id="upload-heading">Document toevoegen</h2><p>PDF, TXT, DOCX, PPTX, XLSX of ODT. Publicatie vindt pas plaats na volledige verwerking.</p><p id="upload-limit" class="hint"></p></div><form id="upload-form"><label for="upload-file">Bestand</label><input id="upload-file" type="file" accept=".pdf,.txt,.docx,.pptx,.xlsx,.odt" required><button id="upload" type="submit" disabled>Uploaden</button></form></section>
+    <section class="panel" aria-labelledby="catalog-heading">
+      <div class="section-heading"><h2 id="catalog-heading">Documenten &amp; verwerking</h2><span id="count" class="hint"></span></div>
+      <form id="search-form" class="search"><label for="query">Zoek in titel en beschrijving</label><div><input id="query" type="search" maxlength="1000" placeholder="Bijvoorbeeld: beleidsplan"><button type="submit">Zoeken</button></div></form>
+      <p class="hint">De status hoort bij de gewenste versie. Bij een mislukte vervanging blijft de eerder gepubliceerde versie beschikbaar. Verwijderde documenten blijven als registraties zichtbaar.</p>
+      <div id="documents" class="documents" aria-live="polite"></div>
+      <div class="pagination"><button id="previous" type="button" disabled>← Vorige</button><span id="page-label">Pagina 1</span><button id="next" type="button" disabled>Volgende →</button></div>
+    </section>
+    <section id="detail" class="panel" aria-labelledby="detail-heading" hidden>
+      <div class="section-heading"><h2 id="detail-heading">Document beheren</h2><button id="close-detail" type="button" class="secondary">Sluiten</button></div>
+      <p id="detail-state" class="hint"></p><p id="detail-identifiers" class="identifier"></p><p id="detail-error" class="error" hidden></p>
+      <form id="metadata-form"><label for="title">Titel</label><input id="title" maxlength="200" required><label for="description">Beschrijving</label><textarea id="description" maxlength="2000" rows="3"></textarea><button id="save" type="submit">Metadata opslaan</button></form>
+      <div class="actions"><button id="preview" type="button" class="secondary">Gepubliceerde tekst bekijken</button><button id="retry" type="button" class="secondary">Verwerking opnieuw proberen</button><button id="delete" type="button" class="danger">Document verwijderen</button></div>
+      <form id="replace-form"><h3>Bestand vervangen</h3><p id="replace-hint" class="hint">Alleen handmatig geüploade documenten kunnen hier worden vervangen. Wijzig een mapdocument in de bewaakte bronmap.</p><label for="replace-file">Nieuw bestand</label><input id="replace-file" type="file" accept=".pdf,.txt,.docx,.pptx,.xlsx,.odt" required><button id="replace" type="submit">Vervanging uploaden</button></form>
+      <div id="preview-panel" hidden><h3>Gepubliceerde tekst</h3><p class="hint">Dit zijn tekstpassages, geen paginanummers. Document- en versie-ID blijven onderdeel van de bronverwijzing.</p><p id="preview-version" class="identifier"></p><div id="passages"></div><button id="more-passages" type="button" class="secondary" disabled>Meer passages</button></div>
+    </section>
+    <footer>Uploads en mapdocumenten gebruiken dezelfde verwerking. Verwijderen trekt publicatie direct in; fysieke opschoning volgt later. Een ongewijzigd mapbestand wordt niet opnieuw gepubliceerd na verwijdering.</footer>
+  </main>
+</body>
+</html>

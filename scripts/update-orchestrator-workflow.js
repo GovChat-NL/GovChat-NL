@@ -1,6 +1,6 @@
 const fs = require('fs');
 
-const workflowPath = 'GovChat-NL-Agents/n8n/workflows/orchestrator-litellm.json';
+const workflowPath = require('path').resolve(__dirname, '../agents/n8n/workflows/algemeen/orchestrator-litellm.json');
 const data = JSON.parse(fs.readFileSync(workflowPath, 'utf8'));
 const wf = Array.isArray(data) ? data[0] : data;
 
@@ -319,6 +319,47 @@ agent.parameters.options.systemMessage = originalSystem.includes('[FINAL_ANSWER]
   ? originalSystem
   : (originalSystem ? originalSystem + ' ' + finalRule : finalRule);
 
+const utilityBuilder = require('./orchestrator-utility-workflow');
+utilityBuilder.applyUtilityTools(wf);
+require('./orchestrator-document-workflow').applyDocumentContext(wf);
+require('./orchestrator-image-workflow').applyImageToolInputs(wf);
+require('./orchestrator-image-edit-workflow').applyOrchestratorImageEdits(wf);
+require('./orchestrator-prompt-workflow').configurePromptManagement(wf);
+const manualBuilder = require('./orchestrator-manual-workflow');
+fs.writeFileSync(require('path').resolve(__dirname, '../agents/n8n/workflows/govchat-manual-read.json'), JSON.stringify([manualBuilder.manualWorkflow()], null, 2) + '\n');
+require('./versimpelaar-workflow').applyVersimpelaarTool(wf);
+const statisticsBuilder = require('./openbesluitvorming-statistics-workflow');
+statisticsBuilder.applyStatisticsTool(wf);
+require('./openbesluitvorming-tool-inputs').applySearchToolInputs(wf);
+require('./openbesluitvorming-filter-description').applyFilterDescriptions(wf);
+const searchWorkflowPath = require('path').resolve(__dirname, '../agents/n8n/workflows/openbesluitvorming/openbesluitvorming-search.json');
+const searchWorkflow = JSON.parse(fs.readFileSync(searchWorkflowPath, 'utf8'));
+require('./openbesluitvorming-tool-inputs').applySearchWorkflowInputs(searchWorkflow);
+fs.writeFileSync(searchWorkflowPath, JSON.stringify(searchWorkflow, null, 2) + '\n');
+fs.writeFileSync(require('path').resolve(__dirname, '../agents/n8n/workflows/openbesluitvorming/govchat-openbesluitvorming-statistics.json'), JSON.stringify([statisticsBuilder.statisticsWorkflow()], null, 2) + '\n');
+// Keep dev's utility workflow IDs at their existing root paths. Moving the
+// orchestrator into algemeen must not create duplicate bootstrap exports.
+const utilityWorkflowsDir = require('path').resolve(__dirname, '../agents/n8n/workflows');
+for (const definition of utilityBuilder.definitions) {
+  const utility = utilityBuilder.utilityWorkflow(definition);
+  fs.writeFileSync(require('path').join(utilityWorkflowsDir, utility.id + '.json'), JSON.stringify([utility], null, 2) + '\n');
+}
+require('./topdesk-workflow-security').applyTopdeskSecurity(data);
+const topdeskSearchPath = require('path').resolve(__dirname, '../agents/n8n/workflows/topdesk-knowledge-items-search.json');
+const topdeskSearch = JSON.parse(fs.readFileSync(topdeskSearchPath, 'utf8'));
+require('./topdesk-workflow-security').applyTopdeskSecurity(topdeskSearch);
+fs.writeFileSync(topdeskSearchPath, JSON.stringify(topdeskSearch, null, 2) + '\n');
+require('./internal-orchestrator-workflow').applyInternalWorkflows(data);
+// The internal migration installs the latest common technical prompt. Add the
+// manual contract afterwards, then share it without changing internal-only rights.
+manualBuilder.applyManualTool(wf);
+const libraryBuilder = require('./orchestrator-document-library-workflow');
+libraryBuilder.applyDocumentLibraryTool(wf);
+fs.writeFileSync(require('path').join(utilityWorkflowsDir, libraryBuilder.ID + '.json'), JSON.stringify([libraryBuilder.documentLibraryWorkflow()], null, 2) + '\n');
+require('./internal-orchestrator-workflow').syncAgents(wf);
+// Migration re-inserts its route nodes. Keep the manual node after those nodes
+// on every run, including the first run that introduces it.
+const manualNode = wf.nodes.find(node => node.id === 'ToolManual');
+wf.nodes = [...wf.nodes.filter(node => node.id !== 'ToolManual'), manualNode];
 fs.writeFileSync(workflowPath, JSON.stringify(data, null, 2));
 console.log('Updated orchestrator workflow detect node + passthrough prompt');
-

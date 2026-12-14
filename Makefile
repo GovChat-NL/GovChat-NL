@@ -1,0 +1,62 @@
+# Convenience wrapper around the docker compose stack.
+# Run `make help` for the list of targets.
+
+COMPOSE := docker compose
+
+.PHONY: help env up up-n8n down logs reload-workflows rebuild-admin check lint eval-static eval-orchestrator test-beleidskompas generate-stap1
+
+help: ## Show this help
+	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
+
+env: ## Create .env from .env.example if it doesn't exist yet
+	@test -f .env || (cp .env.example .env && echo "Created .env - fill in the required secrets (see README.md)")
+
+up: env ## Start the full stack
+	$(COMPOSE) up -d
+
+up-n8n: env ## Start only n8n and LiteLLM (to test workflows without the full UI)
+	$(COMPOSE) up -d n8n-postgres litellm-postgres litellm n8n n8n-runners
+
+down: ## Stop and remove all containers and the network (keeps the data volumes and /opt/librechat)
+	$(COMPOSE) down
+
+logs: ## Tail the logs of all services, or of one: make logs service=n8n
+	$(COMPOSE) logs -f $(service)
+
+reload-workflows: ## Re-import and publish the workflows from agents/n8n/workflows, then restart n8n
+	AGENTS_BOOTSTRAP_FORCE=true $(COMPOSE) up -d --force-recreate n8n-bootstrap
+	$(COMPOSE) wait n8n-bootstrap
+	$(COMPOSE) restart n8n
+
+rebuild-admin: ## Rebuild and restart the overlay admin
+	$(COMPOSE) up -d --build govchat-overlay-admin
+
+check: ## Validate the compose file, the workflow exports and the scripts (no running stack needed)
+	$(COMPOSE) --env-file .env.example config --quiet
+	node tests/agents/validate-workflows.js
+	node --check n8n/bootstrap.js
+	node --check services/admin-overlay/admin/server.js
+
+lint: ## Static checks without a stack, as in the Kwaliteitschecks CI workflow (optional tools are skipped when missing)
+	git ls-files -z '*.js' '*.cjs' '*.mjs' | xargs -0 -n1 node --check
+	git ls-files -z '*.py' | xargs -0 python3 -m py_compile
+	$(COMPOSE) --env-file .env.example config --quiet
+	@if command -v ruff >/dev/null; then git ls-files -z '*.py' | xargs -0 ruff check --select E9,F63,F7,F82; else echo "ruff ontbreekt: pip install ruff"; fi
+	@if command -v shellcheck >/dev/null; then git ls-files -z '*.sh' | xargs -0 shellcheck --severity=error; else echo "shellcheck ontbreekt: pip install shellcheck-py"; fi
+	@if command -v actionlint >/dev/null; then actionlint; else echo "actionlint ontbreekt: zie https://github.com/rhysd/actionlint"; fi
+	@if command -v zizmor >/dev/null; then zizmor --offline .github/workflows/; else echo "zizmor ontbreekt: pip install zizmor"; fi
+	node tests/orchestrator/llm-eval/run.js --static
+	node --test tests/orchestrator/llm-eval/llm-eval.test.js
+
+eval-static: ## Validate the orchestrator LLM-eval cases against the workflow (no model needed)
+	node tests/orchestrator/llm-eval/run.js --static
+
+eval-orchestrator: ## Run the orchestrator LLM-eval against a model; set EVAL_API_KEY (and EVAL_BASE_URL/EVAL_MODEL for LiteLLM)
+	node tests/orchestrator/llm-eval/run.js --judge $(EVAL_ARGS)
+
+test-beleidskompas: ## Run the Beleidskompas unit tests: step 1 logic and the page (no Docker needed)
+	cd agents/beleidskompas && node --test
+	cd overlay/src/apps/beleidskompas && node --test
+
+generate-stap1: ## Regenerate beleidskompas-step-stap1.json from agents/beleidskompas
+	cd agents/beleidskompas && node generate-workflow.js

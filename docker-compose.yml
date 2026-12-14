@@ -10,7 +10,7 @@ services:
   #    Standaard configuratiebestand staat in deze repo: ./librechat.yaml
   # ---------------------------------------------------------------------------
   librechat:
-    image: registry.librechat.ai/danny-avila/librechat:v0.8.7
+    image: registry.librechat.ai/librechat-ai/librechat:v0.8.8
     container_name: librechat
     restart: unless-stopped
     expose:
@@ -32,15 +32,50 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - ${LIBRECHAT_CONFIG_PATH:-./librechat.yaml}:/app/librechat.yaml:ro
-      - /opt/librechat/uploads:/app/uploads
-      - /opt/librechat/logs:/app/api/logs
-      - /opt/librechat/images:/app/client/public/images
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/uploads:/app/uploads
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/logs:/app/api/logs
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/images:/app/client/public/images
+      - ./scripts/librechat-tool-event-overlay.js:/app/govchat-overlay/librechat-tool-event-overlay.js:ro
+      - ./scripts/librechat-tool-event-protocol.js:/app/govchat-overlay/librechat-tool-event-protocol.js:ro
+      - ./scripts/librechat-tool-event-preload.js:/app/govchat-overlay/librechat-tool-event-preload.js:ro
+      - ./scripts/librechat-tika-upload-preload.js:/app/govchat-overlay/librechat-tika-upload-preload.js:ro
+      - ./services/document-extractor/routes.json:/app/govchat-overlay/document-extractor-routes.json:ro
+      - ./scripts/librechat-orchestrator-name.js:/app/govchat-overlay/librechat-orchestrator-name.js:ro
+      - ./scripts/librechat-orchestrator-name-preload.js:/app/govchat-overlay/librechat-orchestrator-name-preload.js:ro
+      - ./scripts/librechat-manual-context-preload.js:/app/govchat-overlay/librechat-manual-context-preload.js:ro
+      - ./scripts/librechat-manual-lifecycle.js:/app/govchat-overlay/librechat-manual-lifecycle.js:ro
+      - ./scripts/manual-request-authority.js:/app/govchat-overlay/manual-request-authority.js:ro
+      - ./services/admin-overlay/admin/lib/manual-context.js:/app/govchat-overlay/manual-context.js:ro
+      - ./services/admin-overlay/admin/lib/manual-tools.js:/app/govchat-overlay/manual-tools.js:ro
+      - ./services/admin-overlay/admin/lib/manual-features.js:/app/govchat-overlay/manual-features.js:ro
+      - ./agents/n8n/workflows/algemeen/orchestrator-litellm.json:/app/configured-orchestrator.json:ro
+      - ./services/admin-overlay/admin/lib/orchestrator-name.js:/app/govchat-overlay/orchestrator-name.js:ro
+      # Public metadata only; never mount overlay/data/private in LibreChat.
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/publish:/app/govchat-public:ro
     environment:
       # --- Applicatie ---
       APP_TITLE: ${APP_TITLE:-GovChat-NL}
+      # Public link previews, rendered before backend startup by the branding override.
+      # Empty description uses '<APP_TITLE> — AI-chatassistent'; empty image omits it.
+      APP_DESCRIPTION: ${APP_DESCRIPTION:-}
+      APP_IMAGE_URL: ${APP_IMAGE_URL:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      # Native LibreChat footer. Unset uses the generic warning; explicit empty
+      # disables its text. Keep '-' (not ':-') to preserve that empty override.
+      CUSTOM_FOOTER: "${CUSTOM_FOOTER-${APP_TITLE:-GovChat-NL} kan fouten maken. Controleer belangrijke informatie.}"
       HOST: 0.0.0.0
       PORT: "3080"
       NODE_ENV: production
+      NODE_OPTIONS: --require=/app/govchat-overlay/librechat-tool-event-preload.js --require=/app/govchat-overlay/librechat-orchestrator-name-preload.js --require=/app/govchat-overlay/librechat-tika-upload-preload.js --require=/app/govchat-overlay/librechat-manual-context-preload.js
+      GOVCHAT_MANUAL_USER_CONTEXT: ${GOVCHAT_MANUAL_USER_CONTEXT:-true}
+      GOVCHAT_MANUAL_HARD_DISABLED: ${GOVCHAT_MANUAL_HARD_DISABLED:-false}
+      GOVCHAT_MINIMAL_UI: ${GOVCHAT_MINIMAL_UI:-false}
+      GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE: /app/configured-orchestrator.json
+      N8N_ENABLE_IMAGE_TOOL: ${N8N_ENABLE_IMAGE_TOOL:-false}
+      N8N_ENABLE_TOPDESK_SEARCH: ${N8N_ENABLE_TOPDESK_SEARCH:-false}
+      CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}
+      N8N_ORCHESTRATOR_DISPLAY_NAME: ${N8N_ORCHESTRATOR_DISPLAY_NAME:-}
+      TEMP_CHAT_RETENTION_HOURS: ${GOVCHAT_CHAT_RETENTION_HOURS:-720}
       # Include Agents endpoint by default so the Agents UI is visible in LibreChat.
       ENDPOINTS: ${ENDPOINTS:-custom,agents}
       DOMAIN_CLIENT: ${PUBLIC_BASE_URL}
@@ -64,10 +99,11 @@ services:
       SESSION_SECRET: ${SESSION_SECRET}
 
       # --- Registratie en login ---
-      ALLOW_REGISTRATION: ${DEV_SEED_ADMIN_ENABLED}
-      ALLOW_EMAIL_LOGIN: ${DEV_SEED_ADMIN_ENABLED}
-      ALLOW_SOCIAL_LOGIN: "true"
-      ALLOW_SOCIAL_REGISTRATION: "true"
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-${DEV_SEED_ADMIN_ENABLED:-false}}
+      ALLOW_EMAIL_LOGIN: ${ALLOW_EMAIL_LOGIN:-${DEV_SEED_ADMIN_ENABLED:-false}}
+      ALLOW_SOCIAL_LOGIN: ${ALLOW_SOCIAL_LOGIN:-true}
+      ALLOW_SOCIAL_REGISTRATION: ${ALLOW_SOCIAL_REGISTRATION:-true}
+      ALLOW_PASSWORD_RESET: ${ALLOW_PASSWORD_RESET:-true}
       ALLOW_UNVERIFIED_EMAIL_LOGIN: "false"
 
       # --- Entra ID SSO (OpenID Connect) ---
@@ -75,35 +111,39 @@ services:
       OPENID_CLIENT_SECRET: ${OPENID_CLIENT_SECRET}
       OPENID_ISSUER: https://login.microsoftonline.com/${ENTRA_TENANT_ID}/v2.0/
       OPENID_SESSION_SECRET: ${OPENID_SESSION_SECRET}
-      OPENID_SCOPE: openid profile email offline_access
+      OPENID_SCOPE: ${OPENID_SCOPE:-openid profile email offline_access}
       OPENID_CALLBACK_URL: /oauth/openid/callback
       OPENID_BUTTON_LABEL: Inloggen met Microsoft
       OPENID_USE_END_SESSION_ENDPOINT: "true"
-      DEBUG_OPENID_REQUESTS: "true"
+      DEBUG_OPENID_REQUESTS: "${DEBUG_OPENID_REQUESTS:-false}"
       OPENID_GENERATE_NONCE: "true"
 
 
       # --- Token reuse (verplicht voor Entra ID groepssync) ---
-      OPENID_REUSE_TOKENS: "true"
+      OPENID_REUSE_TOKENS: ${OPENID_REUSE_TOKENS:-true}
 
       # --- Toegangsbeperking via Entra ID app-rol ---
       OPENID_REQUIRED_ROLE_TOKEN_KIND: id
       OPENID_REQUIRED_ROLE_PARAMETER_PATH: roles
       OPENID_REQUIRED_ROLE: ${OPENID_REQUIRED_ROLE}
+      # Empty admin role preserves upstream behavior; opt in to claim mapping.
+      OPENID_ADMIN_ROLE: ${OPENID_ADMIN_ROLE:-}
+      OPENID_ADMIN_ROLE_TOKEN_KIND: ${OPENID_ADMIN_ROLE_TOKEN_KIND:-id}
+      OPENID_ADMIN_ROLE_PARAMETER_PATH: ${OPENID_ADMIN_ROLE_PARAMETER_PATH:-roles}
 
       # Caching Configuration
       OPENID_JWKS_URL_CACHE_ENABLED: "true"
       OPENID_JWKS_URL_CACHE_TIME: "600000"  # 10 minutes in milliseconds
  
       # Azure-specific Configuration
-      OPENID_ON_BEHALF_FLOW_FOR_USERINFO_REQUIRED: "true"
+      OPENID_ON_BEHALF_FLOW_FOR_USERINFO_REQUIRED: ${OPENID_ON_BEHALF_FLOW_FOR_USERINFO_REQUIRED:-true}
       OPENID_ON_BEHALF_FLOW_USERINFO_SCOPE: "user.read"
 
 
       # --- Microsoft Graph API (groepssync + people search) ---
-      USE_ENTRA_ID_FOR_PEOPLE_SEARCH: "true"
+      USE_ENTRA_ID_FOR_PEOPLE_SEARCH: ${USE_ENTRA_ID_FOR_PEOPLE_SEARCH:-true}
       ENTRA_ID_INCLUDE_OWNERS_AS_MEMBERS: "true"
-      OPENID_GRAPH_SCOPES: "User.Read,GroupMember.Read.All,People.Read,User.ReadBasic.All offline_access"
+      OPENID_GRAPH_SCOPES: ${OPENID_GRAPH_SCOPES-User.Read,GroupMember.Read.All,People.Read,User.ReadBasic.All offline_access}
 
       # --- MeiliSearch ---
       SEARCH: "true"
@@ -123,12 +163,52 @@ services:
       ADMIN_PANEL_URL: ${ADMIN_PANEL_PUBLIC_URL}
 
       # --- Logging ---
-      DEBUG_LOGGING: "true"
-      DEBUG_CONSOLE: "true"
+      DEBUG_LOGGING: "${DEBUG_LOGGING:-false}"
+      DEBUG_CONSOLE: "${DEBUG_CONSOLE:-false}"
 
       # --- Email (uitgeschakeld) ---
       EMAIL_SERVICE: ""
 
+    networks:
+      - librechat-net
+
+  # ---------------------------------------------------------------------------
+  #  LibreChat-aware retention worker (same pinned image, no HTTP listener)
+  #  Uses LibreChat's model and file-service deletion paths, not raw DB deletes.
+  # ---------------------------------------------------------------------------
+  govchat-retention:
+    image: registry.librechat.ai/librechat-ai/librechat:v0.8.8
+    container_name: govchat-retention
+    restart: unless-stopped
+    command: ["node", "/app/govchat-overlay/govchat-retention-worker.js"]
+    depends_on:
+      librechat-permissions:
+        condition: service_completed_successfully
+      mongodb:
+        condition: service_healthy
+    volumes:
+      - ${LIBRECHAT_CONFIG_PATH:-./librechat.yaml}:/app/librechat.yaml:ro
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/uploads:/app/uploads
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/images:/app/client/public/images
+      - ./scripts/govchat-retention-policy.js:/app/govchat-overlay/govchat-retention-policy.js:ro
+      - ./scripts/govchat-retention-worker.js:/app/govchat-overlay/govchat-retention-worker.js:ro
+    environment:
+      NODE_ENV: production
+      # The standalone worker uses process-local caches; CI disables LibreChat's
+      # periodic cache-maintenance timer, which is normally stopped by the HTTP server.
+      CI: "true"
+      DOMAIN_CLIENT: ${PUBLIC_BASE_URL}
+      DOMAIN_SERVER: ${PUBLIC_BASE_URL}
+      TZ: ${TZ:-Europe/Amsterdam}
+      MONGO_URI: mongodb://${MONGO_ROOT_USER}:${MONGO_ROOT_PASS}@mongodb:27017/LibreChat?authSource=admin
+      CREDS_KEY: ${CREDS_KEY}
+      CREDS_IV: ${CREDS_IV}
+      GOVCHAT_CHAT_RETENTION_HOURS: ${GOVCHAT_CHAT_RETENTION_HOURS:-720}
+      GOVCHAT_UPLOAD_RETENTION_DAYS: ${GOVCHAT_UPLOAD_RETENTION_DAYS:-30}
+      GOVCHAT_PROMPT_RETENTION_DAYS: ${GOVCHAT_PROMPT_RETENTION_DAYS:-730}
+      GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS: ${GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS:-30}
+      GOVCHAT_GENERATED_IMAGES_DIR: /app/client/public/images
+      GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES: ${GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES:-60}
     networks:
       - librechat-net
 
@@ -143,13 +223,14 @@ services:
     restart: "no"
     command: >
       sh -lc "
-        mkdir -p /app/uploads/temp /app/images &&
-        chown -R 1000:1000 /app/uploads /app/images &&
-        chmod -R u+rwX,g+rwX /app/uploads /app/images
+        mkdir -p /app/uploads/temp /app/images /app/n8n-logs &&
+        chown -R 1000:1000 /app/uploads /app/images /app/n8n-logs &&
+        chmod -R u+rwX,g+rwX /app/uploads /app/images /app/n8n-logs
       "
     volumes:
-      - /opt/librechat/uploads:/app/uploads
-      - /opt/librechat/images:/app/images
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/logs/n8n:/app/n8n-logs
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/uploads:/app/uploads
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/images:/app/images
     networks:
       - librechat-net
 
@@ -233,33 +314,58 @@ services:
   #  - Injecteert GovChat overlay assets (help + app launcher) in HTML
   # ---------------------------------------------------------------------------
   librechat-proxy:
-    image: nginx:1.27-alpine
+    image: ${NGINX_IMAGE:-nginx:1.28-alpine}
     container_name: librechat-proxy
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /etc/nginx/conf.d
     depends_on:
       librechat:
         condition: service_started
     ports:
-      - "${LC_PORT:-3080}:3080"
+      - "${LC_BIND_IP:-0.0.0.0}:${LC_PORT:-3080}:3080"
+    environment:
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:3080}
+      GOVCHAT_SERVER_NAMES: ${GOVCHAT_SERVER_NAMES:-}
+      GOVCHAT_BLOCK_PASSWORD_AUTH: ${GOVCHAT_BLOCK_PASSWORD_AUTH:-false}
+      GOVCHAT_MINIMAL_UI: "${GOVCHAT_MINIMAL_UI:-false}"
+      GOVCHAT_PROXY_CONFIG: librechat
     volumes:
-      - ./nginx/librechat-overlay.conf:/etc/nginx/conf.d/default.conf:ro
-      - /opt/librechat/overlay/publish:/opt/librechat/overlay/publish:ro
+      - ./overlay/minimal.css:/opt/govchat/minimal.css:ro
+      - ./nginx/librechat-overlay.conf:/opt/govchat/nginx/librechat-overlay.conf:ro
+      - ./scripts/render-proxy-config.sh:/docker-entrypoint.d/40-govchat-config.sh:ro
+      - ${NGINX_TRUSTED_PROXIES_CONF_PATH:-./nginx/trusted-proxies.conf}:/etc/nginx/trusted-proxies.conf:ro
+      - ${NGINX_TRUSTED_PROXIES_GEO_PATH:-./nginx/trusted-proxies.geo}:/etc/nginx/trusted-proxies.geo:ro
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/publish:/opt/librechat/overlay/publish:ro
+      - ./overlay/src:/opt/librechat/overlay/src:ro
     networks:
       - librechat-net
 
   # ---------------------------------------------------------------------------
   #  MongoDB 8.0.20 - Gesprekken, gebruikers, agents, presets
   #  Gepinde versie conform officieel LibreChat docker-compose
-  #  Poort open voor n8n (andere VM). Auth via MONGO_ROOT_USER/PASS.
+  #  Hostpoort standaard alleen op localhost; gebruik VPN/firewall of SSH-tunnel
+  #  als remote MongoDB-toegang expliciet noodzakelijk is.
   # ---------------------------------------------------------------------------
   mongodb:
-    image: mongo:8.0.20
+    image: ${MONGO_IMAGE:-mongo:8.0.20}
     container_name: librechat-mongodb
     restart: unless-stopped
     ports:
-      - "${MONGO_PORT:-27017}:27017"
+      - "${MONGO_BIND_IP:-127.0.0.1}:${MONGO_PORT:-27017}:27017"
     volumes:
-      - /opt/librechat/data/mongodb:/data/db
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/data/mongodb:/data/db
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASS}
@@ -282,7 +388,7 @@ services:
     container_name: librechat-redis
     restart: unless-stopped
     volumes:
-      - /opt/librechat/data/redis:/data
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/data/redis:/data
     command: redis-server --save 60 1 --loglevel warning
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -302,7 +408,7 @@ services:
     container_name: librechat-meilisearch
     restart: unless-stopped
     volumes:
-      - /opt/librechat/data/meilisearch:/meili_data
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/data/meilisearch:/meili_data
     environment:
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
       MEILI_NO_ANALYTICS: "true"
@@ -322,7 +428,7 @@ services:
       POSTGRES_USER: litellm
       POSTGRES_PASSWORD: ${LITELLM_POSTGRES_PASSWORD}
     volumes:
-      - /opt/librechat/data/litellm-postgres:/var/lib/postgresql/data
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/data/litellm-postgres:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U litellm"]
       interval: 10s
@@ -343,7 +449,7 @@ services:
       litellm-postgres:
         condition: service_healthy
     ports:
-      - "${LITELLM_PORT:-4000}:4000"
+      - "127.0.0.1:${LITELLM_PORT:-4000}:4000"
     environment:
       DATABASE_URL: postgresql://litellm:${LITELLM_POSTGRES_PASSWORD}@litellm-postgres:5432/litellm
       DATABASE_CONNECTION_POOL_LIMIT: ${LITELLM_DB_POOL_LIMIT:-10}
@@ -408,7 +514,7 @@ services:
       - librechat-net
 
   # ---------------------------------------------------------------------------
-  #  n8n - workflow engine (niet publiek geëxposed)
+  #  n8n - workflow engine (alleen intern op het Docker-netwerk)
   #  - Versimpelaar webhook draait hierop
   #  - Alleen webhook route wordt via nginx geproxied
   # ---------------------------------------------------------------------------
@@ -417,16 +523,25 @@ services:
     container_name: librechat-n8n
     restart: unless-stopped
     depends_on:
+      librechat-permissions:
+        condition: service_completed_successfully
       n8n-postgres:
         condition: service_healthy
       litellm:
         condition: service_healthy
-    ports:
-      - "5678:5678"
+      openbesluitvorming-statistics:
+        condition: service_healthy
     expose:
       - "5678"
       - "5679"
     environment:
+      ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
+      INTERNAL_COMPANY_POLICY_ENABLED: ${INTERNAL_COMPANY_POLICY_ENABLED:-false}
+      INTERNAL_ALLOWED_COMPANY_NAME: ${INTERNAL_ALLOWED_COMPANY_NAME-${TOPDESK_ALLOWED_COMPANY_NAME-}}
+      TOPDESK_ALLOWED_COMPANY_NAME: ${TOPDESK_ALLOWED_COMPANY_NAME-${INTERNAL_ALLOWED_COMPANY_NAME-}}
+      N8N_ENABLE_TOPDESK_SEARCH: ${N8N_ENABLE_TOPDESK_SEARCH:-false}
+      MCP_HUB_REGISTRY_JSON: ${MCP_HUB_REGISTRY_JSON:-}
+      MCP_HUB_REGISTRY_FILE: ${MCP_HUB_REGISTRY_FILE:-}
       DB_TYPE: postgresdb
       DB_POSTGRESDB_HOST: n8n-postgres
       DB_POSTGRESDB_PORT: "5432"
@@ -449,12 +564,27 @@ services:
       N8N_PORT: "5678"
       N8N_PROTOCOL: http
       N8N_HOST: localhost
-      N8N_PATH: /
-      N8N_EDITOR_BASE_URL: http://localhost:5678
-      WEBHOOK_URL: http://localhost:5678
+      N8N_PATH: ${N8N_PATH:-/}
+      N8N_EDITOR_BASE_URL: ${N8N_EDITOR_BASE_URL:-http://localhost:5678}
+      WEBHOOK_URL: ${N8N_WEBHOOK_URL:-http://localhost:5678}
+      N8N_PROXY_HOPS: ${N8N_PROXY_HOPS:-0}
+      N8N_SECURE_COOKIE: ${N8N_SECURE_COOKIE:-true}
       GENERIC_TIMEZONE: ${TZ:-Europe/Amsterdam}
       TZ: ${TZ:-Europe/Amsterdam}
-      N8N_LOG_LEVEL: ${N8N_LOG_LEVEL:-warn}
+      N8N_LOG_LEVEL: error
+      N8N_LOG_OUTPUT: file
+      N8N_LOG_FILE_LOCATION: /var/log/n8n/n8n.log
+      N8N_LOG_FILE_SIZE_MAX: ${N8N_LOG_FILE_SIZE_MAX:-10485760}
+      N8N_LOG_FILE_COUNT_MAX: ${N8N_LOG_FILE_COUNT_MAX:-1000}
+      EXECUTIONS_DATA_SAVE_ON_ERROR: all
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: "false"
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: ${N8N_EXECUTION_RETENTION_HOURS:-718}
+      EXECUTIONS_DATA_PRUNE_MAX_COUNT: ${N8N_EXECUTION_PRUNE_MAX_COUNT:-10000}
+      EXECUTIONS_DATA_HARD_DELETE_BUFFER: ${N8N_EXECUTION_HARD_DELETE_BUFFER_HOURS:-0}
+      EXECUTIONS_DATA_PRUNE_HARD_DELETE_INTERVAL: ${N8N_EXECUTION_HARD_DELETE_INTERVAL_MINUTES:-15}
+      EXECUTIONS_DATA_PRUNE_SOFT_DELETE_INTERVAL: ${N8N_EXECUTION_SOFT_DELETE_INTERVAL_MINUTES:-60}
       N8N_PUBLIC_API_DISABLED: "true"
       N8N_BLOCK_FILE_ACCESS_TO_N8N_FILES: "true"
       # Nodig voor Code node gebruik van $env.* in external runners mode
@@ -476,20 +606,79 @@ services:
       N8N_LITELLM_IMAGE_BASE_URL: ${N8N_LITELLM_IMAGE_BASE_URL:-${LITELLM_URL}}
       N8N_LITELLM_IMAGE_API_KEY: ${N8N_LITELLM_IMAGE_API_KEY:-${LITELLM_API_KEY}}
       N8N_LITELLM_IMAGE_MODEL: ${N8N_LITELLM_IMAGE_MODEL:-gpt-image-1}
+      N8N_LITELLM_IMAGE_API_VERSION: ${N8N_LITELLM_IMAGE_API_VERSION:-2024-02-01}
+      N8N_ORCHESTRATOR_VISION_MODEL: ${N8N_ORCHESTRATOR_VISION_MODEL:-gpt-5.4}
+      N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS: ${N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS:-450000}
+      N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX: ${N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX:-1568}
       N8N_WEBHOOK_TOKEN: ${N8N_WEBHOOK_TOKEN}
+      OBV_STATS_TOKEN: ${OBV_STATS_TOKEN:-${N8N_WEBHOOK_TOKEN}}
+      VERSIMPELAAR_MODEL: ${VERSIMPELAAR_MODEL:-govchat-versimpelaar}
+      VERSIMPELAAR_UNVERIFIED_POLICY: ${VERSIMPELAAR_UNVERIFIED_POLICY:-review}
+      VERSIMPELAAR_CHUNK_CONCURRENCY: ${VERSIMPELAAR_CHUNK_CONCURRENCY:-4}
+      OBV_CANONICAL_DATE_FIELD: ${OBV_CANONICAL_DATE_FIELD:-}
+      # Search and statistics share the nightly ingest dataset, never a legacy default.
+      OBV_SEARCH_COLLECTION: ${OBV_STATS_COLLECTION:-limburg_full_20261111}
+      OBV_SEARCH_SOURCE_KEY: ${OBV_STATS_SOURCE_KEY:-provincie_limburg}
+      OBV_QDRANT_API_KEY: ${OBV_QDRANT_API_KEY:-}
+      OBV_PREVIEW_ADAPTER: ${OBV_PREVIEW_ADAPTER:-none}
+      OBV_PREVIEW_SOURCE_KEY: ${OBV_PREVIEW_SOURCE_KEY:-}
+      OBV_PREVIEW_PORTAL_URL: ${OBV_PREVIEW_PORTAL_URL:-}
+      OBV_CANONICAL_TYPE_FIELD: ${OBV_CANONICAL_TYPE_FIELD:-}
+      OBV_RERANKER_MODEL: ${OBV_RERANKER_MODEL:-}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
       CRAWLER_ADMIN_BASE_URL: ${CRAWLER_ADMIN_BASE_URL:-http://govchat-overlay-admin:3002}
       CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}
+      API_PROXY_TOKEN: ${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}}
+      N8N_ORCHESTRATOR_POLICY_FILE: /govchat-config/orchestrator-config.json
+      N8N_MANUAL_POLICY_FILE: /govchat-config/manual-config.json
+      # Full model-visible description overrides; empty retains the workflow default.
+      N8N_TOPDESK_TOOL_DESCRIPTION: ${N8N_TOPDESK_TOOL_DESCRIPTION:-}
+      N8N_MANUAL_TOOL_DESCRIPTION: ${N8N_MANUAL_TOOL_DESCRIPTION:-}
+      GOVCHAT_MANUAL_USER_CONTEXT: ${GOVCHAT_MANUAL_USER_CONTEXT:-true}
+      N8N_DOCUMENT_TIKA_URL: ${N8N_DOCUMENT_TIKA_URL:-http://tika:9998/tika}
+      N8N_DOCUMENT_MAX_BYTES: ${N8N_DOCUMENT_MAX_BYTES:-10485760}
+      N8N_DOCUMENT_MAX_CHARS: ${N8N_DOCUMENT_MAX_CHARS:-1000000}
+      N8N_DOCUMENT_TIMEOUT_MS: ${N8N_DOCUMENT_TIMEOUT_MS:-60000}
+      N8N_DOCUMENT_MAX_COUNT: ${N8N_DOCUMENT_MAX_COUNT:-10}
     volumes:
       - n8n-data:/home/node/.n8n
-      - ./n8n/bootstrap:/bootstrap:ro
-      - /opt/librechat/images:/shared-images
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/logs/n8n:/var/log/n8n
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/images:/shared-images
+      # Directory mount is necessary: the admin atomically renames its policy file.
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/publish:/govchat-config:ro
+      - ./scripts/n8n-orchestrator-tool-policy.js:/opt/govchat/n8n-orchestrator-tool-policy.js:ro
+      - ./scripts/n8n-toolCalculator.patched.js:/usr/local/lib/node_modules/n8n/node_modules/.pnpm/@n8n+n8n-nodes-langchain@file+packages+@n8n+nodes-langchain_8bf81e0cdf1fe65cc684d3daaa3ca5c1/node_modules/@n8n/n8n-nodes-langchain/dist/nodes/tools/ToolCalculator/ToolCalculator.node.js:ro
+      - ./scripts/n8n-createAgentSequence.patched.js:/usr/local/lib/node_modules/n8n/node_modules/.pnpm/@n8n+n8n-nodes-langchain@file+packages+@n8n+nodes-langchain_8bf81e0cdf1fe65cc684d3daaa3ca5c1/node_modules/@n8n/n8n-nodes-langchain/dist/nodes/agents/Agent/agents/ToolsAgent/V3/helpers/createAgentSequence.js:ro
+      - ./scripts/n8n-processEventStream.patched.js:/usr/local/lib/node_modules/n8n/node_modules/.pnpm/@n8n+n8n-nodes-langchain@file+packages+@n8n+nodes-langchain_8bf81e0cdf1fe65cc684d3daaa3ca5c1/node_modules/@n8n/n8n-nodes-langchain/dist/utils/agent-execution/processEventStream.js:ro
     healthcheck:
       test: ["CMD-SHELL", "node -e \"fetch('http://localhost:5678/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
       interval: 20s
       timeout: 10s
       retries: 5
       start_period: 30s
+    networks:
+      - librechat-net
+    logging:
+      driver: local
+      options:
+        max-size: ${N8N_LOG_MAX_SIZE:-10m}
+        max-file: ${N8N_LOG_MAX_FILES:-10}
+
+  n8n-log-pruner:
+    build:
+      context: ./services/n8n-log-retention
+      dockerfile: Dockerfile
+    image: govchat-n8n-log-pruner:local
+    container_name: govchat-n8n-log-pruner
+    restart: unless-stopped
+    depends_on:
+      n8n:
+        condition: service_started
+    environment:
+      N8N_LOG_RETENTION_DAYS: ${N8N_LOG_RETENTION_DAYS:-30}
+      N8N_LOG_PRUNE_INTERVAL_SECONDS: ${N8N_LOG_PRUNE_INTERVAL_SECONDS:-3600}
+    volumes:
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/logs/n8n:/var/log/n8n
     networks:
       - librechat-net
 
@@ -504,11 +693,43 @@ services:
       n8n:
         condition: service_healthy
     environment:
+      ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
+      INTERNAL_COMPANY_POLICY_ENABLED: ${INTERNAL_COMPANY_POLICY_ENABLED:-false}
+      INTERNAL_ALLOWED_COMPANY_NAME: ${INTERNAL_ALLOWED_COMPANY_NAME-${TOPDESK_ALLOWED_COMPANY_NAME-}}
+      TOPDESK_ALLOWED_COMPANY_NAME: ${TOPDESK_ALLOWED_COMPANY_NAME-${INTERNAL_ALLOWED_COMPANY_NAME-}}
+      N8N_ENABLE_TOPDESK_SEARCH: ${N8N_ENABLE_TOPDESK_SEARCH:-false}
+      MCP_HUB_REGISTRY_JSON: ${MCP_HUB_REGISTRY_JSON:-}
+      MCP_HUB_REGISTRY_FILE: ${MCP_HUB_REGISTRY_FILE:-}
       N8N_RUNNERS_TASK_BROKER_URI: http://n8n:5679
       N8N_RUNNERS_AUTH_TOKEN: ${N8N_RUNNERS_AUTH_TOKEN}
+      N8N_WEBHOOK_TOKEN: ${N8N_WEBHOOK_TOKEN}
+      VERSIMPELAAR_MODEL: ${VERSIMPELAAR_MODEL:-govchat-versimpelaar}
+      VERSIMPELAAR_UNVERIFIED_POLICY: ${VERSIMPELAAR_UNVERIFIED_POLICY:-review}
+      VERSIMPELAAR_CHUNK_CONCURRENCY: ${VERSIMPELAAR_CHUNK_CONCURRENCY:-4}
+      OBV_STATS_TOKEN: ${OBV_STATS_TOKEN:-${N8N_WEBHOOK_TOKEN}}
       # Nodig voor Code node gebruik van $env.* in runner context
+      OBV_CANONICAL_DATE_FIELD: ${OBV_CANONICAL_DATE_FIELD:-}
+      OBV_SEARCH_COLLECTION: ${OBV_STATS_COLLECTION:-limburg_full_20261111}
+      OBV_SEARCH_SOURCE_KEY: ${OBV_STATS_SOURCE_KEY:-provincie_limburg}
+      OBV_QDRANT_API_KEY: ${OBV_QDRANT_API_KEY:-}
+      OBV_PREVIEW_ADAPTER: ${OBV_PREVIEW_ADAPTER:-none}
+      OBV_PREVIEW_SOURCE_KEY: ${OBV_PREVIEW_SOURCE_KEY:-}
+      OBV_PREVIEW_PORTAL_URL: ${OBV_PREVIEW_PORTAL_URL:-}
+      OBV_CANONICAL_TYPE_FIELD: ${OBV_CANONICAL_TYPE_FIELD:-}
+      OBV_RERANKER_MODEL: ${OBV_RERANKER_MODEL:-}
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      CRAWLER_ADMIN_BASE_URL: ${CRAWLER_ADMIN_BASE_URL:-http://govchat-overlay-admin:3002}
+      CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}
+      API_PROXY_TOKEN: ${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}}
       NODE_FUNCTION_ALLOW_BUILTIN: fs,path,crypto,http,https,url
+      N8N_DOCUMENT_TIKA_URL: ${N8N_DOCUMENT_TIKA_URL:-http://tika:9998/tika}
+      N8N_DOCUMENT_MAX_BYTES: ${N8N_DOCUMENT_MAX_BYTES:-10485760}
+      N8N_DOCUMENT_MAX_CHARS: ${N8N_DOCUMENT_MAX_CHARS:-1000000}
+      N8N_DOCUMENT_TIMEOUT_MS: ${N8N_DOCUMENT_TIMEOUT_MS:-60000}
+      N8N_DOCUMENT_MAX_COUNT: ${N8N_DOCUMENT_MAX_COUNT:-10}
+      N8N_ORCHESTRATOR_POLICY_FILE: /govchat-config/orchestrator-config.json
+      N8N_MANUAL_POLICY_FILE: /govchat-config/manual-config.json
+      GOVCHAT_MANUAL_USER_CONTEXT: ${GOVCHAT_MANUAL_USER_CONTEXT:-true}
       LITELLM_URL: ${LITELLM_URL}
       LITELLM_API_KEY: ${LITELLM_API_KEY}
       AZURE_OPENAI_STT_API_BASE: ${AZURE_OPENAI_STT_API_BASE}
@@ -518,18 +739,27 @@ services:
       N8N_LITELLM_IMAGE_BASE_URL: ${N8N_LITELLM_IMAGE_BASE_URL:-${LITELLM_URL}}
       N8N_LITELLM_IMAGE_API_KEY: ${N8N_LITELLM_IMAGE_API_KEY:-${LITELLM_API_KEY}}
       N8N_LITELLM_IMAGE_MODEL: ${N8N_LITELLM_IMAGE_MODEL:-gpt-image-1}
+      N8N_LITELLM_IMAGE_API_VERSION: ${N8N_LITELLM_IMAGE_API_VERSION:-2024-02-01}
+      N8N_ORCHESTRATOR_VISION_MODEL: ${N8N_ORCHESTRATOR_VISION_MODEL:-gpt-5.4}
+      N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS: ${N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS:-450000}
+      N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX: ${N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX:-1568}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
       N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT: "30"
-      N8N_RUNNERS_TASK_TIMEOUT: "180"
+      N8N_RUNNERS_TASK_TIMEOUT: ${N8N_RUNNERS_TASK_TIMEOUT:-600}
       N8N_RUNNERS_LAUNCHER_LOG_LEVEL: warn
     volumes:
-      - /opt/librechat/images:/shared-images
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/images:/shared-images
       - ./n8n/task-runners.json:/etc/n8n-task-runners.json:ro
+      - ./scripts/internal-orchestrator-workflow.js:/opt/govchat/internal-orchestrator-workflow.js:ro
+      - ./scripts/orchestrator-common-prompt.js:/opt/govchat/orchestrator-common-prompt.js:ro
+      - ./scripts/mcp-local-registry.js:/opt/govchat/mcp-local-registry.js:ro
+      - ./scripts/mcp-schema-policy.js:/opt/govchat/mcp-schema-policy.js:ro
+      - ./scripts/workflow-function-source.js:/opt/govchat/workflow-function-source.js:ro
     networks:
       - librechat-net
 
   # ---------------------------------------------------------------------------
-  #  n8n bootstrap - importeert workflows uit GovChat-NL-Agents (GitHub)
+  #  n8n bootstrap - importeert workflows uit de lokale monorepo-component agents/
   # ---------------------------------------------------------------------------
   n8n-bootstrap:
     image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-2.25.7}
@@ -541,6 +771,14 @@ services:
       n8n-runners:
         condition: service_started
     environment:
+      N8N_WEBHOOK_TOKEN: ${N8N_WEBHOOK_TOKEN}
+      INTERNAL_COMPANY_POLICY_ENABLED: ${INTERNAL_COMPANY_POLICY_ENABLED:-false}
+      INTERNAL_ALLOWED_COMPANY_NAME: ${INTERNAL_ALLOWED_COMPANY_NAME-${TOPDESK_ALLOWED_COMPANY_NAME-}}
+      TOPDESK_ALLOWED_COMPANY_NAME: ${TOPDESK_ALLOWED_COMPANY_NAME-${INTERNAL_ALLOWED_COMPANY_NAME-}}
+      MCP_HUB_CREDENTIAL_PROFILES_JSON: ${MCP_HUB_CREDENTIAL_PROFILES_JSON:-}
+      JEMS_MCP_API_KEY: ${JEMS_MCP_API_KEY:-}
+      JEMS_MCP_USERNAME: ${JEMS_MCP_USERNAME:-}
+      JEMS_MCP_PASSWORD: ${JEMS_MCP_PASSWORD:-}
       DB_TYPE: postgresdb
       DB_POSTGRESDB_HOST: n8n-postgres
       DB_POSTGRESDB_PORT: "5432"
@@ -549,7 +787,6 @@ services:
       DB_POSTGRESDB_PASSWORD: ${N8N_POSTGRES_PASSWORD}
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
       N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
-      N8N_WEBHOOK_TOKEN: ${N8N_WEBHOOK_TOKEN}
       N8N_OWNER_EMAIL: ${N8N_OWNER_EMAIL:-}
       N8N_OWNER_PASSWORD: ${N8N_OWNER_PASSWORD:-}
       N8N_OWNER_FIRST_NAME: ${N8N_OWNER_FIRST_NAME:-GovChat}
@@ -557,342 +794,35 @@ services:
       N8N_OWNER_ENFORCE: ${N8N_OWNER_ENFORCE:-true}
       LITELLM_URL: ${LITELLM_URL}
       LITELLM_API_KEY: ${LITELLM_API_KEY}
-      AGENTS_WORKFLOW_SOURCE: ${AGENTS_WORKFLOW_SOURCE:-github}
-      AGENTS_RAW_BASE_URL: ${AGENTS_RAW_BASE_URL:-https://raw.githubusercontent.com/GovChat-NL/GovChat-NL-Agents/main/n8n/workflows}
-      AGENTS_WORKFLOW_FILES: ${AGENTS_WORKFLOW_FILES:-versimpelaar-litellm.json,orchestrator-litellm.json,image-generator-litellm.json,transcriptie-litellm.json,transcriptie-title-litellm.json,govcrawler-run.json,beleidskompas-hoofdagent.json,beleidskompas-step-stap1.json,beleidskompas-step-stap2.json,beleidskompas-step-stap3.json,beleidskompas-step-stap4.json}
-      AGENTS_LOCAL_WORKFLOWS_DIR: ${AGENTS_LOCAL_WORKFLOWS_DIR:-/workspace/GovChat-NL-Agents/n8n/workflows}
+      TOPDESK_TENANT: ${TOPDESK_TENANT:-}
+      TOPDESK_BASE_DOMAIN: ${TOPDESK_BASE_DOMAIN:-topdesk.net}
+      TOPDESK_PUBLIC_BASE_URL: ${TOPDESK_PUBLIC_BASE_URL:-}
+      TOPDESK_API_USERNAME: ${TOPDESK_API_USERNAME:-}
+      TOPDESK_API_PASSWORD: ${TOPDESK_API_PASSWORD:-}
+      N8N_ENABLE_TOPDESK_SEARCH: ${N8N_ENABLE_TOPDESK_SEARCH:-false}
+      AGENTS_LOCAL_WORKFLOWS_DIR: /workspace/agents/n8n/workflows
       AGENTS_BOOTSTRAP_FORCE: ${AGENTS_BOOTSTRAP_FORCE:-false}
     volumes:
       - n8n-data:/home/node/.n8n
-      - ../GovChat-NL-Agents:/workspace/GovChat-NL-Agents:ro
-    entrypoint:
-      - /bin/sh
-      - -lc
-    command:
-      - |
-        set -e
-
-        echo "[bootstrap] Controleer n8n owner setup..."
-        node - <<'NODE'
-        const { execSync } = require('child_process');
-        const base = 'http://n8n:5678';
-        const email = String(process.env.N8N_OWNER_EMAIL || '').trim();
-        const password = String(process.env.N8N_OWNER_PASSWORD || '');
-        const firstName = String(process.env.N8N_OWNER_FIRST_NAME || 'GovChat').trim();
-        const lastName = String(process.env.N8N_OWNER_LAST_NAME || 'Admin').trim();
-        const enforceOwner = String(process.env.N8N_OWNER_ENFORCE || 'true').trim().toLowerCase() === 'true';
-
-        async function waitForSettings(maxRetries = 30, delayMs = 2000) {
-          for (let i = 1; i <= maxRetries; i++) {
-            try {
-              const res = await fetch(base + '/rest/settings');
-              if (res.ok) return await res.json();
-            } catch (_) {
-              // retry
-            }
-            await new Promise((r) => setTimeout(r, delayMs));
-          }
-          throw new Error('n8n /rest/settings bleef onbereikbaar tijdens owner bootstrap');
-        }
-
-        if (!email || !password) {
-          console.log('[bootstrap] N8N owner bootstrap overgeslagen (N8N_OWNER_EMAIL/N8N_OWNER_PASSWORD leeg)');
-          process.exit(0);
-        }
-
-        async function loginCheck() {
-          const loginRes = await fetch(base + '/rest/login', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({
-              emailOrLdapLoginId: email,
-              password,
-            }),
-          });
-
-          if (!loginRes.ok) {
-            const body = await loginRes.text();
-            throw new Error('N8N owner-login check mislukt voor ' + email + ' (status ' + loginRes.status + '): ' + body);
-          }
-        }
-
-        async function setupOwner() {
-          const payload = { email, firstName, lastName, password };
-          const setupRes = await fetch(base + '/rest/owner/setup', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify(payload),
-          });
-
-          if (!setupRes.ok) {
-            const body = await setupRes.text();
-            throw new Error('Owner setup mislukt (status ' + setupRes.status + '): ' + body);
-          }
-
-          const verify = await waitForSettings();
-          const verifyShowSetup = Boolean(verify?.data?.userManagement?.showSetupOnFirstLoad);
-          if (verifyShowSetup) {
-            throw new Error('Owner setup leek gelukt, maar n8n geeft nog steeds setup-scherm terug');
-          }
-
-          console.log('[bootstrap] N8N owner aangemaakt en geverifieerd voor ' + email);
-        }
-
-        (async () => {
-          const settings = await waitForSettings();
-          const showSetup = Boolean(settings?.data?.userManagement?.showSetupOnFirstLoad);
-
-          if (!showSetup) {
-            console.log('[bootstrap] N8N owner bestaat al; setup wordt overgeslagen');
-            try {
-              await loginCheck();
-              console.log('[bootstrap] N8N owner-login check geslaagd voor ' + email);
-            } catch (err) {
-              if (!enforceOwner) throw err;
-              console.log('[bootstrap] Bestaande owner komt niet overeen met .env credentials; reset user-management en provision owner opnieuw');
-              execSync('n8n user-management:reset', { stdio: 'inherit' });
-              await setupOwner();
-              await loginCheck();
-              console.log('[bootstrap] N8N owner-login check geslaagd voor ' + email + ' (na reset)');
-            }
-          } else {
-            await setupOwner();
-            await loginCheck();
-            console.log('[bootstrap] N8N owner-login check geslaagd voor ' + email);
-          }
-        })().catch((err) => {
-          console.error(err);
-          process.exit(1);
-        });
-        NODE
-
-        if [ -z "$${LITELLM_API_KEY}" ]; then
-          echo "LITELLM_API_KEY ontbreekt; kan n8n credential niet bootstrap'en"
-          exit 1
-        fi
-
-        if [ -z "$${LITELLM_URL}" ]; then
-          echo "LITELLM_URL ontbreekt; kan n8n credential niet bootstrap'en"
-          exit 1
-        fi
-
-        cat > /tmp/litellm-openai-credential.json <<EOF
-        [
-          {
-            "id": "00000000-0000-4000-8000-000000000111",
-            "name": "LiteLLM API",
-            "type": "openAiApi",
-            "data": {
-              "apiKey": "$${LITELLM_API_KEY}",
-              "url": "$${LITELLM_URL%/}/v1"
-            }
-          }
-        ]
-        EOF
-
-        n8n import:credentials --input=/tmp/litellm-openai-credential.json
-
-        mkdir -p /tmp/agents/workflows
-
-        node - <<'NODE'
-        const fs = require('fs');
-        const path = require('path');
-
-        const source = String(process.env.AGENTS_WORKFLOW_SOURCE || 'github').trim().toLowerCase();
-        const base = String(process.env.AGENTS_RAW_BASE_URL || '').replace(/\/$/, '');
-        const files = Array.from(
-          new Set([
-            ...String(process.env.AGENTS_WORKFLOW_FILES || '')
-              .split(',')
-              .map((s) => s.trim())
-              .filter(Boolean),
-            'transcriptie-title-litellm.json',
-          ]),
-        );
-        const localDir = String(process.env.AGENTS_LOCAL_WORKFLOWS_DIR || '/workspace/GovChat-NL-Agents/n8n/workflows').trim();
-
-        if (!files.length) throw new Error('AGENTS_WORKFLOW_FILES bevat geen workflow-bestanden');
-
-        const outDir = '/tmp/agents/workflows';
-
-        async function download(fileName) {
-          const url = base + '/' + fileName;
-          const res = await fetch(url, { method: 'GET' });
-          if (!res.ok) throw new Error('Download mislukt (' + res.status + ') voor ' + url);
-          const body = await res.text();
-          const out = path.join(outDir, fileName);
-          fs.writeFileSync(out, body, 'utf8');
-          console.log('Downloaded ' + fileName);
-        }
-
-        function resolveLocalSourceDir() {
-          const candidates = [
-            localDir,
-          ].filter(Boolean);
-
-          for (const dir of candidates) {
-            const allPresent = files.every((fileName) => fs.existsSync(path.join(dir, fileName)));
-            if (allPresent) {
-              console.log('Using local workflow dir: ' + dir);
-              return dir;
-            }
-          }
-
-          return null;
-        }
-
-        function copyLocal(dir, fileName) {
-          const sourcePath = path.join(dir, fileName);
-          const body = fs.readFileSync(sourcePath, 'utf8');
-          const out = path.join(outDir, fileName);
-          fs.writeFileSync(out, body, 'utf8');
-          console.log('Copied local ' + fileName + ' from ' + dir);
-        }
-
-        (async () => {
-          if (source === 'local') {
-            const resolvedDir = resolveLocalSourceDir();
-            if (resolvedDir) {
-              for (const file of files) {
-                copyLocal(resolvedDir, file);
-              }
-              return;
-            }
-
-            if (!base) {
-              throw new Error(
-                'Lokale workflow-bron niet bruikbaar en AGENTS_RAW_BASE_URL ontbreekt voor fallback',
-              );
-            }
-
-            console.log('Lokale workflow-bestanden ontbreken; fallback naar GitHub RAW');
-            for (const file of files) {
-              await download(file);
-            }
-            return;
-          }
-
-          const resolvedDir = resolveLocalSourceDir();
-          if (!base && !resolvedDir) throw new Error('AGENTS_RAW_BASE_URL ontbreekt en geen lokale workflows gevonden');
-          for (const file of files) {
-            try {
-              if (!base) throw new Error('Geen AGENTS_RAW_BASE_URL ingesteld');
-              await download(file);
-            } catch (err) {
-              if (!resolvedDir) throw err;
-              console.log('Download mislukt voor ' + file + '; fallback naar lokaal bestand uit ' + resolvedDir);
-              copyLocal(resolvedDir, file);
-            }
-          }
-        })().catch((err) => {
-          console.error(err);
-          process.exit(1);
-        });
-        NODE
-
-        MARKER_FILE=/home/node/.n8n/.govchat-seeded-v5
-
-        FORCE="$(printf '%s' "$${AGENTS_BOOTSTRAP_FORCE:-false}" | tr '[:upper:]' '[:lower:]')"
-        if [ "$${FORCE}" = "true" ] || [ ! -f "$${MARKER_FILE}" ]; then
-          echo "[bootstrap] Import/publish workflows (force=$${FORCE})"
-          n8n import:workflow --input=/tmp/agents/workflows/versimpelaar-litellm.json
-          n8n import:workflow --input=/tmp/agents/workflows/orchestrator-litellm.json
-          n8n import:workflow --input=/tmp/agents/workflows/image-generator-litellm.json
-          if [ -f /tmp/agents/workflows/transcriptie-litellm.json ]; then
-            n8n import:workflow --input=/tmp/agents/workflows/transcriptie-litellm.json
-          fi
-          if [ -f /tmp/agents/workflows/transcriptie-title-litellm.json ]; then
-            n8n import:workflow --input=/tmp/agents/workflows/transcriptie-title-litellm.json
-          fi
-          if [ -f /tmp/agents/workflows/govcrawler-run.json ]; then
-            n8n import:workflow --input=/tmp/agents/workflows/govcrawler-run.json
-          fi
-          if [ -f /tmp/agents/workflows/beleidskompas-hoofdagent.json ]; then
-            n8n import:workflow --input=/tmp/agents/workflows/beleidskompas-hoofdagent.json
-          fi
-          if [ -f /tmp/agents/workflows/beleidskompas-step-stap1.json ]; then
-            n8n import:workflow --input=/tmp/agents/workflows/beleidskompas-step-stap1.json
-          fi
-          if [ -f /tmp/agents/workflows/beleidskompas-step-stap2.json ]; then
-            n8n import:workflow --input=/tmp/agents/workflows/beleidskompas-step-stap2.json
-          fi
-          if [ -f /tmp/agents/workflows/beleidskompas-step-stap3.json ]; then
-            n8n import:workflow --input=/tmp/agents/workflows/beleidskompas-step-stap3.json
-          fi
-          if [ -f /tmp/agents/workflows/beleidskompas-step-stap4.json ]; then
-            n8n import:workflow --input=/tmp/agents/workflows/beleidskompas-step-stap4.json
-          fi
-
-          # Verifieer dat workflows echt bestaan door export per id.
-          n8n export:workflow --id=govchat-versimpelaar-b1-litellm --output=/tmp/verify-versimpelaar.json
-          n8n export:workflow --id=govchat-orchestrator-litellm --output=/tmp/verify-orchestrator.json
-          n8n export:workflow --id=govchat-image-generator-litellm --output=/tmp/verify-image-generator.json
-          if [ -f /tmp/agents/workflows/transcriptie-litellm.json ]; then
-            n8n export:workflow --id=govchat-transcriptie-litellm --output=/tmp/verify-transcriptie.json
-          fi
-          if [ -f /tmp/agents/workflows/transcriptie-title-litellm.json ]; then
-            n8n export:workflow --id=govchat-transcriptie-title-litellm --output=/tmp/verify-transcriptie-title.json
-          fi
-          if [ -f /tmp/agents/workflows/govcrawler-run.json ]; then
-            n8n export:workflow --id=govchat-govcrawler-run --output=/tmp/verify-govcrawler-run.json
-          fi
-          if [ -f /tmp/agents/workflows/beleidskompas-hoofdagent.json ]; then
-            n8n export:workflow --id=govchat-beleidskompas-hoofdagent --output=/tmp/verify-beleidskompas-hoofdagent.json
-          fi
-          if [ -f /tmp/agents/workflows/beleidskompas-step-stap1.json ]; then
-            n8n export:workflow --id=govchat-beleidskompas-step-stap1 --output=/tmp/verify-beleidskompas-step-stap1.json
-          fi
-          if [ -f /tmp/agents/workflows/beleidskompas-step-stap2.json ]; then
-            n8n export:workflow --id=govchat-beleidskompas-step-stap2 --output=/tmp/verify-beleidskompas-step-stap2.json
-          fi
-          if [ -f /tmp/agents/workflows/beleidskompas-step-stap3.json ]; then
-            n8n export:workflow --id=govchat-beleidskompas-step-stap3 --output=/tmp/verify-beleidskompas-step-stap3.json
-          fi
-          if [ -f /tmp/agents/workflows/beleidskompas-step-stap4.json ]; then
-            n8n export:workflow --id=govchat-beleidskompas-step-stap4 --output=/tmp/verify-beleidskompas-step-stap4.json
-          fi
-
-          n8n publish:workflow --id=govchat-versimpelaar-b1-litellm
-          n8n publish:workflow --id=govchat-orchestrator-litellm
-          n8n publish:workflow --id=govchat-image-generator-litellm
-          if [ -f /tmp/agents/workflows/transcriptie-litellm.json ]; then
-            n8n publish:workflow --id=govchat-transcriptie-litellm
-          fi
-          if [ -f /tmp/agents/workflows/transcriptie-title-litellm.json ]; then
-            n8n publish:workflow --id=govchat-transcriptie-title-litellm
-          fi
-          if [ -f /tmp/agents/workflows/govcrawler-run.json ]; then
-            n8n publish:workflow --id=govchat-govcrawler-run
-          fi
-          if [ -f /tmp/agents/workflows/beleidskompas-hoofdagent.json ]; then
-            n8n publish:workflow --id=govchat-beleidskompas-hoofdagent
-          fi
-          if [ -f /tmp/agents/workflows/beleidskompas-step-stap1.json ]; then
-            n8n publish:workflow --id=govchat-beleidskompas-step-stap1
-          fi
-          if [ -f /tmp/agents/workflows/beleidskompas-step-stap2.json ]; then
-            n8n publish:workflow --id=govchat-beleidskompas-step-stap2
-          fi
-          if [ -f /tmp/agents/workflows/beleidskompas-step-stap3.json ]; then
-            n8n publish:workflow --id=govchat-beleidskompas-step-stap3
-          fi
-          if [ -f /tmp/agents/workflows/beleidskompas-step-stap4.json ]; then
-            n8n publish:workflow --id=govchat-beleidskompas-step-stap4
-          fi
-
-          touch "$${MARKER_FILE}"
-          echo "[bootstrap] Workflow import/publish geverifieerd"
-        else
-          echo "[bootstrap] Skip import/publish (already seeded; set AGENTS_BOOTSTRAP_FORCE=true to force)"
-        fi
+      - ./agents:/workspace/agents:ro
+      - ./n8n/bootstrap.js:/bootstrap/bootstrap.js:ro
+      - ./scripts/topdesk-workflow-security.js:/scripts/topdesk-workflow-security.js:ro
+      - ./scripts/internal-orchestrator-workflow.js:/scripts/internal-orchestrator-workflow.js:ro
+      - ./scripts/orchestrator-common-prompt.js:/scripts/orchestrator-common-prompt.js:ro
+      - ./scripts/mcp-local-registry.js:/scripts/mcp-local-registry.js:ro
+      - ./scripts/mcp-schema-policy.js:/scripts/mcp-schema-policy.js:ro
+      - ./scripts/workflow-function-source.js:/scripts/workflow-function-source.js:ro
+    entrypoint: ["node", "/bootstrap/bootstrap.js"]
     networks:
       - librechat-net
 
-  # ---------------------------------------------------------------------------
-  #  n8n OpenAI Bridge - OpenAI-compatibele laag tussen LibreChat en n8n
-  # ---------------------------------------------------------------------------
   n8n-openai-bridge:
-    image: ghcr.io/sveneisenschmidt/n8n-openai-bridge:pr-72
+    # Build the clean GovChat-NL main-branch checkout kept beside this repository.
+    # It emits the sideband used by the LibreChat and n8n runtime overlays.
+    image: ${N8N_OPENAI_BRIDGE_IMAGE:-govchat-nl/n8n-openai-bridge:main}
+    build:
+      context: ${N8N_OPENAI_BRIDGE_BUILD_CONTEXT:-../n8n-openai-bridge-main}
+      dockerfile: docker/Dockerfile.build
     container_name: n8n-openai-bridge
     restart: unless-stopped
     depends_on:
@@ -901,11 +831,22 @@ services:
     expose:
       - "3333"
     environment:
+      ENTRA_JWT_ENABLED: ${ENTRA_JWT_ENABLED:-false}
+      ENTRA_TENANT_ID: ${ENTRA_TENANT_ID:-}
+      ENTRA_EXPECTED_AUDIENCE: ${ENTRA_EXPECTED_AUDIENCE:-}
+      ENTRA_EXPECTED_ISSUER: ${ENTRA_EXPECTED_ISSUER:-}
+      ENTRA_REQUIRED_SCOPE: ${ENTRA_REQUIRED_SCOPE:-}
+      ENTRA_ALLOWED_CLIENT_ID: ${ENTRA_ALLOWED_CLIENT_ID:-}
+      ENTRA_ACCESS_TOKEN_HEADER: X-Entra-Access-Token
       PORT: "3333"
       BEARER_TOKEN: ${N8N_OPENAI_BRIDGE_BEARER_TOKEN}
       N8N_WEBHOOK_BEARER_TOKEN: ${N8N_WEBHOOK_TOKEN}
       MODEL_LOADER_TYPE: file
       MODELS_CONFIG_FILE: /app/models.json
+      GOVCHAT_AUTHORITATIVE_TOOL_EVENTS: "true"
+      NODE_OPTIONS: --require=/app/govchat-overlay/n8n-bridge-tool-events.js --require=/app/govchat-overlay/bridge-manual-context-preload.js
+      GOVCHAT_MANUAL_USER_CONTEXT: ${GOVCHAT_MANUAL_USER_CONTEXT:-true}
+      CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}
       LOG_REQUESTS: ${N8N_OPENAI_BRIDGE_LOG_REQUESTS:-false}
       ENABLE_TASK_DETECTION: ${N8N_OPENAI_BRIDGE_ENABLE_TASK_DETECTION:-false}
       SESSION_ID_HEADERS: ${N8N_OPENAI_BRIDGE_SESSION_ID_HEADERS:-X-Session-Id,X-Chat-Id,X-OpenWebUI-Chat-Id}
@@ -914,7 +855,10 @@ services:
       USER_NAME_HEADERS: ${N8N_OPENAI_BRIDGE_USER_NAME_HEADERS:-X-User-Name,X-OpenWebUI-User-Name}
       USER_ROLE_HEADERS: ${N8N_OPENAI_BRIDGE_USER_ROLE_HEADERS:-X-User-Role,X-OpenWebUI-User-Role}
     volumes:
-      - ./n8n-openai-bridge/models.json:/app/models.json:ro
+      - ./bridge/models.json:/app/models.json:ro
+      - ./scripts/n8n-bridge-tool-events.js:/app/govchat-overlay/n8n-bridge-tool-events.js:ro
+      - ./scripts/bridge-manual-context-preload.js:/app/govchat-overlay/bridge-manual-context-preload.js:ro
+      - ./scripts/manual-request-authority.js:/app/govchat-overlay/manual-request-authority.js:ro
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3333/health"]
       interval: 30s
@@ -925,6 +869,163 @@ services:
       - librechat-net
 
   # ---------------------------------------------------------------------------
+  #  Apache Tika - optioneel documenttekst uit TOPdesk-bijlagen halen.
+  #  Alleen intern bereikbaar; n8n gebruikt http://tika:9998/tika.
+  # ---------------------------------------------------------------------------
+  tika:
+    image: apache/tika:${TIKA_VERSION:-3.2.3.0-full}
+    container_name: librechat-tika
+    restart: unless-stopped
+    expose:
+      - "9998"
+    networks:
+      - librechat-net
+
+  # ---------------------------------------------------------------------------
+  #  Qdrant - interne vector store voor OpenBesluitvorming-workflows
+  #  Geen hostpoort: alleen services op het Compose-netwerk kunnen erbij.
+  # ---------------------------------------------------------------------------
+  qdrant:
+    image: qdrant/qdrant:v1.16.2
+    container_name: librechat-qdrant
+    restart: unless-stopped
+    expose:
+      - "6333"
+      - "6334"
+    volumes:
+      - qdrant-storage:/qdrant/storage
+      - qdrant-snapshot-cache:/qdrant/snapshots
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/6333'"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 15s
+    networks:
+      - librechat-net
+
+  # ---------------------------------------------------------------------------
+  #  Opt-in local test data restore. Not part of normal Compose startup.
+  #  Run with --profile openbesluitvorming-test after explicitly acknowledging.
+  # ---------------------------------------------------------------------------
+  openbesluitvorming-test-restore:
+    image: python:3.12-slim
+    container_name: librechat-openbesluitvorming-test-restore
+    restart: "no"
+    profiles:
+      - openbesluitvorming-test
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    environment:
+      QDRANT_URL: http://qdrant:6333
+      OPENBESLUITVORMING_TEST_RESTORE_APPROVED: ${OPENBESLUITVORMING_TEST_RESTORE_APPROVED:-}
+      OPENBESLUITVORMING_TEST_RESTORE_REPLACE_EXISTING: ${OPENBESLUITVORMING_TEST_RESTORE_REPLACE_EXISTING:-}
+    volumes:
+      - qdrant-snapshot-cache:/qdrant/snapshots
+      - ./testdata/openbesluitvorming:/testdata:ro
+      - ./scripts/openbesluitvorming-test-restore.py:/restore.py:ro
+    entrypoint: ["python", "/restore.py"]
+    networks:
+      - librechat-net
+
+  # Always-on internal read-only metadata; never starts ingestion or embeddings.
+  openbesluitvorming-statistics:
+    build:
+      context: ./services/openbesluitvorming-statistics
+    image: govchat-openbesluitvorming-statistics:local
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    environment:
+      OBV_STATS_TOKEN: ${OBV_STATS_TOKEN:-${N8N_WEBHOOK_TOKEN}}
+      OBV_QDRANT_URL: http://qdrant:6333
+      OBV_QDRANT_API_KEY: ${OBV_QDRANT_API_KEY:-}
+      OBV_STATS_COLLECTION: ${OBV_STATS_COLLECTION:-limburg_full_20261111}
+      OBV_STATS_RUN_ID: ${OBV_STATS_RUN_ID:-limburg-full-20261111}
+      OBV_STATS_SOURCE_KEY: ${OBV_STATS_SOURCE_KEY:-provincie_limburg}
+      OBV_STATS_STATE_DIR: /state
+      OBV_STATS_CATALOG_FILE: /state/metadata-catalog.sqlite
+      OBV_STATS_REQUIRE_CATALOG: ${OBV_STATS_REQUIRE_CATALOG:-true}
+      OBV_CANONICAL_TYPE_FIELD: ${OBV_CANONICAL_TYPE_FIELD:-}
+      OBV_STATS_PRECOMPUTE: "false"
+      OBV_CANONICAL_DATE_FIELD: ${OBV_CANONICAL_DATE_FIELD:-}
+      OBV_STATS_MAX_SECONDS: "180"
+      OBV_STATS_PAGE_SIZE: ${OBV_STATS_PAGE_SIZE:-256}
+      OBV_STATS_MAX_PAGE_SIZE: ${OBV_STATS_MAX_PAGE_SIZE:-1000}
+      OBV_STATS_TARGET_PAGE_BYTES: ${OBV_STATS_TARGET_PAGE_BYTES:-4194304}
+      OBV_STATS_MAX_GROUP_BYTES: ${OBV_STATS_MAX_GROUP_BYTES:-33554432}
+    volumes:
+      - openbesluitvorming-ingest-state:/state:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8092/healthz', timeout=5)"]
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+    networks:
+      - librechat-net
+    mem_limit: 512m
+
+  # One-shot operator worker. No daemon, scheduler, or ingestion on compose up.
+  openbesluitvorming-ingest:
+    build:
+      context: ./services
+      dockerfile: openbesluitvorming-ingest/Dockerfile
+    image: govchat-openbesluitvorming-ingest:local
+    profiles:
+      - openbesluitvorming-ingest
+    restart: "no"
+    init: true
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      litellm:
+        condition: service_healthy
+      tika:
+        condition: service_started
+    environment:
+      LITELLM_URL: ${LITELLM_URL:-http://litellm:4000}
+      LITELLM_API_KEY: ${LITELLM_API_KEY}
+      OBV_QDRANT_URL: http://qdrant:6333
+      OBV_QDRANT_API_KEY: ${OBV_QDRANT_API_KEY:-}
+      OBV_TIKA_URL: http://tika:9998/tika
+      OBV_PREVIEW_ADAPTER: ${OBV_PREVIEW_ADAPTER:-none}
+      OBV_PREVIEW_SOURCE_KEY: ${OBV_PREVIEW_SOURCE_KEY:-}
+      OBV_PREVIEW_PORTAL_URL: ${OBV_PREVIEW_PORTAL_URL:-}
+      OBV_EMBEDDING_MODEL: ${OBV_EMBEDDING_MODEL:-govchat-embedding}
+      OBV_ATTACHMENT_MAX_BYTES: ${OBV_ATTACHMENT_MAX_BYTES:-67108864}
+      OBV_DOCUMENT_MAX_CHARS: ${OBV_DOCUMENT_MAX_CHARS:-10000000}
+      OBV_ATTACHMENT_HOSTS: ${OBV_ATTACHMENT_HOSTS:-}
+      OBV_HTTP_TIMEOUT_SECONDS: ${OBV_HTTP_TIMEOUT_SECONDS:-120}
+      OBV_HTTP_ATTEMPTS: ${OBV_HTTP_ATTEMPTS:-4}
+      OBV_JOB_MAX_ATTEMPTS: ${OBV_JOB_MAX_ATTEMPTS:-3}
+      OBV_WORKERS: ${OBV_WORKERS:-2}
+    volumes:
+      - openbesluitvorming-ingest-state:/state
+    networks:
+      - librechat-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 1g
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "5"
+
+  # ---------------------------------------------------------------------------
   #  pgvector 0.8.0 (pg16) - Vector extensie voor RAG embeddings
   #  pg16 omdat de data directory al geinitialiseerd is met pg16
   # ---------------------------------------------------------------------------
@@ -933,7 +1034,7 @@ services:
     container_name: librechat-pgvector
     restart: unless-stopped
     volumes:
-      - /opt/librechat/data/pgvector:/var/lib/postgresql/data
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/data/pgvector:/var/lib/postgresql/data
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
@@ -963,7 +1064,7 @@ services:
       pgvector:
         condition: service_healthy
     volumes:
-      - /opt/librechat/uploads:/uploads
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/uploads:/uploads
     environment:
       # PostgreSQL verbinding
       DB_HOST: pgvector
@@ -996,11 +1097,11 @@ services:
   #  VITE_API_BASE_URL moet de publieke URL zijn (browser moet het bereiken)
   # ---------------------------------------------------------------------------
   admin-panel:
-    image: ghcr.io/clickhouse/librechat-admin-panel:latest
+    image: ${ADMIN_PANEL_IMAGE:-ghcr.io/clickhouse/librechat-admin-panel:latest}
     container_name: librechat-admin-panel
     restart: unless-stopped
     ports:
-      - "${ADMIN_PANEL_PORT:-3100}:3000"
+      - "127.0.0.1:${ADMIN_PANEL_PORT:-3100}:3000"
     depends_on:
       - librechat
     extra_hosts:
@@ -1008,7 +1109,7 @@ services:
     environment:
       SESSION_SECRET: ${ADMIN_SESSION_SECRET}
       VITE_API_BASE_URL: ${PUBLIC_BASE_URL}
-      API_SERVER_URL: http://librechat:3080
+      API_SERVER_URL: ${ADMIN_PANEL_API_SERVER_URL:-http://librechat-proxy:3080}
       ADMIN_SSO_ONLY: "${ADMIN_SSO_ONLY:-false}"
       PORT: "3000"
     networks:
@@ -1017,26 +1118,57 @@ services:
   # ---------------------------------------------------------------------------
   #  GovChat Overlay Admin
   #  Publiceert help/apps/loader/css naar gedeelde overlay-map.
-  #  Let op: gebruikt LibreChat-specifieke defaults via bind mount.
+  #  WIP; opt-in met --profile admin-overlay. Standaard uitgeschakeld.
+  #  Gebruikt LibreChat-specifieke defaults via bind mount.
   # ---------------------------------------------------------------------------
   govchat-overlay-admin:
     build:
-      context: ../GovChat-AdminOverlay/admin
+      context: ./services/admin-overlay/admin
       dockerfile: Dockerfile
     image: govchat-overlay-admin:local
     container_name: govchat-overlay-admin
     restart: unless-stopped
     ports:
-      - "${GOVCHAT_OVERLAY_ADMIN_PORT:-3002}:3002"
+      - "127.0.0.1:${GOVCHAT_OVERLAY_ADMIN_PORT:-3002}:3002"
     environment:
       - ADMIN_PASSWORD=${GOVCHAT_ADMIN_PASSWORD}
       - CORS_ORIGIN=${GOVCHAT_OVERLAY_CORS_ORIGIN}
+      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL}
       - DATA_DIR=/data
       - PUBLISH_DIR=/publish
+      - APP_TITLE=${APP_TITLE:-GovChat-NL}
+      - GOVCHAT_MANUAL_HARD_DISABLED=${GOVCHAT_MANUAL_HARD_DISABLED:-false}
+      - GOVCHAT_MANUAL_USER_CONTEXT=${GOVCHAT_MANUAL_USER_CONTEXT:-true}
+      - N8N_ENABLE_TOPDESK_SEARCH=${N8N_ENABLE_TOPDESK_SEARCH:-false}
+      - N8N_ENABLE_IMAGE_TOOL=${N8N_ENABLE_IMAGE_TOOL:-false}
+      - GOVCHAT_MANUAL_CONFIG_FILE=${GOVCHAT_MANUAL_CONFIG_FILE:-}
+      - GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE=/app/configured-orchestrator.json
+      - GOVCHAT_MINIMAL_UI=${GOVCHAT_MINIMAL_UI:-false}
+      - LIBRECHAT_INTERNAL_URL=http://librechat:3080
+      - VERSIMPELAAR_ENABLED=${VERSIMPELAAR_ENABLED:-true}
+      - VERSIMPELAAR_DEFAULT_PRESERVED_WORDS=${VERSIMPELAAR_DEFAULT_PRESERVED_WORDS:-}
+      - VERSIMPELAAR_WEBHOOK_URL=${VERSIMPELAAR_WEBHOOK_URL:-http://n8n:5678/webhook/versimpelaar}
+      - VERSIMPELAAR_WEBHOOK_TOKEN=${VERSIMPELAAR_WEBHOOK_TOKEN:-${N8N_WEBHOOK_TOKEN}}
+      - VERSIMPELAAR_EXTRACTOR_URL=${VERSIMPELAAR_EXTRACTOR_URL:-http://govchat-upload-extractor:8000/text}
+      - VERSIMPELAAR_MAX_CHARS=${VERSIMPELAAR_MAX_CHARS:-100000}
+      - VERSIMPELAAR_CHUNK_CHARS=${VERSIMPELAAR_CHUNK_CHARS:-4000}
+      - VERSIMPELAAR_MAX_UPLOAD_BYTES=${VERSIMPELAAR_MAX_UPLOAD_BYTES:-10485760}
+      - VERSIMPELAAR_RETENTION_DAYS=${VERSIMPELAAR_RETENTION_DAYS:-30}
+      - VERSIMPELAAR_HISTORY_LIMIT=${VERSIMPELAAR_HISTORY_LIMIT:-50}
+      - VERSIMPELAAR_CONCURRENCY=${VERSIMPELAAR_CONCURRENCY:-2}
+      - VERSIMPELAAR_CHUNK_CONCURRENCY=${VERSIMPELAAR_CHUNK_CONCURRENCY:-4}
+      - VERSIMPELAAR_MAX_PARALLEL=${VERSIMPELAAR_MAX_PARALLEL:-16}
+      - VERSIMPELAAR_TPM=${VERSIMPELAAR_TPM:-}
+      - VERSIMPELAAR_RPM=${VERSIMPELAAR_RPM:-}
+      - VERSIMPELAAR_MODEL=${VERSIMPELAAR_MODEL:-govchat-versimpelaar}
+      # Only used to read the tpm/rpm limits of the Versimpelaar model from LiteLLM /model/info.
+      - LITELLM_URL=${LITELLM_URL:-http://litellm:4000}
+      - LITELLM_API_KEY=${LITELLM_API_KEY:-}
+      - VERSIMPELAAR_WEBHOOK_TIMEOUT_MS=${VERSIMPELAAR_WEBHOOK_TIMEOUT_MS:-570000}
+      - VERSIMPELAAR_EXTRACTION_TIMEOUT_MS=${VERSIMPELAAR_EXTRACTION_TIMEOUT_MS:-280000}
       - BELEIDSKOMPAS_N8N_BASE_URL=${BELEIDSKOMPAS_N8N_BASE_URL:-http://n8n:5678}
       - BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN=${BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN:-${N8N_WEBHOOK_TOKEN}}
       - IMAGE_JOBS_ENABLED=${IMAGE_JOBS_ENABLED:-false}
-      - IMAGE_JOBS_TOKEN=${IMAGE_JOBS_TOKEN:-}
       - IMAGE_JOBS_WEBHOOK_URL=${IMAGE_JOBS_WEBHOOK_URL:-http://n8n:5678/webhook/image-generator}
       - IMAGE_JOBS_WEBHOOK_TOKEN=${IMAGE_JOBS_WEBHOOK_TOKEN:-${N8N_WEBHOOK_TOKEN}}
       - IMAGE_JOBS_CONCURRENCY=${IMAGE_JOBS_CONCURRENCY:-1}
@@ -1044,6 +1176,21 @@ services:
       - CRAWLER_N8N_WEBHOOK_URL=${CRAWLER_N8N_WEBHOOK_URL:-http://n8n:5678/webhook/govcrawler-run}
       - CRAWLER_N8N_WEBHOOK_TOKEN=${CRAWLER_N8N_WEBHOOK_TOKEN:-${N8N_WEBHOOK_TOKEN}}
       - CRAWLER_INTERNAL_TOKEN=${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}
+      - API_PROXY_TOKEN=${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}}
+      - N8N_ORCHESTRATOR_ENABLE_CALCULATOR=${N8N_ORCHESTRATOR_ENABLE_CALCULATOR:-true}
+      - N8N_ORCHESTRATOR_ENABLE_NOS_NEWS=${N8N_ORCHESTRATOR_ENABLE_NOS_NEWS:-true}
+      - N8N_ORCHESTRATOR_ENABLE_L1_NEWS=${N8N_ORCHESTRATOR_ENABLE_L1_NEWS:-true}
+      - N8N_ORCHESTRATOR_ENABLE_HOLIDAYS=${N8N_ORCHESTRATOR_ENABLE_HOLIDAYS:-true}
+      - N8N_ORCHESTRATOR_ENABLE_TIME=${N8N_ORCHESTRATOR_ENABLE_TIME:-true}
+      - N8N_ORCHESTRATOR_DEFAULT_TIMEZONE=${N8N_ORCHESTRATOR_DEFAULT_TIMEZONE:-Europe/Amsterdam}
+      - N8N_DOCUMENT_MAX_BYTES=${N8N_DOCUMENT_MAX_BYTES:-10485760}
+      - N8N_DOCUMENT_MAX_CHARS=${N8N_DOCUMENT_MAX_CHARS:-1000000}
+      - N8N_DOCUMENT_MAX_COUNT=${N8N_DOCUMENT_MAX_COUNT:-10}
+      - N8N_DOCUMENT_TIMEOUT_MS=${N8N_DOCUMENT_TIMEOUT_MS:-60000}
+      # Private admin/runtime setting; never expose via /publish or the proxy.
+      - N8N_ORCHESTRATOR_MASTER_PROMPT=${N8N_ORCHESTRATOR_MASTER_PROMPT:-}
+      # Public presentation only, independent of masterprompt and model IDs.
+      - N8N_ORCHESTRATOR_DISPLAY_NAME=${N8N_ORCHESTRATOR_DISPLAY_NAME:-}
       - CRAWLER_RUNS_LIMIT=${CRAWLER_RUNS_LIMIT:-200}
       - CRAWLER_EMBEDDING_MODEL=${CRAWLER_EMBEDDING_MODEL:-govchat-embedding}
       - REALTIME_STT_TOKEN=${REALTIME_STT_TOKEN:-${N8N_WEBHOOK_TOKEN}}
@@ -1058,11 +1205,12 @@ services:
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-}
       - JWT_SECRET=${JWT_SECRET:-}
     volumes:
-      - /opt/librechat/overlay/data:/data
-      - /opt/librechat/overlay/publish:/publish
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/data:/data
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/publish:/publish
       - ./overlay/defaults:/app/defaults:ro
-    depends_on:
-      - librechat-proxy
+      - ./agents/n8n/workflows/algemeen/orchestrator-litellm.json:/app/configured-orchestrator.json:ro
+    profiles:
+      - admin-overlay
     networks:
       - librechat-net
 
@@ -1075,13 +1223,13 @@ services:
     container_name: librechat-pgadmin
     restart: unless-stopped
     ports:
-      - "${PGADMIN_PORT:-5051}:80"
+      - "127.0.0.1:${PGADMIN_PORT:-5051}:80"
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD}
       PGADMIN_CONFIG_SERVER_MODE: "False"
     volumes:
-      - /opt/librechat/data/pgadmin:/var/lib/pgadmin
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/data/pgadmin:/var/lib/pgadmin
     depends_on:
       pgvector:
         condition: service_healthy
@@ -1092,9 +1240,12 @@ services:
 
 networks:
   librechat-net:
-    name: librechat-net
-    driver: bridge
+    name: ${GOVCHAT_NETWORK_NAME:-librechat-net}
+    external: ${GOVCHAT_NETWORK_EXTERNAL:-false}
 
 volumes:
   n8n-data:
   n8n-postgres-data:
+  qdrant-storage:
+  qdrant-snapshot-cache:
+  openbesluitvorming-ingest-state:

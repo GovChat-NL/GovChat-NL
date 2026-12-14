@@ -1,0 +1,6 @@
+# Wijzigingen aan CI, beveiligingsinstellingen en werkregels vragen altijd een review.
+/.github/            @jeannotdamoiseaux
+/AGENTS.md           @jeannotdamoiseaux
+/CLAUDE.md           @jeannotdamoiseaux
+/SECURITY.md         @jeannotdamoiseaux
+/.gitleaksignore     @jeannotdamoiseaux

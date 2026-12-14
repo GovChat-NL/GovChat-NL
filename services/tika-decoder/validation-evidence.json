@@ -1,0 +1,53 @@
+{
+  "validation_date_utc": "2026-12-03",
+  "platform": "linux/amd64",
+  "base_index_digest": "sha256:21d8052de04e491ccf66e8680ade4da6f3d453a56d59f740b4167e54167219b7",
+  "base_amd64_manifest_digest": "sha256:affa793863b1b3e4aa40e47594b6a6f61b8b1a52a873b86ebe6b5fb9c89d2a2b",
+  "decoder_artifact_sha256": "07fb6e3a3040122b846c5e52520033175c3251e2ec8830df82f87cb21f388bb1",
+  "decoder_artifact_bytes": 489144,
+  "bundled_jai_imageio_core_version": "1.4.0",
+  "config_sha256": "0e63dfbf137da306492f85969de5d3d34e10129b3e50ac125f72b3344301c375",
+  "pillow_version": "12.0.0",
+  "pillow_test_wheel": "pillow-12.0.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+  "pillow_test_wheel_sha256": "c98fa880d695de164b4135a52fd2e9cd7b7c90a9d8ac5e9e443a24a95ef9248e",
+  "unit_tests_passed": 3,
+  "build_checks": {
+    "baseline_built": true,
+    "decoder_built": true,
+    "dutch_asset_checksum_passed": true,
+    "decoder_artifact_checksum_passed": true,
+    "runtime_user": "35002:35002",
+    "decoder_jar_mode": "0644"
+  },
+  "fixture_bytes": 150910,
+  "fixture_sha256": "512d8fd11a0ca6b95ebcb068f0abc0ea9eb308f7618a6c77b514bfa39532e652",
+  "baseline": {
+    "local_image_id": "sha256:3119d53ab6238316c462cedd127846c6ab9f0b36fde3999d6f35639a4f1d5e4a",
+    "http_status": 200,
+    "text": "\n\n\n\n",
+    "diagnostic": "Cannot read JPEG2000 image: Java Advanced Imaging (JAI) Image I/O Tools are not installed"
+  },
+  "decoder": {
+    "local_image_id": "sha256:ac54eb7e25e6a082187e3571f25c1f204241d6f9b3f0e70bbdfce73acf74bd14",
+    "http_status": 200,
+    "text": "\nSYNTHETIC IMAGE ONLY\nDECODER VALIDATION 314159\n\n\n\n",
+    "missing_decoder_diagnostic": false
+  },
+  "isolation": {
+    "network": "none",
+    "mounts": [],
+    "published_ports": [],
+    "memory_bytes": 1073741824,
+    "cpus": 2,
+    "pids_limit": 256,
+    "ocr_override_headers": false,
+    "containers_removed": true
+  },
+  "limitations": [
+    "Synthetic single-page, lossless RGB JPX PDF only; no live documents or error inventory regeneration.",
+    "Other architectures, JPEG2000 variants, concurrency and production bounds not validated.",
+    "Network-disabled containers logged local hostname-resolution warnings but served loopback successfully.",
+    "Derived local image IDs are not published registry digests or a byte-identical build reproducibility guarantee.",
+    "Public artifact SHA-256 pin is not publisher signature verification; licensing/security approval remains separate."
+  ]
+}

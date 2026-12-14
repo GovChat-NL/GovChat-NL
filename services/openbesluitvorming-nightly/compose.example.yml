@@ -1,0 +1,49 @@
+# Standalone controller replacement, NOT an additional simultaneous controller.
+# Resolve all required paths/names explicitly. No public port or Docker socket.
+services:
+  nightly-sync:
+    image: ${NIGHTLY_CONTROLLER_IMAGE:?immutable controller image required}
+    container_name: govchat-nightly-sync
+    restart: unless-stopped
+    init: true
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 2m
+    mem_limit: 1g
+    env_file: ${NIGHTLY_CONTROLLER_ENV_FILE:?protected existing controller env file}
+    environment:
+      NIGHTLY_TOKEN_FILE: /run/secrets/nightly-token
+      NIGHTLY_HISTORY_TOKEN_FILE: /run/secrets/nightly-history-token
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+      TZ: Europe/Amsterdam
+    volumes:
+      - ingest-state:/state
+      - nightly-jobs:/jobs
+      - ${NIGHTLY_START_TOKEN_FILE:?existing protected token file}:/run/secrets/nightly-token:ro
+      - ${NIGHTLY_HISTORY_TOKEN_HOST_FILE:?new readonly token file}:/run/secrets/nightly-history-token:ro
+    tmpfs: [/tmp]
+    networks:
+      librechat-net:
+        aliases: [nightly-sync]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8091/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: local
+      options: {max-size: 10m, max-file: "5"}
+networks:
+  librechat-net:
+    external: true
+    name: ${NIGHTLY_NETWORK_NAME:-librechat-net}
+volumes:
+  ingest-state:
+    external: true
+    name: ${NIGHTLY_INGEST_VOLUME:?existing ingest state volume name}
+  nightly-jobs:
+    external: true
+    name: ${NIGHTLY_JOBS_VOLUME:?existing durable jobs volume name}
