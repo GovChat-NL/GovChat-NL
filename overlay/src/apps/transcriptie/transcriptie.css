@@ -270,3 +270,29 @@ body.viewer #chat-btn { display:inline-flex; }
 .seg.marker .marker-note { flex:1 1 220px; }
 .tabs { overflow-x:auto; scrollbar-width:thin; }
 .btn-icon { vertical-align:-3px; margin-right:2px; }
+
+/* Header buttons and account corner, as in the Versimpelaar. */
+.topbar .header-action { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:36px; min-width:36px; padding:0; margin:0; border:1px solid var(--line); border-radius:.75rem; background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+.topbar .header-action:hover { background:var(--soft); }
+.topbar .header-action:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.topbar .header-action svg { flex:none; }
+.topbar .help-button { padding:0 12px 0 9px; }
+.topbar .header-action[aria-pressed="true"] { background:var(--soft); color:var(--accent); }
+.topbar nav { gap:10px; }
+.menu-button { margin-right:4px; }
+@media (max-width: 600px) { .topbar .help-button span { display:none; } .topbar .help-button { width:36px; padding:0; } .topbar nav { gap:6px; } }
+.account { position:relative; margin:auto -4px 0; padding-top:10px; border-top:1px solid var(--line); }
+.account-button { display:flex; align-items:center; gap:10px; width:100%; padding:8px; border:0; border-radius:10px; background:transparent; color:var(--ink); font:inherit; font-size:14px; font-weight:600; text-align:left; cursor:pointer; }
+.account-button:hover,.account-button[aria-expanded="true"] { background:var(--bg); }
+.account-button:focus-visible { outline:2px solid var(--accent); outline-offset:0; }
+.avatar { flex:none; display:grid; place-items:center; width:32px; height:32px; border-radius:50%; overflow:hidden; background:var(--accent); color:var(--surface); font-size:12px; font-weight:700; letter-spacing:.3px; }
+.avatar img { width:100%; height:100%; object-fit:cover; }
+.account-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.account-menu { position:absolute; left:0; right:0; bottom:calc(100% + 6px); z-index:20; padding:6px; background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 40px #0b172c29; }
+.account-menu[hidden] { display:none; }
+.account-email { margin:0; padding:8px 10px 10px; font-size:12px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.account-email:empty { display:none; }
+.account-menu [role=menuitem] { display:flex; align-items:center; gap:10px; width:100%; padding:9px 10px; border:0; border-radius:8px; background:transparent; color:var(--ink); font:inherit; font-size:14px; text-align:left; text-decoration:none; cursor:pointer; }
+.account-menu [role=menuitem]:hover,.account-menu [role=menuitem]:focus-visible { background:var(--bg); outline:none; }
+.account-menu svg { color:var(--muted); flex:none; }
+.account-menu hr { border:0; border-top:1px solid var(--line); margin:6px 4px; }

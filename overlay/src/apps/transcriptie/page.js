@@ -1,12 +1,13 @@
 import { applyLibreChatTheme } from "../../shared/theme.js";
+import { librechatFetch } from "../../shared/librechat-api.js";
 import { api, errorMessage } from "./api.js";
 import { Outbox } from "./outbox.js";
 import { Recorder, listMicrophones, meetingCaptureSupported, wakeLockSupported } from "./recorder.js";
 import { renderMarkdown, escapeHtml } from "./markdown.js";
-import { storeTranscriptHandoff } from "../../shared/transcript-handoff.js?v=20261214-1";
+import { storeTranscriptHandoff } from "../../shared/transcript-handoff.js?v=20261214-2";
 
 const $ = id => document.getElementById(id);
-const WORKLET_URL = "/govchat-overlay/src/apps/transcriptie/worklet.js?v=20261214-1";
+const WORKLET_URL = "/govchat-overlay/src/apps/transcriptie/worklet.js?v=20261214-2";
 const ACTIVE_KEY = "gc-tr-active";
 const LANG_LABELS = { nl: "Nederlands", en: "Engels", de: "Duits", fr: "Frans", es: "Spaans", it: "Italiaans", pl: "Pools", tr: "Turks", ar: "Arabisch", uk: "Oekraïens", auto: "Automatisch" };
 const MARK_LABELS = { besluit: "✓ Besluit", actie: "→ Actiepunt", belangrijk: "★ Belangrijk" };
@@ -75,6 +76,45 @@ $("nav-toggle").addEventListener("click", () => narrow.matches ? setSidebar(!$("
 document.addEventListener("keydown", e => { if (e.key === "Escape" && narrow.matches && $("sidebar").classList.contains("open")) { setSidebar(false); $("nav-toggle").focus(); } });
 $("new-btn").addEventListener("click", () => { setSidebar(false); showNew(); });
 $("help-btn").addEventListener("click", () => $("help-dialog").showModal());
+// Account corner like LibreChat and the Versimpelaar: avatar and name
+// bottom-left, with a menu for settings, help, the chat and signing out.
+function initials(name) {
+  return String(name || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join("").toUpperCase() || "?";
+}
+async function loadAccount() {
+  try {
+    const response = await librechatFetch("/api/user", { cache: "no-store", credentials: "include" });
+    if (!response.ok) return;
+    const user = await response.json();
+    const name = String(user?.name || user?.username || user?.email || "").slice(0, 80);
+    if (!name) return;
+    $("account-name").textContent = name; $("account-email").textContent = String(user?.email || "").slice(0, 120);
+    const avatar = $("account-avatar"), url = String(user?.avatar || "");
+    if (/^(https:\/\/|\/(?!\/))/.test(url)) {
+      const img = document.createElement("img"); img.alt = ""; img.referrerPolicy = "no-referrer"; img.src = url;
+      img.addEventListener("error", () => { avatar.replaceChildren(initials(name)); }, { once: true });
+      avatar.replaceChildren(img);
+    } else avatar.replaceChildren(initials(name));
+  } catch { /* the account corner is optional; the app works without it */ }
+}
+loadAccount();
+function setAccountMenu(open) {
+  $("account-menu").hidden = !open; $("account").setAttribute("aria-expanded", String(open));
+  if (open) $("account-menu").querySelector("[role=menuitem]").focus();
+}
+$("account").addEventListener("click", () => setAccountMenu($("account-menu").hidden));
+document.addEventListener("click", e => { if (!$("account-menu").hidden && !e.target.closest(".account")) setAccountMenu(false); });
+$("account-menu").addEventListener("keydown", e => {
+  const items = [...$("account-menu").querySelectorAll("[role=menuitem]")], index = items.indexOf(document.activeElement);
+  if (e.key === "Escape") { e.stopPropagation(); setAccountMenu(false); $("account").focus(); }
+  else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(index + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus(); }
+});
+$("account-menu").addEventListener("click", e => { if (e.target.closest("[role=menuitem]")) setAccountMenu(false); });
+$("account-help").addEventListener("click", () => $("help-dialog").showModal());
+$("logout").addEventListener("click", async () => {
+  try { await librechatFetch("/api/auth/logout", { method: "POST", credentials: "include" }); } catch { /* go to login anyway */ }
+  window.location.assign("/login");
+});
 window.addEventListener("hashchange", route);
 function route() {
   const m = location.hash.match(/^#s=([A-Za-z0-9_-]+)/);
@@ -97,7 +137,7 @@ async function boot() {
   if (!state.config.stt?.warm) api.warmup().catch(() => {});
   $("f-language").value = state.settings.language || "nl";
   $("f-vocabulary").value = state.settings.vocabulary || "";
-  $("retention-note").textContent = `Transcripties worden ${state.settings.retentionDays} dagen bewaard. Audio wordt nooit bewaard.`;
+  $("retention-note").textContent = `Transcripties worden ${state.settings.retentionDays} dagen bewaard. Audio wordt na het uitschrijven verwijderd.`;
   if (!meetingCaptureSupported()) $("meeting-card").hidden = true;
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
     banner("Opnemen kan alleen via een beveiligde verbinding (https). Uploaden werkt wel.", "error");
@@ -963,7 +1003,7 @@ $("settings-dialog").addEventListener("close", async () => {
       templates: overrides, customTemplates: draftTemplates.filter(t => t.own).map(t => ({ id: t.id || undefined, label: t.label, instruction: t.instruction })),
     });
     state.settings = settings;
-    $("retention-note").textContent = `Transcripties worden ${settings.retentionDays} dagen bewaard. Audio wordt nooit bewaard.`;
+    $("retention-note").textContent = `Transcripties worden ${settings.retentionDays} dagen bewaard. Audio wordt na het uitschrijven verwijderd.`;
     if (!$("f-vocabulary").value) $("f-vocabulary").value = settings.vocabulary || "";
     if (state.current) { renderTabs(); renderTab(); }
     toast("Instellingen opgeslagen");
