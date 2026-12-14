@@ -32,6 +32,13 @@
   .btn-primary { background:#1a365d; color:#fff; }
   .btn-primary:hover { background:#e65100; }
   .btn-secondary { background:#f1f5f9; color:#475569; border:1.5px solid #e2e8f0; text-decoration: none; }
+  input[type="text"], select { width:100%; padding:.5rem .75rem; border:1.5px solid #e2e8f0; border-radius:8px; font-size:.8125rem; font-family:inherit; background:#fff; }
+  table.models { width:100%; border-collapse:collapse; margin:.5rem 0 .75rem; font-size:.8125rem; }
+  table.models th { text-align:left; font-size:.7rem; text-transform:uppercase; letter-spacing:.04em; color:#475569; padding:.375rem .375rem; border-bottom:1px solid #e2e8f0; }
+  table.models td { padding:.375rem; vertical-align:middle; border-bottom:1px solid #f1f5f9; }
+  table.models td.slot { font-weight:600; color:#1a365d; white-space:nowrap; }
+  table.models td.center { text-align:center; }
+  @media (max-width: 800px) { table.models thead { display:none; } table.models tr { display:block; padding:.5rem 0; border-bottom:1px solid #e2e8f0; } table.models td { display:block; border:none; } }
   .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: 0.75rem 1.25rem; border-radius: 8px; font-size: 0.8125rem; font-weight: 500; color: #fff; z-index: 9999; }
   .toast-success { background: #16a34a; }
   .toast-error { background: #dc2626; }
@@ -70,6 +77,32 @@
     <p>
       <button id="nameSave" class="btn btn-primary" onclick="changeName('POST')" disabled>Naam opslaan</button>
       <button id="nameReset" class="btn" onclick="changeName('DELETE')" disabled>Naamoverride verwijderen</button>
+    </p>
+  </div>
+  <div class="card">
+    <h2>Modelkeuze (Luna / Terra / Sol)</h2>
+    <p class="muted">Gebruikers kiezen in de chat tussen deze modellen; ze praten altijd met de assistent hierboven.
+      Elke keuze loopt via dezelfde orkestrator, alleen het LiteLLM-model verschilt.
+      Voorrang: beheerdersoverride → omgevingsvariabelen (N8N_ORCHESTRATOR_MODEL_*, GOVCHAT_MODEL_*) → GovChat-standaard.
+      Opslaan werkt vanaf het volgende verzoek; herlaad de chatpagina. Reset verwijdert de override.</p>
+    <p id="modelsStatus" role="status">Modelkeuze laden…</p>
+    <div class="row">
+      <div class="group">
+        <label><input id="modelsEnabled" type="checkbox" disabled> Modelkiezer tonen in de chat</label>
+        <div class="muted">Uit: iedereen gebruikt de standaardkeuze en de kiezer toont alleen de assistent.</div>
+      </div>
+      <div class="group">
+        <label for="modelsDefault">Standaardkeuze</label>
+        <select id="modelsDefault" disabled></select>
+      </div>
+    </div>
+    <table class="models">
+      <thead><tr><th>Keuze</th><th>Zichtbaar</th><th>Naam in kiezer</th><th>Omschrijving</th><th>LiteLLM-model</th></tr></thead>
+      <tbody id="modelsRows"></tbody>
+    </table>
+    <p>
+      <button id="modelsSave" class="btn btn-primary" onclick="changeModels('POST')" disabled>Modelkeuze opslaan</button>
+      <button id="modelsReset" class="btn" onclick="changeModels('DELETE')" disabled>Override verwijderen</button>
     </p>
   </div>
   <div class="card">
@@ -193,6 +226,89 @@ async function changeName(method) {
     toast(method === 'POST' ? 'Naam opgeslagen; herlaad de chatpagina' : 'Naamoverride verwijderd', 'success');
   } catch (error) { toast(error.message, 'error'); }
   finally { setNameBusy(false); document.getElementById('nameReset').disabled = false; }
+}
+let modelsConfig;
+let modelsBusy = false;
+const MODEL_SLOTS = ['luna', 'terra', 'sol'];
+function modelInputs() {
+  return ['modelsEnabled', 'modelsDefault', 'modelsSave'].concat(MODEL_SLOTS.flatMap(slot =>
+    ['visible', 'label', 'description', 'litellm'].map(field => 'model-' + slot + '-' + field)));
+}
+function setModelsBusy(busy) {
+  modelsBusy = busy;
+  for (const id of modelInputs()) { const el = document.getElementById(id); if (el) el.disabled = busy || !modelsConfig; }
+  document.getElementById('modelsReset').disabled = busy;
+}
+function renderModels(config) {
+  modelsConfig = config;
+  const rows = document.getElementById('modelsRows');
+  rows.replaceChildren();
+  const select = document.getElementById('modelsDefault');
+  select.replaceChildren();
+  for (const slot of MODEL_SLOTS) {
+    const model = config.models[slot];
+    const tr = document.createElement('tr');
+    const cell = (child, cls) => { const td = document.createElement('td'); if (cls) td.className = cls; td.append(child); tr.append(td); };
+    const input = (field, value, max, placeholder) => {
+      const el = document.createElement('input'); el.type = 'text'; el.id = 'model-' + slot + '-' + field; el.maxLength = max;
+      el.value = value; el.placeholder = placeholder || ''; el.setAttribute('aria-label', slot + ' ' + field); return el;
+    };
+    cell(document.createTextNode(slot.charAt(0).toUpperCase() + slot.slice(1)), 'slot');
+    const visible = document.createElement('input'); visible.type = 'checkbox'; visible.id = 'model-' + slot + '-visible';
+    visible.checked = model.visible; visible.setAttribute('aria-label', slot + ' zichtbaar'); cell(visible, 'center');
+    cell(input('label', model.label, 40));
+    cell(input('description', model.description, 200));
+    cell(input('litellm', model.litellm_model, 128, 'bijv. gpt-5.4'));
+    rows.append(tr);
+    const option = document.createElement('option'); option.value = slot; option.textContent = model.label;
+    option.selected = config.default === slot; select.append(option);
+  }
+  document.getElementById('modelsEnabled').checked = config.enabled;
+  const sources = { admin: 'opgeslagen beheerdersoverride', environment: 'omgevingsvariabelen / GovChat-standaard' };
+  document.getElementById('modelsStatus').textContent = 'Actieve bron: ' + sources[config.source];
+}
+function readModels() {
+  const models = {};
+  for (const slot of MODEL_SLOTS) {
+    models[slot] = {
+      label: document.getElementById('model-' + slot + '-label').value.trim(),
+      description: document.getElementById('model-' + slot + '-description').value.trim(),
+      litellm_model: document.getElementById('model-' + slot + '-litellm').value.trim(),
+      visible: document.getElementById('model-' + slot + '-visible').checked,
+    };
+  }
+  return { enabled: document.getElementById('modelsEnabled').checked, default: document.getElementById('modelsDefault').value, models };
+}
+async function modelsRequest(method, body) {
+  const response = await fetch('api/orchestrator/models', {
+    method, cache: 'no-store', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Modelkeuzeverzoek mislukt');
+  if (!data.models || !['admin', 'environment'].includes(data.source)) throw new Error('Ongeldige modelkeuzeconfiguratie');
+  return data;
+}
+async function loadModels() {
+  setModelsBusy(true);
+  try { renderModels(await modelsRequest('GET')); }
+  catch (error) { document.getElementById('modelsStatus').textContent = error.message; }
+  finally { setModelsBusy(false); }
+}
+async function changeModels(method) {
+  if (modelsBusy) return;
+  if (method === 'DELETE' && !confirm('Modelkeuze-override verwijderen en omgeving/GovChat-standaard gebruiken?')) return;
+  let body;
+  if (method === 'POST') {
+    body = readModels();
+    if (!body.models[body.default].visible) return toast('De standaardkeuze moet zichtbaar zijn', 'error');
+  }
+  setModelsBusy(true);
+  try {
+    renderModels(await modelsRequest(method, body));
+    toast(method === 'POST' ? 'Modelkeuze opgeslagen; herlaad de chatpagina' : 'Modelkeuze-override verwijderd', 'success');
+  } catch (error) { toast(error.message, 'error'); }
+  finally { setModelsBusy(false); }
 }
 let promptConfig;
 let promptBusy = false;
@@ -319,6 +435,7 @@ function toast(msg, type) {
 
 render();
 loadName();
+loadModels();
 loadPrompt();
 </script>
 </body>

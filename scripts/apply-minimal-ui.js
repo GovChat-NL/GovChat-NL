@@ -31,7 +31,12 @@ function minimalConfig(source) {
     ...config.speech,
     speechTab: { conversationMode: false, advancedMode: false, speechToText: false, textToSpeech: false },
   };
-  endpoint.models = { ...endpoint.models, default: ['govchat-orchestrator'], fetch: false };
+  // Keep the orchestrator model choice (modelSpecs such as Luna/Terra/Sol); drop specs
+  // for endpoints that minimal mode removes.
+  const specs = (config.modelSpecs?.list || []).filter(spec => spec.preset?.endpoint === 'govchat-orchestrator');
+  const specModels = specs.map(spec => spec.preset.model).filter(model => typeof model === 'string' && model);
+  if (config.modelSpecs) config.modelSpecs = { ...config.modelSpecs, list: specs };
+  endpoint.models = { ...endpoint.models, default: [...new Set([...specModels, 'govchat-orchestrator'])], fetch: false };
   config.endpoints.custom = [endpoint];
   return config;
 }

@@ -11,6 +11,10 @@ const { createPromptStore } = require("./lib/orchestrator-prompt");
 const { registerPromptRoutes } = require("./lib/orchestrator-prompt-routes");
 const { createNameStore } = require("./lib/orchestrator-name");
 const { registerNameRoutes } = require("./lib/orchestrator-name-routes");
+const { createModelStore } = require("./lib/orchestrator-models");
+const { registerModelRoutes } = require("./lib/orchestrator-model-routes");
+const { createSpeechLanguageStore } = require("./lib/speech-language");
+const { registerSpeechLanguageRoutes } = require("./lib/speech-language-routes");
 const { createUtilityHandler } = require("./lib/utility-tools");
 const { createManualStore } = require("./lib/manual-store");
 const { createManualContext } = require("./lib/manual-context");
@@ -340,6 +344,12 @@ app.use(["/api/orchestrator/prompt", "/api/internal/orchestrator/prompt"], (req,
 }, express.json({ limit: "200kb", strict: false }));
 app.use(["/api/orchestrator/prompt", "/api/internal/orchestrator/prompt"], (err, req, res, next) => {
   if (!err) return next();
+  return res.status(err.status === 413 ? 413 : 400).json({ error: "Ongeldige of te grote JSON-invoer" });
+});
+app.use("/api/orchestrator/models", express.json({ limit: "8kb", strict: false }));
+app.use("/api/orchestrator/models", (err, req, res, next) => {
+  if (!err) return next();
+  res.set("Cache-Control", "no-store");
   return res.status(err.status === 413 ? 413 : 400).json({ error: "Ongeldige of te grote JSON-invoer" });
 });
 app.use("/api/orchestrator/tools", express.json({ limit: "16kb", strict: false }));
@@ -2506,8 +2516,18 @@ registerNameRoutes(app, {
   store: createNameStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   isAuthenticated,
 });
+registerSpeechLanguageRoutes(app, {
+  store: createSpeechLanguageStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
+  isAuthenticated,
+});
 registerPromptRoutes(app, {
   store: createPromptStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
+  isAuthenticated,
+  token: CRAWLER_INTERNAL_TOKEN,
+  extractToken,
+});
+registerModelRoutes(app, {
+  store: createModelStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   isAuthenticated,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,

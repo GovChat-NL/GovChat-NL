@@ -1,44 +1,54 @@
 # Dependabot versie-updates. Alle PR's gaan naar dev (de integratiebranch).
 # Let op: Dependabot *security*-updates gaan altijd naar de standaardbranch (main);
 # zie docs/kwaliteit-en-beveiliging.md.
+#
+# Uitgangspunten (zie ook de documentatie):
+# - Maandelijks, zodat er niet elke week een stapel PR's komt. Beveiligingsupdates
+#   komen los daarvan direct binnen.
+# - Minor- en patchupdates worden per ecosysteem gebundeld; majors komen als losse PR.
+# - Majors die een geplande migratie vragen worden hieronder bewust genegeerd.
+# - Beveiligingsupdates worden per ecosysteem gebundeld (applies-to: security-updates).
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     target-branch: dev
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "06:00"
       timezone: Europe/Amsterdam
     labels: [dependencies, github-actions]
     groups:
-      actions:
-        patterns: ["*"]
+      actions-minor-patch:
+        update-types: [minor, patch]
 
   - package-ecosystem: npm
     directory: /services/admin-overlay/admin
     target-branch: dev
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "06:00"
       timezone: Europe/Amsterdam
     labels: [dependencies, admin]
     open-pull-requests-limit: 5
+    ignore:
+      # Express 5 wijzigt de routesyntax; migratie volgt apart.
+      - dependency-name: express
+        update-types: ["version-update:semver-major"]
     groups:
       admin-minor-patch:
         update-types: [minor, patch]
+      admin-security:
+        applies-to: security-updates
+        patterns: ["*"]
 
   - package-ecosystem: pip
     directories:
       - /services/document-extractor
-      - /services/openbesluitvorming-ingest
       - /services/tika-decoder
     target-branch: dev
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "06:00"
       timezone: Europe/Amsterdam
     labels: [dependencies, python]
@@ -46,6 +56,30 @@ updates:
     groups:
       python-minor-patch:
         update-types: [minor, patch]
+      python-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  # Aparte vermelding voor de ingest: pypdf is daar bewust vastgezet, omdat de
+  # versie in de cachesleutel van de paginagewijze extractie zit (pdf_pages.py).
+  # Een bump laat alle PDF's opnieuw verwerken en gebeurt daarom alleen gepland.
+  - package-ecosystem: pip
+    directory: /services/openbesluitvorming-ingest
+    target-branch: dev
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    labels: [dependencies, python]
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: pypdf
+    groups:
+      ingest-minor-patch:
+        update-types: [minor, patch]
+      ingest-security:
+        applies-to: security-updates
+        patterns: ["*"]
 
   # Basisimages in de eigen Dockerfiles. De LibreChat-image volgt het eigen
   # releaseproces (scripts/librechat_release.py) en wordt hier niet bijgewerkt.
@@ -61,14 +95,21 @@ updates:
       - /services/tika-decoder
     target-branch: dev
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
       time: "06:00"
       timezone: Europe/Amsterdam
     labels: [dependencies, docker]
     open-pull-requests-limit: 5
     ignore:
       - dependency-name: "registry.librechat.ai/*"
+      # Runtime- en Tika-majors (en Python-minors, die bij images als minor
+      # tellen) zijn geplande upgrades, niet iets voor een automatische bundel.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: apache/tika
+        update-types: ["version-update:semver-major"]
     groups:
-      docker-images:
-        patterns: ["*"]
+      docker-minor-patch:
+        update-types: [minor, patch]

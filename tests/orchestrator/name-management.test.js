@@ -58,6 +58,16 @@ test("invalid storage/env fails closed; explicit reset repairs corruption; symli
   assert.throws(() => store.reset());
 });
 
+test("model choice specs keep their own labels; the endpoint still carries the public name", () => {
+  const spec = model => ({ name: model, label: model[0].toUpperCase() + model.slice(1), preset: { endpoint: 'govchat-orchestrator', model } });
+  const config = { endpoints: { custom: [{ name: 'govchat-orchestrator', modelDisplayLabel: 'Old' }] }, modelSpecs: { list: ['luna', 'terra', 'sol'].map(spec) } };
+  const result = overlayAppConfig(config, 'Nieuwe naam');
+  assert.equal(result.endpoints.custom[0].modelDisplayLabel, 'Nieuwe naam');
+  assert.deepEqual(result.modelSpecs.list.map(item => item.label), ['Luna', 'Terra', 'Sol']);
+  assert.deepEqual(result.modelSpecs.list.map(item => item.preset.modelLabel), ['Nieuwe naam', 'Nieuwe naam', 'Nieuwe naam']);
+  assert.equal(config.modelSpecs.list[0].preset.modelLabel, undefined);
+});
+
 test("request-time endpoint and modelSpec labels remain coherent without cache/ID mutation", () => {
   const config = { endpoints: { custom: [{ name: 'govchat-orchestrator', modelDisplayLabel: 'Old', models: { default: ['govchat-orchestrator'] }, apiKey: 'unchanged' }, { name: 'other', modelDisplayLabel: 'Other' }] }, modelSpecs: { list: [{ name: 'stable-spec-id', label: 'Old', preset: { endpoint: 'govchat-orchestrator', model: 'stable-model-id' } }, { name: 'other', label: 'Other', preset: { endpoint: 'other' } }] } };
   const before = JSON.stringify(config);
