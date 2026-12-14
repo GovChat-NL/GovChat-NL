@@ -7481,7 +7481,7 @@
     {
       "origin": "repo",
       "path": "scripts/librechat-orchestrator-name.js",
-      "sha256": "f274b49561c1cd06c33d9da938c8a0ff64667157372f954e3ca09506a6894f64",
+      "sha256": "c512d590dddefab96fbb360658b744866b56dc0f3082f8988ee41f58d66850fb",
       "entries": [
         {
           "code": "ENOENT",
@@ -7496,7 +7496,7 @@
         {
           "code": "ENOENT",
           "message": "",
-          "line": 26,
+          "line": 28,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -9820,12 +9820,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/orchestrator-model-routes.js",
-      "sha256": "27795bc5357f888ec3a5ac4491ed0924268f7716ea7e30e1c4abaeb6948ccb7a",
+      "sha256": "37ec19aa2dba99474479938aeda05c9cf64746627eb2007f0fb7ded803ce92ec",
       "entries": [
         {
           "code": "POST",
           "message": "",
-          "line": 30,
+          "line": 31,
           "article": "err-post",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",

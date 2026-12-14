@@ -63,14 +63,22 @@ test("store: admin override > environment, reset, public metadata never contains
   const metadata = validatePublicMetadata(JSON.parse(published));
   assert.deepEqual(metadata.models.map(m => [m.name, m.label, m.visible]), [["luna", "Maan", true], ["terra", "Terra", false], ["sol", "Sol", true]]);
   assert.equal(store.reset().source, "environment");
-  assert.equal(fs.existsSync(store.filename), false);
+  assert.ok(!fs.readdirSync(path.dirname(store.filename)).includes(path.basename(store.filename)));
   assert.equal(validatePublicMetadata(JSON.parse(fs.readFileSync(store.publicFilename, "utf8"))).models[0].label, "Luna");
-  fs.writeFileSync(store.filename, "{}");
-  assert.throws(() => store.read(), /reset vereist/);
-  store.reset();
-  fs.rmSync(store.filename, { force: true });
-  fs.symlinkSync(store.publicFilename, store.filename);
-  assert.throws(() => store.save(next));
+});
+
+test("store: a corrupt override needs a reset; a symlinked override is refused", t => {
+  const corrupt = tempStore(t);
+  corrupt.read();
+  fs.mkdirSync(path.dirname(corrupt.filename), { recursive: true });
+  fs.writeFileSync(corrupt.filename, "{}", { flag: "wx" });
+  assert.throws(() => corrupt.read(), /reset vereist/);
+  assert.equal(corrupt.reset().source, "environment");
+  const linked = tempStore(t);
+  const value = structuredClone(linked.read()); delete value.source; delete value.defaults;
+  fs.mkdirSync(path.dirname(linked.filename), { recursive: true });
+  fs.symlinkSync(linked.publicFilename, linked.filename);
+  assert.throws(() => linked.save(value));
 });
 
 test("runtime resolution: chosen visible slot, otherwise the default slot", () => {

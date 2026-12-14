@@ -1,6 +1,7 @@
 "use strict";
 
 const crypto = require("node:crypto");
+const rateLimit = require("express-rate-limit");
 const { resolveModel, SLOTS } = require("./orchestrator-models");
 
 // Admin: GET/POST/DELETE /api/orchestrator/models (admin session, same-origin writes).
@@ -40,8 +41,14 @@ function registerModelRoutes(app, { store, isAuthenticated, token, extractToken 
     }
     next();
   }
-  app.use(adminPath, noStore, adminAuth);
-  app.use(runtimePath, noStore, runtimeAuth);
+  // n8n asks once per chat message, so the runtime limit is generous; it only caps abuse.
+  // Behind the proxy all requests can share one address: the limit is then per route, not per user.
+  const limits = { standardHeaders: "draft-7", legacyHeaders: false, validate: { xForwardedForHeader: false },
+    message: { error: "Te veel verzoeken; probeer het zo opnieuw" } };
+  const adminLimit = rateLimit({ ...limits, windowMs: 60_000, limit: 60 });
+  const runtimeLimit = rateLimit({ ...limits, windowMs: 60_000, limit: 1200 });
+  app.use(adminPath, adminLimit, noStore, adminAuth);
+  app.use(runtimePath, runtimeLimit, noStore, runtimeAuth);
   app.get(adminPath, (req, res) => {
     try { res.json(store.read()); }
     catch { res.status(503).json({ error: "Modelkeuze ongeldig of onbereikbaar; herstel of reset vereist" }); }
