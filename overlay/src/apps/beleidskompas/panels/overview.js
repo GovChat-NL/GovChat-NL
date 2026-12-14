@@ -1,7 +1,8 @@
 // The overview of the user's cases, and the switch between the overview
 // and the workspace. A case is its name with, under it, how far its
 // substeps are; a closed case shows only its name. The starred cases stand
-// first, then the others, the one that was worked on last first. The list is read from the store every time the overview
+// first and stay in view; the others scroll under them, the one that was
+// worked on last first. The list is read from the store every time the overview
 // opens.
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
@@ -20,6 +21,7 @@ const STAR_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" stroke="curre
 export function setupOverview(store, { versionId, resumeConversation }) {
   const { steps, substeps, state } = store;
   const overviewEl = requireElement("gc-bk-overview");
+  const favoritesEl = requireElement("gc-bk-favorites");
   const casesEl = requireElement("gc-bk-cases");
   const workspaceEl = requireElement("gc-bk-workspace");
   const viewToggleBtn = requireElement("gc-bk-view-toggle");
@@ -47,13 +49,13 @@ export function setupOverview(store, { versionId, resumeConversation }) {
       .join("");
   }
 
-  /** One case: its star, its name and when it was last worked on, and
+  /** One case: its name, its star and when it was last worked on, and
    *  under that its progress. `open` says whether the progress shows. */
   function caseHTML(c, open) {
     return `
       <div class="gc-bk-case ${open ? "is-open" : ""} ${c.conversationId === state.conversationId ? "is-active" : ""}" data-conversation-id="${escapeAttr(c.conversationId)}">
-        <button type="button" class="gc-bk-case-star" data-star="${!c.starred}" aria-pressed="${c.starred}" aria-label="Bovenaan houden">${STAR_ICON}</button>
         <button type="button" class="gc-bk-case-title" title="${escapeAttr(c.title)}" aria-expanded="${open}">${escapeHTML(c.title)}</button>
+        <button type="button" class="gc-bk-case-star" data-star="${!c.starred}" aria-pressed="${c.starred}" aria-label="Bovenaan houden">${STAR_ICON}</button>
         <span class="gc-bk-case-date">${escapeHTML(formatRelativeCaseDate(c.updatedAt))}</span>
         ${open ? `<div class="gc-bk-case-steps">${blocksHTML(c)}</div>` : ""}
       </div>`;
@@ -62,17 +64,15 @@ export function setupOverview(store, { versionId, resumeConversation }) {
   async function renderCases() {
     try {
       const cases = await listBeleidskompasCases();
-      if (!cases.length) {
-        casesEl.innerHTML = '<p class="gc-bk-cases-note">Nog geen casussen. Begin met Nieuwe casus.</p>';
-        return;
-      }
       // The starred cases and the first few of the others are open; the user opens any other case with a click.
       const starred = cases.filter((c) => c.starred);
       const others = cases.filter((c) => !c.starred);
-      casesEl.innerHTML = `
-        ${starred.length ? `<h4>Favorieten</h4>${starred.map((c) => caseHTML(c, true)).join("")}` : ""}
-        <h4>Recent</h4>${others.map((c, i) => caseHTML(c, i < OPEN_WITHOUT_STAR || opened.has(c.conversationId))).join("")}`;
+      favoritesEl.innerHTML = starred.length ? `<h4>Favorieten</h4>${starred.map((c) => caseHTML(c, true)).join("")}` : "";
+      casesEl.innerHTML = cases.length
+        ? `<h4>Recent</h4>${others.map((c, i) => caseHTML(c, i < OPEN_WITHOUT_STAR || opened.has(c.conversationId))).join("")}`
+        : '<p class="gc-bk-cases-note">Nog geen casussen. Begin met Nieuwe casus.</p>';
     } catch (err) {
+      favoritesEl.innerHTML = "";
       casesEl.innerHTML = '<p class="gc-bk-cases-note">Kon casuslijst niet laden.</p>';
     }
   }
@@ -93,7 +93,7 @@ export function setupOverview(store, { versionId, resumeConversation }) {
   });
   // In a row: the star keeps the case at the top and a block opens the case on that substep.
   // Any other click shows the progress of a closed row, and opens the case of an open row where it was left.
-  casesEl.addEventListener("click", async (e) => {
+  overviewEl.addEventListener("click", async (e) => {
     const row = e.target.closest("[data-conversation-id]");
     const conversationId = row?.getAttribute("data-conversation-id");
     if (!conversationId) return;
