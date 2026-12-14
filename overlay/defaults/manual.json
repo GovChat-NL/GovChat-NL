@@ -5194,23 +5194,6 @@
           ]
         },
         {
-          "id": "err-timeouterror",
-          "title": "Melding bij de gevraagde productactie: TimeoutError",
-          "content": "<p>Herkenbare melding/code: TimeoutError</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
-          "items": [],
-          "aliases": [],
-          "codes": [
-            "TimeoutError"
-          ],
-          "messages": [],
-          "requires": [],
-          "rights": [],
-          "related": [
-            "probleem-algemeen",
-            "ondersteuning"
-          ]
-        },
-        {
           "id": "err-too_many_chunks",
           "title": "Melding bij de gevraagde productactie: TOO_MANY_CHUNKS",
           "content": "<p>Herkenbare melding/code: TOO_MANY_CHUNKS</p><h3>Betekenis</h3><p>Er zijn tijdelijk te veel aanvragen of een ingestelde gebruikslimiet is bereikt. De limiet kan bij gebruiker, service of leverancier gelden.</p><h3>Wat kun je doen?</h3><p>Wacht de aangegeven termijn af. Voorkom meerdere gelijktijdige pogingen en meld aanhoudende blokkades met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de betrokken limiter en capaciteit; verlaag beveiliging of begrenzing niet om de fout te verbergen.</p>",
@@ -9427,6 +9410,27 @@
       "title": "Apps en agenttools",
       "articles": [
         {
+          "id": "err--transcriptie--quota-opslaan-mislukt",
+          "title": "Audiofunctie niet afgerond: [transcriptie] quota opslaan mislukt",
+          "content": "<p>Herkenbare melding/code: [transcriptie] quota opslaan mislukt</p><h3>Betekenis</h3><p>Opname, afspelen, transcriptie of spraakuitvoer is niet beschikbaar of mislukt. Browsertoegang en modelondersteuning zijn afzonderlijke voorwaarden.</p><h3>Wat kun je doen?</h3><p>Controleer de toegestane audiofunctie, het formaat en microfoontoestemming. Controleer een transcript aan de opname en upload geen vertrouwelijke opname zonder toestemming.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "[transcriptie] quota opslaan mislukt"
+          ],
+          "messages": [
+            "[transcriptie] quota opslaan mislukt"
+          ],
+          "requires": [
+            "transcript"
+          ],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-com_error_google_tool_conflict",
           "title": "Ingebouwde Google-tools kunnen niet samen met externe tools worden gebruikt. Schakel een van de twee uit en probeer het opnieuw.",
           "content": "<p>Herkenbare melding/code: Ingebouwde Google-tools kunnen niet samen met externe tools worden gebruikt. Schakel een van de twee uit en probeer het opnieuw.</p><h3>Betekenis</h3><p>De ingestelde model- of toolverbinding is niet bruikbaar, of een configuratiecombinatie wordt niet ondersteund.</p><h3>Wat kun je doen?</h3><p>Gebruik alleen aangeboden en toegestane keuzes. Meld de fout als je geen passende keuze hebt; wijzig geen servercredentials en plaats geen sleutel in de chat.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer modeltoegang, endpointinstellingen, vereiste credentials en ondersteuning voor systeemmeldingen/toolcombinaties.</p>",
@@ -10051,6 +10055,44 @@
           ]
         },
         {
+          "id": "err-network",
+          "title": "Melding bij de gevraagde productactie: NETWORK",
+          "content": "<p>Herkenbare melding/code: NETWORK</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "NETWORK"
+          ],
+          "messages": [],
+          "requires": [
+            "transcript"
+          ],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-no_display_audio",
+          "title": "Audiofunctie niet afgerond: NO_DISPLAY_AUDIO",
+          "content": "<p>Herkenbare melding/code: NO_DISPLAY_AUDIO</p><h3>Betekenis</h3><p>Opname, afspelen, transcriptie of spraakuitvoer is niet beschikbaar of mislukt. Browsertoegang en modelondersteuning zijn afzonderlijke voorwaarden.</p><h3>Wat kun je doen?</h3><p>Controleer de toegestane audiofunctie, het formaat en microfoontoestemming. Controleer een transcript aan de opname en upload geen vertrouwelijke opname zonder toestemming.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "NO_DISPLAY_AUDIO"
+          ],
+          "messages": [],
+          "requires": [
+            "transcript"
+          ],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-source-request-failed",
           "title": "Nieuwsbron kan niet betrouwbaar worden gelezen: Source request failed",
           "content": "<p>Herkenbare melding/code: Source request failed</p><h3>Betekenis</h3><p>De bronaanvraag of ontvangen feed voldoet niet aan het verwachte contract. Een niet-opgehaald bericht is geen bewijs dat er geen nieuws is.</p><h3>Wat kun je doen?</h3><p>Open de oorspronkelijke nieuwssite en controleer datum en inhoud. Gebruik alleen de aangeboden bronroute, geen door een antwoord bedachte feed-URL.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -10220,6 +10262,25 @@
           ],
           "messages": [],
           "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-timeouterror",
+          "title": "Melding bij de gevraagde productactie: TimeoutError",
+          "content": "<p>Herkenbare melding/code: TimeoutError</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TimeoutError"
+          ],
+          "messages": [],
+          "requires": [
+            "transcript"
+          ],
           "rights": [],
           "related": [
             "probleem-algemeen",
@@ -11675,6 +11736,27 @@
             ", error: "
           ],
           "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err---label--template-label--instruction--template-instruction--quest",
+          "title": "Historische bronvermelding, geen foutdiagnose: , label: template.label, instruction: template.instruction, question, translate: template.translate || null, requestedAt: now(), erro",
+          "content": "<p>Herkenbare melding/code: , label: template.label, instruction: template.instruction, question, translate: template.translate || null, requestedAt: now(), error: </p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            ", label: template.label, instruction: template.instruction, question, translate: template.translate || null, requestedAt: now(), error: "
+          ],
+          "messages": [
+            ", label: template.label, instruction: template.instruction, question, translate: template.translate || null, requestedAt: now(), error: "
+          ],
+          "requires": [
+            "transcript"
+          ],
           "rights": [],
           "related": [
             "probleem-algemeen",
@@ -15767,7 +15849,9 @@
             "failed"
           ],
           "messages": [],
-          "requires": [],
+          "requires": [
+            "transcript"
+          ],
           "rights": [],
           "related": [
             "probleem-algemeen",
@@ -16398,6 +16482,25 @@
           ]
         },
         {
+          "id": "err-no_mic_in_meeting",
+          "title": "Naslag: de gevraagde productactie: NO_MIC_IN_MEETING",
+          "content": "<p>Herkenbare melding/code: NO_MIC_IN_MEETING</p><h3>Betekenis</h3><p>De bron bevat “NO_MIC_IN_MEETING”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "NO_MIC_IN_MEETING"
+          ],
+          "messages": [],
+          "requires": [
+            "transcript"
+          ],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-not_found",
           "title": "Naslag: de gevraagde productactie: NOT_FOUND",
           "content": "<p>Herkenbare melding/code: NOT_FOUND</p><h3>Betekenis</h3><p>De bron bevat “NOT_FOUND”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
@@ -16538,7 +16641,28 @@
           "messages": [
             "Request failed"
           ],
-          "requires": [],
+          "requires": [
+            "transcript"
+          ],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-resume_failed",
+          "title": "Naslag: de gevraagde productactie: RESUME_FAILED",
+          "content": "<p>Herkenbare melding/code: RESUME_FAILED</p><h3>Betekenis</h3><p>De bron bevat “RESUME_FAILED”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "RESUME_FAILED"
+          ],
+          "messages": [],
+          "requires": [
+            "transcript"
+          ],
           "rights": [],
           "related": [
             "probleem-algemeen",
