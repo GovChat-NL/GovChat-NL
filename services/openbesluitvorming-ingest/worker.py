@@ -995,11 +995,25 @@ class Worker:
         # budget. Unchanged records require no detail/download/embedding calls.
         inventory_deadline = time.monotonic() + inventory_seconds
         self.http.deadline = inventory_deadline
+        inventory_error = None
         while not run['snapshot_complete'] and fetched < max_pages and time.monotonic() < inventory_deadline:
-            self.page(run, page_size)
+            try:
+                self.page(run, page_size)
+            except IngestError as error:
+                # page() already recorded last_error/rejected_pages without
+                # advancing the cursor. A rejected page (content/pagination
+                # validation) must not also block documents admitted earlier:
+                # process the bounded queue, then re-raise this error.
+                # Transport/rate-limit failures still stop immediately.
+                if not process_during_inventory or error.stage != 'pagination':
+                    raise
+                inventory_error = error
+                break
             fetched += 1
             run = self.run_info(run_id)
-        if not run['snapshot_complete']:
+        if inventory_error:
+            self.execution_stop = ('inventory', 'page_error')
+        elif not run['snapshot_complete']:
             self.execution_stop = ('inventory', 'page_budget' if fetched >= max_pages else 'time_budget')
         # A full refresh inventory spans several nights. Documents it already
         # admitted (new/changed/deleted_source) and earlier retry work are
@@ -1079,6 +1093,10 @@ class Worker:
         result.update({'session_processed': processed, 'session_pages': fetched,
                        'performance': {'workers': workers, 'peak_inflight': peak, 'elapsed_seconds': elapsed,
                                        'documents_per_second': processed / elapsed, 'stages': self.metrics}})
+        if inventory_error:
+            # Outcomes above are durably persisted; the run still reports the
+            # rejected source page instead of a clean session.
+            raise inventory_error
         return result
 
     def retry(self, run_id, entity_id=None):
