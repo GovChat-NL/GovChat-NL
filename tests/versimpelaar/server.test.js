@@ -41,4 +41,16 @@ test('integrated admin server verifies real refresh JWTs and isolates new API wi
   assert.equal((await fetch(base + '/api/transcript-sessions', { headers: { cookie: cookie('alice') } })).status, 200);
   const extracted = await fetch(base + '/api/versimpelaar/uploads', { method: 'POST', headers: { cookie: cookie('alice'), origin: 'https://govchat.test', 'x-filename': 'test.txt', 'content-type': 'text/plain' }, body: 'Text' });
   assert.equal(extracted.status, 502); assert.equal((await extracted.json()).error.code, 'EXTRACTION_UNAVAILABLE');
+  // Chat-tool results are stored for the bridge-authenticated user and opened via a link.
+  const result = { ok: true, text: 'U heeft rechten.', level: 'B1', status: 'simplified', changes: [], warnings: [], checks: { numbers: true, terminology: true, legal_references: true, factual_equivalence: true } };
+  const importBody = JSON.stringify({ userId: 'alice', request: { text: 'Mijn rechten', level: 'B1', preserved_words: [] }, result });
+  const internal = base + '/api/internal/versimpelaar/import';
+  assert.equal((await fetch(internal, { method: 'POST', headers: { 'content-type': 'application/json' }, body: importBody })).status, 401);
+  assert.equal((await fetch(internal, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer wrong-token-xxxxxxx' }, body: importBody })).status, 401);
+  assert.equal((await fetch(internal, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer synthetic-webhook-token', cookie: cookie('bob') }, body: JSON.stringify({ userId: 'alice', request: { text: 'Er zijn 2 dagen.' }, result: { ...result, text: 'Er zijn 3 dagen.' } }) })).status, 400);
+  const imported = await fetch(internal, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer synthetic-webhook-token' }, body: importBody });
+  assert.equal(imported.status, 201); const link = await imported.json(); assert.match(link.url, /^\/versimpelaar\/#open=[0-9a-f-]{36}$/);
+  const entry = await fetch(base + '/api/versimpelaar/history/' + link.id, { headers: { cookie: cookie('alice') } });
+  assert.equal(entry.status, 200); const stored = (await entry.json()).entry; assert.equal(stored.result.text, 'U heeft rechten.'); assert.equal(stored.source.kind, 'chat');
+  assert.equal((await fetch(base + '/api/versimpelaar/history/' + link.id, { headers: { cookie: cookie('bob') } })).status, 404);
 });

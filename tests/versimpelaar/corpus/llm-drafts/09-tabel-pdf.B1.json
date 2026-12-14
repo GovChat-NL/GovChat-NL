@@ -1,0 +1,13 @@
+{
+  "text": "Tarieven leges 2027\nLeges zijn kosten die u betaalt voor een aanvraag, vergunning, ontheffing of verklaring.\n\nOmschrijving – Tarief – Eenheid\n- Aanvraag omgevingsvergunning bouwactiviteit: 2,85 % van de bouwkosten\n- Minimumbedrag leges: 198,00 per aanvraag\n- Aanvraag ontheffing Zondagswet: 45,60 per aanvraag\n- Evenementenvergunning categorie A: 72,15 per evenement\n- Evenementenvergunning categorie B: 389,40 per evenement\n- Evenementenvergunning categorie C: 1.245,00 per evenement\n- Verklaring omtrent het gedrag: 41,35 per aanvraag",
+  "level": "B1",
+  "changes": [
+    "Tabelregels omgezet naar een overzichtelijke lijst",
+    "Uitleg toegevoegd van het woord 'leges'",
+    "Bedragen en eenheden letterlijk overgenomen"
+  ],
+  "warnings": [
+    "De bron lijkt een tabel uit een pdf te zijn; de kolomindeling is als lijst weergegeven.",
+    "De bron vermeldt geen valuta bij de tarieven; er is geen eurosymbool toegevoegd."
+  ]
+}
