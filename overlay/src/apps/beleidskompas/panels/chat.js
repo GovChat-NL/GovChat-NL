@@ -9,6 +9,7 @@ import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
 import { addCaseDocument, composePrompt, fetchCaseState, removeCaseDocument, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
 import { formatTime } from "../format/dates.js";
+import { INSTRUMENT_SCORES_KIND, instrumentScoresHTML, readInstrumentScores } from "../format/instrument-scores.js";
 import { formatRichText } from "../format/rich-text.js";
 import { openSourceDocument } from "../popups.js";
 
@@ -64,6 +65,8 @@ function messageHTML(m, idx, stepLabel, caseHint) {
   const label = !isUser && m.agent ? stepLabel(m.agent) : "";
   // A referral is a card that asks the user something, not an answer.
   const isReferral = m.kind === REFERRAL_KIND;
+  // The scores of the instruments are a card too, drawn from what the message holds besides its text.
+  const scores = readInstrumentScores(m);
   return `
     <div class="gc-bk-msg-row ${isUser ? "is-user" : "is-assistant"}${isReferral ? " is-help" : ""}">
       <div class="gc-bk-msg-col">
@@ -80,9 +83,11 @@ function messageHTML(m, idx, stepLabel, caseHint) {
               ? '<span class="gc-bk-typing-dots"><span></span><span></span><span></span></span>'
               : m.notice && caseHint
               ? formatRichText(m.text).replace(" casus", () => ` <button type="button" class="gc-bk-term" data-open-help>casus<span class="gc-bk-ref-card">${escapeHTML(caseHint)}<span class="gc-bk-ref-card-source">Klik voor meer uitleg.</span></span></button>`)
+              : scores
+              ? instrumentScoresHTML(scores)
               : formatRichText(m.text)
           }</div>
-          ${!isUser && !m.pending && !m.notice && m.text && !isReferral ? feedbackHTML(m, idx) : ""}
+          ${!isUser && !m.pending && !m.notice && m.text && !isReferral && !scores ? feedbackHTML(m, idx) : ""}
         </div>
         <div class="gc-bk-msg-time">${escapeHTML(formatTime(m.ts))}</div>
       </div>
@@ -309,6 +314,7 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
       if (state.conversationId === conversationIdBefore) store.changed("conversation");
       const answer = String(result.text || "").trim();
       if (pendingMessage) store.updateMessage(pendingMessage, { pending: false, text: answer });
+
       // When the store cannot be read, only the cards are behind, so that
       // is a notice of its own and not an error in place of the answer.
       let stored = [];
@@ -317,12 +323,25 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
       } catch (err) {
         if (stillOpen()) showFailure({ text: `De kaarten zijn niet bijgewerkt: ${reasonOf(err)}. Open de casus opnieuw om ze bij te werken.`, session });
       }
+
       // Only text comes back with the answer. Which step gave it, the store
       // knows.
       const turn = stored.findLast((m) => m.role === "assistant" && m.text === answer);
       const agent = turn ? turn.agent : null;
+
+      // When the agent calculated the scores of the instruments for this
+      // answer, the stored conversation has two new messages: first the
+      // scores, then the answer. The chat on the screen only has the answer
+      // so far. The message with the scores is added here, in front of the
+      // answer.
+      const beforeAnswer = turn ? stored[stored.indexOf(turn) - 1] : null;
+      if (stillOpen() && beforeAnswer && beforeAnswer.kind === INSTRUMENT_SCORES_KIND) {
+        store.addMessageBefore(pendingMessage, beforeAnswer.role, beforeAnswer.text, beforeAnswer);
+      }
+
       if (pendingMessage) store.updateMessage(pendingMessage, { agent });
       else if (stillOpen() && answer) store.addMessage("assistant", answer, { agent });
+
       // A referral to the kennisteam was stored right after the answer.
       const referral = stored.at(-1);
       if (stillOpen() && referral && referral.kind === REFERRAL_KIND && stored.indexOf(turn) < stored.length - 1) {

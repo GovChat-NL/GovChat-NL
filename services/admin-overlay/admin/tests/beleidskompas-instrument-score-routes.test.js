@@ -37,6 +37,9 @@ test("the score endpoint needs the store token and returns the best fitting inst
   assert.equal(status, 200);
   assert.equal(body.instrument_count, readInstrumentProfiles().length);
   assert.equal(body.instruments.length, 10);
+  // The weights are percentages, one for each answer an instrument has points for.
+  assert.deepEqual(Object.keys(body.weights).sort(), Object.keys(body.instruments[0].points).sort());
+  assert.equal(Object.values(body.weights).reduce((sum, weight) => sum + weight, 0), 100);
   assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
 
   assert.equal((await post({ token: TOKEN, body: { ...answers, limit: 3 } })).body.instruments.length, 3);

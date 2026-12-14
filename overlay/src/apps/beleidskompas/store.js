@@ -180,6 +180,21 @@ export function createStore(steps) {
     return message;
   }
 
+  /** Adds a message in front of `before`, a message that is already in the
+   *  chat. Without `before` the message comes last.
+   *
+   *  addMessage always adds at the end. That is the wrong place for a
+   *  message that was stored earlier than a message the chat already shows:
+   *  the chat would then have another order than the stored conversation,
+   *  and the order would change when the user opens the case again. */
+  function addMessageBefore(before, role, text, meta) {
+    const message = createMessage(role, text, meta);
+    const index = state.messages.indexOf(before);
+    state.messages.splice(index === -1 ? state.messages.length : index, 0, message);
+    changed("chat");
+    return message;
+  }
+
   function replaceMessages(messages) {
     state.messages = messages.map((m) => createMessage(m.role, m.text, m));
     changed("chat");
@@ -258,6 +273,7 @@ export function createStore(steps) {
     caseStarted,
     behindSubsteps,
     addMessage,
+    addMessageBefore,
     replaceMessages,
     removeMessages,
     updateMessage,

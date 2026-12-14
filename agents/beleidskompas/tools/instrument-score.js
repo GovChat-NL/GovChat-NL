@@ -31,6 +31,7 @@ module.exports = {
     'Haal de antwoorden uit de bevindingen tot nu toe en uit het gesprek. Staat een antwoord daar niet in, laat het dan leeg en verzin het niet.',
     'Geeft de tien best passende instrumenten terug, de beste eerst. Bij elk instrument staan de score en de punten per antwoord, van 0 tot 100: hoe goed het instrument bij dat ene antwoord past.',
     'instrument_count is het totale aantal instrumenten waaruit gekozen is.',
+    'weights zegt hoe zwaar de punten van elk antwoord meetellen in de score, in procenten.',
     'Gebruik voor elk antwoord alleen de waarden die erbij genoemd staan, precies zo geschreven.',
     'Staat er in het resultaat "Unknown value", dan bestaat een waarde niet. In die melding staan de waarden die wel kunnen.',
     'De score is een indicatie en geen besluit.',

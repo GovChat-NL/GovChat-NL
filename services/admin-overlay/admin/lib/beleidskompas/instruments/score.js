@@ -209,4 +209,4 @@ function scoreInstruments(profiles, answers = {}) {
   return profiles.map((profile) => scoreInstrument(profile, checkedAnswers)).sort((a, b) => b.score - a.score);
 }
 
-module.exports = { scoreInstruments };
+module.exports = { WEIGHTS, scoreInstruments };
