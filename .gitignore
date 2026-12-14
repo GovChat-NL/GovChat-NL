@@ -17,8 +17,8 @@
 
 # Accidental local artifacts
 /n.type
-/{console.error(e)
-/{const
+/[{]console.error(e)
+/[{]const
 /testdata/openbesluitvorming/
 # Private portable exports; never add bundle payloads to Git.
 /exports/

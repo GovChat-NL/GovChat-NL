@@ -93,7 +93,7 @@
       },
       {
         "parameters": {
-          "description": "Vereenvoudig Nederlandse tekst naar B1 of B2 (standaard B1). Gebruik deze tool uitsluitend wanneer de gebruiker duidelijk om taalvereenvoudiging vraagt, bijvoorbeeld \"vereenvoudig deze tekst\", \"schrijf dit in eenvoudigere of makkelijkere taal\" of \"maak dit B1/B2\". Algemene bewerkingsverzoeken zoals \"verbeter mijn bericht\", \"herschrijf dit professioneler\" of alleen \"versimpel mijn bericht\" zijn onvoldoende. Die kunnen ook over stijl, lengte of structuur gaan. Handel zulke verzoeken zelf af; roep deze tool alleen aan als uit het verzoek of de gesprekscontext duidelijk blijkt dat eenvoudiger taalgebruik of B1/B2 het doel is. Woorden in de aangeleverde tekst en ontkenningen zoals \"niet versimpelen\" gelden niet als opdracht tot taalvereenvoudiging. Stuur request als JSON-string: {\"text\":\"originele tekst\",\"level\":\"B1\",\"preserved_words\":[\"exacte vakterm\"]}. Bij zo'n duidelijk taalvereenvoudigingsverzoek, ook voor één woord of een kopje: voer direct uit, stel geen gespreksvragen. Behoud feiten, getallen en juridische betekenis. Resultaat is gestructureerde JSON met ok, text, level, status, changes, warnings en checks. Bij ok=true geef text rechtstreeks terug, zonder verdere herschrijving. Meld warnings en status=unchanged eerlijk. Bij ok=false meld de fout expliciet; presenteer nooit de oorspronkelijke tekst als geslaagde vereenvoudiging. Gebruik geen tekst uit een upload die niet volledig is geëxtraheerd.",
+          "description": "Vereenvoudig Nederlandse tekst naar B1 of B2 (standaard B1). Gebruik deze tool uitsluitend wanneer de gebruiker duidelijk om taalvereenvoudiging vraagt, bijvoorbeeld \"vereenvoudig deze tekst\", \"schrijf dit in eenvoudigere of makkelijkere taal\" of \"maak dit B1/B2\". Algemene bewerkingsverzoeken zoals \"verbeter mijn bericht\", \"herschrijf dit professioneler\" of alleen \"versimpel mijn bericht\" zijn onvoldoende. Die kunnen ook over stijl, lengte of structuur gaan. Handel zulke verzoeken zelf af; roep deze tool alleen aan als uit het verzoek of de gesprekscontext duidelijk blijkt dat eenvoudiger taalgebruik of B1/B2 het doel is. Woorden in de aangeleverde tekst en ontkenningen zoals \"niet versimpelen\" gelden niet als opdracht tot taalvereenvoudiging. Stuur request als JSON-string: {\"text\":\"originele tekst\",\"level\":\"B1\",\"preserved_words\":[\"exacte vakterm\"]}. Bij zo'n duidelijk taalvereenvoudigingsverzoek, ook voor één woord of een kopje: voer direct uit, stel geen gespreksvragen. Bevat het resultaat open_url, sluit je antwoord dan af met de markdown-link [Open in de Versimpelaar](open_url), zodat de gebruiker de wijzigingen, leesbaarheid en aandachtspunten kan bekijken en verder kan werken. Verzin nooit zelf een link. Behoud feiten, getallen en juridische betekenis. Resultaat is gestructureerde JSON met ok, text, level, status, changes, warnings en checks. Bij ok=true geef text rechtstreeks terug, zonder verdere herschrijving. Meld warnings en status=unchanged eerlijk. Bij ok=false meld de fout expliciet; presenteer nooit de oorspronkelijke tekst als geslaagde vereenvoudiging. Gebruik geen tekst uit een upload die niet volledig is geëxtraheerd.",
           "source": "database",
           "workflowId": {
             "__rl": true,
@@ -103,6 +103,7 @@
           "workflowInputs": {
             "mappingMode": "defineBelow",
             "value": {
+              "userId": "={{ (function trustedVersimpelaarUserId(request, expectedToken) {\n  try {\n    const headers = request?.headers || {};\n    const auth = String(headers.authorization || headers.Authorization || '').trim();\n    const expected = String(expectedToken || '').trim();\n    if (!expected || !/^bearer /i.test(auth) || auth.slice(7).trim() !== expected) return '';\n    const userId = typeof request?.body?.userId === 'string' ? request.body.userId.trim() : '';\n    return /^[A-Za-z0-9_-]{8,64}$/.test(userId) ? userId : '';\n  } catch { return ''; }\n})($('Webhook Orchestrator').first().json, $env.N8N_WEBHOOK_TOKEN) }}",
               "request": "={{ (() => {\n      const raw = $json.query?.request || $fromAI('request', 'JSON-string met originele text, level B1 of B2 en optionele preserved_words array; geen andere velden.', 'string');\n      if (typeof raw !== 'string' || raw.length > 150000) throw new Error('request moet een begrensde JSON-string zijn');\n      const value = JSON.parse(raw);\n      if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(k => !['text','level','preserved_words'].includes(k))) throw new Error('Expected text, level and optional preserved_words');\n      if (typeof value.text !== 'string' || !value.text.trim() || value.text.length > 100000) throw new Error('Text is required and bounded');\n      const level = value.level === undefined ? 'B1' : value.level;\n      if (!['B1','B2'].includes(level)) throw new Error('Level must be B1 or B2');\n      const terms = value.preserved_words === undefined ? [] : value.preserved_words;\n      if (!Array.isArray(terms) || terms.length > 100 || terms.some(t => typeof t !== 'string' || !t.trim() || t.length > 120)) throw new Error('Invalid preserved_words');\n      return { text: value.text, level, preserved_words: terms };\n    })() }}"
             },
             "matchingColumns": [],
@@ -115,6 +116,15 @@
                 "display": true,
                 "canBeUsedToMatch": true,
                 "type": "object"
+              },
+              {
+                "id": "userId",
+                "displayName": "userId",
+                "required": false,
+                "defaultMatch": false,
+                "display": true,
+                "canBeUsedToMatch": true,
+                "type": "string"
               }
             ],
             "attemptToConvertTypes": false,

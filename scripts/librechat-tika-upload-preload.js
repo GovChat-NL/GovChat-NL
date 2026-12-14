@@ -32,7 +32,10 @@ function patchUploadSource(source) {
 
 function install() {
   if (process.env.GOVCHAT_TIKA_UPLOAD_ENABLED !== 'true') return;
-  if (process.env.RAG_API_URL !== origin) {
+  const ragOrigin = process.env.RAG_API_URL;
+  const splitRouter = process.env.GOVCHAT_PROJECT_RAG_ENABLED === 'true' &&
+    ragOrigin === 'http://projects-rag-router:8000';
+  if (ragOrigin !== origin && !splitRouter) {
     throw new Error('Tika upload guard requires the private Tika extraction origin');
   }
   const previous = Module._extensions['.js'];

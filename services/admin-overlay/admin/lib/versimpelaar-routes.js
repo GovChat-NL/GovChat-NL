@@ -58,6 +58,23 @@ function registerVersimpelaarRoutes(app, { service, requireUser, publicBaseUrl }
     return sendError(res, err);
   });
   app.use('/api/versimpelaar', router);
+  // Internal: n8n stores a chat-tool result for the authenticated chat user.
+  // Not proxied publicly (nginx returns 404 for /govchat-api/internal/).
+  const internal = express.Router();
+  internal.post('/import', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    const expected = Buffer.from(String(service.config.webhookToken || ''));
+    const given = Buffer.from(String(req.get('authorization') || '').replace(/^Bearer\s+/i, ''));
+    if (!service.config.enabled || !expected.length || given.length !== expected.length || !require('node:crypto').timingSafeEqual(given, expected)) return sendError(res, new ApiError(401, 'UNAUTHORIZED', 'Niet toegestaan'));
+    next();
+  }, express.json({ limit: '1mb', strict: true }), route((req, res) => {
+    const userId = String(req.body?.userId || '');
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(userId)) throw new ApiError(400, 'INVALID_INPUT', 'Ongeldige gebruiker');
+    const { id } = service.importResult(userId, { request: req.body.request, result: req.body.result });
+    res.status(201).json({ ok: true, id, url: `/versimpelaar/#open=${id}` });
+  }));
+  internal.use((err, req, res, next) => sendError(res, err));
+  app.use('/api/internal/versimpelaar', internal);
 }
 
 module.exports = { registerVersimpelaarRoutes };

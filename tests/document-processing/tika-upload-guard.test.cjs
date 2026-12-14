@@ -31,11 +31,20 @@ test('loader activates only with the explicit flag and correct private origin', 
   const previous = Module._extensions['.js'];
   const flag = process.env.GOVCHAT_TIKA_UPLOAD_ENABLED;
   const origin = process.env.RAG_API_URL;
+  const projects = process.env.GOVCHAT_PROJECT_RAG_ENABLED;
   try {
     process.env.GOVCHAT_TIKA_UPLOAD_ENABLED = 'false';
     guard.install();
     assert.equal(Module._extensions['.js'], previous);
     process.env.GOVCHAT_TIKA_UPLOAD_ENABLED = 'true';
+    process.env.RAG_API_URL = 'http://unrelated-extractor';
+    assert.throws(() => guard.install(), /private Tika extraction origin/);
+    process.env.RAG_API_URL = 'http://projects-rag-router:8000';
+    process.env.GOVCHAT_PROJECT_RAG_ENABLED = 'false';
+    assert.throws(() => guard.install(), /private Tika extraction origin/);
+    process.env.GOVCHAT_PROJECT_RAG_ENABLED = 'true';
+    guard.install();
+    Module._extensions['.js'] = previous;
     process.env.RAG_API_URL = 'http://unrelated-extractor';
     assert.throws(() => guard.install(), /private Tika extraction origin/);
     process.env.RAG_API_URL = 'http://govchat-upload-extractor:8000';
@@ -50,5 +59,7 @@ test('loader activates only with the explicit flag and correct private origin', 
     else process.env.GOVCHAT_TIKA_UPLOAD_ENABLED = flag;
     if (origin === undefined) delete process.env.RAG_API_URL;
     else process.env.RAG_API_URL = origin;
+    if (projects === undefined) delete process.env.GOVCHAT_PROJECT_RAG_ENABLED;
+    else process.env.GOVCHAT_PROJECT_RAG_ENABLED = projects;
   }
 });

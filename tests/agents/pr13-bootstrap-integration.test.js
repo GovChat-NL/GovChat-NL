@@ -83,6 +83,7 @@ test('regenerating the moved orchestrator does not create duplicate utility expo
     const coreDir = path.join(temporary, 'services/admin-overlay/admin/lib');
     fs.mkdirSync(coreDir, { recursive: true });
     fs.copyFileSync(path.resolve(__dirname, '../../services/admin-overlay/admin/lib/versimpelaar-core.js'), path.join(coreDir, 'versimpelaar-core.js'));
+    fs.copyFileSync(path.resolve(__dirname, '../../services/admin-overlay/admin/lib/versimpelaar-common-words.txt'), path.join(coreDir, 'versimpelaar-common-words.txt'));
     // Full-read formatter embeds the same pure validator used by the gateway.
     fs.copyFileSync(path.resolve(__dirname, '../../services/admin-overlay/admin/lib/document-library.js'), path.join(coreDir, 'document-library.js'));
     const workflowsDir = path.join(temporary, 'agents/n8n/workflows');

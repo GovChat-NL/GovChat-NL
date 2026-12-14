@@ -6,6 +6,10 @@ export class ApiError extends Error {
 }
 export function errorMessage(error) {
   const codes = {
+    WORKFLOW_UNAVAILABLE: "De vereenvoudigingsdienst was niet bereikbaar. Je tekst is niet verloren: probeer het over een paar minuten opnieuw.",
+    WORKFLOW_TIMEOUT: "De vereenvoudigingsdienst reageerde te traag. Probeer het opnieuw, eventueel met een kortere tekst.",
+    MODEL_UNAVAILABLE: "Het taalmodel was niet bereikbaar. Probeer het over een paar minuten opnieuw.",
+    WORKFLOW_FAILED: "De vereenvoudigingsdienst gaf voor geen enkel tekstdeel een bruikbaar antwoord. Probeer het opnieuw of neem contact op met je beheerder.",
     SERVER_RESTARTED: "De server is opnieuw gestart. Deze verwerking is niet automatisch hervat. Je kunt opnieuw proberen.",
     SENTENCE_TOO_LONG: "Een zin of kop is te lang om veilig te verwerken. Deel deze op en probeer opnieuw.",
     FACT_CHECK_FAILED: "De automatische controle vond mogelijk een gewijzigde betekenis, feit, term of wetsverwijzing. Er is geen goedgekeurd resultaat. Controleer de bron en probeer opnieuw of herschrijf zelf.",

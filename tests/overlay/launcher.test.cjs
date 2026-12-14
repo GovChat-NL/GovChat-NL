@@ -44,15 +44,16 @@ test('launcher uses native modal, labeled button, config order and explicit Vers
   assert.match(source, /appsData\.apps\s*\.filter/);
   assert.doesNotMatch(source, /appsData\.apps\.sort/);
 });
-test('calm default keeps functional elements, inline history and closed options; feedback is open and copy only', () => {
+test('calm default keeps functional elements, sidebar history like Transcriptie and closed options; feedback is open and copy only', () => {
   const html = read('overlay/src/apps/versimpelaar/index.html');
   assert.match(html, /<h1 id="title">Versimpelaar<\/h1>/);
-  assert.match(html, /<details id="history-section"/);
+  assert.match(html, /<aside id="sidebar" class="sidebar"[^>]*>[\s\S]*id="new"[\s\S]*id="history-search"[\s\S]*<section id="history-section"[\s\S]*<\/aside>/);
+  assert.match(html, /<button id="menu"[^>]*aria-controls="sidebar"/);
   assert.match(html, /data-govchat-launcher-mount="versimpelaar"/);
   assert.match(html, /overlay\.js\?minimal=1&amp;mount=versimpelaar/);
   assert.doesNotMatch(html, /id="download"|id="history-dialog"|<details><summary>Wijzigingen/);
-  assert.match(html, /<details class="terms"><summary>Opties/);
-  assert.doesNotMatch(html, /class="(?:tip-card|sidebar|intro-note)"|<details[^>]* open|<dialog[^>]* open/);
+  assert.match(html, /<details class="terms"><summary>Woorden die niet veranderen/);
+  assert.doesNotMatch(html, /class="(?:tip-card|intro-note)"|<details[^>]* open|<dialog[^>]* open/);
   for (const id of ['history','uploads','jobs','copy','cancel','resume','retry','file','levels','terms']) assert.equal((html.match(new RegExp('id="'+id+'"', 'g')) || []).length, 1, id);
 });
 test('explicit dedicated mount is used only on the dedicated route, never login', () => {

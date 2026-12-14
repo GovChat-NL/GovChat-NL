@@ -55,6 +55,27 @@ class RelationTests(unittest.TestCase):
         self.assertEqual(portal.preview_url(CONTEXT, config=CONFIG), VIEWER)
         self.assertIsNone(portal.relation_context(result(relations=[{'ObjectType': 8, 'ObjectId': REPORT}])))
 
+    def test_agenda_document_prefers_unique_report_copy(self):
+        title = 'Mededeling portefeuillehouder (GS DOC-01027856)'
+        agenda = {**result(relations=[{'ObjectType': 2, 'ObjectId': CATEGORY, 'AgendaId': OTHER}]),
+                  'Title': title, 'Extension': 'pdf'}
+        copy_id = '5eb94eb5-3774-480b-8d6e-2b235ef03bf8'
+        copy = {**result(copy_id), 'Title': ' ' + title + ' ', 'Extension': 'PDF'}
+        context = portal.exact_context([copy, agenda], DOC)
+        self.assertEqual(context, {'document_id': DOC, 'kind': 'report', 'context_id': REPORT,
+                                   'viewer_document_id': copy_id, 'source': 'ibabs_public_portal'})
+        self.assertEqual(portal.preview_url(portal.bind_context(context, CONFIG), config=CONFIG),
+                         BASE + f'/Reports/Document/{REPORT}?documentId={copy_id}')
+        # Ambiguous, differently named or differently typed copies keep the agenda viewer.
+        second = {**copy, 'ObjectId': '9d3e5f60-1111-4222-8333-944455556666'}
+        for rows in ([copy, second, agenda], [{**copy, 'Title': 'Bijlage 1'}, agenda],
+                     [{**copy, 'Extension': 'docx'}, agenda]):
+            self.assertEqual(portal.exact_context(rows, DOC)['kind'], 'agenda')
+        # A report copy is never invented for a document the portal did not return.
+        self.assertIsNone(portal.exact_context([copy], DOC))
+        bad = portal.bind_context({**context, 'kind': 'agenda'}, CONFIG)
+        self.assertIsNone(portal.preview_url(bad, config=CONFIG))
+
     def test_agenda_item_and_agenda_relation_merge(self):
         context = portal.relation_context(result(relations=[{'ObjectType': 2, 'ObjectId': OTHER, 'AgendaId': REPORT},
                                                             {'ObjectType': 1, 'ObjectId': REPORT}]))
@@ -374,6 +395,26 @@ class IndexAndBulkTests(unittest.TestCase):
         client.scroll(None, 100)
         self.assertEqual(client.call.call_args.args[1]['filter']['must'][0]['match']['value'], ALTERNATE.source_key)
 
+    def test_index_points_agenda_document_at_unique_report_copy(self):
+        self.index.close()
+        title, copy_id = 'Mededeling portefeuillehouder (GS DOC-01027856)', '5eb94eb5-3774-480b-8d6e-2b235ef03bf8'
+        agenda = {**result(relations=[{'ObjectType': 2, 'ObjectId': CATEGORY, 'AgendaId': OTHER}]), 'Title': title, 'Extension': 'pdf'}
+        copy = {**result(copy_id), 'Title': title, 'Extension': 'pdf'}
+        portal.build_index(self.path, Mock(return_value=response([copy, agenda])), config=CONFIG)
+        self.index = portal.PortalIndex(self.path, config=CONFIG)
+        viewer = BASE + f'/Reports/Document/{REPORT}?documentId={copy_id}'
+        self.assertEqual(portal.preview_url(self.index.get(ENTITY), CONFIG), viewer)
+        stored = BASE + f'/agenda/document/{OTHER}?documentId={DOC}&agendaItemId={CATEGORY}'
+        change, status = bulk.patch_for({**self.payload, 'public_url': stored, 'original_url': stored}, self.index)
+        self.assertEqual((status, change['public_url'], change['report_id']), ('exact_join', viewer, REPORT))
+        # Two report copies with the same title are ambiguous: the agenda viewer stays.
+        second = {**copy, 'ObjectId': '9d3e5f60-1111-4222-8333-944455556666'}
+        self.index.close()
+        portal.build_index(self.path, Mock(return_value=response([copy, second, agenda])), config=CONFIG)
+        self.index = portal.PortalIndex(self.path, config=CONFIG)
+        self.assertEqual(self.index.get(ENTITY)['kind'], 'agenda')
+        self.assertEqual(bulk.patch_for({**self.payload, 'public_url': stored}, self.index), (None, 'existing_context'))
+
     def test_index_duplicate_across_pages_rejected(self):
         self.index.close()
         request = Mock(side_effect=[response([result()], total=2, size=1), response([result()], page=2, total=2, size=1)])
@@ -461,10 +502,13 @@ class IndexAndBulkTests(unittest.TestCase):
                 bulk.enrich(client, self.index, 'limburg_test', True, backup)
             self.assertEqual(backup.execute('SELECT applied FROM changes').fetchone()[0], 0)
 
-    def test_existing_viewer_and_meeting_context_preserved_rerun_idempotent(self):
-        for payload in ({**self.payload, 'public_url': VIEWER},
-                        {**self.payload, 'referenced_by': f'meeting:ibabs:provincie:provincie_limburg:{REPORT}'}):
-            self.assertEqual(bulk.patch_for(payload, self.index), (None, 'existing_context'))
+    def test_existing_viewer_preserved_agenda_upgraded_rerun_idempotent(self):
+        self.assertEqual(bulk.patch_for({**self.payload, 'public_url': VIEWER}, self.index), (None, 'existing_context'))
+        # A stored agenda viewer is replaced when the index proves a report viewer.
+        meeting = {**self.payload, 'referenced_by': f'meeting:ibabs:provincie:provincie_limburg:{REPORT}'}
+        change, status = bulk.patch_for(meeting, self.index)
+        self.assertEqual((status, change['public_url']), ('exact_join', VIEWER))
+        self.assertIsNone(bulk.patch_for({**meeting, **change}, self.index)[0])
         change, _ = bulk.patch_for(self.payload, self.index)
         self.assertIsNone(bulk.patch_for({**self.payload, **change}, self.index)[0])
         self.assertEqual(bulk.patch_for({**self.payload, 'source_key': 'other'}, self.index), (None, 'out_of_scope'))
@@ -615,14 +659,18 @@ class IngestIntegrationTests(unittest.TestCase):
                 finally:
                     worker.db.close()
 
-    def test_existing_context_does_not_lookup_and_fake_http_is_offline(self):
+    def test_agenda_link_is_kept_when_no_report_copy_and_fake_http_is_offline(self):
         from test_openbesluitvorming_ingest import obv, FakeHttp, Encoder, RECORDS
         with tempfile.TemporaryDirectory() as directory:
             resolver, http = Mock(), FakeHttp()
+            resolver.resolve.return_value = (None, 'unresolved')
             worker = obv.Worker(directory, http, Encoder(), resolver, preview_config=CONFIG)
             try:
                 worker.process({'collection': 'limburg_test', 'id': 'test', 'model': 'test'}, {'record': json.dumps(RECORDS[0])})
-                resolver.resolve.assert_not_called()
+                resolver.resolve.assert_called_once()
+                self.assertIn('/Agenda/Document/', http.payload['payload']['public_url'])
+                self.assertEqual(http.payload['payload']['preview_status'], 'resolved')
+                self.assertIsNone(http.payload['payload']['preview_context'])
             finally:
                 worker.db.close()
             with patch.object(portal, 'request_json', side_effect=AssertionError('live network forbidden')):
