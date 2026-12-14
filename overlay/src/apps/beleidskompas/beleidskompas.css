@@ -443,6 +443,25 @@
   background: #ffcc00;
 }
 
+/* The block of a substep that is being worked on moves in light blue. It
+   stays still for someone who asked the system for less motion. */
+.gc-bk-case .gc-bk-case-block.is-busy {
+  background: #7dd3fc;
+  animation: gc-bk-busy 1s ease-in-out infinite alternate;
+}
+
+@keyframes gc-bk-busy {
+  from {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gc-bk-case .gc-bk-case-block.is-busy {
+    animation: none;
+  }
+}
+
 /* The block under the pointer grows. */
 .gc-bk-case-block:hover,
 .gc-bk-case-block:focus-visible {
@@ -479,7 +498,7 @@
   color: #9ca3af;
 }
 
-.dark .gc-bk-case .gc-bk-case-block:not(.is-yes, .is-unclear) {
+.dark .gc-bk-case .gc-bk-case-block:not(.is-yes, .is-unclear, .is-busy) {
   background: #1f2937;
 }
 

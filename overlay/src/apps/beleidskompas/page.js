@@ -95,10 +95,12 @@ function openBeleidskompas(config, help) {
 
   // A case is opened after setupChat ran, so its notice exists by then.
   const { resumeConversation, refreshState } = setupCases(store, { showError: (text) => showError(text) });
-  const { requestReport, showError } = setupChat(store, { refreshState, openHelp: () => openHelp(help.data.casus_tab), caseHint, versionId: config.versionId, failureMarker: config.failureMarker, warningMarker: config.warningMarker, failureNoRetry: config.failureNoRetry });
+  const { followRunning, requestReport, showError } = setupChat(store, { refreshState, openHelp: () => openHelp(help.data.casus_tab), caseHint, versionId: config.versionId, failureMarker: config.failureMarker, warningMarker: config.warningMarker, failureNoRetry: config.failureNoRetry });
   setupStepper(store);
   setupStepCard(store, { requestReport });
-  const { setView } = setupOverview(store, { versionId: config.versionId, resumeConversation });
+  // Opening a case also picks up a request that is still running in it.
+  const openCase = async (conversationId) => followRunning(await resumeConversation(conversationId));
+  const { setView } = setupOverview(store, { versionId: config.versionId, resumeConversation: openCase });
   setupLayout();
 
   store.changed("chat", "steps", "conversation");
@@ -108,7 +110,7 @@ function openBeleidskompas(config, help) {
   container.hidden = false;
 
   if (store.state.conversationId) {
-    resumeConversation(store.state.conversationId).catch((err) => {
+    openCase(store.state.conversationId).catch((err) => {
       // The stored case is gone or inaccessible (deleted, session expired):
       // forget it, so the next message does not fail on it again.
       store.setConversationId(null);

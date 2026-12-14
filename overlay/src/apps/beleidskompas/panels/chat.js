@@ -7,7 +7,7 @@
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { addCaseDocument, composePrompt, fetchCaseState, removeCaseDocument, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
+import { addCaseDocument, composePrompt, fetchCaseState, listenForAnswer, removeCaseDocument, runningRequest, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
 import { formatTime } from "../format/dates.js";
 import { formatRichText } from "../format/rich-text.js";
 import { openSourceDocument } from "../popups.js";
@@ -232,15 +232,9 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
     }
   }
 
-  /** Sends one composed message to the orchestrator and waits for the
-   *  answer. */
-  async function requestOrchestrator(text) {
-    const result = await sendBeleidskompasChatMessage({
-      text,
-      conversationId: state.conversationId,
-      parentMessageId: state.lastMessageId,
-    });
-
+  /** The answer of the orchestrator as the page shows it. Throws when the
+   *  answer is a failure. */
+  function readAnswer(result) {
     if (!result.text) throw new Error("Beleidskompas gaf geen antwoord terug");
     // The orchestrator ends the text of a failure with this line and the code of the failure: it goes to the notice, not the chat.
     const at = failureMarker ? result.text.lastIndexOf(failureMarker) : -1;
@@ -277,7 +271,8 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
    *  The user may start a new session or open another case while the
    *  request is under way. Its answer then belongs to a case that is no
    *  longer on the screen, so it is dropped here; the store keeps it with
-   *  its own case. */
+   *  its own case, and the request is followed again when that case is
+   *  opened (see followRunning). */
   async function ask(substep, message) {
     if (state.asking) return;
     // The disclaimer under the message box is for the start of a chat.
@@ -285,6 +280,33 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
     showFailure(null);
     const text = composePrompt({ substep, message });
     const userMessage = message ? store.addMessage("user", message, { substepId: substep.id }) : null;
+    await follow(substep, message, userMessage, (onStart) =>
+      sendBeleidskompasChatMessage({ text, conversationId: state.conversationId, parentMessageId: state.lastMessageId }, { onStart }),
+    );
+  }
+
+  /** Follows the request that is running in the open case, when there is
+   *  one: the user comes back to the case, or reloaded the page. Without
+   *  one, a failure of the last request that the page did not see is
+   *  shown. `last` is the last message of the case in LibreChat. */
+  async function followRunning(last) {
+    const caseId = state.conversationId;
+    const request = await runningRequest(caseId).catch(() => null);
+    if (state.conversationId !== caseId || state.asking) return;
+    const { substep_id: substepId, message = "" } = request || last.request || {};
+    const substep = store.substeps.find((s) => s.id === substepId) || store.activeSubstep();
+    const userMessage = message ? state.messages.findLast((m) => m.role === "user" && m.text === message) : null;
+    if (request) return follow(substep, message, userMessage, () => listenForAnswer(caseId, true));
+    try {
+      if (last.text) readAnswer(last);
+    } catch (err) {
+      showFailure({ substep, message, reason: reasonOf(err), session: state.session, noRetry: failureNoRetry.includes(err.code) });
+    }
+  }
+
+  /** Shows that a request about `substep` is under way and handles its
+   *  answer. `waitForAnswer(onStart)` gives the answer of the request. */
+  async function follow(substep, message, userMessage, waitForAnswer) {
     // Without text, the answer bubble shows typing dots until the answer
     // arrives.
     const pendingMessage = message ? store.addMessage("assistant", "", { pending: true, substepId: substep.id }) : null;
@@ -293,7 +315,8 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
     const session = state.session;
     const stillOpen = () => state.session === session;
     try {
-      const result = await requestOrchestrator(text);
+      // A new case gets its id when its first request starts, so a reload finds the case again.
+      const result = readAnswer(await waitForAnswer((caseId) => stillOpen() && store.setConversationId(caseId)));
       if (!stillOpen()) {
         // The answer stays off the screen, but its case may be new or has
         // just changed, so the list of cases is refreshed.
@@ -444,6 +467,7 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
   /** The buttons in step-card.js call this to ask for the report of a
    *  substep. */
   return {
+    followRunning,
     requestReport: (substep) => ask(substep, ""),
     // Shows an error of another panel in the notice above the text field.
     showError: (text) => showFailure({ text, session: state.session }),

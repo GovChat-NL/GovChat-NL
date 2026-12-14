@@ -8,7 +8,7 @@
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { listBeleidskompasCases, starCase } from "../beleidskompas-api.js";
+import { listBeleidskompasCases, runningSubsteps, starCase } from "../beleidskompas-api.js";
 import { formatRelativeCaseDate } from "../format/dates.js";
 import { substepStatus } from "../format/progress.js";
 import { openStepInfo } from "../popups.js";
@@ -29,6 +29,9 @@ export function setupOverview(store, { versionId, resumeConversation }) {
   const viewToggleBtn = requireElement("gc-bk-view-toggle");
   // The closed rows the user opened by hand, by case.
   const opened = new Set();
+  // The cases in which a request is running, each with the substep it is about.
+  let running = new Map();
+  let runningTimer = null;
 
   // The names of the steps stand once, above the blocks of the cases. A click on a name opens the explanation of that step.
   const columnsEl = requireElement("gc-bk-case-columns");
@@ -51,7 +54,9 @@ export function setupOverview(store, { versionId, resumeConversation }) {
       .map((step) => {
         const blocks = step.substeps
           .map((substep) => {
-            const status = outdated(c) ? { look: "", text: "Gemaakt met een eerdere versie van het template" } : substepStatus(c.reports[substep.id]);
+            // The block of the substep that is being worked on moves in light blue.
+            const busy = running.get(c.conversationId) === substep.id;
+            const status = busy ? { look: "is-busy", text: "Bezig" } : outdated(c) ? { look: "", text: "Gemaakt met een eerdere versie van het template" } : substepStatus(c.reports[substep.id]);
             return `<button type="button" class="gc-bk-case-block ${status.look}" data-substep-id="${escapeAttr(substep.id)}" title="${escapeAttr(`${substep.label} ${substep.title} · ${status.text}`)}" aria-label="${escapeAttr(`${substep.label} ${substep.title}: ${status.text}`)}"></button>`;
           })
           .join("");
@@ -76,13 +81,17 @@ export function setupOverview(store, { versionId, resumeConversation }) {
   }
 
   async function renderCases() {
+    clearTimeout(runningTimer);
     try {
-      const cases = await listBeleidskompasCases();
-      // The starred cases and the first few of the others are open when there is progress to show;
-      // the user opens any other case with a click.
+      const [cases, nowRunning] = await Promise.all([listBeleidskompasCases(), runningSubsteps().catch(() => new Map())]);
+      running = nowRunning;
+      // While a request is running, the overview looks again, so its case shows the result when it is there.
+      if (running.size && !overviewEl.hidden) runningTimer = setTimeout(renderCases, 4000);
+      // The starred cases and the first few of the others are open when there is progress to show, and so is
+      // a case in which a request is running; the user opens any other case with a click.
       const starred = cases.filter((c) => c.starred);
       const others = cases.filter((c) => !c.starred);
-      const open = (c, first) => (first && hasProgress(c)) || opened.has(c.conversationId);
+      const open = (c, first) => (first && hasProgress(c)) || opened.has(c.conversationId) || running.has(c.conversationId);
       favoritesEl.innerHTML = starred.length ? `<h4>Favorieten</h4>${starred.map((c) => caseHTML(c, open(c, true))).join("")}` : "";
       casesEl.innerHTML = cases.length
         ? `<h4>Recent</h4>${others.map((c, i) => caseHTML(c, open(c, i < OPEN_WITHOUT_STAR))).join("")}`
