@@ -45,6 +45,12 @@ terugval als GovChat Admin onbereikbaar is.
   De namen zijn vast; labels, omschrijvingen, zichtbaarheid en standaard komen uit GovChat Admin.
 - `interface.modelSelect: false`: de kiezer toont alleen deze keuzes, geen technische endpoints,
   "My Agents" of Beleidskompas (apps lopen via de orkestrator). `true` haalt die terug.
+- `models.fetch: false` op `govchat-orchestrator`: LibreChat haalt de modellijst niet bij de bridge
+  op. Die kent ook app-routes zoals `govchat-beleidskompas`, en die horen niet in de kiezer.
+- Zolang GovChat Admin de modelkeuze publiceert, dwingt GovChat dit af, ook als de gebruikte
+  `librechat.yaml` (bijvoorbeeld een eigen bestand via `LIBRECHAT_CONFIG_PATH`) geen of niet alle
+  keuzes bevat: ontbrekende keuzes worden aangevuld en `modelSelect` staat uit. Zonder GovChat
+  Admin geldt `librechat.yaml` zoals hij is.
 - Bewust **geen** `modelSpecs.enforce`: dat weigert elk verzoek zonder spec, zoals bestaande
   gesprekken, de Beleidskompas-app en de smoke-tests.
 
@@ -58,6 +64,19 @@ Azure-deployment erachter zit, staat niet in de repo maar in `.env`:
 | `LITELLM_MODEL_SOL` | `azure/<deployment>` voor Sol | `azure/gpt-5.4` (Luna) |
 
 Zonder deze variabelen werken Terra en Sol dus wel, maar met het Luna-model.
+
+### Kiezer toont nog endpoints of Beleidskompas?
+
+Dan draait LibreChat nog met een oude configuratie. LibreChat leest `librechat.yaml` alleen bij het
+starten. Maak de container opnieuw aan:
+
+```bash
+docker compose up -d --force-recreate librechat
+```
+
+Controleer ook of `LIBRECHAT_CONFIG_PATH` in `.env` naar `./librechat.yaml` wijst, en of
+`orchestrator-models.json` in de publicatiemap van GovChat Admin staat
+(`${GOVCHAT_DATA_ROOT}/overlay/publish/`).
 
 ## Hoe de keuze doorloopt
 
