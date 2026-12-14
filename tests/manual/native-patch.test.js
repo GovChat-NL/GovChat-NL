@@ -9,6 +9,7 @@ const native = require('../../scripts/patch-manual-native');
 const composer = require('../../scripts/patch-manual-composer');
 const { parsePatch, applyHunks, hookPath, hookHash } = composer;
 const root = path.resolve(__dirname, '../..');
+const escapeRegExp = value => value.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
 // Opt-in release for the source replay below; v0.8.8 stays the default.
 const release = process.env.MANUAL_NATIVE_RELEASE || native.DEFAULT_RELEASE;
 const patchName = release === 'v0.8.8' ? 'ChatForm.manual-composer.patch' : `ChatForm.manual-composer.${release}.patch`;
@@ -72,7 +73,7 @@ test('native build context is an exact public source allowlist', () => {
   assert.ok(recipe.indexOf('RUN node /tmp/patch-manual-native.cjs') < recipe.indexOf('node /tmp/patch-manual-composer.cjs /app'));
   assert.match(recipe, /^ARG LIBRECHAT_NATIVE_RELEASE=v0\.8\.8$/m);
   for (const name of Object.keys(native.patchesByRelease)) {
-    assert.match(recipe, new RegExp(`librechat:${name.replace(/\./g, '\\.')}@sha256:[a-f0-9]{64} AS upstream-${name.replace(/\./g, '\\.')}$`, 'm'));
+    assert.match(recipe, new RegExp(`librechat:${escapeRegExp(name)}@sha256:[a-f0-9]{64} AS upstream-${escapeRegExp(name)}$`, 'm'));
   }
   assert.match(recipe, /^FROM upstream-\$\{LIBRECHAT_NATIVE_RELEASE\} AS manual-native$/m);
   assert.match(recipe, /patch-manual-native\.cjs \/app "\$LIBRECHAT_NATIVE_RELEASE"/);

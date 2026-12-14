@@ -14,6 +14,11 @@ function parser() {
     return createRequire(process.env.GOVCHAT_LIBRECHAT_PACKAGE || '/app/package.json')('acorn');
   }
 }
+// JSON as a JavaScript literal for injected chunk code. Escapes characters that
+// could close a script context or end a line, so data can never become code.
+function jsLiteral(value) {
+  return JSON.stringify(value).replace(/[<>\/\u2028\u2029]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+}
 function parse(source) {
   return parser().parse(source, { ecmaVersion: 'latest', sourceType: 'module' });
 }
@@ -149,7 +154,7 @@ function patchSettings(source, config) {
   if (contexts !== 1) throw new Error('Unsupported settings context');
   source = edits(source, changes);
   // Inject a self-contained immutable policy into the lazy-loaded native chunk.
-  return `const __govchatSettings=(${createPolicy.toString()})(${JSON.stringify(config)},${JSON.stringify(catalog.entries)},${JSON.stringify(catalog.leaves)});\n${source}`;
+  return `const __govchatSettings=(${createPolicy.toString()})(${jsLiteral(config)},${jsLiteral(catalog.entries)},${jsLiteral(catalog.leaves)});\n${source}`;
 }
 
 function patchPreferences(source) {
@@ -172,8 +177,8 @@ function patchPreferences(source) {
     const value = n.value;
     if (value.type !== 'CallExpression' || text(value.arguments[0]) !== text(n.key)) return;
     changes.push({ start: value.start, end: value.end,
-      value: selector ? `${selector}({key:${JSON.stringify(text(n.key))},get:()=>false,set:()=>{}})` :
-        `${family}({key:${JSON.stringify(text(n.key))},get:()=>()=>false,set:()=>()=>{}})("govchat-disabled")` });
+      value: selector ? `${selector}({key:${jsLiteral(text(n.key))},get:()=>false,set:()=>{}})` :
+        `${family}({key:${jsLiteral(text(n.key))},get:()=>()=>false,set:()=>()=>{}})("govchat-disabled")` });
     count++;
   });
   if (count !== 2) throw new Error(`Expected exactly two native preferences; found ${count}`);
@@ -197,7 +202,7 @@ function patchLeaves(source, definitions) {
           if (child.type === 'Literal' || child.type === 'TemplateLiteral') literals.add(text(child));
         });
         if (!leaf.anchors.every(a => literals.has(a))) return;
-        changes.push({ start:node.start, end:node.start, value:`...(__govchatLeaf(${JSON.stringify(leaf.id)})?[` });
+        changes.push({ start:node.start, end:node.start, value:`...(__govchatLeaf(${jsLiteral(leaf.id)})?[` });
         changes.push({ start:node.end, end:node.end, value:']:[])' });
         matched.add(leaf.id);
         count++;
@@ -220,7 +225,7 @@ function patchLeaves(source, definitions) {
     if (minimal.length === 0) continue; // Can be a different lazy chunk.
     if (leaf.count && minimal.length !== leaf.count) throw new Error(`Unsupported leaf ${leaf.id}: ${minimal.length} matches`);
     for (const { node } of minimal) {
-      changes.push({ start: node.start, end: node.start, value: `(__govchatLeaf(${JSON.stringify(leaf.id)})?` });
+      changes.push({ start: node.start, end: node.start, value: `(__govchatLeaf(${jsLiteral(leaf.id)})?` });
       changes.push({ start: node.end, end: node.end, value: ':null)' });
     }
     matched.add(leaf.id);
@@ -249,7 +254,7 @@ function apply({ assetsDir = process.env.LIBRECHAT_ASSETS_DIR || '/app/client/di
   if (settingsFiles.length !== 1 || preferenceFiles.length !== 1) throw new Error('Unsupported LibreChat settings/store chunks');
   const output = new Map();
   const matched = new Set();
-  const serialized = JSON.stringify(config);
+  const serialized = jsLiteral(config);
   for (const [f, original] of originals) {
     let source = original;
     let hasLeaves = false;
@@ -306,7 +311,7 @@ function rewriteAssetVersions(assetsDir, files, version) {
   fs.writeFileSync(`${worker}.br`, zlib.brotliCompressSync(updatedWorker, {params:{[zlib.constants.BROTLI_PARAM_QUALITY]:5}}));
 }
 
-module.exports = { apply, patchSettings, patchPreferences, patchLeaves, parse, walk, text, property, rewriteAssetVersions };
+module.exports = { apply, jsLiteral, patchSettings, patchPreferences, patchLeaves, parse, walk, text, property, rewriteAssetVersions };
 if (require.main === module) {
   try { apply(); } catch (error) { console.error(`GovChat settings visibility: ${error.message}`); process.exitCode = 1; }
 }

@@ -224,7 +224,9 @@ if (fs.existsSync(imageAssets)) {
       tested++;
     });
     assert.equal(tested,2);
-    assert.throws(()=>patch.patchPreferences(source.replace('key:`updateConversationSelector`','key:`unknownSelectorFamily`')), /Cannot identify/);
+    // v0.8.8 uses a plain selector, v0.8.9 a selector family: remove both anchors.
+    assert.throws(()=>patch.patchPreferences(source.replace('key:`updateConversationSelector`','key:`unknownSelectorFamily`')
+      .replace('key:`submissionKeysSelector`','key:`unknownSelector`')), /Cannot identify/);
     assert.throws(()=>patch.patchPreferences(source.replace('atCommand:','unknownCommand:')), /exactly two native preferences/);
   });
   test('ambiguous leaf fingerprints fail closed rather than choosing a match', () => {
@@ -255,3 +257,11 @@ if (fs.existsSync(imageAssets)) {
 } else {
   test('real image contracts require pinned LibreChat image', { skip:'Run in pinned LibreChat image for mandatory native bundle tests' },()=>{});
 }
+
+test('injected JSON literals cannot close a script or end a line', () => {
+  const { jsLiteral } = require('../scripts/apply-settings-visibility');
+  const value = { a: '</script><!--', b: 'x\u2028y\u2029z', c: true };
+  const literal = jsLiteral(value);
+  assert.doesNotMatch(literal, /[<>\/\u2028\u2029]/);
+  assert.deepEqual(JSON.parse(vm.runInNewContext(`JSON.stringify(${literal})`)), value);
+});

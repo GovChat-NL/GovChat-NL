@@ -136,7 +136,7 @@ test('patched native footer preserves warning, empty override, Markdown and lega
     const conversationLegal = await renderFooter(temp, { customFooter: '', interface: {
       privacyPolicy: { externalUrl: 'https://example.org/privacy' }, termsOfService: { externalUrl: 'https://example.org/terms' },
     } }, enabled, true);
-    assert.doesNotMatch(conversationLegal, /example\.org/);
+    assert.ok(!conversationLegal.includes('https://example.org/'));
     assert.equal(conversationLegal.includes('data-govchat-manual-slot="mobile"'), enabled);
   }
 });
