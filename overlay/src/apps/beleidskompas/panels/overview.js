@@ -10,6 +10,7 @@ import { requireElement } from "../../../shared/dom.js";
 import { listBeleidskompasCases, starCase } from "../beleidskompas-api.js";
 import { formatRelativeCaseDate } from "../format/dates.js";
 import { substepStatus } from "../format/progress.js";
+import { openStepInfo } from "../popups.js";
 
 // How many cases without a star start with their progress showing.
 const OPEN_WITHOUT_STAR = 5;
@@ -28,8 +29,13 @@ export function setupOverview(store, { versionId, resumeConversation }) {
   // The closed rows the user opened by hand, by case.
   const opened = new Set();
 
-  // The names of the steps stand once, above the blocks of the cases.
-  requireElement("gc-bk-case-columns").innerHTML = steps.map((step) => `<span title="${escapeAttr(step.title)}">${escapeHTML(`${step.nr}. ${step.title}`)}</span>`).join("");
+  // The names of the steps stand once, above the blocks of the cases. A click on a name opens the explanation of that step.
+  const columnsEl = requireElement("gc-bk-case-columns");
+  columnsEl.innerHTML = steps.map((step, idx) => `<button type="button" data-step-info="${idx}" title="Toelichting bij deze stap">${escapeHTML(`${step.nr}. ${step.title}`)}</button>`).join("");
+  columnsEl.addEventListener("click", (e) => {
+    const name = e.target.closest("[data-step-info]");
+    if (name) openStepInfo(steps[Number(name.dataset.stepInfo)]);
+  });
 
   /** The blocks of a case: per step a group with a block for every
    *  substep. A case that started on another template version has other
