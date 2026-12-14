@@ -8,11 +8,46 @@ memory:
   disabled: true
 
 interface:
-  modelSelect: true
+  # Uit: de kiezer toont alleen de modelSpecs hieronder (Luna/Terra/Sol), niet de
+  # technische endpoints, "My Agents" of Beleidskompas (apps lopen via de orkestrator).
+  # Zet op true om die terug te halen.
+  modelSelect: false
   parameters: true
   agents: true
   contextUsage: false
   contextCost: false
+
+# Modelkeuze voor de orkestrator. Elke spec wijst naar hetzelfde endpoint; de
+# bridge (bridge/models.json) stuurt de keuze als ?model=<naam> naar n8n, waar
+# N8N_ORCHESTRATOR_MODEL_<NAAM> bepaalt welk LiteLLM-model wordt gebruikt.
+modelSpecs:
+  prioritize: true
+  list:
+    - name: luna
+      label: Luna
+      description: "Snel en zuinig. Geschikt voor de meeste vragen."
+      default: true
+      order: 1
+      iconURL: "/assets/logo.svg"
+      preset:
+        endpoint: govchat-orchestrator
+        model: luna
+    - name: terra
+      label: Terra
+      description: "Gebalanceerd. Voor langere teksten en meer samenhang."
+      order: 2
+      iconURL: "/assets/logo.svg"
+      preset:
+        endpoint: govchat-orchestrator
+        model: terra
+    - name: sol
+      label: Sol
+      description: "Het krachtigst. Voor complexe analyses; iets trager."
+      order: 3
+      iconURL: "/assets/logo.svg"
+      preset:
+        endpoint: govchat-orchestrator
+        model: sol
 
 endpoints:
   custom:
@@ -24,6 +59,9 @@ endpoints:
       iconURL: "/assets/logo.svg"
       models:
         default:
+          - luna
+          - terra
+          - sol
           - govchat-orchestrator
         fetch: true
       headers:

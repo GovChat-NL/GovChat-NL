@@ -25,6 +25,11 @@ const server = http.createServer(async (req, res) => {
       res.setHeader("content-type", "application/json");
       res.end(JSON.stringify({ prompt: "Synthetic document smoke prompt", source: "default" })); return;
     }
+    if (req.url.startsWith("/api/internal/orchestrator/models?")) {
+      assert.equal(req.headers.authorization, "Bearer synthetic-prompt-token");
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ slot: "luna", litellm_model: "synthetic-model" })); return;
+    }
     if (req.url === "/tika") {
       assert.equal(req.method, "PUT"); assert.deepEqual(body, bytes);
       res.end("13"); return;
