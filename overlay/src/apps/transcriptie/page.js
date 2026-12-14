@@ -3,10 +3,10 @@ import { api, errorMessage } from "./api.js";
 import { Outbox } from "./outbox.js";
 import { Recorder, listMicrophones, meetingCaptureSupported, wakeLockSupported } from "./recorder.js";
 import { renderMarkdown, escapeHtml } from "./markdown.js";
-import { storeTranscriptHandoff } from "../../shared/transcript-handoff.js?v=20261210-5";
+import { storeTranscriptHandoff } from "../../shared/transcript-handoff.js?v=20261214-1";
 
 const $ = id => document.getElementById(id);
-const WORKLET_URL = "/govchat-overlay/src/apps/transcriptie/worklet.js?v=20261210-5";
+const WORKLET_URL = "/govchat-overlay/src/apps/transcriptie/worklet.js?v=20261214-1";
 const ACTIVE_KEY = "gc-tr-active";
 const LANG_LABELS = { nl: "Nederlands", en: "Engels", de: "Duits", fr: "Frans", es: "Spaans", it: "Italiaans", pl: "Pools", tr: "Turks", ar: "Arabisch", uk: "Oekraïens", auto: "Automatisch" };
 const MARK_LABELS = { besluit: "✓ Besluit", actie: "→ Actiepunt", belangrijk: "★ Belangrijk" };
@@ -53,8 +53,26 @@ $("theme").addEventListener("click", () => {
 });
 
 // ── navigation ──────────────────────────────────────────────────────
-function setSidebar(open) { $("sidebar").classList.toggle("open", open); $("nav-toggle").setAttribute("aria-expanded", String(open)); }
-$("nav-toggle").addEventListener("click", () => setSidebar(!$("sidebar").classList.contains("open")));
+// Sidebar: a drawer on narrow screens; on desktop it can be collapsed and
+// the choice is remembered (same behaviour as the Versimpelaar).
+const narrow = window.matchMedia("(max-width: 860px)");
+function sidebarState() {
+  const open = narrow.matches ? $("sidebar").classList.contains("open") : !document.body.classList.contains("sidebar-collapsed");
+  $("nav-toggle").setAttribute("aria-expanded", String(open));
+  $("nav-toggle").setAttribute("aria-label", open ? "Historie verbergen" : "Historie tonen");
+  $("nav-toggle").title = open ? "Zijbalk inklappen" : "Zijbalk uitklappen";
+}
+function setSidebar(open) { $("sidebar").classList.toggle("open", open); sidebarState(); }
+function setCollapsed(collapsed) {
+  document.body.classList.toggle("sidebar-collapsed", collapsed);
+  try { collapsed ? localStorage.setItem("transcriptie-sidebar", "collapsed") : localStorage.removeItem("transcriptie-sidebar"); } catch { /* optional preference */ }
+  sidebarState();
+}
+try { document.body.classList.toggle("sidebar-collapsed", localStorage.getItem("transcriptie-sidebar") === "collapsed"); } catch { /* optional preference */ }
+sidebarState();
+narrow.addEventListener("change", () => setSidebar(false));
+$("nav-toggle").addEventListener("click", () => narrow.matches ? setSidebar(!$("sidebar").classList.contains("open")) : setCollapsed(!document.body.classList.contains("sidebar-collapsed")));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && narrow.matches && $("sidebar").classList.contains("open")) { setSidebar(false); $("nav-toggle").focus(); } });
 $("new-btn").addEventListener("click", () => { setSidebar(false); showNew(); });
 $("help-btn").addEventListener("click", () => $("help-dialog").showModal());
 window.addEventListener("hashchange", route);

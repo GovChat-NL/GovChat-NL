@@ -49,6 +49,7 @@ label .muted { font-weight:400; }
 
 /* Layout */
 .shell { display:grid; grid-template-columns:300px minmax(0,1fr); min-height:calc(100vh - 60px); }
+@media (min-width: 861px) { body.sidebar-collapsed .shell { grid-template-columns:minmax(0,1fr); } body.sidebar-collapsed .sidebar { display:none; } }
 .sidebar { border-right:1px solid var(--line); background:var(--surface); padding:16px 12px; display:flex; flex-direction:column; gap:12px; position:sticky; top:60px; height:calc(100vh - 60px); overflow:auto; }
 .main { padding:28px clamp(16px,4vw,48px) 60px; max-width:1040px; width:100%; min-width:0; margin:0 auto; outline:none; }
 
