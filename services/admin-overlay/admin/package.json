@@ -11,9 +11,10 @@
     "cookie-parser": "^1.4.7",
     "docx": "^9.16.2",
     "express": "^4.21.0",
-    "fast-xml-parser": "^5.12.0",
+    "express-rate-limit": "^7.5.1",
+    "fast-xml-parser": "^5.12.1",
     "htmlparser2": "10.0.0",
-    "sharp": "^0.34.3",
-    "ws": "^8.18.3"
+    "sharp": "^0.35.6",
+    "ws": "^8.23.2"
   }
 }

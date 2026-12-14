@@ -75,6 +75,12 @@ te worden: de zoekworkflow kan ontbrekende context voor geselecteerde stukken op
 - De titel vindt alleen kandidaten; de document-UUID moet exact overeenkomen.
 - Rapport-itemrelaties geven een `Reports/Document`-preview; agendarelatiegegevens
   geven een `Agenda/Document`-preview. Een rapportcategorie is geen rapport-item.
+- iBabs bewaart een stuk bij een agendapunt en hetzelfde stuk in een rapportlijst
+  (zoals Ingekomen stukken) als twee documenten met verschillende ID's. Heeft het
+  exacte document alleen agendarelaties, dan krijgt de `Reports/Document`-preview
+  van de rapportkopie voorrang, mits er precies één ander resultaat is met dezelfde
+  titel en extensie en een rapportrelatie. Zo niet, dan blijft de agendapreview staan.
+  De zoekstap probeert dit ook voor al opgeslagen agendalinks; herindexeren is niet nodig.
 - Meerdere bewezen parentrelaties mogen één deterministisch gekozen preview geven;
   dubbele documentidentiteiten, verkeerde UUID's of afgekapt gevonden identiteiten niet.
 - De geconfigureerde bron krijgt previewlinks in `public_url` en `original_url`;
@@ -111,6 +117,9 @@ opdracht leest het gekozen portaal; de tweede is een dry-run. Indexmetadata moet
 bij dezelfde adapter, bron en portaal horen. Alleen exacte UUID-joins met een
 volledige index mogen wijzigingen voorstellen. Er worden geen tekst of vectoren
 opgehaald en geen embeddings, bronrecords of collectiealiassen gewijzigd.
+Een opgeslagen `Agenda/Document`-link wordt alleen vervangen als de index voor dat
+document een rapportweergave bewijst (ook via de unieke rapportkopie met dezelfde
+titel en extensie). Dit is de route als de zoekworkflow het portaal niet kan bereiken.
 
 Na controle door de beheerder kan dezelfde tweede opdracht expliciet worden
 toegepast met `--apply --backup /private/new-preview-backup.sqlite`.

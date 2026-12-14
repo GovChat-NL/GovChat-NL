@@ -145,6 +145,9 @@ defaults, migratie van lokale overrides en de bijbehorende tests.
 - [LibreChat-overrides](docs/OVERRIDES.md)
 - [Nederlandse LibreChat-vertalingen](docs/TRANSLATIONS.md)
 - [Bijdragen aan agents en workflows](agents/CONTRIBUTING.md)
+- [Werkregels voor bijdragers en AI-assistenten](AGENTS.md)
+- [Kwaliteit en beveiliging van de repository](docs/kwaliteit-en-beveiliging.md)
+- [Een kwetsbaarheid melden](SECURITY.md)
 - [Bridge voor n8n](https://github.com/GovChat-NL/n8n-openai-bridge)
 
 De oude OpenWebUI-installatie staat in [GovChat-NL-legacy](https://github.com/GovChat-NL/GovChat-NL-legacy). Gesprekken, accounts en configuratie uit die installatie worden niet automatisch naar LibreChat overgezet.
@@ -153,3 +156,14 @@ De oude OpenWebUI-installatie staat in [GovChat-NL-legacy](https://github.com/Go
 De publieke orkestratornaam is configureerbaar via N8N_ORCHESTRATOR_DISPLAY_NAME en GovChat Admin → Orchestrator.
 Adminoverride gaat vóór omgeving en generieke standaard; reset verwijdert de override. Dit verandert geen model-ID of masterprompt.
 Zie [naambeheer en veilige uitrol](docs/orchestrator-display-name.md).
+
+Gebruikers kiezen in de chat tussen **Luna**, **Terra** en **Sol** (elk een LiteLLM-model achter dezelfde orkestrator).
+Beheer via GovChat Admin → Orchestrator → Modelkeuze, met `GOVCHAT_MODEL_*` en `N8N_ORCHESTRATOR_MODEL_*` als standaard.
+Zie [modelkeuze](docs/orchestrator-model-choice.md).
+
+# Spraak-naar-tekst
+
+De microfoonknop in de chat herkent standaard **Nederlands** (`nl-NL`). Kies een andere standaardtaal via
+`GOVCHAT_STT_DEFAULT_LANGUAGE` of GovChat Admin → Dashboard → Spraak-naar-tekst; het adminpaneel gaat voor.
+Een taal die een gebruiker zelf kiest in de spraakinstellingen blijft gelden.
+Zie [standaardtaal voor spraak-naar-tekst](docs/speech-to-text-language.md).

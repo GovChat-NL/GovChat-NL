@@ -150,8 +150,17 @@ class SafeRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Credentialed internal calls never follow redirects (no key forwarding)."""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class Http:
     def __init__(self):
+        # Optional internal Qdrant API key, sent only to OBV_QDRANT_URL; never logged.
+        self.qdrant_base = os.getenv('OBV_QDRANT_URL', 'http://qdrant:6333').rstrip('/') + '/'
+        self.qdrant_key = os.getenv('OBV_QDRANT_API_KEY', '').strip()
         self.last_api = 0
         self.api_lock = threading.Lock()
         self.api_not_before = 0
@@ -199,7 +208,11 @@ class Http:
         if isinstance(data, dict):
             data = json.dumps(data, ensure_ascii=False, allow_nan=False).encode()
             hdr['Content-Type'] = 'application/json'
-        opener = urllib.request.build_opener(SafeRedirect(self.pace_download)) if attachment else urllib.request.build_opener()
+        qdrant = not attachment and url.startswith(self.qdrant_base)
+        if qdrant and self.qdrant_key:
+            hdr['api-key'] = self.qdrant_key
+        opener = (urllib.request.build_opener(SafeRedirect(self.pace_download)) if attachment
+                  else urllib.request.build_opener(NoRedirect()) if qdrant else urllib.request.build_opener())
         for attempt in range(self.attempts):
             source = url.startswith(API + '/')
             # Serialize actual source starts (and response reads), not just slot
@@ -801,7 +814,9 @@ class Worker:
         title = detail.get('title') or p.get('name') or record['entity_id']
         links = public_links(record['entity_id'], reference, p.get('original_url'), p.get('public_url'), config=self.preview_config)
         preview_context = None
-        if not links['public_url'] and self.preview_config.enabled:
+        # An agenda viewer is usable, but the report viewer is preferred when the portal has one.
+        agenda_fallback = dict(links) if '/agenda/document/' in (links['public_url'] or '').lower() else None
+        if (not links['public_url'] or agenda_fallback) and self.preview_config.enabled:
             from preview_links import document_uuid, preview_url, matches_source
             links['preview_status'] = 'lookup_failed'
             try:
@@ -815,6 +830,8 @@ class Worker:
                         links['preview_status'] = 'unresolved' if status == 'unresolved' else 'lookup_failed'
             except Exception:
                 preview_context = None
+            if agenda_fallback and '/reports/document/' not in (links['public_url'] or '').lower():
+                links, preview_context = agenda_fallback, None
         # Resolve before embeddings/upsert; source payload/reference stays exact.
         vector, stats = self.timed('embedding', self.embed, text, title, run['model'])
         payload = {
@@ -947,6 +964,7 @@ class Worker:
         if (not 1 <= page_size <= 100 or not 1 <= max_documents <= 10000 or not 1 <= max_pages <= 2000
                 or not 1 <= inventory_seconds <= 3600 or not 1 <= processing_seconds <= 21600):
             raise IngestError('invalid_execution_bounds')
+        process_during_inventory = bounded_setting('OBV_PROCESS_DURING_INVENTORY', 1, 0, 1)
         start = time.perf_counter()
         self.execution_started, self.execution_workers, self.execution_processed = start, workers, 0
         self.execution_peak = 0
@@ -977,13 +995,33 @@ class Worker:
         # budget. Unchanged records require no detail/download/embedding calls.
         inventory_deadline = time.monotonic() + inventory_seconds
         self.http.deadline = inventory_deadline
+        inventory_error = None
         while not run['snapshot_complete'] and fetched < max_pages and time.monotonic() < inventory_deadline:
-            self.page(run, page_size)
+            try:
+                self.page(run, page_size)
+            except IngestError as error:
+                # page() already recorded last_error/rejected_pages without
+                # advancing the cursor. A rejected page (content/pagination
+                # validation) must not also block documents admitted earlier:
+                # process the bounded queue, then re-raise this error.
+                # Transport/rate-limit failures still stop immediately.
+                if not process_during_inventory or error.stage != 'pagination':
+                    raise
+                inventory_error = error
+                break
             fetched += 1
             run = self.run_info(run_id)
-        if not run['snapshot_complete']:
+        if inventory_error:
+            self.execution_stop = ('inventory', 'page_error')
+        elif not run['snapshot_complete']:
             self.execution_stop = ('inventory', 'page_budget' if fetched >= max_pages else 'time_budget')
-        if run['refresh_phase'] == 'inventory':
+        # A full refresh inventory spans several nights. Documents it already
+        # admitted (new/changed/deleted_source) and earlier retry work are
+        # independent of the remaining pages, so process them now instead of
+        # starving the queue until the terminal parent page. Generation
+        # completion below still requires the inventory to have finished.
+        # OBV_PROCESS_DURING_INVENTORY=0 restores the inventory-only behaviour.
+        if run['refresh_phase'] == 'inventory' and not process_during_inventory:
             result = self.status(run_id)
             result.update({'session_pages': fetched, 'session_processed': 0, 'performance': self.performance_snapshot()})
             return result
@@ -1045,7 +1083,9 @@ class Worker:
         result = self.status(run_id)
         if submitted >= max_documents and not self.execution_stop and any(result['runs'][0]['counts'].get(s, 0) for s in ('pending', 'processing', 'retry')):
             self.execution_stop = ('processing', 'document_budget')
-        if run['generation'] and not any(result['runs'][0]['counts'].get(s, 0) for s in ('pending', 'processing', 'retry')):
+        run = self.run_info(run_id)
+        if (run['generation'] and run['refresh_phase'] == 'apply'
+                and not any(result['runs'][0]['counts'].get(s, 0) for s in ('pending', 'processing', 'retry'))):
             with self.db:
                 self.db.execute("UPDATE runs SET refresh_phase='complete' WHERE id=?", (run_id,))
             result = self.status(run_id)
@@ -1053,6 +1093,10 @@ class Worker:
         result.update({'session_processed': processed, 'session_pages': fetched,
                        'performance': {'workers': workers, 'peak_inflight': peak, 'elapsed_seconds': elapsed,
                                        'documents_per_second': processed / elapsed, 'stages': self.metrics}})
+        if inventory_error:
+            # Outcomes above are durably persisted; the run still reports the
+            # rejected source page instead of a clean session.
+            raise inventory_error
         return result
 
     def retry(self, run_id, entity_id=None):
@@ -1103,7 +1147,11 @@ class Worker:
         count = self.http.json(url + '/count', 'POST', {'exact': True,
                               'filter': {'must': [{'key': 'ingest_run_id', 'match': {'value': run_id}}]}})
         actual = count.get('result', {}).get('count')
-        expected = self.db.execute("SELECT count(*) FROM documents WHERE run_id=? AND status='indexed'", (run_id,)).fetchone()[0]
+        indexed = self.db.execute("SELECT count(*) FROM documents WHERE run_id=? AND status='indexed'", (run_id,)).fetchone()[0]
+        # Compare with every checkpoint that owns a point (has_vector), not only
+        # 'indexed': during a refresh, queued documents retain their previous
+        # vector until reprocessed, and deletes clear has_vector on acknowledgement.
+        expected = self.db.execute('SELECT count(*) FROM documents WHERE run_id=? AND has_vector=1', (run_id,)).fetchone()[0]
         if actual != expected:
             raise IngestError('qdrant_and_checkpoint_count_mismatch', 'verification')
         jobs = self.db.execute("SELECT entity_id,record FROM documents WHERE run_id=? AND status='indexed' ORDER BY entity_id LIMIT ?",
@@ -1129,7 +1177,7 @@ class Worker:
                             'methods': [e['method'] for e in p['extraction']], 'chunks': p['chunk_count'],
                             'dimensions': len(v), 'metadata_exact': True})
         result = {'run_id': run_id, 'collection': run['collection'], 'qdrant_count': actual,
-                  'checkpoint_indexed': expected, 'samples': samples}
+                  'checkpoint_indexed': indexed, 'checkpoint_vectors': expected, 'samples': samples}
         if query:
             vector, _ = self.embed(query, 'Verification query', run['model'])
             hits = self.http.json(url + '/query', 'POST', {'query': vector, 'limit': 5, 'with_payload': ['source_id', 'title']})

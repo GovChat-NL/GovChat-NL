@@ -39,9 +39,12 @@ function limburgPublicLinks(payload, config = { adapter: 'none' }) {
       && context.source_key === config.source_key && validUuid(context.document_id)
       && context.document_id.toLowerCase() === documentId && validUuid(context.context_id)
       && ['report', 'agenda'].includes(context.kind)
-      && (context.agenda_item_id == null || validUuid(context.agenda_item_id))) {
+      && (context.agenda_item_id == null || validUuid(context.agenda_item_id))
+      && (context.viewer_document_id == null || (context.kind === 'report' && validUuid(context.viewer_document_id)))) {
+    // iBabs gives the report copy of an agenda document its own document ID.
+    const viewerId = context.viewer_document_id ? context.viewer_document_id.toLowerCase() : documentId;
     publicUrl = base + '/' + (context.kind === 'report' ? 'Reports' : 'Agenda') + '/Document/'
-      + context.context_id.toLowerCase() + '?documentId=' + documentId;
+      + context.context_id.toLowerCase() + '?documentId=' + viewerId;
     if (context.kind === 'agenda' && context.agenda_item_id) publicUrl += '&agendaItemId=' + context.agenda_item_id.toLowerCase();
   }
   if (!publicUrl) {

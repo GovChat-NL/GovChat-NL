@@ -1,0 +1,100 @@
+# Include AFTER the Tika overlay. No host ports; LibreChat remains the auth boundary.
+# Explicitly set image digests and provider credentials before deployment.
+services:
+  librechat:
+    environment:
+      RAG_API_URL: http://projects-rag-router:8000
+      GOVCHAT_PROJECT_RAG_ENABLED: "true"
+    depends_on:
+      projects-rag-router:
+        condition: service_healthy
+    volumes:
+      - ./scripts/librechat-tika-upload-preload.js:/app/govchat-overlay/librechat-tika-upload-preload.js:ro
+  projects-pgvector:
+    image: ${PROJECTS_PGVECTOR_IMAGE:?Set reviewed pgvector image digest}
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: librechat_projects
+      POSTGRES_USER: librechat_projects
+      POSTGRES_PASSWORD: ${PROJECTS_POSTGRES_PASSWORD:?Set dedicated projects DB password}
+    volumes:
+      - projects-pgvector-data:/var/lib/postgresql/data
+    networks: [projects-rag-data]
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 128
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U librechat_projects -d librechat_projects"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  projects-rag-api:
+    image: ${PROJECTS_RAG_IMAGE:?Set reviewed native RAG image digest}
+    restart: unless-stopped
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Use LibreChat signing key}
+      DB_HOST: projects-pgvector
+      DB_PORT: "5432"
+      POSTGRES_DB: librechat_projects
+      POSTGRES_USER: librechat_projects
+      POSTGRES_PASSWORD: ${PROJECTS_POSTGRES_PASSWORD:?Set dedicated projects DB password}
+      COLLECTION_NAME: librechat_projects
+      VECTOR_DB_TYPE: pgvector
+      RAG_UPLOAD_DIR: /uploads
+      EMBEDDINGS_PROVIDER: openai
+      EMBEDDINGS_MODEL: ${PROJECTS_EMBEDDINGS_MODEL:?Set an existing embedding deployment}
+      RAG_OPENAI_BASEURL: ${PROJECTS_EMBEDDINGS_BASEURL:?Set embedding gateway v1 URL}
+      RAG_OPENAI_API_KEY: ${PROJECTS_EMBEDDINGS_API_KEY:?Set embedding gateway credential}
+      RAG_CHECK_EMBEDDING_CTX_LENGTH: "false"
+      CHUNK_SIZE: "1500"
+      CHUNK_OVERLAP: "100"
+      PARALLEL_EXECUTION: "1"
+      EMBEDDING_BATCH_SIZE: "16"
+      EMBEDDING_MAX_QUEUE_SIZE: "1"
+      DEBUG_RAG_API: "false"
+      SCARF_NO_ANALYTICS: "true"
+    volumes:
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/uploads:/uploads
+    networks: [librechat-net, projects-rag-data]
+    mem_limit: 1536m
+    cpus: 1
+    pids_limit: 128
+    depends_on:
+      projects-pgvector:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=8)"]
+      interval: 15s
+      timeout: 10s
+      retries: 12
+      start_period: 60s
+  projects-rag-router:
+    image: ${PROJECTS_ROUTER_IMAGE:-nginx:1.28-alpine}
+    restart: unless-stopped
+    user: "101:101"
+    entrypoint: [nginx, -g, "daemon off;"]
+    volumes:
+      - ./services/projects-rag-router/nginx.conf:/etc/nginx/nginx.conf:ro
+    networks: [librechat-net]
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=33554432,uid=101,gid=101,mode=700"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 64m
+    cpus: 0.25
+    pids_limit: 32
+    depends_on:
+      projects-rag-api:
+        condition: service_healthy
+      document-extractor:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8000/health]
+      interval: 15s
+      timeout: 10s
+      retries: 6
+networks:
+  projects-rag-data:
+    internal: true
+volumes:
+  projects-pgvector-data:

@@ -3,6 +3,7 @@ import contextlib
 import datetime as dt
 import importlib.util
 import json
+import os
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -395,7 +396,9 @@ class ObservationTests(unittest.TestCase):
     def test_performance_survives_inventory_only_and_coordinator_error(self):
         with self.worker.db:
             self.worker.db.execute("UPDATE runs SET refresh_phase='inventory' WHERE id='test'")
-        with patch.object(self.worker, 'page', return_value=None):
+        # Inventory-only path (kill switch); pending fixture work stays queued.
+        with patch.object(self.worker, 'page', return_value=None), \
+                patch.dict(os.environ, {'OBV_PROCESS_DURING_INVENTORY': '0'}):
             result = self.worker.execute('test', 1, 1)
         self.assertEqual(result['session_processed'], 0)
         self.assertEqual(result['performance']['workers'], 2)
