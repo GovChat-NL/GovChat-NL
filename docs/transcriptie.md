@@ -10,7 +10,8 @@ Dit document is voor ontwikkelaars en beheerders. De gebruikersuitleg staat in d
 |---|---|
 | Live opname | Microfoon (laptop en telefoon) of **Online vergadering**: tabblad- of schermgeluid (Teams, Zoom, Webex in de browser) gemengd met de eigen microfoon. |
 | Upload | mp3, m4a, wav, mp4, webm, ogg en meer; tot 1 GB en 8 uur (instelbaar). De server knipt met ffmpeg in stukken. |
-| Live tekst | Elk fragment (ca. 20 s, geknipt op stiltes) verschijnt zodra het is uitgeschreven. |
+| Live tekst | Elk fragment wordt bij de eerste stilte na minimaal 4 s afgesloten (instelbaar) en verschijnt zodra het is uitgeschreven. Standaard staat de nieuwste tekst bovenaan; de volgorde is om te zetten en wordt onthouden. |
+| Opname voortzetten | Een afgeronde transcriptie kan verder worden opgenomen. De nieuwe tekst komt na de bestaande tekst, met een regel "Opname voortgezet". Uitwerkingen tonen dan **Bijwerken**. |
 | Markeren | Tijdens de opname: Besluit, Actiepunt, Belangrijk, met optionele notitie. Uitwerkingen gebruiken de markeringen. |
 | Uitwerkingen | Notulen, actielijst, besluitenlijst, samenvatting, kernpunten en eigen sjablonen. Lange vergaderingen gaan via map-reduce. |
 | Vraag het | Vragen stellen over één vergadering. |
@@ -99,6 +100,7 @@ De pagina `/transcriptie/` heeft een Content-Security-Policy (alleen eigen scrip
 | `PATCH /sessions/:id` | Titel, context, sprekers, segmenten, markeringen |
 | `PUT /sessions/:id/chunks/:idx` | Audiofragment (raw, max. 4 MB), headers `x-start-ms` en `x-duration-ms` |
 | `POST /sessions/:id/finish` | Opname afsluiten |
+| `POST /sessions/:id/resume` | Afgeronde sessie verder opnemen; geeft `offsetMs` en `nextIndex` terug voor de nieuwe fragmenten |
 | `POST /sessions/:id/retry` | Mislukte fragmenten opnieuw |
 | `POST /sessions/:id/upload` | Gestreamde upload, header `x-filename` |
 | `POST /sessions/:id/outputs/:kind` | Uitwerking maken (`notulen`, `actielijst`, `vraag`, `vertaal_<bron>_<taal>`, …) |
@@ -152,10 +154,13 @@ Beperkingen: iOS stopt de microfoon bij vergrendelen altijd; dat kan een webapp 
 | `TRANSCRIPTIE_RETENTION_DAYS_MAX` | `365` | Maximum dat een gebruiker mag kiezen |
 | `TRANSCRIPTIE_MAX_UPLOAD_BYTES` | 1 GB | Maximale upload |
 | `TRANSCRIPTIE_MAX_DURATION_MS` | 8 uur | Maximale opnameduur |
+| `TRANSCRIPTIE_CHUNK_MIN_MS` | 4000 | Live opname: een fragment wordt bij de eerste stilte afgesloten zodra het minimaal zo lang is (2000 tot 20000) |
+| `TRANSCRIPTIE_CHUNK_PAUSE_MS` | 350 | Zo lang moet het stil zijn om als pauze te tellen (150 tot 2000) |
 | `TRANSCRIPTIE_LITELLM_URL` / `_API_KEY` | LiteLLM | Valt terug op `LITELLM_URL` en `LITELLM_API_KEY` |
 
 ## Beheer en productie
 
+- In GovChat Admin → Transcriptie stel je de bewaartermijn, de standaardtaal, de sjablonen en het knippen bij stilte in. Wat daar is opgeslagen, gaat voor de waarden uit `.env`. Korter knippen laat de tekst sneller verschijnen, maar geeft meer verzoeken aan de spraakserver.
 - Geef de app een eigen LiteLLM virtual key (`TRANSCRIPTIE_LITELLM_API_KEY`) met alleen het STT- en het chatmodel en een budget. Zonder eigen sleutel valt de app terug op `LITELLM_API_KEY`, vaak de master key.
 - nginx begrenst `/govchat-api/` op 15 verzoeken per seconde per IP. Komen alle medewerkers via één NAT of proxy binnen, controleer dan of `real_ip` goed staat, anders delen ze die grens.
 - Een verwijderd LibreChat-account heeft geen toegang meer, maar zijn transcripties blijven staan tot de bewaartermijn verloopt.

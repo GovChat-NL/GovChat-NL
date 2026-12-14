@@ -61,6 +61,7 @@ function registerTranscriptieRoutes(app, { service, resolveUser, resolveProfile,
     ok: true,
     user: { id: req.librechatUser.id, name: req.librechatUser.name || req.librechatUser.username || '' },
     settings: service.userSettings(user(req)),
+    chunking: (({ chunkMinMs, chunkPauseMs }) => ({ minMs: chunkMinMs, pauseMs: chunkPauseMs }))(service.adminSettings()),
     limits: { maxUploadBytes: service.config.maxUploadBytes, maxChunkBytes: service.config.maxChunkBytes, maxDurationMs: service.config.maxDurationMs },
     exportFormats: Object.keys(FORMATS),
     stt: service.sttState(),
@@ -93,6 +94,7 @@ function registerTranscriptieRoutes(app, { service, resolveUser, resolveProfile,
     res.status(chunk.duplicate ? 200 : 202).json({ ok: true, chunk });
   }));
   router.post('/sessions/:id/finish', ...json, route((req, res) => res.json({ ok: true, session: service.finish(user(req), req.params.id, req.body) })));
+  router.post('/sessions/:id/resume', route((req, res) => res.json({ ok: true, ...service.resume(user(req), req.params.id) })));
   router.post('/sessions/:id/retry', route((req, res) => res.json({ ok: true, ...service.retryFailed(user(req), req.params.id) })));
   router.post('/sessions/:id/upload', route(async (req, res) => {
     const session = await service.receiveUpload(user(req), req.params.id, req, { filename: req.get('x-filename'), contentLength: req.get('content-length') });

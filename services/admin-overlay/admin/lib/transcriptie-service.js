@@ -94,6 +94,9 @@ function pickJob(queue, running, { uploadSlots = Infinity } = {}) {
   return best < 0 ? null : queue.splice(best, 1)[0];
 }
 
+const CHUNK_MIN_RANGE = [2000, 20000];
+const CHUNK_PAUSE_RANGE = [150, 2000];
+
 function createTranscriptieService(options = {}) {
   const config = {
     enabled: options.enabled !== false,
@@ -109,6 +112,10 @@ function createTranscriptieService(options = {}) {
     // Fallbacks; the admin settings file (see adminSettings) overrides them.
     retentionDays: clampInt(options.retentionDays, 1, 3650, 30),
     retentionDaysMax: clampInt(options.retentionDaysMax, 1, 3650, 365),
+    // Live recording is cut into fragments at a pause once a fragment is at
+    // least chunkMinMs long; a pause is chunkPauseMs of silence.
+    chunkMinMs: clampInt(options.chunkMinMs, CHUNK_MIN_RANGE[0], CHUNK_MIN_RANGE[1], 4000),
+    chunkPauseMs: clampInt(options.chunkPauseMs, CHUNK_PAUSE_RANGE[0], CHUNK_PAUSE_RANGE[1], 350),
     // Audio is never kept: it is deleted as soon as a chunk is transcribed.
     // Audio of a chunk that failed is kept this long so it can be retried.
     failedAudioHours: clampInt(options.failedAudioHours, 1, 24 * 7, 24),
@@ -120,7 +127,7 @@ function createTranscriptieService(options = {}) {
     // Quota per user, so one account cannot fill the disk or run up costs.
     maxActiveUploadsPerUser: clampInt(options.maxActiveUploadsPerUser, 1, 10, 2),
     maxQueuedChunksPerUser: clampInt(options.maxQueuedChunksPerUser, 20, 5000, 300),
-    maxChunksPerSession: clampInt(options.maxChunksPerSession, 100, 20000, 4000),
+    maxChunksPerSession: clampInt(options.maxChunksPerSession, 100, 20000, 10000),
     dailyAudioMinutes: clampInt(options.dailyAudioMinutes, 10, 24 * 60 * 7, 12 * 60),
     dailyOutputs: clampInt(options.dailyOutputs, 10, 10000, 300),
     maxQueuedOutputsPerUser: clampInt(options.maxQueuedOutputsPerUser, 1, 100, 10),
@@ -223,6 +230,8 @@ function createTranscriptieService(options = {}) {
       retentionDaysDefault: Math.min(maxDays, clampInt(stored.retentionDaysDefault, 1, 3650, config.retentionDays)),
       retentionDaysMax: maxDays,
       defaultLanguage: LANGUAGES.has(stored.defaultLanguage) ? stored.defaultLanguage : 'nl',
+      chunkMinMs: clampInt(stored.chunkMinMs, CHUNK_MIN_RANGE[0], CHUNK_MIN_RANGE[1], config.chunkMinMs),
+      chunkPauseMs: clampInt(stored.chunkPauseMs, CHUNK_PAUSE_RANGE[0], CHUNK_PAUSE_RANGE[1], config.chunkPauseMs),
       templates,
     };
   }
@@ -232,6 +241,8 @@ function createTranscriptieService(options = {}) {
       retentionDaysDefault: clampInt(body.retentionDaysDefault, 1, 3650, current.retentionDaysDefault),
       retentionDaysMax: clampInt(body.retentionDaysMax, 1, 3650, current.retentionDaysMax),
       defaultLanguage: LANGUAGES.has(body.defaultLanguage) ? body.defaultLanguage : current.defaultLanguage,
+      chunkMinMs: clampInt(body.chunkMinMs, CHUNK_MIN_RANGE[0], CHUNK_MIN_RANGE[1], current.chunkMinMs),
+      chunkPauseMs: clampInt(body.chunkPauseMs, CHUNK_PAUSE_RANGE[0], CHUNK_PAUSE_RANGE[1], current.chunkPauseMs),
       templates: (Array.isArray(body.templates) ? body.templates : []).slice(0, 30).map(t => sanitizeTemplate(t)).filter(Boolean),
     };
     if (next.retentionDaysDefault > next.retentionDaysMax) next.retentionDaysDefault = next.retentionDaysMax;
@@ -319,7 +330,7 @@ function createTranscriptieService(options = {}) {
       speakers: session.speakers || {},
       context: session.context || '',
       attendees: session.attendees || '', agenda: session.agenda || '', vocabulary: session.vocabulary || '', qa: session.qa || [],
-      gaps: session.gaps || [], markers: session.markers || [], access: 'owner',
+      gaps: session.gaps || [], markers: session.markers || [], resumes: session.resumes || [], access: 'owner',
       shares: session.shares ? { public: Boolean(session.shares.public), scope: session.shares.scope || 'all', users: session.shares.users || [] } : { public: false, scope: 'all', users: [] },
       outputs: session.outputs || {},
       chunkList: Object.entries(session.chunks || {}).map(([idx, c]) => ({ idx: Number(idx), status: c.status, startMs: c.startMs, durationMs: c.durationMs, attempts: c.attempts, error: c.error || '' })).sort((a, b) => a.idx - b.idx),
@@ -609,7 +620,7 @@ function createTranscriptieService(options = {}) {
     const existing = s.chunks[index];
     // Idempotent: a retried upload of a chunk we already have is fine.
     if (existing && existing.status !== 'failed') return { idx: index, status: existing.status, duplicate: true };
-    if (s.source === 'upload') throw new ApiError(409, 'INVALID_INPUT', 'Deze sessie verwerkt een upload');
+    if (s.upload && ['receiving', 'splitting'].includes(s.upload.status)) throw new ApiError(409, 'INVALID_INPUT', 'Deze sessie verwerkt een upload');
     if (index >= config.maxChunksPerSession || (!existing && Object.keys(s.chunks).length >= config.maxChunksPerSession)) throw new ApiError(413, 'TOO_LONG', 'Maximale opnameduur bereikt');
     // The length comes from the audio itself, never from a request header.
     const duration = Math.min(120000, wav.durationMs);
@@ -639,6 +650,21 @@ function createTranscriptieService(options = {}) {
     persist(user, s, { immediate: true });
     maybeAutoTitle(user, s);
     return full(s);
+  }
+  // Continues a finished session with a new live recording. The new audio
+  // follows the old on the timeline; chunk numbers carry on.
+  function resume(user, id) {
+    const s = load(user, id);
+    if (s.upload && ['receiving', 'splitting'].includes(s.upload.status)) throw new ApiError(409, 'INVALID_INPUT', 'Deze sessie verwerkt nog een upload');
+    const offsetMs = Math.ceil(Math.max(s.durationMs || 0, ...Object.values(s.chunks).map(c => (c.startMs || 0) + (c.durationMs || 0))) / 1000) * 1000;
+    if (offsetMs + 60000 > config.maxDurationMs) throw new ApiError(413, 'TOO_LONG', 'Maximale opnameduur bereikt');
+    const nextIndex = Object.keys(s.chunks).reduce((max, k) => Math.max(max, Number(k) + 1), 0);
+    if (nextIndex >= config.maxChunksPerSession) throw new ApiError(413, 'TOO_LONG', 'Maximale opnameduur bereikt');
+    s.resumes = [...(s.resumes || []), { atMs: offsetMs, at: now() }].slice(-50);
+    s.durationMs = offsetMs;
+    s.status = 'recording';
+    persist(user, s, { immediate: true });
+    return { offsetMs, nextIndex, session: full(s) };
   }
   function retryFailed(user, id) {
     const s = load(user, id);
@@ -1130,7 +1156,7 @@ function createTranscriptieService(options = {}) {
     config, start, stop, flush, onChange, queueState,
     sttState, warmup,
     list, create, get, patch, remove, setShares, getShared, listShared, canRead, audit, putChunk, finish, retryFailed, receiveUpload, requestOutput,
-    adminSettings, saveAdminSettings, userSettings, saveUserSettings, fullForExport: (user, id) => load(user, id),
+    resume, adminSettings, saveAdminSettings, userSettings, saveUserSettings, fullForExport: (user, id) => load(user, id),
     _internals: { applyResult, dedupeOverlap, isHallucination, load },
   };
 }

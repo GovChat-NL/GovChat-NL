@@ -4,11 +4,12 @@ import { api, errorMessage } from "./api.js";
 import { Outbox } from "./outbox.js";
 import { Recorder, listMicrophones, meetingCaptureSupported, wakeLockSupported } from "./recorder.js";
 import { renderMarkdown, escapeHtml } from "./markdown.js";
-import { storeTranscriptHandoff } from "../../shared/transcript-handoff.js?v=20261214-2";
+import { storeTranscriptHandoff } from "../../shared/transcript-handoff.js?v=20261214-3";
 
 const $ = id => document.getElementById(id);
-const WORKLET_URL = "/govchat-overlay/src/apps/transcriptie/worklet.js?v=20261214-2";
+const WORKLET_URL = "/govchat-overlay/src/apps/transcriptie/worklet.js?v=20261214-3";
 const ACTIVE_KEY = "gc-tr-active";
+const ORDER_KEY = "transcriptie-volgorde";
 const LANG_LABELS = { nl: "Nederlands", en: "Engels", de: "Duits", fr: "Frans", es: "Spaans", it: "Italiaans", pl: "Pools", tr: "Turks", ar: "Arabisch", uk: "Oekraïens", auto: "Automatisch" };
 const MARK_LABELS = { besluit: "✓ Besluit", actie: "→ Actiepunt", belangrijk: "★ Belangrijk" };
 const TRANSLATE_TO = { en: "Engels", de: "Duits", fr: "Frans", nl: "Nederlands", es: "Spaans", pl: "Pools", uk: "Oekraïens", ar: "Arabisch", tr: "Turks" };
@@ -20,6 +21,7 @@ const STATUS = {
 const state = {
   config: null, settings: null, sessions: [], current: null, currentId: "", tab: "transcript",
   rec: null, recSessionId: "", localGaps: [], localMarkers: [], pendingChunks: new Map(), editingOutput: "", follow: true, search: "",
+  newestFirst: localStorage.getItem(ORDER_KEY) !== "oud",
 };
 const outbox = new Outbox();
 
@@ -279,9 +281,13 @@ function recorderError(err) {
 }
 
 // ── recording ───────────────────────────────────────────────────────
+function chunkerOptions(extra = {}) {
+  const c = state.config?.chunking || {};
+  return { ...(c.minMs ? { minMs: c.minMs } : {}), ...(c.pauseMs ? { pauseMs: c.pauseMs } : {}), ...extra };
+}
 async function startRecording(src) {
   const meta = formMeta();
-  const rec = new Recorder({ source: src, deviceId: $("f-device").value, workletUrl: WORKLET_URL });
+  const rec = new Recorder({ source: src, deviceId: $("f-device").value, workletUrl: WORKLET_URL, chunker: chunkerOptions() });
   await rec.start(); // asks for permission first, so no empty session on refusal
   fillDevices();
   let session;
@@ -289,6 +295,37 @@ async function startRecording(src) {
     const deviceLabel = src === "meeting" ? "Vergadering + microfoon" : ($("f-device").selectedOptions[0]?.textContent || "Microfoon");
     ({ session } = await api.create({ ...meta, source: src, sourceLabel: deviceLabel }));
   } catch (e) { await rec.stop(); throw e; }
+  attachRecorder(rec, session);
+  $("f-title").value = ""; $("f-attendees").value = ""; $("f-agenda").value = "";
+  location.hash = `s=${session.id}`;
+  startMeter();
+  refreshHistory();
+}
+// Continues a finished transcription: a new recording whose text is added
+// after the existing text, on the same timeline.
+async function continueRecording() {
+  const s = state.current;
+  if (!s || state.rec || s.access === "viewer") return;
+  const src = s.source === "meeting" && meetingCaptureSupported() ? "meeting" : "mic";
+  const btn = $("continue-btn"); btn.disabled = true;
+  try {
+    const res = await api.resume(s.id);
+    // The chunker starts after the existing audio, so timestamps and
+    // fragment numbers carry on.
+    const rec = new Recorder({ source: src, deviceId: $("f-device").value, workletUrl: WORKLET_URL, chunker: chunkerOptions({ startIndex: res.nextIndex, startMs: res.offsetMs }) });
+    try { await rec.start(); } catch (e) { await api.finish(s.id, {}).catch(() => {}); loadCurrent(true); throw e; }
+    attachRecorder(rec, res.session);
+    state.current = { ...state.current, ...res.session };
+    startMeter();
+    renderSession(); renderRecorder();
+    refreshHistory();
+    toast("De opname gaat verder. De nieuwe tekst komt na de bestaande tekst.");
+  } catch (err) {
+    toast(recorderError(err), 6000);
+  } finally { btn.disabled = false; }
+}
+$("continue-btn").addEventListener("click", continueRecording);
+function attachRecorder(rec, session) {
   state.rec = rec; state.recSessionId = session.id; state.localGaps = []; state.localMarkers = []; state.pendingChunks = new Map();
   localStorage.setItem(ACTIVE_KEY, session.id);
   rec.addEventListener("chunk", ({ detail }) => {
@@ -299,7 +336,8 @@ async function startRecording(src) {
   });
   rec.addEventListener("gap", ({ detail }) => {
     state.localGaps.push(detail);
-    api.patch(session.id, { gaps: state.localGaps }).catch(() => {});
+    const known = state.current?.id === session.id ? (state.current.gaps || []) : (session.gaps || []);
+    api.patch(session.id, { gaps: [...known.filter(g => !state.localGaps.some(x => x.atMs === g.atMs)), ...state.localGaps] }).catch(() => {});
     toast(`Opname was ${fmtDuration(detail.durationMs)} onderbroken (${detail.reason}). Gaat weer verder.`, 6000);
   });
   rec.addEventListener("state", ({ detail }) => {
@@ -309,10 +347,6 @@ async function startRecording(src) {
   rec.addEventListener("wakelock", renderRecorder);
   rec.addEventListener("warning", ({ detail }) => { if (detail.code === "NO_MIC_IN_MEETING") toast("Je eigen microfoon kon niet worden toegevoegd. Alleen het vergadergeluid wordt opgenomen.", 6000); });
   rec.addEventListener("error", renderRecorder);
-  $("f-title").value = ""; $("f-attendees").value = ""; $("f-agenda").value = "";
-  location.hash = `s=${session.id}`;
-  startMeter();
-  refreshHistory();
 }
 
 async function finishRecording() {
@@ -503,6 +537,8 @@ function renderSession() {
   $("s-viewer").hidden = !viewer;
   if (viewer) $("s-viewer").textContent = `Gedeeld door ${s.sharedBy || "een collega"} · alleen lezen${s.shareScope === "outputs" ? " · alleen de uitwerkingen" : ""}`;
   $("delete-btn").hidden = viewer; $("s-details").hidden = viewer;
+  const uploading = s.upload && ["receiving", "splitting"].includes(s.upload.status);
+  $("continue-btn").hidden = viewer || Boolean(state.rec) || s.status === "recording" || uploading;
   $("s-title").classList.toggle("editable", !viewer);
   renderProgress();
   renderTabs();
@@ -609,22 +645,26 @@ function renderTranscript() {
       ${s.access === "viewer" ? escapeHtml(m.note || "") : `<input class="marker-note" type="text" maxlength="300" placeholder="Notitie (optioneel)" value="${escapeHtml(m.note || "")}" data-marker="${escapeHtml(m.id)}" aria-label="Notitie bij markering">
       <button type="button" class="link marker-del" data-marker-del="${escapeHtml(m.id)}" aria-label="Markering verwijderen">✕</button>`}</span></div>` });
   }
+  for (const r of s.resumes || []) items.push({ t: r.atMs - 0.5, html: `<div class="seg gap resumed">— Opname voortgezet op ${escapeHtml(fmtDate(r.at))} —</div>` });
   const done = new Set(s.chunkList.filter(c => c.status === "done").map(c => c.idx));
   const pending = [...s.chunkList.filter(c => c.status !== "done").map(c => ({ idx: c.idx, startMs: c.startMs, failed: c.status === "failed", error: c.error })),
     ...[...state.pendingChunks.values()].filter(c => !done.has(c.index) && !s.chunkList.some(x => x.idx === c.index)).map(c => ({ idx: c.index, startMs: c.startMs }))];
   for (const p of pending) items.push({ t: p.startMs + 0.1, html: `<div class="seg pending"><time>${fmtTime(p.startMs)}</time><span class="txt">${p.failed ? `⚠ Dit stukje kon niet worden uitgeschreven${p.error ? ` (${escapeHtml(p.error)})` : ""}.` : "Wordt uitgeschreven…"}</span></div>` });
-  items.sort((a, b) => a.t - b.t);
+  items.sort((a, b) => state.newestFirst ? b.t - a.t : a.t - b.t);
   const tools = `<div class="transcript-tools">
     <input id="tr-search" type="search" placeholder="Zoek in transcriptie…" value="${escapeHtml(state.search)}" aria-label="Zoek in transcriptie">
-    <div><button type="button" class="secondary" id="tr-copy">Kopieer tekst</button>${s.access === "viewer" ? "" : translateMenu("transcript")}</div></div>`;
+    <div><label class="order"><span class="sr-only">Volgorde</span><select id="tr-order" aria-label="Volgorde van de transcriptie">
+      <option value="nieuw"${state.newestFirst ? " selected" : ""}>Nieuwste bovenaan</option>
+      <option value="oud"${state.newestFirst ? "" : " selected"}>Oudste bovenaan</option></select></label>
+    <button type="button" class="secondary" id="tr-copy">Kopieer tekst</button>${s.access === "viewer" ? "" : translateMenu("transcript")}</div></div>`;
   if (!items.length) {
     const live = state.recSessionId === s.id;
-    panel.innerHTML = `<div class="empty-state"><h3>${live ? "Luistert…" : s.status === "processing" ? "Bezig met uitschrijven" : "Nog geen tekst"}</h3><p>${live ? "De tekst verschijnt hier na de eerste pauze in het gesprek (na ongeveer 10 tot 30 seconden)." : s.upload?.status === "splitting" ? "De opname wordt voorbereid." : "Er is (nog) geen spraak gevonden."}</p></div>`;
+    panel.innerHTML = `<div class="empty-state"><h3>${live ? "Luistert…" : s.status === "processing" ? "Bezig met uitschrijven" : "Nog geen tekst"}</h3><p>${live ? "De tekst verschijnt hier na de eerste pauze in het gesprek (na ongeveer 5 tot 15 seconden)." : s.upload?.status === "splitting" ? "De opname wordt voorbereid." : "Er is (nog) geen spraak gevonden."}</p></div>`;
     return;
   }
   panel.innerHTML = tools + `<div class="transcript" id="tr-list">${items.map(i => i.html).join("")}</div>`;
   applySearch();
-  if (state.recSessionId === s.id && state.follow && nearBottom) window.scrollTo({ top: document.body.scrollHeight });
+  if (state.recSessionId === s.id && state.follow && nearBottom && !state.newestFirst) window.scrollTo({ top: document.body.scrollHeight });
 }
 function segHtml(seg) {
   const who = seg.speaker ? `<strong>${escapeHtml(state.current.speakers?.[seg.speaker] || seg.speaker)}:</strong> ` : "";
@@ -646,6 +686,11 @@ $("tab-panel").addEventListener("focusout", async e => {
   catch (err) { toast(errorMessage(err)); }
 });
 $("tab-panel").addEventListener("change", e => {
+  if (e.target.id === "tr-order") {
+    state.newestFirst = e.target.value !== "oud";
+    localStorage.setItem(ORDER_KEY, state.newestFirst ? "nieuw" : "oud");
+    renderTranscript(); $("tr-order")?.focus(); return;
+  }
   if (e.target.matches?.(".marker-note")) {
     const sid = state.currentId; const all = [...serverMarkers(sid), ...(state.recSessionId === sid ? state.localMarkers : [])];
     const m = all.find(x => x.id === e.target.dataset.marker); if (!m) return;

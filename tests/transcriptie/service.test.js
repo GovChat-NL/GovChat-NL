@@ -393,3 +393,36 @@ test('deletes are audited, also by retention', async t => {
   const lines = fs.readFileSync(path.join(dir, 'transcriptie', 'audit.log'), 'utf8').trim().split('\n').map(l => JSON.parse(l));
   assert.ok(lines.some(l => l.action === 'delete' && l.session === s.id && l.actor === 'user1'));
 });
+
+test('a finished recording can be continued after the existing audio', async t => {
+  const { svc, cleanup } = setup(); t.after(cleanup);
+  const s = svc.create('user1', { source: 'mic' });
+  svc.putChunk('user1', s.id, 0, tone(3), { startMs: 0 });
+  svc.putChunk('user1', s.id, 1, tone(3), { startMs: 3000 });
+  await waitFor(() => svc.get('user1', s.id).chunks.done === 2);
+  svc.finish('user1', s.id, { durationMs: 6400 });
+  await waitFor(() => svc.get('user1', s.id).status === 'ready');
+  assert.throws(() => svc.resume('user2', s.id), e => e.status === 404, 'only the owner can continue');
+  const r = svc.resume('user1', s.id);
+  assert.equal(r.offsetMs, 7000, 'rounded up to a whole second after the existing audio');
+  assert.equal(r.nextIndex, 2);
+  assert.equal(r.session.status, 'recording');
+  assert.equal(r.session.resumes.length, 1);
+  svc.putChunk('user1', s.id, 2, tone(3), { startMs: r.offsetMs });
+  await waitFor(() => svc.get('user1', s.id).chunks.done === 3);
+  svc.finish('user1', s.id, { durationMs: 10000 });
+  await waitFor(() => svc.get('user1', s.id).status === 'ready');
+  const full = svc.get('user1', s.id);
+  assert.equal(full.segments.length, 3);
+  assert.ok(full.segments[2].start >= 7000);
+  assert.equal(full.durationMs, 10000);
+});
+
+test('cutting on silence: env defaults, admin override within limits', async t => {
+  const { svc, cleanup } = setup({ service: { chunkMinMs: '5000', chunkPauseMs: '400' } }); t.after(cleanup);
+  assert.equal(svc.adminSettings().chunkMinMs, 5000);
+  assert.equal(svc.adminSettings().chunkPauseMs, 400);
+  const saved = svc.saveAdminSettings({ ...svc.adminSettings(), chunkMinMs: 3000, chunkPauseMs: 99999 });
+  assert.equal(saved.chunkMinMs, 3000);
+  assert.equal(saved.chunkPauseMs, 2000, 'clamped to the maximum');
+});

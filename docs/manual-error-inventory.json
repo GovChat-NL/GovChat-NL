@@ -7382,7 +7382,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/transcriptie/api.js",
-      "sha256": "1abf6d563042025c3ffcf05b5683081a8decd555dacfd65e819168e2f947b3a6",
+      "sha256": "2d85b9173fc0d6efd76928647ae8a2b99a482b8735e15f5472051805c9265271",
       "entries": [
         {
           "code": "Request failed",
@@ -7397,7 +7397,7 @@
         {
           "code": "NETWORK",
           "message": "",
-          "line": 97,
+          "line": 98,
           "article": "err-network",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -7409,7 +7409,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/transcriptie/chunker.js",
-      "sha256": "8faf3f196be8b7d50fa4fbb36a2ff84cfa60d493ee6a04289f4b19e92164df46",
+      "sha256": "be2f14295796a42b1ddb5009154ecb92ca00ad0dac54805d9a7d000e8cd9dad7",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7430,12 +7430,12 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/transcriptie/page.js",
-      "sha256": "6b0b271c8d2849e7b9c21f8f51bb4fd6d19a50e983f4c60cb71b137c93d8709e",
+      "sha256": "f73c5ee5b898f63e61d84e02e4ec53f23a3a62d827d847c4ce4e0b53cd440fe0",
       "entries": [
         {
           "code": "NO_DISPLAY_AUDIO",
           "message": "",
-          "line": 274,
+          "line": 276,
           "article": "err-no_display_audio",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -7445,7 +7445,7 @@
         {
           "code": "NO_MIC_IN_MEETING",
           "message": "",
-          "line": 310,
+          "line": 348,
           "article": "err-no_mic_in_meeting",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -7455,7 +7455,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 613,
+          "line": 650,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -7504,7 +7504,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/transcriptie/tests/chunker.test.js",
-      "sha256": "955f11232244f446631bac1c98937c38c3da74f6440aa7881b2eda041220b979",
+      "sha256": "4ab148abeece0bc78cee57654a25d7cd35ec6ef34c4287ed95d47318b025d104",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -10375,7 +10375,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/transcriptie-routes.js",
-      "sha256": "30f8c5446af8c17c6acd0cdc781d8f363bfdbbcee2dada5c601c687c3c743540",
+      "sha256": "d5afd39fc326cfd8b503be8a7c99291792c6dbee3e85e09abd7f92ab462e2440",
       "entries": [
         {
           "code": "SERVICE_UNAVAILABLE",
@@ -10392,12 +10392,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/transcriptie-service.js",
-      "sha256": "8b5ba062700a390f93ab520162a5a1c54c962263ed3cfa9674a7ac48eab5f798",
+      "sha256": "f85ca95f2c29b94330a9a0b91009922469821553fcf264ca1abc74b92397a200",
       "entries": [
         {
           "code": "[transcriptie] quota opslaan mislukt",
           "message": "[transcriptie] quota opslaan mislukt",
-          "line": 483,
+          "line": 494,
           "article": "err--transcriptie--quota-opslaan-mislukt",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10407,7 +10407,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 728,
+          "line": 754,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10417,7 +10417,7 @@
         {
           "code": "TimeoutError",
           "message": "",
-          "line": 748,
+          "line": 774,
           "article": "err-timeouterror",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10427,7 +10427,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 822,
+          "line": 848,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10437,7 +10437,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 828,
+          "line": 854,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10447,7 +10447,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 838,
+          "line": 864,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10457,7 +10457,7 @@
         {
           "code": ", label: template.label, instruction: template.instruction, question, translate: template.translate || null, requestedAt: now(), error: ",
           "message": ", label: template.label, instruction: template.instruction, question, translate: template.translate || null, requestedAt: now(), error: ",
-          "line": 977,
+          "line": 1003,
           "article": "err---label--template-label--instruction--template-instruction--quest",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -10467,7 +10467,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 1048,
+          "line": 1074,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10477,7 +10477,7 @@
         {
           "code": "TimeoutError",
           "message": "",
-          "line": 1048,
+          "line": 1074,
           "article": "err-timeouterror",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10487,7 +10487,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 1085,
+          "line": 1111,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10497,7 +10497,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 1103,
+          "line": 1129,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10507,7 +10507,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 1104,
+          "line": 1130,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -11871,7 +11871,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "1da01ac72e77a8e231a5dcaa122b242f243dc3eeb7324fe996af20cc8a2a94ea",
+      "sha256": "0fa6e6998b8e96f7bfada642454e8008fa0e1e14af20ab83de687fd50e582ea4",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
@@ -11906,7 +11906,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 390,
+          "line": 392,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11916,7 +11916,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 390,
+          "line": 392,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11926,7 +11926,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 390,
+          "line": 392,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11936,7 +11936,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 940,
+          "line": 942,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -11946,7 +11946,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1068,
+          "line": 1070,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -11956,7 +11956,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 1076,
+          "line": 1078,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -11966,7 +11966,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2252,
+          "line": 2254,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -11976,7 +11976,7 @@
         {
           "code": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
           "message": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
-          "line": 2745,
+          "line": 2747,
           "article": "err--p-class--error--onjuist-wachtwoord--probeer-het-opnieuw---p-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -11986,7 +11986,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 3431,
+          "line": 3433,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
