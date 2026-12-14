@@ -47,13 +47,30 @@ test('pinned marker patch is byte-idempotent and confined to exact native compon
   assert.match(menu, /openInNewTab\(privacyPolicyURL\)/);
   assert.match(first[2], /<NativeError \{\.\.\.props\} \/>/);
   assert.match(first[3], /<Alert/);
-  assert.match(first[4], /onClick=\{onRetry\}/);
   assert.match(first[5], /useManualEntrypoints/);
-  const clearance = first[5].match(/if \(manualEnabled\) bottomClearance = `mb-14 \$\{bottomClearance\}`;/)[0];
+  if (release === 'v0.8.8') {
+    assert.match(first[4], /onClick=\{onRetry\}/);
+    const clearance = first[5].match(/if \(manualEnabled\) bottomClearance = `mb-14 \$\{bottomClearance\}`;/)[0];
+    for (const enabled of [false, true]) {
+      const context = { manualEnabled: enabled, bottomClearance: 'sm:mb-10' };
+      vm.runInNewContext(clearance, context);
+      assert.equal(context.bottomClearance, enabled ? 'mb-14 sm:mb-10' : 'sm:mb-10');
+    }
+    return;
+  }
+  // v0.8.9 passes retry state to a shared component and keeps clearance const.
+  assert.match(first[4], /onRetry=\{onRetry\}/);
+  assert.match(first[4], /autoRetry=\{transient\}/);
+  assert.match(first[4], /retryDelaysMs=\{retryDelaysMs\}/);
+  assert.match(first[5], /const bottomClearance = composerClearance\(/);
+  assert.match(first[5], /clearanceClassName=\{manualBottomClearance\}/);
+  assert.doesNotMatch(first[5], /if \(manualEnabled\) bottomClearance =/);
+  const clearance = first[5].match(/const manualBottomClearance = manualEnabled \? `mb-14 \$\{bottomClearance\}` : bottomClearance;/)[0];
   for (const enabled of [false, true]) {
     const context = { manualEnabled: enabled, bottomClearance: 'sm:mb-10' };
-    vm.runInNewContext(clearance, context);
-    assert.equal(context.bottomClearance, enabled ? 'mb-14 sm:mb-10' : 'sm:mb-10');
+    vm.runInNewContext(`${clearance}\nthis.result = manualBottomClearance;`, context);
+    assert.equal(context.result, enabled ? 'mb-14 sm:mb-10' : 'sm:mb-10');
+    assert.equal(context.bottomClearance, 'sm:mb-10');
   }
 });
 
@@ -80,7 +97,7 @@ test('native Help & FAQ keeps external fallback only while manual disabled', { s
   }
 });
 
-async function renderFooter(temp, config, enabled) {
+async function renderFooter(temp, config, enabled, configuredOnly = true) {
   const React = require('react'); const ts = require('typescript');
   const Markdown = (await import(pathToFileURL(require.resolve('react-markdown')).href)).default;
   const filename = path.join(temp, patches[0].file); const source = fs.readFileSync(filename, 'utf8');
@@ -88,14 +105,18 @@ async function renderFooter(temp, config, enabled) {
   const module = { exports: {} };
   const dependencies = {
     react: React, 'react-markdown': Markdown, 'react-gtm-module': { initialize() {} },
-    'librechat-data-provider': { Constants: { VERSION: 'test-version' }, hasConfiguredFooter: () => false },
+    'librechat-data-provider': release === 'v0.8.8'
+      ? { Constants: { VERSION: 'test-version' }, hasConfiguredFooter: () => false }
+      : { ...require('librechat-data-provider'), Constants: { VERSION: 'test-version' } },
     '~/data-provider': { useGetStartupConfig: () => ({ data: config, isSuccess: true }) },
     '~/hooks': { useLocalize: () => key => key }, './useManualEntrypoints': { useManualEntrypoints: () => enabled },
   };
+  // v0.8.9 moved legal-link policy into a shared client module.
+  if (release !== 'v0.8.8') dependencies['~/utils/policies'] = require('../native-policy-fixture.cjs')(nativeRoot);
   vm.runInNewContext(compiled, { module, exports: module.exports, require: name => {
     assert.ok(Object.hasOwn(dependencies, name), name); return dependencies[name];
   } });
-  return require('react-dom/server').renderToStaticMarkup(React.createElement(module.exports.default, { configuredOnly: true }));
+  return require('react-dom/server').renderToStaticMarkup(React.createElement(module.exports.default, { configuredOnly }));
 }
 test('patched native footer preserves warning, empty override, Markdown and legal links with enabled slots', { skip: !available }, async t => {
   const temp = fixture(t); patchManualNative(temp);
@@ -108,8 +129,15 @@ test('patched native footer preserves warning, empty override, Markdown and lega
     if (!enabled) assert.equal(empty, '');
     const legal = await renderFooter(temp, { customFooter: '', interface: {
       privacyPolicy: { externalUrl: 'https://example.org/privacy' }, termsOfService: { externalUrl: 'https://example.org/terms' },
-    } }, enabled);
+    } }, enabled, release === 'v0.8.8');
     assert.match(legal, /https:\/\/example\.org\/privacy/); assert.match(legal, /https:\/\/example\.org\/terms/);
+    if (release === 'v0.8.8') continue;
+    // v0.8.9 shows legal links only outside conversations; the manual slot stays.
+    const conversationLegal = await renderFooter(temp, { customFooter: '', interface: {
+      privacyPolicy: { externalUrl: 'https://example.org/privacy' }, termsOfService: { externalUrl: 'https://example.org/terms' },
+    } }, enabled, true);
+    assert.doesNotMatch(conversationLegal, /example\.org/);
+    assert.equal(conversationLegal.includes('data-govchat-manual-slot="mobile"'), enabled);
   }
 });
 

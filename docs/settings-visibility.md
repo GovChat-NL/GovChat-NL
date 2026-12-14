@@ -2,6 +2,9 @@
 
 ## Visibility is not authorization or data deletion
 
+The opt-in LibreChat v0.8.9 route has its own catalog; see
+[settings-visibility-v0.8.9.md](settings-visibility-v0.8.9.md).
+
 The complete native settings registry is inventoried for LibreChat v0.8.8, commit
 e8f3be08623663d4ad7f7241e693c94469b63bb0. There are 73 native entries in seven tabs,
 plus 62 separately configurable nested preference/form/detail targets. All settings,
