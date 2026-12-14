@@ -28,10 +28,15 @@ const LANGUAGES = new Set(['nl', 'en', 'de', 'fr', 'es', 'it', 'pt', 'pl', 'tr',
 const UPLOAD_EXTENSIONS = new Set(['mp3', 'm4a', 'wav', 'mp4', 'webm', 'ogg', 'oga', 'opus', 'aac', 'flac', 'mov', 'mkv', 'wma', 'amr', '3gp']);
 // Whisper produces these on silence or noise; never show them as speech.
 const HALLUCINATIONS = [
-  /^ondertiteling(en)? (door|van)/i, /^ondertiteld door/i, /amara\.org/i, /^bedankt voor het kijken/i,
+  /^ondertiteling(en)? (door|van)/i, /^ondertiteld door/i, /^bedankt voor het kijken/i,
   /^bedankt voor (uw|jullie) aandacht\.?$/i, /^tv gelderland/i, /^thanks for watching/i, /^subtitles by/i,
   /^\[?muziek\]?$/i, /^\(?stilte\)?$/i, /^♪+$/, /^\.+$/, /^ik zie je in de volgende video/i, /^abonneer/i,
 ];
+
+const UTF8 = new TextDecoder('utf-8', { fatal: true });
+
+// Plain text that marks a subtitle credit wherever it appears.
+const HALLUCINATION_SNIPPETS = ['amara.org'];
 
 function now() { return Date.now(); }
 function newId(prefix) { return `${prefix}${now().toString(36)}${crypto.randomBytes(6).toString('hex')}`; }
@@ -41,7 +46,7 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 function isHallucination(text) {
   const t = String(text || '').trim();
-  return !t || HALLUCINATIONS.some(re => re.test(t));
+  return !t || HALLUCINATIONS.some(re => re.test(t)) || HALLUCINATION_SNIPPETS.some(x => t.toLowerCase().includes(x));
 }
 
 // Removes words the previous chunk already ended with (overlap or repeated
@@ -687,7 +692,9 @@ function createTranscriptieService(options = {}) {
     const res = await fetchImpl(`${config.litellmUrl}/v1/audio/transcriptions`, {
       method: 'POST', headers: { Authorization: `Bearer ${config.litellmKey}` }, body: form, signal: AbortSignal.timeout(config.sttTimeoutMs),
     });
-    const raw = await res.text();
+    // Decode strictly: malformed UTF-8 from the gateway is an error, never stored.
+    let raw;
+    try { raw = UTF8.decode(await res.arrayBuffer()); } catch { throw new Error('Ongeldig antwoord van het taalmodel'); }
     if (!res.ok) {
       const err = new Error(`STT HTTP ${res.status}`);
       err.retryable = res.status >= 500 || res.status === 429 || res.status === 408;
@@ -922,7 +929,9 @@ function createTranscriptieService(options = {}) {
       body: JSON.stringify({ model: config.llmModel, messages, max_completion_tokens: Math.max(maxTokens * 2, maxTokens + 4000) }),
       signal: AbortSignal.timeout(config.llmTimeoutMs),
     });
-    const raw = await res.text();
+    // Decode strictly: malformed UTF-8 from the gateway is an error, never stored.
+    let raw;
+    try { raw = UTF8.decode(await res.arrayBuffer()); } catch { throw new Error('Ongeldig antwoord van het taalmodel'); }
     if (!res.ok) { const e = new Error(`LLM HTTP ${res.status}`); e.detail = raw.slice(0, 300); e.retryable = res.status >= 500 || res.status === 429; throw e; }
     const data = JSON.parse(raw);
     const text = String(data?.choices?.[0]?.message?.content || '').trim();
