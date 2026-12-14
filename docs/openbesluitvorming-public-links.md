@@ -117,6 +117,9 @@ opdracht leest het gekozen portaal; de tweede is een dry-run. Indexmetadata moet
 bij dezelfde adapter, bron en portaal horen. Alleen exacte UUID-joins met een
 volledige index mogen wijzigingen voorstellen. Er worden geen tekst of vectoren
 opgehaald en geen embeddings, bronrecords of collectiealiassen gewijzigd.
+Een opgeslagen `Agenda/Document`-link wordt alleen vervangen als de index voor dat
+document een rapportweergave bewijst (ook via de unieke rapportkopie met dezelfde
+titel en extensie). Dit is de route als de zoekworkflow het portaal niet kan bereiken.
 
 Na controle door de beheerder kan dezelfde tweede opdracht expliciet worden
 toegepast met `--apply --backup /private/new-preview-backup.sqlite`.

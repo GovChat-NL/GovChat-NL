@@ -395,6 +395,26 @@ class IndexAndBulkTests(unittest.TestCase):
         client.scroll(None, 100)
         self.assertEqual(client.call.call_args.args[1]['filter']['must'][0]['match']['value'], ALTERNATE.source_key)
 
+    def test_index_points_agenda_document_at_unique_report_copy(self):
+        self.index.close()
+        title, copy_id = 'Mededeling portefeuillehouder (GS DOC-01027856)', '5eb94eb5-3774-480b-8d6e-2b235ef03bf8'
+        agenda = {**result(relations=[{'ObjectType': 2, 'ObjectId': CATEGORY, 'AgendaId': OTHER}]), 'Title': title, 'Extension': 'pdf'}
+        copy = {**result(copy_id), 'Title': title, 'Extension': 'pdf'}
+        portal.build_index(self.path, Mock(return_value=response([copy, agenda])), config=CONFIG)
+        self.index = portal.PortalIndex(self.path, config=CONFIG)
+        viewer = BASE + f'/Reports/Document/{REPORT}?documentId={copy_id}'
+        self.assertEqual(portal.preview_url(self.index.get(ENTITY), CONFIG), viewer)
+        stored = BASE + f'/agenda/document/{OTHER}?documentId={DOC}&agendaItemId={CATEGORY}'
+        change, status = bulk.patch_for({**self.payload, 'public_url': stored, 'original_url': stored}, self.index)
+        self.assertEqual((status, change['public_url'], change['report_id']), ('exact_join', viewer, REPORT))
+        # Two report copies with the same title are ambiguous: the agenda viewer stays.
+        second = {**copy, 'ObjectId': '9d3e5f60-1111-4222-8333-944455556666'}
+        self.index.close()
+        portal.build_index(self.path, Mock(return_value=response([copy, second, agenda])), config=CONFIG)
+        self.index = portal.PortalIndex(self.path, config=CONFIG)
+        self.assertEqual(self.index.get(ENTITY)['kind'], 'agenda')
+        self.assertEqual(bulk.patch_for({**self.payload, 'public_url': stored}, self.index), (None, 'existing_context'))
+
     def test_index_duplicate_across_pages_rejected(self):
         self.index.close()
         request = Mock(side_effect=[response([result()], total=2, size=1), response([result()], page=2, total=2, size=1)])
@@ -482,10 +502,13 @@ class IndexAndBulkTests(unittest.TestCase):
                 bulk.enrich(client, self.index, 'limburg_test', True, backup)
             self.assertEqual(backup.execute('SELECT applied FROM changes').fetchone()[0], 0)
 
-    def test_existing_viewer_and_meeting_context_preserved_rerun_idempotent(self):
-        for payload in ({**self.payload, 'public_url': VIEWER},
-                        {**self.payload, 'referenced_by': f'meeting:ibabs:provincie:provincie_limburg:{REPORT}'}):
-            self.assertEqual(bulk.patch_for(payload, self.index), (None, 'existing_context'))
+    def test_existing_viewer_preserved_agenda_upgraded_rerun_idempotent(self):
+        self.assertEqual(bulk.patch_for({**self.payload, 'public_url': VIEWER}, self.index), (None, 'existing_context'))
+        # A stored agenda viewer is replaced when the index proves a report viewer.
+        meeting = {**self.payload, 'referenced_by': f'meeting:ibabs:provincie:provincie_limburg:{REPORT}'}
+        change, status = bulk.patch_for(meeting, self.index)
+        self.assertEqual((status, change['public_url']), ('exact_join', VIEWER))
+        self.assertIsNone(bulk.patch_for({**meeting, **change}, self.index)[0])
         change, _ = bulk.patch_for(self.payload, self.index)
         self.assertIsNone(bulk.patch_for({**self.payload, **change}, self.index)[0])
         self.assertEqual(bulk.patch_for({**self.payload, 'source_key': 'other'}, self.index), (None, 'out_of_scope'))
