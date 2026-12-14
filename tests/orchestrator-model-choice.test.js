@@ -37,10 +37,10 @@ test("every modelSpec has a bridge route that passes its tier to the orchestrato
 
 test("the model chosen in GovChat Admin wins; the environment is only the fallback", () => {
   const resolve = modelExpression();
-  const env = { N8N_ORCHESTRATOR_MODEL_LUNA: "gpt-5.4", N8N_ORCHESTRATOR_MODEL_SOL: "gpt-6.2-sol" };
+  const env = { N8N_ORCHESTRATOR_MODEL_LUNA: "gpt-5.4", N8N_ORCHESTRATOR_MODEL_SOL: "govchat-sol" };
   assert.equal(resolve(env, { model: "sol" }, "admin-sol"), "admin-sol");
-  assert.equal(resolve(env, { model: "sol" }, ""), "gpt-6.2-sol");
-  assert.equal(resolve(env, { model: "sol" }, "  "), "gpt-6.2-sol");
+  assert.equal(resolve(env, { model: "sol" }, ""), "govchat-sol");
+  assert.equal(resolve(env, { model: "sol" }, "  "), "govchat-sol");
 });
 
 test("the orchestrator workflow asks GovChat Admin for the model of the requested slot", () => {
@@ -54,11 +54,11 @@ test("the orchestrator workflow asks GovChat Admin for the model of the requeste
 
 test("the orchestrator maps the chosen tier to its LiteLLM model and falls back to Luna", () => {
   const resolve = modelExpression();
-  const env = { N8N_ORCHESTRATOR_MODEL_LUNA: "gpt-5.4", N8N_ORCHESTRATOR_MODEL_TERRA: "gpt-6.1-terra", N8N_ORCHESTRATOR_MODEL_SOL: "gpt-6.2-sol" };
+  const env = { N8N_ORCHESTRATOR_MODEL_LUNA: "gpt-5.4", N8N_ORCHESTRATOR_MODEL_TERRA: "govchat-terra", N8N_ORCHESTRATOR_MODEL_SOL: "govchat-sol" };
   assert.equal(resolve(env, { model: "luna" }), "gpt-5.4");
-  assert.equal(resolve(env, { model: "terra" }), "gpt-6.1-terra");
-  assert.equal(resolve(env, { model: " SOL " }), "gpt-6.2-sol");
-  for (const query of [{}, undefined, { model: "constructor" }, { model: "__proto__" }, { model: "gpt-6.2-sol" }]) {
+  assert.equal(resolve(env, { model: "terra" }), "govchat-terra");
+  assert.equal(resolve(env, { model: " SOL " }), "govchat-sol");
+  for (const query of [{}, undefined, { model: "constructor" }, { model: "__proto__" }, { model: "govchat-sol" }]) {
     assert.equal(resolve(env, query), "gpt-5.4");
   }
   assert.equal(resolve({ N8N_ORCHESTRATOR_MODEL_LUNA: "gpt-5.4", N8N_ORCHESTRATOR_MODEL_SOL: " " }, { model: "sol" }), "gpt-5.4");
