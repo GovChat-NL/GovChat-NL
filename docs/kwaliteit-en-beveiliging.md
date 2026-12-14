@@ -13,7 +13,15 @@ Dit document beschrijft welke automatische controles er op deze repository draai
 | LibreChat public regression | Bestaand | Geïsoleerde regressiesuite | Ja |
 | MCP runtime regression | Bestaand | MCP-registry en expressieparser | Ja |
 
-Daarnaast houdt **Dependabot** (`.github/dependabot.yml`) wekelijks op maandag GitHub Actions, de npm-afhankelijkheden van de admin, de Python-requirements en de Docker-basisimages bij. Updates worden per ecosysteem gebundeld en gaan naar `dev`. De LibreChat-image valt erbuiten: die volgt het eigen releaseproces (`scripts/librechat_release.py`).
+Daarnaast houdt **Dependabot** (`.github/dependabot.yml`) maandelijks GitHub Actions, de npm-afhankelijkheden van de admin, de Python-requirements en de Docker-basisimages bij. Versie-updates gaan naar `dev`. Minor- en patchupdates worden per ecosysteem in één PR gebundeld; een major-update komt als losse PR, zodat je die apart kunt beoordelen. Beveiligingsupdates komen direct binnen, ook buiten het maandschema, en worden per ecosysteem gebundeld.
+
+Een paar upgrades worden bewust genegeerd, omdat ze een geplande migratie vragen:
+
+- **Express 5** in de admin: de routesyntax verandert.
+- **Node- en Python-runtimes en Apache Tika** in de Docker-basisimages: alleen patchupdates komen automatisch; een nieuwe Node- of Tika-major of een nieuwe Python-versie (zoals 3.13 → 3.14) voer je los en gepland door.
+- **pypdf** in de OpenBesluitvorming-ingest: de versie zit in de cachesleutel van de paginagewijze PDF-extractie (`pdf_pages.py`). Een update laat alle PDF's opnieuw verwerken.
+
+De LibreChat-image valt erbuiten: die volgt het eigen releaseproces (`scripts/librechat_release.py`).
 
 ## Lokaal draaien
 
