@@ -1,6 +1,6 @@
 // The overview of the user's cases, and the switch between the overview
-// and the workspace. A case is its name with, under it, how far its
-// substeps are; a closed case shows only its name, and so does a case in
+// and the workspace. A case is a row: its name on the left and, next to
+// it, how far its substeps are; a closed case shows only its name, and so does a case in
 // which nothing is worked out yet. The starred cases stand first and stay
 // in view; the others scroll under them, the one that was worked on last
 // first. The list is read from the store every time the overview
@@ -60,14 +60,17 @@ export function setupOverview(store, { versionId, resumeConversation }) {
       .join("");
   }
 
-  /** One case: its name, its star and when it was last worked on, and
-   *  under that its progress. `open` says whether the progress shows. */
+  /** One case as a row: on the left its name, its star and when it was
+   *  last worked on, and next to that its progress. `open` says whether
+   *  the progress shows. */
   function caseHTML(c, open) {
     return `
       <div class="gc-bk-case ${open ? "is-open" : ""} ${c.conversationId === state.conversationId ? "is-active" : ""}" data-conversation-id="${escapeAttr(c.conversationId)}">
-        <button type="button" class="gc-bk-case-title" title="${escapeAttr(c.title)}" aria-expanded="${open}">${escapeHTML(c.title)}</button>
-        <button type="button" class="gc-bk-case-star" data-star="${!c.starred}" aria-pressed="${c.starred}" aria-label="Bovenaan houden">${STAR_ICON}</button>
-        <span class="gc-bk-case-date">${escapeHTML(formatRelativeCaseDate(c.updatedAt))}</span>
+        <div class="gc-bk-case-info">
+          <button type="button" class="gc-bk-case-title" title="${escapeAttr(c.title)}" aria-expanded="${open}">${escapeHTML(c.title)}</button>
+          <button type="button" class="gc-bk-case-star" data-star="${!c.starred}" aria-pressed="${c.starred}" aria-label="Bovenaan houden">${STAR_ICON}</button>
+          <span class="gc-bk-case-date">${escapeHTML(formatRelativeCaseDate(c.updatedAt))}</span>
+        </div>
         ${open ? `<div class="gc-bk-case-steps">${blocksHTML(c)}</div>` : ""}
       </div>`;
   }
