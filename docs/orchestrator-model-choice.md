@@ -29,8 +29,8 @@ Opslaan werkt vanaf het volgende verzoek, zonder herstart (herlaad de chatpagina
 | `GOVCHAT_MODEL_CHOICE_ENABLED` | `true` |
 | `GOVCHAT_MODEL_DEFAULT` | `luna` |
 | `N8N_ORCHESTRATOR_MODEL_LUNA` | `gpt-5.4` |
-| `N8N_ORCHESTRATOR_MODEL_TERRA` | `gpt-6.1-terra` |
-| `N8N_ORCHESTRATOR_MODEL_SOL` | `gpt-6.2-sol` |
+| `N8N_ORCHESTRATOR_MODEL_TERRA` | `govchat-terra` |
+| `N8N_ORCHESTRATOR_MODEL_SOL` | `govchat-sol` |
 | `GOVCHAT_MODEL_<LUNA\|TERRA\|SOL>_LABEL` | `Luna` / `Terra` / `Sol` |
 | `GOVCHAT_MODEL_<LUNA\|TERRA\|SOL>_DESCRIPTION` | korte omschrijving |
 | `GOVCHAT_MODEL_<LUNA\|TERRA\|SOL>_VISIBLE` | `true` |
@@ -49,7 +49,15 @@ terugval als GovChat Admin onbereikbaar is.
   gesprekken, de Beleidskompas-app en de smoke-tests.
 
 LiteLLM-modellen staan in `litellm/config.yaml` (of de LiteLLM-UI); de namen moeten overeenkomen
-met wat je hierboven invult.
+met wat je hierboven invult. Terra en Sol zijn de aliassen `govchat-terra` en `govchat-sol`. Welke
+Azure-deployment erachter zit, staat niet in de repo maar in `.env`:
+
+| Variabele | Waarde | Standaard |
+|---|---|---|
+| `LITELLM_MODEL_TERRA` | `azure/<deployment>` voor Terra | `azure/gpt-5.4` (Luna) |
+| `LITELLM_MODEL_SOL` | `azure/<deployment>` voor Sol | `azure/gpt-5.4` (Luna) |
+
+Zonder deze variabelen werken Terra en Sol dus wel, maar met het Luna-model.
 
 ## Hoe de keuze doorloopt
 

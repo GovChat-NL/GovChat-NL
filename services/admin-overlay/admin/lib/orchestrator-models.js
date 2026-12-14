@@ -19,8 +19,8 @@ const DEFAULTS = Object.freeze({
   default: "luna",
   models: Object.freeze({
     luna: Object.freeze({ label: "Luna", description: "Snel en zuinig. Geschikt voor de meeste vragen.", litellm_model: "gpt-5.4", visible: true }),
-    terra: Object.freeze({ label: "Terra", description: "Gebalanceerd. Voor langere teksten en meer samenhang.", litellm_model: "gpt-6.1-terra", visible: true }),
-    sol: Object.freeze({ label: "Sol", description: "Het krachtigst. Voor complexe analyses; iets trager.", litellm_model: "gpt-6.2-sol", visible: true }),
+    terra: Object.freeze({ label: "Terra", description: "Gebalanceerd. Voor langere teksten en meer samenhang.", litellm_model: "govchat-terra", visible: true }),
+    sol: Object.freeze({ label: "Sol", description: "Het krachtigst. Voor complexe analyses; iets trager.", litellm_model: "govchat-sol", visible: true }),
   }),
 });
 const UNSAFE_TEXT = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}<>]/u;

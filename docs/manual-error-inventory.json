@@ -9844,7 +9844,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/orchestrator-models.js",
-      "sha256": "6a191eba850d2a1069e0be9f519703fa90c5d39f083172c7755fd2ac2013f997",
+      "sha256": "bafe27d66eabf75eec92ddc5213789862e4b18268d90868c65897b091669fdf0",
       "entries": [
         {
           "code": "ENOENT",

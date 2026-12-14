@@ -22,7 +22,7 @@ test("environment defaults: GovChat standard, overridable per field, invalid val
   assert.equal(base.enabled, true);
   assert.equal(base.default, "luna");
   assert.deepEqual(Object.fromEntries(Object.entries(base.models).map(([k, v]) => [k, v.litellm_model])),
-    { luna: "gpt-5.4", terra: "gpt-6.1-terra", sol: "gpt-6.2-sol" });
+    { luna: "gpt-5.4", terra: "govchat-terra", sol: "govchat-sol" });
   const env = environmentDefaults({ GOVCHAT_MODEL_CHOICE_ENABLED: "false", GOVCHAT_MODEL_DEFAULT: "terra",
     N8N_ORCHESTRATOR_MODEL_SOL: "azure/sol-x", GOVCHAT_MODEL_SOL_LABEL: "Zon", GOVCHAT_MODEL_SOL_VISIBLE: "false" });
   assert.equal(env.enabled, false);
@@ -83,9 +83,9 @@ test("store: a corrupt override needs a reset; a symlinked override is refused",
 
 test("runtime resolution: chosen visible slot, otherwise the default slot", () => {
   const config = environmentDefaults({});
-  assert.deepEqual(resolveModel(config, "sol"), { slot: "sol", litellm_model: "gpt-6.2-sol" });
-  assert.deepEqual(resolveModel(config, " TERRA "), { slot: "terra", litellm_model: "gpt-6.1-terra" });
-  for (const requested of ["", undefined, "mars", "constructor", "__proto__", "gpt-6.2-sol"]) assert.equal(resolveModel(config, requested).slot, "luna");
+  assert.deepEqual(resolveModel(config, "sol"), { slot: "sol", litellm_model: "govchat-sol" });
+  assert.deepEqual(resolveModel(config, " TERRA "), { slot: "terra", litellm_model: "govchat-terra" });
+  for (const requested of ["", undefined, "mars", "constructor", "__proto__", "govchat-sol"]) assert.equal(resolveModel(config, requested).slot, "luna");
   assert.equal(resolveModel({ ...config, models: { ...config.models, sol: { ...config.models.sol, visible: false } } }, "sol").slot, "luna");
   assert.equal(resolveModel({ ...config, enabled: false, default: "terra" }, "sol").slot, "terra");
 });
@@ -123,7 +123,7 @@ test("routes: admin session for management, bearer token for n8n, which only lea
   assert.equal((await fetch(base + "/api/orchestrator/models")).status, 401);
   assert.equal((await fetch(base + "/api/internal/orchestrator/models?model=sol")).status, 401);
   const runtime = await fetch(base + "/api/internal/orchestrator/models?model=sol", { headers: { authorization: "Bearer secret-token" } });
-  assert.deepEqual(await runtime.json(), { slot: "sol", litellm_model: "gpt-6.2-sol" });
+  assert.deepEqual(await runtime.json(), { slot: "sol", litellm_model: "govchat-sol" });
   admin = true;
   const current = await (await fetch(base + "/api/orchestrator/models")).json();
   assert.equal(current.source, "environment");
