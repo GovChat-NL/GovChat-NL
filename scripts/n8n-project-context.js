@@ -42,7 +42,7 @@ async function loadProjectContext(input, env = {}, request) {
       if (at >= 0) text = text.includes(exact) ? text.replace(exact, "") : text.slice(0, at);
     }
     text = text.replace(/\[(?:EINDE )?(?:PROJECTCONTEXT|LIBRECHATCONTEXT)\]/g, "")
-      .replace(/<\/?(?:librechat-instructies|projectinstructies|projectbestand)\b/gi, (tag) => tag.replace("<", "‹")).trim();
+      .replace(/<\/?(?:librechat-instructies|projectinstructies|projectbestand)\b/gi, (tag) => "‹" + tag.slice(1)).trim();
     if (!text) return json;
     const limit = positive(env.N8N_LIBRECHAT_SYSTEM_MAX_CHARS, 32000, 200000);
     const lines = ["", "[LIBRECHATCONTEXT]",
@@ -118,7 +118,7 @@ async function loadProjectContext(input, env = {}, request) {
   if (!isObject(data.project)) return [{ json: withLibreChat({ ...raw, projectContext: { status: "none" } }) }];
 
   const clip = (value, limit) => String(value == null ? "" : value).slice(0, limit);
-  const neutral = (value) => clip(value, 400000).replace(/<\/?(projectinstructies|projectbestand)\b/gi, (tag) => tag.replace("<", "‹"));
+  const neutral = (value) => clip(value, 400000).replace(/<\/?(projectinstructies|projectbestand)\b/gi, (tag) => "‹" + tag.slice(1));
   const instructions = neutral(data.project.instructions).trim();
   const files = (Array.isArray(data.files) ? data.files : []).slice(0, 100).filter(isObject);
   const labels = { text: "volledige tekst", excerpts: "relevante fragmenten bij de huidige vraag" };

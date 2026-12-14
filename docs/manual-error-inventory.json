@@ -8169,7 +8169,7 @@
     {
       "origin": "repo",
       "path": "scripts/n8n-project-context.js",
-      "sha256": "8bd42e985f2fceb13e8fa3356ca2202f1fb3f63db03d6b5ba92121f1562a9be4",
+      "sha256": "5f44f49811e5fc67a8721524ca51af1162d3dd46c71364d23802e6be56905c02",
       "entries": [
         {
           "code": "PROJECT_CONTEXT_NOT_CONFIGURED",
