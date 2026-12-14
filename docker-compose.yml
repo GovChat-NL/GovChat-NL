@@ -127,6 +127,8 @@ services:
       OPENID_USE_END_SESSION_ENDPOINT: "true"
       DEBUG_OPENID_REQUESTS: "${DEBUG_OPENID_REQUESTS:-false}"
       OPENID_GENERATE_NONCE: "true"
+      # Optional claim for the display name (e.g. given_name). Empty keeps upstream full name.
+      OPENID_NAME_CLAIM: ${OPENID_NAME_CLAIM:-}
 
 
       # --- Token reuse (verplicht voor Entra ID groepssync) ---
