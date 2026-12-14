@@ -5,7 +5,8 @@ import { chatHeader, headerActionHost, styleHeaderAction } from './shared/header
 export function placeButton(button) {
   if (!button) return;
   const header = chatHeader();
-  const explicitMount = window.location.pathname === '/versimpelaar/' ? document.querySelector('[data-govchat-launcher-mount="versimpelaar"]') : null;
+  const page = window.location.pathname.match(/^\/(versimpelaar|transcriptie)\/$/);
+  const explicitMount = page ? document.querySelector(`[data-govchat-launcher-mount="${page[1]}"]`) : null;
   const host = explicitMount || headerActionHost() || document.body;
   if (button.parentElement !== host) host.append(button);
   styleHeaderAction(button, header);

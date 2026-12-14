@@ -14,9 +14,9 @@ function resolveFeatureState(policy, key) {
 
 // Configuration applicability only; this is not a provider-health probe or an
 // authorization grant for the underlying documents/knowledge articles.
-function configuredFeatures({ filename, topdesk, image, policy = {} } = {}) {
+function configuredFeatures({ filename, topdesk, image, transcript, policy = {} } = {}) {
   const { CATALOG } = require("./manual-tools");
-  const result = { image: false, toolAvailability: Object.fromEntries(CATALOG.filter(tool => tool.nodeId).map(tool => [tool.key, "unknown"])) };
+  const result = { transcript: transcript === true, image: false, toolAvailability: Object.fromEntries(CATALOG.filter(tool => tool.nodeId).map(tool => [tool.key, "unknown"])) };
   if (image === false) result.toolAvailability.image = "disabled";
   if (topdesk === false) result.toolAvailability.topdesk = "disabled";
   const libraryState = resolveFeatureState(policy, "document_library");

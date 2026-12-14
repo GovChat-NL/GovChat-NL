@@ -22,6 +22,8 @@ const { registerManualRoutes } = require("./lib/manual-routes");
 const { ADMIN_SESSION_TTL_MS, isAdminSessionValid } = require("./lib/admin-session");
 const { createVersimpelaarService } = require("./lib/versimpelaar-service");
 const { registerVersimpelaarRoutes } = require("./lib/versimpelaar-routes");
+const { createTranscriptieService } = require("./lib/transcriptie-service");
+const { registerTranscriptieRoutes, registerTranscriptieAdminRoutes } = require("./lib/transcriptie-routes");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
 const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require("./lib/document-library-routes");
 const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
@@ -97,7 +99,9 @@ const manualContext = createManualContext({ baseUrl: LIBRECHAT_INTERNAL_URL,
     policy: readOrchestratorConfig(),
     // Native image-tool opt-in is not the independent image-jobs endpoint flag.
     image: process.env.N8N_ENABLE_IMAGE_TOOL === "true" ? true : process.env.N8N_ENABLE_IMAGE_TOOL === "false" ? false : undefined,
-    topdesk: process.env.N8N_ENABLE_TOPDESK_SEARCH === "true" ? true : process.env.N8N_ENABLE_TOPDESK_SEARCH === "false" ? false : undefined }) });
+    topdesk: process.env.N8N_ENABLE_TOPDESK_SEARCH === "true" ? true : process.env.N8N_ENABLE_TOPDESK_SEARCH === "false" ? false : undefined,
+    // The transcription app has its own backend in this service.
+    transcript: process.env.TRANSCRIPTIE_ENABLED !== "false" }) });
 const TRANSCRIPT_SESSIONS_FILE = "transcript-sessions.json";
 const BELEIDSKOMPAS_STATE_FILE = "beleidskompas-state.json";
 const BELEIDSKOMPAS_LIVE_FILE = "beleidskompas-config.json";
@@ -329,6 +333,32 @@ registerVersimpelaarRoutes(app, {
   },
   publicBaseUrl: PUBLIC_BASE_URL,
 });
+// Transcription app: also before the global body parser, because uploads
+// are streamed to disk and audio chunks are raw bodies.
+const transcriptieService = createTranscriptieService({
+  dataDir: DATA_DIR,
+  enabled: process.env.TRANSCRIPTIE_ENABLED !== "false",
+  litellmUrl: process.env.TRANSCRIPTIE_LITELLM_URL || process.env.LITELLM_URL || "http://litellm:4000",
+  litellmKey: process.env.TRANSCRIPTIE_LITELLM_API_KEY || process.env.LITELLM_API_KEY || "",
+  sttModel: process.env.TRANSCRIPTIE_STT_MODEL || "gpt-4o-transcribe",
+  llmModel: process.env.TRANSCRIPTIE_LLM_MODEL || "govchat-default",
+  sttConcurrency: process.env.TRANSCRIPTIE_STT_CONCURRENCY,
+  llmConcurrency: process.env.TRANSCRIPTIE_LLM_CONCURRENCY,
+  sttTimeoutMs: process.env.TRANSCRIPTIE_STT_TIMEOUT_MS,
+  retentionDays: process.env.TRANSCRIPTIE_RETENTION_DAYS,
+  retentionDaysMax: process.env.TRANSCRIPTIE_RETENTION_DAYS_MAX,
+  maxUploadBytes: process.env.TRANSCRIPTIE_MAX_UPLOAD_BYTES,
+  maxDurationMs: process.env.TRANSCRIPTIE_MAX_DURATION_MS,
+});
+transcriptieService.start();
+// Transcripts are sensitive, so the transcription routes do not trust a
+// locally verified refresh cookie (valid for days, also after logging out).
+// Every request needs a LibreChat access token that LibreChat itself accepts
+// (short-lived; LibreChat also refuses deleted or banned accounts).
+registerTranscriptieRoutes(app, { service: transcriptieService, resolveUser: resolveLibreChatUserByBearer, resolveProfile: resolveLibreChatUserByBearer, publicBaseUrl: PUBLIC_BASE_URL });
+for (const signal of ["SIGTERM", "SIGINT"]) {
+  process.once(signal, () => { transcriptieService.stop().finally(() => process.exit(0)); });
+}
 app.use("/api/orchestrator/name", (req, res, next) => {
   res.set("Cache-Control", "no-store");
   next();
@@ -1898,8 +1928,34 @@ function sortTranscriptSessions(items, sort = "newest") {
   return arr.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
 }
 
-async function resolveLibreChatUserFromRequest(req) {
-  const trustedUser = resolveUserFromVerifiedRefreshToken(req);
+// Asks LibreChat who owns the bearer token; no cookies, no refresh.
+// LibreChat's /api/user refuses deleted accounts but does not look at bans,
+// so a cheap route behind LibreChat's checkBan is asked as well (bans only
+// apply when BAN_VIOLATIONS is on).
+async function resolveLibreChatUserByBearer(req) {
+  const auth = String(req.headers?.authorization || "").trim();
+  if (!/^Bearer [A-Za-z0-9._~+/=-]{20,4096}$/.test(auth)) return null;
+  const ask = (endpoint) => fetch(`${LIBRECHAT_INTERNAL_URL}${endpoint}`, {
+    headers: { accept: "application/json", authorization: auth, "x-requested-with": "govchat-overlay-admin" },
+    redirect: "error", signal: AbortSignal.timeout(5000),
+  });
+  try {
+    const [res, banCheck] = await Promise.all([ask("/api/user"), ask("/api/permissions/promptGroup/roles")]);
+    if (!res.ok || !banCheck.ok) return null;
+    const u = await res.json().catch(() => null);
+    const id = String(u?.id || u?._id || "").trim();
+    if (!id) return null;
+    const email = String(u.email || "").trim(), name = String(u.name || u.username || "").trim();
+    return { id, email: email || undefined, username: name || undefined, name, label: email || name || id, source: "librechat" };
+  } catch {
+    return null;
+  }
+}
+
+async function resolveLibreChatUserFromRequest(req, { profile = false } = {}) {
+  // profile: also when the cookie alone identifies the user, ask LibreChat
+  // for the profile (name, email), e.g. to show who shared something.
+  const trustedUser = profile ? null : resolveUserFromVerifiedRefreshToken(req);
   if (trustedUser) return trustedUser;
 
   const debugAttempts = [];
@@ -2778,6 +2834,8 @@ app.get("/apps-editor", requireAuth, (req, res) => {
     jsonData: JSON.stringify(data),
   });
 });
+
+registerTranscriptieAdminRoutes(app, { service: transcriptieService, requireAdmin: requireAuth, sendView });
 
 app.get("/beleidskompas-editor", requireAuth, (req, res) => {
   sendView(res, "beleidskompas-editor.html", {

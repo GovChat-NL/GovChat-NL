@@ -6,13 +6,16 @@
 import { escapeHTML, escapeAttr } from "./shared/html.js";
 import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manualRouteCheck, scheduleManualAuto, suspendManual } from "./shared/help.js?v=20261209-tools-wrench";
 import "./launcher.js?v=20261209-header-controls";
+import { deliverTranscriptHandoff } from "./shared/transcript-handoff.js?v=20261210-1";
 
 (function () {
   "use strict";
   if (window.__govchatOverlayInitialized) return;
   window.__govchatOverlayInitialized = true;
   const launcherOnly = new URL(import.meta.url).searchParams.get("minimal") === "1";
-  const dedicatedLauncher = launcherOnly && new URL(import.meta.url).searchParams.get("mount") === "versimpelaar";
+  // Dedicated pages next to LibreChat that host the launcher themselves.
+  const launcherMount = new URL(import.meta.url).searchParams.get("mount");
+  const dedicatedLauncher = launcherOnly && ["versimpelaar", "transcriptie"].includes(launcherMount);
 
   const CONFIG = {
     appsUrl: "/govchat-overlay/apps.json",
@@ -43,6 +46,7 @@ import "./launcher.js?v=20261209-header-controls";
     if (launcherOnly) { observeRouteChanges(); refreshOverlayState(); return; }
     rememberRequestedScreen();
     if (forwardToStartPage()) return;
+    deliverTranscriptHandoff();
     observeRouteChanges();
     refreshOverlayState();
   }
@@ -141,7 +145,7 @@ import "./launcher.js?v=20261209-header-controls";
   function shouldActivateOverlay() {
     const path = window.location.pathname;
     if (isAuthRoute(path)) return false;
-    if (dedicatedLauncher && path === "/versimpelaar/" && document.querySelector('[data-govchat-launcher-mount="versimpelaar"]')) return true;
+    if (dedicatedLauncher && path === `/${launcherMount}/` && document.querySelector(`[data-govchat-launcher-mount="${launcherMount}"]`)) return true;
     if (!isMainAppRoute(path)) return false;
     if (isLoginScreenVisible()) return false;
     if (!hasLoggedInUIMarkers()) return false;

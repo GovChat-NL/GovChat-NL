@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transcriptie beheer - GovChat Admin</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #1e293b; }
+  .navbar { background: #1a365d; padding: 0 1.5rem; height: 56px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+  .nav-brand-text { font-size: 0.9375rem; font-weight: 700; color: #fff; }
+  .nav-brand-text .nl { color: #e65100; }
+  .nav-links { display: flex; gap: 0.25rem; align-items: center; flex-wrap: wrap; }
+  .nav-links a { color: rgba(255,255,255,0.7); text-decoration: none; font-size: 0.8rem; font-weight: 500; padding: 0.375rem 0.75rem; border-radius: 6px; }
+  .nav-links a:hover, .nav-links .active { color: #fff; background: rgba(255,255,255,0.12); }
+  .container { max-width: 1000px; margin: 1.25rem auto 3rem; padding: 0 1rem; }
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); padding: 1.25rem; margin-bottom: 1rem; border: 1px solid #e2e8f0; }
+  h2 { font-size: 1.05rem; color: #1a365d; margin-bottom: .35rem; }
+  h3 { font-size: .9rem; color: #1a365d; }
+  p.muted, .muted { color: #64748b; font-size: .8rem; line-height: 1.5; }
+  label { display:block; font-size: .72rem; font-weight: 700; color:#475569; margin: .75rem 0 .3rem; text-transform: uppercase; letter-spacing:.04em; }
+  input[type="text"], input[type="number"], textarea, select { width:100%; padding:.5rem .75rem; border:1.5px solid #e2e8f0; border-radius:8px; font-size:.84rem; font-family:inherit; }
+  textarea { min-height: 170px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: .78rem; line-height: 1.5; }
+  .row { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .75rem; }
+  .btn { display:inline-flex; align-items:center; gap:.375rem; padding:.5rem 1rem; border:none; border-radius:8px; font-size:.8rem; font-weight:600; cursor:pointer; }
+  .btn-primary { background:#1a365d; color:#fff; } .btn-primary:hover { background:#e65100; }
+  .btn-secondary { background:#f1f5f9; color:#475569; border:1.5px solid #e2e8f0; }
+  .btn-danger { background:#fff; color:#dc2626; border:1.5px solid #fecaca; }
+  .tpl { border:1.5px solid #e2e8f0; border-radius:10px; padding: .9rem; margin-top: .9rem; background:#f8fafc; }
+  .tpl-head { display:flex; gap:.6rem; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  .badge { display:inline-block; padding:.15rem .45rem; border-radius:999px; font-size:.68rem; font-weight:700; background:#e0f2fe; color:#075985; }
+  .actions { display:flex; gap:.5rem; flex-wrap:wrap; margin-top: 1rem; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display:none; }
+  .toast.ok { background:#16a34a; display:block; } .toast.err { background:#dc2626; display:block; }
+</style>
+</head>
+<body>
+<nav class="navbar">
+  <span class="nav-brand-text">GovChat-<span class="nl">NL</span> Admin</span>
+  <div class="nav-links">
+    <a href="dashboard">Dashboard</a>
+    <a href="apps-editor">Apps</a>
+    <a href="beleidskompas-editor">Beleidskompas</a>
+    <a href="transcriptie-editor" class="active">Transcriptie</a>
+    <a href="logout">Uitloggen</a>
+  </div>
+</nav>
+<div class="container">
+  <div class="card">
+    <h2>Transcriptie: standaardinstellingen</h2>
+    <p class="muted">Deze instellingen gelden voor alle gebruikers. Gebruikers kunnen hun bewaartermijn korter of langer zetten tot het maximum, en sjablonen voor zichzelf aanpassen. Audio wordt nooit bewaard: alleen de tekst.</p>
+    <div class="row">
+      <div><label for="ret-default">Standaard bewaartermijn (dagen)</label><input id="ret-default" type="number" min="1" max="3650"></div>
+      <div><label for="ret-max">Maximale bewaartermijn (dagen)</label><input id="ret-max" type="number" min="1" max="3650"></div>
+      <div><label for="lang">Standaardtaal</label>
+        <select id="lang"><option value="nl">Nederlands</option><option value="en">Engels</option><option value="de">Duits</option><option value="fr">Frans</option><option value="auto">Automatisch</option></select></div>
+    </div>
+    <p class="muted" id="queue" style="margin-top:.75rem"></p>
+  </div>
+  <div class="card">
+    <h2>Sjablonen voor uitwerkingen</h2>
+    <p class="muted">De instructie die het taalmodel krijgt voor notulen, actielijst, besluiten enzovoort. Schrijf in gewone taal welke koppen, tabellen en toon je wilt. Algemene regels (niets verzinnen, Nederlands, Markdown) worden altijd toegevoegd.</p>
+    <div id="templates"></div>
+    <div class="actions"><button class="btn btn-secondary" id="add" type="button">+ Eigen sjabloon voor iedereen</button></div>
+  </div>
+  <div class="actions"><button class="btn btn-primary" id="save" type="button">Opslaan</button></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  let settings = null;
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 3500); }
+  function el(tag, attrs, text) { const e = document.createElement(tag); Object.assign(e, attrs || {}); if (text) e.textContent = text; return e; }
+  function render() {
+    $("ret-default").value = settings.retentionDaysDefault;
+    $("ret-max").value = settings.retentionDaysMax;
+    $("lang").value = settings.defaultLanguage;
+    const box = $("templates"); box.textContent = "";
+    settings.templates.forEach((t, i) => {
+      const wrap = el("div", { className: "tpl" });
+      const head = el("div", { className: "tpl-head" });
+      const left = el("div");
+      left.append(el("h3", {}, t.label), el("span", { className: "badge" }, t.builtin ? (t.adminChanged ? "standaard, aangepast" : "standaard") : "eigen sjabloon"));
+      const right = el("div", { className: "actions" }); right.style.marginTop = "0";
+      const on = el("label"); on.style.cssText = "display:flex;gap:.4rem;align-items:center;margin:0;text-transform:none";
+      const cb = el("input", { type: "checkbox", checked: t.enabled !== false }); cb.addEventListener("change", () => { t.enabled = cb.checked; });
+      on.append(cb, document.createTextNode("Zichtbaar voor gebruikers"));
+      right.append(on);
+      if (t.builtin) { const reset = el("button", { className: "btn btn-secondary", type: "button" }, "Standaardtekst herstellen"); reset.addEventListener("click", () => { t.reset = true; t.instruction = ""; t.label = ""; save(); }); right.append(reset); }
+      else { const del = el("button", { className: "btn btn-danger", type: "button" }, "Verwijderen"); del.addEventListener("click", () => { settings.templates.splice(i, 1); render(); }); right.append(del); }
+      head.append(left, right);
+      const lab = el("label", {}, "Naam"); const name = el("input", { type: "text", value: t.label, maxLength: 60 }); name.addEventListener("input", () => { t.label = name.value; });
+      const lab2 = el("label", {}, "Instructie"); const ins = el("textarea", { value: t.instruction, maxLength: 6000 }); ins.addEventListener("input", () => { t.instruction = ins.value; });
+      wrap.append(head, lab, name, lab2, ins);
+      box.append(wrap);
+    });
+  }
+  async function load() {
+    const r = await fetch("api/admin/transcriptie/settings", { credentials: "same-origin", cache: "no-store" });
+    if (!r.ok) { toast("Laden mislukt (" + r.status + ")", false); return; }
+    const d = await r.json(); settings = d.settings;
+    const q = d.queue || {}; $("queue").textContent = `Wachtrij nu: ${q.sttActive || 0} fragmenten bezig, ${q.sttQueued || 0} wachtend · ${q.llmActive || 0} uitwerkingen bezig, ${q.llmQueued || 0} wachtend.`;
+    render();
+  }
+  async function save() {
+    const body = {
+      retentionDaysDefault: Number($("ret-default").value), retentionDaysMax: Number($("ret-max").value), defaultLanguage: $("lang").value,
+      templates: settings.templates.filter(t => !t.reset && (!t.builtin || t.adminChanged || t.edited || t.enabled === false || true)).filter(t => !t.reset).map(t => ({ id: t.id, label: t.label, instruction: t.instruction, enabled: t.enabled !== false })),
+    };
+    const r = await fetch("api/admin/transcriptie/settings", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) { toast("Opslaan mislukt", false); return; }
+    settings = (await r.json()).settings; render(); toast("Opgeslagen", true);
+  }
+  $("save").addEventListener("click", save);
+  $("add").addEventListener("click", () => {
+    const id = "c-" + Math.random().toString(36).slice(2, 10).padEnd(8, "0");
+    settings.templates.push({ id, label: "Nieuw sjabloon", instruction: "Beschrijf hier wat het taalmodel moet maken.", builtin: false, enabled: true });
+    render();
+  });
+  load();
+})();
+</script>
+</body>
+</html>
