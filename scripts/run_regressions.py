@@ -227,7 +227,7 @@ def execute_suite(source, offline=False):
         for script in ("tests/translations/run-tests.js", "tests/translations/run-image-loader-test.js"):
             run(container_args(source, image, ["node", script]), source)
         native_manual_tests = node_tests(source, MANUAL_NATIVE_TEST_PATTERNS)
-        run(container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js"], exclude=native_manual_tests[3:])), source)
+        run(container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/model*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js"], exclude=native_manual_tests[3:])), source)
         run(container_args(source, admin_image, node_tests(source, LIBRARY_ADMIN_TEST_PATTERNS)), source)
         run(container_args(source, image, native_manual_tests, native_source=True), source)
         run(container_args(source, n8n_image, ["node", "--test", "tests/versimpelaar/n8n-runtime.test.js"]), source)

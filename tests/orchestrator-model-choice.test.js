@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const yaml = require("js-yaml");
-const root = path.resolve(__dirname, "../..");
+const root = path.resolve(__dirname, "..");
 const TIERS = ["luna", "terra", "sol"];
 
 function modelExpression() {
@@ -14,7 +14,8 @@ function modelExpression() {
   assert.equal(node.parameters.model.mode, "id");
   const match = /^=\{\{([\s\S]*)\}\}$/.exec(node.parameters.model.value);
   assert.ok(match, "model must be an n8n expression");
-  return (env, query) => new Function("$env", "$", `return ${match[1]};`)(env, name => {
+  return (env, query, adminModel = "") => new Function("$env", "$", `return ${match[1]};`)(env, name => {
+    if (name === "Detect Image Messages") return { first: () => ({ json: { orchestratorModel: adminModel } }) };
     assert.equal(name, "Webhook Orchestrator");
     return { first: () => ({ json: { query } }) };
   });
@@ -32,6 +33,23 @@ test("every modelSpec has a bridge route that passes its tier to the orchestrato
     assert.ok(endpoint.models.default.includes(tier));
   }
   assert.equal(routes["govchat-orchestrator"], "http://n8n:5678/webhook/orchestrator", "existing conversations keep working");
+});
+
+test("the model chosen in GovChat Admin wins; the environment is only the fallback", () => {
+  const resolve = modelExpression();
+  const env = { N8N_ORCHESTRATOR_MODEL_LUNA: "gpt-5.4", N8N_ORCHESTRATOR_MODEL_SOL: "gpt-6.2-sol" };
+  assert.equal(resolve(env, { model: "sol" }, "admin-sol"), "admin-sol");
+  assert.equal(resolve(env, { model: "sol" }, ""), "gpt-6.2-sol");
+  assert.equal(resolve(env, { model: "sol" }, "  "), "gpt-6.2-sol");
+});
+
+test("the orchestrator workflow asks GovChat Admin for the model of the requested slot", () => {
+  const [workflow] = JSON.parse(fs.readFileSync(path.join(root, "agents/n8n/workflows/algemeen/orchestrator-litellm.json"), "utf8"));
+  const code = workflow.nodes.find(item => item.name === "Detect Image Messages").parameters.jsCode;
+  assert.match(code, /\/api\/internal\/orchestrator\/models\?model=' \+ encodeURIComponent\(requestedSlot\)/);
+  assert.match(code, /authorization: 'Bearer ' \+ promptToken/);
+  assert.match(code, /orchestratorModel,\n/);
+  assert.ok(code.indexOf("BEGIN MODEL CHOICE") > code.indexOf("const promptToken"));
 });
 
 test("the orchestrator maps the chosen tier to its LiteLLM model and falls back to Luna", () => {

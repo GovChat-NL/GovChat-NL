@@ -101,6 +101,7 @@ services:
       - ./scripts/librechat-orchestrator-name.js:/app/govchat-overlay/librechat-orchestrator-name.js:ro
       - ./scripts/librechat-orchestrator-name-preload.js:/app/govchat-overlay/librechat-orchestrator-name-preload.js:ro
       - ./services/admin-overlay/admin/lib/orchestrator-name.js:/app/govchat-overlay/orchestrator-name.js:ro
+      - ./services/admin-overlay/admin/lib/orchestrator-models.js:/app/govchat-overlay/orchestrator-models.js:ro
     read_only: true
     tmpfs:
       - /app/api/logs:rw,nosuid,size=16777216,mode=1777

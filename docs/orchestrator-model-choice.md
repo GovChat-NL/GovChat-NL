@@ -1,37 +1,76 @@
 # Modelkeuze voor de orkestrator (Luna / Terra / Sol)
 
 Gebruikers kiezen in de modelkiezer van LibreChat tussen **Luna**, **Terra** en **Sol**.
-Alle drie gebruiken dezelfde orkestrator-workflow in n8n; alleen het taalmodel verschilt.
-LibreChat zelf is niet aangepast: alles loopt via standaardconfiguratie.
+Ze praten altijd met de assistent (de orkestratornaam, bv. LAICA); alleen het taalmodel achter
+de orkestrator verschilt. LibreChat zelf is niet aangepast: alles loopt via configuratie en de
+bestaande GovChat-overlays.
 
-## Hoe de keuze doorloopt
+## Beheren
 
-1. **LibreChat** (`librechat.yaml` → `modelSpecs`): drie specs op endpoint
-   `govchat-orchestrator` met model `luna`, `terra` of `sol`. Luna is de standaard.
-2. **Bridge** (`bridge/models.json`): elk model wijst naar dezelfde webhook met
-   `?model=<naam>`. De bridge stuurt het modelveld zelf niet naar n8n; de query wel.
-3. **n8n** (`OpenAI Chat Model (Orchestrator)`): leest `query.model` van de webhook en kiest
-   het LiteLLM-model uit `N8N_ORCHESTRATOR_MODEL_LUNA|TERRA|SOL`. Onbekend of leeg → Luna.
-4. **LiteLLM** (`litellm/config.yaml`): `gpt-5.4`, `gpt-6.1-terra`, `gpt-6.2-sol`.
+Er zijn drie lagen. Per instelling geldt: **GovChat Admin → omgevingsvariabele → GovChat-standaard**.
 
-Bestaande gesprekken met model `govchat-orchestrator` blijven werken en gebruiken Luna.
+### 1. GovChat Admin → Orchestrator → Modelkeuze
 
-## Beheer
+| Instelling | Effect |
+|---|---|
+| Modelkiezer tonen in de chat | Uit: iedereen gebruikt de standaardkeuze; de kiezer toont alleen de assistent. |
+| Standaardkeuze | Keuze voor nieuwe gesprekken en terugval voor onbekende of verborgen keuzes. Moet zichtbaar zijn. |
+| Zichtbaar (per keuze) | Verborgen keuzes staan niet in de kiezer; verzoeken ernaar gebruiken de standaardkeuze. |
+| Naam in kiezer / Omschrijving | Tekst in de kiezer (max. 40 / 200 tekens platte tekst). |
+| LiteLLM-model | `model_name` in LiteLLM die de orkestrator voor deze keuze gebruikt. |
+
+Opslaan werkt vanaf het volgende verzoek, zonder herstart (herlaad de chatpagina).
+"Override verwijderen" zet alles terug naar de omgevingsvariabelen.
+
+### 2. Omgevingsvariabelen (`.env`)
 
 | Variabele | Standaard |
 |---|---|
+| `GOVCHAT_MODEL_CHOICE_ENABLED` | `true` |
+| `GOVCHAT_MODEL_DEFAULT` | `luna` |
 | `N8N_ORCHESTRATOR_MODEL_LUNA` | `gpt-5.4` |
 | `N8N_ORCHESTRATOR_MODEL_TERRA` | `gpt-6.1-terra` |
 | `N8N_ORCHESTRATOR_MODEL_SOL` | `gpt-6.2-sol` |
+| `GOVCHAT_MODEL_<LUNA\|TERRA\|SOL>_LABEL` | `Luna` / `Terra` / `Sol` |
+| `GOVCHAT_MODEL_<LUNA\|TERRA\|SOL>_DESCRIPTION` | korte omschrijving |
+| `GOVCHAT_MODEL_<LUNA\|TERRA\|SOL>_VISIBLE` | `true` |
 
-Labels en omschrijvingen pas je aan in `librechat.yaml`. Een extra keuze vraagt een spec,
-een bridge-regel en een tak in de n8n-expressie.
+Ongeldige waarden laten de admin-overlay weigeren te starten (fail closed). Wijzigingen vereisen
+hercreatie van `govchat-overlay-admin`. `N8N_ORCHESTRATOR_MODEL_*` staat ook op n8n: dat is de
+terugval als GovChat Admin onbereikbaar is.
 
-- Je praat altijd met de assistent (de orkestratornaam uit Admin → Orchestrator, bv. LAICA).
-  De naamoverlay zet die naam als afzender (`preset.modelLabel`) op elke orkestrator-spec;
-  Luna/Terra/Sol zie je alleen in de kiezer. De modelnaam komt niet in de prompt.
-- `interface.modelSelect: false`: de kiezer toont alleen Luna/Terra/Sol, geen technische
-  endpoints, "My Agents" of Beleidskompas (apps lopen via de orkestrator). Zet op `true` om
-  die terug te halen. Bewust géén `modelSpecs.enforce`: dat weigert elk verzoek zonder spec,
-  zoals bestaande gesprekken, de Beleidskompas-app en de smoke-tests.
-- `GOVCHAT_MINIMAL_UI=true` behoudt de modelkeuze (alleen orkestrator-specs).
+### 3. `librechat.yaml` (eenmalig, per installatie)
+
+- `modelSpecs.list`: de drie keuzes (`luna`, `terra`, `sol`) op endpoint `govchat-orchestrator`.
+  De namen zijn vast; labels, omschrijvingen, zichtbaarheid en standaard komen uit GovChat Admin.
+- `interface.modelSelect: false`: de kiezer toont alleen deze keuzes, geen technische endpoints,
+  "My Agents" of Beleidskompas (apps lopen via de orkestrator). `true` haalt die terug.
+- Bewust **geen** `modelSpecs.enforce`: dat weigert elk verzoek zonder spec, zoals bestaande
+  gesprekken, de Beleidskompas-app en de smoke-tests.
+
+LiteLLM-modellen staan in `litellm/config.yaml` (of de LiteLLM-UI); de namen moeten overeenkomen
+met wat je hierboven invult.
+
+## Hoe de keuze doorloopt
+
+1. **LibreChat**: de gebruiker kiest bijvoorbeeld Sol (spec `sol`, model `sol`).
+   De naamoverlay (`scripts/librechat-orchestrator-name.js`) past labels, omschrijvingen,
+   zichtbaarheid en standaard toe uit `orchestrator-models.json` (gepubliceerd door GovChat Admin,
+   zonder LiteLLM-namen) en zet de assistentnaam als afzender (`preset.modelLabel`).
+2. **Bridge** (`bridge/models.json`): `sol` → `http://n8n:5678/webhook/orchestrator?model=sol`.
+   De bridge stuurt het modelveld zelf niet naar n8n; de query wel.
+3. **n8n** (`Detect Image Messages`): vraagt `GET /api/internal/orchestrator/models?model=sol`
+   (intern token) en krijgt alleen `{ slot, litellm_model }` terug. Het chatmodel-knooppunt gebruikt
+   dat model, of bij een storing `N8N_ORCHESTRATOR_MODEL_*` uit de omgeving. Onbekend → standaard.
+4. **LiteLLM** routeert naar het echte model.
+
+Bestaande gesprekken met model `govchat-orchestrator` blijven werken en gebruiken de standaardkeuze.
+`GOVCHAT_MINIMAL_UI=true` behoudt de modelkeuze (alleen orkestrator-specs).
+
+## Bestanden
+
+- `services/admin-overlay/admin/lib/orchestrator-models.js`: validatie, opslag, publicatie, resolutie.
+- `services/admin-overlay/admin/lib/orchestrator-model-routes.js`: admin- en runtime-API.
+- `services/admin-overlay/admin/views/orchestrator-editor.html`: sectie Modelkeuze.
+- `scripts/librechat-orchestrator-name.js`: LibreChat-overlay (naam + modelkeuze).
+- `tests/orchestrator/model-store.test.js`, `tests/orchestrator-model-choice.test.js`.
