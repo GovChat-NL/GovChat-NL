@@ -349,6 +349,8 @@ const transcriptieService = createTranscriptieService({
   retentionDaysMax: process.env.TRANSCRIPTIE_RETENTION_DAYS_MAX,
   maxUploadBytes: process.env.TRANSCRIPTIE_MAX_UPLOAD_BYTES,
   maxDurationMs: process.env.TRANSCRIPTIE_MAX_DURATION_MS,
+  chunkMinMs: process.env.TRANSCRIPTIE_CHUNK_MIN_MS,
+  chunkPauseMs: process.env.TRANSCRIPTIE_CHUNK_PAUSE_MS,
 });
 transcriptieService.start();
 // Transcripts are sensitive, so the transcription routes do not trust a

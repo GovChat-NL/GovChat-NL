@@ -296,3 +296,7 @@ body.viewer #chat-btn { display:inline-flex; }
 .account-menu [role=menuitem]:hover,.account-menu [role=menuitem]:focus-visible { background:var(--bg); outline:none; }
 .account-menu svg { color:var(--muted); flex:none; }
 .account-menu hr { border:0; border-top:1px solid var(--line); margin:6px 4px; }
+
+/* Transcript order and continued recordings */
+.transcript-tools select#tr-order { width:auto; min-height:36px; padding:6px 30px 6px 10px; }
+.seg.gap.resumed { color:var(--accent, var(--muted)); font-style:normal; font-weight:500; }

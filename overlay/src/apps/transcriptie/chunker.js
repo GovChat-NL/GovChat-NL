@@ -40,18 +40,21 @@ export function rms(samples, start = 0, end = samples.length) {
 // Collects 16 kHz samples and decides when a chunk is complete.
 // - after minMs: cut at the first pause of pauseMs
 // - after softMs: cut at any short pause (shortPauseMs)
+// startIndex and startMs continue an earlier recording on the same timeline.
 // - at maxMs: cut regardless
 // Silent chunks are reported with voiced=false so the caller can skip them.
 export class Chunker {
-  constructor({ minMs = 8000, softMs = 18000, maxMs = 28000, pauseMs = 450, shortPauseMs = 200, onChunk } = {}) {
+  constructor({ minMs = 4000, softMs = 12000, maxMs = 28000, pauseMs = 350, shortPauseMs = 200, startIndex = 0, startMs = 0, onChunk } = {}) {
+    softMs = Math.max(softMs, minMs + 2000);
+    shortPauseMs = Math.min(shortPauseMs, pauseMs);
     Object.assign(this, { minMs, softMs, maxMs, pauseMs, shortPauseMs, onChunk });
     this.buffers = []; this.length = 0;
     this.pending = new Float32Array(0);
     this.silentFrames = 0; this.voicedFrames = 0; this.frames = 0;
     this.noise = 0.004; // adaptive noise floor
     this.level = 0;
-    this.offsetSamples = 0; // start of the current chunk on the meeting timeline
-    this.index = 0;
+    this.offsetSamples = Math.round((startMs / 1000) * TARGET_RATE); // start of the current chunk on the meeting timeline
+    this.index = startIndex;
   }
   get chunkMs() { return (this.length / TARGET_RATE) * 1000; }
   get timelineMs() { return ((this.offsetSamples + this.length) / TARGET_RATE) * 1000; }

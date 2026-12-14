@@ -21,7 +21,7 @@ test("cuts on pauses between min and max length, timeline is continuous", () => 
   const c = new Chunker({ onChunk: x => chunks.push(x) });
   feed(c, speech(120));
   c.flush();
-  assert.ok(chunks.length >= 4 && chunks.length <= 15, `got ${chunks.length}`);
+  assert.ok(chunks.length >= 4 && chunks.length <= 30, `got ${chunks.length}`);
   let expected = 0;
   for (const ch of chunks) {
     assert.equal(ch.startMs, expected);
@@ -29,8 +29,34 @@ test("cuts on pauses between min and max length, timeline is continuous", () => 
     assert.ok(ch.durationMs <= 28000 + 20);
   }
   assert.ok(Math.abs(expected - 120000) < 50);
-  assert.ok(chunks.slice(0, -1).every(ch => ch.durationMs >= 8000), "no tiny chunks except the last");
+  assert.ok(chunks.slice(0, -1).every(ch => ch.durationMs >= 4000), "no tiny chunks except the last");
   assert.ok(chunks.every(ch => ch.voiced));
+});
+
+test("the first fragment is cut at the first pause after the minimum", () => {
+  const fast = []; const slow = [];
+  feed(new Chunker({ onChunk: x => fast.push(x) }), speech(30, { speakMs: 4500, pauseMs: 500 }));
+  feed(new Chunker({ minMs: 10000, pauseMs: 450, onChunk: x => slow.push(x) }), speech(30, { speakMs: 4500, pauseMs: 500 }));
+  assert.ok(fast[0].durationMs < 5500, `fast first fragment ${fast[0].durationMs} ms`);
+  assert.ok(slow[0].durationMs >= 10000, `slow first fragment ${slow[0].durationMs} ms`);
+});
+
+test("a pause shorter than pauseMs does not cut before the soft limit", () => {
+  const chunks = [];
+  const c = new Chunker({ minMs: 4000, pauseMs: 800, onChunk: x => chunks.push(x) });
+  feed(c, speech(20, { speakMs: 3000, pauseMs: 400 }));
+  assert.ok(chunks[0].durationMs >= c.softMs, `cut at ${chunks[0].durationMs} ms`);
+});
+
+test("a continued recording carries on the timeline and chunk numbers", () => {
+  const chunks = [];
+  const c = new Chunker({ startIndex: 7, startMs: 600000, onChunk: x => chunks.push(x) });
+  feed(c, speech(20));
+  c.flush();
+  assert.equal(chunks[0].index, 7);
+  assert.equal(chunks[0].startMs, 600000);
+  assert.equal(chunks[1].index, 8);
+  assert.equal(chunks[1].startMs, 600000 + chunks[0].durationMs);
 });
 
 test("continuous speech without pauses is cut at the maximum", () => {
@@ -58,7 +84,8 @@ test("a gap (sleep, locked phone) moves the timeline forward", () => {
   feed(c, speech(10));
   c.flush();
   assert.equal(chunks[0].startMs, 0);
-  assert.equal(chunks[1].startMs, 65000);
+  assert.ok(chunks.some(ch => ch.startMs === 65000), "audio after the gap starts at 65 s");
+  assert.ok(chunks.every(ch => ch.startMs < 5000 || ch.startMs >= 65000));
 });
 
 test("gap detector notices wall clock running without audio", () => {

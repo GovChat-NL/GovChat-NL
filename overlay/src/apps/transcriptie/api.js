@@ -72,6 +72,7 @@ export const api = {
   },
   remove: sid => request(`/sessions/${id(sid)}`, { method: "DELETE" }),
   finish: (sid, body) => request(`/sessions/${id(sid)}/finish`, json("POST", body)),
+  resume: sid => request(`/sessions/${id(sid)}/resume`, { method: "POST" }),
   retry: sid => request(`/sessions/${id(sid)}/retry`, { method: "POST" }),
   output: (sid, kind, body) => request(`/sessions/${id(sid)}/outputs/${id(kind)}`, json("POST", body)),
   putChunk: (sid, idx, wav, startMs, durationMs) => request(`/sessions/${id(sid)}/chunks/${idx}`, {
