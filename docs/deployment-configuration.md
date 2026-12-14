@@ -96,6 +96,10 @@ ingericht is. Een expliciet lege `OPENID_GRAPH_SCOPES` blijft leeg, niet de defa
 Stel deze variabelen niet gedachteloos op de basisdefaults in als je de SSO-only
 defaults wilt gebruiken. Providerpermissions en tokenaudiences moeten kloppen.
 
+`OPENID_NAME_CLAIM` is standaard leeg: LibreChat gebruikt dan de volledige naam uit de
+SSO-gegevens. Zet hem op een claim, bijvoorbeeld `given_name`, als de begroeting en de
+profielnaam alleen de voornaam moeten tonen. De waarde geldt bij de volgende login.
+
 `OPENID_ADMIN_ROLE` is standaard leeg: geen nieuwe claimmapping afdwingen.
 Voor adminclaimmapping stel je de gewenste rol in, met
 `OPENID_ADMIN_ROLE_TOKEN_KIND=id` en `OPENID_ADMIN_ROLE_PARAMETER_PATH=roles`
