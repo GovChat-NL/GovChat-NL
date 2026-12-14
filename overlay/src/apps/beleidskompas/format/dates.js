@@ -8,7 +8,7 @@ export function formatTime(ts) {
 export function formatRelativeCaseDate(iso) {
   if (!iso) return "";
   try {
-    return new Date(iso).toLocaleDateString("nl-NL", { day: "numeric", month: "short" });
+    return new Date(iso).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   } catch (_) {
     return "";
   }

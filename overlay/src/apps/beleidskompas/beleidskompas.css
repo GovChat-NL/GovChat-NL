@@ -196,7 +196,9 @@
 
 /* A plain list: per case its name and, under it, its progress. The button,
    the names of the steps and the starred cases stay in view; the other
-   cases scroll under them. */
+   cases scroll under them. The starred cases take at most half of the
+   height and scroll among themselves beyond that, so the other cases
+   always keep room. */
 .gc-bk-overview {
   display: flex;
   flex-direction: column;
@@ -211,6 +213,12 @@
   flex-shrink: 0;
   margin: 0 -8px;
   padding: 0 8px;
+}
+
+#gc-bk-favorites {
+  flex-shrink: 1;
+  max-height: 50%;
+  overflow: auto;
 }
 
 #gc-bk-cases {
@@ -244,8 +252,12 @@
 
 /* The starred cases and the others each have a heading; a line stands between the two. */
 #gc-bk-favorites:not(:empty) {
-  padding-bottom: 8px;
+  padding-bottom: 18px;
   border-bottom: 1px solid #e5e5ea;
+}
+
+#gc-bk-favorites:not(:empty) + #gc-bk-cases h4 {
+  margin-top: 26px;
 }
 
 .gc-bk-cases h4 {
@@ -255,9 +267,9 @@
   color: #86868b;
 }
 
-/* A case: its name with the star right after it, the date at the right
-   edge, and the blocks under the name. Everything starts at the left edge
-   of the button above the list. */
+/* A case: its name with the star right after it, under that when it was
+   last worked on, and under that the blocks. Everything starts at the left
+   edge of the button above the list. */
 .gc-bk-case {
   display: grid;
   grid-template-columns: minmax(0, max-content) 20px 1fr;
@@ -295,9 +307,9 @@
   font-weight: 700;
 }
 
-/* A closed case stands back: only its name, smaller and grey. */
+/* A closed case stands back: its name is smaller and grey. */
 .gc-bk-case:not(.is-open) {
-  padding: 3px 8px;
+  padding: 7px 8px;
 }
 
 .gc-bk-case:not(.is-open) .gc-bk-case-title {
@@ -307,7 +319,8 @@
 }
 
 .gc-bk-case-date {
-  justify-self: end;
+  grid-column: 1 / 4;
+  grid-row: 2;
 }
 
 .gc-bk-case-date,
@@ -365,13 +378,16 @@
 
 .gc-bk-overview-head .gc-bk-case-steps span {
   overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1d1d1f;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .gc-bk-case .gc-bk-case-steps {
   grid-column: 1 / 4;
-  padding: 3px 0 2px;
+  padding: 5px 0 2px;
 }
 
 .gc-bk-case-steps > div {
@@ -411,7 +427,8 @@
   background: #111827;
 }
 
-.dark .gc-bk-case .gc-bk-case-title {
+.dark .gc-bk-case .gc-bk-case-title,
+.dark .gc-bk-overview-head .gc-bk-case-steps span {
   color: #f5f5f7;
 }
 
