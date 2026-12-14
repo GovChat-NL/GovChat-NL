@@ -1,0 +1,9 @@
+{
+  "upstream": "v0.8.9",
+  "commit": "d4e85d2205c78413ee27d631d7e3b7313556f21d",
+  "tagEvidence": "https://api.github.com/repos/LibreChat-AI/LibreChat/git/ref/tags/v0.8.9",
+  "image": "registry.librechat.ai/librechat-ai/librechat:v0.8.9@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b",
+  "node": "v24.22.3",
+  "registrySha256": "8bee7c302ba79655b588548251b6b53f6e6d4534a4a5a3a247809849524078e5",
+  "entries": 83
+}

@@ -11600,6 +11600,25 @@
           ]
         },
         {
+          "id": "err------div-data-govchat-manual-error--agent--data-govchat-error-cod",
+          "title": "Historische bronvermelding, geen foutdiagnose:     <div data-govchat-manual-error=\"agent\" data-govchat-error-code={typeof error !== \\'string\\' && \\'code\\' in error && typeof error.",
+          "content": "<p>Herkenbare melding/code:     &lt;div data-govchat-manual-error=&quot;agent&quot; data-govchat-error-code={typeof error !== \\&#x27;string\\&#x27; &amp;&amp; \\&#x27;code\\&#x27; in error &amp;&amp; typeof error.code === \\&#x27;string\\&#x27; ? error.code : undefined}&gt;\\n    &lt;RetryableError\\n</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "    <div data-govchat-manual-error=\"agent\" data-govchat-error-code={typeof error !== \\'string\\' && \\'code\\' in error && typeof error.code === \\'string\\' ? error.code : undefined}>\\n    <RetryableError\\n"
+          ],
+          "messages": [
+            "    <div data-govchat-manual-error=\"agent\" data-govchat-error-code={typeof error !== \\'string\\' && \\'code\\' in error && typeof error.code === \\'string\\' ? error.code : undefined}>\\n    <RetryableError\\n"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err------draft-text-trim------draft-level-----request-level----draft-",
           "title": "Historische bronvermelding, geen foutdiagnose:  || !draft.text.trim() || draft.level !== request.level || draft.text.length > source.length * 4 + 2000 || !strings(draft.changes) ||",
           "content": "<p>Herkenbare melding/code:  || !draft.text.trim() || draft.level !== request.level || draft.text.length &gt; source.length * 4 + 2000 || !strings(draft.changes) || !strings(draft.warnings)) fail(</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
@@ -11610,6 +11629,25 @@
           ],
           "messages": [
             " || !draft.text.trim() || draft.level !== request.level || draft.text.length > source.length * 4 + 2000 || !strings(draft.changes) || !strings(draft.warnings)) fail("
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err------retryableerror-n",
+          "title": "Historische bronvermelding, geen foutdiagnose:     <RetryableError\\n",
+          "content": "<p>Herkenbare melding/code:     &lt;RetryableError\\n</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "    <RetryableError\\n"
+          ],
+          "messages": [
+            "    <RetryableError\\n"
           ],
           "requires": [],
           "rights": [],

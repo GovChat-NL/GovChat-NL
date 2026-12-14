@@ -29,6 +29,7 @@ assert.equal(sendCalls, 0);
 assert.equal(native.send(initial, 'Question'), true); assert.equal(draft, 'Existing draft'); assert.equal(setCalls, 0);
 assert.equal(native.send(initial, 'Question'), false); assert.equal(sendCalls, 1);
 let sendSnapshot = native.read(); revision = 'r2'; assert.equal(native.send(sendSnapshot, 'Question'), false); revision = 'r1';
+const revisionSnapshot = native.read(); revision = 'r2'; assert.equal(native.commit(revisionSnapshot, 'Question', 'append'), false); revision = 'r1';
 sendSnapshot = native.read(); render({ contextKey: 'changed-config-or-files' }); assert.equal(native.send(sendSnapshot, 'Question'), false); render();
 sendSnapshot = native.read(); refusal = true; assert.equal(native.send(sendSnapshot, 'Question'), false); refusal = false;
 assert.equal(native.send(sendSnapshot, 'Question'), false); assert.equal(sendCalls, 2);

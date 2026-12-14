@@ -6,18 +6,32 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { catalog, options, configure, envName, createPolicy } = require('../scripts/settings-visibility');
 const root = path.resolve(__dirname, '..');
+// The default catalog is v0.8.8; GOVCHAT_SETTINGS_CATALOG selects the opt-in v0.8.9 one.
+const v089 = catalog.upstream === 'v0.8.9';
 
 test('complete catalog has unique language-independent ids, collision-free variables and deployment forwarding', () => {
-  assert.equal(catalog.entries.length, 73);
+  if (v089) {
+    assert.equal(catalog.entries.length, 83);
+    assert.equal(catalog.leaves.length, 65);
+    assert.equal(catalog.commit, 'd4e85d2205c78413ee27d631d7e3b7313556f21d');
+  } else {
+    assert.equal(catalog.upstream, 'v0.8.8');
+    assert.equal(catalog.entries.length, 73);
+    assert.equal(catalog.leaves.length, 62);
+  }
   const all = options();
   assert.equal(new Set(all.map(e => e.name)).size, all.length);
   assert.equal(new Set(catalog.leaves.map(e => e.id)).size, catalog.leaves.length);
-  const compose = fs.readFileSync(path.join(root, 'docker-compose.override.yml'), 'utf8');
+  // v0.8.9 forwards the shared names via the override and only its new names via its overlay.
+  const compose = ['docker-compose.override.yml', ...(v089 ? ['docker-compose.librechat-v0.8.9.yml'] : [])]
+    .map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
   const example = fs.readFileSync(path.join(root, '.env.settings-visibility.example'), 'utf8');
+  const v089Doc = fs.readFileSync(path.join(root, 'docs/settings-visibility-catalog-v0.8.9.md'), 'utf8');
   for (const option of all) {
     assert.match(option.id, /^[a-zA-Z][a-zA-Z0-9.]*$/);
     assert.ok(compose.includes(`${option.name}: "\${${option.name}:-}"`), option.name);
-    assert.ok(example.includes(`${option.name}=${option.default}`), option.name);
+    if (v089) assert.ok(v089Doc.includes(`| ${option.name} | ${option.default} |`), option.name);
+    else assert.ok(example.includes(`${option.name}=${option.default}`), option.name);
   }
   for (const e of catalog.entries) {
     assert.ok(catalog.tabs.includes(e.tab));
@@ -28,12 +42,36 @@ test('complete catalog has unique language-independent ids, collision-free varia
 
 test('defaults hide only approved entries and entire account/Langfuse surfaces', () => {
   const hidden = ['atCommand','modularChat','referenceSavedMemories','langfuseConnection','avatar','twoFactor','backupCodes','tokenCredits','autoRefill','deleteAccount','revokeKeys','deleteCache','clearChats'];
+  if (v089) hidden.push('codeEnvironments','changeEmail','passkeys','slackWorkspaces','channelLinks','pullRequestAccount');
   const policy = createPolicy(configure({}), catalog.entries, catalog.leaves);
   for (const e of catalog.entries) assert.equal(policy.entry(e), !hidden.includes(e.id), e.id);
   const tabs = catalog.tabs.map(id => ({ id, sections:[] }));
   const registry = catalog.entries.filter(policy.entry);
   const result = policy.tabs(tabs, registry).filter(t => t.show({}));
   assert.ok(!result.some(t => ['account','langfuse'].includes(t.id)));
+});
+
+test('retired steering switch remains strictly validated without changing replacement setting', { skip: !v089 }, () => {
+  assert.deepEqual(catalog.retired, [{ id: 'steerInterruptsByDefault', visible: true }]);
+  assert.ok(!catalog.entries.some(e => e.id === 'steerInterruptsByDefault'));
+  for (const value of ['true', 'false', '']) {
+    const config = configure({ [envName('ITEM', 'steerInterruptsByDefault')]: value });
+    assert.equal(config.items.duringRunDefaultAction, true);
+  }
+  assert.throws(() => configure({ [envName('ITEM', 'steerInterruptsByDefault')]: 'yes' }), /must be true or false/);
+});
+
+test('new harmless controls keep native gates and prompt synchronization defaults hidden independently', { skip: !v089 }, () => {
+  for (const id of ['uiScale','showLia','unseenTabBadge','replyNotifications','replyNotificationSound','analyticsConsent']) {
+    assert.equal(configure({}).items[id], true, id);
+  }
+  const config = configure({ [envName('ITEM', 'langfuseConnection')]: 'true' });
+  for (const id of ['promptSync','syncPrompts','openPrompts']) {
+    assert.equal(config.items[`langfuseConnection.${id}`], false);
+  }
+  for (const id of ['unseenTabBadge','replyNotifications','replyNotificationSound','analyticsConsent']) {
+    assert.match(catalog.entries.find(e => e.id === id).nativeCondition, /ctx\./);
+  }
 });
 
 for (const definition of options()) {
@@ -134,6 +172,7 @@ if (fs.existsSync(imageAssets)) {
     assert.ok(output.includes('.filter(e=>__govchatSettings.entry(e))'));
     assert.ok(output.includes('[0]?.id??null'));
     assert.ok(output.includes('==null)return null'));
+    assert.ok(output.includes('[__gcRemember,__gcAutoSend,'));
     const ast=patch.parse(output);
     // Verify AST attachment, not merely presence of a filter substring: a
     // same-offset insertion previously left the original registry unfiltered.
@@ -148,27 +187,61 @@ if (fs.existsSync(imageAssets)) {
     });
     assert.equal(filtered,1);
     assert.throws(()=>patch.patchSettings(source.replace('id:`atCommand`','id:`newUpstreamSetting`'),configure({})), /declaration|catalog/);
+    assert.throws(()=>patch.patchSettings(source.replace('com_nav_theme','com_nav_unknown_theme'),configure({})), /catalog metadata/);
   });
   test('real native preference slots ignore all saved values and all attempted writes', () => {
     const source = originals.find(([,s])=>s.includes('`atCommand`,!0')&&s.includes('atCommand:'))[1];
     const output = patch.patchPreferences(source);
     const ast = patch.parse(output);
     let tested = 0;
+    const native = require('node:module').createRequire('/app/package.json')('recoil');
     patch.walk(ast,n=> {
       if (n.type !== 'Property' || !['atCommand','modularChat'].includes(patch.text(n.key))) return;
       const expression = output.slice(n.value.start,n.value.end);
-      if (!expression.includes('get:()=>false')) return;
-      const callee = output.slice(n.value.callee.start,n.value.callee.end);
+      if (!expression.includes('get:()=>false') && !expression.includes('get:()=>()=>false')) return;
+      const isFamily = n.value.callee.type === 'CallExpression';
+      const factory = isFamily ? n.value.callee : n.value;
+      const callee = output.slice(factory.callee.start,factory.callee.end);
       let writes=0;
       for (const saved of [true,false,null,undefined,'true','invalid']) {
-        const slot = vm.runInNewContext(expression,{[callee]:x=>x,localStorage:{getItem:()=>saved,setItem:()=>{writes++}}});
+        const slot = vm.runInNewContext(expression,{[callee]:isFamily ? x=>param=>({get:x.get(param),set:x.set(param)}) : x=>x,localStorage:{getItem:()=>saved,setItem:()=>{writes++}}});
         assert.equal(slot.get(),false);
         for (const value of [true,false,null]) { slot.set({},value); assert.equal(slot.get(),false); }
       }
       assert.equal(writes,0);
+      // Exercise the actual shipped Recoil implementation, including resetting
+      // and direct snapshot writes; a descriptor-only mock is not sufficient.
+      const nativeSlot = vm.runInNewContext(expression, {
+        [callee]: isFamily ? native.selectorFamily : native.selector,
+        localStorage: { getItem:()=>{ throw new Error('Locked slot read saved storage'); }, setItem:()=>{ throw new Error('Locked slot wrote saved storage'); } },
+      });
+      let snapshot = native.snapshot_UNSTABLE();
+      assert.equal(snapshot.getLoadable(nativeSlot).getValue(), false);
+      for (const value of [true, false, null, undefined, 'true', new native.DefaultValue()]) {
+        snapshot = snapshot.map(({set})=>set(nativeSlot, value));
+        assert.equal(snapshot.getLoadable(nativeSlot).getValue(), false);
+      }
       tested++;
     });
     assert.equal(tested,2);
+    // v0.8.8 uses a plain selector, v0.8.9 a selector family: remove both anchors.
+    assert.throws(()=>patch.patchPreferences(source.replace('key:`updateConversationSelector`','key:`unknownSelectorFamily`')
+      .replace('key:`submissionKeysSelector`','key:`unknownSelector`')), /Cannot identify/);
+    assert.throws(()=>patch.patchPreferences(source.replace('atCommand:','unknownCommand:')), /exactly two native preferences/);
+  });
+  test('ambiguous leaf fingerprints fail closed rather than choosing a match', () => {
+    const leaf = catalog.leaves.find(e=>e.id==='codeEnvironments.fileWrite');
+    assert.throws(()=>patch.patchLeaves('const rows=[{label:"com_ui_code_environment_file_write"},{label:"com_ui_code_environment_file_write"}];',[leaf]), /2 matches/);
+    const pair = catalog.leaves.find(e=>e.id==='codeEnvironments.pair');
+    const wrong = 'const x=R.jsx(Button,{type:"button",children:"com_ui_code_environment_pair"});';
+    assert.equal(patch.patchLeaves(wrong,[pair]).matched.size,0);
+    const share = catalog.leaves.find(e=>e.id==='agentApiKeys.adminShare');
+    const sharePublic = catalog.leaves.find(e=>e.id==='agentApiKeys.adminSharePublic');
+    const permissions = 'const rows=[{label:"com_ui_remote_agents_allow_share"},{label:"com_ui_remote_agents_allow_share_public"}];';
+    const result = patch.patchLeaves(permissions,[share,sharePublic]);
+    assert.deepEqual([...result.matched].sort(),[share.id,sharePublic.id].sort());
+    assert.equal((result.source.match(/__govchatLeaf\("agentApiKeys.adminShare"\)/g)||[]).length,1);
+    assert.equal((result.source.match(/__govchatLeaf\("agentApiKeys.adminSharePublic"\)/g)||[]).length,1);
   });
   test('every leaf has a structural match in real image chunks and resulting code parses', () => {
     const matched = new Set();
@@ -184,3 +257,11 @@ if (fs.existsSync(imageAssets)) {
 } else {
   test('real image contracts require pinned LibreChat image', { skip:'Run in pinned LibreChat image for mandatory native bundle tests' },()=>{});
 }
+
+test('injected JSON literals cannot close a script or end a line', () => {
+  const { jsLiteral } = require('../scripts/apply-settings-visibility');
+  const value = { a: '</script><!--', b: 'x\u2028y\u2029z', c: true };
+  const literal = jsLiteral(value);
+  assert.doesNotMatch(literal, /[<>\/\u2028\u2029]/);
+  assert.deepEqual(JSON.parse(vm.runInNewContext(`JSON.stringify(${literal})`)), value);
+});

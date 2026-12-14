@@ -250,7 +250,8 @@ class RunnerTests(unittest.TestCase):
         with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run"):
             runner.execute_suite(ROOT)
         commands = [call.args[0] for call in run.call_args_list]
-        native = [command for command in commands if "GOVCHAT_TEST_LIBRECHAT_ROOT=/app" in command]
+        native = [command for command in commands if "GOVCHAT_TEST_LIBRECHAT_ROOT=/app" in command
+                  and runner.PROJECT_NATIVE_IMAGE not in command]
         self.assertEqual(len(native), 1)
         self.assertIn("MANUAL_NATIVE_SOURCE_ROOT=/app", native[0])
         self.assertIn("tests/manual/native-patch.test.js", native[0])
@@ -262,6 +263,27 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(native[0][native[0].index("--network") + 1], "none")
         self.assertTrue(any("tests/manual/workflow.test.js" in command and
                             "tests/versimpelaar/core.test.js" in command for command in commands))
+
+    def test_opt_in_v089_route_reruns_release_aware_contracts_in_v089_image(self):
+        with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run"):
+            runner.execute_suite(ROOT)
+        commands = [call.args[0] for call in run.call_args_list]
+        v089 = [command for command in commands if "MANUAL_NATIVE_RELEASE=v0.8.9" in command]
+        self.assertEqual(len(v089), 1)
+        command = v089[0]
+        self.assertIn(runner.PROJECT_NATIVE_IMAGE, command)
+        self.assertIn("GOVCHAT_SETTINGS_CATALOG=/repo/scripts/settings-catalog.v0.8.9.json", command)
+        self.assertIn("GOVCHAT_TEST_LIBRECHAT_ROOT=/app", command)
+        self.assertEqual(command[command.index("--network") + 1], "none")
+        for name in ["tests/manual/native-patch.test.js", "tests/manual/entrypoints-native.test.js",
+                     "tests/settings-visibility.test.js", "tests/settings-visibility-runtime.test.js",
+                     "tests/settings-catalog-generator.test.js"]:
+            self.assertIn(name, command)
+        # The default suite stays on the pinned v0.8.8 image without a release override.
+        default = [c for c in commands if "tests/settings-visibility.test.js" in c and c is not command]
+        self.assertTrue(default)
+        for c in default:
+            self.assertNotIn("MANUAL_NATIVE_RELEASE=v0.8.9", c)
 
     def test_docker_commands_use_temporary_empty_client_configuration(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(runner.subprocess, "run") as execute:

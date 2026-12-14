@@ -62,6 +62,12 @@ NEW_FILES.update({"scripts/apply-settings-visibility.js", "scripts/settings-visi
                   "scripts/settings-catalog.json", "scripts/build-settings-catalog.cjs",
                   "tests/settings-visibility.test.js", "tests/settings-visibility-runtime.test.js",
                   ".env.settings-visibility.example"})
+# Opt-in LibreChat v0.8.9 route: its own native contracts and settings catalog.
+NEW_FILES.update({"scripts/settings-catalog.v0.8.9.json", "scripts/settings-release.v0.8.9.json",
+                  "scripts/build-settings-catalog.v0.8.9.cjs", "tests/settings-catalog-generator.test.js",
+                  "tests/native-policy-fixture.cjs", "overlay/native/ChatForm.manual-composer.v0.8.9.patch",
+                  "tests/manual/v0.8.9/native-submit-harness.cjs", "tests/manual/v0.8.9/native-autosave-harness.cjs"})
+FILES.update({"docs/settings-visibility-catalog.md", "docs/settings-visibility-catalog-v0.8.9.md"})
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",
@@ -77,6 +83,12 @@ PROJECT_NATIVE_TEST_PATTERNS = ["tests/document-processing/project-context.test.
                                 "tests/document-processing/upload-handler.test.cjs"]
 # Opt-in projects require v0.8.9; retain the existing v0.8.8 public baseline suite.
 PROJECT_NATIVE_IMAGE = "registry.librechat.ai/librechat-ai/librechat:v0.8.9"
+# Release-aware contracts that run a second time for the opt-in v0.8.9 build route.
+V089_NATIVE_TEST_PATTERNS = ["tests/manual/native-patch.test.js", "tests/manual/entrypoints-native.test.js",
+                             "tests/native-chat-footer.test.js", "tests/branding/link-preview-image.test.js",
+                             "tests/settings-visibility.test.js", "tests/settings-visibility-runtime.test.js",
+                             "tests/settings-catalog-generator.test.js"]
+V089_ENV = ["MANUAL_NATIVE_RELEASE=v0.8.9", "GOVCHAT_SETTINGS_CATALOG=/repo/scripts/settings-catalog.v0.8.9.json"]
 LIBRARY_ADMIN_TEST_PATTERNS = ["tests/document-library-*.test.cjs",
                                "tests/orchestrator/document-library-*.test.cjs"]
 BRIDGE_REVISION = "8aef82cf1cad904408b0b5fb86b51b401ba65d6d"
@@ -170,7 +182,8 @@ def node_tests(source, patterns, exclude=()):
     return ["node", "--test", "--test-concurrency=2", *files]
 
 
-def container_args(source, image, command, mounts=(), image_storage=False, native_source=False, project_native=False):
+def container_args(source, image, command, mounts=(), image_storage=False, native_source=False, project_native=False,
+                   extra_env=()):
     args = ["docker", "run", "--rm", "--pull", "never", "--network", "none",
             "--security-opt", "no-new-privileges:true", "--cap-drop", "ALL",
             "--env", "CI=true", "--env", "NODE_PATH=/app/node_modules",
@@ -181,6 +194,8 @@ def container_args(source, image, command, mounts=(), image_storage=False, nativ
         args += ["--tmpfs", "/shared-images:uid=1000,gid=1000,mode=0700"]
     if native_source:
         args += ["--env", "GOVCHAT_TEST_LIBRECHAT_ROOT=/app", "--env", "MANUAL_NATIVE_SOURCE_ROOT=/app"]
+    for value in extra_env:
+        args += ["--env", value]
     if project_native:
         # Disposable process only: imported log/cache services must not write source
         # or contact Redis. Force exit after assertions, not before test completion.
@@ -252,6 +267,8 @@ def execute_suite(source, offline=False):
         run(container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/model*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js"], exclude=native_manual_tests[3:])), source)
         run(container_args(source, admin_image, node_tests(source, LIBRARY_ADMIN_TEST_PATTERNS)), source)
         run(container_args(source, image, native_manual_tests, native_source=True), source)
+        run(container_args(source, PROJECT_NATIVE_IMAGE, node_tests(source, V089_NATIVE_TEST_PATTERNS),
+                           native_source=True, extra_env=V089_ENV), source)
         run(container_args(source, PROJECT_NATIVE_IMAGE, node_tests(source, PROJECT_NATIVE_TEST_PATTERNS),
                            project_native=True), source)
         run(container_args(source, n8n_image, ["node", "--test", "tests/versimpelaar/n8n-runtime.test.js"]), source)

@@ -95,6 +95,26 @@ Wijst `RAG_API_URL` naar de Tika-extractor, die geen `/query` heeft, zet dan
 
 Een groter maximum kost meer tokens en kan de modelcontext vullen.
 
+## Met de GovChat-laag (handleiding en instellingen)
+
+De standaardimage van de overlay is de kale v0.8.9 van LibreChat. Wil je ook de GovChat-laag
+in de client (handleiding-ingangen, composer en foutcodes), bouw die dan over v0.8.9:
+
+```sh
+LIBRECHAT_NATIVE_RELEASE=v0.8.9 docker compose -f docker-compose.yml -f docker-compose.manual-native-build.yml build librechat
+```
+
+Dat levert `govchat-manual-native:v0.8.9`. Zet die in `LIBRECHAT_V089_IMAGE`. Zonder de
+variabele bouwt het recept zoals altijd over v0.8.8. De patches controleren per release de
+exacte broncode en stoppen de build als die afwijkt.
+
+De zichtbaarheid van instellingen heeft op v0.8.9 een eigen catalogus; de overlay kiest die
+zelf. Zie [settings-visibility-v0.8.9.md](settings-visibility-v0.8.9.md).
+
+Gaat GovChat later standaard naar v0.8.9, dan veranderen alleen de standaardwaarden
+(`LIBRECHAT_NATIVE_RELEASE`, de image in `docker-compose.yml` en de catalogus); de v0.8.9-paden
+zelf zijn dan al getest.
+
 ## Aanzetten op een bestaande server
 
 Een server die al draait, krijgt de functie niet vanzelf na een `git pull`. Er zijn drie stappen nodig:

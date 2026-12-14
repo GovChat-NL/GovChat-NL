@@ -61,12 +61,31 @@ for (const mode of ['govchat', 'custom', 'librechat']) {
     assert.ok(handler, 'Pinned image HTML handler contract changed');
     assert.match(source, /app\.get\('\/index\.html', sendIndexHtml\)/);
     assert.match(source, /app\.use\(createSpaFallback\(sendIndexHtml\)\)/);
-    const sendIndexHtml = vm.runInNewContext(`${handler[0]}\nsendIndexHtml;`, {
+    const imageRequire = createRequire(imageServer);
+    let handlerContext = {
       indexHTML, shellCache: {}, QUERY_DEVTOOLS_HEADER: 'X-Query-Devtools', cspPolicy: null,
       escapeHtmlAttribute: value => value.replace(/[&<>"']/g, ''),
       maybeInjectQueryDevtoolsBootstrap: value => value,
-    });
-    const imageRequire = createRequire(imageServer);
+    };
+    if (source.includes('createDeploymentThemeShell(')) {
+      // v0.8.9+: the handler serves a deployment theme shell from @librechat/api.
+      // The package initializes its file logger on first import; keep that real
+      // dependency, but confine its files to this disposable fixture.
+      const previousCwd = process.cwd();
+      let nativeTheme;
+      try {
+        process.chdir(dist);
+        nativeTheme = imageRequire('@librechat/api');
+      } finally {
+        process.chdir(previousCwd);
+      }
+      const { createDeploymentThemeShell, readBundledThemeBoot, escapeHtmlAttribute } = nativeTheme;
+      assert.match(source, /const indexShell = createDeploymentThemeShell\(/);
+      assert.match(source, /indexShell\(req, res\)\.replace/);
+      handlerContext = { ...handlerContext, escapeHtmlAttribute,
+        indexShell: createDeploymentThemeShell(indexHTML, undefined, readBundledThemeBoot(dist), {}) };
+    }
+    const sendIndexHtml = vm.runInNewContext(`${handler[0]}\nsendIndexHtml;`, handlerContext);
     const app = imageRequire('express')();
     app.use(imageRequire('compression')());
     app.use((req, res, next) => { req.cookies = {}; next(); });

@@ -7,7 +7,7 @@ const os = require('node:os');
 const zlib = require('node:zlib');
 const { spawnSync } = require('node:child_process');
 const { createRequire } = require('node:module');
-const { options, envName } = require('../scripts/settings-visibility');
+const { catalog, options, envName } = require('../scripts/settings-visibility');
 const root = path.resolve(__dirname,'..');
 const inImage = fs.existsSync('/app/client/dist/assets') && fs.existsSync('/app/api/server/controllers/agents/client.js');
 
@@ -46,13 +46,24 @@ test('real image application, compression, idempotence, invalid values and start
   const backup=path.join(temporary,'backup');
   const {apply}=require('../scripts/apply-settings-visibility');
   const invalid={ [envName('ITEM','theme')]:'no' };
-  const before=fs.readFileSync(path.join(assets,fs.readdirSync(assets).find(f=>f.startsWith('AccountSettings.')&&f.endsWith('.js'))),'utf8');
+  const settingsFile=fs.readdirSync(assets).find(f=>f.endsWith('.js')&&fs.readFileSync(path.join(assets,f),'utf8').includes('id:`atCommand`'));
+  assert.ok(settingsFile, 'Exactly reviewed native settings registry must be present');
+  const before=fs.readFileSync(path.join(assets,settingsFile),'utf8');
   assert.throws(()=>apply({assetsDir:assets,backupDir:backup,env:invalid}),/must be true or false/);
   assert.ok(!fs.existsSync(backup));
+  const unsupported = before.replace('com_nav_theme','com_nav_unreviewed_theme');
+  assert.notEqual(unsupported,before);
+  fs.writeFileSync(path.join(assets,settingsFile),unsupported);
+  assert.throws(()=>apply({assetsDir:assets,backupDir:backup,env:{}}),/catalog metadata changed/);
+  assert.equal(fs.readFileSync(path.join(assets,settingsFile),'utf8'),unsupported);
+  assert.equal(fs.readdirSync(backup).length,0,'Unsupported registry must fail before asset/backup file writes');
+  fs.writeFileSync(path.join(assets,settingsFile),before);
   const first=apply({assetsDir:assets,backupDir:backup,env:{}});
   const second=apply({assetsDir:assets,backupDir:backup,env:{}});
   assert.equal(first.version,second.version);
-  assert.equal(first.entries,73);
+  // Counts come from the catalog of the release under test (v0.8.8 default, v0.8.9 opt-in).
+  assert.equal(first.entries,catalog.entries.length);
+  assert.equal(first.leaves,catalog.leaves.length);
   for (const f of fs.readdirSync(backup)) {
     assert.equal(f.endsWith('.js'),true);
     const source=fs.readFileSync(path.join(assets,f));
@@ -62,7 +73,7 @@ test('real image application, compression, idempotence, invalid values and start
   const html=fs.readFileSync(path.join(dist,'index.html'),'utf8');
   const worker=fs.readFileSync(path.join(dist,'sw.js'),'utf8');
   assert.match(html,new RegExp(`govchat-settings=${first.version}`));
-  assert.match(worker,new RegExp(`AccountSettings[^\"]+govchat-settings=${first.version}`));
+  assert.ok(worker.includes(`${settingsFile}?govchat-settings=${first.version}`));
   const allVisible=Object.fromEntries(options().map(e=>[e.name,'true']));
   const third=apply({assetsDir:assets,backupDir:backup,env:allVisible});
   assert.notEqual(third.version,first.version);
@@ -75,7 +86,9 @@ test('real image application, compression, idempotence, invalid values and start
       LIBRECHAT_NL_TRANSLATIONS_ENABLED:'false',LIBRECHAT_NL_TRANSLATIONS_BACKUP_DIR:path.join(temporary,'locales'),
       GOVCHAT_SETTINGS_SCRIPT:path.join(root,'scripts/apply-settings-visibility.js'),GOVCHAT_SETTINGS_BACKUP_DIR:backup,
       GOVCHAT_MINIMAL_UI_SCRIPT:path.join(root,'scripts/apply-minimal-ui.js'),GOVCHAT_MINIMAL_UI:mode,
-      CONFIG_PATH:path.join(root,'librechat.yaml'),ENDPOINTS:'custom,agents'};
+      CONFIG_PATH:path.join(root,'librechat.yaml'),ENDPOINTS:'custom,agents',
+      // Keep the release catalog under test (opt-in v0.8.9 run) for the startup script.
+      ...(process.env.GOVCHAT_SETTINGS_CATALOG?{GOVCHAT_SETTINGS_CATALOG:path.resolve(process.env.GOVCHAT_SETTINGS_CATALOG)}:{})};
     const result=spawnSync('sh',[path.join(root,'scripts/apply-branding.sh'),'node','-e',
       'const y=require("js-yaml"),f=require("fs");console.log(JSON.stringify({memory:y.load(f.readFileSync(process.env.CONFIG_PATH,"utf8")).memory.disabled,minimal:process.env.GOVCHAT_MINIMAL_UI,endpoints:process.env.ENDPOINTS}))'],{env,encoding:'utf8',timeout:60000});
     assert.equal(result.status,0,result.stderr);

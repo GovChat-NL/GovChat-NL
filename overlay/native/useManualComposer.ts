@@ -49,7 +49,8 @@ export function useManualComposer({ index, conversationId, textAreaRef, enabled,
       commit(expected: NonNullable<ReturnType<typeof read>>, prompt: string, mode: string) {
         const current = read();
         if (!current || current.userId !== expected.userId || current.scope !== expected.scope ||
-            current.epoch !== expected.epoch || current.draft !== expected.draft || typeof prompt !== 'string' ||
+            current.epoch !== expected.epoch || current.draft !== expected.draft || current.revision !== expected.revision ||
+            typeof prompt !== 'string' ||
              !prompt || prompt.length > 2600 || !['append', 'prepare'].includes(mode) || (current.draft && mode !== 'append')) return false;
         epoch.current++;
         methods.setValue('text', mode === 'append' && current.draft ? `${current.draft}\n\n${prompt}` : prompt,

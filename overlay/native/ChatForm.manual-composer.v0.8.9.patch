@@ -1,0 +1,215 @@
+--- a/client/src/components/Chat/Input/ChatForm.tsx
++++ b/client/src/components/Chat/Input/ChatForm.tsx
+@@ -79,6 +79,7 @@
+ import useDictation from '~/hooks/Input/useDictation';
+ import { useGetStartupConfig } from '~/data-provider';
+ import { useManualEntrypoints } from '../useManualEntrypoints';
++import { useManualComposer } from '../useManualComposer';
+ import { lazyWithRecovery } from '~/lib/assets/lazy';
+ import TextareaHeader from './TextareaHeader';
+ import AutoPlayAudio from './AutoPlayAudio';
+@@ -277,6 +278,7 @@
+   const composerReserved = answerMode.composerAnswers || answerMode.composerLocked;
+   const textValue = useWatch({ control: methods.control, name: 'text' });
+ 
++  const retainOnNextRun = useRef(false);
+   const { consumeDraft, preserveText, settleText } = useAutoSave({
+     index,
+     files,
+@@ -288,6 +290,7 @@
+     // swap to the answer's own key, and the conversation draft is restored
+     // when the question resolves.
+     draftId: answerMode.draftId,
++    retainOnNextRun,
+   });
+ 
+   const {
+@@ -445,6 +448,37 @@
+     onDuringRunModifier: steering.duringRunActive ? handleDuringRunModifier : undefined,
+     answerModeActive: answerMode.composerAnswers,
+     enterToSend,
++  });
++
++  const submitManualQuestion = useCallback(
++    (text: string) => {
++      retainOnNextRun.current = true;
++      try {
++        const result = submitMessage({
++          text,
++          overrideFiles: [],
++          overrideQuotes: [],
++          overrideManualSkills: [],
++          overrideReasoning: null,
++          preserveComposer: true,
++        });
++        if (result === false) retainOnNextRun.current = false;
++        return result;
++      } catch (error) { retainOnNextRun.current = false; throw error; }
++    },
++    [submitMessage],
++  );
++  const manualComposerContext = useMemo(() => ({ conversation, files, target }), [conversation, files, target]);
++  useManualComposer({
++    index,
++    conversationId,
++    textAreaRef,
++    enabled: manualEnabled,
++    blocked: disableInputs || composerReserved || isSubmitting || filesLoading ||
++      steering.duringRunActive || isNotAppendable || !codeWorkspace.canSubmit ||
++      isPreparingFromUrl || !target.ready || routePending,
++    contextKey: manualComposerContext,
++    submitQuestion: submitManualQuestion,
+   });
+ 
+   /** Attachments stand in for text only on the normal send path. Answer mode
+--- a/client/src/hooks/Messages/useSubmitMessage.ts
++++ b/client/src/hooks/Messages/useSubmitMessage.ts
+@@ -29,6 +29,7 @@
+       overrideRecoverySteerId?: string;
+       overrideExpectedPredecessorCreatedAt?: number;
+       overrideQueuedMessageOrigin?: unknown;
++      preserveComposer?: boolean;
+     }) => {
+       if (!data) {
+         return console.warn('No data provided to submitMessage');
+@@ -66,7 +67,12 @@
+       if (submitted === false) {
+         return false;
+       }
+-      methods.reset();
++      // Only a detached explicit question with empty staged context retains the form.
++      if (!(data.preserveComposer === true && data.overrideFiles?.length === 0 &&
++          data.overrideQuotes?.length === 0 && data.overrideManualSkills?.length === 0 &&
++          data.overrideReasoning === null)) {
++        methods.reset();
++      }
+     },
+     [ask, methods, addedConvo, setMessages, getMessages, getLatestMessage],
+   );
+--- a/client/src/hooks/Input/useAutoSave.ts
++++ b/client/src/hooks/Input/useAutoSave.ts
+@@ -49,6 +49,7 @@
+   textAreaRef,
+   setFiles,
+   files,
++  retainOnNextRun,
+ }: {
+   index?: number;
+   isSubmitting?: boolean;
+@@ -63,6 +64,7 @@
+   textAreaRef?: React.RefObject<HTMLTextAreaElement>;
+   files: Map<string, ExtendedFile>;
+   setFiles: SetterOrUpdater<Map<string, ExtendedFile>>;
++  retainOnNextRun?: React.MutableRefObject<boolean>;
+ }) => {
+   // setting for auto-save
+   const { setValue } = useChatFormContext();
+@@ -405,6 +407,7 @@
+   // Pending provenance outlives the displayed draft during unrelated visits.
+   const pendingOwnerRef = useRef<string | null>(null);
+   const [ownershipVersion, setOwnershipVersion] = useState(0);
++  const retainedRunDraft = useRef<string | null>(null);
+ 
+   useEffect(() => {
+     // This useEffect is responsible for saving the current conversation's draft and
+@@ -413,6 +416,8 @@
+     // across different conversations.
+ 
+     if (!saveDrafts || conversationId == null || conversationId === '') {
++      if (retainOnNextRun) retainOnNextRun.current = false;
++      retainedRunDraft.current = null;
+       return;
+     }
+     if (
+@@ -424,6 +429,10 @@
+     }
+     if (conversationId === currentConversationId) {
+       const ownerId = _conversationId ?? Constants.NEW_CONVO;
++      if (conversationId === pendingDraftId && retainOnNextRun?.current) {
++        retainedRunDraft.current = ownerId;
++        retainOnNextRun.current = false;
++      }
+       if (currentDraft && currentDraft.conversationId !== ownerId) {
+         const owner = captureComposerDraft(index, currentDraft.conversationId);
+         if (owner() && owner.conversationId() === ownerId) {
+@@ -437,6 +446,20 @@
+           );
+         }
+       }
++      return;
++    }
++
++    // The detached question did not consume RHF text or the staged files. Retain
++    // only its run-start transition; native pending provenance and storage guards
++    // still decide who may persist or migrate those values.
++    if (conversationId === pendingDraftId && retainOnNextRun?.current) {
++      retainOnNextRun.current = false;
++      const owner = _conversationId ?? Constants.NEW_CONVO;
++      retainedRunDraft.current = owner;
++      if (isFilesDraftOwnedByThisTab(getFilesDraft(pendingDraftId)) &&
++          mayWriteComposerText(pendingDraftId)) saveText(pendingDraftId);
++      prevConversationIdRef.current = pendingDraftId;
++      setCurrentDraft({ id: pendingDraftId, conversationId: owner });
+       return;
+     }
+ 
+@@ -450,13 +473,21 @@
+       return;
+     }
+ 
++    const retainedOwner = retainedRunDraft.current;
++    const keepLive = retainedOwner != null &&
++      (retainedOwner === (_conversationId ?? Constants.NEW_CONVO) ||
++        retainedOwner === Constants.NEW_CONVO || isNewConversationDraftId(retainedOwner)) &&
++      (currentConversationId === pendingDraftId || prevConversationIdRef.current === pendingDraftId) &&
++      (pendingDestinationRef.current == null || pendingDestinationRef.current === conversationId) &&
++      conversationId !== pendingDraftId && !isAskAnswerDraftId(conversationId) &&
++      !isNewConversationDraftId(conversationId) && conversationId.length > 3;
+     const sameComposerPhase =
+       filesRef.current.size > 0 &&
+       currentDraft?.conversationId === (_conversationId ?? Constants.NEW_CONVO) &&
+       ((currentConversationId === conversationDraftId && conversationId === pendingDraftId) ||
+         (currentConversationId === pendingDraftId && conversationId === conversationDraftId));
+     // A rerun changes the storage phase, not the owner of an unrelated live draft.
+-    if (!sameComposerPhase) {
++    if (!sameComposerPhase && !keepLive) {
+       setFiles((current) => (current.size === 0 ? current : new Map()));
+     }
+ 
+@@ -531,7 +562,10 @@
+            * consumes the text and clears the composer programmatically, and run end must not undo that. */
+           migrateTextDraft(pendingDraftId, conversationId);
+           const liveText = textAreaRef?.current?.value ?? '';
+-          if (liveText !== '' && getDraft(conversationId) !== liveText) {
++          if (keepLive) {
++            // A concurrently emptied live composer also wins over a stale snapshot.
++            saveText(conversationId);
++          } else if (liveText !== '' && getDraft(conversationId) !== liveText) {
+             setDraft({ id: conversationId, value: liveText });
+           }
+           filesDraftId = migrateFilesDraft(pendingDraftId, conversationId);
+@@ -584,7 +618,7 @@
+           });
+         }
+         saveText(textDraftId);
+-      } else if (isFilesDraftOwnedByThisTab(getFilesDraft(filesDraftId))) {
++      } else if (!keepLive && isFilesDraftOwnedByThisTab(getFilesDraft(filesDraftId))) {
+         const pendingPastes = restoreFiles(filesDraftId);
+         restoreText(textDraftId, pendingPastes);
+       }
+@@ -593,6 +627,7 @@
+     }
+ 
+     prevConversationIdRef.current = nextConversationId;
++    if (nextConversationId !== pendingDraftId) retainedRunDraft.current = null;
+     const owner = _conversationId ?? Constants.NEW_CONVO;
+     setCurrentDraft((previous) =>
+       previous?.id === nextConversationId && previous.conversationId === owner
+@@ -602,6 +637,7 @@
+   }, [
+     index,
+     ownershipVersion,
++    retainOnNextRun,
+     currentDraft,
+     currentConversationId,
+     conversationDraftId,
