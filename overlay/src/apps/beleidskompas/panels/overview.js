@@ -1,8 +1,9 @@
 // The overview of the user's cases, and the switch between the overview
 // and the workspace. A case is its name with, under it, how far its
-// substeps are; a closed case shows only its name. The starred cases stand
-// first and stay in view; the others scroll under them, the one that was
-// worked on last first. The list is read from the store every time the overview
+// substeps are; a closed case shows only its name, and so does a case in
+// which nothing is worked out yet. The starred cases stand first and stay
+// in view; the others scroll under them, the one that was worked on last
+// first. The list is read from the store every time the overview
 // opens.
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
@@ -37,16 +38,20 @@ export function setupOverview(store, { versionId, resumeConversation }) {
     if (name) openStepInfo(steps[Number(name.dataset.stepInfo)]);
   });
 
-  /** The blocks of a case: per step a group with a block for every
-   *  substep. A case that started on another template version has other
-   *  steps or texts; its blocks are all grey. */
+  /** A case that started on another template version has other steps or
+   *  texts; its blocks are all grey. */
+  const outdated = (c) => Boolean(c.versionId) && c.versionId !== versionId;
+
+  /** Whether a case has a block with a colour: a substep that is worked out. */
+  const hasProgress = (c) => !outdated(c) && substeps.some((substep) => c.reports[substep.id]);
+
+  /** The blocks of a case: per step a group with a block for every substep. */
   function blocksHTML(c) {
-    const outdated = c.versionId && c.versionId !== versionId;
     return steps
       .map((step) => {
         const blocks = step.substeps
           .map((substep) => {
-            const status = outdated ? { look: "", text: "Gemaakt met een eerdere versie van het template" } : substepStatus(c.reports[substep.id]);
+            const status = outdated(c) ? { look: "", text: "Gemaakt met een eerdere versie van het template" } : substepStatus(c.reports[substep.id]);
             return `<button type="button" class="gc-bk-case-block ${status.look}" data-substep-id="${escapeAttr(substep.id)}" title="${escapeAttr(`${substep.label} ${substep.title} · ${status.text}`)}" aria-label="${escapeAttr(`${substep.label} ${substep.title}: ${status.text}`)}"></button>`;
           })
           .join("");
@@ -70,12 +75,14 @@ export function setupOverview(store, { versionId, resumeConversation }) {
   async function renderCases() {
     try {
       const cases = await listBeleidskompasCases();
-      // The starred cases and the first few of the others are open; the user opens any other case with a click.
+      // The starred cases and the first few of the others are open when there is progress to show;
+      // the user opens any other case with a click.
       const starred = cases.filter((c) => c.starred);
       const others = cases.filter((c) => !c.starred);
-      favoritesEl.innerHTML = starred.length ? `<h4>Favorieten</h4>${starred.map((c) => caseHTML(c, true)).join("")}` : "";
+      const open = (c, first) => (first && hasProgress(c)) || opened.has(c.conversationId);
+      favoritesEl.innerHTML = starred.length ? `<h4>Favorieten</h4>${starred.map((c) => caseHTML(c, open(c, true))).join("")}` : "";
       casesEl.innerHTML = cases.length
-        ? `<h4>Recent</h4>${others.map((c, i) => caseHTML(c, i < OPEN_WITHOUT_STAR || opened.has(c.conversationId))).join("")}`
+        ? `<h4>Recent</h4>${others.map((c, i) => caseHTML(c, open(c, i < OPEN_WITHOUT_STAR))).join("")}`
         : '<p class="gc-bk-cases-note">Nog geen casussen. Begin met Nieuwe casus.</p>';
     } catch (err) {
       favoritesEl.innerHTML = "";
