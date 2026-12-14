@@ -30,8 +30,14 @@ services:
     environment:
       N8N_PROJECT_CONTEXT_URL: http://librechat:3092/project-context
       N8N_PROJECT_CONTEXT_MAX_CHARS: ${GOVCHAT_PROJECT_CONTEXT_MAX_CHARS:-60000}
+      # LibreChat's own system prompt (agent and custom instructions) as a subordinate block.
+      N8N_LIBRECHAT_SYSTEM_CONTEXT: ${GOVCHAT_LIBRECHAT_SYSTEM_CONTEXT:-true}
+      N8N_LIBRECHAT_SYSTEM_MAX_CHARS: ${GOVCHAT_LIBRECHAT_SYSTEM_MAX_CHARS:-32000}
 
   n8n-runners:
     environment:
       N8N_PROJECT_CONTEXT_URL: http://librechat:3092/project-context
       N8N_PROJECT_CONTEXT_MAX_CHARS: ${GOVCHAT_PROJECT_CONTEXT_MAX_CHARS:-60000}
+      # LibreChat's own system prompt (agent and custom instructions) as a subordinate block.
+      N8N_LIBRECHAT_SYSTEM_CONTEXT: ${GOVCHAT_LIBRECHAT_SYSTEM_CONTEXT:-true}
+      N8N_LIBRECHAT_SYSTEM_MAX_CHARS: ${GOVCHAT_LIBRECHAT_SYSTEM_MAX_CHARS:-32000}

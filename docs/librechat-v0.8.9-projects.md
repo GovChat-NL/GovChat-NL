@@ -54,6 +54,18 @@ LibreChat (v0.8.9)                 bridge                     n8n orchestrator
 
 Zonder grant (elke beurt op v0.8.8, en chats buiten een project) doet de node niets.
 
+## Instructies van LibreChat-agents en eigen instructies
+
+Dezelfde n8n-node neemt met `N8N_LIBRECHAT_SYSTEM_CONTEXT=true` (standaard aan in de overlay)
+ook de systeemprompt over die LibreChat meestuurt: de instructies van een agent die op
+`govchat-orchestrator` draait, eigen instructies en projectrichtlijnen. Die tekst komt als blok
+`[LIBRECHATCONTEXT]` achter de masterprompt, vóór het projectblok, en is net als het projectblok
+ondergeschikt aan de organisatieregels. Tools die erin genoemd worden mag het model alleen
+gebruiken als n8n ze aanbiedt. Projectrichtlijnen die het projectblok al bevat worden eruit
+gehaald, zodat ze niet dubbel staan. Maximum: `N8N_LIBRECHAT_SYSTEM_MAX_CHARS` (standaard 32.000).
+
+Uitzetten: `GOVCHAT_LIBRECHAT_SYSTEM_CONTEXT=false`. Op v0.8.8 zonder overlay staat het uit.
+
 ## Projectbestanden
 
 LibreChat v0.8.9 accepteert in een project alleen bestanden die voor *file search* zijn
@@ -77,6 +89,8 @@ Wijst `RAG_API_URL` naar de Tika-extractor, die geen `/query` heeft, zet dan
 | `GOVCHAT_PROJECT_CONTEXT_MAX_CHARS` | `60000` | Maximum tekens voor instructies plus bestanden per beurt (plafond 400.000) |
 | `GOVCHAT_PROJECT_CONTEXT_MAX_FILES` | `25` | Maximum aantal projectbestanden per beurt |
 | `GOVCHAT_PROJECT_CONTEXT_RAG_URL` | leeg (`RAG_API_URL`) | RAG API voor fragmenten uit embedded bestanden |
+| `GOVCHAT_LIBRECHAT_SYSTEM_CONTEXT` | `true` | LibreChat-systeemprompt (agent- en eigen instructies) doorgeven aan n8n |
+| `GOVCHAT_LIBRECHAT_SYSTEM_MAX_CHARS` | `32000` | Maximum tekens van dat blok |
 | `LIBRECHAT_V089_IMAGE` | `registry.librechat.ai/librechat-ai/librechat:v0.8.9` | Image voor app en retentieworker |
 
 Een groter maximum kost meer tokens en kan de modelcontext vullen.
