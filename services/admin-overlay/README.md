@@ -110,6 +110,7 @@ Het admin panel draait als aparte container en biedt:
 - **Handleiding bewerken** — WYSIWYG editor met rich text toolbar, emoji picker, secties en subsecties toevoegen/verwijderen
 - **Apps configureren** — Apps toevoegen, verwijderen, herschikken met emoji picker en target type (navigate/iframe/blank/versimpelaar)
 - **App Launcher aan/uit** — Toggle om de app launcher knop te verbergen
+- **Spraak-naar-tekst** — Standaardtaal voor de microfoonknop in de chat (Dashboard). Standaard Nederlands; gaat vóór `GOVCHAT_STT_DEFAULT_LANGUAGE`. Zie [docs/speech-to-text-language.md](../../docs/speech-to-text-language.md)
 - **Direct publishing** — Wijzigingen worden direct naar Open WebUI gepubliceerd via een shared Docker volume
 
 Beveiligd met een wachtwoord via de `GOVCHAT_ADMIN_PASSWORD` environment variable.
@@ -134,6 +135,7 @@ Beveiligd met een wachtwoord via de `GOVCHAT_ADMIN_PASSWORD` environment variabl
 | `STATIC_DIR` | Open WebUI static directory (belangrijk!) | `/app/backend/static` |
 | `CORS_ALLOW_ORIGIN` | Toegestane origin voor API calls | `https://chat.organisatie.nl` |
 | `WEBUI_NAME` | Naam van de applicatie | `GovChat` |
+| `GOVCHAT_STT_DEFAULT_LANGUAGE` | Standaardtaal spraak-naar-tekst in de chat (leeg = `nl-NL`, `auto` = browser kiest) | `nl-NL` |
 
 **Let op**: `STATIC_DIR=/app/backend/static` is vereist in de Open WebUI container zodat de overlay-bestanden correct worden geserveerd.
 

@@ -11,6 +11,8 @@ const { createPromptStore } = require("./lib/orchestrator-prompt");
 const { registerPromptRoutes } = require("./lib/orchestrator-prompt-routes");
 const { createNameStore } = require("./lib/orchestrator-name");
 const { registerNameRoutes } = require("./lib/orchestrator-name-routes");
+const { createSpeechLanguageStore } = require("./lib/speech-language");
+const { registerSpeechLanguageRoutes } = require("./lib/speech-language-routes");
 const { createUtilityHandler } = require("./lib/utility-tools");
 const { createManualStore } = require("./lib/manual-store");
 const { createManualContext } = require("./lib/manual-context");
@@ -2504,6 +2506,10 @@ function sendView(res, name, vars = {}) {
 // ── Public API endpoints (no auth) ────────────────────────────────
 registerNameRoutes(app, {
   store: createNameStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
+  isAuthenticated,
+});
+registerSpeechLanguageRoutes(app, {
+  store: createSpeechLanguageStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   isAuthenticated,
 });
 registerPromptRoutes(app, {

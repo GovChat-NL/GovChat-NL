@@ -156,3 +156,10 @@ De oude OpenWebUI-installatie staat in [GovChat-NL-legacy](https://github.com/Go
 De publieke orkestratornaam is configureerbaar via N8N_ORCHESTRATOR_DISPLAY_NAME en GovChat Admin → Orchestrator.
 Adminoverride gaat vóór omgeving en generieke standaard; reset verwijdert de override. Dit verandert geen model-ID of masterprompt.
 Zie [naambeheer en veilige uitrol](docs/orchestrator-display-name.md).
+
+# Spraak-naar-tekst
+
+De microfoonknop in de chat herkent standaard **Nederlands** (`nl-NL`). Kies een andere standaardtaal via
+`GOVCHAT_STT_DEFAULT_LANGUAGE` of GovChat Admin → Dashboard → Spraak-naar-tekst; het adminpaneel gaat voor.
+Een taal die een gebruiker zelf kiest in de spraakinstellingen blijft gelden.
+Zie [standaardtaal voor spraak-naar-tekst](docs/speech-to-text-language.md).
