@@ -85,8 +85,8 @@ export function setupOverview(store, { versionId, resumeConversation }) {
     try {
       const [cases, nowRunning] = await Promise.all([listBeleidskompasCases(), runningSubsteps().catch(() => new Map())]);
       running = nowRunning;
-      // While a request is running, the overview looks again, so its case shows the result when it is there.
-      if (running.size && !overviewEl.hidden) runningTimer = setTimeout(renderCases, 4000);
+      // While a request is running in one of the cases, the overview keeps watching, so that case shows the result when it is there.
+      if (cases.some((c) => running.has(c.conversationId))) runningTimer = setTimeout(watchRunning, 4000);
       // The starred cases and the first few of the others are open when there is progress to show, and so is
       // a case in which a request is running; the user opens any other case with a click.
       const starred = cases.filter((c) => c.starred);
@@ -100,6 +100,15 @@ export function setupOverview(store, { versionId, resumeConversation }) {
       favoritesEl.innerHTML = "";
       casesEl.innerHTML = '<p class="gc-bk-cases-note">Kon casuslijst niet laden.</p>';
     }
+  }
+
+  /** Looks whether the running requests changed, and draws the list again only when they did:
+   *  a list that is drawn again loses the pointer's tooltip and the keyboard's place. */
+  async function watchRunning() {
+    if (overviewEl.hidden) return;
+    const now = await runningSubsteps().catch(() => running);
+    if (now.size !== running.size || [...now].some(([caseId, substepId]) => running.get(caseId) !== substepId)) return renderCases();
+    runningTimer = setTimeout(watchRunning, 4000);
   }
 
   function setView(view) {

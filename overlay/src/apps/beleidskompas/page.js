@@ -98,8 +98,11 @@ function openBeleidskompas(config, help) {
   const { followRunning, requestReport, showError } = setupChat(store, { refreshState, openHelp: () => openHelp(help.data.casus_tab), caseHint, versionId: config.versionId, failureMarker: config.failureMarker, warningMarker: config.warningMarker, failureNoRetry: config.failureNoRetry });
   setupStepper(store);
   setupStepCard(store, { requestReport });
-  // Opening a case also picks up a request that is still running in it.
-  const openCase = async (conversationId) => followRunning(await resumeConversation(conversationId));
+  // Opening a case also picks up a request that is still running in it. The case is open
+  // once its state is on the screen; the answer of that request comes when it comes.
+  const openCase = async (conversationId) => {
+    followRunning(await resumeConversation(conversationId));
+  };
   const { setView } = setupOverview(store, { versionId: config.versionId, resumeConversation: openCase });
   setupLayout();
 
