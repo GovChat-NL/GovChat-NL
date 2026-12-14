@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { DISCLAIMER, COMMON_RULES, REPORT_PROMPT_TEMPLATE, CONVERSATION_PROMPT_TEMPLATE } = require('../shared');
-const { CITING_INSTRUCTION, buildAssignment, processReply, buildResult } = require('../step-agent');
+const { CITING_INSTRUCTION, buildAssignment, processReply, buildResult, buildToolOutputForChat } = require('../step-agent');
 const { STEPS } = require('../generate-workflow');
 const { DEFAULT_TEMPLATE, stepFromTemplate } = require('../template');
 // The id of a default substep, by its number in the default template.
@@ -168,4 +168,32 @@ test('the answer to a question goes back as it is and is not stored', () => {
   const processed = processReply({ assignment: question, agent: { output: 'Omdat de provincie maar deels bevoegd is.' } });
   assert.equal(processed.save, false);
   assert.deepEqual(buildResult({ assignment: question, reply: processed, saved: null }), { kind: 'answer', step_id: 'stap1', answer: 'Omdat de provincie maar deels bevoegd is.', tools: [] });
+});
+
+test('what a tool returned becomes a turn for the chat, from the last call of the tool', () => {
+  const tool = { name: 'Passende instrumenten berekenen', shownInChatAs: 'instrumenten' };
+  const question = buildAssignment({ input: { ...input, assignment: 'Welke instrumenten passen?' } });
+  const call = (role, instruments) => ({
+    action: { tool: 'Passende_instrumenten_berekenen', toolInput: { rol: role } },
+    // n8n keeps what the tool returned as text.
+    observation: JSON.stringify({ instrument_count: 55, instruments }),
+  });
+  const search = { action: { tool: 'Zoeken_in_documenten', toolInput: { zoekvraag: 'subsidie' } }, observation: '{"chunks":[]}' };
+
+  const turn = buildToolOutputForChat({ assignment: question, agent: { intermediateSteps: [call('faciliteren', ['Voucher']), search, call('stimuleren', ['Subsidies', 'Voucher'])] }, tool });
+  assert.deepEqual(turn, {
+    found: true,
+    case_id: question.case_id,
+    user_id: question.user_id,
+    step_id: 'stap1',
+    asked_from: question.substep_id || null,
+    kind: 'instrumenten',
+    text: 'Uitkomst van "Passende instrumenten berekenen".',
+    data: { input: { rol: 'stimuleren' }, output: { instrument_count: 55, instruments: ['Subsidies', 'Voucher'] } },
+  });
+
+  // No call of the tool, or a call that returned an error, gives no turn.
+  assert.deepEqual(buildToolOutputForChat({ assignment: question, agent: { intermediateSteps: [search] }, tool }), { found: false });
+  const refused = { action: { tool: 'Passende_instrumenten_berekenen', toolInput: {} }, observation: '{"error":"Unknown value for role"}' };
+  assert.deepEqual(buildToolOutputForChat({ assignment: question, agent: { intermediateSteps: [refused] }, tool }), { found: false });
 });

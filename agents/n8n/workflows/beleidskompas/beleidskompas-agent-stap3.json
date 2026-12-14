@@ -231,6 +231,19 @@
       },
       {
         "parameters": {
+          "jsCode": "const TOOL = {\"name\":\"Passende instrumenten berekenen\",\"shownInChatAs\":\"instrumenten\"};\n\nfunction readToolOutput(kept) {\n  if (typeof kept === 'string') {\n    try {\n      return readToolOutput(JSON.parse(kept));\n    } catch {\n      return null;\n    }\n  }\n  if (Array.isArray(kept)) return kept.map(readToolOutput).find(Boolean) || null;\n  if (!kept || typeof kept !== 'object') return null;\n  if (kept.type === 'text' && typeof kept.text === 'string') return readToolOutput(kept.text);\n  return kept;\n}\n\nfunction buildToolOutputForChat({ assignment, agent, tool }) {\n  // n8n names a tool after its node, with \"_\" in place of every space.\n  const nameInN8n = (name) => String(name || '').replace(/\\s+/g, '_');\n  const steps = agent && Array.isArray(agent.intermediateSteps) ? agent.intermediateSteps : [];\n  const calls = steps.filter((step) => step && step.action && nameInN8n(step.action.tool) === nameInN8n(tool.name));\n\n  const lastCall = calls[calls.length - 1];\n  const output = lastCall ? readToolOutput(lastCall.observation) : null;\n  if (!output || output.error) return { found: false };\n\n  return {\n    found: true,\n    case_id: assignment.case_id,\n    user_id: assignment.user_id,\n    step_id: assignment.step_id,\n    asked_from: assignment.substep_id || null,\n    kind: tool.shownInChatAs,\n    text: `Uitkomst van \"${tool.name}\".`,\n    data: { input: lastCall.action.toolInput || {}, output },\n  };\n}\n\nreturn [{ json: buildToolOutputForChat({ assignment: $('Opdracht opbouwen').first().json, agent: $('AI Agent Stap 3').first().json, tool: TOOL }) }];"
+        },
+        "id": "UitkomstvoordechatPassendeinstrumentenberekenen",
+        "name": "Uitkomst voor de chat (Passende instrumenten berekenen)",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1320,
+          0
+        ]
+      },
+      {
+        "parameters": {
           "conditions": {
             "options": {
               "caseSensitive": true,
@@ -240,7 +253,7 @@
             },
             "conditions": [
               {
-                "leftValue": "={{ $json.save === true }}",
+                "leftValue": "={{ $json.found === true }}",
                 "rightValue": true,
                 "operator": {
                   "type": "boolean",
@@ -251,19 +264,19 @@
             "combinator": "and"
           }
         },
-        "id": "Rapportgemaakt",
-        "name": "Rapport gemaakt?",
+        "id": "UitkomstgevondenPassendeinstrumentenberekenen",
+        "name": "Uitkomst gevonden? (Passende instrumenten berekenen)",
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
-          1320,
+          1540,
           0
         ]
       },
       {
         "parameters": {
           "method": "POST",
-          "url": "={{ $env.BELEIDSKOMPAS_STORE_URL }}/api/beleidskompas/cases/{{ encodeURIComponent($json.case_id) }}/reports",
+          "url": "={{ $env.BELEIDSKOMPAS_STORE_URL }}/api/beleidskompas/cases/{{ encodeURIComponent($json.case_id) }}/turns",
           "sendHeaders": true,
           "headerParameters": {
             "parameters": [
@@ -282,14 +295,79 @@
           },
           "sendBody": true,
           "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify({\n  user_id: $json.user_id,\n  step_id: $json.step_id,\n  substep_id: $json.substep_id,\n  text: $json.report_text,\n}) }}"
+          "jsonBody": "={{ JSON.stringify({\n  user_id: $json.user_id,\n  role: 'assistant',\n  step_id: $json.step_id,\n  asked_from: $json.asked_from,\n  kind: $json.kind,\n  text: $json.text,\n  data: $json.data,\n}) }}"
+        },
+        "id": "UitkomstopslaanPassendeinstrumentenberekenen",
+        "name": "Uitkomst opslaan (Passende instrumenten berekenen)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1760,
+          -180
+        ],
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $('Antwoord verwerken').first().json.save === true }}",
+                "rightValue": true,
+                "operator": {
+                  "type": "boolean",
+                  "operation": "equals"
+                }
+              }
+            ],
+            "combinator": "and"
+          }
+        },
+        "id": "Rapportgemaakt",
+        "name": "Rapport gemaakt?",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          1980,
+          0
+        ]
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "={{ $env.BELEIDSKOMPAS_STORE_URL }}/api/beleidskompas/cases/{{ encodeURIComponent($('Antwoord verwerken').first().json.case_id) }}/reports",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "Authorization",
+                "value": "=Bearer {{ $env.BELEIDSKOMPAS_STORE_TOKEN }}"
+              }
+            ]
+          },
+          "options": {
+            "timeout": 10000
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({\n  user_id: $('Antwoord verwerken').first().json.user_id,\n  step_id: $('Antwoord verwerken').first().json.step_id,\n  substep_id: $('Antwoord verwerken').first().json.substep_id,\n  text: $('Antwoord verwerken').first().json.report_text,\n}) }}"
         },
         "id": "Rapportopslaan",
         "name": "Rapport opslaan",
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.2,
         "position": [
-          1540,
+          2200,
           0
         ],
         "onError": "continueRegularOutput"
@@ -303,7 +381,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          1760,
+          2420,
           180
         ]
       }
@@ -394,6 +472,46 @@
         ]
       },
       "Antwoord verwerken": {
+        "main": [
+          [
+            {
+              "node": "Uitkomst voor de chat (Passende instrumenten berekenen)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Uitkomst voor de chat (Passende instrumenten berekenen)": {
+        "main": [
+          [
+            {
+              "node": "Uitkomst gevonden? (Passende instrumenten berekenen)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Uitkomst gevonden? (Passende instrumenten berekenen)": {
+        "main": [
+          [
+            {
+              "node": "Uitkomst opslaan (Passende instrumenten berekenen)",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Rapport gemaakt?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Uitkomst opslaan (Passende instrumenten berekenen)": {
         "main": [
           [
             {

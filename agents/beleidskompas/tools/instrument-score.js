@@ -38,6 +38,10 @@ module.exports = {
 
   address: '/instruments/score',
 
+  // What the tool returned is shown in the chat, as a turn of its own of
+  // this kind. The page draws the instruments from it.
+  shownInChatAs: 'instrumenten',
+
   body: () => ({
     intervention_reasons: listFromModel('redenen', 'Waarom de overheid moet ingrijpen. Een of meer van: marktfalen, publiek_goed_dienst, sociale_rechtvaardigheid, externe_effecten, bescherming_burgers. Meer dan een: met een komma ertussen. Leeg als je het niet weet.'),
     role: optionalTextFromModel('rol', 'De rol die de provincie kiest. Een van: faciliteren, stimuleren, regisseren, reguleren. Leeg als je het niet weet.'),

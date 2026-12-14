@@ -118,6 +118,26 @@ test('only the agent of a step that lists the instrument score can ask for it, a
   assert.throws(() => buildStepAgentWorkflow({ ...STEPS[0], tools: ['unknown_tool'] }), /stap1.*unknown_tool/);
 });
 
+test('a step stores what a tool returned as a turn of its own, before the report, only for a tool that is shown in the chat', () => {
+  for (const [i, agent] of agents.entries()) {
+    const stores = agent.nodes.filter((n) => n.name.startsWith('Uitkomst opslaan'));
+    if (STEPS[i].id !== 'stap3') {
+      assert.deepEqual(stores, [], agent.name);
+      continue;
+    }
+    const [store] = stores;
+    assert.equal(store.name, 'Uitkomst opslaan (Passende instrumenten berekenen)');
+    assert.match(store.parameters.url, /\/turns$/);
+    assert.ok(store.parameters.jsonBody.includes('kind: $json.kind') && store.parameters.jsonBody.includes('data: $json.data'));
+
+    const next = (name, branch = 0) => agent.connections[name].main[branch][0].node;
+    assert.equal(next('Antwoord verwerken'), 'Uitkomst voor de chat (Passende instrumenten berekenen)');
+    assert.equal(next('Uitkomst gevonden? (Passende instrumenten berekenen)', 0), store.name);
+    assert.equal(next('Uitkomst gevonden? (Passende instrumenten berekenen)', 1), 'Rapport gemaakt?');
+    assert.equal(next(store.name), 'Rapport gemaakt?');
+  }
+});
+
 test('every agent and chain has a model, and a failing model or store call does not stop its workflow', () => {
   for (const w of workflows) {
     for (const agent of w.nodes.filter((n) => /\.(agent|chainLlm)$/.test(n.type))) {
