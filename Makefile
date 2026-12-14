@@ -3,7 +3,7 @@
 
 COMPOSE := docker compose
 
-.PHONY: help env up up-n8n down logs reload-workflows rebuild-admin check test-beleidskompas generate-stap1
+.PHONY: help env up up-n8n down logs reload-workflows rebuild-admin check lint eval-static eval-orchestrator test-beleidskompas generate-stap1
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
@@ -36,6 +36,23 @@ check: ## Validate the compose file, the workflow exports and the scripts (no ru
 	node tests/agents/validate-workflows.js
 	node --check n8n/bootstrap.js
 	node --check services/admin-overlay/admin/server.js
+
+lint: ## Static checks without a stack, as in the Kwaliteitschecks CI workflow (optional tools are skipped when missing)
+	git ls-files -z '*.js' '*.cjs' '*.mjs' | xargs -0 -n1 node --check
+	git ls-files -z '*.py' | xargs -0 python3 -m py_compile
+	$(COMPOSE) --env-file .env.example config --quiet
+	@if command -v ruff >/dev/null; then git ls-files -z '*.py' | xargs -0 ruff check --select E9,F63,F7,F82; else echo "ruff ontbreekt: pip install ruff"; fi
+	@if command -v shellcheck >/dev/null; then git ls-files -z '*.sh' | xargs -0 shellcheck --severity=error; else echo "shellcheck ontbreekt: pip install shellcheck-py"; fi
+	@if command -v actionlint >/dev/null; then actionlint; else echo "actionlint ontbreekt: zie https://github.com/rhysd/actionlint"; fi
+	@if command -v zizmor >/dev/null; then zizmor --offline .github/workflows/; else echo "zizmor ontbreekt: pip install zizmor"; fi
+	node tests/orchestrator/llm-eval/run.js --static
+	node --test tests/orchestrator/llm-eval/llm-eval.test.js
+
+eval-static: ## Validate the orchestrator LLM-eval cases against the workflow (no model needed)
+	node tests/orchestrator/llm-eval/run.js --static
+
+eval-orchestrator: ## Run the orchestrator LLM-eval against a model; set EVAL_API_KEY (and EVAL_BASE_URL/EVAL_MODEL for LiteLLM)
+	node tests/orchestrator/llm-eval/run.js --judge $(EVAL_ARGS)
 
 test-beleidskompas: ## Run the Beleidskompas unit tests: step 1 logic and the page (no Docker needed)
 	cd agents/beleidskompas && node --test
