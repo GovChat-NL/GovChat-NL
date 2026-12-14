@@ -29,12 +29,26 @@ function readModels({ filename = process.env.GOVCHAT_ORCHESTRATOR_MODELS_FILE ||
   }
 }
 
+/**
+ * Orchestrator specs for every published slot, so the choice also appears when the
+ * LibreChat YAML in use has no (or not all) Luna/Terra/Sol specs. YAML specs win.
+ */
+function ensureModelSpecs(list, models) {
+  if (!models) return list;
+  const present = new Set(list.filter(spec => spec.preset?.endpoint === ENDPOINT).map(spec => spec.preset?.model));
+  const missing = models.models.filter(item => !present.has(item.name)).map(item => ({
+    name: item.name, label: item.label, description: item.description, iconURL: "/assets/logo.svg",
+    order: models.models.indexOf(item) + 1, preset: { endpoint: ENDPOINT, model: item.name },
+  }));
+  return [...list, ...missing];
+}
+
 /** Apply labels, descriptions, visibility and default from the admin model choice to the orchestrator specs. */
 function applyModels(list, models) {
   if (!models) return list;
   const bySlot = new Map(models.models.map(item => [item.name, item]));
   const show = item => models.enabled ? item.visible : item.name === models.default;
-  return list.filter(spec => {
+  return ensureModelSpecs(list, models).filter(spec => {
     const item = spec.preset?.endpoint === ENDPOINT && bySlot.get(spec.preset?.model);
     return !item || show(item);
   }).map(spec => {
@@ -50,16 +64,22 @@ function overlayAppConfig(config, name, models = null) {
     result.endpoints = { ...config.endpoints, custom: config.endpoints.custom.map(endpoint =>
       endpoint.name === ENDPOINT ? { ...endpoint, modelDisplayLabel: name } : endpoint) };
   }
-  if (config.modelSpecs?.list) {
-    const list = applyModels(config.modelSpecs.list, models);
+  const source = config.modelSpecs?.list || (models ? [] : null);
+  if (source) {
+    const list = applyModels(source, models);
     // One orchestrator spec is "the assistant" and carries its public name. Several
     // orchestrator specs are a model choice (e.g. Luna/Terra/Sol): keep their own labels
     // in the selector.
     const orchestratorSpecs = list.filter(spec => spec.preset?.endpoint === ENDPOINT).length;
     // Either way the assistant answers under its public name (e.g. LAICA), never the model's.
-    result.modelSpecs = { ...config.modelSpecs, list: list.map(spec =>
+    result.modelSpecs = { ...config.modelSpecs, ...(models ? { prioritize: true } : {}), list: list.map(spec =>
       spec.preset?.endpoint !== ENDPOINT ? spec : orchestratorSpecs === 1 ? { ...spec, label: name } :
         { ...spec, preset: { ...spec.preset, modelLabel: name } }) };
+  }
+  if (models) {
+    // Published model choice: everything runs through the orchestrator, so the selector
+    // shows only these specs, never technical endpoints, "My Agents" or app endpoints.
+    result.interfaceConfig = { ...config.interfaceConfig, modelSelect: false };
   }
   return result;
 }
@@ -90,4 +110,4 @@ function installNameOverlay() {
   };
 }
 
-module.exports = { readName, readModels, applyModels, overlayAppConfig, overlayEndpoints, installNameOverlay };
+module.exports = { readName, readModels, ensureModelSpecs, applyModels, overlayAppConfig, overlayEndpoints, installNameOverlay };

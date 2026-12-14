@@ -138,3 +138,34 @@ test("routes: admin session for management, bearer token for n8n, which only lea
   assert.equal((await after.json()).litellm_model, "admin-sol");
   assert.equal((await (await fetch(base + "/api/orchestrator/models", { method: "DELETE" })).json()).source, "environment");
 });
+
+test("published model choice: only Luna/Terra/Sol in the selector, also with a YAML without specs", t => {
+  const store = tempStore(t);
+  store.read();
+  const metadata = readModels({ filename: store.publicFilename });
+  // An older or server-specific librechat.yaml: no modelSpecs and the endpoint selector on.
+  const config = { interfaceConfig: { modelSelect: true, parameters: true }, endpoints: { custom: [{ name: "govchat-orchestrator" }] } };
+  const result = overlayAppConfig(config, "LAICA", metadata);
+  assert.equal(result.interfaceConfig.modelSelect, false);
+  assert.equal(result.interfaceConfig.parameters, true);
+  assert.equal(result.modelSpecs.prioritize, true);
+  assert.deepEqual(result.modelSpecs.list.map(s => [s.name, s.label, s.preset.endpoint, s.preset.model, s.preset.modelLabel, s.default]), [
+    ["luna", "Luna", "govchat-orchestrator", "luna", "LAICA", true],
+    ["terra", "Terra", "govchat-orchestrator", "terra", "LAICA", false],
+    ["sol", "Sol", "govchat-orchestrator", "sol", "LAICA", false],
+  ]);
+  assert.equal(config.interfaceConfig.modelSelect, true, "the LibreChat config object itself is not mutated");
+  // YAML specs keep their own fields; only missing slots are added.
+  const partial = overlayAppConfig({ modelSpecs: { list: [{ ...spec("luna"), iconURL: "/custom.svg" }] } }, "LAICA", metadata);
+  assert.deepEqual(partial.modelSpecs.list.map(s => [s.name, s.iconURL]), [["luna", "/custom.svg"], ["terra", "/assets/logo.svg"], ["sol", "/assets/logo.svg"]]);
+  // Without published metadata (no GovChat Admin) librechat.yaml stays authoritative.
+  assert.equal(overlayAppConfig(config, "LAICA", null).interfaceConfig.modelSelect, true);
+  assert.equal(overlayAppConfig(config, "LAICA", null).modelSpecs, undefined);
+});
+
+test("librechat.yaml never fetches bridge routes into the orchestrator model list", () => {
+  const yaml = fs.readFileSync(path.join(__dirname, "../../librechat.yaml"), "utf8");
+  const block = yaml.slice(yaml.indexOf("- name: govchat-orchestrator"), yaml.indexOf("- name: govchat-beleidskompas"));
+  assert.match(block, /fetch: false/);
+  assert.doesNotMatch(block, /beleidskompas/);
+});
