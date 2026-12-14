@@ -3,7 +3,7 @@
 
 COMPOSE := docker compose
 
-.PHONY: help env up up-n8n down logs reload-workflows rebuild-admin check lint eval-static eval-orchestrator test-beleidskompas generate-stap1
+.PHONY: help env up up-n8n down logs reload-workflows check-projects rebuild-admin check lint eval-static eval-orchestrator test-beleidskompas generate-stap1
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
@@ -27,6 +27,9 @@ reload-workflows: ## Re-import and publish the workflows from agents/n8n/workflo
 	AGENTS_BOOTSTRAP_FORCE=true $(COMPOSE) up -d --force-recreate n8n-bootstrap
 	$(COMPOSE) wait n8n-bootstrap
 	$(COMPOSE) restart n8n
+
+check-projects: ## Read-only check that LibreChat v0.8.9 projects reach n8n in the running stack
+	COMPOSE="$(COMPOSE)" scripts/check-project-context.sh
 
 rebuild-admin: ## Rebuild and restart the overlay admin
 	$(COMPOSE) up -d --build govchat-overlay-admin
