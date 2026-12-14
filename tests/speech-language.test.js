@@ -62,6 +62,9 @@ test("LibreChat reads the published file, falls back to env and fails closed on 
   assert.equal(readLanguage({ filename: store.publicFilename, env: {} }), "de-DE");
   fs.writeFileSync(store.publicFilename, "{\"version\":1,\"language\":\"nl-NL\",\"source\":\"admin\",\"extra\":1}");
   assert.throws(() => readLanguage({ filename: store.publicFilename, env: {} }), /ongeldig/);
+  const link = path.join(root, "link.json");
+  fs.symlinkSync(store.publicFilename, link);
+  assert.throws(() => readLanguage({ filename: link, env: {} }), /ongeldig/);
   // The chat keeps working: no default language instead of a failing config request.
   const error = console.error; console.error = () => {};
   try {
@@ -126,6 +129,7 @@ test("admin routes require a session, block cross-site writes and only accept a 
   assert.equal((await post({ language: "en-GB" }, { Origin: "https://evil.example" })).status, 403);
   assert.equal((await post({ language: "en-GB", extra: true })).status, 400);
   assert.equal((await post({ language: "Engels" })).status, 400);
+  assert.ok(initial.headers.get("ratelimit-policy"), "admin route is rate-limited");
   const saved = await post({ language: "en-GB" });
   assert.equal(saved.status, 200);
   assert.equal((await saved.json()).source, "admin");

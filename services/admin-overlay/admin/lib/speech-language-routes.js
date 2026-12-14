@@ -1,9 +1,13 @@
 "use strict";
+const rateLimit = require("express-rate-limit");
 const { validateLanguage, LANGUAGE_CHOICES } = require("./speech-language");
 
 function registerSpeechLanguageRoutes(app, { store, isAuthenticated }) {
   const adminPath = "/api/speech/language";
-  app.use(adminPath, (req, res, next) => {
+  // Behind the proxy all requests can share one address: the limit is then per route, not per user.
+  const limit = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false,
+    validate: { xForwardedForHeader: false }, message: { error: "Te veel verzoeken; probeer het zo opnieuw" } });
+  app.use(adminPath, limit, (req, res, next) => {
     res.set("Cache-Control", "no-store");
     res.set("Pragma", "no-cache");
     if (!isAuthenticated(req)) return res.status(401).json({ error: "Beheerderssessie vereist" });

@@ -9,8 +9,10 @@ const { AUTO, validateMetadata, languageFromEnv } = require("./speech-language")
 
 function readLanguage({ filename = process.env.GOVCHAT_SPEECH_LANGUAGE_FILE || "/app/govchat-public/speech-language.json", env = process.env } = {}) {
   try {
-    if (fs.lstatSync(filename).isSymbolicLink()) throw new Error("Symlink geweigerd");
-    return validateMetadata(JSON.parse(fs.readFileSync(filename, "utf8"))).language;
+    // O_NOFOLLOW refuses a symlink in the same call that opens the file (no check-then-use race).
+    const fd = fs.openSync(filename, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+    try { return validateMetadata(JSON.parse(fs.readFileSync(fd, "utf8"))).language; }
+    finally { fs.closeSync(fd); }
   } catch (error) {
     // Optional admin-overlay profile absent: use env/default. Corrupt metadata is an error.
     if (error.code !== "ENOENT") throw new Error("Publieke spraaktaalmetadata ongeldig of onleesbaar");

@@ -7529,12 +7529,12 @@
     {
       "origin": "repo",
       "path": "scripts/librechat-speech-language.js",
-      "sha256": "9a303f9d7a4d591b4472d9e8330309402dcad69055871720403fa0d132cd2d2e",
+      "sha256": "c31b4c160cf49fbf0b446e8518aa2e1ca94ebd2d6003e7a4103634ec50262d9b",
       "entries": [
         {
           "code": "ENOENT",
           "message": "",
-          "line": 16,
+          "line": 18,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -9973,12 +9973,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/speech-language-routes.js",
-      "sha256": "1f00e874fff2129dc5ab767bca44fa4d53c47e613943972b237beff1197a0bca",
+      "sha256": "5dfa03d92090d65a06502437f205413648f73a0dcf5130c12a0d4acd30bd0e0f",
       "entries": [
         {
           "code": "POST",
           "message": "",
-          "line": 21,
+          "line": 25,
           "article": "err-post",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -9988,7 +9988,7 @@
         {
           "code": ") return res.status(400).json({ error: ",
           "message": ") return res.status(400).json({ error: ",
-          "line": 30,
+          "line": 34,
           "article": "err---return-res-status-400--json---error--",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
