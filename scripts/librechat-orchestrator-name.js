@@ -19,16 +19,13 @@ function readName({ filename = process.env.GOVCHAT_ORCHESTRATOR_NAME_FILE || "/a
 
 /** Published model choice from GovChat Admin, or null (absent → librechat.yaml as-is). */
 function readModels({ filename = process.env.GOVCHAT_ORCHESTRATOR_MODELS_FILE || "/app/govchat-public/orchestrator-models.json" } = {}) {
-  let descriptor;
   try {
-    // O_NOFOLLOW refuses a symlink atomically (no separate check-then-read).
-    descriptor = fs.openSync(filename, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
-    return validatePublicMetadata(JSON.parse(fs.readFileSync(descriptor, "utf8")));
+    // O_NOFOLLOW refuses a symlink atomically (no separate check-then-read); read-only, never creates.
+    const raw = fs.readFileSync(filename, { encoding: "utf8", flag: fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW });
+    return validatePublicMetadata(JSON.parse(raw));
   } catch (error) {
     if (error.code !== "ENOENT") throw new Error("Publieke modelkeuzemetadata ongeldig of onleesbaar");
     return null;
-  } finally {
-    if (descriptor !== undefined) fs.closeSync(descriptor);
   }
 }
 

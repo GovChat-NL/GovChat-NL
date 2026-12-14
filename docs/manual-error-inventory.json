@@ -7481,7 +7481,7 @@
     {
       "origin": "repo",
       "path": "scripts/librechat-orchestrator-name.js",
-      "sha256": "c512d590dddefab96fbb360658b744866b56dc0f3082f8988ee41f58d66850fb",
+      "sha256": "cfde0693f8f1d3de5e6ff27f3f41015d737fd36403479a3c5c39e4e77eb8dc96",
       "entries": [
         {
           "code": "ENOENT",
@@ -7496,7 +7496,7 @@
         {
           "code": "ENOENT",
           "message": "",
-          "line": 28,
+          "line": 27,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
