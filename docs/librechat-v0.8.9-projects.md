@@ -95,6 +95,33 @@ Wijst `RAG_API_URL` naar de Tika-extractor, die geen `/query` heeft, zet dan
 
 Een groter maximum kost meer tokens en kan de modelcontext vullen.
 
+## Aanzetten op een bestaande server
+
+Een server die al draait, krijgt de functie niet vanzelf na een `git pull`. Er zijn drie stappen nodig:
+
+1. **Overlay opnemen.** Zet `docker-compose.librechat-v0.8.9.yml` in `COMPOSE_FILE` in `.env`, na de
+   bestanden die je al gebruikt. Draait de server al een eigen v0.8.9-image, zet die dan in
+   `LIBRECHAT_V089_IMAGE`; anders vervangt de overlay hem door de standaardimage.
+2. **NODE_OPTIONS nalopen.** Een compose-bestand dat later in `COMPOSE_FILE` staat en
+   `NODE_OPTIONS` van `librechat` of `n8n-openai-bridge` zelf zet, overschrijft de waarde uit
+   `docker-compose.yml`. Zet daar dan ook `librechat-project-context-preload.js` of
+   `bridge-project-context-preload.js` bij. Maak daarna de containers opnieuw aan met
+   `docker compose up -d`.
+3. **Workflows herladen.** De n8n-bootstrap importeert workflows alleen bij de eerste start. Draai
+   `make reload-workflows`, zodat de orchestrator met de node *Load Project Context* wordt
+   geïmporteerd, gepubliceerd en n8n herstart.
+
+Controleer het resultaat met:
+
+```sh
+make check-projects
+```
+
+Dat script leest alleen. Het controleert de LibreChat-versie, de vlaggen en preloads in
+LibreChat, de bridge en beide n8n-containers, of n8n de interne listener op poort 3092 bereikt,
+en of de orchestrator in n8n de projectnode bevat. Het toont geen geheimen. Test daarna een
+nieuwe chat binnen een project.
+
 ## Foutgedrag
 
 Krijgt n8n een grant maar kan het de context niet laden, dan beantwoordt de orchestrator de
