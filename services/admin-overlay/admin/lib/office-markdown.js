@@ -17,8 +17,21 @@ function cleanText(value) {
     .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
 }
 
+// A <br> the assistant writes, often inside a table cell, is a line break; no other HTML is read.
+const BREAK = /<br\s*\/?>/i;
+
 function inlines(source) {
-  const text = cleanText(source);
+  const lines = cleanText(source).split(BREAK);
+  if (lines.length === 1) return inlineParts(lines[0]);
+  const out = [];
+  lines.forEach((line, index) => {
+    if (index) out.push({ text: " ", break: true });
+    out.push(...inlineParts(line.trim()));
+  });
+  return out;
+}
+
+function inlineParts(text) {
   const out = [];
   const push = (value, marks = {}) => { if (value) out.push({ text: value, ...marks }); };
   const pattern = /(\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|(?<![\p{L}\p{N}])_([^_\n]+)_(?![\p{L}\p{N}])|`([^`\n]+)`|\[([^[\]\n]{1,1000})\]\(([^)\s]{1,2048})\)|~~([^~\n]+)~~)/gu;

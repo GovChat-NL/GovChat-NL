@@ -10510,7 +10510,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-markdown.js",
-      "sha256": "d88c7a62c7e1347638fb0eaee8d31fcb968d0da6e34e4f77bff143e7c63c718c",
+      "sha256": "59f9146176900cd915f2827ec4f02bd2599cb9f9f076574a9c51edb6d15d355d",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },

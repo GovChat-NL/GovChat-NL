@@ -135,6 +135,9 @@ test("a memo header keeps its line breaks and struck-through text is struck thro
   const { xml } = fixture.documentText(await word.renderPlain({ title: "Notitie", markdown }));
   assert.match(xml, /Aan: wethouder Wonen<\/w:t><\/w:r><w:r><w:br\/><\/w:r><w:r><w:t[^>]*>Van: team Beleid</);
   assert.match(xml, /<w:strike\/><\/w:rPr><w:t[^>]*>oud</);
+  // A <br> in a table cell is a line break as well; other tags stay text.
+  const cell = parseMarkdown("| Actie |\n|---|\n| Bellen<br>Mailen<BR/>**Klaar** <b>x</b> |")[0].rows[1][0];
+  assert.deepEqual(cell.map((part) => (part.break ? "<br>" : part.text)), ["Bellen", "<br>", "Mailen", "<br>", "Klaar", " <b>x</b>"]);
   const { previewHtml } = require(fixture.admin + "/lib/office-preview");
   const html = previewHtml({ title: "Notitie", markdown });
   assert.match(html, /Aan: wethouder Wonen<br>Van: team Beleid<br>Datum/);
