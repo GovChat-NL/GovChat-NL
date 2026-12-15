@@ -133,6 +133,68 @@ class RunnerTests(unittest.TestCase):
                              "stale NOT_IN_SUITE entries")
         self.assertTrue(all(reason.strip() for reason in runner.NOT_IN_SUITE.values()))
 
+    def test_lanes_run_in_order_one_after_another_by_default(self):
+        seen = []
+        runner.run_lanes([[lambda: seen.append("a1"), lambda: seen.append("a2")], [], [lambda: seen.append("b1")]])
+        self.assertEqual(seen, ["a1", "a2", "b1"])
+
+    def test_parallel_lanes_keep_order_within_a_lane_and_finish_before_raising(self):
+        seen, lock = [], runner.threading.Lock()
+
+        def note(value):
+            with lock:
+                seen.append(value)
+
+        def fail():
+            raise runner.subprocess.CalledProcessError(1, ["lane"])
+
+        lanes = [[fail, lambda: note("never")], [lambda: note("b1"), lambda: note("b2")], [lambda: note("c1")]]
+        with self.assertRaises(runner.subprocess.CalledProcessError):
+            runner.run_lanes(lanes, jobs=3)
+        # A failing step stops its own lane only; the other lanes still report.
+        self.assertEqual(sorted(seen), ["b1", "b2", "c1"])
+        self.assertLess(seen.index("b1"), seen.index("b2"))
+        self.assertFalse(runner._CAPTURE.is_set())
+
+    def test_parallel_commands_print_their_output_in_one_piece_and_still_fail(self):
+        import contextlib
+        import io
+        with tempfile.TemporaryDirectory() as directory:
+            output = io.StringIO()
+            script = "import sys; print('line-one'); print('line-two', file=sys.stderr); sys.exit(int(sys.argv[1]))"
+            lanes = [[runner.functools.partial(runner.run, [runner.sys.executable, "-c", script, code], directory)]
+                     for code in ("0", "3", "0")]
+            with contextlib.redirect_stdout(output), self.assertRaises(runner.subprocess.CalledProcessError):
+                runner.run_lanes(lanes, jobs=3)
+            blocks = [block for block in output.getvalue().split("+ ") if block]
+            self.assertEqual(len(blocks), 3)
+            for block in blocks:
+                self.assertIn("line-one\n", block)
+                self.assertIn("line-two\n", block)
+            self.assertEqual(sum("exit 3]" in block for block in blocks), 1)
+
+    def test_pull_retries_a_rate_limited_registry_and_then_gives_up(self):
+        error = runner.subprocess.CalledProcessError(1, ["docker", "pull"])
+        with patch.object(runner, "run", side_effect=[error, None]) as run, patch.object(runner.time, "sleep") as sleep:
+            runner.pull("example:1", ROOT)
+        self.assertEqual([call.args[0] for call in run.call_args_list], [["docker", "pull", "example:1"]] * 2)
+        sleep.assert_called_once_with(runner.PULL_BACKOFF_SECONDS)
+        with patch.object(runner, "run", side_effect=error) as run, patch.object(runner.time, "sleep"), \
+                self.assertRaises(runner.subprocess.CalledProcessError):
+            runner.pull("example:1", ROOT)
+        self.assertEqual(run.call_count, runner.PULL_ATTEMPTS)
+
+    def test_parallel_suite_runs_exactly_the_same_commands_as_the_sequential_suite(self):
+        def commands(jobs):
+            with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run"), \
+                    patch.object(runner.uuid, "uuid4", return_value=Mock(hex="fixed")):
+                runner.execute_suite(ROOT, jobs=jobs)
+            return sorted(repr((call.args, call.kwargs)) for call in run.call_args_list)
+        self.assertEqual(commands(4), commands(1))
+        with patch.object(runner, "execute_suite") as execute, patch.object(runner, "snapshot"):
+            runner.main(["--jobs", "3"])
+        self.assertEqual(execute.call_args.args[1:], (False, 3))
+
     def test_offline_mode_runs_the_same_host_side_python_suites(self):
         with patch.object(runner, "run") as run:
             runner.execute_suite(ROOT, offline=True)

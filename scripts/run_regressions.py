@@ -2,12 +2,16 @@
 """Run public regressions in a secret-free snapshot, never deployment Compose up."""
 
 import argparse
+import concurrent.futures
+import functools
 import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import uuid
 from pathlib import Path
 
@@ -146,15 +150,72 @@ def clean_env():
             "PYTHONDONTWRITEBYTECODE": "1", "GOVCHAT_DOCKER_TESTS": "0"}
 
 
+# Set while lanes run side by side: a command's output is then captured and
+# printed in one piece when it finishes, so parallel logs stay readable.
+_CAPTURE = threading.Event()
+_PRINT_LOCK = threading.Lock()
+PULL_ATTEMPTS = 3
+PULL_BACKOFF_SECONDS = 20
+
+
 def run(args, cwd, env=None, input_text=None):
-    print("+ " + " ".join(map(str, args)), flush=True)
+    command = "+ " + " ".join(map(str, args))
     environment = env or clean_env()
     if str(args[0]) == "docker":
         config = Path(cwd) / ".regression-docker-config"
         config.mkdir(mode=0o700, exist_ok=True)
         environment = {**environment, "DOCKER_CONFIG": str(config)}
-    subprocess.run(list(map(str, args)), cwd=cwd, env=environment, check=True,
-                   input=input_text, text=True)
+    if not _CAPTURE.is_set():
+        print(command, flush=True)
+        subprocess.run(list(map(str, args)), cwd=cwd, env=environment, check=True,
+                       input=input_text, text=True)
+        return
+    started = time.monotonic()
+    result = subprocess.run(list(map(str, args)), cwd=cwd, env=environment, check=False,
+                            input=input_text, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    with _PRINT_LOCK:
+        print(f"{command}\n{result.stdout or ''}[{time.monotonic() - started:.0f}s, exit {result.returncode}]", flush=True)
+    result.check_returncode()
+
+
+def pull(image, cwd):
+    # Registries rate-limit anonymous pulls; a short wait usually clears it.
+    for attempt in range(1, PULL_ATTEMPTS + 1):
+        try:
+            return run(["docker", "pull", image], cwd)
+        except subprocess.CalledProcessError:
+            if attempt == PULL_ATTEMPTS:
+                raise
+            time.sleep(PULL_BACKOFF_SECONDS * attempt)
+
+
+def run_lanes(lanes, jobs=1):
+    """Run every lane's steps in order; with jobs > 1 the lanes run side by side.
+
+    Each lane is self-contained (it builds what it needs first), so lanes never
+    depend on each other. All lanes finish before the first failure is raised.
+    """
+    lanes = [lane for lane in lanes if lane]
+    if jobs <= 1 or len(lanes) <= 1:
+        for lane in lanes:
+            for step in lane:
+                step()
+        return
+
+    def work(lane):
+        for step in lane:
+            step()
+
+    _CAPTURE.set()
+    try:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+            futures = [pool.submit(work, lane) for lane in lanes]
+            errors = [future.exception() for future in futures]
+    finally:
+        _CAPTURE.clear()
+    for error in errors:
+        if error:
+            raise error
 
 
 def public_path(name):
@@ -241,20 +302,22 @@ def container_args(source, image, command, mounts=(), image_storage=False, nativ
     return [*args, "--entrypoint", "node", image, *command[1:]]
 
 
-def execute_suite(source, offline=False):
+def execute_suite(source, offline=False, jobs=1):
     text = (source / "docker-compose.yml").read_text()
     image, tag = read_pins(text)
+    step = functools.partial
     run([sys.executable, "scripts/build-manual-content.py", "--check"], source)
     run([sys.executable, "scripts/manual-error-inventory.py"], source)
     # unittest's root discovery does not recurse into the non-package agents
     # directory. Add the stdlib/fixture-only history suite in both modes without
     # changing the scope of unrelated legacy agent suites.
     agent_env = {**clean_env(), "PYTHONPATH": "services/openbesluitvorming-ingest"}
-    for name in AGENT_PYTHON_TESTS:
-        run([sys.executable, "-m", "unittest", "discover", "-s", "tests/agents", "-p", name, "-v"], source, agent_env)
+    host_python = [step(run, [sys.executable, "-m", "unittest", "discover", "-s", "tests/agents", "-p", name, "-v"],
+                        source, agent_env) for name in AGENT_PYTHON_TESTS]
     # Stdlib-only synthetic backend suite, not the opt-in Docker runtime harness.
-    run([sys.executable, "-m", "unittest", "discover", "-s", "tests/document_library", "-v"], source)
+    host_python.append(step(run, [sys.executable, "-m", "unittest", "discover", "-s", "tests/document_library", "-v"], source))
     if offline:
+        run_lanes([host_python])
         run(node_tests(source, ["tests/librechat-release-pin.test.js"]), source)
         run(["node", "tests/translations/run-tests.js"], source)
         run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"], source)
@@ -265,64 +328,78 @@ def execute_suite(source, offline=False):
     admin_image = "govchat-regression-admin:" + uuid.uuid4().hex
     bridge_image = "govchat-regression-bridge:" + uuid.uuid4().hex
     worker_image = "govchat-regression-worker:" + uuid.uuid4().hex
-    for pinned in (image, n8n_image, nginx_image, PROJECT_NATIVE_IMAGE):
-        run(["docker", "pull", pinned], source)
+    # The pulls dominate the wall time when they run one after another.
+    run_lanes([host_python] + [[step(pull, pinned, source)]
+                               for pinned in (image, n8n_image, nginx_image, PROJECT_NATIVE_IMAGE)], jobs)
     try:
         # Synthetic ingestion tests spawn Python/stub processes, not Docker or
         # production services. Extend only this disposable dependency image.
         admin_recipe = (source / "services/admin-overlay/admin/Dockerfile").read_text()
-        run(["docker", "build", "--tag", admin_image, "--file", "-", "services/admin-overlay/admin"], source,
-            input_text=admin_recipe + "\nUSER root\nRUN apk add --no-cache python3\nUSER node\n")
-        run(["docker", "build", "--tag", worker_image, "--file",
-             "services/openbesluitvorming-ingest/Dockerfile", "services"], source)
-        run(["docker", "run", "--rm", "--pull", "never", "--network", "none",
-             "--security-opt", "no-new-privileges:true", "--cap-drop", "ALL",
-             "--mount", f"type=bind,source={source},target=/repo,readonly",
-             "--workdir", "/repo", "--entrypoint", "python", worker_image,
-             "-m", "unittest", "discover", "-s", "tests/agents", "-p", "test_pdf_pages.py", "-v"], source)
-        run(container_args(source, n8n_image,
-            ["node", "--test", "tests/agents/topdesk-ingest-observability.test.cjs"]), source)
-        # This test starts its own digest-pinned, network-less n8n container, so it
-        # runs on the host with only the temporary empty Docker client configuration.
-        run(["node", "--test", "tests/agents/topdesk-ingest-native.test.cjs"], source,
-            {**clean_env(), "DOCKER_CONFIG": str(source / ".regression-docker-config")})
-        run(["docker", "build", "--tag", bridge_image, "--file", "-", BRIDGE_CONTEXT], source,
-            input_text=BRIDGE_DOCKERFILE)
         # Fail rather than let upstream contract tests silently skip in a wrong image.
         preflight = ("const fs=require('node:fs'); const assert=require('node:assert/strict');"
                      f"assert.equal(JSON.parse(fs.readFileSync('/app/package.json')).version,{tag!r});"
                      "for(const p of ['/app/api/package.json','/app/client/src/components/Chat/Footer.tsx'])"
                      "assert.ok(fs.existsSync(p),p);")
-        run(container_args(source, image, ["node", "-e", preflight]), source)
         bridge_tests = node_tests(source, BRIDGE_TEST_PATTERNS)
-        run(container_args(source, image, node_tests(source, SOURCE_TEST_PATTERNS, exclude=bridge_tests[3:])), source)
         bridge_preflight = ("const fs=require('node:fs'); const assert=require('node:assert/strict');"
                             "assert.equal(JSON.parse(fs.readFileSync('/app/package.json')).name,'n8n-openai-bridge');"
                             "assert.equal(typeof require('/app/src/n8nClient.js'),'function');"
                             "require('/repo/scripts/n8n-bridge-tool-events.js').patchSource(fs.readFileSync('/app/src/n8nClient.js','utf8'));")
-        run(container_args(source, bridge_image, ["node", "-e", bridge_preflight]), source)
-        run(container_args(source, bridge_image, bridge_tests), source)
-        for script in ("tests/translations/run-tests.js", "tests/translations/run-image-loader-test.js"):
-            run(container_args(source, image, ["node", script]), source)
         native_manual_tests = node_tests(source, MANUAL_NATIVE_TEST_PATTERNS)
-        run(container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/model*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/office/*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js", "tests/vertaler/*.test.js"], exclude=native_manual_tests[3:])), source)
-        run(container_args(source, admin_image, node_tests(source, ["tests/transcriptie/*.test.js"])), source)
-        run(container_args(source, admin_image, node_tests(source, LIBRARY_ADMIN_TEST_PATTERNS)), source)
-        run(container_args(source, image, native_manual_tests, native_source=True), source)
-        run(container_args(source, PROJECT_NATIVE_IMAGE, node_tests(source, V089_NATIVE_TEST_PATTERNS),
-                           native_source=True, extra_env=V089_ENV), source)
-        run(container_args(source, PROJECT_NATIVE_IMAGE, node_tests(source, PROJECT_NATIVE_TEST_PATTERNS),
-                           project_native=True), source)
-        run(container_args(source, n8n_image, ["node", "--test", "tests/versimpelaar/n8n-runtime.test.js"]), source)
-        run(container_args(source, n8n_image, ["node", "--test", "tests/orchestrator/n8n-utility-integration.test.js",
-                                             "tests/orchestrator/n8n-image-integration.test.js", "tests/orchestrator/n8n-manual-integration.test.js",
-                                             "tests/orchestrator/tool-description-overrides.test.js", "tests/orchestrator/obv-tool-parameters.test.js",
-                                             "tests/topdesk-n8n-runtime.test.cjs"], mounts), source)
-        run(container_args(source, n8n_image, ["node", "tests/orchestrator/run-document-smoke.js"]), source)
-        run(container_args(source, n8n_image, ["node", "tests/orchestrator/run-image-edit-smoke.js"], image_storage=True), source)
-        env = {**clean_env(), "GOVCHAT_DOCKER_TESTS": "1",
-               "DOCKER_CONFIG": str(source / ".regression-docker-config")}
-        run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"], source, env)
+        docker_env = {**clean_env(), "DOCKER_CONFIG": str(source / ".regression-docker-config")}
+        # Lanes are independent: each builds the image it needs before using it.
+        worker_lane = [
+            step(run, ["docker", "build", "--tag", worker_image, "--file",
+                       "services/openbesluitvorming-ingest/Dockerfile", "services"], source),
+            step(run, ["docker", "run", "--rm", "--pull", "never", "--network", "none",
+                       "--security-opt", "no-new-privileges:true", "--cap-drop", "ALL",
+                       "--mount", f"type=bind,source={source},target=/repo,readonly",
+                       "--workdir", "/repo", "--entrypoint", "python", worker_image,
+                       "-m", "unittest", "discover", "-s", "tests/agents", "-p", "test_pdf_pages.py", "-v"], source),
+            # This test starts its own digest-pinned, network-less n8n container, so it
+            # runs on the host with only the temporary empty Docker client configuration.
+            step(run, ["node", "--test", "tests/agents/topdesk-ingest-native.test.cjs"], source, docker_env),
+        ]
+        librechat_lane = [
+            step(run, container_args(source, image, ["node", "-e", preflight]), source),
+            step(run, container_args(source, image, node_tests(source, SOURCE_TEST_PATTERNS, exclude=bridge_tests[3:])), source),
+            *[step(run, container_args(source, image, ["node", script]), source)
+              for script in ("tests/translations/run-tests.js", "tests/translations/run-image-loader-test.js")],
+            step(run, container_args(source, image, native_manual_tests, native_source=True), source),
+        ]
+        admin_bridge_lane = [
+            step(run, ["docker", "build", "--tag", admin_image, "--file", "-", "services/admin-overlay/admin"], source,
+                 input_text=admin_recipe + "\nUSER root\nRUN apk add --no-cache python3\nUSER node\n"),
+            step(run, container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/model*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/office/*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js", "tests/vertaler/*.test.js"], exclude=native_manual_tests[3:])), source),
+            step(run, container_args(source, admin_image, node_tests(source, ["tests/transcriptie/*.test.js"])), source),
+            step(run, container_args(source, admin_image, node_tests(source, LIBRARY_ADMIN_TEST_PATTERNS)), source),
+            step(run, ["docker", "build", "--tag", bridge_image, "--file", "-", BRIDGE_CONTEXT], source,
+                 input_text=BRIDGE_DOCKERFILE),
+            step(run, container_args(source, bridge_image, ["node", "-e", bridge_preflight]), source),
+            step(run, container_args(source, bridge_image, bridge_tests), source),
+        ]
+        v089_lane = [
+            step(run, container_args(source, PROJECT_NATIVE_IMAGE, node_tests(source, V089_NATIVE_TEST_PATTERNS),
+                                     native_source=True, extra_env=V089_ENV), source),
+            step(run, container_args(source, PROJECT_NATIVE_IMAGE, node_tests(source, PROJECT_NATIVE_TEST_PATTERNS),
+                                     project_native=True), source),
+        ]
+        n8n_lane = [
+            step(run, container_args(source, n8n_image,
+                                     ["node", "--test", "tests/agents/topdesk-ingest-observability.test.cjs"]), source),
+            step(run, container_args(source, n8n_image, ["node", "--test", "tests/versimpelaar/n8n-runtime.test.js"]), source),
+            step(run, container_args(source, n8n_image, ["node", "--test", "tests/orchestrator/n8n-utility-integration.test.js",
+                                                         "tests/orchestrator/n8n-image-integration.test.js", "tests/orchestrator/n8n-manual-integration.test.js",
+                                                         "tests/orchestrator/tool-description-overrides.test.js", "tests/orchestrator/obv-tool-parameters.test.js",
+                                                         "tests/topdesk-n8n-runtime.test.cjs"], mounts), source),
+            step(run, container_args(source, n8n_image, ["node", "tests/orchestrator/run-document-smoke.js"]), source),
+            step(run, container_args(source, n8n_image, ["node", "tests/orchestrator/run-image-edit-smoke.js"], image_storage=True), source),
+        ]
+        python_lane = [
+            step(run, [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"], source,
+                 {**docker_env, "GOVCHAT_DOCKER_TESTS": "1"}),
+        ]
+        run_lanes([admin_bridge_lane, worker_lane, librechat_lane, v089_lane, n8n_lane, python_lane], jobs)
     finally:
         # Remove only unique regression images, never deployment images/containers.
         subprocess.run(["docker", "image", "rm", admin_image, bridge_image, worker_image], cwd=source,
@@ -332,12 +409,14 @@ def execute_suite(source, offline=False):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--offline", action="store_true", help="No container run/build/pull; image/admin/n8n/proxy tests excluded")
+    parser.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1),
+                        help="Independent test lanes to run side by side (1 = one after another)")
     args = parser.parse_args(argv)
     try:
         with tempfile.TemporaryDirectory(prefix="govchat-regression-") as directory:
             source = Path(directory)
             snapshot(source)
-            execute_suite(source, args.offline)
+            execute_suite(source, args.offline, max(1, args.jobs))
     except (ReleaseError, subprocess.CalledProcessError, OSError) as exc:
         parser.exit(1, f"Regression failed: {exc}\n")
     return 0

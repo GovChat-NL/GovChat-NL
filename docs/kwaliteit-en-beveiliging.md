@@ -30,6 +30,8 @@ De LibreChat-image valt erbuiten: die volgt het eigen releaseproces (`scripts/li
 - **Nieuwe test toegevoegd en de suite faalt hierop?** Voeg het bestand of de map toe aan het patroon van de image waarin de test hoort te draaien.
 - **`NOT_IN_SUITE` is geen quarantaine.** De lijst maakt zichtbaar welke tests CI nog niet dekt en waarom (een andere workflow draait ze, of ze hebben een harnas nodig dat de suite nog niet biedt). Een falende test repareer je; je parkeert hem daar niet om groen te krijgen.
 
+De suite haalt de images tegelijk op en draait de onafhankelijke testgroepen (per image) naast elkaar, zodat een PR sneller uitsluitsel krijgt. De uitvoer van een opdracht verschijnt dan in één blok zodra die klaar is, met de duur erachter. Met `python3 scripts/run_regressions.py --jobs 1` draait alles na elkaar met directe uitvoer; dat leest makkelijker bij het zoeken naar een fout.
+
 ## Lokaal draaien
 
 ```sh
