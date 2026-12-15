@@ -65,7 +65,6 @@ module.exports = {
     'Haal de antwoorden uit de bevindingen tot nu toe en uit het gesprek. Staat een antwoord daar niet in, laat het dan leeg en verzin het niet.',
     'Geeft de tien best passende instrumenten terug, de beste eerst. Bij elk instrument staan de score en de punten per antwoord, van 0 tot 100: hoe goed het instrument bij dat ene antwoord past.',
     'instrument_count is het totale aantal instrumenten waaruit gekozen is.',
-    'answers zijn de antwoorden waarmee is gerekend.',
     'weights zegt hoe zwaar de punten van elk antwoord meetellen in de score, in procenten.',
     'De punten per antwoord zeggen hoe goed het instrument bij dat antwoord past, niet hoe sterk het instrument is.',
     'De punten komen uit vaste waarden per instrument, die je niet te zien krijgt.',
