@@ -7,10 +7,10 @@
   <meta name="theme-color" content="#176252">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Transcriptie · GovChat-NL</title>
-  <link rel="stylesheet" href="/govchat-overlay/src/apps/transcriptie/transcriptie.css?v=20261214-4">
+  <link rel="stylesheet" href="/govchat-overlay/src/apps/transcriptie/transcriptie.css?v=20261215-1">
   <link rel="stylesheet" href="/govchat-overlay/src/launcher.css?v=20261130-3">
   <script type="module" src="/govchat-overlay/src/overlay.js?minimal=1&amp;mount=transcriptie&amp;v=20261210-1"></script>
-  <script type="module" src="/govchat-overlay/src/apps/transcriptie/page.js?v=20261214-4"></script>
+  <script type="module" src="/govchat-overlay/src/apps/transcriptie/page.js?v=20261215-1"></script>
 </head>
 <body>
   <a class="skip" href="#main">Direct naar de inhoud</a>
@@ -82,10 +82,17 @@
             <span id="file-name" class="muted">of sleep het hierheen</span>
           </div>
           <details class="extras">
-            <summary>Aanwezigen, agenda en woordenlijst <span class="muted">(optioneel, maakt notulen beter)</span></summary>
+            <summary><span data-extras-label>Aanwezigen, agenda, woordenlijst en stukken</span> <span class="muted">(optioneel, maakt notulen beter)</span></summary>
             <label>Aanwezigen<input id="f-attendees" type="text" maxlength="1000" placeholder="Anna de Vries (voorzitter), Piet Janssen, …"></label>
             <label>Agenda<textarea id="f-agenda" rows="3" maxlength="3000" placeholder="1. Opening&#10;2. Begroting 2027&#10;3. Rondvraag"></textarea></label>
             <label>Woordenlijst <span class="muted">(namen, afkortingen, vaktermen)</span><input id="f-vocabulary" type="text" maxlength="1500" placeholder="GS, PS, Omgevingsvisie, Maasvallei"></label>
+            <div id="f-docs-wrap" class="docs-field">
+              <span class="field-label">Stukken <span class="muted">(presentatie, agenda of eerder verslag)</span></span>
+              <ul id="f-docs" class="doc-list" aria-label="Toegevoegde stukken"></ul>
+              <input id="f-docs-file" type="file" multiple hidden>
+              <button id="f-docs-add" type="button" class="secondary">＋ Stuk toevoegen</button>
+              <p id="f-docs-hint" class="muted small"></p>
+            </div>
           </details>
           <div id="meeting-hint" class="hint" hidden>
             <strong>Zo neem je een Teams-vergadering op:</strong> klik op Starten, kies in het deelvenster het <em>tabblad</em> met Teams (in de browser) of <em>Volledig scherm</em> (Teams-app), en zet <em>Ook geluid delen</em> aan. Kies je een los venster, dan komt er meestal geen geluid mee.
@@ -158,11 +165,18 @@
           <p id="s-viewer" class="viewer-note" hidden></p>
           <div id="s-progress" class="progress-line" hidden><div class="bar"><span id="s-progress-bar"></span></div><span id="s-progress-text"></span><button id="retry-btn" class="link" type="button" hidden>Opnieuw proberen</button></div>
           <details id="s-details" class="extras small-extras">
-            <summary>Aanwezigen, agenda en woordenlijst</summary>
+            <summary data-extras-label>Aanwezigen, agenda, woordenlijst en stukken</summary>
             <label>Aanwezigen<input id="s-attendees" type="text" maxlength="1000"></label>
             <label>Agenda<textarea id="s-agenda" rows="3" maxlength="3000"></textarea></label>
             <label>Woordenlijst<input id="s-vocabulary" type="text" maxlength="1500"></label>
             <button id="s-details-save" class="secondary" type="button">Opslaan</button>
+            <div id="s-docs-wrap" class="docs-field">
+              <span class="field-label">Stukken <span class="muted">(presentatie, agenda of eerder verslag)</span></span>
+              <ul id="s-docs" class="doc-list" aria-label="Toegevoegde stukken"></ul>
+              <input id="s-docs-file" type="file" multiple hidden>
+              <button id="s-docs-add" type="button" class="secondary">＋ Stuk toevoegen</button>
+              <p id="s-docs-hint" class="muted small"></p>
+            </div>
           </details>
         </header>
 
@@ -212,6 +226,12 @@
         <li>Teams-app: kies <em>Volledig scherm</em> en zet <em>Ook systeemaudio delen</em> aan (Windows).</li>
         <li>Je eigen microfoon wordt automatisch meegenomen.</li>
       </ol>
+      <h3>Stukken bij de vergadering</h3>
+      <ul>
+        <li>Voeg onder <em>Aanwezigen, agenda, woordenlijst en stukken</em> de presentatie, agenda of een eerder verslag toe. Dat kan vooraf, tijdens de opname en achteraf.</li>
+        <li>Namen en vaktermen uit de stukken worden beter herkend, en notulen volgen de agenda en kunnen naar een stuk verwijzen.</li>
+        <li>Alleen de tekst uit een stuk wordt bewaard, niet het bestand. Collega's met wie je deelt, zien je stukken niet.</li>
+      </ul>
       <h3>Privacy</h3>
       <ul>
         <li>Vertel deelnemers vooraf dat je opneemt en transcribeert.</li>

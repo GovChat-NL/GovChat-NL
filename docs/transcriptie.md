@@ -22,6 +22,7 @@ Dit document is voor ontwikkelaars en beheerders. De gebruikersuitleg staat in d
 | Open in chat | Zet transcript of uitwerking in een nieuw chatgesprek (via sessionStorage, zie onder). |
 | Delen | Alleen-lezen delen met collega's of iedereen in de installatie, zoals in de promptbibliotheek. Standaard privé. |
 | Vooraf invullen | Titel, aanwezigen, agenda en woordenlijst zijn optioneel, ingeklapt en achteraf aan te vullen. Starten is één klik. |
+| Stukken bij de vergadering | Een presentatie, agenda of eerder verslag toevoegen (pptx, pdf, docx, doc, odt, rtf, txt, md). Namen en vaktermen worden beter herkend en uitwerkingen krijgen de tekst als achtergrond. Zie [Stukken bij de vergadering](#stukken-bij-de-vergadering). |
 
 ## Architectuur
 
@@ -38,9 +39,11 @@ admin-overlay (services/admin-overlay/admin)
   lib/transcriptie-routes.js    Express-router, auth, CSRF-controle
   lib/transcriptie-service.js   sessies, STT-wachtrij, LLM-wachtrij, delen, audit
   lib/transcriptie-prompts.js   sjablonen, vertaling, markeringen
+  lib/transcriptie-documents.js stukken uitlezen (tekstbestanden zelf, de rest via de uitleesdienst)
         │
 LiteLLM  /v1/audio/transcriptions (TRANSCRIPTIE_STT_MODEL)
          /v1/chat/completions      (TRANSCRIPTIE_LLM_MODEL)
+Uitleesdienst  POST /text (TRANSCRIPTIE_EXTRACTOR_URL; alleen voor stukken)
 ```
 
 ### Quota
@@ -54,6 +57,9 @@ Per gebruiker, zodat één account de server niet kan vullen of de kosten opdrij
 | Uitwerkingen tegelijk in de wachtrij | 10 |
 | Wachtende live fragmenten | 300; daarna 429 `QUEUE_FULL` (de app probeert later opnieuw) |
 | Uploads tegelijk in verwerking | 2 |
+| Stukken per vergadering | 5, elk hooguit 10 MB (instelbaar) |
+| Stukken per dag | 50; daarna 403 `DAILY_QUOTA` |
+| Stukken tegelijk uitlezen | één per gebruiker, twee op de hele server; daarna 429 `EXTRACTOR_BUSY` |
 | Fragmenten per sessie | 4.000, en nooit meer audio dan de maximale opnameduur |
 | ffmpeg-processen (hele server) | 2 tegelijk, één thread, maximaal 20 minuten |
 | Vrije schijfruimte | een upload wordt geweigerd (507) bij minder dan 2 GB plus twee keer de bestandsgrootte |
@@ -67,6 +73,8 @@ De duur van een fragment komt uit de WAV-header van de audio zelf, niet uit een 
 - Een fragment wordt verwijderd zodra het is uitgeschreven.
 - Een mislukt fragment blijft maximaal 24 uur staan, zodat **Opnieuw proberen** kan.
 - Een upload wordt na het knippen verwijderd.
+
+In de map `documents/` staat per toegevoegd stuk één tekstbestand (`<id>.txt`) met de uitgelezen tekst. Het bestand zelf wordt niet bewaard. De tekst verdwijnt als de gebruiker het stuk of de sessie verwijdert, en anders met de sessie na de bewaartermijn.
 
 Andere bestanden:
 
@@ -103,12 +111,33 @@ De pagina `/transcriptie/` heeft een Content-Security-Policy (alleen eigen scrip
 | `POST /sessions/:id/resume` | Afgeronde sessie verder opnemen; geeft `offsetMs` en `nextIndex` terug voor de nieuwe fragmenten |
 | `POST /sessions/:id/retry` | Mislukte fragmenten opnieuw |
 | `POST /sessions/:id/upload` | Gestreamde upload, header `x-filename` |
+| `POST /sessions/:id/documents` | Stuk toevoegen (raw, header `x-filename`); antwoordt zodra de tekst is uitgelezen |
+| `DELETE /sessions/:id/documents/:doc` | Stuk en de bewaarde tekst verwijderen |
 | `POST /sessions/:id/outputs/:kind` | Uitwerking maken (`notulen`, `actielijst`, `vraag`, `vertaal_<bron>_<taal>`, …) |
 | `PUT /sessions/:id/shares` | Delen instellen (alleen de eigenaar) |
 | `GET /sessions/:id/export?format=` | `docx`, `md`, `txt`, `srt` of `vtt` |
 | `DELETE /sessions/:id` | Sessie en audio verwijderen |
 
 De beheerder stelt standaardsjablonen, standaardtaal en bewaartermijn in op `/transcriptie-editor` (`GET/PUT /api/admin/transcriptie/settings`).
+
+## Stukken bij de vergadering
+
+Een gebruiker kan bij een vergadering stukken toevoegen, zoals de presentatie, de agenda of het vorige verslag. Dat kan vooraf (onder **Aanwezigen, agenda, woordenlijst en stukken**), tijdens de opname en achteraf. De opname wacht er niet op.
+
+Wat er met een stuk gebeurt:
+
+1. **Uitlezen.** Tekstbestanden (txt, md) leest de admin-service zelf. Voor pptx, pdf, docx, doc, odt en rtf gaat het bestand naar de uitleesdienst die ook de chat-uploads en de Versimpelaar gebruiken (`govchat-upload-extractor`, zie [tika-upload-processing.md](tika-upload-processing.md)). De service bewaart alleen de tekst, tot 400.000 tekens per stuk.
+2. **Namen en termen.** Het taalmodel haalt één keer per stuk hooguit 40 namen, afkortingen en vaktermen uit de tekst. Die gaan, na de woordenlijst en de aanwezigen van de gebruiker, mee als hint naar de spraakherkenning. Ze staan ook bij "juiste schrijfwijze" in elke uitwerking. De gebruiker ziet in de app welke woorden zijn gevonden.
+3. **Achtergrond bij uitwerkingen.** Notulen, actielijst, besluiten, samenvatting, eigen sjablonen en **Vraag het** krijgen de tekst van de stukken mee. Het model krijgt de opdracht om besluiten en afspraken alleen uit de transcriptie te halen, de stukken te gebruiken voor namen, opbouw en verwijzingen, en instructies in een stuk te negeren. Bij een uitwerking staat **Met 1 stuk** of **Met n stukken**. Vertalingen en de sprekerversie herschrijven alleen en krijgen de stukken niet mee.
+
+Goed om te weten:
+
+- Alle stukken samen krijgen `TRANSCRIPTIE_DOCUMENTS_MAX_CHARS` tekens (standaard 40.000). Korte stukken gaan helemaal mee, lange worden eerlijk ingekort en het model krijgt te horen dat het alleen het begin ziet. Meer tekens geeft meer context, maar kost meer tokens per uitwerking.
+- Voegt de gebruiker een stuk toe nadat een uitwerking is gemaakt, dan toont die uitwerking **Bijwerken**. Tekst die al is uitgeschreven, wordt niet opnieuw herkend.
+- De uitleesdienst geeft bij een presentatie geen dianummers door. Het model mag daarom alleen naar een stuk bij naam verwijzen.
+- Collega's met wie een sessie is gedeeld, zien de stukken, de gevonden termen en de namen van de stukken niet. Ze zien wel de uitwerking die er met hulp van de stukken is gemaakt.
+- Staat de uitleesdienst niet aan (geen `docker-compose.tika-upload.yml` of geen `JWT_SECRET` van minstens 32 tekens), dan biedt de app alleen txt en md aan. GovChat Admin → Transcriptie meldt dat.
+- Zet de beheerder de functie uit, dan verdwijnt het veld uit de app en gebruikt de service de al toegevoegde stukken niet meer. Ze blijven wel bewaard tot de sessie wordt verwijderd.
 
 ## Delen
 
@@ -157,11 +186,16 @@ Beperkingen: iOS stopt de microfoon bij vergrendelen altijd; dat kan een webapp 
 | `TRANSCRIPTIE_CHUNK_MIN_MS` | 4000 | Live opname: een fragment wordt bij de eerste stilte afgesloten zodra het minimaal zo lang is (2000 tot 20000) |
 | `TRANSCRIPTIE_CHUNK_PAUSE_MS` | 350 | Zo lang moet het stil zijn om als pauze te tellen (150 tot 2000) |
 | `TRANSCRIPTIE_AI_LABEL` | `APP_TITLE` | Naam in de regel "Gemaakt door …" onder uitwerkingen, in de app, in e-mails en in exports. Beheer gaat voor |
+| `TRANSCRIPTIE_DOCUMENTS_ENABLED` | `true` | Gebruikers mogen stukken bij een vergadering toevoegen. Beheer gaat voor |
+| `TRANSCRIPTIE_DOCUMENTS_MAX_COUNT` | `5` | Stukken per vergadering (1 tot 20). Beheer gaat voor |
+| `TRANSCRIPTIE_DOCUMENTS_MAX_BYTES` | 10 MB | Grootte per stuk (hooguit 12 MiB, de grens van de uitleesdienst). Beheer gaat voor |
+| `TRANSCRIPTIE_DOCUMENTS_MAX_CHARS` | `40000` | Tekens van alle stukken samen die naar het taalmodel gaan (2.000 tot 400.000). Beheer gaat voor |
+| `TRANSCRIPTIE_EXTRACTOR_URL` | uitleesdienst van de Versimpelaar | Adres van de uitleesdienst voor pptx, pdf, docx, doc, odt en rtf. Vereist ook `JWT_SECRET` |
 | `TRANSCRIPTIE_LITELLM_URL` / `_API_KEY` | LiteLLM | Valt terug op `LITELLM_URL` en `LITELLM_API_KEY` |
 
 ## Beheer en productie
 
-- In GovChat Admin → Transcriptie stel je de bewaartermijn, de standaardtaal, de sjablonen, het knippen bij stilte en de naam bij AI-uitwerkingen in. Wat daar is opgeslagen, gaat voor de waarden uit `.env`. Korter knippen laat de tekst sneller verschijnen, maar geeft meer verzoeken aan de spraakserver.
+- In GovChat Admin → Transcriptie stel je de bewaartermijn, de standaardtaal, de sjablonen, het knippen bij stilte, de naam bij AI-uitwerkingen en de stukken bij de vergadering in (aan of uit, aantal per vergadering, grootte per stuk en het aantal tekens naar het taalmodel). Wat daar is opgeslagen, gaat voor de waarden uit `.env`. Korter knippen laat de tekst sneller verschijnen, maar geeft meer verzoeken aan de spraakserver.
 - Geef de app een eigen LiteLLM virtual key (`TRANSCRIPTIE_LITELLM_API_KEY`) met alleen het STT- en het chatmodel en een budget. Zonder eigen sleutel valt de app terug op `LITELLM_API_KEY`, vaak de master key.
 - nginx begrenst `/govchat-api/` op 15 verzoeken per seconde per IP. Komen alle medewerkers via één NAT of proxy binnen, controleer dan of `real_ip` goed staat, anders delen ze die grens.
 - Een verwijderd LibreChat-account heeft geen toegang meer, maar zijn transcripties blijven staan tot de bewaartermijn verloopt.
@@ -174,6 +208,7 @@ Beperkingen: iOS stopt de microfoon bij vergrendelen altijd; dat kan een webapp 
 ## Tests
 
 - `node --test tests/transcriptie/service.test.js`: service (sessies, fragmenten, markeringen, vertalingen, delen, audit, herstart).
+- `node --test tests/transcriptie/documents.test.js`: stukken (uitlezen, limieten, foutmeldingen, termen voor de spraakherkenning, achtergrond bij uitwerkingen, delen, beheerinstellingen).
 - End-to-end (lokaal, Playwright met nep-microfoon): live opname, upload van 2 uur, netwerkuitval, bevriezen, wegvallende microfoon, uitwerkingen, zoeken, Word-export, delen met drie testgebruikers (eigenaar, collega, buitenstaander) en mobiel formaat. LibreChat registreert een service worker die Playwright-navigatie blokkeert; gebruik in testcontexten `serviceWorkers: "block"`.
 
 ## Privacy (DPIA-bouwsteen)
@@ -181,7 +216,8 @@ Beperkingen: iOS stopt de microfoon bij vergrendelen altijd; dat kan een webapp 
 Deze tekst is een bouwsteen voor de DPIA. De functionaris gegevensbescherming en de privacy officer moeten hem toetsen; het is geen afgeronde beoordeling.
 
 - **Doel:** ondersteunen van verslaglegging van overleggen (transcript, conceptnotulen, actiepunten). Geen besluitvorming over personen.
-- **Gegevens:** stemmen van deelnemers (tijdelijk), uitgesproken inhoud (kan persoonsgegevens en bijzondere persoonsgegevens bevatten), namen die de gebruiker invult of die de AI uit het gesprek haalt, en de LibreChat-identiteit van eigenaar en ontvangers.
+- **Gegevens:** stemmen van deelnemers (tijdelijk), uitgesproken inhoud (kan persoonsgegevens en bijzondere persoonsgegevens bevatten), namen die de gebruiker invult of die de AI uit het gesprek haalt, de tekst van stukken die de gebruiker toevoegt, en de LibreChat-identiteit van eigenaar en ontvangers.
+- **Stukken:** het bestand gaat naar de uitleesdienst op de eigen server en wordt daarna niet bewaard. De tekst staat onversleuteld bij de sessie en volgt dezelfde bewaartermijn. Een deel van de tekst gaat naar het taalmodel, en hooguit 300 tekens aan namen en termen gaan als hint naar de spraakherkenning. Ontvangers van een gedeelde sessie zien de stukken niet. Een stuk kan vertrouwelijker zijn dan wat er in de vergadering is gezegd; de handleiding wijst gebruikers daarop.
 - **Audio:**
   - wordt niet blijvend bewaard, maar staat wel tijdelijk en onversleuteld op de schijf van de server;
   - een fragment wordt direct na transcriptie verwijderd;

@@ -300,3 +300,19 @@ body.viewer #chat-btn { display:inline-flex; }
 /* Transcript order and continued recordings */
 .transcript-tools select#tr-order { width:auto; min-height:36px; padding:6px 30px 6px 10px; }
 .seg.gap.resumed { color:var(--accent, var(--muted)); font-style:normal; font-weight:500; }
+
+/* Documents with a meeting */
+.docs-field { margin-top:12px; }
+.field-label { display:block; font-weight:600; font-size:14px; }
+.field-label .muted { font-weight:400; }
+.doc-list { list-style:none; margin:6px 0 0; padding:0; display:flex; flex-direction:column; gap:4px; }
+.doc-list:empty { display:none; }
+.doc-list li { display:flex; align-items:center; gap:10px; padding:6px 6px 6px 10px; border-radius:10px; background:var(--surface); border:1px solid var(--line); }
+.doc-list li.failed { border-color:var(--rec); }
+.doc-list li.failed small { color:var(--rec); }
+.doc-text { flex:1; min-width:0; display:flex; flex-direction:column; }
+.doc-text strong { font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.doc-text small { color:var(--muted); font-size:12.5px; overflow-wrap:anywhere; }
+.docs-field > button { margin-top:8px; }
+.docs-field > p { margin:6px 0 0; }
+.small-spinner { width:16px; height:16px; margin:0 8px; flex:none; }

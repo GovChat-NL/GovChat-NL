@@ -89,7 +89,7 @@ bootstrap or production deployment is required for configuration tests.
 De installatie bevat onder andere workflows voor:
 
 - **Versimpelaar** — eigen app voor B1/B2, documentupload, bron/resultaatvergelijking en persoonlijke servergeschiedenis. Zie [gebruik, privacy en frontendintegratie](docs/versimpelaar.md).
-- **Live transcriptie** — zet audio om naar tekst via de geconfigureerde spraak- en modeldiensten.
+- **Live transcriptie** — zet audio om naar tekst via de geconfigureerde spraak- en modeldiensten. Gebruikers kunnen de presentatie of agenda toevoegen, zodat namen en vaktermen beter worden herkend en notulen de opbouw volgen. Zie [docs/transcriptie.md](docs/transcriptie.md).
 - **Afbeeldingsgeneratie** — optioneel in te schakelen.
 - **OpenBesluitvorming** — workflows voor zoeken en werken met besluitvormingsinformatie; de organisatie configureert zelf de gegevensbron en toegang.
 - **TOPdesk Knowledge Base** — optionele workflows voor ingest en semantisch zoeken van kennisitems. De zoekflag koppelt de tool aan de orchestrator; toegang vereist daarnaast de optionele Graph/OBO-service en een verse exacte bedrijfscontrole (standaard Provincie Limburg). Zonder controleservice weigert TOPdesk retrieval; ingest wordt niet automatisch geactiveerd. Zie [TOPdesk-kennisitems instellen](docs/topdesk-knowledge-items.md) en [bedrijfsautorisatie activeren](docs/topdesk-company-graph-security.md).
