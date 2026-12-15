@@ -18,6 +18,7 @@ export function errorMessage(error) {
     TOO_MANY_CHUNKS: "De tekst bevat te veel tekstdelen. Verwerk een kleiner document.",
     INVALID_TERMS: "Gebruik maximaal 100 termen van 120 tekens, één per regel, zonder besturingstekens.",
     DISABLED: "Versimpelaar is uitgeschakeld. Neem contact op met je beheerder.",
+    TEXT_ENCODING: "Dit tekstbestand is niet als UTF-8 opgeslagen. Sla het opnieuw op als UTF-8 of plak de tekst. Je huidige tekst blijft behouden.",
     ENCRYPTED_DOCUMENT: "Dit document is beveiligd. Upload een niet-versleutelde kopie of plak de volledige tekst. Je huidige tekst blijft behouden.",
     UNREADABLE_EXTRACTION: "De uitgelezen tekst is onvoldoende leesbaar. Exporteer het document opnieuw of plak de volledige tekst. Je huidige tekst blijft behouden.",
     INVALID_EXTRACTION: "De extractie bevat ongeldige besturingstekens. Exporteer het document opnieuw of plak de volledige tekst. Je huidige tekst blijft behouden.",

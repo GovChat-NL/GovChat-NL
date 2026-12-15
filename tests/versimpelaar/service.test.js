@@ -225,3 +225,8 @@ test('tpm/rpm are read from LiteLLM model info and allow more parts in parallel'
   assert.throws(() => configuration({ VERSIMPELAAR_TPM: '-1' }));
   assert.equal(configuration({ VERSIMPELAAR_TPM: '90000' }).tpm, 90000);
 });
+test('a text file in another encoding gets a message that says what to do', async t => {
+  const { service } = setup(t, { fetchImpl: async () => Response.json({ detail: 'invalid_text_encoding' }, { status: 422 }) });
+  await assert.rejects(service.upload('alice', Buffer.from([0x63, 0x61, 0x66, 0xe9]), 'notitie.txt', 'text/plain'), { status: 422, code: 'TEXT_ENCODING', message: /UTF-8/ });
+  assert.equal(service.uploads('alice').length, 0);
+});

@@ -31,6 +31,7 @@ Een vereenvoudigde term kan minder precies zijn dan het origineel. Behoud waar n
 - **Opnieuw proberen:** vraagt bevestiging en start een nieuwe verwerking. Het oude mislukte/geannuleerde item blijft in de serverlijst tot je het verwijdert of het verloopt.
 - **Sessieverloop:** volg **Opnieuw inloggen**. Je keert via de chat terug naar de app. Niet-opgeslagen bewerkingen overleven herladen niet.
 - **Uploadfout:** je bestaande werktekst blijft staan. Controleer formaat, grootte, leesbaarheid en documentbeveiliging. Bij een verbindingsfout kan de server een upload al hebben opgeslagen: vernieuw eerst **Mijn uploads**.
+- **Tekstbestand niet als UTF-8 opgeslagen:** een tekstbestand uit een ouder programma gebruikt soms een andere tekencodering. Sla het opnieuw op als UTF-8 (in Kladblok: Opslaan als, Codering UTF-8) of plak de tekst.
 - **App sluiten:** stopt browserpolling, niet een serververwerking. Open een lopende verwerking later opnieuw vanuit de serverlijst. Een waarschuwing bij verlaten beschermt niet-opgeslagen bewerkingen waar de browser dat ondersteunt.
 
 ## Mijn teksten en privacy

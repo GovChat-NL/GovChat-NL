@@ -38,6 +38,21 @@ function normalizeText(text) {
     .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+// Text files come from many editors. UTF-8 is the rule; Notepad's "Unicode"
+// (UTF-16 with a byte order mark) and the older Windows default
+// (Windows-1252) are read as well, so that é, ë and € do not turn into
+// replacement characters without anyone noticing.
+function decodePlain(bytes) {
+  const utf16 = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : '';
+  if (utf16) {
+    try { return new TextDecoder(utf16, { fatal: true }).decode(bytes); }
+    catch { fail(415, 'UNSUPPORTED_DOCUMENT', 'Dit is geen tekstbestand.'); }
+  }
+  if (bytes.includes(0)) fail(415, 'UNSUPPORTED_DOCUMENT', 'Dit is geen tekstbestand.');
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch { return new TextDecoder('windows-1252').decode(bytes); }
+}
+
 // Known reasons the extractor gives; parser messages never reach the user.
 const REASONS = {
   encrypted_document: [422, 'ENCRYPTED_DOCUMENT', 'Het document is beveiligd. Voeg een kopie zonder wachtwoord toe.'],
@@ -86,8 +101,7 @@ function createDocumentReader(options = {}) {
   async function read(user, bytes, filename) {
     const ext = extensionOf(filename);
     if (PLAIN.has(ext)) {
-      if (bytes.includes(0)) fail(415, 'UNSUPPORTED_DOCUMENT', 'Dit is geen tekstbestand.');
-      const text = normalizeText(new TextDecoder('utf-8').decode(bytes).replace(/^﻿/, ''));
+      const text = normalizeText(decodePlain(bytes));
       if (!text) fail(422, 'EMPTY_DOCUMENT', 'Er staat geen leesbare tekst in dit document.');
       return text;
     }
