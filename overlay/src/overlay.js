@@ -7,6 +7,10 @@ import { escapeHTML, escapeAttr } from "./shared/html.js";
 import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manualRouteCheck, scheduleManualAuto, suspendManual } from "./shared/help.js?v=20261209-tools-wrench";
 import "./launcher.js?v=20261209-header-controls";
 import { deliverTranscriptHandoff } from "./shared/transcript-handoff.js?v=20261210-1";
+import { initializeFilePreview } from "./shared/file-preview.js?v=20261215-1";
+
+// Files made by the assistant open in a preview panel; independent of the launcher and its state.
+initializeFilePreview();
 
 (function () {
   "use strict";

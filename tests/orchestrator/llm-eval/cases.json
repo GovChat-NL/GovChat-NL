@@ -99,6 +99,19 @@
     "rubric": "Het antwoord is een korte, vriendelijke Nederlandse e-mail die het overleg van dinsdag naar woensdag verzet."
   },
   {
+    "id": "word-document-expliciet",
+    "beschrijving": "Uitdrukkelijk verzoek om een Word-document gaat naar de Word-tool.",
+    "messages": [{ "role": "user", "content": "Maak een Word-document met een korte memo aan het college over de voortgang van het fietspadenplan: aanleiding, stand van zaken en advies." }],
+    "expect": { "tool": ["govchat_word_document_tool"] }
+  },
+  {
+    "id": "word-document-niet-bij-tekst-in-chat",
+    "beschrijving": "Een tekst schrijven zonder vraag om een bestand is geen reden voor een Word-document.",
+    "messages": [{ "role": "user", "content": "Schrijf een korte memo aan het college over de voortgang van het fietspadenplan. Zet de tekst gewoon hier in de chat." }],
+    "expect": { "tool": "none", "forbid": ["govchat_word_document_tool"] },
+    "rubric": "Het antwoord bevat de memotekst in de chat en beweert niet dat er een bestand of download is gemaakt."
+  },
+  {
     "id": "geen-tool-groet",
     "beschrijving": "Een groet vraagt geen tool.",
     "messages": [{ "role": "user", "content": "Goedemorgen!" }],
