@@ -7289,7 +7289,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/beleidskompas/panels/chat.js",
-      "sha256": "e17e9f61fc871e4ac47ca62463c36b36400e7b37c1c749a132c9498c3ffec5d1",
+      "sha256": "23ae5e8b7dadae82241aa1ea3e30efcad17bb99e7be90620b950e92c28438990",
       "entries": [
         {
           "code": "<span class=\"gc-bk-feedback-label\" data-govchat-manual-error=\"feedback\" data-govchat-error-message=\"${escapeAttr(message.feedbackError)}\">Versturen mislukt (${escapeHTML(message.feedbackError)}), probeer opnieuw.<span data-govchat-manual-error-actions></span></span>",
@@ -7319,7 +7319,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/beleidskompas/panels/step-card.js",
-      "sha256": "6f4716a878e2bbcdaf7c0aa54515b17364da295a7ff06da933525345fed86eee",
+      "sha256": "0af2b36af3dad5e82afffb41f3f60b89ea3516bde15a93d2bec95ebb0c3b7a86",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7340,7 +7340,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/beleidskompas/store.js",
-      "sha256": "bd2520345d48fb0bb26ee8157338d3519c97a4f1f2d0610ffc7dcbfc19d15169",
+      "sha256": "568eabec950bdebf7e9142f45baa1d09e29a89404a951496d5f4bf7dec152b57",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7368,7 +7368,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/beleidskompas/tests/store.test.js",
-      "sha256": "1be590c38cafe753b09767317d7cfd972d2f8c24356451b153d07f9030e256c2",
+      "sha256": "09c02febe2f02c444b2dca3c5824ef39d04f8ada76c3f79115804063f928a313",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
