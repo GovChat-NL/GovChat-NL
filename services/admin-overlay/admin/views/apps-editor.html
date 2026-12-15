@@ -67,6 +67,8 @@
   .help-text { font-size: 0.6875rem; color: #94a3b8; margin-top: 0.125rem; }
   .landing-check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; font-weight: 500; color: #334155; cursor: pointer; text-transform: none; letter-spacing: 0; }
   .landing-check input { width: 1rem; height: 1rem; }
+  #landing-suggestions { display: block; box-sizing: border-box; width: 100%; padding: 0.5rem 0.75rem; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 0.8125rem; font-family: inherit; line-height: 1.5; resize: vertical; outline: none; background: #fff; }
+  #landing-suggestions:focus { border-color: #1a365d; box-shadow: 0 0 0 3px rgba(26,54,93,0.08); }
   .landing-tiles { border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 0.75rem 1rem; margin: 0.5rem 0 0; }
   .landing-tiles legend { font-size: 0.75rem; font-weight: 600; color: #475569; padding: 0 0.375rem; }
   #landing-tiles { list-style: none; margin: 0.25rem 0 0; padding: 0; }
@@ -150,7 +152,7 @@
     <div class="top-bar">
       <h2>Startscherm</h2>
     </div>
-    <p style="font-size:0.8rem; color:#475569; margin:0 0 0.75rem;">Het scherm dat gebruikers na het inloggen zien, met een tegel per app. Staat het uit of is er geen tegel gekozen, dan gaan gebruikers direct naar de chat.</p>
+    <p style="font-size:0.8rem; color:#475569; margin:0 0 0.75rem;">Het scherm dat gebruikers na het inloggen zien. Ze kunnen er een vraag typen die in een nieuwe chat opent, een app kiezen of verdergaan met recent werk. Staat het uit of is er geen tegel gekozen, dan gaan gebruikers direct naar de chat.</p>
     <div class="form-group">
       <label class="landing-check"><input type="checkbox" id="landing-enabled" onchange="landingState().enabled = this.checked"> Startscherm tonen na het inloggen</label>
     </div>
@@ -161,8 +163,22 @@
       </div>
       <div class="form-group">
         <label for="landing-subtitle">Ondertitel</label>
-        <input type="text" id="landing-subtitle" maxlength="160" placeholder="Kies waarmee je wilt werken." oninput="landingState().subtitle = this.value">
+        <input type="text" id="landing-subtitle" maxlength="160" placeholder="Stel je vraag of kies een app." oninput="landingState().subtitle = this.value">
       </div>
+    </div>
+    <fieldset class="landing-tiles" style="margin-bottom:0.75rem;">
+      <legend>Vraagveld</legend>
+      <label class="landing-check"><input type="checkbox" id="landing-prompt" onchange="landingState().prompt = this.checked"> Vraagveld tonen</label>
+      <p id="landing-prompt-help" style="font-size:0.75rem; color:#475569; margin:0.25rem 0 0.75rem;">Wat een gebruiker hier typt, opent als eerste bericht in een nieuwe chat. Zonder vraagveld toont het startscherm alleen de tegels, in groot formaat.</p>
+      <div class="form-group" style="margin-bottom:0;">
+        <label for="landing-suggestions">Voorbeeldvragen</label>
+        <textarea id="landing-suggestions" rows="4" maxlength="600" aria-describedby="landing-suggestions-help" placeholder="Schrijf een e-mail over" oninput="landingState().suggestions = suggestionLines(this.value)"></textarea>
+        <p id="landing-suggestions-help" style="font-size:0.75rem; color:#475569; margin:0.25rem 0 0;">Eén voorbeeld per regel, hooguit zes van elk hooguit 80 tekens. Een klik zet het voorbeeld in het vraagveld, zodat de gebruiker het zelf afmaakt. Laat leeg voor geen voorbeelden.</p>
+      </div>
+    </fieldset>
+    <div class="form-group">
+      <label class="landing-check"><input type="checkbox" id="landing-recent" aria-describedby="landing-recent-help" onchange="landingState().recent = this.checked"> Blok "Verder waar je was" tonen</label>
+      <p id="landing-recent-help" style="font-size:0.75rem; color:#475569; margin:0.25rem 0 0;">De vijf nieuwste eigen items van de gebruiker uit de chat, de Versimpelaar, de Vertaler en de Transcriptie. Alleen de gebruiker zelf ziet ze; wie nog niets heeft gemaakt, ziet het blok niet.</p>
     </div>
     <fieldset class="landing-tiles">
       <legend>Tegels en volgorde</legend>
@@ -310,6 +326,11 @@ function renderLanding() {
   document.getElementById("landing-enabled").checked = landing.enabled !== false && Boolean(data.landing);
   document.getElementById("landing-title").value = landing.title || "";
   document.getElementById("landing-subtitle").value = landing.subtitle || "";
+  document.getElementById("landing-prompt").checked = landing.prompt !== false;
+  document.getElementById("landing-recent").checked = landing.recent !== false;
+  const suggestions = document.getElementById("landing-suggestions");
+  // Keep what is being typed: this also runs when a tile is ticked or moved.
+  if (document.activeElement !== suggestions) suggestions.value = (Array.isArray(landing.suggestions) ? landing.suggestions : []).join("\n");
   const list = document.getElementById("landing-tiles");
   list.innerHTML = "";
   if (!candidates.length) {
@@ -345,8 +366,16 @@ function renderLanding() {
   });
 }
 
+// One example per line; the server trims, shortens and limits them again.
+function suggestionLines(value) {
+  return String(value || "").split("\n").map(text => text.trim()).filter(Boolean).slice(0, 6);
+}
+
 function readLanding() {
   const landing = landingState();
+  landing.prompt = document.getElementById("landing-prompt").checked;
+  landing.recent = document.getElementById("landing-recent").checked;
+  landing.suggestions = suggestionLines(document.getElementById("landing-suggestions").value);
   landing.enabled = document.getElementById("landing-enabled").checked;
   landing.title = document.getElementById("landing-title").value.trim();
   landing.subtitle = document.getElementById("landing-subtitle").value.trim();

@@ -56,6 +56,7 @@ initializeFilePreview();
 
   let appsData = null;
   let overlayActive = false;
+  let launcherShortcutBound = false;
   // App id that the URL asked for, until the overlay is active and can
   // open it.
   let requestedScreenId = null;
@@ -335,6 +336,10 @@ initializeFilePreview();
       launcherBtn.addEventListener("click", openAppLauncher);
       document.body.appendChild(launcherBtn);
     }
+    if (!launcherShortcutBound) {
+      launcherShortcutBound = true;
+      document.addEventListener("keydown", onLauncherShortcut);
+    }
     window.GovChatLauncher.placeButton(document.getElementById("gc-launcher-btn"));
     if (appsData?.enabled === false) document.getElementById("gc-launcher-btn").hidden = true;
   }
@@ -367,23 +372,75 @@ initializeFilePreview();
     return showHelpModal();
   }
 
+  // Ctrl+K (Cmd+K on a Mac) opens and closes the app menu from the keyboard.
+  const IS_MAC = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || "");
+  const LAUNCHER_SHORTCUT = IS_MAC ? "⌘K" : "Ctrl+K";
+
+  function onLauncherShortcut(event) {
+    if (event.key?.toLowerCase() !== "k" || event.altKey || event.shiftKey) return;
+    if (IS_MAC ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey) return;
+    const button = document.getElementById("gc-launcher-btn");
+    if (!overlayActive || !button || button.hidden || appsData?.enabled === false) return;
+    const open = document.getElementById("gc-app-backdrop");
+    // Another open window (the manual, a file preview) keeps the keyboard.
+    if (!open && document.querySelector("dialog[open]")) return;
+    event.preventDefault();
+    if (open) closeAppLauncher();
+    else openAppLauncher();
+  }
+
+  // The menu hangs under its button; on a narrow screen it spans the width.
+  function placeAppLauncher(menu) {
+    const button = document.getElementById("gc-launcher-btn");
+    const rect = button?.getBoundingClientRect();
+    const anchored = rect && rect.width > 0 && window.innerWidth > 520;
+    menu.classList.toggle("gc-app-anchored", Boolean(anchored));
+    if (!anchored) return;
+    menu.style.setProperty("--gc-app-top", `${Math.round(rect.bottom + 8)}px`);
+    menu.style.setProperty("--gc-app-right", `${Math.max(8, Math.round(window.innerWidth - rect.right))}px`);
+  }
+
+  // Arrow keys, Home and End move through the apps; a letter jumps to the
+  // next app whose name starts with it.
+  function onAppLauncherKey(event, menu) {
+    const cards = [...menu.querySelectorAll(".gc-app-card")];
+    const at = cards.indexOf(document.activeElement);
+    if (cards.length === 0 || event.ctrlKey || event.metaKey || event.altKey) return;
+    const columns = cards.filter((card) => card.offsetTop === cards[0].offsetTop).length || 1;
+    const steps = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns };
+    let next = -1;
+    if (event.key in steps) next = at === -1 ? 0 : at + steps[event.key];
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = cards.length - 1;
+    else if (event.key.length === 1 && /\S/.test(event.key)) {
+      const letter = event.key.toLowerCase();
+      const order = [...cards.slice(at + 1), ...cards.slice(0, at + 1)];
+      next = cards.indexOf(order.find((card) => (card.dataset.name || "").toLowerCase().startsWith(letter)));
+      if (next === -1) return;
+    } else return;
+    event.preventDefault();
+    if (next >= 0 && next < cards.length) cards[next].focus();
+  }
+
   function openAppLauncher() {
     if (!overlayActive || !appsData || appsData.enabled === false || !appsData.apps || document.getElementById("gc-app-backdrop")) return;
 
     const cards = appsData.apps
       .filter((app) => app.id !== START_PAGE_ID || startPageEnabled())
-      .map(
-        (app) => `
-      <button class="gc-app-card" data-id="${escapeAttr(app.id)}" data-url="${escapeAttr(app.url)}" data-target="${escapeAttr(app.target || "blank")}">
-        <span class="gc-app-icon">${escapeHTML(app.icon || "📦")}</span>
+      .map((app) => {
+        const here = (app.target || "blank") === "navigate" && alreadyThere(webUrl(app.url));
+        return `
+      <button class="gc-app-card" type="button" data-id="${escapeAttr(app.id)}" data-url="${escapeAttr(app.url)}" data-target="${escapeAttr(app.target || "blank")}" data-name="${escapeAttr(app.name || "App")}" data-desc="${escapeAttr(app.description || "")}"${here ? ' aria-current="page"' : ""}>
+        <span class="gc-app-icon" aria-hidden="true">${escapeHTML(app.icon || "📦")}</span>
         <span class="gc-app-meta">
           <span class="gc-app-name">${escapeHTML(app.name || "App")}</span>
           <span class="gc-app-desc">${escapeHTML(app.description || "")}</span>
         </span>
-      </button>`
-      )
+      </button>`;
+      })
       .join("");
 
+    const hint = `Kies een app. Sneltoets: ${LAUNCHER_SHORTCUT}`;
     const backdrop = document.createElement("dialog");
     backdrop.id = "gc-app-backdrop";
     backdrop.setAttribute("aria-labelledby", "gc-app-title");
@@ -394,24 +451,39 @@ initializeFilePreview();
           <button id="gc-app-close" type="button" aria-label="Apps sluiten">✕</button>
         </div>
         <div class="gc-app-grid">${cards}</div>
+        <p id="gc-app-hint" aria-hidden="true">${escapeHTML(hint)}</p>
       </div>`;
 
     backdrop.addEventListener("click", (e) => {
       if (e.target === backdrop) closeAppLauncher();
     });
+    backdrop.addEventListener("keydown", (e) => onAppLauncherKey(e, backdrop));
     document.body.appendChild(backdrop);
+    const reposition = () => placeAppLauncher(backdrop);
+    window.addEventListener("resize", reposition);
     backdrop.addEventListener("close", () => {
+      window.removeEventListener("resize", reposition);
       backdrop.remove();
       document.getElementById("gc-launcher-btn")?.setAttribute("aria-expanded", "false");
       document.getElementById("gc-launcher-btn")?.focus();
     });
     document.getElementById("gc-launcher-btn")?.setAttribute("aria-expanded", "true");
+    placeAppLauncher(backdrop);
     backdrop.showModal();
 
     const closeBtn = document.getElementById("gc-app-close");
     if (closeBtn) closeBtn.addEventListener("click", closeAppLauncher);
 
+    // The line under the apps tells what the app under the pointer or the
+    // keyboard focus is for, so the tiles themselves can stay small.
+    const hintLine = document.getElementById("gc-app-hint");
+    const describe = (card) => {
+      if (hintLine) hintLine.textContent = (card && card.dataset.desc) || hint;
+    };
     backdrop.querySelectorAll(".gc-app-card").forEach((card) => {
+      card.addEventListener("pointerenter", () => describe(card));
+      card.addEventListener("pointerleave", () => describe(backdrop.querySelector(".gc-app-card:focus")));
+      card.addEventListener("focus", () => describe(card));
       card.addEventListener("click", () => {
         const id = card.getAttribute("data-id");
         const url = card.getAttribute("data-url");
@@ -421,6 +493,8 @@ initializeFilePreview();
         openApp(app);
       });
     });
+    // Start on the first app rather than on the close button.
+    (backdrop.querySelector('.gc-app-card:not([aria-current="page"])') || backdrop.querySelector(".gc-app-card"))?.focus();
   }
 
   // fromUrl is true when the app was opened because the page's address

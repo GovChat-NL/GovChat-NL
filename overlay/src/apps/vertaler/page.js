@@ -529,4 +529,12 @@ on(window, "beforeunload", event => { if (dirty) { event.preventDefault(); event
 // than reviving a disposed watcher with stale private document text.
 on(window, "pagehide", () => { controller.dispose(); events.abort(); resolveDialog?.(false); });
 window.addEventListener("pageshow", event => { if (event.persisted) window.location.reload(); });
-void controller.boot();
+// A link from the start page (#open=<id>) opens that translation directly.
+async function openFromLink() {
+  const match = /^#open=([0-9a-f-]{36})$/.exec(window.location.hash);
+  if (!match || !controller.state.config) return;
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  if (!await openRecord(match[1], true)) { localError = "Deze vertaling is niet (meer) beschikbaar. Ze is misschien verwijderd of verlopen."; render(controller.state); }
+}
+void controller.boot().then(openFromLink);
+on(window, "hashchange", () => { void openFromLink(); });

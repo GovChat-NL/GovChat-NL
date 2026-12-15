@@ -110,7 +110,7 @@ De installatie bevat onder andere workflows voor:
 - **TOPdesk Knowledge Base** — optionele workflows voor ingest en semantisch zoeken van kennisitems. De zoekflag koppelt de tool aan de orchestrator; toegang vereist daarnaast de optionele Graph/OBO-service en een verse exacte bedrijfscontrole (standaard Provincie Limburg). Zonder controleservice weigert TOPdesk retrieval; ingest wordt niet automatisch geactiveerd. Zie [TOPdesk-kennisitems instellen](docs/topdesk-knowledge-items.md) en [bedrijfsautorisatie activeren](docs/topdesk-company-graph-security.md).
 - **Beleidskompas** — ondersteunt beleidsafwegingen in vier stappen (SiS 4.0), op een eigen pagina. Stap 1 is uitgewerkt, de andere stappen zijn in ontwikkeling.
 
-Na het inloggen komt de gebruiker op een startscherm, met een tegel voor de chat en voor elke app.
+Na het inloggen komt de gebruiker op een startscherm. Daar kan hij direct een vraag typen die in een nieuwe chat opent, een app kiezen of verdergaan met recent werk. Via het app-menu rechtsboven (ook met Ctrl+K) wisselt hij tussen de apps. Het vraagveld, de voorbeeldvragen, het blok met recent werk en de tegels zijn instelbaar via `GOVCHAT_START_*` in [`.env.example`](.env.example) en via GovChat Admin → Apps; het paneel gaat voor. Zie [Apps in het menu en op het startscherm](docs/apps-en-startscherm.md).
 
 ## Snel starten
 

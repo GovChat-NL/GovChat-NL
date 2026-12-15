@@ -1,5 +1,6 @@
-// Start script of the start page (/start/): a choice between the apps
-// listed in apps.json under "landing", each a link to a page of its own.
+// Start script of the start page (/start/). Users can type a question that
+// opens in a new chat, pick one of the apps listed in apps.json under
+// "landing", or continue with something they worked on recently.
 // The overlay sends users here after they log in.
 
 import { escapeHTML, escapeAttr } from "../../shared/html.js";
@@ -9,6 +10,14 @@ import { applyLibreChatTheme } from "../../shared/theme.js";
 
 const APPS_URL = "/govchat-overlay/apps.json";
 const CHAT_URL = "/c/new";
+// A question goes to the chat in the address (LibreChat reads ?prompt= and
+// sends it with submit=true). The whole address has to fit in one request
+// line of the proxy, so a long text is refused here instead of cut off.
+const MAX_PROMPT_URL_LENGTH = 6000;
+const MAX_SUGGESTIONS = 6;
+const RECENT_LIMIT = 5;
+// Beleidskompas cases are LibreChat conversations too, but belong to its own page.
+const BELEIDSKOMPAS_ENDPOINT = "govchat-beleidskompas";
 // After a login LibreChat can only redirect to its own routes, so the way
 // back to this page goes through the chat, which the overlay forwards here.
 const LOGIN_URL = "/login?redirect_to=" + encodeURIComponent("/c/new?app=start");
@@ -53,8 +62,118 @@ async function start() {
   }
 
   const helpData = await initializeManual({ auto: false });
-  render(cfg, tiles, chatUrl, helpData.enabled ? helpData : null);
+  const chatApp = all.find((a) => a && a.target === "navigate" && isChatUrl(a.url));
+  render(cfg, tiles, chatUrl, helpData.enabled ? helpData : null, chatApp ? chatApp.id : "");
   scheduleManualAuto();
+  if (cfg.recent !== false) {
+    loadRecent(all).then(renderRecent, () => {
+      // Recent work is an extra; without it the rest of the page still works.
+    });
+  }
+}
+
+// The address that opens a new chat with this question, or null when the
+// text does not fit in an address.
+function promptUrl(text) {
+  const question = String(text || "").trim();
+  if (!question) return "";
+  const url = `${CHAT_URL}?prompt=${encodeURIComponent(question)}&submit=true`;
+  return url.length > MAX_PROMPT_URL_LENGTH ? null : url;
+}
+
+function suggestionsOf(cfg) {
+  const list = Array.isArray(cfg.suggestions) ? cfg.suggestions : [];
+  return list.filter((text) => typeof text === "string" && text.trim()).map((text) => text.trim()).slice(0, MAX_SUGGESTIONS);
+}
+
+// "vandaag", "gisteren", the weekday within a week, otherwise the date.
+function dayLabel(value, now = new Date()) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOfDay(now) - startOfDay(date)) / 86400000);
+  if (days <= 0) return "vandaag";
+  if (days === 1) return "gisteren";
+  if (days < 7) return date.toLocaleDateString("nl-NL", { weekday: "long" });
+  const sameYear = date.getFullYear() === now.getFullYear();
+  return date.toLocaleDateString("nl-NL", sameYear ? { day: "numeric", month: "long" } : { day: "numeric", month: "long", year: "numeric" });
+}
+
+function pathOf(url) {
+  try {
+    const parsed = new URL(url || "", window.location.origin);
+    return parsed.origin === window.location.origin ? parsed.pathname : "";
+  } catch {
+    return "";
+  }
+}
+
+// Where the user's own recent work comes from. Each source belongs to an
+// app in apps.json and is skipped when that app is not offered.
+const RECENT_SOURCES = [
+  {
+    match: (app) => isChatUrl(app.url),
+    url: "/api/convos?limit=10",
+    items: (data) => (Array.isArray(data?.conversations) ? data.conversations : [])
+      .filter((c) => c && c.conversationId && c.endpoint !== BELEIDSKOMPAS_ENDPOINT)
+      .map((c) => ({ title: c.title, when: c.updatedAt || c.createdAt, href: `/c/${encodeURIComponent(c.conversationId)}` })),
+  },
+  {
+    match: (app) => pathOf(app.url) === "/versimpelaar/",
+    url: "/govchat-api/versimpelaar/history",
+    items: (data) => (Array.isArray(data?.history) ? data.history : [])
+      .map((r) => ({ title: r.title, when: r.updatedAt || r.createdAt, href: `/versimpelaar/#open=${encodeURIComponent(r.id)}` })),
+  },
+  {
+    match: (app) => pathOf(app.url) === "/vertaler/",
+    url: "/govchat-api/vertaler/history",
+    items: (data) => (Array.isArray(data?.history) ? data.history : [])
+      .map((r) => ({ title: r.title, when: r.updatedAt || r.createdAt, href: `/vertaler/#open=${encodeURIComponent(r.id)}` })),
+  },
+  {
+    match: (app) => pathOf(app.url) === "/transcriptie/",
+    url: "/govchat-api/transcriptie/sessions",
+    items: (data) => (Array.isArray(data?.sessions) ? data.sessions : [])
+      .map((r) => ({ title: r.title, when: r.updatedAt || r.createdAt, href: `/transcriptie/#s=${encodeURIComponent(r.id)}` })),
+  },
+];
+
+// The newest items of the user's own work across the apps. A source that
+// fails or is switched off simply contributes nothing.
+async function loadRecent(all) {
+  const navigable = all.filter((a) => a && a.target === "navigate" && a.url);
+  const sources = RECENT_SOURCES.map((source) => ({ source, app: navigable.find(source.match) })).filter((entry) => entry.app);
+  if (sources.length === 0) return [];
+  const token = await getLibreChatAuthToken(false);
+  const lists = await Promise.all(sources.map(async ({ source, app }) => {
+    try {
+      const resp = await fetch(source.url, { cache: "no-store", credentials: "include", headers: { Authorization: `Bearer ${token}` } });
+      if (!resp.ok) return [];
+      return source.items(await resp.json())
+        .filter((item) => item && item.when && !Number.isNaN(new Date(item.when).getTime()))
+        .map((item) => ({ ...item, app }));
+    } catch {
+      return [];
+    }
+  }));
+  return lists.flat().sort((a, b) => new Date(b.when) - new Date(a.when)).slice(0, RECENT_LIMIT);
+}
+
+function recentHTML(items, now = new Date()) {
+  return items.map((item) => `
+      <li><a class="gc-landing-recent-item" href="${escapeAttr(item.href)}">
+        <span class="gc-landing-recent-icon" aria-hidden="true">${escapeHTML(item.app.icon || "📦")}</span>
+        <span class="gc-landing-recent-title">${escapeHTML(String(item.title || "").trim() || "Zonder titel")}</span>
+        <span class="gc-landing-recent-meta">${escapeHTML(item.app.name || "App")} · ${escapeHTML(dayLabel(item.when, now))}</span>
+      </a></li>`).join("");
+}
+
+function renderRecent(items) {
+  const section = document.getElementById("gc-landing-recent");
+  const list = document.getElementById("gc-landing-recent-list");
+  if (!section || !list || !Array.isArray(items) || items.length === 0) return;
+  list.innerHTML = recentHTML(items);
+  section.hidden = false;
 }
 
 function isChatUrl(url) {
@@ -66,16 +185,19 @@ function isChatUrl(url) {
   }
 }
 
-function render(cfg, tiles, chatUrl, helpData) {
+function render(cfg, tiles, chatUrl, helpData, chatAppId) {
+  const ask = cfg.prompt !== false;
+  const suggestions = ask ? suggestionsOf(cfg) : [];
   const cards = tiles
     .map((app) => {
       const href = isChatUrl(app.url) ? chatUrl : app.url;
       return `
       <a class="gc-landing-card" data-id="${escapeAttr(app.id)}" href="${escapeAttr(href)}">
         <span class="gc-landing-icon" aria-hidden="true">${escapeHTML(app.icon || "📦")}</span>
-        <span class="gc-landing-name">${escapeHTML(app.name || "App")}</span>
-        <span class="gc-landing-desc">${escapeHTML(app.description || "")}</span>
-        <span class="gc-landing-open" aria-hidden="true">Openen →</span>
+        <span class="gc-landing-text">
+          <span class="gc-landing-name">${escapeHTML(app.name || "App")}</span>
+          <span class="gc-landing-desc">${escapeHTML(app.description || "")}</span>
+        </span>
       </a>`;
     })
     .join("");
@@ -85,7 +207,29 @@ function render(cfg, tiles, chatUrl, helpData) {
       <div class="gc-landing-inner">
         <h1 id="gc-landing-title">${escapeHTML(cfg.title || "Welkom")}</h1>
         ${cfg.subtitle ? `<p class="gc-landing-subtitle">${escapeHTML(cfg.subtitle)}</p>` : ""}
-        <div class="gc-landing-grid">${cards}</div>
+        ${ask ? `
+        <form id="gc-landing-ask" action="${CHAT_URL}" method="get">
+          <label class="gc-landing-sr" for="gc-landing-prompt">Je vraag voor de chat</label>
+          <textarea id="gc-landing-prompt" name="prompt" rows="2" placeholder="Stel een vraag of beschrijf wat je wilt doen…" aria-describedby="gc-landing-ask-hint"></textarea>
+          <input type="hidden" name="submit" value="true">
+          <div class="gc-landing-ask-row">
+            <span id="gc-landing-ask-hint">Enter om te versturen, Shift+Enter voor een nieuwe regel</span>
+            <button type="submit" id="gc-landing-send" aria-label="Versturen naar de chat">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>
+            </button>
+          </div>
+          <p id="gc-landing-ask-note" role="alert" hidden></p>
+        </form>` : ""}
+        ${suggestions.length ? `
+        <ul class="gc-landing-suggestions" aria-label="Voorbeelden om mee te beginnen">${suggestions.map((text) => `
+          <li><button type="button" data-suggestion="${escapeAttr(text)}">${escapeHTML(text.replace(/[\s:…]+$/, ""))}…</button></li>`).join("")}
+        </ul>` : ""}
+        ${ask ? `<h2 class="gc-landing-heading">Of kies een app</h2>` : ""}
+        <div class="gc-landing-grid${ask ? " gc-landing-grid-compact" : ""}">${cards}</div>
+        <section id="gc-landing-recent" aria-labelledby="gc-landing-recent-heading" hidden>
+          <h2 class="gc-landing-heading" id="gc-landing-recent-heading">Verder waar je was</h2>
+          <ul id="gc-landing-recent-list"></ul>
+        </section>
         ${helpData ? `<p class="gc-landing-help">Twijfel je wat je nodig hebt? <button type="button" id="gc-landing-help-btn" data-gc-manual-entry>Bekijk de handleiding</button></p>` : ""}
       </div>
     </main>`;
@@ -108,7 +252,66 @@ function render(cfg, tiles, chatUrl, helpData) {
     openHelpModal();
   });
 
-  const first = document.querySelector(".gc-landing-card");
+  const rememberChat = () => {
+    if (!chatAppId) return;
+    try {
+      sessionStorage.setItem(REQUESTED_SCREEN_KEY, chatAppId);
+    } catch {
+      // Without storage the user simply sees the start page once more.
+    }
+  };
+  const form = document.getElementById("gc-landing-ask");
+  const prompt = document.getElementById("gc-landing-prompt");
+  const error = document.getElementById("gc-landing-ask-note");
+  if (form && prompt) {
+    const grow = () => {
+      prompt.style.height = "auto";
+      prompt.style.height = `${Math.min(prompt.scrollHeight, 220)}px`;
+    };
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const url = promptUrl(prompt.value);
+      if (url === null) {
+        if (error) {
+          error.textContent = "Deze tekst is te lang om vanaf het startscherm te versturen. Open de chat en plak je tekst daar.";
+          error.hidden = false;
+        }
+        return;
+      }
+      rememberChat();
+      window.location.assign(url || chatUrl);
+    });
+    prompt.addEventListener("input", () => {
+      grow();
+      if (error) error.hidden = true;
+    });
+    // Enter sends, like in the chat; Shift+Enter starts a new line.
+    prompt.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+      event.preventDefault();
+      form.requestSubmit();
+    });
+    document.querySelectorAll("[data-suggestion]").forEach((button) => {
+      button.addEventListener("click", () => {
+        prompt.value = `${button.getAttribute("data-suggestion")} `;
+        grow();
+        prompt.focus();
+        prompt.setSelectionRange(prompt.value.length, prompt.value.length);
+      });
+    });
+    // "/" jumps to the question field from anywhere on the page.
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (/^(input|textarea|select)$/i.test(event.target?.tagName || "") || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      prompt.focus();
+    });
+  }
+
+  // Typing can start right away where there is a keyboard; on a touch
+  // screen focusing the field would open the on-screen keyboard over the page.
+  const keyboard = typeof window.matchMedia === "function" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const first = prompt ? (keyboard ? prompt : null) : document.querySelector(".gc-landing-card");
   if (first) first.focus();
 }
 

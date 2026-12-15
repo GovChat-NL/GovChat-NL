@@ -52,30 +52,54 @@ function landingCandidates(config) {
     && app.target === "navigate" && typeof app.url === "string" && app.url).map((app) => app.id);
 }
 
+const SUGGESTION_MAX = 80;
+const SUGGESTIONS_MAX = 6;
+
+// The example questions under the question field: plain single-line texts,
+// without doubles.
+function suggestionList(value) {
+  const list = Array.isArray(value) ? value : [];
+  return [...new Set(list.filter((text) => typeof text === "string").map((text) => line(text, SUGGESTION_MAX)).filter(Boolean))].slice(0, SUGGESTIONS_MAX);
+}
+
 // What the Apps editor may store under "landing": plain single-line texts,
-// a real boolean, and only tiles for apps that exist and open as a page.
+// real booleans, and only tiles for apps that exist and open as a page.
 // A config without "landing" stays without it.
 function normalizeLanding(config) {
   if (!config || typeof config !== "object" || Array.isArray(config) || config.landing === undefined) return config;
   const landing = config.landing && typeof config.landing === "object" && !Array.isArray(config.landing) ? config.landing : {};
   const allowed = new Set(landingCandidates(config));
   const tiles = [...new Set((Array.isArray(landing.apps) ? landing.apps : []).filter((id) => allowed.has(id)))];
-  return { ...config, landing: { enabled: landing.enabled !== false, title: line(landing.title, TITLE_MAX), subtitle: line(landing.subtitle, SUBTITLE_MAX), apps: tiles } };
+  return { ...config, landing: {
+    enabled: landing.enabled !== false, title: line(landing.title, TITLE_MAX), subtitle: line(landing.subtitle, SUBTITLE_MAX),
+    prompt: landing.prompt !== false, suggestions: suggestionList(landing.suggestions), recent: landing.recent !== false, apps: tiles,
+  } };
+}
+
+function envFlag(value) {
+  const raw = String(value ?? "").trim().toLowerCase();
+  return raw === "true" ? true : raw === "false" ? false : undefined;
 }
 
 // Environment defaults for the start page (GOVCHAT_START_*). They apply as
 // long as the stored file follows the defaults; a saved editor wins.
 function applyLandingEnv(config, env = {}) {
-  const enabledRaw = String(env.GOVCHAT_START_ENABLED ?? "").trim().toLowerCase();
-  const enabled = enabledRaw === "true" ? true : enabledRaw === "false" ? false : undefined;
+  const enabled = envFlag(env.GOVCHAT_START_ENABLED);
+  const prompt = envFlag(env.GOVCHAT_START_PROMPT_ENABLED);
+  const recent = envFlag(env.GOVCHAT_START_RECENT_ENABLED);
   const title = line(env.GOVCHAT_START_TITLE, TITLE_MAX);
   const subtitle = line(env.GOVCHAT_START_SUBTITLE, SUBTITLE_MAX);
-  if (enabled === undefined && !title && !subtitle) return config;
+  // Several examples in one variable, separated by "|".
+  const suggestions = suggestionList(String(env.GOVCHAT_START_SUGGESTIONS ?? "").split("|"));
+  if ([enabled, prompt, recent].every((flag) => flag === undefined) && !title && !subtitle && suggestions.length === 0) return config;
   const current = config.landing && typeof config.landing === "object" ? config.landing : null;
   const landing = current ? { ...current } : { enabled: true, title: "", subtitle: "", apps: landingCandidates(config) };
   if (enabled !== undefined) landing.enabled = enabled;
+  if (prompt !== undefined) landing.prompt = prompt;
+  if (recent !== undefined) landing.recent = recent;
   if (title) landing.title = title;
   if (subtitle) landing.subtitle = subtitle;
+  if (suggestions.length) landing.suggestions = suggestions;
   return { ...config, landing };
 }
 

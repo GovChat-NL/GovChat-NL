@@ -108,7 +108,9 @@ test('a saved start page keeps only real tiles, single-line texts and a real boo
   assert.equal(landing.enabled, true);
   assert.equal(landing.title, 'Welkom <b>bij</b> ons');
   assert.equal(landing.subtitle.length, 160);
-  assert.deepEqual(Object.keys(landing).sort(), ['apps', 'enabled', 'subtitle', 'title']);
+  assert.deepEqual(Object.keys(landing).sort(), ['apps', 'enabled', 'prompt', 'recent', 'subtitle', 'suggestions', 'title']);
+  // A start page saved before the question field existed gets it switched on, without examples.
+  assert.deepEqual([landing.prompt, landing.recent, landing.suggestions], [true, true, []]);
   assert.equal(normalizeLanding({ apps: [app('chat')], landing: { enabled: false, apps: ['chat'] } }).landing.enabled, false);
   // No "landing" stays no "landing"; other fields are untouched.
   const plain = { title: 'Apps', apps: [app('chat')] };
@@ -135,13 +137,39 @@ test('GOVCHAT_START_* set the defaults of the start page and a saved editor wins
   assert.equal(t.stored().landing.title, 'Eigen titel');
 });
 
+test('the question field, its examples and recent work are stored as booleans and a short list of plain lines', () => {
+  const config = { apps: [app('chat')], landing: { apps: ['chat'], prompt: false, recent: 0,
+    suggestions: ['  Schrijf een e-mail\nover  ', '', 42, 'Schrijf een e-mail over', 'y'.repeat(200), 'c', 'd', 'e', 'f', 'g'] } };
+  const { landing } = normalizeLanding(config);
+  assert.equal(landing.prompt, false);
+  assert.equal(landing.recent, true, 'only a real false switches a block off');
+  assert.deepEqual(landing.suggestions, ['Schrijf een e-mail over', 'y'.repeat(80), 'c', 'd', 'e', 'f']);
+  assert.deepEqual(normalizeLanding({ apps: [app('chat')], landing: { suggestions: 'geen lijst' } }).landing.suggestions, []);
+});
+
+test('GOVCHAT_START_PROMPT_ENABLED, _SUGGESTIONS and _RECENT_ENABLED set the defaults of the new blocks', () => {
+  const defaults = { apps: [app('chat')], landing: { enabled: true, title: 'Welkom', subtitle: '', prompt: true, suggestions: ['Standaard'], recent: true, apps: ['chat'] } };
+  assert.equal(applyLandingEnv(defaults, { GOVCHAT_START_PROMPT_ENABLED: 'ja', GOVCHAT_START_SUGGESTIONS: ' | ', GOVCHAT_START_RECENT_ENABLED: '' }), defaults);
+  const changed = applyLandingEnv(defaults, { GOVCHAT_START_PROMPT_ENABLED: 'false', GOVCHAT_START_SUGGESTIONS: 'Vat samen: | Schrijf een brief over |', GOVCHAT_START_RECENT_ENABLED: 'False' });
+  assert.deepEqual(changed.landing, { enabled: true, title: 'Welkom', subtitle: '', prompt: false, suggestions: ['Vat samen:', 'Schrijf een brief over'], recent: false, apps: ['chat'] });
+  assert.deepEqual(defaults.landing.suggestions, ['Standaard'], 'the defaults themselves are not changed');
+
+  const t = setup(defaults);
+  const sync = () => syncAppsDefaults({ dataDir: t.dataDir, defaultsFile: t.defaultsFile, env: { GOVCHAT_START_RECENT_ENABLED: 'false' } });
+  assert.equal(sync(), 'defaults');
+  assert.equal(t.stored().landing.recent, false);
+  t.save({ ...t.stored(), landing: { ...t.stored().landing, recent: true } });
+  assert.equal(sync(), 'kept');
+  assert.equal(t.stored().landing.recent, true, 'what the administrator saved wins over the environment');
+});
+
 test('the admin server validates the start page on save and passes the environment on', () => {
   const server = fs.readFileSync(path.join(root, 'services/admin-overlay/admin/server.js'), 'utf8');
   assert.match(server, /const stored = normalizeLanding\(req\.body\);\s*writeJSON\("apps\.json", stored\);/);
   assert.equal(server.match(/syncAppsDefaults\(\{ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, env: process\.env \}\)/g).length, 2);
   const compose = fs.readFileSync(path.join(root, 'docker-compose.yml'), 'utf8');
   const example = fs.readFileSync(path.join(root, '.env.example'), 'utf8');
-  for (const name of ['GOVCHAT_START_ENABLED', 'GOVCHAT_START_TITLE', 'GOVCHAT_START_SUBTITLE']) {
+  for (const name of ['GOVCHAT_START_ENABLED', 'GOVCHAT_START_TITLE', 'GOVCHAT_START_SUBTITLE', 'GOVCHAT_START_PROMPT_ENABLED', 'GOVCHAT_START_SUGGESTIONS', 'GOVCHAT_START_RECENT_ENABLED']) {
     assert.match(compose, new RegExp(`- ${name}=\\$\\{${name}:-\\}`));
     assert.match(example, new RegExp(`^${name}=''$`, 'm'));
   }
