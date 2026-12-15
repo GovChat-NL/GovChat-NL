@@ -123,3 +123,20 @@ test("the HTML view escapes everything the assistant wrote", () => {
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.match(html, /<h3>&lt;b&gt;Kop&lt;\/b&gt;<\/h3>/);
 });
+
+test("a memo header keeps its line breaks and struck-through text is struck through", async () => {
+  const markdown = "Aan: wethouder Wonen  \nVan: team Beleid\\\nDatum: 15 december\nzelfde regel\n\nPad C:\\\n\n~~oud~~ nieuw";
+  const blocks = parseMarkdown(markdown);
+  assert.deepEqual(blocks[0].inlines.map((part) => (part.break ? "<br>" : part.text)), ["Aan: wethouder Wonen", "<br>", "Van: team Beleid", "<br>", "Datum: 15 december zelfde regel"]);
+  // A renderer that ignores breaks still gets a space between the lines.
+  assert.equal(blocks[0].inlines.map((part) => part.text).join(""), "Aan: wethouder Wonen Van: team Beleid Datum: 15 december zelfde regel");
+  assert.equal(blocks[1].inlines.map((part) => part.text).join(""), "Pad C:\\");
+  assert.deepEqual(blocks[2].inlines, [{ text: "oud", strike: true }, { text: " nieuw" }]);
+  const { xml } = fixture.documentText(await word.renderPlain({ title: "Notitie", markdown }));
+  assert.match(xml, /Aan: wethouder Wonen<\/w:t><\/w:r><w:r><w:br\/><\/w:r><w:r><w:t[^>]*>Van: team Beleid</);
+  assert.match(xml, /<w:strike\/><\/w:rPr><w:t[^>]*>oud</);
+  const { previewHtml } = require(fixture.admin + "/lib/office-preview");
+  const html = previewHtml({ title: "Notitie", markdown });
+  assert.match(html, /Aan: wethouder Wonen<br>Van: team Beleid<br>Datum/);
+  assert.match(html, /<s>oud<\/s> nieuw/);
+});

@@ -19,6 +19,10 @@ werkmap de werkbladen met rij- en kolomaanduiding. De koptekst, de achtergrond, 
 sjabloon zie je in het bestand zelf, in Word, PowerPoint of Excel. Dat
 staat ook boven het voorbeeld.
 
+In een Word-document blijven regeleinden binnen een alinea staan, bijvoorbeeld in een kopje met "Aan", "Van" en
+"Datum" onder elkaar, en wordt doorgehaalde tekst doorgehaald getoond. In een presentatie of werkmap komt die
+tekst op één regel en zonder doorhaling.
+
 ### Hoe een presentatie wordt opgebouwd
 
 - De eerste dia is de titeldia, met de titel, de ondertitel en de datum.

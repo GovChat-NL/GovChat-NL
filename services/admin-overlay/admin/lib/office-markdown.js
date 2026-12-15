@@ -21,7 +21,7 @@ function inlines(source) {
   const text = cleanText(source);
   const out = [];
   const push = (value, marks = {}) => { if (value) out.push({ text: value, ...marks }); };
-  const pattern = /(\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|(?<![\p{L}\p{N}])_([^_\n]+)_(?![\p{L}\p{N}])|`([^`\n]+)`|\[([^[\]\n]{1,1000})\]\(([^)\s]{1,2048})\))/gu;
+  const pattern = /(\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|(?<![\p{L}\p{N}])_([^_\n]+)_(?![\p{L}\p{N}])|`([^`\n]+)`|\[([^[\]\n]{1,1000})\]\(([^)\s]{1,2048})\)|~~([^~\n]+)~~)/gu;
   let last = 0;
   let match;
   while ((match = pattern.exec(text))) {
@@ -29,6 +29,7 @@ function inlines(source) {
     if (match[2] !== undefined || match[3] !== undefined) push(match[2] ?? match[3], { bold: true });
     else if (match[4] !== undefined || match[5] !== undefined) push(match[4] ?? match[5], { italic: true });
     else if (match[6] !== undefined) push(match[6], { code: true });
+    else if (match[9] !== undefined) push(match[9], { strike: true });
     // An unsafe target (javascript:, file:, relative paths) keeps its label as plain text.
     else if (SAFE_LINK.test(match[8])) push(match[7], { link: match[8] });
     else push(match[7]);
@@ -63,7 +64,20 @@ function parseMarkdown(markdown) {
   };
   let paragraph = [];
   const flush = () => {
-    if (paragraph.length) add({ type: "paragraph", inlines: inlines(paragraph.join(" ")) });
+    if (paragraph.length) {
+      // A line that ends with two spaces or a backslash asks for a line break within the paragraph.
+      // The break part carries a space, so a renderer that does not know breaks still separates the words.
+      const parts = [];
+      let lines = [];
+      paragraph.forEach((entry, index) => {
+        const more = index < paragraph.length - 1;
+        // A backslash at the very end of a paragraph is an ordinary character.
+        lines.push(entry.backslash && more ? entry.text.slice(0, -1).trimEnd() : entry.text);
+        if (entry.hard && more) { parts.push(...inlines(lines.join(" ")), { text: " ", break: true }); lines = []; }
+      });
+      parts.push(...inlines(lines.join(" ")));
+      add({ type: "paragraph", inlines: parts });
+    }
     paragraph = [];
   };
   // A numbered list restarts after anything that is not a list item.
@@ -113,7 +127,8 @@ function parseMarkdown(markdown) {
     }
     const quote = trimmed.match(/^>\s?(.*)$/);
     if (quote) { flush(); add({ type: "quote", inlines: inlines(quote[1]) }); listOpen = false; continue; }
-    paragraph.push(trimmed);
+    const backslash = trimmed.length > 1 && trimmed.endsWith("\\");
+    paragraph.push({ text: trimmed, backslash, hard: backslash || /\S {2,}$/.test(line) });
     listOpen = false;
   }
   flush();
