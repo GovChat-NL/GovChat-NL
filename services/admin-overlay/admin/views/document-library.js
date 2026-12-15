@@ -4,8 +4,13 @@
   const labels = { queued: "In wachtrij", processing: "Wordt verwerkt", published: "Gepubliceerd", failed: "Verwerking mislukt", obsolete: "Vervallen", cleaned: "Opgeschoond" };
   function status(document) { return document.deleted ? "Verwijderd" : labels[document.status] || "Status onbekend"; }
   function canReplace(document) { return Boolean(document && !document.deleted && typeof document.source === "string" && document.source.startsWith("upload:")); }
+  // Presentation settings with an environment default and an override in this panel.
+  const SETTINGS = {
+    links: { path: "/source-links", env: "DOCUMENT_LIBRARY_SOURCE_LINKS", label: "Klikbare bronnen", saved: "Instelling voor klikbare bronnen opgeslagen. Nieuwe antwoorden gebruiken deze direct." },
+    originals: { path: "/source-originals", env: "DOCUMENT_LIBRARY_SOURCE_ORIGINALS", label: "Origineel bestand tonen", saved: "Instelling voor het originele bestand opgeslagen. Die geldt direct." },
+  };
   class Api {
-    constructor(fetchImpl, base) { this.fetch = fetchImpl; this.base = base; this.csrf = null; this.config = null; this.policy = null; this.uncertain = false; }
+    constructor(fetchImpl, base) { this.fetch = fetchImpl; this.base = base; this.csrf = null; this.config = null; this.policy = null; this.links = null; this.originals = null; this.uncertain = false; }
     async request(path, method = "GET", body, extraHeaders = {}) {
       const mutation = method !== "GET";
       if (mutation && !this.csrf) throw new Error("Laad de pagina opnieuw om uw beheersessie te controleren.");
@@ -28,6 +33,16 @@
       this.acceptPolicy(await this.request("/policy"));
       if (!this.config.configured) this.uncertain = false;
       return this.config;
+    }
+    // Loaded beside the page, not as part of it: an older gateway without these
+    // settings must not block document management.
+    loadSettings() { return Promise.all(Object.keys(SETTINGS).map(name => this.request(SETTINGS[name].path).then(data => this.acceptSetting(name, data)).catch(() => { this[name] = null; }))); }
+    acceptSetting(name, data) { if (typeof data.enabled !== "boolean" || !["admin", "environment", "default"].includes(data.source)) throw new Error("De actuele instelling is onbekend. Vernieuw eerst de status."); this[name] = { enabled: data.enabled, source: data.source }; }
+    async saveSetting(name, enabled) {
+      if (!this[name] || (enabled !== null && typeof enabled !== "boolean")) throw new Error("Vernieuw eerst de actuele instelling.");
+      this[name] = null;
+      this.acceptSetting(name, enabled === null ? await this.request(SETTINGS[name].path, "DELETE") : await this.request(SETTINGS[name].path, "POST", JSON.stringify({ enabled }), { "Content-Type": "application/json" }));
+      this.uncertain = false;
     }
     async savePolicy(enabled) {
       if (typeof this.policy !== "boolean" || typeof enabled !== "boolean") throw new Error("Vernieuw eerst de actuele instelling.");
@@ -59,6 +74,14 @@
       $("policy-toggle").setAttribute("aria-checked", String(api.policy === true));
       $("policy-toggle").textContent = api.policy === true ? "Raadplegen uitschakelen" : "Raadplegen inschakelen";
       $("policy-status").textContent = !policyKnown ? "Actuele instelling onbekend. Vernieuw de status; wijzigen is geblokkeerd." : api.policy ? "Ingeschakeld voor alle aangemelde gebruikers." : "Uitgeschakeld voor alle aangemelde gebruikers.";
+      for (const [name, setting] of Object.entries(SETTINGS)) {
+        const sources = { admin: "ingesteld in dit beheerpaneel", environment: `ingesteld via ${setting.env}`, default: "GovChat-standaard" }, value = api[name];
+        $(`${name}-toggle`).disabled = busy || !api.csrf || api.uncertain || !value;
+        $(`${name}-reset`).disabled = busy || !api.csrf || api.uncertain || value?.source !== "admin";
+        $(`${name}-toggle`).setAttribute("aria-checked", String(value?.enabled === true));
+        $(`${name}-toggle`).textContent = `${setting.label} ${value?.enabled ? "uitschakelen" : "inschakelen"}`;
+        $(`${name}-status`).textContent = !value ? "Actuele instelling onbekend. Vernieuw de status; wijzigen is geblokkeerd." : `${value.enabled ? "Ingeschakeld" : "Uitgeschakeld"} (${sources[value.source]}).`;
+      }
       const ready = !busy && api.config?.configured && api.csrf && !api.uncertain;
       $("upload").disabled = !ready;
       $("previous").disabled = busy || cursors.length <= 1; $("next").disabled = busy || !nextCursor;
@@ -110,13 +133,17 @@
         nextOffset = result.next_offset; $("preview-version").textContent = `Document ${result.id} · Versie ${result.version_id}`; $("preview-panel").hidden = false;
       } catch(e) { clearPreview(); throw e; }
     }
-    $("refresh").addEventListener("click", () => run(async () => { await api.initialize(); if (!api.config.configured) throw new Error("De documentendienst is niet geconfigureerd. Neem contact op met de technisch beheerder."); await load(); say("Actuele documentstatus geladen."); }));
+    $("refresh").addEventListener("click", () => run(async () => { await api.initialize(); api.loadSettings().then(lock); if (!api.config.configured) throw new Error("De documentendienst is niet geconfigureerd. Neem contact op met de technisch beheerder."); await load(); say("Actuele documentstatus geladen."); }));
     $("policy-toggle").addEventListener("click", () => {
       if (busy || typeof api.policy !== "boolean" || api.uncertain || !api.csrf) return;
       const enabled = !api.policy;
       if (enabled && !window.confirm("Documenten raadpleegbaar maken voor ALLE aangemelde gebruikers van deze installatie?")) return;
       run(async () => { await api.savePolicy(enabled); say("Instelling opgeslagen. Ingestie en samenvattingen blijven ongewijzigd; er zijn geen documenten verwijderd."); });
     });
+    for (const [name, setting] of Object.entries(SETTINGS)) {
+      $(`${name}-toggle`).addEventListener("click", () => { if (!busy && api[name] && !api.uncertain && api.csrf) run(async () => { await api.saveSetting(name, !api[name].enabled); say(setting.saved); }); });
+      $(`${name}-reset`).addEventListener("click", () => { if (!busy && api[name]?.source === "admin" && !api.uncertain && api.csrf) run(async () => { await api.saveSetting(name, null); say(`${setting.label}: volgt weer de omgevingsvariabele of de GovChat-standaard.`); }); });
+    }
     $("search-form").addEventListener("submit", event => { event.preventDefault(); run(async () => { search = $("query").value.trim(); cursors = [null]; await load(); say("Zoekresultaten geladen."); }); });
     $("previous").addEventListener("click", () => run(async () => { cursors.pop(); await load(); }));
     $("next").addEventListener("click", () => run(async () => { cursors.push(nextCursor); await load(); }));
@@ -131,7 +158,7 @@
     });
     $("preview").addEventListener("click", () => run(() => preview()));
     $("more-passages").addEventListener("click", () => run(() => preview(true)));
-    run(async () => { await api.initialize(); if (!api.config.configured) throw new Error("De documentendienst is niet geconfigureerd. Neem contact op met de technisch beheerder."); $("upload-limit").textContent = `Maximaal ${(api.config.maxUploadBytes / 1048576).toLocaleString("nl-NL")} MiB per bestand. Alleen oorspronkelijke bytes; geen URL-import.`; await load(); say("Bibliotheek geladen. Kies een document om het te beheren."); });
+    run(async () => { await api.initialize(); api.loadSettings().then(lock); if (!api.config.configured) throw new Error("De documentendienst is niet geconfigureerd. Neem contact op met de technisch beheerder."); $("upload-limit").textContent = `Maximaal ${(api.config.maxUploadBytes / 1048576).toLocaleString("nl-NL")} MiB per bestand. Alleen oorspronkelijke bytes; geen URL-import.`; await load(); say("Bibliotheek geladen. Kies een document om het te beheren."); });
     return { api, select, load };
   }
   if (typeof module !== "undefined" && module.exports) module.exports = { Api, mount, canReplace, status };
