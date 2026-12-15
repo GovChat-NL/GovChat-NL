@@ -130,14 +130,24 @@ def redactions_for(client, pdf, wanted):
     return [{"page": f["page"], "rects": f["rects"], "label": "5.1.2.e"} for f in body["findings"] if wanted(f)]
 
 
+def decided(client, pdf, wanted):
+    """A reviewer who redacts what `wanted` picks and decides "do not redact" for the rest."""
+    body = post(client, "/analyze", pdf).json()
+    return {
+        "redactions": [{"page": f["page"], "rects": f["rects"], "label": "5.1.2.e", "text": f["text"]} for f in body["findings"] if wanted(f)],
+        "allowed": [{"page": f["page"], "rects": f["rects"]} for f in body["findings"] if not wanted(f)],
+    }
+
+
 def test_redacted_text_is_gone_and_the_rest_stays_searchable(client, sample):
     before = page_texts(sample)
     assert "Sanne Verbeek" in before[0] and "111222333" in before[0]
-    redactions = redactions_for(client, sample, lambda f: f["page"] == 0)
-    response = post(client, "/redact", sample, {"redactions": redactions})
+    response = post(client, "/redact", sample, decided(client, sample, lambda f: f["page"] == 0))
     assert response.status_code == 200 and response.content.startswith(b"%PDF-")
     report = json.loads(response.headers["x-anonimiseren-report"])
-    assert report == {"pages": 3, "redactedPages": 1, "textUnderBars": 0, "ok": True, "hiddenWords": 0}
+    assert (report["ok"], report["pages"], report["redactedPages"], report["textUnderBars"], report["hiddenWords"]) == (True, 3, 1, 0, 0)
+    assert [check["id"] for check in report["checks"]] == ["tekst", "ocr", "bytes", "structuur", "pixels"] and all(check["ok"] for check in report["checks"])
+    assert "remaining" not in report, "the report that travels with the file names no text"
     after = page_texts(response.content)
     for secret in ["Sanne", "Verbeek", "111222333", "NL91", "06-12345678", "Linden", "s.verbeek", "El Amrani"]:
         assert secret not in after[0], secret
@@ -173,7 +183,8 @@ def test_document_properties_notes_and_attachments_do_not_come_along(client, sam
     source = buffer.getvalue()
     assert PdfReader(io.BytesIO(source)).attachments and b"Opmerking van Hakan" in source
     for mode in ("hybride", "beeld"):
-        response = post(client, "/redact", source, {"mode": mode, "redactions": redactions_for(client, source, lambda f: f["page"] == 0)[:1]})
+        first = redactions_for(client, source, lambda f: f["page"] == 0)[0]
+        response = post(client, "/redact", source, {"mode": mode, **decided(client, source, lambda f: f["page"] == 0 and f["rects"] == first["rects"])})
         assert response.status_code == 200
         result = PdfReader(io.BytesIO(response.content))
         assert result.metadata.author is None and result.metadata.title is None
@@ -275,9 +286,13 @@ def test_redact_validates_its_input(client, sample, spec):
 
 
 def test_a_result_with_text_under_a_bar_is_never_handed_out(client, sample, monkeypatch):
-    monkeypatch.setattr(pdfwork, "verify", lambda *args, **kwargs: {"pages": 3, "redactedPages": 1, "textUnderBars": 4, "ok": False})
-    response = post(client, "/redact", sample, {"redactions": [{"page": 0, "rects": [[0.1, 0.1, 0.2, 0.05]]}]})
-    assert response.status_code == 500 and response.json() == {"code": "VERIFICATION_FAILED"}
+    # A redaction that paints the bar but forgets to leave the words under it out of the text layer.
+    keep_everything = pdfwork._words
+    monkeypatch.setattr(pdfwork, "_words", lambda page, rects, hidden=(): keep_everything(page, [], hidden))
+    response = post(client, "/redact", sample, {"redactions": [{"page": 0, "rects": [[0.1, 0.1, 0.5, 0.05]]}]})
+    body = response.json()
+    assert response.status_code == 422 and body["code"] == "VERIFICATION_FAILED" and body["report"]["ok"] is False
+    assert [check["id"] for check in body["report"]["checks"] if not check["ok"]] == ["tekst"] and body["report"]["textUnderBars"] > 0
 
 
 def test_verification_notices_text_that_was_left_behind(sample):

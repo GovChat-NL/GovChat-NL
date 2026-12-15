@@ -90,7 +90,8 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     for (const finding of record.findings) result[finding.status]++;
     return result;
   };
-  const publicRecord = record => { const { owner: ignored, nextId, ...visible } = record; return { ...structuredClone(visible), counts: counts(record) }; };
+  const withLines = audit => (audit ? { audit: { ...structuredClone(audit), lines: core.auditLines(audit.checks) } } : {});
+  const publicRecord = record => { const { owner: ignored, nextId, ...visible } = record; return { ...structuredClone(visible), ...withLines(record.audit), counts: counts(record) }; };
   function summary(record) {
     const { owner: ignored, nextId, findings, pages, ...visible } = record;
     return { ...structuredClone(visible), pageCount: pages.length, counts: counts(record), assessment: core.assessment(record), scannedPages: pages.filter(page => !page.hasText && !page.ocr).length };
@@ -100,7 +101,8 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     if (typeof title !== 'string' || !title.trim() || title.length > 160 || /[\x00-\x1f]/.test(title)) error(400, 'INVALID_TITLE', 'Titel moet 1 tot 160 tekens bevatten');
     return title.trim();
   }
-  const touch = record => { record.updatedAt = now(); persist(); };
+  // A change after the final check makes that check a thing of the past.
+  const touch = record => { delete record.audit; record.updatedAt = now(); persist(); };
 
   // --- Detection service ---------------------------------------------------
   async function call(endpoint, record, fields, signal) {
@@ -118,9 +120,11 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
       throw coded('SERVICE_UNAVAILABLE');
     }
     if (!response.ok) {
-      let code;
-      try { code = (await response.json())?.code; } catch { /* no usable body */ }
-      throw coded(Object.hasOwn(SERVICE_CODES, code) ? code : code === 'VERIFICATION_FAILED' ? code : 'SERVICE_UNAVAILABLE');
+      let body;
+      try { body = await response.json(); } catch { /* no usable body */ }
+      const code = body?.code;
+      if (code === 'VERIFICATION_FAILED') throw Object.assign(coded(code), { report: body.report });
+      throw coded(Object.hasOwn(SERVICE_CODES, code) ? code : 'SERVICE_UNAVAILABLE');
     }
     return response;
   }
@@ -437,13 +441,59 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     const record = ready(user, id);
     if (record.findings.some(finding => finding.status === 'voorstel')) error(409, 'OPEN_PROPOSALS', 'Beoordeel eerst alle voorstellen');
     const c = config();
-    const redactions = record.findings.filter(finding => finding.status === 'lakken').map(finding => ({ page: finding.page, rects: finding.rects, label: finding.ground }));
+    const chosen = record.findings.filter(finding => finding.status === 'lakken');
+    const redactions = chosen.map(finding => ({ page: finding.page, rects: finding.rects, label: finding.ground, text: String(finding.text || '').slice(0, 600) }));
+    // Where the reviewer decided "do not redact", a value that is redacted elsewhere may stay readable.
+    const allowed = record.findings.filter(finding => finding.status === 'niet').map(finding => ({ page: finding.page, rects: finding.rects }));
+    const finalCheck = c.ocrEnabled && c.finalCheckOcrPages > 0 ? { auditOcr: c.ocrLanguages, auditOcrPages: c.finalCheckOcrPages } : {};
     let response;
-    try { response = await call('redact', record, { spec: { mode: c.outputMode, dpi: c.outputDpi, style: c.barStyle, labels: c.showGround, redactions, ...readBy(record) } }); } catch (e) { serviceError(e); }
+    try { response = await call('redact', record, { spec: { mode: c.outputMode, dpi: c.outputDpi, style: c.barStyle, labels: c.showGround, redactions, allowed, ...finalCheck, ...readBy(record) } }); } catch (e) {
+      if (e.code === 'VERIFICATION_FAILED' && records.includes(record)) refused(record, e.report, chosen);
+      serviceError(e);
+    }
     const pdf = Buffer.from(await response.arrayBuffer());
     if (pdf.subarray(0, 5).toString('latin1') !== '%PDF-') error(503, 'SERVICE_UNAVAILABLE', 'De detectieservice gaf geen PDF terug');
-    if (records.includes(record)) { record.exportedAt = now(); persist(); }
+    // No file leaves without the report of the final check, and only when every check passed.
+    let report;
+    try { report = JSON.parse(response.headers.get('x-anonimiseren-report')); } catch { report = null; }
+    const checks = core.auditChecks(report);
+    const passed = report?.ok === true && checks.every(check => check.ok);
+    if (records.includes(record)) {
+      record.audit = { at: now(), ok: passed, checks, ...(passed ? { redactions: redactions.length, bytes: pdf.length, sha256: crypto.createHash('sha256').update(pdf).digest('hex') } : {}) };
+      if (passed) record.exportedAt = record.audit.at;
+      persist();
+    }
+    if (!passed) error(500, 'VERIFICATION_FAILED', 'De eindcontrole van het gelakte document is niet geslaagd');
     return { pdf, filename: downloadName(record, ' (gelakt).pdf'), redactions: redactions.length };
+  }
+  // The final check refused the file. What it found readable becomes a proposal,
+  // so that the reviewer decides about it like about any other proposal.
+  function refused(record, report, chosen) {
+    const added = [];
+    const plain = text => String(text || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    for (const item of Array.isArray(report?.remaining) ? report.remaining.slice(0, 500) : []) {
+      if (!item || !Number.isInteger(item.page) || item.page < 0 || item.page >= record.pages.length || typeof item.text !== 'string') continue;
+      let candidate;
+      try { candidate = { page: item.page, rects: core.rects(item.rects) }; } catch { continue; }
+      if (record.findings.some(existing => core.samePlace(existing, candidate))) continue;
+      const twin = chosen.find(finding => plain(finding.text) === plain(item.text));
+      const finding = addFinding(record, {
+        ...candidate, text: item.text.slice(0, 600), kind: twin?.kind || 'overig', ground: twin?.ground || '5.1.2.e', source: 'eindcontrole', status: 'voorstel',
+        note: 'Gevonden door de eindcontrole: deze tekst heb je elders gelakt en staat hier nog leesbaar.',
+      });
+      if (finding) added.push(finding.id);
+    }
+    if (added.length) record.findings.sort(readingOrder);
+    record.audit = { at: now(), ok: false, checks: core.auditChecks(report), added: added.length };
+    record.updatedAt = record.audit.at;
+    persist();
+    if (added.length) error(409, 'STILL_READABLE', 'Gelakte tekst is elders nog leesbaar; beoordeel de nieuwe voorstellen');
+  }
+  // The report of the last final check, to keep with the published file.
+  function finalCheck(user, id) {
+    const record = ready(user, id);
+    if (!record.audit) error(404, 'NO_FINAL_CHECK', 'Er is nog geen eindcontrole gedaan');
+    return { text: core.auditReport(record, core.auditLines(record.audit.checks)), filename: downloadName(record, ' (controlerapport).txt') };
   }
   // For a second reader: the whole document with every decision marked and nothing removed.
   async function reviewCopy(user, id) {
@@ -487,7 +537,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     };
   }
   return {
-    config, publicConfig, enabled, upload, remove, retry, decide, addManual, addSearch, removeFinding, pageImage, exportPdf, reviewCopy, inventory, justification,
+    config, publicConfig, enabled, upload, remove, retry, decide, addManual, addSearch, removeFinding, pageImage, exportPdf, reviewCopy, finalCheck, inventory, justification,
     documents: user => list(user).map(summary),
     getDocument: (user, id) => publicRecord(find(user, id)),
     rename: (user, id, title) => { const r = find(user, id); r.title = safeTitle(title, r.title); touch(r); return summary(r); },

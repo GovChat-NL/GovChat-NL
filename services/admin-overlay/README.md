@@ -113,7 +113,7 @@ Het admin panel draait als aparte container en biedt:
 - **Spraak-naar-tekst** — Standaardtaal voor de microfoonknop in de chat (Dashboard). Standaard Nederlands; gaat vóór `GOVCHAT_STT_DEFAULT_LANGUAGE`. Zie [docs/speech-to-text-language.md](../../docs/speech-to-text-language.md)
 - **Bronnen in de chat** — Bronnen uit de kennisbank als klikbaar kaartje met leespaneel, en het echte bestand (PDF) in dat paneel (Documenten). Beide standaard ingeschakeld; gaan vóór `DOCUMENT_LIBRARY_SOURCE_LINKS` en `DOCUMENT_LIBRARY_SOURCE_ORIGINALS`. Zie [docs/kennisbank-bronnen-in-chat.md](../../docs/kennisbank-bronnen-in-chat.md).
 - **Vertaler** — Talen, standaard doeltaal en aanspreekvorm, beschermde woorden, model, limieten en bewaartermijn van de Vertaler-app. Elke instelling heeft een `VERTALER_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont per instelling waar de waarde vandaan komt. Zie [docs/vertaler.md](../../docs/vertaler.md)
-- **Anonimiseren** — Aan/uit, soorten gegevens die de app voorstelt, namen en woorden die leesbaar blijven, tekstherkenning op scans, Word-documenten, tweede controle door een taalmodel, uitvoer van de gelakte PDF, limieten en bewaartermijn van de Anonimiseren-app. Elke instelling heeft een `ANONIMISEREN_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont of de detectieservice bereikbaar is. Zie [docs/anonimiseren.md](../../docs/anonimiseren.md)
+- **Anonimiseren** — Aan/uit, soorten gegevens die de app voorstelt, namen en woorden die leesbaar blijven, tekstherkenning op scans, Word-documenten, tweede controle door een taalmodel, uitvoer van de gelakte PDF en de eindcontrole daarop, limieten en bewaartermijn van de Anonimiseren-app. Elke instelling heeft een `ANONIMISEREN_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont of de detectieservice bereikbaar is. Zie [docs/anonimiseren.md](../../docs/anonimiseren.md)
 - **Direct publishing** — Wijzigingen worden direct naar Open WebUI gepubliceerd via een shared Docker volume
 
 Beveiligd met een wachtwoord via de `GOVCHAT_ADMIN_PASSWORD` environment variable.
@@ -176,6 +176,7 @@ Beveiligd met een wachtwoord via de `GOVCHAT_ADMIN_PASSWORD` environment variabl
 | `ANONIMISEREN_OUTPUT_DPI` | Scherpte van gelakte pagina's in dpi | `200` |
 | `ANONIMISEREN_BAR_STYLE` | Uiterlijk van de balk: `zwart` of `wit` | `zwart` |
 | `ANONIMISEREN_SHOW_GROUND` | Weigergrond in de balk zetten (leeg = `true`) | `true` |
+| `ANONIMISEREN_FINAL_CHECK_OCR_PAGES` | Eindcontrole: aantal pagina's dat ook als beeld wordt teruggelezen (0 = niet) | `20` |
 | `ANONIMISEREN_MAX_UPLOAD_BYTES` | Maximale bestandsgrootte in bytes | `26214400` |
 | `ANONIMISEREN_MAX_PAGES` | Maximaal aantal pagina's per document | `200` |
 | `ANONIMISEREN_CONCURRENCY` | Documenten tegelijk in verwerking, alle gebruikers samen | `2` |

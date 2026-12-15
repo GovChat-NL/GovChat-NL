@@ -17,7 +17,7 @@ Drie uitgangspunten:
 3. **Beoordeel elk voorstel.** Rechts staat de lijst, links het document. Kies per voorstel *Lakken* of *Niet lakken* en zo nodig een andere weigergrond. Een klik op een gemarkeerd vlak in het document wisselt ook. Met *Ook de andere … keer* geldt je beslissing voor dezelfde naam op alle plaatsen. Met de toetsen **L** en **N** beslis je over de gekozen passage en ga je door naar de volgende.
 4. **Lak zelf wat de app niet zag.** Sleep met de muis een vlak over de pagina, bijvoorbeeld over een handtekening of een foto. Of typ een naam of woord bij *Zelf lakken* en kies *Lak overal*: de app lakt het op elke plaats in het document.
    Meer hulpmiddelen in het beoordeelscherm: met *Hele pagina lakken* boven een pagina lak je die pagina in één keer; met de knoppen − en + boven de pagina's zoom je uit en in tot 200 procent; en met het vinkje *Beslis open voorstellen met dezelfde tekst in één keer* geldt je keuze voor een naam of nummer meteen voor alle open plekken met precies dezelfde tekst in dit document. De app meldt hoeveel plekken dat waren; zet het vinkje uit als je elke plek apart wilt beoordelen.
-5. **Download de gelakte PDF.** Lees het bestand na voordat je het openbaar maakt.
+5. **Download de gelakte PDF.** De app controleert het bestand eerst zelf (zie [De eindcontrole na elke export](#de-eindcontrole-na-elke-export)); vindt ze een gelakte naam die elders nog leesbaar is, dan staat die plek als nieuw voorstel in de lijst. Met *Controlerapport* bewaar je de uitslag bij het dossier. Lees het bestand daarna zelf na voordat je het openbaar maakt.
 6. **Download de inventarislijst.** *Verantwoording (CSV)* geeft per pagina de gebruikte weigergronden van dit document. *Inventarislijst downloaden* in de zijbalk geeft één regel per document, voor bij het besluit.
 7. **Verwijder het document** als je klaar bent.
 
@@ -96,9 +96,38 @@ De app kiest een grond als voorstel. Of een grond terecht is en of het belang zw
 - De tekst die niet gelakt is, komt als onzichtbare tekstlaag terug. De pagina blijft daardoor doorzoekbaar en leesbaar voor een schermlezer.
 - Pagina's zonder lakwerk blijven standaard ongewijzigd en scherp. Opmerkingen, formuliervelden en miniaturen op die pagina's worden verwijderd. Met de instelling *Alle pagina's als afbeelding* wordt elke pagina opnieuw opgebouwd.
 - Het nieuwe bestand is een nieuw document. Auteur, titel, bewerkingsgeschiedenis, bladwijzers en bijlagen van het origineel komen niet mee.
-- Na het maken leest de service het resultaat terug en controleert of er geen teken onder een balk staat. Slaagt die controle niet, dan krijgt de gebruiker geen bestand maar een foutmelding.
+- Na het maken leest de service het resultaat terug en doet de eindcontrole die hieronder staat. Slaagt die niet, dan krijgt de gebruiker geen bestand.
 
 De inventarislijst en de verantwoording bevatten nooit de gelakte tekst zelf. Het zijn CSV-bestanden die Excel direct opent.
+
+## De eindcontrole na elke export
+
+Lakken gaat in de praktijk op een paar bekende manieren mis: een zwart vlak dat over de tekst heen ligt terwijl de tekst er nog onder staat, een naam die in de eigenschappen of in een opmerking is blijven staan, of een naam die op pagina 3 is gelakt en op pagina 12 niet. Daarom vertrouwt de app het eigen lakwerk niet. Elk gelakt bestand wordt na het maken teruggelezen zoals een buitenstaander het zou lezen. Pas als alle onderdelen slagen, krijgt de gebruiker het bestand.
+
+| Onderdeel | Wat er gebeurt | Vangt bijvoorbeeld |
+|---|---|---|
+| Tekst in het bestand | Alle tekst wordt uit het gelakte bestand gehaald en doorzocht op elke gelakte waarde. Er wordt gezocht zonder op spaties, streepjes, hoofdletters en regeleinden te letten. Ook de tekst onder een met de hand getekend vlak telt als gelakte waarde. Verder mag er onder geen enkel vlak nog een teken staan. | Een naam die gespatieerd, in hoofdletters of afgebroken over twee regels elders staat |
+| Beeld van de pagina's | Gelakte pagina's en scans worden als afbeelding opnieuw gelezen met tekstherkenning en op dezelfde waarden doorzocht. | Een naam in een foto, stempel of schermafdruk |
+| Ruwe inhoud van het bestand | De bytes van het bestand worden doorzocht, ook de ingepakte onderdelen en tekst die hexadecimaal of met codes is geschreven. | Een restant dat geen enkele pagina meer toont |
+| Alles wat geen pagina is | Het bestand mag alleen pagina's bevatten. | Eigenschappen (auteur, titel, XMP), bijlagen, opmerkingen, formuliervelden, scripts, lagen, miniaturen, bladwijzers en een eerdere versie van het bestand |
+| De gelakte vlakken zelf | Elk vlak wordt in het beeld nagemeten tegen een vlak zoals het hoort te zijn. Een gelakte pagina moet uit één afbeelding bestaan, met alleen onzichtbare tekst erbij. | Een vlak dat over leesbare inhoud heen ligt, een vlak dat niet dicht is |
+
+Wat de gebruiker ziet:
+
+- Slaagt de controle, dan staat boven het document het blok *Eindcontrole geslaagd* met per onderdeel de uitslag. Met de knop **Controlerapport** downloadt de gebruiker die uitslag als tekstbestand, met de datum, het aantal gelakte passages en de SHA-256 van het gelakte bestand. Daarmee is later vast te stellen dat een gepubliceerd bestand hetzelfde is als het bestand dat is gecontroleerd. Het rapport bevat geen tekst uit het document.
+- Staat een gelakte waarde ergens anders nog leesbaar, dan krijgt de gebruiker geen bestand. Elke plek komt als nieuw voorstel in de lijst, met de bron *Eindcontrole*. De gebruiker kiest per plek *Lakken* of *Niet lakken* en downloadt opnieuw. Een plek waar bewust *Niet lakken* is gekozen, houdt de volgende controle niet meer tegen; het rapport telt die plekken wel.
+- Faalt een ander onderdeel, dan is er iets mis met het lakken zelf. De gebruiker krijgt geen bestand en de melding verwijst naar de beheerder. In het blok staat welk onderdeel niet klopt.
+- Verandert de gebruiker na de controle nog iets, dan vervalt de uitslag. De volgende download wordt opnieuw gecontroleerd.
+
+Grenzen van de controle:
+
+- De controle stelt vast dat wat gelakt is ook echt weg is. Ze zegt niet of alles wat gelakt had moeten worden ook gelakt is; dat blijft het oordeel van de behandelaar.
+- Een waarde van één of twee tekens en een getal van minder dan vijf cijfers worden niet elders gezocht, omdat ze te vaak toevallig voorkomen. Hetzelfde geldt voor een vlak dat groter is dan een vijfde van de pagina. Het rapport noemt het aantal.
+- De controle zoekt de hele gelakte waarde. Is *J. Jansen* gelakt, dan vindt ze *Jansen* zonder voorletter niet. Gebruik daarvoor *Lak overal*.
+- De controle kost tijd: het downloaden van een gelakte PDF duurt er ongeveer twee keer zo lang door. Gemeten op een document van 520 pagina's met 6.240 gelakte passages: 127 seconden in plaats van 68.
+- Tekstherkenning kost ongeveer een seconde per pagina en is daarom begrensd op een aantal pagina's per bestand (instelling hieronder). Het rapport meldt hoeveel pagina's niet als beeld zijn teruggelezen. Staat tekstherkenning uit, dan vervalt alleen dit onderdeel.
+
+De valkuilen waartegen de controle is getest staan als testset in `tests/anonimiseren/test_final_check.py`: elk geval is een bestand dat gelakt lijkt en het niet is.
 
 ## Privacy en gegevensstromen
 
@@ -143,6 +172,7 @@ Elke instelling heeft een omgevingsvariabele als standaard. Wat een beheerder op
 | Scherpte van gelakte pagina's (dpi) | `ANONIMISEREN_OUTPUT_DPI` | `200` | 100 tot 300 |
 | Uiterlijk van de balk | `ANONIMISEREN_BAR_STYLE` | `zwart` | `zwart` of `wit` (witte balk met rand) |
 | Zet de weigergrond in de balk | `ANONIMISEREN_SHOW_GROUND` | `true` | `true` of `false` |
+| Eindcontrole: aantal pagina's dat ook als beeld wordt teruggelezen | `ANONIMISEREN_FINAL_CHECK_OCR_PAGES` | `20` | 0 tot 1000; 0 slaat alleen dit onderdeel over |
 | Maximale bestandsgrootte (bytes) | `ANONIMISEREN_MAX_UPLOAD_BYTES` | `26214400` (25 MB) | 1024 tot 52428800 |
 | Maximaal aantal pagina's per document | `ANONIMISEREN_MAX_PAGES` | `200` | 1 tot 1000 |
 | Documenten tegelijk in verwerking | `ANONIMISEREN_CONCURRENCY` | `2` | 1 tot 8 |

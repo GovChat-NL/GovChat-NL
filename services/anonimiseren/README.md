@@ -15,6 +15,7 @@ en is alleen bereikbaar voor de beheercontainer. Uitleg voor beheerders staat in
 | Word-documenten omzetten naar PDF | [LibreOffice](https://www.libreoffice.org/) Writer (systeempakket, weglaten met build-arg `OFFICE_DOCUMENTS=false`) | MPL-2.0 |
 | Outlook-berichten (`.msg`) openen | [olefile](https://github.com/decalage2/olefile) | BSD-2-Clause |
 | Gelakte PDF opbouwen | [ReportLab](https://www.reportlab.com/opensource/), [pypdf](https://github.com/py-pdf/pypdf), [Pillow](https://python-pillow.org/) | BSD, BSD, MIT-CMU |
+| Eindcontrole op elk gelakt bestand (`audit.py`) | eigen code, met pypdfium2, pypdf, Pillow en Tesseract | zie hierboven |
 
 Tests draaien zonder draaiende stack:
 

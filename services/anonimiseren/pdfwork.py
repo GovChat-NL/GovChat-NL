@@ -19,7 +19,7 @@ import pypdfium2 as pdfium
 import pypdfium2.raw as raw
 from PIL import Image, ImageDraw, ImageFont
 from pypdf import PdfReader, PdfWriter
-from pypdf.generic import DictionaryObject, NameObject, NumberObject, StreamObject
+from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, NameObject, NumberObject, StreamObject
 from reportlab.pdfgen import canvas
 
 # pdfium is not thread-safe; every call into it holds this lock.
@@ -426,11 +426,42 @@ def _image_page(image: Image.Image, page: PageText, rects, grayscale: bool, hidd
     return output.getvalue()
 
 
-def redact(data: bytes, redactions: dict[int, list[dict]], *, mode: str, dpi: int, style: str, labels: bool, max_pages: int, reader=None) -> tuple[bytes, dict]:
+# Notes, form fields, thumbnails, private data of the program that made the
+# file and links to layers or to the document structure can hold personal data.
+_EXTRAS = ("/Annots", "/Metadata", "/PieceInfo", "/Thumb", "/AA", "/OC", "/B", "/AF", "/StructParents", "/StructParent", "/LastModified")
+
+
+def _strip(page) -> None:
+    """Remove from a page that is copied unchanged, and from everything it
+    uses (pictures, fonts, nested drawings), all that is not needed to show it."""
+    seen, stack = set(), [page]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, IndirectObject):
+            if (item.idnum, item.generation) in seen:
+                continue
+            seen.add((item.idnum, item.generation))
+            item = item.get_object()
+        if isinstance(item, DictionaryObject):
+            for key in _EXTRAS:
+                if key in item:
+                    del item[key]
+            stack.extend(value for key, value in item.items() if key != "/Parent")
+        elif isinstance(item, ArrayObject):
+            stack.extend(item)
+
+
+def redact(data: bytes, redactions: dict[int, list[dict]], *, mode: str, dpi: int, style: str, labels: bool, max_pages: int, reader=None, watch=None) -> tuple[bytes, dict]:
     """Build the redacted PDF. `redactions` maps a page index to a list of
-    {rects, label}. Returns the PDF and a verification report."""
+    {rects, label}. `watch(text of the page, its redactions)` is called for
+    every page with redactions, before anything is removed. Returns the PDF
+    and a verification report."""
     with LOCK:
         document = open_document(data, max_pages)
+        original = PdfReader(io.BytesIO(data))
+        # Layers that can be switched off would all show in a file without layers:
+        # such a document is rebuilt page by page, as the reviewer saw it.
+        layered = "/OCProperties" in original.trailer["/Root"]
         rebuilt: dict[int, bytes] = {}
         removed = 0
         try:
@@ -438,7 +469,7 @@ def redact(data: bytes, redactions: dict[int, list[dict]], *, mode: str, dpi: in
                 items = redactions.get(index, [])
                 page = document[index]
                 content = read_page(page)
-                if not items and mode != "beeld":
+                if not items and mode != "beeld" and not layered:
                     # Text that nobody sees must not travel along in an untouched page.
                     if not any(content.boxes) or not hidden_words(content, render_page(page, CHECK_WIDTH)):
                         page.close()
@@ -450,6 +481,8 @@ def redact(data: bytes, redactions: dict[int, list[dict]], *, mode: str, dpi: in
                 if reader:
                     # Words that OCR read on a scan or inside a picture, when the caller works that way.
                     content = reader(index, page, content)
+                if watch and items:
+                    watch(content, items)
                 removed += len(hidden)
                 rects = [rect for item in items for rect in item["rects"]]
                 for item in items:
@@ -461,16 +494,12 @@ def redact(data: bytes, redactions: dict[int, list[dict]], *, mode: str, dpi: in
         finally:
             document.close()
     writer = PdfWriter()
-    original = PdfReader(io.BytesIO(data)) if len(rebuilt) < total else None
     for index in range(total):
         if index in rebuilt:
             writer.add_page(PdfReader(io.BytesIO(rebuilt[index])).pages[0])
             continue
         page = original.pages[index]
-        # Notes, form fields and attachments on a page can hold personal data.
-        for key in ("/Annots", "/Metadata", "/PieceInfo", "/Thumb", "/AA"):
-            if key in page:
-                del page[key]
+        _strip(page)
         writer.add_page(page)
     # A new document: no author, title, history, bookmarks or attachments.
     writer.add_metadata({"/Producer": "GovChat-NL Anonimiseren"})

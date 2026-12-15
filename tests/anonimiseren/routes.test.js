@@ -75,6 +75,10 @@ test('user routes require a session, refuse cross-site writes and keep users apa
   assert.equal(pdf.headers.get('content-disposition'), `attachment; filename="download"; filename*=UTF-8''Dossier%20Molenweg%20(gelakt).pdf`);
   assert.equal(pdf.headers.get('x-anonimiseren-redactions'), '4');
   assert.ok(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).equals(Buffer.from('%PDF-')));
+  const check = await raw(`${base}/documents/${created.id}/final-check.txt`, { headers });
+  assert.match(check.headers.get('content-type'), /^text\/plain/);
+  assert.match(await check.text(), /Uitslag: GESLAAGD/);
+  await request(`${base}/documents/${created.id}/final-check.txt`, { headers: { ...headers, cookie: 'user=bob' } }, 404);
   const list = await raw(base + '/inventory.csv', { headers });
   assert.match(list.headers.get('content-type'), /^text\/csv/);
   assert.match(await list.text(), /1;Dossier Molenweg;2;Deels openbaar;/);
