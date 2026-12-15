@@ -46,6 +46,11 @@ OpenHolidays API en tijd-/datumrekenen met tijdzones en zomer-/wintertijd.
 Ze staan standaard aan en worden beheerd via de Orchestrator-pagina van het
 beheerportaal. Zie [configuratie, ingebruikname en tests](docs/orchestrator-utility-tools.md).
 
+De assistent kan een beschreven proces ook tekenen als procesdiagram of beslisboom. De chat tekent dat zelf
+uit aangeleverde stappen en pijlen, zonder externe dienst en zonder dat er code van het model wordt uitgevoerd.
+Aan of uit via `N8N_ORCHESTRATOR_ENABLE_DIAGRAM` en GovChat Admin → Orchestrator → Utility-tools (het beheerpaneel wint).
+Zie [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md).
+
 PDF- en documentbijlagen worden vóór de n8n-chatagent via Apache Tika omgezet naar
 begrensde tekstcontext. Zie [documentondersteuning, veilige uitrol en regressietests](docs/chat-document-context.md).
 

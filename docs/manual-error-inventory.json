@@ -8243,12 +8243,12 @@
     {
       "origin": "repo",
       "path": "scripts/n8n-orchestrator-tool-policy.js",
-      "sha256": "9daedbec2db78e482ff9f4f21cc4971da2dbb5f50a953231e0f1008b8ee1fde8",
+      "sha256": "9c7c996bd3674e255a59b54419a7feee50cc8fbb695a81d036c8127da232a86d",
       "entries": [
         {
           "code": "Invalid tool description override: ${key}",
           "message": "",
-          "line": 43,
+          "line": 47,
           "article": "err-unknown_provider_error",
           "exclusion": "Dynamische exception-/provider-/SSO-tekst: geen vaste foutcode en geen betrouwbare tekstmatching. Gebruik probleem-algemeen; ErrorTypes-symbolen worden daarnaast als vaste enum geïnventariseerd.",
           "relevance": "Fallback zonder diagnose."
@@ -8256,7 +8256,7 @@
         {
           "code": "GovChat document library is disabled or unavailable",
           "message": "GovChat document library is disabled or unavailable",
-          "line": 130,
+          "line": 135,
           "article": "err-govchat-document-library-is-disabled-or-unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8266,7 +8266,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 131,
+          "line": 136,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8276,7 +8276,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 131,
+          "line": 136,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8286,7 +8286,7 @@
         {
           "code": "GovChat manual is disabled or unavailable",
           "message": "GovChat manual is disabled or unavailable",
-          "line": 148,
+          "line": 153,
           "article": "err-govchat-manual-is-disabled-or-unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8296,7 +8296,7 @@
         {
           "code": "MANUAL_UNAVAILABLE",
           "message": "",
-          "line": 148,
+          "line": 153,
           "article": "err-manual_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8306,7 +8306,7 @@
         {
           "code": "GovChat utility tool policy is unavailable",
           "message": "GovChat utility tool policy is unavailable",
-          "line": 161,
+          "line": 166,
           "article": "err-govchat-utility-tool-policy-is-unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8316,7 +8316,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 162,
+          "line": 167,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8326,7 +8326,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 162,
+          "line": 167,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8674,6 +8674,23 @@
       "sha256": "31b9cfe296edc074658ab86632e3e51a06efb98676382adab29ffe8091ab8a9d",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/diagram-spec.js",
+      "sha256": "f33db8e435d9d49a3f8c7aeac17506abf6f58b9e158aa040a1401d45330d8c47",
+      "entries": [
+        {
+          "code": "INVALID_INPUT",
+          "message": "",
+          "line": 30,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
     },
     {
       "origin": "repo",
@@ -9966,7 +9983,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-context.js",
-      "sha256": "f339009c9b4fa655c916a38959d83c58b38d15a9f8ae8a44713542420e504516",
+      "sha256": "36f8b46b38662f1bf0e85733d3163d1e290baeb32c912816c0c34a320715134e",
       "entries": [
         {
           "code": "Trusted LibreChat context unavailable",
@@ -10040,7 +10057,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-model.js",
-      "sha256": "b7034a38ca0104f79d851368f5f6b78bec2d47513ddfa1965e9b2fb290e1e5e8",
+      "sha256": "5951f11efaac6e3856a98c95be7a17543ea343536df2e203c44183e9ca5ea2f0",
       "entries": [
         {
           "code": "INVALID_MANUAL",
@@ -10445,7 +10462,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-tools.js",
-      "sha256": "6badba531eaa36260501cff832a68201cd5f72f17bf88ab7afc3e847f9cdffaf",
+      "sha256": "0d01516d2ff9b225456b4ae1dc3e63e369e103d7ca1f4f4e712c41af2111a639",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -10602,7 +10619,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/orchestrator-config.js",
-      "sha256": "b76817f6531b37f55e9b7dde0ce0d06965922f4045d8c6bb9979cada5d004ed5",
+      "sha256": "594778ade11a729d2eba5acabe9eaf3ace365ee817bed9bd9e4acb8251dd8665",
       "entries": [
         {
           "code": "Invalid IANA timezone",
@@ -11269,6 +11286,23 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/utility-diagram.js",
+      "sha256": "2131fafa6865c8a573f67463c3367463e9f0f582dc656411961573d9f5fe54e6",
+      "entries": [
+        {
+          "code": "INVALID_INPUT",
+          "message": "",
+          "line": 14,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/utility-holidays.js",
       "sha256": "a5a1d7cd0f0a8dc77d4f5534a84cf703d077c90c0bc48eef3d36245bbf25b004",
       "entries": [
@@ -11561,12 +11595,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/utility-tools.js",
-      "sha256": "32cc0f0c0cba1061a6502952e8d94b806505d34abf76ec000e1c795657dc099b",
+      "sha256": "fa12e1300e1596b594ff52d72c5bab8f902bcbefb7e96be699b68e3e6167bcc3",
       "entries": [
         {
           "code": "INTERNAL_ERROR",
           "message": "",
-          "line": 11,
+          "line": 12,
           "article": "err-internal_error",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11576,7 +11610,7 @@
         {
           "code": "Utility tool failed",
           "message": "Utility tool failed",
-          "line": 11,
+          "line": 12,
           "article": "err-utility-tool-failed",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11586,7 +11620,7 @@
         {
           "code": "AUTH_NOT_CONFIGURED",
           "message": "",
-          "line": 21,
+          "line": 22,
           "article": "err-auth_not_configured",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11596,7 +11630,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 22,
+          "line": 23,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -11606,7 +11640,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 22,
+          "line": 23,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -11616,7 +11650,7 @@
         {
           "code": "UNKNOWN_TOOL",
           "message": "",
-          "line": 24,
+          "line": 25,
           "article": "err-unknown_tool",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -11626,7 +11660,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 26,
+          "line": 27,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11636,7 +11670,7 @@
         {
           "code": "Tool policy is unavailable or invalid",
           "message": "Tool policy is unavailable or invalid",
-          "line": 26,
+          "line": 27,
           "article": "err-tool-policy-is-unavailable-or-invalid",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -11646,7 +11680,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 27,
+          "line": 28,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -21334,6 +21368,23 @@
           ]
         },
         {
+          "id": "err-invalid_input",
+          "title": "Actie of invoervorm niet geaccepteerd: INVALID_INPUT",
+          "content": "<p>Herkenbare melding/code: INVALID_INPUT</p><h3>Betekenis</h3><p>De gevraagde actie of combinatie van velden past niet bij het endpointcontract. De melding alleen zegt niet welk veld fout is.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden interface en corrigeer het genoemde veld. Bij een beheervoorbeeld: controleer schema, huidige revisies en toegestane acties vóór opnieuw opslaan.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID_INPUT"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid_json",
           "title": "Instellingen niet opgeslagen of ongeldig: INVALID_JSON",
           "content": "<p>Herkenbare melding/code: INVALID_JSON</p><h3>Betekenis</h3><p>De ingestelde waarden of importvorm zijn niet geaccepteerd. De zichtbare invoer kan verschillen van wat werkelijk is opgeslagen.</p><h3>Wat kun je doen?</h3><p>Bewaar je concept, laad de actuele instellingen en controleer toegestane velden en types. Importeer geen onbekende instellingen of credentials.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -27770,25 +27821,6 @@
           "aliases": [],
           "codes": [
             "invalid_filename"
-          ],
-          "messages": [],
-          "requires": [
-            "document_library"
-          ],
-          "rights": [],
-          "related": [
-            "tools-document-library",
-            "ondersteuning"
-          ]
-        },
-        {
-          "id": "err-invalid_input",
-          "title": "Actie of invoervorm niet geaccepteerd: INVALID_INPUT",
-          "content": "<p>Herkenbare melding/code: INVALID_INPUT</p><h3>Betekenis</h3><p>De gevraagde actie of combinatie van velden past niet bij het endpointcontract. De melding alleen zegt niet welk veld fout is.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden interface en corrigeer het genoemde veld. Bij een beheervoorbeeld: controleer schema, huidige revisies en toegestane acties vóór opnieuw opslaan.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
-          "items": [],
-          "aliases": [],
-          "codes": [
-            "INVALID_INPUT"
           ],
           "messages": [],
           "requires": [
