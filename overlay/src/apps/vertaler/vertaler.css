@@ -1,0 +1,20 @@
+/* Vertaler: additions to the shared Versimpelaar stylesheet. */
+select { font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:8px 30px 8px 12px; min-height:38px; max-width:100%; cursor:pointer; outline-offset:4px; }
+select:disabled { cursor:not-allowed; opacity:.6; }
+.translate-bar { align-items:flex-end; flex-wrap:wrap; }
+.actionbar .language-pair { display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap; }
+.language-field { display:flex; flex-direction:column; gap:3px; min-width:0; }
+.language-field label { font-size:11px; font-weight:600; color:var(--muted); }
+.language-field select { min-width:170px; }
+.swap-button { min-width:38px; min-height:38px; display:grid; place-items:center; border:1px solid var(--line); border-radius:8px; padding:0; color:var(--muted); }
+.swap-button:hover:not(:disabled) { background:var(--soft); color:var(--accent); }
+.translate-bar .run-wrap { position:relative; }
+.translate-bar .kbd-hint { position:absolute; top:100%; margin-top:2px; white-space:nowrap; }
+.output[dir="rtl"],#source[dir="rtl"] { text-align:right; }
+.setting select { margin-top:8px; min-width:220px; }
+.language-pill { font-weight:600; }
+@media (max-width:600px) {
+  .actionbar .language-pair { display:grid; grid-template-columns:1fr auto 1fr; width:100%; }
+  .language-field select { min-width:0; width:100%; padding-left:10px; padding-right:22px; text-overflow:ellipsis; }
+  .language-pair .language-field:last-child { grid-column:1 / -1; }
+}
