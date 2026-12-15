@@ -27,7 +27,8 @@ FILES = {"docker-compose.ingest-history.yml", ".env.example", ".gitignore", ".gi
          "docker-compose.override.yml", "docker-compose.sso-only.yml", "docker-compose.management.yml",
          "docker-compose.admin-panel-build.yml", "docker-compose.manual-native-build.yml",
          "docs/manual-error-inventory.json", "docs/manual-content.json", "docker-compose.topdesk-company-graph.yml",
-          "docker-compose.mcp-registry-file.yml", "README.md", "docs/versimpelaar.md", "docs/versimpelaar-api.md", "docs/vertaler.md"}
+          "docker-compose.mcp-registry-file.yml", "README.md", "docs/versimpelaar.md", "docs/versimpelaar-api.md", "docs/vertaler.md",
+         "docs/officiele-bekendmakingen.md"}
 FILES.update({"docker-compose.document-library.yml", "docker-compose.document-library-watch.yml",
               ".env.document-library.example", "docs/document-library.md",
               "docs/document-library-user-guide.md", "docs/document-library-workflow-integration.md",
