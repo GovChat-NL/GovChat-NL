@@ -12,16 +12,16 @@ Een deel van de documenten is in het Engels geschreven. Dat staat er dan bij. Ni
 | --- | --- |
 | [README](../README.md#snel-starten) | Snel starten: van lege server naar een werkende chat |
 | [Containers](services.md) | Welke containers er draaien, en welke optioneel zijn |
-| [Deploymentconfiguratie](deployment-configuration.md) | Hostnamen, bindadres, dataroot, netwerk, SSO en beheerpaden instellen zonder de broncode aan te passen |
-| [Beveiliging van de reverse proxy](nginx-security.md) (Engels) | Afscherming van de proxy en scheiding tussen omgevingen |
+| [Deploymentconfiguratie](deployment-configuration.md) | Hostnamen, bindadres, datamap, netwerk, SSO en beheerpaden instellen zonder de broncode aan te passen |
+| [Beveiliging van de reverse proxy](nginx-security.md) (Engels) | Limieten, afgesloten routes en afscherming van afbeeldingen per gebruiker; wat je vóór productie op de proxy instelt |
 | [Bewaarbeleid](retention-policy.md) (Engels) | Hoe lang gesprekken en bestanden bewaard blijven |
-| [Interne en externe inzet](internal-company-deployment.md) (Engels) | Beleid voor interne medewerkers en een lokaal MCP-register |
+| [Intern bedrijfsbeleid en MCP](internal-company-deployment.md) (Engels) | Wie de interne agent en interne hulpmiddelen krijgt, en een lokaal MCP-register |
 | [LibreChat bijwerken](librechat-upgrades.md) (Engels) | Een nieuwe versie van LibreChat gecontroleerd uitrollen |
 | [Uitrolnotities](../UPGRADE.md) | Aandachtspunten bij eerdere uitrolstappen |
 
 ## Ik beheer een installatie
 
-Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast aan te passen in GovChat Admin. Het paneel gaat voor.
+Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast aan te passen in GovChat Admin. Het paneel gaat voor. Hoe lang gesprekken en bestanden bewaard blijven, staat in het [bewaarbeleid](retention-policy.md) (Engels).
 
 ### De assistent
 
@@ -55,7 +55,6 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Versimpelaar: API](versimpelaar-api.md) (Engels) | De backend en de koppeling met n8n |
 | [Vertaler](vertaler.md) | Gebruik, controles, privacy en instellingen |
 | [Transcriptie](transcriptie.md) | Functies, architectuur, limieten en instellingen |
-| [Transcriptie: capaciteit](transcriptie-capaciteit.md) | Rekenvoorbeeld voor het aantal gelijktijdige gebruikers |
 
 ### Kennisbank en bronnen
 
@@ -66,9 +65,8 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Klikbare bronnen](kennisbank-bronnen-in-chat.md) | Bronkaartjes en het leespaneel in de chat |
 | [OpenBesluitvorming: ingest](openbesluitvorming-ingestion.md) (Engels) | Volledige documenten verwerken: starten, hervatten, status |
 | [OpenBesluitvorming: statistieken](openbesluitvorming-statistics-integration.md) (Engels) | Tellingen in de chat, los van zoeken |
-| [OpenBesluitvorming: documentpreviews](openbesluitvorming-public-links.md) | Links naar documenten in het raadsinformatiesysteem |
+| [OpenBesluitvorming: documentpreviews](openbesluitvorming-public-links.md) | Optionele koppeling met het publieksportaal van iBabs voor links naar documenten; staat standaard uit |
 | [OpenBesluitvorming: overdracht](openbesluitvorming-transfer.md) (Engels) | Een verwerkte verzameling overzetten naar een andere server |
-| [Ingesthistorie](ingest-history-insights.md) (Engels) | Het overzicht van de nachtelijke verwerking |
 | [TOPdesk-kennisitems](topdesk-knowledge-items.md) | Kennisitems indexeren en bevragen |
 | [TOPdesk: autorisatie](topdesk-company-graph-security.md) (Engels) | De controle op toegang tot kennisitems |
 | [JEMS als MCP-voorbeeld](jems-entra.md) (Engels) | Een externe bron via het MCP-register |
@@ -82,8 +80,8 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Waarschuwing onder de chat](chat-disclaimer.md) | De tekst onder het invoerveld |
 | [Handleiding voor gebruikers](configurable-manual.md) (Engels) | De ingebouwde handleiding aanpassen en publiceren |
 | [Nederlandse vertalingen](TRANSLATIONS.md) | De vertaling van de LibreChat-interface |
-| [Zichtbaarheid van instellingen](settings-visibility.md) (Engels) | Welke instellingen gebruikers zien; de [volledige lijst](settings-visibility-catalog.md) |
-| [Zichtbaarheid op v0.8.9](settings-visibility-v0.8.9.md) | Hetzelfde voor LibreChat v0.8.9; de [volledige lijst](settings-visibility-catalog-v0.8.9.md) |
+| [Zichtbaarheid van instellingen](settings-visibility.md) (Engels) | Welke instellingen gebruikers zien; de [volledige lijst](settings-visibility-catalog.md) (Engels) |
+| [Zichtbaarheid op v0.8.9](settings-visibility-v0.8.9.md) | Hetzelfde voor LibreChat v0.8.9; de [volledige lijst](settings-visibility-catalog-v0.8.9.md) (Engels) |
 
 ## Ik wil bijdragen of iets bouwen
 
@@ -94,18 +92,19 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Agent-workflows](../agents/README.md) | Wat er in `agents/` staat |
 | [Kwaliteit en beveiliging](kwaliteit-en-beveiliging.md) | De controles in CI en hoe je ze lokaal draait |
 | [Overlays en overrides](OVERRIDES.md) | Waar GovChat-NL LibreChat aanvult of overschrijft |
-| [Handleiding: ontwikkelen](manual-development.md) (Engels) | De handleiding bouwen en controleren; zie ook [frontend](manual-frontend.md) en [grenzen](manual-completion.md) |
+| [Handleiding: ontwikkelen](manual-development.md) | De handleiding bouwen en controleren; zie ook [frontend](manual-frontend.md) en [grenzen](manual-completion.md) (alle drie Engels) |
 | [Een kwetsbaarheid melden](../SECURITY.md) | Niet in een openbaar issue |
 
 ## Achtergrond en verslagen
 
-Deze documenten leggen een ontwerpkeuze, een contract tussen onderdelen of een eenmalige controle vast. Je hebt ze nodig als je aan dat onderdeel werkt. Ze zijn op één na in het Engels.
+Deze documenten leggen een ontwerpkeuze, een contract tussen onderdelen of een eenmalige controle vast. Je hebt ze nodig als je aan dat onderdeel werkt. De meeste zijn in het Engels; bij Nederlandse documenten staat dat erbij.
 
 | Onderwerp | Documenten |
 | --- | --- |
-| Documentbibliotheek | [koppeling met workflows](document-library-workflow-integration.md), [validatie](document-library-validation.md), [review van foutmeldingen](document-library-error-review.md) |
-| OpenBesluitvorming | [volgorde en observatie van de ingest](openbesluitvorming-ingest-observation.md), [PDF per pagina uitlezen](pagewise-pdf-extraction.md), [nachtelijke sync bijwerken](nightly-sync-observability-upgrade.md) |
+| Documentbibliotheek | [koppeling met workflows](document-library-workflow-integration.md), [validatie](document-library-validation.md), [review van foutmeldingen](document-library-error-review.md) (Nederlands) |
+| OpenBesluitvorming | [volgorde en observatie van de ingest](openbesluitvorming-ingest-observation.md), [PDF per pagina uitlezen](pagewise-pdf-extraction.md), [nachtelijke sync bijwerken](nightly-sync-observability-upgrade.md), [ontwerp van de ingesthistorie](ingest-history-insights.md) |
 | TOPdesk | [journaalcontract](topdesk-controller-contract.md), [pagineringscontract](topdesk-pagination-contract.md), [betrouwbaarheid van de ingest](topdesk-ingest-observability.md) |
 | Uploads via Tika | [lokale testpagina](tika-local-app.md), [stand van het herstel](tika-upload-repair-status.md), [overdrachtsnotities](tika-upload-handoff.md) |
-| LibreChat-versies | [v0.8.8: upgrade](librechat-v0.8.8-upgrade.md), [v0.8.8: uitrol](librechat-v0.8.8-rollout.md), [instellingen van upstream](settings-upstream-inventory.md), [projecten in productie](projects-rag-production-runbook.md) |
+| LibreChat-versies | [v0.8.8: upgrade](librechat-v0.8.8-upgrade.md) (Nederlands), [v0.8.8: uitrol](librechat-v0.8.8-rollout.md) (Nederlands), [instellingen van upstream](settings-upstream-inventory.md), [projecten in productie](projects-rag-production-runbook.md) |
+| Transcriptie | [meting van de spraakserver en voorstel voor capaciteit](transcriptie-capaciteit.md) (Nederlands) |
 | Overig | [afbeelding naar afbeelding](image-to-image-evaluation.md), [verhuizing naar één repository](monorepo-migration.md), [PR 13 aansluiten op dev](pr13-merge-resolution.md) (Nederlands) |
