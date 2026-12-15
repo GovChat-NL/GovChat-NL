@@ -10368,6 +10368,27 @@
           ]
         },
         {
+          "id": "err-invalid-sru-xml",
+          "title": "Officiële bekendmakingen kunnen niet worden doorzocht: Invalid SRU XML",
+          "content": "<p>Herkenbare melding/code: Invalid SRU XML</p><h3>Betekenis</h3><p>De zoekvraag aan de open bron van officiële bekendmakingen is niet uitgevoerd: de bron gaf geen bruikbaar antwoord, weigerde de zoekvraag, of er is gevraagd naar de eigen organisatie terwijl die niet is ingesteld. Een mislukte zoekvraag bewijst niet dat er geen bekendmakingen zijn.</p><h3>Wat kun je doen?</h3><p>Noem de overheid, het onderwerp en de periode expliciet en probeer het één keer opnieuw. Controleer een belangrijke bekendmaking op officielebekendmakingen.nl. Bevoegd beheer stelt de eigen organisatie in; verzin geen publicatie die niet is opgehaald.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid SRU XML"
+          ],
+          "messages": [
+            "Invalid SRU XML"
+          ],
+          "requires": [
+            "bekendmakingen"
+          ],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid-subdivisions",
           "title": "Melding bij de gevraagde productactie: Invalid subdivisions",
           "content": "<p>Herkenbare melding/code: Invalid subdivisions</p><h3>Betekenis</h3><p>De gevraagde regio, periode of tijdinvoer is niet ondersteund of niet eenduidig. Ontbrekende brondekking is geen nulresultaat over de werkelijkheid.</p><h3>Wat kun je doen?</h3><p>Noem land, jaar en tijdzone duidelijk. Vraag welke dekking beschikbaar is. Voor dubbelzinnige lokale tijden geef je een geldige offset; verzin geen ontbrekende feestdagen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer invoercontract, actuele brondekking en tijdzonebibliotheek.</p>",
@@ -10438,6 +10459,25 @@
           "messages": [],
           "requires": [
             "transcript"
+          ],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-own_organisation_not_configured",
+          "title": "Officiële bekendmakingen kunnen niet worden doorzocht: OWN_ORGANISATION_NOT_CONFIGURED",
+          "content": "<p>Herkenbare melding/code: OWN_ORGANISATION_NOT_CONFIGURED</p><h3>Betekenis</h3><p>De zoekvraag aan de open bron van officiële bekendmakingen is niet uitgevoerd: de bron gaf geen bruikbaar antwoord, weigerde de zoekvraag, of er is gevraagd naar de eigen organisatie terwijl die niet is ingesteld. Een mislukte zoekvraag bewijst niet dat er geen bekendmakingen zijn.</p><h3>Wat kun je doen?</h3><p>Noem de overheid, het onderwerp en de periode expliciet en probeer het één keer opnieuw. Controleer een belangrijke bekendmaking op officielebekendmakingen.nl. Bevoegd beheer stelt de eigen organisatie in; verzin geen publicatie die niet is opgehaald.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "OWN_ORGANISATION_NOT_CONFIGURED"
+          ],
+          "messages": [],
+          "requires": [
+            "bekendmakingen"
           ],
           "rights": [],
           "related": [
@@ -10547,6 +10587,25 @@
           ],
           "messages": [],
           "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-source_rejected_query",
+          "title": "Officiële bekendmakingen kunnen niet worden doorzocht: SOURCE_REJECTED_QUERY",
+          "content": "<p>Herkenbare melding/code: SOURCE_REJECTED_QUERY</p><h3>Betekenis</h3><p>De zoekvraag aan de open bron van officiële bekendmakingen is niet uitgevoerd: de bron gaf geen bruikbaar antwoord, weigerde de zoekvraag, of er is gevraagd naar de eigen organisatie terwijl die niet is ingesteld. Een mislukte zoekvraag bewijst niet dat er geen bekendmakingen zijn.</p><h3>Wat kun je doen?</h3><p>Noem de overheid, het onderwerp en de periode expliciet en probeer het één keer opnieuw. Controleer een belangrijke bekendmaking op officielebekendmakingen.nl. Bevoegd beheer stelt de eigen organisatie in; verzin geen publicatie die niet is opgehaald.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "SOURCE_REJECTED_QUERY"
+          ],
+          "messages": [],
+          "requires": [
+            "bekendmakingen"
+          ],
           "rights": [],
           "related": [
             "probleem-algemeen",

@@ -239,7 +239,7 @@ function allowedSource(url) {
 }
 function parseXml(xml) {
   if (/<!\s*(DOCTYPE|ENTITY)\b/i.test(xml) || XMLValidator.validate(xml) !== true) {
-    throw new ToolError("SOURCE_INVALID_RESPONSE", "Invalid SRU XML or forbidden DTD/entities", 502);
+    throw new ToolError("SOURCE_INVALID_RESPONSE", "Invalid SRU XML", 502);
   }
   const arrays = new Set(["record", "itemUrl", "facet", "term", "type", "creator", "indiener", "diagnostic"]);
   const parser = new XMLParser({ ignoreAttributes: false, removeNSPrefix: true, processEntities: true, parseTagValue: false,
