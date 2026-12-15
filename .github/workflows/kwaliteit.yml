@@ -78,11 +78,7 @@ jobs:
           node tests/orchestrator/llm-eval/run.js --static
           node --test tests/orchestrator/llm-eval/llm-eval.test.js
 
-      # Bekend probleem: faalt sinds de TOPdesk-ingest-herziening (#105) omdat de
-      # asserties achterlopen op de workflow. Zet continue-on-error uit zodra het
-      # script is bijgewerkt; zie docs/kwaliteit-en-beveiliging.md.
       - name: n8n-workflowvalidatie (make check)
-        continue-on-error: true
         run: node tests/agents/validate-workflows.js
 
   workflows:
