@@ -50,6 +50,8 @@ Regels voor de invoer:
 - Het eindmoment ligt na het beginmoment.
 - Aanzetten kan alleen als er een tekst is.
 
+Een ongeldige waarde in `.env`, zoals een onbekende soort of een eindtijd vóór de begintijd, houdt het starten van het beheerpaneel tegen; de melding in het logboek noemt de variabele. Staat de mededeling in `.env` aan zonder tekst, dan start het beheerpaneel gewoon en wordt er niets getoond.
+
 ## Privacy en veiligheid
 
 - **De mededeling is openbaar.** De browser haalt haar op uit `/govchat-overlay/announcement.json`, net als de
