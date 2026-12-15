@@ -7254,7 +7254,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/anonimiseren/api.js",
-      "sha256": "ff3fb075c36ce2dc28d2f5c260fccfb3620be23d95b54feea88523fd0b074b25",
+      "sha256": "74153030b3722b2646859fe464db6b27a8a0ad979d499379b26953f5f4147431",
       "entries": [
         {
           "code": "Request failed",
@@ -7271,7 +7271,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/anonimiseren/page.js",
-      "sha256": "0a116bf6bf70a986f4f2026a2be50ed4f32a0a224f10f802e44159d7647d62d7",
+      "sha256": "86831c353319f06a14c5412d1587f32827ad2918f79ab6b2c229f8cec85b90e0",
       "entries": [
         {
           "code": ", current: null, error: ",
@@ -7286,7 +7286,7 @@
         {
           "code": "DISABLED",
           "message": "",
-          "line": 352,
+          "line": 353,
           "article": "err-disabled",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8843,7 +8843,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/anonimiseren-routes.js",
-      "sha256": "a2782a075c3a7f4f9f125dd1bc380efc1a3259230ee7514699a5ba8407c51703",
+      "sha256": "4c4a4dd6ee0bec43b5effa652464a9da97821a7b69ddc9ff5a55548f0aa86f68",
       "entries": [
         {
           "code": "SERVICE_UNAVAILABLE",
@@ -8858,7 +8858,7 @@
         {
           "code": "PUT",
           "message": "",
-          "line": 93,
+          "line": 94,
           "article": "err-put",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -8870,7 +8870,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/anonimiseren-service.js",
-      "sha256": "8f3a9df25219bb828a1258970384c3c18cf3a4a743ba280aa84b6c765c23f7fb",
+      "sha256": "d2d00252a679a730ea54e3cfaf95627c2ed6869ed2fecb3067eeb4622d98a859",
       "entries": [
         {
           "code": "Invalid Anonimiseren store",
@@ -9256,6 +9256,16 @@
           "code": "SERVICE_UNAVAILABLE",
           "message": "",
           "line": 444,
+          "article": "err-service_unavailable",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "",
+          "line": 459,
           "article": "err-service_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
