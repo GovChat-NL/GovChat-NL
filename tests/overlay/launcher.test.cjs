@@ -36,6 +36,10 @@ test('placement follows real LibreChat header marker and repairs React replaceme
 test('launcher uses native modal, labeled button, config order and explicit Versimpelaar route', () => {
   const source = read('overlay/src/overlay.js');
   assert.match(source, /setAttribute\("aria-label", "Apps openen"\)/);
+  assert.doesNotMatch(source, /launcherBtn\.title\s*=/);
+  assert.match(read('overlay/src/launcher.js'), /attachTooltip\(button, 'Apps openen'\)/);
+  assert.match(read('overlay/src/shared/manual-entrypoints.js'), /attachTooltip\(button, 'Handleiding openen'\)/);
+  assert.doesNotMatch(read('overlay/src/shared/manual-entrypoints.js'), /button\.title\s*=/);
   assert.match(source, /createElement\("dialog"\)/);
   assert.match(source, /backdrop\.showModal\(\)/);
   assert.match(source, /el\.close\(\)/);
