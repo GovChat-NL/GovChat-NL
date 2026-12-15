@@ -36,6 +36,10 @@ function inlines(source) {
   return out;
 }
 
+function rawRow(line) {
+  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, "|"));
+}
+
 function tableRow(line) {
   return line.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((cell) => inlines(cell.trim().replace(/\\\|/g, "|")));
 }
@@ -77,11 +81,14 @@ function parseMarkdown(markdown) {
     if (/^([-*_])(?:\s*\1){2,}$/.test(trimmed)) { flush(); listOpen = false; continue; }
     if (trimmed.startsWith("|") && i + 1 < lines.length && /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/.test(lines[i + 1].trim())) {
       flush();
-      const rows = [tableRow(trimmed)];
-      for (i += 2; i < lines.length && lines[i].trim().startsWith("|"); i++) rows.push(tableRow(lines[i]));
+      const source = [trimmed];
+      for (i += 2; i < lines.length && lines[i].trim().startsWith("|"); i++) source.push(lines[i]);
       i--;
+      const rows = source.map(tableRow);
       const columns = Math.min(MAX_TABLE_COLUMNS, Math.max(...rows.map((row) => row.length)));
-      add({ type: "table", rows: rows.map((row) => Array.from({ length: columns }, (_, c) => row[c] || [])) });
+      // raw keeps each cell as written, for renderers that read values (numbers, formulas) rather than formatted text.
+      add({ type: "table", rows: rows.map((row) => Array.from({ length: columns }, (_, c) => row[c] || [])),
+        raw: source.map((line) => { const cells = rawRow(line); return Array.from({ length: columns }, (_, c) => cells[c] || ""); }) });
       listOpen = false;
       continue;
     }

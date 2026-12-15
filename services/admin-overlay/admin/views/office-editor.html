@@ -51,7 +51,7 @@
   .tab { display:inline-flex; align-items:center; gap:.5rem; padding:.5rem .9rem; border:1.5px solid #e2e8f0; border-radius:10px; background:#fff; color:#475569; font-size:.84rem; font-weight:600; font-family:inherit; cursor:pointer; }
   .tab[aria-selected="true"] { border-color:#1a365d; color:#1a365d; box-shadow: inset 0 -3px 0 #1a365d; }
   .tab .dot { width:1.25rem; height:1.25rem; border-radius:4px; color:#fff; font-size:.7rem; font-weight:800; display:grid; place-items:center; }
-  .dot.word, .doc-icon.word { background:#185abd; } .dot.powerpoint, .doc-icon.powerpoint { background:#c43e1c; }
+  .dot.word, .doc-icon.word { background:#185abd; } .dot.powerpoint, .doc-icon.powerpoint { background:#c43e1c; } .dot.excel, .doc-icon.excel { background:#107c41; }
   [data-for][hidden] { display:none; }
   .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
 </style>
@@ -71,12 +71,14 @@
   <div class="tabs" role="tablist" aria-label="Bestandstype">
     <button class="tab" type="button" role="tab" id="tab-word" data-type="word" aria-controls="panel"><span class="dot word" aria-hidden="true">W</span>Word</button>
     <button class="tab" type="button" role="tab" id="tab-powerpoint" data-type="powerpoint" aria-controls="panel"><span class="dot powerpoint" aria-hidden="true">P</span>PowerPoint</button>
+    <button class="tab" type="button" role="tab" id="tab-excel" data-type="excel" aria-controls="panel"><span class="dot excel" aria-hidden="true">X</span>Excel</button>
   </div>
   <div id="panel" role="tabpanel">
   <section class="card" aria-labelledby="settings-title">
     <h2 id="settings-title"></h2>
     <p class="muted" data-for="word">De assistent kan op verzoek van een gebruiker een Word-document maken en als download in de chat zetten. De assistent levert alleen tekst aan; de server bouwt het bestand. Er komen dus geen macro's, scripts of externe koppelingen in. Alleen de gebruiker die erom vroeg kan het bestand openen. Wat je hier opslaat, gaat voor de waarden uit de serverinstellingen.</p>
     <p class="muted" data-for="powerpoint">De assistent kan op verzoek van een gebruiker een PowerPoint-presentatie maken en als download in de chat zetten. De assistent levert alleen tekst aan; de server bouwt de dia's. Er komen dus geen macro's, scripts of externe koppelingen in. Elke kop wordt een dia; lange lijsten en tabellen worden over meerdere dia's verdeeld. Alleen de gebruiker die erom vroeg kan het bestand openen. Wat je hier opslaat, gaat voor de waarden uit de serverinstellingen.</p>
+    <p class="muted" data-for="excel">De assistent kan op verzoek van een gebruiker een Excel-werkmap maken en als download in de chat zetten. De assistent levert alleen tekst en tabellen aan; de server bouwt de werkbladen. Er komen dus geen macro's, gegevensverbindingen of externe koppelingen in. Elke tabel wordt een werkblad met een kopregel en filter. Formules zijn alleen toegestaan als ze rekenen met cellen uit het werkblad zelf (bijvoorbeeld een som); al het andere blijft gewone tekst. Alleen de gebruiker die erom vroeg kan het bestand openen. Wat je hier opslaat, gaat voor de waarden uit de serverinstellingen.</p>
 
     <label class="check"><input id="enabled" type="checkbox"> <span id="enabled-label"></span> <span class="badge" id="src-enabled"></span></label>
 
@@ -104,6 +106,7 @@
     <h2 id="templates-title"></h2>
     <p class="muted" data-for="word">Upload een Word-document of -sjabloon (.docx of .dotx, zonder macro's) in de huisstijl van je organisatie. Koptekst, voettekst, logo en stijlen blijven behouden; koppen in het document gebruiken de kopstijlen van het sjabloon. Zet op de plek waar tekst moet komen een van deze aanduidingen: <code>{{titel}}</code>, <code>{{ondertitel}}</code>, <code>{{datum}}</code>, <code>{{inhoud}}</code> en <code>{{ai_vermelding}}</code>. Zonder <code>{{inhoud}}</code> komt de tekst onderaan het document. Andere aanduidingen, bijvoorbeeld <code>{{afdeling}}</code> of <code>{{kenmerk}}</code>, vult de assistent in als het gesprek die informatie bevat; anders blijven ze leeg.</p>
     <p class="muted" data-for="powerpoint">Upload een presentatie of sjabloon (.pptx of .potx, zonder macro's) in de huisstijl van je organisatie. Het diamodel blijft behouden: achtergrond, logo, kleuren en lettertypen. De dia's die in het bestand staan worden niet overgenomen. De assistent gebruikt de indeling 'Titeldia' voor de eerste dia en 'Titel en object' voor de overige dia's. Tekst die op elke dia moet komen zet je in het diamodel met een aanduiding: <code>{{titel}}</code>, <code>{{ondertitel}}</code>, <code>{{datum}}</code> en <code>{{ai_vermelding}}</code>. Andere aanduidingen, bijvoorbeeld <code>{{afdeling}}</code>, vult de assistent in als het gesprek die informatie bevat; anders blijven ze leeg.</p>
+    <p class="muted" data-for="excel">Upload een werkmap of sjabloon (.xlsx of .xltx, zonder macro's en zonder gegevensverbindingen) in de huisstijl van je organisatie. Het thema met kleuren en lettertypen en de bestaande werkbladen blijven behouden, bijvoorbeeld een voorblad met logo. De assistent zet zijn werkbladen daarachter; de kopregels krijgen de accentkleur van het thema. Op de bestaande werkbladen kun je aanduidingen zetten: <code>{{titel}}</code>, <code>{{ondertitel}}</code>, <code>{{datum}}</code> en <code>{{ai_vermelding}}</code>. Andere aanduidingen, bijvoorbeeld <code>{{afdeling}}</code>, vult de assistent in als het gesprek die informatie bevat; anders blijven ze leeg.</p>
     <p class="muted" style="margin-top:.4rem">De beschrijving vertelt de assistent waarvoor een sjabloon bedoeld is. Gebruikers kunnen in de chat ook zelf een sjabloon bij naam noemen.</p>
     <div class="actions">
       <label class="btn btn-primary" for="upload">Sjabloon toevoegen</label>
@@ -127,6 +130,9 @@
     powerpoint: { letter: "P", title: "PowerPoint-presentaties laten maken", allow: "De assistent mag PowerPoint-presentaties maken", templates: "PowerPoint-sjablonen", accept: ".pptx,.potx",
       warning: "Sjablonen zijn verplicht, maar er is geen actief sjabloon. De assistent kan nu geen PowerPoint-presentaties maken. Voeg hieronder een sjabloon toe.",
       empty: "Nog geen sjablonen. Zonder sjabloon krijgen presentaties een neutrale opmaak.", none: "Geen aanduidingen in het diamodel gevonden. Dat is niet erg: titel en inhoud komen in de tijdelijke aanduidingen van de dia-indelingen." },
+    excel: { letter: "X", title: "Excel-werkmappen laten maken", allow: "De assistent mag Excel-werkmappen maken", templates: "Excel-sjablonen", accept: ".xlsx,.xltx",
+      warning: "Sjablonen zijn verplicht, maar er is geen actief sjabloon. De assistent kan nu geen Excel-werkmappen maken. Voeg hieronder een sjabloon toe.",
+      empty: "Nog geen sjablonen. Zonder sjabloon krijgen werkmappen een neutrale opmaak.", none: "Geen aanduidingen gevonden. Dat is niet erg: de werkbladen van de assistent komen achter de bestaande werkbladen." },
   };
   // The tab comes from this fixed list, never straight from the address bar.
   const KINDS = Object.keys(TYPES);

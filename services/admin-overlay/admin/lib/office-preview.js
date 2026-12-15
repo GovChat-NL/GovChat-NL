@@ -109,4 +109,40 @@ ${cards.join("\n")}
 `;
 }
 
-module.exports = { previewHtml, slidesPreviewHtml, blocksHtml };
+const SHEET_STYLE = `html{background:#e9edf2}body{margin:0;padding:24px 16px 40px;font:14px/1.45 Calibri,"Segoe UI",system-ui,sans-serif;color:#1f2933}
+.note{max-width:900px;margin:0 auto 12px;font-size:12.5px;color:#52606d}
+section{max-width:900px;margin:0 auto 22px}h2{display:inline-block;margin:0;padding:5px 14px;font-size:13.5px;font-weight:600;color:#fff;background:#107c41;border-radius:6px 6px 0 0}
+.grid{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);overflow-x:auto}
+table{border-collapse:collapse;min-width:100%}th,td{border:1px solid #c8d0d9;padding:4px 9px;text-align:left;vertical-align:top;white-space:nowrap}
+td.wrap,th.wrap{white-space:normal;min-width:16em;overflow-wrap:anywhere}
+th{background:#1a365d;color:#fff;font-weight:600}th.ref,td.ref{background:#eef1f5;color:#6b7785;font-weight:400;text-align:center;font-size:12px;padding:4px 7px}
+td.num{text-align:right;font-variant-numeric:tabular-nums}td.formula{text-align:right;font-family:Consolas,ui-monospace,monospace;font-size:12.5px;color:#0b5c4d}td.bold{font-weight:700}
+.notes{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);padding:14px 18px}.notes p{margin:0 0 6px;white-space:pre-wrap;overflow-wrap:anywhere}.notes p.bold{font-weight:700;margin-top:10px}
+@media(max-width:560px){body{padding:12px 8px 24px}}`;
+
+// The same sheets as in the file. Formulas are shown as written; Excel calculates them.
+function sheetsPreviewHtml({ title, markdown, template }) {
+  const { planWorkbook, shown, NOTES_SHEET } = require("./office-excel");
+  const plan = planWorkbook(markdown);
+  const letter = (index) => { let name = ""; for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) name = String.fromCharCode(65 + ((n - 1) % 26)) + name; return name; };
+  const hasFormula = plan.sheets.some((sheet) => sheet.rows.some((row) => row.some((cell) => cell.kind === "formula")));
+  const note = `${template ? `Voorbeeld van de werkbladen. In Excel staan ze in het sjabloon “${escape(template)}”, met de opmaak daarvan.` : "Voorbeeld van de werkbladen. Het bestand zelf open je in Excel."}${hasFormula ? " Formules zie je hier zoals ze zijn geschreven; Excel rekent ze uit." : ""}`;
+  const sheets = plan.sheets.map((sheet) => {
+    const classes = (cell) => [cell.kind === "number" ? "num" : cell.kind === "formula" ? "formula" : cell.value.length > 40 ? "wrap" : "", cell.bold ? "bold" : ""].filter(Boolean).join(" ");
+    const head = `<tr><th class="ref"></th>${sheet.rows[0].map((_, c) => `<th class="ref">${letter(c)}</th>`).join("")}</tr>`;
+    const rows = sheet.rows.map((row, r) => `<tr><td class="ref">${r + 1}</td>${row.map((cell) => (r === 0 ? `<th>${escape(cell.value)}</th>` : `<td${classes(cell) ? ` class="${classes(cell)}"` : ""}>${escape(shown(cell))}</td>`)).join("")}</tr>`);
+    return `<section><h2>${escape(sheet.name)}</h2><div class="grid"><table>${head}${rows.join("")}</table></div></section>`;
+  });
+  if (plan.notes.length) {
+    sheets.push(`<section><h2>${escape(NOTES_SHEET)}</h2><div class="notes">${plan.notes.map((line) => `<p${line.bold ? ' class="bold"' : ""}>${escape(line.text)}</p>`).join("")}</div></section>`);
+  }
+  return `<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>${escape(cleanText(title))}</title><style>${SHEET_STYLE}</style></head>
+<body><p class="note">${note}</p>
+${sheets.join("\n")}
+</body></html>
+`;
+}
+
+module.exports = { previewHtml, slidesPreviewHtml, sheetsPreviewHtml, blocksHtml };

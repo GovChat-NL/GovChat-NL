@@ -179,5 +179,5 @@ test("the tool makes a presentation with the same rules as for Word: own setting
   await failsWith(tool("powerpoint", USER, { ...request, markdown: Array.from({ length: 200 }, (_, i) => `## Dia ${i}\nTekst`).join("\n") }), "INVALID_INPUT");
   store.saveSettings({ powerpoint: { enabled: false } });
   await failsWith(tool("powerpoint", USER, request), "TOOL_DISABLED");
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, "publish/office-config.json"))), { schemaVersion: 1, word: { enabled: false }, powerpoint: { enabled: false } });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, "publish/office-config.json"))), { schemaVersion: 1, word: { enabled: false }, powerpoint: { enabled: false }, excel: { enabled: true } });
 });

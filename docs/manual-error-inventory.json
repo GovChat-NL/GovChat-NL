@@ -8243,12 +8243,12 @@
     {
       "origin": "repo",
       "path": "scripts/n8n-orchestrator-tool-policy.js",
-      "sha256": "000ea81e1f268bf6c542eb6b95b589c922d005dcb77df0b004814c7145882029",
+      "sha256": "7fa53635468bcea9f0bd9af66f79a098a3d2e128ac8214ac89f327b976158bdf",
       "entries": [
         {
           "code": "Invalid tool description override: ${key}",
           "message": "",
-          "line": 47,
+          "line": 48,
           "article": "err-unknown_provider_error",
           "exclusion": "Dynamische exception-/provider-/SSO-tekst: geen vaste foutcode en geen betrouwbare tekstmatching. Gebruik probleem-algemeen; ErrorTypes-symbolen worden daarnaast als vaste enum geïnventariseerd.",
           "relevance": "Fallback zonder diagnose."
@@ -8256,7 +8256,7 @@
         {
           "code": "GovChat document library is disabled or unavailable",
           "message": "GovChat document library is disabled or unavailable",
-          "line": 135,
+          "line": 136,
           "article": "err-govchat-document-library-is-disabled-or-unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8266,7 +8266,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 136,
+          "line": 137,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8276,7 +8276,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 136,
+          "line": 137,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8286,7 +8286,7 @@
         {
           "code": "GovChat manual is disabled or unavailable",
           "message": "GovChat manual is disabled or unavailable",
-          "line": 153,
+          "line": 154,
           "article": "err-govchat-manual-is-disabled-or-unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8296,7 +8296,7 @@
         {
           "code": "MANUAL_UNAVAILABLE",
           "message": "",
-          "line": 153,
+          "line": 154,
           "article": "err-manual_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8306,7 +8306,7 @@
         {
           "code": "GovChat utility tool policy is unavailable",
           "message": "GovChat utility tool policy is unavailable",
-          "line": 166,
+          "line": 167,
           "article": "err-govchat-utility-tool-policy-is-unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8316,7 +8316,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 167,
+          "line": 168,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8326,7 +8326,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 167,
+          "line": 168,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10485,22 +10485,39 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/office-excel.js",
+      "sha256": "e794edd574020620b7ba06af6004d2771e7880c327e21eb903c4a802ca41be26",
+      "entries": [
+        {
+          "code": "NO_TABLE",
+          "message": "",
+          "line": 37,
+          "article": "err-no_table",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-markdown.js",
-      "sha256": "98b4dbd6e8de2ff14f648695fc62be8dd496103dcab90f09fc6baf03f555019c",
+      "sha256": "c5fcca79ef3076bacaee0213624a665b83f30337b0d431fc84072679b60c4888",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-package.js",
-      "sha256": "95d119d9744cac0c56c1cff6635458195e7f167ba29078483aebd51ac7c2f5c8",
+      "sha256": "a562427362d7f05026af29281c8adb1704854b50412eec60520aa081ecd1fbf3",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-powerpoint-neutral.js",
-      "sha256": "65a52690fb79c7aac09fb462aab330a6102d76ae73c2d67011b3d48cef809ea1",
+      "sha256": "e31528e12e8a6b1baccd2f877c003d2083a397e10cbb7ea6166fa10737bdc247",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -10514,19 +10531,19 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-preview.js",
-      "sha256": "eebc1df9b5a967b0be25796f88c9cd6e9f8f1198d3834cdac33b7b85ea69a475",
+      "sha256": "d0eb5cba341c960eae1a85fa202420afa9e3135ee458c5d73f6737305788b969",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-routes.js",
-      "sha256": "c8d99ec0ae35d5c692af2a1f39f308041ae6765d1457b0cdc72f8379342bb00d",
+      "sha256": "5c9f2f5acaed9cc3d108ff670cb8946748cdfbb7d58629a0fa58223a0d501ae3",
       "entries": [
         {
           "code": "INTERNAL_ERROR",
           "message": "",
-          "line": 48,
+          "line": 49,
           "article": "err-internal_error",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10536,7 +10553,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 58,
+          "line": 59,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10546,7 +10563,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 58,
+          "line": 59,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10556,7 +10573,7 @@
         {
           "code": "RATE_LIMITED",
           "message": "",
-          "line": 66,
+          "line": 67,
           "article": "err-rate_limited",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10566,7 +10583,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 108,
+          "line": 109,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10576,7 +10593,7 @@
         {
           "code": "CROSS_SITE",
           "message": "",
-          "line": 117,
+          "line": 118,
           "article": "err-cross_site",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10586,7 +10603,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 159,
+          "line": 160,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10598,14 +10615,14 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-store.js",
-      "sha256": "4ea7abb5e496fe34dc8e6d0bf306cfc423625efb96c437152d0b6a4c21f0255c",
+      "sha256": "87c42903b38307ade0913dc6379c5216dd480c54cfa6065c0aa4e7dc2cdd89bc",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-tools.js",
-      "sha256": "92842d7c2ebef9064913f573cc1f6388b4db07ff53bcafa14738802a01b2dff0",
+      "sha256": "5dcaeaef98adb67fea68b8aa83f1bc244c67794ff8afd891fcbbcf57e7f6205c",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -21664,6 +21681,23 @@
           "aliases": [],
           "codes": [
             "no_system_messages"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-no_table",
+          "title": "Weergave of export niet afgerond: NO_TABLE",
+          "content": "<p>Herkenbare melding/code: NO_TABLE</p><h3>Betekenis</h3><p>Het gevraagde bestand, diagram, tabel of voorbeeld kon niet betrouwbaar worden opgehaald of opgebouwd. Dit zegt op zichzelf niets over de juistheid van de onderliggende tekst.</p><h3>Wat kun je doen?</h3><p>Lees de broninhoud rechtstreeks en controleer de bestemming en toegestane exportvorm. Gebruik geen foutieve preview als bewijs en open geen onverwachte downloadlink.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "NO_TABLE"
           ],
           "messages": [],
           "requires": [],
