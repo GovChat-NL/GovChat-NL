@@ -11243,7 +11243,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/utility-cbs-statline.js",
-      "sha256": "42b0492c9de867f817abec82e820175b21de0ba011eb841a09a0c38caaa25814",
+      "sha256": "a533e6b131853a9a6231b3d851f7be9da95d96b87cf3dd794d0f31bf011e1981",
       "entries": [
         {
           "code": "NOT_FOUND",
@@ -11258,7 +11258,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 343,
+          "line": 342,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",

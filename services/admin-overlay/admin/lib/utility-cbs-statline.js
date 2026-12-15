@@ -337,13 +337,17 @@ async function cijfers(service, body) {
 }
 
 const ACTIONS = Object.freeze({ zoeken, tabel, codes, cijfers });
-const ACTION_MAP = new Map(Object.entries(ACTIONS));
 
 async function cbsStatlineTool(body, service) {
   if (!service) throw new ToolError("CONFIG_UNAVAILABLE", "CBS StatLine is niet geconfigureerd", 503);
-  const action = typeof body.action === "string" ? ACTION_MAP.get(body.action) : undefined;
-  if (typeof action !== "function") invalid(`action moet een van deze zijn: ${Object.keys(ACTIONS).join(", ")}`);
-  return action(service, body);
+  // Vaste vertakking: de naam uit de invoer kiest nooit zelf een functie.
+  switch (body.action) {
+    case "zoeken": return zoeken(service, body);
+    case "tabel": return tabel(service, body);
+    case "codes": return codes(service, body);
+    case "cijfers": return cijfers(service, body);
+    default: return invalid(`action moet een van deze zijn: ${Object.keys(ACTIONS).join(", ")}`);
+  }
 }
 
 module.exports = { cbsStatlineTool, describeProperties, defaultSelection, resolveItems, chartInput, markdownTable, ACTIONS };
