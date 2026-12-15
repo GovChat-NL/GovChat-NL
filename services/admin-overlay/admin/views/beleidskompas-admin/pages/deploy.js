@@ -30,10 +30,16 @@ export function renderDeploy({ store, render, reload }) {
 
   const describe = (t, v) => (v ? `${t.name} ${versionLabel(t, v.id)} · opgeslagen ${formatDate(v.published_at)}${v.note ? ` · ${v.note}` : ""}` : "—");
   const isLive = version.id === tpl.live_version_id;
+  // The deleted documents of the chosen version, per step; such a version cannot go live.
+  const docsById = new Map(store.documents.map((d) => [d.id, d]));
+  const missing = (version.snapshot.steps || []).flatMap((s) =>
+    [...api.stepDocumentIds(s)].map((id) => docsById.get(id)).filter((d) => d && !d.available).map((d) => `${s.title}: ${d.filename}`));
 
   const deployCard = card(
     "Live zetten",
-    h("dl", { class: "kv" }, h("dt", {}, "Nu live"), h("dd", {}, describe(liveTpl, live)), h("dt", {}, "Gekozen"), h("dd", {}, describe(tpl, version))),
+    h("dl", { class: "kv" }, h("dt", {}, "Nu live"), h("dd", {}, describe(liveTpl, live)), h("dt", {}, "Gekozen"), h("dd", {}, describe(tpl, version)),
+      h("dt", {}, "Ontbrekende documenten"), h("dd", {}, missing.length ? h("ul", { class: "missing-docs" }, missing.map((m) => h("li", {}, m))) : "geen",
+        missing.length ? h("p", { class: "field-hint" }, "Upload hetzelfde bestand opnieuw, of vink het document uit in de Flow builder en sla een nieuwe versie op.") : null)),
     h(
       "div",
       { class: "card-actions" },
@@ -41,7 +47,7 @@ export function renderDeploy({ store, render, reload }) {
         "button",
         {
           class: "btn btn-primary",
-          disabled: isLive,
+          disabled: isLive || missing.length > 0,
           onClick: async () => {
             const label = `${tpl.name} ${versionLabel(tpl, version.id)}`;
             const newest = newestVersion(tpl).version;
@@ -60,7 +66,7 @@ export function renderDeploy({ store, render, reload }) {
           },
         },
         icon("upload", 14),
-        isLive ? "Deze versie staat al live" : `${versionLabel(tpl, version.id)} live zetten`,
+        isLive ? "Deze versie staat al live" : missing.length ? "Niet live te zetten: verwijderd document" : `${versionLabel(tpl, version.id)} live zetten`,
       ),
     ),
   );

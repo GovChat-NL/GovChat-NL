@@ -1,8 +1,9 @@
-// Flow builder: the four fixed steps, each with its texts, role, substeps and documents; plus the rules and prompts for all steps.
+// Flow builder: the steps, each with its texts, role, substeps and documents; plus the rules and prompts for all steps.
 import * as api from "../api.js";
 import { h, icon, card, field, bound, reveal } from "../dom.js";
 import { flowList } from "../components/flow-list.js";
 import { toggle } from "../components/toggle.js";
+import { substepDocuments } from "../components/substep-documents.js";
 
 // The step's <li> in the rendered list (index in store.flow.steps).
 const stepEl = (idx) => document.querySelectorAll(".flow-list > .flow-step")[idx];
@@ -34,10 +35,10 @@ export function renderFlow({ store, render, markDirty }) {
     "p",
     { class: "notice notice-info" },
     icon("info", 14),
-    `Je bewerkt v${version.version} (${version.id === tpl.live_version_id ? "live" : "niet live"}) van ${tpl.name}. Opslaan maakt v${tpl.versions[0].version + 1}, die pas live gaat via “Deploy live”. `,
-    "Stappen toevoegen of verwijderen kan niet, deelstappen wel.",
+    `Je bewerkt v${version.version} (${version.id === tpl.live_version_id ? "live" : "niet live"}) van ${tpl.name}. Opslaan maakt v${tpl.versions[0].version + 1}, die pas live gaat via “Deploy live”.`,
   );
 
+  const changed = () => { markDirty(); render(); };
   const list = flowList({
     steps,
     expandedId: store.ui.stepId,
@@ -45,6 +46,27 @@ export function renderFlow({ store, render, markDirty }) {
       store.ui.stepId = id;
       render();
       if (id) reveal(stepEl(steps.findIndex((s) => s.id === id)));
+    },
+    onMove: (idx, delta) => {
+      const [step] = steps.splice(idx, 1);
+      steps.splice(idx + delta, 0, step);
+      changed();
+      reveal(stepEl(idx + delta));
+    },
+    onRemove: (idx) => {
+      if (!confirm(`Stap “${steps[idx].title || `Stap ${idx + 1}`}” verwijderen?`)) return;
+      steps.splice(idx, 1);
+      changed();
+    },
+    // Adds a new step at the end and opens it. A random id, like a new substep.
+    onAdd: () => {
+      const id = `step_${randomCode()}`;
+      steps.push({ id, title: "", description: "", prompt: "", substeps: [] });
+      store.ui.stepId = id;
+      changed();
+      const el = stepEl(steps.length - 1);
+      reveal(el);
+      el?.querySelector(".flow-editor input")?.focus({ preventScroll: true });
     },
     renderEditor: (step) => stepEditor(step, { store, markDirty, render }),
   });
@@ -74,6 +96,8 @@ const LABELS = {
 
 function stepEditor(step, { store, markDirty, render }) {
   const docIds = api.stepDocumentIds(step);
+  // A deleted document shows, grayed, only while the step still ticks it.
+  const docs = store.documents.filter((d) => d.available || docIds.has(d.id));
 
   const texts = h(
     "div",
@@ -86,17 +110,20 @@ function stepEditor(step, { store, markDirty, render }) {
   const docList = h(
     "div",
     { class: "doc-checks" },
-    store.documents.length
-      ? store.documents.map((d) =>
+    docs.length
+      ? docs.map((d) =>
           toggle({
             form: "check",
             checked: docIds.has(d.id),
-            label: d.filename,
+            label: d.available ? d.filename : h("span", { class: "muted" }, `${d.filename} (verwijderd)`),
             onChange: (v) => {
               if (v) docIds.add(d.id);
               else docIds.delete(d.id);
               step.document_ids = [...docIds];
+              // A document that is new for the step is on for every substep.
+              if (v) for (const sub of step.substeps || []) sub.document_ids?.push(d.id);
               markDirty();
+              render();
             },
           }),
         )
@@ -124,6 +151,7 @@ function stepEditor(step, { store, markDirty, render }) {
           field("Titel", bound(sub, "title", { onInput: markDirty })),
           field("Instructies", bound(sub, "prompt", { multiline: true, rows: 3, onInput: markDirty })),
           field("Vereiste antwoordstructuur", bound(sub, "answer_format", { multiline: true, rows: 3, onInput: markDirty })),
+          substepDocuments({ sub, docs: docs.filter((d) => d.available && docIds.has(d.id)), onChange: markDirty }),
         ),
         h(
           "div",
@@ -152,7 +180,7 @@ function stepEditor(step, { store, markDirty, render }) {
     ),
   );
 
-  // Not shown: the step id (fixed, stap1..stap4).
+  // Not shown: the step id.
   return h(
     "div",
     { class: "stack" },

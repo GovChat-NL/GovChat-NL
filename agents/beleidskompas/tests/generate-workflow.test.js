@@ -83,19 +83,39 @@ test('a tool passes exactly the inputs the called workflow declares, and the mod
   }
 });
 
+/** The tools of an agent that call the admin at an address ending in `address`. */
+function adminTools(agent, address) {
+  return agent.nodes.filter((n) => n.type.endsWith('httpRequestTool') && n.parameters.url.endsWith(address));
+}
+
 test('the agent of every step can search the documents of its own step, and the model fills only the question', () => {
   for (const [i, agent] of agents.entries()) {
-    const tools = agent.nodes.filter((n) => n.type.endsWith('httpRequestTool'));
+    const tools = adminTools(agent, '/api/beleidskompas/search');
     assert.equal(tools.length, 1, `${agent.name} has one search tool`);
     const [tool] = tools;
     assert.equal(agent.connections[tool.name].ai_tool[0][0].node, `AI Agent Stap ${STEPS[i].nr}`);
-    assert.ok(tool.parameters.url.endsWith('/api/beleidskompas/search'));
     assert.ok(tool.parameters.jsonBody.includes(`step_id: "${STEPS[i].id}"`));
+    assert.ok(tool.parameters.jsonBody.includes("substep_id: $('Opdracht opbouwen').first().json.substep_id"));
     assert.equal(tool.parameters.jsonBody.match(/\$fromAI/g).length, 1);
     assert.ok(tool.parameters.jsonBody.includes("question: $fromAI("));
     // The case comes from the workflow, so the model cannot search another chat.
     assert.ok(tool.parameters.jsonBody.includes("case_id: $('Opdracht opbouwen').first().json.case_id"));
   }
+});
+
+test('only the agent of a step that lists the instrument score can ask for it, and the model fills the five answers', () => {
+  for (const [i, agent] of agents.entries()) {
+    const tools = adminTools(agent, '/api/beleidskompas/instruments/score');
+    assert.equal(tools.length, STEPS[i].id === 'stap3' ? 1 : 0, agent.name);
+
+    for (const tool of tools) {
+      assert.equal(agent.connections[tool.name].ai_tool[0][0].node, `AI Agent Stap ${STEPS[i].nr}`);
+      const filledByModel = tool.parameters.jsonBody.match(/(\w+): \$fromAI/g).map((field) => field.split(':')[0]);
+      assert.deepEqual(filledByModel, ['intervention_reasons', 'role', 'steering', 'legal_basis', 'stakeholders']);
+    }
+  }
+
+  assert.throws(() => buildStepAgentWorkflow({ ...STEPS[0], tools: ['unknown_tool'] }), /stap1.*unknown_tool/);
 });
 
 test('every agent and chain has a model, and a failing model or store call does not stop its workflow', () => {
@@ -152,6 +172,9 @@ test('a request for a report passes through the Code nodes of the orchestrator a
 test('the orchestrator has the kennisteam tool, and a referral is stored as a turn of its own after the answer', () => {
   const tool = orchestrator.nodes.find((n) => n.type.endsWith('toolCode'));
   assert.equal(tool.name, 'kennisteam');
+  // The tool for new information is a tool of the orchestrator too, and what it names is stored with the answer.
+  assert.equal(orchestrator.connections.nieuwe_informatie.ai_tool[0][0].node, 'AI Agent Orchestrator');
+  assert.ok(orchestrator.nodes.find((n) => n.name === 'Antwoord opslaan').parameters.jsonBody.includes('new_information: $json.new_information'));
   assert.equal(orchestrator.connections[tool.name].ai_tool[0][0].node, 'AI Agent Orchestrator');
 
   const next = (name, branch = 0) => orchestrator.connections[name].main[branch][0].node;

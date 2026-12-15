@@ -41,20 +41,21 @@ test("the public config holds only what the Beleidskompas page reads", () => {
   assert.deepEqual(Object.keys(pub), ["version_id", "title", "disclaimer", "steps"]);
   assert.equal(pub.version_id, "v7");
   assert.deepEqual(pub.steps[0], { id: "stap1", nr: 1, title: "T", description: "D", substeps: [{ id: "1.1", title: "S" }] });
-  assert.equal(pub.steps.length, 4);
+  assert.equal(pub.steps.length, 1);
   // What nginx serves for the default flow.
   const published = JSON.stringify(publicBeleidskompasConfig(normalizeBeleidskompasFlow({}), "1"));
   for (const leak of ["secret-token", "Antwoord in markdown", "Deelstap", "prompt"]) assert.ok(!published.includes(leak), leak);
 });
 
-test("an empty kennisteam address means the default one, so the assistant always has someone to refer to", () => {
+test("empty contact text of the kennisteam means the default one, so the assistant always has someone to refer to", () => {
   const seed = normalizeBeleidskompasFlow({});
-  assert.match(seed.specialist_email, /^\S+@\S+$/);
-  assert.equal(normalizeBeleidskompasFlow({ specialist_email: "  " }).specialist_email, seed.specialist_email);
-  assert.equal(normalizeBeleidskompasFlow({ specialist_email: " team@provincie.nl " }).specialist_email, "team@provincie.nl");
+  assert.match(seed.specialist_contact, /^\S+@\S+$/);
+  assert.equal(normalizeBeleidskompasFlow({ specialist_contact: "  " }).specialist_contact, seed.specialist_contact);
+  // The text is kept as the admin wrote it, with its lines.
+  assert.equal(normalizeBeleidskompasFlow({ specialist_contact: " team@provincie.nl\n043 123 45 67 " }).specialist_contact, "team@provincie.nl\n043 123 45 67");
 });
 
-test("an empty prompt-like field means the seed text; the four steps are fixed", () => {
+test("an empty prompt-like field means the seed text; the steps are the saved ones, in their order", () => {
   const seed = normalizeBeleidskompasFlow({});
   assert.ok(seed.rules.includes("\n") && seed.report_prompt.includes("{{substeps}}"));
   assert.ok(seed.steps[0].substeps[0].answer_format.startsWith("###"));
@@ -63,15 +64,20 @@ test("an empty prompt-like field means the seed text; the four steps are fixed",
     rules: " ",
     webhook_token: "oud",
     steps: [
-      { id: "stapX", title: "Vreemd" },
+      { id: "step_new", title: "" },
+      { title: "Zonder id" },
       { id: "stap1", prompt: "", workflow_id: "oud", substeps: [{ id: firstId, prompt: "eigen", answer_format: "" }, { id: "1.9", title: "Nieuw" }] },
     ],
   });
   assert.equal(flow.rules, seed.rules);
-  assert.deepEqual(flow.steps.map((s) => s.id), ["stap1", "stap2", "stap3", "stap4"]);
-  assert.equal(flow.steps[0].prompt, seed.steps[0].prompt);
-  assert.equal(flow.steps[0].substeps[0].prompt, "eigen");
-  assert.equal(flow.steps[0].substeps[0].answer_format, seed.steps[0].substeps[0].answer_format);
-  assert.deepEqual(flow.steps[0].substeps[1], { id: "1.9", title: "Nieuw", description: "", prompt: "", answer_format: "" });
-  assert.ok(!("webhook_token" in flow) && !("workflow_id" in flow.steps[0]));
+  assert.deepEqual(flow.steps.map((s) => [s.id, s.nr]), [["step_new", 1], ["stap1", 2]]);
+  assert.deepEqual(flow.steps[0], { id: "step_new", nr: 1, title: "Stap 1", description: "", prompt: "", doc_tags: [], document_ids: undefined, substeps: [] });
+  assert.equal(flow.steps[1].prompt, seed.steps[0].prompt);
+  assert.equal(flow.steps[1].substeps[0].prompt, "eigen");
+  assert.equal(flow.steps[1].substeps[0].answer_format, seed.steps[0].substeps[0].answer_format);
+  assert.deepEqual(flow.steps[1].substeps[1], { id: "1.9", title: "Nieuw", description: "", prompt: "", answer_format: "", document_ids: undefined });
+  // A substep keeps its own choice of documents, as far as the step still has them.
+  const chosen = normalizeBeleidskompasFlow({ steps: [{ id: "stap1", document_ids: [1, 2], substeps: [{ id: "a", document_ids: ["2", "9"] }, { id: "b" }] }] }).steps[0].substeps;
+  assert.deepEqual(chosen.map((s) => s.document_ids), [["2"], undefined]);
+  assert.ok(!("webhook_token" in flow) && !("workflow_id" in flow.steps[1]));
 });

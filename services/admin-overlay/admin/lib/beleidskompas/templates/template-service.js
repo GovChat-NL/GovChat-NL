@@ -23,10 +23,15 @@ function createTemplateService({ pool, templates, documents }) {
     if (!version) throw new HttpError(404, "Exporteren mislukt: versie niet gevonden. Kies een versie in het templatemenu en probeer het opnieuw.");
     const flow = version.snapshot;
     const files = await Promise.all(documentIdsOf(flow).map(async (documentId) => {
-      const { content, ...document } = await documents.getDocument(documentId);
+      // A deleted document is left out, and so are its ids in the steps.
+      const found = await documents.getDocument(documentId).catch((err) => (err.status === 404 ? null : Promise.reject(err)));
+      if (!found) return null;
+      const { content, ...document } = found;
       return { ...document, content_base64: content.toString("base64") };
     }));
-    return { name: template.name, flow, documents: files };
+    const kept = new Set(files.filter(Boolean).map((file) => file.id));
+    const steps = (flow.steps || []).map((s) => (s.document_ids ? { ...s, document_ids: s.document_ids.filter((id) => kept.has(String(id))) } : s));
+    return { name: template.name, flow: { ...flow, steps }, documents: files.filter(Boolean) };
   }
 
   /** Stores the documents of an export and a new template that points to
@@ -37,8 +42,10 @@ function createTemplateService({ pool, templates, documents }) {
       const storedIds = new Map();
       for (const file of files) storedIds.set(String(file.id), (await documents.uploadDocument(file, db)).id);
       const snapshot = structuredClone(flow);
+      const stored = (ids) => ids.map((documentId) => storedIds.get(String(documentId)) || String(documentId));
       for (const step of snapshot.steps || []) {
-        step.document_ids = (step.document_ids || []).map((documentId) => storedIds.get(String(documentId)) || String(documentId));
+        step.document_ids = stored(step.document_ids || []);
+        for (const substep of step.substeps || []) if (substep.document_ids) substep.document_ids = stored(substep.document_ids);
       }
       return templates.insertTemplate(db, name, snapshot);
     });

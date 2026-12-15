@@ -93,20 +93,22 @@ function createCaseRepository(query) {
 
   /** Appends a turn to the conversation of the case: what the user typed
    *  (role "user") or what a step answered (role "assistant", with the step
-   *  in `stepId`). `askedFrom` is the substep the user was in. Creates the
+   *  in `stepId`). `askedFrom` is the substep the user was in.
+   *  `newInformation` are the substeps the user gave new information about
+   *  in this turn. Creates the
    *  case when needed: a conversation in LibreChat's own chat starts with a
    *  question, not with a case text. */
-  async function addTurn({ caseId, userId, role, stepId, askedFrom, text }) {
+  async function addTurn({ caseId, userId, role, stepId, askedFrom, newInformation, text }) {
     const content = requireText(text, "turn text");
     const who = requireText(role, "role");
     if (who !== "user" && who !== "assistant") throw new HttpError(400, 'role must be "user" or "assistant"');
     const { id } = await ensureCase({ id: caseId, userId });
     const { rows } = await withOneRetry(() =>
       query(
-        `INSERT INTO conversation_turns (case_id, seq, role, step_id, asked_from, text)
-         SELECT $1, COALESCE(MAX(seq), 0) + 1, $2, $3, $4, $5 FROM conversation_turns WHERE case_id = $1
+        `INSERT INTO conversation_turns (case_id, seq, role, step_id, asked_from, text, new_information)
+         SELECT $1, COALESCE(MAX(seq), 0) + 1, $2, $3, $4, $5, $6 FROM conversation_turns WHERE case_id = $1
          RETURNING seq`,
-        [id, who, String(stepId || "").trim() || null, String(askedFrom || "").trim() || null, content],
+        [id, who, String(stepId || "").trim() || null, String(askedFrom || "").trim() || null, content, Array.isArray(newInformation) ? newInformation.map(String) : []],
       ),
     );
     await touch(id);
@@ -128,8 +130,10 @@ function createCaseRepository(query) {
     const [texts, reports, turns, documents] = await Promise.all([
       query("SELECT version, text, created_at FROM case_texts WHERE case_id = $1 ORDER BY version DESC LIMIT 1", [row.id]),
       query(
-        `SELECT DISTINCT ON (substep_id) substep_id, version, text, retrieval_trace, created_at
-         FROM reports WHERE case_id = $1 ORDER BY substep_id, version DESC`,
+        // A report is behind when the user gave new information about its substep after it was written.
+        `SELECT DISTINCT ON (substep_id) substep_id, version, text, retrieval_trace, created_at,
+                EXISTS (SELECT 1 FROM conversation_turns t WHERE t.case_id = r.case_id AND r.substep_id = ANY(t.new_information) AND t.created_at > r.created_at) AS behind
+         FROM reports r WHERE case_id = $1 ORDER BY substep_id, version DESC`,
         [row.id],
       ),
       query(
@@ -148,6 +152,7 @@ function createCaseRepository(query) {
         text: r.text,
         retrieval_trace: r.retrieval_trace || null,
         created_at: r.created_at,
+        behind: Boolean(r.behind),
       };
     }
     return {

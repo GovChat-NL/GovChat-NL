@@ -9,8 +9,8 @@ import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
 import { addCaseDocument, composePrompt, fetchCaseState, removeCaseDocument, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
 import { formatTime } from "../format/dates.js";
-import { emailIn } from "../format/email.js";
 import { formatRichText } from "../format/rich-text.js";
+import { openSourceDocument } from "../popups.js";
 
 /** A rating per answer, sent anonymously (no user or case id) to the
  *  admin overlay, where administrators can see it. A comment is optional
@@ -41,8 +41,7 @@ function reasonOf(err) {
   return String(err?.message || err).replace(/\.+$/, "");
 }
 
-// The failure texts of the orchestrator (MESSAGES in agents/beleidskompas/orchestrator.js) go to the notice, not the chat.
-const FAILED_ANSWER = /^(Beleidskompas kon niet bepalen|Beleidskompas kan zijn opslag niet|De opslag van Beleidskompas gaf een fout|Beleidskompas kon dit bericht niet beantwoorden)/;
+const CLOSE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>';
 
 const CHART_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>';
@@ -58,13 +57,13 @@ const HELP_ICON =
 /** `stepLabel(agent)` names the step that answered a message in the
  *  conversation ("Stap 3 · Instrumentkeuze"), shown next to the author so
  *  the user sees which step answered, also when it is another step than
- *  the one they are in. */
-function messageHTML(m, idx, stepLabel) {
+ *  the one they are in. With `caseHint`, the word "casus" in a start
+ *  message is a button with that text in its card. */
+function messageHTML(m, idx, stepLabel, caseHint) {
   const isUser = m.role === "user";
   const label = !isUser && m.agent ? stepLabel(m.agent) : "";
   // A referral is a card that asks the user something, not an answer.
   const isReferral = m.agent === REFERRAL_AGENT;
-  const referralEmail = isReferral ? emailIn(m.text) : "";
   return `
     <div class="gc-bk-msg-row ${isUser ? "is-user" : "is-assistant"}${isReferral ? " is-help" : ""}">
       <div class="gc-bk-msg-col">
@@ -79,9 +78,10 @@ function messageHTML(m, idx, stepLabel) {
           <div class="gc-bk-msg-text">${
             m.pending && !m.text
               ? '<span class="gc-bk-typing-dots"><span></span><span></span><span></span></span>'
+              : m.notice && caseHint
+              ? formatRichText(m.text).replace(" casus", () => ` <button type="button" class="gc-bk-term" data-open-help>casus<span class="gc-bk-ref-card">${escapeHTML(caseHint)}<span class="gc-bk-ref-card-source">Klik voor meer uitleg.</span></span></button>`)
               : formatRichText(m.text)
           }</div>
-          ${referralEmail ? `<button type="button" class="gc-bk-help-copy" data-copy="${escapeAttr(referralEmail)}">E-mailadres kopiëren</button>` : ""}
           ${!isUser && !m.pending && !m.notice && m.text && !isReferral ? feedbackHTML(m, idx) : ""}
         </div>
         <div class="gc-bk-msg-time">${escapeHTML(formatTime(m.ts))}</div>
@@ -94,7 +94,7 @@ function messageHTML(m, idx, stepLabel) {
  *  has it; the chat calls it after every answer.
  *  `versionId` is the template version the page runs on; it goes along
  *  with feedback. */
-export function setupChat(store, { refreshState, versionId }) {
+export function setupChat(store, { refreshState, openHelp, caseHint, versionId, failureMarker, warningMarker, failureNoRetry }) {
   const { state } = store;
   const chatLogEl = requireElement("gc-bk-chat-log");
   const chatInputEl = requireElement("gc-bk-chat-input");
@@ -112,18 +112,29 @@ export function setupChat(store, { refreshState, versionId }) {
   let documentsTimer = null;
   let attachPanelOpen = false;
   const failedEl = requireElement("gc-bk-send-failed");
-  const failedTextEl = requireElement("gc-bk-send-failed-text");
-  // The request that got no answer, for the retry button; null when the
-  // last request was answered.
-  let failed = null;
+  // The notices above the text field, newest last: a request that got no
+  // answer (with a retry button) or an error of the page (only a `text`).
+  let notices = [];
 
-  /** Shows above the text field why a request got no answer; null hides it. */
+  function noticeText(n) {
+    if (n.text) return n.text;
+    const what = n.message ? "Je bericht is niet beantwoord" : `Deelstap ${n.substep.label} is niet uitgewerkt`;
+    return `${what}: ${n.reason}.`;
+  }
+
+  function renderNotices(next) {
+    notices = next;
+    failedEl.hidden = !notices.length;
+    failedEl.innerHTML = notices
+      .map((n, i) => `<div class="gc-bk-step-stale gc-bk-note"><span>${escapeHTML(noticeText(n))}</span>${n.text || n.noRetry ? "" : `<button class="gc-bk-feedback-send" type="button" data-retry="${i}">Opnieuw proberen</button>`}<button class="gc-bk-head-btn" type="button" data-close="${i}" title="Sluiten" aria-label="Melding sluiten">${CLOSE_ICON}</button></div>`)
+      .join("");
+  }
+
+  /** Adds a notice above the text field, at most 2 and the same text once;
+   *  null clears them all. */
   function showFailure(next) {
-    failed = next;
-    failedEl.hidden = !failed;
-    if (!failed) return;
-    const what = failed.message ? "Je bericht is niet beantwoord" : `Deelstap ${failed.substep.label} is niet uitgewerkt`;
-    failedTextEl.textContent = `${what}: ${failed.reason}.`;
+    if (!next) return renderNotices([]);
+    renderNotices([...notices.filter((n) => noticeText(n) !== noticeText(next)), next].slice(-2));
   }
 
   function stepLabel(stepId) {
@@ -141,9 +152,15 @@ export function setupChat(store, { refreshState, versionId }) {
     documentsListEl.innerHTML = documents
       .map((d) => {
         const status = d.index_status === "ready" || d.index_status === "failed" ? d.index_status : "busy";
-        return `<div class="gc-bk-attach-row" title="${escapeAttr(d.index_error || d.filename)}"><span class="gc-bk-attach-dot is-${status}"></span><span class="gc-bk-citation-file">${escapeHTML(d.filename)}</span><button type="button" class="gc-bk-head-btn" data-remove-document="${escapeAttr(d.id)}" title="Verwijderen" aria-label="${escapeAttr(d.filename)} verwijderen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></div>`;
+        const nameHTML = `<span class="gc-bk-citation-file">${escapeHTML(d.filename)}</span>`;
+        // The document viewer shows a PDF, so only a PDF opens from here.
+        const fileHTML = /\.pdf$/i.test(d.filename) ? `<button type="button" class="gc-bk-citation-btn" data-open-document="${escapeAttr(d.id)}">${nameHTML}</button>` : nameHTML;
+        return `<div class="gc-bk-attach-row" title="${escapeAttr(d.index_error || d.filename)}"><span class="gc-bk-attach-dot is-${status}"></span>${fileHTML}<button type="button" class="gc-bk-head-btn" data-remove-document="${escapeAttr(d.id)}" title="Verwijderen" aria-label="${escapeAttr(d.filename)} verwijderen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></div>`;
       })
       .join("");
+    // A chat exists from its first message; a document can be added after that.
+    attachBtn.disabled = !state.conversationId;
+    attachBtn.title = state.conversationId ? "Document toevoegen" : "Beschrijf eerst je casus. Daarna kun je documenten toevoegen.";
     attachCountEl.hidden = !documents.length;
     attachCountEl.textContent = String(documents.length);
     attachBtn.setAttribute(
@@ -171,9 +188,11 @@ export function setupChat(store, { refreshState, versionId }) {
    *  from its first message, so a document can be added after that. */
   async function addDocuments(files) {
     if (!state.conversationId) {
-      store.addMessage("assistant", "Beschrijf eerst je casus. Daarna kun je documenten toevoegen.", { notice: true });
+      showFailure({ text: "Beschrijf eerst je casus. Daarna kun je documenten toevoegen.", session: state.session });
       return;
     }
+    const session = state.session;
+    const errors = [];
     let added = false;
     for (const file of files) {
       try {
@@ -181,15 +200,17 @@ export function setupChat(store, { refreshState, versionId }) {
         await addCaseDocument(state.conversationId, file);
         added = true;
       } catch (err) {
-        store.addMessage("assistant", `Het document "${file.name}" is niet toegevoegd: ${reasonOf(err)}.`, { notice: true });
+        errors.push(`Het document "${file.name}" is niet toegevoegd: ${reasonOf(err)}.`);
       }
     }
+    if (errors.length && state.session === session) errors.forEach((text) => showFailure({ text, session }));
+    else if (!errors.length) renderNotices(notices.filter((n) => !n.text || n.session !== session));
     if (added) attachPanelOpen = true;
     loadDocuments();
   }
 
   function renderChat() {
-    chatLogEl.innerHTML = state.messages.map((m, idx) => messageHTML(m, idx, stepLabel)).join("");
+    chatLogEl.innerHTML = state.messages.map((m, idx) => messageHTML(m, idx, stepLabel, caseHint)).join("");
     chatLogEl.scrollTop = chatLogEl.scrollHeight;
   }
 
@@ -221,8 +242,13 @@ export function setupChat(store, { refreshState, versionId }) {
     });
 
     if (!result.text) throw new Error("Beleidskompas gaf geen antwoord terug");
-    if (FAILED_ANSWER.test(result.text)) throw new Error(result.text);
-    return result;
+    // The orchestrator ends the text of a failure with this line and the code of the failure: it goes to the notice, not the chat.
+    const at = failureMarker ? result.text.lastIndexOf(failureMarker) : -1;
+    if (at !== -1) throw Object.assign(new Error(result.text.slice(0, at).trim()), { code: result.text.slice(at + failureMarker.length).trim() });
+    // A warning comes after the answer: the answer goes to the chat, the warning to the notice.
+    const warnAt = warningMarker ? result.text.lastIndexOf(warningMarker) : -1;
+    if (warnAt === -1) return result;
+    return { ...result, text: result.text.slice(0, warnAt).trim(), warning: result.text.slice(warnAt + warningMarker.length).replace(/^\S*/, "").trim() };
   }
 
   /** The text field invites the user to describe the case at the start,
@@ -232,9 +258,9 @@ export function setupChat(store, { refreshState, versionId }) {
     chatInputEl.placeholder = store.caseStarted()
       ? `Stel een vraag of reageer op deelstap ${store.activeSubstep().label}`
       : "Beschrijf je casus";
-    if (failed && failed.session !== state.session) showFailure(null);
+    if (notices.some((n) => n.session !== state.session)) showFailure(null);
+    // While a request is under way the user can type on, and send after it.
     sendBtn.disabled = Boolean(state.asking);
-    chatInputEl.disabled = Boolean(state.asking);
   }
 
   /** Sends a request about `substep` to Beleidskompas.
@@ -274,6 +300,7 @@ export function setupChat(store, { refreshState, versionId }) {
         store.changed("conversation");
         return;
       }
+      if (result.warning) showFailure({ text: result.warning, session });
       const conversationIdBefore = state.conversationId;
       if (result.conversationId) store.setConversationId(result.conversationId);
       if (result.messageId) store.setLastMessageId(result.messageId);
@@ -283,12 +310,12 @@ export function setupChat(store, { refreshState, versionId }) {
       const answer = String(result.text || "").trim();
       if (pendingMessage) store.updateMessage(pendingMessage, { pending: false, text: answer });
       // When the store cannot be read, only the cards are behind, so that
-      // is a message of its own and not an error in place of the answer.
+      // is a notice of its own and not an error in place of the answer.
       let stored = [];
       try {
         stored = await refreshState(state.conversationId);
       } catch (err) {
-        store.addMessage("assistant", `De kaarten zijn niet bijgewerkt: ${reasonOf(err)}. Open de casus opnieuw om ze bij te werken.`, { notice: true });
+        if (stillOpen()) showFailure({ text: `De kaarten zijn niet bijgewerkt: ${reasonOf(err)}. Open de casus opnieuw om ze bij te werken.`, session });
       }
       // Only text comes back with the answer. Which step gave it, the store
       // knows.
@@ -306,9 +333,10 @@ export function setupChat(store, { refreshState, versionId }) {
       // No answer came, so a typed message leaves the chat and returns to
       // the text field; the notice above the field says why.
       store.removeMessages(userMessage, pendingMessage);
-      if (message) chatInputEl.value = message;
+      // What the user typed in the meantime stays; the notice can send the message again.
+      if (message && !chatInputEl.value.trim()) chatInputEl.value = message;
       autoGrowInput();
-      showFailure({ substep, message, reason: reasonOf(err), session });
+      showFailure({ substep, message, reason: reasonOf(err), session, noRetry: failureNoRetry.includes(err.code) });
     } finally {
       if (stillOpen()) {
         store.setAsking("");
@@ -336,10 +364,15 @@ export function setupChat(store, { refreshState, versionId }) {
     store.startNewSession();
     noteEl.hidden = false;
   });
-  requireElement("gc-bk-send-retry").addEventListener("click", () => {
-    if (!failed.message) return ask(failed.substep, "");
-    if (!chatInputEl.value.trim()) chatInputEl.value = failed.message;
-    sendUserMessage();
+  failedEl.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    const n = btn && notices[Number(btn.dataset.close ?? btn.dataset.retry)];
+    if (!n) return;
+    if (btn.dataset.close) return renderNotices(notices.filter((x) => x !== n));
+    // The message that failed is sent again; what the user typed since stays in the field.
+    if (chatInputEl.value.trim() === n.message) chatInputEl.value = "";
+    autoGrowInput();
+    ask(n.substep, n.message || "");
   });
   sendBtn.addEventListener("click", sendUserMessage);
   attachBtn.addEventListener("click", (e) => {
@@ -381,15 +414,8 @@ export function setupChat(store, { refreshState, versionId }) {
     }
   });
   chatLogEl.addEventListener("click", (e) => {
-    const copy = e.target.closest("[data-copy]");
-    if (copy) {
-      // The button says for a moment that the address is copied.
-      navigator.clipboard.writeText(copy.getAttribute("data-copy")).then(
-        () => { copy.textContent = "Gekopieerd ✓"; },
-        () => { copy.textContent = "Kopiëren mislukt"; },
-      ).finally(() => setTimeout(() => { copy.textContent = "E-mailadres kopiëren"; }, 2000));
-      return;
-    }
+    // The word "casus" in a start message opens the manual.
+    if (e.target.closest("[data-open-help]")) return openHelp();
     const feedbackRow = e.target.closest("[data-feedback-for]");
     if (!feedbackRow) return;
     const message = state.messages[Number(feedbackRow.getAttribute("data-feedback-for"))];
@@ -402,6 +428,9 @@ export function setupChat(store, { refreshState, versionId }) {
   });
 
   documentsEl.addEventListener("click", async (e) => {
+    const open = e.target.closest("[data-open-document]");
+    const opened = open && documents.find((d) => String(d.id) === open.getAttribute("data-open-document"));
+    if (opened) return openSourceDocument({ id: opened.id, filename: opened.filename, passages: [] }, state.conversationId);
     const remove = e.target.closest("[data-remove-document]");
     if (!remove) return;
     await removeCaseDocument(state.conversationId, remove.getAttribute("data-remove-document")).catch(() => {});
@@ -414,5 +443,9 @@ export function setupChat(store, { refreshState, versionId }) {
 
   /** The buttons in step-card.js call this to ask for the report of a
    *  substep. */
-  return { requestReport: (substep) => ask(substep, "") };
+  return {
+    requestReport: (substep) => ask(substep, ""),
+    // Shows an error of another panel in the notice above the text field.
+    showError: (text) => showFailure({ text, session: state.session }),
+  };
 }

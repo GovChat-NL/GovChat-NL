@@ -31,7 +31,7 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
     "Template-instellingen",
     field("Titel", bound(flow, "title", { onInput: markDirty }), "Getoond boven de Beleidskompas-pagina."),
     field("Disclaimer", bound(flow, "disclaimer", { multiline: true, onInput: markDirty })),
-    field("E-mailadres kennisteam", bound(flow, "specialist_email", { onInput: markDirty }), "Waar de assistent in de chat naar verwijst als een gebruiker hulp nodig heeft. Leeg laten betekent het standaardadres."),
+    field("Contactgegevens kennisteam", bound(flow, "specialist_contact", { multiline: true, rows: 4, onInput: markDirty }), "Hoe een gebruiker het kennisteam bereikt, bijvoorbeeld e-mailadres, telefoonnummer en kamer. De assistent toont deze tekst in de chat als een gebruiker hulp nodig heeft. Leeg laten betekent het standaardadres."),
   );
 
   const versionsCard = card(

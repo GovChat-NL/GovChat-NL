@@ -27,6 +27,8 @@
 
 const {
   TITLE_REQUEST_MARKER,
+  FAILURE_MARKER,
+  WARNING_MARKER,
   extractSuppliedToken,
   parsePageMessage,
   isTitleRequest,
@@ -47,21 +49,26 @@ const { stepFromTemplate } = require('./template');
 const MESSAGES = {
   // The page asked for a report of a substep that does not exist.
   unknown_step:
-    'Beleidskompas kon niet bepalen voor welke stap dit bericht is en heeft het daarom niet beantwoord. ' +
-    'Stel je vraag opnieuw vanaf de Beleidskompas-pagina, met een stap gekozen.',
+    'Beleidskompas weet niet bij welke deelstap dit bericht hoort en heeft het daarom niet beantwoord. ' +
+    'Kies een stap op de Beleidskompas-pagina en stel je vraag opnieuw.',
   // The store is not set up, or the request names no conversation or user.
-  store_missing: 'Beleidskompas kan zijn opslag niet gebruiken en heeft dit bericht daarom niet beantwoord. Meld dit bij de beheerder.',
+  store_missing: 'Beleidskompas kan zijn opslag niet gebruiken. Meld dit bij de beheerder.',
   // The store or the template could not be read, or the message of the user
   // could not be stored.
-  store_failed: 'De opslag van Beleidskompas gaf een fout. Dit bericht is daarom niet beantwoord; probeer het later opnieuw.',
+  store_failed: 'Beleidskompas kon zijn gegevens niet ophalen of opslaan. Probeer het zo opnieuw.',
   // Goes in front of an answer that could not be stored.
-  store_warning: 'Let op: de opslag van Beleidskompas gaf een fout. Dit antwoord is mogelijk niet bewaard.',
+  store_warning: 'Let op: dit antwoord is mogelijk niet bewaard en ontbreekt dan als je de casus later opent.',
   // The orchestrator failed or said nothing.
-  no_answer: 'Beleidskompas kon dit bericht niet beantwoorden. Probeer het later opnieuw.',
-  // The referral to the kennisteam. {{email}} is the address from the
-  // template, {{topic}} what the user needs help with (" bij …", or nothing).
-  referral: 'Wil je hulp{{topic}}? Dan kun je altijd contact opnemen met het kennisteam: {{email}}',
+  no_answer: 'Beleidskompas gaf geen antwoord. Probeer het zo opnieuw.',
+  // The referral to the kennisteam. {{contact}} is how to reach it, as the
+  // admin wrote it in the template (an address, a phone number, a room),
+  // {{topic}} what the user needs help with (" bij …", or nothing).
+  referral: 'Wil je hulp{{topic}}? Neem dan contact op met het kennisteam:\n{{contact}}',
 };
+
+// The failures a retry cannot help with: the page shows these without its
+// retry button (it gets the list through steps.json).
+const NO_RETRY = ['store_missing', 'unknown_step'];
 
 // The tool with which the orchestrator refers the user to the kennisteam.
 // The model passes what the user needs help with, in a few words.
@@ -69,10 +76,19 @@ const MESSAGES = {
 // which is how the page knows the turn (REFERRAL_AGENT in panels/chat.js).
 const REFERRAL_TOOL = 'kennisteam';
 
-/** The result when a message is not answered: `text` is what the chat
- *  shows, `error` says what went wrong for whoever reads the execution.
- *  `base` is what the result carries along. */
-function failure(base, error, text) {
+// The tool with which the orchestrator says that the message of the user
+// holds new information about the case. The model passes the numbers of
+// the worked-out substeps whose report that information changes. They are
+// stored with the answer, and the page asks the user to work those
+// substeps out again before going on.
+const NEW_INFORMATION_TOOL = 'nieuwe_informatie';
+
+/** The result when a message is not answered: `text` is what the page
+ *  shows in its notice, `error` says what went wrong for whoever reads the execution.
+ *  `base` is what the result carries along. `code` is the key of the text
+ *  in MESSAGES; it goes behind the marker, so the page knows which failure it is. */
+function failure(base, error, code) {
+  const text = code && `${MESSAGES[code]}\n\n${FAILURE_MARKER}${code}`;
   return { step_id: null, ...base, ok: false, error, text, answer: text };
 }
 
@@ -146,8 +162,8 @@ function prepareRequest({ body, headers, env, now }) {
   }
 
   const storeConfigured = Boolean(String((env && env.BELEIDSKOMPAS_STORE_URL) || '').trim() && String((env && env.BELEIDSKOMPAS_STORE_TOKEN) || '').trim());
-  if (!storeConfigured) return refuse('Store not configured', MESSAGES.store_missing);
-  if (!case_id || !user_id) return refuse('No conversation or user from the bridge', MESSAGES.store_missing);
+  if (!storeConfigured) return refuse('Store not configured', 'store_missing');
+  if (!case_id || !user_id) return refuse('No conversation or user from the bridge', 'store_missing');
 
   const parts = parsePageMessage(text);
   return {
@@ -174,8 +190,8 @@ function prepareRequest({ body, headers, env, now }) {
  *  builds on what came before.
  *
  *  From the template: the instruction of the orchestrator (`system_prompt`),
- *  the referral to the kennisteam with its address filled in (`referral`,
- *  empty when the template has no address: then there is no referral),
+ *  the referral to the kennisteam with how to reach it filled in (`referral`,
+ *  empty when the template does not say how: then there is no referral),
  *  the model, and per step what its agent needs (`step_templates`, as JSON
  *  text, because an input of a workflow is text). Only the steps in
  *  `stepIds` count, the steps that have an agent.
@@ -187,10 +203,10 @@ function prepareRequest({ body, headers, env, now }) {
 function buildContext({ request, state, live, stepIds }) {
   const flow = live && live.flow;
   const templateError = nodeError(live) || (flow && Array.isArray(flow.steps) ? null : 'No template in the answer of the admin');
-  if (templateError) return failure(request, `template: ${templateError}`, MESSAGES.store_failed);
+  if (templateError) return failure(request, `template: ${templateError}`, 'store_failed');
 
   const stateError = nodeError(state) || (state && state.reports !== null && typeof state.reports === 'object' ? null : 'No state in the answer of the store');
-  if (stateError) return failure(request, `state: ${stateError}`, MESSAGES.store_failed);
+  if (stateError) return failure(request, `state: ${stateError}`, 'store_failed');
 
   const steps = flow.steps
     .filter((step) => step && Array.isArray(step.substeps) && stepIds.includes(step.id))
@@ -200,7 +216,7 @@ function buildContext({ request, state, live, stepIds }) {
   const substep_id = order.includes(request.substep_id) ? request.substep_id : '';
   // The models read the number a person sees, not the id.
   const label = substep_id ? substeps.find((substep) => substep.id === substep_id).label : '';
-  if (request.kind === 'report' && !substep_id) return failure(request, 'No substep recognised in the request', MESSAGES.unknown_step);
+  if (request.kind === 'report' && !substep_id) return failure(request, 'No substep recognised in the request', 'unknown_step');
 
   const model = String((live.settings && live.settings.default_model) || '').trim() || 'govchat-default';
   const step_templates = {};
@@ -259,7 +275,9 @@ function buildContext({ request, state, live, stepIds }) {
     conversation,
     prompt,
     system_prompt: buildOrchestratorPrompt(steps, flow.orchestrator_prompt),
-    referral: String(flow.specialist_email || '').trim() && MESSAGES.referral.replace('{{email}}', String(flow.specialist_email).trim()),
+    referral: String(flow.specialist_contact || '').trim() && MESSAGES.referral.replace('{{contact}}', String(flow.specialist_contact).trim()),
+    // The id of every substep by the number a person sees, which is what the models write.
+    substep_ids: Object.fromEntries(substeps.map((substep) => [substep.label, substep.id])),
     model,
     step_templates,
   };
@@ -268,7 +286,7 @@ function buildContext({ request, state, live, stepIds }) {
 /** The result when the message the user typed could not be stored. `saved`
  *  is what the store answered. */
 function userTurnFailure({ saved }) {
-  return failure({}, `user_turn: ${nodeError(saved)}`, MESSAGES.store_failed);
+  return failure({}, `user_turn: ${nodeError(saved)}`, 'store_failed');
 }
 
 /** The title LibreChat asked for, from what the model replied. Never fails:
@@ -299,9 +317,16 @@ function buildAnswer({ context, agent, now }) {
 
   // The topic is the one text the model passed to the tool, whatever n8n
   // named it. It goes inside a sentence, so it ends without a full stop.
+  const passedTo = (tool) => String((tool && (typeof tool.input === 'string' ? tool.input : Object.values(tool.input || {}).find((value) => typeof value === 'string'))) || '');
   const referred = tools.find((t) => t.tool === REFERRAL_TOOL);
-  const passed = referred && (typeof referred.input === 'string' ? referred.input : Object.values(referred.input || {}).find((value) => typeof value === 'string'));
-  const topic = String(passed || '').trim().replace(/[.?!]+$/, '');
+  const topic = passedTo(referred).trim().replace(/[.?!]+$/, '');
+
+  // The substeps the user gave new information about, from the numbers the
+  // model passed to the tool. Only a typed message can hold new information,
+  // and a substep that was worked out in this same turn has it in its report.
+  const numbers = context.kind === 'message' ? passedTo(tools.find((t) => t.tool === NEW_INFORMATION_TOOL)).match(/\d+\.\d+/g) || [] : [];
+  const workedOut = tools.filter((t) => /^uitwerk/i.test(String((t.input && t.input.assignment) || '').trim())).map((t) => String(t.input.substep_label || '').trim());
+  const new_information = [...new Set(numbers.filter((number) => !workedOut.includes(number)).map((number) => context.substep_ids[number]).filter(Boolean))];
 
   const base = {
     case_id: context.case_id,
@@ -311,23 +336,26 @@ function buildAnswer({ context, agent, now }) {
     asked_from: context.substep_id || null,
     tools,
     referral: referred ? context.referral.replace('{{topic}}', topic ? ` bij ${topic}` : '') : '',
+    new_information,
     duration_ms: now - context.started_at,
   };
-  if (!text) return failure(base, error || 'The orchestrator returned no text', MESSAGES.no_answer);
+  if (!text) return failure(base, error || 'The orchestrator returned no text', 'no_answer');
   return { ...base, ok: true, text, answer: text };
 }
 
 /** The answer as it goes back, after the turn of the orchestrator was
- *  written to the store: with a warning in front when that failed. */
+ *  written to the store: with a warning after it when that failed. */
 function finishAnswer({ answer, saveError }) {
   if (!saveError) return answer;
-  const text = `${MESSAGES.store_warning}\n\n${answer.text}`;
+  const text = `${answer.text}\n\n${WARNING_MARKER}store_warning\n\n${MESSAGES.store_warning}`;
   return { ...answer, text, answer: text, store_error: `assistant_turn: ${saveError}` };
 }
 
 module.exports = {
   MESSAGES,
+  NO_RETRY,
   REFERRAL_TOOL,
+  NEW_INFORMATION_TOOL,
   failure,
   TITLE_SYSTEM_PROMPT,
   MAX_TURNS,

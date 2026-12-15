@@ -394,36 +394,56 @@ function stepAgentWorkflowName(step) {
   return `Beleidskompas - Agent stap ${step.nr}`;
 }
 
-const SEARCH_TOOL_NAME = 'Zoeken in documenten';
+/**
+ * The tools an agent of a step can have, by the name a step uses for the
+ * tool in `tools` (see steps/).
+ *
+ * A tool calls an address of the admin. The file of a tool in tools/ has:
+ * - `name`: the name of the tool in n8n, which the model sees
+ * - `description`: what the model reads to know what the tool is for
+ * - `address`: the address the tool calls, after /api/beleidskompas
+ * - `body`: a function that returns the fields the tool sends, each with the
+ *   n8n expression for its value. The function gets the `step` of the agent,
+ *   and `substepId` and `caseId`: the expressions for the substep and the
+ *   case the agent works on.
+ */
+const TOOLS = {
+  document_search: require('./tools/document-search'),
+  instrument_score: require('./tools/instrument-score'),
+};
 
-/** The tool with which the agent of a step searches the documents the
- *  admin linked to that step and the documents the user added in the chat.
- *  The step is filled in here and the case by the workflow, so an agent can
- *  only search the documents of its own step and of the chat it works for.
- *  The model writes the question. */
-function documentSearchToolNode(step, position) {
-  return adminNode(SEARCH_TOOL_NAME, position, {
+// Every agent of a step can search the documents of its step. The other
+// tools of a step are the ones the step lists in `tools`.
+const TOOLS_OF_EVERY_STEP = ['document_search'];
+
+/** The node of one tool of the agent of `step`. `toolName` is the name of
+ *  the tool in TOOLS. */
+function toolNode(toolName, step, position) {
+  const tool = TOOLS[toolName];
+  if (!tool) throw new Error(`Step "${step.id}" lists the tool "${toolName}", which is not in TOOLS`);
+
+  return adminNode(tool.name, position, {
     method: 'POST',
-    address: `${ADMIN_ADDRESS}/search`,
-    body: {
-      step_id: JSON.stringify(step.id),
-      case_id: `${outputOf('Opdracht opbouwen')}.case_id`,
-      question: "$fromAI('zoekvraag', 'Waar je naar zoekt, als vraag of als een paar trefwoorden', 'string')",
-    },
-    toolDescription: [
-      'Zoekt in de documenten die de beheerder aan deze stap heeft gekoppeld en in de documenten die de gebruiker in dit gesprek heeft toegevoegd.',
-      'Geeft de passages terug die het best bij de zoekvraag passen, de beste eerst, elk met een id, het document, het kopje en de pagina.',
-      'Zoek voordat je een deelstap uitwerkt, en bij een vraag waarop het antwoord in de documenten kan staan.',
-      'Zoek opnieuw met een andere zoekvraag als je over meer dan één onderwerp iets nodig hebt.',
-      'Is document_count 0, dan zijn er geen documenten om in te zoeken.',
-      'Staat er in de passages niets over wat je zoekt, zeg dan dat de documenten er niets over zeggen.',
-    ].join(' '),
+    address: `${ADMIN_ADDRESS}${tool.address}`,
+    body: tool.body({
+      step,
+      substepId: `${outputOf('Opdracht opbouwen')}.substep_id`,
+      caseId: `${outputOf('Opdracht opbouwen')}.case_id`,
+    }),
+    toolDescription: tool.description,
   });
+}
+
+/** The nodes of the tools of a step, one below the other on the canvas. */
+function stepToolNodes(step) {
+  const toolNames = [...TOOLS_OF_EVERY_STEP, ...(step.tools || [])];
+  return toolNames.map((toolName, index) => toolNode(toolName, step, at(4, 1 + index)));
 }
 
 function buildStepAgentWorkflow(step) {
   const agentName = `AI Agent Stap ${step.nr}`;
   const modelName = `OpenAI Chat Model (Stap ${step.nr})`;
+  const toolNodes = stepToolNodes(step);
 
   const nodes = [
     triggerNode(at(0, 1), STEP_AGENT_INPUTS),
@@ -439,10 +459,10 @@ function buildStepAgentWorkflow(step) {
     agentNode(agentName, at(3, 0), {
       prompt: expression('$json.user_prompt'),
       systemPrompt: expression('$json.system_prompt'),
-      maxIterations: 8,
+      maxIterations: 12,
     }),
     chatModelNode(modelName, at(3, 1), expression(`${outputOf('Opdracht opbouwen')}.model`)),
-    documentSearchToolNode(step, at(4, 1)),
+    ...toolNodes,
 
     codeNode('Antwoord verwerken', at(5, 0), {
       functions: ['toolCalls', 'nodeError', 'unwrapCodeBlock', 'processReply'],
@@ -479,7 +499,9 @@ function buildStepAgentWorkflow(step) {
   connect(connections, 'Opdracht opbouwen', 'Opdracht opgebouwd?');
   connectIf(connections, 'Opdracht opgebouwd?', { whenTrue: agentName, whenFalse: 'Resultaat voor de orchestrator' });
   attachToAgent(connections, 'ai_languageModel', modelName, agentName);
-  attachToAgent(connections, 'ai_tool', SEARCH_TOOL_NAME, agentName);
+  for (const toolNode of toolNodes) {
+    attachToAgent(connections, 'ai_tool', toolNode.name, agentName);
+  }
   connect(connections, agentName, 'Antwoord verwerken');
   connect(connections, 'Antwoord verwerken', 'Rapport gemaakt?');
   connectIf(connections, 'Rapport gemaakt?', { whenTrue: 'Rapport opslaan', whenFalse: 'Resultaat voor de orchestrator' });
@@ -537,10 +559,26 @@ function referralToolNode(position) {
       'Dat er informatie ontbreekt of dat een bericht kort of onduidelijk is, is geen reden: stel dan een vraag.',
       'Twijfel je, roep de tool dan niet aan.',
       'Geef als invoer in een paar woorden waar de gebruiker hulp bij nodig heeft, zonder hoofdletter en zonder punt, zodat het past in de zin "Wil je hulp bij …?", bijvoorbeeld "het kiezen van een instrument".',
-      'De verwijzing verschijnt na je antwoord vanzelf in de chat, als een eigen bericht met het e-mailadres.',
-      'Noem het kennisteam, de verwijzing en het adres daarom niet in je eigen antwoord: beantwoord daarin alleen het bericht van de gebruiker.',
+      'De verwijzing verschijnt na je antwoord vanzelf in de chat, als een eigen bericht met de contactgegevens.',
+      'Noem het kennisteam, de verwijzing en de contactgegevens daarom niet in je eigen antwoord: beantwoord daarin alleen het bericht van de gebruiker.',
     ].join(' '),
     jsCode: "return 'De verwijzing naar het kennisteam komt na je antwoord in de chat. Noem het kennisteam niet in je antwoord.';",
+  });
+}
+
+/** The tool with which the orchestrator says that the user gave new
+ *  information about the case. The tool does nothing itself: the workflow
+ *  sees that it was called and stores the substeps with the answer. */
+function newInformationToolNode(position) {
+  return makeNode(orchestrator.NEW_INFORMATION_TOOL, '@n8n/n8n-nodes-langchain.toolCode', 1.1, position, {
+    name: orchestrator.NEW_INFORMATION_TOOL,
+    description: [
+      'Meldt dat het bericht van de gebruiker nieuwe informatie over de casus bevat.',
+      'Roep deze tool aan wanneer de gebruiker in dit bericht feiten, keuzes of correcties over de casus geeft die het rapport van een uitgewerkte deelstap veranderen.',
+      'Geef als invoer de nummers van die uitgewerkte deelstappen, bijvoorbeeld "1.1, 1.3". De uitgewerkte deelstappen staan in de bevindingen.',
+      'Beantwoord daarna het bericht van de gebruiker zoals je dat altijd doet.',
+    ].join(' '),
+    jsCode: "return 'Genoteerd. Beantwoord nu het bericht van de gebruiker.';",
   });
 }
 
@@ -574,6 +612,7 @@ function buildOrchestratorWorkflow(steps) {
       constants: {
         REQUEST_META_LABEL: shared.REQUEST_META_LABEL,
         TITLE_REQUEST_MARKER: shared.TITLE_REQUEST_MARKER,
+        FAILURE_MARKER: shared.FAILURE_MARKER,
         MESSAGES: orchestrator.MESSAGES,
       },
       functions: ['extractSuppliedToken', 'parsePageMessage', 'isTitleRequest', 'extractConvoUserText', 'incomingMessage', 'failure', 'prepareRequest'],
@@ -645,6 +684,7 @@ function buildOrchestratorWorkflow(steps) {
     codeNode('Gegevens voor de agents klaarzetten', at(6, 3), {
       constants: {
         MESSAGES: orchestrator.MESSAGES,
+        FAILURE_MARKER: shared.FAILURE_MARKER,
         STEP_IDS: stepIds,
       },
       functions: ['nodeError', 'failure', 'stepFromTemplate', 'stepToolName', 'buildOrchestratorPrompt', 'buildContext'],
@@ -668,7 +708,7 @@ function buildOrchestratorWorkflow(steps) {
 
   nodes.push(
     codeNode('Opslagfout melden', at(11, 1), {
-      constants: { MESSAGES: orchestrator.MESSAGES },
+      constants: { MESSAGES: orchestrator.MESSAGES, FAILURE_MARKER: shared.FAILURE_MARKER },
       functions: ['nodeError', 'failure', 'userTurnFailure'],
       run: 'return [{ json: userTurnFailure({ saved: $json }) }];',
     }),
@@ -704,12 +744,15 @@ function buildOrchestratorWorkflow(steps) {
   nodes.push(referralToolNode(at(toolColumn, 4)));
   attachToAgent(connections, 'ai_tool', orchestrator.REFERRAL_TOOL, agentName);
   toolColumn += 1;
+  nodes.push(newInformationToolNode(at(toolColumn, 4)));
+  attachToAgent(connections, 'ai_tool', orchestrator.NEW_INFORMATION_TOOL, agentName);
+  toolColumn += 1;
 
   // --- After the orchestrator: the answer ---
 
   nodes.push(
     codeNode('Antwoord opbouwen', at(toolColumn, 3), {
-      constants: { MESSAGES: orchestrator.MESSAGES, REFERRAL_TOOL: orchestrator.REFERRAL_TOOL },
+      constants: { MESSAGES: orchestrator.MESSAGES, FAILURE_MARKER: shared.FAILURE_MARKER, REFERRAL_TOOL: orchestrator.REFERRAL_TOOL, NEW_INFORMATION_TOOL: orchestrator.NEW_INFORMATION_TOOL },
       functions: ['toolCalls', 'nodeError', 'failure', 'buildAnswer'],
       run: `return [{ json: buildAnswer({ context: ${context}, agent: $json, now: Date.now() }) }];`,
     }),
@@ -722,7 +765,7 @@ function buildOrchestratorWorkflow(steps) {
       method: 'POST',
       caseId: '$json.case_id',
       casePath: '/turns',
-      body: { user_id: '$json.user_id', role: "'assistant'", step_id: '$json.step_id', asked_from: '$json.asked_from', text: '$json.text' },
+      body: { user_id: '$json.user_id', role: "'assistant'", step_id: '$json.step_id', asked_from: '$json.asked_from', new_information: '$json.new_information', text: '$json.text' },
     }),
   );
 
@@ -739,7 +782,7 @@ function buildOrchestratorWorkflow(steps) {
 
   nodes.push(
     codeNode('Antwoord afronden', at(toolColumn + 5, 2), {
-      constants: { MESSAGES: orchestrator.MESSAGES },
+      constants: { MESSAGES: orchestrator.MESSAGES, WARNING_MARKER: shared.WARNING_MARKER },
       functions: ['nodeError', 'finishAnswer'],
       // $json is what the node before this one returned: the referral that was just stored, or, without a referral, the stored answer.
       run: `return [{ json: finishAnswer({ answer: ${answer}, saveError: nodeError(${outputOf('Antwoord opslaan')}) || nodeError($json) }) }];`,
@@ -793,7 +836,7 @@ function buildAll() {
     });
   }
 
-  files.push({ path: PAGE_STEPS_FILE, data: pageSteps(STEPS) });
+  files.push({ path: PAGE_STEPS_FILE, data: { ...pageSteps(STEPS), failure_marker: shared.FAILURE_MARKER, warning_marker: shared.WARNING_MARKER, failure_no_retry: orchestrator.NO_RETRY } });
   files.push({ path: ADMIN_DEFAULTS_FILE, data: template.DEFAULT_TEMPLATE });
 
   return files;

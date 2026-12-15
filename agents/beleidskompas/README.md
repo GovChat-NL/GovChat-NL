@@ -8,6 +8,7 @@ Hier staat de broncode van de n8n-workflows van Beleidskompas. Er is een orchest
 | `step-agent.js` | De code rond de agent van een stap |
 | `shared.js` | Wat de workflows delen |
 | `steps/` en `prompts/` | De stappen en teksten waarmee de beheeromgeving begint |
+| `tools/` | De tools die een agent kan hebben: per tool de naam, de beschrijving en wat hij verstuurt |
 | `template.js` | Maakt van die stappen en teksten het template voor de beheeromgeving |
 | `generate-workflow.js` | Maakt de workflows uit de bestanden hierboven |
 | `tests/` | De tests |
@@ -47,7 +48,7 @@ Welke casus en welke gebruiker het is, geeft de workflow door aan een tool. Het 
 
 De stand van elke casus staat in de database van de beheeromgeving. De workflows lezen en schrijven die met HTTP Request nodes. Daarvoor zijn `BELEIDSKOMPAS_STORE_URL` en `BELEIDSKOMPAS_STORE_TOKEN` nodig. Het template komt van dezelfde dienst.
 
-Zonder opslag of zonder template wordt een bericht niet beantwoord. De gebruiker krijgt dan een melding in de chat. Anders zou een agent antwoorden alsof de casus nieuw is, of met andere teksten dan de beheerder heeft gepubliceerd. Alleen het titelverzoek werkt zonder opslag.
+Zonder opslag of zonder template wordt een bericht niet beantwoord. De gebruiker krijgt dan een melding boven het tekstveld. Anders zou een agent antwoorden alsof de casus nieuw is, of met andere teksten dan de beheerder heeft gepubliceerd. Alleen het titelverzoek werkt zonder opslag.
 
 ## Documenten van de gebruiker in de chat
 

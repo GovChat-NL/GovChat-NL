@@ -4,10 +4,10 @@
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { fetchCaseCitations, fetchCaseState, fetchLastMessageId, listBeleidskompasCases, readCaseState } from "../beleidskompas-api.js";
+import { fetchCaseCitations, fetchCaseState, fetchLastMessageId, listBeleidskompasCases, readCaseState, renameCase } from "../beleidskompas-api.js";
 import { formatRelativeCaseDate } from "../format/dates.js";
 
-export function setupCases(store) {
+export function setupCases(store, { showError }) {
   const { state } = store;
   const recentCasesListEl = requireElement("gc-bk-recent-cases-list");
   const convoTitleEl = requireElement("gc-bk-convo-title");
@@ -53,6 +53,31 @@ export function setupCases(store) {
     convoTitleEl.title = clean;
   }
 
+  // The user gives the open case a name of their own by typing in the
+  // heading: Enter or leaving the heading saves it, Escape puts the old
+  // name back. An empty name is refused.
+  let titleBefore = "";
+  convoTitleEl.addEventListener("focus", () => { titleBefore = convoTitleEl.textContent; });
+  convoTitleEl.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") convoTitleEl.textContent = titleBefore;
+    if (e.key === "Enter" || e.key === "Escape") {
+      e.preventDefault();
+      convoTitleEl.blur();
+    }
+  });
+  convoTitleEl.addEventListener("blur", async () => {
+    const title = convoTitleEl.textContent.trim();
+    setConversationTitle(title || titleBefore);
+    if (!title || title === titleBefore) return;
+    try {
+      setConversationTitle(await renameCase(state.conversationId, title));
+      renderRecentCases();
+    } catch (err) {
+      setConversationTitle(titleBefore);
+      showError(`De naam van het gesprek is niet gewijzigd: ${String(err?.message || err)}`);
+    }
+  });
+
   async function renderRecentCases() {
     try {
       const cases = await listBeleidskompasCases(8);
@@ -81,12 +106,14 @@ export function setupCases(store) {
     try {
       await resumeConversation(conversationId);
     } catch (err) {
-      store.addMessage("assistant", `Kon deze casus niet laden (${String(err?.message || err)}).`);
+      showError(`Kon deze casus niet laden: ${String(err?.message || err)}`);
     }
   });
 
   store.subscribe("conversation", () => {
     if (!state.conversationId) setConversationTitle("");
+    // Only a case that exists has a name to change.
+    convoTitleEl.contentEditable = state.conversationId ? "plaintext-only" : "false";
     renderRecentCases();
   });
 

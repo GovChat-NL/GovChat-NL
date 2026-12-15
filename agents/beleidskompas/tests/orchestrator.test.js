@@ -3,10 +3,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { REQUEST_META_LABEL, TITLE_REQUEST_MARKER } = require('../shared');
+const { REQUEST_META_LABEL, TITLE_REQUEST_MARKER, FAILURE_MARKER, WARNING_MARKER } = require('../shared');
 const {
   MESSAGES,
   REFERRAL_TOOL,
+  NEW_INFORMATION_TOOL,
   buildOrchestratorPrompt,
   prepareRequest,
   buildContext,
@@ -16,6 +17,9 @@ const {
 } = require('../orchestrator');
 const { STEPS } = require('../generate-workflow');
 const { DEFAULT_TEMPLATE, stepFromTemplate } = require('../template');
+
+// A failure text as the page gets it, with the line it knows a failure by.
+const asFailure = (code) => `${MESSAGES[code]}\n\n${FAILURE_MARKER}${code}`;
 
 const env = { N8N_WEBHOOK_TOKEN: 'geheim', BELEIDSKOMPAS_STORE_URL: 'http://store', BELEIDSKOMPAS_STORE_TOKEN: 'store-token' };
 const headers = { authorization: 'Bearer geheim' };
@@ -70,9 +74,9 @@ test('a message typed in the chat of LibreChat has no substep', () => {
 
 test('without a store, or without the conversation and the user from the bridge, the request is refused', () => {
   const noStore = prepare({ currentMessage: 'Vraag' }, { env: { N8N_WEBHOOK_TOKEN: 'geheim' } });
-  assert.deepEqual([noStore.kind, noStore.text], ['refused', MESSAGES.store_missing]);
+  assert.deepEqual([noStore.kind, noStore.text], ['refused', asFailure('store_missing')]);
   const noUser = prepareRequest({ body: { sessionId: 'c1', currentMessage: 'Vraag' }, headers, env, now: 1 });
-  assert.deepEqual([noUser.kind, noUser.text], ['refused', MESSAGES.store_missing]);
+  assert.deepEqual([noUser.kind, noUser.text], ['refused', asFailure('store_missing')]);
 });
 
 test('a title request is recognised in the message and in the system prompt, and works without a store', () => {
@@ -148,15 +152,15 @@ test('a new case has no reports and no conversation yet', () => {
 test('when the store or the template cannot be read, there is no answer but a message for the chat', () => {
   const request = prepare({ currentMessage: 'Vraag' });
   const unreadable = buildContext({ request, state: { error: { message: 'ECONNREFUSED' } }, live, stepIds });
-  assert.deepEqual([unreadable.ok, unreadable.text, unreadable.error], [false, MESSAGES.store_failed, 'state: ECONNREFUSED']);
+  assert.deepEqual([unreadable.ok, unreadable.text, unreadable.error], [false, asFailure('store_failed'), 'state: ECONNREFUSED']);
   const noTemplate = buildContext({ request, state, live: { error: { message: 'HTTP 503' } }, stepIds });
-  assert.deepEqual([noTemplate.ok, noTemplate.text, noTemplate.error], [false, MESSAGES.store_failed, 'template: HTTP 503']);
+  assert.deepEqual([noTemplate.ok, noTemplate.text, noTemplate.error], [false, asFailure('store_failed'), 'template: HTTP 503']);
 });
 
 test('a request for a report of a substep that does not exist is refused with a message for the chat', () => {
   const request = prepare({ currentMessage: pageMessage({ substep_id: '9.9', message: '' }) });
   const refused = buildContext({ request, state, live, stepIds });
-  assert.deepEqual([refused.ok, refused.text, refused.answer], [false, MESSAGES.unknown_step, MESSAGES.unknown_step]);
+  assert.deepEqual([refused.ok, refused.text, refused.answer], [false, asFailure('unknown_step'), asFailure('unknown_step')]);
 });
 
 test('the context holds what the agents need from the template', () => {
@@ -229,6 +233,7 @@ test('the answer after a report: the message of the orchestrator and the step it
     asked_from: idOf('1.2'),
     tools: [{ tool: 'stap1_agent', input: { substep_label: '1.2', assignment: 'uitwerken' } }],
     referral: '',
+    new_information: [],
     duration_ms: 17500,
     ok: true,
     text: 'Deelstap 1.2 is uitgewerkt. Het budget ontbreekt nog.',
@@ -236,10 +241,26 @@ test('the answer after a report: the message of the orchestrator and the step it
   });
 });
 
-test('an answer in which the orchestrator called the kennisteam tool carries the referral, with the address from the template', () => {
-  const withAddress = { ...live, flow: { ...live.flow, specialist_email: 'kennisteam@provincie.example' } };
+test('an answer in which the orchestrator called the new information tool names the substeps the user gave new information about', () => {
+  const typed = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: 'Het gaat om Daalhof.' }) }), state, live, stepIds });
+  const call = (tool, toolInput) => ({ action: { tool, toolInput } });
+  const inform = (given, steps) => buildAnswer({ context: given, agent: { output: 'Ok.', intermediateSteps: steps }, now: 2000 }).new_information;
+
+  // By the numbers a person sees; each substep once, and a number without a substep is left out.
+  assert.deepEqual(inform(typed, [call(NEW_INFORMATION_TOOL, { query: '1.1, 1.2 en 1.1' })]), [idOf('1.1'), idOf('1.2')]);
+  assert.deepEqual(inform(typed, [call(NEW_INFORMATION_TOOL, 'deelstap 9.9')]), []);
+  // A question calls no tool.
+  assert.deepEqual(inform(typed, []), []);
+  // A substep that is worked out in the same turn has the information in its report.
+  assert.deepEqual(inform(typed, [call(NEW_INFORMATION_TOOL, '1.1, 1.2'), call('stap1_agent', { substep_label: '1.1', assignment: 'uitwerken' })]), [idOf('1.2')]);
+  // A request for a report holds no message of the user, so no new information.
+  assert.deepEqual(inform(context, [call(NEW_INFORMATION_TOOL, '1.1')]), []);
+});
+
+test('an answer in which the orchestrator called the kennisteam tool carries the referral, with the contact text from the template', () => {
+  const withAddress = { ...live, flow: { ...live.flow, specialist_contact: 'kennisteam@provincie.example\n043 123 45 67\nKamer 2.14' } };
   const helpContext = buildContext({ request: prepare({ currentMessage: 'Ik snap niet wat ik hier moet doen.' }), state, live: withAddress, stepIds });
-  const contact = 'Dan kun je altijd contact opnemen met het kennisteam: kennisteam@provincie.example';
+  const contact = 'Neem dan contact op met het kennisteam:\nkennisteam@provincie.example\n043 123 45 67\nKamer 2.14';
   assert.equal(helpContext.referral, `Wil je hulp{{topic}}? ${contact}`);
 
   const referred = buildAnswer({ context: helpContext, agent: { output: 'Het kennisteam kan je hierbij helpen.', intermediateSteps: [{ action: { tool: REFERRAL_TOOL, toolInput: { query: ' het kiezen van een instrument. ' } } }] }, now: 2000 });
@@ -254,8 +275,8 @@ test('an answer in which the orchestrator called the kennisteam tool carries the
   const answered = buildAnswer({ context: helpContext, agent: { output: 'Beschrijf eerst je casus.', intermediateSteps: [] }, now: 2000 });
   assert.equal(answered.referral, '');
 
-  // Without an address in the template there is no referral, also when the agent called the tool.
-  const noAddress = buildContext({ request: prepare({ currentMessage: 'Kan iemand mij helpen?' }), state, live: { ...live, flow: { ...live.flow, specialist_email: '' } }, stepIds });
+  // Without contact text in the template there is no referral, also when the agent called the tool.
+  const noAddress = buildContext({ request: prepare({ currentMessage: 'Kan iemand mij helpen?' }), state, live: { ...live, flow: { ...live.flow, specialist_contact: '' } }, stepIds });
   assert.equal(noAddress.referral, '');
   assert.equal(buildAnswer({ context: noAddress, agent: { output: 'Ok.', intermediateSteps: [{ action: { tool: REFERRAL_TOOL, toolInput: 'de stappen' } }] }, now: 2000 }).referral, '');
 });
@@ -269,14 +290,15 @@ test('the answer to a question that involved two steps names the first one', () 
 
 test('a failing or silent orchestrator gives a message for the chat, not an empty answer', () => {
   const failed = buildAnswer({ context, agent: { error: { message: 'LiteLLM 500' } }, now: 2000 });
-  assert.deepEqual([failed.ok, failed.text, failed.answer, failed.error], [false, MESSAGES.no_answer, MESSAGES.no_answer, 'LiteLLM 500']);
+  assert.deepEqual([failed.ok, failed.text, failed.answer, failed.error], [false, asFailure('no_answer'), asFailure('no_answer'), 'LiteLLM 500']);
   const silent = buildAnswer({ context, agent: { output: '  ' }, now: 2000 });
-  assert.deepEqual([silent.ok, silent.text], [false, MESSAGES.no_answer]);
+  assert.deepEqual([silent.ok, silent.text], [false, asFailure('no_answer')]);
 });
 
-test('when storing the turn of the orchestrator failed, the answer goes back with a warning in front', () => {
+test('when storing the turn of the orchestrator failed, the answer goes back with a warning after it', () => {
   const answer = { ok: true, text: 'Antwoord.', answer: 'Antwoord.' };
   assert.equal(finishAnswer({ answer, saveError: null }), answer);
   const warned = finishAnswer({ answer, saveError: 'HTTP 500' });
-  assert.deepEqual([warned.ok, warned.text, warned.answer, warned.store_error], [true, `${MESSAGES.store_warning}\n\nAntwoord.`, `${MESSAGES.store_warning}\n\nAntwoord.`, 'assistant_turn: HTTP 500']);
+  const text = `Antwoord.\n\n${WARNING_MARKER}store_warning\n\n${MESSAGES.store_warning}`;
+  assert.deepEqual([warned.ok, warned.text, warned.answer, warned.store_error], [true, text, text, 'assistant_turn: HTTP 500']);
 });

@@ -19,11 +19,11 @@
 const crypto = require("crypto");
 const path = require("path");
 const { UPLOAD_FORMATS } = require("./extract");
-const { HttpError, FOREIGN_KEY_VIOLATION } = require("../shared/errors");
+const { HttpError } = require("../shared/errors");
 const { isId, requireId } = require("../shared/ids");
 const { inTransaction } = require("../shared/transaction");
 
-const documentColumns = "id::text, filename, content_type AS mime_type, size AS size_bytes, preview_text, index_status, index_error, created_at AS uploaded_at";
+const documentColumns = "id::text, filename, content_type AS mime_type, size AS size_bytes, preview_text, index_status, index_error, available, created_at AS uploaded_at";
 
 // How many chunks each of the two searches of searchChunks hands to the
 // ranking. A chunk outside both lists cannot be found.
@@ -52,7 +52,8 @@ function createDocumentRepository(pool) {
 
   /** Stores a file, or returns the document that already holds the same
    *  file. With `doc.case_id` the document belongs to that case, without it
-   *  to the document library. Pass `db`, a client inside a transaction, only when the document
+   *  to the document library. A deleted document with that file comes back.
+   *  Pass `db`, a client inside a transaction, only when the document
    *  has to be part of that transaction. */
   async function uploadDocument(doc, db = pool) {
     const filename = String(doc.filename || "").trim();
@@ -67,33 +68,49 @@ function createDocumentRepository(pool) {
     const preview = isText ? content.toString("utf8").slice(0, 4000) : "";
     return (await db.query(
       `INSERT INTO documents (sha256, filename, content_type, size, preview_text, content, case_id) VALUES ($1,$2,$3,$4,$5,$6,$7)
-       ON CONFLICT (sha256, case_id) DO UPDATE SET sha256 = EXCLUDED.sha256 RETURNING ${documentColumns}`,
+       ON CONFLICT (sha256, case_id) DO UPDATE SET available = true,
+         filename = CASE WHEN documents.available THEN documents.filename ELSE EXCLUDED.filename END,
+         content_type = CASE WHEN documents.available THEN documents.content_type ELSE EXCLUDED.content_type END,
+         content = CASE WHEN documents.available THEN documents.content ELSE EXCLUDED.content END,
+         preview_text = CASE WHEN documents.available THEN documents.preview_text ELSE EXCLUDED.preview_text END,
+         index_status = CASE WHEN documents.available THEN documents.index_status ELSE 'pending' END
+       RETURNING ${documentColumns}`,
       [crypto.createHash("sha256").update(content).digest("hex"), filename, mime, content.length, preview, content, doc.case_id || null],
     )).rows[0];
   }
 
   async function updateDocument(documentId, filename) {
     if (!String(filename || "").trim()) throw new HttpError(400, "Bestandsnaam is verplicht");
-    const { rows } = await pool.query(`UPDATE documents SET filename = $2 WHERE id = $1 AND case_id IS NULL RETURNING ${documentColumns}`, [requireId(documentId), filename.trim()]);
+    const { rows } = await pool.query(`UPDATE documents SET filename = $2 WHERE id = $1 AND case_id IS NULL AND available RETURNING ${documentColumns}`, [requireId(documentId), filename.trim()]);
     if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
     return rows[0];
   }
 
   /** A document of the library with its file in `content`. */
   async function getDocument(documentId) {
-    const { rows } = await pool.query(`SELECT ${documentColumns}, content FROM documents WHERE id = $1 AND case_id IS NULL`, [requireId(documentId)]);
+    const { rows } = await pool.query(`SELECT ${documentColumns}, content FROM documents WHERE id = $1 AND case_id IS NULL AND available`, [requireId(documentId)]);
     if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
     return rows[0];
   }
 
+  /** Deletes the file and chunks of a document that the live version does
+   *  not use. The row stays, with available false, so versions keep its name. */
   async function deleteDocument(documentId) {
-    try {
-      const result = await pool.query("DELETE FROM documents WHERE id = $1 AND case_id IS NULL RETURNING id", [requireId(documentId)]);
+    const id = requireId(documentId);
+    await inTransaction(pool, async (db) => {
+      await db.query("LOCK TABLE live IN SHARE MODE"); // A deploy cannot make it live meanwhile.
+      const { rows: [live] } = await db.query(
+        `SELECT t.name, v.version FROM live
+         JOIN version_documents vd ON vd.version_id = live.version_id AND vd.document_id = $1
+         JOIN template_versions v ON v.id = live.version_id
+         JOIN templates t ON t.id = live.template_id`,
+        [id],
+      );
+      if (live) throw new HttpError(409, `Document zit in de live versie van ${live.name} (v${live.version}) en kan niet worden verwijderd`);
+      const result = await db.query("UPDATE documents SET available = false, content = '', preview_text = '' WHERE id = $1 AND case_id IS NULL AND available RETURNING id", [id]);
       if (!result.rows[0]) throw new HttpError(404, "Document niet gevonden");
-    } catch (err) {
-      if (err.code === FOREIGN_KEY_VIOLATION) throw new HttpError(409, "Document hoort bij een opgeslagen versie en kan niet worden verwijderd");
-      throw err;
-    }
+      await db.query("DELETE FROM document_chunks WHERE document_id = $1", [id]);
+    });
   }
 
   /** A document that was being indexed when the service stopped waits again. */
@@ -106,7 +123,7 @@ function createDocumentRepository(pool) {
   async function takePending() {
     const { rows } = await pool.query(
       `UPDATE documents SET index_status = 'indexing', index_error = ''
-       WHERE id = (SELECT id FROM documents WHERE index_status = 'pending' ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
+       WHERE id = (SELECT id FROM documents WHERE index_status = 'pending' AND available ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
        RETURNING id`,
     );
     return rows.length ? rows[0].id : null;
@@ -114,7 +131,7 @@ function createDocumentRepository(pool) {
 
   /** `{ filename, content, case_id }` of a document, or null when it no longer exists. */
   async function getFile(documentId) {
-    const { rows } = await pool.query("SELECT filename, content, case_id FROM documents WHERE id = $1", [documentId]);
+    const { rows } = await pool.query("SELECT filename, content, case_id FROM documents WHERE id = $1 AND available", [documentId]);
     return rows[0] || null;
   }
 
@@ -123,6 +140,8 @@ function createDocumentRepository(pool) {
    *  version of the indexing that made the chunks. */
   async function saveChunks(documentId, chunks, indexVersion) {
     await inTransaction(pool, async (db) => {
+      // Locks the row, so a delete runs before or after, and its chunks never come back.
+      if (!(await db.query("SELECT 1 FROM documents WHERE id = $1 AND available FOR UPDATE", [documentId])).rows[0]) return;
       await db.query("DELETE FROM document_chunks WHERE document_id = $1", [documentId]);
       for (const chunk of chunks) {
         await db.query(
@@ -156,7 +175,7 @@ function createDocumentRepository(pool) {
   /** Lets a document wait again, so it is indexed once more. */
   async function requeue(documentId) {
     const { rows } = await pool.query(
-      "UPDATE documents SET index_status = 'pending', index_error = '' WHERE id = $1 AND case_id IS NULL RETURNING id",
+      "UPDATE documents SET index_status = 'pending', index_error = '' WHERE id = $1 AND case_id IS NULL AND available RETURNING id",
       [requireId(documentId)],
     );
     if (!rows[0]) throw new HttpError(404, "Document niet gevonden");

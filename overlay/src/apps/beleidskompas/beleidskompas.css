@@ -353,6 +353,22 @@
   white-space: nowrap;
 }
 
+/* The title of an open case can be typed over, to rename the case. */
+#gc-bk-convo-title[contenteditable="plaintext-only"] {
+  cursor: text;
+  border-radius: 4px;
+  outline-offset: 3px;
+}
+
+#gc-bk-convo-title[contenteditable="plaintext-only"]:hover,
+#gc-bk-convo-title[contenteditable="plaintext-only"]:focus {
+  outline: 1px solid #9ca3af;
+}
+
+#gc-bk-convo-title:focus {
+  text-overflow: clip;
+}
+
 .gc-bk-head-btn {
   display: inline-flex;
   padding: 4px;
@@ -437,23 +453,6 @@
 .gc-bk-help-title svg {
   width: 16px;
   height: 16px;
-}
-
-.gc-bk-help-copy {
-  margin-top: 8px;
-  padding: 5px 10px;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  color: #fff;
-  background: #2563eb;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.gc-bk-help-copy:hover {
-  background: #1d4ed8;
 }
 
 .gc-bk-msg-author {
@@ -693,6 +692,11 @@
 .gc-bk-attach-row .gc-bk-citation-file {
   flex: 1;
   font-weight: 400;
+}
+
+/* A PDF opens in the document viewer; the bin stays at the right edge. */
+.gc-bk-attach-row .gc-bk-citation-btn {
+  margin-right: auto;
 }
 
 .gc-bk-attach-dot {
@@ -944,6 +948,18 @@
   color: #92400e;
   background: #fef3c7;
   border-radius: 8px;
+}
+
+/* Up to 2 notices above the text field, newest last. */
+.gc-bk-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.gc-bk-notices .gc-bk-step-stale {
+  margin-bottom: 0;
 }
 
 /* --- Stepper (left column) ---------------------------------------------- */
@@ -1485,6 +1501,45 @@
   border-radius: 10px;
   box-shadow: 0 8px 28px rgba(15, 23, 42, 0.18);
   pointer-events: none;
+}
+
+/* The word "casus" in a start message: its card shows while the pointer or
+   the keyboard focus is on it, and a click opens the manual. */
+.gc-bk-term {
+  padding: 0;
+  font: inherit;
+  color: #2563eb;
+  background: none;
+  border: none;
+  border-bottom: 1px dotted currentColor;
+  cursor: pointer;
+}
+
+/* Under the message, from its left edge, so the card stays inside the chat. */
+.gc-bk-msg-text:has(.gc-bk-term) {
+  position: relative;
+}
+
+.gc-bk-term .gc-bk-ref-card {
+  display: none;
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  text-align: left;
+}
+
+.gc-bk-term .gc-bk-ref-card-source {
+  display: block;
+  margin-top: 6px;
+}
+
+.gc-bk-term:hover .gc-bk-ref-card,
+.gc-bk-term:focus-visible .gc-bk-ref-card {
+  display: block;
+}
+
+.dark .gc-bk-term {
+  color: #93c5fd;
 }
 
 .gc-bk-ref-card-source {

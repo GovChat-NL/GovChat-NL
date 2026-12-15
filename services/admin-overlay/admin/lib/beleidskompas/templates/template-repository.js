@@ -62,17 +62,23 @@ function createTemplateRepository(pool, defaultSettings = {}) {
   }
 
   /** The ids of the documents of a step in the live version, or null when
-   *  no version is live or the live version has no such step. */
-  async function getLiveDocumentIds(stepId) {
+   *  no version is live or the live version has no such step. With
+   *  `substepId`, only the documents that substep uses, when it has a
+   *  choice of its own. */
+  async function getLiveDocumentIds(stepId, substepId) {
     const { rows } = await pool.query(
-      `SELECT COALESCE(step->'document_ids', '[]'::jsonb) AS document_ids
+      `SELECT COALESCE(step->'document_ids', '[]'::jsonb) AS document_ids,
+              (SELECT substep->'document_ids' FROM jsonb_array_elements(step->'substeps') substep WHERE substep->>'id' = $2) AS substep_document_ids
        FROM live
        JOIN template_versions version ON version.id = live.version_id
        CROSS JOIN jsonb_array_elements(version.snapshot->'steps') step
        WHERE step->>'id' = $1`,
-      [String(stepId)],
+      [String(stepId), String(substepId || "")],
     );
-    return rows[0] ? rows[0].document_ids.map(String) : null;
+    if (!rows[0]) return null;
+    const ids = rows[0].document_ids.map(String);
+    const chosen = rows[0].substep_document_ids;
+    return Array.isArray(chosen) ? ids.filter((id) => chosen.map(String).includes(id)) : ids;
   }
 
   async function getTemplate(templateId) {
@@ -100,6 +106,8 @@ function createTemplateRepository(pool, defaultSettings = {}) {
       await db.query("LOCK TABLE live IN EXCLUSIVE MODE");
       const { rows } = await db.query("SELECT snapshot FROM template_versions WHERE id = $1 AND template_id = $2", [requireId(versionId), requireId(templateId)]);
       if (!rows[0]) throw new HttpError(404, "Versie niet gevonden voor dit template");
+      const deleted = await db.query("SELECT 1 FROM version_documents vd JOIN documents d ON d.id = vd.document_id WHERE vd.version_id = $1 AND NOT d.available LIMIT 1", [versionId]);
+      if (deleted.rows[0]) throw new HttpError(409, "Deze versie verwijst naar een verwijderd document en kan niet live gaan");
       await db.query("INSERT INTO live (template_id, version_id) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET template_id = EXCLUDED.template_id, version_id = EXCLUDED.version_id", [templateId, versionId]);
       await publish(rows[0].snapshot, String(versionId));
       return rows[0].snapshot;

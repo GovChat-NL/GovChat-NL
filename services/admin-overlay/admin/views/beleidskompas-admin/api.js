@@ -79,6 +79,9 @@ export const reindexDocument = (id) =>
 export const stepDocumentIds = (step) =>
   new Set((step.document_ids || []).map(String));
 
+// All feedback, of both kinds, as one Excel file.
+export const feedbackExportUrl = "/api/beleidskompas-feedback-export";
+
 export const listGeneralFeedback = async () => (await request("GET", "/api/beleidskompas-general-feedback")).items || [];
 
 // The template follows from version_id; items without a known version show as "Onbekend template".
