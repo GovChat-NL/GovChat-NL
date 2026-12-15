@@ -7579,7 +7579,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/versimpelaar/page.js",
-      "sha256": "4e1078e63e7448a895ad05b4459a97f7345691b96bd30c34da3258a44e37fb7b",
+      "sha256": "70afa5ffeddd4762f0a993783be6f590827e0f6a3d7c9d6824949c9e73591973",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
