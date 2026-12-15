@@ -87,6 +87,11 @@ class AggregateAdmissionTests(LibraryCase):
                 unblock.set()
                 thread.join(3)
         self.assertEqual(results[0][0], 500)
+        # The handler releases admission just after it has sent the response.
+        for _ in range(100):
+            if self.server.body_bytes == 0:
+                break
+            time.sleep(.01)
         self.assertEqual(self.server.body_bytes, 0)
         self.assertEqual(self.request('POST', '/v1/documents?filename=c.txt', b'x',
             {'Authorization': 'Bearer ' + self.config.admin_token, 'Content-Type': 'application/octet-stream'})[0], 202)
