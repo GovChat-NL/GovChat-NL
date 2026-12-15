@@ -47,7 +47,18 @@ module.exports = {
   body: () => ({
     intervention_reasons: listFromModel('redenen', 'Waarom de overheid moet ingrijpen. Een of meer van: marktfalen, publiek_goed_dienst, sociale_rechtvaardigheid, externe_effecten, bescherming_burgers. Meer dan een: met een komma ertussen. Leeg als je het niet weet.'),
     role: optionalTextFromModel('rol', 'De rol die de provincie kiest. Een van: faciliteren, stimuleren, regisseren, reguleren. Leeg als je het niet weet.'),
-    steering: optionalTextFromModel('sturing', 'Hoe actief de provincie wil sturen. Een van: zeer_passief, passief, neutraal, actief, zeer_actief. Leeg als je het niet weet.'),
+    steering: optionalTextFromModel(
+      'sturing',
+      [
+        'Hoeveel sturing, binding en doorzettingsmacht nodig is om het doel te realiseren. Een van deze vijf waarden.',
+        'zeer_passief: de provincie blijft op afstand, lichte afspraken of algemene kaders volstaan.',
+        'passief: partners houden veel handelingsruimte, de provincie stuurt vooral indirect.',
+        'neutraal: balans tussen provinciale invloed en ruimte voor partners.',
+        'actief: duidelijke afspraken, binding en bijsturing zijn nodig.',
+        'zeer_actief: directe invloed en doorzettingsmacht zijn nodig.',
+        'Leeg als je het niet weet.',
+      ].join(' '),
+    ),
     legal_basis: optionalTextFromModel('wettelijke_basis', 'Een van: wettelijk (een wettelijke taak van de provincie), bovenwettelijk (eigen beleid van de provincie), beide. Leeg als je het niet weet.'),
     stakeholders: listFromModel('belanghebbenden', 'Voor wie het bedoeld is. Een of meer van: inwoners, bedrijven_instellingen, gemeenten_overheden. Meer dan een: met een komma ertussen. Leeg als je het niet weet.'),
   }),
