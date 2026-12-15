@@ -27,7 +27,7 @@ function make(t, { env = {}, analysis = ANALYSIS, model = () => ({ fragmenten: [
   const calls = [];
   const fetchImpl = async (url, init = {}) => {
     const address = String(url);
-    if (address.startsWith('http://model.test')) {
+    if (new URL(address).hostname === 'model.test') {
       const body = JSON.parse(init.body);
       calls.push({ to: 'model', body, authorization: init.headers.Authorization });
       const answer = model(body.messages[1].content);

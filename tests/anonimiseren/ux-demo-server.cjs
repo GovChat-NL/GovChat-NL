@@ -59,7 +59,7 @@ function createDemo({ origin, serviceUrl = process.env.ANONIMISEREN_SERVICE_URL 
   const env = { LITELLM_API_KEY: 'demo', LITELLM_URL: 'http://model.invalid', ANONIMISEREN_SERVICE_URL: serviceUrl || 'http://service.invalid', ANONIMISEREN_ENABLED: 'true', ANONIMISEREN_KEEP_TERMS: '["Maarten de Wit"]', ...overrides };
   const fetchImpl = async (url, init) => {
     const address = String(url);
-    if (address.startsWith('http://model.invalid')) {
+    if (new URL(address).hostname === 'model.invalid') {
       await new Promise(r => setTimeout(r, delay));
       const page = JSON.parse(init.body).messages[1].content;
       const found = MODEL_FRAGMENTS.filter(fragment => page.replace(/\s+/g, ' ').includes(fragment.tekst) || fragment.soort === 'onzin');
