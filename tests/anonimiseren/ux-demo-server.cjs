@@ -44,6 +44,7 @@ async function standIn(endpoint, form) {
   if (endpoint === 'health') return Response.json({ ok: true });
   const head = Buffer.from(await form.get('file').arrayBuffer()).subarray(0, 5).toString('latin1');
   if (head !== '%PDF-') return Response.json({ code: 'UNSUPPORTED_FORMAT' }, { status: 415 });
+  if (endpoint === 'convert') return new Response(await form.get('file').arrayBuffer(), { headers: { 'Content-Type': 'application/pdf', 'X-Flattened-Pages': '0' } });
   if (endpoint === 'analyze') return Response.json(STAND_IN);
   if (endpoint === 'render') return new Response(PIXEL, { headers: { 'Content-Type': 'image/png' } });
   if (endpoint === 'find') {

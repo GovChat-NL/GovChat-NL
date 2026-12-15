@@ -62,6 +62,47 @@ def open_document(data: bytes, max_pages: int) -> pdfium.PdfDocument:
     return document
 
 
+def flattened(data: bytes, max_pages: int) -> tuple[bytes, int]:
+    """The document with filled-in form fields and visible notes made part of the page.
+
+    A reader shows what is typed in a form field, a stamp or a text box, but it
+    is not page content: it has no text to search and it would not come along
+    in the result. Returns the new document and the number of pages changed;
+    the same bytes and 0 when there is nothing of the kind. Links and the
+    pop-up text of notes are left alone (and are dropped later).
+    """
+    with LOCK:
+        document = open_document(data, max_pages)
+        try:
+            marked = []
+            for index in range(len(document)):
+                page = document[index]
+                for at in range(raw.FPDFPage_GetAnnotCount(page.raw)):
+                    annotation = raw.FPDFPage_GetAnnot(page.raw, at)
+                    kind = raw.FPDFAnnot_GetSubtype(annotation)
+                    raw.FPDFPage_CloseAnnot(annotation)
+                    if kind not in (raw.FPDF_ANNOT_LINK, raw.FPDF_ANNOT_POPUP):
+                        marked.append(index)
+                        break
+                page.close()
+            if not marked:
+                return data, 0
+            document.init_forms()
+            changed = 0
+            for index in marked:
+                page = document[index]
+                if raw.FPDFPage_Flatten(page.raw, raw.FLAT_NORMALDISPLAY) == raw.FLATTEN_SUCCESS:
+                    changed += 1
+                page.close()
+            if not changed:
+                return data, 0
+            output = io.BytesIO()
+            document.save(output)
+            return output.getvalue(), changed
+        finally:
+            document.close()
+
+
 def _display_size(page) -> tuple[float, float]:
     return float(raw.FPDF_GetPageWidthF(page.raw)), float(raw.FPDF_GetPageHeightF(page.raw))
 

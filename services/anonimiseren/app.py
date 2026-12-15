@@ -213,7 +213,7 @@ def create_app() -> FastAPI:
 
     @app.post("/convert")
     async def to_pdf(file: UploadFile = File(...), spec: str = Form("{}"), authorization: str | None = Header(None)):
-        """A picture, a Word document or an e-mail as a PDF; a PDF comes back unchanged."""
+        """A picture, a Word document or an e-mail as a PDF. In a PDF, filled-in form fields and visible notes become part of the page."""
         _authorise(authorization)
         options = _spec(spec)
         max_pages = options.get("maxPages", MAX_PAGES)
@@ -230,7 +230,9 @@ def create_app() -> FastAPI:
                     data = msg.to_pdf(data, max_pages)
                 else:
                     data = office.to_pdf(data, max_pages)
-        return Response(data, media_type="application/pdf", headers={"Cache-Control": "no-store"})
+            return Response(data, media_type="application/pdf", headers={"Cache-Control": "no-store"})
+        data, pages = pdfwork.flattened(data, max_pages)
+        return Response(data, media_type="application/pdf", headers={"Cache-Control": "no-store", "X-Flattened-Pages": str(pages)})
 
     @app.post("/render")
     async def render(file: UploadFile = File(...), page: int = Form(...), width: int = Form(1100), authorization: str | None = Header(None)):
