@@ -186,6 +186,28 @@
           "messages": []
         },
         {
+          "id": "tools-grafieken",
+          "title": "Grafieken en kerncijfers maken",
+          "content": "<p>Vraag de assistent om cijfers in beeld te brengen. Geef de cijfers zelf mee, of verwijs naar een document of eerder antwoord in het gesprek, en zeg welk soort grafiek je wilt: staaf, balk, lijn, vlak, cirkel, ring of een blok met kerncijfers. De grafiek verschijnt in het antwoord. Onder de grafiek kun je de cijfers als tabel bekijken en de grafiek downloaden als afbeelding (PNG) of als cijferbestand (CSV).</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak een staafdiagram van het aantal aanvragen per kwartaal: Q1 412, Q2 468, Q3 390 en Q4 521. Zet als titel ‘Aanvragen per kwartaal’.</p><p>De assistent tekent alleen wat hij aan cijfers heeft gekregen. Controleer daarom altijd of de cijfers in de tabel kloppen met je bron, zeker als de assistent ze uit een lang document heeft overgenomen. Vraag je om een grafiek zonder cijfers, dan hoort de assistent eerst om de cijfers te vragen. Voor procesdiagrammen en voor illustraties of foto’s is deze functie niet bedoeld.</p>",
+          "requires": [
+            "chart"
+          ],
+          "rights": [],
+          "related": [],
+          "items": [],
+          "aliases": [
+            "grafiek",
+            "diagram",
+            "staafdiagram",
+            "lijngrafiek",
+            "cirkeldiagram",
+            "visualisatie",
+            "kerncijfers"
+          ],
+          "codes": [],
+          "messages": []
+        },
+        {
           "id": "tools-procesdiagrammen",
           "title": "Procesdiagrammen en beslisbomen maken",
           "content": "<p>Beschrijf een proces of procedure en vraag de assistent om er een procesdiagram of beslisboom van te maken. Noem de stappen in volgorde, de momenten waarop een keuze wordt gemaakt en wat er bij elke uitkomst gebeurt. Wil je zien wie wat doet, noem dan bij elke stap de afdeling of rol; elke rol krijgt een eigen kleur. Je kunt ook verwijzen naar een document of een eerder antwoord in het gesprek. Het diagram verschijnt in het antwoord. Eronder kun je de stappen als lijst bekijken, het diagram als tekst kopiëren en het downloaden als afbeelding (PNG of SVG).</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak een procesdiagram van onze klachtenprocedure: de klacht komt binnen bij het klantcontactcentrum, dat stuurt een ontvangstbevestiging. Daarna beoordeelt de klachtencoördinator of de klacht ontvankelijk is. Zo nee, dan krijgt de indiener een afwijzing. Zo ja, dan volgt een gesprek met de indiener en daarna een schriftelijke reactie.</p><p>De assistent tekent alleen wat jij hebt beschreven of wat in je document staat. Controleer daarom altijd of de stappen, de volgorde en de uitkomsten van beslissingen kloppen, zeker bij een lang document. Is je beschrijving te vaag, dan hoort de assistent eerst door te vragen. Een diagram heeft maximaal 40 stappen; splits een groter proces in deelprocessen. Voor grafieken van cijfers, organogrammen en illustraties is deze functie niet bedoeld.</p>",

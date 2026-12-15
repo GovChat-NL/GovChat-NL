@@ -16,9 +16,9 @@
     if (last === "__proto__") throw new Error("Ongeldig veld");
     target[last] = clone(value);
   }
-  const CAPABILITIES = ["chat", "history", "upload", "files", "prompts", "temporaryChat", "sharedLinks", "webSearch", "fileSearch", "models", "beleidskompas", "image", "transcript", "simplifier", "translator", "nos_news", "l1_news", "holidays", "time", "calculator", "openbesluitvorming", "topdesk", "diagram"];
+  const CAPABILITIES = ["chat", "history", "upload", "files", "prompts", "temporaryChat", "sharedLinks", "webSearch", "fileSearch", "models", "beleidskompas", "image", "transcript", "simplifier", "translator", "nos_news", "l1_news", "holidays", "time", "calculator", "openbesluitvorming", "topdesk", "chart", "diagram"];
   const RIGHTS = ["prompts.use", "prompts.create", "prompts.edit", "prompts.share", "prompts.sharePublic"];
-  const CAP_LABELS = ["Chat", "Geschiedenis", "Uploaden", "Bestanden", "Promptbibliotheek", "Tijdelijke chat", "Gedeelde links", "Webzoeken", "Bestandszoeken", "Modelkeuze", "Beleidskompas", "Afbeeldingen", "Transcriptie", "Versimpelaar", "Vertaler", "NOS-nieuws", "L1-nieuws", "Feestdagen", "Tijd", "Rekenmachine", "OpenBesluitvorming", "Topdesk", "Procesdiagrammen"];
+  const CAP_LABELS = ["Chat", "Geschiedenis", "Uploaden", "Bestanden", "Promptbibliotheek", "Tijdelijke chat", "Gedeelde links", "Webzoeken", "Bestandszoeken", "Modelkeuze", "Beleidskompas", "Afbeeldingen", "Transcriptie", "Versimpelaar", "Vertaler", "NOS-nieuws", "L1-nieuws", "Feestdagen", "Tijd", "Rekenmachine", "OpenBesluitvorming", "Topdesk", "Grafieken", "Procesdiagrammen"];
   const RIGHT_LABELS = ["Prompts gebruiken", "Prompts maken", "Prompts bewerken", "Prompts delen", "Prompts openbaar delen"];
   const ORG = { appName: "Naam van de toepassing", name: "Organisatienaam", helpdeskEmail: "E-mail helpdesk", aiEmail: "E-mail AI-vragen", trainingEmail: "E-mail opleidingen", privacyEmail: "E-mail privacyvragen", courseUrl: "Link naar cursus", policyUrl: "Link naar beleid", incidentUrl: "Link voor incidentmeldingen" };
   const SOURCE = { default: "Generieke standaard", profile: "Gekozen profiel", "deployment-file": "Deploymentbestand", admin: "Opgeslagen beheerwijziging", "admin-import": "Geïmporteerd concept", cli: "Bestandsbeheer" };

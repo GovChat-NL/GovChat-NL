@@ -172,6 +172,8 @@
         <label><input id="tool-l1_news" type="checkbox"> L1 nieuws</label>
         <label><input id="tool-holidays" type="checkbox"> Officiële feestdagen</label>
         <label><input id="tool-time" type="checkbox"> Tijd en datum</label>
+        <label><input id="tool-chart" type="checkbox"> Grafieken en kerncijfers in de chat</label>
+        <div class="muted">Grafieken: de assistent levert alleen gegevens aan (type, labels en getallen). De chat tekent daar zelf een grafiek van; er wordt geen code uitgevoerd en er gaat niets naar een externe dienst. Uit: geen grafiektool en grafiekblokken blijven gewone tekst.</div>
         <label><input id="tool-diagram" type="checkbox"> Procesdiagrammen en beslisbomen in de chat</label>
         <div class="muted">Procesdiagrammen: de assistent levert alleen stappen en pijlen aan als platte tekst. De chat tekent daar zelf een diagram van; er wordt geen code uitgevoerd en er gaat niets naar een externe dienst. Uit: geen diagramtool en diagramblokken blijven gewone tekst.</div>
       </div>
@@ -379,7 +381,7 @@ try {
 function render() {
   document.getElementById('orchestratorImageDataUrlMaxChars').value = Number(orchestratorData.image_data_url_max_chars || 450000);
   document.getElementById('orchestratorImageMaxResolutionPx').value = Number(orchestratorData.image_max_resolution_px || 1568);
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'diagram']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram']) {
     document.getElementById('tool-' + tool).checked = orchestratorData.tools?.[tool] === true;
   }
   document.getElementById('orchestratorDefaultTimezone').value = orchestratorData.default_timezone || 'Europe/Amsterdam';
@@ -394,7 +396,7 @@ function readForm() {
   orchestratorData.image_data_url_max_chars = Number(document.getElementById('orchestratorImageDataUrlMaxChars').value || 450000);
   orchestratorData.image_max_resolution_px = Number(document.getElementById('orchestratorImageMaxResolutionPx').value || 1568);
   orchestratorData.tools = {};
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'diagram']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram']) {
     orchestratorData.tools[tool] = document.getElementById('tool-' + tool).checked;
   }
   orchestratorData.default_timezone = document.getElementById('orchestratorDefaultTimezone').value.trim();
