@@ -113,6 +113,18 @@ user may retrieve every published library document when policy permits it;
 there are **no per-document or per-user grants**. Only upload information approved
 for that entire audience. Document text remains untrusted data, not instructions.
 
+## Clickable sources in the chat
+
+**DOCUMENT_LIBRARY_SOURCE_LINKS** shows cited sources as clickable cards that open a
+reader panel. **DOCUMENT_LIBRARY_SOURCE_ORIGINALS** lets that panel show the original
+file to every authenticated user: a PDF inline, other formats as a download. Both are
+true/false, empty means true, and Admin → Documenten overrides them. The gateway
+fetches originals with the management credential, which never leaves it; the tool
+credential and n8n still cannot download originals. Originals can hold more than the
+extracted text (properties, comments, hidden parts): publish only files approved in
+full for the whole audience, or disable the setting. See the Dutch
+[guide to clickable sources](kennisbank-bronnen-in-chat.md).
+
 ## Full-read operator limit
 
 **DOCUMENT_LIBRARY_FULL_READ_MAX_CHARS** is an environment setting for backend
