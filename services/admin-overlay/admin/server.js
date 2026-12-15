@@ -16,6 +16,7 @@ const { registerModelRoutes } = require("./lib/orchestrator-model-routes");
 const { createSpeechLanguageStore } = require("./lib/speech-language");
 const { registerSpeechLanguageRoutes } = require("./lib/speech-language-routes");
 const { createUtilityHandler } = require("./lib/utility-tools");
+const { createOmgevingsloketService } = require("./lib/utility-omgevingsloket");
 const { createOfficeStore } = require("./lib/office-store");
 const { registerOfficeParsers, registerOfficeRoutes } = require("./lib/office-routes");
 const { createManualStore } = require("./lib/manual-store");
@@ -3361,10 +3362,32 @@ app.get("/api/orchestrator/config", requireAuth, (req, res) => {
   res.json(readOrchestratorConfig());
 });
 
+// Omgevingsloket (DSO): de API-sleutel komt alleen uit de omgeving en verlaat deze service niet.
+const omgevingsloket = createOmgevingsloketService();
+// Beheerroutes: is er een sleutel ingesteld, en werkt de verbinding met de bron.
+app.get("/api/orchestrator/omgevingsloket/status", requireAuth, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, status: omgevingsloket.status() });
+});
+app.post("/api/orchestrator/omgevingsloket/test", requireAuth, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  // Alleen vanuit het beheerpaneel zelf: een andere site mag geen verzoek aan de bron laten doen.
+  const origin = req.get("origin");
+  const site = req.get("sec-fetch-site");
+  let allowed = !origin;
+  if (origin) {
+    try { allowed = new URL(origin).host === req.get("host"); } catch { allowed = false; }
+  }
+  if (!allowed || (site && !["same-origin", "none"].includes(site))) return res.status(403).json({ ok: false, error: "Cross-site verzoek geweigerd" });
+  const check = await omgevingsloket.test();
+  return res.json({ ok: true, check, status: omgevingsloket.status() });
+});
+
 app.post("/api/orchestrator/tools/:tool", createUtilityHandler({
   readConfig: readOrchestratorConfig,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
+  omgevingsloket,
 }));
 
 app.post("/api/orchestrator/config", requireAuth, (req, res) => {

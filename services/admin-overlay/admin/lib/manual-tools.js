@@ -16,6 +16,7 @@ const CATALOG = Object.freeze([
   { id: "topdesk", key: "topdesk", category: "retrieval", name: "Zoeken in TOPdesk", sourceName: "TOPdesk", passageId: "apps-topdesk", nodeId: "ToolTopdeskKnowledgeSearch" },
   { id: "document_library", key: "document_library", category: "retrieval", name: "Centrale documenten raadplegen", sourceName: "Centrale documentbibliotheek", passageId: "tools-document-library", nodeId: "ToolDocumentLibrary" },
   { id: "holidays", key: "holidays", category: "retrieval", name: "Feestdagen opzoeken bij OpenHolidays", sourceName: "OpenHolidays API", passageId: "tools-feestdagen", nodeId: "ToolHolidays" },
+  { id: "omgevingsloket", key: "omgevingsloket", category: "retrieval", name: "Omgevingsdocumenten opzoeken in het Omgevingsloket", sourceName: "Omgevingsloket (DSO)", passageId: "tools-omgevingsloket", nodeId: "ToolOmgevingsloket" },
 ].map(Object.freeze));
 const object = value => value && typeof value === "object" && !Array.isArray(value);
 const SOURCE_PASSAGES = Object.freeze({ "tools-nieuws": "bron-nos", "tools-l1": "bron-l1", "apps-openbesluitvorming": "bron-openbesluitvorming", "apps-topdesk": "bron-topdesk" });
@@ -36,7 +37,7 @@ function configuredToolAvailability({ features, tools, apps } = {}) {
     } else {
       const native = object(features?.toolAvailability) ? features.toolAvailability[tool.key] : "unknown";
       state = ["available", "disabled", "unknown"].includes(native) ? native : "unknown";
-      if (["calculator", "time", "nos_news", "l1_news", "holidays", "chart", "diagram"].includes(tool.key)) state = combine(state, booleanStatus(object(tools?.tools) ? tools.tools[tool.key] : undefined));
+      if (["calculator", "time", "nos_news", "l1_news", "holidays", "chart", "diagram", "omgevingsloket"].includes(tool.key)) state = combine(state, booleanStatus(object(tools?.tools) ? tools.tools[tool.key] : undefined));
       if (tool.key === "document_library") state = combine(state, require("./manual-features").resolveFeatureState(tools, "document_library"));
     }
     result[tool.key] = state;

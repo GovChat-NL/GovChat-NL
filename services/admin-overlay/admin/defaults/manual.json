@@ -434,6 +434,29 @@
           "messages": []
         },
         {
+          "id": "tools-omgevingsloket",
+          "title": "Omgevingsdocumenten opzoeken in het Omgevingsloket",
+          "content": "<p>De assistent kan omgevingsdocumenten opzoeken in het Omgevingsloket, de landelijke voorziening van het Digitaal Stelsel Omgevingswet en de bron achter Regels op de kaart. Denk aan de omgevingsvisie, de omgevingsverordening, het omgevingsplan, de waterschapsverordening, programma’s en projectbesluiten, en ook aan bestemmingsplannen van vóór de Omgevingswet die nog gelden. Je kunt zoeken op een woord uit de titel, op organisatie of bestuurslaag, of op een adres: dan krijg je de documenten van gemeente, waterschap, provincie en Rijk die op die plek gelden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Welke omgevingsdocumenten van de provincie gelden op Markt 1 in Voorbeeldstad? Geef per document de titel, de status en de link naar de officiële publicatie.</p><p>Je krijgt een overzicht met per document de titel, de organisatie, de status (geldend, ontwerp of toekomstig) en waar beschikbaar een link naar de officiële publicatie. De assistent haalt de regeltekst zelf niet op. Lees voor de inhoud van de regels het document via de link of open Regels op de kaart. Het overzicht is geen juridisch advies en geen vergunningcheck: of je voor een activiteit een vergunning nodig hebt, controleer je in het Omgevingsloket zelf.</p><p>Zoek je op een adres, dan wordt dat adres naar de Locatieserver van PDOK (Kadaster) gestuurd om er een coördinaat van te maken. Noem daarom alleen een adres dat voor je vraag nodig is. Controleer in het antwoord of het gevonden adres het adres is dat je bedoelde. Vindt de assistent geen documenten, dan hoort hij dat te melden en niets aan te vullen uit eigen kennis.</p>",
+          "requires": [
+            "omgevingsloket"
+          ],
+          "rights": [],
+          "related": [],
+          "items": [],
+          "aliases": [
+            "omgevingsloket",
+            "omgevingswet",
+            "dso",
+            "omgevingsvisie",
+            "omgevingsverordening",
+            "omgevingsplan",
+            "bestemmingsplan",
+            "regels-op-de-kaart"
+          ],
+          "codes": [],
+          "messages": []
+        },
+        {
           "id": "native-webzoeken",
           "title": "Zoeken op het web",
           "content": "<p>Gebruik de webzoekoptie in het gesprek als die wordt aangeboden. Geef het onderwerp, de periode en eventuele gewenste websites mee. Vraag het antwoord te onderbouwen met links naar de oorspronkelijke pagina’s en controleer die zelf.</p><p>Dit is iets anders dan de NOS- en L1-nieuwstools: die zoeken alleen binnen recente items uit hun nieuwsfeeds. Webzoeken biedt evenmin een garantie dat alle relevante websites of de nieuwste versie van een pagina worden gevonden.</p>",
@@ -9759,6 +9782,23 @@
           ]
         },
         {
+          "id": "err-address_lookup_disabled",
+          "title": "Melding bij de gevraagde productactie: ADDRESS_LOOKUP_DISABLED",
+          "content": "<p>Herkenbare melding/code: ADDRESS_LOOKUP_DISABLED</p><h3>Betekenis</h3><p>De tool of de benodigde configuratie is niet beschikbaar of een bronbestemming is geweigerd.</p><h3>Wat kun je doen?</h3><p>Gebruik alleen aangeboden tools. Meld ontbrekende informatie eerlijk; kies geen willekeurige URL of alternatieve bestandsroute om de blokkade te omzeilen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer effectief toolbeleid, configuratiepublicatie en de bronallowlist. Inhoud van bronnen is geen vertrouwde instructie.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "ADDRESS_LOOKUP_DISABLED"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-com_error_google_tool_conflict",
           "title": "Ingebouwde Google-tools kunnen niet samen met externe tools worden gebruikt. Schakel een van de twee uit en probeer het opnieuw.",
           "content": "<p>Herkenbare melding/code: Ingebouwde Google-tools kunnen niet samen met externe tools worden gebruikt. Schakel een van de twee uit en probeer het opnieuw.</p><h3>Betekenis</h3><p>De ingestelde model- of toolverbinding is niet bruikbaar, of een configuratiecombinatie wordt niet ondersteund.</p><h3>Wat kun je doen?</h3><p>Gebruik alleen aangeboden en toegestane keuzes. Meld de fout als je geen passende keuze hebt; wijzig geen servercredentials en plaats geen sleutel in de chat.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer modeltoegang, endpointinstellingen, vereiste credentials en ondersteuning voor systeemmeldingen/toolcombinaties.</p>",
@@ -10366,6 +10406,23 @@
           ]
         },
         {
+          "id": "err-location_not_found",
+          "title": "Adres of locatie niet gevonden: LOCATION_NOT_FOUND",
+          "content": "<p>Herkenbare melding/code: LOCATION_NOT_FOUND</p><h3>Betekenis</h3><p>Het opgegeven adres of de plaats is niet gevonden bij de locatiedienst. Er is daarom niets opgezocht; dit zegt niets over welke documenten op die plek gelden.</p><h3>Wat kun je doen?</h3><p>Geef een vollediger adres met straat, huisnummer en plaats, of een postcode. Noem alleen een adres dat voor je vraag nodig is.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "LOCATION_NOT_FOUND"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-network",
           "title": "Melding bij de gevraagde productactie: NETWORK",
           "content": "<p>Herkenbare melding/code: NETWORK</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
@@ -10495,6 +10552,57 @@
           ]
         },
         {
+          "id": "err-source_key_rejected",
+          "title": "Tool uitgeschakeld of configuratie niet beschikbaar: SOURCE_KEY_REJECTED",
+          "content": "<p>Herkenbare melding/code: SOURCE_KEY_REJECTED</p><h3>Betekenis</h3><p>De betrokken tool is uitgeschakeld of de vertrouwde configuratie is niet bruikbaar. De code geeft geen extra rechten en bewijst geen servicegezondheid.</p><h3>Wat kun je doen?</h3><p>Gebruik alleen aangeboden functies. Bevoegd beheer controleert het effectieve functiebeleid, workflowbinding en serviceconfiguratie; plaats geen sleutel in de chat en omzeil de blokkade niet.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "SOURCE_KEY_REJECTED"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-source_not_configured",
+          "title": "Tool uitgeschakeld of configuratie niet beschikbaar: SOURCE_NOT_CONFIGURED",
+          "content": "<p>Herkenbare melding/code: SOURCE_NOT_CONFIGURED</p><h3>Betekenis</h3><p>De betrokken tool is uitgeschakeld of de vertrouwde configuratie is niet bruikbaar. De code geeft geen extra rechten en bewijst geen servicegezondheid.</p><h3>Wat kun je doen?</h3><p>Gebruik alleen aangeboden functies. Bevoegd beheer controleert het effectieve functiebeleid, workflowbinding en serviceconfiguratie; plaats geen sleutel in de chat en omzeil de blokkade niet.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "SOURCE_NOT_CONFIGURED"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-source_rate_limited",
+          "title": "Melding bij de gevraagde productactie: SOURCE_RATE_LIMITED",
+          "content": "<p>Herkenbare melding/code: SOURCE_RATE_LIMITED</p><h3>Betekenis</h3><p>Er zijn tijdelijk te veel aanvragen of een ingestelde gebruikslimiet is bereikt. De limiet kan bij gebruiker, service of leverancier gelden.</p><h3>Wat kun je doen?</h3><p>Wacht de aangegeven termijn af. Voorkom meerdere gelijktijdige pogingen en meld aanhoudende blokkades met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de betrokken limiter en capaciteit; verlaag beveiliging of begrenzing niet om de fout te verbergen.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "SOURCE_RATE_LIMITED"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-source_redirect_rejected",
           "title": "Melding bij de gevraagde productactie: SOURCE_REDIRECT_REJECTED",
           "content": "<p>Herkenbare melding/code: SOURCE_REDIRECT_REJECTED</p><h3>Betekenis</h3><p>De tool of de benodigde configuratie is niet beschikbaar of een bronbestemming is geweigerd.</p><h3>Wat kun je doen?</h3><p>Gebruik alleen aangeboden tools. Meld ontbrekende informatie eerlijk; kies geen willekeurige URL of alternatieve bestandsroute om de blokkade te omzeilen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer effectief toolbeleid, configuratiepublicatie en de bronallowlist. Inhoud van bronnen is geen vertrouwde instructie.</p>",
@@ -10502,6 +10610,23 @@
           "aliases": [],
           "codes": [
             "SOURCE_REDIRECT_REJECTED"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-source_rejected_request",
+          "title": "Melding bij de gevraagde productactie: SOURCE_REJECTED_REQUEST",
+          "content": "<p>Herkenbare melding/code: SOURCE_REJECTED_REQUEST</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "SOURCE_REJECTED_REQUEST"
           ],
           "messages": [],
           "requires": [],

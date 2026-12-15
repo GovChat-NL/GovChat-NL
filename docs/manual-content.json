@@ -405,6 +405,29 @@
         "messages": []
       },
       {
+        "id": "tools-omgevingsloket",
+        "title": "Omgevingsdocumenten opzoeken in het Omgevingsloket",
+        "content": "<p>De assistent kan omgevingsdocumenten opzoeken in het Omgevingsloket, de landelijke voorziening van het Digitaal Stelsel Omgevingswet en de bron achter Regels op de kaart. Denk aan de omgevingsvisie, de omgevingsverordening, het omgevingsplan, de waterschapsverordening, programma’s en projectbesluiten, en ook aan bestemmingsplannen van vóór de Omgevingswet die nog gelden. Je kunt zoeken op een woord uit de titel, op organisatie of bestuurslaag, of op een adres: dan krijg je de documenten van gemeente, waterschap, provincie en Rijk die op die plek gelden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Welke omgevingsdocumenten van de provincie gelden op Markt 1 in Voorbeeldstad? Geef per document de titel, de status en de link naar de officiële publicatie.</p><p>Je krijgt een overzicht met per document de titel, de organisatie, de status (geldend, ontwerp of toekomstig) en waar beschikbaar een link naar de officiële publicatie. De assistent haalt de regeltekst zelf niet op. Lees voor de inhoud van de regels het document via de link of open Regels op de kaart. Het overzicht is geen juridisch advies en geen vergunningcheck: of je voor een activiteit een vergunning nodig hebt, controleer je in het Omgevingsloket zelf.</p><p>Zoek je op een adres, dan wordt dat adres naar de Locatieserver van PDOK (Kadaster) gestuurd om er een coördinaat van te maken. Noem daarom alleen een adres dat voor je vraag nodig is. Controleer in het antwoord of het gevonden adres het adres is dat je bedoelde. Vindt de assistent geen documenten, dan hoort hij dat te melden en niets aan te vullen uit eigen kennis.</p>",
+        "requires": [
+          "omgevingsloket"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "omgevingsloket",
+          "omgevingswet",
+          "dso",
+          "omgevingsvisie",
+          "omgevingsverordening",
+          "omgevingsplan",
+          "bestemmingsplan",
+          "regels-op-de-kaart"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
         "id": "native-webzoeken",
         "title": "Zoeken op het web",
         "content": "<p>Gebruik de webzoekoptie in het gesprek als die wordt aangeboden. Geef het onderwerp, de periode en eventuele gewenste websites mee. Vraag het antwoord te onderbouwen met links naar de oorspronkelijke pagina’s en controleer die zelf.</p><p>Dit is iets anders dan de NOS- en L1-nieuwstools: die zoeken alleen binnen recente items uit hun nieuwsfeeds. Webzoeken biedt evenmin een garantie dat alle relevante websites of de nieuwste versie van een pagina worden gevonden.</p>",

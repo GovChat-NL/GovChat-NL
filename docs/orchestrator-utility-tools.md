@@ -16,6 +16,11 @@ Beheer: [orchestrator-editor](../services/admin-overlay/admin/views/orchestrator
 
 ## Configuratie en defaults
 
+De Omgevingslokettool (`omgevingsloket`) gebruikt dezelfde configuratie, policy en interne route. Hij staat
+standaard uit, vraagt een API-sleutel van het DSO in de omgeving en heeft eigen instellingen onder
+`omgevingsloket`. Zie [Omgevingsloket (DSO) in de chat](omgevingsloket.md) voor werking, instellingen,
+privacy en uitrol.
+
 De later toegevoegde grafiektool (`chart`) gebruikt dezelfde configuratie, policy en interne route, maar doet
 geen bronaanvragen. Zie [grafieken in de chat](grafieken-in-de-chat.md) voor werking, veiligheid en uitrol.
 
@@ -36,9 +41,16 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
     "holidays": true,
     "time": true,
     "chart": true,
-    "diagram": true
+    "diagram": true,
+    "omgevingsloket": false
   },
-  "default_timezone": "Europe/Amsterdam"
+  "default_timezone": "Europe/Amsterdam",
+  "omgevingsloket": {
+    "default_authority": "",
+    "max_results": 15,
+    "include_legacy_plans": true,
+    "address_lookup": true
+  }
 }
 ```
 
@@ -53,6 +65,7 @@ Omgevingsdefaults op de **govchat-overlay-admin** service:
 | N8N_ORCHESTRATOR_ENABLE_TIME | true |
 | N8N_ORCHESTRATOR_ENABLE_CHART | true |
 | N8N_ORCHESTRATOR_ENABLE_DIAGRAM | true |
+| N8N_ORCHESTRATOR_ENABLE_OMGEVINGSLOKET | false |
 | N8N_ORCHESTRATOR_DEFAULT_TIMEZONE | Europe/Amsterdam |
 
 Omgevingsbooleans moeten letterlijk `true` of `false` zijn. Opgeslagen/API-toolwaarden
