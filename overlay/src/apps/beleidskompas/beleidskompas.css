@@ -530,32 +530,85 @@
   font-size: 12px;
 }
 
+/* The points per answer: a line per answer, with the bar and the number
+   in the same columns as the bar and the score of the instrument above. */
 .gc-bk-score-points {
-  padding: 0 28px 8px 12px;
+  padding: 0 18px 10px 12px;
 }
 
-.gc-bk-score-points > div,
-.gc-bk-scores-answers > div {
+.gc-bk-score-points > div {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 2px 0;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
 }
 
-.gc-bk-score-points dt,
-.gc-bk-scores-answers dt {
+.gc-bk-score-points dt {
+  flex: 1 1 auto;
+  min-width: 0;
   color: #475569;
 }
 
-.gc-bk-score-points dd,
-.gc-bk-scores-answers dd {
+.gc-bk-score-points dd {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
   margin: 0;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
 }
 
-.gc-bk-score-weight {
+.gc-bk-score-points .gc-bk-score-bar::-webkit-progress-value {
+  background: #93c5fd;
+}
+
+.gc-bk-score-points .gc-bk-score-bar::-moz-progress-bar {
+  background: #93c5fd;
+}
+
+.gc-bk-score-points .gc-bk-score-value {
+  font-weight: 500;
+}
+
+/* An answer that was not given: the line says so behind the name of the
+   answer, and has an empty bar and a dash in place of the number. */
+.gc-bk-score-empty {
   margin-left: 8px;
+  font-style: italic;
+  color: #94a3b8;
+}
+
+.gc-bk-score-points .gc-bk-score-bar.is-empty + .gc-bk-score-value {
+  color: #94a3b8;
+}
+
+/* The answers the scores are calculated with: a line per answer, with
+   the answer right next to its name. */
+.gc-bk-scores-answers > div {
+  display: flex;
+  gap: 12px;
+  padding: 5px 0;
+  border-top: 1px solid #e5e7eb;
+}
+
+.gc-bk-scores-answers > div:first-child {
+  border-top: 0;
+}
+
+.gc-bk-scores-answers dt {
+  flex: 0 0 210px;
+  color: #64748b;
+}
+
+.gc-bk-scores-answers dd {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+}
+
+.gc-bk-scores-answers .is-empty dd {
+  font-weight: 400;
+  font-style: italic;
   color: #94a3b8;
 }
 
@@ -2171,6 +2224,10 @@
 .dark .gc-bk-score-points dt,
 .dark .gc-bk-scores-answers dt {
   color: #cbd5e1;
+}
+
+.dark .gc-bk-scores-answers > div {
+  border-color: #374151;
 }
 
 .dark .gc-bk-score,

@@ -6,32 +6,75 @@ import assert from "node:assert/strict";
 
 import { instrumentScoresHTML, readInstrumentScores } from "../format/instrument-scores.js";
 
-const instrument = (name, score) => ({ instrument: name, score, points: { intervention_reasons: 60, role: 100, steering: 81, legal_basis: 60, stakeholders: 60 } });
-const weights = { steering: 30, role: 24, intervention_reasons: 22, legal_basis: 14, stakeholders: 10 };
-const message = (instruments) => ({ kind: "instrumenten", text: "Uitkomst.", data: { input: { rol: "stimuleren", sturing: "zeer_actief" }, output: { instrument_count: 55, weights, instruments } } });
+const WEIGHTS = { steering: 30, role: 24, intervention_reasons: 22, legal_basis: 14, stakeholders: 10 };
 
-test("only a message of the kind instrumenten that holds instruments gives scores", () => {
-  assert.deepEqual(readInstrumentScores(message([instrument("Subsidies", 89)])).instruments.map((i) => i.instrument), ["Subsidies"]);
+// The model passed three of the five answers. It left the legal basis and
+// the stakeholders empty.
+const INPUT = { sturing: "zeer_actief", rol: "stimuleren", redenen: "marktfalen,externe_effecten" };
+
+/** An instrument as the tool returns it. Every instrument in these tests
+ *  has the same points per answer. */
+function instrument(name, score) {
+  return { instrument: name, score, points: { steering: 81, role: 100, intervention_reasons: 85, legal_basis: 60, stakeholders: 60 } };
+}
+
+/** The message of the chat that holds the scores of `instruments`. */
+function scoresMessage(instruments) {
+  return { kind: "instrumenten", text: "Uitkomst.", data: { input: INPUT, output: { instrument_count: 55, weights: WEIGHTS, instruments } } };
+}
+
+/** The card for `instruments`. */
+function cardOf(instruments) {
+  return instrumentScoresHTML(readInstrumentScores(scoresMessage(instruments)));
+}
+
+test("a message gives scores only when it is of the kind instrumenten and holds instruments", () => {
+  const scores = readInstrumentScores(scoresMessage([instrument("Subsidies", 89)]));
+  assert.deepEqual(scores.instruments.map((i) => i.instrument), ["Subsidies"]);
+
   assert.equal(readInstrumentScores({ kind: null, text: "Een antwoord.", data: null }), null);
   assert.equal(readInstrumentScores({ kind: "instrumenten", text: "Uitkomst.", data: null }), null);
-  assert.equal(readInstrumentScores(message([])), null);
+  assert.equal(readInstrumentScores(scoresMessage([])), null);
 });
 
-test("the card shows five instruments, the rest behind Toon meer, and the answers that were used", () => {
-  const names = ["Een", "Twee", "Drie", "Vier", "Vijf", "Zes", "<b>Zeven</b>"];
-  const html = instrumentScoresHTML(readInstrumentScores(message(names.map((name, i) => instrument(name, 90 - i)))));
+test("the card shows the first five instruments, and the rest behind Toon meer", () => {
+  const names = ["Een", "Twee", "Drie", "Vier", "Vijf", "Zes", "Zeven"];
+  const card = cardOf(names.map((name, i) => instrument(name, 90 - i)));
 
-  const [shown, behindMore] = html.split('<details class="gc-bk-scores-more">');
+  const [shown, behindMore] = card.split('<details class="gc-bk-scores-more">');
   assert.equal(shown.match(/class="gc-bk-score"/g).length, 5);
   assert.equal(behindMore.match(/class="gc-bk-score"/g).length, 2);
-  assert.ok(html.includes("Toon nog 2 instrumenten"));
-  // A name is text, not HTML.
-  assert.ok(html.includes("&lt;b&gt;Zeven&lt;/b&gt;") && !html.includes("<b>Zeven</b>"));
-  // How well an instrument fits an answer, with how heavily the answer counts, the heaviest first.
-  assert.ok(html.indexOf("telt voor 30% mee") < html.indexOf("telt voor 24% mee"));
-  assert.ok(html.includes('<dt>Rol<span class="gc-bk-score-weight">telt voor 24% mee</span></dt><dd>100</dd>'));
-  // An answer the model left empty has points, but the card does not show them.
-  assert.ok(html.includes('<dt>Belanghebbenden<span class="gc-bk-score-weight">telt voor 10% mee</span></dt><dd>niet ingevuld</dd>'));
-  // The answers the model passed.
-  assert.ok(html.includes("<dt>Sturing</dt><dd>zeer actief</dd>") && html.includes("<dt>Belanghebbenden</dt><dd>niet ingevuld</dd>"));
+  assert.ok(card.includes("Toon nog 2 instrumenten"));
+});
+
+test("the name of an instrument is shown as text, not as HTML", () => {
+  const card = cardOf([instrument("<b>Subsidies</b>", 89)]);
+
+  assert.ok(card.includes("&lt;b&gt;Subsidies&lt;/b&gt;"));
+  assert.ok(!card.includes("<b>Subsidies</b>"));
+});
+
+test("below an instrument, each answer has its points and says in a tooltip how heavily it counts", () => {
+  const card = cardOf([instrument("Subsidies", 89)]);
+
+  // The answer that counts most comes first.
+  assert.ok(card.indexOf("Sturing telt voor 30% mee in de score.") < card.indexOf("Rol telt voor 24% mee in de score."));
+  assert.match(card, /title="Rol telt voor 24% mee in de score\.">\s*<dt>Rol<\/dt>\s*<dd><progress[^>]* value="100"/);
+});
+
+test("an answer the model left empty has no points on the card", () => {
+  const card = cardOf([instrument("Subsidies", 89)]);
+
+  assert.ok(card.includes("Dit antwoord is niet ingevuld."));
+  assert.match(card, /<dt>Wettelijke basis<span class="gc-bk-score-empty">niet ingevuld<\/span><\/dt>\s*<dd><span class="gc-bk-score-bar is-empty"/);
+  // The 60 points the tool gave for the empty answers are not on the card.
+  assert.ok(!card.includes('value="60"'));
+});
+
+test("the card lists the answers the scores are calculated with, written for reading", () => {
+  const card = cardOf([instrument("Subsidies", 89)]);
+
+  assert.ok(card.includes("<div><dt>Sturing</dt><dd>zeer actief</dd></div>"));
+  assert.ok(card.includes("<div><dt>Reden voor overheidsinterventie</dt><dd>marktfalen, externe effecten</dd></div>"));
+  assert.ok(card.includes('<div class="is-empty"><dt>Belanghebbenden</dt><dd>niet ingevuld</dd></div>'));
 });
