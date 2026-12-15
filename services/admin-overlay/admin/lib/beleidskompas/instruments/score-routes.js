@@ -5,7 +5,7 @@
 const { HttpError } = require("../shared/errors");
 const { requireToken } = require("../shared/internal-token");
 const { createRoute } = require("../shared/route");
-const { WEIGHTS, checkAnswers, scoreInstruments } = require("./score");
+const { WEIGHTS, scoreInstruments } = require("./score");
 
 // How many instruments the endpoint returns when the request does not ask
 // for a number. An agent reads every instrument the endpoint returns, and
@@ -30,9 +30,8 @@ function mount(app, { internalToken, getProfiles }) {
     const { limit = DEFAULT_LIMIT, ...answers } = req.body || {};
     if (!Number.isInteger(limit) || limit < 1) throw new HttpError(400, "limit must be a whole number of 1 or more");
 
-    const checkedAnswers = checkAnswers(answers);
-    const instruments = scoreInstruments(profiles, checkedAnswers);
-    res.json({ instrument_count: instruments.length, answers: checkedAnswers, weights: WEIGHTS, instruments: instruments.slice(0, limit) });
+    const scored = scoreInstruments(profiles, answers);
+    res.json({ instrument_count: scored.instruments.length, answers: scored.answers, weights: WEIGHTS, instruments: scored.instruments.slice(0, limit) });
   });
 }
 

@@ -202,14 +202,18 @@ function checkAnswers(answers) {
  * - `legal_basis`: one of LEGAL_BASES
  * - `stakeholders`: one or more of STAKEHOLDERS
  *
- * Returns for each instrument `{ instrument_id, instrument, category, score, points }`.
- * `score` is from 0 to 100. `points` has the points for each of the five
- * answers, which say why the instrument fits or does not.
+ * Returns `{ answers, instruments }`.
+ * - `answers` are the five answers the scores are calculated with. An
+ *   answer that was not given is left out, or is an empty list.
+ * - `instruments` has for each instrument `{ instrument_id, instrument, category, score, points }`.
+ *   `score` is from 0 to 100. `points` has the points for each of the five
+ *   answers, which say why the instrument fits or does not.
  */
 function scoreInstruments(profiles, answers = {}) {
   const checkedAnswers = checkAnswers(answers);
+  const instruments = profiles.map((profile) => scoreInstrument(profile, checkedAnswers)).sort((a, b) => b.score - a.score);
 
-  return profiles.map((profile) => scoreInstrument(profile, checkedAnswers)).sort((a, b) => b.score - a.score);
+  return { answers: checkedAnswers, instruments };
 }
 
-module.exports = { WEIGHTS, checkAnswers, scoreInstruments };
+module.exports = { WEIGHTS, scoreInstruments };
