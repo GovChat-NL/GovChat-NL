@@ -1,6 +1,6 @@
 # Anonimiseren: documenten lakken, bijvoorbeeld voor de Woo
 
-Anonimiseren is een eigen toepassing naast de chat. Een gebruiker uploadt een PDF, krijgt voorstellen voor gegevens die mogelijk niet openbaar kunnen worden, beoordeelt elk voorstel en downloadt een gelakte PDF met een inventarislijst. De app is bedoeld voor openbaarmaking onder de Wet open overheid (Woo), maar werkt voor elk document dat je zonder persoonsgegevens wilt delen.
+Anonimiseren is een eigen toepassing naast de chat. Een gebruiker uploadt een PDF of een afbeelding, krijgt voorstellen voor gegevens die mogelijk niet openbaar kunnen worden, beoordeelt elk voorstel en downloadt een gelakte PDF met een inventarislijst. De app is bedoeld voor openbaarmaking onder de Wet open overheid (Woo), maar werkt voor elk document dat je zonder persoonsgegevens wilt delen.
 
 De app staat standaard **uit** en heeft een eigen container nodig, de detectieservice. Zie [In gebruik nemen](#in-gebruik-nemen).
 
@@ -12,7 +12,7 @@ Drie uitgangspunten:
 
 ## Aan de slag
 
-1. **Upload een of meer PDF-bestanden.** Sleep ze naar het vlak of kies ze. Een Word-document of e-mail sla je eerst op als PDF.
+1. **Upload een of meer bestanden.** Sleep ze naar het vlak of kies ze. Dat kan een PDF zijn of een afbeelding (PNG, JPG, TIFF, BMP of WebP), bijvoorbeeld een scan, een foto van een brief of een schermafbeelding van een chatgesprek. Een afbeelding wordt eerst een PDF, met één pagina per afbeelding; een TIFF met meer pagina's blijft compleet. Een Word-document of e-mail sla je eerst op als PDF.
 2. **Wacht op de voorstellen.** De app zoekt namen, adressen en postcodes, telefoonnummers, e-mailadressen, BSN's, rekeningnummers, kentekens en geboortedatums. Je mag de pagina sluiten; het document staat onder *Mijn documenten*.
 3. **Beoordeel elk voorstel.** Rechts staat de lijst, links het document. Kies per voorstel *Lakken* of *Niet lakken* en zo nodig een andere weigergrond. Een klik op een gemarkeerd vlak in het document wisselt ook. Met *Ook de andere … keer* geldt je beslissing voor dezelfde naam op alle plaatsen. Met de toetsen **L** en **N** beslis je over de gekozen passage en ga je door naar de volgende.
 4. **Lak zelf wat de app niet zag.** Sleep met de muis een vlak over de pagina, bijvoorbeeld over een handtekening of een foto. Of typ een naam of woord bij *Zelf lakken* en kies *Lak overal*: de app lakt het op elke plaats in het document.
@@ -160,7 +160,8 @@ Bekeken en niet gekozen:
 
 ## Beperkingen en vervolg
 
-- Alleen PDF. Word-bestanden en e-mailbestanden (`.msg`, `.eml`) moet de gebruiker eerst als PDF opslaan.
+- Alleen PDF en afbeeldingen (PNG, JPG, TIFF, BMP, WebP). Word-bestanden en e-mailbestanden (`.msg`, `.eml`) moet de gebruiker eerst als PDF opslaan. Foto's in HEIC (de standaard van een iPhone) zet je eerst om naar JPG.
+- Van een geüploade afbeelding bewaart de app alleen de PDF die ervan is gemaakt. Gegevens die in het afbeeldingsbestand zaten, zoals camera, locatie en maker, komen daar niet in mee. Een foto wordt opgeslagen als JPEG en is daardoor iets minder scherp dan het origineel.
 - Tekstherkenning leest geen handschrift en maakt fouten op slechte scans; die pagina's lees je zelf na.
 - Een gelakte pagina is een afbeelding met een tekstlaag. Koppen, tabellen en leesvolgorde zijn daarin niet gemarkeerd, zoals de toegankelijkheidseisen voor overheidsdocumenten wel vragen.
 - Elk document staat op zichzelf. Een dossier met een doorlopende nummering en één besluit per dossier is er nog niet; de inventarislijst bevat alle documenten uit *Mijn documenten*.

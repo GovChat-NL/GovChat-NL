@@ -136,3 +136,21 @@ test('review helpers: a dragged area becomes page fractions, a click does not', 
   assert.equal(dragRect({ x: 150, y: 300 }, { x: 400, y: 300 }, box), null);
   assert.equal(dragRect({ x: 1, y: 1 }, { x: 9, y: 9 }, { left: 0, top: 0, width: 0, height: 0 }), null);
 });
+
+test('the page offers and accepts exactly the file types the server reads', async () => {
+  const { validateFile } = await import(pathToFileURL(path.join(root, 'overlay/src/apps/anonimiseren/api.js')));
+  const core = require(path.join(root, 'services/admin-overlay/admin/lib/anonimiseren-core.js'));
+  const config = { maxUploadBytes: 1000 };
+  const accept = read('overlay/src/apps/anonimiseren/index.html').match(/<input id="file"[^>]*accept="([^"]+)"/)[1].split(',');
+  assert.deepEqual(accept, ['.pdf', '.png', '.jpg', '.jpeg', '.tif', '.tiff', '.bmp', '.webp']);
+  for (const extension of accept) {
+    assert.equal(validateFile({ name: `Brief${extension.toUpperCase()}`, size: 10 }, config), '');
+    assert.equal(extension === '.pdf' || core.PICTURE_NAME.test(`brief${extension}`), true);
+  }
+  for (const name of ['brief.docx', 'mail.msg', 'foto.heic', 'plaatje.gif', 'tekening.svg', 'brief.pdf.exe', 'png']) {
+    assert.match(validateFile({ name, size: 10 }, config), /Kies een PDF of een afbeelding/);
+    assert.equal(core.PICTURE_NAME.test(name), false);
+  }
+  assert.match(validateFile({ name: 'foto.jpg', size: 0 }, config), /leeg/);
+  assert.match(validateFile({ name: 'foto.jpg', size: 1001 }, config), /te groot/);
+});

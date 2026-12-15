@@ -22,7 +22,7 @@ const ANALYSIS = {
 };
 
 // A recording stand-in for the detection service and for LiteLLM.
-function make(t, { env = {}, analysis = ANALYSIS, model = () => ({ fragmenten: [] }), serviceDown = false, dataDir, now } = {}) {
+function make(t, { env = {}, analysis = ANALYSIS, model = () => ({ fragmenten: [] }), convert = PDF, serviceDown = false, dataDir, now } = {}) {
   dataDir ||= fs.mkdtempSync(path.join(os.tmpdir(), 'anonimiseren-service-'));
   const calls = [];
   const fetchImpl = async (url, init = {}) => {
@@ -39,6 +39,7 @@ function make(t, { env = {}, analysis = ANALYSIS, model = () => ({ fragmenten: [
     const spec = init.body?.get('spec') ? JSON.parse(init.body.get('spec')) : null;
     calls.push({ to: endpoint, spec, authorization: init.headers?.Authorization, bytes: init.body ? Buffer.from(await init.body.get('file').arrayBuffer()) : null, page: init.body?.get('page') });
     if (endpoint === 'health') return Response.json({ ok: true });
+    if (endpoint === 'convert') { const answer = typeof convert === 'function' ? convert() : convert; return answer instanceof Response ? answer : new Response(answer, { headers: { 'content-type': 'application/pdf' } }); }
     if (endpoint === 'analyze') { const answer = typeof analysis === 'function' ? analysis(spec) : analysis; return answer instanceof Response ? answer : Response.json(answer); }
     if (endpoint === 'find') return Response.json({ matches: spec.items.flatMap((item, index) => /reuma|Verbeek/i.test(item.text) ? [{ item: index, page: item.page ?? 0, text: item.text, rects: [[0.3, 0.6 + index * 0.05, 0.2, 0.012]] }] : []) });
     if (endpoint === 'render') return new Response(PNG, { headers: { 'content-type': 'image/png' } });
@@ -298,4 +299,42 @@ test('with OCR switched off a scan is analysed in one call and stays an unread s
   assert.equal(record.pages[1].ocr, undefined);
   assert.equal(service.documents('alice')[0].scannedPages, 1);
   assert.equal(service.publicConfig().ocr, false);
+});
+
+test('a picture becomes a PDF before it is analysed, and only that PDF is kept', async t => {
+  const png = Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), Buffer.from('verzonnen beeldgegevens')]);
+  const { service, calls, done, dataDir } = make(t);
+  const record = await done('alice', service.upload('alice', png, encodeURIComponent('Foto brief.PNG')).id);
+  assert.equal(record.status, 'ready');
+  assert.equal(record.title, 'Foto brief');
+  assert.equal(record.filename, 'Foto brief.PNG');
+  assert.equal(record.picture, true);
+  assert.deepEqual(calls.map(call => call.to).slice(0, 2), ['convert', 'analyze']);
+  assert.deepEqual(calls[0].bytes, png);
+  assert.deepEqual(calls[0].spec, { maxPages: 200 });
+  assert.deepEqual(calls[1].bytes, PDF);
+  const folder = path.join(dataDir, 'private', 'anonimiseren', fs.readdirSync(path.join(dataDir, 'private', 'anonimiseren')).find(name => fs.statSync(path.join(dataDir, 'private', 'anonimiseren', name)).isDirectory()));
+  assert.deepEqual(fs.readdirSync(folder), ['source.pdf']);
+  assert.deepEqual(fs.readFileSync(path.join(folder, 'source.pdf')), PDF);
+  assert.equal(fs.statSync(path.join(folder, 'source.pdf')).mode & 0o777, 0o600);
+  assert.equal((await service.exportPdf('alice', record.id).catch(e => e)).code, 'OPEN_PROPOSALS');
+  assert.deepEqual(service.publicConfig().formats, ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp']);
+});
+
+test('pictures are accepted on name and content together; a failed conversion is reported', async t => {
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('verzonnen beeldgegevens')]);
+  const { service, done } = make(t);
+  for (const [bytes, name] of [[jpeg, 'foto.pdf'], [PDF, 'scan.jpg'], [jpeg, 'foto.gif'], [Buffer.from('GIF89a verzonnen beeld'), 'plaatje.png'], [Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'), 'tekening.png']]) {
+    assert.throws(() => service.upload('alice', bytes, name), { status: 415, code: 'UNSUPPORTED_FORMAT' });
+  }
+  for (const name of ['a.jpg', 'b.JPEG', 'c.tif', 'd.tiff', 'e.bmp', 'f.webp', 'g.png']) assert.equal((await done('alice', service.upload('alice', jpeg, name).id)).status, 'ready');
+
+  const broken = make(t, { convert: () => Response.json({ code: 'UNREADABLE_DOCUMENT' }, { status: 422 }) });
+  const failed = await broken.done('alice', broken.service.upload('alice', jpeg, 'kapot.jpg').id);
+  assert.equal(failed.status, 'failed');
+  assert.deepEqual(failed.error, { code: 'UNREADABLE_DOCUMENT' });
+  assert.equal(broken.calls.some(call => call.to === 'analyze'), false);
+
+  const wrong = make(t, { convert: Buffer.from('geen pdf') });
+  assert.deepEqual((await wrong.done('alice', wrong.service.upload('alice', jpeg, 'vreemd.jpg').id)).error, { code: 'SERVICE_UNAVAILABLE' });
 });

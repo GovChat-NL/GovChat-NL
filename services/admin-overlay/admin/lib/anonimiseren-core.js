@@ -202,8 +202,18 @@ function withTile(apps, enabled) {
   return own ? apps : { ...apps, apps: [...apps.apps, { ...TILE }] };
 }
 
+// Pictures the detection service turns into a PDF. Checked on the name and on
+// the first bytes: PNG, JPEG, TIFF, BMP and WebP.
+const PICTURE_NAME = /\.(png|jpe?g|tiff?|bmp|webp)$/i;
+function isPicture(bytes) {
+  if (!Buffer.isBuffer(bytes) || bytes.length < 12) return false;
+  const head = bytes.subarray(0, 12).toString('latin1');
+  return head.startsWith('\x89PNG\r\n\x1a\n') || head.startsWith('\xff\xd8\xff') || head.startsWith('II*\x00') || head.startsWith('MM\x00*')
+    || head.startsWith('BM') || (head.startsWith('RIFF') && head.slice(8) === 'WEBP');
+}
+
 module.exports = {
-  TILE, withTile,
+  TILE, withTile, PICTURE_NAME, isPicture,
   GROUNDS, GROUND_CODES, KINDS, KIND_IDS, LOCAL_KINDS, STATUSES, SOURCES, kind, ground, rect, rects, samePlace, kept, decision,
   modelMessages, parseModelAnswer, inventory, justification, assessment, usedGrounds, csv,
 };

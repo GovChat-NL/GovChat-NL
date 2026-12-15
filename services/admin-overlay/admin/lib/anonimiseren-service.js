@@ -22,6 +22,7 @@ const OCR_BATCH = 2;
 const SERVICE_CODES = { UNSUPPORTED_FORMAT: 415, ENCRYPTED_DOCUMENT: 422, UNREADABLE_DOCUMENT: 422, EMPTY_DOCUMENT: 422, TOO_MANY_PAGES: 413, PAGE_TOO_LARGE: 413, UPLOAD_TOO_LARGE: 413, TOO_MANY_MATCHES: 413 };
 // Reading order: page, then line (top to bottom), then left to right.
 const readingOrder = (a, b) => a.page - b.page || (Math.abs(a.rects[0][1] - b.rects[0][1]) > 0.006 ? a.rects[0][1] - b.rects[0][1] : a.rects[0][0] - b.rects[0][0]);
+const isPdf = bytes => bytes.subarray(0, 5).toString('latin1') === '%PDF-';
 const coded = code => Object.assign(new Error(code), { code });
 
 function createAnonimiserenService({ dataDir, settings, env = process.env, fetchImpl = fetch, now = Date.now, sleep = ms => new Promise(r => setTimeout(r, ms)) }) {
@@ -216,6 +217,17 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     const live = () => records.includes(record) && record.status === 'running';
     try {
       const useModel = config().llmEnabled && Boolean(litellmKey);
+      // A picture becomes a PDF first; from here on the stored document is that
+      // PDF. After a restart halfway the check on the content decides.
+      if (!isPdf(fs.readFileSync(sourceFile(record)).subarray(0, 5))) {
+        record.progress = { step: 'omzetten', donePages: 0, totalPages: 0 }; persist();
+        const pdf = Buffer.from(await (await call('convert', record, { spec: { maxPages: config().maxPages } }, controller.signal)).arrayBuffer());
+        if (!live()) return;
+        if (!isPdf(pdf)) throw coded('SERVICE_UNAVAILABLE');
+        const temporary = `${sourceFile(record)}.tmp`;
+        fs.writeFileSync(temporary, pdf, { mode: 0o600 });
+        fs.renameSync(temporary, sourceFile(record));
+      }
       const response = await call('analyze', record, { spec: { texts: useModel, maxPages: config().maxPages } }, controller.signal);
       const analysis = await response.json();
       if (!live()) return;
@@ -284,12 +296,13 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     try { uploadName = decodeURIComponent(name || ''); } catch { error(400, 'INVALID_FILENAME', 'Ongeldige bestandsnaam'); }
     if (!uploadName || uploadName.length > 180 || /[\/\\\x00-\x1f]/.test(uploadName)) error(400, 'INVALID_FILENAME', 'Ongeldige bestandsnaam');
     // Checked on content as well as on the name.
-    if (!/\.pdf$/i.test(uploadName) || bytes.subarray(0, 5).toString('latin1') !== '%PDF-') error(415, 'UNSUPPORTED_FORMAT', 'Alleen PDF-bestanden worden ondersteund');
+    const picture = core.isPicture(bytes);
+    if (!(/\.pdf$/i.test(uploadName) && isPdf(bytes)) && !(core.PICTURE_NAME.test(uploadName) && picture)) error(415, 'UNSUPPORTED_FORMAT', 'Alleen PDF-bestanden en afbeeldingen worden ondersteund');
     const mine = list(user);
     if (mine.length >= config().historyLimit) error(429, 'HISTORY_FULL', 'Verwijder eerst een document');
     if (mine.filter(r => ['queued', 'running'].includes(r.status)).length >= 5 || records.filter(r => ['queued', 'running'].includes(r.status)).length >= 100) error(429, 'QUEUE_FULL', 'Er staan te veel documenten in de wachtrij');
     const record = {
-      id: crypto.randomUUID(), owner: owner(user), title: uploadName.replace(/\.pdf$/i, '').slice(0, 160) || 'Document', filename: uploadName, bytes: bytes.length,
+      id: crypto.randomUUID(), owner: owner(user), title: uploadName.replace(/\.[a-z]{3,4}$/i, '').slice(0, 160) || 'Document', filename: uploadName, bytes: bytes.length, ...(picture ? { picture: true } : {}),
       createdAt: now(), updatedAt: now(), expiresAt: now() + config().retentionDays * 86400000,
       status: 'queued', pages: [], findings: [], nextId: 1,
     };
@@ -445,7 +458,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     const c = config();
     return {
       grounds: core.GROUNDS, kinds: core.KINDS.map(({ id, label, ground }) => ({ id, label, ground })),
-      maxUploadBytes: c.maxUploadBytes, maxPages: c.maxPages, formats: ['pdf'], retentionDays: c.retentionDays, historyLimit: c.historyLimit,
+      maxUploadBytes: c.maxUploadBytes, maxPages: c.maxPages, formats: ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp'], retentionDays: c.retentionDays, historyLimit: c.historyLimit,
       modelCheck: c.llmEnabled && Boolean(litellmKey), ocr: c.ocrEnabled, showGround: c.showGround, barStyle: c.barStyle, outputMode: c.outputMode,
     };
   }
