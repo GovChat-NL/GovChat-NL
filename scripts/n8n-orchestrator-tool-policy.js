@@ -9,7 +9,11 @@ const TOOL_KEYS = Object.freeze({
   govchat_l1_news_tool: "l1_news",
   govchat_holidays_tool: "holidays",
   govchat_time_tool: "time",
+  govchat_diagram_tool: "diagram",
 });
+// Later toegevoegde tools: een oudere gepubliceerde policy zonder dit veld blijft geldig
+// voor de andere tools; de ontbrekende tool zelf staat dan uit.
+const OPTIONAL_KEYS = Object.freeze(["diagram"]);
 // Office document tools have their own published policy, so an older orchestrator
 // policy file without them stays valid.
 const OFFICE_TOOL_TYPES = Object.freeze({
@@ -83,7 +87,8 @@ function readPolicy(filename = process.env.N8N_ORCHESTRATOR_POLICY_FILE || "/gov
     if (!stat.isFile() || stat.size > 16384) return null;
     const config = JSON.parse(fs.readFileSync(filename, "utf8"));
     if (!config || !config.tools || Array.isArray(config.tools) ||
-        Object.values(TOOL_KEYS).some((key) => typeof config.tools[key] !== "boolean") ||
+        Object.values(TOOL_KEYS).some((key) => typeof config.tools[key] !== "boolean" &&
+          !(OPTIONAL_KEYS.includes(key) && config.tools[key] === undefined)) ||
         typeof config.default_timezone !== "string") return null;
     return config;
   } catch {
