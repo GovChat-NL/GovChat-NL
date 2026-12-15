@@ -120,7 +120,11 @@ test('review helpers: counts, same text, filters and the next open proposal', as
   assert.deepEqual(statusChip({ status: 'running' }), ['Bezig', 'busy']);
   assert.deepEqual(statusChip({ status: 'failed' }), ['Mislukt', 'error']);
   assert.deepEqual(statusChip({ status: 'ready', counts: { voorstel: 3 } }), ['3 open', 'attention']);
-  assert.deepEqual(statusChip({ status: 'ready', counts: { voorstel: 0 } }), ['Beoordeeld', 'done']);
+  assert.deepEqual(statusChip({ status: 'ready', counts: { voorstel: 0, lakken: 2, niet: 1 } }), ['Beoordeeld', 'done']);
+  assert.deepEqual(statusChip({ status: 'ready', counts: { voorstel: 0, lakken: 0, niet: 0 } }), ['Geen voorstellen', 'neutral']);
+  assert.deepEqual(statusChip({ status: 'ready', scannedPages: 2, counts: { voorstel: 0 } }), ['Scan: zelf lakken', 'attention']);
+  const { megabytes } = await review();
+  assert.equal(megabytes(1500), '1 kB'); assert.equal(megabytes(26214400), '25 MB');
 });
 
 test('review helpers: a dragged area becomes page fractions, a click does not', async () => {

@@ -48,6 +48,13 @@ export function statusChip(document) {
   if (document.status === "queued" || document.status === "running") return ["Bezig", "busy"];
   if (document.status === "failed") return ["Mislukt", "error"];
   if (document.counts?.voorstel) return [`${document.counts.voorstel} open`, "attention"];
+  // Nothing proposed is not the same as assessed: a scan has to be read by a person.
+  const decided = (document.counts?.lakken || 0) + (document.counts?.niet || 0);
+  if (!decided && document.scannedPages) return ["Scan: zelf lakken", "attention"];
+  if (!decided) return ["Geen voorstellen", "neutral"];
   return ["Beoordeeld", "done"];
 }
-export function megabytes(bytes) { return `${(Math.round(bytes / 1024 / 1024 * 10) / 10).toLocaleString("nl-NL")} MB`; }
+export function megabytes(bytes) {
+  if (bytes < 100 * 1024) return `${Math.max(1, Math.round(bytes / 1024)).toLocaleString("nl-NL")} kB`;
+  return `${(Math.round(bytes / 1024 / 1024 * 10) / 10).toLocaleString("nl-NL")} MB`;
+}

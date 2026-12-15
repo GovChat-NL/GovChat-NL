@@ -278,7 +278,9 @@ function renderReview(record) {
 function render() {
   if (disposed) return;
   renderList();
-  text("error", state.error); show("error", Boolean(state.error));
+  // Files that were refused stay listed until the next upload, also after a document opens.
+  const errors = [...(state.refused || []), state.error].filter(Boolean).join("\n");
+  text("error", errors); show("error", Boolean(errors));
   const record = state.current, ready = Boolean(state.config);
   $("choose").disabled = !ready || Boolean(state.uploading); $("new").disabled = !ready;
   text("upload-status", state.uploading); show("upload-status", Boolean(state.uploading));
@@ -352,7 +354,7 @@ async function boot() {
 // ---- Actions -------------------------------------------------------------------
 async function uploadFiles(files) {
   if (!state.config || state.uploading) return;
-  state.error = "";
+  state.error = ""; state.refused = [];
   const problems = [];
   let last = null, done = 0;
   for (const file of files) {
@@ -362,13 +364,13 @@ async function uploadFiles(files) {
     try { last = (await api.upload(file, events.signal)).document; done++; }
     catch (error) { problems.push(`${file.name}: ${errorMessage(error)}`); if ([401, 429].includes(error.status)) break; }
   }
-  state.uploading = ""; state.error = problems.join(" ");
+  state.uploading = ""; state.refused = problems.length ? [`${problems.length === 1 ? "1 bestand is" : `${problems.length} bestanden zijn`} niet toegevoegd:`, ...problems] : [];
   await refreshList();
   if (last) { announce(done === 1 ? "Document geüpload. Het wordt nu doorzocht." : `${done} documenten geüpload.`); await select(last.id); }
   else render();
 }
 on($("choose"), "click", () => $("file").click());
-on($("new"), "click", () => { selectVersion++; state.current = null; state.error = ""; render(); if (!$("choose").disabled) $("file").click(); });
+on($("new"), "click", () => { selectVersion++; state.current = null; state.error = ""; state.refused = []; render(); if (!$("choose").disabled) $("file").click(); });
 on($("file"), "change", () => { const files = [...$("file").files]; $("file").value = ""; if (files.length) void uploadFiles(files); });
 for (const event of ["dragenter", "dragover"]) on($("dropzone"), event, e => { e.preventDefault(); if (!$("choose").disabled) $("dropzone").classList.add("dragging"); });
 on($("dropzone"), "dragleave", () => $("dropzone").classList.remove("dragging"));

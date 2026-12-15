@@ -3,7 +3,7 @@
 :root.dark { --mark:#ffc266; --mark-bg:#ffd84d70; --bar:#05090d; --keep:#8e9aa8; }
 select { font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:6px 26px 6px 10px; min-height:34px; max-width:100%; cursor:pointer; }
 .shell .app { max-width:1500px; }
-.notice.error { background:var(--error-bg); color:var(--error); }
+.notice.error { background:var(--error-bg); color:var(--error); white-space:pre-line; }
 .start { max-width:860px; margin:0 auto; }
 .drop-area { display:flex; flex-direction:column; align-items:center; gap:10px; padding:38px 20px; border:2px dashed var(--line); border-radius:16px; background:var(--surface); color:var(--accent); text-align:center; }
 .drop-area.dragging { border-color:var(--accent); background:var(--soft); }
