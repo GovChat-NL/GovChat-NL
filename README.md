@@ -26,7 +26,7 @@ GovChat-NL is een open platform waarmee Nederlandse overheidsorganisaties AI-toe
 
 ### Inhoudelijke orkestrator-masterprompt beheren
 
-Beheer de inhoudelijke masterprompt via **GovChat Admin → Orchestrator**, met veilige tekstpreview, actieve bron, opslaan en reset. Voorrang: private beheerdersoverride → omgevingsvariabele → bestaande GovChat-standaard. Beheerderswijzigingen werken vanaf het volgende verzoek; technische instructies en integraties blijven behouden. Zie [promptbeheer, beveiliging en gerichte uitrol](docs/orchestrator-prompt-management.md).
+Beheer de inhoudelijke masterprompt via **GovChat Admin → Assistent en modellen**, met veilige tekstpreview, actieve bron, opslaan en reset. Voorrang: private beheerdersoverride → omgevingsvariabele → bestaande GovChat-standaard. Beheerderswijzigingen werken vanaf het volgende verzoek; technische instructies en integraties blijven behouden. Zie [promptbeheer, beveiliging en gerichte uitrol](docs/orchestrator-prompt-management.md).
 
 ### Live aanroepen van n8n-hulpmiddelen in de chat
 
@@ -43,17 +43,17 @@ Er is geen aparte DOM-overlay of admin-aan/uit-schakelaar nodig. Zie [footerconf
 De standaard orkestrator heeft ook vijf afzonderlijk configureerbare hulpmiddelen:
 de standaard n8n-rekenmachine, NOS- en L1-nieuws per RSS-categorie, feestdagen via
 OpenHolidays API en tijd-/datumrekenen met tijdzones en zomer-/wintertijd.
-Ze staan standaard aan en worden beheerd via de Orchestrator-pagina van het
-beheerportaal. Zie [configuratie, ingebruikname en tests](docs/orchestrator-utility-tools.md).
+Ze staan standaard aan en worden beheerd via GovChat Admin → Assistent en modellen →
+Hulpmiddelen in de chat. Zie [configuratie, ingebruikname en tests](docs/orchestrator-utility-tools.md).
 
 De assistent kan cijfers ook in beeld brengen als grafiek of als blok met kerncijfers. De chat tekent die zelf
 uit aangeleverde gegevens, zonder externe dienst en zonder dat er code van het model wordt uitgevoerd.
-Aan of uit via `N8N_ORCHESTRATOR_ENABLE_CHART` en GovChat Admin → Orchestrator → Utility-tools (het beheerpaneel wint).
+Aan of uit via `N8N_ORCHESTRATOR_ENABLE_CHART` en GovChat Admin → Assistent en modellen → Hulpmiddelen in de chat (het beheerpaneel wint).
 Zie [grafieken in de chat](docs/grafieken-in-de-chat.md).
 
 De assistent kan een beschreven proces ook tekenen als procesdiagram of beslisboom. De chat tekent dat zelf
 uit aangeleverde stappen en pijlen, zonder externe dienst en zonder dat er code van het model wordt uitgevoerd.
-Aan of uit via `N8N_ORCHESTRATOR_ENABLE_DIAGRAM` en GovChat Admin → Orchestrator → Utility-tools (het beheerpaneel wint).
+Aan of uit via `N8N_ORCHESTRATOR_ENABLE_DIAGRAM` en GovChat Admin → Assistent en modellen → Hulpmiddelen in de chat (het beheerpaneel wint).
 Zie [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md).
 
 PDF- en documentbijlagen worden vóór de n8n-chatagent via Apache Tika omgezet naar
@@ -156,6 +156,7 @@ defaults, migratie van lokale overrides en de bijbehorende tests.
 - [GovChat-NL-documentatie](https://govchat-nl.github.io/)
 - [Architectuur](https://govchat-nl.github.io/docs/architectuur/librechat)
 - [Containeroverzicht](docs/services.md)
+- [GovChat Admin: indeling van het beheerpaneel](docs/beheerpaneel.md)
 - [Een bestaande installatie bijwerken](UPGRADE.md)
 - [LibreChat-overrides](docs/OVERRIDES.md)
 - [Nederlandse LibreChat-vertalingen](docs/TRANSLATIONS.md)
@@ -168,12 +169,12 @@ defaults, migratie van lokale overrides en de bijbehorende tests.
 De oude OpenWebUI-installatie staat in [GovChat-NL-legacy](https://github.com/GovChat-NL/GovChat-NL-legacy). Gesprekken, accounts en configuratie uit die installatie worden niet automatisch naar LibreChat overgezet.
 # Chatweergavenaam
 
-De publieke orkestratornaam is configureerbaar via N8N_ORCHESTRATOR_DISPLAY_NAME en GovChat Admin → Orchestrator.
+De publieke orkestratornaam is configureerbaar via N8N_ORCHESTRATOR_DISPLAY_NAME en GovChat Admin → Assistent en modellen.
 Adminoverride gaat vóór omgeving en generieke standaard; reset verwijdert de override. Dit verandert geen model-ID of masterprompt.
 Zie [naambeheer en veilige uitrol](docs/orchestrator-display-name.md).
 
 Gebruikers kiezen in de chat tussen **Luna**, **Terra** en **Sol** (elk een LiteLLM-model achter dezelfde orkestrator).
-Beheer via GovChat Admin → Orchestrator → Modelkeuze, met `GOVCHAT_MODEL_*` en `N8N_ORCHESTRATOR_MODEL_*` als standaard.
+Beheer via GovChat Admin → Assistent en modellen → Modelkeuze, met `GOVCHAT_MODEL_*` en `N8N_ORCHESTRATOR_MODEL_*` als standaard.
 Zie [modelkeuze](docs/orchestrator-model-choice.md).
 
 # Office-documenten
@@ -189,7 +190,7 @@ Zie [Office-documenten laten maken](docs/office-documenten.md).
 # Spraak-naar-tekst
 
 De microfoonknop in de chat herkent standaard **Nederlands** (`nl-NL`). Kies een andere standaardtaal via
-`GOVCHAT_STT_DEFAULT_LANGUAGE` of GovChat Admin → Dashboard → Spraak-naar-tekst; het adminpaneel gaat voor.
+`GOVCHAT_STT_DEFAULT_LANGUAGE` of GovChat Admin → Overzicht → Spraak-naar-tekst; het adminpaneel gaat voor.
 Een taal die een gebruiker zelf kiest in de spraakinstellingen blijft gelden.
 Zie [standaardtaal voor spraak-naar-tekst](docs/speech-to-text-language.md).
 

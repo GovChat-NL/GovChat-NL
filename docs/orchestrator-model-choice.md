@@ -9,7 +9,7 @@ bestaande GovChat-overlays.
 
 Er zijn drie lagen. Per instelling geldt: **GovChat Admin → omgevingsvariabele → GovChat-standaard**.
 
-### 1. GovChat Admin → Orchestrator → Modelkeuze
+### 1. GovChat Admin → Assistent en modellen → Modelkeuze
 
 | Instelling | Effect |
 |---|---|

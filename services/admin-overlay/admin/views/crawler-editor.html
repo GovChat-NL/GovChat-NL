@@ -4,42 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Overheidscrawler - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #1e293b; }
-  .navbar { background: #1a365d; padding: 0 1.5rem; height: 56px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
-  .nav-brand { display: flex; align-items: center; gap: 0.625rem; }
-  .nav-brand svg { width: 30px; height: 30px; }
-  .nav-brand-text { font-size: 0.9375rem; font-weight: 700; color: #fff; }
-  .nav-brand-text .nl { color: #e65100; }
-  .nav-links { display: flex; gap: 0.25rem; align-items: center; }
-  .nav-links a { color: rgba(255,255,255,0.7); text-decoration: none; font-size: 0.8rem; font-weight: 500; padding: 0.375rem 0.75rem; border-radius: 6px; transition: all 0.15s; }
-  .nav-links a:hover { color: #fff; background: rgba(255,255,255,0.1); }
-  .nav-links .active { color: #fff; background: rgba(255,255,255,0.12); }
-  .breadcrumb { max-width: 1000px; margin: 1rem auto 0; padding: 0 1rem; font-size: 0.75rem; color: #94a3b8; }
-  .breadcrumb a { color: #64748b; text-decoration: none; }
-  .container { max-width: 1000px; margin: 0.75rem auto 2rem; padding: 0 1rem; }
-  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); padding: 1.25rem; margin-bottom: 1rem; border: 1px solid #e2e8f0; }
-  .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; gap: .75rem; }
-  .top-bar h2 { font-size: 1rem; color: #1a365d; font-weight: 700; }
-  .row { display: flex; gap: .5rem; }
-  .row .group { flex: 1; }
-  .group { margin-bottom: .75rem; }
-  label { display:block; font-size: .75rem; font-weight: 600; color:#475569; margin-bottom:.375rem; text-transform: uppercase; letter-spacing:.04em; }
-  input[type="text"], input[type="number"], textarea { width:100%; padding:.5rem .75rem; border:1.5px solid #e2e8f0; border-radius:8px; font-size:.8125rem; font-family:inherit; }
+  .row { align-items: flex-end; }
+  .row .toggle-label { padding-bottom: .45rem; white-space: nowrap; }
+  th { position: sticky; top: 0; z-index: 1; }
   textarea { min-height: 90px; resize: vertical; }
-  .toggle-label { display:flex; align-items:center; gap:.625rem; }
-  .toggle-label input { display:none; }
-  .toggle-switch { width:40px; height:22px; background:#cbd5e1; border-radius:11px; position:relative; transition: background .2s; }
-  .toggle-switch::after { content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; background:#fff; border-radius:50%; transition: transform .2s; }
-  .toggle-label input:checked + .toggle-switch { background:#16a34a; }
-  .toggle-label input:checked + .toggle-switch::after { transform: translateX(18px); }
-  .btn { display:inline-flex; align-items:center; gap:.375rem; padding:.45rem .9rem; border:none; border-radius:8px; font-size:.8rem; font-weight:600; cursor:pointer; }
-  .btn-primary { background:#1a365d; color:#fff; }
-  .btn-primary:hover { background:#e65100; }
-  .btn-secondary { background:#f1f5f9; color:#475569; border:1.5px solid #e2e8f0; }
-  .btn-danger { background:#fff; color:#dc2626; border:1.5px solid #fecaca; }
-  .btn-warning { background:#fff7ed; color:#9a3412; border:1.5px solid #fdba74; }
   .source { background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:10px; padding:1rem; margin-bottom:.75rem; }
   .runs { max-height: 360px; overflow:auto; border:1.5px solid #e2e8f0; border-radius:10px; }
   .run { padding:.75rem; border-bottom:1px solid #e2e8f0; font-size:.78rem; }
@@ -47,13 +17,7 @@
   .grid-two { display:grid; grid-template-columns: 1fr 1fr; gap:1rem; }
   .table-wrap { max-height: 360px; overflow:auto; border:1.5px solid #e2e8f0; border-radius:10px; background:#fff; }
   .table-wrap-tall { max-height: 520px; }
-  table { width:100%; border-collapse: collapse; font-size:.75rem; }
-  th, td { border-bottom:1px solid #e2e8f0; padding:.45rem .5rem; text-align:left; vertical-align: top; }
   th { position: sticky; top: 0; background:#f8fafc; z-index:1; }
-  .badge { display:inline-block; padding:.15rem .4rem; border-radius:999px; font-size:.68rem; font-weight:700; }
-  .badge-ok { background:#dcfce7; color:#166534; }
-  .badge-warn { background:#ffedd5; color:#9a3412; }
-  .badge-fail { background:#fee2e2; color:#991b1b; }
   .folders { max-height: 320px; overflow:auto; border:1.5px solid #e2e8f0; border-radius:10px; background:#fff; padding:.5rem; }
   .folder-group { padding:.4rem .5rem; border-radius:8px; margin-bottom:.35rem; background:#f8fafc; border:1px solid #e2e8f0; }
   .folder-title { font-size:.78rem; font-weight:700; color:#1e293b; margin-bottom:.2rem; }
@@ -73,35 +37,15 @@
   .status-ok { color:#16a34a; }
   .status-skip { color:#b45309; }
   .status-fail { color:#dc2626; }
-  .muted { color:#64748b; font-size:.75rem; }
-  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: 0.75rem 1.25rem; border-radius: 8px; font-size: 0.8125rem; font-weight: 500; color: #fff; z-index: 9999; }
-  .toast-success { background: #16a34a; }
-  .toast-error { background: #dc2626; }
   @media (max-width: 960px) { .grid-two, .summary-grid, .website-meta { grid-template-columns: 1fr; } }
-  @media (max-width: 800px) { .row { flex-direction: column; } .top-bar { flex-wrap: wrap; } }
 </style>
 </head>
-<body>
-<nav class="navbar">
-  <div class="nav-brand">
-    <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><circle cx="60" cy="56" r="48" fill="#243f6b"/><line x1="35" y1="25" x2="85" y2="65" stroke="#e65100" stroke-width="7" stroke-linecap="round"/><line x1="85" y1="25" x2="35" y2="65" stroke="#e65100" stroke-width="7" stroke-linecap="round"/></svg>
-    <span class="nav-brand-text">GovChat-<span class="nl">NL</span> Admin</span>
-  </div>
-  <div class="nav-links">
-    <a href="dashboard">Dashboard</a>
-    <a href="help-editor">Handleiding</a>
-    <a href="document-library">Documenten</a>
-    <a href="apps-editor">Apps</a>
-    <a href="crawler-editor" class="active">Crawler</a>
-    <a href="orchestrator-editor">Orchestrator</a>
-    <a href="beleidskompas-editor">Beleidskompas</a>
-    <a href="logout">Uitloggen</a>
-  </div>
-</nav>
+<body class="admin">
+<!--admin-nav-->
 
-<div class="breadcrumb"><a href="dashboard">Dashboard</a> / Overheidscrawler</div>
 
-<div class="container">
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Overheidscrawler</h1><p>Beheer welke bronnen de crawler mag bezoeken, hoe vaak dat gebeurt en start handmatig een run.</p></div></header>
   <div class="card">
     <div class="top-bar">
       <h2>Crawler-beleid</h2>
@@ -220,7 +164,7 @@
     <div id="website-details-meta" class="website-meta"></div>
     <div id="website-pages" class="table-wrap table-wrap-tall"></div>
   </div>
-</div>
+</main>
 
 <script id="crawler-seed" type="application/json">{{jsonData}}</script>
 <script>

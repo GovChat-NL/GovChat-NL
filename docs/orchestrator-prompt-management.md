@@ -1,6 +1,6 @@
 # Inhoudelijke orkestrator-masterprompt beheren
 
-Gebruik **GovChat Admin → Orchestrator → Inhoudelijke masterprompt**, niet de n8n-editor.
+Gebruik **GovChat Admin → Assistent en modellen → Inhoudelijke masterprompt**, niet de n8n-editor.
 De bestaande GovChat-inhoudelijke prompt (inclusief chronologische rapportage) blijft actief zolang geen organisatieprompt is ingesteld.
 
 ## Voorrang en levenscyclus

@@ -3,30 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Apps bewerken - GovChat Admin</title>
+<title>Apps - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #1e293b; }
-  .navbar { background: #1a365d; padding: 0 1.5rem; height: 56px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
-  .nav-brand { display: flex; align-items: center; gap: 0.625rem; }
-  .nav-brand svg { width: 30px; height: 30px; }
-  .nav-brand-text { font-size: 0.9375rem; font-weight: 700; color: #fff; }
-  .nav-brand-text .nl { color: #e65100; }
-  .nav-links { display: flex; gap: 0.25rem; align-items: center; }
-  .nav-links a { color: rgba(255,255,255,0.7); text-decoration: none; font-size: 0.8rem; font-weight: 500; padding: 0.375rem 0.75rem; border-radius: 6px; transition: all 0.15s; }
-  .nav-links a:hover { color: #fff; background: rgba(255,255,255,0.1); }
-  .nav-links .active { color: #fff; background: rgba(255,255,255,0.12); }
-  .breadcrumb { max-width: 1000px; margin: 1rem auto 0; padding: 0 1rem; font-size: 0.75rem; color: #94a3b8; }
-  .breadcrumb a { color: #64748b; text-decoration: none; }
-  .breadcrumb a:hover { color: #1a365d; }
-  .breadcrumb span { margin: 0 0.375rem; }
-  .container { max-width: 1000px; margin: 0.75rem auto 2rem; padding: 0 1rem; }
-  .form-group { margin-bottom: 0.75rem; }
-  label { display: block; font-size: 0.75rem; font-weight: 600; color: #475569; margin-bottom: 0.375rem; text-transform: uppercase; letter-spacing: 0.04em; }
-  input[type="text"], select { width: 100%; padding: 0.5rem 0.75rem; border: 1.5px solid #e2e8f0; border-radius: 8px; font-size: 0.8125rem; font-family: inherit; outline: none; transition: all 0.15s; background: #fff; }
-  input[type="text"]:focus, select:focus { border-color: #1a365d; box-shadow: 0 0 0 3px rgba(26,54,93,0.08); }
-  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); padding: 1.5rem; margin-bottom: 1rem; border: 1px solid #e2e8f0; }
-  .card h2 { font-size: 1rem; color: #1a365d; font-weight: 700; }
   .app-card { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 1rem; margin-bottom: 0.75rem; transition: border-color 0.15s; }
   .app-card:hover { border-color: #cbd5e1; }
   .app-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
@@ -35,19 +14,6 @@
   .app-header .drag-handle svg { width: 16px; height: 16px; }
   .app-header .app-title-text { font-weight: 600; font-size: 0.875rem; flex: 1; color: #334155; }
   .app-num { font-size: 0.6875rem; font-weight: 700; color: #94a3b8; background: #f1f5f9; border: 1px solid #e2e8f0; padding: 0.125rem 0.5rem; border-radius: 4px; }
-  .btn { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.4375rem 0.875rem; border: none; border-radius: 7px; font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.15s; }
-  .btn svg { width: 14px; height: 14px; }
-  .btn-primary { background: #1a365d; color: #fff; }
-  .btn-primary:hover { background: #e65100; }
-  .btn-secondary { background: #f1f5f9; color: #475569; border: 1.5px solid #e2e8f0; }
-  .btn-secondary:hover { background: #e2e8f0; border-color: #cbd5e1; }
-  .btn-danger { background: #fff; color: #dc2626; border: 1.5px solid #fecaca; }
-  .btn-danger:hover { background: #fef2f2; border-color: #fca5a5; }
-  .btn-sm { padding: 0.25rem 0.5rem; font-size: 0.75rem; }
-  .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
-  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: 0.75rem 1.25rem; border-radius: 8px; font-size: 0.8125rem; font-weight: 500; color: #fff; z-index: 9999; transition: opacity 0.3s; display: flex; align-items: center; gap: 0.5rem; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
-  .toast-success { background: #16a34a; }
-  .toast-error { background: #dc2626; }
   .inline-row { display: flex; gap: 0.5rem; }
   .inline-row .form-group { flex: 1; }
   .emoji-btn { width: 44px; height: 36px; border: 1.5px solid #e2e8f0; border-radius: 8px; background: #fff; font-size: 1.25rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; position: relative; }
@@ -64,14 +30,7 @@
   .config-section { background: #fff; border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 0.75rem; margin-top: 0.75rem; }
   .config-label { font-size: 0.6875rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.375rem; }
   .config-label svg { width: 14px; height: 14px; color: #94a3b8; }
-  .help-text { font-size: 0.6875rem; color: #94a3b8; margin-top: 0.125rem; }
-  .toggle-label { display: flex; align-items: center; gap: 0.625rem; cursor: pointer; user-select: none; }
   .toggle-text { font-size: 0.8125rem; font-weight: 600; color: #334155; white-space: nowrap; }
-  .toggle-label input { display: none; }
-  .toggle-switch { width: 40px; height: 22px; background: #cbd5e1; border-radius: 11px; position: relative; transition: background 0.2s; flex-shrink: 0; }
-  .toggle-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; background: #fff; border-radius: 50%; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
-  .toggle-label input:checked + .toggle-switch { background: #16a34a; }
-  .toggle-label input:checked + .toggle-switch::after { transform: translateX(18px); }
   .target-badge { font-size: 0.6875rem; padding: 0.125rem 0.5rem; border-radius: 4px; font-weight: 600; }
   .target-navigate { background: #dbeafe; color: #1e40af; }
   .target-blank { background: #f0fdf4; color: #166534; }
@@ -80,38 +39,10 @@
   .target-transcriptie { background: #ede9fe; color: #5b21b6; }
 </style>
 </head>
-<body>
-<nav class="navbar">
-  <div class="nav-brand">
-    <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="60" cy="56" r="48" fill="#243f6b"/>
-      <line x1="25" y1="35" x2="45" y2="50" stroke="#3a6a9e" stroke-width="1.5" opacity="0.5"/>
-      <line x1="75" y1="50" x2="95" y2="35" stroke="#3a6a9e" stroke-width="1.5" opacity="0.5"/>
-      <circle cx="25" cy="35" r="3" fill="#3a6a9e" opacity="0.5"/>
-      <circle cx="95" cy="35" r="3" fill="#3a6a9e" opacity="0.5"/>
-      <line x1="35" y1="25" x2="85" y2="65" stroke="#e65100" stroke-width="7" stroke-linecap="round"/>
-      <line x1="85" y1="25" x2="35" y2="65" stroke="#e65100" stroke-width="7" stroke-linecap="round"/>
-      <path d="M52,52 L48,82 Q48,88 60,88 Q72,88 72,82 L68,52 Z" fill="#f0ece4"/>
-      <path d="M56,62 L58,56 L62,56 L64,62 Z" fill="#1a365d" opacity="0.6"/>
-      <circle cx="60" cy="46" r="5" fill="#e65100"/>
-      <circle cx="60" cy="46" r="2.5" fill="#c44000"/>
-      <polygon points="50,100 60,104 55,90" fill="#243f6b"/>
-    </svg>
-    <span class="nav-brand-text">GovChat-<span class="nl">NL</span> Admin</span>
-  </div>
-  <div class="nav-links">
-    <a href="dashboard">Dashboard</a>
-    <a href="help-editor">Handleiding</a>
-    <a href="document-library">Documenten</a>
-    <a href="apps-editor" class="active">Apps</a>
-    <a href="crawler-editor">Crawler</a>
-    <a href="orchestrator-editor">Orchestrator</a>
-    <a href="beleidskompas-editor">Beleidskompas</a>
-    <a href="logout">Uitloggen</a>
-  </div>
-</nav>
-<div class="breadcrumb"><a href="dashboard">Dashboard</a> <span>/</span> Apps bewerken</div>
-<div class="container">
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Apps</h1><p>Bepaal welke apps gebruikers zien in het app-menu van de chat en hoe ze openen.</p></div></header>
   <div class="card">
     <div class="top-bar">
       <h2>App Launcher</h2>
@@ -152,7 +83,7 @@
       Opslaan
     </button>
   </div>
-</div>
+</main>
 
 <script>
 let data = {{jsonData}};

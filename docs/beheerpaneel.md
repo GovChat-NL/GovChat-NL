@@ -1,0 +1,37 @@
+# GovChat Admin: het beheerpaneel
+
+GovChat Admin is de beheeromgeving van GovChat-NL. Beheerders stellen hier in hoe de assistent zich gedraagt, welke apps en bronnen gebruikers zien en hoe lang gegevens bewaard blijven. Dit document beschrijft de indeling van het paneel en wat ontwikkelaars moeten weten als ze een pagina toevoegen.
+
+## Indeling
+
+Elke pagina heeft dezelfde zijbalk. Op een smal scherm staat de navigatie achter de knop **Menu**.
+
+| Groep | Pagina | Wat stel je er in |
+|---|---|---|
+| | Overzicht | Startpagina met de status per onderdeel en de standaardtaal voor spraak-naar-tekst |
+| Assistent | Assistent en modellen | Naam in de chat, modelkeuze, masterprompt, limieten voor afbeeldingen en documentbijlagen, hulpmiddelen in de chat |
+| Assistent | Apps | De apps in het app-menu van de chat |
+| Assistent | Handleiding | De handleiding en transparantieverklaring voor gebruikers |
+| Kennis en bronnen | Documenten | De centrale documentenbibliotheek en de bronnen in de chat |
+| Kennis en bronnen | Overheidscrawler | Toegestane bronnen, interval en handmatige runs |
+| Kennis en bronnen | Ingesthistorie | Alleen-lezen overzicht van de nachtelijke verwerking |
+| Kennis en bronnen | Beleidskompas | Stappen, documenten, versies en publicatie |
+| Toepassingen | Transcriptie | Bewaartermijn, live opnemen en sjablonen |
+| Toepassingen | Vertaler | Talen, standaardkeuzes en bewaartermijn |
+| Toepassingen | Office-documenten | Word, PowerPoint en Excel laten maken, met sjablonen |
+
+Voor instellingen geldt overal dezelfde voorrang: wat een beheerder in het paneel opslaat gaat voor de omgevingsvariabele, en die gaat voor de GovChat-standaard. De details per onderdeel staan in het document van dat onderdeel, bijvoorbeeld [modelkeuze](orchestrator-model-choice.md), [masterprompt](orchestrator-prompt-management.md), [transcriptie](transcriptie.md), [vertaler](vertaler.md) en [Office-documenten](office-documenten.md).
+
+Het paneel heeft geen eigen instellingen voor de vormgeving. Er zijn dus geen omgevingsvariabelen bijgekomen.
+
+## Voor ontwikkelaars: een pagina toevoegen of aanpassen
+
+De pagina's staan in `services/admin-overlay/admin/views/`. Ze delen één stijlbestand en één navigatie:
+
+- **Stijl.** `views/admin-assets/admin.css` bevat de kleuren, knoppen, formuliervelden, kaarten, tabellen en meldingen. Laad het op elke pagina met `<link rel="stylesheet" href="admin-assets/admin.css">` en gebruik de bestaande klassen (`card`, `btn btn-primary`, `btn-secondary`, `btn-danger`, `row`, `group`, `muted`, `badge`, `notice`, `actions`). Zet alleen stijl in de pagina zelf als die echt bij die ene pagina hoort.
+- **Navigatie.** Zet `<body class="admin">` en direct daarna de markering `<!--admin-nav-->`. De server vervangt die door de zijbalk en markeert de huidige pagina. De indeling staat op één plek: `NAV_GROUPS` in `lib/admin-shell.js`. Voeg een nieuwe pagina daar toe, en ook als tegel op het overzicht.
+- **Inhoud.** Zet de inhoud in `<main class="container" id="inhoud">` en begin met `<header class="page-head">` met een `h1` en één zin uitleg.
+- **Relatieve links.** Gebruik alleen relatieve adressen (`href="dashboard"`, `fetch("api/…")`). Het paneel draait vaak achter een proxy met een padvoorvoegsel.
+- **Geen externe bronnen.** Het stijlbestand laadt geen lettertypen, afbeeldingen of scripts van buiten. Sommige pagina's hebben een strikte Content-Security-Policy; de navigatie werkt daarom zonder script.
+
+De tests in `tests/manual/admin-shell.test.js` controleren dat elke pagina het gedeelde stijlbestand en precies één navigatiemarkering heeft, en dat elke pagina in de navigatie staat.
