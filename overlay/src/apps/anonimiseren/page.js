@@ -138,7 +138,7 @@ function renderList() {
   let lastDay = "";
   for (const record of records) {
     const day = new Date(record.createdAt).toDateString();
-    if (day !== lastDay) { lastDay = day; const label = el("li", "group-label", dayLabel(record.createdAt)); label.setAttribute("role", "presentation"); fragment.append(label); }
+    if (day !== lastDay) { lastDay = day; const label = el("li", "group-label", dayLabel(record.createdAt)); fragment.append(label); }
     const item = el("li", "text-item");
     if (state.current?.id === record.id) { item.classList.add("selected"); item.setAttribute("aria-current", "true"); }
     const open = action(record.title, "open", record); open.className = "record-open";
