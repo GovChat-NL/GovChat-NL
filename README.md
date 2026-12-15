@@ -56,6 +56,11 @@ uit aangeleverde stappen en pijlen, zonder externe dienst en zonder dat er code 
 Aan of uit via `N8N_ORCHESTRATOR_ENABLE_DIAGRAM` en GovChat Admin → Orchestrator → Utility-tools (het beheerpaneel wint).
 Zie [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md).
 
+De assistent kan in één bericht meerdere tools na elkaar gebruiken, waarbij de uitkomst van de ene tool de invoer
+van de volgende is: bijvoorbeeld eerst cijfers ophalen, dan een grafiek en dan een document.
+Het maximale aantal stappen per bericht stel je in via `N8N_ORCHESTRATOR_MAX_STEPS` en GovChat Admin → Orchestrator →
+Tools combineren (het beheerpaneel wint). Zie [tools combineren](docs/orchestrator-tools-combineren.md).
+
 PDF- en documentbijlagen worden vóór de n8n-chatagent via Apache Tika omgezet naar
 begrensde tekstcontext. Zie [documentondersteuning, veilige uitrol en regressietests](docs/chat-document-context.md).
 

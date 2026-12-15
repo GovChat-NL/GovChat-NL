@@ -629,6 +629,8 @@ services:
       N8N_ORCHESTRATOR_MODEL_SOL: ${N8N_ORCHESTRATOR_MODEL_SOL:-govchat-sol}
       N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS: ${N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS:-450000}
       N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX: ${N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX:-1568}
+      # Terugval als GovChat Admin onbereikbaar is; normaal bepaalt de admin-overlay het stappenmaximum.
+      N8N_ORCHESTRATOR_MAX_STEPS: ${N8N_ORCHESTRATOR_MAX_STEPS:-12}
       N8N_WEBHOOK_TOKEN: ${N8N_WEBHOOK_TOKEN}
       OBV_STATS_TOKEN: ${OBV_STATS_TOKEN:-${N8N_WEBHOOK_TOKEN}}
       VERSIMPELAAR_MODEL: ${VERSIMPELAAR_MODEL:-govchat-versimpelaar}
@@ -768,6 +770,8 @@ services:
       N8N_ORCHESTRATOR_MODEL_SOL: ${N8N_ORCHESTRATOR_MODEL_SOL:-govchat-sol}
       N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS: ${N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS:-450000}
       N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX: ${N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX:-1568}
+      # Terugval als GovChat Admin onbereikbaar is; normaal bepaalt de admin-overlay het stappenmaximum.
+      N8N_ORCHESTRATOR_MAX_STEPS: ${N8N_ORCHESTRATOR_MAX_STEPS:-12}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
       N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT: "30"
       N8N_RUNNERS_TASK_TIMEOUT: ${N8N_RUNNERS_TASK_TIMEOUT:-600}
@@ -838,6 +842,7 @@ services:
       - ./scripts/mcp-schema-policy.js:/scripts/mcp-schema-policy.js:ro
       - ./scripts/workflow-function-source.js:/scripts/workflow-function-source.js:ro
       - ./scripts/orchestrator-project-workflow.js:/scripts/orchestrator-project-workflow.js:ro
+      - ./scripts/orchestrator-chain-workflow.js:/scripts/orchestrator-chain-workflow.js:ro
       - ./scripts/n8n-project-context.js:/scripts/n8n-project-context.js:ro
     entrypoint: ["node", "/bootstrap/bootstrap.js"]
     networks:
@@ -1213,6 +1218,7 @@ services:
       - N8N_ORCHESTRATOR_ENABLE_CHART=${N8N_ORCHESTRATOR_ENABLE_CHART:-true}
       - N8N_ORCHESTRATOR_ENABLE_DIAGRAM=${N8N_ORCHESTRATOR_ENABLE_DIAGRAM:-true}
       - N8N_ORCHESTRATOR_DEFAULT_TIMEZONE=${N8N_ORCHESTRATOR_DEFAULT_TIMEZONE:-Europe/Amsterdam}
+      - N8N_ORCHESTRATOR_MAX_STEPS=${N8N_ORCHESTRATOR_MAX_STEPS:-12}
       - N8N_DOCUMENT_MAX_BYTES=${N8N_DOCUMENT_MAX_BYTES:-10485760}
       - N8N_DOCUMENT_MAX_CHARS=${N8N_DOCUMENT_MAX_CHARS:-1000000}
       - N8N_DOCUMENT_MAX_COUNT=${N8N_DOCUMENT_MAX_COUNT:-10}

@@ -139,6 +139,14 @@
         <div class="muted">Afbeeldingen boven deze limiet worden verkleind vóór de vision-call.</div>
       </div>
     </div>
+    <h2>Tools combineren</h2>
+    <div class="row">
+      <div class="group">
+        <label for="orchestratorMaxSteps">Maximaal aantal stappen per bericht</label>
+        <input id="orchestratorMaxSteps" type="number" min="2" max="30" step="1">
+        <div class="muted">Zoveel rondes mag de assistent per chatbericht gebruiken om tools na elkaar in te zetten, bijvoorbeeld eerst cijfers ophalen, dan een grafiek en dan een document. De laatste ronde is het antwoord zelf. Standaard 12; hoger maakt langere ketens mogelijk, maar een bericht kan dan ook langer duren en meer kosten.</div>
+      </div>
+    </div>
     <h2>Documentbijlagen</h2>
     <p class="muted">Opslaan werkt vanaf de volgende documentaanvraag, zonder herstart. Limieten gelden samen voor alle opnieuw meegestuurde bijlagen in één beurt, ook uit de gesprekshistorie. De contextlimiet van het model en de uploadlimieten blijven afzonderlijk gelden.</p>
     <div class="row">
@@ -385,6 +393,7 @@ function render() {
     document.getElementById('tool-' + tool).checked = orchestratorData.tools?.[tool] === true;
   }
   document.getElementById('orchestratorDefaultTimezone').value = orchestratorData.default_timezone || 'Europe/Amsterdam';
+  document.getElementById('orchestratorMaxSteps').value = Number(orchestratorData.max_steps || 12);
   const documents = orchestratorData.documents || {};
   for (const [id, key, fallback] of [['documentMaxChars', 'max_chars', 1000000], ['documentMaxBytes', 'max_bytes', 10485760],
     ['documentMaxCount', 'max_count', 10], ['documentTimeoutMs', 'timeout_ms', 60000]]) {
@@ -400,6 +409,9 @@ function readForm() {
     orchestratorData.tools[tool] = document.getElementById('tool-' + tool).checked;
   }
   orchestratorData.default_timezone = document.getElementById('orchestratorDefaultTimezone').value.trim();
+  const maxSteps = document.getElementById('orchestratorMaxSteps');
+  if (!maxSteps.checkValidity() || !maxSteps.value.trim()) throw new Error('Vul een geldig aantal stappen in (2 tot 30)');
+  orchestratorData.max_steps = Number(maxSteps.value);
   orchestratorData.documents = {};
   for (const [id, key] of [['documentMaxChars', 'max_chars'], ['documentMaxBytes', 'max_bytes'],
     ['documentMaxCount', 'max_count'], ['documentTimeoutMs', 'timeout_ms']]) {

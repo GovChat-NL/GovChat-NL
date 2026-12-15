@@ -54,10 +54,13 @@ Omgevingsdefaults op de **govchat-overlay-admin** service:
 | N8N_ORCHESTRATOR_ENABLE_CHART | true |
 | N8N_ORCHESTRATOR_ENABLE_DIAGRAM | true |
 | N8N_ORCHESTRATOR_DEFAULT_TIMEZONE | Europe/Amsterdam |
+| N8N_ORCHESTRATOR_MAX_STEPS | 12 |
 
 Omgevingsbooleans moeten letterlijk `true` of `false` zijn. Opgeslagen/API-toolwaarden
 moeten JSON-booleans zijn, niet strings/nummers. Tijdzones moeten geldige IANA-zones
 zijn (ook UTC); numerieke offsetzones zijn geen configuratietijdzone.
+`N8N_ORCHESTRATOR_MAX_STEPS` is het maximale aantal stappen per chatbericht (geheel getal van 2 tot 30);
+zie [tools combineren](orchestrator-tools-combineren.md).
 Onbekende API-configuratievelden/toolnamen worden geweigerd. Bestaande
 afbeeldingslimieten behouden hun eerdere minimum/normalisatiegedrag.
 

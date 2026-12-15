@@ -119,7 +119,10 @@ function applyStatisticsTool(wf) {
     if (!system.startsWith('={{') || !system.endsWith('}}')) throw new Error('Unexpected system prompt wrapper');
     currentAgent.parameters.options.systemMessage = `={{ (() => { const message = (${system.slice(3,-2)}); const marker = message.match(/\\n\\[govchat-stream-id:[^\\]]+\\]$/); const rule = ${JSON.stringify('\n'+rules)}; return marker ? message.slice(0, -marker[0].length) + rule + marker[0] : message + rule; })() }}`;
   }
-  currentAgent.parameters.options.maxIterations = Math.max(currentAgent.parameters.options.maxIterations || 0,8);
+  // Een expressie komt van scripts/orchestrator-chain-workflow.js (instelbaar stappenmaximum); laat die staan.
+  if (typeof currentAgent.parameters.options.maxIterations !== 'string') {
+    currentAgent.parameters.options.maxIterations = Math.max(currentAgent.parameters.options.maxIterations || 0,8);
+  }
   }
   return require('./internal-orchestrator-workflow').syncAgents(wf);
 }

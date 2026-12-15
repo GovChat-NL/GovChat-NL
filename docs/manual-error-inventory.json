@@ -10619,12 +10619,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/orchestrator-config.js",
-      "sha256": "cc561b995ece0de93594429021f2f721927f175b3d5179bf1da36e47b838d446",
+      "sha256": "56a6b6a60eb3ea73867c1a7102f636f2d1c3e2cd874557127b173bf7af444580",
       "entries": [
         {
           "code": "Invalid IANA timezone",
           "message": "Invalid IANA timezone",
-          "line": 46,
+          "line": 57,
           "article": "err-invalid-iana-timezone",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10634,7 +10634,7 @@
         {
           "code": "Invalid IANA timezone",
           "message": "Invalid IANA timezone",
-          "line": 49,
+          "line": 60,
           "article": "err-invalid-iana-timezone",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10644,7 +10644,7 @@
         {
           "code": "Invalid boolean default for ${tool}",
           "message": "",
-          "line": 57,
+          "line": 68,
           "article": "err-unknown_provider_error",
           "exclusion": "Dynamische exception-/provider-/SSO-tekst: geen vaste foutcode en geen betrouwbare tekstmatching. Gebruik probleem-algemeen; ErrorTypes-symbolen worden daarnaast als vaste enum geïnventariseerd.",
           "relevance": "Fallback zonder diagnose."

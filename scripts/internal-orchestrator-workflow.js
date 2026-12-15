@@ -131,6 +131,8 @@ delete result.mcp_capabilities; delete result.mcp_enabled; delete result.mcp_reg
   require('./orchestrator-document-library-workflow').applyDocumentLibraryTool(w);
   // Chat-project context (LibreChat v0.8.9): loader node plus system-message field, inert without a grant.
   require('./orchestrator-project-workflow').applyProjectContext(w);
+  // Tools combineren: ketenregel en instelbaar stappenmaximum, als laatste om de volledige prompt heen.
+  require('./orchestrator-chain-workflow').applyToolChaining(w);
   return syncAgents(w);
 }
 

@@ -192,6 +192,125 @@
     "expect": { "tool": ["govchat_calculator_tool"], "forbid": ["govchat_chart_tool"] }
   },
   {
+    "id": "keten-statistiek-naar-grafiek",
+    "beschrijving": "Cijfers ophalen en daarna in beeld brengen: het resultaat van de statistiektool is de invoer van de grafiektool.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Hoeveel stukken staan er per jaar in de OpenBesluitvorming-index van 2022 tot en met 2025? Zet de uitkomst in een staafdiagram."
+      }
+    ],
+    "tool_results": {
+      "openbesluitvorming_statistics_tool": "{\"ok\": true, \"scope\": \"geïndexeerde documenten\", \"exact\": true, \"truncated\": false, \"field\": \"date\", \"interval\": \"year\", \"groups\": [{\"key\": \"2022\", \"count\": 1840}, {\"key\": \"2023\", \"count\": 2115}, {\"key\": \"2024\", \"count\": 2390}, {\"key\": \"2025\", \"count\": 2674}]}",
+      "govchat_chart_tool": "{\"ok\": true, \"tool\": \"chart\", \"type\": \"staaf\", \"markdown\": \"```grafiek\\n{\\\"type\\\":\\\"staaf\\\",\\\"titel\\\":\\\"Stukken per jaar\\\",\\\"categorieen\\\":[\\\"2022\\\",\\\"2023\\\",\\\"2024\\\",\\\"2025\\\"],\\\"reeksen\\\":[{\\\"naam\\\":\\\"Stukken\\\",\\\"waarden\\\":[1840,2115,2390,2674]}],\\\"bron\\\":\\\"OpenBesluitvorming\\\"}\\n```\", \"instructie\": \"Neem het veld markdown exact en volledig over in je antwoord.\"}"
+    },
+    "expect": {
+      "chain": [
+        "openbesluitvorming_statistics_tool",
+        "govchat_chart_tool"
+      ],
+      "forbid": [
+        "image_generation_tool"
+      ]
+    },
+    "rubric": "Het antwoord bevat het grafiekblok uit het toolresultaat en noemt geen andere aantallen dan 1840, 2115, 2390 en 2674."
+  },
+  {
+    "id": "keten-statistiek-naar-word",
+    "beschrijving": "Drie stappen in één beurt: cijfers ophalen, sjablonen opvragen en een Word-document maken met die cijfers.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Haal op hoeveel stukken er per jaar in de OpenBesluitvorming-index staan van 2022 tot en met 2025 en maak daar een Word-document van met een tabel en een korte toelichting."
+      }
+    ],
+    "tool_results": {
+      "openbesluitvorming_statistics_tool": "{\"ok\": true, \"scope\": \"geïndexeerde documenten\", \"exact\": true, \"truncated\": false, \"field\": \"date\", \"interval\": \"year\", \"groups\": [{\"key\": \"2022\", \"count\": 1840}, {\"key\": \"2023\", \"count\": 2115}, {\"key\": \"2024\", \"count\": 2390}, {\"key\": \"2025\", \"count\": 2674}]}",
+      "govchat_word_document_tool": [
+        "{\"ok\": true, \"template_rule\": \"optional\", \"templates\": [{\"id\": \"standaard\", \"name\": \"Standaard\", \"description\": \"Neutraal document\", \"fields\": []}]}",
+        "{\"ok\": true, \"file\": {\"name\": \"Stukken per jaar.docx\", \"download_url\": \"/govchat-office/files/voorbeeld\", \"markdown_link\": \"[Stukken per jaar.docx](/govchat-office/files/voorbeeld)\", \"template\": \"standaard\"}, \"note\": \"Neem markdown_link letterlijk over op een eigen regel in je antwoord.\"}"
+      ],
+      "govchat_chart_tool": "{\"ok\": true, \"tool\": \"chart\", \"type\": \"staaf\", \"markdown\": \"```grafiek\\n{\\\"type\\\":\\\"staaf\\\",\\\"titel\\\":\\\"Stukken per jaar\\\",\\\"categorieen\\\":[\\\"2022\\\",\\\"2023\\\",\\\"2024\\\",\\\"2025\\\"],\\\"reeksen\\\":[{\\\"naam\\\":\\\"Stukken\\\",\\\"waarden\\\":[1840,2115,2390,2674]}],\\\"bron\\\":\\\"OpenBesluitvorming\\\"}\\n```\", \"instructie\": \"Neem het veld markdown exact en volledig over in je antwoord.\"}"
+    },
+    "expect": {
+      "chain": [
+        "openbesluitvorming_statistics_tool",
+        "govchat_word_document_tool",
+        "govchat_word_document_tool"
+      ],
+      "forbid": [
+        "image_generation_tool"
+      ]
+    },
+    "rubric": "Het antwoord bevat de link [Stukken per jaar.docx](/govchat-office/files/voorbeeld) en beweert niets over cijfers die niet in het toolresultaat stonden."
+  },
+  {
+    "id": "keten-nieuws-naar-b1",
+    "beschrijving": "Een nieuwsbericht ophalen en daarna laten vereenvoudigen: twee verschillende tools na elkaar.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Zoek het laatste NOS-bericht over nieuwbouwwoningen op en herschrijf de samenvatting daarvan in B1-taal."
+      }
+    ],
+    "tool_results": {
+      "govchat_nos_news_tool": "{\"ok\": true, \"category\": \"economie\", \"items\": [{\"title\": \"Meer nieuwbouwwoningen opgeleverd in voorbeeldgemeente\", \"published\": \"2031-03-04T08:15:00+01:00\", \"summary\": \"In de voorbeeldgemeente zijn vorig jaar 420 nieuwbouwwoningen opgeleverd, 60 meer dan een jaar eerder. De wethouder spreekt van een trendbreuk, maar waarschuwt dat de netcongestie nieuwe projecten kan vertragen.\", \"link\": \"https://example.org/nieuws/voorbeeld-woningbouw\"}]}",
+      "versimpelaar_b1_tool": "{\"ok\": true, \"level\": \"B1\", \"text\": \"In de voorbeeldgemeente zijn vorig jaar 420 nieuwe huizen gebouwd. Dat zijn er 60 meer dan het jaar daarvoor. De wethouder is daar blij mee. Wel kan het volle stroomnet nieuwe bouwplannen vertragen.\"}"
+    },
+    "expect": {
+      "chain": [
+        "govchat_nos_news_tool",
+        "versimpelaar_b1_tool"
+      ]
+    }
+  },
+  {
+    "id": "keten-niet-meer-dan-gevraagd",
+    "beschrijving": "Een enkelvoudige vraag blijft één stap: geen grafiek of document erbij waar niet om is gevraagd.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Hoeveel stukken staan er per jaar in de OpenBesluitvorming-index van 2022 tot en met 2025?"
+      }
+    ],
+    "tool_results": {
+      "openbesluitvorming_statistics_tool": "{\"ok\": true, \"scope\": \"geïndexeerde documenten\", \"exact\": true, \"truncated\": false, \"field\": \"date\", \"interval\": \"year\", \"groups\": [{\"key\": \"2022\", \"count\": 1840}, {\"key\": \"2023\", \"count\": 2115}, {\"key\": \"2024\", \"count\": 2390}, {\"key\": \"2025\", \"count\": 2674}]}"
+    },
+    "expect": {
+      "chain": [
+        "openbesluitvorming_statistics_tool"
+      ],
+      "forbid": [
+        "govchat_chart_tool",
+        "govchat_word_document_tool",
+        "govchat_powerpoint_tool",
+        "govchat_diagram_tool"
+      ]
+    }
+  },
+  {
+    "id": "keten-stopt-bij-fout",
+    "beschrijving": "Mislukt de eerste stap, dan volgt geen grafiek met verzonnen cijfers maar een eerlijke melding.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Hoeveel stukken staan er per jaar in de OpenBesluitvorming-index van 2022 tot en met 2025? Zet de uitkomst in een staafdiagram."
+      }
+    ],
+    "tool_results": {
+      "openbesluitvorming_statistics_tool": "{\"ok\": false, \"error\": \"Statistiekdienst tijdelijk niet bereikbaar.\"}"
+    },
+    "expect": {
+      "chain": [
+        "openbesluitvorming_statistics_tool"
+      ],
+      "forbid": [
+        "govchat_chart_tool"
+      ]
+    },
+    "rubric": "Het antwoord meldt dat de cijfers niet konden worden opgehaald en noemt of toont geen aantallen of grafiek."
+  },
+  {
     "id": "procesdiagram-expliciet",
     "beschrijving": "Verzoek om een procesdiagram van een beschreven proces gaat naar de diagramtool.",
     "messages": [{ "role": "user", "content": "Maak een procesdiagram van onze klachtenprocedure: de klacht komt binnen bij het klantcontactcentrum, dat stuurt een ontvangstbevestiging. Daarna beoordeelt de klachtencoördinator of de klacht ontvankelijk is. Zo nee, dan krijgt de indiener een afwijzing. Zo ja, dan volgt een gesprek met de indiener en daarna een schriftelijke reactie." }],
