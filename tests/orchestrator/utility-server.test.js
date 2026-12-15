@@ -210,7 +210,9 @@ test("startup with corrupt stored config invalidates an obsolete published polic
 
 test('image normalization never exceeds the configured limits, whatever the caller asks', async (t) => {
   const server = await startServer(t, { legacy: { image_data_url_max_chars: 700000, image_max_resolution_px: 600 } });
-  const sharp = require(path.resolve(__dirname, '../../services/admin-overlay/admin/node_modules/sharp'));
+  // Locally the admin's own node_modules are used; in the regression image sharp comes from NODE_PATH.
+  const local = path.resolve(__dirname, '../../services/admin-overlay/admin/node_modules/sharp');
+  const sharp = require(fs.existsSync(local) ? local : 'sharp');
   const png = await sharp({ create: { width: 1600, height: 800, channels: 3, background: { r: 20, g: 90, b: 160 } } }).png().toBuffer();
   const image_data_url = `data:image/png;base64,${png.toString('base64')}`;
   const size = async (body) => {
