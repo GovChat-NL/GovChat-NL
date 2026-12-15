@@ -55,6 +55,18 @@ _NUMBER = re.compile(
 _HOUSE_SUFFIX = re.compile(r"(?:-(?:[IVX]{1,4}|hs|bis|[A-Za-z]|\d{1,4})|[ ](?:hs|bis|[IVX]{2,4}))(?![\w-])")
 # "Waterschap Limburg", "Stichting Janssen", "Nota van Antwoord": what starts with such a word is an organisation or a document.
 _ORGANISATION = re.compile(r"(?:\w*schap|\w*programma|\w*bedrijf|stichting|vereniging|co[oö]peratie|ministerie|gemeente|nota)\s", re.IGNORECASE)
+_STARTS_WITH_PARTICLE = re.compile(r"(?:den|der|de|het|'t|’t)\s", re.IGNORECASE)
+_PARTICLE_BEFORE = re.compile(r"(?<![^\W\d_])(?:uit|op|in|aan|van|over|voor)\s+$", re.IGNORECASE)
+_NAME_MORE = re.compile(r"(?:\s+(?:Ben|Bin|Bint|Ibn|Ait|El|Al)\s+[A-ZÀ-Ý][^\W\d_]+)+|\s[A-Z]\.(?![^\W_])(?!\s*[A-Z]\.)")
+# "Dubois, Thomas", "Wit, M. de (Maarten)", "Linden, P.J. van der": family name first, as mail programs list people.
+_REVERSED = re.compile(
+    r"(?:^|(?<=[;:\"'“‘<(\n]))[ \t]*((?:[A-ZÀ-Ý][^\W\d_]+)(?:[- ][A-ZÀ-Ý][^\W\d_]+)?),[ ](?:([A-Z]\.(?:[ ]?[A-Z]\.){0,5})|([A-ZÀ-Ý][^\W\d_]+(?:-[A-ZÀ-Ý][^\W\d_]+)?))"
+    r"((?:[ ](?:van|von|de|der|den|het|ter|ten|te|el|al|op|in|uit|aan|'t|’t|la|le|du)){1,3}(?![^\W\d_]))?([ ]?\([A-ZÀ-Ý][^\W\d_]+\))?",
+    re.MULTILINE,
+)
+# An address written around an "at" in brackets, and a mention of an account.
+_EMAIL_AT = re.compile(r"(?<![\w.+-])[\w.+-]+[ ]?[\[(](?:at|apenstaartje)[\])][ ]?[\w-]+(?:\.[\w-]+)+(?![\w-])", re.IGNORECASE)
+_MENTION = re.compile(r"(?<![\w.@/])@[A-Za-z][\w]*(?:\.[\w]+)*(?![\w@])")
 # "provincie Limburg" is not somebody called Limburg, "mevrouw Limburg" is.
 _ADDRESSED = re.compile(r"(?:heer|dhr\.?|meneer|mevrouw|mevr\.?|mw\.?|familie|fam\.?)\s+$", re.IGNORECASE)
 # "Provinciale Staten van Limburg", "wonende te Venlo": a place, not a family name.
@@ -142,9 +154,14 @@ def _deduce_hits(text: str) -> list[tuple[int, int, str]]:
             continue
         start, end = annotation.start_char, annotation.end_char
         if kind == "naam":
-            title = _TITLES.match(text[start:end])
-            if title:
-                start += title.end()
+            # "mr. drs. J. Jansen", "prof. dr. ir. A.B. de Groot": every title in front goes.
+            title = None
+            while True:
+                more = _TITLES.match(text[start:end])
+                if not more:
+                    break
+                title = more
+                start += more.end()
             # "El Amrani aan de": Deduce sometimes reads on into the next words.
             sentence = _SENTENCE_END.search(text[start:end])
             if sentence:
@@ -156,6 +173,13 @@ def _deduce_hits(text: str) -> list[tuple[int, int, str]]:
                 continue
             if text[start:end].lower() in _PROVINCES and not title and not _ADDRESSED.search(text[:start]) and not _INITIALS.search(text[:start]):
                 continue
+            # "uit den Bogaard", "Ait Ben Haddou", "Sanne V.": parts of a name that Deduce leaves out.
+            before = _PARTICLE_BEFORE.search(text[:start]) if _STARTS_WITH_PARTICLE.match(text, start, end) else None
+            if before:
+                start = before.start()
+            after = _NAME_MORE.match(text, end)
+            if after:
+                end = after.end()
             # Deduce leaves out "O'" and initials that stand before a first name in brackets.
             prefix = _NAME_PREFIX.search(text[:start])
             if prefix:
@@ -187,6 +211,9 @@ def _hits(text: str) -> list[tuple[int, int, str]]:
                     words.pop(0)
                 if kind == "naam" and words and all(word.group().isupper() for word in words):
                     hits.append((words[0].start(), words[-1].end(), kind))
+                # "MOLENWEG 14" on an envelope or in a letterhead.
+                elif kind == "adres" and words and all(word.group().isupper() for word in words) and any(ch.isdigit() for ch in text[start:end]):
+                    hits.append((start, end, kind))
     for m in _IBAN.finditer(text):
         # The pattern may run into a following short word; drop groups from the end until the number is valid.
         value = m.group()
@@ -196,6 +223,13 @@ def _hits(text: str) -> list[tuple[int, int, str]]:
             hits.append((m.start(), m.start() + len(value), "iban"))
     hits += [(m.start(), m.end(), "iban") for m in _IBAN_LOOSE.finditer(text)]
     hits += [(m.start(), m.end(), "email") for m in _EMAIL.finditer(text)]
+    hits += [(m.start(), m.end(), "email") for m in _EMAIL_AT.finditer(text)]
+    hits += [(m.start(), m.end(), "naam") for m in _MENTION.finditer(text) if len(m.group()) > 3]
+    names = {start for start, _, kind in hits if kind == "naam"} | {end for _, end, kind in hits if kind == "naam"}
+    for m in _REVERSED.finditer(text):
+        # A given name alone is only proof when it was recognised as a name itself.
+        if m.group(2) or m.group(4) or m.group(5) or m.start(3) in names or m.end(3) in names:
+            hits.append((m.start(1), m.end(), "naam"))
     hits += [(m.start(), m.end(), "kenteken") for m in _PLATE.finditer(text)]
     hits += [(m.start(1), m.end(1), "geboortedatum") for m in _BIRTH.finditer(text)]
     hits += [(m.start(), m.end(), "telefoon") for m in _PHONE.finditer(text) if _phone_length(m.group())]
