@@ -279,7 +279,9 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId) {
         return;
       }
       rememberChat();
-      window.location.assign(url || chatUrl);
+      // An empty field opens a new chat. Only this page's own fixed
+      // address is used here, never one taken from the query string.
+      window.location.assign(url || CHAT_URL);
     });
     prompt.addEventListener("input", () => {
       grow();
