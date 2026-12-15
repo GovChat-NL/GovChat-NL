@@ -128,7 +128,9 @@
       warning: "Sjablonen zijn verplicht, maar er is geen actief sjabloon. De assistent kan nu geen PowerPoint-presentaties maken. Voeg hieronder een sjabloon toe.",
       empty: "Nog geen sjablonen. Zonder sjabloon krijgen presentaties een neutrale opmaak.", none: "Geen aanduidingen in het diamodel gevonden. Dat is niet erg: titel en inhoud komen in de tijdelijke aanduidingen van de dia-indelingen." },
   };
-  let current = Object.hasOwn(TYPES, location.hash.slice(1)) ? location.hash.slice(1) : "word";
+  // The tab comes from this fixed list, never straight from the address bar.
+  const KINDS = Object.keys(TYPES);
+  let current = KINDS.find((kind) => `#${kind}` === location.hash) || KINDS[0];
   let state = null;
   let toastTimer = 0;
 
@@ -233,7 +235,7 @@
 
   const tabs = [...document.querySelectorAll(".tab")];
   function choose(type, focus = false) {
-    current = type;
+    current = KINDS.find((kind) => kind === type) || KINDS[0];
     history.replaceState(null, "", `#${type}`);
     if (state) render();
     if (focus) $(`tab-${type}`).focus();
@@ -255,12 +257,13 @@
   $("save").addEventListener("click", () => run(async () => {
     const mode = document.querySelector('input[name="mode"]:checked')?.value;
     const ttl = Number($("ttl").value);
-    const next = { [current]: {} };
+    const change = {};
+    const next = {};
     // Only what the administrator changed becomes an override; the rest keeps following the server settings.
-    if ($("enabled").checked !== state.settings[current].enabled) next[current].enabled = $("enabled").checked;
-    if (mode !== state.settings[current].template_mode) next[current].template_mode = mode;
+    if ($("enabled").checked !== state.settings[current].enabled) change.enabled = $("enabled").checked;
+    if (mode !== state.settings[current].template_mode) change.template_mode = mode;
     if (ttl !== state.settings.file_ttl_hours) next.file_ttl_hours = ttl;
-    render(await json("POST", "api/office/config", next));
+    render(await json("POST", "api/office/config", { ...next, ...Object.fromEntries([[current, change]]) }));
     toast("Instellingen opgeslagen");
   }));
   $("reset").addEventListener("click", () => run(async () => {

@@ -27,8 +27,9 @@ function assertWellFormed(buffer) {
       else if (!match[4]) stack.push(match[2]);
     }
     assert.deepEqual(stack, [], name);
-    const text = source.replace(/<[^<>]*>/g, "");
-    assert.equal(text.includes("<") || text.includes(">"), false, `${name}: stray angle bracket`);
+    // What stands between the tags: everything after each tag's closing bracket.
+    const text = source.split("<").map((piece, index) => (index === 0 ? piece : piece.slice(piece.indexOf(">") + 1))).join("");
+    assert.equal(text.includes(">"), false, `${name}: stray angle bracket`);
     assert.doesNotMatch(text, /&(?!(?:amp|lt|gt|quot|apos);)/, `${name}: unescaped ampersand`);
   }
 }
