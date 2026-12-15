@@ -8,7 +8,7 @@
  */
 
 const NAV_MARKER = "<!--admin-nav-->";
-const ASSETS = new Map([["admin.css", "text/css; charset=utf-8"]]);
+const STYLESHEET = "admin.css";
 
 const ICONS = {
   home: "m2.25 12 8.954-8.955a1.126 1.126 0 0 1 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75",
@@ -80,15 +80,14 @@ function applyAdminShell(html, viewName) {
   return html.includes(NAV_MARKER) ? html.replace(NAV_MARKER, () => renderAdminNav(viewName)) : html;
 }
 
-/** Alleen de vaste, niet-gevoelige stijlbestanden van het paneel; ook nodig op de inlogpagina. */
+/** Alleen het vaste, niet-gevoelige stijlbestand van het paneel; ook nodig op de inlogpagina. */
 function registerAdminAssetRoutes(app, { directory }) {
   const path = require("node:path");
-  app.get("/admin-assets/:asset", (req, res) => {
-    const type = ASSETS.get(req.params.asset);
-    if (!type) return res.sendStatus(404);
+  const stylesheet = path.join(directory, STYLESHEET);
+  app.get(`/admin-assets/${STYLESHEET}`, (req, res) => {
     res.set("Cache-Control", "no-cache");
     res.set("X-Content-Type-Options", "nosniff");
-    res.type(type).sendFile(path.join(directory, req.params.asset));
+    res.type("text/css; charset=utf-8").sendFile(stylesheet);
   });
 }
 

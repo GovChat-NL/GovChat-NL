@@ -40,22 +40,18 @@ test("rendering replaces only the marker and leaves pages without one untouched"
   for (const name of pages) assert.match(fs.readFileSync(path.join(views, name), "utf8"), /id="inhoud"/, name);
 });
 
-test("only the fixed stylesheet is served as a panel asset", () => {
+test("only the fixed stylesheet is served as a panel asset, from a fixed path", () => {
   const routes = new Map();
   registerAdminAssetRoutes({ get: (route, handler) => routes.set(route, handler) }, { directory: path.join(views, "admin-assets") });
-  const handler = routes.get("/admin-assets/:asset");
-  const call = asset => {
-    const result = { headers: {} };
-    const res = { set: (key, value) => { result.headers[key] = value; return res; }, type: value => { result.type = value; return res; },
-      sendFile: file => { result.file = file; }, sendStatus: status => { result.status = status; } };
-    handler({ params: { asset } }, res);
-    return result;
-  };
-  const ok = call("admin.css");
-  assert.equal(ok.file, path.join(views, "admin-assets", "admin.css"));
-  assert.equal(ok.type, "text/css; charset=utf-8");
-  assert.equal(ok.headers["X-Content-Type-Options"], "nosniff");
-  for (const asset of ["../dashboard.html", "admin.css.map", "..%2fserver.js", "constructor", ""]) assert.equal(call(asset).status, 404, asset);
+  assert.deepEqual([...routes.keys()], ["/admin-assets/admin.css"]);
+  const result = { headers: {} };
+  const res = { set: (key, value) => { result.headers[key] = value; return res; }, type: value => { result.type = value; return res; },
+    sendFile: file => { result.file = file; } };
+  // The request cannot influence which file is sent.
+  routes.get("/admin-assets/admin.css")({ params: { asset: "../server.js" }, path: "/admin-assets/../server.js" }, res);
+  assert.equal(result.file, path.join(views, "admin-assets", "admin.css"));
+  assert.equal(result.type, "text/css; charset=utf-8");
+  assert.equal(result.headers["X-Content-Type-Options"], "nosniff");
   const css = fs.readFileSync(path.join(views, "admin-assets", "admin.css"), "utf8");
   assert.doesNotMatch(css, /url\(|@import|https?:/);
 });
