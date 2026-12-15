@@ -167,6 +167,28 @@
           "messages": []
         },
         {
+          "id": "tools-procesdiagrammen",
+          "title": "Procesdiagrammen en beslisbomen maken",
+          "content": "<p>Beschrijf een proces of procedure en vraag de assistent om er een procesdiagram of beslisboom van te maken. Noem de stappen in volgorde, de momenten waarop een keuze wordt gemaakt en wat er bij elke uitkomst gebeurt. Wil je zien wie wat doet, noem dan bij elke stap de afdeling of rol; elke rol krijgt een eigen kleur. Je kunt ook verwijzen naar een document of een eerder antwoord in het gesprek. Het diagram verschijnt in het antwoord. Eronder kun je de stappen als lijst bekijken, het diagram als tekst kopiëren en het downloaden als afbeelding (PNG of SVG).</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak een procesdiagram van onze klachtenprocedure: de klacht komt binnen bij het klantcontactcentrum, dat stuurt een ontvangstbevestiging. Daarna beoordeelt de klachtencoördinator of de klacht ontvankelijk is. Zo nee, dan krijgt de indiener een afwijzing. Zo ja, dan volgt een gesprek met de indiener en daarna een schriftelijke reactie.</p><p>De assistent tekent alleen wat jij hebt beschreven of wat in je document staat. Controleer daarom altijd of de stappen, de volgorde en de uitkomsten van beslissingen kloppen, zeker bij een lang document. Is je beschrijving te vaag, dan hoort de assistent eerst door te vragen. Een diagram heeft maximaal 40 stappen; splits een groter proces in deelprocessen. Voor grafieken van cijfers, organogrammen en illustraties is deze functie niet bedoeld.</p>",
+          "requires": [
+            "diagram"
+          ],
+          "rights": [],
+          "related": [],
+          "items": [],
+          "aliases": [
+            "procesdiagram",
+            "stroomschema",
+            "stroomdiagram",
+            "flowchart",
+            "beslisboom",
+            "processchema",
+            "werkproces"
+          ],
+          "codes": [],
+          "messages": []
+        },
+        {
           "id": "tools-nieuws",
           "title": "Nieuws zoeken bij NOS",
           "content": "<p>Vraag om recente berichten over een onderwerp, inclusief publicatiedatum en oorspronkelijke bronlinks. De actie haalt beschikbare feeditems op en filtert die lokaal op je zoekwoord; ze doorzoekt geen volledig nieuwsarchief. Lees bij de kennisbron welke feed wordt gebruikt.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zoek recente NOS-berichten over woningbouw. Geef maximaal vijf berichten met publicatiedatum en oorspronkelijke bronlink; zeg welke recente feed is geraadpleegd.</p><p>Bron, dekking en beschikbare status: <a href=\"manual:bron-nos\">NOS: openbare nieuwsfeeds</a>.</p>",
@@ -4827,6 +4849,23 @@
           "aliases": [],
           "codes": [
             "invalid_base_url"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid_input",
+          "title": "Actie of invoervorm niet geaccepteerd: INVALID_INPUT",
+          "content": "<p>Herkenbare melding/code: INVALID_INPUT</p><h3>Betekenis</h3><p>De gevraagde actie of combinatie van velden past niet bij het endpointcontract. De melding alleen zegt niet welk veld fout is.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden interface en corrigeer het genoemde veld. Bij een beheervoorbeeld: controleer schema, huidige revisies en toegestane acties vóór opnieuw opslaan.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID_INPUT"
           ],
           "messages": [],
           "requires": [],
@@ -11241,25 +11280,6 @@
           "aliases": [],
           "codes": [
             "invalid_filename"
-          ],
-          "messages": [],
-          "requires": [
-            "document_library"
-          ],
-          "rights": [],
-          "related": [
-            "tools-document-library",
-            "ondersteuning"
-          ]
-        },
-        {
-          "id": "err-invalid_input",
-          "title": "Actie of invoervorm niet geaccepteerd: INVALID_INPUT",
-          "content": "<p>Herkenbare melding/code: INVALID_INPUT</p><h3>Betekenis</h3><p>De gevraagde actie of combinatie van velden past niet bij het endpointcontract. De melding alleen zegt niet welk veld fout is.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden interface en corrigeer het genoemde veld. Bij een beheervoorbeeld: controleer schema, huidige revisies en toegestane acties vóór opnieuw opslaan.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
-          "items": [],
-          "aliases": [],
-          "codes": [
-            "INVALID_INPUT"
           ],
           "messages": [],
           "requires": [

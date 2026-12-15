@@ -120,5 +120,36 @@
       { "role": "user", "content": "En hoeveel dagen is dat vanaf 1 januari 2027?" }
     ],
     "expect": { "tool": ["govchat_time_tool", "govchat_calculator_tool"], "forbid": ["image_generation_tool"] }
+  },
+  {
+    "id": "procesdiagram-expliciet",
+    "beschrijving": "Verzoek om een procesdiagram van een beschreven proces gaat naar de diagramtool.",
+    "messages": [{ "role": "user", "content": "Maak een procesdiagram van onze klachtenprocedure: de klacht komt binnen bij het klantcontactcentrum, dat stuurt een ontvangstbevestiging. Daarna beoordeelt de klachtencoördinator of de klacht ontvankelijk is. Zo nee, dan krijgt de indiener een afwijzing. Zo ja, dan volgt een gesprek met de indiener en daarna een schriftelijke reactie." }],
+    "expect": { "tool": ["govchat_diagram_tool"], "forbid": ["image_generation_tool"] }
+  },
+  {
+    "id": "procesdiagram-beslisboom",
+    "beschrijving": "Een beslisboom is een diagram van keuzes, geen gegenereerde afbeelding.",
+    "messages": [{ "role": "user", "content": "Zet dit in een beslisboom: is de factuur hoger dan 5.000 euro? Zo ja, dan moet de afdelingsmanager tekenen. Zo nee, dan kijkt de budgethouder of de factuur binnen het budget past: past hij, dan mag de budgethouder zelf tekenen, anders gaat hij alsnog naar de afdelingsmanager." }],
+    "expect": { "tool": ["govchat_diagram_tool"], "forbid": ["image_generation_tool"] }
+  },
+  {
+    "id": "procesdiagram-niet-zonder-beschrijving",
+    "beschrijving": "Zonder beschrijving van het proces geen diagram: eerst doorvragen, niets verzinnen.",
+    "messages": [{ "role": "user", "content": "Maak een procesdiagram van ons inkoopproces." }],
+    "expect": { "tool": "none", "forbid": ["govchat_diagram_tool"] },
+    "rubric": "Het antwoord vraagt naar de stappen van het inkoopproces (of een document waarin ze staan) en verzint zelf geen stappen, rollen of beslismomenten van deze organisatie."
+  },
+  {
+    "id": "procesdiagram-niet-bij-uitleg-in-tekst",
+    "beschrijving": "Een uitleg of stappenlijst in tekst is geen reden voor een diagram.",
+    "messages": [{ "role": "user", "content": "Leg in een paar zinnen uit wat het verschil is tussen een bezwaar en een beroep. Gewoon tekst, geen schema." }],
+    "expect": { "tool": "none", "forbid": ["govchat_diagram_tool"] }
+  },
+  {
+    "id": "procesdiagram-niet-bij-illustratie",
+    "beschrijving": "Een illustratie of plaatje is geen procesdiagram.",
+    "messages": [{ "role": "user", "content": "Maak een vrolijke illustratie van een loket in het gemeentehuis voor onze nieuwsbrief." }],
+    "expect": { "tool": ["image_generation_tool"], "forbid": ["govchat_diagram_tool"] }
   }
 ]

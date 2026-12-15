@@ -7,6 +7,7 @@ const CATALOG = Object.freeze([
   { id: "simplifier", key: "simplifier", category: "action", name: "Tekst vereenvoudigen", passageId: "apps-versimpelaar", appId: "versimpelaar" },
   { id: "transcript", key: "transcript", category: "action", name: "Opnamen transcriberen", passageId: "apps-transcript", appId: "transcriptie" },
   { id: "time", key: "time", category: "action", name: "Tijd en tijdzones berekenen", passageId: "tools-tijd", nodeId: "ToolTime" },
+  { id: "diagram", key: "diagram", category: "action", name: "Procesdiagrammen en beslisbomen maken", passageId: "tools-procesdiagrammen", nodeId: "ToolDiagram" },
   { id: "nos", key: "nos_news", category: "retrieval", name: "Nieuws zoeken bij NOS", sourceName: "NOS", passageId: "tools-nieuws", nodeId: "ToolNosNews" },
   { id: "l1", key: "l1_news", category: "retrieval", name: "Nieuws zoeken bij L1", sourceName: "L1 Nieuws", passageId: "tools-l1", nodeId: "ToolL1News" },
   { id: "openbesluitvorming", key: "openbesluitvorming", category: "retrieval", name: "Zoeken in OpenBesluitvorming", sourceName: "OpenBesluitvorming", passageId: "apps-openbesluitvorming", nodeId: "ToolOpenBesluitvormingSearch" },
@@ -33,7 +34,7 @@ function configuredToolAvailability({ features, tools, apps } = {}) {
     } else {
       const native = object(features?.toolAvailability) ? features.toolAvailability[tool.key] : "unknown";
       state = ["available", "disabled", "unknown"].includes(native) ? native : "unknown";
-      if (["calculator", "time", "nos_news", "l1_news", "holidays"].includes(tool.key)) state = combine(state, booleanStatus(object(tools?.tools) ? tools.tools[tool.key] : undefined));
+      if (["calculator", "time", "nos_news", "l1_news", "holidays", "diagram"].includes(tool.key)) state = combine(state, booleanStatus(object(tools?.tools) ? tools.tools[tool.key] : undefined));
       if (tool.key === "document_library") state = combine(state, require("./manual-features").resolveFeatureState(tools, "document_library"));
     }
     result[tool.key] = state;
