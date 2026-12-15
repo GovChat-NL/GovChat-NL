@@ -51,6 +51,11 @@ uit aangeleverde gegevens, zonder externe dienst en zonder dat er code van het m
 Aan of uit via `N8N_ORCHESTRATOR_ENABLE_CHART` en GovChat Admin → Orchestrator → Utility-tools (het beheerpaneel wint).
 Zie [grafieken in de chat](docs/grafieken-in-de-chat.md).
 
+De assistent kan een beschreven proces ook tekenen als procesdiagram of beslisboom. De chat tekent dat zelf
+uit aangeleverde stappen en pijlen, zonder externe dienst en zonder dat er code van het model wordt uitgevoerd.
+Aan of uit via `N8N_ORCHESTRATOR_ENABLE_DIAGRAM` en GovChat Admin → Orchestrator → Utility-tools (het beheerpaneel wint).
+Zie [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md).
+
 PDF- en documentbijlagen worden vóór de n8n-chatagent via Apache Tika omgezet naar
 begrensde tekstcontext. Zie [documentondersteuning, veilige uitrol en regressietests](docs/chat-document-context.md).
 

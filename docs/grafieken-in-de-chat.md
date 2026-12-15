@@ -4,7 +4,7 @@ De assistent kan cijfers in beeld brengen: als staaf-, balk-, lijn-, vlak-, cirk
 een blok met kerncijfers. De grafiek verschijnt in het antwoord. Onder de grafiek kan de gebruiker de
 cijfers als tabel bekijken en de grafiek downloaden als afbeelding (PNG) of als cijferbestand (CSV).
 
-Procesdiagrammen en stroomschema's vallen hier niet onder; die tekent LibreChat zelf uit Mermaid-blokken.
+Procesdiagrammen, stroomschema's en beslisbomen vallen hier niet onder; zie daarvoor [procesdiagrammen in de chat](procesdiagrammen-in-de-chat.md).
 Illustraties en foto's lopen via de afbeeldingstool.
 
 ## Hoe het werkt

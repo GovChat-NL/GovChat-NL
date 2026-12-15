@@ -165,7 +165,7 @@ test("orchestrator export and subworkflow match the generator", () => {
 test("admin editor exposes the chart switch", () => {
   const html = fs.readFileSync(path.join(root, "services/admin-overlay/admin/views/orchestrator-editor.html"), "utf8");
   assert.match(html, /id="tool-chart" type="checkbox"/);
-  assert.equal(html.match(/'time', 'chart'\]/g).length, 2);
+  assert.equal(html.match(/'time', 'chart'[,\]]/g).length, 2);
 });
 
 test("manual editor has one label per capability, including the chart", () => {
