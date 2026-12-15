@@ -8736,12 +8736,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/anonimiseren-core.js",
-      "sha256": "052ae8bb14b94360d8f161b24612ef75d03b9fe4c7f63f1b29e0d07bb06c3338",
+      "sha256": "5d5aa70a06aa8e4a08fbc0ec050cdac8419d4b9b4968700cb59d9c743693efd8",
       "entries": [
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 57,
+          "line": 58,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8751,7 +8751,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 59,
+          "line": 60,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8761,7 +8761,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 64,
+          "line": 65,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8771,7 +8771,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 93,
+          "line": 94,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8781,7 +8781,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 95,
+          "line": 96,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8791,7 +8791,7 @@
         {
           "code": "INVALID_GROUND",
           "message": "",
-          "line": 96,
+          "line": 97,
           "article": "err-invalid_ground",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -8801,7 +8801,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 97,
+          "line": 98,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8811,17 +8811,7 @@
         {
           "code": "INVALID_MODEL_OUTPUT",
           "message": "",
-          "line": 127,
-          "article": "err-invalid_model_output",
-          "disposition": "appendix",
-          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
-        {
-          "code": "INVALID_MODEL_OUTPUT",
-          "message": "",
-          "line": 129,
+          "line": 128,
           "article": "err-invalid_model_output",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -8832,6 +8822,16 @@
           "code": "INVALID_MODEL_OUTPUT",
           "message": "",
           "line": 130,
+          "article": "err-invalid_model_output",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_MODEL_OUTPUT",
+          "message": "",
+          "line": 131,
           "article": "err-invalid_model_output",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",

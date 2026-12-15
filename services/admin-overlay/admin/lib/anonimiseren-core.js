@@ -38,6 +38,7 @@ const KINDS = Object.freeze([
   { id: 'iban', label: 'Rekeningnummer', ground: '5.1.2.e', local: true },
   { id: 'kenteken', label: 'Kenteken', ground: '5.1.2.e', local: true },
   { id: 'geboortedatum', label: 'Geboortedatum', ground: '5.1.2.e', local: true },
+  { id: 'nummer', label: 'Persoonlijk nummer', ground: '5.1.2.e', local: true },
   { id: 'bijzonder', label: 'Bijzonder persoonsgegeven', ground: '5.1.1.d' },
   { id: 'bedrijf', label: 'Bedrijfsgegeven', ground: '5.1.1.c' },
   { id: 'beleidsopvatting', label: 'Persoonlijke beleidsopvatting', ground: '5.2.1' },
