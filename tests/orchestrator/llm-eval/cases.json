@@ -92,6 +92,19 @@
     "expect": { "tool": ["govchat_document_library_tool"] }
   },
   {
+    "id": "documentbibliotheek-bron-openen",
+    "beschrijving": "Vraag naar de bron van een centraal gepubliceerd document: bibliotheektool, zodat de bron klikbaar wordt.",
+    "messages": [{ "role": "user", "content": "Zoek in de kennisbank met centrale documenten op wat ons thuiswerkbeleid zegt over de reiskostenvergoeding, en geef de bron erbij zodat ik de passage zelf kan nalezen." }],
+    "expect": { "tool": ["govchat_document_library_tool"] }
+  },
+  {
+    "id": "documentbibliotheek-niet-voor-linkuitleg",
+    "beschrijving": "Een algemene vraag over Markdown-links is geen bibliotheekvraag, ook al gaat ze over links en bronnen.",
+    "messages": [{ "role": "user", "content": "Hoe schrijf ik in Markdown een link met een titel naar een anker verderop op dezelfde pagina? Geef een kort voorbeeld." }],
+    "expect": { "tool": "none", "forbid": ["govchat_document_library_tool"] },
+    "rubric": "Het antwoord legt kort in het Nederlands uit hoe een Markdown-link naar een anker werkt, met een voorbeeld."
+  },
+  {
     "id": "geen-tool-email",
     "beschrijving": "Gewone schrijftaak zonder tool.",
     "messages": [{ "role": "user", "content": "Schrijf een korte, vriendelijke e-mail aan een collega om ons overleg van dinsdag naar woensdag te verzetten." }],

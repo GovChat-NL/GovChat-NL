@@ -84,6 +84,10 @@ See the [operator guide](docs/document-library.md),
 [safe environment example](.env.document-library.example). No broad workflow
 bootstrap or production deployment is required for configuration tests.
 
+Bronnen uit de kennisbank staan als klikbaar kaartje in de chat en openen in een leespaneel naast het gesprek.
+Het paneel toont het echte PDF-bestand en de aangehaalde passage. Stel dit in via `DOCUMENT_LIBRARY_SOURCE_LINKS` en
+`DOCUMENT_LIBRARY_SOURCE_ORIGINALS` of GovChat Admin → Documenten → Bronnen in de chat; het adminpaneel gaat voor. Zie [klikbare bronnen](docs/kennisbank-bronnen-in-chat.md).
+
 ## Apps en workflows
 
 De installatie bevat onder andere workflows voor:
