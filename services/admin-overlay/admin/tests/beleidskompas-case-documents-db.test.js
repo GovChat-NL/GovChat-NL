@@ -69,7 +69,7 @@ test("a document a user adds in a chat belongs to that chat only", { skip: !enab
   // chat of their own, and the file of a chat document only from the chat it
   // belongs to.
   const templates = createTemplateRepository(pool, { retention_days: 365 });
-  const template = await templates.createTemplate("Beleid", { steps: [{ id: "stap-1", document_ids: [inLibrary.id] }] });
+  const template = await templates.createTemplate("Beleid", { steps: [{ id: "stap-1", document_ids: [inLibrary.id], substeps: [{ id: "sub-1" }] }] });
   await assert.rejects(documents.getCaseFile({ caseId: "conv-1", userId: "user-a", documentId: inLibrary.id }), { status: 404 });
   await templates.deployVersion(template.id, template.versions[0].id, async () => {});
   assert.equal((await documents.getCaseFile({ caseId: "conv-1", userId: "user-a", documentId: inLibrary.id })).filename, "bibliotheek.txt");
