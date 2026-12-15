@@ -318,7 +318,7 @@ test('a picture becomes a PDF before it is analysed, and only that PDF is kept',
   assert.deepEqual(fs.readFileSync(path.join(folder, 'source.pdf')), PDF);
   assert.equal(fs.statSync(path.join(folder, 'source.pdf')).mode & 0o777, 0o600);
   assert.equal((await service.exportPdf('alice', record.id).catch(e => e)).code, 'OPEN_PROPOSALS');
-  assert.deepEqual(service.publicConfig().formats, ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp', 'eml', 'docx', 'doc', 'odt', 'rtf']);
+  assert.deepEqual(service.publicConfig().formats, ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp', 'eml', 'msg', 'docx', 'doc', 'odt', 'rtf']);
 });
 
 test('pictures are accepted on name and content together; a failed conversion is reported', async t => {
@@ -354,13 +354,13 @@ test('a Word document is converted like a picture, only when the setting allows 
   assert.deepEqual(calls[1].bytes, PDF);
   for (const [bytes, name] of [[old, 'brief.doc'], [rtf, 'brief.rtf'], [docx, 'brief.odt']]) assert.equal((await done('alice', service.upload('alice', bytes, name).id)).office, true);
   // The name and the content must both point to a Word document.
-  for (const [bytes, name] of [[docx, 'tabel.xlsx'], [docx, 'dia.pptx'], [old, 'mail.msg'], [PDF, 'brief.docx'], [docx, 'brief.pdf'], [Buffer.from('gewone tekst'), 'brief.docx'], [docx, 'brief.png']]) {
+  for (const [bytes, name] of [[docx, 'tabel.xlsx'], [docx, 'dia.pptx'], [old, 'agenda.xls'], [docx, 'mail.msg'], [PDF, 'brief.docx'], [docx, 'brief.pdf'], [Buffer.from('gewone tekst'), 'brief.docx'], [docx, 'brief.png']]) {
     assert.throws(() => service.upload('alice', bytes, name), { status: 415, code: 'UNSUPPORTED_FORMAT' });
   }
 
   const off = make(t, { env: { ANONIMISEREN_OFFICE_ENABLED: 'false' } });
   assert.throws(() => off.service.upload('alice', docx, 'brief.docx'), { status: 415, code: 'UNSUPPORTED_FORMAT' });
-  assert.deepEqual(off.service.publicConfig().formats, ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp', 'eml']);
+  assert.deepEqual(off.service.publicConfig().formats, ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp', 'eml', 'msg']);
 
   for (const [code, status] of [['CONVERTER_MISSING', 501], ['CONVERSION_FAILED', 422], ['ENCRYPTED_DOCUMENT', 422]]) {
     const failing = make(t, { convert: () => Response.json({ code }, { status }) });
@@ -389,4 +389,8 @@ test('a saved e-mail is converted like a picture; other text files are refused',
     assert.throws(() => service.upload('alice', Buffer.from(text || ' '), 'bericht.eml'), { status: 415, code: 'UNSUPPORTED_FORMAT' });
   }
   for (const name of ['bericht.msg', 'bericht.txt', 'bericht.pdf']) assert.throws(() => service.upload('alice', eml, name), { status: 415, code: 'UNSUPPORTED_FORMAT' });
+  // A message saved from Outlook is an old Office file; the service looks inside.
+  const outlook = Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.from('verzonnen Outlook-bericht')]);
+  assert.equal((await done('alice', service.upload('alice', outlook, 'Bericht.MSG').id)).mail, true);
+  assert.throws(() => service.upload('alice', outlook, 'bericht.eml'), { status: 415, code: 'UNSUPPORTED_FORMAT' });
 });

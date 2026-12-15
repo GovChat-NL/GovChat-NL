@@ -7254,7 +7254,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/anonimiseren/api.js",
-      "sha256": "9eb0d936b08c0c77a1e16782e621b6fa62011fe57cf13ac1d556152f86284955",
+      "sha256": "ff3fb075c36ce2dc28d2f5c260fccfb3620be23d95b54feea88523fd0b074b25",
       "entries": [
         {
           "code": "Request failed",
@@ -7271,7 +7271,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/anonimiseren/page.js",
-      "sha256": "4828e544b98b7d2dd4042dce95e37db555dfca55a042b6d9b12237578a2f940b",
+      "sha256": "3011ab944d82ae3b22d8b17c2199ca2d64a3ade4d7d574c8ca011a68cc82184d",
       "entries": [
         {
           "code": ", current: null, error: ",
@@ -8736,7 +8736,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/anonimiseren-core.js",
-      "sha256": "9a96aa89f7b38bf37ac5ba5309b86c383ec0cf59fcd2577f013d79198c9d9939",
+      "sha256": "052ae8bb14b94360d8f161b24612ef75d03b9fe4c7f63f1b29e0d07bb06c3338",
       "entries": [
         {
           "code": "INVALID_INPUT",
@@ -8870,7 +8870,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/anonimiseren-service.js",
-      "sha256": "c1b7ef82e6229ec05b21cf922cf9afaa44ec2f237b4d32ea73efc0edb4654786",
+      "sha256": "7cff2b0d4b62180f4fceba4bc59439dc69e66791b551f1243fb3aeb020702a5c",
       "entries": [
         {
           "code": "Invalid Anonimiseren store",

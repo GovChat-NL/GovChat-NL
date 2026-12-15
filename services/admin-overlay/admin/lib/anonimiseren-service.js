@@ -298,7 +298,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     // Checked on content as well as on the name.
     const picture = core.isPicture(bytes);
     const office = config().officeEnabled && core.OFFICE_NAME.test(uploadName) && core.isOffice(bytes);
-    const mail = core.MAIL_NAME.test(uploadName) && core.isMail(bytes);
+    const mail = core.MAIL_NAME.test(uploadName) && core.isMail(bytes, uploadName);
     if (!(/\.pdf$/i.test(uploadName) && isPdf(bytes)) && !(core.PICTURE_NAME.test(uploadName) && picture) && !office && !mail) error(415, 'UNSUPPORTED_FORMAT', 'Dit bestandstype wordt niet ondersteund');
     const mine = list(user);
     if (mine.length >= config().historyLimit) error(429, 'HISTORY_FULL', 'Verwijder eerst een document');
@@ -460,7 +460,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     const c = config();
     return {
       grounds: core.GROUNDS, kinds: core.KINDS.map(({ id, label, ground }) => ({ id, label, ground })),
-      maxUploadBytes: c.maxUploadBytes, maxPages: c.maxPages, formats: ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp', 'eml', ...(c.officeEnabled ? ['docx', 'doc', 'odt', 'rtf'] : [])], retentionDays: c.retentionDays, historyLimit: c.historyLimit,
+      maxUploadBytes: c.maxUploadBytes, maxPages: c.maxPages, formats: ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp', 'eml', 'msg', ...(c.officeEnabled ? ['docx', 'doc', 'odt', 'rtf'] : [])], retentionDays: c.retentionDays, historyLimit: c.historyLimit,
       modelCheck: c.llmEnabled && Boolean(litellmKey), ocr: c.ocrEnabled, showGround: c.showGround, barStyle: c.barStyle, outputMode: c.outputMode,
     };
   }

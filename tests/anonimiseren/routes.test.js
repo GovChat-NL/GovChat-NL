@@ -36,7 +36,7 @@ test('user routes require a session, refuse cross-site writes and keep users apa
   const { request, raw } = await setup(t);
   await request(base + '/config', {}, 401);
   const config = await request(base + '/config', { headers });
-  assert.equal(config.grounds.length, 18); assert.deepEqual(config.formats, ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp', 'eml', 'docx', 'doc', 'odt', 'rtf']); assert.equal(config.modelCheck, false);
+  assert.equal(config.grounds.length, 18); assert.deepEqual(config.formats, ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp', 'eml', 'msg', 'docx', 'doc', 'odt', 'rtf']); assert.equal(config.modelCheck, false);
   assert.ok(!/demo|invalid|litellm|token/i.test(JSON.stringify(config)));
   await upload(request, { origin: 'https://attacker.test' }, 403);
   await upload(request, { origin: undefined }, 403);

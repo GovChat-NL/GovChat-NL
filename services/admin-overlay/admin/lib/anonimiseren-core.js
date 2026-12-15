@@ -223,10 +223,12 @@ function isOffice(bytes) {
 }
 
 // A saved e-mail (.eml): header lines up to the first empty line, with at
-// least two of the usual headers. The detection service reads the rest.
-const MAIL_NAME = /\.eml$/i;
-function isMail(bytes) {
+// least two of the usual headers. A message saved from Outlook (.msg) is an
+// old Office file; the detection service looks inside and reads the rest.
+const MAIL_NAME = /\.(eml|msg)$/i;
+function isMail(bytes, name = '.eml') {
   if (!Buffer.isBuffer(bytes)) return false;
+  if (/\.msg$/i.test(name)) return bytes.subarray(0, 8).toString('latin1') === '\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1';
   const block = bytes.subarray(0, 16384).toString('latin1').replace(/^\xef\xbb\xbf/, '').replace(/^\s+/, '').replace(/^from [^\n]*\n/i, '').split(/\r?\n\r?\n/)[0];
   const lines = block.split(/\r?\n/).filter(line => line && !/^[ \t]/.test(line));
   if (lines.length < 2 || !lines.every(line => /^[!-9;-~]+:/.test(line))) return false;
