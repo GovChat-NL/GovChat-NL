@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse, Response
 
 import convert
 import detect
+import mail
 import ocr
 import office
 import pdfwork
@@ -211,7 +212,7 @@ def create_app() -> FastAPI:
 
     @app.post("/convert")
     async def to_pdf(file: UploadFile = File(...), spec: str = Form("{}"), authorization: str | None = Header(None)):
-        """A picture or a Word document as a PDF; a PDF comes back unchanged."""
+        """A picture, a Word document or an e-mail as a PDF; a PDF comes back unchanged."""
         _authorise(authorization)
         options = _spec(spec)
         max_pages = options.get("maxPages", MAX_PAGES)
@@ -220,7 +221,12 @@ def create_app() -> FastAPI:
         data = await _read(file)
         if not data.startswith(b"%PDF-"):
             with CONVERTING:
-                data = convert.to_pdf(data, max_pages) if convert.is_image(data) else office.to_pdf(data, max_pages)
+                if convert.is_image(data):
+                    data = convert.to_pdf(data, max_pages)
+                elif mail.recognise(data):
+                    data = mail.to_pdf(data, max_pages)
+                else:
+                    data = office.to_pdf(data, max_pages)
         return Response(data, media_type="application/pdf", headers={"Cache-Control": "no-store"})
 
     @app.post("/render")

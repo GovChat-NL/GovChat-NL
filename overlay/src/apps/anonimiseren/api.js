@@ -10,7 +10,7 @@ export function errorMessage(error) {
     SERVICE_UNAVAILABLE: "De detectieservice is niet bereikbaar. Probeer het over een paar minuten opnieuw of neem contact op met je beheerder.",
     ANALYSIS_FAILED: "Het document kon niet worden doorzocht. Probeer het opnieuw.",
     SERVER_RESTARTED: "De server is opnieuw gestart terwijl dit document werd doorzocht. Je kunt het opnieuw proberen.",
-    UNSUPPORTED_FORMAT: "Dit bestand is geen PDF, afbeelding of Word-document. Sla het eerst op als PDF en upload het opnieuw.",
+    UNSUPPORTED_FORMAT: "Dit bestand is geen PDF, afbeelding, Word-document of e-mail (.eml). Sla het eerst op als PDF en upload het opnieuw.",
     CONVERTER_MISSING: "Word-documenten kunnen in deze installatie niet worden gelezen. Sla het document op als PDF en upload het opnieuw.",
     CONVERSION_FAILED: "Dit document kon niet naar PDF worden omgezet. Sla het in Word op als PDF en upload het opnieuw.",
     ENCRYPTED_DOCUMENT: "Dit document is beveiligd met een wachtwoord. Upload een kopie zonder beveiliging.",
@@ -34,7 +34,7 @@ export function errorMessage(error) {
     403: "Dit verzoek is niet toegestaan. Open Anonimiseren via dezelfde GovChat-omgeving.",
     404: "Dit document bestaat niet meer, is verlopen of is niet beschikbaar voor jouw account.",
     413: "Het bestand is te groot.",
-    415: "Dit bestandstype wordt niet ondersteund. Upload een PDF, een afbeelding of een Word-document.",
+    415: "Dit bestandstype wordt niet ondersteund. Upload een PDF, een afbeelding, een Word-document of een e-mail (.eml).",
     429: "Er zijn te veel verzoeken. Wacht even voordat je het opnieuw probeert.",
     503: "Anonimiseren is tijdelijk niet beschikbaar. Probeer het later opnieuw of neem contact op met je beheerder.",
   };
@@ -99,7 +99,7 @@ const ALIASES = { jpg: ["jpg", "jpeg"], tif: ["tif", "tiff"] };
 export const extensions = config => (config?.formats || ["pdf"]).flatMap(format => ALIASES[format] || [format]);
 export function validateFile(file, config) {
   const extension = String(file?.name || "").toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
-  if (!extensions(config).includes(extension)) return extensions(config).includes("docx") ? "Kies een PDF, een afbeelding (PNG, JPG, TIFF, BMP of WebP) of een Word-document. Sla een e-mail eerst op als PDF." : "Kies een PDF of een afbeelding (PNG, JPG, TIFF, BMP of WebP). Sla een Word-document of e-mail eerst op als PDF.";
+  if (!extensions(config).includes(extension)) return extensions(config).includes("docx") ? "Kies een PDF, een afbeelding (PNG, JPG, TIFF, BMP of WebP), een Word-document of een e-mail (.eml). Sla een Outlook-bericht (.msg) eerst op als PDF." : "Kies een PDF, een afbeelding (PNG, JPG, TIFF, BMP of WebP) of een e-mail (.eml). Sla een Word-document of Outlook-bericht (.msg) eerst op als PDF.";
   if (!file.size) return "Dit bestand is leeg.";
   if (file.size > config.maxUploadBytes) return `Het bestand is te groot. Maximaal ${Math.round(config.maxUploadBytes / 1024 / 1024 * 10) / 10} MB.`;
   return "";

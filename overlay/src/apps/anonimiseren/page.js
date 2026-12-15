@@ -272,12 +272,14 @@ function renderReview(record) {
   const notices = [];
   if (recognised) notices.push([`${recognised === 1 ? "1 pagina is" : `${number(recognised)} pagina's zijn`} gelezen met tekstherkenning`, "Tekstherkenning op een scan of afbeelding mist of verhaspelt soms een woord, vooral bij handschrift, stempels en vage kopieën. Lees die pagina's zelf na en lak wat ontbreekt door een vlak te slepen."]);
   if (scans) notices.push([`${scans === record.pages.length ? "Dit document is een scan" : `${number(scans)} ${scans === 1 ? "pagina is" : "pagina's zijn"} een scan`} zonder tekst`, "Op een scan kan de app geen gegevens herkennen. Lees die pagina's zelf en lak met de hand door een vlak te slepen."]);
+  if (record.mail) notices.push(["Dit document is gemaakt van een e-mail", "Je ziet de kopregels en de tekst van het bericht; de opmaak is niet overgenomen. Bijlagen die de app kan lezen staan erachter, elk na een eigen tussenblad. Bovenaan het bericht staat welke bijlagen ontbreken: die beoordeel en lak je apart."]);
   if (record.office) notices.push(["Dit document is omgezet uit Word", "De indeling kan iets afwijken van wat je in Word ziet, bijvoorbeeld bij een lettertype dat hier ontbreekt. Opmerkingen staan in de kantlijn en bijgehouden wijzigingen zijn zichtbaar: beoordeel die ook. Tekst die in Word als verborgen is opgemaakt, staat niet in deze PDF en komt dus ook niet in het gelakte document."]);
   const hiddenPages = record.pages.filter(page => page.hiddenWords > 0).length;
   if (hiddenPages) notices.push([`${hiddenPages === 1 ? "1 pagina bevat" : `${number(hiddenPages)} pagina's bevatten`} verborgen tekst`, "Dat is tekst die je niet ziet: wit op wit, onder een zwart vlak of buiten de pagina. De app neemt die tekst niet over in de gelakte PDF. Een voorstel op een lege plek hoort bij zulke tekst."]);
   if (record.modelCheck === "deels mislukt") notices.push(["Het taalmodel heeft niet alle pagina's kunnen lezen", "De voorstellen van de gewone herkenning zijn compleet. Let extra op bijzondere persoonsgegevens en persoonlijke beleidsopvattingen."]);
   show("doc-notice", notices.length > 0);
-  if (notices.length) { text("doc-notice-title", notices.map(notice => notice[0]).join(". ")); text("doc-notice-detail", notices.map(notice => notice[1]).join(" ")); }
+  // Each notice keeps its own heading, so that two of them do not read as one.
+  $("doc-notice").replaceChildren(...notices.flatMap(([title, detail]) => [el("strong", "", title), el("p", "", detail)]));
   renderBoxes(record); renderFindings(record);
 }
 function render() {
@@ -352,8 +354,8 @@ async function boot() {
   const config = state.config;
   const word = config.formats.includes("docx");
   $("file").accept = extensions(config).map(extension => `.${extension}`).join(",");
-  text("drop-title", word ? "Sleep een of meer PDF-bestanden, afbeeldingen of Word-documenten hierheen" : "Sleep een of meer PDF-bestanden of afbeeldingen hierheen");
-  text("formats", `PDF, ${word ? "Word (docx, doc, odt, rtf) " : ""}of afbeelding (PNG, JPG, TIFF, BMP, WebP), maximaal ${megabytes(config.maxUploadBytes)} en ${number(config.maxPages)} pagina's per bestand.`);
+  text("drop-title", word ? "Sleep PDF-bestanden, Word-documenten, e-mails of afbeeldingen hierheen" : "Sleep PDF-bestanden, e-mails of afbeeldingen hierheen");
+  text("formats", `PDF, ${word ? "Word (docx, doc, odt, rtf), " : ""}e-mail (eml) of afbeelding (PNG, JPG, TIFF, BMP, WebP), maximaal ${megabytes(config.maxUploadBytes)} en ${number(config.maxPages)} pagina's per bestand.`);
   text("steps-model", config.modelCheck ? "Het taalmodel leest mee en wijst ook op bijzondere persoonsgegevens, bedrijfsgegevens en persoonlijke beleidsopvattingen." : "De herkenning draait in de eigen omgeving; er gaat geen tekst naar een taalmodel.");
   text("retention", `Documenten worden ${number(config.retentionDays)} dagen bewaard en daarna verwijderd. Je kunt ze ook zelf verwijderen.`);
   text("help-privacy", `Het ongelakte document en je beslissingen worden voor je account op de server bewaard en na ${number(config.retentionDays)} dagen verwijderd. ${config.modelCheck ? "De tekst van het document gaat per pagina naar het taalmodel dat je organisatie heeft ingesteld." : "De herkenning draait in de eigen omgeving van je organisatie; de tekst gaat niet naar een taalmodel."}`);
