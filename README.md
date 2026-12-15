@@ -56,6 +56,11 @@ uit aangeleverde stappen en pijlen, zonder externe dienst en zonder dat er code 
 Aan of uit via `N8N_ORCHESTRATOR_ENABLE_DIAGRAM` en GovChat Admin → Orchestrator → Utility-tools (het beheerpaneel wint).
 Zie [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md).
 
+De assistent kan adressen, postcodes, gemeenten, wijken, buurten en percelen opzoeken bij PDOK, de openbare
+locatiedienst van het Kadaster. Alleen de zoekterm of het coördinaat gaat naar `api.pdok.nl`; er is geen sleutel nodig.
+Aan of uit via `N8N_ORCHESTRATOR_ENABLE_PDOK` en GovChat Admin → Orchestrator → Utility-tools (het beheerpaneel wint).
+Zie [adressen en gebieden opzoeken bij PDOK](docs/pdok-locaties.md).
+
 PDF- en documentbijlagen worden vóór de n8n-chatagent via Apache Tika omgezet naar
 begrensde tekstcontext. Zie [documentondersteuning, veilige uitrol en regressietests](docs/chat-document-context.md).
 
@@ -81,6 +86,7 @@ inclusief de expliciete backend-reviewblokkade voor volledige schemadiscovery.
 | [LiteLLM](https://github.com/BerriAI/litellm) | Verbindt GovChat-NL en n8n met de gekozen taalmodellen. |
 | [OpenBesluitvorming](https://github.com/ontola/openbesluitvorming) · [website](https://openbesluitvorming.nl/) | Project voor het ontsluiten en doorzoeken van openbare besluitvormingsinformatie; GovChat-workflows kunnen hierop aansluiten. |
 | [TOPdesk Knowledge Base](https://www.topdesk.com/) | Generieke workflows om directe kinderen van een gekozen hoofdkennisitem in Qdrant te indexeren en semantisch te bevragen. Zie de [configuratiehandleiding](docs/topdesk-knowledge-items.md). |
+| [PDOK Locatieserver](https://www.pdok.nl/pdok-locatieserver) | Openbare bron van het Kadaster voor adressen, gebieden en percelen; de assistent bevraagt deze als hulpmiddel. Zie [docs/pdok-locaties.md](docs/pdok-locaties.md). |
 | Microsoft Entra ID | Optionele SSO-koppeling; vereist inrichting voor de eigen organisatie. |
 
 ## Optional central document library

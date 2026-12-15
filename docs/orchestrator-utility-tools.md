@@ -22,6 +22,9 @@ geen bronaanvragen. Zie [grafieken in de chat](grafieken-in-de-chat.md) voor wer
 De later toegevoegde diagramtool (`diagram`) gebruikt dezelfde configuratie, policy en interne route, maar doet
 geen bronaanvragen. Zie [procesdiagrammen in de chat](procesdiagrammen-in-de-chat.md) voor werking, veiligheid en uitrol.
 
+De later toegevoegde PDOK-tool (`pdok`) gebruikt dezelfde configuratie, policy en interne route en bevraagt de
+Locatieserver van PDOK. Zie [adressen en gebieden opzoeken bij PDOK](pdok-locaties.md) voor werking, privacy en uitrol.
+
 De admin-API leest/schrijft `/api/orchestrator/config` met bestaande adminsessie.
 Een volledige genormaliseerde configuratie heeft dit formaat:
 
@@ -36,7 +39,8 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
     "holidays": true,
     "time": true,
     "chart": true,
-    "diagram": true
+    "diagram": true,
+    "pdok": true
   },
   "default_timezone": "Europe/Amsterdam"
 }
@@ -53,6 +57,7 @@ Omgevingsdefaults op de **govchat-overlay-admin** service:
 | N8N_ORCHESTRATOR_ENABLE_TIME | true |
 | N8N_ORCHESTRATOR_ENABLE_CHART | true |
 | N8N_ORCHESTRATOR_ENABLE_DIAGRAM | true |
+| N8N_ORCHESTRATOR_ENABLE_PDOK | true |
 | N8N_ORCHESTRATOR_DEFAULT_TIMEZONE | Europe/Amsterdam |
 
 Omgevingsbooleans moeten letterlijk `true` of `false` zijn. Opgeslagen/API-toolwaarden
@@ -125,7 +130,7 @@ vier utility-subworkflows en de orkestratorkoppelingen reproduceerbaar;
 
 `POST /api/orchestrator/tools/:tool` op de overlay-admin (intern bijvoorbeeld
 `http://govchat-overlay-admin:3002`). Toegestane toolnamen:
-`nos_news`, `l1_news`, `holidays`, `time`. Stuur JSON, maximaal 16 KiB.
+`nos_news`, `l1_news`, `holidays`, `time`, `chart`, `diagram`, `pdok`. Stuur JSON, maximaal 16 KiB.
 
 Authenticatie gebruikt de bestaande `CRAWLER_INTERNAL_TOKEN`-instelling en de
 bestaande serverfallback naar `N8N_WEBHOOK_TOKEN`. Stuur
