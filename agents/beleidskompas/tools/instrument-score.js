@@ -24,7 +24,8 @@ function listFromModel(name, description) {
 
 /** What the tool returned, as the text the agents read back in the
  *  conversation. The text says what the card in the chat shows:
- *  - the answers the scores were calculated with
+ *  - the answers the scores were calculated with, and for an answer that
+ *    was not given, the answer the tool assumed in its place
  *  - how heavily each answer counts in a score, in percent
  *  - each instrument with its score and its points per answer
  *
@@ -42,8 +43,14 @@ function scoresAsText(output) {
   const perAnswer = (valueOf) => answers.map((answer) => `${answer.label} ${valueOf(answer)}`).join(', ');
 
   // An answer is one value or a list of values.
-  const given = (answer) => [].concat(output.answers[answer.name] ?? []).join(', ').replaceAll('_', ' ') || 'niet ingevuld';
-  const lines = [`Gerekend met: ${answers.map((answer) => `${answer.label} ${given(answer)}`).join('; ')}.`];
+  const readable = (value) => [].concat(value ?? []).join(', ').replaceAll('_', ' ');
+  const usedFor = (answer) => {
+    const given = readable(output.answers[answer.name]);
+    const assumed = readable(output.assumed_answers[answer.name]);
+    if (given) return given;
+    return assumed ? `niet ingevuld, gerekend met ${assumed}` : 'niet ingevuld';
+  };
+  const lines = [`Gerekend met: ${answers.map((answer) => `${answer.label} ${usedFor(answer)}`).join('; ')}.`];
 
   lines.push(`Zo zwaar telt elk antwoord mee in de score: ${perAnswer((answer) => `${output.weights[answer.name]}%`)}.`);
 

@@ -18,14 +18,16 @@ function instrument(name, score) {
   return { instrument: name, score, points: { steering: 81, role: 100, intervention_reasons: 85, legal_basis: 60, stakeholders: 60 } };
 }
 
-/** The message of the chat that holds the scores of `instruments`. */
-function scoresMessage(instruments) {
-  return { kind: "instrumenten", text: "Uitkomst.", data: { instrument_count: 55, answers: ANSWERS, weights: WEIGHTS, instruments } };
+/** The message of the chat that holds the scores of `instruments`.
+ *  `answers` and `assumedAnswers` are what the tool returned about the
+ *  answers. */
+function scoresMessage(instruments, { answers = ANSWERS, assumedAnswers = {} } = {}) {
+  return { kind: "instrumenten", text: "Uitkomst.", data: { instrument_count: 55, answers, assumed_answers: assumedAnswers, weights: WEIGHTS, instruments } };
 }
 
 /** The card for `instruments`. */
-function cardOf(instruments) {
-  return instrumentScoresHTML(readInstrumentScores(scoresMessage(instruments)));
+function cardOf(instruments, aboutAnswers) {
+  return instrumentScoresHTML(readInstrumentScores(scoresMessage(instruments, aboutAnswers)));
 }
 
 test("a message gives scores only when it is of the kind instrumenten and holds instruments", () => {
@@ -77,4 +79,12 @@ test("the card lists the answers the scores are calculated with, written for rea
   assert.ok(card.includes("<div><dt>Sturing</dt><dd>zeer actief</dd></div>"));
   assert.ok(card.includes("<div><dt>Reden voor overheidsinterventie</dt><dd>marktfalen, externe effecten</dd></div>"));
   assert.ok(card.includes('<div class="is-empty"><dt>Belanghebbenden</dt><dd>niet ingevuld</dd></div>'));
+});
+
+test("an answer the tool assumed is shown as not given, with the assumed answer and with its points", () => {
+  const card = cardOf([instrument("Subsidies", 89)], { answers: { role: "stimuleren" }, assumedAnswers: { steering: "neutraal" } });
+
+  assert.ok(card.includes('<div class="is-empty"><dt>Sturing</dt><dd>niet ingevuld, gerekend met neutraal</dd></div>'));
+  assert.ok(card.includes("Er is gerekend met neutraal."));
+  assert.match(card, /<dt>Sturing<span class="gc-bk-score-empty">niet ingevuld<\/span><\/dt>\s*<dd><progress[^>]* value="81"/);
 });

@@ -23,7 +23,9 @@ function mount(app, { internalToken, getProfiles }) {
   // The body has the answers about the case, as scoreInstruments takes them,
   // and optionally `limit`: how many instruments to return. The answer has:
   // - `instruments`: the best fitting instruments
-  // - `answers`: the answers about the case the scores are calculated with
+  // - `answers`: the answers about the case, as they were given
+  // - `assumed_answers`: the answers the scoring assumed for the answers
+  //   that were not given
   // - `weights`: how heavily the points for each answer count in the score
   //   of an instrument, in percent
   route("post", "/api/beleidskompas/instruments/score", async (profiles, req, res) => {
@@ -31,7 +33,13 @@ function mount(app, { internalToken, getProfiles }) {
     if (!Number.isInteger(limit) || limit < 1) throw new HttpError(400, "limit must be a whole number of 1 or more");
 
     const scored = scoreInstruments(profiles, answers);
-    res.json({ instrument_count: scored.instruments.length, answers: scored.answers, weights: WEIGHTS, instruments: scored.instruments.slice(0, limit) });
+    res.json({
+      instrument_count: scored.instruments.length,
+      answers: scored.answers,
+      assumed_answers: scored.assumedAnswers,
+      weights: WEIGHTS,
+      instruments: scored.instruments.slice(0, limit),
+    });
   });
 }
 

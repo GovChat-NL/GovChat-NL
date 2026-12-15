@@ -26,15 +26,17 @@ const ANSWERS = [
  *  text.
  *
  *  - `instruments`: the instruments with their score and points per answer
- *  - `answers`: the answers the scores are calculated with. Empty for scores
- *    that were stored without the answers.
+ *  - `answers`: the answers as they were given. Empty for scores that were
+ *    stored without the answers.
+ *  - `assumedAnswers`: the answers the tool assumed for the answers that
+ *    were not given
  *  - `weights`: how heavily the points for each answer count in a score, in
  *    percent. Empty for scores that were stored without the weights. */
 export function readInstrumentScores(message) {
   if (message.kind !== INSTRUMENT_SCORES_KIND) return null;
   const output = message.data;
   const instruments = Array.isArray(output?.instruments) ? output.instruments.filter((i) => i && i.instrument && Number.isFinite(i.score)) : [];
-  return instruments.length ? { instruments, answers: output.answers || {}, weights: output.weights || {} } : null;
+  return instruments.length ? { instruments, answers: output.answers || {}, assumedAnswers: output.assumed_answers || {}, weights: output.weights || {} } : null;
 }
 
 /** An answer for reading. "zeer_actief" becomes "zeer actief", and the
@@ -54,26 +56,33 @@ function answersByWeight(weights) {
 }
 
 /** The line of one answer below an instrument: how well the instrument
- *  fits the answer, as a bar and a number. An answer that was not given
- *  gets an empty bar, because its points say nothing about the instrument. */
-function pointsHTML(answer, instrument, { answers, weights }) {
+ *  fits the answer, as a bar and a number.
+ *
+ *  - An answer that was not given gets an empty bar, because every
+ *    instrument then has the same points.
+ *  - An answer that was not given and for which the tool assumed an answer
+ *    does get its bar, because those points differ per instrument. */
+function pointsHTML(answer, instrument, { answers, assumedAnswers, weights }) {
   const given = Boolean(answerText(answers[answer.name]));
+  const assumed = answerText(assumedAnswers[answer.name]);
+  const hasPoints = given || Boolean(assumed);
   const points = instrument.points[answer.name];
   const weight = weights[answer.name];
 
   const tooltip = [];
   if (weight) tooltip.push(`${answer.label} telt voor ${weight}% mee in de score.`);
-  if (!given) tooltip.push("Dit antwoord is niet ingevuld. De berekening rekent dan met een neutrale waarde.");
+  if (!given && assumed) tooltip.push(`Dit antwoord is niet ingevuld. Er is gerekend met ${assumed}.`);
+  if (!given && !assumed) tooltip.push("Dit antwoord is niet ingevuld. Elk instrument krijgt er dan evenveel punten voor.");
 
   const name = given ? answer.label : `${answer.label}<span class="gc-bk-score-empty">niet ingevuld</span>`;
-  const bar = given
+  const bar = hasPoints
     ? `<progress class="gc-bk-score-bar" max="100" value="${points}" aria-hidden="true"></progress>`
     : '<span class="gc-bk-score-bar is-empty" aria-hidden="true"></span>';
 
   return `
     <div title="${escapeAttr(tooltip.join(" "))}">
       <dt>${name}</dt>
-      <dd>${bar}<span class="gc-bk-score-value">${given ? points : "–"}</span></dd>
+      <dd>${bar}<span class="gc-bk-score-value">${hasPoints ? points : "–"}</span></dd>
     </div>`;
 }
 
@@ -100,14 +109,16 @@ function instrumentHTML(instrument, scores) {
 /** The card with the scores: the best fitting instruments first, the rest
  *  behind "Toon meer", and the answers the scores are calculated with. */
 export function instrumentScoresHTML(scores) {
-  const { instruments, answers, weights } = scores;
+  const { instruments, answers, assumedAnswers, weights } = scores;
   const first = instruments.slice(0, SHOWN_AT_FIRST);
   const rest = instruments.slice(SHOWN_AT_FIRST);
   const lines = (list) => list.map((instrument) => instrumentHTML(instrument, scores)).join("");
   const answerRows = answersByWeight(weights)
     .map((answer) => {
-      const text = answerText(answers[answer.name]);
-      return `<div${text ? "" : ' class="is-empty"'}><dt>${answer.label}</dt><dd>${escapeHTML(text || "niet ingevuld")}</dd></div>`;
+      const given = answerText(answers[answer.name]);
+      const assumed = answerText(assumedAnswers[answer.name]);
+      const notGiven = assumed ? `niet ingevuld, gerekend met ${assumed}` : "niet ingevuld";
+      return `<div${given ? "" : ' class="is-empty"'}><dt>${answer.label}</dt><dd>${escapeHTML(given || notGiven)}</dd></div>`;
     })
     .join("");
   return `

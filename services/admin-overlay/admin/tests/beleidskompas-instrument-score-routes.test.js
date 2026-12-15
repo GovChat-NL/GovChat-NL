@@ -39,6 +39,9 @@ test("the score endpoint needs the store token and returns the best fitting inst
   assert.equal(body.instruments.length, 10);
   // The answers come back as the scoring worked with them. An answer that was not given is left out or empty.
   assert.deepEqual(body.answers, { ...answers, legal_basis: undefined, stakeholders: [] });
+  // The scoring assumes an answer about steering when that answer was not given.
+  assert.deepEqual(body.assumed_answers, {});
+  assert.deepEqual((await post({ token: TOKEN, body: { role: "stimuleren" } })).body.assumed_answers, { steering: "neutraal" });
   // The weights are percentages, one for each answer an instrument has points for.
   assert.deepEqual(Object.keys(body.weights).sort(), Object.keys(body.instruments[0].points).sort());
   assert.equal(Object.values(body.weights).reduce((sum, weight) => sum + weight, 0), 100);
