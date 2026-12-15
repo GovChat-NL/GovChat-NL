@@ -137,6 +137,8 @@ Elke instelling heeft een omgevingsvariabele als standaard. Wat een beheerder op
 | Bewaartermijn van documenten (dagen) | `ANONIMISEREN_RETENTION_DAYS` | `14` | 1 tot 365 |
 | Maximaal aantal bewaarde documenten per gebruiker | `ANONIMISEREN_HISTORY_LIMIT` | `25` | 1 tot 200 |
 
+**Een pakket van veel documenten.** Een gebruiker kan veel bestanden tegelijk kiezen of slepen. Per gebruiker staan er hooguit vijf documenten tegelijk in de wachtrij; de pagina uploadt de rest vanzelf zodra er een klaar is, zolang de pagina open blijft. Het *maximaal aantal bewaarde documenten per gebruiker* begrenst hoe groot een pakket kan zijn: zet het hoger (tot 200) als je organisatie grotere Woo-verzoeken behandelt. Ter indicatie, gemeten op een ontwikkelmachine zonder taalmodel: 50 documenten met samen 343 pagina's zijn in ongeveer 20 seconden doorzocht, één document van 520 pagina's in ongeveer 25 seconden. Het maken van de gelakte PDF van dat document duurde twee minuten en gaf een bestand van 170 MB, omdat elke gelakte pagina een afbeelding wordt; een lagere *scherpte van gelakte pagina's* maakt het bestand kleiner.
+
 Bij een ongeldige waarde in een omgevingsvariabele start de adminservice niet en noemt het logboek de variabele. Een lege waarde betekent de ingebouwde standaard. De keuzes uit het paneel staan in `private/anonimiseren-settings.json` in de datamap van de adminservice.
 
 Vier waarden zijn alleen via de omgeving in te stellen, omdat het adressen en sleutels zijn. Ze staan niet in het paneel en niet in de repository:
