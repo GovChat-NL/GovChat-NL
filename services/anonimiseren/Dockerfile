@@ -8,10 +8,12 @@ ARG OCR_LANGUAGES="nld eng"
 # fonts keep the layout close to Word (Carlito for Calibri, Caladea for Cambria,
 # Liberation for Arial and Times New Roman). Leave it out with
 # --build-arg OFFICE_DOCUMENTS=false; the app then refuses Word documents.
+# The package without screen parts (libreoffice-writer-nogui) is not enough: it
+# makes no PDF of a document with comments in the margin.
 ARG OFFICE_DOCUMENTS=true
 RUN apt-get update \
     && apt-get install -y --no-install-recommends fonts-dejavu-core tesseract-ocr $(for code in $OCR_LANGUAGES; do echo "tesseract-ocr-$code"; done) \
-    && if [ "$OFFICE_DOCUMENTS" = "true" ]; then apt-get install -y --no-install-recommends libreoffice-writer-nogui fonts-liberation2 fonts-dejavu-core fonts-crosextra-carlito fonts-crosextra-caladea; fi \
+    && if [ "$OFFICE_DOCUMENTS" = "true" ]; then apt-get install -y --no-install-recommends libreoffice-writer fonts-liberation2 fonts-dejavu-core fonts-crosextra-carlito fonts-crosextra-caladea; fi \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY requirements.lock .

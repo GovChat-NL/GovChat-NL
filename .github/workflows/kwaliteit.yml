@@ -97,7 +97,7 @@ jobs:
       - name: Tesseract voor tekstherkenning en LibreOffice voor Word-documenten
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-nld tesseract-ocr-eng libreoffice-writer-nogui fonts-liberation2 fonts-dejavu-core
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-nld tesseract-ocr-eng libreoffice-writer fonts-liberation2 fonts-dejavu-core
       - name: Docker Compose-configuratie met de detectieservice
         run: docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.anonimiseren.yml config --quiet
       - name: Detectie, lakken en controle (pytest)
