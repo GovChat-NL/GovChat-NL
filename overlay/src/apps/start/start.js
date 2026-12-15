@@ -39,6 +39,9 @@ const MAX_TOPICS = 8;
 const TOPIC_MAX = 60;
 const TOPIC_PLACEHOLDER = "{onderwerp}";
 const DEFAULT_TOPIC_PROMPT = "Wat is er de afgelopen weken nieuw over {onderwerp}? Zoek in het nieuws en in de raadsstukken en noem je bronnen.";
+// Meetings of which the Transcriptie app has made an action list.
+const ACTION_LISTS_LIMIT = 3;
+const ACTION_LISTS_URL = "/govchat-api/transcriptie/sessions";
 // Beleidskompas cases are LibreChat conversations too, but belong to its own page.
 const BELEIDSKOMPAS_ENDPOINT = "govchat-beleidskompas";
 // After a login LibreChat can only redirect to its own routes, so the way
@@ -93,6 +96,11 @@ async function start() {
   // Saved prompts fill the question field, so they need it.
   if (cfg.savedPrompts === true && cfg.prompt !== false) {
     loadSavedPrompts().then(renderSavedPrompts, () => {
+      // An extra, like recent work.
+    });
+  }
+  if (cfg.actionLists === true) {
+    loadActionLists(all).then(renderActionLists, () => {
       // An extra, like recent work.
     });
   }
@@ -384,18 +392,57 @@ const RECENT_SOURCES = [
   },
 ];
 
+// One request per address, also when two blocks need the same list.
+// Resolves to the answer, or null when the request fails or is refused.
+const answers = new Map();
+function ownJson(url) {
+  if (!answers.has(url)) {
+    answers.set(url, (async () => {
+      try {
+        const token = await getLibreChatAuthToken(false);
+        const resp = await fetch(url, { cache: "no-store", credentials: "include", headers: { Authorization: `Bearer ${token}` } });
+        return resp.ok ? await resp.json() : null;
+      } catch {
+        return null;
+      }
+    })());
+  }
+  return answers.get(url);
+}
+
+// The user's own meetings that have a finished action list, newest first.
+// Only whether a list exists is read here; the list itself stays in the app.
+async function loadActionLists(all) {
+  const app = all.find((a) => a && a.target === "navigate" && a.url && pathOf(a.url) === "/transcriptie/");
+  if (!app) return [];
+  const data = await ownJson(ACTION_LISTS_URL);
+  return (Array.isArray(data?.sessions) ? data.sessions : [])
+    .filter((s) => s && /^[A-Za-z0-9_-]+$/.test(String(s.id || "")) && s.outputs?.actielijst === "done")
+    .map((s) => ({ title: s.title, when: s.updatedAt || s.createdAt, href: `/transcriptie/#s=${s.id}&tab=actielijst`, app }))
+    .filter((item) => item.when && !Number.isNaN(new Date(item.when).getTime()))
+    .sort((a, b) => new Date(b.when) - new Date(a.when))
+    .slice(0, ACTION_LISTS_LIMIT);
+}
+
+function renderActionLists(items) {
+  const section = document.getElementById("gc-landing-actions");
+  const list = document.getElementById("gc-landing-actions-list");
+  if (!section || !list || !Array.isArray(items) || items.length === 0) return;
+  list.innerHTML = recentHTML(items.map((item) => ({ ...item, app: { ...item.app, icon: "☑️", name: "Actielijst" } })));
+  section.hidden = false;
+}
+
 // The newest items of the user's own work across the apps. A source that
 // fails or is switched off simply contributes nothing.
 async function loadRecent(all) {
   const navigable = all.filter((a) => a && a.target === "navigate" && a.url);
   const sources = RECENT_SOURCES.map((source) => ({ source, app: navigable.find(source.match) })).filter((entry) => entry.app);
   if (sources.length === 0) return [];
-  const token = await getLibreChatAuthToken(false);
   const lists = await Promise.all(sources.map(async ({ source, app }) => {
     try {
-      const resp = await fetch(source.url, { cache: "no-store", credentials: "include", headers: { Authorization: `Bearer ${token}` } });
-      if (!resp.ok) return [];
-      return source.items(await resp.json())
+      const data = await ownJson(source.url);
+      if (!data) return [];
+      return source.items(data)
         .filter((item) => item && item.when && !Number.isNaN(new Date(item.when).getTime()))
         .map((item) => ({ ...item, app }));
     } catch {
@@ -505,6 +552,11 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) 
             <button type="submit">Volgen</button>
           </form>
           <p id="gc-landing-topic-note" role="status" aria-live="polite" hidden></p>
+        </section>` : ""}
+        ${cfg.actionLists === true ? `
+        <section id="gc-landing-actions" aria-labelledby="gc-landing-actions-heading" hidden>
+          <h2 class="gc-landing-heading" id="gc-landing-actions-heading">Actielijsten uit je vergaderingen</h2>
+          <ul id="gc-landing-actions-list"></ul>
         </section>` : ""}
         <section id="gc-landing-recent" aria-labelledby="gc-landing-recent-heading" hidden>
           <h2 class="gc-landing-heading" id="gc-landing-recent-heading">Verder waar je was</h2>

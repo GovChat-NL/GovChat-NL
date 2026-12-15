@@ -352,3 +352,51 @@ test('the list of followed topics is read from this browser only and survives da
   assert.doesNotMatch(block, /innerHTML/);
   assert.match(block, /link\.textContent = topic;/);
 });
+
+test('action lists are off by default and link to the own meetings that have one, newest first', async () => {
+  const url = '/govchat-api/transcriptie/sessions';
+  const at = day => new Date(Date.UTC(2026, 10, day)).toISOString();
+  const sessions = [
+    { id: 's_oud', title: 'Oud overleg', updatedAt: at(1), outputs: { actielijst: 'done' } },
+    { id: 's_bezig', title: 'Nog bezig', updatedAt: at(9), outputs: { actielijst: 'running' } },
+    { id: 's_zonder', title: 'Zonder lijst', updatedAt: at(8), outputs: { notulen: 'done' } },
+    { id: 's_nieuw', title: '<i>Nieuw</i> overleg', updatedAt: at(7), outputs: { actielijst: 'done', notulen: 'done' } },
+    { id: 'kwaad"><script>', title: 'Vreemd id', updatedAt: at(10), outputs: { actielijst: 'done' } },
+    { id: 's_a', title: 'A', updatedAt: at(5), outputs: { actielijst: 'done' } },
+    { id: 's_b', title: 'B', updatedAt: at(4), outputs: { actielijst: 'done' } },
+  ];
+  const responses = { [url]: { ok: true, sessions, shared: [{ id: 's_gedeeld', title: 'Van een collega', updatedAt: at(11), outputs: { actielijst: 'done' } }] } };
+  const all = [chat, pageApp('transcriptie', { name: 'Transcriptie' })];
+  const landing = { enabled: true, apps: ['chat'], recent: false };
+
+  const off = await page({ apps: { landing, apps: all }, responses });
+  assert.doesNotMatch(off.html, /gc-landing-actions/);
+  assert.deepEqual(off.fetched.filter(call => call.url === url), []);
+
+  const on = await page({ apps: { landing: { ...landing, actionLists: true, recent: true }, apps: all }, responses });
+  assert.match(on.html, /<section id="gc-landing-actions"[^>]*hidden>/, 'hidden until there is something to show');
+  assert.ok(on.html.indexOf('gc-landing-actions') < on.html.indexOf('gc-landing-recent'));
+  assert.equal(on.fetched.filter(call => call.url === url).length, 1, 'recent work and the action lists share one request');
+  assert.equal(on.fetched.find(call => call.url === url).authorization, 'Bearer synthetic-token');
+  const items = await on.context.loadActionLists(all);
+  assert.deepEqual(Array.from(items, item => item.href), ['/transcriptie/#s=s_nieuw&tab=actielijst', '/transcriptie/#s=s_a&tab=actielijst', '/transcriptie/#s=s_b&tab=actielijst']);
+  assert.doesNotMatch(on.context.recentHTML(items), /<i>/);
+
+  // Without the Transcriptie app nothing is asked; a refusal or an outage shows nothing.
+  const without = await page({ apps: { landing: { ...landing, actionLists: true }, apps: [chat] }, responses });
+  assert.deepEqual(without.fetched.filter(call => call.url === url), []);
+  for (const failure of ['denied', 'offline']) {
+    const failing = await page({ apps: { landing: { ...landing, actionLists: true }, apps: all }, responses: { [url]: failure } });
+    assert.deepEqual(Array.from(await failing.context.loadActionLists(all)), []);
+  }
+});
+
+test('the transcription page opens a session on the tab named in the link', () => {
+  const script = fs.readFileSync(path.join(root, 'overlay/src/apps/transcriptie/page.js'), 'utf8');
+  const pattern = /^#s=([A-Za-z0-9_-]+)(?:&tab=([a-z0-9-]{1,30}))?$/;
+  assert.ok(script.includes(String(pattern)));
+  assert.deepEqual(Array.from('#s=s_abc&tab=actielijst'.match(pattern)).slice(1), ['s_abc', 'actielijst']);
+  assert.equal('#s=s_abc'.match(pattern)[2], undefined);
+  assert.equal('#s=s_abc&tab=<script>'.match(pattern), null);
+  assert.match(script, /if \(tab\) \{ state\.tab = tab; state\.editingOutput = ""; \}/);
+});

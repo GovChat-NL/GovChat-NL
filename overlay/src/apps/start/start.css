@@ -578,7 +578,8 @@
 }
 
 /* "Verder waar je was": the user's own most recent work across the apps. */
-#gc-landing-recent-list {
+#gc-landing-recent-list,
+#gc-landing-actions-list {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -588,7 +589,8 @@
   overflow: hidden;
 }
 
-#gc-landing-recent-list li + li {
+#gc-landing-recent-list li + li,
+#gc-landing-actions-list li + li {
   border-top: 1px solid var(--gc-line);
 }
 

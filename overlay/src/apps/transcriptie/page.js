@@ -121,8 +121,10 @@ $("logout").addEventListener("click", async () => {
 });
 window.addEventListener("hashchange", route);
 function route() {
-  const m = location.hash.match(/^#s=([A-Za-z0-9_-]+)/);
-  if (m) showSession(m[1]); else showNew();
+  // "#s=<id>" opens a session; "&tab=<uitwerking>" opens it on that tab
+  // (the start page links to the action list this way).
+  const m = location.hash.match(/^#s=([A-Za-z0-9_-]+)(?:&tab=([a-z0-9-]{1,30}))?$/) || location.hash.match(/^#s=([A-Za-z0-9_-]+)/);
+  if (m) showSession(m[1], m[2] || ""); else showNew();
 }
 
 // ── boot ────────────────────────────────────────────────────────────
@@ -479,8 +481,10 @@ async function startUpload() {
 }
 
 // ── session view ────────────────────────────────────────────────────
-async function showSession(id) {
+async function showSession(id, tab = "") {
   if (state.currentId !== id) { state.tab = "transcript"; state.editingOutput = ""; state.follow = true; state.search = ""; }
+  // A tab that this session does not have falls back to the first one when the tabs are drawn.
+  if (tab) { state.tab = tab; state.editingOutput = ""; }
   state.currentId = id;
   $("view-new").hidden = true; $("view-session").hidden = false;
   renderHistory(); renderRecorder();

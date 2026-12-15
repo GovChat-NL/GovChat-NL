@@ -83,7 +83,7 @@ function normalizeLanding(config) {
   return { ...config, landing: {
     enabled: landing.enabled !== false, title: line(landing.title, TITLE_MAX), subtitle: line(landing.subtitle, SUBTITLE_MAX),
     prompt: landing.prompt !== false, suggestions: suggestionList(landing.suggestions), savedPrompts: landing.savedPrompts === true,
-    documents: landing.documents === true, topics: landing.topics === true, topicsPrompt: topicsPrompt(landing.topicsPrompt),
+    documents: landing.documents === true, actionLists: landing.actionLists === true, topics: landing.topics === true, topicsPrompt: topicsPrompt(landing.topicsPrompt),
     recent: landing.recent !== false, apps: tiles,
   } };
 }
@@ -102,12 +102,13 @@ function applyLandingEnv(config, env = {}) {
   const savedPrompts = envFlag(env.GOVCHAT_START_SAVED_PROMPTS_ENABLED);
   const documents = envFlag(env.GOVCHAT_START_DOCUMENTS_ENABLED);
   const topics = envFlag(env.GOVCHAT_START_TOPICS_ENABLED);
+  const actionLists = envFlag(env.GOVCHAT_START_ACTION_LISTS_ENABLED);
   const topicsText = topicsPrompt(env.GOVCHAT_START_TOPICS_PROMPT);
   const title = line(env.GOVCHAT_START_TITLE, TITLE_MAX);
   const subtitle = line(env.GOVCHAT_START_SUBTITLE, SUBTITLE_MAX);
   // Several examples in one variable, separated by "|".
   const suggestions = suggestionList(String(env.GOVCHAT_START_SUGGESTIONS ?? "").split("|"));
-  if ([enabled, prompt, recent, savedPrompts, documents, topics].every((flag) => flag === undefined) && !title && !subtitle && !topicsText && suggestions.length === 0) return config;
+  if ([enabled, prompt, recent, savedPrompts, documents, topics, actionLists].every((flag) => flag === undefined) && !title && !subtitle && !topicsText && suggestions.length === 0) return config;
   const current = config.landing && typeof config.landing === "object" ? config.landing : null;
   const landing = current ? { ...current } : { enabled: true, title: "", subtitle: "", apps: landingCandidates(config) };
   if (enabled !== undefined) landing.enabled = enabled;
@@ -116,6 +117,7 @@ function applyLandingEnv(config, env = {}) {
   if (savedPrompts !== undefined) landing.savedPrompts = savedPrompts;
   if (documents !== undefined) landing.documents = documents;
   if (topics !== undefined) landing.topics = topics;
+  if (actionLists !== undefined) landing.actionLists = actionLists;
   if (topicsText) landing.topicsPrompt = topicsText;
   if (title) landing.title = title;
   if (subtitle) landing.subtitle = subtitle;

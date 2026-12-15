@@ -15,6 +15,7 @@
     "savedPrompts": false,
     "documents": false,
     "topics": false,
+    "actionLists": false,
     "topicsPrompt": "",
     "recent": true,
     "apps": [

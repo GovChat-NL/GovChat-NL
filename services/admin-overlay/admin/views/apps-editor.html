@@ -191,6 +191,10 @@
       </div>
     </fieldset>
     <div class="form-group">
+      <label class="landing-check"><input type="checkbox" id="landing-action-lists" aria-describedby="landing-action-lists-help" onchange="landingState().actionLists = this.checked"> Blok "Actielijsten uit je vergaderingen" tonen</label>
+      <p id="landing-action-lists-help" style="font-size:0.75rem; color:#475569; margin:0.25rem 0 0;">De drie nieuwste eigen vergaderingen waarvan in Transcriptie een actielijst is gemaakt, met een link die de sessie direct op de actielijst opent. Het startscherm toont alleen de titel van de sessie, niet de acties zelf. Werkt alleen als je Transcriptie aanbiedt.</p>
+    </div>
+    <div class="form-group">
       <label class="landing-check"><input type="checkbox" id="landing-documents" aria-describedby="landing-documents-help" onchange="landingState().documents = this.checked"> Blok "Begin met een document" tonen</label>
       <p id="landing-documents-help" style="font-size:0.75rem; color:#475569; margin:0.25rem 0 0;">De gebruiker kiest of sleept een bestand (PDF, Word, TXT of RTF) en kiest daarna wat hij ermee wil: er een vraag over stellen in de chat, het versimpelen of het vertalen. Alleen de apps die je aanbiedt verschijnen als keuze; zonder Versimpelaar of Vertaler blijft het blok weg.</p>
     </div>
@@ -349,6 +353,7 @@ function renderLanding() {
   document.getElementById("landing-saved-prompts").checked = landing.savedPrompts === true;
   document.getElementById("landing-documents").checked = landing.documents === true;
   document.getElementById("landing-topics").checked = landing.topics === true;
+  document.getElementById("landing-action-lists").checked = landing.actionLists === true;
   document.getElementById("landing-topics-prompt").value = landing.topicsPrompt || "";
   const suggestions = document.getElementById("landing-suggestions");
   // Keep what is being typed: this also runs when a tile is ticked or moved.
@@ -400,6 +405,7 @@ function readLanding() {
   landing.savedPrompts = document.getElementById("landing-saved-prompts").checked;
   landing.documents = document.getElementById("landing-documents").checked;
   landing.topics = document.getElementById("landing-topics").checked;
+  landing.actionLists = document.getElementById("landing-action-lists").checked;
   landing.topicsPrompt = document.getElementById("landing-topics-prompt").value.trim();
   landing.suggestions = suggestionLines(document.getElementById("landing-suggestions").value);
   landing.enabled = document.getElementById("landing-enabled").checked;
