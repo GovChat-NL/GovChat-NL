@@ -40,7 +40,6 @@ export const store = {
 
 // The working copy as text, compared with the saved version. "" and [] count as missing, as they mean the same,
 // and the order of documents is ignored. Except a substep's empty document_ids: with [] it uses no documents, without it uses all.
-// `this` is the object holding the key; a step has substeps, a substep does not.
 const flowText = () => JSON.stringify(store.flow, function (k, v) {
   if (k === "document_ids" && v) return v.length || !("substeps" in this) ? [...v].sort() : undefined;
   return v?.length === 0 ? undefined : v;
