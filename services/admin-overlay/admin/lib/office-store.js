@@ -19,6 +19,8 @@ const TEMPLATE_MODES = Object.freeze(["optional", "required"]);
 const TTL_HOURS = Object.freeze({ min: 1, max: 720, default: 24 });
 const MAX_TEMPLATES_PER_TYPE = 25;
 const MAX_FILES_PER_USER = 50;
+// Files made from a large template add up; the oldest go first when a user passes this.
+const MAX_BYTES_PER_USER = 250 * 1024 * 1024;
 const USER_ID = /^[A-Za-z0-9_-]{8,64}$/;
 const HEX_ID = /^[a-f0-9]{32}$/;
 const CONFIG_FILE = "office-config.json";
@@ -234,9 +236,18 @@ function createOfficeStore({ dataDir, publishDir, env = process.env, now = () =>
     const dir = userDir(userId);
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     const existing = userFiles(userId);
-    for (const old of existing.slice(0, Math.max(0, existing.length - MAX_FILES_PER_USER + 1))) removeFile(userId, old);
+    const size = (meta) => (Number.isFinite(meta.bytes) ? meta.bytes : 0) + (Number.isFinite(meta.preview_bytes) ? meta.preview_bytes : 0);
+    const previewBytes = preview ? Buffer.byteLength(preview) : 0;
+    let used = existing.reduce((sum, meta) => sum + size(meta), 0) + buffer.length + previewBytes;
+    let count = existing.length + 1;
+    for (const old of existing) {
+      if (count <= MAX_FILES_PER_USER && used <= MAX_BYTES_PER_USER) break;
+      removeFile(userId, old);
+      used -= size(old);
+      count--;
+    }
     const created = now();
-    const meta = { id: crypto.randomBytes(16).toString("hex"), type, filename, bytes: buffer.length, template: template || null,
+    const meta = { id: crypto.randomBytes(16).toString("hex"), type, filename, bytes: buffer.length, preview_bytes: previewBytes, template: template || null,
       created_at: created, expires_at: created + settings().file_ttl_hours * 3600_000 };
     fs.writeFileSync(path.join(dir, `${meta.id}.bin`), buffer, { flag: "wx", mode: 0o600 });
     if (preview) fs.writeFileSync(path.join(dir, `${meta.id}.html`), preview, { flag: "wx", mode: 0o600 });
@@ -270,4 +281,4 @@ function createOfficeStore({ dataDir, publishDir, env = process.env, now = () =>
     saveFile, readFile, cleanupFiles };
 }
 
-module.exports = { TYPES, TEMPLATE_MODES, TTL_HOURS, MAX_TEMPLATES_PER_TYPE, MAX_FILES_PER_USER, OfficeError, environmentDefaults, createOfficeStore };
+module.exports = { TYPES, TEMPLATE_MODES, TTL_HOURS, MAX_TEMPLATES_PER_TYPE, MAX_FILES_PER_USER, MAX_BYTES_PER_USER, OfficeError, environmentDefaults, createOfficeStore };

@@ -9,7 +9,7 @@
 const path = require("node:path").posix;
 const { unzipSync, zipSync, strFromU8, strToU8 } = require("fflate");
 const { parseMarkdown, cleanText, plainText } = require("./office-markdown");
-const { RESERVED, FIELD_NAME, AI_NOTE, TemplateError, unpack, stripAuthors, dutchDate, safeFilename } = require("./office-package");
+const { RESERVED, FIELD_NAME, AI_NOTE, TemplateError, unpack, assertPassivePackage, decodeXml, relationTags, stripAuthors, dutchDate, safeFilename } = require("./office-package");
 
 const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 const MAIN_PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml";
@@ -170,11 +170,9 @@ const attribute = (tag, name) => tag.match(new RegExp(`\\b${name}="([^"]*)"`))?.
 function relationships(files, part) {
   const file = files[relsPath(part)];
   if (!file) return [];
-  return (strFromU8(file).match(/<Relationship\b[^>]*>/g) || []).map((tag) => {
-    const target = attribute(tag, "Target") || "";
-    const external = /TargetMode="External"/i.test(tag);
+  return relationTags(strFromU8(file)).map(({ tag, id, type, target, external }) => {
     const resolved = external ? null : target.startsWith("/") ? target.slice(1) : path.normalize(path.join(part ? path.dirname(part) : "", target));
-    return { tag, id: attribute(tag, "Id"), type: attribute(tag, "Type") || "", external, part: resolved };
+    return { tag, id, type, external, part: resolved };
   });
 }
 
@@ -240,6 +238,8 @@ function joinPlaceholders(source) {
   });
 }
 
+const TEXT_RUN = /(<a:t>)([^<]*)(<\/a:t>)/g;
+const PLACEHOLDER = /\{\{\s*([^{}<\s]{1,40})\s*\}\}/g;
 const designParts = (files) => Object.keys(files).filter((name) => /^ppt\/(slideMasters|slideLayouts)\/[^/]+\.xml$/.test(name));
 
 /** Returns an emptied .pptx (design only, no slides) plus what the generator needs to know about it. */
@@ -290,6 +290,13 @@ async function inspectTemplate(buffer) {
       }
     }
   }
+  assertPassivePackage(files, "de presentatie");
+  // An action on a shape of the design would sit on every slide: starting a program, a macro or an object.
+  for (const name of Object.keys(files).filter((entry) => /^ppt\/.*\.xml$/i.test(entry))) {
+    if (/ppaction:\/\/(program|macro|ole|media)/i.test(decodeXml(strFromU8(files[name])))) {
+      throw new TemplateError("TEMPLATE_EMBEDDED_OBJECT", "Het diamodel van het sjabloon bevat een actie die een programma, macro of object start. Verwijder die actie eerst.");
+    }
+  }
   stripAuthors(files);
   if (files["docProps/app.xml"]) {
     files["docProps/app.xml"] = strToU8(`${HEADER}<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>GovChat-NL</Application></Properties>`);
@@ -301,7 +308,7 @@ async function inspectTemplate(buffer) {
   for (const name of designParts(files)) {
     const source = joinPlaceholders(strFromU8(files[name]));
     files[name] = strToU8(source);
-    for (const match of source.matchAll(/\{\{\s*([^{}<\s]{1,40})\s*\}\}/g)) if (FIELD_NAME.test(match[1])) found.add(match[1]);
+    for (const text of source.matchAll(TEXT_RUN)) for (const match of text[2].matchAll(PLACEHOLDER)) if (FIELD_NAME.test(match[1])) found.add(match[1]);
   }
   const names = [...found].slice(0, 40);
   return {
@@ -321,7 +328,9 @@ function build(files, layouts, { title, subtitle, markdown, fields = {}, known =
   for (const name of designParts(files)) {
     const source = strFromU8(files[name]);
     if (!source.includes("{{")) continue;
-    files[name] = strToU8(source.replace(/\{\{\s*([^{}<\s]{1,40})\s*\}\}/g, (match, key) => (Object.hasOwn(values, key) ? xml(values[key]) : match)));
+    // Only the text of a run is filled, never an attribute or other markup.
+    files[name] = strToU8(source.replace(TEXT_RUN, (run, open, text, close) => open
+      + text.replace(PLACEHOLDER, (match, key) => (Object.hasOwn(values, key) ? xml(values[key]) : match)) + close));
   }
 
   const slides = [];

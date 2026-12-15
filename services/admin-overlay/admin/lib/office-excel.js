@@ -10,7 +10,7 @@
 const path = require("node:path").posix;
 const { unzipSync, zipSync, strFromU8, strToU8 } = require("fflate");
 const { parseMarkdown, cleanText, plainText } = require("./office-markdown");
-const { RESERVED, FIELD_NAME, AI_NOTE, TemplateError, unpack, stripAuthors, dutchDate, safeFilename, themeXml } = require("./office-package");
+const { RESERVED, FIELD_NAME, AI_NOTE, TemplateError, unpack, assertPassivePackage, decodeXml, stripAuthors, dutchDate, safeFilename, themeXml } = require("./office-package");
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const MAIN_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml";
@@ -257,6 +257,25 @@ function joinPlaceholders(source) {
   });
 }
 
+const TEXT_ELEMENT = /(<t(?:\s[^>]*)?>)([^<]*)(<\/t>)/g;
+const PLACEHOLDER = /\{\{\s*([^{}<\s]{1,40})\s*\}\}/g;
+// Functions that fetch from the network or call code outside Excel, whatever the prefix Excel stores them with.
+const ACTIVE_FUNCTION = /(?<![A-Z0-9_.])(WEBSERVICE|IMAGE|RTD|CALL|REGISTER|REGISTER\.ID|EXEC|SQL\.REQUEST)\(/;
+
+/** A formula of the organisation may calculate freely inside the workbook, but not reach outside it. */
+function assertPassiveFormulas(files) {
+  const refuse = () => new TemplateError("TEMPLATE_EXTERNAL_REFERENCE", "Het sjabloon bevat een formule die gegevens van buiten de werkmap ophaalt of een programma aanroept (bijvoorbeeld WEBSERVICE, een DDE-koppeling of een verwijzing naar een andere werkmap). Vervang die formule door een vaste waarde.");
+  for (const name of Object.keys(files).filter((entry) => /^xl\/.*\.xml$/i.test(entry))) {
+    const source = strFromU8(files[name]);
+    if (/<(?:externalReferences|oleObjects|controls|webPublishItems|ddeLink|oleLink)\b/.test(source)) throw refuse();
+    for (const match of source.matchAll(/<(f|formula|formula1|formula2|definedName)\b[^>]*>([^<]*)<\/\1>/g)) {
+      // Text between quotes is data; what remains is what Excel evaluates.
+      const formula = decodeXml(match[2]).replace(/"(?:[^"]|"")*"/g, '""').toUpperCase().replace(/_XL[A-Z]*\./g, "");
+      if (ACTIVE_FUNCTION.test(formula) || formula.includes("|") || /'[^']*\[[^\]]+\][^']*'!|(?:^|[^A-Z0-9_\]])\[\d+\]|\\\\|:\/\//.test(formula)) throw refuse();
+    }
+  }
+}
+
 /** Returns a cleaned .xlsx buffer plus what the generator needs to know about it. */
 async function inspectTemplate(buffer) {
   const files = unpack(buffer, NOT_EXCEL);
@@ -280,6 +299,8 @@ async function inspectTemplate(buffer) {
       }
     }
   }
+  assertPassivePackage(files, "de werkmap");
+  assertPassiveFormulas(files);
   stripAuthors(files);
   // Names of people who left comments are personal data.
   for (const name of names.filter((entry) => /^xl\/comments\d*\.xml$/.test(entry))) {
@@ -297,7 +318,7 @@ async function inspectTemplate(buffer) {
   for (const name of textParts(files)) {
     const source = joinPlaceholders(strFromU8(files[name]));
     files[name] = strToU8(source);
-    for (const match of source.matchAll(/\{\{\s*([^{}<\s]{1,40})\s*\}\}/g)) if (FIELD_NAME.test(match[1])) found.add(match[1]);
+    for (const text of source.matchAll(TEXT_ELEMENT)) for (const match of text[2].matchAll(PLACEHOLDER)) if (FIELD_NAME.test(match[1])) found.add(match[1]);
   }
   addStyles(strFromU8(files["xl/styles.xml"]));
   const placeholders = [...found].slice(0, 40);
@@ -312,7 +333,9 @@ function build(files, { title, subtitle, markdown, fields = {}, known = [], neut
   for (const name of textParts(files)) {
     const source = strFromU8(files[name]);
     if (!source.includes("{{")) continue;
-    files[name] = strToU8(source.replace(/\{\{\s*([^{}<\s]{1,40})\s*\}\}/g, (match, key) => (Object.hasOwn(values, key) ? xml(values[key]) : match)));
+    // Only the text of a cell is filled. A placeholder inside a formula stays as it is, so a value can never become a formula.
+    files[name] = strToU8(source.replace(TEXT_ELEMENT, (element, open, text, close) => open
+      + text.replace(PLACEHOLDER, (match, key) => (Object.hasOwn(values, key) ? xml(values[key]) : match)) + close));
   }
   let workbook = strFromU8(files["xl/workbook.xml"]);
   const existing = sheetNames(workbook);

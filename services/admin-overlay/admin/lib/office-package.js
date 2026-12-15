@@ -35,6 +35,110 @@ function unpack(buffer, wrong) {
   }
 }
 
+// ── Refusing what a template must not carry ──────────────────────────
+// A template ends up in every document made with it, so anything that runs code or
+// fetches from outside the file is refused on upload. The checks read the package
+// structure (relationships, content types) and not the names of folders, and refuse
+// what they cannot read with certainty.
+const XML_ENTITIES = Object.freeze({ amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" });
+
+/** Decodes the predefined and numeric character references of XML, in one pass. */
+function decodeXml(value) {
+  return String(value).replace(/&(?:#x([0-9a-fA-F]{1,6})|#(\d{1,7})|(amp|lt|gt|quot|apos));/g, (match, hex, decimal, name) => {
+    if (name) return XML_ENTITIES[name];
+    const code = hex ? parseInt(hex, 16) : Number(decimal);
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+  });
+}
+
+/** The attributes of one start tag, whatever the quoting or spacing. */
+function tagAttributes(tag) {
+  const attributes = {};
+  for (const match of tag.matchAll(/([^\s=<>/"']+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attributes[match[1]] = decodeXml(match[2] ?? match[3]);
+  return attributes;
+}
+
+const isXmlPart = (name) => /\.(xml|rels|vml)$/i.test(name);
+const SAFE_HYPERLINK = /^(?:https?:\/\/|mailto:)/i;
+const MACRO_RELATION = /\/(vbaProject|wordVbaData|attachedToolbars|xlMacrosheet|xlIntlMacrosheet|keyMapCustomizations)$/i;
+const EMBEDDED_RELATION = /\/(oleObject|package|control|activeXControlBinary|aFChunk|subDocument|frame)$/i;
+const EXTERNAL_RELATION = /\/(externalLink|externalLinkPath|connections|queryTable|webextension|webextensiontaskpanes|xlExternalLinkPath\/xlPathMissing|mailMergeSource|mailMergeHeaderSource)$/i;
+const MACRO_TYPE = /macroEnabled|vbaProject|vbaData|macrosheet|ms-office\.vba|attachedToolbars/i;
+const EMBEDDED_TYPE = /oleObject|activeX|ms-office\.activeX|\.control\b/i;
+const EXTERNAL_TYPE = /externalLink|\.connections\+xml|queryTable|webextension/i;
+
+function relationTags(source) {
+  return (source.match(/<(?:[A-Za-z_][\w.-]*:)?Relationship\b[^>]*>/g) || []).map((tag) => {
+    const attributes = tagAttributes(tag);
+    return { tag, id: attributes.Id, type: attributes.Type || "", target: attributes.Target || "", external: /^external$/i.test((attributes.TargetMode || "").trim()) };
+  });
+}
+
+/**
+ * Throws a TemplateError when the package holds macros, embedded objects or anything
+ * that points outside the file. `noun` names the kind of file in the message.
+ */
+function assertPassivePackage(files, noun) {
+  const refuse = {
+    macros: () => new TemplateError("TEMPLATE_MACROS", "Het sjabloon bevat macro's. Sla het op zonder macro's."),
+    embedded: () => new TemplateError("TEMPLATE_EMBEDDED_OBJECT", "Het sjabloon bevat een ingesloten object of ActiveX-besturingselement. Verwijder dat eerst."),
+    external: () => new TemplateError("TEMPLATE_EXTERNAL_REFERENCE", `Het sjabloon verwijst naar een bestand of server buiten ${noun} (bijvoorbeeld een gekoppelde afbeelding of een gegevensverbinding). Sluit die in of verwijder de koppeling.`),
+    unreadable: () => new TemplateError("TEMPLATE_INVALID", "Het sjabloon bevat een onderdeel dat niet veilig kan worden gecontroleerd. Sla het opnieuw op in Office en probeer het nog eens."),
+  };
+  const names = Object.keys(files);
+  const seen = new Set();
+  for (const name of names) {
+    // Office treats part names without regard to case; two names that differ only in case hide one from the checks.
+    const lower = name.toLowerCase();
+    if (seen.has(lower)) throw refuse.unreadable();
+    seen.add(lower);
+    if (!isXmlPart(name) && name !== "[Content_Types].xml") continue;
+    const data = files[name];
+    // Only UTF-8 is read here. Another encoding, a document type or own entities could hide text from the checks.
+    if ((data[0] === 0xff && data[1] === 0xfe) || (data[0] === 0xfe && data[1] === 0xff) || data.includes(0)) throw refuse.unreadable();
+    const head = strFromU8(data.subarray(0, 400));
+    const encoding = head.match(/<\?xml\b[^>]*\bencoding\s*=\s*["']([^"']+)["']/i)?.[1];
+    if (encoding && !/^utf-?8$/i.test(encoding)) throw refuse.unreadable();
+    if (/<!DOCTYPE|<!ENTITY/i.test(strFromU8(data))) throw refuse.unreadable();
+  }
+  if (names.some((name) => /vbaProject|vbaData|macrosheets/i.test(name))) throw refuse.macros();
+  if (names.some((name) => /(^|\/)(embeddings|activeX)\//i.test(name))) throw refuse.embedded();
+  if (names.some((name) => /(^|\/)(externalLinks|queryTables|webextensions)\/|(^|\/)connections\.xml$/i.test(name))) throw refuse.external();
+
+  // What Office will take each part for, from [Content_Types].xml.
+  const contentTypes = files["[Content_Types].xml"] ? strFromU8(files["[Content_Types].xml"]) : "";
+  const overrides = new Map();
+  const defaults = new Map();
+  for (const tag of contentTypes.match(/<(?:[A-Za-z_][\w.-]*:)?(?:Override|Default)\b[^>]*>/g) || []) {
+    const attributes = tagAttributes(tag);
+    if (attributes.PartName) overrides.set(attributes.PartName.replace(/^\//, "").toLowerCase(), attributes.ContentType || "");
+    else if (attributes.Extension) defaults.set(attributes.Extension.toLowerCase(), attributes.ContentType || "");
+  }
+  for (const name of names) {
+    const type = overrides.get(name.toLowerCase()) ?? defaults.get(name.split(".").pop().toLowerCase()) ?? "";
+    if (MACRO_TYPE.test(type)) throw refuse.macros();
+    if (EMBEDDED_TYPE.test(type)) throw refuse.embedded();
+    if (EXTERNAL_TYPE.test(type)) throw refuse.external();
+  }
+
+  for (const name of names.filter((entry) => /\.rels$/i.test(entry))) {
+    const source = strFromU8(files[name]);
+    const relations = relationTags(source);
+    // Every mention of a target mode must belong to a relationship that was read.
+    if ((source.match(/TargetMode/gi) || []).length !== relations.filter((relation) => /\bTargetMode\s*=/.test(relation.tag)).length) throw refuse.unreadable();
+    for (const relation of relations) {
+      if (MACRO_RELATION.test(relation.type)) throw refuse.macros();
+      if (EMBEDDED_RELATION.test(relation.type)) throw refuse.embedded();
+      if (EXTERNAL_RELATION.test(relation.type)) throw refuse.external();
+      const target = relation.target.trim();
+      const hyperlink = /\/hyperlink$/i.test(relation.type);
+      // A link a reader may click is fine; anything Office fetches by itself is not.
+      if (relation.external && !(hyperlink && SAFE_HYPERLINK.test(target))) throw refuse.external();
+      if (!relation.external && /^(?:[a-z][a-z0-9+.-]*:|\\\\|\/\/)/i.test(target)) throw refuse.external();
+    }
+  }
+}
+
 // Author names are personal data and do not belong in every generated document.
 function stripAuthors(files) {
   if (!files["docProps/core.xml"]) return;
@@ -73,4 +177,4 @@ function themeXml() {
     + "</a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>";
 }
 
-module.exports = { themeXml, TEMPLATE_LIMITS, RESERVED, FIELD_NAME, AI_NOTE, TemplateError, unpack, stripAuthors, dutchDate, safeFilename };
+module.exports = { themeXml, TEMPLATE_LIMITS, RESERVED, FIELD_NAME, AI_NOTE, TemplateError, unpack, assertPassivePackage, decodeXml, tagAttributes, relationTags, stripAuthors, dutchDate, safeFilename };
