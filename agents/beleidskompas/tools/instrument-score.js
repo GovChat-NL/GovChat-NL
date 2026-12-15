@@ -27,6 +27,7 @@ module.exports = {
 
   description: [
     'Berekent welke beleidsinstrumenten van de provincie het best bij de casus passen.',
+    'Roep deze tool alleen aan als de opdracht van de deelstap daarom vraagt.',
     'Je geeft vijf antwoorden over de casus. Elk instrument krijgt daarmee een score van 0 tot 100.',
     'Haal de antwoorden uit de bevindingen tot nu toe en uit het gesprek. Staat een antwoord daar niet in, laat het dan leeg en verzin het niet.',
     'Geeft de tien best passende instrumenten terug, de beste eerst. Bij elk instrument staan de score en de punten per antwoord, van 0 tot 100: hoe goed het instrument bij dat ene antwoord past.',
