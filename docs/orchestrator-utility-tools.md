@@ -16,6 +16,10 @@ Beheer: [orchestrator-editor](../services/admin-overlay/admin/views/orchestrator
 
 ## Configuratie en defaults
 
+De CBS StatLine-tool (`cbs_statline`) gebruikt dezelfde configuratie, policy en interne route. Hij staat als enige
+standaard uit en heeft eigen instellingen onder `cbs_statline`. Zie [CBS StatLine in de chat](cbs-statline.md)
+voor werking, instellingen, privacy en uitrol.
+
 De later toegevoegde grafiektool (`chart`) gebruikt dezelfde configuratie, policy en interne route, maar doet
 geen bronaanvragen. Zie [grafieken in de chat](grafieken-in-de-chat.md) voor werking, veiligheid en uitrol.
 
@@ -36,9 +40,17 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
     "holidays": true,
     "time": true,
     "chart": true,
-    "diagram": true
+    "diagram": true,
+    "cbs_statline": false
   },
-  "default_timezone": "Europe/Amsterdam"
+  "default_timezone": "Europe/Amsterdam",
+  "cbs_statline": {
+    "default_region": "",
+    "languages": ["nl"],
+    "sync_time": "03:00",
+    "max_rows": 200,
+    "semantic_search": true
+  }
 }
 ```
 
@@ -53,6 +65,7 @@ Omgevingsdefaults op de **govchat-overlay-admin** service:
 | N8N_ORCHESTRATOR_ENABLE_TIME | true |
 | N8N_ORCHESTRATOR_ENABLE_CHART | true |
 | N8N_ORCHESTRATOR_ENABLE_DIAGRAM | true |
+| N8N_ORCHESTRATOR_ENABLE_CBS_STATLINE | false |
 | N8N_ORCHESTRATOR_DEFAULT_TIMEZONE | Europe/Amsterdam |
 
 Omgevingsbooleans moeten letterlijk `true` of `false` zijn. Opgeslagen/API-toolwaarden

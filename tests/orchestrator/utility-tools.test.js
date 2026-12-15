@@ -7,7 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const vm = require("node:vm");
 const lib = "../../services/admin-overlay/admin/lib/";
-const { environmentDefaults, normalizeConfig, mergeConfig, atomicWriteJSON } = require(lib + "orchestrator-config");
+const { environmentDefaults, normalizeConfig, mergeConfig, atomicWriteJSON, TOOLS_DEFAULT_OFF } = require(lib + "orchestrator-config");
 const { timeTool, currentDate } = require(lib + "utility-time");
 const { newsTool, parseFeed, CATEGORIES, allowedFeed } = require(lib + "utility-news");
 const { holidaysTool, allowedAPI } = require(lib + "utility-holidays");
@@ -285,7 +285,8 @@ test("repository default JSON stays image-only and admin compose/env/build carry
   const env = fs.readFileSync(path.join(root, ".env.example"), "utf8");
   for (const name of Object.keys(config.tools)) {
     assert.ok(compose.includes(`N8N_ORCHESTRATOR_ENABLE_${name.toUpperCase()}`));
-    assert.ok(env.includes(`N8N_ORCHESTRATOR_ENABLE_${name.toUpperCase()}=true`));
+    // Tools die een externe bron bevragen en een sync starten staan standaard uit.
+    assert.ok(env.includes(`N8N_ORCHESTRATOR_ENABLE_${name.toUpperCase()}=${TOOLS_DEFAULT_OFF.includes(name) ? "false" : "true"}`));
   }
   assert.ok(compose.includes("N8N_ORCHESTRATOR_DEFAULT_TIMEZONE"));
   assert.ok(env.includes("N8N_ORCHESTRATOR_DEFAULT_TIMEZONE=Europe/Amsterdam"));
@@ -307,7 +308,7 @@ test("authenticated handler rejects missing/bad token, disabled policy and calcu
   assert.equal((await invoke("", "", "time")).value.error.code, "AUTH_NOT_CONFIGURED");
   assert.equal((await invoke("secret", "bad", "time")).statusCode, 401);
   assert.equal((await invoke("secret", "secret", "calculator")).statusCode, 404);
-  for (const tool of ["nos_news", "l1_news", "holidays", "time", "chart", "diagram"]) {
+  for (const tool of ["nos_news", "l1_news", "holidays", "time", "chart", "diagram", "cbs_statline"]) {
     current = mergeConfig({ tools: { [tool]: false } }, config);
     const result = await invoke("secret", "secret", tool);
     assert.equal(result.statusCode, 403);
@@ -324,7 +325,7 @@ test("authenticated handler rejects missing/bad token, disabled policy and calcu
 test("editor renders/persists all five booleans and timezone without losing image settings", async () => {
   const html = fs.readFileSync(path.join(__dirname, "../../services/admin-overlay/admin/views/orchestrator-editor.html"), "utf8");
   const elements = new Map();
-  for (const id of ["displayName", "nameSave", "nameReset", "nameStatus", "masterPrompt", "promptSave", "promptReset", "promptPreview", "promptStatus", "masterPromptPreview", "orchestrator-seed", "modelsStatus", "modelsEnabled", "modelsDefault", "modelsRows", "modelsSave", "modelsReset", "orchestratorImageDataUrlMaxChars", "orchestratorImageMaxResolutionPx", "orchestratorDefaultTimezone", "documentMaxChars", "documentMaxBytes", "documentMaxCount", "documentTimeoutMs", ...Object.keys(config.tools).map((tool) => "tool-" + tool)]) {
+  for (const id of ["displayName", "nameSave", "nameReset", "nameStatus", "masterPrompt", "promptSave", "promptReset", "promptPreview", "promptStatus", "masterPromptPreview", "orchestrator-seed", "modelsStatus", "modelsEnabled", "modelsDefault", "modelsRows", "modelsSave", "modelsReset", "orchestratorImageDataUrlMaxChars", "orchestratorImageMaxResolutionPx", "orchestratorDefaultTimezone", "documentMaxChars", "documentMaxBytes", "documentMaxCount", "documentTimeoutMs", "cbsDefaultRegion", "cbsSyncTime", "cbsMaxRows", "cbsLanguageEn", "cbsSemanticSearch", ...Object.keys(config.tools).map((tool) => "tool-" + tool)]) {
     let value = "";
     elements.set(id, { get value() { return value; }, set value(next) { value = String(next); }, checked: false,
       checkValidity: () => Number.isSafeInteger(Number(value)) && Number(value) > 0,
@@ -348,4 +349,10 @@ test("editor renders/persists all five booleans and timezone without losing imag
   assert.equal(saved.image_data_url_max_chars, config.image_data_url_max_chars);
   assert.equal(saved.documents.max_chars, 2000000);
   assert.equal(saved.documents.max_count, 10);
+  // CBS StatLine: de opgeslagen waarden worden getoond en blijven behouden bij opslaan.
+  assert.equal(elements.get("cbsSyncTime").value, "03:00");
+  assert.equal(elements.get("cbsMaxRows").value, "200");
+  assert.equal(elements.get("cbsSemanticSearch").checked, true);
+  assert.deepEqual(saved.cbs_statline, { default_region: "", sync_time: "03:00", max_rows: 200, languages: ["nl"], semantic_search: true });
+  assert.equal(saved.tools.cbs_statline, false);
 });

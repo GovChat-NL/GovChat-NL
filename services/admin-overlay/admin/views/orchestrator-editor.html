@@ -176,6 +176,8 @@
         <div class="muted">Grafieken: de assistent levert alleen gegevens aan (type, labels en getallen). De chat tekent daar zelf een grafiek van; er wordt geen code uitgevoerd en er gaat niets naar een externe dienst. Uit: geen grafiektool en grafiekblokken blijven gewone tekst.</div>
         <label><input id="tool-diagram" type="checkbox"> Procesdiagrammen en beslisbomen in de chat</label>
         <div class="muted">Procesdiagrammen: de assistent levert alleen stappen en pijlen aan als platte tekst. De chat tekent daar zelf een diagram van; er wordt geen code uitgevoerd en er gaat niets naar een externe dienst. Uit: geen diagramtool en diagramblokken blijven gewone tekst.</div>
+        <label><input id="tool-cbs_statline" type="checkbox"> CBS StatLine: officiële statistieken opvragen</label>
+        <div class="muted">CBS StatLine: de assistent zoekt een tabel in een lokale kopie van de CBS-catalogus en haalt de cijfers daarna rechtstreeks bij CBS op. Dit vraagt uitgaand verkeer naar opendata.cbs.nl. Uit: geen StatLine-tool en geen nachtelijke sync. Zie de instellingen onder CBS StatLine.</div>
       </div>
       <div class="group">
         <label for="orchestratorDefaultTimezone">Standaardtijdzone (IANA)</label>
@@ -183,6 +185,43 @@
         <div class="muted">Wordt gebruikt voor de huidige datum, het standaardjaar en lokale tijdstippen. Feestdagen geven niet automatisch recht op verlof.</div>
       </div>
     </div>
+  </div>
+</div>
+
+<div class="card" id="cbs-statline-card">
+  <h2>CBS StatLine</h2>
+  <div class="muted" style="margin-bottom:.75rem">Deze instellingen gelden als de tool CBS StatLine hierboven aan staat. De omgevingsvariabelen geven de standaardwaarden; wat je hier opslaat gaat voor. Opslaan gaat met de knop Opslaan hierboven.</div>
+  <div class="row">
+    <div class="group">
+      <label for="cbsDefaultRegion">Standaardregio (CBS-regiocode)</label>
+      <input id="cbsDefaultRegion" type="text" maxlength="10" placeholder="Bijvoorbeeld PV31 of GM0935" autocomplete="off">
+      <div class="muted">Wordt gebruikt als de gebruiker geen regio noemt en de tabel deze regio kent. Leeg: CBS-totaal (meestal Nederland). Voorbeelden: PV31 is de provincie Limburg, GM0935 is de gemeente Maastricht.</div>
+    </div>
+    <div class="group">
+      <label for="cbsSyncTime">Tijdstip van de nachtelijke sync</label>
+      <input id="cbsSyncTime" type="time" step="60">
+      <div class="muted">In de standaardtijdzone. De sync haalt alleen de tabellenlijst op (metadata), nooit de cijfers zelf.</div>
+    </div>
+    <div class="group">
+      <label for="cbsMaxRows">Maximaal aantal rijen per opvraging</label>
+      <input id="cbsMaxRows" type="number" min="10" max="1000" step="1">
+      <div class="muted">Standaard 200, maximaal 1000. Een grotere selectie wordt geweigerd met het verzoek om te verfijnen.</div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="group">
+      <label><input id="cbsLanguageEn" type="checkbox"> Ook Engelstalige tabellen doorzoeken</label>
+      <div class="muted">Nederlandstalige tabellen worden altijd doorzocht.</div>
+    </div>
+    <div class="group">
+      <label><input id="cbsSemanticSearch" type="checkbox"> Zoeken op betekenis (hybride zoeken)</label>
+      <div class="muted">Aan: naast trefwoorden zoekt de assistent ook op betekenis. Dat vraagt het embeddingmodel via LiteLLM en de vectordatabase Qdrant. Uit, of als een van beide niet bereikbaar is: alleen zoeken op trefwoord.</div>
+    </div>
+  </div>
+  <div class="group">
+    <label>Status van de catalogus</label>
+    <div id="cbsStatus" class="muted" role="status" aria-live="polite">Status wordt geladen…</div>
+    <div style="margin-top:.5rem"><button class="btn btn-secondary" id="cbsSyncNow" type="button" onclick="syncCbsStatline()">Nu synchroniseren</button></div>
   </div>
 </div>
 
@@ -381,10 +420,16 @@ try {
 function render() {
   document.getElementById('orchestratorImageDataUrlMaxChars').value = Number(orchestratorData.image_data_url_max_chars || 450000);
   document.getElementById('orchestratorImageMaxResolutionPx').value = Number(orchestratorData.image_max_resolution_px || 1568);
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'cbs_statline']) {
     document.getElementById('tool-' + tool).checked = orchestratorData.tools?.[tool] === true;
   }
   document.getElementById('orchestratorDefaultTimezone').value = orchestratorData.default_timezone || 'Europe/Amsterdam';
+  const cbs = orchestratorData.cbs_statline || {};
+  document.getElementById('cbsDefaultRegion').value = cbs.default_region || '';
+  document.getElementById('cbsSyncTime').value = cbs.sync_time || '03:00';
+  document.getElementById('cbsMaxRows').value = cbs.max_rows ?? 200;
+  document.getElementById('cbsLanguageEn').checked = Array.isArray(cbs.languages) && cbs.languages.includes('en');
+  document.getElementById('cbsSemanticSearch').checked = cbs.semantic_search !== false;
   const documents = orchestratorData.documents || {};
   for (const [id, key, fallback] of [['documentMaxChars', 'max_chars', 1000000], ['documentMaxBytes', 'max_bytes', 10485760],
     ['documentMaxCount', 'max_count', 10], ['documentTimeoutMs', 'timeout_ms', 60000]]) {
@@ -396,10 +441,20 @@ function readForm() {
   orchestratorData.image_data_url_max_chars = Number(document.getElementById('orchestratorImageDataUrlMaxChars').value || 450000);
   orchestratorData.image_max_resolution_px = Number(document.getElementById('orchestratorImageMaxResolutionPx').value || 1568);
   orchestratorData.tools = {};
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'cbs_statline']) {
     orchestratorData.tools[tool] = document.getElementById('tool-' + tool).checked;
   }
   orchestratorData.default_timezone = document.getElementById('orchestratorDefaultTimezone').value.trim();
+  const cbsRows = document.getElementById('cbsMaxRows');
+  const cbsTime = document.getElementById('cbsSyncTime');
+  if (!cbsRows.checkValidity() || !cbsRows.value.trim() || !cbsTime.value) throw new Error('Vul geldige CBS StatLine-instellingen in');
+  orchestratorData.cbs_statline = {
+    default_region: document.getElementById('cbsDefaultRegion').value.trim(),
+    sync_time: cbsTime.value.slice(0, 5),
+    max_rows: Number(cbsRows.value),
+    languages: document.getElementById('cbsLanguageEn').checked ? ['nl', 'en'] : ['nl'],
+    semantic_search: document.getElementById('cbsSemanticSearch').checked,
+  };
   orchestratorData.documents = {};
   for (const [id, key] of [['documentMaxChars', 'max_chars'], ['documentMaxBytes', 'max_bytes'],
     ['documentMaxCount', 'max_count'], ['documentTimeoutMs', 'timeout_ms']]) {
@@ -429,6 +484,60 @@ async function save() {
   }
 }
 
+function formatMoment(value) {
+  if (!value) return 'nog niet';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'onbekend' : date.toLocaleString('nl-NL', { dateStyle: 'medium', timeStyle: 'short' });
+}
+function renderCbsStatus(status) {
+  const lines = [];
+  lines.push('Tabellenlijst: ' + (status.synced_at ? status.tables + ' tabellen, laatst bijgewerkt ' + formatMoment(status.synced_at) : 'nog niet opgehaald'));
+  const vectors = status.vectors || {};
+  const states = { gereed: 'gereed', uit: 'uitgeschakeld', fout: 'mislukt', leeg: 'nog niet opgebouwd' };
+  let line = 'Zoeken op betekenis: ' + (states[vectors.state] || 'onbekend');
+  if (vectors.count) line += ' (' + vectors.count + ' tabellen in de index)';
+  if (vectors.state === 'fout' && vectors.error) line += '. Melding: ' + vectors.error + '. Zoeken op trefwoord blijft werken.';
+  lines.push(line);
+  if (status.error) lines.push('Laatste fout bij het ophalen van de tabellenlijst: ' + status.error);
+  if (status.syncing) lines.push('Er loopt nu een sync…');
+  const box = document.getElementById('cbsStatus');
+  box.textContent = '';
+  for (const text of lines) { const row = document.createElement('div'); row.textContent = text; box.appendChild(row); }
+  document.getElementById('cbsSyncNow').disabled = status.syncing === true;
+  return status.syncing === true;
+}
+let cbsStatusPolling = false;
+async function loadCbsStatus() {
+  if (!document.getElementById('cbsStatus')) return;
+  cbsStatusPolling = false;
+  try {
+    const response = await fetch('api/orchestrator/cbs-statline/status', { headers: { Accept: 'application/json' } });
+    const payload = await response.json();
+    if (!response.ok || !payload.ok) throw new Error('status niet beschikbaar');
+    if (renderCbsStatus(payload.status)) pollCbsStatus(4000);
+  } catch {
+    document.getElementById('cbsStatus').textContent = 'De status van CBS StatLine kon niet worden geladen.';
+  }
+}
+function pollCbsStatus(delay) {
+  if (cbsStatusPolling) return;
+  cbsStatusPolling = true;
+  setTimeout(loadCbsStatus, delay);
+}
+async function syncCbsStatline() {
+  if (!document.getElementById('tool-cbs_statline').checked) { toast('Zet eerst de tool CBS StatLine aan en sla op', 'error'); return; }
+  try {
+    const response = await fetch('api/orchestrator/cbs-statline/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.ok) throw new Error(payload.error || 'HTTP ' + response.status);
+    toast('Sync gestart', 'success');
+    renderCbsStatus({ ...payload.status, syncing: true });
+    pollCbsStatus(3000);
+  } catch (err) {
+    toast('Sync starten mislukt: ' + err.message, 'error');
+  }
+}
+
 function toast(msg, type) {
   const el = document.createElement('div');
   el.className = 'toast toast-' + type;
@@ -441,6 +550,8 @@ render();
 loadName();
 loadModels();
 loadPrompt();
+// De status is alleen informatief en wordt pas opgehaald als de pagina klaar is.
+if (typeof document.addEventListener === 'function') document.addEventListener('DOMContentLoaded', loadCbsStatus);
 </script>
 </body>
 </html>

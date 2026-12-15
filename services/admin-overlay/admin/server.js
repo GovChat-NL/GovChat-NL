@@ -16,6 +16,8 @@ const { registerModelRoutes } = require("./lib/orchestrator-model-routes");
 const { createSpeechLanguageStore } = require("./lib/speech-language");
 const { registerSpeechLanguageRoutes } = require("./lib/speech-language-routes");
 const { createUtilityHandler } = require("./lib/utility-tools");
+const { createCbsStatlineService } = require("./lib/cbs-statline-service");
+const { registerCbsStatlineRoutes } = require("./lib/cbs-statline-routes");
 const { createOfficeStore } = require("./lib/office-store");
 const { registerOfficeParsers, registerOfficeRoutes } = require("./lib/office-routes");
 const { createManualStore } = require("./lib/manual-store");
@@ -3361,10 +3363,21 @@ app.get("/api/orchestrator/config", requireAuth, (req, res) => {
   res.json(readOrchestratorConfig());
 });
 
+// CBS StatLine: metadata lokaal, cijfers altijd live. De sync draait alleen als de tool aan staat.
+const cbsStatline = createCbsStatlineService({
+  dataDir: DATA_DIR,
+  readSettings: () => readOrchestratorConfig().cbs_statline,
+  isEnabled: () => { try { return readOrchestratorConfig().tools.cbs_statline === true; } catch { return false; } },
+  log: (message) => console.warn(message),
+});
+cbsStatline.startScheduler({ timezone: () => readOrchestratorConfig().default_timezone });
+registerCbsStatlineRoutes(app, { service: cbsStatline, requireAuth });
+
 app.post("/api/orchestrator/tools/:tool", createUtilityHandler({
   readConfig: readOrchestratorConfig,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
+  cbsStatline,
 }));
 
 app.post("/api/orchestrator/config", requireAuth, (req, res) => {

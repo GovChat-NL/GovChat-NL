@@ -56,6 +56,12 @@ uit aangeleverde stappen en pijlen, zonder externe dienst en zonder dat er code 
 Aan of uit via `N8N_ORCHESTRATOR_ENABLE_DIAGRAM` en GovChat Admin → Orchestrator → Utility-tools (het beheerpaneel wint).
 Zie [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md).
 
+De assistent kan ook officiële cijfers opzoeken bij CBS StatLine. Hij zoekt de passende tabel in een lokale kopie
+van de CBS-tabellenlijst (hybride: op trefwoord en op betekenis), haalt de cijfers rechtstreeks bij CBS op en kan
+ze doorgeven aan de grafiektool en de Office-tools. Deze tool staat standaard uit. Aan of uit via
+`N8N_ORCHESTRATOR_ENABLE_CBS_STATLINE` en GovChat Admin → Orchestrator (het beheerpaneel wint); daar stelt u ook
+de standaardregio, het synctijdstip en het maximum aantal rijen in. Zie [CBS StatLine in de chat](docs/cbs-statline.md).
+
 PDF- en documentbijlagen worden vóór de n8n-chatagent via Apache Tika omgezet naar
 begrensde tekstcontext. Zie [documentondersteuning, veilige uitrol en regressietests](docs/chat-document-context.md).
 

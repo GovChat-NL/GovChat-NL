@@ -3,7 +3,51 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram"]);
+const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram", "cbs_statline"]);
+// Tools die een externe bron bevragen en een nachtelijke sync starten staan uit tot een beheerder ze aanzet.
+const TOOLS_DEFAULT_OFF = Object.freeze(["cbs_statline"]);
+const CBS_STATLINE_LANGUAGES = Object.freeze(["nl", "en"]);
+const CBS_STATLINE_MAX_ROWS = Object.freeze({ min: 10, max: 1000, default: 200 });
+
+// CBS StatLine: omgevingsvariabelen geven de standaard, het beheerpaneel wint.
+function validateCbsStatline(input = {}, defaults) {
+  object(input, "CBS StatLine");
+  const allowed = ["default_region", "languages", "sync_time", "max_rows", "semantic_search"];
+  for (const key of Object.keys(input)) if (!allowed.includes(key)) throw new Error(`Unknown CBS StatLine setting: ${key}`);
+  const value = (key, fallback) => Object.hasOwn(input, key) ? input[key] : defaults?.[key] ?? fallback;
+  const region = value("default_region", "");
+  if (typeof region !== "string" || (region.trim() && !/^[A-Za-z]{2}[0-9A-Za-z]{2,8}$/.test(region.trim()))) {
+    throw new Error("CBS StatLine default_region must be empty or a CBS region code such as PV31 or GM0935");
+  }
+  const languages = value("languages", ["nl"]);
+  if (!Array.isArray(languages) || !languages.length || languages.some((language) => !CBS_STATLINE_LANGUAGES.includes(language))) {
+    throw new Error("CBS StatLine languages must be a non-empty list of nl and en");
+  }
+  const syncTime = value("sync_time", "03:00");
+  if (typeof syncTime !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(syncTime)) throw new Error("CBS StatLine sync_time must be HH:MM");
+  const maxRows = value("max_rows", CBS_STATLINE_MAX_ROWS.default);
+  if (!Number.isSafeInteger(maxRows) || maxRows < CBS_STATLINE_MAX_ROWS.min || maxRows > CBS_STATLINE_MAX_ROWS.max) {
+    throw new Error(`CBS StatLine max_rows must be an integer from ${CBS_STATLINE_MAX_ROWS.min} to ${CBS_STATLINE_MAX_ROWS.max}`);
+  }
+  const semantic = value("semantic_search", true);
+  if (typeof semantic !== "boolean") throw new Error("CBS StatLine semantic_search must be boolean");
+  return { default_region: region.trim().toUpperCase(), languages: CBS_STATLINE_LANGUAGES.filter((language) => languages.includes(language)),
+    sync_time: syncTime, max_rows: maxRows, semantic_search: semantic };
+}
+
+function cbsStatlineEnvironment(env) {
+  const input = {};
+  const set = (name) => env[name] !== undefined && env[name] !== "";
+  if (set("CBS_STATLINE_DEFAULT_REGION")) input.default_region = String(env.CBS_STATLINE_DEFAULT_REGION);
+  if (set("CBS_STATLINE_LANGUAGES")) input.languages = String(env.CBS_STATLINE_LANGUAGES).split(",").map((language) => language.trim().toLowerCase()).filter(Boolean);
+  if (set("CBS_STATLINE_SYNC_TIME")) input.sync_time = String(env.CBS_STATLINE_SYNC_TIME).trim();
+  if (set("CBS_STATLINE_MAX_ROWS")) input.max_rows = Number(env.CBS_STATLINE_MAX_ROWS);
+  if (set("CBS_STATLINE_SEMANTIC_SEARCH")) {
+    if (env.CBS_STATLINE_SEMANTIC_SEARCH !== "true" && env.CBS_STATLINE_SEMANTIC_SEARCH !== "false") throw new Error("Invalid boolean default for CBS_STATLINE_SEMANTIC_SEARCH");
+    input.semantic_search = env.CBS_STATLINE_SEMANTIC_SEARCH === "true";
+  }
+  return validateCbsStatline(input);
+}
 const { FEATURE_DEFAULTS } = require("./manual-features");
 function validateFeatures(input = {}) {
   object(input, "Features");
@@ -55,7 +99,7 @@ function environmentDefaults(env = process.env) {
   for (const tool of TOOL_NAMES) {
     const raw = env[`N8N_ORCHESTRATOR_ENABLE_${tool.toUpperCase()}`];
     if (raw !== undefined && raw !== "true" && raw !== "false") throw new Error(`Invalid boolean default for ${tool}`);
-    tools[tool] = raw === undefined || raw === "true";
+    tools[tool] = raw === undefined ? !TOOLS_DEFAULT_OFF.includes(tool) : raw === "true";
   }
   return {
     image_data_url_max_chars: Math.max(50000, parseInt(env.N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS, 10) || 450000),
@@ -63,6 +107,7 @@ function environmentDefaults(env = process.env) {
     tools,
     features: { ...FEATURE_DEFAULTS },
     default_timezone: validateTimezone(env.N8N_ORCHESTRATOR_DEFAULT_TIMEZONE ?? "Europe/Amsterdam"),
+    cbs_statline: cbsStatlineEnvironment(env),
     documents: validateDocumentLimits(Object.fromEntries(Object.entries(DOCUMENT_LIMITS).map(([key, spec]) =>
       [key, env[spec.env] === undefined || env[spec.env] === "" ? spec.default : Number(env[spec.env])]))),
   };
@@ -73,7 +118,8 @@ function normalizeConfig(stored = {}, defaults = environmentDefaults()) {
   object(stored, "Config");
   const result = { ...defaults, tools: { ...defaults.tools },
     features: validateFeatures(stored.features === undefined ? {} : stored.features),
-    documents: validateDocumentLimits(stored.documents === undefined ? {} : stored.documents, defaults.documents) };
+    documents: validateDocumentLimits(stored.documents === undefined ? {} : stored.documents, defaults.documents),
+    cbs_statline: validateCbsStatline(stored.cbs_statline === undefined ? {} : stored.cbs_statline, defaults.cbs_statline) };
   for (const [key, minimum] of [["image_data_url_max_chars", 50000], ["image_max_resolution_px", 512]]) {
     if (stored[key] !== undefined) result[key] = Math.max(minimum, parseInt(String(stored[key]), 10) || defaults[key]);
   }
@@ -91,15 +137,17 @@ function normalizeConfig(stored = {}, defaults = environmentDefaults()) {
 
 function mergeConfig(input, current, defaults = environmentDefaults()) {
   object(input, "Config");
-  const allowed = ["tools", "features", "default_timezone", "image_data_url_max_chars", "image_max_resolution_px", "documents"];
+  const allowed = ["tools", "features", "default_timezone", "image_data_url_max_chars", "image_max_resolution_px", "documents", "cbs_statline"];
   for (const key of Object.keys(input)) if (!allowed.includes(key)) throw new Error(`Unknown config field: ${key}`);
   const base = normalizeConfig(current, defaults);
   if (input.tools !== undefined) object(input.tools, "Tools");
   if (input.documents !== undefined) object(input.documents, "Document limits");
   if (input.features !== undefined) object(input.features, "Features");
+  if (input.cbs_statline !== undefined) object(input.cbs_statline, "CBS StatLine");
   return normalizeConfig({ ...base, ...input, tools: { ...base.tools, ...(input.tools || {}) },
     features: { ...base.features, ...(input.features || {}) },
-    documents: { ...base.documents, ...(input.documents || {}) } }, defaults);
+    documents: { ...base.documents, ...(input.documents || {}) },
+    cbs_statline: { ...base.cbs_statline, ...(input.cbs_statline || {}) } }, defaults);
 }
 
 function atomicWriteJSON(directory, filename, value) {
@@ -114,4 +162,4 @@ function atomicWriteJSON(directory, filename, value) {
   }
 }
 
-module.exports = { TOOL_NAMES, DOCUMENT_LIMITS, validateDocumentLimits, validateTimezone, environmentDefaults, normalizeConfig, mergeConfig, atomicWriteJSON };
+module.exports = { TOOL_NAMES, TOOLS_DEFAULT_OFF, CBS_STATLINE_MAX_ROWS, validateCbsStatline, DOCUMENT_LIMITS, validateDocumentLimits, validateTimezone, environmentDefaults, normalizeConfig, mergeConfig, atomicWriteJSON };
