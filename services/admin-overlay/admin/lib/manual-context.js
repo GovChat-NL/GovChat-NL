@@ -101,7 +101,7 @@ function createManualContext({ baseUrl, fetchImpl = fetch, minimal = false, read
       for (const [key, right] of [["USE", "use"], ["CREATE", "create"], ["CREATE", "edit"], ["SHARE", "share"], ["SHARE_PUBLIC", "sharePublic"]]) if (promptsEnabled && permissions[key] === true) effective.rights.push(`prompts.${right}`);
       // Apps are visible only from existing trusted app config; no webhook tokens leave here.
       if (apps?.enabled === true) for (const app of apps.apps || []) if (app.enabled !== false) {
-        const key = { beleidskompas: "beleidskompas", versimpelaar: "simplifier", transcriptie: "transcript", "afbeelding-generator": "image" }[app.id];
+        const key = { beleidskompas: "beleidskompas", versimpelaar: "simplifier", vertaler: "translator", transcriptie: "transcript", "afbeelding-generator": "image" }[app.id];
         // A launcher entry is not sufficient evidence that an optional backend works.
         if (key && (key !== "transcript" || features.transcript === true) && (key !== "image" || features.image === true)) effective.capabilities.push(key);
       }

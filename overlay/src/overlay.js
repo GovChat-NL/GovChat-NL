@@ -18,7 +18,7 @@ import { initializeSourceLinks } from "./shared/source-links.js?v=20261215-1";
   const launcherOnly = new URL(import.meta.url).searchParams.get("minimal") === "1";
   // Dedicated pages next to LibreChat that host the launcher themselves.
   const launcherMount = new URL(import.meta.url).searchParams.get("mount");
-  const dedicatedLauncher = launcherOnly && ["versimpelaar", "transcriptie"].includes(launcherMount);
+  const dedicatedLauncher = launcherOnly && ["versimpelaar", "transcriptie", "vertaler"].includes(launcherMount);
 
   const CONFIG = {
     appsUrl: "/govchat-overlay/apps.json",

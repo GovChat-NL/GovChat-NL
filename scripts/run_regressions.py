@@ -23,7 +23,7 @@ FILES = {"docker-compose.ingest-history.yml", ".env.example", ".gitignore", ".gi
          "docker-compose.override.yml", "docker-compose.sso-only.yml", "docker-compose.management.yml",
          "docker-compose.admin-panel-build.yml", "docker-compose.manual-native-build.yml",
          "docs/manual-error-inventory.json", "docs/manual-content.json", "docker-compose.topdesk-company-graph.yml",
-          "docker-compose.mcp-registry-file.yml", "README.md", "docs/versimpelaar.md", "docs/versimpelaar-api.md"}
+          "docker-compose.mcp-registry-file.yml", "README.md", "docs/versimpelaar.md", "docs/versimpelaar-api.md", "docs/vertaler.md"}
 FILES.update({"docker-compose.document-library.yml", "docker-compose.document-library-watch.yml",
               ".env.document-library.example", "docs/document-library.md",
               "docs/document-library-user-guide.md", "docs/document-library-workflow-integration.md",
@@ -265,7 +265,7 @@ def execute_suite(source, offline=False):
         for script in ("tests/translations/run-tests.js", "tests/translations/run-image-loader-test.js"):
             run(container_args(source, image, ["node", script]), source)
         native_manual_tests = node_tests(source, MANUAL_NATIVE_TEST_PATTERNS)
-        run(container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/model*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js"], exclude=native_manual_tests[3:])), source)
+        run(container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/model*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js", "tests/vertaler/*.test.js"], exclude=native_manual_tests[3:])), source)
         run(container_args(source, admin_image, node_tests(source, LIBRARY_ADMIN_TEST_PATTERNS)), source)
         run(container_args(source, image, native_manual_tests, native_source=True), source)
         run(container_args(source, PROJECT_NATIVE_IMAGE, node_tests(source, V089_NATIVE_TEST_PATTERNS),

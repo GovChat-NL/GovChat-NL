@@ -112,6 +112,7 @@ Het admin panel draait als aparte container en biedt:
 - **App Launcher aan/uit** — Toggle om de app launcher knop te verbergen
 - **Spraak-naar-tekst** — Standaardtaal voor de microfoonknop in de chat (Dashboard). Standaard Nederlands; gaat vóór `GOVCHAT_STT_DEFAULT_LANGUAGE`. Zie [docs/speech-to-text-language.md](../../docs/speech-to-text-language.md)
 - **Bronnen in de chat** — Bronnen uit de kennisbank als klikbaar kaartje met leespaneel, en het echte bestand (PDF) in dat paneel (Documenten). Beide standaard ingeschakeld; gaan vóór `DOCUMENT_LIBRARY_SOURCE_LINKS` en `DOCUMENT_LIBRARY_SOURCE_ORIGINALS`. Zie [docs/kennisbank-bronnen-in-chat.md](../../docs/kennisbank-bronnen-in-chat.md).
+- **Vertaler** — Talen, standaard doeltaal en aanspreekvorm, beschermde woorden, model, limieten en bewaartermijn van de Vertaler-app. Elke instelling heeft een `VERTALER_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont per instelling waar de waarde vandaan komt. Zie [docs/vertaler.md](../../docs/vertaler.md)
 - **Direct publishing** — Wijzigingen worden direct naar Open WebUI gepubliceerd via een shared Docker volume
 
 Beveiligd met een wachtwoord via de `GOVCHAT_ADMIN_PASSWORD` environment variable.
@@ -139,6 +140,23 @@ Beveiligd met een wachtwoord via de `GOVCHAT_ADMIN_PASSWORD` environment variabl
 | `GOVCHAT_STT_DEFAULT_LANGUAGE` | Standaardtaal spraak-naar-tekst in de chat (leeg = `nl-NL`, `auto` = browser kiest) | `nl-NL` |
 | `DOCUMENT_LIBRARY_SOURCE_LINKS` | Klikbare bronnen uit de kennisbank in de chat (leeg = `true`) | `true` |
 | `DOCUMENT_LIBRARY_SOURCE_ORIGINALS` | Origineel bestand (echte PDF) tonen in het leespaneel (leeg = `true`) | `true` |
+| `VERTALER_ENABLED` | Vertaler aan of uit (leeg = `true`) | `true` |
+| `VERTALER_LANGUAGES` | Talen die gebruikers kunnen kiezen, minstens twee | `nl,en,de,fr` |
+| `VERTALER_DEFAULT_TARGET_LANGUAGE` | Doeltaal die klaarstaat (leeg = `en`) | `en` |
+| `VERTALER_DEFAULT_TONE` | Aanspreekvorm: `neutraal`, `formeel` of `informeel` | `neutraal` |
+| `VERTALER_DEFAULT_PRESERVED_WORDS` | JSON-lijst met woorden die standaard onvertaald blijven | `["Omgevingsloket"]` |
+| `VERTALER_MODEL` | LiteLLM-alias van het model dat vertaalt (leeg = `govchat-default`) | `govchat-default` |
+| `VERTALER_MAX_CHARS` | Maximale tekstlengte in tekens | `100000` |
+| `VERTALER_CHUNK_CHARS` | Grootte van een tekstdeel in tekens | `4000` |
+| `VERTALER_MAX_UPLOAD_BYTES` | Maximale bestandsgrootte in bytes | `10485760` |
+| `VERTALER_CONCURRENCY` | Vertalingen tegelijk, alle gebruikers samen | `2` |
+| `VERTALER_CHUNK_CONCURRENCY` | Tekstdelen tegelijk per vertaling | `4` |
+| `VERTALER_TIMEOUT_MS` | Wachttijd per modelaanroep in milliseconden | `120000` |
+| `VERTALER_RETENTION_DAYS` | Bewaartermijn van vertalingen in dagen | `30` |
+| `VERTALER_HISTORY_LIMIT` | Maximaal aantal bewaarde vertalingen per gebruiker | `50` |
+| `VERTALER_LITELLM_URL`, `VERTALER_LITELLM_API_KEY`, `VERTALER_EXTRACTOR_URL` | Alleen via de omgeving; leeg valt terug op `LITELLM_URL`, `LITELLM_API_KEY` en `VERSIMPELAAR_EXTRACTOR_URL` | |
+
+De `VERTALER_*`-instellingen (behalve de laatste rij) zijn ook in het admin panel te wijzigen; het paneel gaat voor. Zie [docs/vertaler.md](../../docs/vertaler.md).
 
 **Let op**: `STATIC_DIR=/app/backend/static` is vereist in de Open WebUI container zodat de overlay-bestanden correct worden geserveerd.
 
