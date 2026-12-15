@@ -74,6 +74,25 @@
   }
 }
 
+/* On a phone the three cards no longer share one screen height: the page
+   scrolls, and the chat and the elaboration each keep a usable height. */
+@media (max-width: 768px) {
+  .gc-bk-grid {
+    grid-auto-rows: max-content;
+    align-content: start;
+    overflow-y: auto;
+  }
+
+  .gc-bk-grid > .gc-bk-chat {
+    height: min(70vh, 520px);
+    min-height: 320px;
+  }
+
+  .gc-bk-grid > .gc-bk-step {
+    min-height: 320px;
+  }
+}
+
 /* --- Overview of the four steps ----------------------------------------- */
 
 .gc-bk-overview {
@@ -1294,22 +1313,8 @@
   color: #e5e7eb;
 }
 
-/* On a phone the three cards no longer share one screen height: the page
-   scrolls, and the chat and the elaboration each keep a usable height. */
 @media (max-width: 768px) {
   .gc-bk-grid {
     grid-template-columns: 1fr;
-    grid-auto-rows: max-content;
-    align-content: start;
-    overflow-y: auto;
-  }
-
-  .gc-bk-chat {
-    height: min(70vh, 520px);
-    min-height: 320px;
-  }
-
-  .gc-bk-step {
-    min-height: 320px;
   }
 }
