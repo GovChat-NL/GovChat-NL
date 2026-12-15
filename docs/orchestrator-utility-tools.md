@@ -16,6 +16,9 @@ Beheer: [orchestrator-editor](../services/admin-overlay/admin/views/orchestrator
 
 ## Configuratie en defaults
 
+De later toegevoegde grafiektool (`chart`) gebruikt dezelfde configuratie, policy en interne route, maar doet
+geen bronaanvragen. Zie [grafieken in de chat](grafieken-in-de-chat.md) voor werking, veiligheid en uitrol.
+
 De later toegevoegde diagramtool (`diagram`) gebruikt dezelfde configuratie, policy en interne route, maar doet
 geen bronaanvragen. Zie [procesdiagrammen in de chat](procesdiagrammen-in-de-chat.md) voor werking, veiligheid en uitrol.
 
@@ -32,6 +35,7 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
     "l1_news": true,
     "holidays": true,
     "time": true,
+    "chart": true,
     "diagram": true
   },
   "default_timezone": "Europe/Amsterdam"
@@ -47,6 +51,7 @@ Omgevingsdefaults op de **govchat-overlay-admin** service:
 | N8N_ORCHESTRATOR_ENABLE_L1_NEWS | true |
 | N8N_ORCHESTRATOR_ENABLE_HOLIDAYS | true |
 | N8N_ORCHESTRATOR_ENABLE_TIME | true |
+| N8N_ORCHESTRATOR_ENABLE_CHART | true |
 | N8N_ORCHESTRATOR_ENABLE_DIAGRAM | true |
 | N8N_ORCHESTRATOR_DEFAULT_TIMEZONE | Europe/Amsterdam |
 
