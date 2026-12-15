@@ -14,7 +14,7 @@ function temporary(t) { const root = fs.mkdtempSync(path.join(os.tmpdir(), "manu
 
 test("public vocabulary has intentional action/retrieval groups and attached sources; existing frontend accepts every card", async () => {
   const doc = compile();
-  assert.deepEqual(doc.tools.filter(tool => tool.category === "action").map(tool => tool.id), ["calculator", "image", "simplifier", "transcript", "time", "diagram"]);
+  assert.deepEqual(doc.tools.filter(tool => tool.category === "action").map(tool => tool.id), ["calculator", "image", "simplifier", "transcript", "translator", "time", "diagram"]);
   assert.deepEqual(doc.tools.filter(tool => tool.category === "retrieval").map(tool => tool.id), ["nos", "l1", "openbesluitvorming", "topdesk", "document_library", "holidays"]);
   assert.deepEqual(doc.tools.filter(tool => tool.category === "retrieval").map(tool => tool.sourceName), ["NOS", "L1 Nieuws", "OpenBesluitvorming", "TOPdesk", "Centrale documentbibliotheek", "OpenHolidays API"]);
   const source = fs.readFileSync(path.resolve(__dirname, "../../overlay/src/shared/manual-tools.js"), "utf8");
