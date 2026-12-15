@@ -96,7 +96,7 @@ is unknown, so successful full loading is not a context-fit guarantee. No binary
 backend credential, user identity choice or management action enters the tool.
 
 Offline regeneration uses the scoped library applicator:
-[orchestrator-document-library-workflow.js](../scripts/orchestrator-document-library-workflow.js:1).
+[orchestrator-document-library-workflow.js](../scripts/orchestrator-document-library-workflow.js).
 It updates only the affected exports and their existing internal-agent synchronization.
 The disposable runtime harness now exercises both actual n8n catalog/full-read
 summarization using facts in beginning/middle/end passages and oversized refusal;

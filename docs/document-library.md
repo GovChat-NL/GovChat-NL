@@ -6,7 +6,7 @@ restart, commit or push was performed for the configuration or separately author
 ingestion/summary implementation. All edits remain in the same feature worktree.
 
 Read the [backend contract](../services/document-library/README.md) and pinned
-[Dockerfile](../services/document-library/Dockerfile:1) first. See also the
+[Dockerfile](../services/document-library/Dockerfile) first. See also the
 [workflow/policy contract](document-library-workflow-integration.md),
 [user guide](document-library-user-guide.md), [deployment conventions](deployment-configuration.md)
 and [native manual publication guide](configurable-manual.md).
@@ -44,7 +44,7 @@ delete documents. The control works even when the backend is not configured;
 unreadable/invalid current policy blocks changes until status is refreshed.
 
 The library management policy endpoint supports authenticated GET and POST at
-[/api/admin/document-library/policy](../services/admin-overlay/admin/lib/document-library-routes.js:59).
+[/api/admin/document-library/policy](../services/admin-overlay/admin/lib/document-library-routes.js).
 POST accepts only a boolean enabled field, with the same admin-session,
 session-CSRF and required same-origin checks as other library mutations, before
 body parsing. It partially merges and atomically saves/publishes normalized
@@ -253,7 +253,7 @@ agent synchronization); use a reviewed private copy for customized installations
 The [ingestion exporter](../scripts/document-library-ingestion-workflow.js) writes
 only the new ingestion definition; the
 [full generator](../scripts/update-orchestrator-workflow.js) rewrites unrelated
-exports and the [bootstrap](../n8n/bootstrap.js:473) imports all discovered workflows.
+exports and the [bootstrap](../n8n/bootstrap.js) imports all discovered workflows.
 **Do not force the broad bootstrap or full generator for this rollout.**
 
 1. Back up the n8n database, encryption key, all three current target exports and their

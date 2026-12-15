@@ -21,7 +21,7 @@ verplaatst de officiële images naar de organisatie LibreChat-AI. GitHub markeer
 deze release als prerelease; de gekozen tag is exact v0.8.8, geen release
 candidate, dev-image of zwevende latest-tag.
 
-- Applicatie en retentiewerker in [de deployment](../docker-compose.yml:12)
+- Applicatie en retentiewerker in [de deployment](../docker-compose.yml)
   gebruiken beide **registry.librechat.ai/librechat-ai/librechat:v0.8.8**.
 - Gecontroleerde manifestdigest:
   **sha256:5b706bcee1ca154a1e2987303aaeca0eb27f97919cccee4bb604226c2f8abf61**.

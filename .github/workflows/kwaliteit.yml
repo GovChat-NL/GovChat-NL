@@ -81,6 +81,9 @@ jobs:
       - name: n8n-workflowvalidatie (make check)
         run: node tests/agents/validate-workflows.js
 
+      - name: Documentatie-overzicht en links
+        run: python scripts/check-docs-index.py --github
+
   workflows:
     name: GitHub Actions lint en beveiliging
     runs-on: ubuntu-24.04

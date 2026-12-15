@@ -1,75 +1,54 @@
-
-> **Opt-in Tika upload processing:** extract documents once on upload and reuse
-> LibreChat's stored text as chat context, without embeddings or RAG. The repair
-> includes bounded OCR resources and selective fail-closed upload handling. See
-> [activation, tests and acceptance boundaries](docs/tika-upload-processing.md).
-> **Repair candidate, not accepted:** three complete warm client/upload-handler
-> cycles now pass; see [current repair status](docs/tika-upload-repair-status.md).
-> The [retained local UI](docs/tika-local-app.md) proves document browser/storage/model
-> delivery, image analysis and a scan/OCR probe; broader release acceptance remains open.
-
 <p align="center">
   <a href="https://govchat-nl.github.io/">
     <img src="https://govchat-nl.github.io/img/banner.png" alt="GovChat-NL — AI voor de Nederlandse overheid" width="100%" />
   </a>
 </p>
 
-GovChat-NL is een open platform waarmee Nederlandse overheidsorganisaties AI-toepassingen kunnen beheren en gebruiken. De webomgeving is gebaseerd op LibreChat. Workflows en agents draaien in n8n; LiteLLM verbindt de toepassing met taalmodelaanbieders.
+GovChat-NL is een open platform waarmee Nederlandse overheidsorganisaties AI-toepassingen zelf beheren en gebruiken. Medewerkers chatten met een assistent die hulpmiddelen en bronnen kan gebruiken, en openen aparte apps voor een afgebakende taak. De webomgeving is gebaseerd op LibreChat. Workflows en agents draaien in n8n, en LiteLLM verbindt de toepassing met de taalmodellen die de organisatie kiest.
 
-## Waarom GovChat-NL?
+> **Status.** GovChat-NL is een referentie-implementatie. Je richt zelf de beveiliging, de back-ups, de toegang en de afspraken met de modelaanbieder in voordat je het in productie neemt. Zie [Voordat je in productie gaat](#voordat-je-in-productie-gaat).
 
-- **Chatten met taalmodellen** vanuit de GovChat-NL-webomgeving.
-- **Toepassingen en agenten gebruiken** die zijn opgebouwd uit n8n-workflows, waaronder de Versimpelaar en live transcriptie.
-- **Zelf de modelaanbieder kiezen** via LiteLLM, bijvoorbeeld Azure OpenAI of andere ondersteunde aanbieders.
-- **Verantwoord werken met AI** met aandacht voor AI-geletterdheid en de Nederlandse overheidscontext; zie de [AI-geletterdheidshandleiding](https://govchat-nl.github.io/docs/ai-geletterdheid).
-- **De toepassing zelf beheren** met Docker Compose, inclusief de configuratie, verbindingen en workflow-import.
+- **Website en uitleg voor gebruikers en beslissers:** [govchat-nl.github.io](https://govchat-nl.github.io/)
+- **Alle documentatie in deze repository:** [docs/README.md](docs/README.md)
+- **Bijdragen:** [werkregels](AGENTS.md) en [agents en workflows](agents/CONTRIBUTING.md)
 
-### Inhoudelijke orkestrator-masterprompt beheren
+## Wat kan het?
 
-Beheer de inhoudelijke masterprompt via **GovChat Admin → Orchestrator**, met veilige tekstpreview, actieve bron, opslaan en reset. Voorrang: private beheerdersoverride → omgevingsvariabele → bestaande GovChat-standaard. Beheerderswijzigingen werken vanaf het volgende verzoek; technische instructies en integraties blijven behouden. Zie [promptbeheer, beveiliging en gerichte uitrol](docs/orchestrator-prompt-management.md).
+### In de chat
 
-### Live aanroepen van n8n-hulpmiddelen in de chat
+- **Chatten met een assistent** die tijdens het gesprek hulpmiddelen gebruikt. De gebruiker ziet elk hulpmiddel starten en klaar zijn. Zie [live aanroepen van hulpmiddelen](docs/live-tool-calling.md).
+- **Een model kiezen**: Luna, Terra of Sol, elk een taalmodel achter dezelfde assistent. Zie [modelkeuze](docs/orchestrator-model-choice.md).
+- **Grafieken en kerncijfers** laten tekenen, zonder externe dienst en zonder dat er code van het model wordt uitgevoerd. Zie [grafieken in de chat](docs/grafieken-in-de-chat.md).
+- **Procesdiagrammen en beslisbomen** laten tekenen. Zie [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md).
+- **Word, PowerPoint en Excel** laten maken, met sjablonen in de eigen huisstijl. Zie [Office-documenten laten maken](docs/office-documenten.md).
+- **Documenten als bijlage**: de tekst wordt binnen de eigen omgeving uitgelezen. Zie [documenten in de chat](docs/chat-document-context.md).
+- **Kleine hulpmiddelen**: rekenmachine, nieuws, feestdagen en rekenen met datum en tijd. Zie [hulpmiddelen van de assistent](docs/orchestrator-utility-tools.md).
+- **Dicteren** met de microfoonknop, standaard in het Nederlands. Zie [spraak-naar-tekst](docs/speech-to-text-language.md).
 
-Wanneer een n8n-agent tijdens een gesprek een hulpmiddel gebruikt, toont LibreChat die aanroep direct als een ingebouwde kaart in de chat. De gebruiker ziet het hulpmiddel starten, de voortgang en het resultaat of de foutmelding; de gewone tekst van de assistent blijft leesbaar. Dit werkt door de samenwerking tussen de GovChat-bridge, n8n en de LibreChat-interface.
+### Apps
 
-De architectuur en controlepunten staan in de uitleg over [live aanroepen van hulpmiddelen](docs/live-tool-calling.md).
+Na het inloggen komt de gebruiker op een startscherm, met een tegel voor de chat en voor elke app.
 
-### Waarschuwing onder de chatinvoer
+- **Versimpelaar**: herschrijft een tekst naar B1 of B2 en laat bron en resultaat naast elkaar zien. Zie [docs/versimpelaar.md](docs/versimpelaar.md).
+- **Vertaler**: vertaalt tekst en documenten, met controle op getallen en beschermde woorden. Zie [docs/vertaler.md](docs/vertaler.md).
+- **Transcriptie**: neemt een vergadering op, schrijft haar uit en maakt notulen, een actielijst of een samenvatting. Zie [docs/transcriptie.md](docs/transcriptie.md).
+- **Beleidskompas**: ondersteunt een beleidsafweging in vier stappen (SiS 4.0). Stap 1 is uitgewerkt, de andere stappen zijn in ontwikkeling.
+- **Afbeeldingen maken**: optioneel in te schakelen.
 
-De ingebouwde LibreChat-footer toont standaard **GovChat-NL kan fouten maken. Controleer belangrijke informatie.**
-Configureer de tekst via CUSTOM_FOOTER; een expliciet lege waarde verbergt de hoofdtekst.
-Er is geen aparte DOM-overlay of admin-aan/uit-schakelaar nodig. Zie [footerconfiguratie en migratie](docs/chat-disclaimer.md).
+### Bronnen en koppelingen
 
-De standaard orkestrator heeft ook vijf afzonderlijk configureerbare hulpmiddelen:
-de standaard n8n-rekenmachine, NOS- en L1-nieuws per RSS-categorie, feestdagen via
-OpenHolidays API en tijd-/datumrekenen met tijdzones en zomer-/wintertijd.
-Ze staan standaard aan en worden beheerd via de Orchestrator-pagina van het
-beheerportaal. Zie [configuratie, ingebruikname en tests](docs/orchestrator-utility-tools.md).
+- **Kennisbank**: een centrale documentbibliotheek die de beheerder vult. Ze staat standaard uit. Bronnen staan als klikbaar kaartje in de chat en openen in een leespaneel. Zie de [beheerhandleiding](docs/document-library.md), de [gebruikershandleiding](docs/document-library-user-guide.md) en [klikbare bronnen](docs/kennisbank-bronnen-in-chat.md).
+- **OpenBesluitvorming**: raads- en Statenstukken doorzoeken, met een aparte dienst voor tellingen. Zie [ingest](docs/openbesluitvorming-ingestion.md) en [statistieken](docs/openbesluitvorming-statistics-integration.md).
+- **TOPdesk**: kennisitems indexeren en bevragen, met een controle op toegang. Zie [TOPdesk-kennisitems](docs/topdesk-knowledge-items.md) en [bedrijfsautorisatie](docs/topdesk-company-graph-security.md).
 
-De assistent kan cijfers ook in beeld brengen als grafiek of als blok met kerncijfers. De chat tekent die zelf
-uit aangeleverde gegevens, zonder externe dienst en zonder dat er code van het model wordt uitgevoerd.
-Aan of uit via `N8N_ORCHESTRATOR_ENABLE_CHART` en GovChat Admin → Orchestrator → Utility-tools (het beheerpaneel wint).
-Zie [grafieken in de chat](docs/grafieken-in-de-chat.md).
+### Beheer
 
-De assistent kan een beschreven proces ook tekenen als procesdiagram of beslisboom. De chat tekent dat zelf
-uit aangeleverde stappen en pijlen, zonder externe dienst en zonder dat er code van het model wordt uitgevoerd.
-Aan of uit via `N8N_ORCHESTRATOR_ENABLE_DIAGRAM` en GovChat Admin → Orchestrator → Utility-tools (het beheerpaneel wint).
-Zie [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md).
+Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast aan te passen in het beheerpaneel **GovChat Admin**. Het paneel gaat voor: **GovChat Admin → omgevingsvariabele → standaard van GovChat-NL**.
 
-PDF- en documentbijlagen worden vóór de n8n-chatagent via Apache Tika omgezet naar
-begrensde tekstcontext. Zie [documentondersteuning, veilige uitrol en regressietests](docs/chat-document-context.md).
-
-### OpenBesluitvorming Limburg: volledige document-ingest
-
-Een afzonderlijke, opt-in worker verwerkt volledige documenten en bijlagen met
-Tika-fallback, behoud van bronmetadata, hervatbare checkpoints en duurzame retries.
-Er start geen ingest of planning bij het opstarten van Compose. Zie
-[de operatorhandleiding voor fresh/resume/status/retry en de begrensde livevalidatie](docs/openbesluitvorming-ingestion.md).
-
-Exacte aantallen, jaar-/documenttypeverdelingen, metadata en synchronisatiestatus
-in normale chat gebruiken een interne read-only statistics-service, los van RAG.
-Zie [integratie, serverrollout en werkelijke lokale chatvalidatie](docs/openbesluitvorming-statistics-integration.md),
-inclusief de expliciete backend-reviewblokkade voor volledige schemadiscovery.
+- **De assistent**: [naam in de chat](docs/orchestrator-display-name.md), [masterprompt](docs/orchestrator-prompt-management.md), [modelkeuze](docs/orchestrator-model-choice.md) en [beschrijvingen van hulpmiddelen](docs/tool-description-overrides.md).
+- **Huisstijl en teksten**: [branding](docs/BRANDING.md), [linkpreviews](docs/LINK_PREVIEWS.md), de [waarschuwing onder de chatinvoer](docs/chat-disclaimer.md), de [handleiding voor gebruikers](docs/configurable-manual.md) en de [Nederlandse vertalingen](docs/TRANSLATIONS.md).
+- **Wat gebruikers zien**: [zichtbaarheid van instellingen](docs/settings-visibility.md).
+- **Bewaartermijnen**: [bewaarbeleid](docs/retention-policy.md).
 
 ## Verbonden systemen
 
@@ -77,121 +56,94 @@ inclusief de expliciete backend-reviewblokkade voor volledige schemadiscovery.
 | --- | --- |
 | [LibreChat](https://www.librechat.ai/) | Webomgeving voor gesprekken, bestanden en agents. |
 | [GovChat-bridge voor n8n](https://github.com/GovChat-NL/n8n-openai-bridge) | Verbindt LibreChat via een OpenAI-compatibele koppeling met n8n en geeft gebeurtenissen van hulpmiddelen terug voor de live kaarten. |
-| [n8n](https://n8n.io/) | Voert agenten, hulpmiddelen en andere geautomatiseerde workflows uit. De meegeleverde workflows worden bij het starten ingeladen. |
+| [n8n](https://n8n.io/) | Voert agenten, hulpmiddelen en andere workflows uit. De meegeleverde workflows worden bij het starten ingeladen. |
 | [LiteLLM](https://github.com/BerriAI/litellm) | Verbindt GovChat-NL en n8n met de gekozen taalmodellen. |
-| [OpenBesluitvorming](https://github.com/ontola/openbesluitvorming) · [website](https://openbesluitvorming.nl/) | Project voor het ontsluiten en doorzoeken van openbare besluitvormingsinformatie; GovChat-workflows kunnen hierop aansluiten. |
-| [TOPdesk Knowledge Base](https://www.topdesk.com/) | Generieke workflows om directe kinderen van een gekozen hoofdkennisitem in Qdrant te indexeren en semantisch te bevragen. Zie de [configuratiehandleiding](docs/topdesk-knowledge-items.md). |
+| [OpenBesluitvorming](https://github.com/ontola/openbesluitvorming) · [website](https://openbesluitvorming.nl/) | Openbare besluitvormingsinformatie; GovChat-workflows kunnen hierop aansluiten. |
+| [TOPdesk](https://www.topdesk.com/) | Optionele bron voor kennisitems. |
 | Microsoft Entra ID | Optionele SSO-koppeling; vereist inrichting voor de eigen organisatie. |
 
-## Optional central document library
-
-The library is disabled by default and has no public backend port. Deployment
-requires explicit overlays/profiles and a private durable state location; folder
-watching is a separate opt-in. A dedicated n8n workflow coordinates ingestion and
-logs safe attempt metadata; version-bound LLM summaries accompany catalog titles.
-See the [operator guide](docs/document-library.md),
-[user guide](docs/document-library-user-guide.md), and
-[safe environment example](.env.document-library.example). No broad workflow
-bootstrap or production deployment is required for configuration tests.
-
-Bronnen uit de kennisbank staan als klikbaar kaartje in de chat en openen in een leespaneel naast het gesprek.
-Het paneel toont het echte PDF-bestand en de aangehaalde passage. Stel dit in via `DOCUMENT_LIBRARY_SOURCE_LINKS` en
-`DOCUMENT_LIBRARY_SOURCE_ORIGINALS` of GovChat Admin → Documenten → Bronnen in de chat; het adminpaneel gaat voor. Zie [klikbare bronnen](docs/kennisbank-bronnen-in-chat.md).
-
-## Apps en workflows
-
-De installatie bevat onder andere workflows voor:
-
-- **Versimpelaar** — eigen app voor B1/B2, documentupload, bron/resultaatvergelijking en persoonlijke servergeschiedenis. Zie [gebruik, privacy en frontendintegratie](docs/versimpelaar.md).
-- **Vertaler** — eigen app die tekst en documenten vertaalt, met controle op getallen en beschermde woorden en een persoonlijke geschiedenis. Talen, model, limieten en bewaartermijn zijn instelbaar via `VERTALER_*` in [`.env.example`](.env.example) en via GovChat Admin → Vertaler; het paneel gaat voor. Zie [docs/vertaler.md](docs/vertaler.md).
-- **Live transcriptie** — zet audio om naar tekst via de geconfigureerde spraak- en modeldiensten. Gebruikers kunnen de presentatie of agenda toevoegen, zodat namen en vaktermen beter worden herkend en notulen de opbouw volgen. Zie [docs/transcriptie.md](docs/transcriptie.md).
-- **Afbeeldingsgeneratie** — optioneel in te schakelen.
-- **OpenBesluitvorming** — workflows voor zoeken en werken met besluitvormingsinformatie; de organisatie configureert zelf de gegevensbron en toegang.
-- **TOPdesk Knowledge Base** — optionele workflows voor ingest en semantisch zoeken van kennisitems. De zoekflag koppelt de tool aan de orchestrator; toegang vereist daarnaast de optionele Graph/OBO-service en een verse exacte bedrijfscontrole (standaard Provincie Limburg). Zonder controleservice weigert TOPdesk retrieval; ingest wordt niet automatisch geactiveerd. Zie [TOPdesk-kennisitems instellen](docs/topdesk-knowledge-items.md) en [bedrijfsautorisatie activeren](docs/topdesk-company-graph-security.md).
-- **Beleidskompas** — ondersteunt beleidsafwegingen in vier stappen (SiS 4.0), op een eigen pagina. Stap 1 is uitgewerkt, de andere stappen zijn in ontwikkeling.
-
-Na het inloggen komt de gebruiker op een startscherm, met een tegel voor de chat en voor elke app.
+Welke containers er draaien en waarvoor, staat in het [containeroverzicht](docs/services.md).
 
 ## Snel starten
 
-1. Installeer Docker Engine met de Compose-plugin.
-2. Maak een lokale `.env` op basis van [`.env.example`](.env.example) en vul sterke, unieke wachtwoorden, tokens en providergegevens in. Deel of commit dit bestand niet.
-3. Haal de GovChat-bridge op naast deze repository:
+Je hebt een Linux-server of werkstation nodig met Docker Engine en de Compose-plugin.
+
+1. **Haal de GovChat-bridge op** naast deze repository:
 
    ```sh
    git clone --depth 1 --branch main https://github.com/GovChat-NL/n8n-openai-bridge.git ../n8n-openai-bridge-main
    ```
 
-4. Controleer de Compose-instellingen en start de toepassing:
+2. **Maak de datamappen aan.** Compose verwacht dat ze bestaan. De standaardplek is `/opt/librechat`; een andere plek stel je in met `GOVCHAT_DATA_ROOT`.
+
+   ```sh
+   sudo mkdir -p /opt/librechat/{data/mongodb,data/meilisearch,data/pgvector,data/redis,uploads,logs,images,overlay/data,overlay/publish}
+   ```
+
+3. **Maak een `.env`** op basis van [`.env.example`](.env.example) met `make env`, en vul de geheimen in. Deel of commit dit bestand nooit.
+
+   | Variabele | Zo maak je een waarde |
+   | --- | --- |
+   | `CREDS_KEY` | `openssl rand -hex 32` (64 tekens) |
+   | `CREDS_IV` | `openssl rand -hex 16` (32 tekens) |
+   | `JWT_SECRET`, `JWT_REFRESH_SECRET`, `SESSION_SECRET`, `MEILI_MASTER_KEY`, `N8N_ENCRYPTION_KEY`, `ADMIN_SESSION_SECRET`, `LITELLM_SALT_KEY` | elk een eigen `openssl rand -hex 32` |
+   | Wachtwoorden en tokens (`MONGO_ROOT_PASS`, `POSTGRES_PASSWORD`, `N8N_POSTGRES_PASSWORD`, `LITELLM_POSTGRES_PASSWORD`, `N8N_WEBHOOK_TOKEN`, `N8N_OPENAI_BRIDGE_BEARER_TOKEN`, `GOVCHAT_ADMIN_PASSWORD` en de andere) | elk een lange, unieke waarde; vervang ook elke voorbeeldwaarde die met `change_me` begint |
+   | `LITELLM_MASTER_KEY` | de beheersleutel van LiteLLM zelf |
+   | `LITELLM_API_KEY` | de sleutel waarmee LibreChat, n8n en de apps LiteLLM aanroepen |
+
+   Vul daarnaast de gegevens van je modelaanbieder in en controleer [`litellm/config.yaml`](litellm/config.yaml). Bewaar `N8N_ENCRYPTION_KEY` en `CREDS_KEY` op een veilige plek: zonder die sleutels zijn opgeslagen inloggegevens na een herstel niet meer te lezen.
+
+4. **Regel hoe de eerste gebruiker inlogt.** Zonder SSO en zonder verdere instellingen staan registreren en inloggen met e-mail uit, en kan niemand inloggen. Kies één van deze twee:
+
+   - **Lokaal uitproberen:** zet `DEV_SEED_ADMIN_ENABLED='true'` en kies een eigen `DEV_SEED_ADMIN_EMAIL` en `DEV_SEED_ADMIN_PASSWORD`. Bij het starten wordt die gebruiker aangemaakt. Gebruik dit niet in productie.
+   - **Met de accounts van de organisatie:** richt SSO in met Microsoft Entra ID. Zie [SSO-configuratie](https://govchat-nl.github.io/docs/handleidingen/sso-configuratie) en [deploymentconfiguratie](docs/deployment-configuration.md).
+
+5. **Controleer de configuratie en start.** Het profiel `admin-overlay` start GovChat Admin en de apps (Versimpelaar, Vertaler en Transcriptie) mee.
 
    ```sh
    docker compose --env-file .env config --quiet
-   docker compose --env-file .env up -d
+   docker compose --env-file .env --profile admin-overlay up -d
    ```
 
-De [`Makefile`](Makefile) bundelt de gebruikelijke commando's, zoals `make up` om de toepassing te starten. Met `make help` zie je ze allemaal.
+   Zonder `--profile admin-overlay` start alleen de chat. `make up` doet dat laatste.
 
-Lees daarna de [omgevingsvariabelen](https://govchat-nl.github.io/docs/handleidingen/librechat-omgevingsvariabelen), de [snelle start](https://govchat-nl.github.io/docs/handleidingen/librechat-pre-release) en het [overzicht van de containers](docs/services.md). Open poorten, SSO, secrets, gegevensbewaring en back-ups moeten bij de eigen organisatie-inrichting passen.
+6. **Open de chat** op `http://localhost:3080` (poort instelbaar met `LC_PORT`).
 
-De drie configureerbare huisstijlopties en het plaatsen van eigen logo's staan in [Branding configureren](docs/BRANDING.md).
+De [`Makefile`](Makefile) bundelt de gebruikelijke commando's; `make help` toont ze allemaal.
 
-De titel, beschrijving en optionele previewafbeelding voor gedeelde links zijn
-instelbaar via [`APP_TITLE`](.env.example:36), [`APP_DESCRIPTION`](.env.example:39)
-en [`APP_IMAGE_URL`](.env.example:42). Zie [Linkpreviews configureren](docs/LINK_PREVIEWS.md)
-voor defaults, configuratievoorbeelden en het verversen van externe previewcaches.
+### Waar log je in als beheerder?
 
-De LibreChat-overrides en de instelbare Nederlandse vertalingen staan in het [overzicht van overrides](docs/OVERRIDES.md) en [Nederlandse vertalingen](docs/TRANSLATIONS.md). De vertaaloverride staat standaard aan en kan met [`LIBRECHAT_NL_TRANSLATIONS_ENABLED`](.env.example:11) op `false` worden uitgezet.
+| Ingang | Standaardadres | Waarvoor |
+| --- | --- | --- |
+| GovChat Admin | `http://127.0.0.1:3002` (`GOVCHAT_OVERLAY_ADMIN_PORT`) | De assistent, de apps, de kennisbank en de bewaartermijnen. Inloggen met `GOVCHAT_ADMIN_PASSWORD`. |
+| Beheerpaneel van LibreChat | `http://127.0.0.1:3100` (`ADMIN_PANEL_PORT`) | Gebruikers en instellingen van LibreChat zelf. |
+| LiteLLM | `http://127.0.0.1:4000` (`LITELLM_PORT`) | Modellen, sleutels en verbruik. |
+| n8n | geen gepubliceerd adres; alleen via het optionele [`docker-compose.management.yml`](docker-compose.management.yml) | Workflows en agents bekijken en aanpassen. |
 
-### Eigen deployment zonder broncode-afwijkingen
+De beheeringangen luisteren alleen op de server zelf (`127.0.0.1`). Bereik ze via een SSH-tunnel of zet er bewust een afgeschermde route voor. Zie [deploymentconfiguratie](docs/deployment-configuration.md).
 
-Ingress-hostnamen en bindadres, vertrouwde proxies, dataroot, bestaand Docker-netwerk,
-database-image, bridge-buildcontext, SSO/adminrolmapping en beheer-subpaden zijn
-configureerbaar. Optionele Compose-bestanden voegen SSO-only beleid en
-localhost-beheeradapters toe zonder installatiegegevens in de repo op te nemen.
-Zie [deploymentconfiguratie](docs/deployment-configuration.md) voor opties, veilige
-defaults, migratie van lokale overrides en de bijbehorende tests.
+## Voordat je in productie gaat
+
+- **HTTPS en toegang.** Zet een reverse proxy met TLS voor de chat en publiceer databases, n8n en LiteLLM niet op het internet. Zie [deploymentconfiguratie](docs/deployment-configuration.md) en [nginx-beveiliging](docs/nginx-security.md).
+- **Aanmelden.** Gebruik SSO en zet de testgebruiker uit (`DEV_SEED_ADMIN_ENABLED='false'`).
+- **Back-ups.** Maak back-ups van de datamap (`GOVCHAT_DATA_ROOT`), van de databases van n8n en LiteLLM, en van `.env` met daarin `N8N_ENCRYPTION_KEY` en `CREDS_KEY`. Test of je ze kunt terugzetten.
+- **Bewaartermijnen en privacy.** Stel het [bewaarbeleid](docs/retention-policy.md) in en leg met de modelaanbieder vast wat die bewaart en logt.
+- **Bijwerken.** Lees [LibreChat bijwerken](docs/librechat-upgrades.md) en de [uitrolnotities](UPGRADE.md) voordat je een nieuwe versie uitrolt.
+- **Een eigen deployment zonder afwijkingen in de broncode.** Hostnamen, bindadres, dataroot, netwerk, SSO en beheerpaden zijn instelbaar. Zie [deploymentconfiguratie](docs/deployment-configuration.md).
+
+Een kwetsbaarheid meld je volgens [SECURITY.md](SECURITY.md), niet in een openbaar issue.
 
 ## Documentatie en bijdragen
 
-- [GovChat-NL-documentatie](https://govchat-nl.github.io/)
-- [Architectuur](https://govchat-nl.github.io/docs/architectuur/librechat)
-- [Containeroverzicht](docs/services.md)
-- [Een bestaande installatie bijwerken](UPGRADE.md)
-- [LibreChat-overrides](docs/OVERRIDES.md)
-- [Nederlandse LibreChat-vertalingen](docs/TRANSLATIONS.md)
-- [Bijdragen aan agents en workflows](agents/CONTRIBUTING.md)
+- [Overzicht van alle documentatie](docs/README.md), ingedeeld per lezer en onderwerp
+- [Website](https://govchat-nl.github.io/), met de [architectuur](https://govchat-nl.github.io/docs/architectuur/librechat), de [omgevingsvariabelen](https://govchat-nl.github.io/docs/handleidingen/librechat-omgevingsvariabelen) en de [snelle start](https://govchat-nl.github.io/docs/handleidingen/librechat-pre-release)
 - [Werkregels voor bijdragers en AI-assistenten](AGENTS.md)
+- [Bijdragen aan agents en workflows](agents/CONTRIBUTING.md)
 - [Kwaliteit en beveiliging van de repository](docs/kwaliteit-en-beveiliging.md)
-- [Een kwetsbaarheid melden](SECURITY.md)
+- [LibreChat-overrides](docs/OVERRIDES.md)
 - [Bridge voor n8n](https://github.com/GovChat-NL/n8n-openai-bridge)
 
 De oude OpenWebUI-installatie staat in [GovChat-NL-legacy](https://github.com/GovChat-NL/GovChat-NL-legacy). Gesprekken, accounts en configuratie uit die installatie worden niet automatisch naar LibreChat overgezet.
-# Chatweergavenaam
-
-De publieke orkestratornaam is configureerbaar via N8N_ORCHESTRATOR_DISPLAY_NAME en GovChat Admin → Orchestrator.
-Adminoverride gaat vóór omgeving en generieke standaard; reset verwijdert de override. Dit verandert geen model-ID of masterprompt.
-Zie [naambeheer en veilige uitrol](docs/orchestrator-display-name.md).
-
-Gebruikers kiezen in de chat tussen **Luna**, **Terra** en **Sol** (elk een LiteLLM-model achter dezelfde orkestrator).
-Beheer via GovChat Admin → Orchestrator → Modelkeuze, met `GOVCHAT_MODEL_*` en `N8N_ORCHESTRATOR_MODEL_*` als standaard.
-Zie [modelkeuze](docs/orchestrator-model-choice.md).
-
-# Office-documenten
-
-De assistent kan op verzoek een **Word-document**, een **PowerPoint-presentatie** of een **Excel-werkmap** maken. Het bestand verschijnt in de
-chat als bestandskaart, met een voorbeeld van de inhoud en een downloadknop. Beheerders voegen sjablonen in de eigen
-huisstijl toe en bepalen per bestandstype of een sjabloon optioneel of verplicht is. Standaardwaarden via
-`GOVCHAT_OFFICE_WORD_ENABLED`, `GOVCHAT_OFFICE_WORD_TEMPLATE_MODE`, `GOVCHAT_OFFICE_POWERPOINT_ENABLED`,
-`GOVCHAT_OFFICE_POWERPOINT_TEMPLATE_MODE`, `GOVCHAT_OFFICE_EXCEL_ENABLED`, `GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE` en
-`GOVCHAT_OFFICE_FILE_TTL_HOURS`; GovChat Admin → Office-documenten gaat voor.
-Zie [Office-documenten laten maken](docs/office-documenten.md).
-
-# Spraak-naar-tekst
-
-De microfoonknop in de chat herkent standaard **Nederlands** (`nl-NL`). Kies een andere standaardtaal via
-`GOVCHAT_STT_DEFAULT_LANGUAGE` of GovChat Admin → Dashboard → Spraak-naar-tekst; het adminpaneel gaat voor.
-Een taal die een gebruiker zelf kiest in de spraakinstellingen blijft gelden.
-Zie [standaardtaal voor spraak-naar-tekst](docs/speech-to-text-language.md).
 
 ## Licentie
 
