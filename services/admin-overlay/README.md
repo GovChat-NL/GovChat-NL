@@ -70,7 +70,7 @@ git clone https://github.com/MarjoleinVerP/open-webui-govchat-overlay.git
 cd open-webui-govchat-overlay
 
 # Start met docker compose (productie-voorbeeld met alle services)
-GOVCHAT_ADMIN_PASSWORD=mijnwachtwoord docker compose -f docker-compose.govchat.yaml up -d
+GOVCHAT_ADMIN_PASSWORD='<lang-uniek-wachtwoord>' docker compose -f docker-compose.govchat.yaml up -d
 ```
 
 Open daarna:
@@ -117,6 +117,14 @@ Het admin panel draait als aparte container en biedt:
 
 Beveiligd met een wachtwoord via de `GOVCHAT_ADMIN_PASSWORD` environment variable.
 
+### Aanmelden en sessie
+
+- Er is geen ingebouwd wachtwoord. Is `GOVCHAT_ADMIN_PASSWORD` leeg of een bekende voorbeeldwaarde (zoals `changeme`), dan staat aanmelden uit en meldt het aanmeldscherm dat. Stel een lange, unieke waarde in en herstart het beheerpaneel.
+- Na twintig mislukte pogingen binnen een kwartier wacht het aanmeldscherm tot dat kwartier voorbij is. De telling geldt voor het hele paneel, omdat alle beheerders achter de proxy hetzelfde adres kunnen hebben.
+- De sessie duurt 24 uur en vervalt bij een herstart. De sessiecookie is alleen voor het paneel zelf (`HttpOnly`, `SameSite=Strict`) en krijgt `Secure` zodra het paneel via HTTPS wordt bezocht.
+- Wijzigingen worden alleen geaccepteerd vanaf het beheerpaneel zelf. Een andere website, ook op een verwant domein, kan de browser van een beheerder dus niet namens hem laten opslaan. Laat een proxy vóór het paneel daarom de oorspronkelijke `Host`-header doorgeven.
+- Het paneel hoort niet aan internet. De Compose-configuratie bindt de poort aan `127.0.0.1`; gebruik een SSH-tunnel of een beheeringang met eigen authenticatie.
+
 ## Features
 
 - Floating "?" help-button rechtsonder
@@ -133,7 +141,7 @@ Beveiligd met een wachtwoord via de `GOVCHAT_ADMIN_PASSWORD` environment variabl
 
 | Variable | Omschrijving | Voorbeeld |
 |---|---|---|
-| `GOVCHAT_ADMIN_PASSWORD` | Wachtwoord voor het admin panel | `geheim123` |
+| `GOVCHAT_ADMIN_PASSWORD` | Wachtwoord voor het admin panel (verplicht; leeg of een voorbeeldwaarde zet aanmelden uit) | een lange, unieke waarde |
 | `STATIC_DIR` | Open WebUI static directory (belangrijk!) | `/app/backend/static` |
 | `CORS_ALLOW_ORIGIN` | Toegestane origin voor API calls | `https://chat.organisatie.nl` |
 | `WEBUI_NAME` | Naam van de applicatie | `GovChat` |
