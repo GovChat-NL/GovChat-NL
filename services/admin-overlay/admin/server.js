@@ -422,7 +422,7 @@ app.use("/api/orchestrator/tools", (err, req, res, next) => {
     error: { code: err.status === 413 ? "INPUT_TOO_LARGE" : "INVALID_JSON", message: "Invalid or oversized JSON request body" },
   });
 });
-registerOfficeParsers(app);
+registerOfficeParsers(app, { token: CRAWLER_INTERNAL_TOKEN, extractToken, isAuthenticated });
 app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());

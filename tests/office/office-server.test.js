@@ -256,3 +256,21 @@ test("templates: upload, refusal of unsafe files, edit, preview, use by the tool
   assert.deepEqual(fs.readdirSync(path.join(server.data, "office-templates")).filter((name) => name.endsWith(".docx")).length, 1);
   assert.equal((await server.tool(create(ALICE, { template: "Memo" }))).body.error.code, "TEMPLATE_NOT_FOUND");
 });
+
+test("callers are checked before their body is read, and a limit counts per user", async (t) => {
+  const server = await startServer(t);
+  // Too large and not valid: without the right token or session the answer is 401, not a complaint about the body.
+  const tooLarge = Buffer.alloc(11 * 1024 * 1024, 0x20);
+  const upload = await fetch(`${server.base}/api/office/templates?type=word&filename=groot.docx`, { method: "POST", headers: { "content-type": "application/octet-stream" }, body: tooLarge });
+  assert.equal(upload.status, 401);
+  const invalid = await fetch(`${server.base}/api/office/tools/word`, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer verkeerd" }, body: "{geen json" });
+  assert.equal(invalid.status, 401);
+
+  // One user who keeps asking does not use up the room of another user.
+  const file = `${server.base}/api/office/files/${"a".repeat(32)}/nota.docx`;
+  const statuses = [];
+  for (let i = 0; i < 125; i++) statuses.push((await fetch(file, { headers: { cookie: refreshCookie(ALICE) } })).status);
+  assert.equal(statuses[0], 404);
+  assert.equal(statuses.at(-1), 429);
+  assert.equal((await fetch(file, { headers: { cookie: refreshCookie(BOB) } })).status, 404);
+});
