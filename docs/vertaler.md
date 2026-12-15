@@ -31,7 +31,7 @@ AI kan fouten maken die deze controles niet zien, zoals een verkeerde juridische
 
 ## Mijn vertalingen en privacy
 
-- Afgeronde vertalingen worden op de server bewaard voor het eigen account. Onder **Mijn vertalingen** kan de gebruiker ze openen, hernoemen en verwijderen. Niemand anders ziet ze, ook de beheerder niet via het adminpaneel.
+- Afgeronde vertalingen worden op de server bewaard voor het eigen account. Onder **Mijn vertalingen** kan de gebruiker ze openen, hernoemen en verwijderen. Andere gebruikers zien ze niet en het adminpaneel toont ze niet. De teksten staan wel onversleuteld op het volume van de adminservice; wie technisch beheer of toegang tot back-ups heeft, kan erbij.
 - De standaard is 30 dagen bewaren en maximaal 50 vertalingen per gebruiker. Bij een nieuwe vertaling maakt de oudste plaats. Beide zijn instelbaar.
 - Van een upload wordt alleen de uitgelezen tekst bewaard, niet het bestand zelf. Die tekst vervalt na 24 uur. Een gebruiker kan hooguit 10 uploads tegelijk hebben en 2 vertalingen tegelijk laten lopen.
 - Tekst, beschermde woorden, resultaten en geschiedenis staan niet in de opslag van de browser. Alleen de laatst gekozen doeltaal, de stand van de zijbalk en licht of donker worden daar onthouden.
