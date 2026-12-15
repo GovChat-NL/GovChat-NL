@@ -83,7 +83,14 @@
       <div id="doc-notice" class="result-notice" role="note" hidden></div>
       <div class="review-grid">
         <div class="pages-column">
+          <div class="page-tools" role="group" aria-label="Weergave van de pagina's">
+            <button id="zoom-out" class="secondary" type="button" aria-label="Pagina's kleiner tonen">−</button>
+            <span id="zoom-value" aria-live="polite">100%</span>
+            <button id="zoom-in" class="secondary" type="button" aria-label="Pagina's groter tonen">+</button>
+          </div>
+          <div class="pages-scroll">
           <div id="pages" class="pages" aria-label="Pagina's van het document"></div>
+          </div>
         </div>
         <aside class="findings-column" aria-labelledby="findings-title">
           <div class="progress-card">
@@ -91,6 +98,7 @@
             <p id="progress-text" class="progress-text"></p>
             <div class="meter" aria-hidden="true"><span id="meter-lakken"></span><span id="meter-niet"></span></div>
             <div class="bulk"><button id="next-open" class="secondary" type="button">Volgende open voorstel</button><button id="accept-all" class="quiet" type="button">Alle open voorstellen lakken</button><button id="reject-all" class="quiet" type="button">Alle open voorstellen niet lakken</button></div>
+            <label class="same-text"><input id="same-text" type="checkbox" checked> Beslis open voorstellen met dezelfde tekst in één keer</label>
           </div>
           <form id="search-form" class="search-card">
             <h2 id="own-title">Zelf lakken</h2>
