@@ -49,7 +49,19 @@ const LOCAL_KINDS = KINDS.filter(kind => kind.local).map(kind => kind.id);
 const kind = id => KINDS.find(item => item.id === id);
 const ground = code => GROUNDS.find(item => item.code === code);
 const STATUSES = Object.freeze(['voorstel', 'lakken', 'niet']);
-const SOURCES = Object.freeze(['regels', 'taalmodel', 'zoekterm', 'handmatig', 'eindcontrole']);
+const SOURCES = Object.freeze(['regels', 'taalmodel', 'zoekterm', 'patroon', 'handmatig', 'eindcontrole']);
+// Ready-made searches of the detection service, with the kind of data and the usual ground.
+const PRESETS = Object.freeze([
+  { id: 'bedrag', label: 'Bedragen in euro’s', ground: '5.1.2.f' },
+  { id: 'datum', label: 'Datums', ground: '5.1.2.e' },
+  { id: 'nummer', label: 'Getallen van zes of meer cijfers', ground: '5.1.2.e' },
+].map(Object.freeze));
+// The legal grounds of what is redacted, most used first, for the legend.
+function legend(findings) {
+  const counts = new Map();
+  for (const finding of findings) if (finding.status === 'lakken') counts.set(finding.ground, (counts.get(finding.ground) || 0) + 1);
+  return GROUNDS.filter(item => counts.has(item.code)).map(item => ({ code: item.code, text: `${item.label} (${item.article})`, count: counts.get(item.code) })).sort((a, b) => b.count - a.count);
+}
 
 const fail = code => { throw Object.assign(new Error(code), { code }); };
 
@@ -314,6 +326,6 @@ function isMail(bytes, name = '.eml') {
 
 module.exports = {
   TILE, withTile, PICTURE_NAME, isPicture, OFFICE_NAME, isOffice, MAIL_NAME, isMail,
-  GROUNDS, GROUND_CODES, KINDS, KIND_IDS, LOCAL_KINDS, STATUSES, SOURCES, kind, ground, rect, rects, samePlace, kept, decision,
+  GROUNDS, GROUND_CODES, KINDS, KIND_IDS, LOCAL_KINDS, STATUSES, SOURCES, PRESETS, legend, kind, ground, rect, rects, samePlace, kept, decision,
   modelMessages, parseModelAnswer, inventory, justification, AUDIT_CHECKS, auditChecks, auditLines, auditReport, assessment, usedGrounds, csv,
 };

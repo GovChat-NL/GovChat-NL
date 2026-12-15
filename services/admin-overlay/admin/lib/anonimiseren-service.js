@@ -19,7 +19,7 @@ const PAGE_CHUNK = 6000;
 // Pages per OCR call: small, so progress moves and a call stays well inside the time limit.
 const OCR_BATCH = 2;
 // Codes of the detection service that may be shown to the user as they are.
-const SERVICE_CODES = { UNSUPPORTED_FORMAT: 415, ENCRYPTED_DOCUMENT: 422, UNREADABLE_DOCUMENT: 422, EMPTY_DOCUMENT: 422, TOO_MANY_PAGES: 413, PAGE_TOO_LARGE: 413, UPLOAD_TOO_LARGE: 413, TOO_MANY_MATCHES: 413, CONVERTER_MISSING: 501, CONVERSION_FAILED: 422 };
+const SERVICE_CODES = { UNSUPPORTED_FORMAT: 415, ENCRYPTED_DOCUMENT: 422, UNREADABLE_DOCUMENT: 422, EMPTY_DOCUMENT: 422, TOO_MANY_PAGES: 413, PAGE_TOO_LARGE: 413, UPLOAD_TOO_LARGE: 413, TOO_MANY_MATCHES: 413, INVALID_PATTERN: 400, CONVERTER_MISSING: 501, CONVERSION_FAILED: 422 };
 // Reading order: page, then line (top to bottom), then left to right.
 const readingOrder = (a, b) => a.page - b.page || (Math.abs(a.rects[0][1] - b.rects[0][1]) > 0.006 ? a.rects[0][1] - b.rects[0][1] : a.rects[0][0] - b.rects[0][0]);
 const isPdf = bytes => bytes.subarray(0, 5).toString('latin1') === '%PDF-';
@@ -377,20 +377,35 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
   // "Search and redact": every occurrence of a word or name in the document.
   async function addSearch(user, id, body) {
     const record = ready(user, id);
-    if (!body || typeof body !== 'object' || Object.keys(body).some(key => !['text', 'ground'].includes(key))) error(400, 'INVALID_INPUT', 'Ongeldige velden');
-    const text = typeof body.text === 'string' ? body.text.replace(/\s+/g, ' ').trim() : '';
-    if (text.length < 2 || text.length > 200 || /[\x00-\x1f]/.test(text)) error(400, 'INVALID_INPUT', 'Zoek op 2 tot 200 tekens');
+    if (!body || typeof body !== 'object' || Object.keys(body).some(key => !['text', 'pattern', 'preset', 'ground'].includes(key))) error(400, 'INVALID_INPUT', 'Ongeldige velden');
+    if (['text', 'pattern', 'preset'].filter(key => body[key] !== undefined).length !== 1) error(400, 'INVALID_INPUT', 'Kies één manier van zoeken');
+    let item;
+    if (body.preset !== undefined) {
+      if (!core.PRESETS.some(preset => preset.id === body.preset)) error(400, 'INVALID_PATTERN', 'Onbekende zoekopdracht');
+      item = { preset: body.preset };
+    } else {
+      const value = typeof (body.text ?? body.pattern) === 'string' ? (body.text ?? body.pattern).replace(/\s+/g, ' ').trim() : '';
+      if (body.pattern !== undefined && value.length < 2) error(400, 'INVALID_PATTERN', 'Dit patroon zegt te weinig');
+      if (value.length < 2 || value.length > (body.pattern === undefined ? 200 : 80) || /[\x00-\x1f]/.test(value)) error(400, 'INVALID_INPUT', 'Zoek op 2 tot 200 tekens');
+      // A pattern has at least one sign (# digit, @ letter, * piece of a word) and two fixed places.
+      if (body.pattern !== undefined && (!/[#@*]/.test(value) || (value.match(/[#@\p{L}\p{N}]/gu) || []).length < 2)) error(400, 'INVALID_PATTERN', 'Dit patroon zegt te weinig');
+      item = body.pattern === undefined ? { text: value } : { pattern: value };
+    }
+    // What a pattern finds is a proposal: it fits more than the reviewer may have meant.
+    const proposal = item.text === undefined;
     const code = groundOr(body.ground, '5.1.2.e');
     let matches;
-    try { matches = (await (await call('find', record, { spec: { items: [{ text }], ...readBy(record) } })).json()).matches; } catch (e) { serviceError(e); }
+    try { matches = (await (await call('find', record, { spec: { items: [item], ...readBy(record) } })).json()).matches; } catch (e) { serviceError(e); }
     if (!records.includes(record)) error(404, 'NOT_FOUND', 'Document niet gevonden');
     const added = [], changed = [];
     for (const match of matches) {
       const candidate = { page: match.page, rects: core.rects(match.rects) };
       const existing = record.findings.find(finding => core.samePlace(finding, candidate, true));
-      // An existing proposal at that place becomes a decision to redact.
-      if (existing) { if (existing.status !== 'lakken') { existing.status = 'lakken'; changed.push(existing.id); } continue; }
-      const finding = addFinding(record, { ...candidate, text: String(match.text).slice(0, 600), kind: 'overig', ground: code, source: 'zoekterm', status: 'lakken' });
+      // An existing proposal at that place becomes a decision to redact; a pattern leaves it as it is.
+      if (existing) { if (!proposal && existing.status !== 'lakken') { existing.status = 'lakken'; changed.push(existing.id); } continue; }
+      // A passage that already covers the place needs no second proposal.
+      if (proposal && record.findings.some(other => other.page === candidate.page && core.samePlace(other, candidate))) continue;
+      const finding = addFinding(record, { ...candidate, text: String(match.text).slice(0, 600), kind: 'overig', ground: code, source: proposal ? 'patroon' : 'zoekterm', status: proposal ? 'voorstel' : 'lakken' });
       if (finding) added.push(finding.id);
     }
     if (added.length || changed.length) {
@@ -399,14 +414,17 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     }
     return { document: publicRecord(record), added, changed, matches: matches.length };
   }
+  // One passage, or several at once when the reviewer undoes a search.
   function removeFinding(user, id, findingId) {
     const record = ready(user, id);
-    const finding = record.findings.find(item => item.id === findingId);
-    if (!finding) error(404, 'NOT_FOUND', 'Passage niet gevonden');
+    const ids = Array.isArray(findingId) ? findingId : [findingId];
+    if (!ids.length || ids.length > MAX_FINDINGS || ids.some(item => typeof item !== 'string')) error(400, 'INVALID_INPUT', 'Ongeldige passages');
+    const gone = ids.map(item => record.findings.find(finding => finding.id === item));
+    if (gone.some(finding => !finding)) error(404, 'NOT_FOUND', 'Passage niet gevonden');
     // Proposals of the detection stay visible as "not redacted"; only what
     // the reviewer added can be removed.
-    if (!['handmatig', 'zoekterm'].includes(finding.source)) error(409, 'NOT_REMOVABLE', 'Een voorstel kun je afwijzen, niet verwijderen');
-    record.findings = record.findings.filter(item => item !== finding);
+    if (gone.some(finding => !['handmatig', 'zoekterm', 'patroon'].includes(finding.source))) error(409, 'NOT_REMOVABLE', 'Een voorstel kun je afwijzen, niet verwijderen');
+    record.findings = record.findings.filter(item => !gone.includes(item));
     touch(record);
     return publicRecord(record);
   }
@@ -447,7 +465,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     const allowed = record.findings.filter(finding => finding.status === 'niet').map(finding => ({ page: finding.page, rects: finding.rects }));
     const finalCheck = c.ocrEnabled && c.finalCheckOcrPages > 0 ? { auditOcr: c.ocrLanguages, auditOcrPages: c.finalCheckOcrPages } : {};
     let response;
-    try { response = await call('redact', record, { spec: { mode: c.outputMode, dpi: c.outputDpi, style: c.barStyle, labels: c.showGround, redactions, allowed, ...finalCheck, ...readBy(record) } }); } catch (e) {
+    try { response = await call('redact', record, { spec: { mode: c.outputMode, dpi: c.outputDpi, style: c.barStyle, labels: c.showGround, redactions, allowed, ...(c.legendPage && chosen.length ? { legend: core.legend(chosen) } : {}), ...finalCheck, ...readBy(record) } }); } catch (e) {
       if (e.code === 'VERIFICATION_FAILED' && records.includes(record)) refused(record, e.report, chosen);
       serviceError(e);
     }
@@ -533,7 +551,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     return {
       grounds: core.GROUNDS, kinds: core.KINDS.map(({ id, label, ground }) => ({ id, label, ground })),
       maxUploadBytes: c.maxUploadBytes, maxPages: c.maxPages, formats: ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp', 'eml', 'msg', ...(c.officeEnabled ? ['docx', 'doc', 'odt', 'rtf'] : [])], retentionDays: c.retentionDays, historyLimit: c.historyLimit,
-      modelCheck: c.llmEnabled && Boolean(litellmKey), ocr: c.ocrEnabled, showGround: c.showGround, barStyle: c.barStyle, outputMode: c.outputMode,
+      presets: core.PRESETS, legendPage: c.legendPage, modelCheck: c.llmEnabled && Boolean(litellmKey), ocr: c.ocrEnabled, showGround: c.showGround, barStyle: c.barStyle, outputMode: c.outputMode,
     };
   }
   return {

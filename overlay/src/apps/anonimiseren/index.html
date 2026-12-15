@@ -102,19 +102,22 @@
             <h2 id="findings-title">Beoordelen</h2>
             <p id="progress-text" class="progress-text"></p>
             <div class="meter" aria-hidden="true"><span id="meter-lakken"></span><span id="meter-niet"></span></div>
-            <div class="bulk"><button id="next-open" class="secondary" type="button">Volgende open voorstel</button><button id="accept-all" class="quiet" type="button">Alle open voorstellen lakken</button><button id="reject-all" class="quiet" type="button">Alle open voorstellen niet lakken</button></div>
+            <div class="bulk"><button id="next-open" class="secondary" type="button">Volgende open voorstel</button><button id="accept-all" class="quiet" type="button">Alle open voorstellen lakken</button><button id="reject-all" class="quiet" type="button">Alle open voorstellen niet lakken</button><button id="undo" class="quiet" type="button" disabled title="Sneltoets: Ctrl+Z">Ongedaan maken</button></div>
             <label class="same-text"><input id="same-text" type="checkbox" checked> Beslis open voorstellen met dezelfde tekst in één keer</label>
           </div>
           <form id="search-form" class="search-card">
             <h2 id="own-title">Zelf lakken</h2>
             <p class="hint">Sleep met de muis een vlak over de pagina, of lak een naam of woord overal in dit document.</p>
-            <div class="search-row"><label class="sr-only" for="search-text">Naam of woord om overal te lakken</label><input id="search-text" type="text" maxlength="200" autocomplete="off" placeholder="Naam of woord"><button id="search-run" class="secondary" type="submit">Lak overal</button></div>
+            <div class="search-kind"><label for="search-kind">Zoek op</label><select id="search-kind"><option value="tekst">Naam of woord</option><option value="patroon">Eigen patroon</option></select></div>
+            <div class="search-row"><label class="sr-only" for="search-text">Naam, woord of patroon om in het hele document te zoeken</label><input id="search-text" type="text" maxlength="200" autocomplete="off" placeholder="Naam of woord"><button id="search-run" class="secondary" type="submit">Lak overal</button></div>
+            <p id="search-hint" class="hint" hidden></p>
             <p id="search-result" class="hint" role="status"></p>
             <div class="own-ground"><label for="draw-ground">Weigergrond voor wat je zelf lakt</label><select id="draw-ground" class="ground-select"></select></div>
           </form>
+          <section id="legend" class="legend-card" aria-labelledby="legend-title" hidden><h2 id="legend-title">Legenda</h2><ul id="legend-list"></ul><p id="legend-note" class="hint"></p></section>
           <div class="filter" role="group" aria-label="Toon"><button type="button" data-filter="alle" aria-pressed="true">Alle <span id="count-alle"></span></button><button type="button" data-filter="voorstel" aria-pressed="false">Open <span id="count-voorstel"></span></button><button type="button" data-filter="lakken" aria-pressed="false">Lakken <span id="count-lakken"></span></button><button type="button" data-filter="niet" aria-pressed="false">Niet lakken <span id="count-niet"></span></button></div>
           <div id="findings" class="findings"></div>
-          <p class="hint keys">Sneltoetsen bij een gekozen passage: <kbd>L</kbd> lakken, <kbd>N</kbd> niet lakken, <kbd>↓</kbd> en <kbd>↑</kbd> volgende en vorige.</p>
+          <p class="hint keys">Sneltoetsen bij een gekozen passage: <kbd>L</kbd> lakken, <kbd>N</kbd> niet lakken, <kbd>↓</kbd> en <kbd>↑</kbd> volgende en vorige, <kbd>Ctrl</kbd>+<kbd>Z</kbd> ongedaan maken.</p>
         </aside>
       </div>
     </section>

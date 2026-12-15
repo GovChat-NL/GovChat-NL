@@ -213,6 +213,75 @@ def find_text(page: PageText, needle: str, whole_words: bool = True):
         yield match.start(), match.end()
 
 
+# Ready-made searches for things that are written in many ways.
+_MONTHS = "januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december"
+PRESETS = {
+    "bedrag": re.compile(r"(?:€|EUR)\s?\d{1,3}(?:[.\s]?\d{3})*(?:,\d{2}|,-)?(?!\d)|(?<![\w.,])\d{1,3}(?:\.?\d{3})*(?:,\d{2})?\s?(?:euro|EUR)\b", re.IGNORECASE),
+    "datum": re.compile(rf"(?<![\w-])\d{{1,2}}[-/.]\d{{1,2}}[-/.](?:\d{{4}}|\d{{2}})(?![\w-])|(?<!\w)\d{{1,2}}\s(?:{_MONTHS})\s\d{{4}}(?!\w)", re.IGNORECASE),
+    "nummer": re.compile(r"(?<![\w.,-])\d(?:[ .-]?\d){5,19}(?![\w-])"),
+}
+_PATTERN_SIGNS = {"#": r"\d", "@": r"[^\W\d_]", "*": r"\S{1,40}?"}
+
+
+def pattern_regex(pattern: str):
+    """A search pattern as the reviewer types it: # is a digit, @ a letter and
+    * a piece of a word; everything else stands for itself. "Z-####-######"
+    finds case numbers. Returns None when the pattern says too little."""
+    pattern = " ".join(pattern.split())
+    fixed = sum(1 for char in pattern if char in "#@" or char.isalnum())
+    if not 2 <= len(pattern) <= 80 or fixed < 2 or not any(char in pattern for char in "#@*"):
+        return None
+    parts = [r"\s+" if char == " " else _PATTERN_SIGNS.get(char) or re.escape(char) for char in pattern]
+    edge = lambda char: char.isalnum() or char in "#@*"  # noqa: E731
+    return re.compile((r"(?<!\w)" if edge(pattern[0]) else "") + "".join(parts) + (r"(?!\w)" if edge(pattern[-1]) else ""), re.IGNORECASE)
+
+
+def find_regex(page: PageText, regex):
+    """All places on the page that fit. Yields (start, end)."""
+    for match in regex.finditer(page.text):
+        if match.end() > match.start():
+            yield match.start(), match.end()
+
+
+def legend_page(rows: list[dict], width: float, height: float) -> bytes:
+    """A closing page that explains the codes in the bars: one line per legal
+    ground that was used, with the number of redacted passages."""
+    buffer = io.BytesIO()
+    sheet = canvas.Canvas(buffer, pagesize=(width, height), pageCompression=1)
+    left, top = min(72.0, width * 0.12), height - min(72.0, height * 0.1)
+    sheet.setFont("Helvetica-Bold", 15)
+    sheet.drawString(left, top, "Legenda bij de gelakte passages")
+    sheet.setFont("Helvetica", 10)
+    sheet.drawString(left, top - 20, "In dit document zijn passages onleesbaar gemaakt. De code in een gelakt vlak verwijst naar de grond hieronder.")
+    y = top - 52
+    sheet.setFont("Helvetica-Bold", 10)
+    for x, title in ((left, "Code"), (left + 90, "Grond"), (width - left - 40, "Aantal")):
+        sheet.drawString(x, y, title)
+    sheet.line(left, y - 5, width - left, y - 5)
+    sheet.setFont("Helvetica", 10)
+    room = width - 2 * left - 150
+    for row in rows:
+        words, lines, line = row["text"].split(), [], ""
+        for word in words:
+            if line and sheet.stringWidth(f"{line} {word}", "Helvetica", 10) > room:
+                lines.append(line)
+                line = word
+            else:
+                line = f"{line} {word}".strip()
+        lines.append(line)
+        y -= 20
+        if y - 14 * len(lines) < 60:
+            break
+        sheet.drawString(left, y, row["code"])
+        sheet.drawRightString(width - left, y, str(row["count"]))
+        for number, text in enumerate(lines):
+            sheet.drawString(left + 90, y - 14 * number, text)
+        y -= 14 * (len(lines) - 1)
+    sheet.showPage()
+    sheet.save()
+    return buffer.getvalue()
+
+
 def render_page(page, width_px: int) -> Image.Image:
     width, height = _display_size(page)
     scale = width_px / width
@@ -451,7 +520,7 @@ def _strip(page) -> None:
             stack.extend(item)
 
 
-def redact(data: bytes, redactions: dict[int, list[dict]], *, mode: str, dpi: int, style: str, labels: bool, max_pages: int, reader=None, watch=None) -> tuple[bytes, dict]:
+def redact(data: bytes, redactions: dict[int, list[dict]], *, mode: str, dpi: int, style: str, labels: bool, max_pages: int, reader=None, watch=None, legend=None) -> tuple[bytes, dict]:
     """Build the redacted PDF. `redactions` maps a page index to a list of
     {rects, label}. `watch(text of the page, its redactions)` is called for
     every page with redactions, before anything is removed. Returns the PDF
@@ -491,6 +560,7 @@ def redact(data: bytes, redactions: dict[int, list[dict]], *, mode: str, dpi: in
                 rebuilt[index] = _image_page(image, content, rects, grayscale, hidden, compact=grayscale and plain)
                 page.close()
             total = len(document)
+            last = _display_size(document[total - 1]) if legend else None
         finally:
             document.close()
     writer = PdfWriter()
@@ -501,6 +571,8 @@ def redact(data: bytes, redactions: dict[int, list[dict]], *, mode: str, dpi: in
         page = original.pages[index]
         _strip(page)
         writer.add_page(page)
+    if legend:
+        writer.add_page(PdfReader(io.BytesIO(legend_page(legend, max(last[0], 300.0), max(last[1], 300.0)))).pages[0])
     # A new document: no author, title, history, bookmarks or attachments.
     writer.add_metadata({"/Producer": "GovChat-NL Anonimiseren"})
     output = io.BytesIO()

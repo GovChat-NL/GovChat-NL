@@ -44,6 +44,8 @@ function make(t, { env = {}, analysis = ANALYSIS, model = () => ({ fragmenten: [
     if (endpoint === 'health') return Response.json({ ok: true });
     if (endpoint === 'convert') { const answer = typeof convert === 'function' ? convert() : convert; return answer instanceof Response ? answer : new Response(answer, { headers: { 'content-type': 'application/pdf' } }); }
     if (endpoint === 'analyze') { const answer = typeof analysis === 'function' ? analysis(spec) : analysis; return answer instanceof Response ? answer : Response.json(answer); }
+    if (endpoint === 'find' && spec.items[0].pattern === 'te-##-veel') return Response.json({ code: 'INVALID_PATTERN' }, { status: 400 });
+    if (endpoint === 'find' && (spec.items[0].pattern || spec.items[0].preset)) return Response.json({ matches: [{ item: 0, page: 0, text: 'Z-2026-004512', rects: [[0.5, 0.7, 0.1, 0.012]] }, { item: 0, page: 1, text: 'Z-2025-000001', rects: [[0.5, 0.2, 0.1, 0.012]] }, { item: 0, page: 0, text: 'Sanne Verbeek', rects: [[0.1, 0.1, 0.15, 0.012]] }] });
     if (endpoint === 'find') return Response.json({ matches: spec.items.flatMap((item, index) => /reuma|Verbeek/i.test(item.text) ? [{ item: index, page: item.page ?? 0, text: item.text, rects: [[0.3, 0.6 + index * 0.05, 0.2, 0.012]] }] : []) });
     if (endpoint === 'render') return new Response(PNG, { headers: { 'content-type': 'image/png' } });
     if (endpoint === 'review') return new Response(Buffer.from('%PDF-1.4\ncontrole\n'), { headers: { 'content-type': 'application/pdf' } });
@@ -167,7 +169,9 @@ test('no export while proposals are open; the export carries only decided redact
   // The final check searches the finished file for what was redacted; where the reviewer said "no", it may stay.
   assert.deepEqual(redact.spec, { mode: 'beeld', dpi: 150, style: 'wit', labels: true, redactions: [
     { page: 0, rects: [[0.1, 0.1, 0.15, 0.012]], label: '5.1.2.e', text: 'Sanne Verbeek' }, { page: 0, rects: [[0.1, 0.2, 0.1, 0.012]], label: '5.1.1.e', text: '111222333' },
-  ], allowed: record.findings.slice(2).map(f => ({ page: f.page, rects: f.rects })) });
+  ], allowed: record.findings.slice(2).map(f => ({ page: f.page, rects: f.rects })), legend: [
+    { code: '5.1.1.e', text: 'Identificatienummers, zoals het BSN (art. 5.1 lid 1 onder e Woo)', count: 1 }, { code: '5.1.2.e', text: 'Eerbiediging van de persoonlijke levenssfeer (art. 5.1 lid 2 onder e Woo)', count: 1 },
+  ] });
   assert.ok(service.getDocument('alice', record.id).exportedAt > 0);
   assert.match(service.inventory('alice').csv, /1;Besluit: concept-1;2;Deels openbaar;art\. 5\.1 lid 1 onder e Woo, art\. 5\.1 lid 2 onder e Woo;2/);
   assert.match(service.justification('alice', record.id).csv, /BSN;1/);
@@ -503,4 +507,45 @@ test('the final check: a refusal without a place to decide about is an error for
   const line = service.getDocument('alice', record.id).audit.lines[3];
   assert.equal(line.ok, false);
   assert.equal(line.detail, 'Het bestand bevat nog: opmerkingen of aantekeningen, documenteigenschappen, een eerdere versie van het bestand.');
+});
+
+test('a pattern or a ready-made search gives proposals, not decisions, and can be taken back in one go', async t => {
+  const { service, add, calls } = make(t);
+  const record = await add();
+  const result = await service.addSearch('alice', record.id, { pattern: ' Z-####-###### ', ground: '5.1.2.i' });
+  assert.deepEqual(calls.filter(call => call.to === 'find').at(-1).spec.items, [{ pattern: 'Z-####-######' }]);
+  // The place that was already a proposal is left alone: no second proposal and no decision.
+  assert.equal(result.matches, 3); assert.equal(result.added.length, 2); assert.deepEqual(result.changed, []);
+  const added = result.document.findings.filter(f => f.source === 'patroon');
+  assert.deepEqual(added.map(f => [f.page, f.text, f.status, f.ground, f.kind]), [[0, 'Z-2026-004512', 'voorstel', '5.1.2.i', 'overig'], [1, 'Z-2025-000001', 'voorstel', '5.1.2.i', 'overig']]);
+  assert.equal(result.document.findings.find(f => f.text === 'Sanne Verbeek').status, 'voorstel');
+  await service.addSearch('alice', record.id, { preset: 'bedrag' });
+  assert.deepEqual(calls.filter(call => call.to === 'find').at(-1).spec.items, [{ preset: 'bedrag' }]);
+  for (const body of [{ pattern: '*' }, { pattern: 'Jansen' }, { pattern: '#' }, { preset: 'alles' }]) await assert.rejects(service.addSearch('alice', record.id, body), { status: 400, code: 'INVALID_PATTERN' }, JSON.stringify(body));
+  for (const body of [{ text: 'Verbeek', pattern: 'Z-##' }, { ground: '5.1.2.e' }, { pattern: 'x'.repeat(81) + '#' }]) await assert.rejects(service.addSearch('alice', record.id, body), { status: 400, code: 'INVALID_INPUT' }, JSON.stringify(body));
+  await assert.rejects(service.addSearch('alice', record.id, { pattern: 'te-##-veel' }), { status: 400, code: 'INVALID_PATTERN' });
+  // Undo: everything the search added goes in one call; a proposal of the detection cannot go that way.
+  const after = service.removeFinding('alice', record.id, result.added);
+  assert.ok(!after.findings.some(f => f.source === 'patroon'));
+  assert.throws(() => service.removeFinding('alice', record.id, [record.findings[0].id]), { code: 'NOT_REMOVABLE' });
+  assert.throws(() => service.removeFinding('alice', record.id, []), { code: 'INVALID_INPUT' });
+  assert.throws(() => service.removeFinding('alice', record.id, ['zzz']), { code: 'NOT_FOUND' });
+  assert.throws(() => service.removeFinding('bob', record.id, result.added), { status: 404 });
+});
+
+test('the legend: grounds in use, most used first; off by setting and absent when nothing is redacted', async t => {
+  const { service, add, calls } = make(t, { env: { ANONIMISEREN_LEGEND_PAGE: 'false' } });
+  const record = await add();
+  service.decide('alice', record.id, record.findings.map(f => ({ id: f.id, status: 'lakken' })));
+  await service.exportPdf('alice', record.id);
+  assert.ok(!('legend' in calls.find(call => call.to === 'redact').spec));
+  assert.equal(service.publicConfig().legendPage, false);
+  const other = make(t);
+  const empty = await other.add();
+  other.service.decide('alice', empty.id, empty.findings.map(f => ({ id: f.id, status: 'niet' })));
+  await other.service.exportPdf('alice', empty.id);
+  assert.ok(!('legend' in other.calls.find(call => call.to === 'redact').spec));
+  assert.deepEqual(other.service.publicConfig().presets.map(preset => preset.id), ['bedrag', 'datum', 'nummer']);
+  const core = require('../../services/admin-overlay/admin/lib/anonimiseren-core');
+  assert.deepEqual(core.legend([{ status: 'lakken', ground: '5.2.1' }, { status: 'lakken', ground: '5.1.2.e' }, { status: 'lakken', ground: '5.1.2.e' }, { status: 'niet', ground: '5.1.1.e' }]).map(row => [row.code, row.count]), [['5.1.2.e', 2], ['5.2.1', 1]]);
 });
