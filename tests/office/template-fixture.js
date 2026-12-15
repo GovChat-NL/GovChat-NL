@@ -76,10 +76,15 @@ const withAttachedTemplate = (buffer) => rewrite(buffer, (files, text, set) => {
   set("word/_rels/settings.xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/attachedTemplate" Target="file:///C:/Users/voorbeeld/Sjablonen/memo.dotx" TargetMode="External"/></Relationships>');
 });
 
+// Text of each paragraph, read from the w:t elements; entities are decoded with &amp; last.
+function paragraphText(xml) {
+  const decode = (value) => value.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&apos;", "'").replaceAll("&amp;", "&");
+  return xml.split("</w:p>").map((paragraph) => [...paragraph.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>/g)].map((match) => decode(match[1])).join("")).join("\n");
+}
+
 function documentText(buffer) {
   const files = unzipSync(buffer);
-  const read = (name) => strFromU8(files[name]).replace(/<w:tab\/>/g, " ").replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, "")
-    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+  const read = (name) => paragraphText(strFromU8(files[name]));
   return { files, body: read("word/document.xml"), xml: strFromU8(files["word/document.xml"]),
     all: Object.keys(files).filter((name) => name.endsWith(".xml")).map(read).join("\n") };
 }

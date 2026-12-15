@@ -119,7 +119,7 @@ test("the HTML view escapes everything the assistant wrote", () => {
   const { previewHtml } = require(fixture.admin + "/lib/office-preview");
   const html = previewHtml({ title: "<script>alert(1)</script>", subtitle: "a & b", dateText: "15 december 2026", template: 'Memo "x"<i>',
     fields: { afdeling: "<img src=x onerror=alert(1)>" }, markdown: "## <b>Kop</b>\n[klik](https://example.org/?a=1&b=\"2)\n\n| <td> |\n|---|\n| <script>x</script> |\n\n```\n</pre><script>\n```" });
-  assert.doesNotMatch(html, /<script|<img|<b>|<i>|onerror=alert\(1\)>|<a\b|href=/);
+  for (const tag of ["<script", "<img", "<b>", "<i>", "<a ", "href="]) assert.equal(html.toLowerCase().includes(tag), false, tag);
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
   assert.match(html, /<h3>&lt;b&gt;Kop&lt;\/b&gt;<\/h3>/);
 });

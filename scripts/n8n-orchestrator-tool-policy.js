@@ -60,12 +60,16 @@ function readManualPolicy(filename = process.env.N8N_MANUAL_POLICY_FILE || "/gov
 }
 
 function readOfficePolicy(filename = process.env.N8N_OFFICE_POLICY_FILE || "/govchat-config/office-config.json") {
+  let descriptor;
   try {
-    const stat = fs.lstatSync(filename);
+    // One descriptor for the size check and the read, so the file cannot change in between.
+    descriptor = fs.openSync(filename, "r");
+    const stat = fs.fstatSync(descriptor);
     if (!stat.isFile() || stat.size > 4096) return null;
-    const policy = JSON.parse(fs.readFileSync(filename, "utf8"));
+    const policy = JSON.parse(fs.readFileSync(descriptor, "utf8"));
     return policy && policy.schemaVersion === 1 ? policy : null;
   } catch { return null; }
+  finally { if (descriptor !== undefined) fs.closeSync(descriptor); }
 }
 // Missing, unreadable or incomplete policy means the tool is not offered.
 function officeToolEnabled(name, policy = readOfficePolicy()) {
