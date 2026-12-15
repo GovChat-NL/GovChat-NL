@@ -6,8 +6,10 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { unzipSync, zipSync, strFromU8, strToU8 } = require("../../services/admin-overlay/admin/node_modules/fflate");
 const documents = require("./template-fixture");
+// The library sits with the admin service locally and on NODE_PATH in the test image.
+const adminRequire = (name) => { try { return require(require.resolve(name, { paths: [documents.admin] })); } catch { return require(name); } };
+const { unzipSync, zipSync, strFromU8, strToU8 } = adminRequire("fflate");
 const presentations = require("./presentation-fixture");
 const workbooks = require("./workbook-fixture");
 const word = require(documents.admin + "/lib/office-word");
