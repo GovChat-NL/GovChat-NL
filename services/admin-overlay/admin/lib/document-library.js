@@ -146,7 +146,46 @@ function createClient(config, { timeoutMs = 30000, maxResponseBytes = 1024 * 102
       req.end(bytes);
     });
   }
-  return { request };
+  // Original bytes of one published version, for the reader in the chat. The
+  // backend only serves these to the management credential, which stays here.
+  function download(path, { signal } = {}) {
+    if (!config.adminConfigured) return Promise.reject(new LibraryError(503, "CONFIG_UNAVAILABLE"));
+    const url = new URL(path, config.url);
+    return new Promise((resolve, reject) => {
+      let timer, req, finished = false;
+      const fail = error => { if (finished) return; finished = true; clearTimeout(timer); req?.destroy(); reject(error); };
+      req = (url.protocol === "https:" ? https : http).request(url, { method: "GET", agent: false, signal, headers: { Authorization: `Bearer ${config.adminToken}` } }, res => {
+        if (res.statusCode >= 300 && res.statusCode < 400) { fail(new LibraryError(502, "UPSTREAM_UNAVAILABLE")); res.destroy(); return; }
+        const ok = res.statusCode >= 200 && res.statusCode < 300;
+        const cap = ok ? config.maxBytes : 65536;
+        let size = 0; const chunks = [];
+        res.on("data", chunk => { size += chunk.length; if (size > cap) { fail(new LibraryError(502, "UPSTREAM_UNAVAILABLE")); res.destroy(); } else chunks.push(chunk); });
+        res.on("error", () => fail(new LibraryError(502, "UPSTREAM_UNAVAILABLE")));
+        res.on("aborted", () => fail(new LibraryError(502, "UPSTREAM_UNAVAILABLE")));
+        res.on("end", () => {
+          if (finished) return;
+          const buffer = Buffer.concat(chunks);
+          if (!ok) {
+            let code = "BACKEND_REJECTED";
+            try { const data = JSON.parse(buffer.toString("utf8")); if (BACKEND_ERRORS.has(data?.error)) code = data.error; } catch { /* fixed code */ }
+            return fail(new LibraryError([404, 409, 503].includes(res.statusCode) ? res.statusCode : 502, code));
+          }
+          if (!buffer.length) return fail(new LibraryError(502, "UPSTREAM_UNAVAILABLE"));
+          finished = true; clearTimeout(timer); resolve({ buffer, disposition: res.headers["content-disposition"] || "" });
+        });
+      });
+      timer = setTimeout(() => { fail(new LibraryError(504, "UPSTREAM_TIMEOUT")); req.destroy(); }, timeoutMs);
+      req.on("error", () => fail(new LibraryError(502, "UPSTREAM_UNAVAILABLE")));
+      req.end();
+    });
+  }
+  return { request, download };
+}
+// Backend path of one document. The identifier is validated and percent-encoded
+// here, so nothing a caller passes can reach another path or host.
+function documentPath(id, suffix = "") {
+  if (!["", "/retry", "/content"].includes(suffix)) invalid();
+  return `/v1/documents/${encodeURIComponent(identifier(id))}${suffix}`;
 }
 function target(path, values = {}) { const qs = new URLSearchParams(values).toString(); const result = path + (qs ? "?" + qs : ""); if (result.length > 4096) invalid(); return result; }
 function ingestionResult(value) {
@@ -159,4 +198,4 @@ function ingestionResult(value) {
   return { status: value.status, document_id: value.document_id, version_id: value.version_id, attempt: value.attempt, attempt_id: value.attempt_id, duration_ms: value.duration_ms,
     error_code: errors.includes(value.error_code) ? value.error_code : null };
 }
-module.exports = { LibraryError, configuration, createClient, identifier, filename, parseBody, query, pagination, previewQuery, toolBody, metadata, target, FORMATS, ingestionResult, fullReadResult };
+module.exports = { LibraryError, configuration, createClient, documentPath, identifier, filename, parseBody, query, pagination, previewQuery, toolBody, metadata, target, FORMATS, ingestionResult, fullReadResult };

@@ -8,6 +8,7 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
 import "./launcher.js?v=20261209-header-controls";
 import { deliverTranscriptHandoff } from "./shared/transcript-handoff.js?v=20261210-1";
 import { initializeFilePreview } from "./shared/file-preview.js?v=20261215-1";
+import { initializeSourceLinks } from "./shared/source-links.js?v=20261215-1";
 
 // Files made by the assistant open in a preview panel; independent of the launcher and its state.
 initializeFilePreview();
@@ -16,6 +17,8 @@ initializeFilePreview();
   "use strict";
   if (window.__govchatOverlayInitialized) return;
   window.__govchatOverlayInitialized = true;
+  // Clickable kennisbank sources work in every mode, also without the app launcher.
+  initializeSourceLinks();
   const launcherOnly = new URL(import.meta.url).searchParams.get("minimal") === "1";
   // Dedicated pages next to LibreChat that host the launcher themselves.
   const launcherMount = new URL(import.meta.url).searchParams.get("mount");

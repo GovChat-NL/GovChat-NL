@@ -30,6 +30,7 @@ const { createVertalerSettings } = require("./lib/vertaler-settings");
 const { createVertalerService } = require("./lib/vertaler-service");
 const { registerVertalerRoutes, registerVertalerAdminRoutes } = require("./lib/vertaler-routes");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
+const { createSourceLinkStore, createSourceOriginalStore } = require("./lib/document-library-links");
 const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require("./lib/document-library-routes");
 const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
 
@@ -307,6 +308,8 @@ registerDocumentLibraryRoutes(app, {
   requireUser: requireLibreChatUser,
   token: String(process.env.API_PROXY_TOKEN || CRAWLER_INTERNAL_TOKEN).trim(),
   publicBaseUrl: PUBLIC_BASE_URL,
+  sourceLinks: createSourceLinkStore({ dataDir: DATA_DIR }),
+  sourceOriginals: createSourceOriginalStore({ dataDir: DATA_DIR }),
   getPolicy: () => readOrchestratorConfig().features.document_library,
   setPolicy: enabled => {
     const next = validateOrchestratorConfig({ features: { document_library: enabled } });
