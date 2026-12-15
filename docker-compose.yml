@@ -1173,6 +1173,9 @@ services:
       - GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE=/app/configured-orchestrator.json
       - GOVCHAT_MINIMAL_UI=${GOVCHAT_MINIMAL_UI:-false}
       - LIBRECHAT_INTERNAL_URL=http://librechat:3080
+      # Statuspagina van het beheerpaneel: dezelfde adressen als n8n en de ingest gebruiken.
+      - N8N_DOCUMENT_TIKA_URL=${N8N_DOCUMENT_TIKA_URL:-http://tika:9998/tika}
+      - OBV_QDRANT_URL=http://qdrant:6333
       - VERSIMPELAAR_ENABLED=${VERSIMPELAAR_ENABLED:-true}
       - VERSIMPELAAR_DEFAULT_PRESERVED_WORDS=${VERSIMPELAAR_DEFAULT_PRESERVED_WORDS:-}
       - VERSIMPELAAR_WEBHOOK_URL=${VERSIMPELAAR_WEBHOOK_URL:-http://n8n:5678/webhook/versimpelaar}
