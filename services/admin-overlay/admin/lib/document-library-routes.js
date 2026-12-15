@@ -1,6 +1,7 @@
 "use strict";
 const express = require("express");
 const cookieParser = require("cookie-parser");
+const rateLimit = require("express-rate-limit");
 const crypto = require("node:crypto");
 const path = require("node:path");
 const { safeTokenEqual } = require("./utility-tools");
@@ -28,6 +29,8 @@ function registerDocumentLibraryRoutes(app, { isAuthenticated, getSession, requi
   // This internal injection is for deterministic tests, not another operator knob.
   if (!Number.isSafeInteger(maxInflightBytes) || maxInflightBytes < 1) throw new Error("Invalid body admission limit");
   let inflightBytes = 0;
+  // Behind the proxy all requests can share one address: the limit is then per route, not per user.
+  const assetLimit = rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: "draft-7", legacyHeaders: false, validate: { xForwardedForHeader: false } });
   const headers = (req, res, next) => { res.set("Cache-Control", "private, no-store"); res.set("Vary", "Authorization, Cookie"); res.set("X-Content-Type-Options", "nosniff"); next(); };
   const error = (res, e) => res.status(e instanceof LibraryError ? e.status : 503).json({ ok: false, error: { code: e instanceof LibraryError ? e.code : "SERVICE_UNAVAILABLE", message: "Verzoek niet uitgevoerd. Controleer de actuele documentstatus en probeer zo nodig opnieuw.", ...(e instanceof LibraryError && e.code === "FULL_DOCUMENT_TOO_LARGE" ? e.details : {}) } });
   const wrap = handler => (req, res, next) => Promise.resolve().then(() => handler(req, res, next)).catch(e => error(res, e));
@@ -180,6 +183,6 @@ function registerDocumentLibraryRoutes(app, { isAuthenticated, getSession, requi
   retrieval.use((req, res) => error(res, new LibraryError(404, "NOT_FOUND")));
   retrieval.use((err, req, res, next) => error(res, new LibraryError(err.status === 413 ? 413 : 400, err.status === 413 ? "INPUT_TOO_LARGE" : "INVALID_BODY")));
   app.use("/api/document-library", retrieval);
-  for (const asset of ["document-library.js", "document-library.css"]) app.get(`/document-library-assets/${asset}`, headers, cookieParser(), admin, (req, res) => res.sendFile(path.resolve(__dirname, "../views", asset)));
+  for (const asset of ["document-library.js", "document-library.css"]) app.get(`/document-library-assets/${asset}`, assetLimit, headers, cookieParser(), admin, (req, res) => res.sendFile(path.resolve(__dirname, "../views", asset)));
 }
 module.exports = { registerDocumentLibraryRoutes, sameOrigin, protectLegacyLibraryChange };

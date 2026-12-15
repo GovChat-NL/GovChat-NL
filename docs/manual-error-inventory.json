@@ -7289,10 +7289,10 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/beleidskompas/panels/chat.js",
-      "sha256": "1313eeddd755de749fc860e741876056633ed4a4a7e3db9d1a458386114fdd40",
+      "sha256": "e17e9f61fc871e4ac47ca62463c36b36400e7b37c1c749a132c9498c3ffec5d1",
       "entries": [
         {
-          "code": "<span class=\"gc-bk-feedback-label\" data-govchat-manual-error=\"feedback\" data-govchat-error-message=\"${escapeHTML(message.feedbackError)}\">Versturen mislukt (${escapeHTML(message.feedbackError)}), probeer opnieuw.<span data-govchat-manual-error-actions></span></span>",
+          "code": "<span class=\"gc-bk-feedback-label\" data-govchat-manual-error=\"feedback\" data-govchat-error-message=\"${escapeAttr(message.feedbackError)}\">Versturen mislukt (${escapeHTML(message.feedbackError)}), probeer opnieuw.<span data-govchat-manual-error-actions></span></span>",
           "message": "",
           "line": 53,
           "article": "err-unknown_provider_error",
@@ -7300,7 +7300,7 @@
           "relevance": "Fallback zonder diagnose."
         },
         {
-          "code": "data-govchat-manual-error=\"app\" data-govchat-error-message=\"${escapeHTML(m.manualError)}\"",
+          "code": "data-govchat-manual-error=\"app\" data-govchat-error-message=\"${escapeAttr(m.manualError)}\"",
           "message": "",
           "line": 98,
           "article": "err-unknown_provider_error",
@@ -8644,12 +8644,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/document-library-routes.js",
-      "sha256": "ee72204c8b975d6daa39fd5c3e3985ee3b0cd50860ab925553a50033a90f354d",
+      "sha256": "06b2f1641f9488a138add972d6bd8afbd573287b3ac45632fdda49e1c54f9a16",
       "entries": [
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 17,
+          "line": 18,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8659,7 +8659,7 @@
         {
           "code": "CROSS_ORIGIN",
           "message": "",
-          "line": 18,
+          "line": 19,
           "article": "err-cross_origin",
           "disposition": "error",
           "reviewReason": "Expliciet gereviewde bibliotheekroute of veilige backend-allowlist; allowlist alleen bewijst geen actieve bereikbaarheid.",
@@ -8669,7 +8669,7 @@
         {
           "code": "CSRF_REJECTED",
           "message": "",
-          "line": 19,
+          "line": 20,
           "article": "err-csrf_rejected",
           "disposition": "error",
           "reviewReason": "Expliciet gereviewde bibliotheekroute of veilige backend-allowlist; allowlist alleen bewijst geen actieve bereikbaarheid.",
@@ -8679,7 +8679,7 @@
         {
           "code": "JSON_REQUIRED",
           "message": "",
-          "line": 20,
+          "line": 21,
           "article": "err-json_required",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8689,7 +8689,7 @@
         {
           "code": "ENCODING_REJECTED",
           "message": "",
-          "line": 21,
+          "line": 22,
           "article": "err-encoding_rejected",
           "disposition": "error",
           "reviewReason": "Expliciet gereviewde bibliotheekroute of veilige backend-allowlist; allowlist alleen bewijst geen actieve bereikbaarheid.",
@@ -8699,7 +8699,7 @@
         {
           "code": "LENGTH_REQUIRED",
           "message": "",
-          "line": 23,
+          "line": 24,
           "article": "err-length_required",
           "disposition": "error",
           "reviewReason": "Expliciet gereviewde bibliotheekroute of veilige backend-allowlist; allowlist alleen bewijst geen actieve bereikbaarheid.",
@@ -8709,7 +8709,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 24,
+          "line": 25,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8719,7 +8719,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 35,
+          "line": 38,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8729,7 +8729,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 36,
+          "line": 39,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8739,7 +8739,7 @@
         {
           "code": "CROSS_ORIGIN",
           "message": "",
-          "line": 39,
+          "line": 42,
           "article": "err-cross_origin",
           "disposition": "error",
           "reviewReason": "Expliciet gereviewde bibliotheekroute of veilige backend-allowlist; allowlist alleen bewijst geen actieve bereikbaarheid.",
@@ -8749,30 +8749,10 @@
         {
           "code": "CSRF_REJECTED",
           "message": "",
-          "line": 40,
+          "line": 43,
           "article": "err-csrf_rejected",
           "disposition": "error",
           "reviewReason": "Expliciet gereviewde bibliotheekroute of veilige backend-allowlist; allowlist alleen bewijst geen actieve bereikbaarheid.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
-        {
-          "code": "CONFIG_UNAVAILABLE",
-          "message": "",
-          "line": 43,
-          "article": "err-config_unavailable",
-          "disposition": "error",
-          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
-        {
-          "code": "CONFIG_UNAVAILABLE",
-          "message": "",
-          "line": 45,
-          "article": "err-config_unavailable",
-          "disposition": "error",
-          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
           "reachableAt": [],
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
@@ -8787,9 +8767,29 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
         {
+          "code": "CONFIG_UNAVAILABLE",
+          "message": "",
+          "line": 48,
+          "article": "err-config_unavailable",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "CONFIG_UNAVAILABLE",
+          "message": "",
+          "line": 49,
+          "article": "err-config_unavailable",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 47,
+          "line": 50,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8799,7 +8799,7 @@
         {
           "code": "ENCODING_REJECTED",
           "message": "",
-          "line": 51,
+          "line": 54,
           "article": "err-encoding_rejected",
           "disposition": "error",
           "reviewReason": "Expliciet gereviewde bibliotheekroute of veilige backend-allowlist; allowlist alleen bewijst geen actieve bereikbaarheid.",
@@ -8809,7 +8809,7 @@
         {
           "code": "LENGTH_REQUIRED",
           "message": "",
-          "line": 53,
+          "line": 56,
           "article": "err-length_required",
           "disposition": "error",
           "reviewReason": "Expliciet gereviewde bibliotheekroute of veilige backend-allowlist; allowlist alleen bewijst geen actieve bereikbaarheid.",
@@ -8819,7 +8819,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 54,
+          "line": 57,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8829,7 +8829,7 @@
         {
           "code": "BODY_CAPACITY_EXCEEDED",
           "message": "",
-          "line": 56,
+          "line": 59,
           "article": "err-body_capacity_exceeded",
           "disposition": "error",
           "reviewReason": "Expliciet gereviewde bibliotheekroute of veilige backend-allowlist; allowlist alleen bewijst geen actieve bereikbaarheid.",
@@ -8839,7 +8839,7 @@
         {
           "code": "JSON_REQUIRED",
           "message": "",
-          "line": 74,
+          "line": 77,
           "article": "err-json_required",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8849,7 +8849,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 97,
+          "line": 100,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8859,7 +8859,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 104,
+          "line": 107,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8869,7 +8869,7 @@
         {
           "code": "RAW_UPLOAD_REQUIRED",
           "message": "",
-          "line": 115,
+          "line": 118,
           "article": "err-raw_upload_required",
           "disposition": "error",
           "reviewReason": "Expliciet gereviewde bibliotheekroute of veilige backend-allowlist; allowlist alleen bewijst geen actieve bereikbaarheid.",
@@ -8879,7 +8879,7 @@
         {
           "code": "EMPTY_UPLOAD",
           "message": "",
-          "line": 118,
+          "line": 121,
           "article": "err-empty_upload",
           "disposition": "error",
           "reviewReason": "Expliciet gereviewde bibliotheekroute of veilige backend-allowlist; allowlist alleen bewijst geen actieve bereikbaarheid.",
@@ -8889,7 +8889,7 @@
         {
           "code": "DELETE_CONFIRMATION_REQUIRED",
           "message": "",
-          "line": 127,
+          "line": 130,
           "article": "err-delete_confirmation_required",
           "disposition": "error",
           "reviewReason": "Expliciet gereviewde bibliotheekroute of veilige backend-allowlist; allowlist alleen bewijst geen actieve bereikbaarheid.",
@@ -8899,7 +8899,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 131,
+          "line": 134,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -8909,7 +8909,7 @@
         {
           "code": "AUTH_NOT_CONFIGURED",
           "message": "",
-          "line": 140,
+          "line": 143,
           "article": "err-auth_not_configured",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8919,7 +8919,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 142,
+          "line": 145,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8929,7 +8929,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 144,
+          "line": 147,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8939,7 +8939,7 @@
         {
           "code": "AUTH_NOT_CONFIGURED",
           "message": "",
-          "line": 148,
+          "line": 151,
           "article": "err-auth_not_configured",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8949,7 +8949,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 150,
+          "line": 153,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8959,7 +8959,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 152,
+          "line": 155,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8969,7 +8969,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 158,
+          "line": 161,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8979,7 +8979,7 @@
         {
           "code": "AUTH_NOT_CONFIGURED",
           "message": "",
-          "line": 162,
+          "line": 165,
           "article": "err-auth_not_configured",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8989,7 +8989,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 164,
+          "line": 167,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8999,7 +8999,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 176,
+          "line": 179,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -9009,7 +9009,7 @@
         {
           "code": "CROSS_ORIGIN",
           "message": "",
-          "line": 177,
+          "line": 180,
           "article": "err-cross_origin",
           "disposition": "error",
           "reviewReason": "Expliciet gereviewde bibliotheekroute of veilige backend-allowlist; allowlist alleen bewijst geen actieve bereikbaarheid.",
@@ -9019,7 +9019,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 180,
+          "line": 183,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -9029,7 +9029,7 @@
         {
           "code": "Invalid body admission limit",
           "message": "Invalid body admission limit",
-          "line": 29,
+          "line": 30,
           "article": "err-invalid-body-admission-limit",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -9039,7 +9039,7 @@
         {
           "code": "SERVICE_UNAVAILABLE",
           "message": "",
-          "line": 32,
+          "line": 35,
           "article": "err-service_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -9049,7 +9049,7 @@
         {
           "code": "FULL_DOCUMENT_TOO_LARGE",
           "message": "",
-          "line": 32,
+          "line": 35,
           "article": "err-full_document_too_large",
           "disposition": "error",
           "reviewReason": "Expliciet gereviewde bibliotheekroute of veilige backend-allowlist; allowlist alleen bewijst geen actieve bereikbaarheid.",
@@ -9059,7 +9059,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 131,
+          "line": 134,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -9069,7 +9069,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 132,
+          "line": 135,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9079,7 +9079,7 @@
         {
           "code": "INVALID_BODY",
           "message": "",
-          "line": 132,
+          "line": 135,
           "article": "err-invalid_body",
           "disposition": "error",
           "reviewReason": "Expliciet gereviewde bibliotheekroute of veilige backend-allowlist; allowlist alleen bewijst geen actieve bereikbaarheid.",
@@ -9089,7 +9089,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 180,
+          "line": 183,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -9099,7 +9099,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 181,
+          "line": 184,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9109,7 +9109,7 @@
         {
           "code": "INVALID_BODY",
           "message": "",
-          "line": 181,
+          "line": 184,
           "article": "err-invalid_body",
           "disposition": "error",
           "reviewReason": "Expliciet gereviewde bibliotheekroute of veilige backend-allowlist; allowlist alleen bewijst geen actieve bereikbaarheid.",
@@ -9121,7 +9121,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/document-library.js",
-      "sha256": "10f107fdef822c63235030bed707e9371f77c992ad084e50e6c560d3fd209160",
+      "sha256": "5dc686dedb593b0b2cdf9dcf83f449d68ae368ffdee0e1462402dc5896ccc47b",
       "entries": [
         {
           "code": "stale_version",
@@ -10250,12 +10250,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/orchestrator-name-routes.js",
-      "sha256": "2365459db5b9488f6c3ad6b2ffbbca1ddaac964c2ab951e630f645f4476d4fb9",
+      "sha256": "4d1fa7f404207262f3c921a987af88bc91ce3f37f1272f7cfdb680dabf9d3e50",
       "entries": [
         {
           "code": "POST",
           "message": "",
-          "line": 24,
+          "line": 28,
           "article": "err-post",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -10265,7 +10265,7 @@
         {
           "code": ") return res.status(400).json({ error: ",
           "message": ") return res.status(400).json({ error: ",
-          "line": 35,
+          "line": 39,
           "article": "err---return-res-status-400--json---error--",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -11909,7 +11909,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "0ecfe34d7f041ed7a367f27d2d496197a00dd17d1e721006df19b35d75e91f4d",
+      "sha256": "9fd2a508fa5d843299f8fd57df020387d9bc14ce14a43280ffb4850b2828265f",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
@@ -12004,7 +12004,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2256,
+          "line": 2264,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -12014,7 +12014,7 @@
         {
           "code": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
           "message": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
-          "line": 2749,
+          "line": 2757,
           "article": "err--p-class--error--onjuist-wachtwoord--probeer-het-opnieuw---p-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -12024,7 +12024,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 3435,
+          "line": 3443,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",

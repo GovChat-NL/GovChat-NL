@@ -69,7 +69,7 @@ function toolBody(value) {
     identifier(value.document_id); identifier(value.version_id);
     if (value.offset !== undefined) integer(value.offset, 0, 2000);
     if (value.limit !== undefined) integer(value.limit, 1, 10);
-    if (value.passage_id !== undefined && (typeof value.passage_id !== "string" || !new RegExp(`^${value.version_id}:(0|[1-9][0-9]{0,3})$`).test(value.passage_id) || Number(value.passage_id.split(":")[1]) > 2000)) invalid();
+    if (value.passage_id !== undefined && (typeof value.passage_id !== "string" || !value.passage_id.startsWith(`${value.version_id}:`) || !/^(0|[1-9][0-9]{0,3})$/.test(value.passage_id.slice(value.version_id.length + 1)) || Number(value.passage_id.split(":")[1]) > 2000)) invalid();
   } else {
     if (value.query !== undefined || value.action === "search") text(value.query, value.action === "search" ? 1 : 0, 1000);
     if (value.action === "search" && !value.query.trim()) invalid();

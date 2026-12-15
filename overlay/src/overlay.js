@@ -25,6 +25,24 @@ import { deliverTranscriptHandoff } from "./shared/transcript-handoff.js?v=20261
     requestedScreenStorageKey: "gc_requested_screen",
   };
 
+  // Random part of a transcript session id. Taken from the browser's
+  // cryptographic generator so that ids cannot be predicted.
+  function randomSuffix() {
+    const bytes = new Uint8Array(6);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => (b % 36).toString(36)).join("");
+  }
+
+  // Only web addresses may be opened from the apps configuration; a
+  // javascript: or data: address is ignored.
+  function webUrl(url) {
+    try {
+      return ["http:", "https:"].includes(new URL(url || "", window.location.href).protocol) ? url || "" : "";
+    } catch {
+      return "";
+    }
+  }
+
   let appsData = null;
   let overlayActive = false;
   // App id that the URL asked for, until the overlay is active and can
@@ -399,7 +417,9 @@ import { deliverTranscriptHandoff } from "./shared/transcript-handoff.js?v=20261
   // asked for it (a deep link) rather than by a click.
   function openApp(app, { fromUrl = false } = {}) {
     const target = app.target || "blank";
-    const url = app.url || "";
+    const url = webUrl(app.url);
+    // Nothing to open: without this an empty address would reload the page.
+    if (!url && ["navigate", "iframe", "blank"].includes(target)) return;
 
     if (target === "versimpelaar") {
       if (fromUrl) window.location.replace("/versimpelaar/");
@@ -950,7 +970,7 @@ import { deliverTranscriptHandoff } from "./shared/transcript-handoff.js?v=20261
     let chunkTimer = null;
     let running = false;
     let selectedLanguage = defaultLanguage;
-    let sessionId = `tr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    let sessionId = `tr-${Date.now()}-${randomSuffix()}`;
     let chunkIndex = 0;
     let startedAt = 0;
     let timerInterval = null;
@@ -1260,7 +1280,7 @@ import { deliverTranscriptHandoff } from "./shared/transcript-handoff.js?v=20261
       const text = currentRecordingText();
 
       const now = Date.now();
-      const sessionIdForSave = activeHistorySessionId || `trs-${now}-${Math.random().toString(36).slice(2, 8)}`;
+      const sessionIdForSave = activeHistorySessionId || `trs-${now}-${randomSuffix()}`;
       const entry = {
         id: sessionIdForSave,
         title: activeSessionPlaceholder,
@@ -1942,8 +1962,8 @@ import { deliverTranscriptHandoff } from "./shared/transcript-handoff.js?v=20261
 
         running = true;
         startedAt = Date.now();
-        sessionId = `tr-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-        activeHistorySessionId = `trs-${startedAt}-${Math.random().toString(36).slice(2, 8)}`;
+        sessionId = `tr-${Date.now()}-${randomSuffix()}`;
+        activeHistorySessionId = `trs-${startedAt}-${randomSuffix()}`;
         chunkIndex = 0;
         recordingStartSegmentIndex = segments.length;
         recordingSource = mode;
