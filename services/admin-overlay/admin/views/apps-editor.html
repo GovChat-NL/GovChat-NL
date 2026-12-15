@@ -180,6 +180,16 @@
         <p id="landing-saved-prompts-help" style="font-size:0.75rem; color:#475569; margin:0.25rem 0 0;">Hooguit zes prompts uit de promptbibliotheek van de gebruiker: eerst de eigen prompts, dan de prompts die met iedereen zijn gedeeld. Een klik zet de prompt in het vraagveld. Werkt alleen als het vraagveld aan staat.</p>
       </div>
     </fieldset>
+    <fieldset class="landing-ask">
+      <legend>Onderwerpen volgen</legend>
+      <label class="landing-check"><input type="checkbox" id="landing-topics" aria-describedby="landing-topics-help" onchange="landingState().topics = this.checked"> Blok "Onderwerpen die je volgt" tonen</label>
+      <p id="landing-topics-help" style="font-size:0.75rem; color:#475569; margin:0.25rem 0 0;">De gebruiker houdt zelf een lijst bij van hooguit acht onderwerpen. Een klik op een onderwerp opent een nieuwe chat met de vraag hieronder. De lijst staat alleen in de browser van de gebruiker, niet op de server. Werkt alleen als je de chat aanbiedt.</p>
+      <div class="form-group" style="margin:0.75rem 0 0;">
+        <label for="landing-topics-prompt">Vraag aan de chat</label>
+        <input type="text" id="landing-topics-prompt" maxlength="300" aria-describedby="landing-topics-prompt-help" placeholder="Wat is er de afgelopen weken nieuw over {onderwerp}? Zoek in het nieuws en in de raadsstukken en noem je bronnen." oninput="landingState().topicsPrompt = this.value">
+        <p id="landing-topics-prompt-help" style="font-size:0.75rem; color:#475569; margin:0.25rem 0 0;">Zet <code>{onderwerp}</code> op de plek waar het onderwerp moet komen. Zonder <code>{onderwerp}</code>, of leeg, geldt de standaardvraag.</p>
+      </div>
+    </fieldset>
     <div class="form-group">
       <label class="landing-check"><input type="checkbox" id="landing-documents" aria-describedby="landing-documents-help" onchange="landingState().documents = this.checked"> Blok "Begin met een document" tonen</label>
       <p id="landing-documents-help" style="font-size:0.75rem; color:#475569; margin:0.25rem 0 0;">De gebruiker kiest of sleept een bestand (PDF, Word, TXT of RTF) en kiest daarna wat hij ermee wil: er een vraag over stellen in de chat, het versimpelen of het vertalen. Alleen de apps die je aanbiedt verschijnen als keuze; zonder Versimpelaar of Vertaler blijft het blok weg.</p>
@@ -338,6 +348,8 @@ function renderLanding() {
   document.getElementById("landing-recent").checked = landing.recent !== false;
   document.getElementById("landing-saved-prompts").checked = landing.savedPrompts === true;
   document.getElementById("landing-documents").checked = landing.documents === true;
+  document.getElementById("landing-topics").checked = landing.topics === true;
+  document.getElementById("landing-topics-prompt").value = landing.topicsPrompt || "";
   const suggestions = document.getElementById("landing-suggestions");
   // Keep what is being typed: this also runs when a tile is ticked or moved.
   if (document.activeElement !== suggestions) suggestions.value = (Array.isArray(landing.suggestions) ? landing.suggestions : []).join("\n");
@@ -387,6 +399,8 @@ function readLanding() {
   landing.recent = document.getElementById("landing-recent").checked;
   landing.savedPrompts = document.getElementById("landing-saved-prompts").checked;
   landing.documents = document.getElementById("landing-documents").checked;
+  landing.topics = document.getElementById("landing-topics").checked;
+  landing.topicsPrompt = document.getElementById("landing-topics-prompt").value.trim();
   landing.suggestions = suggestionLines(document.getElementById("landing-suggestions").value);
   landing.enabled = document.getElementById("landing-enabled").checked;
   landing.title = document.getElementById("landing-title").value.trim();

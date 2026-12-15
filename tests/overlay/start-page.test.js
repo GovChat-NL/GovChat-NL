@@ -11,7 +11,7 @@ const handoff = fs.readFileSync(path.join(root, 'overlay/src/shared/document-han
 const source = fs.readFileSync(path.join(root, 'overlay/src/apps/start/start.js'), 'utf8')
   .replace(/^import .*;\s*$/gm, '').replace('\nstart();', '\nglobalThis.ready = start();');
 
-async function page({ loggedIn = true, apps = null, search = '', manualEnabled = false, responses = {} } = {}) {
+async function page({ loggedIn = true, apps = null, search = '', manualEnabled = false, responses = {}, local = new Map() } = {}) {
   const redirects = [];
   const fetched = [];
   const manualCalls = [];
@@ -25,6 +25,7 @@ async function page({ loggedIn = true, apps = null, search = '', manualEnabled =
     document, URL, URLSearchParams,
     sessionStorage: { getItem: key => stored.has(key) ? stored.get(key) : null, setItem: (key, value) => stored.set(key, String(value)), removeItem: key => stored.delete(key) },
     storeTranscriptHandoff: text => handedToChat.push(text),
+    localStorage: { getItem: key => local.has(key) ? local.get(key) : null, setItem: (key, value) => local.set(key, String(value)) },
     window: { location: { origin: 'https://govchat.example', search, replace: url => redirects.push(url) } },
     getLibreChatAuthToken: async () => { if (!loggedIn) throw new Error('Unauthenticated'); return 'synthetic-token'; },
     fetch: async (url, options) => {
@@ -310,4 +311,44 @@ test('the apps that receive a document show its text and wait for the user', () 
     assert.match(script, /\$\("source"\)\.value = handed\.text; filename = handed\.filename; dirty = true;/);
     assert.doesNotMatch(script.slice(script.indexOf('function openFromStartPage'), script.indexOf('void controller.boot()')), /controller\.start|\.click\(/, 'nothing starts by itself');
   }
+});
+
+test('followed topics are off by default, need the chat and ask it one configurable question', async () => {
+  const landing = { enabled: true, apps: ['chat'] };
+  const off = await page({ apps: { landing, apps: [chat] } });
+  assert.doesNotMatch(off.html, /gc-landing-topics/);
+  assert.doesNotMatch((await page({ apps: { landing: { ...landing, topics: 'true' }, apps: [chat] } })).html, /gc-landing-topics/, 'only a real true switches it on');
+  const noChat = await page({ apps: { landing: { enabled: true, apps: ['vertaler'], topics: true }, apps: [pageApp('vertaler')] } });
+  assert.doesNotMatch(noChat.html, /gc-landing-topics/, 'without the chat there is nowhere to ask');
+
+  const on = await page({ apps: { landing: { ...landing, topics: true }, apps: [chat] } });
+  assert.match(on.html, /<section id="gc-landing-topics"/);
+  assert.match(on.html, /id="gc-landing-topic-input" maxlength="60"/);
+  assert.match(on.html, /Je lijst staat alleen in deze browser/);
+  assert.ok(on.html.indexOf('gc-landing-topics') < on.html.indexOf('gc-landing-recent'));
+  assert.deepEqual(on.fetched.filter(call => /topic|onderwerp/i.test(call.url)), [], 'the start page fetches nothing for topics');
+
+  const { topicList, topicPrompt, promptUrl } = on.context;
+  assert.deepEqual(Array.from(topicList(['  Woningbouw \n Zuid ', 'woningbouw zuid', '', 7, 'Stikstof', 'x'.repeat(90), ...Array.from({ length: 10 }, (_, i) => `Onderwerp ${i}`)])),
+    ['Woningbouw Zuid', 'Stikstof', 'x'.repeat(60), 'Onderwerp 0', 'Onderwerp 1', 'Onderwerp 2', 'Onderwerp 3', 'Onderwerp 4']);
+  assert.deepEqual(Array.from(topicList('geen lijst')), []);
+  assert.equal(topicPrompt('', 'stikstof'), 'Wat is er de afgelopen weken nieuw over stikstof? Zoek in het nieuws en in de raadsstukken en noem je bronnen.');
+  assert.equal(topicPrompt('Zonder plek voor het onderwerp', 'stikstof'), topicPrompt(undefined, 'stikstof'), 'a text without {onderwerp} falls back to the default');
+  assert.equal(topicPrompt('Nieuws over {onderwerp}? Vat {onderwerp} samen.', 'A&B "x"'), 'Nieuws over A&B "x"? Vat A&B "x" samen.');
+  assert.equal(promptUrl(topicPrompt('Nieuws over {onderwerp}?', 'A&B <x>')), '/c/new?prompt=' + encodeURIComponent('Nieuws over A&B <x>?') + '&submit=true');
+});
+
+test('the list of followed topics is read from this browser only and survives damaged storage', async () => {
+  const apps = { landing: { enabled: true, apps: ['chat'], topics: true }, apps: [chat] };
+  const local = new Map([['gc-start-topics', JSON.stringify(['Stikstof', 'stikstof', '<b>Wonen</b>'])]]);
+  const result = await page({ apps, local });
+  assert.deepEqual(Array.from(result.context.readTopics()), ['Stikstof', '<b>Wonen</b>']);
+  assert.equal(result.context.writeTopics(['Energie', 'energie ', 'Zorg']), true);
+  assert.equal(local.get('gc-start-topics'), JSON.stringify(['Energie', 'Zorg']));
+  local.set('gc-start-topics', '{kapot');
+  assert.deepEqual(Array.from(result.context.readTopics()), []);
+  // Topics are shown as text nodes, never as markup.
+  const block = source.slice(source.indexOf('function bindTopics'), source.indexOf("// The user's saved prompts from"));
+  assert.doesNotMatch(block, /innerHTML/);
+  assert.match(block, /link\.textContent = topic;/);
 });

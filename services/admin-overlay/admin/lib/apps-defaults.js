@@ -62,6 +62,16 @@ function suggestionList(value) {
   return [...new Set(list.filter((text) => typeof text === "string").map((text) => line(text, SUGGESTION_MAX)).filter(Boolean))].slice(0, SUGGESTIONS_MAX);
 }
 
+const TOPICS_PROMPT_MAX = 300;
+const TOPIC_PLACEHOLDER = "{onderwerp}";
+
+// The question the chat gets for a followed topic. It needs a place for the
+// topic; a text without one is dropped, so the start page uses its default.
+function topicsPrompt(value) {
+  const text = line(value, TOPICS_PROMPT_MAX);
+  return text.includes(TOPIC_PLACEHOLDER) ? text : "";
+}
+
 // What the Apps editor may store under "landing": plain single-line texts,
 // real booleans, and only tiles for apps that exist and open as a page.
 // A config without "landing" stays without it.
@@ -73,7 +83,7 @@ function normalizeLanding(config) {
   return { ...config, landing: {
     enabled: landing.enabled !== false, title: line(landing.title, TITLE_MAX), subtitle: line(landing.subtitle, SUBTITLE_MAX),
     prompt: landing.prompt !== false, suggestions: suggestionList(landing.suggestions), savedPrompts: landing.savedPrompts === true,
-    documents: landing.documents === true,
+    documents: landing.documents === true, topics: landing.topics === true, topicsPrompt: topicsPrompt(landing.topicsPrompt),
     recent: landing.recent !== false, apps: tiles,
   } };
 }
@@ -91,11 +101,13 @@ function applyLandingEnv(config, env = {}) {
   const recent = envFlag(env.GOVCHAT_START_RECENT_ENABLED);
   const savedPrompts = envFlag(env.GOVCHAT_START_SAVED_PROMPTS_ENABLED);
   const documents = envFlag(env.GOVCHAT_START_DOCUMENTS_ENABLED);
+  const topics = envFlag(env.GOVCHAT_START_TOPICS_ENABLED);
+  const topicsText = topicsPrompt(env.GOVCHAT_START_TOPICS_PROMPT);
   const title = line(env.GOVCHAT_START_TITLE, TITLE_MAX);
   const subtitle = line(env.GOVCHAT_START_SUBTITLE, SUBTITLE_MAX);
   // Several examples in one variable, separated by "|".
   const suggestions = suggestionList(String(env.GOVCHAT_START_SUGGESTIONS ?? "").split("|"));
-  if ([enabled, prompt, recent, savedPrompts, documents].every((flag) => flag === undefined) && !title && !subtitle && suggestions.length === 0) return config;
+  if ([enabled, prompt, recent, savedPrompts, documents, topics].every((flag) => flag === undefined) && !title && !subtitle && !topicsText && suggestions.length === 0) return config;
   const current = config.landing && typeof config.landing === "object" ? config.landing : null;
   const landing = current ? { ...current } : { enabled: true, title: "", subtitle: "", apps: landingCandidates(config) };
   if (enabled !== undefined) landing.enabled = enabled;
@@ -103,6 +115,8 @@ function applyLandingEnv(config, env = {}) {
   if (recent !== undefined) landing.recent = recent;
   if (savedPrompts !== undefined) landing.savedPrompts = savedPrompts;
   if (documents !== undefined) landing.documents = documents;
+  if (topics !== undefined) landing.topics = topics;
+  if (topicsText) landing.topicsPrompt = topicsText;
   if (title) landing.title = title;
   if (subtitle) landing.subtitle = subtitle;
   if (suggestions.length) landing.suggestions = suggestions;

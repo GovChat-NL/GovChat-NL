@@ -32,6 +32,13 @@ const DOCUMENT_ERRORS = {
   422: "Er kon geen bruikbare tekst worden gelezen. Controleer of het document leesbaar en niet beveiligd is.",
   429: "Er staan te veel uitgelezen bestanden klaar. Verwijder een oude upload in de app of probeer het later opnieuw.",
 };
+// Topics a user follows. The list is the user's own and stays in this
+// browser; a click asks the chat what is new about the topic.
+const TOPICS_KEY = "gc-start-topics";
+const MAX_TOPICS = 8;
+const TOPIC_MAX = 60;
+const TOPIC_PLACEHOLDER = "{onderwerp}";
+const DEFAULT_TOPIC_PROMPT = "Wat is er de afgelopen weken nieuw over {onderwerp}? Zoek in het nieuws en in de raadsstukken en noem je bronnen.";
 // Beleidskompas cases are LibreChat conversations too, but belong to its own page.
 const BELEIDSKOMPAS_ENDPOINT = "govchat-beleidskompas";
 // After a login LibreChat can only redirect to its own routes, so the way
@@ -82,6 +89,7 @@ async function start() {
   const targets = cfg.documents === true ? documentTargets(all) : [];
   render(cfg, tiles, chatUrl, helpData.enabled ? helpData : null, chatApp ? chatApp.id : "", targets);
   scheduleManualAuto();
+  if (cfg.topics === true && chatApp) bindTopics(cfg.topicsPrompt, chatApp.id);
   // Saved prompts fill the question field, so they need it.
   if (cfg.savedPrompts === true && cfg.prompt !== false) {
     loadSavedPrompts().then(renderSavedPrompts, () => {
@@ -167,6 +175,106 @@ async function sendDocument(target, file) {
   }
   storeDocumentHandoff(target.id, { text: upload.text, filename });
   return target.href;
+}
+
+// Plain single-line topics without doubles (ignoring capitals), at most eight.
+function topicList(value) {
+  const seen = new Set();
+  return (Array.isArray(value) ? value : [])
+    .filter((text) => typeof text === "string")
+    .map((text) => text.replace(/\s+/g, " ").trim().slice(0, TOPIC_MAX).trim())
+    .filter((text) => text && !seen.has(text.toLowerCase()) && seen.add(text.toLowerCase()))
+    .slice(0, MAX_TOPICS);
+}
+
+function readTopics() {
+  try {
+    return topicList(JSON.parse(localStorage.getItem(TOPICS_KEY) || "[]"));
+  } catch {
+    return [];
+  }
+}
+
+// Returns false when the browser does not keep the list.
+function writeTopics(topics) {
+  try {
+    localStorage.setItem(TOPICS_KEY, JSON.stringify(topicList(topics)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// The question the chat gets for a topic. The administrator's text is used
+// when it has a place for the topic, otherwise the default.
+function topicPrompt(template, topic) {
+  const text = typeof template === "string" && template.includes(TOPIC_PLACEHOLDER) ? template : DEFAULT_TOPIC_PROMPT;
+  return text.split(TOPIC_PLACEHOLDER).join(topic);
+}
+
+// The block "Onderwerpen die je volgt": a link per topic that opens the
+// chat with the question, a button to stop following, and a field to add one.
+function bindTopics(template, chatAppId) {
+  const list = document.getElementById("gc-landing-topics-list");
+  const form = document.getElementById("gc-landing-topic-form");
+  const input = document.getElementById("gc-landing-topic-input");
+  const note = document.getElementById("gc-landing-topic-note");
+  if (!list || !form || !input || !note) return;
+  let topics = readTopics();
+  const say = (message) => {
+    note.textContent = message;
+    note.hidden = !message;
+  };
+  const draw = () => {
+    list.replaceChildren(...topics.map((topic) => {
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.className = "gc-landing-topic";
+      link.href = promptUrl(topicPrompt(template, topic)) || CHAT_URL;
+      link.textContent = topic;
+      link.title = `Vraag de chat wat er nieuw is over ${topic}`;
+      link.addEventListener("click", () => {
+        try {
+          sessionStorage.setItem(REQUESTED_SCREEN_KEY, chatAppId);
+        } catch {
+          // Without storage the user simply sees the start page once more.
+        }
+      });
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "gc-landing-topic-remove";
+      remove.setAttribute("aria-label", `Stop met volgen van ${topic}`);
+      remove.textContent = "×";
+      remove.addEventListener("click", () => {
+        topics = topics.filter((other) => other !== topic);
+        writeTopics(topics);
+        say("");
+        draw();
+        input.focus();
+      });
+      item.append(link, remove);
+      return item;
+    }));
+    list.hidden = topics.length === 0;
+    const full = topics.length >= MAX_TOPICS;
+    form.hidden = full;
+    if (full) say(`Je volgt het maximum van ${MAX_TOPICS} onderwerpen. Verwijder er een om een ander te volgen.`);
+  };
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const [topic] = topicList([input.value]);
+    if (!topic) return;
+    if (topics.some((other) => other.toLowerCase() === topic.toLowerCase())) {
+      say("Dit onderwerp volg je al.");
+      return;
+    }
+    topics = topicList([...topics, topic]);
+    input.value = "";
+    say(writeTopics(topics) ? "" : "Deze browser bewaart de lijst niet. Je onderwerpen verdwijnen als je de pagina sluit.");
+    draw();
+  });
+  input.addEventListener("input", () => say(""));
+  draw();
 }
 
 // The user's saved prompts from LibreChat's prompt library. Prompts that are
@@ -385,6 +493,18 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) 
         <section id="gc-landing-saved" aria-labelledby="gc-landing-saved-heading" hidden>
           <h2 class="gc-landing-heading" id="gc-landing-saved-heading">Je opgeslagen opdrachten</h2>
           <ul id="gc-landing-saved-list"></ul>
+        </section>` : ""}
+        ${cfg.topics === true && chatAppId ? `
+        <section id="gc-landing-topics" aria-labelledby="gc-landing-topics-heading">
+          <h2 class="gc-landing-heading" id="gc-landing-topics-heading">Onderwerpen die je volgt</h2>
+          <p class="gc-landing-topics-hint" id="gc-landing-topics-hint">Eén klik en de chat zoekt uit wat er nieuw is. Je lijst staat alleen in deze browser.</p>
+          <ul id="gc-landing-topics-list" hidden></ul>
+          <form id="gc-landing-topic-form">
+            <label class="gc-landing-sr" for="gc-landing-topic-input">Onderwerp om te volgen</label>
+            <input type="text" id="gc-landing-topic-input" maxlength="${TOPIC_MAX}" autocomplete="off" placeholder="Bijvoorbeeld woningbouw" aria-describedby="gc-landing-topics-hint">
+            <button type="submit">Volgen</button>
+          </form>
+          <p id="gc-landing-topic-note" role="status" aria-live="polite" hidden></p>
         </section>` : ""}
         <section id="gc-landing-recent" aria-labelledby="gc-landing-recent-heading" hidden>
           <h2 class="gc-landing-heading" id="gc-landing-recent-heading">Verder waar je was</h2>

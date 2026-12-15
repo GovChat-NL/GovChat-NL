@@ -409,6 +409,122 @@
 }
 
 /* Saved prompts from the prompt library; a click puts one in the question field. */
+/* Topics the user follows: a chip per topic and a field to add one. */
+.gc-landing-topics-hint {
+  margin: -4px 0 12px;
+  font-size: 14px;
+  color: var(--gc-muted);
+}
+
+#gc-landing-topics [hidden] {
+  display: none;
+}
+
+#gc-landing-topics-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+#gc-landing-topics-list li {
+  display: flex;
+  align-items: stretch;
+  max-width: 100%;
+  border: 1px solid var(--gc-line);
+  border-radius: 9999px;
+  background: var(--gc-surface);
+  overflow: hidden;
+}
+
+#gc-landing-topics-list li:hover {
+  border-color: rgb(var(--gc-primary));
+}
+
+.gc-landing-topic {
+  padding: 8px 6px 8px 16px;
+  color: var(--gc-ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.gc-landing-topic:hover {
+  color: var(--gc-link);
+}
+
+.gc-landing-topic-remove {
+  min-width: 36px;
+  padding: 0 12px 0 6px;
+  border: 0;
+  background: none;
+  color: var(--gc-muted);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gc-landing-topic-remove:hover {
+  color: #b91c1c;
+}
+
+.dark .gc-landing-topic-remove:hover {
+  color: #fca5a5;
+}
+
+#gc-landing-topic-form {
+  display: flex;
+  gap: 8px;
+  max-width: 460px;
+}
+
+#gc-landing-topic-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--gc-line);
+  border-radius: 10px;
+  background: var(--gc-surface);
+  color: var(--gc-ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+#gc-landing-topic-form button {
+  padding: 8px 16px;
+  border: 1px solid var(--gc-line);
+  border-radius: 10px;
+  background: var(--gc-surface);
+  color: var(--gc-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#gc-landing-topic-form button:hover {
+  border-color: rgb(var(--gc-primary));
+  background: rgba(var(--gc-primary), 0.08);
+}
+
+.gc-landing-topic:focus-visible,
+.gc-landing-topic-remove:focus-visible,
+#gc-landing-topic-input:focus-visible,
+#gc-landing-topic-form button:focus-visible {
+  outline: 2px solid rgb(var(--gc-primary));
+  outline-offset: -2px;
+}
+
+#gc-landing-topic-note {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--gc-muted);
+}
+
 #gc-landing-saved-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
