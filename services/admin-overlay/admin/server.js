@@ -18,6 +18,8 @@ const { registerSpeechLanguageRoutes } = require("./lib/speech-language-routes")
 const { createUtilityHandler } = require("./lib/utility-tools");
 const { createOfficeStore } = require("./lib/office-store");
 const { registerOfficeParsers, registerOfficeRoutes } = require("./lib/office-routes");
+const { createDatasetStore } = require("./lib/dataset-store");
+const { registerDatasetParsers, registerDatasetRoutes } = require("./lib/dataset-routes");
 const { createManualStore } = require("./lib/manual-store");
 const { createManualContext } = require("./lib/manual-context");
 const { registerManualRoutes } = require("./lib/manual-routes");
@@ -423,6 +425,7 @@ app.use("/api/orchestrator/tools", (err, req, res, next) => {
   });
 });
 registerOfficeParsers(app, { token: CRAWLER_INTERNAL_TOKEN, extractToken, isAuthenticated });
+registerDatasetParsers(app, { token: CRAWLER_INTERNAL_TOKEN, extractToken });
 app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
@@ -2617,8 +2620,12 @@ registerSpeechLanguageRoutes(app, {
   store: createSpeechLanguageStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   isAuthenticated,
 });
+// Datasets: tabellen die een tool per gebruiker tijdelijk bewaart, zodat een grafiek of werkmap ze kan lezen.
+const datasetStore = createDatasetStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
+registerDatasetRoutes(app, { store: datasetStore, token: CRAWLER_INTERNAL_TOKEN, extractToken, isAuthenticated });
 registerOfficeRoutes(app, {
   store: createOfficeStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
+  datasets: datasetStore,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
   isAuthenticated,

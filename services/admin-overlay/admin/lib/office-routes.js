@@ -81,8 +81,8 @@ function registerOfficeParsers(app, { token, extractToken, isAuthenticated }) {
   });
 }
 
-function registerOfficeRoutes(app, { store, token, extractToken, isAuthenticated, requireAdminPage, sendView, resolveUser, timeZone }) {
-  const tool = createOfficeTool({ store, timeZone });
+function registerOfficeRoutes(app, { store, datasets = null, token, extractToken, isAuthenticated, requireAdminPage, sendView, resolveUser, timeZone }) {
+  const tool = createOfficeTool({ store, datasets, timeZone });
   const wrap = (handler) => (req, res) => Promise.resolve().then(() => handler(req, res)).catch((error) => fail(res, error));
 
   // ── Orchestrator tool ──────────────────────────────────────────────

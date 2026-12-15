@@ -116,6 +116,21 @@
     <div id="templates" aria-live="polite"></div>
   </section>
   </div>
+  <section class="card" id="datasets" aria-labelledby="datasets-title">
+    <h2 id="datasets-title">Datasets</h2>
+    <p class="muted">Een tool die cijfers ophaalt kan de volledige tabel tijdelijk op de server bewaren als dataset. De assistent krijgt dan alleen een verwijzing, de kolommen en een paar voorbeeldrijen, en maakt daarmee een grafiek of een Excel-werkmap zonder de cijfers over te typen. Een dataset is alleen bruikbaar voor de gebruiker die erom vroeg en wordt na de bewaartermijn verwijderd. Wat je hier opslaat, gaat voor de waarden uit de serverinstellingen.</p>
+    <label class="check"><input id="ds-enabled" type="checkbox"> <span>De assistent mag met datasets werken</span> <span class="badge" id="src-ds-enabled"></span></label>
+    <div class="row">
+      <div><label class="field" for="ds-ttl">Datasets bewaren (uren) <span class="badge" id="src-ds-ttl"></span></label><input id="ds-ttl" type="number" min="1" max="168" step="1">
+        <p class="muted" style="margin-top:.3rem">Daarna wordt de dataset verwijderd en moet de assistent de gegevens opnieuw ophalen.</p></div>
+      <div><label class="field" for="ds-rows">Maximum aantal rijen per dataset <span class="badge" id="src-ds-rows"></span></label><input id="ds-rows" type="number" min="100" max="20000" step="100">
+        <p class="muted" style="margin-top:.3rem">Een grotere tabel wordt geweigerd; de assistent vraagt dan om een kleinere selectie.</p></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" id="ds-save" type="button">Opslaan</button>
+      <button class="btn btn-secondary" id="ds-reset" type="button">Terug naar serverinstellingen</button>
+    </div>
+  </section>
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -285,7 +300,33 @@
     toast("Sjabloon toegevoegd. Vul een beschrijving in, zodat de assistent weet waarvoor het is.");
   }));
 
+  // Datasets hebben eigen instellingen, los van het gekozen bestandstype.
+  let datasets = null;
+  function renderDatasets(data) {
+    datasets = data.settings;
+    $("ds-enabled").checked = datasets.enabled;
+    $("ds-ttl").value = datasets.ttl_hours;
+    $("ds-rows").value = datasets.max_rows;
+    badge($("src-ds-enabled"), datasets.sources.enabled);
+    badge($("src-ds-ttl"), datasets.sources.ttl_hours);
+    badge($("src-ds-rows"), datasets.sources.max_rows);
+  }
+  $("ds-save").addEventListener("click", () => run(async () => {
+    const next = {};
+    // Alleen wat de beheerder wijzigt wordt een eigen keuze; de rest blijft de serverinstellingen volgen.
+    if ($("ds-enabled").checked !== datasets.enabled) next.enabled = $("ds-enabled").checked;
+    if (Number($("ds-ttl").value) !== datasets.ttl_hours) next.ttl_hours = Number($("ds-ttl").value);
+    if (Number($("ds-rows").value) !== datasets.max_rows) next.max_rows = Number($("ds-rows").value);
+    renderDatasets(await json("POST", "api/datasets/config", next));
+    toast("Instellingen voor datasets opgeslagen");
+  }));
+  $("ds-reset").addEventListener("click", () => run(async () => {
+    renderDatasets(await api("DELETE", "api/datasets/config"));
+    toast("Voor datasets gelden de serverinstellingen weer");
+  }));
+
   run(async () => render(await api("GET", "api/office/config")));
+  run(async () => renderDatasets(await api("GET", "api/datasets/config")));
 })();
 </script>
 </body>

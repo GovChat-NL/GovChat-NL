@@ -651,6 +651,7 @@ services:
       N8N_ORCHESTRATOR_POLICY_FILE: /govchat-config/orchestrator-config.json
       N8N_MANUAL_POLICY_FILE: /govchat-config/manual-config.json
       N8N_OFFICE_POLICY_FILE: /govchat-config/office-config.json
+      N8N_DATASET_POLICY_FILE: /govchat-config/dataset-config.json
       # Full model-visible description overrides; empty retains the workflow default.
       N8N_TOPDESK_TOOL_DESCRIPTION: ${N8N_TOPDESK_TOOL_DESCRIPTION:-}
       N8N_MANUAL_TOOL_DESCRIPTION: ${N8N_MANUAL_TOOL_DESCRIPTION:-}
@@ -750,6 +751,7 @@ services:
       N8N_ORCHESTRATOR_POLICY_FILE: /govchat-config/orchestrator-config.json
       N8N_MANUAL_POLICY_FILE: /govchat-config/manual-config.json
       N8N_OFFICE_POLICY_FILE: /govchat-config/office-config.json
+      N8N_DATASET_POLICY_FILE: /govchat-config/dataset-config.json
       GOVCHAT_MANUAL_USER_CONTEXT: ${GOVCHAT_MANUAL_USER_CONTEXT:-true}
       LITELLM_URL: ${LITELLM_URL}
       LITELLM_API_KEY: ${LITELLM_API_KEY}
@@ -1246,6 +1248,10 @@ services:
       - GOVCHAT_OFFICE_EXCEL_ENABLED=${GOVCHAT_OFFICE_EXCEL_ENABLED:-}
       - GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE=${GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE:-}
       - GOVCHAT_OFFICE_FILE_TTL_HOURS=${GOVCHAT_OFFICE_FILE_TTL_HOURS:-}
+      # Datasets: tabellen die tools per gebruiker tijdelijk bewaren; GovChat Admin gaat voor deze waarden.
+      - GOVCHAT_DATASETS_ENABLED=${GOVCHAT_DATASETS_ENABLED:-}
+      - GOVCHAT_DATASETS_TTL_HOURS=${GOVCHAT_DATASETS_TTL_HOURS:-}
+      - GOVCHAT_DATASETS_MAX_ROWS=${GOVCHAT_DATASETS_MAX_ROWS:-}
       - CRAWLER_RUNS_LIMIT=${CRAWLER_RUNS_LIMIT:-200}
       - CRAWLER_EMBEDDING_MODEL=${CRAWLER_EMBEDDING_MODEL:-govchat-embedding}
       - REALTIME_STT_TOKEN=${REALTIME_STT_TOKEN:-${N8N_WEBHOOK_TOKEN}}

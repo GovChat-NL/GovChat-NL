@@ -39,6 +39,9 @@ Een gebruiker kan in de chat zelf een sjabloon bij naam noemen ("gebruik het sja
 - Tekst buiten tabellen komt op het werkblad **Toelichting**. Bij een werkmap zonder sjabloon staan daar ook de
   titel, de datum en de AI-vermelding.
 - Een werkmap heeft minstens één tabel nodig, en maximaal 50 werkbladen en 20.000 rijen.
+- Heeft een eerdere tool de cijfers als [dataset](datasets.md) bewaard, dan geeft de assistent alleen de
+  verwijzing door. De server zet de volledige tabel op een eigen werkblad, zonder dat de assistent de cijfers
+  overtypt. Tekst uit een dataset wordt daarbij nooit als formule of datum gelezen.
 
 **Formules.** Een cel die met `=` begint, wordt alleen een formule als hij uitsluitend bestaat uit celverwijzingen
 binnen hetzelfde werkblad, getallen, rekentekens en de functies SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, MEDIAN, ROUND,

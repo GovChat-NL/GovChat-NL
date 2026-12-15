@@ -121,12 +121,16 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}td.formula{text-align:
 @media(max-width:560px){body{padding:12px 8px 24px}}`;
 
 // The same sheets as in the file. Formulas are shown as written; Excel calculates them.
-function sheetsPreviewHtml({ title, markdown, template }) {
+const PREVIEW_ROWS = 200;
+
+function sheetsPreviewHtml({ title, markdown, template, tables = [] }) {
   const { planWorkbook, shown, NOTES_SHEET } = require("./office-excel");
-  const plan = planWorkbook(markdown);
+  // The preview shows the start of a large dataset; the file itself holds every row.
+  const shortened = tables.some((table) => table.rows.length > PREVIEW_ROWS);
+  const plan = planWorkbook(markdown, [], tables.map((table) => ({ ...table, rows: table.rows.slice(0, PREVIEW_ROWS) })));
   const letter = (index) => { let name = ""; for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) name = String.fromCharCode(65 + ((n - 1) % 26)) + name; return name; };
   const hasFormula = plan.sheets.some((sheet) => sheet.rows.some((row) => row.some((cell) => cell.kind === "formula")));
-  const note = `${template ? `Voorbeeld van de werkbladen. In Excel staan ze in het sjabloon “${escape(template)}”, met de opmaak daarvan.` : "Voorbeeld van de werkbladen. Het bestand zelf open je in Excel."}${hasFormula ? " Formules zie je hier zoals ze zijn geschreven; Excel rekent ze uit." : ""}`;
+  const note = `${template ? `Voorbeeld van de werkbladen. In Excel staan ze in het sjabloon “${escape(template)}”, met de opmaak daarvan.` : "Voorbeeld van de werkbladen. Het bestand zelf open je in Excel."}${hasFormula ? " Formules zie je hier zoals ze zijn geschreven; Excel rekent ze uit." : ""}${shortened ? ` Van een groot werkblad zie je hier de eerste ${PREVIEW_ROWS} rijen; het bestand bevat alle rijen.` : ""}`;
   const sheets = plan.sheets.map((sheet) => {
     const classes = (cell) => [cell.kind === "number" ? "num" : cell.kind === "formula" ? "formula" : cell.value.length > 40 ? "wrap" : "", cell.bold ? "bold" : ""].filter(Boolean).join(" ");
     const head = `<tr><th class="ref"></th>${sheet.rows[0].map((_, c) => `<th class="ref">${letter(c)}</th>`).join("")}</tr>`;

@@ -186,6 +186,12 @@ huisstijl toe en bepalen per bestandstype of een sjabloon optioneel of verplicht
 `GOVCHAT_OFFICE_FILE_TTL_HOURS`; GovChat Admin → Office-documenten gaat voor.
 Zie [Office-documenten laten maken](docs/office-documenten.md).
 
+Een tool die cijfers ophaalt, kan de volledige tabel tijdelijk per gebruiker bewaren als **dataset**. De assistent
+krijgt dan alleen een verwijzing en maakt daarmee een grafiek of Excel-werkmap, zonder de cijfers over te typen.
+Standaardwaarden via `GOVCHAT_DATASETS_ENABLED`, `GOVCHAT_DATASETS_TTL_HOURS` en `GOVCHAT_DATASETS_MAX_ROWS`;
+GovChat Admin → Office-documenten → Datasets gaat voor.
+Zie [datasets](docs/datasets.md).
+
 # Spraak-naar-tekst
 
 De microfoonknop in de chat herkent standaard **Nederlands** (`nl-NL`). Kies een andere standaardtaal via

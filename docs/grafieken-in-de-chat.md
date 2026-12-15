@@ -134,5 +134,7 @@ invoer kan corrigeren. De tool doet geen bronaanvragen en slaat niets op.
 - De weergave hangt aan de manier waarop LibreChat codeblokken opbouwt (gecontroleerd met v0.8.8). Controleer
   de grafieken na een LibreChat-upgrade. Werkt de koppeling niet meer, dan blijven de blokken als tekst zichtbaar.
 - Geen spreidingsdiagrammen, kaarten of gecombineerde grafieken met twee assen.
+- Bij cijfers die een tool als [dataset](datasets.md) heeft bewaard, bouwt de server het grafiekblok uit de
+  opgeslagen cijfers. Het model typt de cijfers dan niet over, maar neemt het blok nog wel over in zijn antwoord.
 - Het model moet het blok letterlijk overnemen. Past het model het blok aan, dan controleert de browser het
   opnieuw en toont bij een fout de tekst met een melding.
