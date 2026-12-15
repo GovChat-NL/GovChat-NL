@@ -34,9 +34,13 @@ def _authorise(authorization: str | None) -> None:
 
 async def _read(file: UploadFile) -> bytes:
     data = await file.read(MAX_BYTES + 1)
-    if not data or len(data) > MAX_BYTES:
+    if len(data) > MAX_BYTES:
         _fail(413, "UPLOAD_TOO_LARGE")
-    return data
+    if not data.strip():
+        _fail(422, "EMPTY_DOCUMENT")
+    # Leading junk before the header is allowed; every reader then sees the same bytes.
+    header = data[:1024].find(b"%PDF-")
+    return data[header:] if header > 0 else data
 
 
 def _spec(value: str) -> dict:
@@ -49,11 +53,21 @@ def _spec(value: str) -> dict:
     return spec
 
 
-def _pages(data: bytes, max_pages: int):
+def _pages(data: bytes, max_pages: int, hidden: list | None = None):
+    """The text of every page. With `hidden`, that list receives per page the
+    words a reader does not see (see pdfwork.hidden_words)."""
     with pdfwork.LOCK:
         document = pdfwork.open_document(data, max_pages)
         try:
-            return [pdfwork.read_page(document[index]) for index in range(len(document))]
+            pages = []
+            for index in range(len(document)):
+                page = document[index]
+                content = pdfwork.read_page(page)
+                pages.append(content)
+                if hidden is not None:
+                    hidden.append(pdfwork.hidden_words(content, pdfwork.render_page(page, pdfwork.CHECK_WIDTH)) if any(content.boxes) else [])
+                page.close()
+            return pages
         finally:
             document.close()
 
@@ -97,7 +111,8 @@ def create_app() -> FastAPI:
         _authorise(authorization)
         options = _spec(spec)
         max_pages = min(MAX_PAGES, int(options.get("maxPages") or MAX_PAGES))
-        pages = _pages(await _read(file), max_pages)
+        hidden: list = []
+        pages = _pages(await _read(file), max_pages, hidden)
         findings = []
         for index, page in enumerate(pages):
             for hit in detect.detect(page.text):
@@ -105,7 +120,7 @@ def create_app() -> FastAPI:
                 if rects:
                     findings.append({"page": index, "kind": hit["kind"], "text": " ".join(page.text[hit["start"]:hit["end"]].split()), "rects": rects})
         return {
-            "pages": [{"width": round(p.width, 2), "height": round(p.height, 2), "hasText": any(p.boxes)} for p in pages],
+            "pages": [{"width": round(p.width, 2), "height": round(p.height, 2), "hasText": any(p.boxes), "hiddenWords": len(hidden[i])} for i, p in enumerate(pages)],
             "findings": findings,
             # Only used for the optional second check by the language model.
             "texts": [p.text for p in pages] if options.get("texts") else None,

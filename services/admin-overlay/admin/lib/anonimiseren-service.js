@@ -215,7 +215,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
       const response = await call('analyze', record, { spec: { texts: useModel, maxPages: config().maxPages } }, controller.signal);
       const analysis = await response.json();
       if (!live()) return;
-      record.pages = analysis.pages.map(page => ({ width: Number(page.width), height: Number(page.height), hasText: page.hasText === true }));
+      record.pages = analysis.pages.map(page => ({ width: Number(page.width), height: Number(page.height), hasText: page.hasText === true, hiddenWords: Number.isInteger(page.hiddenWords) && page.hiddenWords > 0 ? page.hiddenWords : 0 }));
       const wanted = config().detectKinds;
       for (const finding of analysis.findings) {
         if (!wanted.includes(finding.kind)) continue;

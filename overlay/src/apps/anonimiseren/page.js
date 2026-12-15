@@ -185,6 +185,7 @@ function buildPages(record) {
     const wrapper = el("section", "page"); wrapper.id = `page-${index}`; wrapper.setAttribute("aria-label", `Pagina ${index + 1}`);
     const head = el("div", "page-head"); head.append(el("span", "", `Pagina ${index + 1} van ${record.pages.length}`));
     if (!page.hasText) head.append(el("span", "scan", "Scan zonder tekst: geen voorstellen, lak met de hand"));
+    else if (page.hiddenWords) head.append(el("span", "scan", "Verborgen tekst: komt niet in de gelakte PDF"));
     const sheet = el("div", "sheet"); sheet.dataset.page = index; sheet.style.aspectRatio = `${page.width} / ${page.height}`;
     sheet.append(el("div", "loading", "Pagina laden…"));
     wrapper.append(head, sheet); fragment.append(wrapper); pageObserver.observe(sheet);
@@ -267,6 +268,8 @@ function renderReview(record) {
   const scans = record.pages.filter(page => !page.hasText).length;
   const notices = [];
   if (scans) notices.push([`${scans === record.pages.length ? "Dit document is een scan" : `${number(scans)} ${scans === 1 ? "pagina is" : "pagina's zijn"} een scan`} zonder tekst`, "Op een scan kan de app geen gegevens herkennen. Lees die pagina's zelf en lak met de hand door een vlak te slepen."]);
+  const hiddenPages = record.pages.filter(page => page.hiddenWords > 0).length;
+  if (hiddenPages) notices.push([`${hiddenPages === 1 ? "1 pagina bevat" : `${number(hiddenPages)} pagina's bevatten`} verborgen tekst`, "Dat is tekst die je niet ziet: wit op wit, onder een zwart vlak of buiten de pagina. De app neemt die tekst niet over in de gelakte PDF. Een voorstel op een lege plek hoort bij zulke tekst."]);
   if (record.modelCheck === "deels mislukt") notices.push(["Het taalmodel heeft niet alle pagina's kunnen lezen", "De voorstellen van de gewone herkenning zijn compleet. Let extra op bijzondere persoonsgegevens en persoonlijke beleidsopvattingen."]);
   show("doc-notice", notices.length > 0);
   if (notices.length) { text("doc-notice-title", notices.map(notice => notice[0]).join(". ")); text("doc-notice-detail", notices.map(notice => notice[1]).join(" ")); }

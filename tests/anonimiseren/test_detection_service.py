@@ -63,11 +63,13 @@ def test_local_detection_finds_dutch_personal_data():
 
 
 def test_detection_leaves_ordinary_text_alone():
-    text = "Op 3 maart 2026 is de aanvraag ontvangen. De uitbouw is 3,5 meter diep. Bel het team via 14 077. Factuur NL00 TEST 0000 0000 00."
+    text = "Op 3 maart 2026 is de aanvraag ontvangen. De uitbouw is 3,5 meter diep. Bel het team via 14 077. Factuur DE00 1234 0000 0000 0000 00."
     found = kinds(text)
     assert not {kind for kind, _ in found} & {"bsn", "iban", "kenteken", "geboortedatum", "naam"}, found
     # A number that fails the BSN check or the IBAN checksum is not proposed.
     assert ("bsn", "123456789") not in kinds("Dossiernummer 123456789 is afgesloten.")
+    # A Dutch account number with a typing error is still proposed: a person decides.
+    assert ("iban", "NL00 TEST 0000 0000 00") in kinds("Factuur NL00 TEST 0000 0000 00.")
     assert detect.detect("") == [] and detect.detect("   \n ") == []
 
 
@@ -130,7 +132,7 @@ def test_redacted_text_is_gone_and_the_rest_stays_searchable(client, sample):
     response = post(client, "/redact", sample, {"redactions": redactions})
     assert response.status_code == 200 and response.content.startswith(b"%PDF-")
     report = json.loads(response.headers["x-anonimiseren-report"])
-    assert report == {"pages": 3, "redactedPages": 1, "textUnderBars": 0, "ok": True}
+    assert report == {"pages": 3, "redactedPages": 1, "textUnderBars": 0, "ok": True, "hiddenWords": 0}
     after = page_texts(response.content)
     for secret in ["Sanne", "Verbeek", "111222333", "NL91", "06-12345678", "Linden", "s.verbeek", "El Amrani"]:
         assert secret not in after[0], secret
@@ -236,7 +238,7 @@ def test_rotated_pages_keep_their_orientation(client):
 @pytest.mark.parametrize("payload,status,code", [
     (b"PK\x03\x04 geen pdf", 415, "UNSUPPORTED_FORMAT"),
     (b"%PDF-1.4\nkapot", 422, "UNREADABLE_DOCUMENT"),
-    (b"", 413, "UPLOAD_TOO_LARGE"),
+    (b"", 422, "EMPTY_DOCUMENT"),
 ])
 def test_bad_files_get_a_code_not_a_traceback(client, payload, status, code):
     response = post(client, "/analyze", payload)
@@ -286,3 +288,85 @@ def test_the_optional_token_is_enforced(sample, monkeypatch):
     assert client.post("/analyze", files=files, headers={"Authorization": "Bearer verkeerd"}).status_code == 401
     assert client.post("/analyze", files=files, headers={"Authorization": "Bearer synthetic-token"}).status_code == 200
     assert client.get("/health").json() == {"ok": True}
+
+
+def _pdf(draw, size=A4) -> bytes:
+    buffer = io.BytesIO()
+    sheet = canvas.Canvas(buffer, pagesize=size)
+    draw(sheet)
+    sheet.save()
+    return buffer.getvalue()
+
+
+def _text(pdf: bytes) -> str:
+    return " ".join(page.extract_text() or "" for page in PdfReader(io.BytesIO(pdf)).pages)
+
+
+def test_text_nobody_sees_is_reported_and_never_comes_along(client):
+    def draw(sheet):
+        sheet.drawString(72, 760, "Zichtbare tekst zonder gegevens.")
+        sheet.setFillColorRGB(1, 1, 1)
+        sheet.drawString(72, 700, "Witte tekst: Hakan Yilmaz BSN 111222333")
+        sheet.setFillColorRGB(0, 0, 0)
+        sheet.drawString(72, 640, "Onder een vlak: Sanne Verbeek 06-12345678")
+        sheet.rect(68, 634, 340, 20, fill=1)
+        sheet.drawString(560, 580, "Loopt van de pagina af: Fatima El Amrani")
+        sheet.showPage()
+        sheet.drawString(72, 760, "Een gewone tweede pagina.")
+    pdf = _pdf(draw)
+    analysis = post(client, "/analyze", pdf).json()
+    assert [page["hiddenWords"] > 0 for page in analysis["pages"]] == [True, False]
+    # Hidden personal data is still proposed: a person decides, nothing is skipped silently.
+    assert {"Hakan Yilmaz", "111222333", "Sanne Verbeek"} <= {finding["text"] for finding in analysis["findings"]}
+    assert all(0 <= x <= 1 and 0 <= y <= 1 and x + w <= 1.00001 and y + h <= 1.00001 for finding in analysis["findings"] for x, y, w, h in finding["rects"])
+    # Without a single bar the page is still rebuilt, and only what a reader sees is searchable.
+    response = post(client, "/redact", pdf, {"redactions": []})
+    assert response.status_code == 200
+    assert json.loads(response.headers["X-Anonimiseren-Report"])["hiddenWords"] >= 8
+    text = _text(response.content)
+    assert "Zichtbare tekst" in text and "gewone tweede pagina" in text
+    for secret in ("Yilmaz", "111222333", "Verbeek", "12345678", "Amrani"):
+        assert secret not in text and secret.encode() not in response.content
+    # Faint but readable text is not treated as hidden.
+    faint = _pdf(lambda sheet: (sheet.setFillColorRGB(0.8, 0.8, 0.8), sheet.drawString(72, 700, "Lichtgrijze tekst van Sanne Verbeek")))
+    assert post(client, "/analyze", faint).json()["pages"][0]["hiddenWords"] == 0
+
+
+def test_a_passage_that_runs_off_the_page_can_be_redacted(client):
+    pdf = _pdf(lambda sheet: sheet.drawString(72, 700, "Een lange regel over de heer P.J. van der Linden met BSN 111222333 aan de Molenweg 14, 5911 AB Venlo, telefoon 06-12345678."))
+    analysis = post(client, "/analyze", pdf).json()
+    redactions = [{"page": f["page"], "rects": f["rects"], "label": "5.1.2.e"} for f in analysis["findings"]]
+    assert redactions
+    response = post(client, "/redact", pdf, {"redactions": redactions})
+    assert response.status_code == 200
+    assert "111222333" not in _text(response.content) and "12345678" not in _text(response.content)
+
+
+def test_names_numbers_and_addresses_continue_on_the_next_line(client):
+    def draw(sheet):
+        for index, line in enumerate([
+            "Het bezwaar is ingediend door mevrouw Fatima El",
+            "Amrani en de heer Pieter-Jan van der Lin-",
+            "den. Zijn rekening is NL91 ABNA 0417",
+            "1643 00 en zijn e-mail is pj.vanderlinden@voor-",
+            "beeld.example.",
+            "",
+            "Met vriendelijke groet,",
+            "Sophie van Dijk",
+            "Beleidsmedewerker",
+        ]):
+            sheet.drawString(72, 760 - 16 * index, line)
+    found = {(f["kind"], f["text"].replace("­", "")) for f in post(client, "/analyze", _pdf(draw)).json()["findings"]}
+    assert {("naam", "Fatima El Amrani"), ("naam", "Pieter-Jan van der Linden"), ("iban", "NL91 ABNA 0417 1643 00"), ("email", "pj.vanderlinden@voorbeeld.example"), ("naam", "Sophie van Dijk")} <= found
+    assert not any("Beleidsmedewerker" in text for _, text in found)
+
+
+def test_a_very_large_sheet_is_rendered_less_sharp_instead_of_refused(client):
+    pdf = _pdf(lambda sheet: (sheet.setFont("Helvetica", 40), sheet.drawString(100, 3300, "Kaart van de heer P.J. van der Linden, BSN 111222333")), size=(2384, 3370))
+    analysis = post(client, "/analyze", pdf).json()
+    response = post(client, "/redact", pdf, {"dpi": 300, "redactions": [{"page": 0, "rects": f["rects"], "label": "5.1.1.e"} for f in analysis["findings"]]})
+    assert response.status_code == 200 and "111222333" not in _text(response.content)
+
+
+def test_leading_junk_before_the_header_is_accepted(client, sample):
+    assert post(client, "/analyze", b"\x00\x00rommel\n" + sample).json()["findings"]

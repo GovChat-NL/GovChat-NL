@@ -42,6 +42,7 @@ De herkenning is een hulpmiddel en is nooit volledig. Reken op het volgende:
 
 - **Gemist:** namen in een handtekening, stempel, foto of andere afbeelding; ongebruikelijke namen en bijnamen; een functie of omschrijving waaraan iemand te herkennen is; alles op een gescande pagina.
 - **Te veel:** een bedrijfsnaam met een achternaam erin, of een naam die doorloopt in de woorden erna. Wijs zo'n voorstel af en lak de naam zelf met *Lak overal*.
+- **Verborgen tekst** (wit op wit, onder een zwart vlak of buiten de pagina) ziet een lezer niet, maar is wel te kopiëren. De app meldt zulke pagina's, doet er gewoon voorstellen voor en neemt de verborgen tekst niet over in de gelakte PDF: zo'n pagina wordt altijd opnieuw opgebouwd uit een afbeelding. Tekst die onder een foto of andere afbeelding ligt, herkent de app niet als verborgen; kies bij twijfel de uitvoer *alle pagina's als afbeelding*.
 - **Gescande pagina's** hebben geen tekst. De app meldt dat bij het document en bij de pagina, en doet daar geen voorstellen. Lak die pagina's met de hand. Tekstherkenning op scans (OCR) is nog niet ingebouwd.
 - **Namen die openbaar blijven.** Namen van bestuurders en van medewerkers die uit hoofde van hun functie in de openbaarheid treden, worden doorgaans niet gelakt. De beheerder zet die namen op de lijst *Namen en woorden die standaard leesbaar blijven*. Een voorstel met zo'n naam staat dan klaar als *Niet lakken*; de gebruiker kan dat per document wijzigen.
 

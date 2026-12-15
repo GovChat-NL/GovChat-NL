@@ -119,6 +119,8 @@ NOT_IN_SUITE = {
     "tests/orchestrator/llm-eval/llm-eval.test.js": "draait in kwaliteit.yml",
     "tests/anonimiseren/test_detection_service.py":
         "draait in kwaliteit.yml (job anonimiseren); vereist de Python-pakketten van services/anonimiseren",
+    "tests/anonimiseren/test_detection_corpus.py":
+        "draait in kwaliteit.yml (job anonimiseren); vereist de Python-pakketten van services/anonimiseren",
     # Known failure on dev, found when this inventory was introduced.
     "tests/agents/test_openbesluitvorming_transfer.py":
         "faalt op dev: scripts/openbesluitvorming-transfer.py kent de kolom documents.resumable_claim niet",

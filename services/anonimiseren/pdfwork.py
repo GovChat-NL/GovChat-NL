@@ -24,6 +24,8 @@ from reportlab.pdfgen import canvas
 # pdfium is not thread-safe; every call into it holds this lock.
 LOCK = threading.Lock()
 MAX_RENDER_PIXELS = 40_000_000
+INK_CONTRAST = 12
+CHECK_WIDTH = 900
 
 
 class PdfError(Exception):
@@ -43,7 +45,10 @@ class PageText:
 
 
 def open_document(data: bytes, max_pages: int) -> pdfium.PdfDocument:
-    if not data.startswith(b"%PDF-"):
+    if not data.strip():
+        raise PdfError("EMPTY_DOCUMENT")
+    # The header may follow a little leading junk (PDF 1.7, annex H.3).
+    if b"%PDF-" not in data[:1024]:
         raise PdfError("UNSUPPORTED_FORMAT")
     try:
         document = pdfium.PdfDocument(data)
@@ -79,7 +84,8 @@ def read_page(page) -> PageText:
         char = chr(code) if 0 < code < 0x110000 and not 0xD800 <= code <= 0xDFFF else " "
         # Line breaks keep their position in the string, so offsets stay equal.
         if char in "\r\n\x02￾￿" or char.isspace():
-            chars.append("\n" if char == "\n" else " ")
+            # pdfium marks a word that is broken with a hyphen at the end of a line with \x02.
+            chars.append("\n" if char == "\n" else "\u00ad" if char == "\x02" else " ")
             boxes.append(None)
             continue
         left, bottom, right, top = textpage.get_charbox(index)
@@ -94,8 +100,10 @@ def span_rects(page: PageText, start: int, end: int) -> list[list[float]]:
     """Rectangles (x, y, w, h as page fractions) that cover text[start:end]."""
     rects = []
     for box in page.boxes[start:end]:
-        if not box:
+        # Text that runs off the page is not visible; a bar is only drawn on the page.
+        if not box or box[0] >= 1 or box[1] >= 1 or box[2] <= 0 or box[3] <= 0:
             continue
+        box = (max(0.0, box[0]), max(0.0, box[1]), min(1.0, box[2]), min(1.0, box[3]))
         if rects:
             last = rects[-1]
             overlap_y = min(last[3], box[3]) - max(last[1], box[1])
@@ -132,7 +140,9 @@ def render_page(page, width_px: int) -> Image.Image:
     width, height = _display_size(page)
     scale = width_px / width
     if width_px * height * scale > MAX_RENDER_PIXELS:
-        raise PdfError("PAGE_TOO_LARGE")
+        # A very large sheet (a map, a drawing) is rendered less sharp rather than refused.
+        width_px = max(1, int((MAX_RENDER_PIXELS * width / height) ** 0.5))
+        scale = width_px / width
     return page.render(scale=scale, may_draw_forms=True).to_pil().convert("RGB")
 
 
@@ -166,18 +176,44 @@ def _intersects(box, rects) -> bool:
     return any(x0 < x + w and x1 > x and y0 < y + h and y1 > y for x, y, w, h in rects)
 
 
-def _words(page: PageText, rects):
-    """Words outside every redaction, with their box, for the text layer."""
+def hidden_words(page: PageText, image: Image.Image) -> list[tuple[int, int]]:
+    """Words a reader of the page does not see: outside the page, in the
+    colour of the background, or under a filled shape. `image` is the page as
+    rendered, before any bar is painted. Returns (start, end) in page.text."""
+    gray = image.convert("L")
+    width, height = gray.size
+    hidden = []
     for match in re.finditer(r"\S+", page.text):
         boxes = [box for box in page.boxes[match.start():match.end()] if box]
-        if not boxes or any(_intersects(box, rects) for box in boxes):
+        if not boxes or not any(char.isalnum() for char in match.group()):
+            continue
+        x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+        x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
+        if x0 >= 1 or y0 >= 1 or x1 <= 0 or y1 <= 0:
+            hidden.append((match.start(), match.end()))
+            continue
+        left, top = max(0, int(x0 * width)), max(0, int(y0 * height))
+        right, bottom = min(width, max(left + 1, int(x1 * width + 0.999))), min(height, max(top + 1, int(y1 * height + 0.999)))
+        low, high = gray.crop((left, top, right, bottom)).getextrema()
+        # Ink on paper gives contrast inside the box of a word; faint text still does.
+        if high - low <= INK_CONTRAST:
+            hidden.append((match.start(), match.end()))
+    return hidden
+
+
+def _words(page: PageText, rects, hidden=()):
+    """Visible words outside every redaction, with their box, for the text layer."""
+    skip = {start for start, _ in hidden}
+    for match in re.finditer(r"\S+", page.text):
+        boxes = [box for box in page.boxes[match.start():match.end()] if box]
+        if not boxes or match.start() in skip or any(_intersects(box, rects) for box in boxes):
             continue
         x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
         x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
         yield match.group(), (x0, y0, x1, y1)
 
 
-def _image_page(image: Image.Image, page: PageText, rects, grayscale: bool) -> bytes:
+def _image_page(image: Image.Image, page: PageText, rects, grayscale: bool, hidden=()) -> bytes:
     buffer = io.BytesIO()
     sheet = canvas.Canvas(buffer, pagesize=(page.width, page.height), pageCompression=1)
     picture = io.BytesIO()
@@ -185,7 +221,7 @@ def _image_page(image: Image.Image, page: PageText, rects, grayscale: bool) -> b
     picture.seek(0)
     from reportlab.lib.utils import ImageReader
     sheet.drawImage(ImageReader(picture), 0, 0, width=page.width, height=page.height)
-    for word, (x0, y0, x1, y1) in _words(page, rects):
+    for word, (x0, y0, x1, y1) in _words(page, rects, hidden):
         w, h = (x1 - x0) * page.width, (y1 - y0) * page.height
         # Upright text only; a rotated word would get a misleading position.
         if h <= 0 or w <= 0 or (len(word) > 1 and h > 2.5 * w):
@@ -214,19 +250,25 @@ def redact(data: bytes, redactions: dict[int, list[dict]], *, mode: str, dpi: in
     with LOCK:
         document = open_document(data, max_pages)
         rebuilt: dict[int, bytes] = {}
+        removed = 0
         try:
             for index in range(len(document)):
                 items = redactions.get(index, [])
-                if not items and mode != "beeld":
-                    continue
                 page = document[index]
                 content = read_page(page)
+                if not items and mode != "beeld":
+                    # Text that nobody sees must not travel along in an untouched page.
+                    if not any(content.boxes) or not hidden_words(content, render_page(page, CHECK_WIDTH)):
+                        page.close()
+                        continue
                 image = render_page(page, max(200, int(content.width / 72 * dpi)))
+                hidden = hidden_words(content, image)
+                removed += len(hidden)
                 rects = [rect for item in items for rect in item["rects"]]
                 for item in items:
                     _paint(image, item["rects"], item.get("label", "") if labels else "", style)
                 grayscale = not _has_colour(image)
-                rebuilt[index] = _image_page(image, content, rects, grayscale)
+                rebuilt[index] = _image_page(image, content, rects, grayscale, hidden)
                 page.close()
             total = len(document)
         finally:
@@ -248,7 +290,9 @@ def redact(data: bytes, redactions: dict[int, list[dict]], *, mode: str, dpi: in
     output = io.BytesIO()
     writer.write(output)
     result = output.getvalue()
-    return result, verify(result, redactions, max_pages)
+    report = verify(result, redactions, max_pages)
+    report["hiddenWords"] = removed
+    return result, report
 
 
 def _has_colour(image: Image.Image) -> bool:
