@@ -167,6 +167,28 @@
           "messages": []
         },
         {
+          "id": "tools-grafieken",
+          "title": "Grafieken en kerncijfers maken",
+          "content": "<p>Vraag de assistent om cijfers in beeld te brengen. Geef de cijfers zelf mee, of verwijs naar een document of eerder antwoord in het gesprek, en zeg welk soort grafiek je wilt: staaf, balk, lijn, vlak, cirkel, ring of een blok met kerncijfers. De grafiek verschijnt in het antwoord. Onder de grafiek kun je de cijfers als tabel bekijken en de grafiek downloaden als afbeelding (PNG) of als cijferbestand (CSV).</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak een staafdiagram van het aantal aanvragen per kwartaal: Q1 412, Q2 468, Q3 390 en Q4 521. Zet als titel ‘Aanvragen per kwartaal’.</p><p>De assistent tekent alleen wat hij aan cijfers heeft gekregen. Controleer daarom altijd of de cijfers in de tabel kloppen met je bron, zeker als de assistent ze uit een lang document heeft overgenomen. Vraag je om een grafiek zonder cijfers, dan hoort de assistent eerst om de cijfers te vragen. Voor procesdiagrammen en voor illustraties of foto’s is deze functie niet bedoeld.</p>",
+          "requires": [
+            "chart"
+          ],
+          "rights": [],
+          "related": [],
+          "items": [],
+          "aliases": [
+            "grafiek",
+            "diagram",
+            "staafdiagram",
+            "lijngrafiek",
+            "cirkeldiagram",
+            "visualisatie",
+            "kerncijfers"
+          ],
+          "codes": [],
+          "messages": []
+        },
+        {
           "id": "tools-nieuws",
           "title": "Nieuws zoeken bij NOS",
           "content": "<p>Vraag om recente berichten over een onderwerp, inclusief publicatiedatum en oorspronkelijke bronlinks. De actie haalt beschikbare feeditems op en filtert die lokaal op je zoekwoord; ze doorzoekt geen volledig nieuwsarchief. Lees bij de kennisbron welke feed wordt gebruikt.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zoek recente NOS-berichten over woningbouw. Geef maximaal vijf berichten met publicatiedatum en oorspronkelijke bronlink; zeg welke recente feed is geraadpleegd.</p><p>Bron, dekking en beschikbare status: <a href=\"manual:bron-nos\">NOS: openbare nieuwsfeeds</a>.</p>",
@@ -4827,6 +4849,23 @@
           "aliases": [],
           "codes": [
             "invalid_base_url"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid_input",
+          "title": "Actie of invoervorm niet geaccepteerd: INVALID_INPUT",
+          "content": "<p>Herkenbare melding/code: INVALID_INPUT</p><h3>Betekenis</h3><p>De gevraagde actie of combinatie van velden past niet bij het endpointcontract. De melding alleen zegt niet welk veld fout is.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden interface en corrigeer het genoemde veld. Bij een beheervoorbeeld: controleer schema, huidige revisies en toegestane acties vóór opnieuw opslaan.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID_INPUT"
           ],
           "messages": [],
           "requires": [],
@@ -11241,25 +11280,6 @@
           "aliases": [],
           "codes": [
             "invalid_filename"
-          ],
-          "messages": [],
-          "requires": [
-            "document_library"
-          ],
-          "rights": [],
-          "related": [
-            "tools-document-library",
-            "ondersteuning"
-          ]
-        },
-        {
-          "id": "err-invalid_input",
-          "title": "Actie of invoervorm niet geaccepteerd: INVALID_INPUT",
-          "content": "<p>Herkenbare melding/code: INVALID_INPUT</p><h3>Betekenis</h3><p>De gevraagde actie of combinatie van velden past niet bij het endpointcontract. De melding alleen zegt niet welk veld fout is.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden interface en corrigeer het genoemde veld. Bij een beheervoorbeeld: controleer schema, huidige revisies en toegestane acties vóór opnieuw opslaan.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
-          "items": [],
-          "aliases": [],
-          "codes": [
-            "INVALID_INPUT"
           ],
           "messages": [],
           "requires": [

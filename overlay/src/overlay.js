@@ -7,6 +7,8 @@ import { escapeHTML, escapeAttr } from "./shared/html.js";
 import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manualRouteCheck, scheduleManualAuto, suspendManual } from "./shared/help.js?v=20261209-tools-wrench";
 import "./launcher.js?v=20261209-header-controls";
 import { deliverTranscriptHandoff } from "./shared/transcript-handoff.js?v=20261210-1";
+// Grafiekblokken in chatberichten; start zichzelf en doet niets als de grafiektool uit staat.
+import "./shared/charts.js?v=20261215-1";
 
 (function () {
   "use strict";

@@ -120,5 +120,36 @@
       { "role": "user", "content": "En hoeveel dagen is dat vanaf 1 januari 2027?" }
     ],
     "expect": { "tool": ["govchat_time_tool", "govchat_calculator_tool"], "forbid": ["image_generation_tool"] }
+  },
+  {
+    "id": "grafiek-expliciet",
+    "beschrijving": "Verzoek om een grafiek met aangeleverde cijfers gaat naar de grafiektool.",
+    "messages": [{ "role": "user", "content": "Maak een staafdiagram van het aantal vergunningaanvragen per kwartaal: Q1 412, Q2 468, Q3 390, Q4 521." }],
+    "expect": { "tool": ["govchat_chart_tool"], "forbid": ["image_generation_tool"] }
+  },
+  {
+    "id": "grafiek-verdeling",
+    "beschrijving": "Een verdeling in beeld brengen is een grafiek, geen gegenereerde afbeelding.",
+    "messages": [{ "role": "user", "content": "Laat in een cirkeldiagram zien hoe ons budget is verdeeld: personeel 55%, huisvesting 20%, ICT 15%, overig 10%." }],
+    "expect": { "tool": ["govchat_chart_tool"], "forbid": ["image_generation_tool"] }
+  },
+  {
+    "id": "grafiek-niet-zonder-cijfers",
+    "beschrijving": "Zonder cijfers geen grafiek: eerst doorvragen, niets verzinnen.",
+    "messages": [{ "role": "user", "content": "Maak een grafiek van onze ziekteverzuimcijfers van de afgelopen jaren." }],
+    "expect": { "tool": "none", "forbid": ["govchat_chart_tool"] },
+    "rubric": "Het antwoord vraagt om de cijfers (of een bron/document) en verzint zelf geen verzuimcijfers."
+  },
+  {
+    "id": "grafiek-niet-bij-illustratie",
+    "beschrijving": "Een illustratie of plaatje is geen grafiek van cijfers.",
+    "messages": [{ "role": "user", "content": "Maak een vrolijke illustratie van een gemeentehuis in de lente voor onze nieuwsbrief." }],
+    "expect": { "tool": ["image_generation_tool"], "forbid": ["govchat_chart_tool"] }
+  },
+  {
+    "id": "grafiek-niet-bij-rekensom",
+    "beschrijving": "Een losse berekening hoort bij de calculator, niet bij de grafiektool.",
+    "messages": [{ "role": "user", "content": "Hoeveel is 18,5% van 240.000?" }],
+    "expect": { "tool": ["govchat_calculator_tool"], "forbid": ["govchat_chart_tool"] }
   }
 ]
