@@ -5,7 +5,8 @@ const rateLimit = require("express-rate-limit");
 const crypto = require("node:crypto");
 const path = require("node:path");
 const { safeTokenEqual } = require("./utility-tools");
-const { LibraryError, configuration, createClient, identifier, filename, parseBody, query, pagination, previewQuery, toolBody, metadata, target, FORMATS, ingestionResult, fullReadResult } = require("./document-library");
+const { withSourceLinks, originalResponse } = require("./document-library-links");
+const { LibraryError, configuration, createClient, documentPath, identifier, filename, parseBody, query, pagination, previewQuery, toolBody, metadata, target, FORMATS, ingestionResult, fullReadResult } = require("./document-library");
 
 function sameOrigin(req, publicBaseUrl, required = false) {
   const origin = req.get("origin"), site = req.get("sec-fetch-site");
@@ -24,7 +25,7 @@ function protectLegacyLibraryChange(req, current, next, session, publicBaseUrl) 
   if (req.get("transfer-encoding") || !/^(0|[1-9][0-9]*)$/.test(length || "")) throw new LibraryError(411, "LENGTH_REQUIRED");
   if (!Number.isSafeInteger(Number(length)) || Number(length) > 16384 || Buffer.byteLength(JSON.stringify(req.body)) > 16384) throw new LibraryError(413, "INPUT_TOO_LARGE");
 }
-function registerDocumentLibraryRoutes(app, { isAuthenticated, getSession, requireUser, token, readFeatures, getPolicy, setPolicy, publicBaseUrl = "", config = configuration(), client = createClient(config), maxInflightBytes = 64 * 1024 * 1024 }) {
+function registerDocumentLibraryRoutes(app, { isAuthenticated, getSession, requireUser, token, readFeatures, getPolicy, setPolicy, sourceLinks = null, sourceOriginals = null, publicBaseUrl = "", config = configuration(), client = createClient(config), maxInflightBytes = 64 * 1024 * 1024 }) {
   // Bound aggregate raw bytes, including parser assembly's temporary second copy.
   // This internal injection is for deterministic tests, not another operator knob.
   if (!Number.isSafeInteger(maxInflightBytes) || maxInflightBytes < 1) throw new Error("Invalid body admission limit");
@@ -109,6 +110,18 @@ function registerDocumentLibraryRoutes(app, { isAuthenticated, getSession, requi
     await setPolicy(req.body.enabled);
     res.json({ ok: true, enabled: await currentPolicy() });
   }));
+  // Clickable sources in the chat: environment default with an admin override.
+  // Like the retrieval policy this is manageable without a configured backend.
+  // The same holds for showing the original file to chat users in the reader.
+  for (const [route, store] of [["/source-links", sourceLinks], ["/source-originals", sourceOriginals]]) {
+    const setting = action => { if (!store) throw new LibraryError(503, "CONFIG_UNAVAILABLE"); try { return { ok: true, ...action() }; } catch { throw new LibraryError(503, "CONFIG_UNAVAILABLE"); } };
+    router.get(route, wrap((req, res) => { query(req, []); res.json(setting(() => store.read())); }));
+    router.post(route, wrap((req, res, next) => { query(req, []); next(); }), ...json, wrap((req, res) => {
+      if (Object.keys(req.body).length !== 1 || typeof req.body.enabled !== "boolean") throw new LibraryError(400, "INVALID_INPUT");
+      res.json(setting(() => store.save(req.body.enabled)));
+    }));
+    router.delete(route, wrap((req, res) => { query(req, []); res.json(setting(() => store.reset())); }));
+  }
   router.use(configured);
   router.get("/health", wrap((req, res) => { query(req, []); return send(res, "/health"); }));
   router.get("/documents", wrap((req, res) => send(res, target("/v1/documents", { ...pagination(query(req, ["limit", "cursor", "query"])), admin: "true" }))));
@@ -123,14 +136,14 @@ function registerDocumentLibraryRoutes(app, { isAuthenticated, getSession, requi
     // never infer authorization from a stale UI catalog or allow folder overrides.
     return send(res, req.documentLibraryTarget, { method: "POST", body: req.body });
   }));
-  router.patch("/documents/:id", wrap((req, res, next) => { identifier(req.params.id); query(req, []); next(); }), ...json, wrap((req, res) => send(res, `/v1/documents/${req.params.id}`, { method: "PATCH", body: metadata(req.body) })));
-  router.post("/documents/:id/retry", wrap((req, res, next) => { identifier(req.params.id); query(req, []); next(); }), ...raw(0), wrap((req, res) => send(res, `/v1/documents/${req.params.id}/retry`, { method: "POST", body: Buffer.alloc(0) })));
+  router.patch("/documents/:id", wrap((req, res, next) => { identifier(req.params.id); query(req, []); next(); }), ...json, wrap((req, res) => send(res, documentPath(req.params.id), { method: "PATCH", body: metadata(req.body) })));
+  router.post("/documents/:id/retry", wrap((req, res, next) => { identifier(req.params.id); query(req, []); next(); }), ...raw(0), wrap((req, res) => send(res, documentPath(req.params.id, "/retry"), { method: "POST", body: Buffer.alloc(0) })));
   router.delete("/documents/:id", wrap((req, res) => {
     identifier(req.params.id); query(req, []);
     if (req.get("x-document-library-confirm-delete") !== req.params.id) throw new LibraryError(409, "DELETE_CONFIRMATION_REQUIRED");
-    return send(res, `/v1/documents/${req.params.id}`, { method: "DELETE" });
+    return send(res, documentPath(req.params.id), { method: "DELETE" });
   }));
-  router.get("/documents/:id/content", wrap((req, res) => { identifier(req.params.id); return send(res, target(`/v1/documents/${req.params.id}/content`, previewQuery(req))); }));
+  router.get("/documents/:id/content", wrap((req, res) => { identifier(req.params.id); return send(res, target(documentPath(req.params.id, "/content"), previewQuery(req))); }));
   router.use((req, res) => error(res, new LibraryError(404, "NOT_FOUND")));
   router.use((err, req, res, next) => error(res, new LibraryError(err.status === 413 ? 413 : 400, err.status === 413 ? "INPUT_TOO_LARGE" : "INVALID_BODY")));
   // Must be registered before the legacy 20 MB global parsers.
@@ -168,18 +181,38 @@ function registerDocumentLibraryRoutes(app, { isAuthenticated, getSession, requi
     query(req, []); next();
    }), policy, ...json, wrap((req, res) => {
      const body = toolBody(req.body);
+     // An unreadable link setting must not break retrieval: sources then stay plain.
+     const linked = value => { let enabled = false; try { enabled = sourceLinks?.read().enabled === true; } catch { enabled = false; } return enabled ? withSourceLinks(value, body) : value; };
      return send(res, "/v1/tools", { method: "POST", credential: "tool", body }, async value => {
-       if (body.action !== "read_full") return value;
+       if (body.action !== "read_full") return linked(value);
        const result = fullReadResult(value, body, config.fullReadMaxChars);
        await assertPolicy();
-       return result;
+       return linked(result);
      });
    }));
   retrieval.get("/documents/:id/content", wrap((req, res, next) => requireUser(req, res, next)), wrap((req, res, next) => {
     if (!req.librechatUser?.id) throw new LibraryError(401, "UNAUTHORIZED");
     if (!sameOrigin(req, publicBaseUrl)) throw new LibraryError(403, "CROSS_ORIGIN");
     identifier(req.params.id); req.documentLibraryQuery = previewQuery(req); next();
-  }), policy, wrap((req, res) => send(res, target(`/v1/documents/${req.params.id}/content`, req.documentLibraryQuery), { credential: "tool" })));
+  }), policy, wrap((req, res) => send(res, target(documentPath(req.params.id, "/content"), req.documentLibraryQuery), { credential: "tool" }, value => ({ ...value, original: originalsEnabled() }))));
+  // The original file for the reader in the chat. Every authenticated installation
+  // user may already read every published document; this adds the file itself and
+  // can be switched off. An unreadable setting fails closed.
+  const originalsEnabled = () => { try { return config.adminConfigured && sourceOriginals?.read().enabled === true; } catch { return false; } };
+  retrieval.get("/documents/:id/original", wrap((req, res, next) => requireUser(req, res, next)), wrap((req, res, next) => {
+    if (!req.librechatUser?.id) throw new LibraryError(401, "UNAUTHORIZED");
+    if (!sameOrigin(req, publicBaseUrl)) throw new LibraryError(403, "CROSS_ORIGIN");
+    identifier(req.params.id); identifier(query(req, ["version_id"]).version_id); next();
+  }), policy, wrap(async (req, res) => {
+    if (!originalsEnabled()) throw new LibraryError(403, "ORIGINAL_DISABLED");
+    const controller = new AbortController(); res.once("close", () => controller.abort());
+    const result = await client.download(target(documentPath(req.params.id, "/content"), { version_id: query(req, ["version_id"]).version_id, mode: "download" }), { signal: controller.signal });
+    // Policy and setting can change while the bytes are fetched.
+    await assertPolicy();
+    if (!originalsEnabled()) throw new LibraryError(403, "ORIGINAL_DISABLED");
+    const { type, disposition } = originalResponse(result.buffer, result.disposition);
+    res.status(200).set({ "Content-Type": type, "Content-Disposition": disposition, "Content-Length": String(result.buffer.length), "Content-Security-Policy": "sandbox" }).end(result.buffer);
+  }));
   retrieval.use((req, res) => error(res, new LibraryError(404, "NOT_FOUND")));
   retrieval.use((err, req, res, next) => error(res, new LibraryError(err.status === 413 ? 413 : 400, err.status === 413 ? "INPUT_TOO_LARGE" : "INVALID_BODY")));
   app.use("/api/document-library", retrieval);
