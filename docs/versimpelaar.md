@@ -67,9 +67,9 @@ De Versimpelaar heeft geen eigen pagina in GovChat Admin. Je stelt hem in met om
 | `VERSIMPELAAR_CHUNK_CONCURRENCY` | delen van één document die tegelijk naar het model gaan (1 tot 8) | `4` |
 | `VERSIMPELAAR_MAX_PARALLEL` | bovengrens voor gelijktijdige delen als het model een limiet heeft (1 tot 64) | `16` |
 | `VERSIMPELAAR_TPM`, `VERSIMPELAAR_RPM` | limiet in tokens en verzoeken per minuut; leeg betekent dat de limiet uit LiteLLM wordt gelezen | leeg |
-| `VERSIMPELAAR_WEBHOOK_URL` | adres van de n8n-workflow | `http://n8n:5678/webhook/versimpelaar` |
+| `VERSIMPELAAR_WEBHOOK_URL` | adres van de n8n-workflow | de n8n-dienst in de stack, pad `/webhook/versimpelaar` |
 | `VERSIMPELAAR_WEBHOOK_TOKEN` | token voor die workflow; leeg betekent `N8N_WEBHOOK_TOKEN` | leeg |
-| `VERSIMPELAAR_EXTRACTOR_URL` | adres van de dienst die tekst uit bestanden haalt | `http://govchat-upload-extractor:8000/text` |
+| `VERSIMPELAAR_EXTRACTOR_URL` | adres van de dienst die tekst uit bestanden haalt | de uitleesdienst in de stack, pad `/text` |
 | `VERSIMPELAAR_WEBHOOK_TIMEOUT_MS` | hoe lang op de workflow wordt gewacht, in milliseconden | `570000` |
 | `VERSIMPELAAR_EXTRACTION_TIMEOUT_MS` | hoe lang op het uitlezen van een bestand wordt gewacht, in milliseconden | `280000` |
 
