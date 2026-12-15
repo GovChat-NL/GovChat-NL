@@ -12,6 +12,11 @@ LibreChat, MongoDB, n8n, or the model gateway.
   behind an ingress after its source ranges are configured.
 - Only `POST /n8n/webhook/versimpelaar` is proxied publicly. Other `/n8n/`
   requests receive 404. The n8n editor port is no longer published by Compose.
+- Token-protected routes that only internal services call (`/govchat-api/internal/`,
+  `/govchat-api/crawler/internal/`, `/govchat-api/orchestrator/tools/`,
+  `/govchat-api/office/tools`, `/govchat-api/document-library/tools` and
+  `/govchat-api/document-library/ingestion/`) return 404 on the public edge.
+  n8n reaches them on the Docker network, so a token alone is never enough from outside.
 - The overlay-admin port is bound to loopback for host-side maintenance only;
   use an SSH tunnel or the Docker network instead of publishing it publicly.
 - MongoDB, LiteLLM, the LibreChat Admin Panel, PgAdmin, and overlay-admin host
