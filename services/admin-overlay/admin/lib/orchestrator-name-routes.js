@@ -1,4 +1,5 @@
 "use strict";
+const rateLimit = require("express-rate-limit");
 const { validateName } = require("./orchestrator-name");
 
 function registerNameRoutes(app, { store, isAuthenticated }) {
@@ -8,7 +9,10 @@ function registerNameRoutes(app, { store, isAuthenticated }) {
     res.set("Pragma", "no-cache");
     next();
   }
-  app.use(adminPath, noStore, (req, res, next) => {
+  // Behind the proxy all requests can share one address: the limit is then per route, not per user.
+  const limit = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false,
+    validate: { xForwardedForHeader: false }, message: { error: "Te veel verzoeken; probeer het zo opnieuw" } });
+  app.use(adminPath, limit, noStore, (req, res, next) => {
     if (!isAuthenticated(req)) return res.status(401).json({ error: "Beheerderssessie vereist" });
     if (req.method !== "GET") {
       const origin = req.get("origin");

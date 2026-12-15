@@ -523,10 +523,10 @@ function slugifyPolicyText(value, fallback = "step") {
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
-  return slug || fallback;
+    .replace(/[^a-z0-9]+/g, "-");
+  // After the replacement above there is at most one hyphen at either end.
+  const trimmed = slug.slice(slug.startsWith("-") ? 1 : 0, slug.endsWith("-") && slug.length > 1 ? -1 : undefined).slice(0, 48);
+  return trimmed || fallback;
 }
 
 function buildStepWorkflowMeta(step, idx) {
@@ -1903,6 +1903,13 @@ function readTranscriptSessionsStore() {
   return raw;
 }
 
+// The user id is used as a key in the store. Names that exist on every
+// object are refused, so a crafted id can never reach the prototype.
+function transcriptUserId(req) {
+  const userId = String(req.librechatUser?.id || "").trim();
+  return ["__proto__", "constructor", "prototype"].includes(userId) ? "" : userId;
+}
+
 function writeTranscriptSessionsStore(store) {
   const normalized = store && typeof store === "object" ? store : { users: {} };
   if (!normalized.users || typeof normalized.users !== "object") {
@@ -2008,7 +2015,8 @@ async function resolveLibreChatUserFromRequest(req, { profile = false } = {}) {
   if (!cookieHeader && !authHeaderRaw) return null;
 
   const parseCookieMap = (rawCookie = "") => {
-    const out = {};
+    // No prototype, so a cookie named __proto__ or constructor cannot overwrite anything.
+    const out = Object.create(null);
     String(rawCookie || "")
       .split(";")
       .map((p) => p.trim())
@@ -3205,7 +3213,7 @@ app.post("/api/beleidskompas/rag/query", requireAuth, (req, res) => {
 });
 
 app.get("/api/transcript-sessions", requireLibreChatUser, (req, res) => {
-  const userId = String(req.librechatUser?.id || "").trim();
+  const userId = transcriptUserId(req);
   if (!userId) return res.status(401).json({ error: "Gebruiker niet gevonden" });
   const sort = String(req.query.sort || "newest").trim().toLowerCase();
   const store = readTranscriptSessionsStore();
@@ -3218,7 +3226,7 @@ app.get("/api/transcript-sessions", requireLibreChatUser, (req, res) => {
 });
 
 app.post("/api/transcript-sessions", requireLibreChatUser, (req, res) => {
-  const userId = String(req.librechatUser?.id || "").trim();
+  const userId = transcriptUserId(req);
   if (!userId) return res.status(401).json({ error: "Gebruiker niet gevonden" });
   const incoming = normalizeTranscriptSessionInput(req.body || {});
   const store = readTranscriptSessionsStore();
@@ -3240,7 +3248,7 @@ app.post("/api/transcript-sessions", requireLibreChatUser, (req, res) => {
 });
 
 app.patch("/api/transcript-sessions/:sessionId", requireLibreChatUser, (req, res) => {
-  const userId = String(req.librechatUser?.id || "").trim();
+  const userId = transcriptUserId(req);
   if (!userId) return res.status(401).json({ error: "Gebruiker niet gevonden" });
   const sessionId = String(req.params.sessionId || "").trim();
   if (!sessionId) return res.status(400).json({ error: "sessionId ontbreekt" });
@@ -3279,7 +3287,7 @@ app.patch("/api/transcript-sessions/:sessionId", requireLibreChatUser, (req, res
 });
 
 app.delete("/api/transcript-sessions/:sessionId", requireLibreChatUser, (req, res) => {
-  const userId = String(req.librechatUser?.id || "").trim();
+  const userId = transcriptUserId(req);
   if (!userId) return res.status(401).json({ error: "Gebruiker niet gevonden" });
   const sessionId = String(req.params.sessionId || "").trim();
   if (!sessionId) return res.status(400).json({ error: "sessionId ontbreekt" });

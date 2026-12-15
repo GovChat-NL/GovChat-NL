@@ -167,3 +167,8 @@ De microfoonknop in de chat herkent standaard **Nederlands** (`nl-NL`). Kies een
 `GOVCHAT_STT_DEFAULT_LANGUAGE` of GovChat Admin → Dashboard → Spraak-naar-tekst; het adminpaneel gaat voor.
 Een taal die een gebruiker zelf kiest in de spraakinstellingen blijft gelden.
 Zie [standaardtaal voor spraak-naar-tekst](docs/speech-to-text-language.md).
+
+## Licentie
+
+GovChat-NL is beschikbaar onder de [European Union Public Licence v. 1.2](LICENSE) (EUPL-1.2).
+Onderdelen van derden, zoals LibreChat en n8n, houden hun eigen licentie.
