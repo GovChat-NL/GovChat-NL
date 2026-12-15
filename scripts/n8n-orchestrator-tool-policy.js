@@ -15,6 +15,7 @@ const TOOL_KEYS = Object.freeze({
 const OFFICE_TOOL_TYPES = Object.freeze({
   govchat_word_document_tool: "word",
   govchat_powerpoint_tool: "powerpoint",
+  govchat_excel_tool: "excel",
 });
 const DESCRIPTION_OVERRIDES = Object.freeze({
   topdesk_knowledge_search_tool: "N8N_TOPDESK_TOOL_DESCRIPTION",

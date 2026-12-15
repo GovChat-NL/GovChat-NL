@@ -6,14 +6,15 @@
 const { OfficeError, TYPES } = require("./office-store");
 const word = require("./office-word");
 const powerpoint = require("./office-powerpoint");
+const excel = require("./office-excel");
 const { cleanText } = require("./office-markdown");
-const { previewHtml, slidesPreviewHtml } = require("./office-preview");
+const { previewHtml, slidesPreviewHtml, sheetsPreviewHtml } = require("./office-preview");
 
 const LIMITS = Object.freeze({ title: 200, subtitle: 300, markdown: 200000, template: 120, filename: 120, field: 2000 });
 const NO_TEMPLATE = /^(geen|none|zonder)$/i;
 const CREATES_PER_HOUR = 30;
-const RENDERERS = Object.freeze({ word, powerpoint });
-const PREVIEWS = Object.freeze({ word: previewHtml, powerpoint: slidesPreviewHtml });
+const RENDERERS = Object.freeze({ word, powerpoint, excel });
+const PREVIEWS = Object.freeze({ word: previewHtml, powerpoint: slidesPreviewHtml, excel: sheetsPreviewHtml });
 
 function text(value, label, max, { required = false } = {}) {
   if (value === undefined || value === null || value === "") {
@@ -106,6 +107,7 @@ function createOfficeTool({ store, timeZone = () => "Europe/Amsterdam", now = ()
       }
     } catch (error) {
       if (error instanceof OfficeError) throw error;
+      if (error instanceof excel.NoTableError) throw new OfficeError("INVALID_INPUT", "Een Excel-werkmap heeft minstens één tabel nodig. Zet de gegevens als Markdown-tabel in markdown.");
       if (error instanceof RangeError) throw new OfficeError("INVALID_INPUT", "De inhoud is te groot of te complex voor één bestand. Kort de inhoud in of verdeel die over meerdere bestanden.");
       throw new OfficeError("RENDER_FAILED", "Het document kon niet worden gemaakt.", 500);
     }

@@ -11,11 +11,12 @@ const { OfficeError, TYPES, TEMPLATE_MODES, TTL_HOURS } = require("./office-stor
 const { createOfficeTool } = require("./office-tools");
 const word = require("./office-word");
 const powerpoint = require("./office-powerpoint");
+const excel = require("./office-excel");
 const { TEMPLATE_LIMITS, TemplateError, safeFilename } = require("./office-package");
 
 const TOOL_BODY_LIMIT = "512kb";
-const MIME = Object.freeze({ word: word.DOCX_MIME, powerpoint: powerpoint.PPTX_MIME });
-const RENDERERS = Object.freeze({ word, powerpoint });
+const MIME = Object.freeze({ word: word.DOCX_MIME, powerpoint: powerpoint.PPTX_MIME, excel: excel.XLSX_MIME });
+const RENDERERS = Object.freeze({ word, powerpoint, excel });
 const SAMPLE = Object.freeze({
   title: "Voorbeelddocument",
   subtitle: "Zo ziet een document met dit sjabloon eruit",

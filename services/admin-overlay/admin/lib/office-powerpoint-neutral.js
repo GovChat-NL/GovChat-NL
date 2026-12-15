@@ -4,6 +4,7 @@
 // It has the same shape as an uploaded template after inspection.
 
 const { strToU8 } = require("fflate");
+const { themeXml } = require("./office-package");
 
 const HEADER = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
@@ -13,8 +14,6 @@ const NS = `xmlns:a="${A}" xmlns:r="${R}" xmlns:p="${P}"`;
 const PACKAGE_RELS = "http://schemas.openxmlformats.org/package/2006/relationships";
 const WIDTH = 12192000;
 const HEIGHT = 6858000;
-const INK = "1F2933";
-const BRAND = "1A365D";
 
 const rels = (entries) => `${HEADER}<Relationships xmlns="${PACKAGE_RELS}">${entries.map(([id, type, target]) => `<Relationship Id="${id}" Type="${type}" Target="${target}"/>`).join("")}</Relationships>`;
 const frame = (x, y, cx, cy) => `<a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm>`;
@@ -23,22 +22,6 @@ const placeholder = (id, name, ph, geometry, body, prompt, list = "<a:lstStyle/>
   + `<p:spPr>${geometry}</p:spPr><p:txBody>${body}${list}<a:p><a:r><a:rPr lang="nl-NL"/><a:t>${prompt}</a:t></a:r></a:p></p:txBody></p:sp>`;
 const bar = (id, x, y, cx, cy) => `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="Accent"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${frame(x, y, cx, cy)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>`
   + '<a:solidFill><a:schemeClr val="accent1"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>';
-
-function theme() {
-  const color = (name, value) => `<a:${name}><a:srgbClr val="${value}"/></a:${name}>`;
-  const font = (name) => `<a:${name}><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:${name}>`;
-  const fill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
-  const line = (width) => `<a:ln w="${width}" cap="flat" cmpd="sng" algn="ctr">${fill}<a:prstDash val="solid"/></a:ln>`;
-  const effect = "<a:effectStyle><a:effectLst/></a:effectStyle>";
-  return `${HEADER}<a:theme xmlns:a="${A}" name="GovChat-NL neutraal"><a:themeElements>`
-    + `<a:clrScheme name="GovChat-NL">${color("dk1", INK)}${color("lt1", "FFFFFF")}${color("dk2", BRAND)}${color("lt2", "E8EEF2")}`
-    + `${color("accent1", BRAND)}${color("accent2", "2B6CB0")}${color("accent3", "2F855A")}${color("accent4", "B7791F")}${color("accent5", "9B2C2C")}${color("accent6", "596878")}`
-    + `${color("hlink", "1D4ED8")}${color("folHlink", "6B46C1")}</a:clrScheme>`
-    + `<a:fontScheme name="GovChat-NL">${font("majorFont")}${font("minorFont")}</a:fontScheme>`
-    + `<a:fmtScheme name="GovChat-NL"><a:fillStyleLst>${fill.repeat(3)}</a:fillStyleLst><a:lnStyleLst>${line(6350)}${line(12700)}${line(19050)}</a:lnStyleLst>`
-    + `<a:effectStyleLst>${effect.repeat(3)}</a:effectStyleLst><a:bgFillStyleLst>${fill.repeat(3)}</a:bgFillStyleLst></a:fmtScheme>`
-    + "</a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>";
-}
 
 function master() {
   const level = (n, size, char) => `<a:lvl${n}pPr marL="${342900 * n}" indent="-342900" algn="l" defTabSz="914400" rtl="0" eaLnBrk="1" latinLnBrk="0" hangingPunct="1">`
@@ -76,7 +59,7 @@ function neutralPackage() {
     "ppt/presentation.xml": `${HEADER}<p:presentation ${NS} saveSubsetFonts="1"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>`
       + `<p:sldSz cx="${WIDTH}" cy="${HEIGHT}"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>`,
     "ppt/_rels/presentation.xml.rels": rels([["rId1", `${R}/slideMaster`, "slideMasters/slideMaster1.xml"], ["rId2", `${R}/theme`, "theme/theme1.xml"]]),
-    "ppt/theme/theme1.xml": theme(),
+    "ppt/theme/theme1.xml": themeXml(),
     "ppt/slideMasters/slideMaster1.xml": master(),
     "ppt/slideMasters/_rels/slideMaster1.xml.rels": rels([["rId1", `${R}/slideLayout`, "../slideLayouts/slideLayout1.xml"], ["rId2", `${R}/slideLayout`, "../slideLayouts/slideLayout2.xml"], ["rId3", `${R}/theme`, "../theme/theme1.xml"]]),
     "ppt/slideLayouts/slideLayout1.xml": layout("title", "Titeldia",

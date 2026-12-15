@@ -115,3 +115,26 @@ test("the PowerPoint tool follows the same contract as the Word tool", (t) => {
   const css = fs.readFileSync(path.join(root, "overlay/src/launcher.css"), "utf8");
   assert.ok(css.includes('[href$=".pptx"]::after { content:"PowerPoint-presentatie · bekijken"; }'));
 });
+
+test("the Excel tool follows the same contract as the other Office tools", (t) => {
+  const workflow = orchestrator();
+  const node = workflow.nodes.find((candidate) => candidate.name === "govchat_excel_tool");
+  assert.equal(node.parameters.workflowId.value, "govchat-office-excel");
+  assert.deepEqual(workflow.connections[node.name].ai_tool[0].map((edge) => edge.node).sort(), ["AI Agent External", "AI Agent Internal"]);
+  assert.doesNotMatch(node.parameters.workflowInputs.value.userId, /\$fromAI/);
+  // The description names exactly the functions the server accepts in a formula.
+  const { FUNCTIONS } = require(path.join(root, "services/admin-overlay/admin/lib/office-excel.js"));
+  for (const name of FUNCTIONS) assert.match(node.parameters.description, new RegExp(`\\b${name}\\b`));
+  const sub = builder.officeWorkflow(builder.definitions.find((definition) => definition.type === "excel"));
+  assert.match(JSON.stringify(sub), /\/api\/office\/tools\/excel/);
+  assert.equal(sub.settings.saveDataSuccessExecution, "none");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "govchat-office-policy-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "office-config.json");
+  fs.writeFileSync(file, '{"schemaVersion":1,"word":{"enabled":true},"powerpoint":{"enabled":true}}');
+  assert.equal(policy.officeToolEnabled("govchat_excel_tool", policy.readOfficePolicy(file)), false);
+  fs.writeFileSync(file, '{"schemaVersion":1,"excel":{"enabled":true}}');
+  assert.equal(policy.officeToolEnabled("govchat_excel_tool", policy.readOfficePolicy(file)), true);
+  const css = fs.readFileSync(path.join(root, "overlay/src/launcher.css"), "utf8");
+  assert.ok(css.includes('[href$=".xlsx"]::after { content:"Excel-werkmap · bekijken"; }'));
+});

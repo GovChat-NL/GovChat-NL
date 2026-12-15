@@ -52,4 +52,25 @@ function safeFilename(value, fallback = "document") {
   return base || fallback;
 }
 
-module.exports = { TEMPLATE_LIMITS, RESERVED, FIELD_NAME, AI_NOTE, TemplateError, unpack, stripAuthors, dutchDate, safeFilename };
+// The neutral colours and fonts, shared by the built-in presentation and workbook designs.
+function themeXml() {
+  const HEADER = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
+  const INK = "1F2933";
+  const BRAND = "1A365D";
+  const color = (name, value) => `<a:${name}><a:srgbClr val="${value}"/></a:${name}>`;
+  const font = (name) => `<a:${name}><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:${name}>`;
+  const fill = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>';
+  const line = (width) => `<a:ln w="${width}" cap="flat" cmpd="sng" algn="ctr">${fill}<a:prstDash val="solid"/></a:ln>`;
+  const effect = "<a:effectStyle><a:effectLst/></a:effectStyle>";
+  return `${HEADER}<a:theme xmlns:a="${A}" name="GovChat-NL neutraal"><a:themeElements>`
+    + `<a:clrScheme name="GovChat-NL">${color("dk1", INK)}${color("lt1", "FFFFFF")}${color("dk2", BRAND)}${color("lt2", "E8EEF2")}`
+    + `${color("accent1", BRAND)}${color("accent2", "2B6CB0")}${color("accent3", "2F855A")}${color("accent4", "B7791F")}${color("accent5", "9B2C2C")}${color("accent6", "596878")}`
+    + `${color("hlink", "1D4ED8")}${color("folHlink", "6B46C1")}</a:clrScheme>`
+    + `<a:fontScheme name="GovChat-NL">${font("majorFont")}${font("minorFont")}</a:fontScheme>`
+    + `<a:fmtScheme name="GovChat-NL"><a:fillStyleLst>${fill.repeat(3)}</a:fillStyleLst><a:lnStyleLst>${line(6350)}${line(12700)}${line(19050)}</a:lnStyleLst>`
+    + `<a:effectStyleLst>${effect.repeat(3)}</a:effectStyleLst><a:bgFillStyleLst>${fill.repeat(3)}</a:bgFillStyleLst></a:fmtScheme>`
+    + "</a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>";
+}
+
+module.exports = { themeXml, TEMPLATE_LIMITS, RESERVED, FIELD_NAME, AI_NOTE, TemplateError, unpack, stripAuthors, dutchDate, safeFilename };

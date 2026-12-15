@@ -28,14 +28,14 @@ const create = (extra = {}) => ({ action: "create", title: "Memo laadpalen", mar
 test("environment gives the defaults, the admin override wins and reset returns to the environment", (t) => {
   const { store, root } = setup(t, { GOVCHAT_OFFICE_WORD_TEMPLATE_MODE: "required", GOVCHAT_OFFICE_FILE_TTL_HOURS: "48" });
   assert.deepEqual(store.settings().word, { enabled: true, template_mode: "required" });
-  assert.deepEqual(store.settings().sources, { file_ttl_hours: "env", word: { enabled: "default", template_mode: "env" }, powerpoint: { enabled: "default", template_mode: "default" } });
+  assert.deepEqual(store.settings().sources, { file_ttl_hours: "env", word: { enabled: "default", template_mode: "env" }, powerpoint: { enabled: "default", template_mode: "default" }, excel: { enabled: "default", template_mode: "default" } });
   store.saveSettings({ word: { template_mode: "optional" } });
   store.saveSettings({ word: { enabled: false } });
   assert.deepEqual(store.settings().word, { enabled: false, template_mode: "optional" });
   assert.equal(store.settings().file_ttl_hours, 48);
   assert.deepEqual(store.settings().sources.word, { enabled: "admin", template_mode: "admin" });
   // Only the on/off switch is published for n8n; nothing else leaves the private store.
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, "publish/office-config.json"))), { schemaVersion: 1, word: { enabled: false }, powerpoint: { enabled: true } });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, "publish/office-config.json"))), { schemaVersion: 1, word: { enabled: false }, powerpoint: { enabled: true }, excel: { enabled: true } });
   store.resetSettings();
   assert.deepEqual(store.settings().word, { enabled: true, template_mode: "required" });
   assert.equal(JSON.parse(fs.readFileSync(path.join(root, "publish/office-config.json"))).word.enabled, true);
@@ -47,7 +47,7 @@ test("invalid environment values and settings are refused, not silently replaced
   }
   assert.deepEqual(environmentDefaults({ GOVCHAT_OFFICE_WORD_ENABLED: "", GOVCHAT_OFFICE_WORD_TEMPLATE_MODE: "" }).values.word, { enabled: true, template_mode: "optional" });
   const { store } = setup(t);
-  for (const input of [{ word: { enabled: "true" } }, { word: { template_mode: "soms" } }, { file_ttl_hours: 100000 }, { excel: {} }, { word: { other: 1 } }, []]) {
+  for (const input of [{ word: { enabled: "true" } }, { word: { template_mode: "soms" } }, { file_ttl_hours: 100000 }, { visio: {} }, { word: { other: 1 } }, []]) {
     assert.throws(() => store.saveSettings(input), OfficeError);
   }
 });
@@ -131,7 +131,7 @@ test("input is validated and the tool can be switched off", async (t) => {
   await rejects(tool("word", USER, create({ userId: OTHER })), "INVALID_INPUT");
   await rejects(tool("word", USER, { action: "delete" }), "INVALID_INPUT");
   await rejects(tool("word", USER, "tekst"), "INVALID_INPUT");
-  await rejects(tool("excel", USER, create()), "UNKNOWN_TOOL");
+  await rejects(tool("visio", USER, create()), "UNKNOWN_TOOL");
   await rejects(tool("word", "x", create()), "USER_REQUIRED");
   store.saveSettings({ word: { enabled: false } });
   await rejects(tool("word", USER, create()), "TOOL_DISABLED");

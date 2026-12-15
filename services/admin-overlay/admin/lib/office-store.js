@@ -9,10 +9,11 @@ const crypto = require("node:crypto");
 const { atomicWriteJSON } = require("./orchestrator-config");
 const { cleanText } = require("./office-markdown");
 
-// One entry per document type. Excel follows the same contract.
+// One entry per document type.
 const TYPES = Object.freeze({
   word: Object.freeze({ label: "Word", env: "WORD", extension: "docx", templateExtensions: Object.freeze(["docx", "dotx"]) }),
   powerpoint: Object.freeze({ label: "PowerPoint", env: "POWERPOINT", extension: "pptx", templateExtensions: Object.freeze(["pptx", "potx"]) }),
+  excel: Object.freeze({ label: "Excel", env: "EXCEL", extension: "xlsx", templateExtensions: Object.freeze(["xlsx", "xltx"]) }),
 });
 const TEMPLATE_MODES = Object.freeze(["optional", "required"]);
 const TTL_HOURS = Object.freeze({ min: 1, max: 720, default: 24 });
