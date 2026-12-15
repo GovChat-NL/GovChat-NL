@@ -70,4 +70,43 @@ ${blocksHtml(parseMarkdown(markdown))}
 `;
 }
 
-module.exports = { previewHtml, blocksHtml };
+const SLIDE_STYLE = `html{background:#e9edf2}body{margin:0;padding:24px 16px 40px;font:15px/1.5 Calibri,"Segoe UI",system-ui,sans-serif;color:#1f2933}
+.note{max-width:720px;margin:0 auto 12px;font-size:12.5px;color:#52606d}
+ol.deck{list-style:none;max-width:720px;margin:0 auto;padding:0}ol.deck>li{margin:0 0 22px}
+.slide{container-type:inline-size;box-sizing:border-box;aspect-ratio:16/9;background:#fff;border-top:6px solid #1a365d;box-shadow:0 1px 4px rgba(0,0,0,.18);overflow:hidden}
+.inner{box-sizing:border-box;height:100%;padding:5cqw 6cqw 4cqw;font-size:2.1cqw;line-height:1.4;overflow:hidden;overflow-wrap:anywhere}
+.cover .inner{display:flex;flex-direction:column;justify-content:center}
+h1{font-size:4.6cqw;line-height:1.15;margin:0 0 1.6cqw;color:#1a365d}h2{font-size:3.3cqw;line-height:1.2;margin:0 0 2cqw;color:#1a365d}h3,h4,h5{font-size:2.1cqw;margin:1.2cqw 0 .6cqw}
+.sub{color:#596878;margin:0 0 .4cqw;font-size:2.3cqw}
+p{margin:0 0 1.1cqw}ul,ol{margin:0 0 1.2cqw;padding-left:3.2cqw}ul{list-style:disc}li{margin:0 0 .7cqw}li.l1{margin-left:3cqw;font-size:.92em}li.l2{margin-left:6cqw;font-size:.85em}
+table{border-collapse:collapse;width:100%;font-size:.8em}th,td{border:1px solid #7d8794;padding:.7cqw 1cqw;text-align:left;vertical-align:top}th{background:#1a365d;color:#fff}
+blockquote{margin:0 0 1.1cqw;font-style:italic}pre{font:1.6cqw/1.45 Consolas,ui-monospace,monospace;white-space:pre-wrap;margin:0 0 1.1cqw}code{font-family:Consolas,ui-monospace,monospace;font-size:.92em}
+.link{color:#1d4ed8;text-decoration:underline}.count{margin:6px 2px 0;font-size:12.5px;color:#52606d}
+@media(max-width:560px){body{padding:12px 8px 24px}}`;
+
+// The same slides as in the file, one card per slide, in a neutral look.
+function slidesPreviewHtml({ title, subtitle, markdown, dateText, template }) {
+  const { planSlides } = require("./office-powerpoint");
+  const slides = planSlides(markdown, title);
+  const total = slides.length + 1;
+  const card = (number, html, cover = false) => `<li><section class="slide${cover ? " cover" : ""}" aria-label="Dia ${number} van ${total}"><div class="inner">${html}</div></section><p class="count">Dia ${number} van ${total}</p></li>`;
+  const note = template
+    ? `Voorbeeld van de inhoud per dia. In PowerPoint staan de dia's in het sjabloon “${escape(template)}”, met de achtergrond, het logo en de lettertypen daarvan.`
+    : "Voorbeeld van de inhoud per dia. Het bestand zelf open je in PowerPoint.";
+  const cards = [card(1, `<h1>${escape(cleanText(title))}</h1>${subtitle ? `<p class="sub">${escape(cleanText(subtitle))}</p>` : ""}<p class="sub">${escape(dateText)}</p>`, true)];
+  slides.forEach((slide, index) => {
+    const blocks = slide.kind === "table" ? [{ type: "table", rows: slide.rows }]
+      : slide.blocks.map((block) => (block.type === "subheading" ? { type: "heading", level: 3, inlines: block.inlines } : block));
+    cards.push(card(index + 2, `<h2>${escape(slide.title)}</h2>${blocksHtml(blocks)}`));
+  });
+  return `<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>${escape(cleanText(title))}</title><style>${SLIDE_STYLE}</style></head>
+<body><p class="note">${note}</p>
+<ol class="deck">
+${cards.join("\n")}
+</ol></body></html>
+`;
+}
+
+module.exports = { previewHtml, slidesPreviewHtml, blocksHtml };

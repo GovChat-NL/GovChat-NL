@@ -8243,12 +8243,12 @@
     {
       "origin": "repo",
       "path": "scripts/n8n-orchestrator-tool-policy.js",
-      "sha256": "2217e2c97ebb0e32e596b6b693bd4319096a498e27370e334de90abbe473f519",
+      "sha256": "710c220d0eebfb624ac3832bf048ab89b98a8a28b5e57853b795146f36c6a7a1",
       "entries": [
         {
           "code": "Invalid tool description override: ${key}",
           "message": "",
-          "line": 45,
+          "line": 46,
           "article": "err-unknown_provider_error",
           "exclusion": "Dynamische exception-/provider-/SSO-tekst: geen vaste foutcode en geen betrouwbare tekstmatching. Gebruik probleem-algemeen; ErrorTypes-symbolen worden daarnaast als vaste enum geïnventariseerd.",
           "relevance": "Fallback zonder diagnose."
@@ -8256,7 +8256,7 @@
         {
           "code": "GovChat document library is disabled or unavailable",
           "message": "GovChat document library is disabled or unavailable",
-          "line": 133,
+          "line": 134,
           "article": "err-govchat-document-library-is-disabled-or-unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8266,7 +8266,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 134,
+          "line": 135,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8276,7 +8276,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 134,
+          "line": 135,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8286,7 +8286,7 @@
         {
           "code": "GovChat manual is disabled or unavailable",
           "message": "GovChat manual is disabled or unavailable",
-          "line": 151,
+          "line": 152,
           "article": "err-govchat-manual-is-disabled-or-unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8296,7 +8296,7 @@
         {
           "code": "MANUAL_UNAVAILABLE",
           "message": "",
-          "line": 151,
+          "line": 152,
           "article": "err-manual_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8306,7 +8306,7 @@
         {
           "code": "GovChat utility tool policy is unavailable",
           "message": "GovChat utility tool policy is unavailable",
-          "line": 164,
+          "line": 165,
           "article": "err-govchat-utility-tool-policy-is-unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8316,7 +8316,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 165,
+          "line": 166,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8326,7 +8326,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 165,
+          "line": 166,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10475,20 +10475,41 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/office-package.js",
+      "sha256": "95d119d9744cac0c56c1cff6635458195e7f167ba29078483aebd51ac7c2f5c8",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/office-powerpoint-neutral.js",
+      "sha256": "65a52690fb79c7aac09fb462aab330a6102d76ae73c2d67011b3d48cef809ea1",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/office-powerpoint.js",
+      "sha256": "a6637a64fd331cc6a33f418517a4ec7dcd334f531e41d54861f40ab1f8bdfbc3",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-preview.js",
-      "sha256": "fb25a4f3c45672cfce77603aa15321d17885b1b222f6dec32568dac1b69c3735",
+      "sha256": "eebc1df9b5a967b0be25796f88c9cd6e9f8f1198d3834cdac33b7b85ea69a475",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-routes.js",
-      "sha256": "0091f676689b721678878ecd5f2b6f2a944b0fe7ed77d0c421765874ed536201",
+      "sha256": "c8d99ec0ae35d5c692af2a1f39f308041ae6765d1457b0cdc72f8379342bb00d",
       "entries": [
         {
           "code": "INTERNAL_ERROR",
           "message": "",
-          "line": 46,
+          "line": 48,
           "article": "err-internal_error",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10498,7 +10519,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 56,
+          "line": 58,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10508,7 +10529,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 56,
+          "line": 58,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10518,7 +10539,7 @@
         {
           "code": "RATE_LIMITED",
           "message": "",
-          "line": 64,
+          "line": 66,
           "article": "err-rate_limited",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10528,7 +10549,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 106,
+          "line": 108,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10538,7 +10559,7 @@
         {
           "code": "CROSS_SITE",
           "message": "",
-          "line": 115,
+          "line": 117,
           "article": "err-cross_site",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10548,7 +10569,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 157,
+          "line": 159,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10560,21 +10581,21 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-store.js",
-      "sha256": "76f0ed76c25aae95812a5ea80d9bbd7e89cb6073332ca75bcb7f1de2f3b7c106",
+      "sha256": "4ea7abb5e496fe34dc8e6d0bf306cfc423625efb96c437152d0b6a4c21f0255c",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-tools.js",
-      "sha256": "236c20fc6aecdd98b09f3125bcf6b4b8c2f4ea87dc9bfa721d6133cdf6678dc8",
+      "sha256": "92842d7c2ebef9064913f573cc1f6388b4db07ff53bcafa14738802a01b2dff0",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-word.js",
-      "sha256": "b773a1aa5d5bcb2da03b41af907e7af26efa7b09a3d0b4ca361cf0ef23b0c384",
+      "sha256": "9a7da0b6995b1741475c689c4b14817f3a118c1b3a5bb66d5c4e175020162b18",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },

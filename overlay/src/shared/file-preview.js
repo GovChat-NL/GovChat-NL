@@ -4,7 +4,7 @@
 // module the link still works and downloads the file.
 const FILE_LINK = 'a[href^="/govchat-api/office/files/"]';
 const FILE_PATH = /^\/govchat-api\/office\/files\/[a-f0-9]{32}(?:\/[^/?#]{1,200})?$/;
-const KINDS = { docx: 'Word-document' };
+const KINDS = { docx: 'Word-document', pptx: 'PowerPoint-presentatie' };
 let dialog = null;
 let opener = null;
 
@@ -14,7 +14,7 @@ export function fileFromLink(link, origin = window.location.origin) {
   if (url.origin !== origin || !FILE_PATH.test(url.pathname)) return null;
   const name = decodeURIComponent(url.pathname.split('/')[5] || '') || (link.textContent || '').trim() || 'document';
   const extension = name.includes('.') ? name.split('.').pop().toLowerCase() : '';
-  return { name, kind: KINDS[extension] || 'Bestand', download: url.pathname, preview: `${url.pathname}?view=preview` };
+  return { name, extension: KINDS[extension] ? extension : '', kind: KINDS[extension] || 'Bestand', download: url.pathname, preview: `${url.pathname}?view=preview` };
 }
 
 function element(tag, attributes = {}, children = []) {
@@ -43,7 +43,7 @@ export function openFilePreview(file, link) {
   const closeButton = element('button', { type: 'button', class: 'gc-file-preview-close', 'aria-label': 'Voorbeeld sluiten', text: '×' });
   // The view is static HTML from our own server; the sandbox also keeps it from running scripts or navigating the chat.
   const frame = element('iframe', { src: file.preview, title: `Voorbeeld van ${file.name}`, sandbox: '', referrerpolicy: 'no-referrer', loading: 'eager' });
-  dialog = element('dialog', { id: 'gc-file-preview', 'aria-labelledby': 'gc-file-preview-title' }, [
+  dialog = element('dialog', { id: 'gc-file-preview', 'data-kind': file.extension || '', 'aria-labelledby': 'gc-file-preview-title' }, [
     element('header', {}, [element('span', { class: 'gc-file-preview-icon', 'aria-hidden': 'true' }),
       element('div', { class: 'gc-file-preview-name' }, [title, element('p', { text: file.kind })]), download, closeButton]),
     frame,

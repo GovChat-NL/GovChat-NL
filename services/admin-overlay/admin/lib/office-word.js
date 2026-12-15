@@ -7,21 +7,13 @@
 const docx = require("docx");
 const { unzipSync, zipSync, strFromU8, strToU8 } = require("fflate");
 const { parseMarkdown, cleanText, plainText } = require("./office-markdown");
+const { TEMPLATE_LIMITS, RESERVED, FIELD_NAME, AI_NOTE, TemplateError, unpack: unpackFile, stripAuthors, dutchDate, safeFilename } = require("./office-package");
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const MAIN_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml";
 const MAIN_DOTX = "application/vnd.openxmlformats-officedocument.wordprocessingml.template.main+xml";
-const TEMPLATE_LIMITS = Object.freeze({ bytes: 10 * 1024 * 1024, entries: 2000, unpackedBytes: 80 * 1024 * 1024 });
-// Placeholders the generator fills itself. Any other {{name}} in a template is a field the assistant may fill.
-const RESERVED = Object.freeze(["titel", "ondertitel", "datum", "inhoud", "ai_vermelding"]);
-const FIELD_NAME = /^[\p{L}\p{N}_-]{1,40}$/u;
-const AI_NOTE = "Opgesteld met hulp van AI. Controleer de inhoud voordat je dit document gebruikt of deelt.";
 const BULLETS = "govchat-bullets";
 const NUMBERS = "govchat-numbers";
-
-class TemplateError extends Error {
-  constructor(code, message) { super(message); this.code = code; }
-}
 
 const NUMBERING = Object.freeze({
   config: [
@@ -105,10 +97,6 @@ function blockElements(blocks, styles) {
   return out;
 }
 
-function dutchDate(now, timeZone) {
-  return new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeZone }).format(now);
-}
-
 async function renderPlain({ title, subtitle, markdown, now = new Date(), timeZone = "Europe/Amsterdam" }) {
   const children = [new docx.Paragraph({ ...paragraphStyle(null, "title"), children: [new docx.TextRun(cleanText(title))] })];
   if (subtitle) children.push(new docx.Paragraph({ children: [new docx.TextRun({ text: cleanText(subtitle), color: "596878", size: 26 })] }));
@@ -132,28 +120,8 @@ async function renderPlain({ title, subtitle, markdown, now = new Date(), timeZo
 }
 
 // ── Templates ────────────────────────────────────────────────────────
-function unpack(buffer) {
-  if (!Buffer.isBuffer(buffer) || buffer.length < 4 || buffer.readUInt32LE(0) !== 0x04034b50) {
-    throw new TemplateError("TEMPLATE_NOT_WORD", "Het bestand is geen Word-document (.docx of .dotx).");
-  }
-  if (buffer.length > TEMPLATE_LIMITS.bytes) throw new TemplateError("TEMPLATE_TOO_LARGE", "Het sjabloon is groter dan 10 MB.");
-  let count = 0;
-  let total = 0;
-  let files;
-  try {
-    files = unzipSync(buffer, { filter(file) {
-      count++;
-      total += file.originalSize;
-      if (count > TEMPLATE_LIMITS.entries || total > TEMPLATE_LIMITS.unpackedBytes) throw new TemplateError("TEMPLATE_TOO_LARGE", "Het sjabloon bevat te veel of te grote onderdelen.");
-      if (file.name.startsWith("/") || file.name.includes("\\") || file.name.split("/").includes("..")) throw new TemplateError("TEMPLATE_INVALID", "Het sjabloon bevat een ongeldig pad.");
-      return true;
-    } });
-  } catch (error) {
-    if (error instanceof TemplateError) throw error;
-    throw new TemplateError("TEMPLATE_NOT_WORD", "Het bestand kon niet als Word-document worden gelezen.");
-  }
-  return files;
-}
+const NOT_WORD = Object.freeze({ code: "TEMPLATE_NOT_WORD", message: "Het bestand is geen Word-document (.docx of .dotx).", unreadable: "Het bestand kon niet als Word-document worden gelezen." });
+const unpack = (buffer) => unpackFile(buffer, NOT_WORD);
 
 function styleIds(stylesXml) {
   const byName = new Map();
@@ -202,12 +170,7 @@ async function inspectTemplate(buffer) {
   if (files["word/settings.xml"]) {
     files["word/settings.xml"] = strToU8(strFromU8(files["word/settings.xml"]).replace(/<w:attachedTemplate\b[^>]*\/>/g, ""));
   }
-  // Author names are personal data and do not belong in every generated document.
-  if (files["docProps/core.xml"]) {
-    files["docProps/core.xml"] = strToU8(strFromU8(files["docProps/core.xml"])
-      .replace(/<dc:creator>[\s\S]*?<\/dc:creator>/, "<dc:creator></dc:creator>")
-      .replace(/<cp:lastModifiedBy>[\s\S]*?<\/cp:lastModifiedBy>/, "<cp:lastModifiedBy></cp:lastModifiedBy>"));
-  }
+  stripAuthors(files);
   // A .dotx becomes a normal document, so the result opens as a document and not as a new template.
   files["[Content_Types].xml"] = strToU8(contentTypesXml.replace(MAIN_DOTX, MAIN_DOCX));
   const cleaned = Buffer.from(zipSync(files, { level: 6 }));
@@ -259,11 +222,6 @@ async function renderTemplate({ template, title, subtitle, markdown, fields = {}
   const data = has("inhoud") ? template.buffer : withContentPlaceholder(template.buffer);
   return docx.patchDocument({ outputType: "nodebuffer", data, patches, numbering: NUMBERING,
     keepOriginalStyles: true, trimPlaceholders: true, properties: { title: cleanText(title), creator: "GovChat-NL" } });
-}
-
-function safeFilename(value, fallback = "document") {
-  const base = cleanText(value).normalize("NFC").replace(/[^\p{L}\p{N} _-]+/gu, " ").trim().replace(/\s+/g, "-").slice(0, 80);
-  return base || fallback;
 }
 
 module.exports = { DOCX_MIME, RESERVED, FIELD_NAME, AI_NOTE, TEMPLATE_LIMITS, TemplateError, inspectTemplate, renderPlain, renderTemplate, safeFilename, plainText };

@@ -9,6 +9,7 @@ const cp = require("node:child_process");
 const crypto = require("node:crypto");
 const { setTimeout: delay } = require("node:timers/promises");
 const fixture = require("./template-fixture");
+const presentations = require("./presentation-fixture");
 
 const TOKEN = "office-test-token";
 const REFRESH_SECRET = "office-test-refresh-secret";
@@ -140,14 +141,14 @@ test("settings: environment default, admin override, publication for n8n and res
   const server = await startServer(t, { GOVCHAT_OFFICE_WORD_TEMPLATE_MODE: "required", GOVCHAT_OFFICE_FILE_TTL_HOURS: "12" });
   const policy = () => JSON.parse(fs.readFileSync(path.join(server.publish, "office-config.json")));
   // Published before the first request, so n8n has a policy as soon as the admin is up.
-  assert.deepEqual(policy(), { schemaVersion: 1, word: { enabled: true } });
+  assert.deepEqual(policy(), { schemaVersion: 1, word: { enabled: true }, powerpoint: { enabled: true } });
   const initial = (await server.call("GET", "/api/office/config")).json;
   assert.deepEqual(initial.settings.word, { enabled: true, template_mode: "required" });
   assert.equal(initial.settings.sources.word.template_mode, "env");
   assert.equal((await server.tool(create(ALICE))).body.error.code, "TEMPLATE_REQUIRED_UNAVAILABLE");
   const saved = await server.json("POST", "/api/office/config", { word: { template_mode: "optional", enabled: false }, file_ttl_hours: 3 });
   assert.equal(saved.status, 200);
-  assert.deepEqual(saved.json.settings.sources, { file_ttl_hours: "admin", word: { enabled: "admin", template_mode: "admin" } });
+  assert.deepEqual(saved.json.settings.sources, { file_ttl_hours: "admin", word: { enabled: "admin", template_mode: "admin" }, powerpoint: { enabled: "default", template_mode: "default" } });
   assert.equal(policy().word.enabled, false);
   assert.equal((await server.tool(create(ALICE))).body.error.code, "TOOL_DISABLED");
   assert.equal((await server.json("POST", "/api/office/config", { word: { template_mode: "soms" } })).status, 400);
@@ -194,6 +195,33 @@ test("templates: upload, refusal of unsafe files, edit, preview, use by the tool
   const file = await server.call("GET", made.body.file.download_url.replace("/govchat-api/", "/api/"), { cookie: refreshCookie(ALICE) });
   assert.match(fixture.documentText(file.buffer).all, /GEMEENTE VOORBEELDSTAD/);
   assert.match(fixture.documentText(file.buffer).body, /Ruimte/);
+
+  // PowerPoint templates go through the same routes, with their own inspection and file types.
+  const deck = presentations.houseStylePresentation();
+  assert.equal((await upload(deck, "huisstijl.docx", "powerpoint")).json.error.code, "TEMPLATE_EXTENSION");
+  assert.equal((await upload(template, "huisstijl.pptx", "powerpoint")).json.error.code, "TEMPLATE_NOT_POWERPOINT");
+  assert.equal((await upload(presentations.withMacros(deck), "macro.pptx", "powerpoint")).json.error.code, "TEMPLATE_MACROS");
+  const slides = await upload(presentations.asPotx(deck), "Huisstijl dia's.potx", "powerpoint");
+  assert.equal(slides.status, 201);
+  const storedDeck = slides.json.templates.find((entry) => entry.type === "powerpoint");
+  assert.deepEqual(storedDeck.fields, ["afdeling"]);
+  const deckPreview = await server.call("GET", `/api/office/templates/${storedDeck.id}/preview`);
+  assert.equal(deckPreview.headers.get("content-type"), "application/vnd.openxmlformats-officedocument.presentationml.presentation");
+  assert.match(deckPreview.headers.get("content-disposition"), /voorbeeld-Huisstijl-dia-s\.pptx/);
+  assert.ok(presentations.presentationSlides(deckPreview.buffer).slides.length >= 4);
+  assert.equal((await server.call("GET", "/api/office/preview/powerpoint")).headers.get("content-type"), "application/vnd.openxmlformats-officedocument.presentationml.presentation");
+  const madeDeck = await fetch(server.base + "/api/office/tools/powerpoint", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+    body: JSON.stringify({ userId: ALICE, request: { action: "create", title: "Laadpalen", markdown: "## Plan\n- Punt", template: "Huisstijl dia's", fields: { afdeling: "Ruimte" } } }) }).then((response) => response.json());
+  assert.match(madeDeck.file.download_url, /\.pptx$/);
+  const deckPath = madeDeck.file.download_url.replace("/govchat-api/", "/api/");
+  const deckFile = await server.call("GET", deckPath, { cookie: refreshCookie(ALICE) });
+  assert.equal(deckFile.headers.get("content-type"), "application/vnd.openxmlformats-officedocument.presentationml.presentation");
+  assert.equal(presentations.presentationSlides(deckFile.buffer).text("ppt/slideMasters/slideMaster1.xml").includes("Gemeente Voorbeeldstad · Ruimte"), true);
+  const deckView = await server.call("GET", `${deckPath}?view=preview`, { cookie: refreshCookie(ALICE) });
+  assert.match(deckView.headers.get("content-security-policy"), /sandbox/);
+  assert.match(deckView.buffer.toString(), /Dia 2 van 2/);
+  assert.equal((await server.call("GET", deckPath, { cookie: refreshCookie(BOB) })).status, 404);
+  await server.call("DELETE", `/api/office/templates/${storedDeck.id}`);
 
   const removed = await server.call("DELETE", `/api/office/templates/${stored.id}`);
   assert.equal(removed.json.templates.length, 1);

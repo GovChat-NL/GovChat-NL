@@ -173,10 +173,11 @@ Zie [modelkeuze](docs/orchestrator-model-choice.md).
 
 # Office-documenten
 
-De assistent kan op verzoek een **Word-document** maken. Het verschijnt in de chat als bestandskaart, met een voorbeeld
-van de inhoud en een downloadknop. Beheerders voegen sjablonen in de eigen huisstijl toe en bepalen of een sjabloon
-optioneel of verplicht is. Standaardwaarden via `GOVCHAT_OFFICE_WORD_ENABLED`, `GOVCHAT_OFFICE_WORD_TEMPLATE_MODE` en
-`GOVCHAT_OFFICE_FILE_TTL_HOURS`; GovChat Admin → Office-documenten gaat voor.
+De assistent kan op verzoek een **Word-document** of een **PowerPoint-presentatie** maken. Het bestand verschijnt in de
+chat als bestandskaart, met een voorbeeld van de inhoud en een downloadknop. Beheerders voegen sjablonen in de eigen
+huisstijl toe en bepalen per bestandstype of een sjabloon optioneel of verplicht is. Standaardwaarden via
+`GOVCHAT_OFFICE_WORD_ENABLED`, `GOVCHAT_OFFICE_WORD_TEMPLATE_MODE`, `GOVCHAT_OFFICE_POWERPOINT_ENABLED`,
+`GOVCHAT_OFFICE_POWERPOINT_TEMPLATE_MODE` en `GOVCHAT_OFFICE_FILE_TTL_HOURS`; GovChat Admin → Office-documenten gaat voor.
 Zie [Office-documenten laten maken](docs/office-documenten.md).
 
 # Spraak-naar-tekst

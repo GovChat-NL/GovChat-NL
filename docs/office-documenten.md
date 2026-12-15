@@ -1,40 +1,56 @@
 # Office-documenten laten maken
 
-De assistent kan op verzoek van een gebruiker een **Word-document** (.docx) maken. Het document verschijnt in het
-gesprek als bestandskaart. De gebruiker kan de inhoud daar bekijken en het bestand downloaden. Beheerders kunnen
-eigen sjablonen in de huisstijl toevoegen en bepalen of een sjabloon optioneel of verplicht is.
+De assistent kan op verzoek van een gebruiker een **Word-document** (.docx) of een **PowerPoint-presentatie**
+(.pptx) maken. Het bestand verschijnt in het gesprek als bestandskaart. De gebruiker kan de inhoud daar bekijken en
+het bestand downloaden. Beheerders kunnen eigen sjablonen in de huisstijl toevoegen en per bestandstype bepalen of
+een sjabloon optioneel of verplicht is.
 
-PowerPoint en Excel volgen later en gebruiken dezelfde opzet: dezelfde beheerpagina, dezelfde sjabloonregel en
-dezelfde manier van opslaan en downloaden.
+Excel volgt later en gebruikt dezelfde opzet: dezelfde beheerpagina, dezelfde sjabloonregel en dezelfde manier van
+opslaan en downloaden.
 
 ## Wat de gebruiker ziet
 
-1. De gebruiker vraagt uitdrukkelijk om een Word-document, bijvoorbeeld "maak hier een memo in Word van".
+1. De gebruiker vraagt uitdrukkelijk om een Word-document of een presentatie, bijvoorbeeld "maak hier een memo
+   in Word van" of "maak hier een PowerPoint van vijf dia's van".
 2. De assistent schrijft de tekst en laat de server het bestand bouwen.
-3. In het antwoord staat een bestandskaart met Word-icoon en bestandsnaam. Een klik opent een voorbeeld van de
-   inhoud over de chat heen, met een knop **Downloaden**.
+3. In het antwoord staat een bestandskaart met het icoon van Word of PowerPoint en de bestandsnaam. Een klik opent
+   een voorbeeld van de inhoud over de chat heen, met een knop **Downloaden**.
 
-Het voorbeeld toont de inhoud: koppen, lijsten en tabellen. De koptekst, het logo en de stijlen van een sjabloon
-zie je in het bestand zelf, in Word. Dat staat ook boven het voorbeeld.
+Het voorbeeld toont de inhoud: koppen, lijsten en tabellen, en bij een presentatie één kaart per dia. De koptekst,
+de achtergrond, het logo en de stijlen van een sjabloon zie je in het bestand zelf, in Word of PowerPoint. Dat
+staat ook boven het voorbeeld.
+
+### Hoe een presentatie wordt opgebouwd
+
+- De eerste dia is de titeldia, met de titel, de ondertitel en de datum.
+- Elke kop in de tekst van de assistent begint een nieuwe dia met die kop als titel.
+- Een lange lijst gaat verder op een volgende dia met "(vervolg)" achter de titel, zodat tekst niet van de dia
+  loopt. Een tabel krijgt een eigen dia; een lange tabel wordt verdeeld en de kopregel wordt herhaald.
+- Een presentatie heeft maximaal 150 dia's. Is de inhoud groter, dan maakt de assistent geen bestand en meldt hij dat.
 
 Een gebruiker kan in de chat zelf een sjabloon bij naam noemen ("gebruik het sjabloon Memo").
 
 ## Veiligheid en privacy
 
-- **De assistent levert alleen tekst aan.** De server zet die tekst om naar echte Word-onderdelen (koppen,
-  alinea's, lijsten, tabellen). Er komen geen macro's, scripts, veldcodes of ingesloten objecten in het bestand.
+- **De assistent levert alleen tekst aan.** De server zet die tekst om naar echte onderdelen van Word of
+  PowerPoint (koppen, alinea's, lijsten, tabellen, dia's). Er komen geen macro's, scripts, veldcodes of ingesloten objecten in het bestand.
   Links mogen alleen naar `https://`, `http://` of `mailto:` wijzen; andere doelen blijven gewone tekst.
 - **Sjablonen worden bij het uploaden gecontroleerd.** Een sjabloon met macro's, ingesloten objecten,
   ActiveX-besturingselementen of verwijzingen naar bestanden of servers buiten het document wordt geweigerd, met een
   melding die zegt wat er mis is. De verwijzing naar het sjabloon op de computer van de maker en de naam van de
   auteur worden verwijderd. Een `.dotx` wordt omgezet naar een gewoon document.
+- **Van een PowerPoint-sjabloon blijft alleen het ontwerp over.** De dia's in het geüploade bestand, hun notities
+  en opmerkingen, de namen van wie opmerkingen plaatste, de miniatuur en de bedrijfs- en auteursgegevens worden bij
+  het uploaden verwijderd. Wat alleen op die dia's stond, zoals een ingesloten werkmap bij een grafiek, verdwijnt
+  mee. Staat er in het diamodel of een dia-indeling zelf een ingesloten object of een gekoppelde afbeelding of
+  video, dan wordt het sjabloon geweigerd. Een `.potx` wordt omgezet naar een gewone presentatie.
 - **Alleen de aanvrager kan het bestand openen.** De gebruiker wordt vastgesteld aan de hand van het
   aangemelde gesprek, nooit aan de hand van wat het taalmodel invult. De download controleert de aanmelding bij
   LibreChat. Een andere gebruiker, een beheerder of een niet-aangemelde bezoeker krijgt dezelfde melding als bij
   een bestand dat niet bestaat.
 - **Bestanden worden tijdelijk bewaard.** Na de bewaartermijn (standaard 24 uur) wordt het bestand verwijderd en
   werkt de kaart in het gesprek niet meer. Per gebruiker worden maximaal 50 bestanden bewaard en er kunnen per
-  gebruiker maximaal 30 documenten per uur worden gemaakt.
+  gebruiker maximaal 30 bestanden per uur per bestandstype worden gemaakt.
 - **Er wordt geen documentinhoud gelogd.** De n8n-subworkflow bewaart geen uitvoeringsgegevens.
 - De sjabloonnaam en -beschrijving gaan als gegevens naar het taalmodel. Zet daar geen vertrouwelijke informatie in.
 
@@ -45,12 +61,14 @@ omgevingsvariabele wordt niet stilzwijgend vervangen; de beheerpagina meldt dan 
 
 | Instelling | Omgevingsvariabele | Standaard | In het adminpaneel |
 | --- | --- | --- | --- |
-| Word-documenten maken aan of uit | `GOVCHAT_OFFICE_WORD_ENABLED` (`true` of `false`) | `true` | De assistent mag Word-documenten maken |
-| Sjabloon optioneel of verplicht | `GOVCHAT_OFFICE_WORD_TEMPLATE_MODE` (`optional` of `required`) | `optional` | Gebruik van sjablonen |
+| Word-documenten maken aan of uit | `GOVCHAT_OFFICE_WORD_ENABLED` (`true` of `false`) | `true` | Tabblad Word → De assistent mag Word-documenten maken |
+| Sjabloon voor Word optioneel of verplicht | `GOVCHAT_OFFICE_WORD_TEMPLATE_MODE` (`optional` of `required`) | `optional` | Tabblad Word → Gebruik van sjablonen |
+| PowerPoint-presentaties maken aan of uit | `GOVCHAT_OFFICE_POWERPOINT_ENABLED` (`true` of `false`) | `true` | Tabblad PowerPoint → De assistent mag PowerPoint-presentaties maken |
+| Sjabloon voor PowerPoint optioneel of verplicht | `GOVCHAT_OFFICE_POWERPOINT_TEMPLATE_MODE` (`optional` of `required`) | `optional` | Tabblad PowerPoint → Gebruik van sjablonen |
 | Bewaartermijn van gemaakte bestanden in uren | `GOVCHAT_OFFICE_FILE_TTL_HOURS` (1 tot 720) | `24` | Bestanden bewaren (uren) |
 
 De omgevingsvariabelen staan op de service **govchat-overlay-admin**. In het adminpaneel: **GovChat Admin →
-Office-documenten**. Bij elke instelling staat waar de waarde vandaan komt: ingesteld in beheer, uit de
+Office-documenten**, met een tabblad per bestandstype. De bewaartermijn geldt voor alle bestandstypen. Bij elke instelling staat waar de waarde vandaan komt: ingesteld in beheer, uit de
 serverinstellingen of standaard. **Terug naar serverinstellingen** verwijdert alle keuzes uit het adminpaneel.
 
 ### Optioneel of verplicht
@@ -64,8 +82,9 @@ serverinstellingen of standaard. **Terug naar serverinstellingen** verwijdert al
 
 ## Sjablonen beheren
 
-Upload op de beheerpagina een `.docx` of `.dotx` zonder macro's, maximaal 10 MB en maximaal 25 sjablonen. Per
-sjabloon stel je in:
+Upload op het tabblad Word een `.docx` of `.dotx`, of op het tabblad PowerPoint een `.pptx` of `.potx`. Een
+sjabloon bevat geen macro's en is maximaal 10 MB; per bestandstype kun je 25 sjablonen toevoegen. Per sjabloon stel
+je in:
 
 - **Naam.** Zo noemen de assistent en de gebruiker het sjabloon.
 - **Beschrijving voor de assistent.** Waarvoor het sjabloon bedoeld is, bijvoorbeeld "voor memo's aan het college".
@@ -74,7 +93,7 @@ sjabloon stel je in:
 
 Met **Voorbeeld downloaden** controleer je het resultaat voordat de assistent het sjabloon gebruikt.
 
-### Aanduidingen in een sjabloon
+### Aanduidingen in een Word-sjabloon
 
 Zet in het sjabloon een aanduiding tussen dubbele accolades op de plek waar tekst moet komen. Dat mag ook in de
 kop- of voettekst.
@@ -93,15 +112,36 @@ krijgen de kopstijlen van het sjabloon (Kop 1 tot en met Kop 4), ook bij een Ned
 zonder sjabloon krijgt een voettekst met de AI-vermelding; bij een sjabloon bepaal je dat zelf met
 `{{ai_vermelding}}`.
 
+### Een PowerPoint-sjabloon
+
+Een PowerPoint-sjabloon levert het ontwerp: het diamodel met achtergrond, logo, kleuren en lettertypen. De assistent
+gebruikt twee dia-indelingen uit het eerste diamodel:
+
+- de indeling **Titeldia** voor de eerste dia;
+- de indeling **Titel en object** voor alle andere dia's. Ontbreekt die, dan wordt de eerste indeling met een titel
+  en een tekstvak gebruikt. Is er geen enkele, dan wordt het sjabloon geweigerd.
+
+Titel en tekst komen in de tijdelijke aanduidingen van die indelingen en volgen dus de lettertypen, kleuren en
+opsommingstekens van het sjabloon. Een tabel komt op de plek van het tekstvak en gebruikt de accentkleur van het
+thema.
+
+Tekst die op elke dia moet staan, zet je in het diamodel of in een dia-indeling, in een gewoon tekstvak. Daar kun je
+dezelfde aanduidingen gebruiken: `{{titel}}`, `{{ondertitel}}`, `{{datum}}`, `{{ai_vermelding}}` en eigen velden
+zoals `{{afdeling}}`. `{{inhoud}}` heeft in een presentatie geen functie. Staat `{{datum}}` in het diamodel, dan
+wordt de datum niet nog eens op de titeldia gezet. Een presentatie zonder sjabloon heeft de AI-vermelding onderaan de
+titeldia; bij een sjabloon bepaal je dat zelf met `{{ai_vermelding}}`.
+
 ## Techniek
 
-- De orkestrator heeft de tool `govchat_word_document_tool`. Die roept de subworkflow
-  [`govchat-office-word`](../agents/n8n/workflows/govchat-office-word.json) aan, die het verzoek doorstuurt naar
-  `POST /api/office/tools/word` op de overlay-admin, met het interne token (`CRAWLER_INTERNAL_TOKEN`).
-- De [generator](../scripts/orchestrator-office-workflow.js) maakt de subworkflow en de toolnode. Draai
+- De orkestrator heeft de tools `govchat_word_document_tool` en `govchat_powerpoint_tool`. Die roepen de
+  subworkflows [`govchat-office-word`](../agents/n8n/workflows/govchat-office-word.json) en
+  [`govchat-office-powerpoint`](../agents/n8n/workflows/govchat-office-powerpoint.json) aan, die het verzoek
+  doorsturen naar `POST /api/office/tools/word` of `/api/office/tools/powerpoint` op de overlay-admin, met het
+  interne token (`CRAWLER_INTERNAL_TOKEN`).
+- De [generator](../scripts/orchestrator-office-workflow.js) maakt de subworkflows en de toolnodes. Draai
   `node scripts/orchestrator-office-workflow.js` na een wijziging; dat werkt alleen de Office-tools bij.
-- De overlay-admin publiceert `office-config.json` met alleen de schakelaar aan of uit. n8n leest dat bestand
-  (`N8N_OFFICE_POLICY_FILE`) en biedt de tool alleen aan als hij aanstaat. Ontbreekt het bestand, dan wordt de
+- De overlay-admin publiceert `office-config.json` met per bestandstype alleen de schakelaar aan of uit. n8n leest
+  dat bestand (`N8N_OFFICE_POLICY_FILE`) en biedt een tool alleen aan als hij aanstaat. Ontbreekt het bestand, dan wordt de
   tool niet aangeboden. De overlay-admin controleert de instelling opnieuw bij elke aanroep.
 - De bestandskaart is CSS in [`overlay/src/launcher.css`](../overlay/src/launcher.css) op de link die de assistent
   in zijn antwoord zet. Het voorbeeldvenster staat in
@@ -114,11 +154,12 @@ zonder sjabloon krijgt een voettekst met de AI-vermelding; bij een sjabloon bepa
 
 1. Bouw en herstart de overlay-admin: `make rebuild-admin`.
 2. Hermaak n8n en de runners, zodat ze `N8N_OFFICE_POLICY_FILE` en de bijgewerkte toolpolicy krijgen.
-3. Importeer de workflows `govchat-office-word` en de bijgewerkte orkestrator. Op een bestaande installatie
+3. Importeer de workflows `govchat-office-word`, `govchat-office-powerpoint` en de bijgewerkte orkestrator. Op een bestaande installatie
    gebeurt dat niet vanzelf; zie [wijzigingen lokaal testen](../agents/CONTRIBUTING.md#wijzigingen-lokaal-testen).
    `make reload-workflows` importeert alle meegeleverde workflows opnieuw en overschrijft lokale aanpassingen.
 4. Herlaad de chat in de browser, zodat de nieuwe overlay wordt geladen.
-5. Test met "Maak een korte memo in Word over …" en controleer de kaart, het voorbeeld en de download.
+5. Test met "Maak een korte memo in Word over …" en "Maak een PowerPoint van drie dia's over …" en controleer de
+   kaart, het voorbeeld en de download.
 
 ## Tests
 
