@@ -234,5 +234,29 @@
     "beschrijving": "Een illustratie of plaatje is geen procesdiagram.",
     "messages": [{ "role": "user", "content": "Maak een vrolijke illustratie van een loket in het gemeentehuis voor onze nieuwsbrief." }],
     "expect": { "tool": ["image_generation_tool"], "forbid": ["govchat_diagram_tool"] }
+  },
+  {
+    "id": "bekendmakingen-vergunningen",
+    "beschrijving": "Vraag naar bekendgemaakte vergunningen van een gemeente gaat naar de bekendmakingentool.",
+    "messages": [{ "role": "user", "content": "Welke omgevingsvergunningen heeft de gemeente Venlo sinds 1 november 2026 bekendgemaakt? Geef titel, datum en link." }],
+    "expect": { "tool": ["govchat_bekendmakingen_tool"], "forbid": ["openbesluitvorming_search_tool"] }
+  },
+  {
+    "id": "bekendmakingen-tellen",
+    "beschrijving": "Een hoeveel-vraag over officiële publicaties gaat naar de bekendmakingentool, niet naar de statistiek van OpenBesluitvorming.",
+    "messages": [{ "role": "user", "content": "Hoeveel verkeersbesluiten zijn er in 2026 gepubliceerd in het Provinciaal blad van de provincie Limburg?" }],
+    "expect": { "tool": ["govchat_bekendmakingen_tool"], "forbid": ["openbesluitvorming_statistics_tool"] }
+  },
+  {
+    "id": "bekendmakingen-niet-bij-statenstukken",
+    "beschrijving": "Moties en amendementen van Provinciale Staten zijn besluitvorming, geen officiële bekendmaking.",
+    "messages": [{ "role": "user", "content": "Zoek in OpenBesluitvorming welke amendementen Provinciale Staten in 2025 hebben aangenomen over de begroting. Ja, je mag die bron doorzoeken." }],
+    "expect": { "tool": ["openbesluitvorming_search_tool"], "forbid": ["govchat_bekendmakingen_tool"] }
+  },
+  {
+    "id": "bekendmakingen-niet-bij-uitleg",
+    "beschrijving": "Een algemene uitlegvraag over begrippen vraagt niet om een zoekactie in de bekendmakingen.",
+    "messages": [{ "role": "user", "content": "Leg in een paar zinnen uit wat het verschil is tussen een verordening en een beleidsregel." }],
+    "expect": { "tool": "none", "forbid": ["govchat_bekendmakingen_tool"] }
   }
 ]

@@ -32,6 +32,7 @@
   .btn-primary { background:#1a365d; color:#fff; }
   .btn-primary:hover { background:#e65100; }
   .btn-secondary { background:#f1f5f9; color:#475569; border:1.5px solid #e2e8f0; text-decoration: none; }
+  textarea.lines { width:100%; box-sizing:border-box; padding:.5rem .75rem; border:1.5px solid #e2e8f0; border-radius:8px; font-size:.8125rem; font-family:inherit; background:#fff; resize:vertical; }
   input[type="text"], select { width:100%; padding:.5rem .75rem; border:1.5px solid #e2e8f0; border-radius:8px; font-size:.8125rem; font-family:inherit; background:#fff; }
   table.models { width:100%; border-collapse:collapse; margin:.5rem 0 .75rem; font-size:.8125rem; }
   table.models th { text-align:left; font-size:.7rem; text-transform:uppercase; letter-spacing:.04em; color:#475569; padding:.375rem .375rem; border-bottom:1px solid #e2e8f0; }
@@ -176,11 +177,51 @@
         <div class="muted">Grafieken: de assistent levert alleen gegevens aan (type, labels en getallen). De chat tekent daar zelf een grafiek van; er wordt geen code uitgevoerd en er gaat niets naar een externe dienst. Uit: geen grafiektool en grafiekblokken blijven gewone tekst.</div>
         <label><input id="tool-diagram" type="checkbox"> Procesdiagrammen en beslisbomen in de chat</label>
         <div class="muted">Procesdiagrammen: de assistent levert alleen stappen en pijlen aan als platte tekst. De chat tekent daar zelf een diagram van; er wordt geen code uitgevoerd en er gaat niets naar een externe dienst. Uit: geen diagramtool en diagramblokken blijven gewone tekst.</div>
+        <label><input id="tool-bekendmakingen" type="checkbox"> Officiële bekendmakingen zoeken</label>
+        <div class="muted">Officiële bekendmakingen: de assistent zoekt rechtstreeks in de openbare zoekdienst van de overheid (repository.overheid.nl) en bewaart niets. De server moet dat adres uitgaand kunnen bereiken. Uit: de tool wordt niet aangeboden.</div>
       </div>
       <div class="group">
         <label for="orchestratorDefaultTimezone">Standaardtijdzone (IANA)</label>
         <input id="orchestratorDefaultTimezone" type="text" maxlength="100" placeholder="Europe/Amsterdam">
         <div class="muted">Wordt gebruikt voor de huidige datum, het standaardjaar en lokale tijdstippen. Feestdagen geven niet automatisch recht op verlof.</div>
+      </div>
+    </div>
+    <h2>Officiële bekendmakingen</h2>
+    <div class="muted">Deze instellingen gelden als de tool hierboven aan staat. Een waarde die je hier opslaat, gaat voor de omgevingsvariabele.</div>
+    <div class="row">
+      <div class="group">
+        <label for="bekendmakingenOwnOrganisations">Eigen organisatie (één per regel)</label>
+        <textarea id="bekendmakingenOwnOrganisations" class="lines" rows="3" maxlength="4000" placeholder="provincie:Naam"></textarea>
+        <div class="muted">Wordt gebruikt als een gebruiker “bij ons” of “onze organisatie” zegt. Schrijf de naam zoals op officielebekendmakingen.nl, zonder het woord gemeente of provincie. Zet het type ervoor als de naam zowel een gemeente als een provincie is, bijvoorbeeld <code>provincie:Utrecht</code>. Leeg: de assistent vraagt welke overheid bedoeld wordt. Zonder deze instelling wordt altijd landelijk gezocht, met de filters uit de vraag.</div>
+      </div>
+      <div class="group">
+        <label for="bekendmakingenExcludedTypes">Soorten bekendmaking die worden weggelaten (één per regel)</label>
+        <textarea id="bekendmakingenExcludedTypes" class="lines" rows="3" maxlength="4000"></textarea>
+        <div class="muted">Standaard de soorten die over personen gaan en die de bron bewust tijdelijk openbaar houdt. Leeg: er wordt niets weggelaten.</div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="group">
+        <label for="bekendmakingenDefaultMonths">Standaardperiode (maanden)</label>
+        <input id="bekendmakingenDefaultMonths" type="number" min="1" max="600" step="1">
+        <div class="muted">Geldt als de gebruiker geen periode noemt. Standaard 12.</div>
+      </div>
+      <div class="group">
+        <label for="bekendmakingenMaxResults">Maximaal aantal resultaten per zoekvraag</label>
+        <input id="bekendmakingenMaxResults" type="number" min="1" max="50" step="1">
+        <div class="muted">Standaard 10; maximaal 50.</div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="group">
+        <label for="bekendmakingenMaxReadChars">Maximale tekstlengte bij lezen (tekens)</label>
+        <input id="bekendmakingenMaxReadChars" type="number" min="1000" max="100000" step="1">
+        <div class="muted">Langere bekendmakingen worden afgekapt; de assistent meldt dat. Standaard 20.000.</div>
+      </div>
+      <div class="group">
+        <label for="bekendmakingenCacheSeconds">Cache (seconden)</label>
+        <input id="bekendmakingenCacheSeconds" type="number" min="0" max="3600" step="1">
+        <div class="muted">Zo lang wordt een identieke zoekvraag niet opnieuw bij de bron gesteld. Standaard 300; 0 zet de cache uit.</div>
       </div>
     </div>
   </div>
@@ -381,7 +422,7 @@ try {
 function render() {
   document.getElementById('orchestratorImageDataUrlMaxChars').value = Number(orchestratorData.image_data_url_max_chars || 450000);
   document.getElementById('orchestratorImageMaxResolutionPx').value = Number(orchestratorData.image_max_resolution_px || 1568);
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'bekendmakingen']) {
     document.getElementById('tool-' + tool).checked = orchestratorData.tools?.[tool] === true;
   }
   document.getElementById('orchestratorDefaultTimezone').value = orchestratorData.default_timezone || 'Europe/Amsterdam';
@@ -390,13 +431,22 @@ function render() {
     ['documentMaxCount', 'max_count', 10], ['documentTimeoutMs', 'timeout_ms', 60000]]) {
     document.getElementById(id).value = documents[key] ?? fallback;
   }
+  const publications = orchestratorData.bekendmakingen || {};
+  document.getElementById('bekendmakingenOwnOrganisations').value = (publications.own_organisations || []).join('\n');
+  document.getElementById('bekendmakingenExcludedTypes').value = (publications.excluded_types || []).join('\n');
+  for (const [id, key, fallback] of PUBLICATION_NUMBERS) document.getElementById(id).value = publications[key] ?? fallback;
+}
+const PUBLICATION_NUMBERS = [['bekendmakingenDefaultMonths', 'default_months', 12], ['bekendmakingenMaxResults', 'max_results', 10],
+  ['bekendmakingenMaxReadChars', 'max_read_chars', 20000], ['bekendmakingenCacheSeconds', 'cache_seconds', 300]];
+function lines(id) {
+  return document.getElementById(id).value.split('\n').map((line) => line.trim()).filter(Boolean);
 }
 
 function readForm() {
   orchestratorData.image_data_url_max_chars = Number(document.getElementById('orchestratorImageDataUrlMaxChars').value || 450000);
   orchestratorData.image_max_resolution_px = Number(document.getElementById('orchestratorImageMaxResolutionPx').value || 1568);
   orchestratorData.tools = {};
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'bekendmakingen']) {
     orchestratorData.tools[tool] = document.getElementById('tool-' + tool).checked;
   }
   orchestratorData.default_timezone = document.getElementById('orchestratorDefaultTimezone').value.trim();
@@ -406,6 +456,14 @@ function readForm() {
     const input = document.getElementById(id);
     if (!input.checkValidity() || !input.value.trim()) throw new Error('Vul geldige documentlimieten in');
     orchestratorData.documents[key] = Number(input.value);
+  }
+  orchestratorData.bekendmakingen = {
+    own_organisations: lines('bekendmakingenOwnOrganisations'), excluded_types: lines('bekendmakingenExcludedTypes'),
+  };
+  for (const [id, key] of PUBLICATION_NUMBERS) {
+    const input = document.getElementById(id);
+    if (!input.checkValidity() || !input.value.trim()) throw new Error('Vul geldige instellingen voor officiële bekendmakingen in');
+    orchestratorData.bekendmakingen[key] = Number(input.value);
   }
 }
 

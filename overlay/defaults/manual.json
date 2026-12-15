@@ -342,6 +342,48 @@
           "messages": []
         },
         {
+          "id": "tools-bekendmakingen",
+          "title": "Zoeken in officiële bekendmakingen",
+          "content": "<p>De assistent kan zoeken in de officiële bekendmakingen van de overheid: Gemeenteblad, Provinciaal blad, Waterschapsblad, Staatscourant, Staatsblad en de Kamerstukken. Denk aan omgevingsvergunningen, verkeersbesluiten, verordeningen, beleidsregels en subsidieregelingen. Noem zo mogelijk de overheid, de soort bekendmaking en de periode. Noem je geen periode, dan zoekt de assistent in de laatste twaalf maanden. Je kunt ook laten tellen, bijvoorbeeld hoeveel vergunningen een gemeente per jaar bekendmaakte, of de tekst van één bekendmaking laten samenvatten.</p><p>De bron zoekt op letterlijke woorden en kent geen synoniemen. Vind je niets, probeer dan het ambtelijke woord, zoals subsidie in plaats van geldsteun. Controleer een bekendmaking altijd via de link naar officielebekendmakingen.nl; daar staat de rechtsgeldige versie.</p><h3>Voorbeeldvragen voor je gesprek</h3><p>Welke verkeersbesluiten heeft de gemeente Venlo deze maand bekendgemaakt? Geef titel, datum en link.</p><p>Hoeveel omgevingsvergunningen maakten de Limburgse gemeenten dit jaar bekend? Toon het per gemeente.</p><p>Bron, dekking en beschikbare status: <a href=\"manual:bron-bekendmakingen\">Officiële bekendmakingen: publicaties van de overheid</a>.</p>",
+          "requires": [
+            "bekendmakingen"
+          ],
+          "rights": [],
+          "related": [
+            "bron-bekendmakingen"
+          ],
+          "items": [],
+          "aliases": [
+            "bekendmakingen",
+            "officiele-bekendmakingen",
+            "gemeenteblad",
+            "provinciaal-blad",
+            "staatscourant",
+            "waterschapsblad",
+            "omgevingsvergunning",
+            "verkeersbesluit",
+            "kamerstukken"
+          ],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "bron-bekendmakingen",
+          "title": "Officiële bekendmakingen: publicaties van de overheid",
+          "content": "<p>Bron: <a href=\"https://www.officielebekendmakingen.nl/\">officielebekendmakingen.nl</a>, de openbare publicaties van gemeenten, provincies, waterschappen, het Rijk en de Staten-Generaal. De assistent zoekt rechtstreeks in de zoekdienst van de overheid en bewaart de bekendmakingen niet. Aantallen zijn schattingen van de bron. Bekendmakingen over personen, zoals een uitschrijving uit de basisregistratie personen, laat de assistent standaard weg. Van bijlagen bij Kamerstukken is alleen een pdf beschikbaar; de assistent geeft dan de link en niet de tekst. Een leeg zoekresultaat bewijst niet dat er niets is bekendgemaakt.</p>",
+          "requires": [
+            "bekendmakingen"
+          ],
+          "rights": [],
+          "related": [
+            "tools-bekendmakingen"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
           "id": "apps-openbesluitvorming",
           "title": "Zoeken in OpenBesluitvorming",
           "content": "<p>Beschrijf onderwerp, organisatie en periode. De retrievalactie zoekt relevante passages in de gekoppelde kennisbron; zij leest niet automatisch alle documenten. Controleer de originele publicatie, organisatie, datum en gevonden passages. Een resultaat of statistiek bewijst geen volledige brondekking.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zoek gepubliceerde overheidsdocumenten over woningbouw in Limburg uit 2025. Vermeld organisatie, publicatiedatum, oorspronkelijke bronlink en de passage die je samenvatting ondersteunt.</p><p>Bron, dekking en beschikbare status: <a href=\"manual:bron-openbesluitvorming\">OpenBesluitvorming: gepubliceerde overheidsdocumenten</a>.</p>",

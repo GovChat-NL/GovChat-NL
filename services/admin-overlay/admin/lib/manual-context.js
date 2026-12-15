@@ -17,7 +17,7 @@ function createManualContext({ baseUrl, fetchImpl = fetch, minimal = false, read
     // UI visibility cannot override disabled/unknown effective upload configuration.
     // The agent has no authenticated file configuration; keep these passages closed.
     // These are trusted, existing backend product configurations, not manual settings.
-    try { for (const [key, enabled] of Object.entries((toolConfig === undefined ? readTools() : toolConfig)?.tools || {})) if (enabled === true && ["nos_news", "l1_news", "time", "holidays", "calculator", "chart", "diagram"].includes(key)) capabilities.push(key); } catch { /* safe subset */ }
+    try { for (const [key, enabled] of Object.entries((toolConfig === undefined ? readTools() : toolConfig)?.tools || {})) if (enabled === true && ["nos_news", "l1_news", "time", "holidays", "calculator", "chart", "diagram", "bekendmakingen"].includes(key)) capabilities.push(key); } catch { /* safe subset */ }
     return { capabilities, rights: [] };
   }
   const object = value => value && typeof value === "object" && !Array.isArray(value);

@@ -12,13 +12,14 @@ const CATALOG = Object.freeze([
   { id: "diagram", key: "diagram", category: "action", name: "Procesdiagrammen en beslisbomen maken", passageId: "tools-procesdiagrammen", nodeId: "ToolDiagram" },
   { id: "nos", key: "nos_news", category: "retrieval", name: "Nieuws zoeken bij NOS", sourceName: "NOS", passageId: "tools-nieuws", nodeId: "ToolNosNews" },
   { id: "l1", key: "l1_news", category: "retrieval", name: "Nieuws zoeken bij L1", sourceName: "L1 Nieuws", passageId: "tools-l1", nodeId: "ToolL1News" },
+  { id: "bekendmakingen", key: "bekendmakingen", category: "retrieval", name: "Zoeken in officiële bekendmakingen", sourceName: "Officiële bekendmakingen", passageId: "tools-bekendmakingen", nodeId: "ToolBekendmakingen" },
   { id: "openbesluitvorming", key: "openbesluitvorming", category: "retrieval", name: "Zoeken in OpenBesluitvorming", sourceName: "OpenBesluitvorming", passageId: "apps-openbesluitvorming", nodeId: "ToolOpenBesluitvormingSearch" },
   { id: "topdesk", key: "topdesk", category: "retrieval", name: "Zoeken in TOPdesk", sourceName: "TOPdesk", passageId: "apps-topdesk", nodeId: "ToolTopdeskKnowledgeSearch" },
   { id: "document_library", key: "document_library", category: "retrieval", name: "Centrale documenten raadplegen", sourceName: "Centrale documentbibliotheek", passageId: "tools-document-library", nodeId: "ToolDocumentLibrary" },
   { id: "holidays", key: "holidays", category: "retrieval", name: "Feestdagen opzoeken bij OpenHolidays", sourceName: "OpenHolidays API", passageId: "tools-feestdagen", nodeId: "ToolHolidays" },
 ].map(Object.freeze));
 const object = value => value && typeof value === "object" && !Array.isArray(value);
-const SOURCE_PASSAGES = Object.freeze({ "tools-nieuws": "bron-nos", "tools-l1": "bron-l1", "apps-openbesluitvorming": "bron-openbesluitvorming", "apps-topdesk": "bron-topdesk" });
+const SOURCE_PASSAGES = Object.freeze({ "tools-nieuws": "bron-nos", "tools-l1": "bron-l1", "tools-bekendmakingen": "bron-bekendmakingen", "apps-openbesluitvorming": "bron-openbesluitvorming", "apps-topdesk": "bron-topdesk" });
 const booleanStatus = value => value === true ? "available" : value === false ? "disabled" : "unknown";
 const combine = (...states) => states.includes("disabled") ? "disabled" : states.every(state => state === "available") ? "available" : "unknown";
 
@@ -36,7 +37,7 @@ function configuredToolAvailability({ features, tools, apps } = {}) {
     } else {
       const native = object(features?.toolAvailability) ? features.toolAvailability[tool.key] : "unknown";
       state = ["available", "disabled", "unknown"].includes(native) ? native : "unknown";
-      if (["calculator", "time", "nos_news", "l1_news", "holidays", "chart", "diagram"].includes(tool.key)) state = combine(state, booleanStatus(object(tools?.tools) ? tools.tools[tool.key] : undefined));
+      if (["calculator", "time", "nos_news", "l1_news", "holidays", "chart", "diagram", "bekendmakingen"].includes(tool.key)) state = combine(state, booleanStatus(object(tools?.tools) ? tools.tools[tool.key] : undefined));
       if (tool.key === "document_library") state = combine(state, require("./manual-features").resolveFeatureState(tools, "document_library"));
     }
     result[tool.key] = state;

@@ -22,6 +22,10 @@ geen bronaanvragen. Zie [grafieken in de chat](grafieken-in-de-chat.md) voor wer
 De later toegevoegde diagramtool (`diagram`) gebruikt dezelfde configuratie, policy en interne route, maar doet
 geen bronaanvragen. Zie [procesdiagrammen in de chat](procesdiagrammen-in-de-chat.md) voor werking, veiligheid en uitrol.
 
+De later toegevoegde tool voor officiële bekendmakingen (`bekendmakingen`) gebruikt dezelfde configuratie, policy
+en interne route, en heeft daarnaast eigen instellingen onder `bekendmakingen`. Zie
+[officiële bekendmakingen zoeken](officiele-bekendmakingen.md) voor werking, privacy, instellingen en uitrol.
+
 De admin-API leest/schrijft `/api/orchestrator/config` met bestaande adminsessie.
 Een volledige genormaliseerde configuratie heeft dit formaat:
 
@@ -36,7 +40,8 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
     "holidays": true,
     "time": true,
     "chart": true,
-    "diagram": true
+    "diagram": true,
+    "bekendmakingen": true
   },
   "default_timezone": "Europe/Amsterdam"
 }
@@ -53,6 +58,7 @@ Omgevingsdefaults op de **govchat-overlay-admin** service:
 | N8N_ORCHESTRATOR_ENABLE_TIME | true |
 | N8N_ORCHESTRATOR_ENABLE_CHART | true |
 | N8N_ORCHESTRATOR_ENABLE_DIAGRAM | true |
+| N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN | true |
 | N8N_ORCHESTRATOR_DEFAULT_TIMEZONE | Europe/Amsterdam |
 
 Omgevingsbooleans moeten letterlijk `true` of `false` zijn. Opgeslagen/API-toolwaarden

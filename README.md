@@ -56,6 +56,12 @@ uit aangeleverde stappen en pijlen, zonder externe dienst en zonder dat er code 
 Aan of uit via `N8N_ORCHESTRATOR_ENABLE_DIAGRAM` en GovChat Admin → Orchestrator → Utility-tools (het beheerpaneel wint).
 Zie [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md).
 
+De assistent kan ook zoeken in de officiële bekendmakingen van de overheid, zoals vergunningen, verkeersbesluiten,
+verordeningen en Kamerstukken. De overlay-admin bevraagt daarvoor live de open zoekdienst van KOOP; er is geen eigen
+index en er wordt niets bewaard. Aan of uit via `N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN`; de eigen organisatie,
+de weggelaten soorten en de limieten stel je in met de `N8N_BEKENDMAKINGEN_*`-variabelen of in
+GovChat Admin → Orchestrator (het beheerpaneel wint). Zie [officiële bekendmakingen zoeken](docs/officiele-bekendmakingen.md).
+
 PDF- en documentbijlagen worden vóór de n8n-chatagent via Apache Tika omgezet naar
 begrensde tekstcontext. Zie [documentondersteuning, veilige uitrol en regressietests](docs/chat-document-context.md).
 
