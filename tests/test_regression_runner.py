@@ -79,7 +79,6 @@ class RunnerTests(unittest.TestCase):
         for offline in (False, True):
             with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run"):
                 runner.execute_suite(ROOT, offline=offline)
-            commands = [list(map(str, call.args[0])) for call in run.call_args_list]
             for name in runner.AGENT_PYTHON_TESTS:
                 selected = [call for call in run.call_args_list
                             if list(map(str, call.args[0]))[-5:] == ["-s", "tests/agents", "-p", name, "-v"]]
@@ -87,8 +86,6 @@ class RunnerTests(unittest.TestCase):
                 # Host-side, stdlib only: the ingest modules come from the source tree.
                 self.assertEqual(selected[0].args[2]["PYTHONPATH"], "services/openbesluitvorming-ingest")
                 self.assertNotIn("docker", list(map(str, selected[0].args[0])))
-            self.assertIn([runner.sys.executable, "-m", "unittest", "discover", "-s", "services/tika-decoder",
-                           "-p", "test_decoder.py", "-v"], commands)
 
     @staticmethod
     def _test_files():

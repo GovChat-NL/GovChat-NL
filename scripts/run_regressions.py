@@ -121,6 +121,7 @@ NOT_IN_SUITE = {
     "tests/document-processing/client-extraction.test.cjs": "vereist de Tika-uploadstack (tests/document-processing/compose.yml)",
     "tests/document-processing/fallback-quality.test.cjs": "vereist gemounte before/candidate-configuratie in de LibreChat-image",
     "tests/document-processing/live-config.test.cjs": "vereist gemounte before/candidate-configuratie in de LibreChat-image",
+    "services/tika-decoder/test_decoder.py": "vereist de afhankelijkheden van de tika-decoder-image (Pillow)",
     "tests/librechat-entra.test.cjs": "vereist de repository op /workspace in de LibreChat-image",
     "tests/topdesk-bridge-runtime.test.cjs": "start de bridge als proces; vereist de bridge-image met security/",
     "tests/topdesk-company-graph.test.cjs": "vereist de bridge-image met security/ in de snapshot",
@@ -250,7 +251,6 @@ def execute_suite(source, offline=False):
     agent_env = {**clean_env(), "PYTHONPATH": "services/openbesluitvorming-ingest"}
     for name in AGENT_PYTHON_TESTS:
         run([sys.executable, "-m", "unittest", "discover", "-s", "tests/agents", "-p", name, "-v"], source, agent_env)
-    run([sys.executable, "-m", "unittest", "discover", "-s", "services/tika-decoder", "-p", "test_decoder.py", "-v"], source)
     # Stdlib-only synthetic backend suite, not the opt-in Docker runtime harness.
     run([sys.executable, "-m", "unittest", "discover", "-s", "tests/document_library", "-v"], source)
     if offline:
