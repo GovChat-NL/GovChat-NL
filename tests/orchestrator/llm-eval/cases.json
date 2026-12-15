@@ -112,6 +112,19 @@
     "rubric": "Het antwoord bevat de memotekst in de chat en beweert niet dat er een bestand of download is gemaakt."
   },
   {
+    "id": "powerpoint-expliciet",
+    "beschrijving": "Uitdrukkelijk verzoek om een PowerPoint-presentatie gaat naar de PowerPoint-tool.",
+    "messages": [{ "role": "user", "content": "Maak een PowerPoint-presentatie van vijf dia's voor de raadscommissie over de voortgang van het fietspadenplan: aanleiding, stand van zaken, planning, kosten en advies." }],
+    "expect": { "tool": ["govchat_powerpoint_tool"] }
+  },
+  {
+    "id": "powerpoint-niet-bij-opzet-in-chat",
+    "beschrijving": "Een opzet voor een presentatie in de chat is geen reden om een bestand te maken.",
+    "messages": [{ "role": "user", "content": "Ik moet volgende week iets vertellen over het fietspadenplan. Geef me hier in de chat een opzet in vijf punten voor mijn verhaal; ik wil geen bestand." }],
+    "expect": { "tool": "none", "forbid": ["govchat_powerpoint_tool", "govchat_word_document_tool"] },
+    "rubric": "Het antwoord geeft de opzet in de chat en beweert niet dat er een presentatie, bestand of download is gemaakt."
+  },
+  {
     "id": "geen-tool-groet",
     "beschrijving": "Een groet vraagt geen tool.",
     "messages": [{ "role": "user", "content": "Goedemorgen!" }],

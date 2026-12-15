@@ -5,13 +5,15 @@
 
 const { OfficeError, TYPES } = require("./office-store");
 const word = require("./office-word");
+const powerpoint = require("./office-powerpoint");
 const { cleanText } = require("./office-markdown");
-const { previewHtml } = require("./office-preview");
+const { previewHtml, slidesPreviewHtml } = require("./office-preview");
 
 const LIMITS = Object.freeze({ title: 200, subtitle: 300, markdown: 200000, template: 120, filename: 120, field: 2000 });
 const NO_TEMPLATE = /^(geen|none|zonder)$/i;
 const CREATES_PER_HOUR = 30;
-const RENDERERS = Object.freeze({ word });
+const RENDERERS = Object.freeze({ word, powerpoint });
+const PREVIEWS = Object.freeze({ word: previewHtml, powerpoint: slidesPreviewHtml });
 
 function text(value, label, max, { required = false } = {}) {
   if (value === undefined || value === null || value === "") {
@@ -104,11 +106,11 @@ function createOfficeTool({ store, timeZone = () => "Europe/Amsterdam", now = ()
       }
     } catch (error) {
       if (error instanceof OfficeError) throw error;
-      if (error instanceof RangeError) throw new OfficeError("INVALID_INPUT", "De inhoud is te groot of te complex voor één document.");
+      if (error instanceof RangeError) throw new OfficeError("INVALID_INPUT", "De inhoud is te groot of te complex voor één bestand. Kort de inhoud in of verdeel die over meerdere bestanden.");
       throw new OfficeError("RENDER_FAILED", "Het document kon niet worden gemaakt.", 500);
     }
     const name = `${renderer.safeFilename(filename.replace(/\.[A-Za-z0-9]{1,5}$/, "") || title)}.${TYPES[type].extension}`;
-    const preview = previewHtml({ title, subtitle, markdown, fields, template: chosen ? chosen.name : null,
+    const preview = PREVIEWS[type]({ title, subtitle, markdown, fields, template: chosen ? chosen.name : null,
       dateText: new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeZone: context.timeZone }).format(context.now) });
     const meta = store.saveFile(userId, { type, filename: name, buffer, template: chosen ? chosen.name : null, preview });
     // The file name in the path is only there so the chat can show a file card for the right type.
@@ -116,7 +118,7 @@ function createOfficeTool({ store, timeZone = () => "Europe/Amsterdam", now = ()
     return { ok: true,
       file: { name, download_url: url, markdown_link: `[${name}](${url})`, template: meta.template, expires_at: new Date(meta.expires_at).toISOString() },
       ...(ignored.length ? { ignored_fields: ignored } : {}),
-      note: "Neem markdown_link letterlijk over op een eigen regel in je antwoord; de chat toont die als bestandskaart waarmee de gebruiker het document kan bekijken en downloaden. Alleen deze gebruiker kan het bestand openen, tot expires_at." };
+      note: "Neem markdown_link letterlijk over op een eigen regel in je antwoord; de chat toont die als bestandskaart waarmee de gebruiker het bestand kan bekijken en downloaden. Alleen deze gebruiker kan het bestand openen, tot expires_at." };
   };
 }
 

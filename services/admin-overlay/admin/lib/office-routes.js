@@ -10,10 +10,12 @@ const { safeTokenEqual } = require("./utility-tools");
 const { OfficeError, TYPES, TEMPLATE_MODES, TTL_HOURS } = require("./office-store");
 const { createOfficeTool } = require("./office-tools");
 const word = require("./office-word");
+const powerpoint = require("./office-powerpoint");
+const { TEMPLATE_LIMITS, TemplateError, safeFilename } = require("./office-package");
 
 const TOOL_BODY_LIMIT = "512kb";
-const MIME = Object.freeze({ word: word.DOCX_MIME });
-const INSPECTORS = Object.freeze({ word: word.inspectTemplate });
+const MIME = Object.freeze({ word: word.DOCX_MIME, powerpoint: powerpoint.PPTX_MIME });
+const RENDERERS = Object.freeze({ word, powerpoint });
 const SAMPLE = Object.freeze({
   title: "Voorbeelddocument",
   subtitle: "Zo ziet een document met dit sjabloon eruit",
@@ -39,7 +41,7 @@ function attachment(res, filename, type, buffer) {
 }
 
 function fail(res, error) {
-  if (error instanceof OfficeError || error instanceof word.TemplateError) {
+  if (error instanceof OfficeError || error instanceof TemplateError) {
     return res.status(error.status || 400).json({ ok: false, error: { code: error.code, message: error.message, ...(error.details || {}) } });
   }
   console.error(`[office] ${error?.code || error?.name || "INTERNAL_ERROR"}`);
@@ -49,7 +51,7 @@ function fail(res, error) {
 /** Body parsers that must run before the server's general 20 MB JSON parser. */
 function registerOfficeParsers(app) {
   app.use("/api/office/tools", express.json({ limit: TOOL_BODY_LIMIT, strict: true }));
-  app.use("/api/office/templates", express.raw({ type: "application/octet-stream", limit: word.TEMPLATE_LIMITS.bytes }));
+  app.use("/api/office/templates", express.raw({ type: "application/octet-stream", limit: TEMPLATE_LIMITS.bytes }));
   app.use(["/api/office/tools", "/api/office/templates"], (error, req, res, next) => {
     if (!error) return next();
     const tooLarge = error.type === "entity.too.large";
@@ -119,7 +121,7 @@ function registerOfficeRoutes(app, { store, token, extractToken, isAuthenticated
 
   const overview = () => ({ ok: true, settings: store.settings(), templates: store.listTemplates(),
     types: Object.fromEntries(Object.entries(TYPES).map(([type, spec]) => [type, { label: spec.label, templateExtensions: spec.templateExtensions }])),
-    limits: { template_modes: TEMPLATE_MODES, ttl_hours: TTL_HOURS, template_bytes: word.TEMPLATE_LIMITS.bytes } });
+    limits: { template_modes: TEMPLATE_MODES, ttl_hours: TTL_HOURS, template_bytes: TEMPLATE_LIMITS.bytes } });
 
   app.get("/api/office/config", wrap((req, res) => res.json(overview())));
   app.post("/api/office/config", wrap((req, res) => {
@@ -138,7 +140,7 @@ function registerOfficeRoutes(app, { store, token, extractToken, isAuthenticated
     if (!TYPES[type].templateExtensions.includes(extension)) {
       throw new OfficeError("TEMPLATE_EXTENSION", `Een ${TYPES[type].label}-sjabloon moet een ${TYPES[type].templateExtensions.map((ext) => `.${ext}`).join("- of ")}-bestand zijn`);
     }
-    const template = store.addTemplate(type, filename, await INSPECTORS[type](req.body));
+    const template = store.addTemplate(type, filename, await RENDERERS[type].inspectTemplate(req.body));
     res.status(201).json({ ...overview(), created: template.id });
   }));
   app.patch("/api/office/templates/:id", wrap((req, res) => {
@@ -151,13 +153,13 @@ function registerOfficeRoutes(app, { store, token, extractToken, isAuthenticated
   app.get("/api/office/templates/:id/preview", wrap(async (req, res) => {
     const template = store.loadTemplate(req.params.id);
     const fields = Object.fromEntries(template.fields.map((field) => [field, `(${field})`]));
-    const buffer = await word.renderTemplate({ ...SAMPLE, template, fields, timeZone: timeZone() });
-    attachment(res, `voorbeeld-${word.safeFilename(template.name)}.docx`, MIME[template.type], buffer);
+    const buffer = await RENDERERS[template.type].renderTemplate({ ...SAMPLE, template, fields, timeZone: timeZone() });
+    attachment(res, `voorbeeld-${safeFilename(template.name)}.${TYPES[template.type].extension}`, MIME[template.type], buffer);
   }));
   app.get("/api/office/preview/:type", (req, res, next) => (isAuthenticated(req) ? next() : res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Beheerderssessie vereist" } })),
     wrap(async (req, res) => {
       if (!Object.hasOwn(TYPES, req.params.type)) throw new OfficeError("INVALID_INPUT", "Onbekend documenttype", 404);
-      attachment(res, "voorbeeld-zonder-sjabloon.docx", MIME[req.params.type], await word.renderPlain({ ...SAMPLE, timeZone: timeZone() }));
+      attachment(res, `voorbeeld-zonder-sjabloon.${TYPES[req.params.type].extension}`, MIME[req.params.type], await RENDERERS[req.params.type].renderPlain({ ...SAMPLE, timeZone: timeZone() }));
     }));
 
   // Publish the effective policy before n8n asks for it, and drop expired files regularly.
