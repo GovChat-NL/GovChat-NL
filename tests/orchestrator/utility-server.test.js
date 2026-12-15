@@ -37,7 +37,9 @@ async function startServer(t, { token = "utility-test-token", legacy = { image_d
   });
   const base = `http://127.0.0.1:${port}`;
   let ready = false;
-  for (let i = 0; i < 100; i++) {
+  // A busy CI runner can need more than a few seconds to start the server;
+  // wait up to 30 seconds, and stop at once when the server has exited.
+  for (let i = 0; i < 1000; i++) {
     if (child.exitCode !== null) assert.fail(`Server exited: ${logs}`);
     try { await fetch(base + "/login"); ready = true; break; } catch { await delay(30); }
   }
