@@ -135,6 +135,10 @@ test('a step stores what a tool returned as a turn of its own, before the report
     assert.equal(next('Uitkomst gevonden? (Passende instrumenten berekenen)', 0), store.name);
     assert.equal(next('Uitkomst gevonden? (Passende instrumenten berekenen)', 1), 'Rapport gemaakt?');
     assert.equal(next(store.name), 'Rapport gemaakt?');
+
+    // A failure in either node does not stop the workflow, so the report is still made.
+    const lookUp = agent.nodes.find((n) => n.name.startsWith('Uitkomst voor de chat'));
+    assert.deepEqual([lookUp.onError, store.onError], ['continueRegularOutput', 'continueRegularOutput']);
   }
 });
 

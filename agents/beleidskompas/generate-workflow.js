@@ -461,15 +461,23 @@ function stepToolNodes(step) {
  *  - `found` asks whether there is something to show
  *  - `store` stores it as a turn of its own */
 function shownToolNodes(tool, agentName, column) {
+  const lookUp = codeNode(`Uitkomst voor de chat (${tool.name})`, at(column, 0), {
+    constants: { TOOL: { name: tool.name, shownInChatAs: tool.shownInChatAs } },
+    functions: ['readToolOutput', 'buildToolOutputForChat'],
+    run: [
+      `const tool = { ...TOOL, outputAsText: ${tool.outputAsText ? `(${tool.outputAsText.toString()})` : 'null'} };`,
+      `return [{ json: buildToolOutputForChat({ assignment: ${outputOf('Opdracht opbouwen')}, agent: ${outputOf(agentName)}, tool }) }];`,
+    ].join('\n'),
+  });
+
+  // What the tool returned can have another form than this node expects, for
+  // example when the admin is older than the workflow. The node then fails.
+  // The workflow goes on without the turn for the chat, so that the answer
+  // of the step is not lost.
+  lookUp.onError = 'continueRegularOutput';
+
   return {
-    lookUp: codeNode(`Uitkomst voor de chat (${tool.name})`, at(column, 0), {
-      constants: { TOOL: { name: tool.name, shownInChatAs: tool.shownInChatAs } },
-      functions: ['readToolOutput', 'buildToolOutputForChat'],
-      run: [
-        `const tool = { ...TOOL, outputAsText: ${tool.outputAsText ? `(${tool.outputAsText.toString()})` : 'null'} };`,
-        `return [{ json: buildToolOutputForChat({ assignment: ${outputOf('Opdracht opbouwen')}, agent: ${outputOf(agentName)}, tool }) }];`,
-      ].join('\n'),
-    }),
+    lookUp,
 
     found: ifNode(`Uitkomst gevonden? (${tool.name})`, at(column + 1, 0), '$json.found === true'),
 

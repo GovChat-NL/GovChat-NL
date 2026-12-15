@@ -240,7 +240,8 @@
         "position": [
           1320,
           0
-        ]
+        ],
+        "onError": "continueRegularOutput"
       },
       {
         "parameters": {
