@@ -10504,7 +10504,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-routes.js",
-      "sha256": "0c1610b031911aef32a4b39f93fa575e35830d2c540f1a76ca565139172e69a3",
+      "sha256": "3f6ef79d822ba19e55c78a1f411cf29a708ce18e2f14327bc492e6a66d945e2c",
       "entries": [
         {
           "code": "INTERNAL_ERROR",
@@ -10517,9 +10517,19 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
         {
+          "code": "RATE_LIMITED",
+          "message": "",
+          "line": 58,
+          "article": "err-rate_limited",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
           "code": "AUTH_NOT_CONFIGURED",
           "message": "",
-          "line": 61,
+          "line": 68,
           "article": "err-auth_not_configured",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10529,7 +10539,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 62,
+          "line": 69,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10539,7 +10549,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 68,
+          "line": 75,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10549,7 +10559,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 73,
+          "line": 80,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10559,7 +10569,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 73,
+          "line": 80,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10567,19 +10577,9 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
         {
-          "code": "RATE_LIMITED",
-          "message": "",
-          "line": 84,
-          "article": "err-rate_limited",
-          "disposition": "error",
-          "reviewReason": "Specifieke begrenzing of foutfamilie.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
-        {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 127,
+          "line": 129,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10589,7 +10589,7 @@
         {
           "code": "CROSS_SITE",
           "message": "",
-          "line": 136,
+          "line": 138,
           "article": "err-cross_site",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10599,7 +10599,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 178,
+          "line": 180,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",

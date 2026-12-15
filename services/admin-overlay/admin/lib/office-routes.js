@@ -51,18 +51,25 @@ function fail(res, error) {
   return res.status(500).json({ ok: false, error: { code: "INTERNAL_ERROR", message: "Er ging iets mis" } });
 }
 
+// The service sits behind the proxy and sees one address for everyone, so a limit counts per
+// signed-in user, administrator session or service; only callers without any of those share one counter.
+const limiter = (limit, identity) => rateLimit({ windowMs: 60_000, limit, standardHeaders: "draft-7", legacyHeaders: false,
+  keyGenerator: (req) => { const who = identity(req); return who ? crypto.createHash("sha256").update(who).digest("hex") : "anonymous"; },
+  validate: { xForwardedForHeader: false }, message: { ok: false, error: { code: "RATE_LIMITED", message: "Te veel verzoeken; probeer het zo opnieuw" } } });
+
 /**
  * Body parsers that must run before the server's general 20 MB JSON parser. The caller is
  * checked first, so nothing is read into memory for someone who may not use the route.
  */
 function registerOfficeParsers(app, { token, extractToken, isAuthenticated }) {
-  app.use("/api/office/tools", (req, res, next) => {
+  const service = (req) => (token && safeTokenEqual(extractToken(req), token) ? "service" : "");
+  app.use("/api/office/tools", limiter(600, service), (req, res, next) => {
     res.set("Cache-Control", "no-store");
     if (!token) return fail(res, new OfficeError("AUTH_NOT_CONFIGURED", "Interne authenticatie is niet ingesteld", 503));
     if (!safeTokenEqual(extractToken(req), token)) return fail(res, new OfficeError("UNAUTHORIZED", "Niet geautoriseerd", 401));
     return next();
   }, express.json({ limit: TOOL_BODY_LIMIT, strict: true }));
-  app.use("/api/office/templates", cookieParser(), (req, res, next) => {
+  app.use("/api/office/templates", cookieParser(), limiter(120, (req) => (isAuthenticated(req) ? `admin:${req.cookies?.session}` : "")), (req, res, next) => {
     if (isAuthenticated(req)) return next();
     res.set("Cache-Control", "no-store");
     return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Beheerderssessie vereist" } });
@@ -77,11 +84,6 @@ function registerOfficeParsers(app, { token, extractToken, isAuthenticated }) {
 function registerOfficeRoutes(app, { store, token, extractToken, isAuthenticated, requireAdminPage, sendView, resolveUser, timeZone }) {
   const tool = createOfficeTool({ store, timeZone });
   const wrap = (handler) => (req, res) => Promise.resolve().then(() => handler(req, res)).catch((error) => fail(res, error));
-  // The service sits behind the proxy and sees one address for everyone, so a limit counts per
-  // signed-in user or administrator session; only callers without either share one counter.
-  const limiter = (limit, identity) => rateLimit({ windowMs: 60_000, limit, standardHeaders: "draft-7", legacyHeaders: false,
-    keyGenerator: (req) => { const who = identity(req); return who ? crypto.createHash("sha256").update(who).digest("hex") : "anonymous"; },
-    validate: { xForwardedForHeader: false }, message: { ok: false, error: { code: "RATE_LIMITED", message: "Te veel verzoeken; probeer het zo opnieuw" } } });
 
   // ── Orchestrator tool ──────────────────────────────────────────────
   app.post("/api/office/tools/:type", wrap(async (req, res) => {
