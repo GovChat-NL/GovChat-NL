@@ -38,8 +38,9 @@ export const store = {
   ui: { docId: null, stepId: null, fbTemplate: "all", fbVersion: "all", fbPeriod: "30", fbCategory: "all", fbFrom: "", fbTo: "", depTemplate: null, depVersion: null },
 };
 
-// The working copy as text; an empty field or list counts as a missing one, and the order of a step's documents is ignored.
-const flowText = () => JSON.stringify(store.flow, (k, v) => (v?.length === 0 ? undefined : k === "document_ids" ? [...v].sort() : v));
+// The working copy as text, compared with the saved version. "" and [] count as missing, as they mean the same,
+// and the order of documents is ignored. Except an empty document_ids: a substep with [] uses no documents, one without uses all.
+const flowText = () => JSON.stringify(store.flow, (k, v) => (k === "document_ids" ? v && [...v].sort() : v?.length === 0 ? undefined : v));
 
 export const template = () => store.templates.find((t) => t.id === store.templateId) || null;
 
