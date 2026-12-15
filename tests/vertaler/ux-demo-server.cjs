@@ -15,7 +15,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const express = require('express');
-const cookieParser = require('cookie-parser');
+const rateLimit = require('express-rate-limit');
 const { createVertalerSettings } = require('../../services/admin-overlay/admin/lib/vertaler-settings');
 const { createVertalerService } = require('../../services/admin-overlay/admin/lib/vertaler-service');
 const { registerVertalerRoutes, registerVertalerAdminRoutes } = require('../../services/admin-overlay/admin/lib/vertaler-routes');
@@ -53,6 +53,8 @@ function createDemo({ origin, delay = 600 } = {}) {
   const api = express();
   registerVertalerRoutes(api, { service, publicBaseUrl: origin, requireUser: (req, res, next) => { req.librechatUser = { id: 'demo-user' }; next(); } });
   const app = express();
+  // Loopback only, but limited like any server that reads files. Generous: the page polls.
+  app.use(rateLimit({ windowMs: 60_000, limit: 6000, standardHeaders: 'draft-7', legacyHeaders: false, validate: { xForwardedForHeader: false } }));
   app.get('/api/user', (req, res) => res.json({ id: 'demo-user', name: 'Demo Gebruiker', email: 'demo@example.test' }));
   app.get('/api/config', (req, res) => res.json({}));
   app.post('/api/auth/refresh', (req, res) => res.json({ token: 'demo-token', user: { id: 'demo-user', name: 'Demo' } }));
@@ -68,7 +70,7 @@ function createDemo({ origin, delay = 600 } = {}) {
   app.use('/govchat-overlay', express.static(path.join(root, 'overlay/defaults')));
   // Admin page, without the admin login of the real service.
   const admin = express.Router();
-  admin.use(express.json(), cookieParser());
+  admin.use(express.json());
   registerVertalerAdminRoutes(admin, { settings, service, isAuthenticated: () => true, requireAdmin: (req, res, next) => next(), sendView: (res, name) => res.sendFile(path.join(root, 'services/admin-overlay/admin/views', name)) });
   app.use('/admin', admin);
   return { app, service, settings, close: () => { service.close(); fs.rmSync(dataDir, { recursive: true, force: true }); } };

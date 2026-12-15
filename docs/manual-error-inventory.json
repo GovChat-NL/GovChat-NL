@@ -12528,7 +12528,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/vertaler-settings.js",
-      "sha256": "3f4a5c24c6a589bb0106f8ea6e540eb96c0e6b7f5a3d0352a5ef493ae1e38fae",
+      "sha256": "22451013c35a2d256bf05c83463c36e787141c772e76f9e156a1b798b8d75d92",
       "entries": [
         {
           "code": "VERTALER_DEFAULT_TARGET_LANGUAGE",
@@ -12543,7 +12543,7 @@
         {
           "code": "ENOENT",
           "message": "",
-          "line": 100,
+          "line": 103,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",

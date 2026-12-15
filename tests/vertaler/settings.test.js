@@ -67,3 +67,14 @@ test('a damaged override file never takes the app down and is reported to the ad
   assert.throws(() => settings.describe(), /ongeldig of onleesbaar/);
   assert.equal(settings.reset().settings.find(item => item.key === 'retentionDays').value, 14);
 });
+
+test('an override file that is a symbolic link is never followed', t => {
+  const { dataDir } = setup(t);
+  const elsewhere = path.join(dataDir, 'elsewhere.json');
+  fs.writeFileSync(elsewhere, JSON.stringify({ version: 1, overrides: { retentionDays: 7 } }));
+  fs.mkdirSync(path.join(dataDir, 'private'), { recursive: true });
+  fs.symlinkSync(elsewhere, path.join(dataDir, 'private', 'vertaler-settings.json'));
+  const settings = createVertalerSettings({ dataDir, env: {} });
+  assert.equal(settings.current().retentionDays, 30);
+  assert.throws(() => settings.describe(), /ongeldig of onleesbaar/);
+});

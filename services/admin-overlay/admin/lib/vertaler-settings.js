@@ -92,8 +92,11 @@ function createVertalerSettings({ dataDir, env = process.env }) {
   let cache = null;
   function readOverrides() {
     try {
-      if (fs.lstatSync(filename).isSymbolicLink()) throw new Error('symlink');
-      const stored = JSON.parse(fs.readFileSync(filename, 'utf8'));
+      // O_NOFOLLOW refuses a symbolic link in the same step as opening, so the
+      // file cannot be swapped between a check and the read.
+      const descriptor = fs.openSync(filename, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+      let stored;
+      try { stored = JSON.parse(fs.readFileSync(descriptor, 'utf8')); } finally { fs.closeSync(descriptor); }
       if (!stored || stored.version !== 1) throw new Error('version');
       return validateOverrides(stored.overrides);
     } catch (error) {

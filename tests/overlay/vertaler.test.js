@@ -11,7 +11,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 test('the page loads only its own modules and has no inline script', () => {
   const html = read('overlay/src/apps/vertaler/index.html');
-  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
   assert.ok(scripts.length > 0);
   for (const [, attributes, body] of scripts) {
     assert.match(attributes, /\bsrc="[^":]+"/, 'script must come from the own origin');
