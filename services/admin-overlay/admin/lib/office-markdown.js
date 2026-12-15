@@ -7,6 +7,8 @@ const MAX_BLOCKS = 5000;
 const MAX_TABLE_COLUMNS = 30;
 const SAFE_LINK = /^(?:https?:\/\/|mailto:)[^\s<>"]+$/i;
 
+// Every pattern below is written so that the time to read a text grows in step with its length:
+// a label or link target has a maximum length and a label cannot hold another "[".
 // Characters XML 1.0 cannot carry, plus Unicode format controls that can hide or reorder text.
 function cleanText(value) {
   return String(value ?? "")
@@ -19,7 +21,7 @@ function inlines(source) {
   const text = cleanText(source);
   const out = [];
   const push = (value, marks = {}) => { if (value) out.push({ text: value, ...marks }); };
-  const pattern = /(\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|(?<![\p{L}\p{N}])_([^_\n]+)_(?![\p{L}\p{N}])|`([^`\n]+)`|\[([^\]\n]+)\]\(([^)\s]+)\))/gu;
+  const pattern = /(\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|(?<![\p{L}\p{N}])_([^_\n]+)_(?![\p{L}\p{N}])|`([^`\n]+)`|\[([^[\]\n]{1,1000})\]\(([^)\s]{1,2048})\))/gu;
   let last = 0;
   let match;
   while ((match = pattern.exec(text))) {
@@ -34,6 +36,14 @@ function inlines(source) {
   }
   push(text.slice(last));
   return out;
+}
+
+// The text of a heading without closing # marks. Read from the end, so the time grows with the length and no faster.
+function headingText(value) {
+  let end = value.length;
+  while (end > 1 && value[end - 1] === "#") end--;
+  while (end > 1 && /\s/.test(value[end - 1])) end--;
+  return value.slice(0, end);
 }
 
 function rawRow(line) {
@@ -71,10 +81,10 @@ function parseMarkdown(markdown) {
       continue;
     }
     if (!trimmed) { flush(); continue; }
-    const heading = trimmed.match(/^(#{1,6})\s+(.+?)\s*#*$/);
+    const heading = trimmed.match(/^(#{1,6})\s+(.+)$/);
     if (heading) {
       flush();
-      add({ type: "heading", level: Math.min(4, heading[1].length), inlines: inlines(heading[2]) });
+      add({ type: "heading", level: Math.min(4, heading[1].length), inlines: inlines(headingText(heading[2])) });
       listOpen = false;
       continue;
     }
