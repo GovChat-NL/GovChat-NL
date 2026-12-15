@@ -13,7 +13,7 @@ test("real admin routes preserve authentication, navigation and assets through a
       assert.equal(new URL(response.headers.get("location"), base + route).href, base + "/login");
     }
     const wrong = await fetch(base + "/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: "invalid-fixture-password" }), redirect: "manual" });
-    assert.equal(wrong.status, 200); assert.equal(wrong.headers.get("set-cookie"), null);
+    assert.equal(wrong.status, 401); assert.equal(wrong.headers.get("set-cookie"), null);
     const login = await fetch(base + "/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: fixture.password }), redirect: "manual" });
     assert.equal(login.status, 302);
     assert.equal(new URL(login.headers.get("location"), base + "/login").href, base + "/dashboard");

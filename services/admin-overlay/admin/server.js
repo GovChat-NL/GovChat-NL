@@ -15,7 +15,8 @@ const { createModelStore } = require("./lib/orchestrator-models");
 const { registerModelRoutes } = require("./lib/orchestrator-model-routes");
 const { createSpeechLanguageStore } = require("./lib/speech-language");
 const { registerSpeechLanguageRoutes } = require("./lib/speech-language-routes");
-const { createUtilityHandler } = require("./lib/utility-tools");
+const rateLimit = require("express-rate-limit");
+const { createUtilityHandler, safeTokenEqual } = require("./lib/utility-tools");
 const { createOfficeStore } = require("./lib/office-store");
 const { registerOfficeParsers, registerOfficeRoutes } = require("./lib/office-routes");
 const { createDatasetStore } = require("./lib/dataset-store");
@@ -24,6 +25,7 @@ const { createManualStore } = require("./lib/manual-store");
 const { createManualContext } = require("./lib/manual-context");
 const { registerManualRoutes } = require("./lib/manual-routes");
 const { ADMIN_SESSION_TTL_MS, isAdminSessionValid } = require("./lib/admin-session");
+const { adminPasswordUsable, escapeHtml, passwordMatches, sameOriginWrite, securityHeaders, seedJSON } = require("./lib/admin-security");
 const { createVersimpelaarService } = require("./lib/versimpelaar-service");
 const { registerVersimpelaarRoutes } = require("./lib/versimpelaar-routes");
 const { createTranscriptieService } = require("./lib/transcriptie-service");
@@ -37,9 +39,13 @@ const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require(".
 const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
 
 const app = express();
+app.disable("x-powered-by");
+app.use(securityHeaders);
 app.use(canonicalizeAdminPage);
 const PORT = process.env.PORT || 3002;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "changeme";
+// No built-in password: without a usable ADMIN_PASSWORD nobody can log in.
+const ADMIN_PASSWORD = String(process.env.ADMIN_PASSWORD || "");
+const ADMIN_LOGIN_ENABLED = adminPasswordUsable(ADMIN_PASSWORD);
 const CORS_ORIGIN = process.env.CORS_ORIGIN || "*";
 const PUBLIC_BASE_URL = String(process.env.PUBLIC_BASE_URL || "").trim();
 const DATA_DIR = process.env.DATA_DIR || "/data";
@@ -127,7 +133,8 @@ const sessions = new Map();
 const imageJobs = new Map();
 const imageJobQueue = [];
 let imageWorkersActive = 0;
-const realtimeWss = new WebSocketServer({ noServer: true });
+// Audio arrives in small base64 chunks; anything larger is not a recording.
+const realtimeWss = new WebSocketServer({ noServer: true, maxPayload: 2 * 1024 * 1024 });
 
 function sendWs(ws, payload) {
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
@@ -2291,8 +2298,7 @@ function requireCrawlerInternalAuth(req, res, next) {
     return res.status(503).json({ error: "Server misconfiguratie: CRAWLER_INTERNAL_TOKEN ontbreekt" });
   }
 
-  const supplied = extractToken(req);
-  if (!supplied || supplied !== CRAWLER_INTERNAL_TOKEN) {
+  if (!safeTokenEqual(extractToken(req), CRAWLER_INTERNAL_TOKEN)) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 
@@ -2593,8 +2599,13 @@ function isAuthenticated(req) {
 }
 
 function requireAuth(req, res, next) {
-  if (isAuthenticated(req)) return next();
-  res.redirect(adminRedirectPath(req.path, "/login"));
+  if (!isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, "/login"));
+  // The session cookie alone must not be enough for a change: another site
+  // (also one on a sibling host name) cannot use the administrator's browser.
+  if (!["GET", "HEAD"].includes(req.method) && !sameOriginWrite(req)) {
+    return res.status(403).json({ error: "Cross-site verzoek geweigerd" });
+  }
+  next();
 }
 
 // ── View helper ────────────────────────────────────────────────────
@@ -2602,7 +2613,8 @@ function sendView(res, name, vars = {}) {
   const filepath = path.join(__dirname, "views", name);
   let html = fs.readFileSync(filepath, "utf-8");
   for (const [key, value] of Object.entries(vars)) {
-    html = html.replaceAll(`{{${key}}}`, value);
+    // A function, so "$&" and friends in a value are never read as a pattern.
+    html = html.replaceAll(`{{${key}}}`, () => value);
   }
   res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   res.set("Pragma", "no-cache");
@@ -2789,16 +2801,36 @@ app.get("/login", (req, res) => {
   sendView(res, "login.html", { error: "" });
 });
 
-app.post("/login", (req, res) => {
-  if (req.body.password === ADMIN_PASSWORD) {
+// All administrators can share one address behind the proxy, so this limit
+// counts failed attempts for the whole panel: it slows guessing, not typing.
+const loginLimit = rateLimit({
+  windowMs: 15 * 60_000, limit: 20, skipSuccessfulRequests: true,
+  standardHeaders: "draft-7", legacyHeaders: false, validate: { xForwardedForHeader: false },
+  handler: (req, res) => {
+    res.status(429);
+    sendView(res, "login.html", { error: '<p class="error">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>' });
+  },
+});
+
+app.post("/login", loginLimit, (req, res) => {
+  if (!ADMIN_LOGIN_ENABLED) {
+    res.status(503);
+    return sendView(res, "login.html", {
+      error: '<p class="error">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>',
+    });
+  }
+  if (passwordMatches(req.body?.password, ADMIN_PASSWORD)) {
     const sid = createSession();
     res.cookie("session", sid, {
       httpOnly: true,
       sameSite: "strict",
+      // TLS usually ends at the proxy in front of the panel.
+      secure: req.secure || String(req.get("x-forwarded-proto") || "").split(",")[0].trim() === "https",
       maxAge: ADMIN_SESSION_TTL_MS,
     });
     return res.redirect(adminRedirectPath(req.path, "/dashboard"));
   }
+  res.status(401);
   sendView(res, "login.html", {
     error: '<p class="error">Onjuist wachtwoord. Probeer het opnieuw.</p>',
   });
@@ -2841,8 +2873,8 @@ app.get("/dashboard", requireAuth, (req, res) => {
     crawlerSources: String(crawlerConfig?.sources?.filter((s) => s?.enabled !== false).length || 0),
     crawlerEnabled: crawlerConfig?.enabled ? "Actief" : "Uitgeschakeld",
     orchestratorImageCap: String(orchestratorConfig?.image_data_url_max_chars || ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS_DEFAULT),
-    helpTitle: helpData?.title || "(niet ingesteld)",
-    appsTitle: appsData?.title || "(niet ingesteld)",
+    helpTitle: escapeHtml(helpData?.title || "(niet ingesteld)"),
+    appsTitle: escapeHtml(appsData?.title || "(niet ingesteld)"),
     beleidskompasVersionCount: String(beleidskompasVersionCount),
     beleidskompasStepCount: String(beleidskompasStepCount),
     beleidskompasDocCount: String(beleidskompasDocCount),
@@ -2859,14 +2891,14 @@ app.get("/document-library", requireAuth, (req, res) => {
 
 app.get("/crawler-editor", requireAuth, (req, res) => {
   sendView(res, "crawler-editor.html", {
-    jsonData: JSON.stringify(readCrawlerConfig()),
-    orchestratorData: JSON.stringify(readOrchestratorConfig()),
+    jsonData: seedJSON(readCrawlerConfig()),
+    orchestratorData: seedJSON(readOrchestratorConfig()),
   });
 });
 
 app.get("/orchestrator-editor", requireAuth, (req, res) => {
   sendView(res, "orchestrator-editor.html", {
-    orchestratorData: JSON.stringify(readOrchestratorConfig()).replace(/</g, "\\u003c"),
+    orchestratorData: seedJSON(readOrchestratorConfig()),
   });
 });
 
@@ -2889,7 +2921,7 @@ app.get("/help-editor-assets/:asset", requireAuth, (req, res) => {
 app.get("/apps-editor", requireAuth, (req, res) => {
   const data = readJSON("apps.json") || { title: "App Launcher", apps: [] };
   sendView(res, "apps-editor.html", {
-    jsonData: JSON.stringify(data),
+    jsonData: seedJSON(data),
   });
 });
 
@@ -2898,7 +2930,7 @@ registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertaler
 
 app.get("/beleidskompas-editor", requireAuth, (req, res) => {
   sendView(res, "beleidskompas-editor.html", {
-    jsonData: JSON.stringify(readBeleidskompasState()),
+    jsonData: seedJSON(readBeleidskompasState()),
   });
 });
 
@@ -3486,7 +3518,8 @@ realtimeWss.on("connection", (clientWs, req) => {
   )
     .replace(/^Bearer\s+/i, "")
     .trim();
-  if (REALTIME_STT_TOKEN && suppliedToken !== REALTIME_STT_TOKEN) {
+  // Without a configured token the bridge stays closed: it spends model budget.
+  if (!safeTokenEqual(suppliedToken, REALTIME_STT_TOKEN)) {
     sendWs(clientWs, { type: "error", error: "Unauthorized" });
     clientWs.close(4401, "Unauthorized");
     return;
@@ -3700,6 +3733,9 @@ server.on("upgrade", (req, socket, head) => {
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`[govchat-admin] Running on http://0.0.0.0:${PORT}`);
+  if (!ADMIN_LOGIN_ENABLED) {
+    console.warn("[govchat-admin] Aanmelden staat uit: ADMIN_PASSWORD ontbreekt of is een bekende standaardwaarde. Stel GOVCHAT_ADMIN_PASSWORD in.");
+  }
   console.log(`[govchat-admin] Data directory: ${DATA_DIR}`);
   console.log(`[govchat-admin] Publish directory: ${PUBLISH_DIR}`);
   if (IMAGE_JOBS_ENABLED) {
