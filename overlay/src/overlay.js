@@ -743,6 +743,13 @@ initializeFilePreview();
         } catch {
           body = { error: rawBody };
         }
+        if (resp.status === 404) {
+          // The image jobs endpoint answers 404 while the feature is switched off.
+          throw Object.assign(new Error("Afbeeldingen maken staat in deze omgeving niet aan. Vraag je beheerder om het aan te zetten."), { complete: true });
+        }
+        if (resp.status === 401) {
+          throw Object.assign(new Error("Je bent niet meer ingelogd. Vernieuw de pagina en probeer het opnieuw."), { complete: true });
+        }
         if (!resp.ok) {
           const msg = String(body?.error || body?.message || `HTTP ${resp.status}`).trim();
           throw new Error(msg || `HTTP ${resp.status}`);
@@ -757,7 +764,7 @@ initializeFilePreview();
         const firstDelay = Number(body.poll_after_ms) > 0 ? Number(body.poll_after_ms) : 1200;
         pollJob(jobId, firstDelay);
       } catch (err) {
-        setStatus(`Het starten is mislukt: ${err.message}`, "error");
+        setStatus(err.complete ? err.message : `Het starten is mislukt: ${err.message}`, "error");
         runBtn.disabled = false;
       }
     });
