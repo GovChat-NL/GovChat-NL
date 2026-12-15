@@ -1,0 +1,55 @@
+/* Grafieken in de chat (zie charts.js). Het oorspronkelijke codeblok blijft in de pagina staan
+   en wordt alleen verborgen zolang de grafiek getoond kan worden. */
+pre[data-gc-chart="ready"] > :not(.gc-chart),
+pre[data-gc-chart="pending"] > :not(.gc-chart) { display: none !important; }
+pre[data-gc-chart] { background: transparent !important; padding: 0 !important; overflow: visible !important; }
+
+.gc-chart {
+  --gc-surface: #ffffff; --gc-text: #191919; --gc-muted: #666666; --gc-border: #e2e2e2; --gc-soft: #f6f6f6;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  white-space: normal; color: var(--gc-text); font-size: 14px; line-height: 1.4; max-width: 800px;
+}
+.dark .gc-chart { --gc-surface: #191919; --gc-text: #efefef; --gc-muted: #9c9c9c; --gc-border: #3a3a3a; --gc-soft: #242424; }
+.gc-chart-card { margin: 0; color: var(--gc-text); padding: 16px 18px 12px; background: var(--gc-surface); border: 1px solid var(--gc-border); border-radius: 12px; }
+.gc-chart-title { font-size: 16px; font-weight: 600; color: var(--gc-text); }
+.gc-chart-subtitle { margin-top: 2px; font-size: 13px; color: var(--gc-muted); }
+.gc-chart-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0 !important; padding: 0 !important; list-style: none !important; font-size: 12px; }
+.gc-chart-legend[hidden] { display: none; }
+.gc-chart-legend li { display: flex; align-items: center; gap: 6px; margin: 0 !important; padding: 0 !important; }
+.gc-chart-legend li::before, .gc-chart-legend li::marker { content: none; }
+.gc-chart-swatch { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 2px; }
+.gc-chart-detail { color: var(--gc-muted); }
+.gc-chart-plot { position: relative; margin-top: 12px; }
+.gc-chart-plot svg { display: block; max-width: 100%; height: auto; }
+.gc-chart-tip {
+  position: absolute; z-index: 2; pointer-events: none; min-width: 120px; max-width: 260px; padding: 8px 10px;
+  background: var(--gc-surface); border: 1px solid var(--gc-border); border-radius: 8px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16); font-size: 12px;
+}
+.gc-chart-tip-title { margin-bottom: 4px; font-weight: 600; }
+.gc-chart-tip-row { display: flex; align-items: center; gap: 6px; }
+.gc-chart-tip-name { flex: 1; color: var(--gc-muted); }
+.gc-chart-tip-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.gc-chart-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+.gc-chart-tile { padding: 12px 14px; background: var(--gc-soft); border-radius: 10px; }
+.gc-chart-tile-label { font-size: 12px; color: var(--gc-muted); }
+.gc-chart-tile-value { margin-top: 2px; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.gc-chart-tile-note { margin-top: 2px; font-size: 12px; color: var(--gc-muted); }
+.gc-chart-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: 10px; }
+.gc-chart-source { flex: 1 1 200px; font-size: 12px; color: var(--gc-muted); }
+.gc-chart-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.gc-chart-button {
+  padding: 4px 10px; font: inherit; font-size: 12px; color: var(--gc-text); background: transparent;
+  border: 1px solid var(--gc-border); border-radius: 999px; cursor: pointer;
+}
+.gc-chart-button:hover { background: var(--gc-soft); }
+.gc-chart-button:focus-visible { outline: 2px solid #257de0; outline-offset: 2px; }
+.gc-chart-table-wrap { margin-top: 10px; overflow-x: auto; }
+.gc-chart-table-wrap[hidden] { display: none; }
+.gc-chart-table { width: 100%; margin: 0; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.gc-chart-table caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.gc-chart-table th, .gc-chart-table td { padding: 5px 10px; text-align: right; border: 0; border-bottom: 1px solid var(--gc-border); background: transparent; color: var(--gc-text); }
+.gc-chart-table th:first-child { text-align: left; font-weight: 500; }
+.gc-chart-table thead th { font-weight: 600; color: var(--gc-muted); }
+.gc-chart-pending, .gc-chart-error { padding: 12px 14px; font-size: 13px; color: var(--gc-muted); border: 1px dashed var(--gc-border); border-radius: 12px; }
+.gc-chart-error { margin-top: 6px; }
+@media (max-width: 480px) { .gc-chart-card { padding: 12px 12px 10px; } }
