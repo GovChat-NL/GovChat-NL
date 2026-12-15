@@ -10,8 +10,10 @@ export function errorMessage(error) {
     SERVICE_UNAVAILABLE: "De detectieservice is niet bereikbaar. Probeer het over een paar minuten opnieuw of neem contact op met je beheerder.",
     ANALYSIS_FAILED: "Het document kon niet worden doorzocht. Probeer het opnieuw.",
     SERVER_RESTARTED: "De server is opnieuw gestart terwijl dit document werd doorzocht. Je kunt het opnieuw proberen.",
-    UNSUPPORTED_FORMAT: "Dit is geen PDF of afbeelding. Sla het document eerst op als PDF en upload het opnieuw.",
-    ENCRYPTED_DOCUMENT: "Deze PDF is beveiligd met een wachtwoord. Upload een kopie zonder beveiliging.",
+    UNSUPPORTED_FORMAT: "Dit bestand is geen PDF, afbeelding of Word-document. Sla het eerst op als PDF en upload het opnieuw.",
+    CONVERTER_MISSING: "Word-documenten kunnen in deze installatie niet worden gelezen. Sla het document op als PDF en upload het opnieuw.",
+    CONVERSION_FAILED: "Dit document kon niet naar PDF worden omgezet. Sla het in Word op als PDF en upload het opnieuw.",
+    ENCRYPTED_DOCUMENT: "Dit document is beveiligd met een wachtwoord. Upload een kopie zonder beveiliging.",
     UNREADABLE_DOCUMENT: "Dit bestand kan niet worden gelezen. Mogelijk is het beschadigd.",
     EMPTY_DOCUMENT: "Dit bestand heeft geen pagina's.",
     TOO_MANY_PAGES: "Dit document heeft te veel pagina's. Splits het in delen.",
@@ -32,7 +34,7 @@ export function errorMessage(error) {
     403: "Dit verzoek is niet toegestaan. Open Anonimiseren via dezelfde GovChat-omgeving.",
     404: "Dit document bestaat niet meer, is verlopen of is niet beschikbaar voor jouw account.",
     413: "Het bestand is te groot.",
-    415: "Dit bestandstype wordt niet ondersteund. Upload een PDF of een afbeelding (PNG, JPG, TIFF, BMP of WebP).",
+    415: "Dit bestandstype wordt niet ondersteund. Upload een PDF, een afbeelding of een Word-document.",
     429: "Er zijn te veel verzoeken. Wacht even voordat je het opnieuw probeert.",
     503: "Anonimiseren is tijdelijk niet beschikbaar. Probeer het later opnieuw of neem contact op met je beheerder.",
   };
@@ -92,9 +94,12 @@ export function createApi(fetcher = globalThis.fetch, tokenProvider = force => g
     inventory: signal => binary("/inventory.csv", "text/csv", signal),
   };
 }
-const FILE_NAME = /\.(pdf|png|jpe?g|tiff?|bmp|webp)$/i;
+// "jpg" also stands for .jpeg and "tif" for .tiff.
+const ALIASES = { jpg: ["jpg", "jpeg"], tif: ["tif", "tiff"] };
+export const extensions = config => (config?.formats || ["pdf"]).flatMap(format => ALIASES[format] || [format]);
 export function validateFile(file, config) {
-  if (!FILE_NAME.test(String(file?.name || ""))) return "Kies een PDF of een afbeelding (PNG, JPG, TIFF, BMP of WebP). Sla een Word-document of e-mail eerst op als PDF.";
+  const extension = String(file?.name || "").toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
+  if (!extensions(config).includes(extension)) return extensions(config).includes("docx") ? "Kies een PDF, een afbeelding (PNG, JPG, TIFF, BMP of WebP) of een Word-document. Sla een e-mail eerst op als PDF." : "Kies een PDF of een afbeelding (PNG, JPG, TIFF, BMP of WebP). Sla een Word-document of e-mail eerst op als PDF.";
   if (!file.size) return "Dit bestand is leeg.";
   if (file.size > config.maxUploadBytes) return `Het bestand is te groot. Maximaal ${Math.round(config.maxUploadBytes / 1024 / 1024 * 10) / 10} MB.`;
   return "";

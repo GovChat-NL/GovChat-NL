@@ -212,8 +212,18 @@ function isPicture(bytes) {
     || head.startsWith('BM') || (head.startsWith('RIFF') && head.slice(8) === 'WEBP');
 }
 
+// Word documents the detection service turns into a PDF with LibreOffice.
+// The first bytes only say "zip", "old Office file" or "RTF"; the service
+// looks inside and refuses what is not a text document.
+const OFFICE_NAME = /\.(docx|doc|odt|rtf)$/i;
+function isOffice(bytes) {
+  if (!Buffer.isBuffer(bytes) || bytes.length < 8) return false;
+  const head = bytes.subarray(0, 8).toString('latin1');
+  return head.startsWith('PK\x03\x04') || head === '\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1' || head.toLowerCase().startsWith('{\\rtf');
+}
+
 module.exports = {
-  TILE, withTile, PICTURE_NAME, isPicture,
+  TILE, withTile, PICTURE_NAME, isPicture, OFFICE_NAME, isOffice,
   GROUNDS, GROUND_CODES, KINDS, KIND_IDS, LOCAL_KINDS, STATUSES, SOURCES, kind, ground, rect, rects, samePlace, kept, decision,
   modelMessages, parseModelAnswer, inventory, justification, assessment, usedGrounds, csv,
 };

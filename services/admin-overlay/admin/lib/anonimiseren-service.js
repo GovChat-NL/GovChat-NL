@@ -19,7 +19,7 @@ const PAGE_CHUNK = 6000;
 // Pages per OCR call: small, so progress moves and a call stays well inside the time limit.
 const OCR_BATCH = 2;
 // Codes of the detection service that may be shown to the user as they are.
-const SERVICE_CODES = { UNSUPPORTED_FORMAT: 415, ENCRYPTED_DOCUMENT: 422, UNREADABLE_DOCUMENT: 422, EMPTY_DOCUMENT: 422, TOO_MANY_PAGES: 413, PAGE_TOO_LARGE: 413, UPLOAD_TOO_LARGE: 413, TOO_MANY_MATCHES: 413 };
+const SERVICE_CODES = { UNSUPPORTED_FORMAT: 415, ENCRYPTED_DOCUMENT: 422, UNREADABLE_DOCUMENT: 422, EMPTY_DOCUMENT: 422, TOO_MANY_PAGES: 413, PAGE_TOO_LARGE: 413, UPLOAD_TOO_LARGE: 413, TOO_MANY_MATCHES: 413, CONVERTER_MISSING: 501, CONVERSION_FAILED: 422 };
 // Reading order: page, then line (top to bottom), then left to right.
 const readingOrder = (a, b) => a.page - b.page || (Math.abs(a.rects[0][1] - b.rects[0][1]) > 0.006 ? a.rects[0][1] - b.rects[0][1] : a.rects[0][0] - b.rects[0][0]);
 const isPdf = bytes => bytes.subarray(0, 5).toString('latin1') === '%PDF-';
@@ -217,7 +217,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     const live = () => records.includes(record) && record.status === 'running';
     try {
       const useModel = config().llmEnabled && Boolean(litellmKey);
-      // A picture becomes a PDF first; from here on the stored document is that
+      // A picture or Word document becomes a PDF first; from here on the stored document is that
       // PDF. After a restart halfway the check on the content decides.
       if (!isPdf(fs.readFileSync(sourceFile(record)).subarray(0, 5))) {
         record.progress = { step: 'omzetten', donePages: 0, totalPages: 0 }; persist();
@@ -297,12 +297,13 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     if (!uploadName || uploadName.length > 180 || /[\/\\\x00-\x1f]/.test(uploadName)) error(400, 'INVALID_FILENAME', 'Ongeldige bestandsnaam');
     // Checked on content as well as on the name.
     const picture = core.isPicture(bytes);
-    if (!(/\.pdf$/i.test(uploadName) && isPdf(bytes)) && !(core.PICTURE_NAME.test(uploadName) && picture)) error(415, 'UNSUPPORTED_FORMAT', 'Alleen PDF-bestanden en afbeeldingen worden ondersteund');
+    const office = config().officeEnabled && core.OFFICE_NAME.test(uploadName) && core.isOffice(bytes);
+    if (!(/\.pdf$/i.test(uploadName) && isPdf(bytes)) && !(core.PICTURE_NAME.test(uploadName) && picture) && !office) error(415, 'UNSUPPORTED_FORMAT', 'Dit bestandstype wordt niet ondersteund');
     const mine = list(user);
     if (mine.length >= config().historyLimit) error(429, 'HISTORY_FULL', 'Verwijder eerst een document');
     if (mine.filter(r => ['queued', 'running'].includes(r.status)).length >= 5 || records.filter(r => ['queued', 'running'].includes(r.status)).length >= 100) error(429, 'QUEUE_FULL', 'Er staan te veel documenten in de wachtrij');
     const record = {
-      id: crypto.randomUUID(), owner: owner(user), title: uploadName.replace(/\.[a-z]{3,4}$/i, '').slice(0, 160) || 'Document', filename: uploadName, bytes: bytes.length, ...(picture ? { picture: true } : {}),
+      id: crypto.randomUUID(), owner: owner(user), title: uploadName.replace(/\.[a-z]{3,4}$/i, '').slice(0, 160) || 'Document', filename: uploadName, bytes: bytes.length, ...(picture && !office ? { picture: true } : {}), ...(office ? { office: true } : {}),
       createdAt: now(), updatedAt: now(), expiresAt: now() + config().retentionDays * 86400000,
       status: 'queued', pages: [], findings: [], nextId: 1,
     };
@@ -447,18 +448,18 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
   async function serviceHealth() {
     try {
       const response = await fetchImpl(`${serviceUrl}/health`, { signal: AbortSignal.timeout(5000), redirect: 'error' });
-      if (!response.ok) return { reachable: false, ocr: false, languages: [] };
+      if (!response.ok) return { reachable: false, ocr: false, languages: [], office: false };
       const body = await response.json().catch(() => ({}));
       const languages = Array.isArray(body?.languages) ? body.languages.filter(name => typeof name === 'string' && /^[a-z_]{3,12}$/.test(name)).slice(0, 40) : [];
-      return { reachable: true, ocr: body?.ocr === true, languages };
-    } catch { return { reachable: false, ocr: false, languages: [] }; }
+      return { reachable: true, ocr: body?.ocr === true, languages, office: body?.office === true };
+    } catch { return { reachable: false, ocr: false, languages: [], office: false }; }
   }
   function publicConfig() {
     enabled();
     const c = config();
     return {
       grounds: core.GROUNDS, kinds: core.KINDS.map(({ id, label, ground }) => ({ id, label, ground })),
-      maxUploadBytes: c.maxUploadBytes, maxPages: c.maxPages, formats: ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp'], retentionDays: c.retentionDays, historyLimit: c.historyLimit,
+      maxUploadBytes: c.maxUploadBytes, maxPages: c.maxPages, formats: ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp', ...(c.officeEnabled ? ['docx', 'doc', 'odt', 'rtf'] : [])], retentionDays: c.retentionDays, historyLimit: c.historyLimit,
       modelCheck: c.llmEnabled && Boolean(litellmKey), ocr: c.ocrEnabled, showGround: c.showGround, barStyle: c.barStyle, outputMode: c.outputMode,
     };
   }
@@ -467,7 +468,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     documents: user => list(user).map(summary),
     getDocument: (user, id) => publicRecord(find(user, id)),
     rename: (user, id, title) => { const r = find(user, id); r.title = safeTitle(title, r.title); touch(r); return summary(r); },
-    state: async () => { const health = await serviceHealth(); return { active, queued: queue.length, modelConfigured: Boolean(litellmKey), serviceReachable: health.reachable, ocrAvailable: health.ocr, ocrLanguages: health.languages, documents: records.length }; },
+    state: async () => { const health = await serviceHealth(); return { active, queued: queue.length, modelConfigured: Boolean(litellmKey), serviceReachable: health.reachable, ocrAvailable: health.ocr, ocrLanguages: health.languages, officeAvailable: health.office, documents: records.length }; },
     close: () => { closed = true; queue.length = 0; clearInterval(timer); for (const controller of controllers.values()) controller.abort(); },
   };
 }

@@ -113,7 +113,7 @@ Het admin panel draait als aparte container en biedt:
 - **Spraak-naar-tekst** — Standaardtaal voor de microfoonknop in de chat (Dashboard). Standaard Nederlands; gaat vóór `GOVCHAT_STT_DEFAULT_LANGUAGE`. Zie [docs/speech-to-text-language.md](../../docs/speech-to-text-language.md)
 - **Bronnen in de chat** — Bronnen uit de kennisbank als klikbaar kaartje met leespaneel, en het echte bestand (PDF) in dat paneel (Documenten). Beide standaard ingeschakeld; gaan vóór `DOCUMENT_LIBRARY_SOURCE_LINKS` en `DOCUMENT_LIBRARY_SOURCE_ORIGINALS`. Zie [docs/kennisbank-bronnen-in-chat.md](../../docs/kennisbank-bronnen-in-chat.md).
 - **Vertaler** — Talen, standaard doeltaal en aanspreekvorm, beschermde woorden, model, limieten en bewaartermijn van de Vertaler-app. Elke instelling heeft een `VERTALER_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont per instelling waar de waarde vandaan komt. Zie [docs/vertaler.md](../../docs/vertaler.md)
-- **Anonimiseren** — Aan/uit, soorten gegevens die de app voorstelt, namen en woorden die leesbaar blijven, tekstherkenning op scans, tweede controle door een taalmodel, uitvoer van de gelakte PDF, limieten en bewaartermijn van de Anonimiseren-app. Elke instelling heeft een `ANONIMISEREN_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont of de detectieservice bereikbaar is. Zie [docs/anonimiseren.md](../../docs/anonimiseren.md)
+- **Anonimiseren** — Aan/uit, soorten gegevens die de app voorstelt, namen en woorden die leesbaar blijven, tekstherkenning op scans, Word-documenten, tweede controle door een taalmodel, uitvoer van de gelakte PDF, limieten en bewaartermijn van de Anonimiseren-app. Elke instelling heeft een `ANONIMISEREN_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont of de detectieservice bereikbaar is. Zie [docs/anonimiseren.md](../../docs/anonimiseren.md)
 - **Direct publishing** — Wijzigingen worden direct naar Open WebUI gepubliceerd via een shared Docker volume
 
 Beveiligd met een wachtwoord via de `GOVCHAT_ADMIN_PASSWORD` environment variable.
@@ -169,6 +169,7 @@ Beveiligd met een wachtwoord via de `GOVCHAT_ADMIN_PASSWORD` environment variabl
 | `ANONIMISEREN_KEEP_TERMS` | JSON-lijst met namen en woorden die standaard leesbaar blijven | `["Gedeputeerde Staten"]` |
 | `ANONIMISEREN_OCR_ENABLED` | Tekstherkenning op scans en afbeeldingen (leeg = `true`) | `true` |
 | `ANONIMISEREN_OCR_LANGUAGES` | Talen voor tekstherkenning, Tesseract-codes (leeg = `nld+eng`) | `nld+eng` |
+| `ANONIMISEREN_OFFICE_ENABLED` | Word-documenten aannemen en omzetten naar PDF (leeg = `true`) | `true` |
 | `ANONIMISEREN_LLM_ENABLED` | Tweede controle door een taalmodel (leeg = `false`) | `false` |
 | `ANONIMISEREN_MODEL` | LiteLLM-alias voor de tweede controle (leeg = `govchat-default`) | `govchat-default` |
 | `ANONIMISEREN_OUTPUT_MODE` | Opbouw van de gelakte PDF: `hybride` of `beeld` | `hybride` |

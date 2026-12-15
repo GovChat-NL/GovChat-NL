@@ -17,6 +17,7 @@ from reportlab.pdfgen import canvas
 import app as service
 import convert
 import detect
+import office
 import pdfwork
 from make_sample_pdf import build
 
@@ -465,7 +466,7 @@ def test_ocr_options_are_validated_and_ignored_when_not_installed(client, sample
     scan = _scanned_pdf(_scan(["Sanne Verbeek"]))
     analysis = post(client, "/analyze", scan, {"ocr": "nld"}).json()
     assert analysis["pages"][0]["ocr"] == "" and analysis["findings"] == []
-    assert client.get("/health").json() == {"ok": True, "ocr": False, "languages": []}
+    assert client.get("/health").json() == {"ok": True, "ocr": False, "languages": [], "office": office.available()}
 
 
 def picture(size=(1654, 2339), mode="RGB") -> Image.Image:
@@ -570,3 +571,135 @@ def test_an_uploaded_picture_is_read_proposed_and_redacted(client):
     assert "Gemeente Voorbeeldstad" in text
     for gone in ("Verbeek", "Molenweg", "12345678", "123456782"):
         assert gone not in text
+
+
+# ---- Word documents -----------------------------------------------------------
+needs_office = pytest.mark.skipif(not office.available() and not os.environ.get("ANONIMISEREN_REQUIRE_OFFICE"), reason="LibreOffice is not installed on this machine; CI installs it")
+_W = (
+    'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
+    'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
+    'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"'
+)
+_RELATIONSHIPS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+
+
+def _run(text: str, properties: str = "") -> str:
+    return f'<w:r><w:rPr>{properties}</w:rPr><w:t xml:space="preserve">{text}</w:t></w:r>'
+
+
+def docx(body: str, comments: str = "", relations: str = "") -> bytes:
+    """A small invented Word document, written by hand so that the tests need no extra package."""
+    import zipfile
+    types = (
+        '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+        '<Override PartName="/word/comments.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"/></Types>'
+    )
+    package = f'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="{_RELATIONSHIPS}/officeDocument" Target="word/document.xml"/></Relationships>'
+    links = f'<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="{_RELATIONSHIPS}/comments" Target="comments.xml"/>{relations}</Relationships>'
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("[Content_Types].xml", types)
+        archive.writestr("_rels/.rels", package)
+        archive.writestr("word/document.xml", f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document {_W}><w:body>{body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:body></w:document>')
+        archive.writestr("word/comments.xml", f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:comments {_W}>{comments}</w:comments>')
+        archive.writestr("word/_rels/document.xml.rels", links)
+    return output.getvalue()
+
+
+def letter_docx() -> bytes:
+    body = "".join([
+        f"<w:p>{_run('Gemeente Voorbeeldstad')}</w:p>",
+        f"<w:p>{_run('Aan: mevrouw Sanne Verbeek, Molenweg 14, 6211 AB Maastricht')}</w:p>",
+        f"<w:p>{_run('U bereikt de behandelaar op 06-12345678. ')}{_run('VERBORGEN notitie over Karel Zichtloos', '<w:vanish/>')}</w:p>",
+        '<w:p>' + _run("Vaste tekst. ")
+        + '<w:del w:id="1" w:author="Verzonnen Auteur" w:date="2025-01-01T00:00:00Z"><w:r><w:delText xml:space="preserve">Geschrapt: Joris Doorhaling woont er niet meer. </w:delText></w:r></w:del>'
+        + '<w:ins w:id="2" w:author="Verzonnen Auteur" w:date="2025-01-01T00:00:00Z">' + _run("Ingevoegd: Mila Toevoeging neemt het over.") + "</w:ins></w:p>",
+        '<w:p><w:commentRangeStart w:id="0"/>' + _run("Tekst met een opmerking.") + '<w:commentRangeEnd w:id="0"/><w:r><w:commentReference w:id="0"/></w:r></w:p>',
+    ])
+    comment = '<w:comment w:id="0" w:author="Verzonnen Auteur" w:initials="VA"><w:p><w:r><w:t>Opmerking over Bram Kantlijn</w:t></w:r></w:p></w:comment>'
+    return docx(body, comment)
+
+
+def test_word_documents_are_recognised_on_their_content():
+    import zipfile
+
+    def archive(files: dict) -> bytes:
+        output = io.BytesIO()
+        with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as target:
+            for name, content in files.items():
+                target.writestr(name, content)
+        return output.getvalue()
+
+    ole = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 64
+    assert office.recognise(letter_docx()) == "docx"
+    assert office.recognise(archive({"mimetype": "application/vnd.oasis.opendocument.text", "content.xml": "<x/>"})) == "odt"
+    assert office.recognise(ole + "WordDocument".encode("utf-16-le")) == "doc"
+    assert office.recognise(b"{\\rtf1\\ansi Verzonnen tekst}") == "rtf"
+    # An Outlook message, a spreadsheet, a presentation and an arbitrary zip are no Word documents.
+    assert office.recognise(ole + "__substg1.0_0037001F".encode("utf-16-le")) is None
+    assert office.recognise(archive({"xl/workbook.xml": "<x/>"})) is None
+    assert office.recognise(archive({"mimetype": "application/vnd.oasis.opendocument.spreadsheet", "content.xml": "<x/>"})) is None
+    assert office.recognise(archive({"willekeurig.txt": "x"})) is None
+    assert office.recognise(b"PK\x03\x04 geen echt zipbestand") is None
+    assert office.recognise(b"<html>") is None
+    # A small file that unpacks to more than the limit is refused unopened.
+    assert office.recognise(archive({"word/document.xml": "<x/>", "vulling.bin": b"\x00" * 2_000_000})) == "docx"
+    limit, office.MAX_UNPACKED = office.MAX_UNPACKED, 1_000_000
+    try:
+        assert office.recognise(archive({"word/document.xml": "<x/>", "vulling.bin": b"\x00" * 2_000_000})) is None
+    finally:
+        office.MAX_UNPACKED = limit
+    assert office.protected(ole + "EncryptedPackage".encode("utf-16-le")) and not office.protected(letter_docx())
+
+
+def test_word_documents_are_refused_clearly_when_they_cannot_be_converted(client, monkeypatch):
+    protected = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 64 + "EncryptedPackage".encode("utf-16-le")
+    response = convert_file(client, protected)
+    assert (response.status_code, response.json()) == (422, {"code": "ENCRYPTED_DOCUMENT"})
+    monkeypatch.setattr(office, "program", lambda: None)
+    response = convert_file(client, letter_docx())
+    assert (response.status_code, response.json()) == (501, {"code": "CONVERTER_MISSING"})
+    assert client.get("/health").json()["office"] is False
+
+
+@needs_office
+def test_a_word_document_becomes_a_pdf_that_shows_comments_and_tracked_changes(client):
+    assert client.get("/health").json()["office"] is True
+    response = convert_file(client, letter_docx())
+    assert response.status_code == 200 and response.content.startswith(b"%PDF-")
+    text = " ".join(" ".join(page_texts(response.content)).split())
+    for visible in ("Sanne Verbeek", "06-12345678", "Joris Doorhaling", "Mila Toevoeging", "Bram Kantlijn"):
+        assert visible in text
+    assert "Karel Zichtloos" not in text and b"Zichtloos" not in response.content
+    # The rest of the app treats it as any PDF: proposals with positions.
+    found = {finding["text"] for finding in post(client, "/analyze", response.content).json()["findings"]}
+    assert {"Sanne Verbeek", "Molenweg 14", "06-12345678"} <= found
+
+
+@needs_office
+def test_a_word_document_cannot_pull_in_files_of_the_server(client, tmp_path):
+    secret = tmp_path / "geheim.png"
+    Image.new("RGB", (40, 40), "red").save(secret)
+    picture_xml = (
+        '<w:p><w:r><w:drawing><wp:inline><wp:extent cx="914400" cy="914400"/><wp:docPr id="1" name="p"/><a:graphic>'
+        '<a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="p"/><pic:cNvPicPr/></pic:nvPicPr>'
+        '<pic:blipFill><a:blip r:link="rId7"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="914400" cy="914400"/></a:xfrm>'
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>'
+    )
+    relation = f'<Relationship Id="rId7" Type="{_RELATIONSHIPS}/image" Target="file://{secret}" TargetMode="External"/>'
+    pdf = convert_file(client, docx(f"<w:p>{_run('Zichtbare tekst')}</w:p>" + picture_xml, relations=relation)).content
+    assert "Zichtbare tekst" in page_texts(pdf)[0]
+    assert all(len(page.images) == 0 for page in PdfReader(io.BytesIO(pdf)).pages)
+
+
+@needs_office
+def test_rich_text_converts_and_a_conversion_that_takes_too_long_is_stopped(client, monkeypatch):
+    response = convert_file(client, b"{\\rtf1\\ansi\\deff0 {\\fonttbl{\\f0 Arial;}}\\f0 Brief aan Sanne Verbeek, Molenweg 14.\\par}")
+    assert response.status_code == 200 and "Sanne Verbeek" in page_texts(response.content)[0]
+    response = convert_file(client, letter_docx(), {"maxPages": 1})
+    assert response.status_code == 200
+    monkeypatch.setattr(office, "TIMEOUT", 0.001)
+    response = convert_file(client, letter_docx())
+    assert (response.status_code, response.json()) == (422, {"code": "CONVERSION_FAILED"})
