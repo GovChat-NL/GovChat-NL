@@ -7,6 +7,7 @@ import { escapeHTML, escapeAttr } from "./shared/html.js";
 import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manualRouteCheck, scheduleManualAuto, suspendManual } from "./shared/help.js?v=20261209-tools-wrench";
 import "./launcher.js?v=20261209-header-controls";
 import { deliverTranscriptHandoff } from "./shared/transcript-handoff.js?v=20261210-1";
+import { initializeSourceLinks } from "./shared/source-links.js?v=20261215-1";
 // Procesdiagramblokken in chatberichten; start zichzelf en doet niets als de diagramtool uit staat.
 import "./shared/diagrams.js?v=20261215-1";
 
@@ -14,6 +15,8 @@ import "./shared/diagrams.js?v=20261215-1";
   "use strict";
   if (window.__govchatOverlayInitialized) return;
   window.__govchatOverlayInitialized = true;
+  // Clickable kennisbank sources work in every mode, also without the app launcher.
+  initializeSourceLinks();
   const launcherOnly = new URL(import.meta.url).searchParams.get("minimal") === "1";
   // Dedicated pages next to LibreChat that host the launcher themselves.
   const launcherMount = new URL(import.meta.url).searchParams.get("mount");

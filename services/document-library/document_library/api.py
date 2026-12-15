@@ -139,7 +139,7 @@ class API:
                 version = identifier(query.get('version_id'))
                 mode = query.get('mode', 'preview')
                 if mode == 'preview':
-                    return 200, self.retrieval.read(doc_id, version, query.get('offset'), query.get('limit')), {}
+                    return 200, self.retrieval.read(doc_id, version, query.get('offset'), query.get('limit'), describe=True), {}
                 if mode == 'download':
                     data, mime, name = self.retrieval.content(doc_id, version)
                     return 200, data, {'Content-Type': mime,

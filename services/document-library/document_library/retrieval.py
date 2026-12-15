@@ -85,7 +85,7 @@ class Retrieval:
             raise LibraryError('stale_version', 409)
         return row
 
-    def read(self, document_id, version_id, offset=None, limit=None, passage_id=None):
+    def read(self, document_id, version_id, offset=None, limit=None, passage_id=None, describe=False):
         offset = integer(offset, 0, 0, self.storage.config.max_passages)
         limit = integer(limit, 3, 1, 10)
         if passage_id is not None:
@@ -99,10 +99,14 @@ class Retrieval:
                               'ORDER BY ordinal LIMIT ?', (version_id, offset, limit + 1)).fetchall()
             if not rows:
                 raise LibraryError('passage_not_found', 404)
-            self.visible(db, document_id, version_id)
-            return {'id': document_id, 'version_id': version_id,
-                    'passages': [passage(version_id, r['ordinal'], r['text']) for r in rows[:limit]],
-                    'next_offset': rows[limit]['ordinal'] if len(rows) > limit else None}
+            row = self.visible(db, document_id, version_id)
+            result = {'id': document_id, 'version_id': version_id,
+                      'passages': [passage(version_id, r['ordinal'], r['text']) for r in rows[:limit]],
+                      'next_offset': rows[limit]['ordinal'] if len(rows) > limit else None}
+            if describe:
+                # Reader preview only: lets a viewer show what it opened without a catalog call.
+                result.update(title=row['title'], filename=row['active_filename'] or row['filename'], mime=row['mime'])
+            return result
 
     def read_full(self, document_id, version_id):
         # Read only authoritative current published extracted text, never original blobs.
