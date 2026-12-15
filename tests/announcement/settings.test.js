@@ -38,7 +38,14 @@ test('environment values are validated at startup', () => {
     assert.throws(() => fromEnvironment(env), /Ongeldige GOVCHAT_ANNOUNCEMENT_/);
   }
   // Enabled without a text, or an end before the start, stops the service instead of showing something odd.
-  assert.throws(() => createAnnouncementSettings({ dataDir: os.tmpdir(), publishDir: os.tmpdir(), env: { GOVCHAT_ANNOUNCEMENT_ENABLED: 'true' } }), /Vul een tekst in/);
+  // Aan zonder tekst in de omgeving houdt het beheerpaneel niet tegen: er wordt niets getoond.
+  const dirs = fs.mkdtempSync(path.join(os.tmpdir(), 'announcement-env-'));
+  const withoutText = createAnnouncementSettings({ dataDir: dirs, publishDir: dirs, env: { GOVCHAT_ANNOUNCEMENT_ENABLED: 'true' } });
+  assert.equal(withoutText.describe().status, 'geen tekst');
+  assert.deepEqual(withoutText.publish(), { version: 1, enabled: false });
+  fs.rmSync(dirs, { recursive: true, force: true });
+  // Zwarte lijst: stuurtekens en onzichtbare richtingstekens.
+  for (const bad of ['a\u202eb', 'a\u200bb', 'a\ufeffb', 'a\nb']) assert.throws(() => validateOverrides({ text: bad }), /stuurtekens/);
 });
 
 test('input rules: plain one-line text, safe links, moments with a time zone, known keys only', () => {

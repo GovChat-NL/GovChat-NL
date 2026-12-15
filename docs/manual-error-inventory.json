@@ -8702,12 +8702,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/announcement-settings.js",
-      "sha256": "6075ccce05479be39d7510151eec54498149f68652a9d0147d753e2b8d41c55d",
+      "sha256": "cb526b8a7be69e1205c4fd68a66a5bd377e1b0cd8f11dcf63bc69b9b698f168f",
       "entries": [
         {
           "code": "ENOENT",
           "message": "",
-          "line": 131,
+          "line": 133,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",

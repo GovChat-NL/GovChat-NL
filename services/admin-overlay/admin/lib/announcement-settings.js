@@ -13,7 +13,7 @@ const PUBLISHED = 'announcement.json';
 const LEVELS = Object.freeze(['info', 'waarschuwing', 'storing']);
 const MAX_TEXT = 400;
 // Stuurtekens en onzichtbare richtingstekens horen niet in een tekst die bij iedereen in beeld komt.
-const UNSAFE = /[\u0000-\u001f\u007f-\u009f​-‏‪-‮⁠-⁩﻿]/;
+const UNSAFE = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/;
 
 function boolean(value) {
   if (value === true || value === 'true') return true;
@@ -78,8 +78,10 @@ function fromEnvironment(env = process.env) {
   }
   return { values, sources };
 }
-function consistent(values) {
-  if (values.enabled && !values.text) throw new Error('Vul een tekst in om de mededeling te tonen');
+// Aan zonder tekst is alleen bij opslaan een fout. Komt die combinatie uit de
+// omgeving, dan start het beheerpaneel gewoon en staat de status op 'geen tekst'.
+function consistent(values, { requireText = false } = {}) {
+  if (requireText && values.enabled && !values.text) throw new Error('Vul een tekst in om de mededeling te tonen');
   if (values.startsAt && values.endsAt && Date.parse(values.endsAt) <= Date.parse(values.startsAt)) throw new Error('Het eindmoment moet na het beginmoment liggen');
   return values;
 }
@@ -166,7 +168,7 @@ function createAnnouncementSettings({ dataDir, publishDir, env = process.env, no
   function save(input) {
     let overrides;
     // Fouten in de invoer zijn voor de beheerder (400); fouten bij opslaan of publiceren niet.
-    try { overrides = validateOverrides(input); consistent({ ...base.values, ...overrides }); }
+    try { overrides = validateOverrides(input); consistent({ ...base.values, ...overrides }, { requireText: true }); }
     catch (error) { error.status = 400; throw error; }
     writeAtomic(directory, FILENAME, { version: 1, overrides }, 0o600);
     publish();
