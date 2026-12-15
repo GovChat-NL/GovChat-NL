@@ -7,7 +7,7 @@ const { HttpError } = require("../shared/errors");
 const { createRoute } = require("../shared/route");
 
 function mount(app, { requireAuth, getRepository, getService, normalizeFlow, defaultFlow, publishLive }) {
-  const failure = "Template request failed";
+  const failure = "Onverwachte fout op de server. De oorzaak staat in de log van de admin.";
   const repositoryRoute = createRoute(app, { requireAuth, get: getRepository, failure });
   const serviceRoute = createRoute(app, { requireAuth, get: getService, failure });
   const flow = (input) => {
