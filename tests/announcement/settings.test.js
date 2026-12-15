@@ -86,8 +86,11 @@ test('store: admin panel wins over the environment, per setting, and reset retur
   assert.deepEqual([published().enabled, published().text, published().level], [true, 'Tekst uit het paneel', 'waarschuwing']);
   // The private choice is not world-readable and holds only the overrides.
   const file = path.join(dataDir, 'private', 'announcement-settings.json');
-  assert.equal(fs.statSync(file).mode & 0o777, 0o600);
-  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), { version: 1, overrides: { enabled: true, text: 'Tekst uit het paneel' } });
+  const handle = fs.openSync(file, 'r');
+  try {
+    assert.equal(fs.fstatSync(handle).mode & 0o777, 0o600);
+    assert.deepEqual(JSON.parse(fs.readFileSync(handle, 'utf8')), { version: 1, overrides: { enabled: true, text: 'Tekst uit het paneel' } });
+  } finally { fs.closeSync(handle); }
   // A later save replaces the whole set: leaving a key out returns it to the environment.
   assert.equal(value(settings.save({ enabled: true }), 'text').value, 'Tekst uit de omgeving');
   const reset = settings.reset();
