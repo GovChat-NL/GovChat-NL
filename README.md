@@ -101,7 +101,7 @@ flowchart TB
         LiteLLM["LiteLLM<br>toegang tot taalmodellen"]
     end
 
-    Bronnen[("Bronnen<br>kennisbank, OpenBesluitvorming, TOPdesk")]
+    Bronnen[("Bronnen<br>OpenBesluitvorming, TOPdesk")]
     Modellen(("Taalmodellen<br>aanbieder naar keuze"))
 
     Gebruiker --> LibreChat
