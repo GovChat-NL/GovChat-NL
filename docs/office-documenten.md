@@ -70,8 +70,9 @@ het openen.
   LibreChat. Een andere gebruiker, een beheerder of een niet-aangemelde bezoeker krijgt dezelfde melding als bij
   een bestand dat niet bestaat.
 - **Bestanden worden tijdelijk bewaard.** Na de bewaartermijn (standaard 24 uur) wordt het bestand verwijderd en
-  werkt de kaart in het gesprek niet meer. Per gebruiker worden maximaal 50 bestanden bewaard en er kunnen per
-  gebruiker maximaal 30 bestanden per uur per bestandstype worden gemaakt.
+  werkt de kaart in het gesprek niet meer. Per gebruiker worden maximaal 50 bestanden en samen 250 MB bewaard;
+  daarboven vervalt het oudste bestand. Per gebruiker kunnen er maximaal 30 bestanden per uur per bestandstype
+  worden gemaakt.
 - **Er wordt geen documentinhoud gelogd.** De n8n-subworkflow bewaart geen uitvoeringsgegevens.
 - De sjabloonnaam en -beschrijving gaan als gegevens naar het taalmodel. Zet daar geen vertrouwelijke informatie in.
 
@@ -116,6 +117,23 @@ je in:
 - **Standaardsjabloon.** Wordt gebruikt als de assistent of gebruiker geen sjabloon kiest. Er is er hooguit één.
 
 Met **Voorbeeld downloaden** controleer je het resultaat voordat de assistent het sjabloon gebruikt.
+
+### Wat een sjabloon niet mag bevatten
+
+Een sjabloon komt in elk document dat ermee wordt gemaakt. Daarom weigert de upload alles wat code uitvoert of
+iets van buiten het bestand ophaalt:
+
+- macro's, ingesloten objecten en ActiveX-besturingselementen;
+- gekoppelde (niet ingesloten) afbeeldingen, video's, gegevensverbindingen en koppelingen naar andere bestanden;
+- in Word: veldcodes die inhoud ophalen of een programma starten, zoals `INCLUDEPICTURE`, `INCLUDETEXT`, `LINK` en
+  `DDE`. Paginanummers, een datum en een inhoudsopgave mogen wel;
+- in PowerPoint: acties in het diamodel die een programma of macro starten;
+- in Excel: formules die gegevens van buiten de werkmap ophalen, zoals `WEBSERVICE`, `IMAGE`, een DDE-koppeling of
+  een verwijzing naar een andere werkmap. Formules die binnen de werkmap rekenen mogen wel.
+
+Een gewone hyperlink naar een website (`https://`) of e-mailadres mag blijven staan. De melding bij een geweigerd
+sjabloon zegt wat je moet verwijderen. Krijg je de melding dat een onderdeel niet veilig kan worden gecontroleerd,
+sla het sjabloon dan opnieuw op in Office en upload het nog eens.
 
 ### Aanduidingen in een Word-sjabloon
 
@@ -163,7 +181,8 @@ de eerste accentkleur van het thema en de cellen het standaardlettertype van de 
 werkbladen verandert niet.
 
 Op de bestaande werkbladen kun je dezelfde aanduidingen gebruiken: `{{titel}}`, `{{ondertitel}}`, `{{datum}}`,
-`{{ai_vermelding}}` en eigen velden zoals `{{afdeling}}`. `{{inhoud}}` heeft in een werkmap geen functie. Heeft een
+`{{ai_vermelding}}` en eigen velden zoals `{{afdeling}}`. `{{inhoud}}` heeft in een werkmap geen functie. Een
+aanduiding wordt alleen ingevuld in de tekst van een cel, niet in een formule. Heeft een
 gegenereerd werkblad dezelfde naam als een bestaand werkblad, dan krijgt het een volgnummer.
 
 ## Techniek
@@ -173,7 +192,8 @@ gegenereerd werkblad dezelfde naam als een bestaand werkblad, dan krijgt het een
   [`govchat-office-powerpoint`](../agents/n8n/workflows/govchat-office-powerpoint.json) en
   [`govchat-office-excel`](../agents/n8n/workflows/govchat-office-excel.json) aan, die het verzoek doorsturen naar
   `POST /api/office/tools/word`, `/powerpoint` of `/excel` op de overlay-admin, met het interne token
-  (`CRAWLER_INTERNAL_TOKEN`).
+  (`CRAWLER_INTERNAL_TOKEN`). Dat verkeer loopt over het interne netwerk; de openbare proxy geeft op
+  `/govchat-api/office/tools` een 404.
 - De [generator](../scripts/orchestrator-office-workflow.js) maakt de subworkflows en de toolnodes. Draai
   `node scripts/orchestrator-office-workflow.js` na een wijziging; dat werkt alleen de Office-tools bij.
 - De overlay-admin publiceert `office-config.json` met per bestandstype alleen de schakelaar aan of uit. n8n leest
