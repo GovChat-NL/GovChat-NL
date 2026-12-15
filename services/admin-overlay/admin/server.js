@@ -17,7 +17,6 @@ const { createSpeechLanguageStore } = require("./lib/speech-language");
 const { registerSpeechLanguageRoutes } = require("./lib/speech-language-routes");
 const { createUtilityHandler } = require("./lib/utility-tools");
 const { createCbsStatlineService } = require("./lib/cbs-statline-service");
-const { registerCbsStatlineRoutes } = require("./lib/cbs-statline-routes");
 const { createOfficeStore } = require("./lib/office-store");
 const { registerOfficeParsers, registerOfficeRoutes } = require("./lib/office-routes");
 const { createManualStore } = require("./lib/manual-store");
@@ -3371,7 +3370,25 @@ const cbsStatline = createCbsStatlineService({
   log: (message) => console.warn(message),
 });
 cbsStatline.startScheduler({ timezone: () => readOrchestratorConfig().default_timezone });
-registerCbsStatlineRoutes(app, { service: cbsStatline, requireAuth });
+// Beheerroutes: status van de tabellenlijst en de zoekindex, en een handmatige sync.
+app.get("/api/orchestrator/cbs-statline/status", requireAuth, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, status: cbsStatline.status() });
+});
+app.post("/api/orchestrator/cbs-statline/sync", requireAuth, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  // Alleen vanuit het beheerpaneel zelf: een andere site mag geen sync starten.
+  const origin = req.get("origin");
+  const site = req.get("sec-fetch-site");
+  let allowed = !origin;
+  if (origin) {
+    try { allowed = new URL(origin).host === req.get("host"); } catch { allowed = false; }
+  }
+  if (!allowed || (site && !["same-origin", "none"].includes(site))) return res.status(403).json({ ok: false, error: "Cross-site verzoek geweigerd" });
+  // De sync kan minuten duren (embeddings); het paneel vraagt de voortgang op via status.
+  cbsStatline.sync().catch(() => {});
+  return res.status(202).json({ ok: true, status: cbsStatline.status() });
+});
 
 app.post("/api/orchestrator/tools/:tool", createUtilityHandler({
   readConfig: readOrchestratorConfig,

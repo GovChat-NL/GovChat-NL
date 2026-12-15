@@ -337,11 +337,12 @@ async function cijfers(service, body) {
 }
 
 const ACTIONS = Object.freeze({ zoeken, tabel, codes, cijfers });
+const ACTION_MAP = new Map(Object.entries(ACTIONS));
 
 async function cbsStatlineTool(body, service) {
   if (!service) throw new ToolError("CONFIG_UNAVAILABLE", "CBS StatLine is niet geconfigureerd", 503);
-  const action = ACTIONS[body.action];
-  if (!action || !Object.hasOwn(ACTIONS, body.action)) invalid(`action moet een van deze zijn: ${Object.keys(ACTIONS).join(", ")}`);
+  const action = typeof body.action === "string" ? ACTION_MAP.get(body.action) : undefined;
+  if (typeof action !== "function") invalid(`action moet een van deze zijn: ${Object.keys(ACTIONS).join(", ")}`);
   return action(service, body);
 }
 
