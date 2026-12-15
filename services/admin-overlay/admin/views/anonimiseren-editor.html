@@ -143,11 +143,12 @@
       }
       card.append(rows); form.append(card);
     }
-    const enabled = data.settings.find(row => row.key === "enabled").value, model = data.settings.find(row => row.key === "llmEnabled").value;
+    const enabled = data.settings.find(row => row.key === "enabled").value, model = data.settings.find(row => row.key === "llmEnabled").value, ocr = data.settings.find(row => row.key === "ocrEnabled").value;
     const items = [
       [enabled ? "good" : "", enabled ? "De app staat aan" : "De app staat uit"],
       [data.state.serviceReachable ? "good" : "bad", data.state.serviceReachable ? "Detectieservice bereikbaar" : "Detectieservice niet bereikbaar"],
       [!model ? "" : data.state.modelConfigured ? "good" : "bad", !model ? "Taalmodel leest niet mee" : data.state.modelConfigured ? "Taalmodel leest mee" : "Taalmodel staat aan, maar de sleutel ontbreekt"],
+      [!ocr ? "" : data.state.ocrAvailable ? "good" : data.state.serviceReachable ? "bad" : "", !ocr ? "Scans worden niet gelezen" : data.state.ocrAvailable ? "Tekstherkenning beschikbaar (" + data.state.ocrLanguages.join(", ") + ")" : "Tekstherkenning staat aan, maar is niet geïnstalleerd in de detectieservice"],
       ["", data.state.documents + (data.state.documents === 1 ? " document" : " documenten") + " op de server"],
     ];
     $("status").textContent = "";

@@ -16,6 +16,8 @@ const MAX_BYTES_CEILING = 52428800;
 const MAX_FINDINGS = 20000;
 const PAGE_WIDTH = 1200;
 const PAGE_CHUNK = 6000;
+// Pages per OCR call: small, so progress moves and a call stays well inside the time limit.
+const OCR_BATCH = 2;
 // Codes of the detection service that may be shown to the user as they are.
 const SERVICE_CODES = { UNSUPPORTED_FORMAT: 415, ENCRYPTED_DOCUMENT: 422, UNREADABLE_DOCUMENT: 422, EMPTY_DOCUMENT: 422, TOO_MANY_PAGES: 413, PAGE_TOO_LARGE: 413, UPLOAD_TOO_LARGE: 413, TOO_MANY_MATCHES: 413 };
 // Reading order: page, then line (top to bottom), then left to right.
@@ -90,7 +92,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
   const publicRecord = record => { const { owner: ignored, nextId, ...visible } = record; return { ...structuredClone(visible), counts: counts(record) }; };
   function summary(record) {
     const { owner: ignored, nextId, findings, pages, ...visible } = record;
-    return { ...structuredClone(visible), pageCount: pages.length, counts: counts(record), assessment: core.assessment(record), scannedPages: pages.filter(page => !page.hasText).length };
+    return { ...structuredClone(visible), pageCount: pages.length, counts: counts(record), assessment: core.assessment(record), scannedPages: pages.filter(page => !page.hasText && !page.ocr).length };
   }
   function safeTitle(title, fallback) {
     if (title === undefined) return fallback;
@@ -158,6 +160,8 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     }
   }
 
+  // Calls about a document that was read by OCR have to read it the same way again.
+  const readBy = record => (record.ocr ? { ocr: record.ocr } : {});
   function addFinding(record, finding) {
     if (record.findings.length >= MAX_FINDINGS) return null;
     const item = { id: (record.nextId++).toString(36), ...finding };
@@ -192,7 +196,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
           catch (e) { if (signal.aborted) throw e; failed++; }
         }
         if (items.length) {
-          const response = await call('find', record, { spec: { items: items.map(item => ({ page, text: item.text })) } }, signal);
+          const response = await call('find', record, { spec: { items: items.map(item => ({ page, text: item.text })), ...readBy(record) } }, signal);
           for (const match of (await response.json()).matches) {
             const item = items[match.item];
             if (item) propose(record, { page: match.page, rects: core.rects(match.rects), text: String(match.text), kind: item.kind, source: 'taalmodel', note: item.note });
@@ -215,17 +219,39 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
       const response = await call('analyze', record, { spec: { texts: useModel, maxPages: config().maxPages } }, controller.signal);
       const analysis = await response.json();
       if (!live()) return;
-      record.pages = analysis.pages.map(page => ({ width: Number(page.width), height: Number(page.height), hasText: page.hasText === true, hiddenWords: Number.isInteger(page.hiddenWords) && page.hiddenWords > 0 ? page.hiddenWords : 0 }));
+      record.pages = analysis.pages.map(page => ({ width: Number(page.width), height: Number(page.height), hasText: page.hasText === true, hiddenWords: Number.isInteger(page.hiddenWords) && page.hiddenWords > 0 ? page.hiddenWords : 0, images: page.images === true }));
       const wanted = config().detectKinds;
-      for (const finding of analysis.findings) {
-        if (!wanted.includes(finding.kind)) continue;
-        propose(record, { page: finding.page, rects: core.rects(finding.rects), text: String(finding.text), kind: finding.kind, source: 'regels' });
+      const take = findings => {
+        for (const finding of findings) {
+          if (!wanted.includes(finding.kind)) continue;
+          propose(record, { page: finding.page, rects: core.rects(finding.rects), text: String(finding.text), kind: finding.kind, source: 'regels' });
+        }
+      };
+      take(analysis.findings);
+      const texts = Array.isArray(analysis.texts) ? analysis.texts : [];
+      // Scans and pictures are read by OCR a few pages at a time, so that a
+      // long scan shows progress and no single call runs into the time limit.
+      const unread = record.pages.map((page, index) => (!page.hasText || page.images ? index : -1)).filter(index => index >= 0);
+      if (config().ocrEnabled && unread.length) {
+        record.progress = { step: 'tekstherkenning', donePages: 0, totalPages: unread.length }; persist();
+        for (let offset = 0; offset < unread.length; offset += OCR_BATCH) {
+          const batch = unread.slice(offset, offset + OCR_BATCH);
+          const part = await (await call('analyze', record, { spec: { texts: useModel, maxPages: config().maxPages, pages: batch, ocr: config().ocrLanguages } }, controller.signal)).json();
+          if (!live()) return;
+          for (const index of batch) {
+            const mode = part.pages?.[index]?.ocr;
+            if (mode === 'pagina' || mode === 'afbeeldingen') { record.pages[index].ocr = mode; record.ocr = config().ocrLanguages; }
+            if (Array.isArray(part.texts) && typeof part.texts[index] === 'string') texts[index] = part.texts[index];
+          }
+          take(part.findings.filter(finding => batch.includes(finding.page)));
+          record.progress.donePages = Math.min(unread.length, offset + OCR_BATCH); record.updatedAt = now(); persist();
+        }
       }
       record.modelCheck = config().llmEnabled ? (litellmKey ? 'bezig' : 'niet ingesteld') : 'uit';
       record.progress = { step: useModel ? 'taalmodel' : 'klaar', donePages: 0, totalPages: record.pages.length };
       persist();
       if (useModel) {
-        const failed = await modelCheck(record, analysis.texts || [], controller.signal, done => {
+        const failed = await modelCheck(record, texts, controller.signal, done => {
           if (!live()) return;
           record.progress.donePages = done; record.updatedAt = now(); persist();
         });
@@ -329,7 +355,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     if (text.length < 2 || text.length > 200 || /[\x00-\x1f]/.test(text)) error(400, 'INVALID_INPUT', 'Zoek op 2 tot 200 tekens');
     const code = groundOr(body.ground, '5.1.2.e');
     let matches;
-    try { matches = (await (await call('find', record, { spec: { items: [{ text }] } })).json()).matches; } catch (e) { serviceError(e); }
+    try { matches = (await (await call('find', record, { spec: { items: [{ text }], ...readBy(record) } })).json()).matches; } catch (e) { serviceError(e); }
     if (!records.includes(record)) error(404, 'NOT_FOUND', 'Document niet gevonden');
     const added = [], changed = [];
     for (const match of matches) {
@@ -390,7 +416,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     const c = config();
     const redactions = record.findings.filter(finding => finding.status === 'lakken').map(finding => ({ page: finding.page, rects: finding.rects, label: finding.ground }));
     let response;
-    try { response = await call('redact', record, { spec: { mode: c.outputMode, dpi: c.outputDpi, style: c.barStyle, labels: c.showGround, redactions } }); } catch (e) { serviceError(e); }
+    try { response = await call('redact', record, { spec: { mode: c.outputMode, dpi: c.outputDpi, style: c.barStyle, labels: c.showGround, redactions, ...readBy(record) } }); } catch (e) { serviceError(e); }
     const pdf = Buffer.from(await response.arrayBuffer());
     if (pdf.subarray(0, 5).toString('latin1') !== '%PDF-') error(503, 'SERVICE_UNAVAILABLE', 'De detectieservice gaf geen PDF terug');
     if (records.includes(record)) { record.exportedAt = now(); persist(); }
@@ -404,8 +430,15 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     const record = ready(user, id);
     return { csv: core.justification(record), filename: downloadName(record, ' (verantwoording).csv') };
   }
-  async function serviceHealthy() {
-    try { return (await fetchImpl(`${serviceUrl}/health`, { signal: AbortSignal.timeout(5000), redirect: 'error' })).ok; } catch { return false; }
+  // What the detection service reports about itself: reachable, and whether OCR is installed there.
+  async function serviceHealth() {
+    try {
+      const response = await fetchImpl(`${serviceUrl}/health`, { signal: AbortSignal.timeout(5000), redirect: 'error' });
+      if (!response.ok) return { reachable: false, ocr: false, languages: [] };
+      const body = await response.json().catch(() => ({}));
+      const languages = Array.isArray(body?.languages) ? body.languages.filter(name => typeof name === 'string' && /^[a-z_]{3,12}$/.test(name)).slice(0, 40) : [];
+      return { reachable: true, ocr: body?.ocr === true, languages };
+    } catch { return { reachable: false, ocr: false, languages: [] }; }
   }
   function publicConfig() {
     enabled();
@@ -413,7 +446,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     return {
       grounds: core.GROUNDS, kinds: core.KINDS.map(({ id, label, ground }) => ({ id, label, ground })),
       maxUploadBytes: c.maxUploadBytes, maxPages: c.maxPages, formats: ['pdf'], retentionDays: c.retentionDays, historyLimit: c.historyLimit,
-      modelCheck: c.llmEnabled && Boolean(litellmKey), showGround: c.showGround, barStyle: c.barStyle, outputMode: c.outputMode,
+      modelCheck: c.llmEnabled && Boolean(litellmKey), ocr: c.ocrEnabled, showGround: c.showGround, barStyle: c.barStyle, outputMode: c.outputMode,
     };
   }
   return {
@@ -421,7 +454,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     documents: user => list(user).map(summary),
     getDocument: (user, id) => publicRecord(find(user, id)),
     rename: (user, id, title) => { const r = find(user, id); r.title = safeTitle(title, r.title); touch(r); return summary(r); },
-    state: async () => ({ active, queued: queue.length, modelConfigured: Boolean(litellmKey), serviceReachable: await serviceHealthy(), documents: records.length }),
+    state: async () => { const health = await serviceHealth(); return { active, queued: queue.length, modelConfigured: Boolean(litellmKey), serviceReachable: health.reachable, ocrAvailable: health.ocr, ocrLanguages: health.languages, documents: records.length }; },
     close: () => { closed = true; queue.length = 0; clearInterval(timer); for (const controller of controllers.values()) controller.abort(); },
   };
 }

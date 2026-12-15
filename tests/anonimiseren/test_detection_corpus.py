@@ -54,6 +54,8 @@ CASES = [
  ("Witte tekst: Hakan Yilmaz BSN 111222333", [("Hakan Yilmaz","naam"),("111222333","bsn")], ["BSN"]),
  ("AANVRAGER: P.J. VAN DER LINDEN, BSN 111222333, IBAN NL91ABNA0417164300", [("P.J. VAN DER LINDEN","naam"),("111222333","bsn"),("NL91ABNA0417164300","iban")], ["BSN","IBAN"]),
  ("Naam Adres Telefoon BSN\nSanne Verbeek Molenweg 14, 5911 AB Venlo 06-12345678 111222333", [("Sanne Verbeek","naam"),("06-12345678","telefoon"),("111222333","bsn")], ["BSN","Telefoon"]),
+ ("De leges zijn terugbetaald op rekening\nNLO1 ABNA 0417 1643 00, BSN 111222333.", [("NLO1 ABNA 0417 1643 00","iban"),("111222333","bsn")], []),
+ ("en de heer PJ. van der Linden.", [("PJ. van der Linden","naam")], []),
  ("mailto:info@gemeente.example; www.voorbeeld.example/contact", [("info@gemeente.example","email")], []),
 ]
 

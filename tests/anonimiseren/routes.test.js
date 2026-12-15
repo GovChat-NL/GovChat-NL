@@ -104,7 +104,7 @@ test('the admin panel needs an admin session, refuses cross-site writes and appl
   const admin = { cookie: 'admin=yes', 'content-type': 'application/json' };
   const described = await request(api, { headers: admin });
   assert.equal(described.settings.find(row => row.key === 'enabled').value, false);
-  assert.deepEqual(described.state, { active: 0, queued: 0, modelConfigured: true, serviceReachable: true, documents: 0 });
+  assert.deepEqual(described.state, { active: 0, queued: 0, modelConfigured: true, serviceReachable: true, ocrAvailable: false, ocrLanguages: [], documents: 0 });
   assert.ok(!/demo|invalid|token/i.test(JSON.stringify(described).replace(/Maarten de Wit/g, '')));
   await request(api, { method: 'PUT', headers: { ...admin, origin: 'https://attacker.test' }, body: '{}' }, 403);
   await request(api, { method: 'PUT', headers: { ...admin, origin: `http://${host}`, 'sec-fetch-site': 'cross-site' }, body: '{}' }, 403);

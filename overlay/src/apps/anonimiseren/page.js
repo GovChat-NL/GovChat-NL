@@ -184,7 +184,9 @@ function buildPages(record) {
   record.pages.forEach((page, index) => {
     const wrapper = el("section", "page"); wrapper.id = `page-${index}`; wrapper.setAttribute("aria-label", `Pagina ${index + 1}`);
     const head = el("div", "page-head"); head.append(el("span", "", `Pagina ${index + 1} van ${record.pages.length}`));
-    if (!page.hasText) head.append(el("span", "scan", "Scan zonder tekst: geen voorstellen, lak met de hand"));
+    if (page.ocr === "pagina") head.append(el("span", "scan", "Scan, gelezen met tekstherkenning: controleer extra"));
+    else if (page.ocr === "afbeeldingen") head.append(el("span", "scan", "Tekst in afbeeldingen is meegelezen: controleer extra"));
+    else if (!page.hasText) head.append(el("span", "scan", "Scan zonder tekst: geen voorstellen, lak met de hand"));
     else if (page.hiddenWords) head.append(el("span", "scan", "Verborgen tekst: komt niet in de gelakte PDF"));
     const sheet = el("div", "sheet"); sheet.dataset.page = index; sheet.style.aspectRatio = `${page.width} / ${page.height}`;
     sheet.append(el("div", "loading", "Pagina laden…"));
@@ -265,8 +267,10 @@ function renderReview(record) {
   for (const id of ["next-open", "accept-all", "reject-all"]) $(id).disabled = !tally.voorstel || Boolean(state.busy);
   $("download").disabled = Boolean(state.busy); $("download-list").disabled = Boolean(state.busy);
   text("download", state.busy === "export" ? "PDF wordt gemaakt…" : "Download gelakte PDF");
-  const scans = record.pages.filter(page => !page.hasText).length;
+  const scans = record.pages.filter(page => !page.hasText && !page.ocr).length;
+  const recognised = record.pages.filter(page => page.ocr).length;
   const notices = [];
+  if (recognised) notices.push([`${recognised === 1 ? "1 pagina is" : `${number(recognised)} pagina's zijn`} gelezen met tekstherkenning`, "Tekstherkenning op een scan of afbeelding mist of verhaspelt soms een woord, vooral bij handschrift, stempels en vage kopieën. Lees die pagina's zelf na en lak wat ontbreekt door een vlak te slepen."]);
   if (scans) notices.push([`${scans === record.pages.length ? "Dit document is een scan" : `${number(scans)} ${scans === 1 ? "pagina is" : "pagina's zijn"} een scan`} zonder tekst`, "Op een scan kan de app geen gegevens herkennen. Lees die pagina's zelf en lak met de hand door een vlak te slepen."]);
   const hiddenPages = record.pages.filter(page => page.hiddenWords > 0).length;
   if (hiddenPages) notices.push([`${hiddenPages === 1 ? "1 pagina bevat" : `${number(hiddenPages)} pagina's bevatten`} verborgen tekst`, "Dat is tekst die je niet ziet: wit op wit, onder een zwart vlak of buiten de pagina. De app neemt die tekst niet over in de gelakte PDF. Een voorstel op een lege plek hoort bij zulke tekst."]);
@@ -289,8 +293,10 @@ function render() {
   if (isActive(record)) {
     const progress = record.progress;
     text("busy-title", `${record.title} wordt doorzocht`);
-    text("busy-detail", progress?.step === "taalmodel" ? `Het taalmodel leest mee: pagina ${number(Math.min(progress.totalPages, progress.donePages + 1))} van ${number(progress.totalPages)}.` : "Namen, adressen en nummers worden opgezocht.");
-    $("busy-bar").value = progress?.step === "taalmodel" && progress.totalPages ? 20 + 80 * progress.donePages / progress.totalPages : record.status === "running" ? 10 : 0;
+    const page = progress ? `pagina ${number(Math.min(progress.totalPages, progress.donePages + 1))} van ${number(progress.totalPages)}` : "";
+    text("busy-detail", progress?.step === "taalmodel" ? `Het taalmodel leest mee: ${page}.` : progress?.step === "tekstherkenning" ? `Scans en afbeeldingen worden gelezen: ${page}. Dit kan enkele minuten duren; je mag de pagina sluiten.` : "Namen, adressen en nummers worden opgezocht.");
+    const share = progress?.totalPages ? progress.donePages / progress.totalPages : 0;
+    $("busy-bar").value = progress?.step === "taalmodel" ? 60 + 40 * share : progress?.step === "tekstherkenning" ? 10 + 50 * share : record.status === "running" ? 10 : 0;
   }
   if (record?.status === "failed") text("failed-detail", errorMessage({ code: record.error?.code }));
   if (record?.status === "ready") renderReview(record);

@@ -96,6 +96,41 @@ def read_page(page) -> PageText:
     return PageText(width, height, "".join(chars), boxes)
 
 
+def image_share(page) -> float:
+    """The part of the page that is covered by pictures (0 to 1, roughly)."""
+    width, height = _display_size(page)
+    area = 0.0
+    try:
+        for item in page.get_objects(filter=(raw.FPDF_PAGEOBJ_IMAGE,), max_depth=3):
+            left, bottom, right, top = item.get_bounds()
+            area += max(0.0, right - left) * max(0.0, top - bottom)
+    except pdfium.PdfiumError:
+        return 0.0
+    return min(1.0, area / (width * height)) if width > 0 and height > 0 else 0.0
+
+
+def merged(page: PageText, extra: PageText) -> PageText:
+    """`page` with the words of `extra` that lie where `page` has no text
+    (words that OCR found inside pictures), added at the end of the text."""
+    own = [box for box in page.boxes if box]
+    chars, boxes = [], []
+    for match in re.finditer(r"\S+", extra.text):
+        word = [box for box in extra.boxes[match.start():match.end()] if box]
+        if not word:
+            continue
+        x0, y0, x1, y1 = min(b[0] for b in word), min(b[1] for b in word), max(b[2] for b in word), max(b[3] for b in word)
+        if any(x0 < b[2] and x1 > b[0] and y0 < b[3] and y1 > b[1] for b in own):
+            continue
+        previous = extra.text[:match.start()]
+        chars.append("\n" if not chars or previous.rstrip(" ").endswith("\n") else " ")
+        boxes.append(None)
+        chars.extend(match.group())
+        boxes.extend(extra.boxes[match.start():match.end()])
+    if not any(boxes):
+        return page
+    return PageText(page.width, page.height, page.text + "".join(chars), page.boxes + boxes)
+
+
 def span_rects(page: PageText, start: int, end: int) -> list[list[float]]:
     """Rectangles (x, y, w, h as page fractions) that cover text[start:end]."""
     rects = []
@@ -109,7 +144,7 @@ def span_rects(page: PageText, start: int, end: int) -> list[list[float]]:
             overlap_y = min(last[3], box[3]) - max(last[1], box[1])
             overlap_x = min(last[2], box[2]) - max(last[0], box[0])
             same_line = overlap_y > 0.5 * min(last[3] - last[1], box[3] - box[1]) and box[0] >= last[0] - 0.002
-            same_column = overlap_x > 0.5 * min(last[2] - last[0], box[2] - box[0]) and abs(box[1] - last[3]) < 0.02 and not overlap_y > 0
+            same_column = overlap_x > 0.5 * min(last[2] - last[0], box[2] - box[0]) and min(abs(box[1] - last[3]), abs(last[1] - box[3])) < 0.02 and not overlap_y > 0
             if same_line or same_column:
                 rects[-1] = (min(last[0], box[0]), min(last[1], box[1]), max(last[2], box[2]), max(last[3], box[3]))
                 continue
@@ -244,7 +279,7 @@ def _image_page(image: Image.Image, page: PageText, rects, grayscale: bool, hidd
     return buffer.getvalue()
 
 
-def redact(data: bytes, redactions: dict[int, list[dict]], *, mode: str, dpi: int, style: str, labels: bool, max_pages: int) -> tuple[bytes, dict]:
+def redact(data: bytes, redactions: dict[int, list[dict]], *, mode: str, dpi: int, style: str, labels: bool, max_pages: int, reader=None) -> tuple[bytes, dict]:
     """Build the redacted PDF. `redactions` maps a page index to a list of
     {rects, label}. Returns the PDF and a verification report."""
     with LOCK:
@@ -262,7 +297,10 @@ def redact(data: bytes, redactions: dict[int, list[dict]], *, mode: str, dpi: in
                         page.close()
                         continue
                 image = render_page(page, max(200, int(content.width / 72 * dpi)))
-                hidden = hidden_words(content, image)
+                hidden = hidden_words(content, image) if any(content.boxes) else []
+                if reader:
+                    # Words that OCR read on a scan or inside a picture, when the caller works that way.
+                    content = reader(index, page, content)
                 removed += len(hidden)
                 rects = [rect for item in items for rect in item["rects"]]
                 for item in items:
