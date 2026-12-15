@@ -334,6 +334,21 @@ class ProxyIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("|/api/manual/toc|revision=test", body)
 
+    def test_token_routes_for_internal_services_are_not_public(self):
+        proxy = self.proxy()
+        for path in ("/govchat-api/internal/orchestrator/prompt", "/govchat-api/internal/orchestrator/models?model=x",
+                     "/govchat-api/internal/versimpelaar/import", "/govchat-api/internal/image-auth",
+                     "/govchat-api/crawler/internal/config", "/govchat-api/crawler/internal/runs",
+                     "/govchat-api/orchestrator/tools/time", "/govchat-api/office/tools",
+                     "/govchat-api/document-library/tools", "/govchat-api/document-library/ingestion/run"):
+            self.assertEqual(self.request(proxy, path)[0], 404, path)
+        # What the browser itself uses stays available.
+        for path, upstream in (("/govchat-api/document-library/documents/abc/content", "/api/document-library/documents/abc/content"),
+                               ("/govchat-api/orchestrator/name", "/api/orchestrator/name")):
+            status, body = self.request(proxy, path)
+            self.assertEqual(status, 200, path)
+            self.assertIn("|" + upstream + "|", body)
+
     def test_untrusted_forwarding_metadata_is_not_honored(self):
         proxy = self.proxy()
         status, body = self.request(proxy, headers=("X-Forwarded-Proto: https", "X-Forwarded-For: 192.0.2.100"))
