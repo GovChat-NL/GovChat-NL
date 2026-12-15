@@ -50,10 +50,15 @@ test("only effective values and their origin are published; the override stays p
   assert.equal(fs.statSync(store.filename).mode & 0o777, 0o600);
   assert.ok(!store.filename.startsWith(path.dirname(store.publicFilename) + path.sep));
   assert.throws(() => createTourStore({ dataDir: path.join(root, "publish"), publishDir: path.join(root, "publish") }), /niet publiek/);
-  // A damaged override is an error, not a silent fall back; reset repairs it.
-  fs.writeFileSync(store.filename, '{"version":1,"mode":"altijd"}');
+});
+
+test("a damaged override is an error, not a silent fall back; reset repairs it", t => {
+  const { root, store } = tempStore({});
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  store.save({ quiz: false });
+  fs.writeFileSync(path.join(root, "private", "tour.json"), '{"version":1,"mode":"altijd"}');
   assert.throws(() => store.read(), /herstel of reset/);
-  assert.equal(store.reset().sources.quiz, "default");
+  assert.deepEqual(store.reset().sources, { mode: "default", quiz: "default" });
 });
 
 test("the store refuses symlinked storage", t => {
