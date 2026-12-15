@@ -68,6 +68,8 @@ module.exports = {
     'Geeft de tien best passende instrumenten terug, de beste eerst. Bij elk instrument staan de score en de punten per antwoord, van 0 tot 100: hoe goed het instrument bij dat ene antwoord past.',
     'instrument_count is het totale aantal instrumenten waaruit gekozen is.',
     'weights zegt hoe zwaar de punten van elk antwoord meetellen in de score, in procenten.',
+    'De punten per antwoord zeggen hoe goed het instrument bij dat antwoord past, niet hoe sterk het instrument is.',
+    'De punten komen uit vaste waarden per instrument, die je niet te zien krijgt.',
     'Gebruik voor elk antwoord alleen de waarden die erbij genoemd staan, precies zo geschreven.',
     'Staat er in het resultaat "Unknown value", dan bestaat een waarde niet. In die melding staan de waarden die wel kunnen.',
     'De score is een indicatie en geen besluit.',
