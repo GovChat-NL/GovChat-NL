@@ -32,7 +32,7 @@ function registerVersimpelaarRoutes(app, { service, requireUser, publicBaseUrl }
     (req, res, next) => req.is('application/json') ? next() : sendError(res, new ApiError(415, 'INVALID_CONTENT_TYPE', 'Gebruik application/json')),
     express.json({ limit: '700kb', strict: true }),
   ];
-  router.get('/config', route((req, res) => res.json({ ok: true, levels: ['B1', 'B2'], defaultLevel: 'B1', defaultPreservedWords: service.config.defaultPreservedWords, maxCharacters: service.config.maxChars, maxUploadBytes: service.config.maxBytes, chunkCharacters: service.config.chunkChars, formats: ['pdf', 'docx', 'doc', 'txt', 'rtf'], retentionDays: service.config.retentionDays, historyLimit: service.config.historyLimit, uploadRetentionHours: 24, maxUploads: 10, maxActiveJobs: 2 })));
+  router.get('/config', route((req, res) => res.json({ ok: true, levels: ['B1', 'B2'], defaultLevel: 'B1', defaultPreservedWords: service.config.defaultPreservedWords, maxCharacters: service.config.maxChars, maxUploadBytes: service.config.maxBytes, chunkCharacters: service.config.chunkChars, formats: ['pdf', 'docx', 'doc', 'odt', 'txt', 'rtf'], retentionDays: service.config.retentionDays, historyLimit: service.config.historyLimit, uploadRetentionHours: 24, maxUploads: 10, maxActiveJobs: 2 })));
   router.get('/uploads', route((req, res) => res.json({ ok: true, uploads: service.uploads(user(req)) })));
   router.post('/uploads', express.raw({ type: () => true, limit: service.config.maxBytes }), route(async (req, res) => {
     const upload = await service.upload(user(req), req.body, req.get('x-filename'), req.get('content-type'));
