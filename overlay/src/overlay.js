@@ -287,7 +287,6 @@ import { deliverTranscriptHandoff } from "./shared/transcript-handoff.js?v=20261
       const launcherBtn = document.createElement("button");
       launcherBtn.id = "gc-launcher-btn";
       launcherBtn.type = "button";
-      launcherBtn.title = "Apps openen";
       launcherBtn.setAttribute("aria-label", "Apps openen");
       launcherBtn.setAttribute("aria-haspopup", "dialog");
       launcherBtn.setAttribute("aria-controls", "gc-app-backdrop");

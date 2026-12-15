@@ -6,6 +6,14 @@
 html.dark #gc-launcher-btn.gc-header-action, html.dark #gc-header-manual-btn.gc-header-action { --gc-action-bg:33 33 33; --gc-action-ink:236 236 236; --gc-action-border:33 33 33; --gc-action-hover:47 47 47; }
 #gc-launcher-btn.gc-header-action:hover, #gc-header-manual-btn.gc-header-action:hover, #gc-launcher-btn.gc-header-action[aria-expanded="true"] { background:rgb(var(--surface-active-alt,var(--gc-action-hover)))!important; }
 #gc-launcher-btn.gc-header-action svg, #gc-header-manual-btn.gc-header-action svg { width:var(--theme-icon-md,1.25rem); height:var(--theme-icon-md,1.25rem); }
+/* Same values as the native .tooltip of the share button; fallbacks cover pages without native CSS. */
+.gc-tooltip { --gc-tooltip-bg:255 255 255; --gc-tooltip-ink:33 33 33; position:fixed; z-index:150; box-sizing:border-box; max-width:min(320px,calc(100vw - 16px)); margin:0; padding:.25rem .5rem; border-radius:.275rem; background-color:rgb(var(--surface-primary,var(--gc-tooltip-bg))); color:rgb(var(--text-primary,var(--gc-tooltip-ink))); font-size:1rem; line-height:1.5rem; font-weight:400; text-align:left; white-space:nowrap; box-shadow:0 2px 4px 0 rgb(0 0 0 / .25); pointer-events:none; opacity:0; transform:translateY(8px); transition:opacity .15s ease-out, transform .15s ease-out; }
+html.dark .gc-tooltip { --gc-tooltip-bg:13 13 13; --gc-tooltip-ink:236 236 236; box-shadow:0 1px 2px 0 rgb(0 0 0 / .35); }
+.gc-tooltip[data-side="top"] { transform:translateY(-8px); }
+.gc-tooltip[data-visible="true"] { opacity:1; transform:none; }
+.gc-tooltip-arrow { position:absolute; bottom:100%; width:16px; height:16px; fill:rgb(var(--surface-primary,var(--gc-tooltip-bg))); pointer-events:none; }
+.gc-tooltip[data-side="top"] .gc-tooltip-arrow { bottom:auto; top:100%; transform:rotate(180deg); }
+@media(prefers-reduced-motion:reduce) { .gc-tooltip { transition:none; transform:none!important; } }
 [data-govchat-manual-slot="desktop"], [data-govchat-manual-slot="mobile"] { display:none!important; }
 #gc-launcher-btn.gc-launcher-fallback { position:fixed!important; top:12px; right:64px; }
 #gc-launcher-btn[hidden] { display:none!important; }

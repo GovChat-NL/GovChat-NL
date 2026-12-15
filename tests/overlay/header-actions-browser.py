@@ -44,7 +44,7 @@ def signature(page, selector):
     }''')
 
 
-def run(native_css, executable_path):
+def run(native_css, executable_path, shots=None):
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, executable_path=executable_path)
         try:
@@ -77,6 +77,28 @@ def run(native_css, executable_path):
                         page.locator(selector).hover()
                         hover_color = 'rgb(47, 47, 47)' if theme == 'dark' else 'rgb(227, 227, 227)'
                         expect(page.locator(selector)).to_have_css('background-color', hover_color)
+                    # Styled tooltip like the native share button: no browser title box, below the button.
+                    for selector, label in [('#gc-header-manual-btn', 'Handleiding openen'), ('#gc-launcher-btn', 'Apps openen')]:
+                        target = page.locator(selector)
+                        assert target.get_attribute('title') is None
+                        page.mouse.move(0, 300)
+                        expect(page.locator('.gc-tooltip')).to_have_count(0)
+                        target.hover()
+                        tip = page.locator('.gc-tooltip[data-visible="true"]')
+                        expect(tip).to_have_text(label)
+                        expect(tip).to_have_css('opacity', '1')
+                        expect(tip).to_have_css('background-color', 'rgb(13, 13, 13)' if theme == 'dark' else 'rgb(255, 255, 255)')
+                        expect(tip).to_have_css('color', 'rgb(236, 236, 236)' if theme == 'dark' else 'rgb(33, 33, 33)')
+                        expect(tip).to_have_css('font-size', '16px')
+                        tip_box, target_box = tip.bounding_box(), target.bounding_box()
+                        assert abs(tip_box['y'] - (target_box['y'] + target_box['height'] + 12)) <= 1, (tip_box, target_box)
+                        assert tip_box['x'] >= 8 and tip_box['x'] + tip_box['width'] <= width - 8, tip_box
+                        arrow_box = page.locator('.gc-tooltip-arrow').bounding_box()
+                        assert abs(arrow_box['x'] + arrow_box['width'] / 2 - (target_box['x'] + target_box['width'] / 2)) <= 6, (arrow_box, target_box)
+                        if shots and width == 1440:
+                            page.screenshot(path=str(Path(shots) / f'tooltip-{selector[4:-4]}-{theme}.png'), clip={'x': width - 420, 'y': 0, 'width': 420, 'height': 150})
+                        page.mouse.move(0, 300)
+                        expect(page.locator('.gc-tooltip')).to_have_count(0)
                     page.mouse.move(0, 300)
                     page.keyboard.press('Tab')
                     focus_styles = []
@@ -87,7 +109,10 @@ def run(native_css, executable_path):
                     assert focus_styles[0] == focus_styles[1] == focus_styles[2], focus_styles
                 assert page.locator('[data-govchat-manual-slot] button').count() == 0
                 assert page.get_by_role('link', name='Privacy').is_visible()
-                book.click(); expect(page.locator('#gc-manual-modal')).to_be_visible()
+                expect(page.locator('.gc-tooltip')).to_have_text('Apps openen')  # keyboard focus shows it too
+                page.keyboard.press('Escape'); expect(page.locator('.gc-tooltip')).to_have_count(0)
+                book.hover(); expect(page.locator('.gc-tooltip')).to_have_count(1)
+                book.click(); expect(page.locator('.gc-tooltip')).to_have_count(0); expect(page.locator('#gc-manual-modal')).to_be_visible()
                 page.get_by_role('button', name='Handleiding sluiten', exact=True).click(); expect(book).to_be_focused()
                 apps.click(); expect(page.locator('#gc-app-backdrop')).to_be_visible()
                 page.keyboard.press('Escape'); expect(apps).to_be_focused()
@@ -111,5 +136,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--native-css', required=True, help='Explicit local public native-client CSS file')
     parser.add_argument('--executable-path', help='Explicit installed Chromium executable')
+    parser.add_argument('--screenshots', help='Optional directory for tooltip screenshots')
     args = parser.parse_args()
-    run(args.native_css, args.executable_path)
+    run(args.native_css, args.executable_path, args.screenshots)
