@@ -67,6 +67,15 @@
       <div><label for="ai-label">Naam</label><input id="ai-label" type="text" maxlength="80"></div>
       <div><label>Voorbeeld</label><p class="muted" id="ai-preview" style="margin:.5rem 0 0"></p></div>
     </div>
+    <h3 style="margin-top:1.25rem">Stukken bij de vergadering</h3>
+    <p class="muted">Gebruikers kunnen een presentatie, agenda of eerder verslag toevoegen. Namen en vaktermen daaruit helpen de spraakherkenning, en uitwerkingen zoals notulen krijgen de tekst als achtergrond mee. Alleen de tekst wordt bewaard, niet het bestand. Wat je hier opslaat, gaat voor de waarden uit de serverinstellingen.</p>
+    <label style="display:flex;gap:.5rem;align-items:center;text-transform:none;letter-spacing:0;font-size:.84rem"><input id="docs-enabled" type="checkbox"> Gebruikers mogen stukken toevoegen</label>
+    <div class="row">
+      <div><label for="docs-count">Maximaal aantal stukken per vergadering</label><input id="docs-count" type="number" min="1" max="20"></div>
+      <div><label for="docs-mb">Maximale grootte per stuk (MB)</label><input id="docs-mb" type="number" min="1" max="12" step="1"></div>
+      <div><label for="docs-chars">Tekens naar het taalmodel (alle stukken samen)</label><input id="docs-chars" type="number" min="2000" max="400000" step="1000"></div>
+    </div>
+    <p class="muted" id="docs-note" style="margin-top:.5rem"></p>
     <p class="muted" id="queue" style="margin-top:.75rem"></p>
   </div>
   <div class="card">
@@ -93,6 +102,10 @@
     $("chunk-pause").value = settings.chunkPauseMs;
     $("ai-label").value = settings.aiLabel === settings.aiLabelDefault ? "" : settings.aiLabel;
     $("ai-label").placeholder = settings.aiLabelDefault;
+    $("docs-enabled").checked = settings.documentsEnabled !== false;
+    $("docs-count").value = settings.documentsMaxCount;
+    $("docs-mb").value = Math.floor(settings.documentsMaxBytes / 1048576) || 1;
+    $("docs-chars").value = settings.documentsMaxChars;
     preview();
     const box = $("templates"); box.textContent = "";
     settings.templates.forEach((t, i) => {
@@ -118,6 +131,10 @@
     const r = await fetch("api/admin/transcriptie/settings", { credentials: "same-origin", cache: "no-store" });
     if (!r.ok) { toast("Laden mislukt (" + r.status + ")", false); return; }
     const d = await r.json(); settings = d.settings;
+    const docs = d.documents || {};
+    $("docs-note").textContent = docs.office
+      ? `Bestandstypen: ${(docs.extensions || []).join(", ")}. Meer tekens naar het taalmodel geeft meer context, maar kost meer tokens per uitwerking.`
+      : "Documentverwerking (Tika-uploads) staat niet aan op deze server. Gebruikers kunnen daarom alleen tekstbestanden (txt, md) toevoegen. Zie docs/transcriptie.md.";
     const q = d.queue || {}; $("queue").textContent = `Wachtrij nu: ${q.sttActive || 0} fragmenten bezig, ${q.sttQueued || 0} wachtend · ${q.llmActive || 0} uitwerkingen bezig, ${q.llmQueued || 0} wachtend.`;
     render();
   }
@@ -126,6 +143,8 @@
       retentionDaysDefault: Number($("ret-default").value), retentionDaysMax: Number($("ret-max").value), defaultLanguage: $("lang").value,
       chunkMinMs: Math.round(Number($("chunk-min").value) * 1000), chunkPauseMs: Number($("chunk-pause").value),
       aiLabel: $("ai-label").value.trim(),
+      documentsEnabled: $("docs-enabled").checked, documentsMaxCount: Number($("docs-count").value),
+      documentsMaxBytes: Math.round(Number($("docs-mb").value) * 1048576), documentsMaxChars: Number($("docs-chars").value),
       templates: settings.templates.filter(t => !t.reset && (!t.builtin || t.adminChanged || t.edited || t.enabled === false || true)).filter(t => !t.reset).map(t => ({ id: t.id, label: t.label, instruction: t.instruction, enabled: t.enabled !== false })),
     };
     const r = await fetch("api/admin/transcriptie/settings", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

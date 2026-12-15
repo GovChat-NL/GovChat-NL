@@ -24,8 +24,12 @@ const STATUS = {
   429: "Te veel verzoeken. Wacht even.",
   503: "Transcriptie is tijdelijk niet beschikbaar.",
 };
+// For these the server's own (Dutch) message says more than the status.
+const SERVER_MESSAGE = new Set(["UNSUPPORTED_DOCUMENT", "DOCUMENT_TOO_LARGE", "TOO_MANY_DOCUMENTS", "EMPTY_DOCUMENT", "ENCRYPTED_DOCUMENT", "UNREADABLE_DOCUMENT",
+  "EXTRACTOR_BUSY", "EXTRACTION_TIMEOUT", "EXTRACTION_FAILED", "EXTRACTION_UNAVAILABLE", "EXTRACTION_NOT_CONFIGURED", "DOCUMENTS_DISABLED", "DAILY_QUOTA"]);
 export function errorMessage(e) {
   if (!e) return "Er ging iets mis.";
+  if (SERVER_MESSAGE.has(e.code) && e.message && e.message !== e.code) return e.message;
   return MESSAGES[e.code] || (e.status && STATUS[e.status]) || (e.status ? e.message : "Geen verbinding met de server. We proberen het opnieuw.");
 }
 
@@ -78,6 +82,9 @@ export const api = {
   putChunk: (sid, idx, wav, startMs, durationMs) => request(`/sessions/${id(sid)}/chunks/${idx}`, {
     method: "PUT", body: wav, headers: { "Content-Type": "audio/wav", "X-Start-Ms": String(startMs), "X-Duration-Ms": String(durationMs) },
   }),
+  // A document with the meeting (slides, agenda); the server keeps only its text.
+  addDocument: (sid, file) => request(`/sessions/${id(sid)}/documents`, { method: "POST", body: file, headers: { "Content-Type": "application/octet-stream", "X-Filename": encodeURIComponent(file.name) } }),
+  removeDocument: (sid, docId) => request(`/sessions/${id(sid)}/documents/${id(docId)}`, { method: "DELETE" }),
   // Returns the Response, so the caller can save or share the file.
   exportFile: (sid, format, include, extra = "") => request(`/sessions/${id(sid)}/export?format=${encodeURIComponent(format)}${include ? `&include=${encodeURIComponent(include)}` : ""}${extra}`, {}, { raw: true }),
   // Upload with progress (fetch has no upload progress).

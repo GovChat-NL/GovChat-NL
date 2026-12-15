@@ -141,7 +141,7 @@
         {
           "id": "apps-transcript",
           "title": "Opnamen transcriberen",
-          "content": "<p>Met de app <strong>Transcriptie</strong> zet je een overleg, interview of dictaat om in tekst. Daarna maak je er met één klik notulen, een actielijst, de besluiten of een samenvatting van. Je opent de app via het appmenu of via het adres <strong>/transcriptie/</strong> van {{APP_NAME}}.</p><h3>Opnemen of uploaden</h3><ol><li>Kies <strong>Microfoon</strong> voor een overleg in de ruimte of een dictaat. Dit werkt ook op je telefoon.</li><li>Kies <strong>Online vergadering</strong> om het geluid van Teams of een ander tabblad samen met je eigen microfoon op te nemen. Kies bij het delen het tabblad of het hele scherm en zet <em>geluid delen</em> aan. Dit werkt in Edge en Chrome op een laptop.</li><li>Kies <strong>Opname uploaden</strong> voor een bestaand bestand, zoals mp3, m4a, wav of mp4. Ook opnames van enkele uren zijn mogelijk.</li><li>Klik op Start. Titel, aanwezigen, agenda en een woordenlijst invullen mag, maar hoeft niet; dat kan ook achteraf.</li></ol><p>Tijdens de opname zie je de tekst verschijnen. Met <strong>Besluit</strong>, <strong>Actiepunt</strong> of <strong>Belangrijk</strong> markeer je een moment; de notulen en actielijst nemen dat mee. De eerste tekst kan een minuut duren als de spraakherkenning net opstart.</p><h3>Laptop, telefoon en slaapstand</h3><ul><li>Het scherm blijft aan zolang de opname loopt. Vergrendel je telefoon of klap je de laptop dicht, dan stopt het geluid. Wat al is opgenomen blijft bewaard; de opname gaat verder zodra je terug bent en de onderbreking is te zien in de tekst.</li><li>Bij een haperende verbinding wachten de stukjes opname in je browser en worden ze later verstuurd. Sluit het tabblad niet zolang er stukjes wachten.</li><li>Op een iPhone werkt opnemen het best met het scherm aan en Safari op de voorgrond.</li></ul><h3>Uitwerken en delen</h3><ul><li>Kies een tabblad zoals <strong>Notulen</strong> of <strong>Actielijst</strong> en klik op Maak. Alles is te bewerken. De opbouw pas je aan via Instellingen, Sjablonen.</li><li>Met <strong>Vraag het</strong> stel je vragen over de vergadering. Met <strong>Vertaal</strong> maak je een vertaling. Met <strong>Open in chat</strong> werk je in een nieuw chatgesprek verder.</li><li>Exporteer naar Word, Markdown, tekst of ondertitels. Met <strong>Delen</strong> stel je een e-mail op, kopieer je met opmaak, of deel je alleen-lezen met collega's in {{APP_NAME}}. Je bepaalt zelf of zij ook de transcriptie zien of alleen de uitwerkingen, en je kunt delen altijd intrekken.</li></ul><h3>Privacy en controle</h3><ul><li>Controleer vooraf of je de opname mag maken en verwerken, en vertel de aanwezigen dat je opneemt.</li><li>Het geluid wordt niet bewaard: alleen de tekst. Transcripties worden na de bewaartermijn verwijderd (standaard 30 dagen, in te stellen bij Instellingen).</li><li>Transcriptie en uitwerkingen zijn gemaakt met AI. Controleer namen, cijfers, besluiten en sprekers voordat je ze deelt of vaststelt. Conceptnotulen zijn geen vastgesteld verslag.</li></ul>",
+          "content": "<p>Met de app <strong>Transcriptie</strong> zet je een overleg, interview of dictaat om in tekst. Daarna maak je er met één klik notulen, een actielijst, de besluiten of een samenvatting van. Je opent de app via het appmenu of via het adres <strong>/transcriptie/</strong> van {{APP_NAME}}.</p><h3>Opnemen of uploaden</h3><ol><li>Kies <strong>Microfoon</strong> voor een overleg in de ruimte of een dictaat. Dit werkt ook op je telefoon.</li><li>Kies <strong>Online vergadering</strong> om het geluid van Teams of een ander tabblad samen met je eigen microfoon op te nemen. Kies bij het delen het tabblad of het hele scherm en zet <em>geluid delen</em> aan. Dit werkt in Edge en Chrome op een laptop.</li><li>Kies <strong>Opname uploaden</strong> voor een bestaand bestand, zoals mp3, m4a, wav of mp4. Ook opnames van enkele uren zijn mogelijk.</li><li>Klik op Start. Titel, aanwezigen, agenda en een woordenlijst invullen mag, maar hoeft niet; dat kan ook achteraf.</li></ol><h3>Stukken toevoegen</h3><p>Onder <strong>Aanwezigen, agenda, woordenlijst en stukken</strong> kun je de presentatie, de agenda of het vorige verslag toevoegen (bijvoorbeeld PowerPoint, pdf of Word). Dat kan vooraf, tijdens de opname en achteraf.</p><ul><li>Namen, afkortingen en vaktermen uit de stukken worden beter herkend. Je ziet bij het stuk welke woorden zijn gevonden.</li><li>Notulen en andere uitwerkingen volgen de agenda en kunnen naar een stuk verwijzen. Besluiten en afspraken komen alleen uit wat er gezegd is. Bij de uitwerking staat of er stukken zijn gebruikt.</li><li>Voeg je een stuk later toe, klik dan bij de uitwerking op <strong>Bijwerken</strong>.</li><li>Alleen de tekst uit het stuk wordt bewaard, niet het bestand. Collega's met wie je deelt, zien je stukken niet. Voeg alleen stukken toe die je in {{APP_NAME}} mag verwerken.</li></ul><p>Tijdens de opname zie je de tekst verschijnen. Met <strong>Besluit</strong>, <strong>Actiepunt</strong> of <strong>Belangrijk</strong> markeer je een moment; de notulen en actielijst nemen dat mee. De eerste tekst kan een minuut duren als de spraakherkenning net opstart.</p><h3>Laptop, telefoon en slaapstand</h3><ul><li>Het scherm blijft aan zolang de opname loopt. Vergrendel je telefoon of klap je de laptop dicht, dan stopt het geluid. Wat al is opgenomen blijft bewaard; de opname gaat verder zodra je terug bent en de onderbreking is te zien in de tekst.</li><li>Bij een haperende verbinding wachten de stukjes opname in je browser en worden ze later verstuurd. Sluit het tabblad niet zolang er stukjes wachten.</li><li>Op een iPhone werkt opnemen het best met het scherm aan en Safari op de voorgrond.</li></ul><h3>Uitwerken en delen</h3><ul><li>Kies een tabblad zoals <strong>Notulen</strong> of <strong>Actielijst</strong> en klik op Maak. Alles is te bewerken. De opbouw pas je aan via Instellingen, Sjablonen.</li><li>Met <strong>Vraag het</strong> stel je vragen over de vergadering. Met <strong>Vertaal</strong> maak je een vertaling. Met <strong>Open in chat</strong> werk je in een nieuw chatgesprek verder.</li><li>Exporteer naar Word, Markdown, tekst of ondertitels. Met <strong>Delen</strong> stel je een e-mail op, kopieer je met opmaak, of deel je alleen-lezen met collega's in {{APP_NAME}}. Je bepaalt zelf of zij ook de transcriptie zien of alleen de uitwerkingen, en je kunt delen altijd intrekken.</li></ul><h3>Privacy en controle</h3><ul><li>Controleer vooraf of je de opname mag maken en verwerken, en vertel de aanwezigen dat je opneemt.</li><li>Het geluid wordt niet bewaard: alleen de tekst. Transcripties worden na de bewaartermijn verwijderd (standaard 30 dagen, in te stellen bij Instellingen).</li><li>Transcriptie en uitwerkingen zijn gemaakt met AI. Controleer namen, cijfers, besluiten en sprekers voordat je ze deelt of vaststelt. Conceptnotulen zijn geen vastgesteld verslag.</li></ul>",
           "requires": [
             "transcript"
           ],
@@ -7134,6 +7134,26 @@
           ]
         },
         {
+          "id": "err-empty_document-80efff1b",
+          "title": "Document- of bestandsactie niet afgerond: EMPTY_DOCUMENT",
+          "content": "<p>Herkenbare melding/code: EMPTY_DOCUMENT</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "EMPTY_DOCUMENT"
+          ],
+          "messages": [],
+          "requires": [
+            "transcript"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-empty_extraction",
           "title": "Document- of bestandsactie niet afgerond: EMPTY_EXTRACTION",
           "content": "<p>Herkenbare melding/code: EMPTY_EXTRACTION</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -7350,7 +7370,7 @@
           ],
           "messages": [],
           "requires": [
-            "upload"
+            "transcript"
           ],
           "rights": [],
           "related": [
@@ -7390,7 +7410,7 @@
           ],
           "messages": [],
           "requires": [
-            "upload"
+            "transcript"
           ],
           "rights": [],
           "related": [
@@ -8361,6 +8381,26 @@
           "messages": [],
           "requires": [
             "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-timeouterror",
+          "title": "Melding bij de gevraagde productactie: TimeoutError",
+          "content": "<p>Herkenbare melding/code: TimeoutError</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TimeoutError"
+          ],
+          "messages": [],
+          "requires": [
+            "transcript"
           ],
           "rights": [],
           "related": [
@@ -10332,25 +10372,6 @@
           ],
           "messages": [],
           "requires": [],
-          "rights": [],
-          "related": [
-            "probleem-algemeen",
-            "ondersteuning"
-          ]
-        },
-        {
-          "id": "err-timeouterror",
-          "title": "Melding bij de gevraagde productactie: TimeoutError",
-          "content": "<p>Herkenbare melding/code: TimeoutError</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
-          "items": [],
-          "aliases": [],
-          "codes": [
-            "TimeoutError"
-          ],
-          "messages": [],
-          "requires": [
-            "transcript"
-          ],
           "rights": [],
           "related": [
             "probleem-algemeen",

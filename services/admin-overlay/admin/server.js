@@ -353,6 +353,12 @@ const transcriptieService = createTranscriptieService({
   chunkPauseMs: process.env.TRANSCRIPTIE_CHUNK_PAUSE_MS,
   appTitle: process.env.APP_TITLE,
   aiLabel: process.env.TRANSCRIPTIE_AI_LABEL,
+  documentsEnabled: process.env.TRANSCRIPTIE_DOCUMENTS_ENABLED !== "false",
+  documentsMaxCount: process.env.TRANSCRIPTIE_DOCUMENTS_MAX_COUNT,
+  documentsMaxBytes: process.env.TRANSCRIPTIE_DOCUMENTS_MAX_BYTES,
+  documentsMaxChars: process.env.TRANSCRIPTIE_DOCUMENTS_MAX_CHARS,
+  extractorUrl: process.env.TRANSCRIPTIE_EXTRACTOR_URL || process.env.VERSIMPELAAR_EXTRACTOR_URL || "http://govchat-upload-extractor:8000/text",
+  jwtSecret: process.env.JWT_SECRET || "",
 });
 transcriptieService.start();
 // Transcripts are sensitive, so the transcription routes do not trust a

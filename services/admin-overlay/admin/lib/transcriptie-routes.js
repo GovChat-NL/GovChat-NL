@@ -4,6 +4,7 @@ const cookieParser = require('cookie-parser');
 const crypto = require('node:crypto');
 const { ApiError } = require('./transcriptie-service');
 const { exportSession, FORMATS } = require('./transcriptie-export');
+const { MAX_BYTES_CEILING } = require('./transcriptie-documents');
 
 // User-facing API under /api/transcriptie. Same origin checks as the
 // Versimpelaar. Resolving the LibreChat user costs a request to LibreChat,
@@ -65,6 +66,7 @@ function registerTranscriptieRoutes(app, { service, resolveUser, resolveProfile,
     aiLabel: service.adminSettings().aiLabel,
     limits: { maxUploadBytes: service.config.maxUploadBytes, maxChunkBytes: service.config.maxChunkBytes, maxDurationMs: service.config.maxDurationMs },
     exportFormats: Object.keys(FORMATS),
+    documents: service.documentSettings(),
     stt: service.sttState(),
   })));
   router.post('/warmup', route((req, res) => res.json({ ok: true, stt: service.warmup() })));
@@ -101,6 +103,12 @@ function registerTranscriptieRoutes(app, { service, resolveUser, resolveProfile,
     const session = await service.receiveUpload(user(req), req.params.id, req, { filename: req.get('x-filename'), contentLength: req.get('content-length') });
     res.status(202).json({ ok: true, session });
   }));
+  // A document with the meeting (slides, agenda). The body is the file; the
+  // admin limit is checked in the service, this is the hard ceiling.
+  router.post('/sessions/:id/documents', express.raw({ type: () => true, limit: MAX_BYTES_CEILING }), route(async (req, res) => {
+    res.status(201).json({ ok: true, session: await service.addDocument(user(req), req.params.id, req.body, { filename: req.get('x-filename') }) });
+  }));
+  router.delete('/sessions/:id/documents/:doc', route((req, res) => res.json({ ok: true, session: service.removeDocument(user(req), req.params.id, req.params.doc) })));
   router.post('/sessions/:id/outputs/:kind', ...json, route((req, res) => res.status(202).json({ ok: true, session: service.requestOutput(user(req), req.params.id, req.params.kind, req.body) })));
   router.get('/sessions/:id/export', route(async (req, res) => {
     const include = req.query.include ? String(req.query.include).split(',').map(s => s.trim()).filter(Boolean).slice(0, 20) : null;
@@ -127,7 +135,7 @@ function registerTranscriptieAdminRoutes(app, { service, requireAdmin, sendView 
   app.get('/transcriptie-editor', requireAdmin, (req, res) => sendView(res, 'transcriptie-editor.html', {}));
   app.get('/api/admin/transcriptie/settings', requireAdmin, (req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.json({ ok: true, settings: service.adminSettings(), queue: service.queueState() });
+    res.json({ ok: true, settings: service.adminSettings(), queue: service.queueState(), documents: service.documentSettings() });
   });
   app.put('/api/admin/transcriptie/settings', requireAdmin, (req, res) => {
     try { res.json({ ok: true, settings: service.saveAdminSettings(req.body) }); } catch (e) { res.status(400).json({ ok: false, error: { message: e.message } }); }

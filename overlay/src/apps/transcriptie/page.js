@@ -4,10 +4,10 @@ import { api, errorMessage } from "./api.js";
 import { Outbox } from "./outbox.js";
 import { Recorder, listMicrophones, meetingCaptureSupported, wakeLockSupported } from "./recorder.js";
 import { renderMarkdown, escapeHtml } from "./markdown.js";
-import { storeTranscriptHandoff } from "../../shared/transcript-handoff.js?v=20261214-4";
+import { storeTranscriptHandoff } from "../../shared/transcript-handoff.js?v=20261215-1";
 
 const $ = id => document.getElementById(id);
-const WORKLET_URL = "/govchat-overlay/src/apps/transcriptie/worklet.js?v=20261214-4";
+const WORKLET_URL = "/govchat-overlay/src/apps/transcriptie/worklet.js?v=20261215-1";
 const ACTIVE_KEY = "gc-tr-active";
 const ORDER_KEY = "transcriptie-volgorde";
 const LANG_LABELS = { nl: "Nederlands", en: "Engels", de: "Duits", fr: "Frans", es: "Spaans", it: "Italiaans", pl: "Pools", tr: "Turks", ar: "Arabisch", uk: "Oekraïens", auto: "Automatisch" };
@@ -22,6 +22,7 @@ const state = {
   config: null, settings: null, sessions: [], current: null, currentId: "", tab: "transcript",
   rec: null, recSessionId: "", localGaps: [], localMarkers: [], pendingChunks: new Map(), editingOutput: "", follow: true, search: "",
   newestFirst: localStorage.getItem(ORDER_KEY) !== "oud",
+  pendingDocs: [], docUploads: [], docQueue: null,
 };
 const outbox = new Outbox();
 
@@ -147,6 +148,7 @@ async function boot() {
     banner("Opnemen kan alleen via een beveiligde verbinding (https). Uploaden werkt wel.", "error");
   }
   fillDevices();
+  setupDocs();
   await refreshHistory();
   route();
   // A recording that was cut off by a crash or closed tab: chunks still in
@@ -298,6 +300,7 @@ async function startRecording(src) {
     ({ session } = await api.create({ ...meta, source: src, sourceLabel: deviceLabel }));
   } catch (e) { await rec.stop(); throw e; }
   attachRecorder(rec, session);
+  sendPendingDocs(session.id);
   $("f-title").value = ""; $("f-attendees").value = ""; $("f-agenda").value = "";
   location.hash = `s=${session.id}`;
   startMeter();
@@ -460,6 +463,7 @@ async function startUpload() {
   const meta = formMeta();
   const { session } = await api.create({ ...meta, title: meta.title || file.name.replace(/\.[^.]+$/, ""), source: "upload", sourceLabel: file.name });
   location.hash = `s=${session.id}`;
+  sendPendingDocs(session.id);
   state.uploadProgress = 0;
   try {
     await api.upload(session.id, file, p => { state.uploadProgress = p; if (state.currentId === session.id) renderProgress(); });
@@ -491,7 +495,8 @@ function needsPolling(s) {
   if (!s) return false;
   return s.status === "recording" || s.status === "processing" || state.recSessionId === s.id
     || Object.values(s.outputs || {}).some(o => ["queued", "running"].includes(o.status))
-    || (s.upload && ["receiving", "splitting"].includes(s.upload.status)) || state.uploadProgress != null;
+    || (s.upload && ["receiving", "splitting"].includes(s.upload.status)) || state.uploadProgress != null
+    || (s.documents || []).some(d => d.termsStatus === "queued");
 }
 async function loadCurrent(force) {
   const id = state.currentId; if (!id) return;
@@ -543,9 +548,116 @@ function renderSession() {
   $("continue-btn").hidden = viewer || Boolean(state.rec) || s.status === "recording" || uploading;
   $("s-title").classList.toggle("editable", !viewer);
   renderProgress();
+  renderDocs();
   renderTabs();
   renderTab();
 }
+
+// ── documents with a meeting ────────────────────────────────────────
+// Slides, an agenda or earlier minutes. Chosen before the start they wait
+// in pendingDocs and are sent as soon as the session exists; the recording
+// does not wait for them. docUploads are the ones being read right now.
+function docConfig() { return state.config?.documents || { enabled: false, maxCount: 0, maxBytes: 0, extensions: [] }; }
+function docExtension(name) { return name.includes(".") ? name.split(".").pop().toLowerCase() : ""; }
+function docProblem(file, count) {
+  const c = docConfig();
+  if (!c.extensions.includes(docExtension(file.name))) return `${file.name}: dit bestandstype kan niet. Gebruik ${c.extensions.join(", ")}.`;
+  if (file.size > c.maxBytes) return `${file.name} is groter dan ${Math.floor(c.maxBytes / 1048576)} MB.`;
+  if (!file.size) return `${file.name} is leeg.`;
+  if (count >= c.maxCount) return `Je kunt maximaal ${c.maxCount} stukken toevoegen.`;
+  return "";
+}
+function setupDocs() {
+  const c = docConfig();
+  for (const p of ["f", "s"]) {
+    $(`${p}-docs-wrap`).hidden = !c.enabled;
+    $(`${p}-docs-file`).accept = c.extensions.map(x => `.${x}`).join(",");
+    $(`${p}-docs-hint`).textContent = `Namen en vaktermen uit de stukken worden beter herkend, en notulen volgen de opbouw. Alleen de tekst wordt bewaard, niet het bestand. ${c.extensions.join(", ")} tot ${Math.floor(c.maxBytes / 1048576)} MB, maximaal ${c.maxCount} stukken.`;
+    $(`${p}-docs-add`).addEventListener("click", () => $(`${p}-docs-file`).click());
+  }
+  if (!c.enabled) document.querySelectorAll("[data-extras-label]").forEach(el => { el.textContent = "Aanwezigen, agenda en woordenlijst"; });
+  $("f-docs-file").addEventListener("change", () => {
+    for (const file of $("f-docs-file").files) {
+      const problem = docProblem(file, state.pendingDocs.length);
+      if (problem) { toast(problem, 6000); continue; }
+      if (!state.pendingDocs.some(f => f.name === file.name && f.size === file.size)) state.pendingDocs.push(file);
+    }
+    $("f-docs-file").value = ""; renderPendingDocs();
+  });
+  $("f-docs").addEventListener("click", e => {
+    const b = e.target.closest("button[data-i]"); if (!b) return;
+    state.pendingDocs.splice(Number(b.dataset.i), 1); renderPendingDocs();
+  });
+  $("s-docs-file").addEventListener("change", () => {
+    const files = [...$("s-docs-file").files]; $("s-docs-file").value = "";
+    if (state.currentId) uploadDocs(state.currentId, files);
+  });
+  $("s-docs").addEventListener("click", async e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.dismiss) { state.docUploads = state.docUploads.filter(u => u.key !== b.dataset.dismiss); renderDocs(); return; }
+    if (!b.dataset.doc) return;
+    b.disabled = true;
+    try { const { session } = await api.removeDocument(state.currentId, b.dataset.doc); state.current = session; renderDocs(); toast("Stuk verwijderd. Maak uitwerkingen opnieuw om dat mee te nemen."); }
+    catch (err) { b.disabled = false; toast(errorMessage(err)); }
+  });
+}
+function docRow(name, note, button, cls = "") {
+  return `<li class="${cls}"><span class="doc-icon" aria-hidden="true">📄</span><span class="doc-text"><strong>${escapeHtml(name)}</strong>${note ? `<small>${note}</small>` : ""}</span>${button}</li>`;
+}
+function renderPendingDocs() {
+  $("f-docs").innerHTML = state.pendingDocs.map((f, i) => docRow(f.name, `${f.size < 104858 ? `${Math.max(1, Math.round(f.size / 1024))} kB` : `${(f.size / 1048576).toFixed(1)} MB`} · wordt uitgelezen zodra je start`,
+    `<button type="button" class="icon-btn" data-i="${i}" aria-label="${escapeHtml(f.name)} weghalen" title="Weghalen">✕</button>`)).join("");
+}
+function renderDocs() {
+  const s = state.current; if (!s) return;
+  const rows = (s.documents || []).map(d => {
+    const note = d.termsStatus === "queued" ? "Namen en termen zoeken…"
+      : d.terms ? `Herkent nu beter: ${escapeHtml(d.terms.length > 140 ? `${d.terms.slice(0, 140)}…` : d.terms)}`
+        : `${(d.chars || 0).toLocaleString("nl-NL")} tekens${d.truncated ? " · alleen het eerste deel is bewaard" : ""}`;
+    return docRow(d.name, note, `<button type="button" class="icon-btn" data-doc="${escapeHtml(d.id)}" aria-label="${escapeHtml(d.name)} verwijderen" title="Verwijderen">✕</button>`);
+  });
+  for (const u of state.docUploads.filter(u => u.sid === s.id)) {
+    rows.push(u.error
+      ? docRow(u.name, escapeHtml(u.error), `<button type="button" class="icon-btn" data-dismiss="${escapeHtml(u.key)}" aria-label="Melding sluiten" title="Sluiten">✕</button>`, "failed")
+      : docRow(u.name, u.active ? "Wordt uitgelezen…" : "Wacht…", `<span class="spinner small-spinner" aria-hidden="true"></span>`, "busy"));
+  }
+  $("s-docs").innerHTML = rows.join("");
+  const n = (s.documents || []).length;
+  $("s-docs-add").disabled = n + state.docUploads.filter(u => u.sid === s.id && !u.error).length >= docConfig().maxCount;
+}
+// One at a time: the server reads one document per user at once.
+async function uploadDocs(sid, files) {
+  let count = (state.current?.id === sid ? (state.current.documents || []).length : 0) + state.docUploads.filter(u => u.sid === sid && !u.error).length;
+  const batch = [];
+  for (const file of files) {
+    const problem = docProblem(file, count);
+    if (problem) { toast(problem, 6000); continue; }
+    count++;
+    const item = { key: `${Date.now()}-${Math.random().toString(36).slice(2)}`, sid, name: file.name, file, active: false, error: "" };
+    state.docUploads.push(item); batch.push(item);
+  }
+  if (state.currentId === sid) { renderDocs(); if (batch.length) $("s-details").open = true; }
+  state.docQueue = (state.docQueue || Promise.resolve()).then(async () => {
+    for (const item of batch) {
+      item.active = true; if (state.currentId === sid) renderDocs();
+      try {
+        const { session } = await api.addDocument(sid, item.file);
+        state.docUploads = state.docUploads.filter(u => u !== item);
+        if (state.currentId === sid) { state.current = { ...state.current, documents: session.documents }; schedulePoll(1500); }
+      } catch (err) {
+        item.active = false; item.error = errorMessage(err); item.file = null;
+        toast(`${item.name}: ${item.error}`, 7000);
+      }
+      if (state.currentId === sid) renderDocs();
+    }
+  });
+  return state.docQueue;
+}
+function sendPendingDocs(sid) {
+  const files = state.pendingDocs; state.pendingDocs = []; renderPendingDocs();
+  if (files.length) uploadDocs(sid, files);
+}
+
 
 function renderProgress() {
   const s = state.current; if (!s) return;
@@ -746,9 +858,12 @@ function renderOutput(kind) {
     panel.innerHTML = out?.text ? `<div class="output-toolbar"><button type="button" class="secondary" data-act="copy">Kopieer</button><button type="button" class="secondary" data-act="word" data-kind="${escapeHtml(kind)}">Word</button></div><article class="doc">${renderMarkdown(out.text)}</article>` : `<p class="muted">Niet beschikbaar.</p>`;
     return;
   }
-  const stale = state.recSessionId === s.id || (out.generatedAt && s.updatedAt && s.chunks?.done && out.generatedAt < (s.finishedAt || 0));
+  const stale = state.recSessionId === s.id || (out.generatedAt && s.updatedAt && s.chunks?.done && out.generatedAt < (s.finishedAt || 0))
+    || (out.generatedAt && (s.documents || []).some(d => d.addedAt > out.generatedAt));
+  const used = out.documents || [];
   panel.innerHTML = `<div class="output-toolbar">
       ${out.edited ? `<span class="pill">Handmatig aangepast</span>` : ""}
+      ${used.length ? `<span class="pill" title="${escapeHtml(used.join(", "))}">Met ${used.length === 1 ? "1 stuk" : `${used.length} stukken`}</span>` : ""}
       <button type="button" class="secondary" data-act="copy">Kopieer</button>
       <button type="button" class="secondary" data-act="edit">Bewerk</button>
       <button type="button" class="secondary" data-act="word" data-kind="${escapeHtml(kind)}">Word</button>

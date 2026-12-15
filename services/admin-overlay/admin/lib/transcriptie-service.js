@@ -7,6 +7,7 @@
 //   session.json      metadata, chunk states, segments, outputs
 //   audio/<n>.wav     16 kHz mono chunks, removed after the retention window
 //   upload.<ext>      an uploaded recording until it has been split
+//   documents/<id>.txt  text of a document the user added to the meeting
 
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
@@ -15,6 +16,7 @@ const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 const audio = require('./transcriptie-audio');
 const prompts = require('./transcriptie-prompts');
+const documents = require('./transcriptie-documents');
 
 class ApiError extends Error {
   constructor(status, code, message) { super(message || code); this.status = status; this.code = code; }
@@ -96,6 +98,9 @@ function pickJob(queue, running, { uploadSlots = Infinity } = {}) {
 
 const CHUNK_MIN_RANGE = [2000, 20000];
 const CHUNK_PAUSE_RANGE = [150, 2000];
+const DOC_COUNT_RANGE = [1, 20];
+const DOC_BYTES_RANGE = [64 * 1024, documents.MAX_BYTES_CEILING];
+const DOC_CHARS_RANGE = [2000, 400000];
 
 function createTranscriptieService(options = {}) {
   const config = {
@@ -139,7 +144,20 @@ function createTranscriptieService(options = {}) {
     auditMaxBytes: clampInt(options.auditMaxBytes, 64 * 1024, 1024 * 1024 * 1024, 10 * 1024 * 1024),
     auditKeepFiles: clampInt(options.auditKeepFiles, 1, 100, 12),
     ffmpegPath: options.ffmpegPath || 'ffmpeg',
+    // Documents with a meeting (slides, agenda): only their text is kept.
+    // The first four are fallbacks; the admin settings file overrides them.
+    documentsEnabled: options.documentsEnabled !== false && String(options.documentsEnabled) !== 'false',
+    documentsMaxCount: clampInt(options.documentsMaxCount, DOC_COUNT_RANGE[0], DOC_COUNT_RANGE[1], 5),
+    documentsMaxBytes: clampInt(options.documentsMaxBytes, DOC_BYTES_RANGE[0], DOC_BYTES_RANGE[1], 10 * 1024 * 1024),
+    // Characters of all documents together that go to the language model.
+    documentsMaxChars: clampInt(options.documentsMaxChars, DOC_CHARS_RANGE[0], DOC_CHARS_RANGE[1], 40000),
+    documentStoreChars: clampInt(options.documentStoreChars, 10000, 2000000, 400000),
+    documentConcurrency: clampInt(options.documentConcurrency, 1, 8, 2),
+    dailyDocuments: clampInt(options.dailyDocuments, 5, 1000, 50),
   };
+  const reader = documents.createDocumentReader({
+    extractorUrl: options.extractorUrl, jwtSecret: options.jwtSecret, timeoutMs: options.extractionTimeoutMs, fetch: options.fetch,
+  });
   const fetchImpl = options.fetch || globalThis.fetch;
   const log = options.logger || console;
 
@@ -236,8 +254,17 @@ function createTranscriptieService(options = {}) {
       chunkPauseMs: clampInt(stored.chunkPauseMs, CHUNK_PAUSE_RANGE[0], CHUNK_PAUSE_RANGE[1], config.chunkPauseMs),
       aiLabel: cleanText(stored.aiLabel, 80) || config.aiLabel,
       aiLabelDefault: config.aiLabel,
+      documentsEnabled: typeof stored.documentsEnabled === 'boolean' ? stored.documentsEnabled : config.documentsEnabled,
+      documentsMaxCount: clampInt(stored.documentsMaxCount, DOC_COUNT_RANGE[0], DOC_COUNT_RANGE[1], config.documentsMaxCount),
+      documentsMaxBytes: clampInt(stored.documentsMaxBytes, DOC_BYTES_RANGE[0], DOC_BYTES_RANGE[1], config.documentsMaxBytes),
+      documentsMaxChars: clampInt(stored.documentsMaxChars, DOC_CHARS_RANGE[0], DOC_CHARS_RANGE[1], config.documentsMaxChars),
       templates,
     };
+  }
+  // What the app needs to know to offer documents.
+  function documentSettings() {
+    const admin = adminSettings();
+    return { enabled: admin.documentsEnabled, maxCount: admin.documentsMaxCount, maxBytes: admin.documentsMaxBytes, extensions: reader.extensions(), office: reader.officeAvailable };
   }
   function saveAdminSettings(body = {}) {
     const current = adminSettings();
@@ -249,6 +276,10 @@ function createTranscriptieService(options = {}) {
       chunkPauseMs: clampInt(body.chunkPauseMs, CHUNK_PAUSE_RANGE[0], CHUNK_PAUSE_RANGE[1], current.chunkPauseMs),
       // Empty, or the same as the .env default, follows the .env value.
       aiLabel: body.aiLabel === undefined ? (current.aiLabel === config.aiLabel ? '' : current.aiLabel) : (cleanText(body.aiLabel, 80) === config.aiLabel ? '' : cleanText(body.aiLabel, 80)),
+      documentsEnabled: typeof body.documentsEnabled === 'boolean' ? body.documentsEnabled : current.documentsEnabled,
+      documentsMaxCount: clampInt(body.documentsMaxCount, DOC_COUNT_RANGE[0], DOC_COUNT_RANGE[1], current.documentsMaxCount),
+      documentsMaxBytes: clampInt(body.documentsMaxBytes, DOC_BYTES_RANGE[0], DOC_BYTES_RANGE[1], current.documentsMaxBytes),
+      documentsMaxChars: clampInt(body.documentsMaxChars, DOC_CHARS_RANGE[0], DOC_CHARS_RANGE[1], current.documentsMaxChars),
       templates: (Array.isArray(body.templates) ? body.templates : []).slice(0, 30).map(t => sanitizeTemplate(t)).filter(Boolean),
     };
     if (next.retentionDaysDefault > next.retentionDaysMax) next.retentionDaysDefault = next.retentionDaysMax;
@@ -337,6 +368,7 @@ function createTranscriptieService(options = {}) {
       context: session.context || '',
       attendees: session.attendees || '', agenda: session.agenda || '', vocabulary: session.vocabulary || '', qa: session.qa || [],
       gaps: session.gaps || [], markers: session.markers || [], resumes: session.resumes || [], access: 'owner',
+      documents: (session.documents || []).map(d => ({ id: d.id, name: d.name, chars: d.chars, truncated: Boolean(d.truncated), addedAt: d.addedAt, terms: d.terms || '', termsStatus: d.termsStatus || 'done' })),
       shares: session.shares ? { public: Boolean(session.shares.public), scope: session.shares.scope || 'all', users: session.shares.users || [] } : { public: false, scope: 'all', users: [] },
       outputs: session.outputs || {},
       chunkList: Object.entries(session.chunks || {}).map(([idx, c]) => ({ idx: Number(idx), status: c.status, startMs: c.startMs, durationMs: c.durationMs, attempts: c.attempts, error: c.error || '' })).sort((a, b) => a.idx - b.idx),
@@ -578,7 +610,7 @@ function createTranscriptieService(options = {}) {
     const outputs = shareableOutputs({ ...s, outputs: f.outputs });
     const onlyOutputs = s.shares?.scope === 'outputs';
     return {
-      ...f, outputs, qa: [], context: '', vocabulary: '',
+      ...f, outputs, qa: [], context: '', vocabulary: '', documents: [],
       segments: onlyOutputs ? [] : f.segments, markers: onlyOutputs ? [] : f.markers, chunkList: [], gaps: onlyOutputs ? [] : f.gaps,
       upload: f.upload ? { status: f.upload.status, progress: f.upload.progress } : null,
       ...(onlyOutputs ? { attendees: '', agenda: '', speakers: {}, sourceLabel: '' } : {}),
@@ -762,7 +794,7 @@ function createTranscriptieService(options = {}) {
     const backoff = [3000, 8000, 20000, 45000];
     for (let attempt = 0; ; attempt++) {
       try {
-        const glossary = [s.vocabulary, s.attendees].filter(Boolean).join(', ').slice(0, 300);
+        const glossary = [s.vocabulary, s.attendees, documentTerms(s)].filter(Boolean).join(', ').slice(0, 300);
         const data = await transcribe(buffer, { language: s.language, prompt: [glossary, previousText(s, idx)].filter(Boolean).join('. ') });
         applyResult(s, idx, data);
         chunk.status = 'done'; chunk.error = ''; chunk.doneAt = now();
@@ -965,6 +997,87 @@ function createTranscriptieService(options = {}) {
     }
   }
 
+  // ── documents with a meeting ─────────────────────────────────────
+  // Slides, an agenda or earlier minutes. The text is read once and kept
+  // in <session>/documents/<id>.txt; the file itself is not stored. The
+  // text is used in two ways: names and terms from it help the speech
+  // recogniser, and work-outs get the text as background.
+  let extracting = 0; const extractingUsers = new Set();
+  function documentFile(user, id, docId) { return path.join(sessionDir(user, id), 'documents', `${docId}.txt`); }
+  async function addDocument(user, id, buffer, { filename } = {}) {
+    const admin = adminSettings();
+    if (!admin.documentsEnabled) throw new ApiError(404, 'DOCUMENTS_DISABLED', 'Stukken toevoegen staat uit');
+    const s = load(user, id);
+    const name = cleanText(decodeURIComponentSafe(filename), 180).replace(/[\/\\]/g, '_');
+    if (!name || !reader.extensions().includes(documents.extensionOf(name))) throw new ApiError(415, 'UNSUPPORTED_DOCUMENT', `Dit bestandstype wordt niet ondersteund. Gebruik ${reader.extensions().join(', ')}.`);
+    if (!Buffer.isBuffer(buffer) || !buffer.length) throw new ApiError(400, 'EMPTY_DOCUMENT', 'Het bestand is leeg');
+    if (buffer.length > admin.documentsMaxBytes) throw new ApiError(413, 'DOCUMENT_TOO_LARGE', `Het document is groter dan ${Math.floor(admin.documentsMaxBytes / 1048576)} MB.`);
+    const atLimit = () => (s.documents || []).length >= admin.documentsMaxCount;
+    const tooMany = () => new ApiError(409, 'TOO_MANY_DOCUMENTS', `Je kunt maximaal ${admin.documentsMaxCount} stukken bij een vergadering toevoegen.`);
+    if (atLimit()) throw tooMany();
+    if ((usage(user).documents || 0) >= config.dailyDocuments) throw new ApiError(403, 'DAILY_QUOTA', 'Je hebt vandaag het maximum aantal stukken toegevoegd. Morgen kan het weer.');
+    if (extractingUsers.has(user) || extracting >= config.documentConcurrency) throw new ApiError(429, 'EXTRACTOR_BUSY', 'Er wordt al een document uitgelezen. Probeer het zo opnieuw.');
+    extractingUsers.add(user); extracting++;
+    let text;
+    try { text = await reader.read(user, buffer, name); }
+    catch (e) { if (e instanceof documents.DocumentError) throw new ApiError(e.status, e.code, e.message); throw e; }
+    finally { extractingUsers.delete(user); extracting--; }
+    if (cache.get(`${user}/${id}`) !== s) throw new ApiError(404, 'NOT_FOUND', 'Sessie niet gevonden'); // deleted meanwhile
+    if (atLimit()) throw tooMany();
+    const stored = documents.cutText(text, config.documentStoreChars);
+    const doc = { id: newId('d'), name, bytes: buffer.length, chars: stored.length, truncated: stored.length < text.length, addedAt: now(), terms: '', termsStatus: 'queued' };
+    fs.mkdirSync(path.dirname(documentFile(user, id, doc.id)), { recursive: true });
+    fs.writeFileSync(documentFile(user, id, doc.id), stored, { mode: 0o600 });
+    s.documents = [...(s.documents || []), doc];
+    persist(user, s, { immediate: true });
+    addUsage(user, 'documents', 1);
+    llmQueue.push({ user, id, doc: doc.id });
+    pumpLlm();
+    return full(s);
+  }
+  function removeDocument(user, id, docId) {
+    const s = load(user, id);
+    if (!ID_RE.test(String(docId || '')) || !(s.documents || []).some(d => d.id === docId)) throw new ApiError(404, 'NOT_FOUND', 'Stuk niet gevonden');
+    s.documents = s.documents.filter(d => d.id !== docId);
+    for (let i = llmQueue.length - 1; i >= 0; i--) if (llmQueue[i].user === user && llmQueue[i].id === id && llmQueue[i].doc === docId) llmQueue.splice(i, 1);
+    fs.rmSync(documentFile(user, id, docId), { force: true });
+    persist(user, s, { immediate: true });
+    return full(s);
+  }
+  // Names and terms the language model found in the documents.
+  function documentTerms(s) {
+    if (!(s.documents || []).length || !adminSettings().documentsEnabled) return '';
+    return s.documents.map(d => d.terms).filter(Boolean).join(', ');
+  }
+  // The documents as they go to the language model: together at most
+  // documentsMaxChars, short documents whole and long ones cut off.
+  function documentsForModel(user, s) {
+    const admin = adminSettings();
+    if (!(s.documents || []).length || !admin.documentsEnabled) return [];
+    const list = [];
+    for (const d of s.documents) {
+      let text = ''; try { text = fs.readFileSync(documentFile(user, s.id, d.id), 'utf8'); } catch { continue; }
+      if (text) list.push({ name: d.name, text, truncated: Boolean(d.truncated) });
+    }
+    const sizes = documents.shareBudget(list.map(d => d.text.length), admin.documentsMaxChars);
+    return list.map((d, i) => ({ name: d.name, text: documents.cutText(d.text, sizes[i]), partial: d.truncated || sizes[i] < d.text.length })).filter(d => d.text);
+  }
+  async function runDocumentTerms({ user, id, doc: docId }) {
+    let s; try { s = load(user, id); } catch { return; }
+    const doc = (s.documents || []).find(d => d.id === docId);
+    if (!doc) return;
+    try {
+      const text = fs.readFileSync(documentFile(user, id, docId), 'utf8').slice(0, 30000);
+      doc.terms = prompts.cleanTerms(await chatWithRetry(prompts.termsMessages(text), { maxTokens: 600 }));
+      doc.termsStatus = 'done';
+    } catch (e) {
+      log.error('[transcriptie] termen uit stuk halen mislukt', id, e.message, e.detail || '');
+      doc.termsStatus = 'failed';
+    }
+    if (cache.get(`${user}/${id}`) !== s || !(s.documents || []).includes(doc)) return; // removed meanwhile
+    persist(user, s, { immediate: true });
+  }
+
   // ── AI work-outs ──────────────────────────────────────────────────
   async function chat(messages, { maxTokens = 6000 } = {}) {
     const res = await fetchImpl(`${config.litellmUrl}/v1/chat/completions`, {
@@ -1018,7 +1131,7 @@ function createTranscriptieService(options = {}) {
       const job = pickJob(llmQueue, llmRunning);
       if (!job) break;
       llmActive++; llmRunning.add(job);
-      runOutput(job).catch(e => log.error('[transcriptie] llm-taak', e.message)).finally(() => { llmActive--; llmRunning.delete(job); pumpLlm(); });
+      (job.doc ? runDocumentTerms(job) : runOutput(job)).catch(e => log.error('[transcriptie] llm-taak', e.message)).finally(() => { llmActive--; llmRunning.delete(job); pumpLlm(); });
     }
   }
   function qaHistory(s) {
@@ -1026,7 +1139,8 @@ function createTranscriptieService(options = {}) {
   }
   function meetingInfo(s) {
     return {
-      title: s.title, context: s.context, attendees: s.attendees, agenda: s.agenda, vocabulary: s.vocabulary, markers: s.markers || [],
+      title: s.title, context: s.context, attendees: s.attendees, agenda: s.agenda, markers: s.markers || [],
+      vocabulary: [s.vocabulary, documentTerms(s)].filter(Boolean).join(', '),
       date: new Date(s.createdAt).toLocaleString('nl-NL', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Amsterdam' }),
     };
   }
@@ -1039,6 +1153,10 @@ function createTranscriptieService(options = {}) {
       const segments = s.segments.map(seg => ({ ...seg, speaker: seg.speaker ? (s.speakers?.[seg.speaker] || seg.speaker) : '' }));
       const transcript = prompts.transcriptForModel(segments);
       const parts = prompts.splitForModel(transcript, config.llmPartChars);
+      // Documents go with work-outs that are written from the whole meeting;
+      // not with a translation or the speaker version, which only rewrite.
+      const stukken = out.translate || kind === 'sprekers' ? [] : documentsForModel(user, s);
+      const info = { ...meetingInfo(s), documents: stukken };
       let text;
       if (out.translate) {
         // Translation keeps the full text: translate part by part and join.
@@ -1062,18 +1180,18 @@ function createTranscriptieService(options = {}) {
         }
         text = pieces.join('\n\n');
       } else if (parts.length === 1) {
-        text = await chatWithRetry(prompts.messagesFor(out.instruction, transcript, { ...meetingInfo(s), question: out.question, history: kind === 'vraag' ? qaHistory(s) : '' }));
+        text = await chatWithRetry(prompts.messagesFor(out.instruction, transcript, { ...info, question: out.question, history: kind === 'vraag' ? qaHistory(s) : '' }));
       } else {
         const notes = [];
         for (let i = 0; i < parts.length; i++) {
           out.progress = i / (parts.length + 1); persist(user, s);
-          notes.push(`### Deel ${i + 1}\n${await chatWithRetry(prompts.partialMessages(parts[i], i, parts.length), { maxTokens: 4000 })}`);
+          notes.push(`### Deel ${i + 1}\n${await chatWithRetry(prompts.partialMessages(parts[i], i, parts.length, info.vocabulary), { maxTokens: 4000 })}`);
         }
         out.progress = parts.length / (parts.length + 1); persist(user, s);
-        text = await chatWithRetry(prompts.messagesFor(out.instruction, `(Aantekeningen per deel van een lange vergadering)\n${notes.join('\n\n')}`, { ...meetingInfo(s), question: out.question, history: kind === 'vraag' ? qaHistory(s) : '' }));
+        text = await chatWithRetry(prompts.messagesFor(out.instruction, `(Aantekeningen per deel van een lange vergadering)\n${notes.join('\n\n')}`, { ...info, question: out.question, history: kind === 'vraag' ? qaHistory(s) : '' }));
       }
       if (!cache.has(`${user}/${id}`)) return;
-      Object.assign(out, { status: 'done', text, error: '', generatedAt: now(), model: config.llmModel, edited: false, progress: 1 });
+      Object.assign(out, { status: 'done', text, error: '', generatedAt: now(), model: config.llmModel, edited: false, progress: 1, documents: stukken.map(d => d.name) });
       if (kind === 'vraag') { s.qa = [...(s.qa || []), { q: out.question, a: text, at: now() }].slice(-30); }
     } catch (e) {
       log.error('[transcriptie] uitwerking mislukt', id, kind, e.message, e.detail || '');
@@ -1134,6 +1252,7 @@ function createTranscriptieService(options = {}) {
         }
         if (s.upload && ['receiving', 'splitting'].includes(s.upload.status)) { s.upload.status = 'failed'; s.upload.error = 'Server is herstart tijdens de upload. Upload opnieuw.'; s.status = 'attention'; touched = true; }
         for (const out of Object.values(s.outputs || {})) if (['queued', 'running'].includes(out.status)) { out.status = 'failed'; out.error = 'Server is herstart. Probeer opnieuw.'; touched = true; }
+        for (const d of s.documents || []) if (d.termsStatus === 'queued') { llmQueue.push({ user, id, doc: d.id }); }
         if (touched) persist(user, s, { immediate: true });
       }
     }
@@ -1143,6 +1262,7 @@ function createTranscriptieService(options = {}) {
   function start() {
     fs.mkdirSync(config.dataDir, { recursive: true });
     recover();
+    pumpLlm();
     buildShareIndex();
     sweep();
     sweepTimer = setInterval(sweep, 3600000);
@@ -1162,7 +1282,7 @@ function createTranscriptieService(options = {}) {
     config, start, stop, flush, onChange, queueState,
     sttState, warmup,
     list, create, get, patch, remove, setShares, getShared, listShared, canRead, audit, putChunk, finish, retryFailed, receiveUpload, requestOutput,
-    resume, adminSettings, saveAdminSettings, userSettings, saveUserSettings, fullForExport: (user, id) => load(user, id),
+    resume, addDocument, removeDocument, documentSettings, adminSettings, saveAdminSettings, userSettings, saveUserSettings, fullForExport: (user, id) => load(user, id),
     _internals: { applyResult, dedupeOverlap, isHallucination, load },
   };
 }
