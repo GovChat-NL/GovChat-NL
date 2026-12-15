@@ -266,10 +266,13 @@ function readToolOutput(kept) {
  *  agent called it. `found` is false when the agent did not call the tool,
  *  or the tool returned an error.
  *
- *  - `tool` is `{ name, shownInChatAs }` from the file of the tool.
+ *  - `tool` is `{ name, shownInChatAs, outputAsText }` from the file of the
+ *    tool.
  *  - `kind` is the kind of the turn, by which the page knows how to draw it.
  *  - `data` holds what the model passed to the tool (`input`) and what the
- *    tool returned (`output`). */
+ *    tool returned (`output`). The page draws the turn from `data`.
+ *  - `text` is what the agents read of the turn in the conversation. A tool
+ *    with `outputAsText` says in the text what it returned. */
 function buildToolOutputForChat({ assignment, agent, tool }) {
   // n8n names a tool after its node, with "_" in place of every space.
   const nameInN8n = (name) => String(name || '').replace(/\s+/g, '_');
@@ -280,6 +283,9 @@ function buildToolOutputForChat({ assignment, agent, tool }) {
   const output = lastCall ? readToolOutput(lastCall.observation) : null;
   if (!output || output.error) return { found: false };
 
+  const data = { input: lastCall.action.toolInput || {}, output };
+  const title = `Uitkomst van "${tool.name}". De gebruiker ziet deze uitkomst in de chat.`;
+
   return {
     found: true,
     case_id: assignment.case_id,
@@ -287,8 +293,8 @@ function buildToolOutputForChat({ assignment, agent, tool }) {
     step_id: assignment.step_id,
     asked_from: assignment.substep_id || null,
     kind: tool.shownInChatAs,
-    text: `Uitkomst van "${tool.name}".`,
-    data: { input: lastCall.action.toolInput || {}, output },
+    text: tool.outputAsText ? `${title}\n${tool.outputAsText(data)}` : title,
+    data,
   };
 }
 

@@ -408,6 +408,11 @@ function stepAgentWorkflowName(step) {
  *   case the agent works on.
  * - `shownInChatAs`, only for a tool whose outcome is shown in the chat: the
  *   kind of the turn in which the outcome is stored.
+ * - `outputAsText`, optional for such a tool: a function that gets what the
+ *   model passed to the tool (`input`) and what the tool returned (`output`),
+ *   and returns the outcome as text. The agents read that text back in the
+ *   conversation. The function is copied into a Code node, so it uses
+ *   nothing from outside itself.
  */
 const TOOLS = {
   document_search: require('./tools/document-search'),
@@ -461,7 +466,10 @@ function shownToolNodes(tool, agentName, column) {
     lookUp: codeNode(`Uitkomst voor de chat (${tool.name})`, at(column, 0), {
       constants: { TOOL: { name: tool.name, shownInChatAs: tool.shownInChatAs } },
       functions: ['readToolOutput', 'buildToolOutputForChat'],
-      run: `return [{ json: buildToolOutputForChat({ assignment: ${outputOf('Opdracht opbouwen')}, agent: ${outputOf(agentName)}, tool: TOOL }) }];`,
+      run: [
+        `const tool = { ...TOOL, outputAsText: ${tool.outputAsText ? `(${tool.outputAsText.toString()})` : 'null'} };`,
+        `return [{ json: buildToolOutputForChat({ assignment: ${outputOf('Opdracht opbouwen')}, agent: ${outputOf(agentName)}, tool }) }];`,
+      ].join('\n'),
     }),
 
     found: ifNode(`Uitkomst gevonden? (${tool.name})`, at(column + 1, 0), '$json.found === true'),

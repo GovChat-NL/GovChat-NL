@@ -188,9 +188,14 @@ test('what a tool returned becomes a turn for the chat, from the last call of th
     step_id: 'stap1',
     asked_from: question.substep_id || null,
     kind: 'instrumenten',
-    text: 'Uitkomst van "Passende instrumenten berekenen".',
+    text: 'Uitkomst van "Passende instrumenten berekenen". De gebruiker ziet deze uitkomst in de chat.',
     data: { input: { rol: 'stimuleren' }, output: { instrument_count: 55, instruments: ['Subsidies', 'Voucher'] } },
   });
+
+  // A tool that can say what it returned as text, says so in the text of the turn.
+  const withText = { ...tool, outputAsText: ({ input: passed, output }) => `${passed.rol}: ${output.instruments.join(', ')}` };
+  const described = buildToolOutputForChat({ assignment: question, agent: { intermediateSteps: [call('stimuleren', ['Subsidies', 'Voucher'])] }, tool: withText });
+  assert.equal(described.text, 'Uitkomst van "Passende instrumenten berekenen". De gebruiker ziet deze uitkomst in de chat.\nstimuleren: Subsidies, Voucher');
 
   // No call of the tool, or a call that returned an error, gives no turn.
   assert.deepEqual(buildToolOutputForChat({ assignment: question, agent: { intermediateSteps: [search] }, tool }), { found: false });

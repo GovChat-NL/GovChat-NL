@@ -22,6 +22,41 @@ function listFromModel(name, description) {
   return `$fromAI('${name}', '${description}', 'string').split(',').map((value) => value.trim()).filter(Boolean)`;
 }
 
+/** What the tool returned, as the text the agents read back in the
+ *  conversation. The text says what the card in the chat shows:
+ *  - the answers the scores were calculated with
+ *  - how heavily each answer counts in a score, in percent
+ *  - each instrument with its score and its points per answer
+ *
+ *  This function is copied into a Code node, so it uses nothing from the
+ *  rest of this file. */
+function scoresAsText({ input, output }) {
+  // - `points` is the name of the answer in the points of an instrument.
+  // - `input` is the name under which the model passed the answer.
+  const answers = [
+    { label: 'sturing', points: 'steering', input: 'sturing' },
+    { label: 'rol', points: 'role', input: 'rol' },
+    { label: 'reden voor overheidsinterventie', points: 'intervention_reasons', input: 'redenen' },
+    { label: 'wettelijke basis', points: 'legal_basis', input: 'wettelijke_basis' },
+    { label: 'belanghebbenden', points: 'stakeholders', input: 'belanghebbenden' },
+  ];
+  const perAnswer = (valueOf) => answers.map((answer) => `${answer.label} ${valueOf(answer)}`).join(', ');
+
+  const given = (answer) => String(input[answer.input] || '').replaceAll('_', ' ').trim() || 'niet ingevuld';
+  const lines = [`Gerekend met: ${answers.map((answer) => `${answer.label} ${given(answer)}`).join('; ')}.`];
+
+  if (output.weights) {
+    lines.push(`Zo zwaar telt elk antwoord mee in de score: ${perAnswer((answer) => `${output.weights[answer.points]}%`)}.`);
+  }
+
+  lines.push('De instrumenten met hun score, en tussen haakjes de punten per antwoord:');
+  output.instruments.forEach((instrument, index) => {
+    lines.push(`${index + 1}. ${instrument.instrument} ${instrument.score} (${perAnswer((answer) => instrument.points[answer.points])})`);
+  });
+
+  return lines.join('\n');
+}
+
 module.exports = {
   name: 'Passende instrumenten berekenen',
 
@@ -43,6 +78,8 @@ module.exports = {
   // What the tool returned is shown in the chat, as a turn of its own of
   // this kind. The page draws the instruments from it.
   shownInChatAs: 'instrumenten',
+
+  outputAsText: scoresAsText,
 
   body: () => ({
     intervention_reasons: listFromModel('redenen', 'Waarom de overheid moet ingrijpen. Een of meer van: marktfalen, publiek_goed_dienst, sociale_rechtvaardigheid, externe_effecten, bescherming_burgers. Meer dan een: met een komma ertussen. Leeg als je het niet weet.'),
