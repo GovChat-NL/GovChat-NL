@@ -52,7 +52,7 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
               "td",
               {},
               h("strong", {}, versionLabel(tpl, v.id)),
-              // The badges fill spot 1 and 2 on one line; a third would go under spot 1.
+              // Only "Live" and "Geselecteerd" fit on one line; "Document Verwijderd" goes under the first badge.
               h(
                 "span",
                 { class: "version-badges" },

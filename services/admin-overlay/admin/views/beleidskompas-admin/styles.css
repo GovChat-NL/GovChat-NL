@@ -111,7 +111,7 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .badge-live { background: #eaf6ee; color: var(--green); }
 .badge-waiting { background: var(--accent-soft); color: var(--accent); }
 .badge-failed { background: #fdf1f0; color: var(--red); }
-.version-badges { display: inline-grid; grid-template-columns: repeat(2, max-content); gap: 3px 4px; margin-left: 6px; vertical-align: top; }
+.version-badges { display: inline-flex; flex-wrap: wrap; width: max-content; max-width: 150px; gap: 3px 4px; margin-left: 6px; vertical-align: top; }
 .table-versions td > strong { display: inline-block; min-width: 2.2em; }
 .finder-item .badge { flex: none; }
 .table { width: 100%; border-collapse: collapse; }
