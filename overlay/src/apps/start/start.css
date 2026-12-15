@@ -301,6 +301,59 @@
   line-height: 1.4;
 }
 
+/* Saved prompts from the prompt library; a click puts one in the question field. */
+#gc-landing-saved-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gc-landing-saved-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--gc-line);
+  border-radius: 12px;
+  background: var(--gc-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.gc-landing-saved-item:hover {
+  border-color: rgb(var(--gc-primary));
+  background: rgba(var(--gc-primary), 0.06);
+}
+
+.gc-landing-saved-item:focus-visible {
+  outline: 2px solid rgb(var(--gc-primary));
+  outline-offset: 2px;
+}
+
+.gc-landing-saved-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.gc-landing-saved-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--gc-muted);
+}
+
 /* "Verder waar je was": the user's own most recent work across the apps. */
 #gc-landing-recent-list {
   margin: 0;

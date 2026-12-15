@@ -72,7 +72,8 @@ function normalizeLanding(config) {
   const tiles = [...new Set((Array.isArray(landing.apps) ? landing.apps : []).filter((id) => allowed.has(id)))];
   return { ...config, landing: {
     enabled: landing.enabled !== false, title: line(landing.title, TITLE_MAX), subtitle: line(landing.subtitle, SUBTITLE_MAX),
-    prompt: landing.prompt !== false, suggestions: suggestionList(landing.suggestions), recent: landing.recent !== false, apps: tiles,
+    prompt: landing.prompt !== false, suggestions: suggestionList(landing.suggestions), savedPrompts: landing.savedPrompts === true,
+    recent: landing.recent !== false, apps: tiles,
   } };
 }
 
@@ -87,16 +88,18 @@ function applyLandingEnv(config, env = {}) {
   const enabled = envFlag(env.GOVCHAT_START_ENABLED);
   const prompt = envFlag(env.GOVCHAT_START_PROMPT_ENABLED);
   const recent = envFlag(env.GOVCHAT_START_RECENT_ENABLED);
+  const savedPrompts = envFlag(env.GOVCHAT_START_SAVED_PROMPTS_ENABLED);
   const title = line(env.GOVCHAT_START_TITLE, TITLE_MAX);
   const subtitle = line(env.GOVCHAT_START_SUBTITLE, SUBTITLE_MAX);
   // Several examples in one variable, separated by "|".
   const suggestions = suggestionList(String(env.GOVCHAT_START_SUGGESTIONS ?? "").split("|"));
-  if ([enabled, prompt, recent].every((flag) => flag === undefined) && !title && !subtitle && suggestions.length === 0) return config;
+  if ([enabled, prompt, recent, savedPrompts].every((flag) => flag === undefined) && !title && !subtitle && suggestions.length === 0) return config;
   const current = config.landing && typeof config.landing === "object" ? config.landing : null;
   const landing = current ? { ...current } : { enabled: true, title: "", subtitle: "", apps: landingCandidates(config) };
   if (enabled !== undefined) landing.enabled = enabled;
   if (prompt !== undefined) landing.prompt = prompt;
   if (recent !== undefined) landing.recent = recent;
+  if (savedPrompts !== undefined) landing.savedPrompts = savedPrompts;
   if (title) landing.title = title;
   if (subtitle) landing.subtitle = subtitle;
   if (suggestions.length) landing.suggestions = suggestions;

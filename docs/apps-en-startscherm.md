@@ -19,9 +19,12 @@ Het startscherm is de plek waar een gebruiker direct kan beginnen. Van boven naa
 - **Een vraagveld.** Wat de gebruiker typt, opent als eerste bericht in een nieuwe chat. Enter verstuurt, Shift+Enter begint een nieuwe regel. Met de toets `/` springt de cursor naar het vraagveld. Een bestand toevoegen kan hier niet; dat doet de gebruiker in de chat zelf.
 - **Voorbeeldvragen.** Een klik zet het voorbeeld in het vraagveld, zodat de gebruiker het zelf afmaakt en verstuurt.
 - **De apps**, als tegels met naam en beschrijving.
+- **Je opgeslagen opdrachten** (standaard uit). Hooguit zes prompts uit de promptbibliotheek van de gebruiker: eerst de eigen prompts, dan de prompts die met iedereen zijn gedeeld, de meest gebruikte voorop. Een klik zet de prompt in het vraagveld. Staat er een variabele in, zoals `{{onderwerp}}`, dan is die geselecteerd zodat de gebruiker er direct overheen typt. Het blok verschijnt alleen als de gebruiker prompts heeft.
 - **Verder waar je was.** De vijf nieuwste eigen items van de gebruiker uit de chat, de Versimpelaar, de Vertaler en de Transcriptie. Een klik opent het item. Het blok verschijnt alleen als de gebruiker al iets heeft gemaakt, en alleen voor apps die in de lijst staan.
 
 De vraag gaat via het adres naar de chat (`/c/new?prompt=…&submit=true`). Dat heeft twee gevolgen. Een tekst die niet in een adres past (ongeveer 6000 tekens na codering) wordt niet verstuurd; de gebruiker krijgt de melding dat hij de tekst in de chat moet plakken. En de vraag kan in de toegangslog van de proxy terechtkomen, net als elk ander adres. Houd daar rekening mee in je logbeleid, of zet het vraagveld uit. Staat in `librechat.yaml` `interface.autoSubmitFromUrl` op `false`, dan wordt de vraag wel ingevuld maar niet automatisch verstuurd.
+
+Gebruikers maken en delen prompts in de chat, in het zijpaneel onder Prompts. Wil je als beheerder een vaste set aanreiken, maak die prompts dan daar en deel ze met iedereen. Het startscherm leest alleen; het wijzigt niets in de promptbibliotheek.
 
 Het blok "Verder waar je was" vraagt de gegevens op met de sessie van de gebruiker zelf, bij dezelfde diensten die ook de geschiedenis in de apps tonen. Er wordt niets extra opgeslagen en niemand anders ziet de lijst.
 
@@ -32,6 +35,7 @@ Op dezelfde pagina staat het blok **Startscherm**. Daar bepaal je:
 - of gebruikers na het inloggen het startscherm zien of direct naar de chat gaan;
 - de titel en de ondertitel (hooguit 80 en 160 tekens);
 - of het vraagveld wordt getoond, en welke voorbeeldvragen eronder staan (één per regel, hooguit zes van elk hooguit 80 tekens);
+- of het blok "Je opgeslagen opdrachten" wordt getoond (alleen met het vraagveld aan);
 - of het blok "Verder waar je was" wordt getoond;
 - welke apps een tegel krijgen en in welke volgorde. Vink een app aan en verplaats hem met de pijltjes.
 
@@ -46,9 +50,10 @@ Wil je de standaard voor een installatie vastleggen zonder het beheerpaneel, geb
 | `GOVCHAT_START_SUBTITLE` | Ondertitel | leeg (`Stel je vraag of kies een app.`) |
 | `GOVCHAT_START_PROMPT_ENABLED` | `true` of `false`: vraagveld tonen | leeg (aan) |
 | `GOVCHAT_START_SUGGESTIONS` | Voorbeeldvragen, gescheiden door een verticale streep, bijvoorbeeld `Schrijf een e-mail over\|Vat deze tekst samen:` | leeg (de vier voorbeelden uit de standaardlijst) |
+| `GOVCHAT_START_SAVED_PROMPTS_ENABLED` | `true` of `false`: blok "Je opgeslagen opdrachten" tonen | leeg (uit) |
 | `GOVCHAT_START_RECENT_ENABLED` | `true` of `false`: blok "Verder waar je was" tonen | leeg (aan) |
 
-Een andere waarde dan `true` of `false` bij de drie schakelaars wordt genegeerd. Na een wijziging in `.env` moet `govchat-overlay-admin` opnieuw worden aangemaakt (`docker compose up -d govchat-overlay-admin`); alleen herstarten leest `.env` niet opnieuw.
+Een andere waarde dan `true` of `false` bij de schakelaars wordt genegeerd. Na een wijziging in `.env` moet `govchat-overlay-admin` opnieuw worden aangemaakt (`docker compose up -d govchat-overlay-admin`); alleen herstarten leest `.env` niet opnieuw.
 
 Had je het startscherm al opgeslagen voordat het vraagveld bestond, dan staan het vraagveld en "Verder waar je was" na de update aan, zonder voorbeeldvragen. Pas dat aan in het beheerpaneel als je het anders wilt.
 

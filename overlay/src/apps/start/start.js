@@ -16,6 +16,7 @@ const CHAT_URL = "/c/new";
 const MAX_PROMPT_URL_LENGTH = 6000;
 const MAX_SUGGESTIONS = 6;
 const RECENT_LIMIT = 5;
+const SAVED_PROMPTS_LIMIT = 6;
 // Beleidskompas cases are LibreChat conversations too, but belong to its own page.
 const BELEIDSKOMPAS_ENDPOINT = "govchat-beleidskompas";
 // After a login LibreChat can only redirect to its own routes, so the way
@@ -65,6 +66,12 @@ async function start() {
   const chatApp = all.find((a) => a && a.target === "navigate" && isChatUrl(a.url));
   render(cfg, tiles, chatUrl, helpData.enabled ? helpData : null, chatApp ? chatApp.id : "");
   scheduleManualAuto();
+  // Saved prompts fill the question field, so they need it.
+  if (cfg.savedPrompts === true && cfg.prompt !== false) {
+    loadSavedPrompts().then(renderSavedPrompts, () => {
+      // An extra, like recent work.
+    });
+  }
   if (cfg.recent !== false) {
     loadRecent(all).then(renderRecent, () => {
       // Recent work is an extra; without it the rest of the page still works.
@@ -84,6 +91,61 @@ function promptUrl(text) {
 function suggestionsOf(cfg) {
   const list = Array.isArray(cfg.suggestions) ? cfg.suggestions : [];
   return list.filter((text) => typeof text === "string" && text.trim()).map((text) => text.trim()).slice(0, MAX_SUGGESTIONS);
+}
+
+// The user's saved prompts from LibreChat's prompt library. Prompts that are
+// shared with everyone come after the others (the user's own and the ones
+// shared with them personally); the library's order, most used first, is
+// kept within each group. A prompt without text is left out.
+async function loadSavedPrompts() {
+  const token = await getLibreChatAuthToken(false);
+  const resp = await fetch("/api/prompts/groups?pageSize=30", { cache: "no-store", credentials: "include", headers: { Authorization: `Bearer ${token}` } });
+  if (!resp.ok) return [];
+  const data = await resp.json();
+  const groups = (Array.isArray(data?.promptGroups) ? data.promptGroups : [])
+    .map((group) => ({
+      name: String(group?.name || "").trim(),
+      oneliner: String(group?.oneliner || "").trim(),
+      text: String(group?.productionPrompt?.prompt || "").trim(),
+      shared: group?.isPublic === true,
+    }))
+    .filter((group) => group.name && group.text && promptUrl(group.text) !== null);
+  return [...groups.filter((group) => !group.shared), ...groups.filter((group) => group.shared)].slice(0, SAVED_PROMPTS_LIMIT);
+}
+
+function savedPromptsHTML(items) {
+  return items.map((item) => `
+      <li><button type="button" class="gc-landing-saved-item" data-saved-prompt="${escapeAttr(item.text)}">
+        <span class="gc-landing-saved-name">${escapeHTML(item.name)}</span>
+        <span class="gc-landing-saved-desc">${escapeHTML(item.oneliner || item.text.replace(/\s+/g, " ").slice(0, 90))}</span>
+      </button></li>`).join("");
+}
+
+// The first variable of a saved prompt ({{onderwerp}}), so that typing
+// replaces it. Returns null when the prompt has none.
+function firstVariable(text) {
+  const match = /\{\{[^{}\n]+\}\}/.exec(String(text || ""));
+  return match ? { start: match.index, end: match.index + match[0].length } : null;
+}
+
+function renderSavedPrompts(items) {
+  const section = document.getElementById("gc-landing-saved");
+  const list = document.getElementById("gc-landing-saved-list");
+  const prompt = document.getElementById("gc-landing-prompt");
+  if (!section || !list || !prompt || !Array.isArray(items) || items.length === 0) return;
+  list.innerHTML = savedPromptsHTML(items);
+  list.querySelectorAll("[data-saved-prompt]").forEach((button) => {
+    button.addEventListener("click", () => {
+      prompt.value = button.getAttribute("data-saved-prompt");
+      // The field listens to "input" to grow with its text.
+      prompt.dispatchEvent(new Event("input", { bubbles: true }));
+      prompt.focus();
+      const variable = firstVariable(prompt.value);
+      if (variable) prompt.setSelectionRange(variable.start, variable.end);
+      else prompt.setSelectionRange(prompt.value.length, prompt.value.length);
+    });
+  });
+  section.hidden = false;
 }
 
 // "vandaag", "gisteren", the weekday within a week, otherwise the date.
@@ -226,6 +288,11 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId) {
         </ul>` : ""}
         ${ask ? `<h2 class="gc-landing-heading">Of kies een app</h2>` : ""}
         <div class="gc-landing-grid${ask ? " gc-landing-grid-compact" : ""}">${cards}</div>
+        ${ask && cfg.savedPrompts === true ? `
+        <section id="gc-landing-saved" aria-labelledby="gc-landing-saved-heading" hidden>
+          <h2 class="gc-landing-heading" id="gc-landing-saved-heading">Je opgeslagen opdrachten</h2>
+          <ul id="gc-landing-saved-list"></ul>
+        </section>` : ""}
         <section id="gc-landing-recent" aria-labelledby="gc-landing-recent-heading" hidden>
           <h2 class="gc-landing-heading" id="gc-landing-recent-heading">Verder waar je was</h2>
           <ul id="gc-landing-recent-list"></ul>

@@ -175,3 +175,47 @@ test('dates of recent work read as vandaag, gisteren, a weekday or a date', asyn
   assert.equal(dayLabel(new Date(2025, 11, 1, 12, 0), now), '1 december 2025');
   assert.equal(dayLabel('geen datum', now), '');
 });
+
+test('saved prompts are off by default, come from the prompt library and put the user\'s own first', async () => {
+  const url = '/api/prompts/groups?pageSize=30';
+  const responses = { [url]: { promptGroups: [
+    { _id: 'g1', name: 'Gedeeld: raadsvoorstel', oneliner: 'Opzet voor een raadsvoorstel', productionPrompt: { prompt: 'Schrijf een raadsvoorstel over {{onderwerp}} voor {{gemeente}}.' }, isPublic: true },
+    { _id: 'g2', name: '<i>Eigen</i> samenvatting', productionPrompt: { prompt: 'Vat   samen\nin vijf punten: "tekst"' } },
+    { _id: 'g3', name: 'Zonder tekst', productionPrompt: null },
+    { _id: 'g4', name: 'Te lang', productionPrompt: { prompt: 'é'.repeat(3000) } },
+    { _id: 'g5', name: '', productionPrompt: { prompt: 'Naamloos' } },
+    ...Array.from({ length: 8 }, (_, i) => ({ _id: `e${i}`, name: `Eigen ${i}`, productionPrompt: { prompt: `Opdracht ${i}` } })),
+  ] } };
+  const apps = { landing: { enabled: true, apps: ['chat'] }, apps: [chat] };
+
+  const off = await page({ apps, responses });
+  assert.doesNotMatch(off.html, /gc-landing-saved/);
+  assert.deepEqual(off.fetched.filter(call => call.url === url), []);
+
+  const on = await page({ apps: { ...apps, landing: { ...apps.landing, savedPrompts: true } }, responses });
+  assert.match(on.html, /<section id="gc-landing-saved"[^>]*hidden>/, 'hidden until there is something to show');
+  assert.equal(on.fetched.filter(call => call.url === url)[0].authorization, 'Bearer synthetic-token');
+  const { loadSavedPrompts, savedPromptsHTML, firstVariable } = on.context;
+  const items = await loadSavedPrompts();
+  assert.deepEqual(Array.from(items, item => item.name), ['<i>Eigen</i> samenvatting', 'Eigen 0', 'Eigen 1', 'Eigen 2', 'Eigen 3', 'Eigen 4']);
+  const html = savedPromptsHTML(items);
+  assert.match(html, /&lt;i&gt;Eigen&lt;\/i&gt; samenvatting/);
+  assert.match(html, /data-saved-prompt="Vat   samen\nin vijf punten: &quot;tekst&quot;"/, 'the field gets the prompt as saved');
+  assert.match(html, /gc-landing-saved-desc">Vat samen in vijf punten: "tekst"</, 'without a one-liner the card shows the start of the prompt');
+  assert.doesNotMatch(html, /<i>/);
+
+  const few = await page({ apps: { ...apps, landing: { ...apps.landing, savedPrompts: true } }, responses: { [url]: { promptGroups: responses[url].promptGroups.slice(0, 2) } } });
+  assert.deepEqual(Array.from(await few.context.loadSavedPrompts(), item => item.name), ['<i>Eigen</i> samenvatting', 'Gedeeld: raadsvoorstel']);
+  const variable = firstVariable('Schrijf over {{onderwerp}} voor {{gemeente}}.');
+  assert.equal('Schrijf over {{onderwerp}} voor {{gemeente}}.'.slice(variable.start, variable.end), '{{onderwerp}}');
+  assert.equal(firstVariable('Geen variabele { hier }'), null);
+
+  // Without the question field there is nothing to fill, so the library is not asked.
+  const noField = await page({ apps: { ...apps, landing: { ...apps.landing, savedPrompts: true, prompt: false } }, responses });
+  assert.doesNotMatch(noField.html, /gc-landing-saved/);
+  assert.deepEqual(noField.fetched.filter(call => call.url === url), []);
+  for (const failure of ['denied', 'offline']) {
+    const failing = await page({ apps: { ...apps, landing: { ...apps.landing, savedPrompts: true } }, responses: { [url]: failure } });
+    assert.match(failing.html, /id="gc-landing-ask"/, 'the page renders without the library');
+  }
+});

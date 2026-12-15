@@ -108,9 +108,10 @@ test('a saved start page keeps only real tiles, single-line texts and a real boo
   assert.equal(landing.enabled, true);
   assert.equal(landing.title, 'Welkom <b>bij</b> ons');
   assert.equal(landing.subtitle.length, 160);
-  assert.deepEqual(Object.keys(landing).sort(), ['apps', 'enabled', 'prompt', 'recent', 'subtitle', 'suggestions', 'title']);
+  assert.deepEqual(Object.keys(landing).sort(), ['apps', 'enabled', 'prompt', 'recent', 'savedPrompts', 'subtitle', 'suggestions', 'title']);
   // A start page saved before the question field existed gets it switched on, without examples.
   assert.deepEqual([landing.prompt, landing.recent, landing.suggestions], [true, true, []]);
+  assert.equal(landing.savedPrompts, false, 'saved prompts stay off until an administrator switches them on');
   assert.equal(normalizeLanding({ apps: [app('chat')], landing: { enabled: false, apps: ['chat'] } }).landing.enabled, false);
   // No "landing" stays no "landing"; other fields are untouched.
   const plain = { title: 'Apps', apps: [app('chat')] };
@@ -163,13 +164,24 @@ test('GOVCHAT_START_PROMPT_ENABLED, _SUGGESTIONS and _RECENT_ENABLED set the def
   assert.equal(t.stored().landing.recent, true, 'what the administrator saved wins over the environment');
 });
 
+test('saved prompts are off by default and switched on by the editor or GOVCHAT_START_SAVED_PROMPTS_ENABLED', () => {
+  const base = { apps: [app('chat')], landing: { apps: ['chat'] } };
+  assert.equal(normalizeLanding(base).landing.savedPrompts, false);
+  assert.equal(normalizeLanding({ ...base, landing: { apps: ['chat'], savedPrompts: 'true' } }).landing.savedPrompts, false, 'only a real true switches it on');
+  assert.equal(normalizeLanding({ ...base, landing: { apps: ['chat'], savedPrompts: true } }).landing.savedPrompts, true);
+  assert.equal(applyLandingEnv(base, { GOVCHAT_START_SAVED_PROMPTS_ENABLED: 'aan' }), base);
+  assert.equal(applyLandingEnv(base, { GOVCHAT_START_SAVED_PROMPTS_ENABLED: 'true' }).landing.savedPrompts, true);
+  const shipped = JSON.parse(fs.readFileSync(path.join(root, 'overlay/defaults/apps.json'), 'utf8'));
+  assert.equal(shipped.landing.savedPrompts, false);
+});
+
 test('the admin server validates the start page on save and passes the environment on', () => {
   const server = fs.readFileSync(path.join(root, 'services/admin-overlay/admin/server.js'), 'utf8');
   assert.match(server, /const stored = normalizeLanding\(req\.body\);\s*writeJSON\("apps\.json", stored\);/);
   assert.equal(server.match(/syncAppsDefaults\(\{ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, env: process\.env \}\)/g).length, 2);
   const compose = fs.readFileSync(path.join(root, 'docker-compose.yml'), 'utf8');
   const example = fs.readFileSync(path.join(root, '.env.example'), 'utf8');
-  for (const name of ['GOVCHAT_START_ENABLED', 'GOVCHAT_START_TITLE', 'GOVCHAT_START_SUBTITLE', 'GOVCHAT_START_PROMPT_ENABLED', 'GOVCHAT_START_SUGGESTIONS', 'GOVCHAT_START_RECENT_ENABLED']) {
+  for (const name of ['GOVCHAT_START_ENABLED', 'GOVCHAT_START_TITLE', 'GOVCHAT_START_SUBTITLE', 'GOVCHAT_START_PROMPT_ENABLED', 'GOVCHAT_START_SUGGESTIONS', 'GOVCHAT_START_RECENT_ENABLED', 'GOVCHAT_START_SAVED_PROMPTS_ENABLED']) {
     assert.match(compose, new RegExp(`- ${name}=\\$\\{${name}:-\\}`));
     assert.match(example, new RegExp(`^${name}=''$`, 'm'));
   }
