@@ -103,7 +103,8 @@ test('chat integration renders from data only: no HTML injection, code execution
   for (const file of ['charts.js', 'chart-render.js', 'chart-spec.js']) {
     const source = read(file).replace(/^\s*\/\/.*$/gm, '');
     assert.doesNotMatch(source, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\s*\(|new Function|setAttribute\(\s*["']on|srcdoc|javascript:/, file);
-    assert.doesNotMatch(source, /https?:\/\/(?!www\.w3\.org\/2000\/svg)/, `${file}: geen externe adressen`);
+    // De SVG-naamruimte is de enige toegestane URL-achtige tekst; daarbuiten mag geen adres voorkomen.
+    assert.ok(!source.split('"http://www.w3.org/2000/svg"').join('').includes('://'), `${file}: geen externe adressen`);
   }
   const charts = read('charts.js');
   assert.equal(charts.match(/fetch\(/g).length, 1);
