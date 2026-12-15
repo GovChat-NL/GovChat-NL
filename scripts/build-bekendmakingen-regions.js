@@ -33,7 +33,7 @@ async function main() {
 
   const query = `c.product-area==officielepublicaties AND w.organisatietype==gemeente AND w.jaargang=="${year}"`;
   const xml = await get(`https://repository.overheid.nl/sru?query=${encodeURIComponent(query)}&maximumRecords=1&facetLimit=${encodeURIComponent("600:dt.creator")}`);
-  const decode = (text) => text.replace(/&amp;/g, "&").replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  const decode = (text) => text.replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"); // &amp; als laatste, anders wordt &amp;lt; dubbel gedecodeerd
   const creators = [...xml.matchAll(/<facet:actualTerm>([^<]*)<\/facet:actualTerm>/g)].map((match) => decode(match[1]));
   const byName = new Map(creators.map((creator) => [normalise(creator), creator]));
   // KOOP laat de provincieaanduiding soms weg ("Stein") of schrijft haar anders ("Bergen (L)").
