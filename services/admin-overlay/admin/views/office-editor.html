@@ -47,6 +47,12 @@
   .empty { text-align:center; padding:1.5rem .5rem; color:#64748b; font-size:.84rem; border:1.5px dashed #cbd5e1; border-radius:10px; margin-top:.9rem; }
   .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; max-width: min(420px, calc(100vw - 3rem)); padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display:none; }
   .toast.ok { background:#16a34a; display:block; } .toast.err { background:#dc2626; display:block; }
+  .tabs { display:flex; gap:.4rem; flex-wrap:wrap; margin-bottom:1rem; }
+  .tab { display:inline-flex; align-items:center; gap:.5rem; padding:.5rem .9rem; border:1.5px solid #e2e8f0; border-radius:10px; background:#fff; color:#475569; font-size:.84rem; font-weight:600; font-family:inherit; cursor:pointer; }
+  .tab[aria-selected="true"] { border-color:#1a365d; color:#1a365d; box-shadow: inset 0 -3px 0 #1a365d; }
+  .tab .dot { width:1.25rem; height:1.25rem; border-radius:4px; color:#fff; font-size:.7rem; font-weight:800; display:grid; place-items:center; }
+  .dot.word, .doc-icon.word { background:#185abd; } .dot.powerpoint, .doc-icon.powerpoint { background:#c43e1c; }
+  [data-for][hidden] { display:none; }
   .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
 </style>
 </head>
@@ -62,43 +68,51 @@
   </div>
 </nav>
 <main class="container">
+  <div class="tabs" role="tablist" aria-label="Bestandstype">
+    <button class="tab" type="button" role="tab" id="tab-word" data-type="word" aria-controls="panel"><span class="dot word" aria-hidden="true">W</span>Word</button>
+    <button class="tab" type="button" role="tab" id="tab-powerpoint" data-type="powerpoint" aria-controls="panel"><span class="dot powerpoint" aria-hidden="true">P</span>PowerPoint</button>
+  </div>
+  <div id="panel" role="tabpanel">
   <section class="card" aria-labelledby="settings-title">
-    <h2 id="settings-title">Word-documenten laten maken</h2>
-    <p class="muted">De assistent kan op verzoek van een gebruiker een Word-document maken en als download in de chat zetten. De assistent levert alleen tekst aan; de server bouwt het bestand. Er komen dus geen macro's, scripts of externe koppelingen in. Alleen de gebruiker die erom vroeg kan het bestand openen. Wat je hier opslaat, gaat voor de waarden uit de serverinstellingen.</p>
+    <h2 id="settings-title"></h2>
+    <p class="muted" data-for="word">De assistent kan op verzoek van een gebruiker een Word-document maken en als download in de chat zetten. De assistent levert alleen tekst aan; de server bouwt het bestand. Er komen dus geen macro's, scripts of externe koppelingen in. Alleen de gebruiker die erom vroeg kan het bestand openen. Wat je hier opslaat, gaat voor de waarden uit de serverinstellingen.</p>
+    <p class="muted" data-for="powerpoint">De assistent kan op verzoek van een gebruiker een PowerPoint-presentatie maken en als download in de chat zetten. De assistent levert alleen tekst aan; de server bouwt de dia's. Er komen dus geen macro's, scripts of externe koppelingen in. Elke kop wordt een dia; lange lijsten en tabellen worden over meerdere dia's verdeeld. Alleen de gebruiker die erom vroeg kan het bestand openen. Wat je hier opslaat, gaat voor de waarden uit de serverinstellingen.</p>
 
-    <label class="check"><input id="word-enabled" type="checkbox"> De assistent mag Word-documenten maken <span class="badge" id="src-enabled"></span></label>
+    <label class="check"><input id="enabled" type="checkbox"> <span id="enabled-label"></span> <span class="badge" id="src-enabled"></span></label>
 
     <h3 style="margin-top:1.25rem">Gebruik van sjablonen <span class="badge" id="src-mode"></span></h3>
     <div role="radiogroup" aria-label="Gebruik van sjablonen">
       <label class="choice"><input type="radio" name="mode" value="optional">
-        <span><strong>Optioneel</strong><span class="muted">De assistent gebruikt een passend sjabloon als dat er is, of het standaardsjabloon. Vraagt de gebruiker om een document zonder sjabloon, dan krijgt het een neutrale opmaak.</span></span></label>
+        <span><strong>Optioneel</strong><span class="muted">De assistent gebruikt een passend sjabloon als dat er is, of het standaardsjabloon. Vraagt de gebruiker om een bestand zonder sjabloon, dan krijgt het een neutrale opmaak.</span></span></label>
       <label class="choice"><input type="radio" name="mode" value="required">
-        <span><strong>Verplicht</strong><span class="muted">Elk document wordt in een sjabloon gemaakt. Zonder actief sjabloon maakt de assistent geen document en meldt dat aan de gebruiker.</span></span></label>
+        <span><strong>Verplicht</strong><span class="muted">Elk bestand wordt in een sjabloon gemaakt. Zonder actief sjabloon maakt de assistent geen bestand en meldt dat aan de gebruiker.</span></span></label>
     </div>
-    <p class="notice" id="mode-warning" hidden>Sjablonen zijn verplicht, maar er is geen actief sjabloon. De assistent kan nu geen Word-documenten maken. Voeg hieronder een sjabloon toe.</p>
+    <p class="notice" id="mode-warning" hidden></p>
 
     <div class="row">
       <div><label class="field" for="ttl">Bestanden bewaren (uren) <span class="badge" id="src-ttl"></span></label><input id="ttl" type="number" min="1" max="720" step="1">
-        <p class="muted" style="margin-top:.3rem">Daarna wordt het bestand verwijderd en werkt de link in de chat niet meer.</p></div>
+        <p class="muted" style="margin-top:.3rem">Daarna wordt het bestand verwijderd en werkt de link in de chat niet meer. Deze termijn geldt voor alle bestandstypen.</p></div>
     </div>
     <div class="actions">
       <button class="btn btn-primary" id="save" type="button">Opslaan</button>
       <button class="btn btn-secondary" id="reset" type="button">Terug naar serverinstellingen</button>
-      <a class="btn btn-secondary" href="api/office/preview/word">Voorbeeld zonder sjabloon</a>
+      <a class="btn btn-secondary" id="plain-preview" href="api/office/preview/word">Voorbeeld zonder sjabloon</a>
     </div>
   </section>
 
   <section class="card" aria-labelledby="templates-title">
-    <h2 id="templates-title">Word-sjablonen</h2>
-    <p class="muted">Upload een Word-document of -sjabloon (.docx of .dotx, zonder macro's) in de huisstijl van je organisatie. Koptekst, voettekst, logo en stijlen blijven behouden; koppen in het document gebruiken de kopstijlen van het sjabloon. Zet op de plek waar tekst moet komen een van deze aanduidingen: <code>{{titel}}</code>, <code>{{ondertitel}}</code>, <code>{{datum}}</code>, <code>{{inhoud}}</code> en <code>{{ai_vermelding}}</code>. Zonder <code>{{inhoud}}</code> komt de tekst onderaan het document. Andere aanduidingen, bijvoorbeeld <code>{{afdeling}}</code> of <code>{{kenmerk}}</code>, vult de assistent in als het gesprek die informatie bevat; anders blijven ze leeg.</p>
+    <h2 id="templates-title"></h2>
+    <p class="muted" data-for="word">Upload een Word-document of -sjabloon (.docx of .dotx, zonder macro's) in de huisstijl van je organisatie. Koptekst, voettekst, logo en stijlen blijven behouden; koppen in het document gebruiken de kopstijlen van het sjabloon. Zet op de plek waar tekst moet komen een van deze aanduidingen: <code>{{titel}}</code>, <code>{{ondertitel}}</code>, <code>{{datum}}</code>, <code>{{inhoud}}</code> en <code>{{ai_vermelding}}</code>. Zonder <code>{{inhoud}}</code> komt de tekst onderaan het document. Andere aanduidingen, bijvoorbeeld <code>{{afdeling}}</code> of <code>{{kenmerk}}</code>, vult de assistent in als het gesprek die informatie bevat; anders blijven ze leeg.</p>
+    <p class="muted" data-for="powerpoint">Upload een presentatie of sjabloon (.pptx of .potx, zonder macro's) in de huisstijl van je organisatie. Het diamodel blijft behouden: achtergrond, logo, kleuren en lettertypen. De dia's die in het bestand staan worden niet overgenomen. De assistent gebruikt de indeling 'Titeldia' voor de eerste dia en 'Titel en object' voor de overige dia's. Tekst die op elke dia moet komen zet je in het diamodel met een aanduiding: <code>{{titel}}</code>, <code>{{ondertitel}}</code>, <code>{{datum}}</code> en <code>{{ai_vermelding}}</code>. Andere aanduidingen, bijvoorbeeld <code>{{afdeling}}</code>, vult de assistent in als het gesprek die informatie bevat; anders blijven ze leeg.</p>
     <p class="muted" style="margin-top:.4rem">De beschrijving vertelt de assistent waarvoor een sjabloon bedoeld is. Gebruikers kunnen in de chat ook zelf een sjabloon bij naam noemen.</p>
     <div class="actions">
       <label class="btn btn-primary" for="upload">Sjabloon toevoegen</label>
-      <input class="sr-only" id="upload" type="file" accept=".docx,.dotx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.wordprocessingml.template">
+      <input class="sr-only" id="upload" type="file">
       <span class="muted" id="upload-note">Maximaal 10 MB per sjabloon.</span>
     </div>
     <div id="templates" aria-live="polite"></div>
   </section>
+  </div>
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -106,6 +120,17 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const SOURCE = { admin: ["ingesteld in beheer", "admin"], env: ["uit serverinstellingen", "env"], default: ["standaard", ""] };
+  const TYPES = {
+    word: { letter: "W", title: "Word-documenten laten maken", allow: "De assistent mag Word-documenten maken", templates: "Word-sjablonen", accept: ".docx,.dotx",
+      warning: "Sjablonen zijn verplicht, maar er is geen actief sjabloon. De assistent kan nu geen Word-documenten maken. Voeg hieronder een sjabloon toe.",
+      empty: "Nog geen sjablonen. Zonder sjabloon krijgen documenten een neutrale opmaak.", none: "Geen aanduidingen gevonden: titel en tekst komen onderaan het document." },
+    powerpoint: { letter: "P", title: "PowerPoint-presentaties laten maken", allow: "De assistent mag PowerPoint-presentaties maken", templates: "PowerPoint-sjablonen", accept: ".pptx,.potx",
+      warning: "Sjablonen zijn verplicht, maar er is geen actief sjabloon. De assistent kan nu geen PowerPoint-presentaties maken. Voeg hieronder een sjabloon toe.",
+      empty: "Nog geen sjablonen. Zonder sjabloon krijgen presentaties een neutrale opmaak.", none: "Geen aanduidingen in het diamodel gevonden. Dat is niet erg: titel en inhoud komen in de tijdelijke aanduidingen van de dia-indelingen." },
+  };
+  // The tab comes from this fixed list, never straight from the address bar.
+  const KINDS = Object.keys(TYPES);
+  let current = KINDS.find((kind) => `#${kind}` === location.hash) || KINDS[0];
   let state = null;
   let toastTimer = 0;
 
@@ -161,10 +186,10 @@
     });
     const chips = template.placeholders.length
       ? template.placeholders.map((key) => el("span", { class: "chip", text: `{{${key}}}` }))
-      : [el("span", { class: "muted", text: "Geen aanduidingen gevonden: titel en tekst komen onderaan het document." })];
+      : [el("span", { class: "muted", text: TYPES[template.type].none })];
     return el("article", { class: "tpl", "aria-label": `Sjabloon ${template.name}` }, [
       el("div", { class: "tpl-head" }, [
-        el("span", { class: "doc-icon", "aria-hidden": "true", text: "W" }),
+        el("span", { class: `doc-icon ${template.type}`, "aria-hidden": "true", text: TYPES[template.type].letter }),
         el("span", { class: "file", text: `${template.filename} · ${Math.max(1, Math.round(template.bytes / 1024))} kB · toegevoegd ${new Date(template.uploaded_at).toLocaleDateString("nl-NL")}` }),
         ...(template.is_default ? [el("span", { class: "badge admin", text: "Standaardsjabloon" })] : []),
         ...(template.enabled ? [] : [el("span", { class: "badge off", text: "Uitgeschakeld" })]),
@@ -181,19 +206,48 @@
     ]);
   }
 
-  function render(data) {
+  function render(data = state) {
     state = data;
     const { settings, templates } = data;
-    $("word-enabled").checked = settings.word.enabled;
-    for (const radio of document.querySelectorAll('input[name="mode"]')) radio.checked = radio.value === settings.word.template_mode;
+    const text = TYPES[current];
+    for (const tab of document.querySelectorAll(".tab")) {
+      tab.setAttribute("aria-selected", String(tab.dataset.type === current));
+      tab.tabIndex = tab.dataset.type === current ? 0 : -1;
+    }
+    $("panel").setAttribute("aria-labelledby", `tab-${current}`);
+    for (const node of document.querySelectorAll("[data-for]")) node.hidden = node.dataset.for !== current;
+    $("settings-title").textContent = text.title;
+    $("enabled-label").textContent = text.allow;
+    $("templates-title").textContent = text.templates;
+    $("mode-warning").textContent = text.warning;
+    $("upload").accept = text.accept;
+    $("plain-preview").href = `api/office/preview/${current}`;
+    $("enabled").checked = settings[current].enabled;
+    for (const radio of document.querySelectorAll('input[name="mode"]')) radio.checked = radio.value === settings[current].template_mode;
     $("ttl").value = settings.file_ttl_hours;
-    badge($("src-enabled"), settings.sources.word.enabled);
-    badge($("src-mode"), settings.sources.word.template_mode);
+    badge($("src-enabled"), settings.sources[current].enabled);
+    badge($("src-mode"), settings.sources[current].template_mode);
     badge($("src-ttl"), settings.sources.file_ttl_hours);
-    const word = templates.filter((template) => template.type === "word");
-    $("mode-warning").hidden = !(settings.word.enabled && settings.word.template_mode === "required" && !word.some((template) => template.enabled));
-    const list = $("templates");
-    list.replaceChildren(...(word.length ? word.map(templateCard) : [el("p", { class: "empty", text: "Nog geen sjablonen. Zonder sjabloon krijgen documenten een neutrale opmaak." })]));
+    const own = templates.filter((template) => template.type === current);
+    $("mode-warning").hidden = !(settings[current].enabled && settings[current].template_mode === "required" && !own.some((template) => template.enabled));
+    $("templates").replaceChildren(...(own.length ? own.map(templateCard) : [el("p", { class: "empty", text: text.empty })]));
+  }
+
+  const tabs = [...document.querySelectorAll(".tab")];
+  function choose(type, focus = false) {
+    current = KINDS.find((kind) => kind === type) || KINDS[0];
+    history.replaceState(null, "", `#${type}`);
+    if (state) render();
+    if (focus) $(`tab-${type}`).focus();
+  }
+  for (const [index, tab] of tabs.entries()) {
+    tab.addEventListener("click", () => choose(tab.dataset.type));
+    tab.addEventListener("keydown", (event) => {
+      const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+      if (!step) return;
+      event.preventDefault();
+      choose(tabs[(index + step + tabs.length) % tabs.length].dataset.type, true);
+    });
   }
 
   async function run(task) {
@@ -203,12 +257,13 @@
   $("save").addEventListener("click", () => run(async () => {
     const mode = document.querySelector('input[name="mode"]:checked')?.value;
     const ttl = Number($("ttl").value);
-    const next = { word: {} };
+    const change = {};
+    const next = {};
     // Only what the administrator changed becomes an override; the rest keeps following the server settings.
-    if ($("word-enabled").checked !== state.settings.word.enabled) next.word.enabled = $("word-enabled").checked;
-    if (mode !== state.settings.word.template_mode) next.word.template_mode = mode;
+    if ($("enabled").checked !== state.settings[current].enabled) change.enabled = $("enabled").checked;
+    if (mode !== state.settings[current].template_mode) change.template_mode = mode;
     if (ttl !== state.settings.file_ttl_hours) next.file_ttl_hours = ttl;
-    render(await json("POST", "api/office/config", next));
+    render(await json("POST", "api/office/config", { ...next, ...Object.fromEntries([[current, change]]) }));
     toast("Instellingen opgeslagen");
   }));
   $("reset").addEventListener("click", () => run(async () => {
@@ -220,7 +275,7 @@
     event.target.value = "";
     if (!file) return;
     if (file.size > state.limits.template_bytes) throw new Error("Het sjabloon is groter dan 10 MB.");
-    render(await api("POST", `api/office/templates?type=word&filename=${encodeURIComponent(file.name)}`, file, { "Content-Type": "application/octet-stream" }));
+    render(await api("POST", `api/office/templates?type=${current}&filename=${encodeURIComponent(file.name)}`, file, { "Content-Type": "application/octet-stream" }));
     toast("Sjabloon toegevoegd. Vul een beschrijving in, zodat de assistent weet waarvoor het is.");
   }));
 
