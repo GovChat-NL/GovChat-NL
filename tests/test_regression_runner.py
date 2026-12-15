@@ -75,12 +75,73 @@ class RunnerTests(unittest.TestCase):
             self.assertFalse(runner.public_path(name), name)
 
     def test_obv_python_history_runs_in_both_modes(self):
-        source = (ROOT / 'scripts/run_regressions.py').read_text()
-        start = source.index('def execute_suite(')
-        branch = source.index('    if offline:', start)
-        setup = source[start:branch]
-        self.assertIn('"tests/agents"', setup)
-        self.assertIn('"test_openbesluitvorming_nightly.py"', setup)
+        self.assertIn("test_openbesluitvorming_nightly.py", runner.AGENT_PYTHON_TESTS)
+        for offline in (False, True):
+            with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run"):
+                runner.execute_suite(ROOT, offline=offline)
+            commands = [list(map(str, call.args[0])) for call in run.call_args_list]
+            for name in runner.AGENT_PYTHON_TESTS:
+                selected = [call for call in run.call_args_list
+                            if list(map(str, call.args[0]))[-5:] == ["-s", "tests/agents", "-p", name, "-v"]]
+                self.assertEqual(len(selected), 1, name)
+                # Host-side, stdlib only: the ingest modules come from the source tree.
+                self.assertEqual(selected[0].args[2]["PYTHONPATH"], "services/openbesluitvorming-ingest")
+                self.assertNotIn("docker", list(map(str, selected[0].args[0])))
+            self.assertIn([runner.sys.executable, "-m", "unittest", "discover", "-s", "services/tika-decoder",
+                           "-p", "test_decoder.py", "-v"], commands)
+
+    @staticmethod
+    def _test_files():
+        # The snapshot has no git index, so walk the public source roots instead.
+        found = set()
+        for top in ("tests", "agents", "overlay", "services", "scripts", "n8n", "bridge", "security"):
+            for path in (ROOT / top).rglob("*"):
+                name = path.name
+                if "node_modules" in path.parts or not path.is_file():
+                    continue
+                if (name.endswith((".test.js", ".test.cjs", ".test.mjs"))
+                        or name.startswith("test_") and name.endswith(".py")):
+                    found.add(path.relative_to(ROOT).as_posix())
+        return found
+
+    @staticmethod
+    def _executed_test_files(calls):
+        executed = set()
+        for call in calls:
+            args = list(map(str, call.args[0]))
+            if "discover" in args:
+                # unittest discovery is not recursive here: no test directory is a package.
+                directory, pattern = args[args.index("-s") + 1], args[args.index("-p") + 1] if "-p" in args else "test*.py"
+                executed.update(path.relative_to(ROOT).as_posix() for path in (ROOT / directory).glob(pattern))
+            else:
+                executed.update(arg for arg in args
+                                if arg.endswith((".test.js", ".test.cjs", ".test.mjs")) and (ROOT / arg).is_file())
+        return executed
+
+    def test_every_test_file_runs_in_the_suite_or_is_listed_with_a_reason(self):
+        self.assertFalse(any((ROOT / path).is_dir() and (ROOT / path / "__init__.py").exists()
+                             for path in ("tests", "tests/agents", "tests/document_library")),
+                         "a test package changes unittest discovery; update _executed_test_files")
+        with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run"):
+            runner.execute_suite(ROOT)
+        executed = self._executed_test_files(run.call_args_list)
+        listed = set(runner.NOT_IN_SUITE)
+        missing = sorted(self._test_files() - executed - listed)
+        self.assertEqual(missing, [], "test files that no CI step runs; add them to a pattern in "
+                         "scripts/run_regressions.py (or, with a reason, to NOT_IN_SUITE)")
+        self.assertEqual(sorted(listed & executed), [], "listed as not in the suite but executed")
+        # The snapshot omits non-public directories, so only assert existence from a checkout.
+        if (ROOT / ".github").is_dir():
+            self.assertEqual(sorted(name for name in listed if not (ROOT / name).is_file()), [],
+                             "stale NOT_IN_SUITE entries")
+        self.assertTrue(all(reason.strip() for reason in runner.NOT_IN_SUITE.values()))
+
+    def test_offline_mode_runs_the_same_host_side_python_suites(self):
+        with patch.object(runner, "run") as run:
+            runner.execute_suite(ROOT, offline=True)
+        executed = self._executed_test_files(run.call_args_list)
+        for name in runner.AGENT_PYTHON_TESTS:
+            self.assertIn("tests/agents/" + name, executed)
 
     def test_source_suite_includes_policy_and_start_page_regressions(self):
         args = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS)

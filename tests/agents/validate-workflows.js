@@ -39,7 +39,8 @@ assert(nodeByName(ingest, 'Run with parameters').parameters.workflowInputs.value
 assert(nodeByName(ingest, '2. Fetch child knowledge items'), 'TOPdesk item-fetch node is missing');
 const fetchTopdeskNode = nodeByName(ingest, '2. Fetch child knowledge items');
 const fetchTopdeskHeaders = fetchTopdeskNode.parameters.headerParameters.parameters;
-assert(fetchTopdeskHeaders.some((header) => header.name === 'Accept' && header.value === 'application/json'), 'TOPdesk list request must accept JSON');
+// The list operation is versioned through its vendor media type (TOPdesk-ingest-herziening).
+assert(fetchTopdeskHeaders.some((header) => header.name === 'Accept' && header.value === 'application/x.topdesk-kb-ki-list-v1+json'), 'TOPdesk list request must accept the versioned knowledge-item list media type');
 assert(fetchTopdeskHeaders.some((header) => header.name === 'Content-Type' && header.value === 'application/json'), 'TOPdesk list request must match the working sample Content-Type header');
 assert(fetchTopdeskNode.parameters.options.timeout === 60000, 'TOPdesk inventory requests must have the reviewed bounded timeout');
 assert(fetchTopdeskNode.parameters.options.response.response.fullResponse === true, 'TOPdesk inventory must retain HTTP evidence');
@@ -63,7 +64,8 @@ const fakeParents = [
   { json: { id: 'parent-2', _govchat: defaultIngestConfig, _topdeskAttempt: { stage: 'attachment_inventory', task_key: '2'.repeat(64), attempt_key: 'b'.repeat(64) } } },
 ];
 const normalizedAttachments = normalizeAttachments(
-  { all: () => [{ json: { statusCode: 200, body: { item: [{ id: 'attachment-1' }] } } }, { json: { statusCode: 200, body: { item: [{ id: 'attachment-2' }] } } }] },
+  // The attachment operation returns one complete array per parent, not a paged envelope.
+  { all: () => [{ json: { statusCode: 200, body: [{ id: 'attachment-1' }] } }, { json: { statusCode: 200, body: [{ id: 'attachment-2' }] } }] },
   () => ({ first: () => ({ json: defaultIngestConfig }), itemMatching: index => fakeParents[index] }),
   name => { assert(name === 'crypto', 'Normalizer may only load the hash builtin'); return require(name); },
 );

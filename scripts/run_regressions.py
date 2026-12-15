@@ -71,7 +71,8 @@ FILES.update({"docs/settings-visibility-catalog.md", "docs/settings-visibility-c
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",
-                        "tests/overlay/*.test.cjs"]
+                        "tests/overlay/*.test.cjs",
+                        "tests/transcriptie/*.test.js", "overlay/src/apps/transcriptie/tests/*.test.js"]
 # These contracts need the actual external bridge client, not LibreChat's /app.
 BRIDGE_TEST_PATTERNS = ["tests/n8n-bridge-tool-events.test.js", "tests/n8n-bridge-manual-context.test.js",
                         "tests/project-context.test.js"]
@@ -91,6 +92,39 @@ V089_NATIVE_TEST_PATTERNS = ["tests/manual/native-patch.test.js", "tests/manual/
 V089_ENV = ["MANUAL_NATIVE_RELEASE=v0.8.9", "GOVCHAT_SETTINGS_CATALOG=/repo/scripts/settings-catalog.v0.8.9.json"]
 LIBRARY_ADMIN_TEST_PATTERNS = ["tests/document-library-*.test.cjs",
                                "tests/orchestrator/document-library-*.test.cjs"]
+# Stdlib-only synthetic suites for the OpenBesluitvorming ingest and the TOPdesk
+# controller. They run on the host in both modes; unittest discovery does not
+# recurse into the non-package tests/agents directory, so each file is named.
+AGENT_PYTHON_TESTS = ["test_ingest_history.py", "test_openbesluitvorming_ingest.py",
+                      "test_openbesluitvorming_inventory_progress.py", "test_openbesluitvorming_nightly.py",
+                      "test_openbesluitvorming_observation.py", "test_openbesluitvorming_preview_links.py",
+                      "test_openbesluitvorming_qdrant_auth.py", "test_openbesluitvorming_refresh.py",
+                      "test_openbesluitvorming_statistics.py", "test_openbesluitvorming_statistics_live.py",
+                      "test_openbesluitvorming_verify_counts.py", "test_topdesk_controller.py"]
+# Every test file must either run in this suite or be listed here with the reason.
+# tests/test_regression_runner.py fails on a test file that is in neither, so a
+# new test directory cannot silently stay outside CI. Do not park a failing test
+# here to get green: an entry is a visible, reviewed statement that CI does not
+# cover that file yet.
+NOT_IN_SUITE = {
+    # Run by another workflow.
+    "tests/mcp-registry-runner.test.cjs": "draait in mcp-registry-regression.yml (runner-image)",
+    "tests/mcp-company-expression.test.cjs": "draait in mcp-registry-regression.yml (n8n-image)",
+    "tests/orchestrator/llm-eval/llm-eval.test.js": "draait in kwaliteit.yml",
+    # Known failure on dev, found when this inventory was introduced.
+    "tests/agents/test_openbesluitvorming_transfer.py":
+        "faalt op dev: scripts/openbesluitvorming-transfer.py kent de kolom documents.resumable_claim niet",
+    # Need a harness with mounts, services or images that this suite does not provide yet.
+    "tests/document-processing/test_adapter.py": "vereist de document-extractor-image (tests/document-processing/Dockerfile)",
+    "tests/document-processing/test_macro_excel.py": "vereist de document-extractor-image (tests/document-processing/Dockerfile)",
+    "tests/document-processing/test_deployment.py": "pytest-suite van de document-extractor-harness",
+    "tests/document-processing/client-extraction.test.cjs": "vereist de Tika-uploadstack (tests/document-processing/compose.yml)",
+    "tests/document-processing/fallback-quality.test.cjs": "vereist gemounte before/candidate-configuratie in de LibreChat-image",
+    "tests/document-processing/live-config.test.cjs": "vereist gemounte before/candidate-configuratie in de LibreChat-image",
+    "tests/librechat-entra.test.cjs": "vereist de repository op /workspace in de LibreChat-image",
+    "tests/topdesk-bridge-runtime.test.cjs": "start de bridge als proces; vereist de bridge-image met security/",
+    "tests/topdesk-company-graph.test.cjs": "vereist de bridge-image met security/ in de snapshot",
+}
 BRIDGE_REVISION = "8aef82cf1cad904408b0b5fb86b51b401ba65d6d"
 BRIDGE_CONTEXT = "https://github.com/GovChat-NL/n8n-openai-bridge.git#" + BRIDGE_REVISION
 # Use only public source and locked dependencies; never copy a local bridge
@@ -213,8 +247,10 @@ def execute_suite(source, offline=False):
     # unittest's root discovery does not recurse into the non-package agents
     # directory. Add the stdlib/fixture-only history suite in both modes without
     # changing the scope of unrelated legacy agent suites.
-    run([sys.executable, "-m", "unittest", "discover", "-s", "tests/agents",
-         "-p", "test_openbesluitvorming_nightly.py", "-v"], source)
+    agent_env = {**clean_env(), "PYTHONPATH": "services/openbesluitvorming-ingest"}
+    for name in AGENT_PYTHON_TESTS:
+        run([sys.executable, "-m", "unittest", "discover", "-s", "tests/agents", "-p", name, "-v"], source, agent_env)
+    run([sys.executable, "-m", "unittest", "discover", "-s", "services/tika-decoder", "-p", "test_decoder.py", "-v"], source)
     # Stdlib-only synthetic backend suite, not the opt-in Docker runtime harness.
     run([sys.executable, "-m", "unittest", "discover", "-s", "tests/document_library", "-v"], source)
     if offline:
@@ -245,6 +281,10 @@ def execute_suite(source, offline=False):
              "-m", "unittest", "discover", "-s", "tests/agents", "-p", "test_pdf_pages.py", "-v"], source)
         run(container_args(source, n8n_image,
             ["node", "--test", "tests/agents/topdesk-ingest-observability.test.cjs"]), source)
+        # This test starts its own digest-pinned, network-less n8n container, so it
+        # runs on the host with only the temporary empty Docker client configuration.
+        run(["node", "--test", "tests/agents/topdesk-ingest-native.test.cjs"], source,
+            {**clean_env(), "DOCKER_CONFIG": str(source / ".regression-docker-config")})
         run(["docker", "build", "--tag", bridge_image, "--file", "-", BRIDGE_CONTEXT], source,
             input_text=BRIDGE_DOCKERFILE)
         # Fail rather than let upstream contract tests silently skip in a wrong image.
