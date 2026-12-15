@@ -5,7 +5,6 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const express = require('express');
-const cookieParser = require('cookie-parser');
 const { components, createSystemStatus, registerSystemStatusRoutes, summarize } = require('../../services/admin-overlay/admin/lib/system-status');
 
 function tempDir(t) {
@@ -82,8 +81,9 @@ test('samenvatting en opslagcontrole', async t => {
 });
 
 test('pagina en API zijn alleen voor een beheerderssessie', async t => {
-  const app = express(); app.use(cookieParser());
-  const isAuthenticated = req => req.cookies?.admin === 'yes';
+  // De sessiecontrole zelf hoort bij server.js; hier volstaat een vaste kop als stand-in.
+  const app = express();
+  const isAuthenticated = req => req.get('x-test-admin') === 'yes';
   let fresh = [];
   registerSystemStatusRoutes(app, {
     status: { check: async options => { fresh.push(options.fresh); return { checkedAt: '2026-01-01T00:00:00.000Z', summary: { state: 'ok', text: 'Alle onderdelen zijn bereikbaar' }, components: [] }; } },
@@ -92,13 +92,13 @@ test('pagina en API zijn alleen voor een beheerderssessie', async t => {
   const server = app.listen(0, '127.0.0.1'); await new Promise(resolve => server.once('listening', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const get = (url, cookie) => fetch(origin + url, { redirect: 'manual', headers: cookie ? { cookie } : {} });
+  const get = (url, admin) => fetch(origin + url, { redirect: 'manual', headers: admin ? { 'x-test-admin': 'yes' } : {} });
   assert.equal((await get('/status')).status, 302);
-  assert.equal(await (await get('/status', 'admin=yes')).text(), 'status.html');
+  assert.equal(await (await get('/status', true)).text(), 'status.html');
   const denied = await get('/api/admin/status');
   assert.equal(denied.status, 401); assert.equal(denied.headers.get('cache-control'), 'no-store');
-  const ok = await get('/api/admin/status', 'admin=yes');
+  const ok = await get('/api/admin/status', true);
   assert.equal(ok.status, 200); assert.equal((await ok.json()).summary.state, 'ok');
-  await get('/api/admin/status?vers=1', 'admin=yes');
+  await get('/api/admin/status?vers=1', true);
   assert.deepEqual(fresh, [false, true]);
 });
