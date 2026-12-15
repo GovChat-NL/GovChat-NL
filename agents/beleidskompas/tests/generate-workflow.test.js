@@ -142,6 +142,35 @@ test('a step stores what a tool returned as a turn of its own, before the report
   }
 });
 
+test('the turn for the chat says in its text what the instrument score returned', () => {
+  const stepAgent = agents[STEPS.findIndex((step) => step.id === 'stap3')];
+  const agentNode = stepAgent.nodes.find((n) => n.type === '@n8n/n8n-nodes-langchain.agent');
+
+  // What the score returns for a case without an answer about steering.
+  const returned = {
+    instrument_count: 55,
+    answers: { intervention_reasons: ['marktfalen', 'publiek_goed_dienst'], role: 'stimuleren', stakeholders: [] },
+    assumed_answers: { steering: 'neutraal' },
+    weights: { steering: 30, role: 24, intervention_reasons: 22, legal_basis: 14, stakeholders: 10 },
+    instruments: [{ instrument: 'Financiering', score: 86, points: { steering: 94, role: 100, intervention_reasons: 90, legal_basis: 60, stakeholders: 60 } }],
+  };
+  const agentReply = { intermediateSteps: [{ action: { tool: 'Passende_instrumenten_berekenen', toolInput: {} }, observation: JSON.stringify(returned) }] };
+
+  const turn = runCode(stepAgent, 'Uitkomst voor de chat (Passende instrumenten berekenen)', {}, {
+    'Opdracht opbouwen': { case_id: 'c1', user_id: 'u1', step_id: 'stap3', substep_id: 's1' },
+    [agentNode.name]: agentReply,
+  });
+
+  assert.deepEqual(turn.data, returned);
+  assert.deepEqual(turn.text.split('\n'), [
+    'Uitkomst van "Passende instrumenten berekenen". De gebruiker ziet deze uitkomst in de chat.',
+    'Gerekend met: sturing niet ingevuld, gerekend met neutraal; rol stimuleren; reden voor overheidsinterventie marktfalen, publiek goed dienst; wettelijke basis niet ingevuld; belanghebbenden niet ingevuld.',
+    'Zo zwaar telt elk antwoord mee in de score: sturing 30%, rol 24%, reden voor overheidsinterventie 22%, wettelijke basis 14%, belanghebbenden 10%.',
+    'De instrumenten met hun score, en tussen haakjes de punten per antwoord:',
+    '1. Financiering 86 (sturing 94, rol 100, reden voor overheidsinterventie 90, wettelijke basis 60, belanghebbenden 60)',
+  ]);
+});
+
 test('every agent and chain has a model, and a failing model or store call does not stop its workflow', () => {
   for (const w of workflows) {
     for (const agent of w.nodes.filter((n) => /\.(agent|chainLlm)$/.test(n.type))) {
