@@ -7375,7 +7375,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/start/start.js",
-      "sha256": "1519317fc9aa9b28896bac3a1bb066528a4a7cf2fe4a0dd0acc0184dc3adcd30",
+      "sha256": "ad2f89cea9492acc6cd5089d6699d7c0e8a91d1599afaf4d0ff629b5a0b6774c",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
