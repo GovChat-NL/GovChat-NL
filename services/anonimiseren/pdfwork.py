@@ -1,0 +1,278 @@
+"""PDF handling for the anonymisation service: text with positions, page
+images and the redacted output.
+
+Redaction never edits the original content stream. A page with redactions is
+rendered to an image, the bars are painted into the pixels and the page is
+rebuilt from that image, so nothing can remain underneath a bar. Words that
+were not redacted are added back as an invisible text layer, which keeps the
+page searchable and readable for screen readers.
+"""
+from __future__ import annotations
+
+import ctypes
+import io
+import re
+import threading
+from dataclasses import dataclass
+
+import pypdfium2 as pdfium
+import pypdfium2.raw as raw
+from PIL import Image, ImageDraw, ImageFont
+from pypdf import PdfReader, PdfWriter
+from reportlab.pdfgen import canvas
+
+# pdfium is not thread-safe; every call into it holds this lock.
+LOCK = threading.Lock()
+MAX_RENDER_PIXELS = 40_000_000
+
+
+class PdfError(Exception):
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+
+
+@dataclass
+class PageText:
+    width: float
+    height: float
+    text: str
+    # One box per character of `text`, as page fractions (x0, y0, x1, y1) with
+    # the origin top-left in display orientation; None for spaces and breaks.
+    boxes: list
+
+
+def open_document(data: bytes, max_pages: int) -> pdfium.PdfDocument:
+    if not data.startswith(b"%PDF-"):
+        raise PdfError("UNSUPPORTED_FORMAT")
+    try:
+        document = pdfium.PdfDocument(data)
+    except pdfium.PdfiumError as error:
+        raise PdfError("ENCRYPTED_DOCUMENT" if "password" in str(error).lower() else "UNREADABLE_DOCUMENT") from None
+    count = len(document)
+    if count < 1:
+        raise PdfError("EMPTY_DOCUMENT")
+    if count > max_pages:
+        raise PdfError("TOO_MANY_PAGES")
+    return document
+
+
+def _display_size(page) -> tuple[float, float]:
+    return float(raw.FPDF_GetPageWidthF(page.raw)), float(raw.FPDF_GetPageHeightF(page.raw))
+
+
+def read_page(page) -> PageText:
+    width, height = _display_size(page)
+    textpage = page.get_textpage()
+    count = textpage.count_chars()
+    chars, boxes = [], []
+    x, y = ctypes.c_double(), ctypes.c_double()
+    scale = 100000
+    dx, dy = ctypes.c_int(), ctypes.c_int()
+
+    def device(px, py):
+        raw.FPDF_PageToDevice(page.raw, 0, 0, scale, scale, 0, px, py, dx, dy)
+        return dx.value / scale, dy.value / scale
+
+    for index in range(count):
+        code = raw.FPDFText_GetUnicode(textpage.raw, index)
+        char = chr(code) if 0 < code < 0x110000 and not 0xD800 <= code <= 0xDFFF else " "
+        # Line breaks keep their position in the string, so offsets stay equal.
+        if char in "\r\n\x02￾￿" or char.isspace():
+            chars.append("\n" if char == "\n" else " ")
+            boxes.append(None)
+            continue
+        left, bottom, right, top = textpage.get_charbox(index)
+        (ax, ay), (bx, by) = device(left, top), device(right, bottom)
+        x0, x1, y0, y1 = min(ax, bx), max(ax, bx), min(ay, by), max(ay, by)
+        chars.append(char)
+        boxes.append((x0, y0, x1, y1) if x1 > x0 and y1 > y0 else None)
+    return PageText(width, height, "".join(chars), boxes)
+
+
+def span_rects(page: PageText, start: int, end: int) -> list[list[float]]:
+    """Rectangles (x, y, w, h as page fractions) that cover text[start:end]."""
+    rects = []
+    for box in page.boxes[start:end]:
+        if not box:
+            continue
+        if rects:
+            last = rects[-1]
+            overlap_y = min(last[3], box[3]) - max(last[1], box[1])
+            overlap_x = min(last[2], box[2]) - max(last[0], box[0])
+            same_line = overlap_y > 0.5 * min(last[3] - last[1], box[3] - box[1]) and box[0] >= last[0] - 0.002
+            same_column = overlap_x > 0.5 * min(last[2] - last[0], box[2] - box[0]) and abs(box[1] - last[3]) < 0.02 and not overlap_y > 0
+            if same_line or same_column:
+                rects[-1] = (min(last[0], box[0]), min(last[1], box[1]), max(last[2], box[2]), max(last[3], box[3]))
+                continue
+        rects.append(box)
+    # A small margin so ascenders, descenders and anti-aliasing are covered.
+    pad_x, pad_y = 0.0015, 0.0012
+    result = []
+    for x0, y0, x1, y1 in rects:
+        x0, y0, x1, y1 = max(0, x0 - pad_x), max(0, y0 - pad_y), min(1, x1 + pad_x), min(1, y1 + pad_y)
+        result.append([round(x0, 5), round(y0, 5), round(x1 - x0, 5), round(y1 - y0, 5)])
+    return result
+
+
+def find_text(page: PageText, needle: str, whole_words: bool = True):
+    """All places where `needle` occurs on the page, ignoring case and the
+    exact whitespace. Yields (start, end)."""
+    parts = [re.escape(part) for part in needle.split()]
+    if not parts:
+        return
+    pattern = r"\s+".join(parts)
+    if whole_words:
+        pattern = (r"(?<!\w)" if needle[:1].isalnum() else "") + pattern + (r"(?!\w)" if needle[-1:].isalnum() else "")
+    for match in re.finditer(pattern, page.text, re.IGNORECASE):
+        yield match.start(), match.end()
+
+
+def render_page(page, width_px: int) -> Image.Image:
+    width, height = _display_size(page)
+    scale = width_px / width
+    if width_px * height * scale > MAX_RENDER_PIXELS:
+        raise PdfError("PAGE_TOO_LARGE")
+    return page.render(scale=scale, may_draw_forms=True).to_pil().convert("RGB")
+
+
+def _font(size: int):
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:  # Pillow without a scalable default font
+        return ImageFont.load_default()
+
+
+def _paint(image: Image.Image, rects, label: str, style: str) -> None:
+    draw = ImageDraw.Draw(image)
+    width, height = image.size
+    fill, ink = ((255, 255, 255), (0, 0, 0)) if style == "wit" else ((0, 0, 0), (255, 255, 255))
+    for x, y, w, h in rects:
+        box = [int(x * width), int(y * height), int((x + w) * width) + 1, int((y + h) * height) + 1]
+        draw.rectangle(box, fill=fill, outline=(0, 0, 0), width=max(1, width // 900))
+        if not label:
+            continue
+        box_w, box_h = box[2] - box[0], box[3] - box[1]
+        size = max(6, min(int(box_h * 0.72), width // 60))
+        font = _font(size)
+        text_w = draw.textlength(label, font=font)
+        # The legal ground is printed inside the bar when it fits.
+        if text_w + 4 <= box_w and size + 2 <= box_h:
+            draw.text((box[0] + (box_w - text_w) / 2, box[1] + (box_h - size) / 2 - size * 0.12), label, fill=ink, font=font)
+
+
+def _intersects(box, rects) -> bool:
+    x0, y0, x1, y1 = box
+    return any(x0 < x + w and x1 > x and y0 < y + h and y1 > y for x, y, w, h in rects)
+
+
+def _words(page: PageText, rects):
+    """Words outside every redaction, with their box, for the text layer."""
+    for match in re.finditer(r"\S+", page.text):
+        boxes = [box for box in page.boxes[match.start():match.end()] if box]
+        if not boxes or any(_intersects(box, rects) for box in boxes):
+            continue
+        x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+        x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
+        yield match.group(), (x0, y0, x1, y1)
+
+
+def _image_page(image: Image.Image, page: PageText, rects, grayscale: bool) -> bytes:
+    buffer = io.BytesIO()
+    sheet = canvas.Canvas(buffer, pagesize=(page.width, page.height), pageCompression=1)
+    picture = io.BytesIO()
+    (image.convert("L") if grayscale else image).save(picture, format="PNG")
+    picture.seek(0)
+    from reportlab.lib.utils import ImageReader
+    sheet.drawImage(ImageReader(picture), 0, 0, width=page.width, height=page.height)
+    for word, (x0, y0, x1, y1) in _words(page, rects):
+        w, h = (x1 - x0) * page.width, (y1 - y0) * page.height
+        # Upright text only; a rotated word would get a misleading position.
+        if h <= 0 or w <= 0 or (len(word) > 1 and h > 2.5 * w):
+            continue
+        try:
+            word.encode("cp1252")
+        except UnicodeEncodeError:
+            continue
+        size = max(1.0, h * 0.85)
+        text = sheet.beginText(x0 * page.width, page.height - y1 * page.height + h * 0.18)
+        text.setFont("Helvetica", size)
+        text.setTextRenderMode(3)  # invisible: the image is what the reader sees
+        natural = sheet.stringWidth(word, "Helvetica", size)
+        if natural > 0:
+            text.setHorizScale(100 * w / natural)
+        text.textOut(word + " ")
+        sheet.drawText(text)
+    sheet.showPage()
+    sheet.save()
+    return buffer.getvalue()
+
+
+def redact(data: bytes, redactions: dict[int, list[dict]], *, mode: str, dpi: int, style: str, labels: bool, max_pages: int) -> tuple[bytes, dict]:
+    """Build the redacted PDF. `redactions` maps a page index to a list of
+    {rects, label}. Returns the PDF and a verification report."""
+    with LOCK:
+        document = open_document(data, max_pages)
+        rebuilt: dict[int, bytes] = {}
+        try:
+            for index in range(len(document)):
+                items = redactions.get(index, [])
+                if not items and mode != "beeld":
+                    continue
+                page = document[index]
+                content = read_page(page)
+                image = render_page(page, max(200, int(content.width / 72 * dpi)))
+                rects = [rect for item in items for rect in item["rects"]]
+                for item in items:
+                    _paint(image, item["rects"], item.get("label", "") if labels else "", style)
+                grayscale = not _has_colour(image)
+                rebuilt[index] = _image_page(image, content, rects, grayscale)
+                page.close()
+            total = len(document)
+        finally:
+            document.close()
+    writer = PdfWriter()
+    original = PdfReader(io.BytesIO(data)) if len(rebuilt) < total else None
+    for index in range(total):
+        if index in rebuilt:
+            writer.add_page(PdfReader(io.BytesIO(rebuilt[index])).pages[0])
+            continue
+        page = original.pages[index]
+        # Notes, form fields and attachments on a page can hold personal data.
+        for key in ("/Annots", "/Metadata", "/PieceInfo", "/Thumb", "/AA"):
+            if key in page:
+                del page[key]
+        writer.add_page(page)
+    # A new document: no author, title, history, bookmarks or attachments.
+    writer.add_metadata({"/Producer": "GovChat-NL Anonimiseren"})
+    output = io.BytesIO()
+    writer.write(output)
+    result = output.getvalue()
+    return result, verify(result, redactions, max_pages)
+
+
+def _has_colour(image: Image.Image) -> bool:
+    small = image.resize((64, 64)).convert("HSV")
+    return small.getextrema()[1][1] > 40
+
+
+def verify(data: bytes, redactions: dict[int, list[dict]], max_pages: int) -> dict:
+    """Read the result back: no character may be left under any bar."""
+    leaks = 0
+    with LOCK:
+        document = open_document(data, max_pages)
+        try:
+            for index, items in redactions.items():
+                rects = [rect for item in items for rect in item["rects"]]
+                content = read_page(document[index])
+                leaks += sum(1 for box in content.boxes if box and _intersects(_shrink(box), rects))
+            pages = len(document)
+        finally:
+            document.close()
+    return {"pages": pages, "redactedPages": len([1 for items in redactions.values() if items]), "textUnderBars": leaks, "ok": leaks == 0}
+
+
+def _shrink(box):
+    x0, y0, x1, y1 = box
+    mx, my = (x1 - x0) * 0.25, (y1 - y0) * 0.25
+    return x0 + mx, y0 + my, x1 - mx, y1 - my

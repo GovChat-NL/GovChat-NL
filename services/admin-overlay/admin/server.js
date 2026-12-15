@@ -29,6 +29,10 @@ const { registerTranscriptieRoutes, registerTranscriptieAdminRoutes } = require(
 const { createVertalerSettings } = require("./lib/vertaler-settings");
 const { createVertalerService } = require("./lib/vertaler-service");
 const { registerVertalerRoutes, registerVertalerAdminRoutes } = require("./lib/vertaler-routes");
+const { createAnonimiserenSettings } = require("./lib/anonimiseren-settings");
+const { withTile: withAnonimiserenTile } = require("./lib/anonimiseren-core");
+const { createAnonimiserenService } = require("./lib/anonimiseren-service");
+const { registerAnonimiserenRoutes, registerAnonimiserenAdminRoutes } = require("./lib/anonimiseren-routes");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
 const { createSourceLinkStore, createSourceOriginalStore } = require("./lib/document-library-links");
 const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require("./lib/document-library-routes");
@@ -99,7 +103,7 @@ const manualStore = createManualStore({ dataDir: DATA_DIR, publishDir: PUBLISH_D
   hardDisabled: MANUAL_HARD_DISABLED === "true", configFile: String(process.env.GOVCHAT_MANUAL_CONFIG_FILE || ""),
   appTitle: process.env.APP_TITLE || "" });
 const manualContext = createManualContext({ baseUrl: LIBRECHAT_INTERNAL_URL,
-  minimal: process.env.GOVCHAT_MINIMAL_UI === "true", readTools: () => readOrchestratorConfig(), readApps: () => readJSON("apps.json"),
+  minimal: process.env.GOVCHAT_MINIMAL_UI === "true", readTools: () => readOrchestratorConfig(), readApps: () => readLauncherApps(),
   authorityUrl: process.env.GOVCHAT_MANUAL_USER_CONTEXT === "true" ? "http://librechat:3091" : undefined, authorityToken: CRAWLER_INTERNAL_TOKEN,
   readFeatures: () => require("./lib/manual-features").configuredFeatures({ filename: process.env.GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE || "/app/configured-orchestrator.json",
     policy: readOrchestratorConfig(),
@@ -347,6 +351,25 @@ const vertalerSettings = createVertalerSettings({ dataDir: DATA_DIR });
 const vertalerService = createVertalerService({ dataDir: DATA_DIR, settings: vertalerSettings });
 registerVertalerRoutes(app, {
   service: vertalerService,
+  requireUser: async (req, res, next) => {
+    const user = await resolveLibreChatUserFromRequest(req);
+    if (!user) return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Niet ingelogd" } });
+    req.librechatUser = user;
+    next();
+  },
+  publicBaseUrl: PUBLIC_BASE_URL,
+});
+// Anonimiseren app: documents are redacted through the internal detection
+// service. Off until an administrator enables it; settings saved in the admin
+// panel win over the environment and apply without a restart.
+const anonimiserenSettings = createAnonimiserenSettings({ dataDir: DATA_DIR });
+// Launcher tiles as users see them: the Anonimiseren tile follows its app switch.
+function readLauncherApps() {
+  return withAnonimiserenTile(readJSON("apps.json"), anonimiserenSettings.current().enabled === true);
+}
+const anonimiserenService = createAnonimiserenService({ dataDir: DATA_DIR, settings: anonimiserenSettings });
+registerAnonimiserenRoutes(app, {
+  service: anonimiserenService,
   requireUser: async (req, res, next) => {
     const user = await resolveLibreChatUserFromRequest(req);
     if (!user) return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Niet ingelogd" } });
@@ -2646,7 +2669,7 @@ registerManualRoutes(app, { store: manualStore, context: manualContext, isAuthen
 app.get("/api/config/help-content", (req, res) => res.status(410).json({ error: "Gebruik de geauthenticeerde handleiding-API" }));
 
 app.get("/api/config/apps", (req, res) => {
-  const data = readJSON("apps.json");
+  const data = readLauncherApps();
   if (!data) return res.status(404).json({ error: "Not found" });
   res.json(data);
 });
@@ -2888,6 +2911,7 @@ app.get("/apps-editor", requireAuth, (req, res) => {
 
 registerTranscriptieAdminRoutes(app, { service: transcriptieService, requireAdmin: requireAuth, sendView });
 registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertalerService, requireAdmin: requireAuth, isAuthenticated, sendView });
+registerAnonimiserenAdminRoutes(app, { settings: anonimiserenSettings, service: anonimiserenService, requireAdmin: requireAuth, isAuthenticated, sendView });
 
 app.get("/beleidskompas-editor", requireAuth, (req, res) => {
   sendView(res, "beleidskompas-editor.html", {

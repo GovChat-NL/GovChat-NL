@@ -1,0 +1,20 @@
+# Detectieservice van Anonimiseren
+
+Interne service achter de app Anonimiseren. De service leest een PDF, stelt voor
+welke gegevens gelakt kunnen worden, levert de pagina's als afbeelding en bouwt
+de gelakte PDF. De service bewaart niets, heeft geen uitgaande verbindingen nodig
+en is alleen bereikbaar voor de beheercontainer. Uitleg voor beheerders staat in
+[docs/anonimiseren.md](../../docs/anonimiseren.md).
+
+| Onderdeel | Gebruikt | Licentie |
+|---|---|---|
+| Herkenning van namen, adressen, telefoonnummers, e-mailadressen en BSN | [Deduce](https://github.com/vmenger/deduce) | LGPL-3.0-or-later |
+| Tekstposities en pagina's tekenen | [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) (PDFium) | Apache-2.0 of BSD-3-Clause |
+| Gelakte PDF opbouwen | [ReportLab](https://www.reportlab.com/opensource/), [pypdf](https://github.com/py-pdf/pypdf), [Pillow](https://python-pillow.org/) | BSD, BSD, MIT-CMU |
+
+Tests draaien zonder draaiende stack:
+
+```sh
+pip install -r services/anonimiseren/requirements-test.txt
+pytest tests/anonimiseren
+```

@@ -1,0 +1,253 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { createAnonimiserenSettings } = require('../../services/admin-overlay/admin/lib/anonimiseren-settings');
+const { createAnonimiserenService } = require('../../services/admin-overlay/admin/lib/anonimiseren-service');
+
+const PDF = Buffer.from('%PDF-1.4\nverzonnen inhoud\n');
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4//8/AAX+Av4N70a4AAAAAElFTkSuQmCC', 'base64');
+const ANALYSIS = {
+  pages: [{ width: 595, height: 842, hasText: true }, { width: 595, height: 842, hasText: false }],
+  findings: [
+    { page: 0, kind: 'naam', text: 'Sanne Verbeek', rects: [[0.1, 0.10, 0.15, 0.012]] },
+    { page: 0, kind: 'bsn', text: '111222333', rects: [[0.1, 0.20, 0.10, 0.012]] },
+    { page: 0, kind: 'naam', text: 'Maarten de Wit', rects: [[0.1, 0.30, 0.15, 0.012]] },
+    { page: 0, kind: 'kenteken', text: 'GH-123-K', rects: [[0.1, 0.40, 0.08, 0.012]] },
+    { page: 0, kind: 'naam', text: 'Sanne Verbeek', rects: [[0.1, 0.50, 0.15, 0.012]] },
+  ],
+  texts: ['Sanne Verbeek, BSN 111222333. Zij is door haar reuma slecht ter been. Maarten de Wit.', ''],
+};
+
+// A recording stand-in for the detection service and for LiteLLM.
+function make(t, { env = {}, analysis = ANALYSIS, model = () => ({ fragmenten: [] }), serviceDown = false, dataDir, now } = {}) {
+  dataDir ||= fs.mkdtempSync(path.join(os.tmpdir(), 'anonimiseren-service-'));
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    const address = String(url);
+    if (address.startsWith('http://model.test')) {
+      const body = JSON.parse(init.body);
+      calls.push({ to: 'model', body, authorization: init.headers.Authorization });
+      const answer = model(body.messages[1].content);
+      if (answer instanceof Response) return answer;
+      return Response.json({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify(answer) } }] });
+    }
+    const endpoint = address.split('/').pop();
+    if (serviceDown) throw new Error('connect ECONNREFUSED');
+    const spec = init.body?.get('spec') ? JSON.parse(init.body.get('spec')) : null;
+    calls.push({ to: endpoint, spec, authorization: init.headers?.Authorization, bytes: init.body ? Buffer.from(await init.body.get('file').arrayBuffer()) : null, page: init.body?.get('page') });
+    if (endpoint === 'health') return Response.json({ ok: true });
+    if (endpoint === 'analyze') return analysis instanceof Response ? analysis : Response.json(analysis);
+    if (endpoint === 'find') return Response.json({ matches: spec.items.flatMap((item, index) => /reuma|Verbeek/i.test(item.text) ? [{ item: index, page: item.page ?? 0, text: item.text, rects: [[0.3, 0.6 + index * 0.05, 0.2, 0.012]] }] : []) });
+    if (endpoint === 'render') return new Response(PNG, { headers: { 'content-type': 'image/png' } });
+    if (endpoint === 'redact') return new Response(Buffer.from('%PDF-1.4\ngelakt\n'), { headers: { 'content-type': 'application/pdf' } });
+    return Response.json({ code: 'NOT_FOUND' }, { status: 404 });
+  };
+  const fullEnv = { ANONIMISEREN_ENABLED: 'true', ANONIMISEREN_SERVICE_URL: 'http://service.test', LITELLM_URL: 'http://model.test', LITELLM_API_KEY: 'synthetic-key', ...env };
+  const settings = createAnonimiserenSettings({ dataDir, env: fullEnv });
+  const service = createAnonimiserenService({ dataDir, settings, env: fullEnv, fetchImpl, sleep: async () => {}, ...(now ? { now } : {}) });
+  t.after(() => { service.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
+  const done = async (user, id) => {
+    for (let i = 0; i < 400; i++) { const record = service.getDocument(user, id); if (!['queued', 'running'].includes(record.status)) return record; await new Promise(r => setTimeout(r, 5)); }
+    throw new Error('document did not finish');
+  };
+  const add = async (user = 'alice', name = 'Dossier.pdf') => done(user, service.upload(user, PDF, encodeURIComponent(name)).id);
+  return { service, settings, calls, done, add, dataDir, fullEnv };
+}
+const files = dataDir => fs.readdirSync(path.join(dataDir, 'private', 'anonimiseren'));
+
+test('an upload becomes proposals; nothing is decided for the user and no text goes to a model by default', async t => {
+  const { service, calls, add, dataDir } = make(t, { env: { ANONIMISEREN_KEEP_TERMS: '["Maarten de Wit"]' } });
+  const record = await add();
+  assert.equal(record.status, 'ready'); assert.equal(record.title, 'Dossier'); assert.equal(record.modelCheck, 'uit');
+  assert.deepEqual(record.pages.map(page => page.hasText), [true, false]);
+  assert.deepEqual(record.findings.map(f => [f.text, f.kind, f.ground, f.source, f.status]), [
+    ['Sanne Verbeek', 'naam', '5.1.2.e', 'regels', 'voorstel'], ['111222333', 'bsn', '5.1.1.e', 'regels', 'voorstel'],
+    ['Maarten de Wit', 'naam', '5.1.2.e', 'regels', 'niet'], ['GH-123-K', 'kenteken', '5.1.2.e', 'regels', 'voorstel'], ['Sanne Verbeek', 'naam', '5.1.2.e', 'regels', 'voorstel'],
+  ]);
+  assert.match(record.findings[2].note, /leesbaar blijven/);
+  assert.deepEqual(record.counts, { voorstel: 4, lakken: 0, niet: 1 });
+  assert.ok(!('owner' in record) && !('nextId' in record));
+  assert.deepEqual(calls.map(call => call.to), ['analyze']);
+  assert.equal(calls[0].spec.texts, false, 'page text is not even requested');
+  assert.ok(calls[0].bytes.equals(PDF));
+  // Stored privately, one folder per document.
+  const [folder] = files(dataDir);
+  assert.equal(folder, record.id);
+  assert.equal(fs.statSync(path.join(dataDir, 'private', 'anonimiseren', folder, 'source.pdf')).mode & 0o777, 0o600);
+  const summary = service.documents('alice')[0];
+  assert.ok(!('findings' in summary)); assert.equal(summary.pageCount, 2); assert.equal(summary.scannedPages, 1); assert.equal(summary.assessment, 'Nog niet beoordeeld');
+});
+
+test('only the configured kinds are proposed', async t => {
+  const { add } = make(t, { env: { ANONIMISEREN_DETECT_KINDS: 'bsn' } });
+  assert.deepEqual((await add()).findings.map(f => f.kind), ['bsn']);
+});
+
+test('with the model check on, the model only supplies quotes that the service must find', async t => {
+  const pages = [];
+  const { calls, add } = make(t, {
+    env: { ANONIMISEREN_LLM_ENABLED: 'true', ANONIMISEREN_MODEL: 'eigen-model' },
+    model: page => { pages.push(page); return { fragmenten: [
+      { tekst: 'door haar reuma slecht ter been', soort: 'bijzonder', toelichting: 'Gezondheid.' },
+      { tekst: 'staat niet in het document', soort: 'naam', toelichting: 'Verzonnen door het model.' },
+      { tekst: 'Sanne Verbeek', soort: 'opdracht', toelichting: 'Onbekende soort.' },
+    ] }; },
+  });
+  const record = await add();
+  assert.equal(record.modelCheck, 'gedaan');
+  const fromModel = record.findings.filter(f => f.source === 'taalmodel');
+  assert.deepEqual(fromModel.map(f => [f.text, f.kind, f.ground, f.status, f.note]), [['door haar reuma slecht ter been', 'bijzonder', '5.1.1.d', 'voorstel', 'Gezondheid.']]);
+  assert.equal(pages.length, 1, 'the empty scanned page is not sent');
+  const model = calls.find(call => call.to === 'model');
+  assert.equal(model.body.model, 'eigen-model'); assert.equal(model.authorization, 'Bearer synthetic-key');
+  assert.match(model.body.messages[0].content, /uitsluitend gegevens/);
+  const find = calls.find(call => call.to === 'find');
+  assert.deepEqual(find.spec.items, [{ page: 0, text: 'door haar reuma slecht ter been' }, { page: 0, text: 'staat niet in het document' }]);
+});
+
+test('a failing model never fails the document, and a missing key is reported', async t => {
+  const failing = make(t, { env: { ANONIMISEREN_LLM_ENABLED: 'true' }, model: () => new Response('{"error":"provider detail"}', { status: 400 }) });
+  const record = await failing.add();
+  assert.equal(record.status, 'ready'); assert.equal(record.modelCheck, 'deels mislukt'); assert.equal(record.findings.length, 5);
+  assert.ok(!/provider detail/.test(JSON.stringify(record)));
+  const noKey = make(t, { env: { ANONIMISEREN_LLM_ENABLED: 'true', LITELLM_API_KEY: '' } });
+  assert.equal((await noKey.add()).modelCheck, 'niet ingesteld');
+  assert.ok(!noKey.calls.some(call => call.to === 'model'));
+  assert.equal(noKey.service.publicConfig().modelCheck, false);
+});
+
+test('decisions, own redactions and search-and-redact', async t => {
+  const { service, add, calls } = make(t);
+  const record = await add();
+  const [first, bsn] = record.findings;
+  let updated = service.decide('alice', record.id, [{ id: first.id, status: 'lakken' }, { id: bsn.id, status: 'niet', ground: '5.1.2.e' }]);
+  assert.deepEqual(updated.findings.slice(0, 2).map(f => [f.status, f.ground]), [['lakken', '5.1.2.e'], ['niet', '5.1.2.e']]);
+  assert.throws(() => service.decide('alice', record.id, [{ id: 'zz', status: 'lakken' }]), { status: 404 });
+  assert.throws(() => service.decide('alice', record.id, [{ id: first.id, ground: '1.2.3' }]), { code: 'INVALID_GROUND' });
+  assert.throws(() => service.decide('alice', record.id, []), { status: 400 });
+  // By hand: a rectangle on a page, redacted at once with the chosen ground.
+  const manual = service.addManual('alice', record.id, { page: 1, rect: [0.2, 0.2, 0.3, 0.1], ground: '5.1.2.h' });
+  const drawn = manual.document.findings.find(f => f.id === manual.added[0]);
+  assert.deepEqual([drawn.page, drawn.source, drawn.status, drawn.ground, drawn.text], [1, 'handmatig', 'lakken', '5.1.2.h', '']);
+  for (const bad of [{ page: 2, rect: [0.1, 0.1, 0.1, 0.1] }, { page: 0, rect: [0.1, 0.1, 0.001, 0.001] }, { page: 0, rect: 'x' }, { page: 0, rect: [0.1, 0.1, 0.1, 0.1], text: 'x' }]) assert.throws(() => service.addManual('alice', record.id, bad), { status: 400 });
+  // Search: a new place is added as redacted; the reviewer chose it.
+  const search = await service.addSearch('alice', record.id, { text: '  Verbeek ', ground: '5.1.2.e' });
+  assert.equal(search.matches, 1); assert.equal(search.added.length, 1);
+  assert.deepEqual(calls.at(-1).spec.items, [{ text: 'Verbeek' }]);
+  const found = search.document.findings.find(f => f.id === search.added[0]);
+  assert.deepEqual([found.source, found.status, found.text], ['zoekterm', 'lakken', 'Verbeek']);
+  assert.deepEqual((await service.addSearch('alice', record.id, { text: 'Verbeek' })).added, [], 'the same place is not added twice');
+  assert.equal((await service.addSearch('alice', record.id, { text: 'komt niet voor' })).matches, 0);
+  await assert.rejects(service.addSearch('alice', record.id, { text: 'x' }), { status: 400 });
+  // Own additions can be removed, proposals cannot.
+  assert.throws(() => service.removeFinding('alice', record.id, first.id), { code: 'NOT_REMOVABLE' });
+  updated = service.removeFinding('alice', record.id, drawn.id);
+  assert.ok(!updated.findings.some(f => f.id === drawn.id));
+});
+
+test('no export while proposals are open; the export carries only decided redactions', async t => {
+  const { service, add, calls } = make(t, { env: { ANONIMISEREN_OUTPUT_MODE: 'beeld', ANONIMISEREN_OUTPUT_DPI: '150', ANONIMISEREN_BAR_STYLE: 'wit' } });
+  const record = await add('alice', 'Besluit: concept/1.pdf'.replace('/', '-'));
+  await assert.rejects(service.exportPdf('alice', record.id), { status: 409, code: 'OPEN_PROPOSALS' });
+  assert.ok(!calls.some(call => call.to === 'redact'));
+  service.decide('alice', record.id, record.findings.map((f, index) => ({ id: f.id, status: index < 2 ? 'lakken' : 'niet' })));
+  const file = await service.exportPdf('alice', record.id);
+  assert.ok(file.pdf.subarray(0, 5).equals(Buffer.from('%PDF-'))); assert.equal(file.redactions, 2);
+  assert.equal(file.filename, 'Besluit concept-1 (gelakt).pdf');
+  const redact = calls.find(call => call.to === 'redact');
+  assert.deepEqual(redact.spec, { mode: 'beeld', dpi: 150, style: 'wit', labels: true, redactions: [
+    { page: 0, rects: [[0.1, 0.1, 0.15, 0.012]], label: '5.1.2.e' }, { page: 0, rects: [[0.1, 0.2, 0.1, 0.012]], label: '5.1.1.e' },
+  ] });
+  assert.ok(!JSON.stringify(redact.spec).includes('Sanne'), 'the redacted text is not sent along');
+  assert.ok(service.getDocument('alice', record.id).exportedAt > 0);
+  assert.match(service.inventory('alice').csv, /1;Besluit: concept-1;2;Deels openbaar;art\. 5\.1 lid 1 onder e Woo, art\. 5\.1 lid 2 onder e Woo;2/);
+  assert.match(service.justification('alice', record.id).csv, /BSN;1/);
+});
+
+test('page images are rendered once and kept with the document', async t => {
+  const { service, add, calls, dataDir } = make(t);
+  const record = await add();
+  const [a, b] = await Promise.all([service.pageImage('alice', record.id, '1'), service.pageImage('alice', record.id, 1)]);
+  assert.ok(a.equals(PNG) && b.equals(PNG));
+  assert.ok((await service.pageImage('alice', record.id, 1)).equals(PNG));
+  assert.equal(calls.filter(call => call.to === 'render').length, 1);
+  assert.equal(calls.find(call => call.to === 'render').page, '1');
+  assert.ok(fs.existsSync(path.join(dataDir, 'private', 'anonimiseren', record.id, 'page-1.png')));
+  for (const page of ['2', '-1', 'x', '../source.pdf']) await assert.rejects(service.pageImage('alice', record.id, page), { status: 404 });
+});
+
+test('documents belong to one user; deleting removes the files', async t => {
+  const { service, add, dataDir } = make(t);
+  const record = await add();
+  for (const call of [() => service.getDocument('bob', record.id), () => service.decide('bob', record.id, [{ id: '1', status: 'lakken' }]), () => service.remove('bob', record.id), () => service.getDocument('alice', '../' + record.id), () => service.getDocument('alice', undefined)]) assert.throws(call, { status: 404 });
+  await assert.rejects(service.exportPdf('bob', record.id), { status: 404 });
+  await assert.rejects(service.pageImage('bob', record.id, 0), { status: 404 });
+  assert.deepEqual(service.documents('bob'), []);
+  assert.equal(service.rename('alice', record.id, ' Besluit 12 ').title, 'Besluit 12');
+  assert.throws(() => service.rename('alice', record.id, ''), { code: 'INVALID_TITLE' });
+  await service.pageImage('alice', record.id, 0);
+  service.remove('alice', record.id);
+  assert.deepEqual(files(dataDir), []);
+  assert.deepEqual(service.documents('alice'), []);
+  assert.ok(!fs.readFileSync(path.join(dataDir, 'anonimiseren-state.json'), 'utf8').includes('Sanne'));
+});
+
+test('uploads are checked: PDF only, limits, and the app can be off', async t => {
+  const { service, add } = make(t, { env: { ANONIMISEREN_MAX_UPLOAD_BYTES: '2048', ANONIMISEREN_HISTORY_LIMIT: '2' } });
+  assert.throws(() => service.upload('alice', Buffer.from('PK\u0003\u0004 docx'), 'brief.pdf'), { status: 415, code: 'UNSUPPORTED_FORMAT' });
+  assert.throws(() => service.upload('alice', PDF, 'brief.docx'), { status: 415 });
+  assert.throws(() => service.upload('alice', Buffer.concat([PDF, Buffer.alloc(3000)]), 'groot.pdf'), { status: 413 });
+  assert.throws(() => service.upload('alice', Buffer.alloc(0), 'leeg.pdf'), { status: 413 });
+  for (const name of ['', '..%2Fx.pdf', '%E0%A4%A.pdf', 'a%00.pdf']) assert.throws(() => service.upload('alice', PDF, name), { code: 'INVALID_FILENAME' });
+  await add(); await add();
+  assert.throws(() => service.upload('alice', PDF, 'derde.pdf'), { status: 429, code: 'HISTORY_FULL' });
+  const off = make(t, { env: { ANONIMISEREN_ENABLED: 'false' } });
+  assert.throws(() => off.service.upload('alice', PDF, 'a.pdf'), { status: 404, code: 'DISABLED' });
+  assert.throws(() => off.service.publicConfig(), { code: 'DISABLED' });
+});
+
+test('service problems are reported as codes, and a document can be retried', async t => {
+  const down = make(t, { serviceDown: true });
+  let record = await down.add();
+  assert.equal(record.status, 'failed'); assert.deepEqual(record.error, { code: 'SERVICE_UNAVAILABLE' });
+  assert.equal((await down.service.state()).serviceReachable, false);
+  const locked = make(t, { analysis: Response.json({ code: 'ENCRYPTED_DOCUMENT' }, { status: 422 }) });
+  assert.deepEqual((await locked.add()).error, { code: 'ENCRYPTED_DOCUMENT' });
+  const odd = make(t, { analysis: Response.json({ code: 'Traceback (most recent call last)' }, { status: 500 }) });
+  record = await odd.add();
+  assert.deepEqual(record.error, { code: 'SERVICE_UNAVAILABLE' }, 'unknown service text is not passed on');
+  assert.throws(() => odd.service.decide('alice', record.id, [{ id: '1', status: 'lakken' }]), { code: 'NOT_READY' });
+  assert.equal(odd.service.retry('alice', record.id).status, 'queued');
+});
+
+test('documents expire, and a restart keeps decisions but fails unfinished work', async t => {
+  let clock = Date.parse('2026-01-01T00:00:00Z');
+  const first = make(t, { now: () => clock, env: { ANONIMISEREN_RETENTION_DAYS: '2' } });
+  const record = await first.add();
+  first.service.decide('alice', record.id, [{ id: record.findings[0].id, status: 'lakken' }]);
+  assert.equal(record.expiresAt, clock + 2 * 86400000);
+  first.service.close();
+  // Simulate a crash in the middle of another upload.
+  const state = JSON.parse(fs.readFileSync(path.join(first.dataDir, 'anonimiseren-state.json'), 'utf8'));
+  state.records.push({ ...state.records[0], id: '11111111-1111-4111-8111-111111111111', status: 'running', findings: [] });
+  fs.writeFileSync(path.join(first.dataDir, 'anonimiseren-state.json'), JSON.stringify(state));
+  fs.mkdirSync(path.join(first.dataDir, 'private', 'anonimiseren', 'weesmap'));
+  const second = make(t, { now: () => clock, dataDir: first.dataDir });
+  assert.equal(second.service.getDocument('alice', record.id).findings[0].status, 'lakken');
+  assert.deepEqual(second.service.getDocument('alice', '11111111-1111-4111-8111-111111111111').error, { code: 'SERVER_RESTARTED' });
+  assert.ok(!files(first.dataDir).includes('weesmap'), 'files without a record are removed');
+  clock += 2 * 86400000 + 1;
+  assert.deepEqual(second.service.documents('alice'), []);
+  assert.deepEqual(files(first.dataDir), []);
+});
+
+test('the service token is sent when configured, and never appears in what users get', async t => {
+  const { service, add, calls } = make(t, { env: { ANONIMISEREN_SERVICE_TOKEN: 'synthetic-token' } });
+  const record = await add();
+  assert.equal(calls[0].authorization, 'Bearer synthetic-token');
+  const visible = JSON.stringify([service.publicConfig(), record, service.documents('alice'), await service.state()]);
+  assert.ok(!/synthetic-token|synthetic-key|service\.test|model\.test/.test(visible));
+});

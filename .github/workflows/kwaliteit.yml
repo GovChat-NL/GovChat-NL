@@ -81,6 +81,24 @@ jobs:
       - name: n8n-workflowvalidatie (make check)
         run: node tests/agents/validate-workflows.js
 
+  anonimiseren:
+    name: Anonimiseren detectieservice
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Vastgezette pakketten installeren
+        run: pip install --quiet -r services/anonimiseren/requirements-test.txt
+      - name: Docker Compose-configuratie met de detectieservice
+        run: docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.anonimiseren.yml config --quiet
+      - name: Detectie, lakken en controle (pytest)
+        run: python -m pytest tests/anonimiseren -q
+
   workflows:
     name: GitHub Actions lint en beveiliging
     runs-on: ubuntu-24.04

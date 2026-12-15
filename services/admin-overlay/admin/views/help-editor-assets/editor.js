@@ -16,7 +16,7 @@
     if (last === "__proto__") throw new Error("Ongeldig veld");
     target[last] = clone(value);
   }
-  const CAPABILITIES = ["chat", "history", "upload", "files", "prompts", "temporaryChat", "sharedLinks", "webSearch", "fileSearch", "models", "beleidskompas", "image", "transcript", "simplifier", "translator", "nos_news", "l1_news", "holidays", "time", "calculator", "openbesluitvorming", "topdesk", "chart", "diagram"];
+  const CAPABILITIES = ["chat", "history", "upload", "files", "prompts", "temporaryChat", "sharedLinks", "webSearch", "fileSearch", "models", "beleidskompas", "image", "transcript", "simplifier", "translator", "anonymizer", "nos_news", "l1_news", "holidays", "time", "calculator", "openbesluitvorming", "topdesk", "chart", "diagram"];
   const RIGHTS = ["prompts.use", "prompts.create", "prompts.edit", "prompts.share", "prompts.sharePublic"];
   const CAP_LABELS = ["Chat", "Geschiedenis", "Uploaden", "Bestanden", "Promptbibliotheek", "Tijdelijke chat", "Gedeelde links", "Webzoeken", "Bestandszoeken", "Modelkeuze", "Beleidskompas", "Afbeeldingen", "Transcriptie", "Versimpelaar", "Vertaler", "NOS-nieuws", "L1-nieuws", "Feestdagen", "Tijd", "Rekenmachine", "OpenBesluitvorming", "Topdesk", "Grafieken", "Procesdiagrammen"];
   const RIGHT_LABELS = ["Prompts gebruiken", "Prompts maken", "Prompts bewerken", "Prompts delen", "Prompts openbaar delen"];
