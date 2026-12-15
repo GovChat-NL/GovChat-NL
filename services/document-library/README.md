@@ -83,7 +83,7 @@ request, with no-store and nosniff response headers.
 | PATCH /v1/documents/UUID | admin | JSON containing title (1–200 chars) and/or description (0–2000 chars) |
 | DELETE /v1/documents/UUID | admin | Idempotent for an existing record; 200 after SQLite revocation/tombstones, cleanup asynchronous |
 | POST /v1/documents/UUID/retry | admin | Empty body; retries only exhausted/failed desired version of a nondeleted document; 202 or 409 |
-| GET /v1/documents/UUID/content?version_id=UUID | tool/admin | Bounded published text preview, optional offset/limit, same response as tool read |
+| GET /v1/documents/UUID/content?version_id=UUID | tool/admin | Bounded published text preview, optional offset/limit, same response as tool read plus title, filename and mime for a reader |
 | GET /v1/documents/UUID/content?version_id=UUID&mode=download | admin | Published original bytes as attachment; no arbitrary filesystem paths |
 | POST /v1/tools | tool/admin | JSON action catalog, search, read or read_full, described below |
 | POST /v1/ingestion/run | admin | Empty body; starts one leased durable version asynchronously; processing metadata, idle or busy |

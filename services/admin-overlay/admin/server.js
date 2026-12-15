@@ -24,7 +24,11 @@ const { createVersimpelaarService } = require("./lib/versimpelaar-service");
 const { registerVersimpelaarRoutes } = require("./lib/versimpelaar-routes");
 const { createTranscriptieService } = require("./lib/transcriptie-service");
 const { registerTranscriptieRoutes, registerTranscriptieAdminRoutes } = require("./lib/transcriptie-routes");
+const { createVertalerSettings } = require("./lib/vertaler-settings");
+const { createVertalerService } = require("./lib/vertaler-service");
+const { registerVertalerRoutes, registerVertalerAdminRoutes } = require("./lib/vertaler-routes");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
+const { createSourceLinkStore, createSourceOriginalStore } = require("./lib/document-library-links");
 const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require("./lib/document-library-routes");
 const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
 
@@ -302,6 +306,8 @@ registerDocumentLibraryRoutes(app, {
   requireUser: requireLibreChatUser,
   token: String(process.env.API_PROXY_TOKEN || CRAWLER_INTERNAL_TOKEN).trim(),
   publicBaseUrl: PUBLIC_BASE_URL,
+  sourceLinks: createSourceLinkStore({ dataDir: DATA_DIR }),
+  sourceOriginals: createSourceOriginalStore({ dataDir: DATA_DIR }),
   getPolicy: () => readOrchestratorConfig().features.document_library,
   setPolicy: enabled => {
     const next = validateOrchestratorConfig({ features: { document_library: enabled } });
@@ -325,6 +331,20 @@ app.use(["/api/manual", "/api/admin/manual", "/api/internal/manual"], (err, req,
 const versimpelaarService = createVersimpelaarService({ dataDir: DATA_DIR });
 registerVersimpelaarRoutes(app, {
   service: versimpelaarService,
+  requireUser: async (req, res, next) => {
+    const user = await resolveLibreChatUserFromRequest(req);
+    if (!user) return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Niet ingelogd" } });
+    req.librechatUser = user;
+    next();
+  },
+  publicBaseUrl: PUBLIC_BASE_URL,
+});
+// Vertaler app: same pattern as the Versimpelaar. Settings saved in the admin
+// panel win over the environment and apply without a restart.
+const vertalerSettings = createVertalerSettings({ dataDir: DATA_DIR });
+const vertalerService = createVertalerService({ dataDir: DATA_DIR, settings: vertalerSettings });
+registerVertalerRoutes(app, {
+  service: vertalerService,
   requireUser: async (req, res, next) => {
     const user = await resolveLibreChatUserFromRequest(req);
     if (!user) return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Niet ingelogd" } });
@@ -2854,6 +2874,7 @@ app.get("/apps-editor", requireAuth, (req, res) => {
 });
 
 registerTranscriptieAdminRoutes(app, { service: transcriptieService, requireAdmin: requireAuth, sendView });
+registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertalerService, requireAdmin: requireAuth, isAuthenticated, sendView });
 
 app.get("/beleidskompas-editor", requireAuth, (req, res) => {
   sendView(res, "beleidskompas-editor.html", {

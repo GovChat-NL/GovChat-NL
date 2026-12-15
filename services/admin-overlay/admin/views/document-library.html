@@ -19,6 +19,19 @@
       <p id="policy-status" role="status" aria-live="polite">Instelling laden…</p>
       <button id="policy-toggle" type="button" role="switch" aria-checked="false" aria-describedby="policy-help policy-status" disabled>Raadplegen inschakelen</button>
     </section>
+    <section class="panel" aria-labelledby="links-heading">
+      <h2 id="links-heading">Bronnen in de chat</h2>
+      <h3>Klikbare bronnen</h3>
+      <p id="links-help">Ingeschakeld toont GovChat elke bron uit de kennisbank als klikbaar kaartje met bestandstype. Een klik opent het document naast het gesprek. Uitgeschakeld noemt de assistent bronnen als gewone tekst. Gaat vóór de omgevingsvariabele DOCUMENT_LIBRARY_SOURCE_LINKS.</p>
+      <p id="links-status" role="status" aria-live="polite">Instelling laden…</p>
+      <button id="links-toggle" type="button" role="switch" aria-checked="false" aria-describedby="links-help links-status" disabled>Klikbare bronnen inschakelen</button>
+      <button id="links-reset" type="button" class="secondary" aria-describedby="links-help" disabled>Terug naar standaard</button>
+      <h3>Origineel bestand tonen</h3>
+      <p id="originals-help">Ingeschakeld zien ALLE aangemelde gebruikers het echte bestand: een PDF direct in het leespaneel, andere bestandstypen als download. Het origineel kan meer bevatten dan de uitgelezen tekst, zoals opmaak, afbeeldingen en documenteigenschappen. Uitgeschakeld toont het paneel alleen de uitgelezen tekst. Gaat vóór de omgevingsvariabele DOCUMENT_LIBRARY_SOURCE_ORIGINALS.</p>
+      <p id="originals-status" role="status" aria-live="polite">Instelling laden…</p>
+      <button id="originals-toggle" type="button" role="switch" aria-checked="false" aria-describedby="originals-help originals-status" disabled>Origineel bestand tonen inschakelen</button>
+      <button id="originals-reset" type="button" class="secondary" aria-describedby="originals-help" disabled>Terug naar standaard</button>
+    </section>
     <section class="panel intake" aria-labelledby="upload-heading"><div><h2 id="upload-heading">Document toevoegen</h2><p>PDF, TXT, DOCX, PPTX, XLSX of ODT. Publicatie vindt pas plaats na volledige verwerking.</p><p id="upload-limit" class="hint"></p></div><form id="upload-form"><label for="upload-file">Bestand</label><input id="upload-file" type="file" accept=".pdf,.txt,.docx,.pptx,.xlsx,.odt" required><button id="upload" type="submit" disabled>Uploaden</button></form></section>
     <section class="panel" aria-labelledby="catalog-heading">
       <div class="section-heading"><h2 id="catalog-heading">Documenten &amp; verwerking</h2><span id="count" class="hint"></span></div>

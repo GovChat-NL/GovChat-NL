@@ -84,11 +84,16 @@ See the [operator guide](docs/document-library.md),
 [safe environment example](.env.document-library.example). No broad workflow
 bootstrap or production deployment is required for configuration tests.
 
+Bronnen uit de kennisbank staan als klikbaar kaartje in de chat en openen in een leespaneel naast het gesprek.
+Het paneel toont het echte PDF-bestand en de aangehaalde passage. Stel dit in via `DOCUMENT_LIBRARY_SOURCE_LINKS` en
+`DOCUMENT_LIBRARY_SOURCE_ORIGINALS` of GovChat Admin → Documenten → Bronnen in de chat; het adminpaneel gaat voor. Zie [klikbare bronnen](docs/kennisbank-bronnen-in-chat.md).
+
 ## Apps en workflows
 
 De installatie bevat onder andere workflows voor:
 
 - **Versimpelaar** — eigen app voor B1/B2, documentupload, bron/resultaatvergelijking en persoonlijke servergeschiedenis. Zie [gebruik, privacy en frontendintegratie](docs/versimpelaar.md).
+- **Vertaler** — eigen app die tekst en documenten vertaalt, met controle op getallen en beschermde woorden en een persoonlijke geschiedenis. Talen, model, limieten en bewaartermijn zijn instelbaar via `VERTALER_*` in [`.env.example`](.env.example) en via GovChat Admin → Vertaler; het paneel gaat voor. Zie [docs/vertaler.md](docs/vertaler.md).
 - **Live transcriptie** — zet audio om naar tekst via de geconfigureerde spraak- en modeldiensten. Gebruikers kunnen de presentatie of agenda toevoegen, zodat namen en vaktermen beter worden herkend en notulen de opbouw volgen. Zie [docs/transcriptie.md](docs/transcriptie.md).
 - **Afbeeldingsgeneratie** — optioneel in te schakelen.
 - **OpenBesluitvorming** — workflows voor zoeken en werken met besluitvormingsinformatie; de organisatie configureert zelf de gegevensbron en toegang.

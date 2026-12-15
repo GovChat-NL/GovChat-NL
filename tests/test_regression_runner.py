@@ -48,7 +48,7 @@ class RunnerTests(unittest.TestCase):
 
     def test_library_synthetic_suites_are_selected_without_runtime_harness(self):
         args = runner.node_tests(ROOT, runner.LIBRARY_ADMIN_TEST_PATTERNS)
-        self.assertEqual(len(args[3:]), 6)
+        self.assertEqual(len(args[3:]), 7)
         for name in ['tests/document-library-admin-routes.test.cjs',
                      'tests/document-library-admin-server.test.cjs',
                      'tests/document-library-admin-ui.test.cjs',
