@@ -15,6 +15,8 @@ const { createModelStore } = require("./lib/orchestrator-models");
 const { registerModelRoutes } = require("./lib/orchestrator-model-routes");
 const { createSpeechLanguageStore } = require("./lib/speech-language");
 const { registerSpeechLanguageRoutes } = require("./lib/speech-language-routes");
+const { createTourStore } = require("./lib/tour");
+const { registerTourRoutes } = require("./lib/tour-routes");
 const rateLimit = require("express-rate-limit");
 const { createUtilityHandler, safeTokenEqual } = require("./lib/utility-tools");
 const { createOfficeStore } = require("./lib/office-store");
@@ -2627,6 +2629,10 @@ registerNameRoutes(app, {
 });
 registerSpeechLanguageRoutes(app, {
   store: createSpeechLanguageStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
+  isAuthenticated,
+});
+registerTourRoutes(app, {
+  store: createTourStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   isAuthenticated,
 });
 registerOfficeRoutes(app, {

@@ -1295,6 +1295,20 @@
           "aliases": [],
           "codes": [],
           "messages": []
+        },
+        {
+          "id": "rondleiding",
+          "title": "Rondleiding opnieuw bekijken",
+          "content": "<p>Bij je eerste bezoek kan {{APP_NAME}} een korte rondleiding tonen. Die wijst de belangrijkste knoppen aan, zoals het invoerveld, de modelkeuze, je eerdere gesprekken, de apps en deze handleiding. Je kunt de rondleiding op elk moment overslaan.</p><p>Aan het einde kunnen een paar korte vragen over werken met AI volgen. Ze helpen je onthouden dat een antwoord een voorstel is dat je zelf controleert, en dat jij verantwoordelijk blijft voor wat je ermee doet. Je antwoorden worden niet bewaard.</p><p>Wil je de rondleiding nog eens zien? Open het accountmenu en kies <strong>Rondleiding</strong>. Staat die keuze er niet, dan heeft je organisatie de rondleiding uitgezet.</p>",
+          "requires": [],
+          "rights": [],
+          "related": [
+            "snelstart"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
         }
       ],
       "aliases": [],

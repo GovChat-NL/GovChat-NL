@@ -11,6 +11,7 @@ import { deliverTranscriptHandoff } from "./shared/transcript-handoff.js?v=20261
 import "./shared/charts.js?v=20261215-1";
 import { initializeFilePreview } from "./shared/file-preview.js?v=20261215-1";
 import { initializeSourceLinks } from "./shared/source-links.js?v=20261215-1";
+import { initializeTour, scheduleTourAuto, suspendTour } from "./shared/tour.js?v=20261216-1";
 // Procesdiagramblokken in chatberichten; start zichzelf en doet niets als de diagramtool uit staat.
 import "./shared/diagrams.js?v=20261215-1";
 
@@ -203,6 +204,7 @@ initializeFilePreview();
     if (!shouldBeActive && overlayActive) {
       overlayActive = false;
       suspendManual();
+      suspendTour();
       removeButtonsAndModals();
     }
   }
@@ -339,8 +341,12 @@ initializeFilePreview();
     if (appsData?.enabled === false) document.getElementById("gc-launcher-btn").hidden = true;
   }
 
+  // The tour for new users goes first: while it is about to start, the manual does not open by
+  // itself as well. It starts after the header buttons it points at are in place.
   async function loadHelpContent() {
-    await initializeManual({ auto: !requestedScreenId, nativeEntrypoints: true });
+    const tourStarts = launcherOnly ? false : await initializeTour({ auto: !requestedScreenId }).catch(() => false);
+    await initializeManual({ auto: !requestedScreenId && !tourStarts, nativeEntrypoints: true });
+    if (tourStarts && overlayActive) scheduleTourAuto();
   }
 
   function scheduleHelpModal() {
