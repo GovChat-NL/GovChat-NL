@@ -7430,7 +7430,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/transcriptie/page.js",
-      "sha256": "9779989f40019e49b98180e517b9003bd94e79bbdc3c5bcaa9205c871b97e7e1",
+      "sha256": "2d1d15b84659c44308cc8cd8f0173b1f7cf87fa15c94b19dbf837596ce0772e8",
       "entries": [
         {
           "code": "NO_DISPLAY_AUDIO",
@@ -7455,7 +7455,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 768,
+          "line": 770,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",

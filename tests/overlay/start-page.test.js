@@ -398,5 +398,7 @@ test('the transcription page opens a session on the tab named in the link', () =
   assert.deepEqual(Array.from('#s=s_abc&tab=actielijst'.match(pattern)).slice(1), ['s_abc', 'actielijst']);
   assert.equal('#s=s_abc'.match(pattern)[2], undefined);
   assert.equal('#s=s_abc&tab=<script>'.match(pattern), null);
-  assert.match(script, /if \(tab\) \{ state\.tab = tab; state\.editingOutput = ""; \}/);
+  // The tab name comes from the user's own templates, never straight from the address.
+  assert.match(script, /const linked = tab \? templates\(\)\.find\(t => t\.id === tab\) : null;\s*if \(linked\) \{ state\.tab = linked\.id; state\.editingOutput = ""; \}/);
+  assert.doesNotMatch(script, /state\.tab = tab;/);
 });

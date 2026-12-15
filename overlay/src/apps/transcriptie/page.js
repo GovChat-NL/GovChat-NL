@@ -483,8 +483,10 @@ async function startUpload() {
 // ── session view ────────────────────────────────────────────────────
 async function showSession(id, tab = "") {
   if (state.currentId !== id) { state.tab = "transcript"; state.editingOutput = ""; state.follow = true; state.search = ""; }
-  // A tab that this session does not have falls back to the first one when the tabs are drawn.
-  if (tab) { state.tab = tab; state.editingOutput = ""; }
+  // Only a tab from the user's own list of templates is opened; its name is
+  // taken from that list, never from the address.
+  const linked = tab ? templates().find(t => t.id === tab) : null;
+  if (linked) { state.tab = linked.id; state.editingOutput = ""; }
   state.currentId = id;
   $("view-new").hidden = true; $("view-session").hidden = false;
   renderHistory(); renderRecorder();
