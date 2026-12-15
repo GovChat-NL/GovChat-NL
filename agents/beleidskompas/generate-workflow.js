@@ -409,9 +409,8 @@ function stepAgentWorkflowName(step) {
  * - `shownInChatAs`, only for a tool whose outcome is shown in the chat: the
  *   kind of the turn in which the outcome is stored.
  * - `outputAsText`, optional for such a tool: a function that gets what the
- *   model passed to the tool (`input`) and what the tool returned (`output`),
- *   and returns the outcome as text. The agents read that text back in the
- *   conversation. The function is copied into a Code node, so it uses
+ *   tool returned and returns it as text. The agents read that text back in
+ *   the conversation. The function is copied into a Code node, so it uses
  *   nothing from outside itself.
  */
 const TOOLS = {

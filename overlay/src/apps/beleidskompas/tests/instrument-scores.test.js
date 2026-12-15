@@ -20,7 +20,7 @@ function instrument(name, score) {
 
 /** The message of the chat that holds the scores of `instruments`. */
 function scoresMessage(instruments) {
-  return { kind: "instrumenten", text: "Uitkomst.", data: { output: { instrument_count: 55, answers: ANSWERS, weights: WEIGHTS, instruments } } };
+  return { kind: "instrumenten", text: "Uitkomst.", data: { instrument_count: 55, answers: ANSWERS, weights: WEIGHTS, instruments } };
 }
 
 /** The card for `instruments`. */

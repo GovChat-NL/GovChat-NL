@@ -30,7 +30,7 @@ function listFromModel(name, description) {
  *
  *  This function is copied into a Code node, so it uses nothing from the
  *  rest of this file. */
-function scoresAsText({ output }) {
+function scoresAsText(output) {
   // The five answers, by the name the address of the tool has for them.
   const answers = [
     { name: 'steering', label: 'sturing' },

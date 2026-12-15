@@ -32,7 +32,7 @@ const ANSWERS = [
  *    percent. Empty for scores that were stored without the weights. */
 export function readInstrumentScores(message) {
   if (message.kind !== INSTRUMENT_SCORES_KIND) return null;
-  const output = message.data?.output;
+  const output = message.data;
   const instruments = Array.isArray(output?.instruments) ? output.instruments.filter((i) => i && i.instrument && Number.isFinite(i.score)) : [];
   return instruments.length ? { instruments, answers: output.answers || {}, weights: output.weights || {} } : null;
 }
