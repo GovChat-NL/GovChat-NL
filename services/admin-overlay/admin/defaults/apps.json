@@ -6,7 +6,7 @@
             "id": "chat",
             "name": "Chat",
             "icon": "\ud83d\udcac",
-            "description": "Terug naar de chatomgeving",
+            "description": "Stel een vraag, laat een tekst schrijven of werk met je documenten",
             "url": "/",
             "target": "navigate"
         },
@@ -14,7 +14,7 @@
             "id": "versimpelaar",
             "name": "Versimpelaar",
             "icon": "\ud83d\udd24",
-            "description": "Maak teksten duidelijker op B1- of B2-niveau, met documentupload en eigen geschiedenis",
+            "description": "Maak een tekst of document makkelijker te lezen, in eenvoudige taal (B1) of met meer nuance (B2)",
             "url": "/versimpelaar/",
             "target": "navigate"
         },
@@ -22,7 +22,7 @@
             "id": "beleidskompas",
             "name": "Beleidskompas",
             "icon": "\ud83e\udded",
-            "description": "Vier-stappen ondersteuning voor provinciale beleidsafweging (SiS 4.0)",
+            "description": "Hulp bij een beleidsafweging, in vier stappen",
             "url": "/c/new",
             "target": "beleidskompas",
             "config": {
@@ -48,7 +48,7 @@
             "id": "vertaler",
             "name": "Vertaler",
             "icon": "\ud83c\udf10",
-            "description": "Vertaal een tekst of document naar een andere taal, met eigen geschiedenis",
+            "description": "Vertaal een tekst of document naar een andere taal",
             "url": "/vertaler/",
             "target": "navigate"
         }
