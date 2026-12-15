@@ -34,11 +34,11 @@ node tests/e2e/run.js test    # zo vaak als je wilt
 node tests/e2e/run.js down    # stack en gegevens verwijderen
 ```
 
-Het rapport staat daarna in de werkmap (standaard `govchat-e2e/rapport` in de tijdelijke map): `rapport.md` en `rapport.json`, en bij een mislukte run met het nepmodel ook de gefilterde logboeken van de containers.
+Het rapport staat daarna in de werkmap (standaard `~/.cache/govchat-e2e/rapport`; op een GitHub-runner in de tijdelijke map van de runner): `rapport.md` en `rapport.json`, en bij een mislukte run met het nepmodel ook de gefilterde logboeken van de containers.
 
 | Variabele | Standaard | Betekenis |
 |---|---|---|
-| `E2E_WORK_DIR` | `govchat-e2e` in de tijdelijke map | Werkmap voor het envbestand, de gegevens en het rapport. Moet buiten de repository liggen. |
+| `E2E_WORK_DIR` | `~/.cache/govchat-e2e` | Werkmap voor het envbestand, de gegevens en het rapport. Moet buiten de repository liggen en wordt alleen voor de eigenaar leesbaar gemaakt. |
 | `E2E_OUTPUT_DIR` | `rapport` in de werkmap | Waar het rapport komt. |
 | `E2E_SCENARIOS` | alle | Kommalijst van scenario-id's om alleen die te draaien. |
 | `E2E_RUN_BUDGET_USD` | `1.5` | Maximale modelkosten van één run in dollars. LiteLLM weigert verzoeken boven dit bedrag. |
@@ -125,7 +125,7 @@ De unittests in `e2e-unit.test.js` bevatten een lektest met een verzonnen sleute
 
 ## Bekende beperkingen
 
-- **Lege 400 direct na een gestreamd antwoord.** Een verzoek dat via de proxy binnenkomt vlak nadat een antwoord klaar is met streamen, krijgt soms een lege `400` terug. Rechtstreeks op LibreChat gebeurt dat niet. Het verzoek is dan niet verwerkt; de testclient herhaalt het daarom. De oorzaak ligt vermoedelijk in het hergebruik van verbindingen tussen de proxy en LibreChat en is nog niet opgelost.
-- **Het testaccount** wordt aangemaakt door de bestaande container `librechat-seed-admin`. Die meldt bij LibreChat v0.8.8 ten onrechte een fout, terwijl het account wel bestaat. De tests controleren het account daarom door in te loggen.
+- **Lege 400 direct na een gestreamd antwoord.** Een verzoek dat via de proxy binnenkomt vlak nadat een antwoord klaar is met streamen, kreeg soms een lege `400` terug, omdat de proxy de verbinding van de stream hergebruikte. De testclient herhaalt zo'n niet-verwerkt verzoek, zodat de tests niet van die volgorde afhangen.
+- **Het testaccount** wordt aangemaakt door de bestaande container `librechat-seed-admin`. De tests wachten tot die klaar is en controleren het account daarna door in te loggen; de exitcode van de container telt niet mee.
 - **Alleen tekst.** Bijlagen uploaden en de weergave in de browser (zoals een getekende grafiek) worden nog niet getest; de test controleert het grafiekblok in het antwoord.
 - **Geen beoordeling door een model.** Met een echt model controleert de test nu de toolkeuze en een patroon in het antwoord. Een inhoudelijke beoordeling volgt later.

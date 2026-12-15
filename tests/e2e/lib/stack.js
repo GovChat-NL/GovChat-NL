@@ -20,7 +20,10 @@ const LITELLM_URL = 'http://127.0.0.1:4000';
 const BASE_URL = 'http://localhost:3080';
 
 function paths() {
-  const workDir = path.resolve(process.env.E2E_WORK_DIR || path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'govchat-e2e'));
+  // Niet in de gedeelde tijdelijke map: daar kan een andere gebruiker van de
+  // machine vooraf een map of koppeling met deze naam neerzetten.
+  const base = process.env.RUNNER_TEMP || process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache');
+  const workDir = path.resolve(process.env.E2E_WORK_DIR || path.join(base, 'govchat-e2e'));
   return {
     workDir,
     envFile: path.join(workDir, 'e2e.env'),
@@ -133,12 +136,20 @@ function down({ envFile, workDir, scrub }) {
 
 /** Containerlogboeken, gefilterd. Alleen bedoeld voor runs met het nepmodel. */
 function collectLogs({ envFile, scrub, targetDir }) {
-  fs.mkdirSync(targetDir, { recursive: true });
+  privateDir(targetDir);
   for (const service of ['librechat', 'n8n-openai-bridge', 'litellm', 'n8n-bootstrap', 'e2e-model-stub', 'govchat-overlay-admin']) {
     const result = docker([...composeArgs(envFile), 'logs', '--no-color', '--tail', '400', service], { quiet: true, timeoutMs: 60000 });
     fs.writeFileSync(path.join(targetDir, `${service}.log`), scrub(result.output));
   }
 }
 
-module.exports = { BASE_URL, BRIDGE_REVISION, LITELLM_URL, PROJECT, REPO_ROOT, SERVICES, STUB_URL,
+/** Maakt een map die alleen de eigenaar mag lezen en weigert een koppeling. */
+function privateDir(dir) {
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  if (fs.lstatSync(dir).isSymbolicLink()) throw new Error(`Weigering: ${dir} is een koppeling`);
+  fs.chmodSync(dir, 0o700);
+  return dir;
+}
+
+module.exports = { BASE_URL, privateDir, BRIDGE_REVISION, LITELLM_URL, PROJECT, REPO_ROOT, SERVICES, STUB_URL,
   collectLogs, composeArgs, down, httpJson, paths, readEnvFile, up, waitFor };

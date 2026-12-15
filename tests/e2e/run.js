@@ -56,7 +56,7 @@ function loadScenarios() {
 
 function ensureEnv(p) {
   if (!fs.existsSync(p.envFile)) {
-    fs.mkdirSync(p.workDir, { recursive: true });
+    stack.privateDir(p.workDir);
     const made = spawnSync(process.execPath, [path.join(__dirname, 'make-env.js'), p.envFile, p.dataRoot], { stdio: 'inherit' });
     if (made.status !== 0) throw new Error('Envbestand maken is mislukt');
   }
@@ -129,7 +129,7 @@ function markdown(report) {
  */
 function writeOutputs(outputDir, files, secrets) {
   const scrub = createScrubber(secrets);
-  fs.mkdirSync(outputDir, { recursive: true });
+  stack.privateDir(outputDir);
   for (const [name, content] of Object.entries(files)) fs.writeFileSync(path.join(outputDir, name), scrub(content));
   const leaked = new Set();
   const walk = (dir) => {
