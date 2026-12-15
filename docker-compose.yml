@@ -839,9 +839,6 @@ services:
       - ./scripts/workflow-function-source.js:/scripts/workflow-function-source.js:ro
       - ./scripts/orchestrator-project-workflow.js:/scripts/orchestrator-project-workflow.js:ro
       - ./scripts/n8n-project-context.js:/scripts/n8n-project-context.js:ro
-      - ./scripts/orchestrator-manual-workflow.js:/scripts/orchestrator-manual-workflow.js:ro
-      - ./scripts/orchestrator-document-library-workflow.js:/scripts/orchestrator-document-library-workflow.js:ro
-      - ./services/admin-overlay/admin/lib/document-library.js:/services/admin-overlay/admin/lib/document-library.js:ro
     entrypoint: ["node", "/bootstrap/bootstrap.js"]
     networks:
       - librechat-net
