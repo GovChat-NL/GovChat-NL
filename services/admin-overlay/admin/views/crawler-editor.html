@@ -444,7 +444,7 @@ function renderWebsitesTable() {
   const rows = websites.map((w) => {
     const selected = w.website_id === selectedWebsiteId;
     return `<tr style="${selected ? 'background:#eff6ff;' : ''}">
-      <td><button class="btn btn-secondary" style="padding:.2rem .5rem;font-size:.7rem;" onclick="setSelectedWebsite('${escAttr(w.website_id)}')">${selected ? 'Geselecteerd' : 'Open'}</button></td>
+      <td><button class="btn btn-secondary" style="padding:.2rem .5rem;font-size:.7rem;" onclick="setSelectedWebsite(${jsArg(w.website_id)})">${selected ? 'Geselecteerd' : 'Open'}</button></td>
       <td>${esc(w.domain || '-')}</td>
       <td>${esc(w.subwebsite || '-')}</td>
       <td>${esc(w.source_name || w.source_id || '-')}</td>
@@ -658,7 +658,7 @@ async function loadRuns() {
       }
       const canCancel = status === 'running' || status === 'cancel_requested';
       const cancelBtn = canCancel
-        ? `<button class="btn btn-warning" style="padding:.2rem .55rem; font-size:.68rem;" onclick="cancelRun('${escAttr(r.run_id || '')}')">${status === 'cancel_requested' ? 'Annulering aangevraagd' : 'Annuleer run'}</button>`
+        ? `<button class="btn btn-warning" style="padding:.2rem .55rem; font-size:.68rem;" onclick="cancelRun(${jsArg(r.run_id || '')})">${status === 'cancel_requested' ? 'Annulering aangevraagd' : 'Annuleer run'}</button>`
         : '';
       return `<div class="run"><div><span class="status ${cls}">${esc(status || 'unknown')}</span> · <strong>${esc(r.run_id || '-')}</strong></div>
         <div class="muted">${esc(r.trigger || 'manual')} · gestart ${esc(r.started_at || '-')} · klaar ${esc(r.finished_at || '-')}</div>
@@ -700,6 +700,9 @@ function toast(msg, type) {
 }
 
 function esc(s) { const d = document.createElement('div'); d.textContent = String(s || ''); return d.innerHTML; }
+// A value as a JavaScript string inside an HTML attribute: quoted as JSON first,
+// then escaped for the attribute, so a quote in the value cannot end the string.
+function jsArg(s) { return escAttr(JSON.stringify(String(s ?? ''))); }
 function escAttr(s) { return String(s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
 render();
