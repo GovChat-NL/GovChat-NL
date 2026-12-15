@@ -37,6 +37,8 @@ test("the score endpoint needs the store token and returns the best fitting inst
   assert.equal(status, 200);
   assert.equal(body.instrument_count, readInstrumentProfiles().length);
   assert.equal(body.instruments.length, 10);
+  // The answers come back as the scoring worked with them. An answer that was not given is left out or empty.
+  assert.deepEqual(body.answers, { ...answers, legal_basis: undefined, stakeholders: [] });
   // The weights are percentages, one for each answer an instrument has points for.
   assert.deepEqual(Object.keys(body.weights).sort(), Object.keys(body.instruments[0].points).sort());
   assert.equal(Object.values(body.weights).reduce((sum, weight) => sum + weight, 0), 100);

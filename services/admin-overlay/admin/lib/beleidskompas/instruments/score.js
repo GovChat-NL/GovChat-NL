@@ -163,8 +163,9 @@ function listOf(answer) {
   return [].concat(answer ?? []);
 }
 
-/** The answers in the form the scoring works with. Throws when an answer has
- *  a value the scoring does not know. */
+/** The five answers in the form the scoring works with. An answer that was
+ *  not given is left out, or is an empty list. Throws when an answer has a
+ *  value the scoring does not know. */
 function checkAnswers(answers) {
   // The values the scoring knows for each answer.
   const knownValues = {
@@ -183,8 +184,10 @@ function checkAnswers(answers) {
   }
 
   return {
-    ...answers,
     intervention_reasons: listOf(answers.intervention_reasons),
+    role: answers.role,
+    steering: answers.steering,
+    legal_basis: answers.legal_basis,
     stakeholders: listOf(answers.stakeholders),
   };
 }
@@ -209,4 +212,4 @@ function scoreInstruments(profiles, answers = {}) {
   return profiles.map((profile) => scoreInstrument(profile, checkedAnswers)).sort((a, b) => b.score - a.score);
 }
 
-module.exports = { WEIGHTS, scoreInstruments };
+module.exports = { WEIGHTS, checkAnswers, scoreInstruments };

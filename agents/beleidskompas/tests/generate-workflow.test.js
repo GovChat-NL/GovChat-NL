@@ -229,15 +229,3 @@ test('a title request, and the message when the turn of the user cannot be store
   assert.deepEqual([failed.ok, failed.error], [false, 'user_turn: HTTP 500']);
   assert.ok(failed.text.length > 0);
 });
-
-test('the text of the instrument scores knows each answer by the name under which the model passes it', () => {
-  const tool = require('../tools/instrument-score');
-
-  // The names of the answers, from the fields the model fills in.
-  const names = Object.values(tool.body()).map((field) => field.match(/\$fromAI\('(\w+)'/)[1]);
-  assert.equal(names.length, 5);
-
-  const input = Object.fromEntries(names.map((name) => [name, 'ingevuld']));
-  const text = tool.outputAsText({ input, output: { instruments: [] } });
-  assert.ok(!text.includes('niet ingevuld'), text);
-});

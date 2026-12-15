@@ -30,28 +30,26 @@ function listFromModel(name, description) {
  *
  *  This function is copied into a Code node, so it uses nothing from the
  *  rest of this file. */
-function scoresAsText({ input, output }) {
-  // - `points` is the name of the answer in the points of an instrument.
-  // - `input` is the name under which the model passed the answer.
+function scoresAsText({ output }) {
+  // The five answers, by the name the address of the tool has for them.
   const answers = [
-    { label: 'sturing', points: 'steering', input: 'sturing' },
-    { label: 'rol', points: 'role', input: 'rol' },
-    { label: 'reden voor overheidsinterventie', points: 'intervention_reasons', input: 'redenen' },
-    { label: 'wettelijke basis', points: 'legal_basis', input: 'wettelijke_basis' },
-    { label: 'belanghebbenden', points: 'stakeholders', input: 'belanghebbenden' },
+    { name: 'steering', label: 'sturing' },
+    { name: 'role', label: 'rol' },
+    { name: 'intervention_reasons', label: 'reden voor overheidsinterventie' },
+    { name: 'legal_basis', label: 'wettelijke basis' },
+    { name: 'stakeholders', label: 'belanghebbenden' },
   ];
   const perAnswer = (valueOf) => answers.map((answer) => `${answer.label} ${valueOf(answer)}`).join(', ');
 
-  const given = (answer) => String(input[answer.input] || '').replaceAll('_', ' ').trim() || 'niet ingevuld';
+  // An answer is one value or a list of values.
+  const given = (answer) => [].concat(output.answers[answer.name] ?? []).join(', ').replaceAll('_', ' ') || 'niet ingevuld';
   const lines = [`Gerekend met: ${answers.map((answer) => `${answer.label} ${given(answer)}`).join('; ')}.`];
 
-  if (output.weights) {
-    lines.push(`Zo zwaar telt elk antwoord mee in de score: ${perAnswer((answer) => `${output.weights[answer.points]}%`)}.`);
-  }
+  lines.push(`Zo zwaar telt elk antwoord mee in de score: ${perAnswer((answer) => `${output.weights[answer.name]}%`)}.`);
 
   lines.push('De instrumenten met hun score, en tussen haakjes de punten per antwoord:');
   output.instruments.forEach((instrument, index) => {
-    lines.push(`${index + 1}. ${instrument.instrument} ${instrument.score} (${perAnswer((answer) => instrument.points[answer.points])})`);
+    lines.push(`${index + 1}. ${instrument.instrument} ${instrument.score} (${perAnswer((answer) => instrument.points[answer.name])})`);
   });
 
   return lines.join('\n');
@@ -67,6 +65,7 @@ module.exports = {
     'Haal de antwoorden uit de bevindingen tot nu toe en uit het gesprek. Staat een antwoord daar niet in, laat het dan leeg en verzin het niet.',
     'Geeft de tien best passende instrumenten terug, de beste eerst. Bij elk instrument staan de score en de punten per antwoord, van 0 tot 100: hoe goed het instrument bij dat ene antwoord past.',
     'instrument_count is het totale aantal instrumenten waaruit gekozen is.',
+    'answers zijn de antwoorden waarmee is gerekend.',
     'weights zegt hoe zwaar de punten van elk antwoord meetellen in de score, in procenten.',
     'De punten per antwoord zeggen hoe goed het instrument bij dat antwoord past, niet hoe sterk het instrument is.',
     'De punten komen uit vaste waarden per instrument, die je niet te zien krijgt.',

@@ -8,9 +8,9 @@ import { instrumentScoresHTML, readInstrumentScores } from "../format/instrument
 
 const WEIGHTS = { steering: 30, role: 24, intervention_reasons: 22, legal_basis: 14, stakeholders: 10 };
 
-// The model passed three of the five answers. It left the legal basis and
-// the stakeholders empty.
-const INPUT = { sturing: "zeer_actief", rol: "stimuleren", redenen: "marktfalen,externe_effecten" };
+// Three of the five answers were given. The legal basis and the
+// stakeholders were not.
+const ANSWERS = { steering: "zeer_actief", role: "stimuleren", intervention_reasons: ["marktfalen", "externe_effecten"], stakeholders: [] };
 
 /** An instrument as the tool returns it. Every instrument in these tests
  *  has the same points per answer. */
@@ -20,7 +20,7 @@ function instrument(name, score) {
 
 /** The message of the chat that holds the scores of `instruments`. */
 function scoresMessage(instruments) {
-  return { kind: "instrumenten", text: "Uitkomst.", data: { input: INPUT, output: { instrument_count: 55, weights: WEIGHTS, instruments } } };
+  return { kind: "instrumenten", text: "Uitkomst.", data: { output: { instrument_count: 55, answers: ANSWERS, weights: WEIGHTS, instruments } } };
 }
 
 /** The card for `instruments`. */
