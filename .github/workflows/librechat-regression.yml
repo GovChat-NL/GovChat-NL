@@ -1,7 +1,10 @@
 name: LibreChat public regression
 
+# Een PR draait de suite één keer (pull_request). Push draait alleen nog op de
+# integratie- en releasebranch, zodat een featurebranch niet dubbel draait.
 on:
   push:
+    branches: [dev, main]
   pull_request:
   workflow_dispatch:
 
