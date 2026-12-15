@@ -19,6 +19,7 @@ Het startscherm is de plek waar een gebruiker direct kan beginnen. Van boven naa
 - **Een vraagveld.** Wat de gebruiker typt, opent als eerste bericht in een nieuwe chat. Enter verstuurt, Shift+Enter begint een nieuwe regel. Met de toets `/` springt de cursor naar het vraagveld. Een bestand toevoegen kan hier niet; dat doet de gebruiker in de chat zelf.
 - **Voorbeeldvragen.** Een klik zet het voorbeeld in het vraagveld, zodat de gebruiker het zelf afmaakt en verstuurt.
 - **De apps**, als tegels met naam en beschrijving.
+- **Begin met een document** (standaard uit). De gebruiker kiest een bestand of sleept het naar de pagina (PDF, Word, TXT of RTF) en kiest daarna wat hij ermee wil doen: er een vraag over stellen in de chat, het versimpelen of het vertalen. De Versimpelaar of de Vertaler leest de tekst uit het bestand; daarna opent de gekozen app met die tekst erin. Er wordt nog niets verstuurd of verwerkt: de gebruiker controleert de tekst en start zelf. Kiest hij voor de chat, dan staat de tekst in het chatvak met ruimte voor zijn vraag, en wordt de uitgelezen tekst direct weer bij de app verwijderd. Kiest hij voor de Versimpelaar of de Vertaler, dan blijft de upload daar staan zoals bij een upload in de app zelf (24 uur, zichtbaar onder Uploads). Alleen de apps die je aanbiedt verschijnen als keuze. Zonder Versimpelaar en Vertaler kan niets het bestand uitlezen en blijft het blok weg. De grenzen voor bestandsgrootte en tekstlengte zijn die van de app die het bestand uitleest.
 - **Je opgeslagen opdrachten** (standaard uit). Hooguit zes prompts uit de promptbibliotheek van de gebruiker: eerst de eigen prompts, dan de prompts die met iedereen zijn gedeeld, de meest gebruikte voorop. Een klik zet de prompt in het vraagveld. Staat er een variabele in, zoals `{{onderwerp}}`, dan is die geselecteerd zodat de gebruiker er direct overheen typt. Het blok verschijnt alleen als de gebruiker prompts heeft.
 - **Verder waar je was.** De vijf nieuwste eigen items van de gebruiker uit de chat, de Versimpelaar, de Vertaler en de Transcriptie. Een klik opent het item. Het blok verschijnt alleen als de gebruiker al iets heeft gemaakt, en alleen voor apps die in de lijst staan.
 
@@ -36,6 +37,7 @@ Op dezelfde pagina staat het blok **Startscherm**. Daar bepaal je:
 - de titel en de ondertitel (hooguit 80 en 160 tekens);
 - of het vraagveld wordt getoond, en welke voorbeeldvragen eronder staan (één per regel, hooguit zes van elk hooguit 80 tekens);
 - of het blok "Je opgeslagen opdrachten" wordt getoond (alleen met het vraagveld aan);
+- of het blok "Begin met een document" wordt getoond;
 - of het blok "Verder waar je was" wordt getoond;
 - welke apps een tegel krijgen en in welke volgorde. Vink een app aan en verplaats hem met de pijltjes.
 
@@ -51,6 +53,7 @@ Wil je de standaard voor een installatie vastleggen zonder het beheerpaneel, geb
 | `GOVCHAT_START_PROMPT_ENABLED` | `true` of `false`: vraagveld tonen | leeg (aan) |
 | `GOVCHAT_START_SUGGESTIONS` | Voorbeeldvragen, gescheiden door een verticale streep, bijvoorbeeld `Schrijf een e-mail over\|Vat deze tekst samen:` | leeg (de vier voorbeelden uit de standaardlijst) |
 | `GOVCHAT_START_SAVED_PROMPTS_ENABLED` | `true` of `false`: blok "Je opgeslagen opdrachten" tonen | leeg (uit) |
+| `GOVCHAT_START_DOCUMENTS_ENABLED` | `true` of `false`: blok "Begin met een document" tonen | leeg (uit) |
 | `GOVCHAT_START_RECENT_ENABLED` | `true` of `false`: blok "Verder waar je was" tonen | leeg (aan) |
 
 Een andere waarde dan `true` of `false` bij de schakelaars wordt genegeerd. Na een wijziging in `.env` moet `govchat-overlay-admin` opnieuw worden aangemaakt (`docker compose up -d govchat-overlay-admin`); alleen herstarten leest `.env` niet opnieuw.

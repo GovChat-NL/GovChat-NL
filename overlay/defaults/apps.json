@@ -13,6 +13,7 @@
       "Vat deze tekst samen:"
     ],
     "savedPrompts": false,
+    "documents": false,
     "recent": true,
     "apps": [
       "chat",

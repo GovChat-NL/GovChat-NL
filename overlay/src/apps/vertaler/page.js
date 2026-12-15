@@ -1,4 +1,5 @@
 import { applyLibreChatTheme } from "../../shared/theme.js";
+import { takeDocumentHandoff } from "../../shared/document-handoff.js?v=20261215-1";
 import { librechatFetch } from "../../shared/librechat-api.js";
 import { createController, isActive } from "../versimpelaar/controller.js";
 import { suggestTerms } from "../versimpelaar/insights.js";
@@ -536,5 +537,13 @@ async function openFromLink() {
   window.history.replaceState(null, "", window.location.pathname + window.location.search);
   if (!await openRecord(match[1], true)) { localError = "Deze vertaling is niet (meer) beschikbaar. Ze is misschien verwijderd of verlopen."; render(controller.state); }
 }
-void controller.boot().then(openFromLink);
+// A document chosen on the start page arrives with its text already read.
+function openFromStartPage() {
+  if (!controller.state.config) return;
+  const handed = takeDocumentHandoff("vertaler");
+  if (!handed) return;
+  $("source").value = handed.text; filename = handed.filename; dirty = true;
+  render(controller.state); $("source").focus(); $("source").setSelectionRange(0, 0); $("source").scrollTop = 0; announce("Bestand uitgelezen. Controleer de tekst voordat je begint.");
+}
+void controller.boot().then(openFromLink).then(openFromStartPage);
 on(window, "hashchange", () => { void openFromLink(); });

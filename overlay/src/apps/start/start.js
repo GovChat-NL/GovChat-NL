@@ -1,12 +1,14 @@
 // Start script of the start page (/start/). Users can type a question that
-// opens in a new chat, pick one of the apps listed in apps.json under
-// "landing", or continue with something they worked on recently.
+// opens in a new chat, begin with a document, pick one of the apps listed in
+// apps.json under "landing", or continue with something they worked on recently.
 // The overlay sends users here after they log in.
 
 import { escapeHTML, escapeAttr } from "../../shared/html.js";
 import { getLibreChatAuthToken } from "../../shared/librechat-api.js";
 import { initializeManual, openHelpModal, scheduleManualAuto } from "../../shared/help.js?v=20261209-tools-wrench";
 import { applyLibreChatTheme } from "../../shared/theme.js";
+import { storeTranscriptHandoff } from "../../shared/transcript-handoff.js?v=20261215-1";
+import { chatDocumentText, storeDocumentHandoff } from "../../shared/document-handoff.js?v=20261215-1";
 
 const APPS_URL = "/govchat-overlay/apps.json";
 const CHAT_URL = "/c/new";
@@ -17,6 +19,19 @@ const MAX_PROMPT_URL_LENGTH = 6000;
 const MAX_SUGGESTIONS = 6;
 const RECENT_LIMIT = 5;
 const SAVED_PROMPTS_LIMIT = 6;
+// Apps that can read the text out of a document (PDF, Word, TXT or RTF).
+// Each has the same upload endpoint; the chat borrows one of them.
+const DOCUMENT_READERS = [
+  { id: "versimpelaar", path: "/versimpelaar/", api: "/govchat-api/versimpelaar", label: "Versimpelen" },
+  { id: "vertaler", path: "/vertaler/", api: "/govchat-api/vertaler", label: "Vertalen" },
+];
+const DOCUMENT_FORMATS = ["pdf", "docx", "doc", "txt", "rtf"];
+const DOCUMENT_ERRORS = {
+  413: "Het bestand is te groot of bevat te veel tekst.",
+  415: "Dit bestandsformaat wordt niet ondersteund. Kies een PDF-, DOCX-, DOC-, TXT- of RTF-bestand.",
+  422: "Er kon geen bruikbare tekst worden gelezen. Controleer of het document leesbaar en niet beveiligd is.",
+  429: "Er staan te veel uitgelezen bestanden klaar. Verwijder een oude upload in de app of probeer het later opnieuw.",
+};
 // Beleidskompas cases are LibreChat conversations too, but belong to its own page.
 const BELEIDSKOMPAS_ENDPOINT = "govchat-beleidskompas";
 // After a login LibreChat can only redirect to its own routes, so the way
@@ -64,7 +79,8 @@ async function start() {
 
   const helpData = await initializeManual({ auto: false });
   const chatApp = all.find((a) => a && a.target === "navigate" && isChatUrl(a.url));
-  render(cfg, tiles, chatUrl, helpData.enabled ? helpData : null, chatApp ? chatApp.id : "");
+  const targets = cfg.documents === true ? documentTargets(all) : [];
+  render(cfg, tiles, chatUrl, helpData.enabled ? helpData : null, chatApp ? chatApp.id : "", targets);
   scheduleManualAuto();
   // Saved prompts fill the question field, so they need it.
   if (cfg.savedPrompts === true && cfg.prompt !== false) {
@@ -91,6 +107,66 @@ function promptUrl(text) {
 function suggestionsOf(cfg) {
   const list = Array.isArray(cfg.suggestions) ? cfg.suggestions : [];
   return list.filter((text) => typeof text === "string" && text.trim()).map((text) => text.trim()).slice(0, MAX_SUGGESTIONS);
+}
+
+// What a user can do with a document from the start page: ask about it in
+// the chat, or open it in an app that works with documents. Only apps that
+// are offered count, and without one of them nothing can read the file.
+function documentTargets(all) {
+  const navigable = all.filter((a) => a && a.target === "navigate" && a.url);
+  const readers = DOCUMENT_READERS
+    .map((reader) => ({ ...reader, app: navigable.find((a) => pathOf(a.url) === reader.path) }))
+    .filter((reader) => reader.app);
+  if (readers.length === 0) return [];
+  const chatApp = navigable.find((a) => isChatUrl(a.url));
+  const chat = chatApp ? [{ id: "chat", api: readers[0].api, label: "Vraag erover in de chat", app: chatApp, temporary: true }] : [];
+  return [...chat, ...readers.map((reader) => ({ ...reader, label: `${reader.label} in ${reader.app.name || reader.label}`, href: reader.path }))];
+}
+
+// Returns a message when the file cannot be used, otherwise "".
+function documentProblem(file) {
+  const extension = String(file?.name || "").split(".").pop().toLowerCase();
+  if (!file || !DOCUMENT_FORMATS.includes(extension)) return "Kies een PDF-, DOCX-, DOC-, TXT- of RTF-bestand.";
+  if (!file.size) return "Dit bestand is leeg. Kies een bestand met tekst.";
+  return "";
+}
+
+// Has the app read the file and returns { id, text, filename }.
+async function readDocument(api, file) {
+  const token = await getLibreChatAuthToken(false);
+  const resp = await fetch(`${api}/uploads`, {
+    method: "POST", cache: "no-store", credentials: "include", body: file,
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": file.type || "application/octet-stream", "X-Filename": encodeURIComponent(file.name) },
+  });
+  const data = await resp.json().catch(() => null);
+  if (!resp.ok || !data || data.ok !== true || typeof data.upload?.text !== "string") {
+    throw new Error(DOCUMENT_ERRORS[resp.status] || "Het bestand kon niet worden uitgelezen. Probeer het later opnieuw.");
+  }
+  return data.upload;
+}
+
+// The chat does not keep the uploaded text with the app that read it.
+async function forgetDocument(api, id) {
+  try {
+    const token = await getLibreChatAuthToken(false);
+    await fetch(`${api}/uploads/${encodeURIComponent(id)}`, { method: "DELETE", cache: "no-store", credentials: "include", keepalive: true, headers: { Authorization: `Bearer ${token}` } });
+  } catch {
+    // The app removes uploads by itself after a day.
+  }
+}
+
+// Reads the file for this target, hands the text over and returns the
+// address to open.
+async function sendDocument(target, file) {
+  const upload = await readDocument(target.api, file);
+  const filename = upload.filename || file.name;
+  if (target.id === "chat") {
+    storeTranscriptHandoff(chatDocumentText(filename, upload.text));
+    await forgetDocument(target.api, upload.id);
+    return CHAT_URL;
+  }
+  storeDocumentHandoff(target.id, { text: upload.text, filename });
+  return target.href;
 }
 
 // The user's saved prompts from LibreChat's prompt library. Prompts that are
@@ -247,7 +323,7 @@ function isChatUrl(url) {
   }
 }
 
-function render(cfg, tiles, chatUrl, helpData, chatAppId) {
+function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) {
   const ask = cfg.prompt !== false;
   const suggestions = ask ? suggestionsOf(cfg) : [];
   const cards = tiles
@@ -286,6 +362,23 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId) {
         <ul class="gc-landing-suggestions" aria-label="Voorbeelden om mee te beginnen">${suggestions.map((text) => `
           <li><button type="button" data-suggestion="${escapeAttr(text)}">${escapeHTML(text.replace(/[\s:…]+$/, ""))}…</button></li>`).join("")}
         </ul>` : ""}
+        ${documentActions.length ? `
+        <section id="gc-landing-doc" aria-labelledby="gc-landing-doc-choose">
+          <input type="file" id="gc-landing-doc-file" accept="${DOCUMENT_FORMATS.map((f) => `.${f}`).join(",")}" hidden>
+          <div id="gc-landing-doc-start">
+            <button type="button" id="gc-landing-doc-choose"><span aria-hidden="true">📄</span> Begin met een document</button>
+            <span class="gc-landing-doc-hint">of sleep een bestand naar deze pagina · PDF, Word, TXT of RTF</span>
+          </div>
+          <div id="gc-landing-doc-chosen" hidden>
+            <p class="gc-landing-doc-file"><span aria-hidden="true">📄</span> <span id="gc-landing-doc-name"></span>
+              <button type="button" id="gc-landing-doc-clear" aria-label="Ander document kiezen">Wijzigen</button></p>
+            <p class="gc-landing-doc-question" id="gc-landing-doc-question">Wat wil je met dit document doen?</p>
+            <div class="gc-landing-doc-actions" role="group" aria-labelledby="gc-landing-doc-question">${documentActions.map((target) => `
+              <button type="button" data-doc-target="${escapeAttr(target.id)}"><span aria-hidden="true">${escapeHTML(target.app.icon || "📦")}</span> ${escapeHTML(target.label)}</button>`).join("")}
+            </div>
+          </div>
+          <p id="gc-landing-doc-status" role="status" aria-live="polite" hidden></p>
+        </section>` : ""}
         ${ask ? `<h2 class="gc-landing-heading">Of kies een app</h2>` : ""}
         <div class="gc-landing-grid${ask ? " gc-landing-grid-compact" : ""}">${cards}</div>
         ${ask && cfg.savedPrompts === true ? `
@@ -377,11 +470,99 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId) {
     });
   }
 
+  if (documentActions.length) bindDocument(documentActions, rememberChat);
+
   // Typing can start right away where there is a keyboard; on a touch
   // screen focusing the field would open the on-screen keyboard over the page.
   const keyboard = typeof window.matchMedia === "function" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   const first = prompt ? (keyboard ? prompt : null) : document.querySelector(".gc-landing-card");
   if (first) first.focus();
+}
+
+// The document block: choose or drop a file, then pick what to do with it.
+function bindDocument(targets, rememberChat) {
+  const section = document.getElementById("gc-landing-doc");
+  const input = document.getElementById("gc-landing-doc-file");
+  const startRow = document.getElementById("gc-landing-doc-start");
+  const chosen = document.getElementById("gc-landing-doc-chosen");
+  const name = document.getElementById("gc-landing-doc-name");
+  const status = document.getElementById("gc-landing-doc-status");
+  if (!section || !input || !startRow || !chosen || !name || !status) return;
+  const buttons = [...chosen.querySelectorAll("[data-doc-target]")];
+  let file = null;
+  let busy = false;
+  const say = (message, problem = false) => {
+    status.textContent = message;
+    status.hidden = !message;
+    status.classList.toggle("gc-landing-doc-problem", problem);
+  };
+  const show = () => {
+    startRow.hidden = Boolean(file);
+    chosen.hidden = !file;
+    name.textContent = file ? file.name : "";
+    buttons.forEach((button) => { button.disabled = busy; });
+  };
+  const choose = (picked) => {
+    if (busy || !picked) return;
+    const problem = documentProblem(picked);
+    file = problem ? null : picked;
+    say(problem, Boolean(problem));
+    show();
+    if (file && buttons[0]) buttons[0].focus();
+  };
+  document.getElementById("gc-landing-doc-choose")?.addEventListener("click", () => input.click());
+  document.getElementById("gc-landing-doc-clear")?.addEventListener("click", () => {
+    if (busy) return;
+    file = null;
+    say("");
+    show();
+    document.getElementById("gc-landing-doc-choose")?.focus();
+  });
+  input.addEventListener("change", () => {
+    const picked = input.files && input.files[0];
+    input.value = "";
+    choose(picked);
+  });
+  buttons.forEach((button) => {
+    button.addEventListener("click", async () => {
+      const target = targets.find((t) => t.id === button.getAttribute("data-doc-target"));
+      if (!target || !file || busy) return;
+      busy = true;
+      show();
+      say("Bestand uploaden en tekst uitlezen… Dit kan even duren.");
+      try {
+        const url = await sendDocument(target, file);
+        if (target.id === "chat") rememberChat();
+        window.location.assign(url);
+      } catch (error) {
+        busy = false;
+        show();
+        say(error?.name === "QuotaExceededError" ? "De tekst is te groot om in deze browser door te geven. Open de app en kies het bestand daar." : error?.message || "Het bestand kon niet worden uitgelezen. Probeer het later opnieuw.", true);
+      }
+    });
+  });
+  // A file can be dropped anywhere on the page.
+  const hasFiles = (event) => [...(event.dataTransfer?.types || [])].includes("Files");
+  let depth = 0;
+  document.addEventListener("dragenter", (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    depth += 1;
+    section.classList.add("gc-landing-doc-dragging");
+  });
+  document.addEventListener("dragover", (event) => { if (hasFiles(event)) event.preventDefault(); });
+  document.addEventListener("dragleave", (event) => {
+    if (!hasFiles(event)) return;
+    depth = Math.max(0, depth - 1);
+    if (depth === 0) section.classList.remove("gc-landing-doc-dragging");
+  });
+  document.addEventListener("drop", (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    depth = 0;
+    section.classList.remove("gc-landing-doc-dragging");
+    choose(event.dataTransfer.files[0]);
+  });
 }
 
 async function fetchJson(url) {
