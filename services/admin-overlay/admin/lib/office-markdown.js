@@ -1,0 +1,110 @@
+"use strict";
+// Parses the Markdown an assistant writes into a small, format-neutral block
+// model. The Office renderers (Word now, others later) build real document
+// elements from this model, so model output never reaches a file as markup.
+
+const MAX_BLOCKS = 5000;
+const MAX_TABLE_COLUMNS = 30;
+const SAFE_LINK = /^(?:https?:\/\/|mailto:)[^\s<>"]+$/i;
+
+// Characters XML 1.0 cannot carry, plus Unicode format controls that can hide or reorder text.
+function cleanText(value) {
+  return String(value ?? "")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F￾￿]/g, "")
+    .replace(/[​-‏‪-‮⁠-⁩﻿]/g, "")
+    .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
+}
+
+function inlines(source) {
+  const text = cleanText(source);
+  const out = [];
+  const push = (value, marks = {}) => { if (value) out.push({ text: value, ...marks }); };
+  const pattern = /(\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|(?<![\p{L}\p{N}])_([^_\n]+)_(?![\p{L}\p{N}])|`([^`\n]+)`|\[([^\]\n]+)\]\(([^)\s]+)\))/gu;
+  let last = 0;
+  let match;
+  while ((match = pattern.exec(text))) {
+    push(text.slice(last, match.index));
+    if (match[2] !== undefined || match[3] !== undefined) push(match[2] ?? match[3], { bold: true });
+    else if (match[4] !== undefined || match[5] !== undefined) push(match[4] ?? match[5], { italic: true });
+    else if (match[6] !== undefined) push(match[6], { code: true });
+    // An unsafe target (javascript:, file:, relative paths) keeps its label as plain text.
+    else if (SAFE_LINK.test(match[8])) push(match[7], { link: match[8] });
+    else push(match[7]);
+    last = match.index + match[0].length;
+  }
+  push(text.slice(last));
+  return out;
+}
+
+function tableRow(line) {
+  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((cell) => inlines(cell.trim().replace(/\\\|/g, "|")));
+}
+
+function parseMarkdown(markdown) {
+  const lines = cleanText(markdown).split(/\r?\n/);
+  const blocks = [];
+  const add = (block) => {
+    if (blocks.length >= MAX_BLOCKS) throw new RangeError("Markdown has too many blocks");
+    blocks.push(block);
+  };
+  let paragraph = [];
+  const flush = () => {
+    if (paragraph.length) add({ type: "paragraph", inlines: inlines(paragraph.join(" ")) });
+    paragraph = [];
+  };
+  // A numbered list restarts after anything that is not a list item.
+  let listOpen = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmed = line.trim();
+    if (/^(```|~~~)/.test(trimmed)) {
+      flush();
+      const fence = trimmed.slice(0, 3);
+      const code = [];
+      for (i++; i < lines.length && !lines[i].trim().startsWith(fence); i++) code.push(lines[i].replace(/\t/g, "    "));
+      add({ type: "code", lines: code });
+      listOpen = false;
+      continue;
+    }
+    if (!trimmed) { flush(); continue; }
+    const heading = trimmed.match(/^(#{1,6})\s+(.+?)\s*#*$/);
+    if (heading) {
+      flush();
+      add({ type: "heading", level: Math.min(4, heading[1].length), inlines: inlines(heading[2]) });
+      listOpen = false;
+      continue;
+    }
+    if (/^([-*_])(?:\s*\1){2,}$/.test(trimmed)) { flush(); listOpen = false; continue; }
+    if (trimmed.startsWith("|") && i + 1 < lines.length && /^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?$/.test(lines[i + 1].trim())) {
+      flush();
+      const rows = [tableRow(trimmed)];
+      for (i += 2; i < lines.length && lines[i].trim().startsWith("|"); i++) rows.push(tableRow(lines[i]));
+      i--;
+      const columns = Math.min(MAX_TABLE_COLUMNS, Math.max(...rows.map((row) => row.length)));
+      add({ type: "table", rows: rows.map((row) => Array.from({ length: columns }, (_, c) => row[c] || [])) });
+      listOpen = false;
+      continue;
+    }
+    const item = line.match(/^(\s*)(?:([-*+])|(\d{1,9})[.)])\s+(.+)$/);
+    if (item) {
+      flush();
+      const level = Math.min(2, Math.floor(item[1].replace(/\t/g, "  ").length / 2));
+      const ordered = item[3] !== undefined;
+      add({ type: "item", ordered, level, start: ordered && !listOpen, inlines: inlines(item[4]) });
+      listOpen = ordered ? true : listOpen;
+      continue;
+    }
+    const quote = trimmed.match(/^>\s?(.*)$/);
+    if (quote) { flush(); add({ type: "quote", inlines: inlines(quote[1]) }); listOpen = false; continue; }
+    paragraph.push(trimmed);
+    listOpen = false;
+  }
+  flush();
+  return blocks;
+}
+
+function plainText(parts) {
+  return (parts || []).map((part) => part.text).join("");
+}
+
+module.exports = { parseMarkdown, inlines, cleanText, plainText, SAFE_LINK };

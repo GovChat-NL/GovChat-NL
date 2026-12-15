@@ -171,6 +171,14 @@ Gebruikers kiezen in de chat tussen **Luna**, **Terra** en **Sol** (elk een Lite
 Beheer via GovChat Admin → Orchestrator → Modelkeuze, met `GOVCHAT_MODEL_*` en `N8N_ORCHESTRATOR_MODEL_*` als standaard.
 Zie [modelkeuze](docs/orchestrator-model-choice.md).
 
+# Office-documenten
+
+De assistent kan op verzoek een **Word-document** maken. Het verschijnt in de chat als bestandskaart, met een voorbeeld
+van de inhoud en een downloadknop. Beheerders voegen sjablonen in de eigen huisstijl toe en bepalen of een sjabloon
+optioneel of verplicht is. Standaardwaarden via `GOVCHAT_OFFICE_WORD_ENABLED`, `GOVCHAT_OFFICE_WORD_TEMPLATE_MODE` en
+`GOVCHAT_OFFICE_FILE_TTL_HOURS`; GovChat Admin → Office-documenten gaat voor.
+Zie [Office-documenten laten maken](docs/office-documenten.md).
+
 # Spraak-naar-tekst
 
 De microfoonknop in de chat herkent standaard **Nederlands** (`nl-NL`). Kies een andere standaardtaal via

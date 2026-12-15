@@ -9,7 +9,11 @@ import "./launcher.js?v=20261209-header-controls";
 import { deliverTranscriptHandoff } from "./shared/transcript-handoff.js?v=20261210-1";
 // Grafiekblokken in chatberichten; start zichzelf en doet niets als de grafiektool uit staat.
 import "./shared/charts.js?v=20261215-1";
+import { initializeFilePreview } from "./shared/file-preview.js?v=20261215-1";
 import { initializeSourceLinks } from "./shared/source-links.js?v=20261215-1";
+
+// Files made by the assistant open in a preview panel; independent of the launcher and its state.
+initializeFilePreview();
 
 (function () {
   "use strict";

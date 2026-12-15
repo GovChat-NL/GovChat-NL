@@ -650,6 +650,7 @@ services:
       API_PROXY_TOKEN: ${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}}
       N8N_ORCHESTRATOR_POLICY_FILE: /govchat-config/orchestrator-config.json
       N8N_MANUAL_POLICY_FILE: /govchat-config/manual-config.json
+      N8N_OFFICE_POLICY_FILE: /govchat-config/office-config.json
       # Full model-visible description overrides; empty retains the workflow default.
       N8N_TOPDESK_TOOL_DESCRIPTION: ${N8N_TOPDESK_TOOL_DESCRIPTION:-}
       N8N_MANUAL_TOOL_DESCRIPTION: ${N8N_MANUAL_TOOL_DESCRIPTION:-}
@@ -748,6 +749,7 @@ services:
       N8N_DOCUMENT_MAX_COUNT: ${N8N_DOCUMENT_MAX_COUNT:-10}
       N8N_ORCHESTRATOR_POLICY_FILE: /govchat-config/orchestrator-config.json
       N8N_MANUAL_POLICY_FILE: /govchat-config/manual-config.json
+      N8N_OFFICE_POLICY_FILE: /govchat-config/office-config.json
       GOVCHAT_MANUAL_USER_CONTEXT: ${GOVCHAT_MANUAL_USER_CONTEXT:-true}
       LITELLM_URL: ${LITELLM_URL}
       LITELLM_API_KEY: ${LITELLM_API_KEY}
@@ -1235,6 +1237,10 @@ services:
       - GOVCHAT_MODEL_SOL_VISIBLE=${GOVCHAT_MODEL_SOL_VISIBLE:-}
       # Standaardtaal spraak-naar-tekst in de chat; publiek gepubliceerd voor LibreChat.
       - GOVCHAT_STT_DEFAULT_LANGUAGE=${GOVCHAT_STT_DEFAULT_LANGUAGE:-}
+      # Office documents made by the assistant; GovChat Admin overrides these defaults.
+      - GOVCHAT_OFFICE_WORD_ENABLED=${GOVCHAT_OFFICE_WORD_ENABLED:-}
+      - GOVCHAT_OFFICE_WORD_TEMPLATE_MODE=${GOVCHAT_OFFICE_WORD_TEMPLATE_MODE:-}
+      - GOVCHAT_OFFICE_FILE_TTL_HOURS=${GOVCHAT_OFFICE_FILE_TTL_HOURS:-}
       - CRAWLER_RUNS_LIMIT=${CRAWLER_RUNS_LIMIT:-200}
       - CRAWLER_EMBEDDING_MODEL=${CRAWLER_EMBEDDING_MODEL:-govchat-embedding}
       - REALTIME_STT_TOKEN=${REALTIME_STT_TOKEN:-${N8N_WEBHOOK_TOKEN}}
