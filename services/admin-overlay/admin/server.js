@@ -16,6 +16,8 @@ const { registerModelRoutes } = require("./lib/orchestrator-model-routes");
 const { createSpeechLanguageStore } = require("./lib/speech-language");
 const { registerSpeechLanguageRoutes } = require("./lib/speech-language-routes");
 const { createUtilityHandler } = require("./lib/utility-tools");
+const { createOfficeStore } = require("./lib/office-store");
+const { registerOfficeParsers, registerOfficeRoutes } = require("./lib/office-routes");
 const { createManualStore } = require("./lib/manual-store");
 const { createManualContext } = require("./lib/manual-context");
 const { registerManualRoutes } = require("./lib/manual-routes");
@@ -420,6 +422,7 @@ app.use("/api/orchestrator/tools", (err, req, res, next) => {
     error: { code: err.status === 413 ? "INPUT_TOO_LARGE" : "INVALID_JSON", message: "Invalid or oversized JSON request body" },
   });
 });
+registerOfficeParsers(app);
 app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
@@ -2613,6 +2616,16 @@ registerNameRoutes(app, {
 registerSpeechLanguageRoutes(app, {
   store: createSpeechLanguageStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   isAuthenticated,
+});
+registerOfficeRoutes(app, {
+  store: createOfficeStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
+  token: CRAWLER_INTERNAL_TOKEN,
+  extractToken,
+  isAuthenticated,
+  requireAdminPage: requireAuth,
+  sendView,
+  resolveUser: resolveUserFromVerifiedRefreshToken,
+  timeZone: () => { try { return readOrchestratorConfig().default_timezone; } catch { return "Europe/Amsterdam"; } },
 });
 registerPromptRoutes(app, {
   store: createPromptStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),

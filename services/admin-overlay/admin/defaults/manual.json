@@ -208,6 +208,22 @@
           "messages": []
         },
         {
+          "id": "tools-word-document",
+          "title": "Word-documenten laten maken",
+          "content": "<p>Als je beheerder dit heeft aangezet, kan de assistent een Word-document voor je maken. Vraag er uitdrukkelijk om, bijvoorbeeld om een memo of notitie in Word. Het document verschijnt als bestandskaart in het gesprek. Klik op de kaart om de inhoud te bekijken en het bestand te downloaden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak van deze punten een memo in Word, met een korte aanleiding, een tabel met de cijfers en een advies.</p><p>Heeft je organisatie sjablonen ingesteld, dan gebruikt de assistent een passend sjabloon. Je kunt ook zelf een sjabloon bij naam noemen. De beheerder kan een sjabloon verplicht stellen; dan maakt de assistent geen document zonder sjabloon.</p><p>Alleen jij kunt het bestand openen. Het wordt na een door de beheerder ingestelde tijd verwijderd, dus download het als je het wilt bewaren. Controleer de inhoud voordat je het document deelt of vaststelt: de tekst is door AI opgesteld.</p>",
+          "requires": [],
+          "rights": [],
+          "related": [],
+          "items": [],
+          "aliases": [
+            "docx",
+            "Word",
+            "sjabloon"
+          ],
+          "codes": [],
+          "messages": []
+        },
+        {
           "id": "tools-nieuws",
           "title": "Nieuws zoeken bij NOS",
           "content": "<p>Vraag om recente berichten over een onderwerp, inclusief publicatiedatum en oorspronkelijke bronlinks. De actie haalt beschikbare feeditems op en filtert die lokaal op je zoekwoord; ze doorzoekt geen volledig nieuwsarchief. Lees bij de kennisbron welke feed wordt gebruikt.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zoek recente NOS-berichten over woningbouw. Geef maximaal vijf berichten met publicatiedatum en oorspronkelijke bronlink; zeg welke recente feed is geraadpleegd.</p><p>Bron, dekking en beschikbare status: <a href=\"manual:bron-nos\">NOS: openbare nieuwsfeeds</a>.</p>",
@@ -4770,6 +4786,23 @@
           ]
         },
         {
+          "id": "err-internal_error",
+          "title": "Onbekende fout zonder betrouwbare diagnose: INTERNAL_ERROR",
+          "content": "<p>Herkenbare melding/code: INTERNAL_ERROR</p><h3>Betekenis</h3><p>De toepassing heeft geen stabiele specifieke foutcode ontvangen of toont alleen een algemene fout. De melding bewijst geen sessie-, quota- of documentprobleem.</p><h3>Wat kun je doen?</h3><p>Controleer verbinding en of de laatste beurt compleet is. Meld tijdstip, onderdeel en de zichtbare code; verzin geen oorzaak en deel geen volledige providerlogs of chat.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INTERNAL_ERROR"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid-conversationid",
           "title": "Gespreksbeheeractie niet voltooid: Invalid conversationId",
           "content": "<p>Herkenbare melding/code: Invalid conversationId</p><h3>Betekenis</h3><p>Een gesprek of zijn beheerstatus kon niet worden gelezen of gewijzigd. Na een onderbroken verwijdering kan slechts een deel verwerkt zijn.</p><h3>Wat kun je doen?</h3><p>Controleer de huidige gesprekkenlijst voordat je nogmaals verwijdert of dupliceert. Bewaar een niet-gevoelig concept vóór herladen en wijzig geen gesprek van een ander.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -5212,6 +5245,23 @@
           "messages": [
             "Private project context listener unavailable"
           ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-rate_limited",
+          "title": "Melding bij de gevraagde productactie: RATE_LIMITED",
+          "content": "<p>Herkenbare melding/code: RATE_LIMITED</p><h3>Betekenis</h3><p>Er zijn tijdelijk te veel aanvragen of een ingestelde gebruikslimiet is bereikt. De limiet kan bij gebruiker, service of leverancier gelden.</p><h3>Wat kun je doen?</h3><p>Wacht de aangegeven termijn af. Voorkom meerdere gelijktijdige pogingen en meld aanhoudende blokkades met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de betrokken limiter en capaciteit; verlaag beveiliging of begrenzing niet om de fout te verbergen.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "RATE_LIMITED"
+          ],
+          "messages": [],
           "requires": [],
           "rights": [],
           "related": [
@@ -9953,23 +10003,6 @@
           "messages": [
             "GovChat utility tool policy is unavailable"
           ],
-          "requires": [],
-          "rights": [],
-          "related": [
-            "probleem-algemeen",
-            "ondersteuning"
-          ]
-        },
-        {
-          "id": "err-internal_error",
-          "title": "Onbekende fout zonder betrouwbare diagnose: INTERNAL_ERROR",
-          "content": "<p>Herkenbare melding/code: INTERNAL_ERROR</p><h3>Betekenis</h3><p>De toepassing heeft geen stabiele specifieke foutcode ontvangen of toont alleen een algemene fout. De melding bewijst geen sessie-, quota- of documentprobleem.</p><h3>Wat kun je doen?</h3><p>Controleer verbinding en of de laatste beurt compleet is. Meld tijdstip, onderdeel en de zichtbare code; verzin geen oorzaak en deel geen volledige providerlogs of chat.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
-          "items": [],
-          "aliases": [],
-          "codes": [
-            "INTERNAL_ERROR"
-          ],
-          "messages": [],
           "requires": [],
           "rights": [],
           "related": [
@@ -15988,6 +16021,23 @@
           "messages": [
             "Achtergrondtaak mislukt"
           ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-cross_site",
+          "title": "Naslag: de gevraagde productactie: CROSS_SITE",
+          "content": "<p>Herkenbare melding/code: CROSS_SITE</p><h3>Betekenis</h3><p>De bron bevat “CROSS_SITE”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "CROSS_SITE"
+          ],
+          "messages": [],
           "requires": [],
           "rights": [],
           "related": [

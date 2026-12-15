@@ -65,7 +65,7 @@ test('regenerating the moved orchestrator does not create duplicate utility expo
   try {
     const scripts = path.join(temporary, 'scripts');
     fs.mkdirSync(scripts);
-    for (const file of ['update-orchestrator-workflow.js', 'orchestrator-utility-workflow.js',
+    for (const file of ['update-orchestrator-workflow.js', 'orchestrator-utility-workflow.js', 'orchestrator-office-workflow.js',
       'orchestrator-document-library-workflow.js',
       'orchestrator-document-workflow.js', 'n8n-document-context.js',
       'orchestrator-image-workflow.js', 'orchestrator-prompt-workflow.js',
