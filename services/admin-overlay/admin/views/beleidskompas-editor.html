@@ -198,6 +198,9 @@ let state = {};
 try { state = JSON.parse(document.getElementById('bk-seed')?.textContent || '{}'); } catch { state = {}; }
 
 function esc(v) { return String(v || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+// A value as a JavaScript string inside an HTML attribute: quoted as JSON first,
+// then escaped for the attribute, so a quote in the value cannot end the string.
+function jsArg(v) { return esc(JSON.stringify(String(v ?? ''))); }
 function tagsCsv(tags) { return Array.isArray(tags) ? tags.join(', ') : ''; }
 function parseTags(v) { return String(v || '').split(',').map(s => s.trim()).filter(Boolean); }
 function normalizeStepRagClient(step = {}) {
@@ -345,9 +348,9 @@ function renderDocuments() {
           <div class="muted">${esc(doc.mime_type)} · ${Math.round((Number(doc.size_bytes || 0) / 1024) * 10) / 10} KB</div>
         </div>
         <div class="inline">
-          <button class="btn btn-secondary" type="button" onclick="previewDocument('${esc(doc.id)}')">Preview</button>
-          <button class="btn btn-secondary" type="button" onclick="downloadDocument('${esc(doc.id)}')">Download</button>
-          <button class="btn btn-danger" type="button" onclick="deleteDocument('${esc(doc.id)}')">Verwijder</button>
+          <button class="btn btn-secondary" type="button" onclick="previewDocument(${jsArg(doc.id)})">Preview</button>
+          <button class="btn btn-secondary" type="button" onclick="downloadDocument(${jsArg(doc.id)})">Download</button>
+          <button class="btn btn-danger" type="button" onclick="deleteDocument(${jsArg(doc.id)})">Verwijder</button>
         </div>
       </div>
       <div class="row">
@@ -370,7 +373,7 @@ function renderVersions() {
           <strong>${esc(v.id)}</strong>
           <span class="badge ${v.is_live ? 'badge-ok' : 'badge-warn'}">${v.is_live ? 'LIVE' : 'archive'}</span>
         </div>
-        <button class="btn btn-secondary" type="button" onclick="rollbackVersion('${esc(v.id)}')">Rollback naar deze versie</button>
+        <button class="btn btn-secondary" type="button" onclick="rollbackVersion(${jsArg(v.id)})">Rollback naar deze versie</button>
       </div>
       <div class="muted">Gepubliceerd: ${esc(new Date(v.published_at || Date.now()).toLocaleString('nl-NL'))} door ${esc(v.published_by || '-')}</div>
       <div class="muted">Notitie: ${esc(v.note || '-')}</div>`;
