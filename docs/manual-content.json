@@ -124,6 +124,25 @@
         "messages": []
       },
       {
+        "id": "apps-vertaler",
+        "title": "Teksten vertalen",
+        "content": "<p>Met de app <strong>Vertaler</strong> vertaal je een tekst of document naar een andere taal. Je opent de app via het appmenu of via het adres <strong>/vertaler/</strong> van {{APP_NAME}}. De app is geen gesprek: je vertalingen staan in een eigen lijst.</p><h3>Zo vertaal je een tekst</h3><ol><li>Plak je tekst, of klik op <strong>Upload bestand</strong> en kies een document. Uit een document wordt alleen de tekst gelezen; controleer die voordat je begint.</li><li>Kies bij <strong>Naar</strong> de taal waarin je de tekst wilt hebben. De brontaal wordt herkend; bij <strong>Van</strong> kun je die ook zelf kiezen.</li><li>Kies zo nodig een <strong>aanspreekvorm</strong>: formeel (u) of informeel (je). Dit geldt voor talen die dat verschil kennen, zoals Duits en Frans.</li><li>Klik op <strong>Vertalen</strong>. Een lange tekst wordt in delen vertaald; je ziet hoeveel delen klaar zijn. Je mag de pagina sluiten en later terugkomen via <strong>Mijn vertalingen</strong>.</li><li>Lees de vertaling na en klik op <strong>Kopieer tekst</strong>. De vertaling is platte tekst: opmaak, tabellen en afbeeldingen komen niet mee.</li></ol><h3>Woorden die niet vertaald worden</h3><p>Namen van regelingen, afdelingen en producten en afkortingen wil je vaak laten staan. Open <strong>Woorden die niet vertaald worden</strong>, typ het woord en druk op Enter. Deze woorden blijven letterlijk in de vertaling staan.</p><h3>Aandachtspunten</h3><p>Na het vertalen controleert de app of getallen, datums en je beschermde woorden terugkomen en of de vertaling niet opvallend korter of langer is dan de bron. Twijfelt de controle, dan staat dat bij <strong>Aandachtspunten</strong>. Een deel dat niet vertaald kon worden, blijft in de oorspronkelijke taal staan en wordt daar genoemd.</p><h3>Controleer de vertaling</h3><ul><li>De vertaling is gemaakt met AI. De automatische controle ziet geen betekenisfouten. Laat een brief, besluit of andere belangrijke tekst nalezen door iemand die de taal goed beheerst.</li><li>Voor officiële documenten kan een beëdigd vertaler nodig zijn. De Vertaler vervangt die niet.</li><li>Alleen jij ziet je vertalingen. Ze worden na de bewaartermijn verwijderd; de termijn staat onder de lijst. Je kunt een vertaling ook zelf verwijderen.</li><li>Gebruik alleen informatie die je in {{APP_NAME}} mag verwerken.</li></ul><h3>Vertalen in een gesprek</h3><p>Een korte zin of alinea kun je ook in de chat laten vertalen. Gebruik de app voor langere teksten, documenten en vertalingen die je wilt terugvinden.</p>",
+        "requires": [
+          "translator"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "vertalen",
+          "vertaling",
+          "vertaler",
+          "translate"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
         "id": "tools-tijd",
         "title": "Tijd en tijdzones berekenen",
         "content": "<p>Vraag om de actuele tijd of een omzetting tussen tijdzones. Vermeld bron- en doelzone bij lokale tijden. Zomer- en wintertijd kunnen een tijd dubbelzinnig of ongeldig maken. Uren zijn verstreken tijd; kalenderdagen kunnen een andere duur hebben.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zet 10.00 uur op 15 januari 2027 in Europe/Amsterdam om naar America/New_York. Vermeld beide datums en tijdzones.</p>",

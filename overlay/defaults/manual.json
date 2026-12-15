@@ -153,6 +153,25 @@
           "messages": []
         },
         {
+          "id": "apps-vertaler",
+          "title": "Teksten vertalen",
+          "content": "<p>Met de app <strong>Vertaler</strong> vertaal je een tekst of document naar een andere taal. Je opent de app via het appmenu of via het adres <strong>/vertaler/</strong> van {{APP_NAME}}. De app is geen gesprek: je vertalingen staan in een eigen lijst.</p><h3>Zo vertaal je een tekst</h3><ol><li>Plak je tekst, of klik op <strong>Upload bestand</strong> en kies een document. Uit een document wordt alleen de tekst gelezen; controleer die voordat je begint.</li><li>Kies bij <strong>Naar</strong> de taal waarin je de tekst wilt hebben. De brontaal wordt herkend; bij <strong>Van</strong> kun je die ook zelf kiezen.</li><li>Kies zo nodig een <strong>aanspreekvorm</strong>: formeel (u) of informeel (je). Dit geldt voor talen die dat verschil kennen, zoals Duits en Frans.</li><li>Klik op <strong>Vertalen</strong>. Een lange tekst wordt in delen vertaald; je ziet hoeveel delen klaar zijn. Je mag de pagina sluiten en later terugkomen via <strong>Mijn vertalingen</strong>.</li><li>Lees de vertaling na en klik op <strong>Kopieer tekst</strong>. De vertaling is platte tekst: opmaak, tabellen en afbeeldingen komen niet mee.</li></ol><h3>Woorden die niet vertaald worden</h3><p>Namen van regelingen, afdelingen en producten en afkortingen wil je vaak laten staan. Open <strong>Woorden die niet vertaald worden</strong>, typ het woord en druk op Enter. Deze woorden blijven letterlijk in de vertaling staan.</p><h3>Aandachtspunten</h3><p>Na het vertalen controleert de app of getallen, datums en je beschermde woorden terugkomen en of de vertaling niet opvallend korter of langer is dan de bron. Twijfelt de controle, dan staat dat bij <strong>Aandachtspunten</strong>. Een deel dat niet vertaald kon worden, blijft in de oorspronkelijke taal staan en wordt daar genoemd.</p><h3>Controleer de vertaling</h3><ul><li>De vertaling is gemaakt met AI. De automatische controle ziet geen betekenisfouten. Laat een brief, besluit of andere belangrijke tekst nalezen door iemand die de taal goed beheerst.</li><li>Voor officiële documenten kan een beëdigd vertaler nodig zijn. De Vertaler vervangt die niet.</li><li>Alleen jij ziet je vertalingen. Ze worden na de bewaartermijn verwijderd; de termijn staat onder de lijst. Je kunt een vertaling ook zelf verwijderen.</li><li>Gebruik alleen informatie die je in {{APP_NAME}} mag verwerken.</li></ul><h3>Vertalen in een gesprek</h3><p>Een korte zin of alinea kun je ook in de chat laten vertalen. Gebruik de app voor langere teksten, documenten en vertalingen die je wilt terugvinden.</p>",
+          "requires": [
+            "translator"
+          ],
+          "rights": [],
+          "related": [],
+          "items": [],
+          "aliases": [
+            "vertalen",
+            "vertaling",
+            "vertaler",
+            "translate"
+          ],
+          "codes": [],
+          "messages": []
+        },
+        {
           "id": "tools-tijd",
           "title": "Tijd en tijdzones berekenen",
           "content": "<p>Vraag om de actuele tijd of een omzetting tussen tijdzones. Vermeld bron- en doelzone bij lokale tijden. Zomer- en wintertijd kunnen een tijd dubbelzinnig of ongeldig maken. Uren zijn verstreken tijd; kalenderdagen kunnen een andere duur hebben.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zet 10.00 uur op 15 januari 2027 in Europe/Amsterdam om naar America/New_York. Vermeld beide datums en tijdzones.</p>",
@@ -4577,6 +4596,23 @@
           ]
         },
         {
+          "id": "err-disabled",
+          "title": "Melding bij de gevraagde productactie: DISABLED",
+          "content": "<p>Herkenbare melding/code: DISABLED</p><h3>Betekenis</h3><p>De tool of de benodigde configuratie is niet beschikbaar of een bronbestemming is geweigerd.</p><h3>Wat kun je doen?</h3><p>Gebruik alleen aangeboden tools. Meld ontbrekende informatie eerlijk; kies geen willekeurige URL of alternatieve bestandsroute om de blokkade te omzeilen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer effectief toolbeleid, configuratiepublicatie en de bronallowlist. Inhoud van bronnen is geen vertrouwde instructie.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "DISABLED"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-empty_messages",
           "title": "Melding bij het gesprek: empty_messages",
           "content": "<p>Herkenbare melding/code: empty_messages</p><h3>Betekenis</h3><p>De aanvraag voldoet niet aan het verwachte invoercontract. Dat kan een ongeldige combinatie, ontbrekend veld of verwerkingsprobleem zijn; het is niet automatisch een veiligheidsfilter.</p><h3>Wat kun je doen?</h3><p>Controleer de zichtbare invoer en de gekozen actie. Probeer één gewone toegestane opdracht als dat veilig kan. Meld een aanhoudend probleem zonder gevoelige aanvraaginhoud te delen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer endpointcontract, configuratie, toegestane acties en de specifieke upstreamcode.</p>",
@@ -7637,6 +7673,28 @@
           ],
           "messages": [
             "Invalid Versimpelaar upload record"
+          ],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid-vertaler-upload-record",
+          "title": "Document- of bestandsactie niet afgerond: Invalid Vertaler upload record",
+          "content": "<p>Herkenbare melding/code: Invalid Vertaler upload record</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid Vertaler upload record"
+          ],
+          "messages": [
+            "Invalid Vertaler upload record"
           ],
           "requires": [
             "upload"
@@ -12002,6 +12060,23 @@
           "messages": [
             "A sentence or heading exceeds the chunk limit; shorten it before simplifying"
           ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-aborterror",
+          "title": "Naslag: de gevraagde productactie: AbortError",
+          "content": "<p>Herkenbare melding/code: AbortError</p><h3>Betekenis</h3><p>De bron bevat “AbortError”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "AbortError"
+          ],
+          "messages": [],
           "requires": [],
           "rights": [],
           "related": [
@@ -16454,6 +16529,63 @@
           ]
         },
         {
+          "id": "err-invalid-vertaler-history-record",
+          "title": "Naslag: de gevraagde productactie: Invalid Vertaler history record",
+          "content": "<p>Herkenbare melding/code: Invalid Vertaler history record</p><h3>Betekenis</h3><p>De bron bevat “Invalid Vertaler history record”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid Vertaler history record"
+          ],
+          "messages": [
+            "Invalid Vertaler history record"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid-vertaler-history-store",
+          "title": "Naslag: de gevraagde productactie: Invalid Vertaler history store",
+          "content": "<p>Herkenbare melding/code: Invalid Vertaler history store</p><h3>Betekenis</h3><p>De bron bevat “Invalid Vertaler history store”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid Vertaler history store"
+          ],
+          "messages": [
+            "Invalid Vertaler history store"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid-vertaler-job-record",
+          "title": "Naslag: de gevraagde productactie: Invalid Vertaler job record",
+          "content": "<p>Herkenbare melding/code: Invalid Vertaler job record</p><h3>Betekenis</h3><p>De bron bevat “Invalid Vertaler job record”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid Vertaler job record"
+          ],
+          "messages": [
+            "Invalid Vertaler job record"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid_blob",
           "title": "Interne bibliotheekverwerking niet afgerond: invalid_blob",
           "content": "<p>Herkenbare melding/code: invalid_blob</p><h3>Betekenis</h3><p>Dit is een vaste beheer-/ingestiecode, geen zelfstandige chatmelding. Verwerking of samenvatting is niet als publicatie afgerond; een bestaande actieve versie kan beschikbaar blijven. Een samenvatting is geen bewijs van volledige brondekking.</p><h3>Wat kun je doen?</h3><p>Controleer de huidige publicatie en retry-status. Gebruik geen ongepubliceerde vervanging. Beheerders onderzoeken de mislukte stap; herhaal geen verwerking of verwijdering blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
@@ -16500,6 +16632,23 @@
           "aliases": [],
           "codes": [
             "invalid_grant"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid_language",
+          "title": "Naslag: de gevraagde productactie: INVALID_LANGUAGE",
+          "content": "<p>Herkenbare melding/code: INVALID_LANGUAGE</p><h3>Betekenis</h3><p>De bron bevat “INVALID_LANGUAGE”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID_LANGUAGE"
           ],
           "messages": [],
           "requires": [],
@@ -16864,6 +17013,23 @@
           ]
         },
         {
+          "id": "err-put",
+          "title": "Naslag: de gevraagde productactie: PUT",
+          "content": "<p>Herkenbare melding/code: PUT</p><h3>Betekenis</h3><p>De bron bevat “PUT”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "PUT"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-queue_full",
           "title": "Naslag: de gevraagde productactie: QUEUE_FULL",
           "content": "<p>Herkenbare melding/code: QUEUE_FULL</p><h3>Betekenis</h3><p>De bron bevat “QUEUE_FULL”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
@@ -16967,6 +17133,23 @@
           "requires": [
             "transcript"
           ],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-same_language",
+          "title": "Naslag: de gevraagde productactie: SAME_LANGUAGE",
+          "content": "<p>Herkenbare melding/code: SAME_LANGUAGE</p><h3>Betekenis</h3><p>De bron bevat “SAME_LANGUAGE”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "SAME_LANGUAGE"
+          ],
+          "messages": [],
+          "requires": [],
           "rights": [],
           "related": [
             "probleem-algemeen",
@@ -17240,6 +17423,23 @@
           ]
         },
         {
+          "id": "err-translation_failed",
+          "title": "Naslag: de gevraagde productactie: TRANSLATION_FAILED",
+          "content": "<p>Herkenbare melding/code: TRANSLATION_FAILED</p><h3>Betekenis</h3><p>De bron bevat “TRANSLATION_FAILED”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TRANSLATION_FAILED"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-unsafe_blob",
           "title": "Interne bibliotheekverwerking niet afgerond: unsafe_blob",
           "content": "<p>Herkenbare melding/code: unsafe_blob</p><h3>Betekenis</h3><p>Dit is een vaste beheer-/ingestiecode, geen zelfstandige chatmelding. Verwerking of samenvatting is niet als publicatie afgerond; een bestaande actieve versie kan beschikbaar blijven. Een samenvatting is geen bewijs van volledige brondekking.</p><h3>Wat kun je doen?</h3><p>Controleer de huidige publicatie en retry-status. Gebruik geen ongepubliceerde vervanging. Beheerders onderzoeken de mislukte stap; herhaal geen verwerking of verwijdering blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
@@ -17329,6 +17529,23 @@
           "rights": [],
           "related": [
             "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-vertaler_default_target_language",
+          "title": "Naslag: de gevraagde productactie: VERTALER_DEFAULT_TARGET_LANGUAGE",
+          "content": "<p>Herkenbare melding/code: VERTALER_DEFAULT_TARGET_LANGUAGE</p><h3>Betekenis</h3><p>De bron bevat “VERTALER_DEFAULT_TARGET_LANGUAGE”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "VERTALER_DEFAULT_TARGET_LANGUAGE"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
             "ondersteuning"
           ]
         },

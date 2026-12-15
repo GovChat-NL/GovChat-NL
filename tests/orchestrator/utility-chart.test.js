@@ -167,3 +167,11 @@ test("admin editor exposes the chart switch", () => {
   assert.match(html, /id="tool-chart" type="checkbox"/);
   assert.equal(html.match(/'time', 'chart'\]/g).length, 2);
 });
+
+test("manual editor has one label per capability, including the chart", () => {
+  const source = fs.readFileSync(path.join(root, "services/admin-overlay/admin/views/help-editor-assets/editor.js"), "utf8");
+  const capabilities = JSON.parse(source.match(/const CAPABILITIES = (\[.*?\]);/)[1]);
+  const labels = JSON.parse(source.match(/const CAP_LABELS = (\[.*?\]);/)[1]);
+  assert.equal(labels.length, capabilities.length);
+  assert.equal(labels[capabilities.indexOf("chart")], "Grafieken");
+});

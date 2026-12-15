@@ -43,6 +43,14 @@
             "description": "Neem vergaderingen op of upload een opname, en maak notulen, actielijsten en besluitenlijsten",
             "url": "/transcriptie/",
             "target": "navigate"
+        },
+        {
+            "id": "vertaler",
+            "name": "Vertaler",
+            "icon": "\ud83c\udf10",
+            "description": "Vertaal een tekst of document naar een andere taal, met eigen geschiedenis",
+            "url": "/vertaler/",
+            "target": "navigate"
         }
     ]
 }
