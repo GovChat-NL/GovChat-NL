@@ -73,7 +73,7 @@ test("selection is fail-closed; unrelated existing tools are unaffected", () => 
   assert.equal(policy.selectTools(tools, null).length, 2);
   for (const key of Object.values(policy.TOOL_KEYS)) {
     const config = { tools: Object.fromEntries(Object.values(policy.TOOL_KEYS).map((item) => [item, item !== key])) };
-    assert.equal(policy.selectTools(tools, config).length, 6);
+    assert.equal(policy.selectTools(tools, config).length, Object.keys(policy.TOOL_KEYS).length + 1);
     assert.ok(!policy.selectTools(tools, config).some((tool) => policy.TOOL_KEYS[tool.name] === key));
   }
 });

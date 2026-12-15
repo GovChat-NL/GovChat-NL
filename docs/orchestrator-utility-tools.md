@@ -16,6 +16,9 @@ Beheer: [orchestrator-editor](../services/admin-overlay/admin/views/orchestrator
 
 ## Configuratie en defaults
 
+De later toegevoegde diagramtool (`diagram`) gebruikt dezelfde configuratie, policy en interne route, maar doet
+geen bronaanvragen. Zie [procesdiagrammen in de chat](procesdiagrammen-in-de-chat.md) voor werking, veiligheid en uitrol.
+
 De admin-API leest/schrijft `/api/orchestrator/config` met bestaande adminsessie.
 Een volledige genormaliseerde configuratie heeft dit formaat:
 
@@ -28,7 +31,8 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
     "nos_news": true,
     "l1_news": true,
     "holidays": true,
-    "time": true
+    "time": true,
+    "diagram": true
   },
   "default_timezone": "Europe/Amsterdam"
 }
@@ -43,6 +47,7 @@ Omgevingsdefaults op de **govchat-overlay-admin** service:
 | N8N_ORCHESTRATOR_ENABLE_L1_NEWS | true |
 | N8N_ORCHESTRATOR_ENABLE_HOLIDAYS | true |
 | N8N_ORCHESTRATOR_ENABLE_TIME | true |
+| N8N_ORCHESTRATOR_ENABLE_DIAGRAM | true |
 | N8N_ORCHESTRATOR_DEFAULT_TIMEZONE | Europe/Amsterdam |
 
 Omgevingsbooleans moeten letterlijk `true` of `false` zijn. Opgeslagen/API-toolwaarden
