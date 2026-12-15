@@ -1,0 +1,137 @@
+[
+  {
+    "id": "govchat-office-powerpoint",
+    "name": "GovChat powerpoint document",
+    "active": true,
+    "nodes": [
+      {
+        "id": "trigger",
+        "name": "Office Input",
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1.1,
+        "position": [
+          0,
+          0
+        ],
+        "parameters": {
+          "inputSource": "workflowInputs",
+          "workflowInputs": {
+            "values": [
+              {
+                "name": "request",
+                "type": "string"
+              },
+              {
+                "name": "userId",
+                "type": "string"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "prepare",
+        "name": "Prepare Office Request",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          220,
+          0
+        ],
+        "parameters": {
+          "jsCode": "const input = $json || {};\nconst raw = input.request;\nif (typeof raw !== 'string' || Buffer.byteLength(raw, 'utf8') > 400000) throw new Error('request moet een JSON-string van maximaal 400 kB zijn');\nlet request;\ntry { request = JSON.parse(raw); } catch { throw new Error('request bevat ongeldige JSON'); }\nif (!request || typeof request !== 'object' || Array.isArray(request)) throw new Error('request moet een JSON-object bevatten');\nconst userId = typeof input.userId === 'string' ? input.userId.trim() : '';\nif (!/^[A-Za-z0-9_-]{8,64}$/.test(userId)) throw new Error('Authenticated user context is missing');\nconst token = String($env.CRAWLER_INTERNAL_TOKEN || $env.N8N_WEBHOOK_TOKEN || '').trim();\nif (!token) throw new Error('Interne authenticatie voor de documenttool ontbreekt');\nconst base = String($env.CRAWLER_ADMIN_BASE_URL || 'http://govchat-overlay-admin:3002').replace(/\\/$/, '');\nreturn [{json:{body:{userId,request},token,url:base + '/api/office/tools/powerpoint'}}];"
+        }
+      },
+      {
+        "id": "http",
+        "name": "Call Office Backend",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          440,
+          0
+        ],
+        "parameters": {
+          "method": "POST",
+          "url": "={{ $json.url }}",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Authorization",
+                "value": "={{ 'Bearer ' + $json.token }}"
+              }
+            ]
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify($json.body) }}",
+          "options": {
+            "timeout": 50000,
+            "response": {
+              "response": {
+                "responseFormat": "json",
+                "neverError": true
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "response",
+        "name": "Return Office Result",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          660,
+          0
+        ],
+        "parameters": {
+          "jsCode": "if (!$json || typeof $json.ok !== 'boolean') throw new Error('Documentbackend gaf een ongeldig antwoord');\nreturn [{json:{response:JSON.stringify($json)}}];"
+        }
+      }
+    ],
+    "connections": {
+      "Office Input": {
+        "main": [
+          [
+            {
+              "node": "Prepare Office Request",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Prepare Office Request": {
+        "main": [
+          [
+            {
+              "node": "Call Office Backend",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Call Office Backend": {
+        "main": [
+          [
+            {
+              "node": "Return Office Result",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "callerPolicy": "workflowsFromSameOwner",
+      "saveDataSuccessExecution": "none",
+      "saveDataErrorExecution": "none",
+      "saveManualExecutions": false
+    }
+  }
+]

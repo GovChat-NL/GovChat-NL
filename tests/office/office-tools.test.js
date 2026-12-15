@@ -28,14 +28,14 @@ const create = (extra = {}) => ({ action: "create", title: "Memo laadpalen", mar
 test("environment gives the defaults, the admin override wins and reset returns to the environment", (t) => {
   const { store, root } = setup(t, { GOVCHAT_OFFICE_WORD_TEMPLATE_MODE: "required", GOVCHAT_OFFICE_FILE_TTL_HOURS: "48" });
   assert.deepEqual(store.settings().word, { enabled: true, template_mode: "required" });
-  assert.deepEqual(store.settings().sources, { file_ttl_hours: "env", word: { enabled: "default", template_mode: "env" } });
+  assert.deepEqual(store.settings().sources, { file_ttl_hours: "env", word: { enabled: "default", template_mode: "env" }, powerpoint: { enabled: "default", template_mode: "default" } });
   store.saveSettings({ word: { template_mode: "optional" } });
   store.saveSettings({ word: { enabled: false } });
   assert.deepEqual(store.settings().word, { enabled: false, template_mode: "optional" });
   assert.equal(store.settings().file_ttl_hours, 48);
   assert.deepEqual(store.settings().sources.word, { enabled: "admin", template_mode: "admin" });
   // Only the on/off switch is published for n8n; nothing else leaves the private store.
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, "publish/office-config.json"))), { schemaVersion: 1, word: { enabled: false } });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, "publish/office-config.json"))), { schemaVersion: 1, word: { enabled: false }, powerpoint: { enabled: true } });
   store.resetSettings();
   assert.deepEqual(store.settings().word, { enabled: true, template_mode: "required" });
   assert.equal(JSON.parse(fs.readFileSync(path.join(root, "publish/office-config.json"))).word.enabled, true);

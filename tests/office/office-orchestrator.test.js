@@ -91,3 +91,27 @@ test("the chat shows generated files as a card through the overlay stylesheet on
   const nginx = fs.readFileSync(path.join(root, "nginx/librechat-overlay.conf"), "utf8");
   assert.match(nginx.split("location ^~ /govchat-api/ {")[1].split("}")[0], /proxy_set_header Cookie \$http_cookie;/);
 });
+
+test("the PowerPoint tool follows the same contract as the Word tool", (t) => {
+  const workflow = orchestrator();
+  const node = workflow.nodes.find((candidate) => candidate.name === "govchat_powerpoint_tool");
+  assert.equal(node.parameters.workflowId.value, "govchat-office-powerpoint");
+  assert.deepEqual(workflow.connections[node.name].ai_tool[0].map((edge) => edge.node).sort(), ["AI Agent External", "AI Agent Internal"]);
+  assert.doesNotMatch(node.parameters.workflowInputs.value.userId, /\$fromAI/);
+  assert.match(node.parameters.workflowInputs.value.userId, /N8N_WEBHOOK_TOKEN/);
+  const sub = builder.officeWorkflow(builder.definitions.find((definition) => definition.type === "powerpoint"));
+  assert.match(JSON.stringify(sub), /\/api\/office\/tools\/powerpoint/);
+  assert.equal(sub.settings.saveDataSuccessExecution, "none");
+  // Each type is switched on and off on its own.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "govchat-office-policy-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "office-config.json");
+  fs.writeFileSync(file, '{"schemaVersion":1,"word":{"enabled":true},"powerpoint":{"enabled":false}}');
+  assert.equal(policy.officeToolEnabled("govchat_powerpoint_tool", policy.readOfficePolicy(file)), false);
+  assert.equal(policy.officeToolEnabled("govchat_word_document_tool", policy.readOfficePolicy(file)), true);
+  // A policy file from before PowerPoint existed does not offer the new tool.
+  fs.writeFileSync(file, '{"schemaVersion":1,"word":{"enabled":true}}');
+  assert.equal(policy.officeToolEnabled("govchat_powerpoint_tool", policy.readOfficePolicy(file)), false);
+  const css = fs.readFileSync(path.join(root, "overlay/src/launcher.css"), "utf8");
+  assert.ok(css.includes('[href$=".pptx"]::after { content:"PowerPoint-presentatie · bekijken"; }'));
+});
