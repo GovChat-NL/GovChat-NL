@@ -438,3 +438,28 @@ test('AI label: from APP_TITLE, TRANSCRIPTIE_AI_LABEL or admin, used in exports'
   assert.match((await exportSession(session, 'md', { aiLabel: 'LAICA' })).body.toString(), /_Gemaakt door LAICA\. Controleer/);
   assert.match((await exportSession(session, 'txt', { aiLabel: 'LAICA' })).body.toString(), /\(Gemaakt door LAICA\./);
 });
+
+test('speech server without verbose_json: falls back to json once and keeps the chunk text', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'transcriptie-'));
+  const formats = [];
+  const fetch = async (url, init) => {
+    if (!url.endsWith('/v1/audio/transcriptions')) return new Response('nope', { status: 404 });
+    const format = init.body.get('response_format');
+    formats.push(format);
+    if (format === 'verbose_json') return Response.json({ error: { message: 'Currently do not support verbose_json for cohere' } }, { status: 400 });
+    return Response.json({ text: 'goedemorgen allemaal' });
+  };
+  const svc = createTranscriptieService({ dataDir: dir, fetch, fastRetry: true, logger: { error() {}, log() {} } });
+  svc.start();
+  t.after(async () => { await svc.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
+  const s = svc.create('user1', { source: 'mic' });
+  svc.putChunk('user1', s.id, 0, tone(3), { startMs: 0, durationMs: 3000 });
+  await waitFor(() => svc.get('user1', s.id).chunks.done === 1);
+  svc.putChunk('user1', s.id, 1, tone(3), { startMs: 3000, durationMs: 3000 });
+  await waitFor(() => svc.get('user1', s.id).chunks.done === 2);
+  const full = svc.get('user1', s.id);
+  assert.deepEqual(formats, ['verbose_json', 'json', 'json'], 'verbose_json is tried once only');
+  assert.equal(full.segments.length, 2);
+  assert.equal(full.segments[0].text, 'goedemorgen allemaal');
+  assert.equal(full.segments[1].start, 3000);
+});

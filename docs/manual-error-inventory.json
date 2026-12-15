@@ -10430,7 +10430,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/transcriptie-service.js",
-      "sha256": "052ed5b529af84ace2740e9a30b1b9134397f081142b5692cfdf71151e31a27b",
+      "sha256": "2289f6b507a5df3fb6e69cb5f23b2a7855af09bb92fb2e3042516ef6ee39ea3a",
       "entries": [
         {
           "code": "[transcriptie] quota opslaan mislukt",
@@ -10445,7 +10445,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 760,
+          "line": 769,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10455,7 +10455,7 @@
         {
           "code": "TimeoutError",
           "message": "",
-          "line": 780,
+          "line": 789,
           "article": "err-timeouterror",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10465,7 +10465,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 854,
+          "line": 863,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10475,7 +10475,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 860,
+          "line": 869,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10485,7 +10485,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 870,
+          "line": 879,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10495,7 +10495,7 @@
         {
           "code": ", label: template.label, instruction: template.instruction, question, translate: template.translate || null, requestedAt: now(), error: ",
           "message": ", label: template.label, instruction: template.instruction, question, translate: template.translate || null, requestedAt: now(), error: ",
-          "line": 1009,
+          "line": 1018,
           "article": "err---label--template-label--instruction--template-instruction--quest",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -10505,7 +10505,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 1080,
+          "line": 1089,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10515,7 +10515,7 @@
         {
           "code": "TimeoutError",
           "message": "",
-          "line": 1080,
+          "line": 1089,
           "article": "err-timeouterror",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10525,7 +10525,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 1117,
+          "line": 1126,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10535,7 +10535,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 1135,
+          "line": 1144,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10545,7 +10545,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 1136,
+          "line": 1145,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",

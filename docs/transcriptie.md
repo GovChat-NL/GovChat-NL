@@ -159,6 +159,16 @@ Beperkingen: iOS stopt de microfoon bij vergrendelen altijd; dat kan een webapp 
 | `TRANSCRIPTIE_AI_LABEL` | `APP_TITLE` | Naam in de regel "Gemaakt door …" onder uitwerkingen, in de app, in e-mails en in exports. Beheer gaat voor |
 | `TRANSCRIPTIE_LITELLM_URL` / `_API_KEY` | LiteLLM | Valt terug op `LITELLM_URL` en `LITELLM_API_KEY` |
 
+### Spraakmodel kiezen
+
+De app praat alleen met de LiteLLM-alias uit `TRANSCRIPTIE_STT_MODEL` (meestal `stt-next`). Een ander spraakmodel kies je dus in de LiteLLM-config en de `.env`, niet in de app.
+
+- **Whisper via speaches.** Geeft segmenten met tijden terug (`verbose_json`). Gebruikt de woordenlijst, de deelnemers en het vorige fragment als `prompt`.
+- **Cohere Transcribe 2 via vLLM.** Draai het vLLM-image van Cohere met het model `CohereLabs/cohere-transcribe-2.0-vllm`. Op een GPU zonder bf16, zoals een T4, start je het met `--dtype float16`. Zet daarna in `.env`: `LITELLM_STT_NEXT_MODEL=openai/<served-model-name>` en `LITELLM_STT_NEXT_API_BASE=<url van de vLLM-server>/v1`, plus de API-sleutel van die server in `LITELLM_STT_NEXT_API_KEY`.
+    - Kent de server geen `verbose_json`, dan schakelt de app vanzelf over op `json`. Elk fragment wordt dan één segment met de tijd van het fragment.
+    - Het model negeert de `prompt`. De woordenlijst helpt daar dus niet bij de herkenning, alleen bij de AI-uitwerkingen.
+    - Met scale-to-zero duurt de koude start langer dan bij Whisper. Zet `TRANSCRIPTIE_STT_TIMEOUT_MS` zo nodig hoger.
+
 ## Beheer en productie
 
 - In GovChat Admin → Transcriptie stel je de bewaartermijn, de standaardtaal, de sjablonen, het knippen bij stilte en de naam bij AI-uitwerkingen in. Wat daar is opgeslagen, gaat voor de waarden uit `.env`. Korter knippen laat de tekst sneller verschijnen, maar geeft meer verzoeken aan de spraakserver.

@@ -713,7 +713,10 @@ function createTranscriptieService(options = {}) {
   // Opening the app sends one second of silence to wake it, so it is
   // usually ready by the time the first fragment arrives. At most once per
   // two minutes; every successful transcription also counts as warm.
-  const stt = { lastOkAt: 0, warming: null, lastWarmupAt: 0 };
+  // `format` drops to plain json once the speech server says it has no
+  // verbose_json (vLLM with Cohere Transcribe, for example): the chunk then
+  // becomes one segment, which is fine for chunks of a few seconds.
+  const stt = { lastOkAt: 0, warming: null, lastWarmupAt: 0, format: 'verbose_json' };
   const WARM_MS = 5 * 60 * 1000;
   function sttState() {
     return { warm: now() - stt.lastOkAt < WARM_MS, warming: Boolean(stt.warming) };
@@ -730,10 +733,11 @@ function createTranscriptieService(options = {}) {
   }
 
   async function transcribe(buffer, { language, prompt }) {
+    const format = stt.format;
     const form = new FormData();
     form.append('file', new Blob([buffer], { type: 'audio/wav' }), 'chunk.wav');
     form.append('model', config.sttModel);
-    form.append('response_format', 'verbose_json');
+    form.append('response_format', format);
     form.append('temperature', '0');
     if (language && language !== 'auto') form.append('language', language);
     if (prompt) form.append('prompt', prompt.slice(-600));
@@ -741,6 +745,11 @@ function createTranscriptieService(options = {}) {
       method: 'POST', headers: { Authorization: `Bearer ${config.litellmKey}` }, body: form, signal: AbortSignal.timeout(config.sttTimeoutMs),
     });
     const raw = await res.text();
+    if (!res.ok && format === 'verbose_json' && res.status >= 400 && res.status < 500 && /verbose_json/i.test(raw)) {
+      stt.format = 'json';
+      log.log('[transcriptie] spraakserver kent geen verbose_json; verder met json');
+      return transcribe(buffer, { language, prompt });
+    }
     if (!res.ok) {
       const err = new Error(`STT HTTP ${res.status}`);
       err.retryable = res.status >= 500 || res.status === 429 || res.status === 408;
