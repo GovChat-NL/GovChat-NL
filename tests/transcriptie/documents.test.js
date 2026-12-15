@@ -101,6 +101,8 @@ test('text files in UTF-8, UTF-16 and Windows-1252 keep their accents and euro s
     Buffer.concat([Buffer.from([0xff, 0xfe]), utf16]),
     Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(utf16).swap16()]),
   ]) assert.equal(await reader.read('u', bytes, 'notitie.txt'), text);
+  // Curly quotes and a dash, as Word and Outlook write them in Windows-1252.
+  assert.equal(await reader.read('u', Buffer.from([0x93, 0x6a, 0x61, 0x94, 0x20, 0x96, 0x20, 0x92, 0x73]), 'notitie.txt'), '\u201cja\u201d \u2013 \u2019s');
   // A binary file with a text extension is still refused.
   await assert.rejects(reader.read('u', Buffer.from([65, 0, 66, 0]), 'notitie.txt'), { code: 'UNSUPPORTED_DOCUMENT' });
   await assert.rejects(reader.read('u', Buffer.from([0xff, 0xfe, 0x00, 0xd8]), 'notitie.txt'), { code: 'UNSUPPORTED_DOCUMENT' });

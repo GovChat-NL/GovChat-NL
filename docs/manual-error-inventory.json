@@ -10891,7 +10891,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/transcriptie-documents.js",
-      "sha256": "022f62e3321a4a6a66f7e328de41e1772f8c532f8b1f123ab41344b04e49ac8b",
+      "sha256": "3b3bda9d627e74b9872eaa80540f18e90e2cad17ea4cfd38d38afe70ad04bd37",
       "entries": [
         {
           "code": "UNSUPPORTED_DOCUMENT",
@@ -10906,7 +10906,17 @@
         {
           "code": "UNSUPPORTED_DOCUMENT",
           "message": "",
-          "line": 51,
+          "line": 52,
+          "article": "err-unsupported_document",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "UNSUPPORTED_DOCUMENT",
+          "message": "",
+          "line": 55,
           "article": "err-unsupported_document",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10916,7 +10926,7 @@
         {
           "code": "DOCUMENT_TOO_LARGE",
           "message": "",
-          "line": 75,
+          "line": 87,
           "article": "err-document_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10926,7 +10936,7 @@
         {
           "code": "EXTRACTION_UNAVAILABLE",
           "message": "",
-          "line": 79,
+          "line": 91,
           "article": "err-extraction_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10936,7 +10946,7 @@
         {
           "code": "EMPTY_DOCUMENT",
           "message": "",
-          "line": 105,
+          "line": 117,
           "article": "err-empty_document-80efff1b",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10946,7 +10956,7 @@
         {
           "code": "UNSUPPORTED_DOCUMENT",
           "message": "",
-          "line": 108,
+          "line": 120,
           "article": "err-unsupported_document",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10956,7 +10966,7 @@
         {
           "code": "EXTRACTION_NOT_CONFIGURED",
           "message": "",
-          "line": 109,
+          "line": 121,
           "article": "err-extraction_not_configured",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10966,7 +10976,7 @@
         {
           "code": "TimeoutError",
           "message": "",
-          "line": 119,
+          "line": 131,
           "article": "err-timeouterror",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10976,7 +10986,7 @@
         {
           "code": "EXTRACTION_TIMEOUT",
           "message": "",
-          "line": 119,
+          "line": 131,
           "article": "err-extraction_timeout",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10986,7 +10996,7 @@
         {
           "code": "EXTRACTION_UNAVAILABLE",
           "message": "",
-          "line": 120,
+          "line": 132,
           "article": "err-extraction_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10996,7 +11006,7 @@
         {
           "code": "EXTRACTION_FAILED",
           "message": "",
-          "line": 125,
+          "line": 137,
           "article": "err-extraction_failed",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11006,7 +11016,7 @@
         {
           "code": "EMPTY_DOCUMENT",
           "message": "",
-          "line": 128,
+          "line": 140,
           "article": "err-empty_document-80efff1b",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
