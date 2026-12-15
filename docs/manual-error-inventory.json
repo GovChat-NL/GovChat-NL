@@ -10452,7 +10452,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-excel.js",
-      "sha256": "2576a5b59fdeb010cad8a8205e02802206b89a48915070b94be0a72af821656c",
+      "sha256": "e794edd574020620b7ba06af6004d2771e7880c327e21eb903c4a802ca41be26",
       "entries": [
         {
           "code": "NO_TABLE",

@@ -168,6 +168,11 @@ test("a template keeps its sheets and theme; the generated sheets come after the
   const second = fixture.workbookSheets(await excel.renderTemplate({ template, title: "T", markdown: "## Voorblad\n| A |\n|---|\n| 1 |", now: NOW }));
   assert.deepEqual(second.sheets.map((sheet) => sheet.name), ["Voorblad", "Voorblad (2)"]);
   assert.equal(Object.values(second.sheet("Voorblad").cells)[4].text, "Afdeling: ");
+  // A sheet name in the template is read as written: "&amp;lt;" is the text "&lt;", not "<".
+  const odd = await excel.inspectTemplate(fixture.rewrite(fixture.houseStyleWorkbook(), (text) => { text["xl/workbook.xml"] = text["xl/workbook.xml"].replace('name="Voorblad"', 'name="A &amp;lt; B"'); }));
+  const third = fixture.workbookSheets(await excel.renderTemplate({ template: odd, title: "T", markdown: "## A &lt; B\n| A |\n|---|\n| 1 |", now: NOW }));
+  assert.equal(third.sheets.length, 2);
+  assert.match(third.read("xl/workbook.xml"), /name="A &amp;lt; B \(2\)"/);
 });
 
 test("the HTML view shows the sheets and escapes everything the assistant wrote", () => {

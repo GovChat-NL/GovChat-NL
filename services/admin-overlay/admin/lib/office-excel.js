@@ -238,9 +238,12 @@ function notesSheetXml(lines, styles) {
 }
 
 // ── Reading and cleaning a template ──────────────────────────────────
+// One pass, so "&amp;lt;" becomes "&lt;" and not "<".
+const ENTITIES = Object.freeze({ "&amp;": "&", "&quot;": '"', "&lt;": "<", "&gt;": ">", "&apos;": "'" });
+const unescapeXml = (value) => value.replace(/&(?:amp|quot|lt|gt|apos);/g, (entity) => ENTITIES[entity]);
 const attribute = (tag, name) => tag.match(new RegExp(`\\b${name}="([^"]*)"`))?.[1];
 const textParts = (files) => Object.keys(files).filter((name) => name === "xl/sharedStrings.xml" || /^xl\/worksheets\/[^/]+\.xml$/.test(name));
-const sheetNames = (workbook) => [...workbook.matchAll(/<sheet\b[^>]*\bname="([^"]*)"/g)].map((match) => match[1].replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">"));
+const sheetNames = (workbook) => [...workbook.matchAll(/<sheet\b[^>]*\bname="([^"]*)"/g)].map((match) => unescapeXml(match[1]));
 
 // Excel may split a typed {{name}} over several runs of one cell. Put such a cell's text in its first run.
 function joinPlaceholders(source) {
