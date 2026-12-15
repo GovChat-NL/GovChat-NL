@@ -2668,7 +2668,7 @@ registerSpeechLanguageRoutes(app, {
 });
 registerTourRoutes(app, {
   store: createTourStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
-  isAuthenticated,
+  isAuthenticated, requireAdmin: requireAuth, sendView,
 });
 registerTourProgressRoutes(app, {
   store: createTourProgressStore({ dataDir: DATA_DIR }),

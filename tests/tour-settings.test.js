@@ -7,6 +7,8 @@ const path = require("node:path");
 const express = require("express");
 const { createTourStore, settingsFromEnv, validateOverride } = require("../services/admin-overlay/admin/lib/tour");
 const { registerTourRoutes } = require("../services/admin-overlay/admin/lib/tour-routes");
+const { DEFAULT_CONTENT, LIMITS, validateContent } = require("../services/admin-overlay/admin/lib/tour-content");
+const clone = value => JSON.parse(JSON.stringify(value));
 
 function tempStore(env = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "tour-"));
@@ -104,4 +106,100 @@ test("admin routes require a session, block cross-site writes and only accept th
   const reset = await (await fetch(base, { method: "DELETE" })).json();
   assert.equal(reset.mode, "first-use");
   assert.equal(reset.quiz, true);
+});
+
+test("own texts are validated strictly, stored privately and published as one set", t => {
+  const { root, store } = tempStore({});
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  assert.deepEqual(store.readContent(), { content: DEFAULT_CONTENT, source: "default" });
+  assert.equal("content" in store.read(), false, "defaults are not published; the chat carries them");
+  const own = clone(DEFAULT_CONTENT);
+  own.steps.invoer.title = "  Vraag het hier  ";
+  own.questions = [{ question: "Mag dit?", answers: [{ text: "Ja", correct: false, why: "Nee, niet zomaar." }, { text: "Eerst nagaan", correct: true, why: "Klopt, ga het eerst na." }] }];
+  const saved = store.saveContent(own);
+  assert.equal(saved.source, "admin");
+  assert.equal(saved.content.steps.invoer.title, "Vraag het hier", "outer spaces are removed");
+  const published = JSON.parse(fs.readFileSync(store.publicFilename, "utf8"));
+  assert.deepEqual(published.content, saved.content);
+  assert.equal(published.mode, "first-use");
+  assert.equal(JSON.parse(fs.readFileSync(path.join(root, "private", "tour-content.json"), "utf8")).version, 1);
+  // Settings and texts are saved and reset independently.
+  store.save({ mode: "off" });
+  assert.deepEqual(store.read().content, saved.content);
+  store.reset();
+  assert.equal(store.readContent().source, "admin");
+  assert.deepEqual(store.resetContent(), { content: DEFAULT_CONTENT, source: "default" });
+  assert.equal("content" in JSON.parse(fs.readFileSync(store.publicFilename, "utf8")), false);
+  const invalid = change => { const copy = clone(DEFAULT_CONTENT); change(copy); return () => validateContent(copy); };
+  // Texts saved before a step existed stay valid; the new step gets its default text.
+  const older = clone(DEFAULT_CONTENT); older.steps.invoer.title = "Vraag het hier"; delete older.steps.model;
+  assert.deepEqual(validateContent(older).steps.model, DEFAULT_CONTENT.steps.model);
+  assert.equal(validateContent(older).steps.invoer.title, "Vraag het hier");
+  assert.throws(invalid(copy => { copy.steps.extra = { title: "a", text: "b" }; }), /stappen/);
+  assert.throws(invalid(copy => { copy.steps.model.title = "   "; }), /niet leeg/);
+  assert.throws(invalid(copy => { copy.steps.model.title = "x".repeat(LIMITS.title + 1); }), /hoogstens 80/);
+  assert.throws(invalid(copy => { copy.steps.model.text = "een\ntwee"; }), /regeleinden/);
+  assert.throws(invalid(copy => { copy.questions = []; }), /1 tot 8/);
+  assert.throws(invalid(copy => { copy.questions[0].answers[0].correct = true; }), /precies één antwoord goed/);
+  assert.throws(invalid(copy => { copy.questions[0].answers = copy.questions[0].answers.slice(0, 1); }), /2 tot 4 antwoorden/);
+  assert.throws(invalid(copy => { copy.questions[0].answers[0].correct = "ja"; }), /goed of fout/);
+  assert.throws(invalid(copy => { copy.extra = true; }), /onbekende/);
+  assert.throws(() => validateContent(null), /ongeldig/);
+});
+
+test("a damaged file with own texts is an error until it is reset", t => {
+  const { root, store } = tempStore({});
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  store.saveContent(clone(DEFAULT_CONTENT));
+  fs.writeFileSync(path.join(root, "private", "tour-content.json"), '{"version":1,"content":{"steps":{}}}');
+  assert.throws(() => store.read(), /herstel of reset/);
+  assert.throws(() => store.readContent(), /herstel of reset/);
+  assert.equal(store.resetContent().source, "default");
+  assert.equal(store.read().mode, "first-use");
+});
+
+test("the text routes require a session, block cross-site writes and return what the editor needs", async t => {
+  const { root, store } = tempStore({});
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  let authenticated = false;
+  const app = express();
+  app.use(express.json());
+  registerTourRoutes(app, { store, isAuthenticated: () => authenticated, requireAdmin: (req, res, next) => authenticated ? next() : res.redirect("login"), sendView: (res, name) => res.send(name) });
+  const server = app.listen(0);
+  t.after(() => server.close());
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const base = origin + "/api/tour/content";
+  const post = (body, headers = {}) => fetch(base, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
+  assert.equal((await fetch(base)).status, 401);
+  assert.equal((await post(DEFAULT_CONTENT)).status, 401);
+  assert.equal((await fetch(base, { method: "DELETE" })).status, 401);
+  assert.equal((await fetch(origin + "/tour-editor", { redirect: "manual" })).status, 302);
+  authenticated = true;
+  assert.equal(await (await fetch(origin + "/tour-editor")).text(), "tour-editor.html");
+  const initial = await fetch(base);
+  assert.equal(initial.headers.get("cache-control"), "no-store");
+  const data = await initial.json();
+  assert.equal(data.source, "default");
+  assert.deepEqual(data.content, DEFAULT_CONTENT);
+  assert.deepEqual(data.defaults, DEFAULT_CONTENT);
+  assert.deepEqual(data.limits, { ...LIMITS });
+  assert.equal(data.steps.length, 10);
+  assert.ok(data.steps.every(step => step.id && step.label));
+  const own = clone(DEFAULT_CONTENT);
+  own.done.title = "Succes!";
+  assert.equal((await post(own, { Origin: "https://evil.example" })).status, 403);
+  const refused = await post({ ...own, questions: [] });
+  assert.equal(refused.status, 400);
+  assert.match((await refused.json()).error, /controlevragen/);
+  const saved = await post(own);
+  assert.equal(saved.status, 200);
+  const body = await saved.json();
+  assert.equal(body.source, "admin");
+  assert.equal(body.content.done.title, "Succes!");
+  // The settings route tells the dashboard whether own texts are active, without sending them.
+  const settings = await (await fetch(origin + "/api/tour")).json();
+  assert.equal(settings.ownTexts, true);
+  assert.equal("content" in settings, false);
+  assert.equal((await (await fetch(base, { method: "DELETE" })).json()).source, "default");
+  assert.equal((await (await fetch(origin + "/api/tour")).json()).ownTexts, false);
 });

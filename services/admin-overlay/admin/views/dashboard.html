@@ -75,6 +75,7 @@
     <a href="status">Status</a>
     <a href="office-editor">Office-documenten</a>
     <a href="mededeling-editor">Mededeling</a>
+    <a href="tour-editor">Rondleiding</a>
     <a href="logout">Uitloggen</a>
   </div>
 </nav>
@@ -232,6 +233,7 @@
         <button type="button" id="tourSave" class="btn" disabled>Opslaan</button>
         <button type="button" id="tourReset" class="btn btn-secondary" disabled>Terug naar standaard</button>
       </div>
+      <p style="margin-top:1rem"><a href="tour-editor">Teksten en controlevragen aanpassen</a> <span id="tourTexts"></span></p>
     </div>
   </div>
 </div>
@@ -300,6 +302,7 @@
     const active = config.choices.find(choice => choice.value === config.mode);
     status.textContent = 'Rondleiding: ' + (active ? active.label : config.mode) + ' (' + sources.mode[config.sources.mode] + '). ' +
       'Controlevragen: ' + (config.quiz ? 'aan' : 'uit') + ' (' + sources.quiz[config.sources.quiz] + ').';
+    document.getElementById('tourTexts').textContent = config.ownTexts ? '(nu: eigen teksten)' : '(nu: standaardteksten)';
   }
   async function request(method, body) {
     setBusy(true);

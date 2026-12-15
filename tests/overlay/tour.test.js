@@ -9,8 +9,8 @@ const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const context = vm.createContext({});
 vm.runInContext(read('overlay/src/shared/tour-content.js').replace(/^export /gm, '') +
-  '\nthis.api = { TOUR_MODES, TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, parseTourConfig, shouldAutoStart, shouldShowNew, parseProgress, mergeProgress, unseenSteps, seenAfterTour, fillText, placePopover };', context);
-const { TOUR_MODES, TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, parseTourConfig, shouldAutoStart, shouldShowNew, parseProgress, mergeProgress, unseenSteps, seenAfterTour, fillText, placePopover } = context.api;
+  '\nthis.api = { TOUR_MODES, TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, QUIZ_INTRO, CONTENT_LIMITS, parseTourConfig, shouldAutoStart, shouldShowNew, parseProgress, mergeProgress, unseenSteps, seenAfterTour, fillText, placePopover, defaultContent, resolveContent };', context);
+const { TOUR_MODES, TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, QUIZ_INTRO, CONTENT_LIMITS, parseTourConfig, shouldAutoStart, shouldShowNew, parseProgress, mergeProgress, unseenSteps, seenAfterTour, fillText, placePopover, defaultContent, resolveContent } = context.api;
 const plain = value => JSON.parse(JSON.stringify(value));
 
 test('the frontend accepts exactly the modes the admin service publishes', () => {
@@ -19,7 +19,7 @@ test('the frontend accepts exactly the modes the admin service publishes', () =>
 });
 
 test('anything but a complete, valid publication turns the tour off', () => {
-  assert.deepEqual(plain(parseTourConfig({ version: 1, mode: 'on-request', quiz: false, sources: {} })), { mode: 'on-request', quiz: false });
+  assert.deepEqual(plain(parseTourConfig({ version: 1, mode: 'on-request', quiz: false, sources: {} })), { mode: 'on-request', quiz: false, content: plain(defaultContent()) });
   for (const value of [null, undefined, [], 'first-use', {}, { version: 2, mode: 'first-use', quiz: true }, { version: 1, mode: 'always', quiz: true }, { version: 1, mode: 'first-use', quiz: 'true' }]) {
     assert.deepEqual(plain(parseTourConfig(value)), { mode: 'off', quiz: false }, JSON.stringify(value));
   }
@@ -110,10 +110,10 @@ test('every check question has exactly one right answer and an explanation for e
 });
 
 test('texts carry the installation name and mention the questions only when they are on', () => {
-  assert.equal(fillText('Welkom bij {{APP_NAME}}', '  Voorbeeldchat  ', true), 'Welkom bij Voorbeeldchat');
-  assert.equal(fillText('Welkom bij {{APP_NAME}}', '', true), 'Welkom bij de chat');
-  assert.match(fillText(TOUR_STEPS[0].text, 'X', true), /vragen over werken met AI/);
-  assert.doesNotMatch(fillText(TOUR_STEPS[0].text, 'X', false), /vragen|\{\{/);
+  assert.equal(fillText('Welkom bij {{APP_NAME}}', '  Voorbeeldchat  '), 'Welkom bij Voorbeeldchat');
+  assert.equal(fillText('Welkom bij {{APP_NAME}}', ''), 'Welkom bij de chat');
+  assert.match(QUIZ_INTRO, /vragen over werken met AI/);
+  assert.doesNotMatch(fillText(TOUR_STEPS[0].text, 'X'), /vragen|\{\{/);
 });
 
 test('the explanation stays in view next to its target', () => {
@@ -132,6 +132,49 @@ test('the explanation stays in view next to its target', () => {
   }
   const phone = plain(placePopover({ left: 56, top: 8, width: 85, height: 36 }, { width: 366, height: 260 }, { width: 390, height: 844 }));
   assert.deepEqual(phone, { side: 'bottom', left: 12, top: 58 });
+});
+
+test('the default texts are the same in the chat and in the admin panel', () => {
+  const admin = require('../../services/admin-overlay/admin/lib/tour-content');
+  assert.deepEqual(plain(defaultContent()), admin.DEFAULT_CONTENT);
+  assert.deepEqual(plain(CONTENT_LIMITS), { ...admin.LIMITS });
+  assert.deepEqual(plain(TOUR_STEPS.map(step => step.id)), [...admin.STEP_IDS]);
+  assert.deepEqual(admin.validateContent(admin.DEFAULT_CONTENT), admin.DEFAULT_CONTENT);
+});
+
+test('own texts apply only as one complete, valid set; anything else falls back to the defaults', () => {
+  const fallback = plain(defaultContent());
+  const own = plain(defaultContent());
+  own.steps.invoer = { title: 'Vraag het hier', text: 'Typ je vraag. Volg de regels van gemeente Voorbeeld.' };
+  own.quizIntro = 'Daarna volgt één vraag.';
+  own.questions = [{ question: 'Mag dit?', answers: [{ text: 'Ja', correct: false, why: 'Nee, niet zomaar.' }, { text: 'Eerst nagaan', correct: true, why: 'Klopt, ga het eerst na.' }] }];
+  assert.deepEqual(plain(resolveContent(own)), own);
+  assert.deepEqual(plain(parseTourConfig({ version: 1, mode: 'first-use', quiz: true, content: own }).content), own);
+  const broken = change => { const copy = plain(own); change(copy); return plain(resolveContent(copy)); };
+  for (const change of [
+    copy => { copy.steps.onbekend = { title: 'Iets', text: 'Iets anders' }; copy.steps.model = 'tekst'; },
+    copy => { copy.steps.model.title = ''; },
+    copy => { copy.steps.model.text = 'x'.repeat(401); },
+    copy => { copy.steps.model.text = 'regel een\nregel twee'; },
+    copy => { copy.done = null; },
+    copy => { copy.quizIntro = 5; },
+    copy => { copy.questions = []; },
+    copy => { copy.questions = Array.from({ length: 9 }, () => copy.questions[0]); },
+    copy => { copy.questions[0].answers[0].correct = true; },
+    copy => { copy.questions[0].answers[1].correct = false; },
+    copy => { copy.questions[0].answers = [copy.questions[0].answers[1]]; },
+    copy => { copy.questions[0].answers[0].why = undefined; },
+  ]) assert.deepEqual(broken(change), fallback);
+  for (const value of [null, undefined, 'tekst', [], {}]) assert.deepEqual(plain(resolveContent(value)), fallback);
+  // A step added after the texts were saved gets its default text; the other own texts stay.
+  const older = plain(own); delete older.steps.model;
+  const resolved = plain(resolveContent(older));
+  assert.deepEqual(resolved.steps.model, fallback.steps.model);
+  assert.deepEqual(resolved.steps.invoer, own.steps.invoer);
+  assert.equal(resolved.quizIntro, own.quizIntro);
+  // Markup in own texts is harmless: it is kept as text and the page never writes HTML.
+  const markup = plain(own); markup.steps.invoer.title = '<img src=x onerror=alert(1)>';
+  assert.equal(plain(resolveContent(markup)).steps.invoer.title, '<img src=x onerror=alert(1)>');
 });
 
 test('the chat overlay loads the tour, lets it go before the manual and cleans it up on sign-out', () => {

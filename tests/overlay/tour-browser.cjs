@@ -256,6 +256,37 @@ async function main() {
       await context.close();
     }
 
+    // Own texts and questions from the admin panel replace the defaults; markup in them stays text.
+    const { DEFAULT_CONTENT } = require('../../services/admin-overlay/admin/lib/tour-content');
+    const own = JSON.parse(JSON.stringify(DEFAULT_CONTENT));
+    own.steps.welkom = { title: 'Hallo bij {{APP_NAME}}', text: 'Eigen welkomsttekst <img src=x onerror="window.__injected=true">.' };
+    own.quizIntro = 'Daarna één eigen vraag.';
+    own.questions = [{ question: 'Eigen vraag?', answers: [{ text: 'Fout antwoord', correct: false, why: 'Nee, dat klopt niet.' }, { text: 'Goed antwoord', correct: true, why: 'Klopt, zo is het afgesproken.' }] }];
+    own.done = { title: 'Eigen slot', text: 'Eigen slottekst.' };
+    ({ context, page, errors } = await open({ config: { ...config('first-use'), content: own } }));
+    await page.locator('#gc-tour-dialog').waitFor();
+    assert.equal(await title(page), 'Hallo bij Voorbeeldchat');
+    assert.equal(await page.locator('#gc-tour-body').textContent(), 'Eigen welkomsttekst <img src=x onerror="window.__injected=true">. Daarna één eigen vraag.');
+    assert.equal(await page.locator('#gc-tour-dialog img').count(), 0);
+    for (let index = 0; index < 8; index++) await next(page);
+    assert.equal(await page.locator('.gc-tour-counter').textContent(), 'Vraag 1 van 1');
+    assert.equal(await title(page), 'Eigen vraag?');
+    assert.equal(await page.locator('.gc-tour-answer').count(), 2);
+    await page.locator('.gc-tour-answer').nth(1).click();
+    assert.equal(await page.locator('.gc-tour-feedback').textContent(), 'Klopt, zo is het afgesproken.');
+    await next(page);
+    assert.equal(await title(page), 'Eigen slot');
+    assert.match(await page.locator('.gc-tour-score').textContent(), /1 van de 1 vragen/);
+    assert.equal(await page.evaluate(() => window.__injected), undefined);
+    assert.deepEqual(errors, []);
+    await context.close();
+    // Incomplete own texts are ignored as a whole.
+    ({ context, page, errors } = await open({ config: { ...config('first-use'), content: { ...own, questions: [] } } }));
+    await page.locator('#gc-tour-dialog').waitFor();
+    assert.equal(await title(page), 'Welkom bij Voorbeeldchat');
+    assert.deepEqual(errors, []);
+    await context.close();
+
     // Phone: the sidebar is not shown, so its steps are left out and the window stays in view.
     ({ context, page, errors } = await open({ config: config('first-use') }, { width: 390, height: 780 }));
     await page.locator('#gc-tour-dialog').waitFor();

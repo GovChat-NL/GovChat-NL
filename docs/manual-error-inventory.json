@@ -8664,7 +8664,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/admin-navigation.js",
-      "sha256": "2c2ca65caa5726061b31b54e53d3e103e5e45b0d31e0fdd2aec78fb875be0aac",
+      "sha256": "ae3335f902b571707d6a726f090ffb58b2b47ca92c586d341d8136ef68bdaa7f",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -10931,6 +10931,13 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/tour-content.js",
+      "sha256": "836016bd58e2ac967b7b198cd8cc573ebae05940206fd7ed0b2fd7e9dd74cc1b",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/tour-progress.js",
       "sha256": "c20c88b3fc479b20c42b99e35194fb4cf3657d0917bb7c384b8b3f0485539897",
       "entries": [
@@ -10949,12 +10956,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/tour-routes.js",
-      "sha256": "22228244c0dcaf430c94a3c51102ede0861bd304fa25d9544074b835727e633b",
+      "sha256": "e326bacd6f0762a5af0cde36e0b0190535e5a55a0c4c2ebd2aa9283a9f4947f2",
       "entries": [
         {
           "code": "POST",
           "message": "",
-          "line": 63,
+          "line": 65,
           "article": "err-post",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -10966,12 +10973,22 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/tour.js",
-      "sha256": "a7a991ad3a5c9007633e7c660ed0b4169cd4b85f6298a50e71f2801af72db614",
+      "sha256": "37a1e77c5d8d8c36198af4fc2d2b564c9410bdb4584a8305f6549e1cdf62b41b",
       "entries": [
         {
           "code": "ENOENT",
           "message": "",
-          "line": 92,
+          "line": 100,
+          "article": "err-enoent",
+          "disposition": "appendix",
+          "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "ENOENT",
+          "message": "",
+          "line": 114,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -13166,7 +13183,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "7c07627da74dac3b82187df687dbb0651e618723dea78fd8ae6675f4e6e26c16",
+      "sha256": "2feeb91555153d8dd77a87dca2422b0b711f650f5d49eec059fd8f6d592eaae2",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
