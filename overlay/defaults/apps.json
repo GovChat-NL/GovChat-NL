@@ -58,7 +58,7 @@
     },
     {
       "id": "afbeelding-generator",
-      "name": "Afbeelding generator",
+      "name": "Afbeeldingen maken",
       "icon": "🖼️",
       "description": "Laat een afbeelding maken van je beschrijving",
       "url": "/govchat-api/image-jobs",
