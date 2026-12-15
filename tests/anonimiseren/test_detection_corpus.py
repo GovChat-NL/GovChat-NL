@@ -66,6 +66,8 @@ CASES = [
  ("Woonadres: Burgemeester Ceulenstraat 14-II, Maastricht", [("Burgemeester Ceulenstraat 14-II","adres")], []),
  ("Provincie Limburg, Limburglaan 10, 6229 GA Maastricht", [("Limburglaan 10","adres")], ["Provincie Limburg"]),
  ("Kenteken: GH-123-K\nKlantnummer 60451277", [("GH-123-K","kenteken"),("60451277","nummer")], ["Klantnummer"]),
+ ("Het Waterschap Limburg, het Deltaprogramma Maas en Aannemersbedrijf Janssen zijn geraadpleegd over de Nota van Antwoord.", [], ["Waterschap", "Deltaprogramma", "Janssen", "Nota"]),
+ ("Stichting Verbeek steunt het plan; mevrouw Schaap ook.", [("Schaap","naam")], ["Stichting", "Verbeek"]),
  ("Mevrouw Limburg heeft gebeld.", [("Limburg","naam")], []),
 ]
 

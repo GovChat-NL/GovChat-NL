@@ -53,6 +53,8 @@ _NUMBER = re.compile(
 )
 # "Dorpsstraat 14-II", "Kade 3 hs": the part of a house number that Deduce leaves out.
 _HOUSE_SUFFIX = re.compile(r"(?:-(?:[IVX]{1,4}|hs|bis|[A-Za-z]|\d{1,4})|[ ](?:hs|bis|[IVX]{2,4}))(?![\w-])")
+# "Waterschap Limburg", "Stichting Janssen", "Nota van Antwoord": what starts with such a word is an organisation or a document.
+_ORGANISATION = re.compile(r"(?:\w*schap|\w*programma|\w*bedrijf|stichting|vereniging|co[oö]peratie|ministerie|gemeente|nota)\s", re.IGNORECASE)
 # "provincie Limburg" is not somebody called Limburg, "mevrouw Limburg" is.
 _ADDRESSED = re.compile(r"(?:heer|dhr\.?|meneer|mevrouw|mevr\.?|mw\.?|familie|fam\.?)\s+$", re.IGNORECASE)
 # "Provinciale Staten van Limburg", "wonende te Venlo": a place, not a family name.
@@ -150,7 +152,7 @@ def _deduce_hits(text: str) -> list[tuple[int, int, str]]:
             tail = _LOWER_TAIL.search(text[start:end])
             if tail and tail.start() > 0:
                 end = start + tail.start()
-            if _place_phrase(text, start, end):
+            if _place_phrase(text, start, end) or _ORGANISATION.match(text, start, end):
                 continue
             if text[start:end].lower() in _PROVINCES and not title and not _ADDRESSED.search(text[:start]) and not _INITIALS.search(text[:start]):
                 continue
