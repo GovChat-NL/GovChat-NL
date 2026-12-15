@@ -1,0 +1,210 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * End-to-end tests: speelt gesprekken af door de hele keten
+ * (LibreChat, bridge, n8n, LiteLLM, tools) en controleert de uitkomst.
+ *
+ *   node tests/e2e/run.js up      stack starten
+ *   node tests/e2e/run.js test    scenario's draaien en rapport schrijven
+ *   node tests/e2e/run.js down    stack en gegevens verwijderen
+ *   node tests/e2e/run.js all     up, test en down achter elkaar
+ *
+ * Zie tests/e2e/README.md.
+ */
+const { spawnSync } = require('node:child_process');
+const { randomUUID } = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const { evaluateTurn, validateScenario } = require('./lib/checks');
+const { createClient } = require('./lib/librechat');
+const { createScrubber, findLeaks } = require('./lib/scrub');
+const stack = require('./lib/stack');
+const { secretNames } = require('./make-env');
+
+// LibreChat laat het model ook een gesprekstitel bedenken; dat verzoek hoort niet bij het scenario.
+const TITLE_ASIDE = { contains: 'title for the conversation', text: 'Testgesprek' };
+
+function mode() {
+  return process.env.E2E_ANTHROPIC_API_KEY ? 'model' : 'stub';
+}
+
+function budgetUsd() {
+  const value = Number(process.env.E2E_RUN_BUDGET_USD || '1.5');
+  if (!Number.isFinite(value) || value <= 0 || value > 25) throw new Error('E2E_RUN_BUDGET_USD moet tussen 0 en 25 liggen');
+  return value;
+}
+
+/** Alle waarden die nooit in uitvoer mogen staan: de stackgeheimen en het modelgeheim. */
+function secretsOf(env) {
+  const secrets = Object.fromEntries(secretNames(env).map((name) => [name, env[name]]));
+  if (process.env.E2E_ANTHROPIC_API_KEY) secrets.E2E_ANTHROPIC_API_KEY = process.env.E2E_ANTHROPIC_API_KEY;
+  return secrets;
+}
+
+function loadScenarios() {
+  const dir = path.join(__dirname, 'scenarios');
+  const only = (process.env.E2E_SCENARIOS || '').split(',').map((item) => item.trim()).filter(Boolean);
+  const scenarios = fs.readdirSync(dir).filter((file) => file.endsWith('.json')).sort()
+    .map((file) => JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')));
+  for (const scenario of scenarios) {
+    const errors = validateScenario(scenario);
+    if (errors.length) throw new Error(`Scenario ${scenario.id || '?'} is ongeldig: ${errors.join('; ')}`);
+  }
+  return only.length ? scenarios.filter((scenario) => only.includes(scenario.id)) : scenarios;
+}
+
+function ensureEnv(p) {
+  if (!fs.existsSync(p.envFile)) {
+    fs.mkdirSync(p.workDir, { recursive: true });
+    const made = spawnSync(process.execPath, [path.join(__dirname, 'make-env.js'), p.envFile, p.dataRoot], { stdio: 'inherit' });
+    if (made.status !== 0) throw new Error('Envbestand maken is mislukt');
+  }
+  return stack.readEnvFile(p.envFile);
+}
+
+async function stub(pathname, body) {
+  const response = await fetch(`${stack.STUB_URL}${pathname}`, body === undefined ? {} : { method: 'POST', body: JSON.stringify(body) });
+  if (response.status !== 200) throw new Error(`Nepmodel gaf status ${response.status} op ${pathname}`);
+  return response.json();
+}
+
+async function runScenario(scenario, client, runMode) {
+  const turns = [];
+  let conversationId = null;
+  let parentMessageId = null;
+  for (const turn of scenario.turns) {
+    const marker = `E2E-${randomUUID()}`;
+    let requests = [];
+    let result;
+    try {
+      if (runMode === 'stub') {
+        await stub('/__e2e/script', { match: marker, steps: turn.stub.steps, asides: [TITLE_ASIDE] });
+      }
+      const text = runMode === 'stub' ? `${turn.user} [${marker}]` : turn.user;
+      result = await client.chat({ text, conversationId, parentMessageId });
+      if (runMode === 'stub') {
+        requests = (await stub('/__e2e/requests')).requests.filter((request) => request.matched === marker || request.unsupported);
+      }
+    } catch (error) {
+      turns.push({ user: turn.user, ok: false, checks: [{ check: 'beurt uitgevoerd', ok: false, detail: error.message }], answer: '' });
+      break;
+    }
+    const steps = turn.stub.steps;
+    // Bij een ingevuld toolveld staat de verwachte tekst niet vast; dan gelden alleen de andere controles.
+    const scripted = steps[steps.length - 1].text;
+    const expectedText = runMode === 'stub' && !scripted.includes('{{tool.') ? scripted : null;
+    const checks = evaluateTurn({ turn, result, requests, mode: runMode, expectedText });
+    turns.push({ user: turn.user, ok: checks.every((item) => item.ok), checks, answer: result.text.slice(0, 600), tools: result.tools.map((tool) => tool.name) });
+    conversationId = result.conversationId;
+    parentMessageId = result.messageId;
+    if (!result.completed) break;
+  }
+  const complete = turns.length === scenario.turns.length;
+  return { id: scenario.id, beschrijving: scenario.beschrijving, ok: complete && turns.every((turn) => turn.ok), turns };
+}
+
+function markdown(report) {
+  const lines = [`## End-to-end tests (${report.mode === 'stub' ? 'nepmodel' : 'echt model'})`, '',
+    `${report.passed} van ${report.total} scenario's geslaagd.`, '',
+    '| Scenario | Uitkomst | Wat het controleert |', '|---|---|---|'];
+  for (const scenario of report.scenarios) {
+    lines.push(`| ${scenario.id} | ${scenario.ok ? 'geslaagd' : 'MISLUKT'} | ${scenario.beschrijving} |`);
+  }
+  for (const scenario of report.scenarios.filter((item) => !item.ok)) {
+    lines.push('', `### ${scenario.id}`);
+    scenario.turns.forEach((turn, index) => {
+      for (const item of turn.checks.filter((entry) => !entry.ok)) {
+        lines.push(`- Beurt ${index + 1}: ${item.check}${item.detail ? `: \`${item.detail.replace(/[`\n|]/g, ' ')}\`` : ''}`);
+      }
+    });
+  }
+  return `${lines.join('\n')}\n`;
+}
+
+/**
+ * Schrijft het rapport en doet de eindcontrole: staat er toch een geheime
+ * waarde in een bestand dat naar buiten gaat, dan wordt dat bestand
+ * overschreven en mislukt de run.
+ */
+function writeOutputs(outputDir, files, secrets) {
+  const scrub = createScrubber(secrets);
+  fs.mkdirSync(outputDir, { recursive: true });
+  for (const [name, content] of Object.entries(files)) fs.writeFileSync(path.join(outputDir, name), scrub(content));
+  const leaked = new Set();
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) { walk(file); continue; }
+      const names = findLeaks(fs.readFileSync(file, 'utf8'), secrets);
+      if (names.length) {
+        names.forEach((name) => leaked.add(name));
+        fs.writeFileSync(file, 'Verwijderd: dit bestand bevatte een geheime waarde.\n');
+      }
+    }
+  };
+  walk(outputDir);
+  return [...leaked];
+}
+
+async function test(p, env) {
+  const runMode = mode();
+  const secrets = secretsOf(env);
+  const scenarios = loadScenarios();
+  if (!scenarios.length) throw new Error('Geen scenario\'s gevonden');
+  const client = createClient({ baseUrl: stack.BASE_URL });
+  await client.login(env.DEV_SEED_ADMIN_EMAIL, env.DEV_SEED_ADMIN_PASSWORD);
+  if (runMode === 'stub') await stub('/__e2e/reset', {});
+
+  const results = [];
+  for (const scenario of scenarios) {
+    const result = await runScenario(scenario, client, runMode);
+    console.log(`${result.ok ? 'geslaagd' : 'MISLUKT '}  ${scenario.id}`);
+    results.push(result);
+  }
+  const report = { mode: runMode, total: results.length, passed: results.filter((item) => item.ok).length, scenarios: results };
+  const scrub = createScrubber(secrets);
+  if (report.passed !== report.total && runMode === 'stub') {
+    stack.collectLogs({ envFile: p.envFile, scrub, targetDir: path.join(p.outputDir, 'logboeken') });
+  }
+  const summary = markdown(report);
+  const leaked = writeOutputs(p.outputDir, { 'rapport.json': `${JSON.stringify(report, null, 2)}\n`, 'rapport.md': summary }, secrets);
+  process.stdout.write(`\n${scrub(summary)}`);
+  console.log(`Rapport: ${p.outputDir}`);
+  if (leaked.length) {
+    console.error(`Eindcontrole mislukt: geheime waarde gevonden in de uitvoer (${leaked.join(', ')}). De bestanden zijn overschreven.`);
+    return 3;
+  }
+  return report.passed === report.total ? 0 : 1;
+}
+
+async function main(command) {
+  const p = stack.paths();
+  if (command === 'down') {
+    stack.down({ envFile: p.envFile, workDir: p.workDir, scrub: String });
+    return 0;
+  }
+  if (!['up', 'test', 'all'].includes(command)) {
+    console.error('Gebruik: node tests/e2e/run.js <up|test|down|all>');
+    return 2;
+  }
+  const env = ensureEnv(p);
+  const scrub = createScrubber(secretsOf(env));
+  let code = 0;
+  try {
+    if (command !== 'test') await stack.up({ envFile: p.envFile, scrub, env, budgetUsd: budgetUsd() });
+    if (command !== 'up') code = await test(p, env);
+  } catch (error) {
+    console.error(scrub(`Fout: ${error.message}`));
+    code = 1;
+  } finally {
+    if (command === 'all' && process.env.E2E_KEEP_STACK !== 'true') stack.down({ envFile: p.envFile, workDir: p.workDir, scrub });
+  }
+  return code;
+}
+
+if (require.main === module) {
+  main(process.argv[2]).then((code) => { process.exitCode = code; });
+}
+
+module.exports = { loadScenarios, markdown, secretsOf, writeOutputs };

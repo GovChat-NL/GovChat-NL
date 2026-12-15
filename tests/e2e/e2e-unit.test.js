@@ -1,0 +1,254 @@
+'use strict';
+// Unittests voor de bouwstenen van de end-to-end tests. Draaien zonder Docker.
+const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+const test = require('node:test');
+
+const { evaluateTurn, validateScenario } = require('./lib/checks');
+const { parseEvents, summarize } = require('./lib/librechat');
+const { MASK, createScrubber, findLeaks } = require('./lib/scrub');
+const { buildEnv, secretNames, serialize } = require('./make-env');
+const { createServer, createState, decide, fillText, normalize } = require('./model-stub/server');
+const { loadScenarios, markdown, writeOutputs } = require('./run');
+
+// Verzonnen waarde met de vorm van een sleutel; geen echt geheim.
+const DUMMY = 'sk-e2e-dummy-0123456789abcdef';
+const ROOT = path.resolve(__dirname, '..', '..');
+
+test('filter verbergt een geheim, ook base64- en URL-gecodeerd', () => {
+  const secret = 'geheim/waarde+met=tekens';
+  const scrub = createScrubber({ SLEUTEL: secret, KORT: 'abc' });
+  const base64 = Buffer.from(secret).toString('base64');
+  const text = `a ${secret} b ${base64} c ${encodeURIComponent(secret)} d abc`;
+  const cleaned = scrub(text);
+  assert.equal(findLeaks(cleaned, { SLEUTEL: secret }).length, 0);
+  assert.equal(cleaned.split(MASK).length - 1, 3);
+  assert.ok(cleaned.endsWith('d abc'), 'te korte waarden worden niet gefilterd');
+});
+
+test('eindcontrole meldt de naam van een gelekt geheim, nooit de waarde', () => {
+  const leaks = findLeaks(`fout bij aanroep met ${DUMMY}`, { E2E_ANTHROPIC_API_KEY: DUMMY, ANDER: 'niet-aanwezig-1234' });
+  assert.deepEqual(leaks, ['E2E_ANTHROPIC_API_KEY']);
+  assert.ok(!JSON.stringify(leaks).includes(DUMMY));
+});
+
+test('lektest: een geheim in het rapport of in een logboek komt niet naar buiten', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-lek-'));
+  try {
+    const secrets = { E2E_ANTHROPIC_API_KEY: DUMMY };
+    // Het rapport gaat door het filter.
+    assert.deepEqual(writeOutputs(dir, { 'rapport.md': `antwoord met ${DUMMY}` }, secrets), []);
+    assert.ok(!fs.readFileSync(path.join(dir, 'rapport.md'), 'utf8').includes(DUMMY));
+    // Een bestand dat het filter heeft gemist, wordt door de eindcontrole overschreven.
+    fs.mkdirSync(path.join(dir, 'logboeken'));
+    fs.writeFileSync(path.join(dir, 'logboeken', 'dienst.log'), `Authorization: Bearer ${DUMMY}`);
+    assert.deepEqual(writeOutputs(dir, {}, secrets), ['E2E_ANTHROPIC_API_KEY']);
+    assert.ok(!fs.readFileSync(path.join(dir, 'logboeken', 'dienst.log'), 'utf8').includes(DUMMY));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('envbestand: willekeurige geheimen, geen echte sleutel, nooit in de repository', () => {
+  const first = buildEnv({ dataRoot: '/tmp/x' });
+  const second = buildEnv({ dataRoot: '/tmp/x' });
+  const names = secretNames(first);
+  for (const name of ['LITELLM_MASTER_KEY', 'LITELLM_API_KEY', 'DEV_SEED_ADMIN_PASSWORD', 'MONGO_ROOT_PASS', 'N8N_ENCRYPTION_KEY']) {
+    assert.ok(names.includes(name), `${name} hoort als geheim te tellen`);
+    assert.notEqual(first[name], second[name], `${name} moet per run verschillen`);
+  }
+  assert.equal(first.E2E_UPSTREAM_API_BASE, 'http://e2e-model-stub:8080/v1');
+  assert.throws(() => serialize({ A: "x'y" }));
+
+  const inside = spawnSync(process.execPath, [path.join(__dirname, 'make-env.js'), path.join(ROOT, 'tests', 'e2e', 'lek.env')], { encoding: 'utf8' });
+  assert.equal(inside.status, 2);
+  assert.ok(!fs.existsSync(path.join(ROOT, 'tests', 'e2e', 'lek.env')));
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-env-'));
+  try {
+    const file = path.join(dir, 'e2e.env');
+    const made = spawnSync(process.execPath, [path.join(__dirname, 'make-env.js'), file],
+      { encoding: 'utf8', env: { ...process.env, E2E_ANTHROPIC_API_KEY: DUMMY, E2E_MODEL: 'voorbeeld-model' } });
+    assert.equal(made.status, 0, made.stderr);
+    const content = fs.readFileSync(file, 'utf8');
+    assert.ok(!content.includes(DUMMY), 'de modelsleutel mag niet op schijf komen');
+    assert.ok(!(made.stdout + made.stderr).includes(DUMMY));
+    assert.match(content, /E2E_UPSTREAM_MODEL='anthropic\/voorbeeld-model'/);
+    assert.equal(fs.statSync(file).mode & 0o077, 0, 'alleen de eigenaar mag het bestand lezen');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('nepmodel: stap volgt uit het aantal toolresultaten en negeert het titelverzoek', () => {
+  const state = createState();
+  state.scripts.push({
+    match: 'MARKER-0001',
+    steps: [{ tools: [{ name: 'tool_a', arguments: { request: '{}' } }] }, { text: 'Klaar: {{tool.markdown}}' }],
+    asides: [{ contains: 'title for the conversation', text: 'Titel' }],
+  });
+  const user = { role: 'user', content: 'vraag MARKER-0001' };
+  assert.equal(decide(state, [user], ['tool_a']).kind, 'tools');
+  assert.match(decide(state, [user], ['tool_b']).text, /STUB_TOOL_NIET_AANGEBODEN tool_a/);
+  const toolResult = { role: 'tool', content: JSON.stringify([{ response: JSON.stringify({ markdown: 'BLOK' }) }]) };
+  assert.equal(decide(state, [user, toolResult], ['tool_a']).text, 'Klaar: BLOK');
+  const title = decide(state, [{ role: 'user', content: 'Provide a title for the conversation: vraag MARKER-0001' }], ['tool_a']);
+  assert.deepEqual([title.kind, title.text, title.aside], ['text', 'Titel', true]);
+  assert.equal(decide(state, [{ role: 'user', content: 'zonder markering' }], []).matched, null);
+  assert.equal(fillText('{{tool.ontbreekt}}', [toolResult]), '');
+
+  // Bij een vervolgbeurt wint de markering die het laatst in het gesprek staat.
+  state.scripts.push({ match: 'MARKER-0002', steps: [{ text: 'tweede' }], asides: [] });
+  assert.equal(decide(state, [{ role: 'user', content: '[user] een MARKER-0001\n[user] twee MARKER-0002' }], []).text, 'tweede');
+});
+
+test('nepmodel: beide OpenAI-koppelingen worden naar dezelfde vorm gebracht', () => {
+  const responses = normalize({
+    instructions: 'systeem',
+    input: [
+      { role: 'user', content: [{ type: 'input_text', text: 'hallo' }] },
+      { type: 'function_call', name: 'tool_a', call_id: 'c1', arguments: '{}' },
+      { type: 'function_call_output', call_id: 'c1', output: 'resultaat' },
+    ],
+  }, 'responses');
+  assert.deepEqual(responses.map((message) => message.role), ['system', 'user', 'assistant', 'tool']);
+  const chat = normalize({ messages: [{ role: 'user', content: 'hallo' }, { role: 'tool', content: 'resultaat' }] }, 'chat');
+  assert.deepEqual(chat.map((message) => message.content), ['hallo', 'resultaat']);
+});
+
+test('nepmodel: de server streamt een toolaanroep en daarna tekst', async () => {
+  const server = createServer();
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const post = (pathname, body) => new Promise((resolve, reject) => {
+    const req = http.request(`${base}${pathname}`, { method: 'POST', agent: false }, (res) => {
+      let text = '';
+      res.on('data', (part) => { text += part; });
+      res.on('end', () => resolve({ status: res.statusCode, text }));
+    });
+    req.on('error', reject);
+    req.end(JSON.stringify(body));
+  });
+  try {
+    assert.equal((await post('/__e2e/script', { match: 'kort', steps: [{ text: 'x' }] })).status, 400);
+    assert.equal((await post('/__e2e/script', { match: 'MARKER-0003', steps: [{ tools: [{ name: 'tool_a' }] }, { text: 'Eindantwoord' }] })).status, 200);
+    const tools = [{ type: 'function', name: 'tool_a', parameters: {} }];
+    const first = await post('/v1/responses', { model: 'm', stream: true, tools, input: [{ role: 'user', content: 'MARKER-0003' }] });
+    const firstEvents = parseEvents(first.text);
+    assert.equal(firstEvents[firstEvents.length - 1].type, 'response.completed');
+    assert.equal(firstEvents[firstEvents.length - 1].response.output[0].type, 'function_call');
+    const second = await post('/v1/responses', { model: 'm', stream: true, tools, input: [
+      { role: 'user', content: 'MARKER-0003' }, { type: 'function_call_output', call_id: 'c', output: 'ok' }] });
+    const deltas = parseEvents(second.text).filter((event) => event.type === 'response.output_text.delta').map((event) => event.delta).join('');
+    assert.equal(deltas, 'Eindantwoord');
+    const chat = JSON.parse((await post('/v1/chat/completions', { model: 'm', messages: [{ role: 'user', content: 'MARKER-0003' }], tools: [{ type: 'function', function: { name: 'tool_a' } }] })).text);
+    assert.equal(chat.choices[0].finish_reason, 'tool_calls');
+    assert.equal((await post('/v1/embeddings', {})).status, 404);
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('LibreChat-antwoord: tekst, tools en fouten uit de stream', () => {
+  const stream = [
+    'event: message', 'data: {"created":true}', '',
+    'event: message', `data: ${JSON.stringify({ final: true, conversation: { conversationId: 'c1' }, responseMessage: { messageId: 'm1', content: [
+      { type: 'tool_call', tool_call: { name: 'tool_a', args: {} } }, { type: 'text', text: 'Antwoord' }] } })}`, '', '',
+  ].join('\n');
+  const summary = summarize(parseEvents(stream));
+  assert.deepEqual([summary.completed, summary.text, summary.tools[0].name, summary.conversationId, summary.messageId],
+    [true, 'Antwoord', 'tool_a', 'c1', 'm1']);
+  assert.equal(summarize(parseEvents('data: {"created":true}\n\n')).completed, false);
+  const failed = summarize([{ final: true, responseMessage: { content: [{ type: 'error', error: 'kapot' }] } }]);
+  assert.deepEqual(failed.errors, ['kapot']);
+});
+
+test('beoordeling: een goede beurt slaagt en elke afwijking wordt gemeld', () => {
+  const turn = { user: 'vraag', stub: { steps: [{ text: 'Antwoord' }] }, expect: {
+    tools: ['tool_a'], forbid: ['tool_b'], answer_contains: ['Antw'],
+    stub: { tool_result_pattern: 'ok', tools_offered: ['tool_a'], history_contains: ['eerder'], system_prompt: true } } };
+  const good = { completed: true, errors: [], text: 'Antwoord', tools: [{ name: 'tool_a' }] };
+  const request = { tools: ['tool_a'], messages: [
+    { role: 'system', content: 'x'.repeat(60) }, { role: 'user', content: 'eerder en nu' }, { role: 'tool', content: '{"ok":true}' }] };
+  const failed = (result, requests = [request]) => evaluateTurn({ turn, result, requests, mode: 'stub', expectedText: 'Antwoord' })
+    .filter((item) => !item.ok).map((item) => item.check);
+  assert.deepEqual(failed(good), []);
+  assert.ok(failed({ ...good, tools: [] }).some((name) => name.startsWith('tools aangeroepen')));
+  assert.ok(failed({ ...good, tools: [{ name: 'tool_a' }, { name: 'tool_b' }] }).includes('tool niet aangeroepen: tool_b'));
+  assert.ok(failed({ ...good, text: 'Anders' }).includes('antwoord van het model komt ongewijzigd aan'));
+  assert.ok(failed({ ...good, errors: ['kapot'] }).includes('geen foutmelding in het antwoord'));
+  assert.ok(failed(good, []).includes('keten bereikte het model'));
+  assert.ok(failed(good, [{ ...request, tools: [] }]).includes('tool aangeboden aan het model: tool_a'));
+  assert.ok(failed(good, [{ unsupported: true, path: '/v1/onbekend' }, request]).includes('keten gebruikte een bekende koppeling'));
+  // Met een echt model telt de keuze van de tool, niet de exacte tekst.
+  const model = evaluateTurn({ turn: { ...turn, expect: { tools: ['tool_a'], model: { answer_pattern: 'antw' } } },
+    result: { ...good, text: 'Een ander antwoord' }, mode: 'model' });
+  assert.ok(model.every((item) => item.ok));
+});
+
+test('scenariobestanden zijn geldig, verzonnen en zonder geheimen', () => {
+  const scenarios = loadScenarios();
+  assert.ok(scenarios.length >= 3);
+  assert.equal(new Set(scenarios.map((scenario) => scenario.id)).size, scenarios.length);
+  for (const scenario of scenarios) assert.deepEqual(validateScenario(scenario), [], scenario.id);
+  assert.ok(validateScenario({ id: 'Fout Id', turns: [{ user: '', stub: { steps: [] } }] }).length >= 4);
+  const report = markdown({ mode: 'stub', total: 1, passed: 0, scenarios: [{ id: 'x', ok: false, beschrijving: 'b',
+    turns: [{ ok: false, checks: [{ check: 'controle', ok: false, detail: 'regel 1\nregel 2 | `code`' }] }] }] });
+  assert.match(report, /0 van 1 scenario's geslaagd/);
+  assert.ok(report.includes("- Beurt 1: controle: `regel 1 regel 2    code `"), "tabel- en codetekens worden geneutraliseerd");
+});
+
+test('teststack: eigen LiteLLM-configuratie zonder vaste endpoints of sleutels', () => {
+  const config = fs.readFileSync(path.join(__dirname, 'litellm.e2e.yaml'), 'utf8');
+  assert.match(config, /api_key: os\.environ\/E2E_UPSTREAM_API_KEY/);
+  assert.match(config, /api_base: os\.environ\/E2E_UPSTREAM_API_BASE/);
+  assert.match(config, /turn_off_message_logging: true/);
+  assert.ok(!/https?:\/\//.test(config));
+  const compose = fs.readFileSync(path.join(__dirname, 'docker-compose.e2e.yml'), 'utf8');
+  assert.match(compose, /127\.0\.0\.1:\$\{E2E_STUB_PORT:-18080\}:8080/, 'het nepmodel is alleen lokaal bereikbaar');
+});
+
+test('n8n-bootstrap: elk script dat de bootstrap laadt is ook in de container gekoppeld', () => {
+  // Gevonden met de eerste end-to-end run: een ontbrekende koppeling liet de
+  // bootstrap bij het starten stoppen, zodat er geen workflows werden geïmporteerd.
+  const compose = fs.readFileSync(path.join(ROOT, 'docker-compose.yml'), 'utf8');
+  const start = compose.indexOf('\n  n8n-bootstrap:');
+  const end = compose.indexOf('\n  n8n-openai-bridge:', start);
+  assert.ok(start > 0 && end > start);
+  const block = compose.slice(start, end);
+  const mounts = new Map();
+  for (const match of block.matchAll(/^\s+- \.\/([^:\s]+):(\/[^:\s]+)(?::ro)?\s*$/gm)) mounts.set(match[2], match[1]);
+  assert.ok(mounts.has('/bootstrap/bootstrap.js'));
+  const hostFile = (target) => {
+    for (const candidate of [target, `${target}.js`]) {
+      if (mounts.has(candidate)) return mounts.get(candidate);
+      for (const [mountTarget, source] of mounts) {
+        if (candidate.startsWith(`${mountTarget}/`) && fs.existsSync(path.join(ROOT, source, candidate.slice(mountTarget.length + 1)))
+          && fs.statSync(path.join(ROOT, source, candidate.slice(mountTarget.length + 1))).isFile()) {
+          return path.join(source, candidate.slice(mountTarget.length + 1));
+        }
+      }
+    }
+    return null;
+  };
+  const seen = new Set();
+  const missing = [];
+  const walk = (target) => {
+    if (seen.has(target)) return;
+    seen.add(target);
+    const source = fs.readFileSync(path.join(ROOT, hostFile(target)), 'utf8');
+    for (const match of source.matchAll(/require\(\s*['"](\.\.?\/[^'"]+)['"]\s*\)/g)) {
+      const required = path.posix.resolve(path.posix.dirname(target), match[1]);
+      const found = hostFile(required);
+      if (!found) missing.push(`${target} -> ${required}`);
+      else if (found.endsWith('.js')) walk(mounts.has(required) ? required : `${required}.js`.replace(/\.js\.js$/, '.js'));
+    }
+  };
+  walk('/bootstrap/bootstrap.js');
+  assert.deepEqual(missing, []);
+  assert.ok(seen.size >= 8, 'de bootstrap laadt meerdere hulpscripts');
+});

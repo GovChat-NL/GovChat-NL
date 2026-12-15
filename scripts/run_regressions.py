@@ -116,6 +116,7 @@ NOT_IN_SUITE = {
     "tests/mcp-registry-runner.test.cjs": "draait in mcp-registry-regression.yml (runner-image)",
     "tests/mcp-company-expression.test.cjs": "draait in mcp-registry-regression.yml (n8n-image)",
     "tests/orchestrator/llm-eval/llm-eval.test.js": "draait in kwaliteit.yml",
+    "tests/e2e/e2e-unit.test.js": "draait in e2e.yml",
     # Known failure on dev, found when this inventory was introduced.
     "tests/agents/test_openbesluitvorming_transfer.py":
         "faalt op dev: scripts/openbesluitvorming-transfer.py kent de kolom documents.resumable_claim niet",

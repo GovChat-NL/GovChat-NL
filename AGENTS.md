@@ -20,6 +20,7 @@ Draai minimaal wat bij je wijziging hoort. Alles hieronder werkt zonder draaiend
 | `agents/n8n/workflows/**` | `make check` en de tests in `tests/agents/` die de workflow raken |
 | Orkestrator, toolbeschrijvingen of standaardprompt | `make eval-static`, en bij inhoudelijke wijziging `make eval-orchestrator` |
 | `services/admin-overlay/**`, `overlay/**`, `scripts/*.js` | `node --test` op de bijbehorende tests in `tests/` |
+| `tests/e2e/**` | `make e2e-unit`, en met Docker `make e2e` |
 | Python-services | `pytest` op de bijbehorende map in `tests/` |
 | Brede wijziging | `python3 scripts/run_regressions.py` (zelfde suite als CI) |
 
@@ -31,7 +32,7 @@ Meld in de PR welke tests al faalden op `dev` vóór je wijziging. Zet nooit een
 - Houd workflow-`id`'s en webhookpaden stabiel. Wijzig je ze toch, beschrijf de migratie in de PR.
 - Gegenereerde exports (zoals `beleidskompas-step-stap1.json` en de door `scripts/*-workflow.js` gerenderde workflows) pas je aan via hun generator, niet met de hand. Draai de generator opnieuw en commit het resultaat.
 - Modelnodes gebruiken altijd `${LITELLM_URL}/v1` en `${LITELLM_API_KEY}`; nooit een provider-URL of sleutel in een workflow.
-- **Nieuwe of gewijzigde tool of toolbeschrijving:** voeg in [`tests/orchestrator/llm-eval/cases.json`](tests/orchestrator/llm-eval/cases.json) minstens één case toe waarin de tool gekozen moet worden en één waarin hij juist níét gekozen mag worden. Toolbeschrijvingen zijn prompt: behandel ze als code.
+- **Nieuwe of gewijzigde tool of toolbeschrijving:** voeg in [`tests/orchestrator/llm-eval/cases.json`](tests/orchestrator/llm-eval/cases.json) minstens één case toe waarin de tool gekozen moet worden en één waarin hij juist níét gekozen mag worden. Toolbeschrijvingen zijn prompt: behandel ze als code. Voeg voor een nieuwe tool ook een scenario toe aan de [end-to-end tests](tests/e2e/README.md), zodat de tool in de hele keten wordt uitgevoerd.
 
 ## Documentatie
 

@@ -1,0 +1,144 @@
+'use strict';
+/**
+ * Start, controleert en verwijdert de wegwerpstack voor de end-to-end tests.
+ * Alle uitvoer van Docker gaat eerst door het geheimenfilter.
+ */
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const REPO_ROOT = path.resolve(__dirname, '..', '..', '..');
+const PROJECT = 'govchat-e2e';
+// Vastgezette versie van de publieke bridge; dezelfde bron als de regressiesuite.
+const BRIDGE_REVISION = 'fb7c17f855839b531d214eaaa3bb24c4422b3c08';
+const BRIDGE_CONTEXT = `https://github.com/GovChat-NL/n8n-openai-bridge.git#${BRIDGE_REVISION}`;
+const SERVICES = ['librechat', 'librechat-proxy', 'librechat-seed-admin', 'n8n-bootstrap',
+  'n8n-openai-bridge', 'govchat-overlay-admin', 'e2e-model-stub'];
+const STUB_URL = `http://127.0.0.1:${process.env.E2E_STUB_PORT || '18080'}`;
+const LITELLM_URL = 'http://127.0.0.1:4000';
+const BASE_URL = 'http://localhost:3080';
+
+function paths() {
+  const workDir = path.resolve(process.env.E2E_WORK_DIR || path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'govchat-e2e'));
+  return {
+    workDir,
+    envFile: path.join(workDir, 'e2e.env'),
+    dataRoot: path.join(workDir, 'data'),
+    outputDir: path.resolve(process.env.E2E_OUTPUT_DIR || path.join(workDir, 'rapport')),
+  };
+}
+
+/** Leest een envbestand dat make-env.js heeft geschreven. */
+function readEnvFile(file) {
+  const env = {};
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+    const match = /^([A-Z0-9_]+)='(.*)'$/.exec(line);
+    if (match) env[match[1]] = match[2];
+  }
+  return env;
+}
+
+/** Omgeving voor Docker: het echte modelgeheim gaat alleen via het proces mee, nooit via een bestand. */
+function composeEnv() {
+  const env = { ...process.env };
+  if (process.env.E2E_ANTHROPIC_API_KEY) env.E2E_UPSTREAM_API_KEY = process.env.E2E_ANTHROPIC_API_KEY;
+  if (!env.N8N_OPENAI_BRIDGE_BUILD_CONTEXT) env.N8N_OPENAI_BRIDGE_BUILD_CONTEXT = BRIDGE_CONTEXT;
+  return env;
+}
+
+function docker(args, { scrub, timeoutMs = 600000, quiet = false } = {}) {
+  const result = spawnSync('docker', args, { cwd: REPO_ROOT, env: composeEnv(), encoding: 'utf8', timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 });
+  const output = `${result.stdout || ''}${result.stderr || ''}`;
+  if (!quiet && output.trim()) process.stdout.write(`${(scrub || String)(output).trimEnd()}\n`);
+  return { status: result.status === null ? 1 : result.status, output };
+}
+
+function composeArgs(envFile) {
+  return ['compose', '-p', PROJECT, '--env-file', '.env.example', '--env-file', envFile,
+    '-f', 'docker-compose.yml', '-f', 'docker-compose.override.yml', '-f', 'tests/e2e/docker-compose.e2e.yml',
+    '--profile', 'admin-overlay'];
+}
+
+function inspect(container, format) {
+  const result = docker(['inspect', container, '--format', format], { quiet: true });
+  return result.status === 0 ? result.output.trim() : '';
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function waitFor(label, probe, { timeoutMs, intervalMs = 5000 }) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const value = await probe();
+    if (value) return value;
+    if (Date.now() > deadline) throw new Error(`Wachten op ${label} duurde te lang`);
+    await sleep(intervalMs);
+  }
+}
+
+async function httpJson(url, options = {}) {
+  const response = await fetch(url, options);
+  const text = await response.text();
+  let body = null;
+  try { body = JSON.parse(text); } catch { /* geen JSON */ }
+  return { status: response.status, body };
+}
+
+/** Weigert te starten naast een andere GovChat-stack: de containernamen zijn vast. */
+function assertNoForeignStack() {
+  const owner = inspect('librechat', '{{index .Config.Labels "com.docker.compose.project"}}');
+  if (owner && owner !== PROJECT) {
+    throw new Error(`Er draait al een GovChat-stack (project "${owner}") op deze machine. Stop die eerst; de teststack gebruikt dezelfde containernamen en poorten.`);
+  }
+}
+
+async function up({ envFile, scrub, env, budgetUsd }) {
+  assertNoForeignStack();
+  console.log('Stack starten (images bouwen en ophalen kan enkele minuten duren)...');
+  const started = docker([...composeArgs(envFile), 'up', '-d', '--quiet-pull', ...SERVICES], { scrub, timeoutMs: 1500000 });
+  if (started.status !== 0) throw new Error('docker compose up is mislukt');
+
+  console.log('Wachten tot de workflows zijn geïmporteerd...');
+  await waitFor('n8n-bootstrap', () => inspect('librechat-n8n-bootstrap', '{{.State.Status}}') === 'exited', { timeoutMs: 1200000 });
+  if (inspect('librechat-n8n-bootstrap', '{{.State.ExitCode}}') !== '0') throw new Error('n8n-bootstrap is mislukt');
+
+  // n8n laadt gepubliceerde workflows pas na een herstart (zie `make reload-workflows`).
+  if (docker([...composeArgs(envFile), 'restart', 'n8n', 'n8n-runners'], { scrub }).status !== 0) throw new Error('n8n herstarten is mislukt');
+  await waitFor('n8n', () => inspect('librechat-n8n', '{{.State.Health.Status}}') === 'healthy', { timeoutMs: 300000 });
+
+  console.log('Run-sleutel met budget aanmaken in LiteLLM...');
+  const key = await httpJson(`${LITELLM_URL}/key/generate`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${env.LITELLM_MASTER_KEY}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ key: env.LITELLM_API_KEY, max_budget: budgetUsd, models: ['e2e-orchestrator'], key_alias: 'e2e-run' }),
+  });
+  const exists = key.status === 400 && JSON.stringify(key.body || '').includes('already exists');
+  if (key.status !== 200 && !exists) throw new Error(`LiteLLM-sleutel aanmaken mislukt (status ${key.status})`);
+
+  console.log('Wachten op LibreChat...');
+  await waitFor('LibreChat', async () => {
+    try { return (await fetch(`${BASE_URL}/api/config`, { headers: { 'user-agent': 'Mozilla/5.0 e2e' } })).status === 200; } catch { return false; }
+  }, { timeoutMs: 300000 });
+  await waitFor('het testaccount', () => inspect('librechat-seed-admin', '{{.State.Status}}') === 'exited', { timeoutMs: 180000 });
+}
+
+function down({ envFile, workDir, scrub }) {
+  if (fs.existsSync(envFile)) docker([...composeArgs(envFile), 'down', '--volumes', '--remove-orphans'], { scrub, timeoutMs: 300000 });
+  // Containers schrijven als andere gebruiker; opruimen gaat daarom via een container.
+  if (fs.existsSync(workDir)) {
+    docker(['run', '--rm', '-v', `${workDir}:/work`, 'alpine:3.20', 'sh', '-c', 'rm -rf /work/data /work/e2e.env'], { scrub, quiet: true });
+  }
+}
+
+/** Containerlogboeken, gefilterd. Alleen bedoeld voor runs met het nepmodel. */
+function collectLogs({ envFile, scrub, targetDir }) {
+  fs.mkdirSync(targetDir, { recursive: true });
+  for (const service of ['librechat', 'n8n-openai-bridge', 'litellm', 'n8n-bootstrap', 'e2e-model-stub', 'govchat-overlay-admin']) {
+    const result = docker([...composeArgs(envFile), 'logs', '--no-color', '--tail', '400', service], { quiet: true, timeoutMs: 60000 });
+    fs.writeFileSync(path.join(targetDir, `${service}.log`), scrub(result.output));
+  }
+}
+
+module.exports = { BASE_URL, BRIDGE_REVISION, LITELLM_URL, PROJECT, REPO_ROOT, SERVICES, STUB_URL,
+  collectLogs, composeArgs, down, httpJson, paths, readEnvFile, up, waitFor };
