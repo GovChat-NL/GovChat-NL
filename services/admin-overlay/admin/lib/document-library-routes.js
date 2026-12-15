@@ -6,7 +6,7 @@ const crypto = require("node:crypto");
 const path = require("node:path");
 const { safeTokenEqual } = require("./utility-tools");
 const { withSourceLinks, originalResponse } = require("./document-library-links");
-const { LibraryError, configuration, createClient, identifier, filename, parseBody, query, pagination, previewQuery, toolBody, metadata, target, FORMATS, ingestionResult, fullReadResult } = require("./document-library");
+const { LibraryError, configuration, createClient, documentPath, identifier, filename, parseBody, query, pagination, previewQuery, toolBody, metadata, target, FORMATS, ingestionResult, fullReadResult } = require("./document-library");
 
 function sameOrigin(req, publicBaseUrl, required = false) {
   const origin = req.get("origin"), site = req.get("sec-fetch-site");
@@ -136,14 +136,14 @@ function registerDocumentLibraryRoutes(app, { isAuthenticated, getSession, requi
     // never infer authorization from a stale UI catalog or allow folder overrides.
     return send(res, req.documentLibraryTarget, { method: "POST", body: req.body });
   }));
-  router.patch("/documents/:id", wrap((req, res, next) => { identifier(req.params.id); query(req, []); next(); }), ...json, wrap((req, res) => send(res, `/v1/documents/${req.params.id}`, { method: "PATCH", body: metadata(req.body) })));
-  router.post("/documents/:id/retry", wrap((req, res, next) => { identifier(req.params.id); query(req, []); next(); }), ...raw(0), wrap((req, res) => send(res, `/v1/documents/${req.params.id}/retry`, { method: "POST", body: Buffer.alloc(0) })));
+  router.patch("/documents/:id", wrap((req, res, next) => { identifier(req.params.id); query(req, []); next(); }), ...json, wrap((req, res) => send(res, documentPath(req.params.id), { method: "PATCH", body: metadata(req.body) })));
+  router.post("/documents/:id/retry", wrap((req, res, next) => { identifier(req.params.id); query(req, []); next(); }), ...raw(0), wrap((req, res) => send(res, documentPath(req.params.id, "/retry"), { method: "POST", body: Buffer.alloc(0) })));
   router.delete("/documents/:id", wrap((req, res) => {
     identifier(req.params.id); query(req, []);
     if (req.get("x-document-library-confirm-delete") !== req.params.id) throw new LibraryError(409, "DELETE_CONFIRMATION_REQUIRED");
-    return send(res, `/v1/documents/${req.params.id}`, { method: "DELETE" });
+    return send(res, documentPath(req.params.id), { method: "DELETE" });
   }));
-  router.get("/documents/:id/content", wrap((req, res) => { identifier(req.params.id); return send(res, target(`/v1/documents/${req.params.id}/content`, previewQuery(req))); }));
+  router.get("/documents/:id/content", wrap((req, res) => { identifier(req.params.id); return send(res, target(documentPath(req.params.id, "/content"), previewQuery(req))); }));
   router.use((req, res) => error(res, new LibraryError(404, "NOT_FOUND")));
   router.use((err, req, res, next) => error(res, new LibraryError(err.status === 413 ? 413 : 400, err.status === 413 ? "INPUT_TOO_LARGE" : "INVALID_BODY")));
   // Must be registered before the legacy 20 MB global parsers.
@@ -194,7 +194,7 @@ function registerDocumentLibraryRoutes(app, { isAuthenticated, getSession, requi
     if (!req.librechatUser?.id) throw new LibraryError(401, "UNAUTHORIZED");
     if (!sameOrigin(req, publicBaseUrl)) throw new LibraryError(403, "CROSS_ORIGIN");
     identifier(req.params.id); req.documentLibraryQuery = previewQuery(req); next();
-  }), policy, wrap((req, res) => send(res, target(`/v1/documents/${req.params.id}/content`, req.documentLibraryQuery), { credential: "tool" }, value => ({ ...value, original: originalsEnabled() }))));
+  }), policy, wrap((req, res) => send(res, target(documentPath(req.params.id, "/content"), req.documentLibraryQuery), { credential: "tool" }, value => ({ ...value, original: originalsEnabled() }))));
   // The original file for the reader in the chat. Every authenticated installation
   // user may already read every published document; this adds the file itself and
   // can be switched off. An unreadable setting fails closed.
@@ -206,7 +206,7 @@ function registerDocumentLibraryRoutes(app, { isAuthenticated, getSession, requi
   }), policy, wrap(async (req, res) => {
     if (!originalsEnabled()) throw new LibraryError(403, "ORIGINAL_DISABLED");
     const controller = new AbortController(); res.once("close", () => controller.abort());
-    const result = await client.download(target(`/v1/documents/${req.params.id}/content`, { version_id: query(req, ["version_id"]).version_id, mode: "download" }), { signal: controller.signal });
+    const result = await client.download(target(documentPath(req.params.id, "/content"), { version_id: query(req, ["version_id"]).version_id, mode: "download" }), { signal: controller.signal });
     // Policy and setting can change while the bytes are fetched.
     await assertPolicy();
     if (!originalsEnabled()) throw new LibraryError(403, "ORIGINAL_DISABLED");

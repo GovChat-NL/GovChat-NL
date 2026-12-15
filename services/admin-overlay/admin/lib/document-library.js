@@ -181,6 +181,12 @@ function createClient(config, { timeoutMs = 30000, maxResponseBytes = 1024 * 102
   }
   return { request, download };
 }
+// Backend path of one document. The identifier is validated and percent-encoded
+// here, so nothing a caller passes can reach another path or host.
+function documentPath(id, suffix = "") {
+  if (!["", "/retry", "/content"].includes(suffix)) invalid();
+  return `/v1/documents/${encodeURIComponent(identifier(id))}${suffix}`;
+}
 function target(path, values = {}) { const qs = new URLSearchParams(values).toString(); const result = path + (qs ? "?" + qs : ""); if (result.length > 4096) invalid(); return result; }
 function ingestionResult(value) {
   if (!value || !["idle", "busy", "processing", "published", "retry_scheduled", "failed", "superseded"].includes(value.status)) throw new LibraryError(502, "UPSTREAM_UNAVAILABLE");
@@ -192,4 +198,4 @@ function ingestionResult(value) {
   return { status: value.status, document_id: value.document_id, version_id: value.version_id, attempt: value.attempt, attempt_id: value.attempt_id, duration_ms: value.duration_ms,
     error_code: errors.includes(value.error_code) ? value.error_code : null };
 }
-module.exports = { LibraryError, configuration, createClient, identifier, filename, parseBody, query, pagination, previewQuery, toolBody, metadata, target, FORMATS, ingestionResult, fullReadResult };
+module.exports = { LibraryError, configuration, createClient, documentPath, identifier, filename, parseBody, query, pagination, previewQuery, toolBody, metadata, target, FORMATS, ingestionResult, fullReadResult };

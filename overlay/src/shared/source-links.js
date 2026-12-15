@@ -66,7 +66,7 @@ export function firstOffset(ordinal) {
 
 async function fetchPassages(source, offset, limit = PAGE) {
   const params = new URLSearchParams({ version_id: source.versionId, offset: String(offset), limit: String(limit) });
-  const response = await librechatFetch(`/govchat-api/document-library/documents/${source.documentId}/content?${params}`, {
+  const response = await librechatFetch(`/govchat-api/document-library/documents/${encodeURIComponent(source.documentId)}/content?${params}`, {
     cache: "no-store",
     headers: { Accept: "application/json" },
   });
@@ -81,7 +81,7 @@ async function fetchPassages(source, offset, limit = PAGE) {
 
 async function fetchOriginal(source) {
   const params = new URLSearchParams({ version_id: source.versionId });
-  const response = await librechatFetch(`/govchat-api/document-library/documents/${source.documentId}/original?${params}`, { cache: "no-store" });
+  const response = await librechatFetch(`/govchat-api/document-library/documents/${encodeURIComponent(source.documentId)}/original?${params}`, { cache: "no-store" });
   if (!response.ok) {
     const data = await response.json().catch(() => null);
     const error = new Error("original unavailable");
