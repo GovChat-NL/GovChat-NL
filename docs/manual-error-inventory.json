@@ -8,7 +8,7 @@
     {
       "origin": "repo",
       "path": "nginx/librechat-overlay.conf",
-      "sha256": "11c63c3e72d04d0142ad3d26ae76f540c069f276d714fcab5e609eb74c215391",
+      "sha256": "abb14a48644a0c8d8894ed853a063fd08462f9712690c778c4e92d741aae9913",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -8670,6 +8670,13 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/admin-security.js",
+      "sha256": "9fba79dee1e8652a80feafada03c18290f505f12cf989f2207738477de3e19b8",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/admin-session.js",
       "sha256": "31b9cfe296edc074658ab86632e3e51a06efb98676382adab29ffe8091ab8a9d",
       "entries": [],
@@ -13040,12 +13047,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "f450339e484a64557544d374459a0f9c1cdd59ad6f05e1d462c7d6eb29b356a3",
+      "sha256": "1f340b90afb6e511e424f06332149c0c9acf75969bfdddd9c3fe39ade5349ba7",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 329,
+          "line": 336,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13055,7 +13062,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 329,
+          "line": 336,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13065,7 +13072,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 338,
+          "line": 345,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13075,7 +13082,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 352,
+          "line": 359,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13085,7 +13092,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 422,
+          "line": 429,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13095,7 +13102,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 422,
+          "line": 429,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13105,7 +13112,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 422,
+          "line": 429,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13115,7 +13122,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 973,
+          "line": 980,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13125,7 +13132,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1101,
+          "line": 1108,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13135,7 +13142,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 1109,
+          "line": 1116,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13145,7 +13152,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2293,
+          "line": 2299,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13153,9 +13160,29 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
         {
+          "code": "<p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>",
+          "message": "<p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>",
+          "line": 2804,
+          "article": "err--p-class--error--te-veel-mislukte-pogingen--probeer-het-over-een-",
+          "disposition": "appendix",
+          "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "<p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>",
+          "message": "<p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>",
+          "line": 2812,
+          "article": "err--p-class--error--aanmelden-staat-uit--stel-eerst-een-eigen-wachtw",
+          "disposition": "appendix",
+          "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
           "code": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
           "message": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
-          "line": 2796,
+          "line": 2828,
           "article": "err--p-class--error--onjuist-wachtwoord--probeer-het-opnieuw---p-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13165,7 +13192,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 3483,
+          "line": 3516,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -28595,6 +28622,25 @@
           ]
         },
         {
+          "id": "err--p-class--error--aanmelden-staat-uit--stel-eerst-een-eigen-wachtw",
+          "title": "Historische bronvermelding, geen foutdiagnose: <p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>",
+          "content": "<p>Herkenbare melding/code: &lt;p class=&quot;error&quot;&gt;Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.&lt;/p&gt;</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "<p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>"
+          ],
+          "messages": [
+            "<p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-sessie",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err--p-class--error--onjuist-wachtwoord--probeer-het-opnieuw---p-",
           "title": "Historische bronvermelding, geen foutdiagnose: <p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
           "content": "<p>Herkenbare melding/code: &lt;p class=&quot;error&quot;&gt;Onjuist wachtwoord. Probeer het opnieuw.&lt;/p&gt;</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
@@ -28605,6 +28651,25 @@
           ],
           "messages": [
             "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err--p-class--error--te-veel-mislukte-pogingen--probeer-het-over-een-",
+          "title": "Historische bronvermelding, geen foutdiagnose: <p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>",
+          "content": "<p>Herkenbare melding/code: &lt;p class=&quot;error&quot;&gt;Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.&lt;/p&gt;</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "<p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>"
+          ],
+          "messages": [
+            "<p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>"
           ],
           "requires": [],
           "rights": [],

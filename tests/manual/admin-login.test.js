@@ -8,7 +8,7 @@ const path = require("node:path");
 const net = require("node:net");
 const cp = require("node:child_process");
 const { setTimeout: delay } = require("node:timers/promises");
-const { adminPasswordUsable, sameOriginWrite, seedJSON } = require("../../services/admin-overlay/admin/lib/admin-security");
+const { adminPasswordUsable, passwordMatches, sameOriginWrite, seedJSON } = require("../../services/admin-overlay/admin/lib/admin-security");
 
 const PASSWORD = "fixture-only-login-password";
 
@@ -56,6 +56,9 @@ async function startServer(t, { password = PASSWORD, seed = () => {} } = {}) {
 test("a missing or well-known password never opens the panel", async (t) => {
   for (const value of ["", "changeme", "ChangeMe", "geheim123"]) assert.equal(adminPasswordUsable(value), false, value);
   assert.equal(adminPasswordUsable(PASSWORD), true);
+  assert.equal(passwordMatches(PASSWORD, PASSWORD), true);
+  for (const value of ["", PASSWORD + "x", PASSWORD.slice(1), PASSWORD.toUpperCase(), [PASSWORD], undefined]) assert.equal(passwordMatches(value, PASSWORD), false);
+  assert.equal(passwordMatches("", ""), false);
   for (const password of ["", "changeme"]) {
     const server = await startServer(t, { password });
     for (const attempt of ["changeme", "", password]) {

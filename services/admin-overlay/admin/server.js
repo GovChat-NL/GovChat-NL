@@ -23,7 +23,7 @@ const { createManualStore } = require("./lib/manual-store");
 const { createManualContext } = require("./lib/manual-context");
 const { registerManualRoutes } = require("./lib/manual-routes");
 const { ADMIN_SESSION_TTL_MS, isAdminSessionValid } = require("./lib/admin-session");
-const { adminPasswordUsable, escapeHtml, sameOriginWrite, securityHeaders, seedJSON } = require("./lib/admin-security");
+const { adminPasswordUsable, escapeHtml, passwordMatches, sameOriginWrite, securityHeaders, seedJSON } = require("./lib/admin-security");
 const { createVersimpelaarService } = require("./lib/versimpelaar-service");
 const { registerVersimpelaarRoutes } = require("./lib/versimpelaar-routes");
 const { createTranscriptieService } = require("./lib/transcriptie-service");
@@ -2812,7 +2812,7 @@ app.post("/login", loginLimit, (req, res) => {
       error: '<p class="error">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>',
     });
   }
-  if (safeTokenEqual(typeof req.body?.password === "string" ? req.body.password : "", ADMIN_PASSWORD)) {
+  if (passwordMatches(req.body?.password, ADMIN_PASSWORD)) {
     const sid = createSession();
     res.cookie("session", sid, {
       httpOnly: true,

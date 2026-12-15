@@ -1,5 +1,7 @@
 "use strict";
 
+const crypto = require("node:crypto");
+
 // Shared protections for the admin pages and the older admin routes in server.js.
 
 // Values that shipped as an example or fallback at some point: never a real password.
@@ -7,6 +9,20 @@ const KNOWN_DEFAULT_PASSWORDS = new Set(["changeme", "change-me", "change_me", "
 
 function adminPasswordUsable(password) {
   return typeof password === "string" && password.length > 0 && !KNOWN_DEFAULT_PASSWORDS.has(password.toLowerCase());
+}
+
+// Compares in constant time without hashing: both values are padded to the
+// same length first, so the comparison time does not depend on the content.
+function passwordMatches(supplied, expected) {
+  if (typeof supplied !== "string" || typeof expected !== "string" || !expected) return false;
+  const given = Buffer.from(supplied, "utf8");
+  const wanted = Buffer.from(expected, "utf8");
+  const size = Math.max(given.length, wanted.length);
+  const left = Buffer.alloc(size);
+  const right = Buffer.alloc(size);
+  given.copy(left);
+  wanted.copy(right);
+  return crypto.timingSafeEqual(left, right) && given.length === wanted.length;
 }
 
 function escapeHtml(value) {
@@ -41,4 +57,4 @@ function securityHeaders(req, res, next) {
   next();
 }
 
-module.exports = { adminPasswordUsable, escapeHtml, sameOriginWrite, securityHeaders, seedJSON };
+module.exports = { adminPasswordUsable, escapeHtml, passwordMatches, sameOriginWrite, securityHeaders, seedJSON };
