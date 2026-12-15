@@ -39,8 +39,12 @@ export const store = {
 };
 
 // The working copy as text, compared with the saved version. "" and [] count as missing, as they mean the same,
-// and the order of documents is ignored. Except an empty document_ids: a substep with [] uses no documents, one without uses all.
-const flowText = () => JSON.stringify(store.flow, (k, v) => (k === "document_ids" ? v && [...v].sort() : v?.length === 0 ? undefined : v));
+// and the order of documents is ignored. Except a substep's empty document_ids: with [] it uses no documents, without it uses all.
+// `this` is the object holding the key; a step has substeps, a substep does not.
+const flowText = () => JSON.stringify(store.flow, function (k, v) {
+  if (k === "document_ids" && v) return v.length || !("substeps" in this) ? [...v].sort() : undefined;
+  return v?.length === 0 ? undefined : v;
+});
 
 export const template = () => store.templates.find((t) => t.id === store.templateId) || null;
 
@@ -190,11 +194,11 @@ export function render() {
     ...toolbar({ crumbs: crumbsFor(route), actions }),
   );
 
-  const { controls, content, subtitle } = def.page({ store, render, markDirty, selectTemplate, saveAsNewTemplate, reload });
+  const { controls, content, subtitle, notice } = def.page({ store, render, markDirty, selectTemplate, saveAsNewTemplate, reload });
   const body = document.getElementById("body");
   // Only a new page starts at the top; a redraw of the same page keeps the scroll position.
   const scrollTop = route === lastRoute ? body.scrollTop : 0;
-  body.replaceChildren(header({ title: def.title, subtitle: subtitle ?? subtitleFor(def), controls }), content);
+  body.replaceChildren(header({ title: def.title, subtitle: subtitle ?? subtitleFor(def), controls, notice }), content);
   body.scrollTop = scrollTop;
   lastRoute = route;
 }

@@ -59,7 +59,8 @@ a.crumb:hover { color: var(--select); }
 .pane-body { flex: 1; overflow-y: auto; padding: 24px 28px 40px; }
 
 /* ── Header and subheader ─────────────────────────── */
-.page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; position: sticky; top: -24px; z-index: 2; background: #fff; margin: -24px -28px 20px; padding: 24px 28px 12px; }
+.page-header .notice { margin-top: 10px; }
 .page-header h1 { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
 .subheader { margin-top: 3px; color: var(--muted); }
 .subheader strong { color: var(--text); }
