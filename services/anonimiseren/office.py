@@ -8,6 +8,7 @@ following links to other files or addresses."""
 from __future__ import annotations
 
 import io
+import logging
 import os
 import shutil
 import signal
@@ -21,6 +22,8 @@ TIMEOUT = float(os.environ.get("ANONIMISEREN_SERVICE_OFFICE_TIMEOUT", "120"))
 # What a zipped document may hold unpacked; a small file can unpack to gigabytes.
 MAX_UNPACKED = 400 * 1024 * 1024
 MAX_ENTRIES = 5000
+
+LOG = logging.getLogger("anonimiseren.office")
 
 _OLE = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
 # type -> (the LibreOffice import filter, file extension)
@@ -121,12 +124,14 @@ def to_pdf(data: bytes, max_pages: int) -> bytes:
         ]
         environment = {"HOME": folder, "TMPDIR": folder, "PATH": os.environ.get("PATH", "/usr/bin:/bin"), "LANG": "C.UTF-8"}
         try:
-            process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, env=environment, cwd=folder, start_new_session=True)
+            errors = open(os.path.join(folder, "errors.txt"), "wb")
+            process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=errors, stdin=subprocess.DEVNULL, env=environment, cwd=folder, start_new_session=True)
         except OSError:
             raise pdfwork.PdfError("CONVERTER_MISSING") from None
         try:
             process.wait(timeout=TIMEOUT)
         except subprocess.TimeoutExpired:
+            LOG.warning("LibreOffice was stopped after %s seconds", TIMEOUT)
             raise pdfwork.PdfError("CONVERSION_FAILED") from None
         finally:
             # LibreOffice starts helper processes; none may outlive the request.
@@ -135,10 +140,14 @@ def to_pdf(data: bytes, max_pages: int) -> bytes:
             except (ProcessLookupError, PermissionError):
                 pass
             process.wait()
+            errors.close()
         try:
             with open(os.path.join(output, "document.pdf"), "rb") as handle:
                 pdf = handle.read()
         except OSError:
+            # What LibreOffice itself reported; it does not print document text.
+            with open(os.path.join(folder, "errors.txt"), "rb") as handle:
+                LOG.warning("LibreOffice made no PDF (exit code %s, type %s): %s", process.returncode, kind, handle.read()[-400:].decode("utf-8", "replace").strip())
             raise pdfwork.PdfError("CONVERSION_FAILED") from None
     if not pdf.startswith(b"%PDF-"):
         raise pdfwork.PdfError("CONVERSION_FAILED")

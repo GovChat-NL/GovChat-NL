@@ -668,7 +668,7 @@ def test_word_documents_are_refused_clearly_when_they_cannot_be_converted(client
 def test_a_word_document_becomes_a_pdf_that_shows_comments_and_tracked_changes(client):
     assert client.get("/health").json()["office"] is True
     response = convert_file(client, letter_docx())
-    assert response.status_code == 200 and response.content.startswith(b"%PDF-")
+    assert response.status_code == 200 and response.content.startswith(b"%PDF-"), response.content[:200]
     text = " ".join(" ".join(page_texts(response.content)).split())
     for visible in ("Sanne Verbeek", "06-12345678", "Joris Doorhaling", "Mila Toevoeging", "Bram Kantlijn"):
         assert visible in text
@@ -697,9 +697,10 @@ def test_a_word_document_cannot_pull_in_files_of_the_server(client, tmp_path):
 @needs_office
 def test_rich_text_converts_and_a_conversion_that_takes_too_long_is_stopped(client, monkeypatch):
     response = convert_file(client, b"{\\rtf1\\ansi\\deff0 {\\fonttbl{\\f0 Arial;}}\\f0 Brief aan Sanne Verbeek, Molenweg 14.\\par}")
-    assert response.status_code == 200 and "Sanne Verbeek" in page_texts(response.content)[0]
+    assert response.status_code == 200, response.content[:200]
+    assert "Sanne Verbeek" in page_texts(response.content)[0]
     response = convert_file(client, letter_docx(), {"maxPages": 1})
-    assert response.status_code == 200
+    assert response.status_code == 200, response.content[:200]
     monkeypatch.setattr(office, "TIMEOUT", 0.001)
     response = convert_file(client, letter_docx())
     assert (response.status_code, response.json()) == (422, {"code": "CONVERSION_FAILED"})
