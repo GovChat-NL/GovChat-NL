@@ -9,6 +9,15 @@ logverwerker die regels, pas dan het patroon aan. Er is niets in te vullen; de
 proxy en het beheerpaneel nemen de wijziging over bij de volgende
 `docker compose … up -d`. Zie [docs/referentiecodes.md](docs/referentiecodes.md).
 
+# Beheerpaneel op Node 24 (december 2026)
+
+GovChat Admin draaide op Node 20, dat sinds april 2026 geen beveiligingsupdates
+meer krijgt. De image is nu gebouwd op Node 24 (LTS), vastgepind met digest.
+Er verandert niets aan de instellingen of de gegevens. Wie de image zelf bouwt,
+krijgt de nieuwe basis bij de volgende `docker compose … up -d --build`; wie de
+image uit CI gebruikt, krijgt hem bij de volgende `pull`. Zie
+[docs/images-uit-ci.md](docs/images-uit-ci.md).
+
 # Inlogpagina van LibreChat v0.8.9 bleef leeg (december 2026)
 
 LibreChat v0.8.9 vraagt bij de eerste paginaweergave ruim honderd bestanden

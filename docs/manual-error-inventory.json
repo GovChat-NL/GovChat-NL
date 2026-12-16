@@ -11037,7 +11037,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-routes.js",
-      "sha256": "f87252e3ddbbaca08b992ee097fc8ea002f2b7b28f7606d6591a565c58235b38",
+      "sha256": "546424e28ff795aad5223e70ec453778435faed1b7fcedf936a7bad3ebf13a1b",
       "entries": [
         {
           "code": "MANUAL_UNAVAILABLE",
@@ -11192,7 +11192,7 @@
         {
           "code": "AUTH_NOT_CONFIGURED",
           "message": "",
-          "line": 74,
+          "line": 77,
           "article": "err-auth_not_configured",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11202,7 +11202,7 @@
         {
           "code": "), token)) throw new ManualError(",
           "message": "), token)) throw new ManualError(",
-          "line": 76,
+          "line": 79,
           "article": "err----token---throw-new-manualerror-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -11212,7 +11212,7 @@
         {
           "code": "JSON_REQUIRED",
           "message": "",
-          "line": 77,
+          "line": 80,
           "article": "err-json_required",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11222,7 +11222,7 @@
         {
           "code": ") > 2048) throw new ManualError(",
           "message": ") > 2048) throw new ManualError(",
-          "line": 78,
+          "line": 81,
           "article": "err-----2048--throw-new-manualerror-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -11232,7 +11232,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 81,
+          "line": 84,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11474,7 +11474,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-routes.js",
-      "sha256": "76c1cd956a9367fa457e3f203a8e49ebf4e5f4861ddd66288b29836a3450bd43",
+      "sha256": "4424218b0baf472784a82ea0775cd7fe3e7d34b03165158868ed8cf9eb0c3c1c",
       "entries": [
         {
           "code": "INTERNAL_ERROR",
@@ -14245,12 +14245,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "3d73ad6895387f8f4a8919bce0f0502eb378d2dc28b320b0d4b15045321cc8b1",
+      "sha256": "3472c5576f7a00fa4bd8e776ce869b79022987edcd05b3c09039bb601325f2a2",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 261,
+          "line": 265,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14260,7 +14260,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 261,
+          "line": 265,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14270,7 +14270,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 275,
+          "line": 279,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14280,7 +14280,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 374,
+          "line": 378,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14290,7 +14290,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 374,
+          "line": 378,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14300,7 +14300,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 374,
+          "line": 378,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14310,7 +14310,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 923,
+          "line": 927,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14320,7 +14320,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1051,
+          "line": 1055,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14330,7 +14330,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 1059,
+          "line": 1063,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14340,7 +14340,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2180,
+          "line": 2184,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14350,7 +14350,7 @@
         {
           "code": "<p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 2705,
+          "line": 2709,
           "article": "err--p-class--error--te-veel-mislukte-pogingen--probeer-het-over-een-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14360,7 +14360,7 @@
         {
           "code": "<p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>",
           "message": "<p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>",
-          "line": 2713,
+          "line": 2717,
           "article": "err--p-class--error--aanmelden-staat-uit--stel-eerst-een-eigen-wachtw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14370,7 +14370,7 @@
         {
           "code": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
           "message": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
-          "line": 2731,
+          "line": 2735,
           "article": "err--p-class--error--onjuist-wachtwoord--probeer-het-opnieuw---p-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
