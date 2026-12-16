@@ -14,6 +14,7 @@ const { createAppAccess, createAppAccessStore, createTokenVerifier } = require("
 const { registerAppAccessGuards, registerAppAccessRoutes } = require("./lib/app-access-routes");
 const { createModelStore } = require("./lib/orchestrator-models");
 const { registerModelRoutes } = require("./lib/orchestrator-model-routes");
+const { createLitellmModelCatalog } = require("./lib/litellm-model-catalog");
 const { createSpeechLanguageStore } = require("./lib/speech-language");
 const { registerSpeechLanguageRoutes } = require("./lib/speech-language-routes");
 const { createTourStore } = require("./lib/tour");
@@ -2508,6 +2509,7 @@ registerModelRoutes(app, {
   isAuthenticated,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
+  catalog: createLitellmModelCatalog({ url: process.env.LITELLM_URL || "http://litellm:4000", key: process.env.LITELLM_API_KEY }),
 });
 
 registerManualRoutes(app, { store: manualStore, context: manualContext, isAuthenticated,
