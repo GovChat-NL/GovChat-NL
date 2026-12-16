@@ -27,6 +27,8 @@ async function runBrowser({ baseUrl, email, password, outputDir, officeConversat
   const checks = [];
   const failedResponses = [];
   const pageErrors = [];
+  const otherFailures = [];
+  const consoleErrors = [];
   const browser = await chromium.launch();
   const context = await browser.newContext({ baseURL: baseUrl, viewport: { width: 1280, height: 800 }, locale: 'nl-NL' });
   const page = await context.newPage();
@@ -34,8 +36,12 @@ async function runBrowser({ baseUrl, email, password, outputDir, officeConversat
     const url = new URL(response.url());
     if (url.origin === new URL(baseUrl).origin && WATCHED.test(url.pathname) && ![200, 204, 206, 304].includes(response.status())) {
       failedResponses.push(`${url.pathname} → ${response.status()}`);
+    } else if (response.status() >= 400) {
+      otherFailures.push(`${url.pathname} → ${response.status()}`);
     }
   });
+  page.on('requestfailed', (request) => otherFailures.push(`${new URL(request.url()).pathname} → ${request.failure() ? request.failure().errorText : 'mislukt'}`));
+  page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 200)); });
   page.on('pageerror', (error) => pageErrors.push(String(error.message).slice(0, 200)));
 
   let shotIndex = 0;
@@ -55,8 +61,11 @@ async function runBrowser({ baseUrl, email, password, outputDir, officeConversat
         path: location.pathname,
         inputs: [...document.querySelectorAll('input,textarea')].slice(0, 8).map((el) => `${el.tagName.toLowerCase()}#${el.id || '-'}[${el.name || el.type}]`),
         buttons: [...document.querySelectorAll('button')].slice(0, 8).map((el) => (el.getAttribute('data-testid') || el.textContent || '').trim().slice(0, 30)),
+        body: (document.body ? document.body.innerText : '').replace(/\s+/g, ' ').trim().slice(0, 120),
+        root: document.getElementById('root') ? document.getElementById('root').childElementCount : -1,
       })).catch(() => null);
-      const context = where ? ` (pagina ${where.path}; velden ${where.inputs.join(', ') || 'geen'}; knoppen ${where.buttons.join(', ') || 'geen'})` : '';
+      const context = where ? ` (pagina ${where.path}; velden ${where.inputs.join(', ') || 'geen'}; knoppen ${where.buttons.join(', ') || 'geen'}; #root-kinderen ${where.root}; tekst "${where.body}"`
+        + `; mislukte verzoeken ${[...new Set(otherFailures)].slice(0, 6).join(', ') || 'geen'}; consolefouten ${[...new Set(consoleErrors)].slice(0, 3).join(' / ') || 'geen'})` : '';
       checks.push({ check: name, ok: false, detail: `${String(error.message).split('\n')[0].slice(0, 300)}${context}` });
       await shot(`mislukt-${name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`);
       return false;

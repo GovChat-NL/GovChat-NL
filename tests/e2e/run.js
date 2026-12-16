@@ -186,7 +186,7 @@ async function test(p, env) {
 function checksReport(p, env, name, title, checks) {
   const lines = [`## ${title}`, '', '| Controle | Uitkomst | Toelichting |', '|---|---|---|'];
   for (const item of checks) {
-    lines.push(`| ${item.check} | ${item.ok ? 'geslaagd' : 'MISLUKT'} | ${String(item.detail || '').replace(/[`\n|]/g, ' ').slice(0, 400)} |`);
+    lines.push(`| ${item.check} | ${item.ok ? 'geslaagd' : 'MISLUKT'} | ${String(item.detail || '').replace(/[`\n|]/g, ' ').slice(0, 1200)} |`);
   }
   const summary = `${lines.join('\n')}\n`;
   const secrets = secretsOf(env);
