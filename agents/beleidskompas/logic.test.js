@@ -221,7 +221,7 @@ test('runStep1 returns a clear ok:false error for a wrong webhook token (never t
   // swallow the rejection. A normal ok:false item always reaches the caller.
   const result = await runStep1({
     input: webhookInput(sampleCase, 'wrong-token'),
-    env: { BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN: 'expected-token' },
+    env: { N8N_WEBHOOK_TOKEN: 'expected-token' },
     sources: [],
     passages,
     fetchImpl: global.fetch,

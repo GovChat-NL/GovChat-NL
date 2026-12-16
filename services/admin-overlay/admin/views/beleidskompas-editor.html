@@ -416,8 +416,7 @@ async function refreshState() {
     const m = payload.workflow_manifest;
     const expected = Array.isArray(state?.draft?.steps) ? state.draft.steps.length : 0;
     const mapped = Array.isArray(m?.steps) ? m.steps.length : 0;
-    const hasToken = Boolean(m?.webhook_token_configured);
-    document.getElementById('workflow-status').textContent = `Orchestrator: ${m?.orchestrator?.workflow_id || '-'} | stappen: ${mapped}/${expected} | token: ${hasToken ? 'OK' : 'ontbreekt'}`;
+    document.getElementById('workflow-status').textContent = `Orchestrator: ${m?.orchestrator?.workflow_id || '-'} | stappen: ${mapped}/${expected}`;
   }
   renderAll();
 }

@@ -132,8 +132,8 @@ in `TOOLS` in [utility-tools.js](../services/admin-overlay/admin/lib/utility-too
 dit document beschrijft `nos_news`, `l1_news`, `holidays` en `time`. Stuur JSON,
 maximaal 16 KiB.
 
-Authenticatie gebruikt de bestaande `CRAWLER_INTERNAL_TOKEN`-instelling en de
-bestaande serverfallback naar `N8N_WEBHOOK_TOKEN`. Stuur
+Authenticatie gebruikt `CRAWLER_INTERNAL_TOKEN`; er is geen terugval op
+`N8N_WEBHOOK_TOKEN` (zie [Interne tokens](interne-tokens.md)). Stuur
 `Authorization: Bearer <token>` of `X-GovChat-Token: <token>`; token in URL/body
 en admincookies zijn niet voldoende. Een ontbrekende effectieve token resulteert
 in HTTP 503. Vergelijking gebruikt timing-safe vergelijking van vaste SHA-256
