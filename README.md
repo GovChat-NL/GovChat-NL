@@ -166,6 +166,7 @@ defaults, migratie van lokale overrides en de bijbehorende tests.
 - [Werkregels voor bijdragers en AI-assistenten](AGENTS.md)
 - [Kwaliteit en beveiliging van de repository](docs/kwaliteit-en-beveiliging.md)
 - [Interne tokens: één token per functie](docs/interne-tokens.md)
+- [End-to-end tests van de hele keten](tests/e2e/README.md)
 - [Een kwetsbaarheid melden](SECURITY.md)
 - [Bridge voor n8n](https://github.com/GovChat-NL/n8n-openai-bridge)
 
