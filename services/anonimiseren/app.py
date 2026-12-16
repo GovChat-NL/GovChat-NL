@@ -12,6 +12,7 @@ import threading
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, Response
 
+import convert
 import detect
 import ocr
 import pdfwork
@@ -19,6 +20,9 @@ import pdfwork
 MAX_BYTES = int(os.environ.get("ANONIMISEREN_SERVICE_MAX_BYTES", str(50 * 1024 * 1024)))
 MAX_PAGES = int(os.environ.get("ANONIMISEREN_SERVICE_MAX_PAGES", "1000"))
 TOKEN = os.environ.get("ANONIMISEREN_SERVICE_TOKEN", "")
+
+# One picture is decoded at a time: a large photo takes a lot of memory.
+CONVERTING = threading.Lock()
 
 
 def _fail(status: int, code: str):
@@ -203,6 +207,22 @@ def create_app() -> FastAPI:
                     if len(matches) > 20000:
                         _fail(413, "TOO_MANY_MATCHES")
         return {"matches": matches}
+
+    @app.post("/convert")
+    async def to_pdf(file: UploadFile = File(...), spec: str = Form("{}"), authorization: str | None = Header(None)):
+        """A picture as a PDF; a PDF comes back unchanged."""
+        _authorise(authorization)
+        options = _spec(spec)
+        max_pages = options.get("maxPages", MAX_PAGES)
+        if not isinstance(max_pages, int) or isinstance(max_pages, bool) or not 1 <= max_pages <= MAX_PAGES:
+            _fail(400, "INVALID_INPUT")
+        data = await _read(file)
+        if not data.startswith(b"%PDF-"):
+            if not convert.is_image(data):
+                _fail(415, "UNSUPPORTED_FORMAT")
+            with CONVERTING:
+                data = convert.to_pdf(data, max_pages)
+        return Response(data, media_type="application/pdf", headers={"Cache-Control": "no-store"})
 
     @app.post("/render")
     async def render(file: UploadFile = File(...), page: int = Form(...), width: int = Form(1100), authorization: str | None = Header(None)):

@@ -15,6 +15,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
 
 import app as service
+import convert
 import detect
 import pdfwork
 from make_sample_pdf import build
@@ -465,3 +466,107 @@ def test_ocr_options_are_validated_and_ignored_when_not_installed(client, sample
     analysis = post(client, "/analyze", scan, {"ocr": "nld"}).json()
     assert analysis["pages"][0]["ocr"] == "" and analysis["findings"] == []
     assert client.get("/health").json() == {"ok": True, "ocr": False, "languages": []}
+
+
+def picture(size=(1654, 2339), mode="RGB") -> Image.Image:
+    """An invented letter as a picture, as a scanner or phone would deliver it."""
+    from PIL import ImageDraw, ImageFont
+    image = Image.new("RGB", size, "white")
+    draw = ImageDraw.Draw(image)
+    font = ImageFont.truetype("DejaVuSans.ttf", round(size[0] / 48))
+    for row, line in enumerate(["Gemeente Voorbeeldstad", "Aan: mevrouw Sanne Verbeek", "Molenweg 14, 6211 AB Maastricht", "U bereikt de behandelaar op 06-12345678.", "Uw BSN 123456782 is bij ons bekend."]):
+        draw.text((size[0] * 0.09, size[1] * (0.07 + row * 0.03)), line, fill="black", font=font)
+    return image.convert(mode)
+
+
+def saved(image: Image.Image, format: str, **options) -> bytes:
+    output = io.BytesIO()
+    image.save(output, format=format, **options)
+    return output.getvalue()
+
+
+def convert_file(client, data: bytes, spec=None):
+    return client.post("/convert", files={"file": ("upload", data, "application/octet-stream")}, data={"spec": json.dumps(spec or {})})
+
+
+@pytest.mark.parametrize("format,mode,options", [
+    ("PNG", "RGB", {"dpi": (200, 200)}), ("JPEG", "RGB", {"dpi": (200, 200)}), ("JPEG", "CMYK", {}), ("TIFF", "L", {"compression": "tiff_lzw"}),
+    ("TIFF", "1", {"compression": "group4"}), ("BMP", "RGB", {}), ("WEBP", "RGB", {}), ("PNG", "P", {}), ("PNG", "RGBA", {}),
+])
+def test_a_picture_becomes_a_one_page_pdf(client, format, mode, options):
+    response = convert_file(client, saved(picture(mode=mode), format, **options))
+    assert response.status_code == 200 and response.headers["content-type"] == "application/pdf"
+    pages = PdfReader(io.BytesIO(response.content)).pages
+    assert len(pages) == 1
+    width, height = float(pages[0].mediabox.width), float(pages[0].mediabox.height)
+    assert 590 < width < 600 and 838 < height < 846
+    assert page_texts(response.content) == [""]
+
+
+def test_a_tiff_with_more_pages_keeps_every_page_and_respects_the_limit(client):
+    data = saved(picture(), "TIFF", save_all=True, append_images=[picture(), picture((2339, 1654))], compression="tiff_lzw")
+    pages = PdfReader(io.BytesIO(convert_file(client, data).content)).pages
+    assert [float(page.mediabox.width) > float(page.mediabox.height) for page in pages] == [False, False, True]
+    response = convert_file(client, data, {"maxPages": 2})
+    assert response.status_code == 413 and response.json() == {"code": "TOO_MANY_PAGES"}
+
+
+def test_a_photo_is_turned_upright_fitted_on_a4_and_loses_what_the_file_said_about_it(client):
+    exif = Image.Exif()
+    exif[0x0112] = 6  # the camera was held on its side
+    exif[0x010F] = "Verzonnen Camerafabriek"
+    exif[0x013B] = "Verzonnen Fotograaf"
+    data = saved(picture((1200, 1600)).rotate(90, expand=True), "JPEG", exif=exif, dpi=(72, 72), comment=b"verzonnen opmerking in het bestand")
+    assert b"Verzonnen Fotograaf" in data and b"verzonnen opmerking" in data
+    pdf = convert_file(client, data).content
+    for hidden in (b"Verzonnen Camerafabriek", b"Verzonnen Fotograaf", b"verzonnen opmerking"):
+        assert hidden not in pdf
+    page = PdfReader(io.BytesIO(pdf)).pages[0]
+    assert round(float(page.mediabox.height)) == 842 and round(float(page.mediabox.width)) == 631
+    with pdfwork.LOCK:
+        document = pdfwork.open_document(pdf, 5)
+        image = pdfwork.render_page(document[0], 600)
+        document.close()
+    # The letter is dark at the top (the text) and empty at the bottom.
+    assert image.convert("L").crop((40, 40, 560, 200)).getextrema()[0] < 80
+    assert image.convert("L").crop((40, 500, 560, 780)).getextrema()[0] > 200
+
+
+def test_a_pdf_passes_through_conversion_and_other_files_are_refused(client, sample, monkeypatch):
+    assert convert_file(client, sample).content == sample
+    png = saved(picture((400, 300)), "PNG")
+    for data, status, code in [
+        (b"GIF89a" + b"\x00" * 40, 415, "UNSUPPORTED_FORMAT"), (b"PK\x03\x04 verzonnen docx", 415, "UNSUPPORTED_FORMAT"),
+        (b"\xff\xd8\xff" + b"geen echte foto" * 20, 415, "UNSUPPORTED_FORMAT"), (png[:200], 422, "UNREADABLE_DOCUMENT"), (b"   ", 422, "EMPTY_DOCUMENT"),
+    ]:
+        response = convert_file(client, data)
+        assert (response.status_code, response.json()) == (status, {"code": code})
+    assert convert_file(client, png, {"maxPages": 0}).status_code == 400
+    monkeypatch.setattr(convert, "MAX_PIXELS", 100_000)
+    response = convert_file(client, png)
+    assert (response.status_code, response.json()) == (413, {"code": "PAGE_TOO_LARGE"})
+    monkeypatch.setattr(service, "TOKEN", "verzonnen-token")
+    assert convert_file(client, png).status_code == 401
+
+
+def test_a_very_large_picture_is_stored_smaller(client, monkeypatch):
+    monkeypatch.setattr(convert, "KEEP_PIXELS", 500_000)
+    pdf = convert_file(client, saved(picture(), "PNG")).content
+    image = PdfReader(io.BytesIO(pdf)).pages[0].images[0].image
+    assert image.size[0] * image.size[1] <= 500_000 and abs(image.size[0] / image.size[1] - 1654 / 2339) < 0.01
+
+
+@needs_ocr
+def test_an_uploaded_picture_is_read_proposed_and_redacted(client):
+    pdf = convert_file(client, saved(picture(), "JPEG", quality=85, dpi=(200, 200))).content
+    body = post(client, "/analyze", pdf, {"ocr": "nld+eng"}).json()
+    assert body["pages"][0]["ocr"] == "pagina"
+    found = {finding["text"] for finding in body["findings"]}
+    assert {"Sanne Verbeek", "Molenweg 14", "6211 AB", "06-12345678", "123456782"} <= found
+    redactions = [{"page": f["page"], "rects": f["rects"], "label": "5.1.2.e"} for f in body["findings"]]
+    response = post(client, "/redact", pdf, {"redactions": redactions, "ocr": "nld+eng"})
+    assert response.status_code == 200
+    text = page_texts(response.content)[0]
+    assert "Gemeente Voorbeeldstad" in text
+    for gone in ("Verbeek", "Molenweg", "12345678", "123456782"):
+        assert gone not in text

@@ -1,6 +1,7 @@
 # Detectieservice van Anonimiseren
 
-Interne service achter de app Anonimiseren. De service leest een PDF, stelt voor
+Interne service achter de app Anonimiseren. De service leest een PDF, maakt van een
+afbeelding eerst een PDF, stelt voor
 welke gegevens gelakt kunnen worden, levert de pagina's als afbeelding en bouwt
 de gelakte PDF. De service bewaart niets, heeft geen uitgaande verbindingen nodig
 en is alleen bereikbaar voor de beheercontainer. Uitleg voor beheerders staat in

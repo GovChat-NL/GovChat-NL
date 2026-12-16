@@ -294,7 +294,7 @@ function render() {
     const progress = record.progress;
     text("busy-title", `${record.title} wordt doorzocht`);
     const page = progress ? `pagina ${number(Math.min(progress.totalPages, progress.donePages + 1))} van ${number(progress.totalPages)}` : "";
-    text("busy-detail", progress?.step === "taalmodel" ? `Het taalmodel leest mee: ${page}.` : progress?.step === "tekstherkenning" ? `Scans en afbeeldingen worden gelezen: ${page}. Dit kan enkele minuten duren; je mag de pagina sluiten.` : "Namen, adressen en nummers worden opgezocht.");
+    text("busy-detail", progress?.step === "taalmodel" ? `Het taalmodel leest mee: ${page}.` : progress?.step === "tekstherkenning" ? `Scans en afbeeldingen worden gelezen: ${page}. Dit kan enkele minuten duren; je mag de pagina sluiten.` : progress?.step === "omzetten" ? "De afbeelding wordt een PDF." : "Namen, adressen en nummers worden opgezocht.");
     const share = progress?.totalPages ? progress.donePages / progress.totalPages : 0;
     $("busy-bar").value = progress?.step === "taalmodel" ? 60 + 40 * share : progress?.step === "tekstherkenning" ? 10 + 50 * share : record.status === "running" ? 10 : 0;
   }
@@ -349,7 +349,7 @@ async function boot() {
     render(); return;
   }
   const config = state.config;
-  text("formats", `Alleen PDF, maximaal ${megabytes(config.maxUploadBytes)} en ${number(config.maxPages)} pagina's per bestand.`);
+  text("formats", `PDF of afbeelding (PNG, JPG, TIFF, BMP, WebP), maximaal ${megabytes(config.maxUploadBytes)} en ${number(config.maxPages)} pagina's per bestand.`);
   text("steps-model", config.modelCheck ? "Het taalmodel leest mee en wijst ook op bijzondere persoonsgegevens, bedrijfsgegevens en persoonlijke beleidsopvattingen." : "De herkenning draait in de eigen omgeving; er gaat geen tekst naar een taalmodel.");
   text("retention", `Documenten worden ${number(config.retentionDays)} dagen bewaard en daarna verwijderd. Je kunt ze ook zelf verwijderen.`);
   text("help-privacy", `Het ongelakte document en je beslissingen worden voor je account op de server bewaard en na ${number(config.retentionDays)} dagen verwijderd. ${config.modelCheck ? "De tekst van het document gaat per pagina naar het taalmodel dat je organisatie heeft ingesteld." : "De herkenning draait in de eigen omgeving van je organisatie; de tekst gaat niet naar een taalmodel."}`);
@@ -363,12 +363,13 @@ async function uploadFiles(files) {
   state.error = ""; state.refused = [];
   const problems = [];
   let last = null, done = 0;
-  for (const file of files) {
+  const all = [...files];
+  for (const [index, file] of all.entries()) {
     const problem = validateFile(file, state.config);
     if (problem) { problems.push(`${file.name}: ${problem}`); continue; }
-    state.uploading = `${file.name} wordt geüpload (${done + 1} van ${files.length})…`; render();
+    state.uploading = `${file.name} wordt geüpload (${done + 1} van ${all.length})…`; render();
     try { last = (await api.upload(file, events.signal)).document; done++; }
-    catch (error) { problems.push(`${file.name}: ${errorMessage(error)}`); if ([401, 429].includes(error.status)) break; }
+    catch (error) { problems.push(`${file.name}: ${errorMessage(error)}`); if ([401, 429].includes(error.status)) { problems.push(...all.slice(index + 1).map(rest => `${rest.name}: niet geüpload, probeer het daarna opnieuw.`)); break; } }
   }
   state.uploading = ""; state.refused = problems.length ? [`${problems.length === 1 ? "1 bestand is" : `${problems.length} bestanden zijn`} niet toegevoegd:`, ...problems] : [];
   await refreshList();
