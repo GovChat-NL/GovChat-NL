@@ -11046,7 +11046,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/transcriptie-service.js",
-      "sha256": "52ef6aad17374a916ae7bf6365ebbb598324c2a45e8b37abf2fc15c75c560afd",
+      "sha256": "1866747664822898413d36524d92a7b9c9e4efa07c57a8a65b716781da63a3f1",
       "entries": [
         {
           "code": "[transcriptie] quota opslaan mislukt",
@@ -11111,7 +11111,7 @@
         {
           "code": ", label: template.label, instruction: template.instruction, question, translate: template.translate || null, requestedAt: now(), error: ",
           "message": ", label: template.label, instruction: template.instruction, question, translate: template.translate || null, requestedAt: now(), error: ",
-          "line": 1122,
+          "line": 1123,
           "article": "err---label--template-label--instruction--template-instruction--quest",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -11121,7 +11121,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 1198,
+          "line": 1199,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -11131,7 +11131,7 @@
         {
           "code": "TimeoutError",
           "message": "",
-          "line": 1198,
+          "line": 1199,
           "article": "err-timeouterror",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -11141,17 +11141,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 1235,
-          "article": "err-failed",
-          "disposition": "appendix",
-          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
-        {
-          "code": "failed",
-          "message": "",
-          "line": 1253,
+          "line": 1236,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -11162,6 +11152,16 @@
           "code": "failed",
           "message": "",
           "line": 1254,
+          "article": "err-failed",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "failed",
+          "message": "",
+          "line": 1255,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -13054,7 +13054,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "e3324c8ebfaca2750088816643b9ee4a387596287685a8d9c546acded15c9dc2",
+      "sha256": "beb7b071a5cb1f714a260dbd0f1a32df66bb787a0d9db617829801d7eef126a6",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
@@ -13159,7 +13159,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2315,
+          "line": 2321,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13169,7 +13169,7 @@
         {
           "code": "<p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 2820,
+          "line": 2827,
           "article": "err--p-class--error--te-veel-mislukte-pogingen--probeer-het-over-een-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13179,7 +13179,7 @@
         {
           "code": "<p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>",
           "message": "<p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>",
-          "line": 2828,
+          "line": 2835,
           "article": "err--p-class--error--aanmelden-staat-uit--stel-eerst-een-eigen-wachtw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13189,7 +13189,7 @@
         {
           "code": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
           "message": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
-          "line": 2844,
+          "line": 2851,
           "article": "err--p-class--error--onjuist-wachtwoord--probeer-het-opnieuw---p-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13199,7 +13199,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 3550,
+          "line": 3557,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
