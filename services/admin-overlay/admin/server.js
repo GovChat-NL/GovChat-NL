@@ -34,6 +34,7 @@ const { registerTranscriptieRoutes, registerTranscriptieAdminRoutes } = require(
 const { createVertalerSettings } = require("./lib/vertaler-settings");
 const { createVertalerService } = require("./lib/vertaler-service");
 const { registerVertalerRoutes, registerVertalerAdminRoutes } = require("./lib/vertaler-routes");
+const { createSystemStatus, registerSystemStatusRoutes } = require("./lib/system-status");
 const { createAnnouncementSettings } = require("./lib/announcement-settings");
 const { registerAnnouncementRoutes } = require("./lib/announcement-routes");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
@@ -2965,6 +2966,7 @@ app.get("/apps-editor", requireAuth, (req, res) => {
 
 registerTranscriptieAdminRoutes(app, { service: transcriptieService, requireAdmin: requireAuth, sendView });
 registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertalerService, requireAdmin: requireAuth, isAuthenticated, sendView });
+registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR }), requireAdmin: requireAuth, isAuthenticated, sendView });
 registerAnnouncementRoutes(app, { settings: announcementSettings, requireAdmin: requireAuth, isAuthenticated, sendView });
 
 app.get("/beleidskompas-editor", requireAuth, (req, res) => {
