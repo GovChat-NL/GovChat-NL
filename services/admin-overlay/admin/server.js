@@ -31,6 +31,8 @@ const { registerManualRoutes } = require("./lib/manual-routes");
 const { ADMIN_SESSION_TTL_MS, isAdminSessionValid } = require("./lib/admin-session");
 const { createLiveUserCheck } = require("./lib/live-user");
 const { createAdminAudit, sessionCode } = require("./lib/admin-audit");
+const { createAdminAccounts, canEdit, canView, pageArea, roleLabels, writeArea } = require("./lib/admin-accounts");
+const { createOidcClient, oidcSettings } = require("./lib/admin-oidc");
 const { adminPasswordUsable, escapeHtml, passwordMatches, sameOriginWrite, securityHeaders, seedJSON } = require("./lib/admin-security");
 const { createVersimpelaarService } = require("./lib/versimpelaar-service");
 const { registerVersimpelaarRoutes } = require("./lib/versimpelaar-routes");
@@ -51,7 +53,7 @@ const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
 const { createSourceLinkStore, createSourceOriginalStore } = require("./lib/document-library-links");
 const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require("./lib/document-library-routes");
 const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
-const { applyAdminShell, registerAdminAssetRoutes } = require("./lib/admin-shell");
+const { applyAdminShell, registerAdminAssetRoutes, NAV_GROUPS } = require("./lib/admin-shell");
 const { readVersion, versionLabel } = require("./lib/version");
 const { syncAppsDefaults, markAppsCustomized, clearAppsCustomized, normalizeLanding } = require("./lib/apps-defaults");
 
@@ -66,11 +68,21 @@ const auditCookies = cookieParser();
 app.use((req, res, next) => auditCookies(req, res, () => adminAudit.middleware({
   isAdmin: (r) => isAuthenticated(r),
   sessionOf: (r) => r.cookies?.session,
+  actorOf: (r) => currentAdmin(r)?.name,
 })(req, res, next)));
+// Rollen: een beheerder ziet alleen de pagina's van zijn rol en wijzigt alleen
+// wat bij zijn rol hoort. Ook dit staat vóór alle routes.
+app.use((req, res, next) => auditCookies(req, res, () => enforceAdminRole(req, res, next)));
 const PORT = process.env.PORT || 3002;
 // No built-in password: without a usable ADMIN_PASSWORD nobody can log in.
 const ADMIN_PASSWORD = String(process.env.ADMIN_PASSWORD || "");
 const ADMIN_LOGIN_ENABLED = adminPasswordUsable(ADMIN_PASSWORD);
+// Persoonlijke accounts via de identiteitsprovider (zie docs/beheerders-en-rollen.md).
+const ADMIN_OIDC = oidcSettings(process.env);
+for (const problem of ADMIN_OIDC.problems) console.warn(`[govchat-admin] Aanmelden via de identiteitsprovider staat uit: ${problem}`);
+const adminOidc = ADMIN_OIDC.enabled ? createOidcClient(ADMIN_OIDC) : null;
+const adminAccounts = createAdminAccounts({ dataDir: process.env.DATA_DIR || "/data", passwordUsable: ADMIN_LOGIN_ENABLED, oidcConfigured: ADMIN_OIDC.enabled });
+const PASSWORD_ACCOUNT_NAME = "Gedeeld wachtwoord";
 // Leeg betekent: geen CORS-header. Een andere herkomst mag de configuratie dan niet lezen.
 const CORS_ORIGIN = String(process.env.CORS_ORIGIN || "").trim();
 const PUBLIC_BASE_URL = String(process.env.PUBLIC_BASE_URL || "").trim();
@@ -2458,15 +2470,41 @@ function createImageJob({ prompt, size, quality, userId }) {
 }
 
 // ── Auth helpers ───────────────────────────────────────────────────
-function createSession() {
+function createSession({ via = "wachtwoord", name = PASSWORD_ACCOUNT_NAME, roles = ["beheer"], groups = [], subject = "" } = {}) {
   const id = crypto.randomBytes(24).toString("hex");
-  sessions.set(id, { created: Date.now() });
+  sessions.set(id, { created: Date.now(), via, name, roles, groups, subject });
   return id;
 }
 
 function isAuthenticated(req) {
   const sid = req.cookies?.session;
   return isAdminSessionValid(sessions, sid);
+}
+
+// De sessie van de aangemelde beheerder, of null.
+function currentAdmin(req) {
+  return isAuthenticated(req) ? sessions.get(req.cookies.session) : null;
+}
+
+const ADMIN_PAGE_NAMES = new Set([...NAV_GROUPS.flatMap(group => group.items.map(item => item.page)), "help-editor-assets"]);
+
+function enforceAdminRole(req, res, next) {
+  const admin = currentAdmin(req);
+  if (!admin) return next();
+  const roles = admin.roles || [];
+  if (["GET", "HEAD"].includes(req.method)) {
+    // Alleen pagina's: lezen via de API bepaalt de pagina zelf.
+    const first = String(req.path || "").split("/").filter(Boolean)[0] || "";
+    if (!ADMIN_PAGE_NAMES.has(first)) return next();
+    if (canView(roles, pageArea(req.path))) return next();
+    res.status(403);
+    return sendView(res, "geen-toegang.html", { roles: escapeHtml(roleLabels(roles).join(", ") || "geen rol") });
+  }
+  const area = writeArea(req.path);
+  if (!area || canEdit(roles, area)) return next();
+  res.set("Cache-Control", "no-store");
+  const message = "Je rol geeft geen rechten om dit te wijzigen.";
+  return res.status(403).json({ ok: false, error: { message, code: "ROL" }, message });
 }
 
 function requireAuth(req, res, next) {
@@ -2482,7 +2520,16 @@ function requireAuth(req, res, next) {
 // ── View helper ────────────────────────────────────────────────────
 function sendView(res, name, vars = {}) {
   const filepath = path.join(__dirname, "views", name);
-  let html = applyAdminShell(fs.readFileSync(filepath, "utf-8"), name, { version: versionLabel(readVersion()) });
+  const admin = res.req ? currentAdmin(res.req) : null;
+  const page = name.replace(/\.html$/, "");
+  const shell = { version: versionLabel(readVersion()) };
+  if (admin) {
+    shell.visible = (item) => canView(admin.roles, pageArea(item));
+    shell.account = { name: admin.name, roles: roleLabels(admin.roles) };
+    shell.readOnly = name !== "geen-toegang.html" && !canEdit(admin.roles, pageArea(page)) && pageArea(page) !== "algemeen";
+    shell.editable = ["algemeen", "teksten", "apps", "beheer"].filter(area => canEdit(admin.roles, area));
+  }
+  let html = applyAdminShell(fs.readFileSync(filepath, "utf-8"), name, shell);
   for (const [key, value] of Object.entries(vars)) {
     // A function, so "$&" and friends in a value are never read as a pattern.
     html = html.replaceAll(`{{${key}}}`, () => value);
@@ -2683,9 +2730,30 @@ app.get("/api/image-jobs/:jobId", requireImageJobsAuth, (req, res) => {
 
 // ── Login ──────────────────────────────────────────────────────────
 registerAdminAssetRoutes(app, { directory: path.join(__dirname, "views", "admin-assets") });
+function loginView(res, error = "") {
+  const passwordLogin = adminAccounts.effective().passwordLogin;
+  const oidc = adminOidc
+    ? `<a class="btn btn-primary login-sso" href="auth/login">${escapeHtml(ADMIN_OIDC.buttonLabel)}</a>`
+    : "";
+  const none = !oidc && !passwordLogin
+    ? '<p class="error">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD, of aanmelden via de identiteitsprovider, en herstart het beheerpaneel.</p>'
+    : "";
+  sendView(res, "login.html", {
+    oidc,
+    orHidden: oidc && passwordLogin ? "" : " hidden",
+    formHidden: passwordLogin ? "" : " hidden",
+    autofocus: oidc ? "" : " autofocus",
+    passwordButton: oidc ? "btn-secondary" : "btn-primary",
+    error: error + none,
+  });
+}
+
 app.get("/login", (req, res) => {
   if (isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, "/dashboard"));
-  sendView(res, "login.html", { error: "" });
+  const failed = { verlopen: "De aanmelding is verlopen of niet in deze browser begonnen. Probeer het opnieuw.",
+    geen_rol: "Je account heeft geen rol in GovChat Admin. Vraag een beheerder je toe te voegen aan een beheerdersgroep.",
+    mislukt: "Aanmelden via de identiteitsprovider is mislukt. Probeer het opnieuw of neem contact op met de beheerder." }[String(req.query.fout || "")];
+  loginView(res, failed ? `<p class="error">${failed}</p>` : "");
 });
 
 // All administrators can share one address behind the proxy, so this limit
@@ -2695,39 +2763,97 @@ const loginLimit = rateLimit({
   standardHeaders: "draft-7", legacyHeaders: false, validate: { xForwardedForHeader: false },
   handler: (req, res) => {
     res.status(429);
-    sendView(res, "login.html", { error: '<p class="error">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>' });
+    loginView(res, '<p class="error">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>');
   },
 });
 
+function requestIsHttps(req) {
+  // TLS usually ends at the proxy in front of the panel.
+  return req.secure || String(req.get("x-forwarded-proto") || "").split(",")[0].trim() === "https";
+}
+
+function setSessionCookie(req, res, sid) {
+  res.cookie("session", sid, { httpOnly: true, sameSite: "strict", secure: requestIsHttps(req), maxAge: ADMIN_SESSION_TTL_MS });
+}
+
 app.post("/login", loginLimit, (req, res) => {
-  if (!ADMIN_LOGIN_ENABLED) {
-    res.status(503);
-    return sendView(res, "login.html", {
-      error: '<p class="error">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>',
-    });
+  if (!adminAccounts.effective().passwordLogin) {
+    res.status(ADMIN_LOGIN_ENABLED ? 403 : 503);
+    return loginView(res, ADMIN_LOGIN_ENABLED
+      ? '<p class="error">Aanmelden met het gedeelde wachtwoord staat uit. Meld aan met je organisatieaccount.</p>'
+      : "");
   }
   if (passwordMatches(req.body?.password, ADMIN_PASSWORD)) {
     const sid = createSession();
-    adminAudit.record({ event: "aanmelding", method: "POST", route: "/login", status: 302, session: sessionCode(sid), ip: req.ip });
-    res.cookie("session", sid, {
-      httpOnly: true,
-      sameSite: "strict",
-      // TLS usually ends at the proxy in front of the panel.
-      secure: req.secure || String(req.get("x-forwarded-proto") || "").split(",")[0].trim() === "https",
-      maxAge: ADMIN_SESSION_TTL_MS,
-    });
+    adminAudit.record({ event: "aanmelding", method: "POST", route: "/login", status: 302, session: sessionCode(sid), actor: PASSWORD_ACCOUNT_NAME, ip: req.ip });
+    setSessionCookie(req, res, sid);
     return res.redirect(adminRedirectPath(req.path, "/dashboard"));
   }
   res.status(401);
   adminAudit.record({ event: "mislukte aanmelding", method: "POST", route: "/login", status: 401, ip: req.ip });
-  sendView(res, "login.html", {
-    error: '<p class="error">Onjuist wachtwoord. Probeer het opnieuw.</p>',
-  });
+  loginView(res, '<p class="error">Onjuist wachtwoord. Probeer het opnieuw.</p>');
+});
+
+// ── Aanmelden via de identiteitsprovider (OpenID Connect) ─────────
+const OIDC_STATE_COOKIE = "admin_oidc_state";
+const oidcLimit = rateLimit({
+  windowMs: 15 * 60_000, limit: 60,
+  standardHeaders: "draft-7", legacyHeaders: false, validate: { xForwardedForHeader: false },
+  handler: (req, res) => { res.status(429); loginView(res, '<p class="error">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>'); },
+});
+
+app.get("/auth/login", oidcLimit, async (req, res) => {
+  if (!adminOidc) return res.redirect(adminRedirectPath(req.path, "/login"));
+  try {
+    const { url, state } = await adminOidc.start();
+    // Lax: de identiteitsprovider stuurt de browser met een gewone link terug.
+    res.cookie(OIDC_STATE_COOKIE, state, { httpOnly: true, sameSite: "lax", secure: requestIsHttps(req), maxAge: 10 * 60_000 });
+    res.set("Cache-Control", "no-store");
+    return res.redirect(url);
+  } catch (error) {
+    console.error(`[govchat-admin] Aanmelden via de identiteitsprovider: ${error.message}`);
+    return res.redirect(adminRedirectPath(req.path, "/login") + "?fout=mislukt");
+  }
+});
+
+app.get("/auth/callback", oidcLimit, async (req, res) => {
+  if (!adminOidc) return res.redirect(adminRedirectPath(req.path, "/login"));
+  const cookieState = req.cookies?.[OIDC_STATE_COOKIE];
+  res.clearCookie(OIDC_STATE_COOKIE);
+  res.set("Cache-Control", "no-store");
+  if (req.query.error) {
+    adminAudit.record({ event: "mislukte aanmelding", method: "GET", route: "/auth/callback", status: 401, ip: req.ip });
+    return res.redirect(adminRedirectPath(req.path, "/login") + "?fout=mislukt");
+  }
+  let person;
+  try {
+    person = await adminOidc.finish({ state: req.query.state, code: req.query.code, cookieState });
+  } catch (error) {
+    console.warn(`[govchat-admin] Aanmelden via de identiteitsprovider geweigerd: ${error.message}`);
+    adminAudit.record({ event: "mislukte aanmelding", method: "GET", route: "/auth/callback", status: error.status === 400 ? 400 : 401, ip: req.ip });
+    return res.redirect(adminRedirectPath(req.path, "/login") + (error.status === 400 ? "?fout=verlopen" : "?fout=mislukt"));
+  }
+  if (person.overage) console.warn("[govchat-admin] Het token bevat te veel groepen; gebruik app-rollen (zie docs/beheerders-en-rollen.md).");
+  const roles = adminAccounts.rolesForGroups(person.groups);
+  if (!roles.length) {
+    adminAudit.record({ event: "mislukte aanmelding", method: "GET", route: "/auth/callback", status: 403, actor: person.name, ip: req.ip });
+    return res.redirect(adminRedirectPath(req.path, "/login") + "?fout=geen_rol");
+  }
+  // Alleen de groepen die een rol geven blijven in de sessie bewaard.
+  const mapping = adminAccounts.effective().groups;
+  const relevant = person.groups.filter(group => Object.values(mapping).some(list => list.includes(group)));
+  const sid = createSession({ via: "oidc", name: person.name, roles, groups: relevant, subject: person.subject });
+  adminAudit.record({ event: "aanmelding", method: "GET", route: "/auth/callback", status: 200, session: sessionCode(sid), actor: person.name, ip: req.ip });
+  setSessionCookie(req, res, sid);
+  // De sessiecookie is SameSite=Strict. Na een omleiding vanaf de
+  // identiteitsprovider stuurt de browser hem pas mee bij een navigatie vanaf
+  // deze eigen pagina; daarom geen 302 maar een korte doorstuurpagina.
+  res.type("html").send('<!DOCTYPE html><html lang="nl"><head><meta charset="UTF-8"><meta http-equiv="refresh" content="0;url=../dashboard"><title>Aangemeld - GovChat Admin</title></head><body><p><a href="../dashboard">Verder naar GovChat Admin</a></p></body></html>');
 });
 
 app.get("/logout", (req, res) => {
   if (isAuthenticated(req)) {
-    adminAudit.record({ event: "afmelding", method: "GET", route: "/logout", status: 302, session: sessionCode(req.cookies.session), ip: req.ip });
+    adminAudit.record({ event: "afmelding", method: "GET", route: "/logout", status: 302, session: sessionCode(req.cookies.session), actor: currentAdmin(req)?.name, ip: req.ip });
   }
   const sid = req.cookies?.session;
   if (sid) sessions.delete(sid);
@@ -2737,6 +2863,25 @@ app.get("/logout", (req, res) => {
 
 // ── Admin pages (auth required) ────────────────────────────────────
 app.get("/audit", requireAuth, (req, res) => sendView(res, "audit.html", {}));
+app.get("/beheerders", requireAuth, (req, res) => sendView(res, "beheerders.html", {}));
+app.use("/api/admin/accounts", express.json({ limit: "64kb", strict: true }));
+app.get("/api/admin/accounts", (req, res) => {
+  const admin = currentAdmin(req);
+  res.set("Cache-Control", "no-store");
+  if (!admin) return res.status(401).json({ ok: false, error: { message: "Beheerderssessie vereist" } });
+  res.json({ ok: true, ...adminAccounts.describe(),
+    oidc: { enabled: ADMIN_OIDC.enabled, issuer: ADMIN_OIDC.issuer, redirectUri: ADMIN_OIDC.redirectUri, groupsClaim: ADMIN_OIDC.groupsClaim, problems: ADMIN_OIDC.problems },
+    me: { name: admin.name, via: admin.via, roles: admin.roles, roleLabels: roleLabels(admin.roles), canEdit: canEdit(admin.roles, "beheer") } });
+});
+app.put("/api/admin/accounts", requireAuth, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try { res.json({ ok: true, ...adminAccounts.save(req.body, currentAdmin(req)) }); }
+  catch (error) {
+    if (error.status === 400) return res.status(400).json({ ok: false, error: { message: error.message } });
+    console.error(`[govchat-admin] Beheerders en rollen opslaan mislukt: ${error.message}`);
+    res.status(503).json({ ok: false, error: { message: "De instellingen konden niet worden opgeslagen" } });
+  }
+});
 app.get("/api/admin/audit", (req, res) => {
   if (!isAuthenticated(req)) return res.status(401).json({ error: "Niet ingelogd" });
   res.set("Cache-Control", "no-store");
@@ -2747,6 +2892,12 @@ app.get("/", (req, res) => {
   if (isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, "/dashboard"));
   res.redirect(adminRedirectPath(req.path, "/login"));
 });
+
+function adminLoginSummary() {
+  const passwordLogin = adminAccounts.effective().passwordLogin;
+  if (ADMIN_OIDC.enabled) return passwordLogin ? "Eigen accounts, wachtwoord staat nog aan" : "Eigen accounts via de identiteitsprovider";
+  return "Alleen het gedeelde wachtwoord";
+}
 
 app.get("/dashboard", requireAuth, (req, res) => {
   const helpData = readJSON("help-content.json");
@@ -2777,6 +2928,7 @@ app.get("/dashboard", requireAuth, (req, res) => {
       try { const n = appAccessStore.read().restricted.length; return n ? `${n} ${n === 1 ? "app" : "apps"} afgeschermd` : "Alle apps voor iedereen"; }
       catch { return "Instellingen ongeldig"; }
     })(),
+    adminLoginSummary: escapeHtml(adminLoginSummary()),
     beleidskompasVersionCount: String(beleidskompasVersionCount),
     beleidskompasStepCount: String(beleidskompasStepCount),
     beleidskompasDocCount: String(beleidskompasDocCount),

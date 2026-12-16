@@ -1,3 +1,14 @@
+# Beheerders met een eigen account en een rol (december 2026)
+
+GovChat Admin kan beheerders laten aanmelden met hun eigen account bij de
+identiteitsprovider van de organisatie, met een rol per groep: volledig beheer,
+teksten en mededelingen, apps en toegang, of alleen lezen. Het
+wijzigingslogboek toont dan wie wat heeft gewijzigd. Dit staat standaard uit;
+zonder de nieuwe `GOVCHAT_ADMIN_OIDC_*`-variabelen werkt aanmelden met het
+gedeelde wachtwoord precies als voorheen, met volledig beheer. Het logboek
+heeft een nieuwe kolom *Beheerder*; oude regels laten die leeg. Zie
+[docs/beheerders-en-rollen.md](docs/beheerders-en-rollen.md).
+
 # Inlogpagina van LibreChat v0.8.9 bleef leeg (december 2026)
 
 LibreChat v0.8.9 vraagt bij de eerste paginaweergave ruim honderd bestanden
