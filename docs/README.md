@@ -35,6 +35,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | Document | Waarvoor |
 | --- | --- |
 | [Het beheerpaneel](beheerpaneel.md) | De indeling van GovChat Admin en hoe je er een pagina aan toevoegt |
+| [Compliancepakket](compliance/README.md) | Sjablonen voor DPIA, verwerkingsregister, Algoritmeregister en BIO2, met de feiten van GovChat-NL al ingevuld |
 
 ### De assistent
 
