@@ -34,7 +34,7 @@ if (typeof raw !== 'string' || Buffer.byteLength(raw, 'utf8') > 16384) throw new
 let request;
 try { request = JSON.parse(raw); } catch { throw new Error('request bevat ongeldige JSON'); }
 if (!request || typeof request !== 'object' || Array.isArray(request)) throw new Error('request moet een JSON-object bevatten');
-const token = String($env.CRAWLER_INTERNAL_TOKEN || $env.N8N_WEBHOOK_TOKEN || '').trim();
+const token = String($env.CRAWLER_INTERNAL_TOKEN || '').trim();
 if (!token) throw new Error('Interne utility-tool authenticatie ontbreekt');
 const base = String($env.CRAWLER_ADMIN_BASE_URL || 'http://govchat-overlay-admin:3002').replace(/\\/$/, '');
 return [{json:{request,token,url:base + '/api/orchestrator/tools/${definition.key}'}}];`;

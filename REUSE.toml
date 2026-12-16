@@ -1,0 +1,39 @@
+# Licentie- en auteursrechtinformatie per bestand, volgens de REUSE-specificatie
+# (https://reuse.software). Controleer met: reuse lint
+version = 1
+
+# Standaard: alles in deze repository valt onder de EUPL-1.2.
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 De bijdragers aan GovChat-NL"
+SPDX-License-Identifier = "EUPL-1.2"
+
+# De agents-map kwam uit een eigen repository onder Apache-2.0 en houdt die licentie.
+[[annotations]]
+path = "agents/**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 De bijdragers aan GovChat-NL"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Nederlands taalmodel voor Tesseract-OCR (tessdata).
+[[annotations]]
+path = ["services/tika/nld.traineddata", "services/tika/LICENSE.tessdata"]
+precedence = "override"
+SPDX-FileCopyrightText = "Google LLC en de bijdragers aan tesseract-ocr/tessdata"
+SPDX-License-Identifier = "Apache-2.0"
+
+# Aangepaste kopieën van gecompileerde n8n-bestanden (@n8n/n8n-nodes-langchain),
+# die docker-compose.yml over het origineel in de n8n-container legt.
+[[annotations]]
+path = "scripts/n8n-*.patched.js"
+precedence = "override"
+SPDX-FileCopyrightText = ["n8n GmbH", "2026 De bijdragers aan GovChat-NL (aanpassingen)"]
+SPDX-License-Identifier = "LicenseRef-n8n-Sustainable-Use-License"
+
+# Patches op LibreChat-broncode.
+[[annotations]]
+path = "overlay/native/*.patch"
+precedence = "override"
+SPDX-FileCopyrightText = ["2026 LibreChat", "2026 De bijdragers aan GovChat-NL (aanpassingen)"]
+SPDX-License-Identifier = "MIT"

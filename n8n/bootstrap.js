@@ -201,33 +201,26 @@ async function ensureOwner() {
   console.log(`[bootstrap] N8N owner-login check geslaagd voor ${email}`);
 }
 
-function importLiteLLMCredential() {
-  const apiKey = String(process.env.LITELLM_API_KEY || '');
-  const baseUrl = String(process.env.LITELLM_URL || '').replace(/\/$/, '');
+function buildLiteLLMCredential(env = process.env) {
+  const apiKey = String(env.LITELLM_API_KEY || '');
+  const baseUrl = String(env.LITELLM_URL || '').replace(/\/$/, '');
   if (!apiKey) throw new Error("LITELLM_API_KEY ontbreekt; kan n8n credential niet bootstrap'en");
   if (!baseUrl) throw new Error("LITELLM_URL ontbreekt; kan n8n credential niet bootstrap'en");
+  return {
+    id: '00000000-0000-4000-8000-000000000111',
+    name: 'LiteLLM API',
+    type: 'openAiApi',
+    data: { apiKey, url: `${baseUrl}/v1` },
+  };
+}
 
-  const credentialPath = '/tmp/litellm-openai-credential.json';
-  fs.writeFileSync(
-    credentialPath,
-    JSON.stringify([
-      {
-        id: '00000000-0000-4000-8000-000000000111',
-        name: 'LiteLLM API',
-        type: 'openAiApi',
-        data: { apiKey, url: `${baseUrl}/v1` },
-      },
-    ]),
-    { mode: 0o600 },
-  );
-  try {
-    const credential = JSON.parse(fs.readFileSync(credentialPath, 'utf8'))[0];
-    const existing = readExistingCredential(credential.id);
-    assertCredentialCompatibility(existing, credential, null);
-    if (!existing) runN8n([`import:credentials`, `--input=${credentialPath}`]);
-  } finally {
-    fs.rmSync(credentialPath, { force: true });
-  }
+function buildBridgeCredential(env = process.env) {
+  const token = String(env.N8N_WEBHOOK_TOKEN || '').trim();
+  if (!token) throw new Error('N8N_WEBHOOK_TOKEN required for authenticated orchestrator');
+  return {
+    id: '00000000-0000-4000-8000-000000000444', name: 'GovChat Bridge Bearer', type: 'httpHeaderAuth',
+    data: { name: 'Authorization', value: `Bearer ${token}` },
+  };
 }
 
 function buildTopdeskCredential(env = process.env) {
@@ -248,28 +241,6 @@ function buildTopdeskCredential(env = process.env) {
   };
 }
 
-function importTopdeskCredential() {
-  const credential = buildTopdeskCredential();
-  if (!credential) {
-    console.log('[bootstrap] TOPdesk credential bootstrap overgeslagen (TOPDESK_API_USERNAME/TOPDESK_API_PASSWORD leeg)');
-    return false;
-  }
-
-  const existing = readExistingCredential(credential.id);
-  assertCredentialCompatibility(existing, null, credential);
-  if (existing) return false;
-
-  const credentialPath = '/tmp/topdesk-basic-auth-credential.json';
-  fs.writeFileSync(credentialPath, JSON.stringify([credential]), { mode: 0o600 });
-  try {
-    runN8n([`import:credentials`, `--input=${credentialPath}`]);
-  } finally {
-    fs.rmSync(credentialPath, { force: true });
-  }
-  console.log('[bootstrap] TOPdesk HTTP Basic Auth credential geïmporteerd');
-  return true;
-}
-
 function buildEmbeddingHeaderCredential(env = process.env) {
   const apiKey = String(env.LITELLM_API_KEY || '').trim();
   if (!apiKey) throw new Error("LITELLM_API_KEY ontbreekt; kan n8n embedding header credential niet bootstrap'en");
@@ -279,21 +250,6 @@ function buildEmbeddingHeaderCredential(env = process.env) {
     type: 'httpHeaderAuth',
     data: { name: 'Authorization', value: `Bearer ${apiKey}` },
   };
-}
-
-function importEmbeddingHeaderCredential() {
-  const credential = buildEmbeddingHeaderCredential();
-  const existing = readExistingCredential(credential.id);
-  assertCredentialCompatibility(existing, credential, null);
-  if (existing) return;
-  const credentialPath = '/tmp/litellm-embeddings-header-credential.json';
-  fs.writeFileSync(credentialPath, JSON.stringify([credential]), { mode: 0o600 });
-  try {
-    runN8n([`import:credentials`, `--input=${credentialPath}`]);
-  } finally {
-    fs.rmSync(credentialPath, { force: true });
-  }
-  console.log('[bootstrap] LiteLLM embeddings HTTP Header Auth credential geïmporteerd');
 }
 
 function buildJemsCredential(env = process.env) {
@@ -336,22 +292,30 @@ function readExistingCredential(id, execute = execFileSync) {
   }
 }
 
-function importManagedHubCredential(credential, { readExisting = readExistingCredential, execute = execFileSync } = {}) {
-  if (!credential) return;
+// Credentials the stack builds from the environment are synchronised on every
+// bootstrap run: .env is the single source. A rotated token in .env therefore
+// also reaches n8n, instead of a stale copy causing 401/403 responses. Only the
+// fixed managed IDs are written; credentials an operator created in n8n (such as
+// MCP credential profiles) are never touched. A name/type collision on a managed
+// ID still refuses the import. The existing credential is never decrypted.
+function syncManagedCredential(credential, { readExisting = readExistingCredential, execute = execFileSync, log = console.log } = {}) {
+  if (!credential) return null;
   const existing = readExisting(credential.id);
   assertCredentialCompatibility(existing, credential, null);
-  if (existing) return;
-  const dir = fs.mkdtempSync('/tmp/govchat-hub-credential-');
+  const dir = fs.mkdtempSync('/tmp/govchat-managed-credential-');
   const input = path.join(dir, 'credential.json');
   fs.writeFileSync(input, JSON.stringify([credential]), { mode: 0o600 });
   try {
-    // Supported CLI defaults to the existing owner's personal project, just like workflow import.
+    // import:credentials upserts by ID; a new credential lands in the owner's personal project.
     execute('n8n', ['import:credentials', `--input=${input}`], { stdio: 'pipe' });
   } catch {
-    throw new Error('Managed hub credential import failed (details withheld)');
+    throw new Error('Managed credential import failed (details withheld)');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+  const result = existing ? 'gesynchroniseerd' : 'aangemaakt';
+  log(`[bootstrap] Credential '${credential.name}' ${result} vanuit de omgeving`);
+  return result;
 }
 
 function listWorkflowFiles(dir) {
@@ -532,26 +496,29 @@ async function main() {
   }
   if (jems) assertCredentialCompatibility(readExistingCredential(jems.id), jems, null);
   if (topdesk) assertCredentialCompatibility(readExistingCredential(topdesk.id), null, topdesk);
-  const token = String(process.env.N8N_WEBHOOK_TOKEN || '').trim();
-  if (!token) throw new Error('N8N_WEBHOOK_TOKEN required for authenticated orchestrator');
-  const bridge = {
-    id: '00000000-0000-4000-8000-000000000444', name: 'GovChat Bridge Bearer', type: 'httpHeaderAuth',
-    data: { name: 'Authorization', value: `Bearer ${token}` },
-  };
-  assertCredentialCompatibility(readExistingCredential(bridge.id), bridge, null);
-  importManagedHubCredential(jems);
-  importManagedHubCredential(bridge);
+  const bridge = buildBridgeCredential();
+  const litellm = buildLiteLLMCredential();
+  const embeddings = buildEmbeddingHeaderCredential();
+  // Check every managed ID before writing any, so one collision leaves all credentials as they were.
+  for (const credential of [bridge, litellm, embeddings]) {
+    assertCredentialCompatibility(readExistingCredential(credential.id), credential, null);
+  }
+  syncManagedCredential(jems);
+  syncManagedCredential(bridge);
   if (!jems) console.log('[bootstrap] Legacy JEMS credential provisioning absent; registry remains operator-configured');
-  importLiteLLMCredential();
-  importTopdeskCredential();
-  importEmbeddingHeaderCredential();
+  syncManagedCredential(litellm);
+  if (topdesk) syncManagedCredential(topdesk);
+  else console.log('[bootstrap] TOPdesk credential bootstrap overgeslagen (TOPDESK_API_USERNAME/TOPDESK_API_PASSWORD leeg)');
+  syncManagedCredential(embeddings);
   importVerifyAndPublish(workflows);
 }
 
 module.exports = {
   assertCredentialCompatibility,
   buildMcpCredentialProfiles,
+  buildBridgeCredential,
   buildJemsCredential,
+  buildLiteLLMCredential,
   buildEmbeddingHeaderCredential,
   buildTopdeskCredential,
   configureTopdeskIntegration,
@@ -559,10 +526,10 @@ module.exports = {
   getTopdeskBaseUrl,
   getWorkflowImportPlan,
   isTopdeskSearchEnabled,
-  importManagedHubCredential,
   importVerifyAndPublish,
   readExistingCredential,
   renderWorkflowTemplate,
+  syncManagedCredential,
   writeRenderedWorkflow,
 };
 

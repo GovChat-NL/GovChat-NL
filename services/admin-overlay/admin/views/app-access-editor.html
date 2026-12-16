@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Toegang tot apps - GovChat Admin</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #1e293b; }
+  .navbar { background: #1a365d; padding: 0 1.5rem; min-height: 56px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+  .nav-brand-text { font-size: 0.9375rem; font-weight: 700; color: #fff; }
+  .nav-brand-text .nl { color: #e65100; }
+  .nav-links { display: flex; gap: 0.25rem; align-items: center; flex-wrap: wrap; }
+  .nav-links a { color: rgba(255,255,255,0.7); text-decoration: none; font-size: 0.8rem; font-weight: 500; padding: 0.375rem 0.75rem; border-radius: 6px; }
+  .nav-links a:hover, .nav-links .active { color: #fff; background: rgba(255,255,255,0.12); }
+  .container { max-width: 1000px; margin: 1.25rem auto 3rem; padding: 0 1rem; }
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); padding: 1.25rem; margin-bottom: 1rem; border: 1px solid #e2e8f0; }
+  h1 { font-size: 1.15rem; color: #1a365d; margin-bottom: .35rem; }
+  h2 { font-size: 1rem; color: #1a365d; margin-bottom: .35rem; }
+  .muted { color: #64748b; font-size: .8rem; line-height: 1.5; }
+  .field { margin-top: 1rem; }
+  .meta { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .35rem; }
+  label, legend { font-size: .82rem; font-weight: 600; color: #334155; }
+  fieldset { border: 0; }
+  input[type="text"], input[type="number"], textarea, select { width: 100%; margin-top: .3rem; padding: .5rem .75rem; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: .84rem; font-family: inherit; background: #fff; color: inherit; }
+  textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 1rem; }
+  .check { display: flex; gap: .5rem; align-items: center; font-weight: 500; }
+  .languages { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .35rem .75rem; margin-top: .5rem; }
+  .languages label { display: flex; gap: .45rem; align-items: center; font-weight: 500; }
+  .badge { display: inline-block; padding: .12rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+  .badge.admin { background: #dcfce7; color: #166534; } .badge.environment { background: #e0f2fe; color: #075985; } .badge.default { background: #f1f5f9; color: #475569; }
+  .link { background: none; border: 0; color: #1a365d; font-size: .75rem; text-decoration: underline; cursor: pointer; padding: 0; }
+  .btn { display: inline-flex; align-items: center; gap: .375rem; padding: .55rem 1rem; border: none; border-radius: 8px; font-size: .8rem; font-weight: 600; cursor: pointer; }
+  .btn-primary { background: #1a365d; color: #fff; } .btn-primary:hover { background: #e65100; }
+  .btn-secondary { background: #fff; color: #475569; border: 1.5px solid #cbd5e1; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; align-items: center; }
+  .notice { margin-top: .75rem; padding: .6rem .8rem; border-radius: 8px; font-size: .8rem; background: #fef3c7; color: #78350f; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display: none; max-width: 28rem; }
+  .toast.ok { background: #15803d; display: block; } .toast.err { background: #b91c1c; display: block; }
+  :focus-visible { outline: 3px solid #e65100; outline-offset: 2px; }
+  code { background: #f1f5f9; padding: .05rem .3rem; border-radius: 4px; font-size: .78rem; }
+  .group-row { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(220px, 1.4fr) auto; gap: .5rem; align-items: end; margin-top: .6rem; }
+  .group-row input { margin-top: .2rem; }
+  .group-row .id { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8rem; }
+  .btn-danger { background: #fff; color: #b91c1c; border: 1.5px solid #fecaca; }
+  .app textarea { min-height: 4.5rem; font-size: .82rem; }
+  .app { border: 1.5px solid #e2e8f0; border-radius: 10px; padding: .9rem 1rem; margin-top: .75rem; background: #f8fafc; }
+  .app.limited { border-color: #1a365d; background: #fff; }
+  .app-head { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+  .app-name { font-weight: 700; font-size: .9rem; color: #1e293b; }
+  .app-id { font-size: .72rem; color: #64748b; }
+  .choice { display: flex; gap: 1.25rem; flex-wrap: wrap; margin-top: .6rem; }
+  .choice label { display: flex; gap: .4rem; align-items: center; font-weight: 500; }
+  .groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .35rem .75rem; margin-top: .6rem; padding-top: .6rem; border-top: 1px solid #e2e8f0; }
+  .groups label { display: flex; gap: .45rem; align-items: center; font-weight: 500; overflow-wrap: anywhere; }
+  .badge.open { background: #f1f5f9; color: #475569; } .badge.limited { background: #dbeafe; color: #1e3a8a; } .badge.warn { background: #fef3c7; color: #78350f; }
+  .empty { margin-top: .6rem; font-size: .8rem; color: #64748b; }
+  details summary { cursor: pointer; font-weight: 700; color: #1a365d; font-size: 1rem; }
+  ol.steps { margin: .5rem 0 0 1.2rem; font-size: .8rem; color: #475569; line-height: 1.6; }
+  @media (max-width: 640px) { .group-row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<nav class="navbar">
+  <span class="nav-brand-text">GovChat-<span class="nl">NL</span> Admin</span>
+  <div class="nav-links">
+    <a href="dashboard">Dashboard</a>
+    <a href="apps-editor">Apps</a>
+    <a href="app-access-editor" class="active">Toegang</a>
+    <a href="logout">Uitloggen</a>
+  </div>
+</nav>
+<main class="container">
+  <div class="card">
+    <h1>Toegang tot apps</h1>
+    <p class="muted">Bepaal per app wie hem mag gebruiken. Standaard is een app er voor iedereen die is ingelogd. Kies je groepen of losse gebruikers, dan zien alleen zij de app en weigert de server alle anderen. Wat je hier opslaat, gaat voor de waarde uit de serverinstellingen (<code>.env</code>) en werkt direct, zonder herstart.</p>
+    <div class="meta"><span class="muted">Nu actief:</span> <span class="badge" id="source"></span></div>
+    <p class="notice" id="state" hidden></p>
+  </div>
+
+  <div class="card">
+    <h2>Groepen en rollen</h2>
+    <p class="muted">Zet hier de groepen neer die je wilt gebruiken. Losse gebruikers voeg je verderop per app toe. Het kenmerk is de waarde die in het inlogtoken staat: bij Microsoft Entra ID het <strong>object-id</strong> van een beveiligingsgroep, of de <strong>waarde</strong> van een app-rol. De naam is alleen voor jezelf, zodat je weet welke groep het is.</p>
+    <div id="groups"></div>
+    <p class="empty" id="groups-empty" hidden>Er zijn nog geen groepen. Voeg er een toe om een app af te schermen.</p>
+    <div class="actions"><button class="btn btn-secondary" id="add-group" type="button">＋ Groep toevoegen</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Toegang per app</h2>
+    <p class="muted">Het startscherm en de chat zijn alleen navigatie en staan altijd open. Wie überhaupt mag inloggen, regel je bij je identiteitsprovider.</p>
+    <div id="apps"></div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Geavanceerd en uitleg voor Entra ID</summary>
+      <div class="field">
+        <label for="claims">Claims in het inlogtoken waarin groepen en rollen staan</label>
+        <input type="text" id="claims" autocomplete="off" spellcheck="false">
+        <p class="muted">Namen gescheiden door een komma. De standaard is <code>groups, roles</code>.</p>
+      </div>
+      <p class="muted" style="margin-top:1rem"><strong>Zo zet je het klaar in Entra ID</strong></p>
+      <ol class="steps">
+        <li>Open bij de app-registratie van GovChat <em>Tokenconfiguratie</em> en voeg de <em>groepsclaim</em> toe voor het ID-token en het toegangstoken. Kies bij voorkeur <em>Groepen die aan de toepassing zijn toegewezen</em>.</li>
+        <li>Wijs de groepen toe aan de toepassing (<em>Bedrijfstoepassingen</em>, <em>Gebruikers en groepen</em>).</li>
+        <li>Kopieer het object-id van elke groep en zet het hierboven neer.</li>
+        <li>Laat gebruikers opnieuw inloggen: een nieuw lidmaatschap staat pas in een nieuw token.</li>
+      </ol>
+      <p class="muted" style="margin-top:.5rem">Is iemand lid van heel veel groepen (meer dan 200), dan laat Entra ID de lijst uit het token weg en krijgt die gebruiker geen toegang tot afgeschermde apps. Met alleen toegewezen groepen of met app-rollen voorkom je dat.</p>
+    </details>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary" id="save" type="button">Opslaan</button>
+    <button class="btn btn-secondary" id="reset" type="button">Terug naar de serverinstellingen</button>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const API = "api/admin/app-access";
+  const $ = id => document.getElementById(id);
+  const SOURCES = { admin: "Opgeslagen in het beheerpaneel", environment: "Serverinstellingen (.env)", default: "Standaard: geen afscherming" };
+  let info = { apps: [], always_open: [], enforced: [], environment: {} };
+  let groups = [];        // [{ id, name }]
+  let rules = {};         // appId -> Set of group ids
+  let users = {};         // appId -> text of the e-mail field, one address per line
+  let limited = new Set(); // apps where "alleen deze groepen en gebruikers" is chosen
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 6000); }
+  function el(tag, props, children) {
+    const node = Object.assign(document.createElement(tag), props || {});
+    for (const child of children || []) node.append(child);
+    return node;
+  }
+  function load(data) {
+    info = { apps: data.apps || [], always_open: data.always_open || [], enforced: data.enforced || [], environment: data.environment || {} };
+    if (data.rules) {
+      groups = (data.groups || []).map(g => ({ id: g.id, name: g.name || "" }));
+      rules = {}; limited = new Set();
+      for (const [app, ids] of Object.entries(data.rules)) {
+        rules[app] = new Set(ids); limited.add(app);
+        // A group that only the server settings know still gets a row, so it can be named.
+        for (const id of ids) if (!groups.some(g => g.id === id)) groups.push({ id, name: "" });
+      }
+      users = {};
+      for (const [app, emails] of Object.entries(data.users || {})) { users[app] = emails.join("\n"); limited.add(app); rules[app] = rules[app] || new Set(); }
+      $("claims").value = (data.claims || []).join(", ");
+      $("source").textContent = SOURCES[data.source] || data.source; $("source").className = "badge " + data.source;
+    }
+    const state = $("state");
+    const problem = data.error || info.environment.error;
+    state.hidden = !problem; state.textContent = problem ? "Let op: " + problem : "";
+    $("reset").hidden = data.source !== "admin";
+    renderGroups(); renderApps();
+  }
+  function renderGroups() {
+    const box = $("groups"); box.replaceChildren();
+    groups.forEach((group, index) => {
+      const name = el("input", { type: "text", value: group.name, maxLength: 100, placeholder: "Bijvoorbeeld Griffie", id: "group-name-" + index });
+      name.addEventListener("input", () => { group.name = name.value; renderApps(); });
+      const id = el("input", { type: "text", value: group.id, maxLength: 128, className: "id", placeholder: "00000000-0000-0000-0000-000000000000", id: "group-id-" + index, autocomplete: "off", spellcheck: false });
+      id.addEventListener("change", () => {
+        const next = id.value.trim();
+        for (const set of Object.values(rules)) if (set.delete(group.id) && next) set.add(next);
+        group.id = next; renderApps();
+      });
+      const remove = el("button", { type: "button", className: "btn btn-danger", textContent: "Verwijderen" });
+      remove.setAttribute("aria-label", "Groep " + (group.name || group.id || index + 1) + " verwijderen");
+      remove.addEventListener("click", () => {
+        for (const set of Object.values(rules)) set.delete(group.id);
+        groups.splice(index, 1); renderGroups(); renderApps();
+      });
+      box.append(el("div", { className: "group-row" }, [
+        el("div", {}, [el("label", { htmlFor: name.id, textContent: "Naam" }), name]),
+        el("div", {}, [el("label", { htmlFor: id.id, textContent: "Kenmerk (groeps-id of rol)" }), id]),
+        remove,
+      ]));
+    });
+    $("groups-empty").hidden = groups.length > 0;
+  }
+  function renderApps() {
+    const box = $("apps"); box.replaceChildren();
+    const known = new Set(info.apps.map(a => a.id));
+    // A rule for an app that is no longer in the menu stays visible, so it can be removed.
+    const apps = info.apps.concat([...limited].filter(id => !known.has(id)).map(id => ({ id, name: id, icon: "", missing: true })));
+    for (const app of apps) {
+      const always = info.always_open.includes(app.id);
+      const isLimited = limited.has(app.id);
+      const card = el("fieldset", { className: "app" + (isLimited ? " limited" : "") });
+      const head = el("div", { className: "app-head" }, [
+        el("span", { textContent: app.icon, ariaHidden: "true" }),
+        el("legend", { className: "app-name", textContent: app.name }),
+        el("span", { className: "app-id", textContent: app.id }),
+        el("span", { className: "badge " + (isLimited ? "limited" : "open"), textContent: always ? "Altijd beschikbaar" : isLimited ? "Afgeschermd" : "Iedereen" }),
+      ]);
+      card.append(head);
+      if (app.missing) card.append(el("p", { className: "notice", textContent: "Deze app staat niet meer in het menu. De regel blijft gelden tot je hem hier weghaalt." }));
+      if (!always) {
+        const radio = (value, text) => {
+          const input = el("input", { type: "radio", name: "mode-" + app.id, checked: value === isLimited });
+          input.addEventListener("change", () => { if (value) { limited.add(app.id); rules[app.id] = rules[app.id] || new Set(); } else limited.delete(app.id); renderApps(); });
+          return el("label", {}, [input, text]);
+        };
+        card.append(el("div", { className: "choice" }, [radio(false, "Iedereen die is ingelogd"), radio(true, "Alleen deze groepen en gebruikers")]));
+        if (isLimited) {
+          const usable = groups.filter(g => g.id);
+          if (!usable.length) card.append(el("p", { className: "empty", textContent: "Er zijn nog geen groepen. Voeg er hierboven een toe, of vul hieronder losse gebruikers in." }));
+          else {
+            const list = el("div", { className: "groups" });
+            for (const group of usable) {
+              const input = el("input", { type: "checkbox", checked: rules[app.id].has(group.id) });
+              input.addEventListener("change", () => { if (input.checked) rules[app.id].add(group.id); else rules[app.id].delete(group.id); });
+              list.append(el("label", {}, [input, group.name ? group.name : group.id]));
+            }
+            card.append(list);
+          }
+          const emails = el("textarea", { id: "users-" + app.id, value: users[app.id] || "", rows: 3, spellcheck: false, placeholder: "voornaam.achternaam@organisatie.example" });
+          emails.setAttribute("aria-describedby", "users-hint-" + app.id);
+          emails.addEventListener("input", () => { users[app.id] = emails.value; });
+          card.append(el("div", { className: "field" }, [
+            el("label", { htmlFor: emails.id, textContent: "Losse gebruikers (e-mailadres, één per regel)" }), emails,
+            el("p", { className: "muted", id: "users-hint-" + app.id, textContent: "Deze gebruikers krijgen toegang, ook als ze in geen van de groepen zitten. Gebruik het adres waarmee iemand inlogt." }),
+          ]));
+          const note = app.id === "beleidskompas"
+            ? "Let op: het Beleidskompas voert zijn gesprekken via de chat. De app verdwijnt uit het menu en de pagina weigert toegang, maar de chat zelf valt buiten deze instelling."
+            : info.enforced.includes(app.id) ? "" : "Let op: dit is een koppeling naar een andere pagina. De app verdwijnt uit het menu, maar die pagina moet zijn eigen toegang regelen.";
+          if (note) card.append(el("p", { className: "muted", style: "margin-top:.6rem", textContent: note }));
+        }
+      }
+      box.append(card);
+    }
+    if (!apps.length) box.append(el("p", { className: "empty", textContent: "Er zijn geen apps gevonden." }));
+  }
+  function collect() {
+    const out = {}, people = {};
+    for (const app of limited) {
+      const ids = [...(rules[app] || [])].filter(id => groups.some(g => g.id === id));
+      const emails = (users[app] || "").split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+      if (!ids.length && !emails.length) throw new Error("Kies minstens één groep of gebruiker voor " + app + ", of zet de app weer op Iedereen.");
+      if (ids.length) out[app] = ids;
+      if (emails.length) people[app] = emails;
+    }
+    if (groups.some(g => !g.id.trim())) throw new Error("Vul bij elke groep een kenmerk in, of verwijder de lege regel.");
+    return { claims: $("claims").value.split(",").map(s => s.trim()).filter(Boolean), groups: groups.map(g => ({ id: g.id.trim(), name: g.name.trim() })), rules: out, users: people };
+  }
+  async function call(method, body) {
+    const response = await fetch(API, { method, credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401) { window.location.href = "login"; throw new Error("Log opnieuw in"); }
+    if (!response.ok && !(method === "GET" && data.apps)) throw new Error(data.error || "Er ging iets mis");
+    return data;
+  }
+  $("add-group").addEventListener("click", () => { groups.push({ id: "", name: "" }); renderGroups(); $("group-name-" + (groups.length - 1)).focus(); });
+  $("save").addEventListener("click", async () => {
+    try { load(await call("PUT", collect())); toast("Opgeslagen. De toegang geldt direct.", true); }
+    catch (error) { toast(error.message, false); }
+  });
+  $("reset").addEventListener("click", async () => {
+    if (!window.confirm("De instellingen uit het beheerpaneel verwijderen? Daarna gelden de serverinstellingen weer.")) return;
+    try { load(await call("DELETE")); toast("De serverinstellingen gelden weer.", true); }
+    catch (error) { toast(error.message, false); }
+  });
+  call("GET").then(load).catch(error => toast(error.message, false));
+})();
+</script>
+</body>
+</html>

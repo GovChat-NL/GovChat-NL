@@ -81,6 +81,8 @@ this branch; do not publish this work to the upstream project by accident.
   if its required source anchors change, rather than silently rendering
   sideband control data as user-visible text.
 - `scripts/librechat-tool-event-protocol.js` is the image-local decoder copy.
+- `scripts/librechat-tool-labels.js` turns tool calls into readable Dutch status
+  lines (see *Begrijpelijke statusregels* below).
 - `docker-compose.yml` mounts the LibreChat overlay files read-only, loads the
   preload through `NODE_OPTIONS`, mounts the n8n streaming patches, and builds
   the bridge from GovChat-NL's `main` branch. These settings are enabled by
@@ -119,6 +121,36 @@ image is patched at runtime through the compose overlay. The current local diff
 in `LibreChat/client/src/hooks/SSE/useStepHandler.ts` consists of temporary
 diagnostic logging and is not part of this feature; do not include it in a
 feature commit unless the diagnostics are separately requested.
+
+## Begrijpelijke statusregels
+
+De toolkaart in de chat toont geen technische toolnaam (zoals
+`topdesk_knowledge_search_tool uitvoeren`), maar een gewone zin. Tijdens het
+werk staat er bijvoorbeeld *Zoeken in TOPdesk naar “printer werkt niet”*, na
+afloop *Gezocht in TOPdesk naar “printer werkt niet”*. Mislukt de aanroep, dan
+toont LibreChat *Mislukt: Zoeken in TOPdesk naar …*.
+
+Dit gebeurt in `scripts/librechat-tool-labels.js`. De LibreChat-overlay roept
+die module aan voor elke toolgebeurtenis uit de bridge. De zin komt als eerste
+argument `intent` in de toolaanroep (LibreChat v0.8.8 gebruikt dat veld als
+statusregel van de kaart) en als `name` (LibreChat gebruikt de naam in de
+kopregel boven een of meer aanroepen, zoals *2 acties uitgevoerd · Gezocht in
+TOPdesk naar …*). De technische toolnaam is daardoor niet meer zichtbaar in de
+kopregel; hij staat in het argument `govchat_tool` (zichtbaar bij uitklappen) en
+in de logboeken van n8n en de bridge. De zin wordt ook in het gesprek bewaard, dus een oud gesprek
+opnieuw openen toont dezelfde tekst. Naam en `intent` zijn alleen weergave: n8n
+heeft de tool dan al met de echte naam en argumenten aangeroepen, en de
+orkestrator leest uit eerdere berichten alleen de tekst. Gesprekken van vóór
+deze wijziging houden hun oude, technische regel.
+
+- Zoekvragen, titels en sommen komen uit de argumenten die de assistent
+  meegeeft. Ze worden als platte tekst op één regel gezet en na 80 tekens
+  ingekort.
+- Een tool zonder eigen zin toont *Hulpmiddel gebruiken*. Een nieuwe tool krijgt
+  een eigen zin volgens [een tool toevoegen](tool-toevoegen.md).
+- Ontbreekt het bestand in de container, dan start LibreChat gewoon en blijven
+  de standaardteksten van LibreChat staan.
+- Uitklappen van de kaart toont de argumenten, inclusief `intent` en `govchat_tool`.
 
 ## n8n runner prerequisite
 
