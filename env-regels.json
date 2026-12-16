@@ -605,6 +605,46 @@
       "verplicht": "profiel:admin-overlay",
       "min_lengte": 12
     },
+    "GOVCHAT_ADMIN_PASSWORD_LOGIN": {
+      "soort": "janee"
+    },
+    "GOVCHAT_ADMIN_OIDC_ISSUER": {
+      "soort": "url"
+    },
+    "GOVCHAT_ADMIN_OIDC_CLIENT_ID": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ADMIN_OIDC_CLIENT_SECRET": {
+      "soort": "geheim",
+      "verplicht": "GOVCHAT_ADMIN_OIDC_ISSUER"
+    },
+    "GOVCHAT_ADMIN_OIDC_REDIRECT_URI": {
+      "soort": "url"
+    },
+    "GOVCHAT_ADMIN_OIDC_SCOPE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ADMIN_OIDC_GROUPS_CLAIM": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ADMIN_OIDC_NAME_CLAIM": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ADMIN_OIDC_BUTTON_LABEL": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ADMIN_GROUPS_BEHEER": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ADMIN_GROUPS_TEKSTEN": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ADMIN_GROUPS_APPS": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ADMIN_GROUPS_LEZEN": {
+      "soort": "tekst"
+    },
     "GOVCHAT_OVERLAY_CORS_ORIGIN": {
       "soort": "tekst"
     },
