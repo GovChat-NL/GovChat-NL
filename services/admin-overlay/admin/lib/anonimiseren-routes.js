@@ -79,7 +79,7 @@ function registerAnonimiserenRoutes(app, { service, requireUser, publicBaseUrl }
 
 // Admin panel (admin-overlay login): every setting, saved values win over the
 // environment. Registered after the cookie and JSON parsers of the admin app.
-function registerAnonimiserenAdminRoutes(app, { settings, service, requireAdmin, isAuthenticated, sendView }) {
+function registerAnonimiserenAdminRoutes(app, { settings, service, requireAdmin, isAuthenticated, sendView, onChange = () => {} }) {
   const api = '/api/admin/anonimiseren/settings';
   app.get('/anonimiseren-editor', requireAdmin, (req, res) => sendView(res, 'anonimiseren-editor.html', {}));
   app.use(api, (req, res, next) => {
@@ -95,14 +95,18 @@ function registerAnonimiserenAdminRoutes(app, { settings, service, requireAdmin,
     next();
   });
   const describe = async () => ({ ok: true, ...settings.describe(), state: await service.state() });
+  // A failing publication must not undo a saved setting; the next start publishes again.
+  const changed = () => { try { onChange(); } catch (error) { console.error(`[anonimiseren] apps.json niet gepubliceerd: ${error.message}`); } };
   const answer = (res, status) => error => res.status(status).json({ ok: false, error: { message: error.message } });
   app.get(api, (req, res) => { describe().then(body => res.json(body), answer(res, 503)); });
   app.put(api, (req, res) => {
     try { settings.save(req.body?.overrides); } catch (e) { return answer(res, 400)(e); }
+    changed();
     describe().then(body => res.json(body), answer(res, 503));
   });
   app.delete(api, (req, res) => {
     try { settings.reset(); } catch (e) { return answer(res, 503)(e); }
+    changed();
     describe().then(body => res.json(body), answer(res, 503));
   });
 }

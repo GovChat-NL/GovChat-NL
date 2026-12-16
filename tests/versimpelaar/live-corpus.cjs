@@ -6,12 +6,12 @@
 // Never runs in CI. Use a test or acceptance environment, not production data.
 //
 //   GOVCHAT_LIVE_TESTS=true VERSIMPELAAR_WEBHOOK_URL=http://n8n:5678/webhook/versimpelaar \
-//   N8N_WEBHOOK_TOKEN=... node tests/versimpelaar/live-corpus.cjs [--out report.json]
+//   VERSIMPELAAR_WEBHOOK_TOKEN=... node tests/versimpelaar/live-corpus.cjs [--out report.json]
 const fs = require('node:fs');
 const path = require('node:path');
 if (process.env.GOVCHAT_LIVE_TESTS !== 'true') { console.error('Set GOVCHAT_LIVE_TESTS=true to run this live probe.'); process.exit(2); }
-const url = process.env.VERSIMPELAAR_WEBHOOK_URL, token = process.env.N8N_WEBHOOK_TOKEN || process.env.VERSIMPELAAR_WEBHOOK_TOKEN;
-if (!url || !token) { console.error('VERSIMPELAAR_WEBHOOK_URL and N8N_WEBHOOK_TOKEN are required.'); process.exit(2); }
+const url = process.env.VERSIMPELAAR_WEBHOOK_URL, token = process.env.VERSIMPELAAR_WEBHOOK_TOKEN;
+if (!url || !token) { console.error('VERSIMPELAAR_WEBHOOK_URL and VERSIMPELAAR_WEBHOOK_TOKEN are required.'); process.exit(2); }
 const outIndex = process.argv.indexOf('--out');
 const dir = path.join(__dirname, 'corpus');
 const terms = ['Provinciale Staten', 'Gedeputeerde Staten', 'Commissaris van de Koning', 'Gemeenteraad', 'Burgemeester', 'Wethouder', 'Subsidie', 'Begroting', 'Verordening'];

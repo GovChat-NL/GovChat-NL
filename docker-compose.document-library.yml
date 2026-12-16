@@ -5,7 +5,7 @@ services:
     build:
       context: ./services/document-library
       dockerfile: Dockerfile
-    image: govchat-document-library:local
+    image: ${GOVCHAT_DOCUMENT_LIBRARY_IMAGE:-govchat-document-library:local}
     profiles: [document-library]
     restart: unless-stopped
     user: "10001:10001"
@@ -95,10 +95,10 @@ services:
       # The original file (real PDF) in the chat reader; empty = enabled. Admin overrides it.
       - DOCUMENT_LIBRARY_SOURCE_ORIGINALS=${DOCUMENT_LIBRARY_SOURCE_ORIGINALS:-}
       # Operator spelling mapped to the EXISTING utility alias, not a backend key.
-      - API_PROXY_TOKEN=${GOVCHAT_UTILITY_API_TOKEN:-${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}}}
+      - API_PROXY_TOKEN=${GOVCHAT_UTILITY_API_TOKEN:-${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-}}}
   n8n:
     environment:
-      API_PROXY_TOKEN: ${GOVCHAT_UTILITY_API_TOKEN:-${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}}}
+      API_PROXY_TOKEN: ${GOVCHAT_UTILITY_API_TOKEN:-${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-}}}
   n8n-runners:
     environment:
-      API_PROXY_TOKEN: ${GOVCHAT_UTILITY_API_TOKEN:-${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}}}
+      API_PROXY_TOKEN: ${GOVCHAT_UTILITY_API_TOKEN:-${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-}}}

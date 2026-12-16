@@ -1,22 +1,22 @@
-# User manual frontend
+# Handleiding in de frontend
 
-The chat, start page and policy-guide entrypoints share the authenticated manual modal in [help.js](../overlay/src/shared/help.js). Native entrypoints require the [optional native build](../overlay/native/README.md); the native disclaimer and legal links remain upstream-controlled.
+De chat, de startpagina en de ingangen van het Beleidskompas delen één handleidingvenster voor ingelogde gebruikers: [help.js](../overlay/src/shared/help.js). Voor de ingangen in LibreChat zelf is de [optionele native build](../overlay/native/README.md) nodig. De disclaimer en de juridische links van LibreChat blijven door upstream bepaald.
 
-## Navigation and layout
+## Navigatie en indeling
 
-- Chapter/topic navigation remains local to the modal. It does not change chat routing, reset the draft or send a chat message.
-- Repeated topic selection preserves overview/header nodes, collapse state and surrounding scroll geometry. The article pane resets its own scroll for a selected topic. Unchanged authorization rechecks preserve existing nodes instead of blanking the DOM.
-- Concurrent authentication refreshes are coalesced; ordinary local navigation does not trigger repeated authentication requests.
-- Tools and Information retrieval use one collapsible plain list of permitted entries, without health badges or nested category collapses.
-- Desktop resizing uses eight anchored borders/corners and keyboard controls. Fullscreen and narrow mobile layouts hide resize handles. Focus and close behavior remain accessible.
-- Lookup, search and print use the same permission-filtered browser content. Internal error articles never appear in these surfaces.
+- Navigeren tussen hoofdstukken en onderwerpen blijft binnen het venster. Het verandert de route van de chat niet, wist het concept in het invoerveld niet en verstuurt geen chatbericht.
+- Kiest een gebruiker hetzelfde onderwerp opnieuw, dan blijven het overzicht, de kop, de ingeklapte onderdelen en de scrollpositie eromheen staan. Alleen het artikelvak scrolt terug naar boven. Levert een nieuwe rechtencontrole hetzelfde resultaat op, dan blijft de bestaande inhoud staan en wordt het venster niet eerst leeggemaakt.
+- Gelijktijdige verversingen van de aanmelding worden samengevoegd. Gewoon navigeren binnen het venster leidt niet tot herhaalde aanmeldverzoeken.
+- Tools en Informatie ophalen tonen één inklapbare, platte lijst met de onderdelen die de gebruiker mag zien, zonder statusbadges en zonder geneste categorieën.
+- Op een desktop kan het venster aan acht randen en hoeken worden vergroot of verkleind, ook met het toetsenbord. In volledig scherm en op smalle mobiele schermen zijn die handgrepen verborgen. Focus en sluiten blijven toegankelijk.
+- Opzoeken, zoeken en afdrukken gebruiken dezelfde inhoud, gefilterd op de rechten van de gebruiker. Interne foutartikelen verschijnen daar nooit in.
 
-## Ask the chatbot
+## Vraag het de chatbot
 
-[manual-handoff.js](../overlay/src/shared/manual-handoff.js) requests the primary native composer adapter. [useManualComposer.ts](../overlay/native/useManualComposer.ts) verifies the current account, manual revision, composer scope/epoch, live draft and blocked state before delegating one explicit question to native submission.
+[manual-handoff.js](../overlay/src/shared/manual-handoff.js) vraagt de adapter van het invoerveld van LibreChat op. [useManualComposer.ts](../overlay/native/useManualComposer.ts) controleert het huidige account, de revisie van de handleiding, het bereik en de stand van het invoerveld, het actuele concept en of het invoerveld geblokkeerd is. Pas daarna geeft het één expliciete vraag door aan de verzendfunctie van LibreChat.
 
-One click sends the manual question without overwriting or consuming the draft, staged files, quotes or skills. The submission/autosave integration preserves native draft ownership and current edits across run transitions. A refused or unknown outcome is not automatically retried; stale snapshots cannot produce duplicate sends. Ordinary native composer submissions retain their existing behavior.
+Eén klik verstuurt de vraag uit de handleiding. Het concept, klaargezette bestanden, citaten en skills van de gebruiker worden daarbij niet overschreven of verbruikt. De koppeling met verzenden en automatisch opslaan zorgt dat het concept van LibreChat blijft en dat lopende bewerkingen behouden blijven wanneer een antwoord start of eindigt. Een geweigerde verzending of een onbekende uitkomst wordt niet automatisch opnieuw geprobeerd, en een verouderde momentopname kan geen dubbele verzending opleveren. Gewone verzendingen vanuit het invoerveld werken zoals altijd.
 
-Missing adapters, changed context, logout, disabled manual or a running/blocked composer fail closed. The UI does not simulate a send by clicking native controls or clearing/restoring the textarea. Tests for overlay-only browser fixtures intentionally isolate the adapter and therefore do not prove native end-to-end sending.
+Ontbreekt de adapter, is de context veranderd, is de gebruiker uitgelogd, staat de handleiding uit of is het invoerveld bezig of geblokkeerd, dan wordt er niets verstuurd. De interface bootst geen verzending na door op knoppen van LibreChat te klikken of het tekstvak te legen en te herstellen. Tests met browserfixtures die alleen de overlay laden, isoleren de adapter bewust. Ze bewijzen dus niet dat verzenden in LibreChat van begin tot eind werkt.
 
-See [developer checks and coverage](manual-development.md).
+Zie [controles en dekking voor ontwikkelaars](manual-development.md).

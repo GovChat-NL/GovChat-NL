@@ -43,7 +43,7 @@ function collect(runCommand = command, container = CONTAINER, run = RUN) {
   const args = state.Running && !state.Paused
     ? ['exec', container, 'python', '-c', QUERY, run, 'running']
     : ['run', '--rm', '--network', 'none', '--volumes-from', `${container}:ro`,
-      '--entrypoint', 'python', 'govchat-openbesluitvorming-ingest:local', '-c', QUERY, run, 'stopped'];
+      '--entrypoint', 'python', process.env.GOVCHAT_OBV_INGEST_IMAGE || 'govchat-openbesluitvorming-ingest:local', '-c', QUERY, run, 'stopped'];
   const data = JSON.parse(runCommand(args));
   const counts = {};
   for (const name of ['indexed', 'deleted', 'pending', 'processing', 'retry', 'dead_letter']) {

@@ -1,0 +1,141 @@
+name: End-to-end tests
+
+# Speelt gesprekken af door de hele keten: LibreChat, bridge, n8n, LiteLLM en de
+# tools, in een wegwerpstack op de runner. Zie tests/e2e/README.md.
+#
+# - "Keten met nepmodel" draait op elke PR en elke nacht, zonder secrets. Een
+#   scriptbaar nepmodel in de stack bepaalt welke tool wordt aangeroepen; al het
+#   andere is echt.
+# - "Keten met echt model" draait alleen als de repositoryvariabele
+#   E2E_MODEL_ENABLED op 'true' staat, binnen een beschermde environment:
+#     e2e-nightly  nachtelijke en handmatige runs (alleen vanaf dev)
+#     e2e-pr       runs op een PR, na goedkeuring door de aangewezen reviewer
+#   Secrets in die environments: E2E_ANTHROPIC_API_KEY en E2E_MODEL.
+#   Zonder secret wordt de modelrun overgeslagen. Fork-PR's krijgen nooit secrets.
+
+on:
+  pull_request:
+    branches: [dev, main]
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Bouwstenen (unittests en lektest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: node --test tests/e2e/e2e-unit.test.js
+
+  keten:
+    name: Keten met nepmodel
+    needs: unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Stack starten
+        run: node tests/e2e/run.js up
+      - name: Scenario's draaien
+        run: node tests/e2e/run.js test
+      - name: Samenvatting
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/govchat-e2e/rapport/rapport.md" ]; then
+            cat "$RUNNER_TEMP/govchat-e2e/rapport/rapport.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "End-to-end tests: geen rapport; de stack is niet gestart of de run is afgebroken." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-rapport-nepmodel
+          path: ${{ runner.temp }}/govchat-e2e/rapport
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Stack verwijderen
+        if: always()
+        run: node tests/e2e/run.js down
+
+  model:
+    name: Keten met echt model
+    needs: keten
+    # Uit tot de variabele is gezet. Op een PR alleen voor branches in deze
+    # repository: een fork krijgt geen secrets en hoeft dus niet te wachten op goedkeuring.
+    if: >-
+      vars.E2E_MODEL_ENABLED == 'true' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: ${{ github.event_name == 'pull_request' && 'e2e-pr' || 'e2e-nightly' }}
+    env:
+      # Harde grens per run, afgedwongen door LiteLLM in de stack.
+      E2E_RUN_BUDGET_USD: ${{ github.event_name == 'pull_request' && '1.5' || '6' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Is er een modelsleutel?
+        id: sleutel
+        env:
+          E2E_ANTHROPIC_API_KEY: ${{ secrets.E2E_ANTHROPIC_API_KEY }}
+          E2E_MODEL: ${{ secrets.E2E_MODEL }}
+        run: |
+          if [ -z "$E2E_ANTHROPIC_API_KEY" ] || [ -z "$E2E_MODEL" ]; then
+            echo "::notice::Geen E2E_ANTHROPIC_API_KEY of E2E_MODEL in deze environment; modelrun overgeslagen."
+            echo "Modelrun overgeslagen: de secrets E2E_ANTHROPIC_API_KEY en E2E_MODEL ontbreken in deze environment." >> "$GITHUB_STEP_SUMMARY"
+            echo "aanwezig=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "aanwezig=true" >> "$GITHUB_OUTPUT"
+          fi
+      # De sleutel staat alleen in de omgeving van deze ene stap. De runner geeft
+      # hem via de procesomgeving door aan LiteLLM en schrijft hem nergens weg.
+      - name: Stack starten en scenario's draaien
+        if: steps.sleutel.outputs.aanwezig == 'true'
+        env:
+          E2E_ANTHROPIC_API_KEY: ${{ secrets.E2E_ANTHROPIC_API_KEY }}
+          E2E_MODEL: ${{ secrets.E2E_MODEL }}
+          E2E_KEEP_STACK: 'false'
+        run: node tests/e2e/run.js all
+      - name: Samenvatting
+        if: always() && steps.sleutel.outputs.aanwezig == 'true'
+        run: |
+          if [ -f "$RUNNER_TEMP/govchat-e2e/rapport/rapport.md" ]; then
+            cat "$RUNNER_TEMP/govchat-e2e/rapport/rapport.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # Alleen het gefilterde rapport gaat naar buiten; bij een echt model nooit containerlogboeken.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.sleutel.outputs.aanwezig == 'true'
+        with:
+          name: e2e-rapport-model
+          path: |
+            ${{ runner.temp }}/govchat-e2e/rapport/rapport.md
+            ${{ runner.temp }}/govchat-e2e/rapport/rapport.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Stack verwijderen
+        if: always()
+        run: node tests/e2e/run.js down
