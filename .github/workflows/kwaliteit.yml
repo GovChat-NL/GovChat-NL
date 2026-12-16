@@ -100,10 +100,10 @@ jobs:
           python-version: '3.13'
       - name: Vastgezette pakketten installeren
         run: pip install --quiet -r services/anonimiseren/requirements-test.txt
-      - name: Tesseract voor tekstherkenning op scans
+      - name: Tesseract voor tekstherkenning en LibreOffice voor Word-documenten
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-nld tesseract-ocr-eng
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-nld tesseract-ocr-eng libreoffice-writer fonts-liberation2 fonts-dejavu-core
       - name: Docker Compose-configuratie met de detectieservice
         run: docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.anonimiseren.yml config --quiet
       - name: Detectie, lakken en controle (pytest)
@@ -111,6 +111,8 @@ jobs:
         env:
           # Without Tesseract the OCR tests fail here instead of being skipped.
           ANONIMISEREN_REQUIRE_OCR: '1'
+          # The same for LibreOffice and the tests with Word documents.
+          ANONIMISEREN_REQUIRE_OFFICE: '1'
 
   workflows:
     name: GitHub Actions lint en beveiliging

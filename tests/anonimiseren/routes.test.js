@@ -36,7 +36,7 @@ test('user routes require a session, refuse cross-site writes and keep users apa
   const { request, raw } = await setup(t);
   await request(base + '/config', {}, 401);
   const config = await request(base + '/config', { headers });
-  assert.equal(config.grounds.length, 18); assert.deepEqual(config.formats, ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp']); assert.equal(config.modelCheck, false);
+  assert.equal(config.grounds.length, 18); assert.deepEqual(config.formats, ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp', 'docx', 'doc', 'odt', 'rtf']); assert.equal(config.modelCheck, false);
   assert.ok(!/demo|invalid|litellm|token/i.test(JSON.stringify(config)));
   await upload(request, { origin: 'https://attacker.test' }, 403);
   await upload(request, { origin: undefined }, 403);
@@ -106,7 +106,7 @@ test('the admin panel needs an admin session, refuses cross-site writes and appl
   const admin = { cookie: 'admin=yes', 'content-type': 'application/json' };
   const described = await request(api, { headers: admin });
   assert.equal(described.settings.find(row => row.key === 'enabled').value, false);
-  assert.deepEqual(described.state, { active: 0, queued: 0, modelConfigured: true, serviceReachable: true, ocrAvailable: false, ocrLanguages: [], documents: 0 });
+  assert.deepEqual(described.state, { active: 0, queued: 0, modelConfigured: true, serviceReachable: true, ocrAvailable: false, ocrLanguages: [], officeAvailable: false, documents: 0 });
   assert.ok(!/demo|invalid|token/i.test(JSON.stringify(described).replace(/Maarten de Wit/g, '')));
   await request(api, { method: 'PUT', headers: { ...admin, origin: 'https://attacker.test' }, body: '{}' }, 403);
   await request(api, { method: 'PUT', headers: { ...admin, origin: `http://${host}`, 'sec-fetch-site': 'cross-site' }, body: '{}' }, 403);

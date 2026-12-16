@@ -1,6 +1,6 @@
 # Anonimiseren: documenten lakken, bijvoorbeeld voor de Woo
 
-Anonimiseren is een eigen toepassing naast de chat. Een gebruiker uploadt een PDF of een afbeelding, krijgt voorstellen voor gegevens die mogelijk niet openbaar kunnen worden, beoordeelt elk voorstel en downloadt een gelakte PDF met een inventarislijst. De app is bedoeld voor openbaarmaking onder de Wet open overheid (Woo), maar werkt voor elk document dat je zonder persoonsgegevens wilt delen.
+Anonimiseren is een eigen toepassing naast de chat. Een gebruiker uploadt een PDF, een Word-document of een afbeelding, krijgt voorstellen voor gegevens die mogelijk niet openbaar kunnen worden, beoordeelt elk voorstel en downloadt een gelakte PDF met een inventarislijst. De app is bedoeld voor openbaarmaking onder de Wet open overheid (Woo), maar werkt voor elk document dat je zonder persoonsgegevens wilt delen.
 
 De app staat standaard **uit** en heeft een eigen container nodig, de detectieservice. Zie [In gebruik nemen](#in-gebruik-nemen).
 
@@ -12,7 +12,7 @@ Drie uitgangspunten:
 
 ## Aan de slag
 
-1. **Upload een of meer bestanden.** Sleep ze naar het vlak of kies ze. Dat kan een PDF zijn of een afbeelding (PNG, JPG, TIFF, BMP of WebP), bijvoorbeeld een scan, een foto van een brief of een schermafbeelding van een chatgesprek. Een afbeelding wordt eerst een PDF, met één pagina per afbeelding; een TIFF met meer pagina's blijft compleet. Een Word-document of e-mail sla je eerst op als PDF.
+1. **Upload een of meer bestanden.** Sleep ze naar het vlak of kies ze. Dat kan een PDF zijn of een afbeelding (PNG, JPG, TIFF, BMP of WebP), bijvoorbeeld een scan, een foto van een brief of een schermafbeelding van een chatgesprek. Een afbeelding wordt eerst een PDF, met één pagina per afbeelding; een TIFF met meer pagina's blijft compleet. Een Word-document (docx, doc, odt of rtf) wordt ook eerst een PDF; lees daarover *Word-documenten* hieronder. Een e-mail sla je eerst op als PDF.
 2. **Wacht op de voorstellen.** De app zoekt namen, adressen en postcodes, telefoonnummers, e-mailadressen, BSN's, rekeningnummers, kentekens en geboortedatums. Je mag de pagina sluiten; het document staat onder *Mijn documenten*.
 3. **Beoordeel elk voorstel.** Rechts staat de lijst, links het document. Kies per voorstel *Lakken* of *Niet lakken* en zo nodig een andere weigergrond. Een klik op een gemarkeerd vlak in het document wisselt ook. Met *Ook de andere … keer* geldt je beslissing voor dezelfde naam op alle plaatsen. Met de toetsen **L** en **N** beslis je over de gekozen passage en ga je door naar de volgende.
 4. **Lak zelf wat de app niet zag.** Sleep met de muis een vlak over de pagina, bijvoorbeeld over een handtekening of een foto. Of typ een naam of woord bij *Zelf lakken* en kies *Lak overal*: de app lakt het op elke plaats in het document.
@@ -44,6 +44,7 @@ De herkenning is een hulpmiddel en is nooit volledig. Reken op het volgende:
 - **Te veel:** een bedrijfsnaam met een achternaam erin, of een naam die doorloopt in de woorden erna. Wijs zo'n voorstel af en lak de naam zelf met *Lak overal*.
 - **Verborgen tekst** (wit op wit, onder een zwart vlak of buiten de pagina) ziet een lezer niet, maar is wel te kopiëren. De app meldt zulke pagina's, doet er gewoon voorstellen voor en neemt de verborgen tekst niet over in de gelakte PDF: zo'n pagina wordt altijd opnieuw opgebouwd uit een afbeelding. Tekst die onder een foto of andere afbeelding ligt, herkent de app niet als verborgen; kies bij twijfel de uitvoer *alle pagina's als afbeelding*.
 - **Gescande pagina's en afbeeldingen** leest de app met tekstherkenning (OCR, Tesseract), in de detectieservice zelf. Dat geldt voor een pagina zonder tekst en voor afbeeldingen op een pagina met tekst, zoals een ingeplakte schermafdruk. Een scan die een kwartslag gedraaid of op zijn kop staat, wordt ook gelezen. De app meldt bij het document en bij de pagina dat er tekstherkenning is gebruikt. Reken op fouten bij handschrift, stempels, vage kopieën en kleine letters: lees zulke pagina's zelf na en lak met de hand wat ontbreekt. In de gelakte PDF blijven de herkende, niet-gelakte woorden van een gelakte scanpagina doorzoekbaar. Een lange scan kost tijd: reken op één tot enkele seconden per pagina. Staat tekstherkenning uit of is Tesseract niet geïnstalleerd, dan doet de app op scans geen voorstellen en meldt hij dat.
+- **Word-documenten** zet de detectieservice met LibreOffice om naar PDF. Wat een lezer van het Word-bestand kan zien, staat daarna op de pagina, zodat de gebruiker het beoordeelt: opmerkingen staan in de kantlijn en bijgehouden wijzigingen (doorgehaalde en ingevoegde tekst) blijven zichtbaar. Tekst die in Word als verborgen is opgemaakt, komt niet in de PDF en dus ook niet in het gelakte document. De indeling kan iets afwijken van Word, bijvoorbeeld bij een lettertype dat in de service ontbreekt. De gebruiker krijgt daar een melding over. LibreOffice start voor elk document opnieuw, met macro's uit en zonder koppelingen naar andere bestanden of adressen te volgen; een document met een wachtwoord wordt geweigerd.
 - **Namen die openbaar blijven.** Namen van bestuurders en van medewerkers die uit hoofde van hun functie in de openbaarheid treden, worden doorgaans niet gelakt. De beheerder zet die namen op de lijst *Namen en woorden die standaard leesbaar blijven*. Een voorstel met zo'n naam staat dan klaar als *Niet lakken*; de gebruiker kan dat per document wijzigen.
 
 ## Weigergronden
@@ -120,6 +121,7 @@ Elke instelling heeft een omgevingsvariabele als standaard. Wat een beheerder op
 | Namen en woorden die standaard leesbaar blijven | `ANONIMISEREN_KEEP_TERMS` | `[]` | JSON-lijst, hooguit 500 namen of woorden |
 | Lees gescande pagina's en tekst in afbeeldingen (tekstherkenning) | `ANONIMISEREN_OCR_ENABLED` | `true` | `true` of `false` |
 | Talen voor tekstherkenning | `ANONIMISEREN_OCR_LANGUAGES` | `nld+eng` | Tesseract-codes met een plus ertussen, bijvoorbeeld `nld+eng+deu` |
+| Sta Word-documenten toe (docx, doc, odt, rtf) | `ANONIMISEREN_OFFICE_ENABLED` | `true` | `true` of `false` |
 | Laat het taalmodel meelezen | `ANONIMISEREN_LLM_ENABLED` | `false` | `true` of `false` |
 | Model (naam in LiteLLM) | `ANONIMISEREN_MODEL` | `govchat-default` | een alias uit de LiteLLM-configuratie |
 | Opbouw van de gelakte PDF | `ANONIMISEREN_OUTPUT_MODE` | `hybride` | `hybride` (alleen gelakte pagina's als afbeelding) of `beeld` (alle pagina's) |
@@ -151,6 +153,7 @@ Vier waarden zijn alleen via de omgeving in te stellen, omdat het adressen en sl
 | [Deduce](https://github.com/vmenger/deduce) (UMC Utrecht) | herkenning van Nederlandse namen, adressen, telefoonnummers, e-mailadressen en BSN met regels en namenlijsten | LGPL-3.0-or-later |
 | [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) (PDFium) | tekst met posities lezen en pagina's tekenen | Apache-2.0 of BSD-3-Clause |
 | [Tesseract](https://github.com/tesseract-ocr/tesseract) met de Nederlandse en Engelse taalbestanden | tekstherkenning op scans en afbeeldingen, als apart programma in dezelfde container | Apache-2.0 |
+| [LibreOffice](https://www.libreoffice.org/) Writer, met de lettertypen Liberation, Carlito, Caladea en DejaVu | Word-documenten omzetten naar PDF, als apart programma in dezelfde container. Weglaten kan bij het bouwen met `--build-arg OFFICE_DOCUMENTS=false` | MPL-2.0; lettertypen SIL OFL 1.1 |
 | [ReportLab](https://www.reportlab.com/opensource/), [pypdf](https://github.com/py-pdf/pypdf), [Pillow](https://python-pillow.org/) | de gelakte PDF opbouwen | BSD, BSD, MIT-CMU |
 
 Bekeken en niet gekozen:
@@ -161,7 +164,7 @@ Bekeken en niet gekozen:
 
 ## Beperkingen en vervolg
 
-- Alleen PDF en afbeeldingen (PNG, JPG, TIFF, BMP, WebP). Word-bestanden en e-mailbestanden (`.msg`, `.eml`) moet de gebruiker eerst als PDF opslaan. Foto's in HEIC (de standaard van een iPhone) zet je eerst om naar JPG.
+- PDF, Word (docx, doc, odt, rtf) en afbeeldingen (PNG, JPG, TIFF, BMP, WebP). E-mailbestanden (`.msg`, `.eml`), Excel en PowerPoint moet de gebruiker eerst als PDF opslaan. Foto's in HEIC (de standaard van een iPhone) zet je eerst om naar JPG.
 - Van een geüploade afbeelding bewaart de app alleen de PDF die ervan is gemaakt. Gegevens die in het afbeeldingsbestand zaten, zoals camera, locatie en maker, komen daar niet in mee. Een foto wordt opgeslagen als JPEG en is daardoor iets minder scherp dan het origineel.
 - Tekstherkenning leest geen handschrift en maakt fouten op slechte scans; die pagina's lees je zelf na.
 - Een gelakte pagina is een afbeelding met een tekstlaag. Koppen, tabellen en leesvolgorde zijn daarin niet gemarkeerd, zoals de toegankelijkheidseisen voor overheidsdocumenten wel vragen.

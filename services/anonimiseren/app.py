@@ -15,13 +15,14 @@ from fastapi.responses import JSONResponse, Response
 import convert
 import detect
 import ocr
+import office
 import pdfwork
 
 MAX_BYTES = int(os.environ.get("ANONIMISEREN_SERVICE_MAX_BYTES", str(50 * 1024 * 1024)))
 MAX_PAGES = int(os.environ.get("ANONIMISEREN_SERVICE_MAX_PAGES", "1000"))
 TOKEN = os.environ.get("ANONIMISEREN_SERVICE_TOKEN", "")
 
-# One picture is decoded at a time: a large photo takes a lot of memory.
+# One file is converted at a time: a large photo or a Word document takes a lot of memory.
 CONVERTING = threading.Lock()
 
 
@@ -29,7 +30,7 @@ def _fail(status: int, code: str):
     raise HTTPException(status_code=status, detail={"code": code})
 
 
-_STATUS = {"UNSUPPORTED_FORMAT": 415, "ENCRYPTED_DOCUMENT": 422, "UNREADABLE_DOCUMENT": 422, "EMPTY_DOCUMENT": 422, "TOO_MANY_PAGES": 413, "PAGE_TOO_LARGE": 413, "OCR_FAILED": 502}
+_STATUS = {"UNSUPPORTED_FORMAT": 415, "ENCRYPTED_DOCUMENT": 422, "UNREADABLE_DOCUMENT": 422, "EMPTY_DOCUMENT": 422, "TOO_MANY_PAGES": 413, "PAGE_TOO_LARGE": 413, "OCR_FAILED": 502, "CONVERTER_MISSING": 501, "CONVERSION_FAILED": 422}
 
 
 def _authorise(authorization: str | None) -> None:
@@ -153,7 +154,7 @@ def create_app() -> FastAPI:
     @app.get("/health")
     def health():
         detect.warm()
-        return {"ok": True, **ocr.available()}
+        return {"ok": True, **ocr.available(), "office": office.available()}
 
     @app.post("/analyze")
     async def analyze(file: UploadFile = File(...), spec: str = Form("{}"), authorization: str | None = Header(None)):
@@ -210,7 +211,7 @@ def create_app() -> FastAPI:
 
     @app.post("/convert")
     async def to_pdf(file: UploadFile = File(...), spec: str = Form("{}"), authorization: str | None = Header(None)):
-        """A picture as a PDF; a PDF comes back unchanged."""
+        """A picture or a Word document as a PDF; a PDF comes back unchanged."""
         _authorise(authorization)
         options = _spec(spec)
         max_pages = options.get("maxPages", MAX_PAGES)
@@ -218,10 +219,8 @@ def create_app() -> FastAPI:
             _fail(400, "INVALID_INPUT")
         data = await _read(file)
         if not data.startswith(b"%PDF-"):
-            if not convert.is_image(data):
-                _fail(415, "UNSUPPORTED_FORMAT")
             with CONVERTING:
-                data = convert.to_pdf(data, max_pages)
+                data = convert.to_pdf(data, max_pages) if convert.is_image(data) else office.to_pdf(data, max_pages)
         return Response(data, media_type="application/pdf", headers={"Cache-Control": "no-store"})
 
     @app.post("/render")
