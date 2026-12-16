@@ -84,7 +84,7 @@ Een app die niet in de chat hoort, sla je hier over. Zet de reden in de PR.
 
 Het doel is dat elke app zijn contract ook als MCP-server aanbiedt (streamable HTTP, inloggen met OAuth via Entra ID). Dan kunnen LibreChat Agents, andere chats en andere organisaties de app gebruiken, en kan de orkestrator overstappen van de n8n-tool naar MCP zodra n8n per aanroep een gebruiker kan meesturen. Tot die tijd houd je de n8n-koppeling en schrijf je het contract al zo dat de MCP-server er later zonder herschrijven bij kan.
 
-Een MCP-server registreer je in de [MCP-registry](../../agents/mcp-hub/README.md). Externe MCP-servers komen GovChat binnen via de MCP-hub.
+De Versimpelaar is het eerste voorbeeld: zie [Versimpelaar als MCP-server](../versimpelaar-mcp.md), met het contract in `versimpelaar-contract.js` en het protocol in `versimpelaar-mcp.js`. Hergebruik die bestanden voor een nieuwe app. Een MCP-server registreer je in de [MCP-registry](../../agents/mcp-hub/README.md). Externe MCP-servers komen GovChat binnen via de MCP-hub.
 
 ## 4. Appkiezer en startscherm
 

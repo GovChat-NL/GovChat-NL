@@ -102,7 +102,7 @@ Het paneel toont het echte PDF-bestand en de aangehaalde passage. Stel dit in vi
 
 De installatie bevat onder andere workflows voor:
 
-- **Versimpelaar** — eigen app voor B1/B2, documentupload, bron/resultaatvergelijking en persoonlijke servergeschiedenis. Zie [gebruik, privacy en frontendintegratie](docs/versimpelaar.md).
+- **Versimpelaar** — eigen app voor B1/B2, documentupload, bron/resultaatvergelijking en persoonlijke servergeschiedenis. Zie [gebruik, privacy en frontendintegratie](docs/versimpelaar.md). Andere agents en chats kunnen de Versimpelaar gebruiken via een [MCP-server](docs/versimpelaar-mcp.md).
 - **Vertaler** — eigen app die tekst en documenten vertaalt, met controle op getallen en beschermde woorden en een persoonlijke geschiedenis. Talen, model, limieten en bewaartermijn zijn instelbaar via `VERTALER_*` in [`.env.example`](.env.example) en via GovChat Admin → Vertaler; het paneel gaat voor. Zie [docs/vertaler.md](docs/vertaler.md).
 - **Statuspagina** — beheerders zien in GovChat Admin → Status of de chat, de taalmodellen, de workflows, de documentverwerking en de kennisbank bereikbaar zijn. Geen eigen instellingen; de pagina volgt de adressen die de stack al kent. Zie [docs/statuspagina.md](docs/statuspagina.md).
 - **Live transcriptie** — zet audio om naar tekst via de geconfigureerde spraak- en modeldiensten. Gebruikers kunnen de presentatie of agenda toevoegen, zodat namen en vaktermen beter worden herkend en notulen de opbouw volgen. Zie [docs/transcriptie.md](docs/transcriptie.md).

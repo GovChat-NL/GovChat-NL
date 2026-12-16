@@ -44,12 +44,18 @@ try {
   // Requests from the chat tool can be whole documents: process their parts in parallel
   // (the admin backend already sends one part per call and paces them itself).
   const concurrency = Math.max(1, Math.min(8, Number.parseInt($env.VERSIMPELAAR_CHUNK_CONCURRENCY || '4', 10) || 4));
-  const result = await core.simplify($json.request, complete, { maxAttempts: 3, timeBudgetMs: 480000, unverifiedPolicy: policy, concurrency });
+  // A request with a revision rewrites an earlier result following the user's
+  // instruction (the MCP tool versimpelaar_herschrijven); the source text stays
+  // the reference for the facts.
+  const { revision, ...request } = $json.request && typeof $json.request === 'object' ? $json.request : {};
+  const result = revision !== undefined
+    ? await core.revise(request, revision && revision.current, revision && revision.instruction, complete, { maxAttempts: 3, timeBudgetMs: 480000, unverifiedPolicy: policy })
+    : await core.simplify($json.request, complete, { maxAttempts: 3, timeBudgetMs: 480000, unverifiedPolicy: policy, concurrency });
   return [{json: {...result, httpCode:200}}];
 } catch (e) {
-  const allowed = ['INVALID_INPUT','INPUT_TOO_LARGE','SENTENCE_TOO_LONG','TOO_MANY_CHUNKS','INVALID_MODEL_OUTPUT','FACT_CHECK_FAILED','MODEL_NOT_CONFIGURED','MODEL_UNAVAILABLE'];
+  const allowed = ['INVALID_INPUT','INPUT_TOO_LARGE','SENTENCE_TOO_LONG','TOO_MANY_CHUNKS','INVALID_MODEL_OUTPUT','FACT_CHECK_FAILED','MODEL_NOT_CONFIGURED','MODEL_UNAVAILABLE','REVISE_TOO_LONG'];
   const code = allowed.includes(e.code) ? e.code : 'MODEL_UNAVAILABLE';
-  return [{json:{ok:false,error:{code,message:'Vereenvoudiging mislukt; er is geen resultaat.'},httpCode:['INVALID_INPUT','SENTENCE_TOO_LONG','TOO_MANY_CHUNKS'].includes(code)?400:code==='INPUT_TOO_LARGE'?413:502}}];
+  return [{json:{ok:false,error:{code,message:'Vereenvoudiging mislukt; er is geen resultaat.'},httpCode:['INVALID_INPUT','SENTENCE_TOO_LONG','TOO_MANY_CHUNKS'].includes(code)?400:['INPUT_TOO_LARGE','REVISE_TOO_LONG'].includes(code)?413:502}}];
 }`;
 }
 // Chat-tool results are stored in the user's Versimpelaar history (same checks as
