@@ -52,6 +52,8 @@ test("HTTP: every browser read and print document exclude errors; internal get/s
     if (data.tools) assert.ok(data.tools.every(tool => ["action", "retrieval"].includes(tool.category)));
   }
   await request("/api/manual/search?query=x&audience=agent", user, 400);
+  // Only the four known actions are routes; anything else is not found.
+  for (const url of ["/api/manual/delete", "/api/manual/tocx", "/api/manual/toc/extra"]) assert.equal((await fetch(base + url, user)).status, 404, url);
   for (const body of [{ action: "toc" }, { action: "search", query: "bad_document" }, { action: "get", id: "err1" }]) {
     const data = await request("/api/internal/manual", { method: "POST", headers: { authorization: "Bearer internal", "content-type": "application/json" }, body: JSON.stringify(body) });
     assert.match(JSON.stringify(data), /err1|category/);
