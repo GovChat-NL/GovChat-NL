@@ -318,7 +318,7 @@ test('a picture becomes a PDF before it is analysed, and only that PDF is kept',
   assert.deepEqual(fs.readFileSync(path.join(folder, 'source.pdf')), PDF);
   assert.equal(fs.statSync(path.join(folder, 'source.pdf')).mode & 0o777, 0o600);
   assert.equal((await service.exportPdf('alice', record.id).catch(e => e)).code, 'OPEN_PROPOSALS');
-  assert.deepEqual(service.publicConfig().formats, ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp']);
+  assert.deepEqual(service.publicConfig().formats, ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp', 'docx', 'doc', 'odt', 'rtf']);
 });
 
 test('pictures are accepted on name and content together; a failed conversion is reported', async t => {
@@ -337,4 +337,38 @@ test('pictures are accepted on name and content together; a failed conversion is
 
   const wrong = make(t, { convert: Buffer.from('geen pdf') });
   assert.deepEqual((await wrong.done('alice', wrong.service.upload('alice', jpeg, 'vreemd.jpg').id)).error, { code: 'SERVICE_UNAVAILABLE' });
+});
+
+test('a Word document is converted like a picture, only when the setting allows it', async t => {
+  const docx = Buffer.concat([Buffer.from('PK\x03\x04', 'latin1'), Buffer.from('verzonnen inhoud van een Word-document')]);
+  const old = Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.from('verzonnen oud Word-document')]);
+  const rtf = Buffer.from('{\\rtf1 verzonnen}');
+  const { service, calls, done } = make(t);
+  const record = await done('alice', service.upload('alice', docx, encodeURIComponent('Concept besluit.docx')).id);
+  assert.equal(record.status, 'ready');
+  assert.equal(record.title, 'Concept besluit');
+  assert.equal(record.office, true);
+  assert.equal(record.picture, undefined);
+  assert.deepEqual(calls.map(call => call.to).slice(0, 2), ['convert', 'analyze']);
+  assert.deepEqual(calls[0].bytes, docx);
+  assert.deepEqual(calls[1].bytes, PDF);
+  for (const [bytes, name] of [[old, 'brief.doc'], [rtf, 'brief.rtf'], [docx, 'brief.odt']]) assert.equal((await done('alice', service.upload('alice', bytes, name).id)).office, true);
+  // The name and the content must both point to a Word document.
+  for (const [bytes, name] of [[docx, 'tabel.xlsx'], [docx, 'dia.pptx'], [old, 'mail.msg'], [PDF, 'brief.docx'], [docx, 'brief.pdf'], [Buffer.from('gewone tekst'), 'brief.docx'], [docx, 'brief.png']]) {
+    assert.throws(() => service.upload('alice', bytes, name), { status: 415, code: 'UNSUPPORTED_FORMAT' });
+  }
+
+  const off = make(t, { env: { ANONIMISEREN_OFFICE_ENABLED: 'false' } });
+  assert.throws(() => off.service.upload('alice', docx, 'brief.docx'), { status: 415, code: 'UNSUPPORTED_FORMAT' });
+  assert.deepEqual(off.service.publicConfig().formats, ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp']);
+
+  for (const [code, status] of [['CONVERTER_MISSING', 501], ['CONVERSION_FAILED', 422], ['ENCRYPTED_DOCUMENT', 422]]) {
+    const failing = make(t, { convert: () => Response.json({ code }, { status }) });
+    assert.deepEqual((await failing.done('alice', failing.service.upload('alice', docx, 'brief.docx').id)).error, { code });
+  }
+});
+
+test('the state tells the administrator whether the service can convert Word documents', async t => {
+  assert.equal((await make(t).service.state()).officeAvailable, false);
+  assert.equal((await make(t, { serviceDown: true }).service.state()).officeAvailable, false);
 });
