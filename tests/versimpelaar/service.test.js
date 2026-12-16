@@ -11,7 +11,7 @@ const response = (text, level = 'B1') => ({ ok: true, text, level, status: 'unch
 const wait = async (predicate) => { for (let i = 0; i < 100; i++) { if (predicate()) return; await new Promise(r => setTimeout(r, 10)); } throw new Error('Timed out'); };
 function setup(t, options = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'versimpelaar-'));
-  const env = { N8N_WEBHOOK_TOKEN: 'secret', JWT_SECRET: 'a'.repeat(32), ...options.env };
+  const env = { VERSIMPELAAR_WEBHOOK_TOKEN: 'secret', JWT_SECRET: 'a'.repeat(32), ...options.env };
   const fetchImpl = options.fetchImpl || (async (url, init) => { const body = JSON.parse(init.body); return Response.json(response(body.text, body.level)); });
   const service = createVersimpelaarService({ dataDir, env, fetchImpl, now: options.now });
   t.after(() => { service.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
