@@ -12,6 +12,7 @@ import threading
 from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, Response
 
+import audit
 import convert
 import detect
 import mail
@@ -269,22 +270,45 @@ def create_app() -> FastAPI:
             label = item.get("label", "")
             if not isinstance(label, str) or len(label) > 24 or not all(ch.isalnum() or ch in " .-" for ch in label):
                 _fail(400, "INVALID_INPUT")
-            by_page.setdefault(item["page"], []).append({"rects": _rects(item.get("rects")), "label": label})
+            text = item.get("text", "")
+            if not isinstance(text, str) or len(text) > 600:
+                _fail(400, "INVALID_INPUT")
+            by_page.setdefault(item["page"], []).append({"rects": _rects(item.get("rects")), "label": label, "text": text})
+        # Places where the reviewer decided not to redact: a redacted value may stay readable there.
+        allowed: dict[int, list] = {}
+        kept = options.get("allowed", [])
+        if not isinstance(kept, list) or len(kept) > 20000:
+            _fail(400, "INVALID_INPUT")
+        for item in kept:
+            if not isinstance(item, dict) or not isinstance(item.get("page"), int) or isinstance(item.get("page"), bool) or item["page"] < 0:
+                _fail(400, "INVALID_INPUT")
+            allowed.setdefault(item["page"], []).extend(_rects(item.get("rects")))
+        # The final check reads finished pages with OCR too, also when the document itself had text.
+        ocr_pages, audit_ocr = options.get("auditOcrPages", 0), options.get("auditOcr", "")
+        if not isinstance(ocr_pages, int) or isinstance(ocr_pages, bool) or not 0 <= ocr_pages <= 5000 or not isinstance(audit_ocr, str) or len(audit_ocr) > 60:
+            _fail(400, "INVALID_INPUT")
+        audit_language = ocr.languages(audit_ocr) if audit_ocr and ocr_pages and ocr.available()["ocr"] else None
         data = await _read(file)
         with pdfwork.LOCK:
             document = pdfwork.open_document(data, MAX_PAGES)
             count = len(document)
             document.close()
-        if any(index >= count for index in by_page):
+        if any(index >= count for index in by_page) or any(index >= count for index in allowed):
             _fail(400, "INVALID_INPUT")
         language = _language(options)
         document_key = ocr.key(data) if language else ""
         # A scanned page that was read by OCR keeps its readable words in the result.
         reader = (lambda index, page, content: _with_ocr(document_key, index, language, page, content)[0]) if language else None
-        result, report = pdfwork.redact(data, by_page, mode=mode, dpi=dpi, style=style, labels=options.get("labels", True) is not False, max_pages=MAX_PAGES, reader=reader)
+        labels = options.get("labels", True) is not False
+        found = audit.Values()
+        result, built = pdfwork.redact(data, by_page, mode=mode, dpi=dpi, style=style, labels=labels, max_pages=MAX_PAGES, reader=reader, watch=found.page)
+        # The finished file is read back as a stranger would read it.
+        report = audit.run(data, result, by_page, allowed=allowed, style=style, labels=labels, max_pages=MAX_PAGES, reader=reader, language=audit_language, ocr_pages=ocr_pages, found=found)
+        report["hiddenWords"] = built["hiddenWords"]
         if not report["ok"]:
-            # Never hand out a file that still has text under a bar.
-            _fail(500, "VERIFICATION_FAILED")
+            # Never hand out a file that fails the check; the caller hears what failed and where.
+            return JSONResponse({"code": "VERIFICATION_FAILED", "report": report}, status_code=422, headers={"Cache-Control": "no-store"})
+        del report["remaining"]
         return Response(result, media_type="application/pdf", headers={"Cache-Control": "no-store", "X-Anonimiseren-Report": json.dumps(report)})
 
     @app.post("/review")

@@ -52,7 +52,11 @@ async function standIn(endpoint, form) {
     return Response.json({ matches: items.flatMap((item, index) => STAND_IN.texts[0].toLowerCase().includes(item.text.toLowerCase()) ? [{ item: index, page: 0, text: item.text, rects: [[0.1 + 0.05 * index, 0.5 + 0.03 * index, 0.2, 0.013]] }] : []) });
   }
   if (endpoint === 'review') return new Response(Buffer.from('%PDF-1.4\n% stand-in controle\n'), { headers: { 'Content-Type': 'application/pdf' } });
-  if (endpoint === 'redact') return new Response(Buffer.from('%PDF-1.4\n% stand-in\n'), { headers: { 'Content-Type': 'application/pdf' } });
+  if (endpoint === 'redact') {
+    const bars = JSON.parse(form.get('spec')).redactions.length;
+    const report = { ok: true, checks: [{ id: 'tekst', ok: true, found: 0, underBars: 0, searched: bars, skipped: 0, allowed: 0 }, { id: 'ocr', ok: true, found: 0, pages: 0, notRead: 0, available: false }, { id: 'bytes', ok: true, found: 0 }, { id: 'structuur', ok: true, problems: [] }, { id: 'pixels', ok: true, bars, wrong: 0, pages: [] }] };
+    return new Response(Buffer.from('%PDF-1.4\n% stand-in\n'), { headers: { 'Content-Type': 'application/pdf', 'X-Anonimiseren-Report': JSON.stringify(report) } });
+  }
   return Response.json({ code: 'NOT_FOUND' }, { status: 404 });
 }
 

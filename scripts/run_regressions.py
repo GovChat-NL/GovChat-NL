@@ -126,6 +126,8 @@ NOT_IN_SUITE = {
         "draait in kwaliteit.yml (job anonimiseren); vereist de Python-pakketten van services/anonimiseren",
     "tests/anonimiseren/test_detection_corpus.py":
         "draait in kwaliteit.yml (job anonimiseren); vereist de Python-pakketten van services/anonimiseren",
+    "tests/anonimiseren/test_final_check.py":
+        "draait in kwaliteit.yml (job anonimiseren); vereist de Python-pakketten van services/anonimiseren",
     "tests/e2e/e2e-unit.test.js": "draait in e2e.yml",
     # Need a harness with mounts, services or images that this suite does not provide yet.
     "tests/document-processing/test_adapter.py": "vereist de document-extractor-image (tests/document-processing/Dockerfile)",

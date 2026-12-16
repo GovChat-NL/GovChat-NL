@@ -285,7 +285,24 @@ function renderReview(record) {
   show("doc-notice", notices.length > 0);
   // Each notice keeps its own heading, so that two of them do not read as one.
   $("doc-notice").replaceChildren(...notices.flatMap(([title, detail]) => [el("strong", "", title), el("p", "", detail)]));
+  renderFinalCheck(record);
   renderBoxes(record); renderFindings(record);
+}
+// What the final check after the last export found, check by check.
+function renderFinalCheck(record) {
+  const audit = record.audit;
+  show("final-check", Boolean(audit));
+  if (!audit) return;
+  $("final-check").classList.toggle("failed", !audit.ok);
+  text("final-check-title", audit.ok ? "Eindcontrole geslaagd" : "Eindcontrole niet geslaagd: er is geen bestand afgegeven");
+  text("final-check-intro", audit.ok
+    ? `Het gelakte bestand van ${date(audit.at)} is na het maken teruggelezen. Verander je daarna nog iets, dan vervalt deze uitslag en volgt bij de volgende download een nieuwe controle.`
+    : audit.added ? `${audit.added === 1 ? "Er is 1 plek" : `Er zijn ${number(audit.added)} plekken`} gevonden waar tekst die je elders hebt gelakt nog leesbaar is. Ze staan als voorstel in de lijst. Beoordeel ze en download opnieuw.` : "Het bestand is tegengehouden. Hieronder staat welk onderdeel niet klopt.");
+  $("final-check-list").replaceChildren(...audit.lines.map(line => {
+    const item = el("li", line.ok ? "passed" : "failed");
+    item.append(el("span", "final-check-mark", line.ok ? "Geslaagd" : "Niet geslaagd"), el("strong", "", line.title), el("p", "", line.detail));
+    return item;
+  }));
 }
 function render() {
   if (disposed) return;
@@ -607,9 +624,15 @@ on($("download"), "click", async () => {
   state.busy = "export"; state.error = ""; render();
   try {
     save(await api.exportPdf(record.id, events.signal), `${fileName(record.title)} (gelakt).pdf`);
-    announce("De gelakte PDF is gedownload. Lees het bestand na voordat je het openbaar maakt.");
-  } catch (error) { state.error = errorMessage(error); }
+    announce("De eindcontrole is geslaagd en de gelakte PDF is gedownload. Lees het bestand na voordat je het openbaar maakt.");
+  } catch (error) {
+    state.error = errorMessage(error);
+    if (error?.code === "STILL_READABLE") state.filter = "voorstel";
+  }
+  // The outcome of the final check, and the proposals it may have added, come with the document.
+  try { const fresh = await api.document(record.id, events.signal); if (state.current?.id === record.id) state.current = fresh.document; } catch { /* the message above already tells what happened */ }
   state.busy = ""; render();
+  if (state.error) $("error").scrollIntoView({ block: "nearest" });
 });
 on($("pages"), "click", async event => {
   const button = event.target.closest("[data-whole-page]"), record = state.current; if (!button || !record) return;
@@ -633,6 +656,10 @@ on($("download-review"), "click", async () => {
     announce("Het controle-exemplaar is gedownload. Het bevat ongelakte gegevens.");
   } catch (error) { state.error = errorMessage(error); }
   state.busy = ""; render();
+});
+on($("download-check"), "click", async () => {
+  const record = state.current; if (!record) return;
+  try { save(await api.finalCheck(record.id, events.signal), `${fileName(record.title)} (controlerapport).txt`); } catch (error) { fail(error); }
 });
 on($("download-list"), "click", async () => {
   const record = state.current; if (!record) return;

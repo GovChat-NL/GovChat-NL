@@ -22,7 +22,9 @@ export function errorMessage(error) {
     HISTORY_FULL: "Je hebt het maximale aantal documenten bereikt. Verwijder eerst een document dat je niet meer nodig hebt.",
     QUEUE_FULL: "Er worden al veel documenten doorzocht. Wacht tot er een klaar is.",
     OPEN_PROPOSALS: "Er staan nog voorstellen open. Beoordeel ze eerst, zodat niets ongezien wordt gelakt of vrijgegeven.",
-    VERIFICATION_FAILED: "De controle van het gelakte bestand is mislukt. Er is geen bestand gemaakt. Neem contact op met je beheerder.",
+    VERIFICATION_FAILED: "De eindcontrole van het gelakte bestand is niet geslaagd. Er is geen bestand afgegeven. Onder “Eindcontrole” staat welk onderdeel niet klopt; neem daarmee contact op met je beheerder.",
+    STILL_READABLE: "De eindcontrole vond tekst die je elders hebt gelakt en die hier nog leesbaar is. Er is geen bestand afgegeven. De plekken staan als nieuwe voorstellen in de lijst: beoordeel ze en download opnieuw.",
+    NO_FINAL_CHECK: "Er is nog geen eindcontrole gedaan. Download eerst de gelakte PDF.",
     TOO_MANY_MATCHES: "Dit woord komt te vaak voor. Zoek op een langer woord of een naam.",
     TOO_MANY_FINDINGS: "Dit document heeft te veel passages. Splits het in delen.",
     NOT_READY: "Dit document is nog niet klaar.",
@@ -91,6 +93,7 @@ export function createApi(fetcher = globalThis.fetch, tokenProvider = force => g
     page: (value, page, signal) => binary(`/documents/${id(value)}/pages/${Number(page)}`, "image/png", signal),
     exportPdf: (value, signal) => binary(`/documents/${id(value)}/export.pdf`, "application/pdf", signal),
     reviewCopy: (value, signal) => binary(`/documents/${id(value)}/review.pdf`, "application/pdf", signal),
+    finalCheck: (value, signal) => binary(`/documents/${id(value)}/final-check.txt`, "text/plain", signal),
     justification: (value, signal) => binary(`/documents/${id(value)}/justification.csv`, "text/csv", signal),
     inventory: signal => binary("/inventory.csv", "text/csv", signal),
   };

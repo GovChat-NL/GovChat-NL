@@ -56,7 +56,7 @@ Na het inloggen komt de gebruiker op een startscherm. Daar typt de gebruiker dir
 | --- | --- | --- |
 | **Versimpelaar** | Een tekst herschrijven naar taalniveau B1 of B2, met bron en resultaat naast elkaar | [docs/versimpelaar.md](docs/versimpelaar.md), [via MCP](docs/versimpelaar-mcp.md) |
 | **Vertaler** | Een tekst of document vertalen, met controle op getallen en beschermde woorden | [docs/vertaler.md](docs/vertaler.md) |
-| **Anonimiseren** | Persoonsgegevens en andere Woo-weigergronden in een PDF, Word-document, e-mail of afbeelding laten voorstellen, beoordelen en een gelakte PDF met inventarislijst maken. Staat standaard uit | [docs/anonimiseren.md](docs/anonimiseren.md) |
+| **Anonimiseren** | Persoonsgegevens en andere Woo-weigergronden in een PDF, Word-document, e-mail of afbeelding laten voorstellen, beoordelen en een gelakte PDF met inventarislijst maken. Elk gelakt bestand krijgt een eindcontrole voordat het wordt afgegeven. Staat standaard uit | [docs/anonimiseren.md](docs/anonimiseren.md) |
 | **Transcriptie** | Een vergadering opnemen, uitschrijven en er notulen, een actielijst of een samenvatting van maken | [docs/transcriptie.md](docs/transcriptie.md) |
 | **Beleidskompas** | Een beleidsafweging maken in vier stappen (SiS 4.0). Stap 1 is uitgewerkt, de andere stappen zijn in ontwikkeling | |
 | **Afbeeldingen maken** | Een illustratie laten maken. Staat standaard uit | |

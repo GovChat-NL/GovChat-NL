@@ -1,6 +1,6 @@
 // Pure helpers of the review screen. No DOM, no network.
 export const STATUS_LABEL = { voorstel: "Open", lakken: "Lakken", niet: "Niet lakken" };
-export const SOURCE_LABEL = { regels: "Herkend", taalmodel: "Taalmodel", zoekterm: "Zoekterm", handmatig: "Zelf gelakt" };
+export const SOURCE_LABEL = { regels: "Herkend", taalmodel: "Taalmodel", zoekterm: "Zoekterm", handmatig: "Zelf gelakt", eindcontrole: "Eindcontrole" };
 
 export const sameText = value => String(value || "").normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
 

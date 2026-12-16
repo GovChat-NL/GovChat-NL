@@ -22,7 +22,10 @@ const ANALYSIS = {
 };
 
 // A recording stand-in for the detection service and for LiteLLM.
-function make(t, { env = {}, analysis = ANALYSIS, model = () => ({ fragmenten: [] }), convert = PDF, serviceDown = false, dataDir, now } = {}) {
+// What the detection service reports when every check of the final check passed.
+const PASSED = { ok: true, pages: 2, redactedPages: 1, textUnderBars: 0, hiddenWords: 0, checks: [{ id: 'tekst', ok: true, found: 0, underBars: 0, searched: 2, skipped: 0, allowed: 1 }, { id: 'ocr', ok: true, found: 0, pages: 0, notRead: 0, available: false }, { id: 'bytes', ok: true, found: 0 }, { id: 'structuur', ok: true, problems: [] }, { id: 'pixels', ok: true, bars: 2, wrong: 0, pages: [] }] };
+const passed = () => new Response(Buffer.from('%PDF-1.4\ngelakt\n'), { headers: { 'content-type': 'application/pdf', 'x-anonimiseren-report': JSON.stringify(PASSED) } });
+function make(t, { env = {}, analysis = ANALYSIS, model = () => ({ fragmenten: [] }), convert = PDF, redact = passed, serviceDown = false, dataDir, now } = {}) {
   dataDir ||= fs.mkdtempSync(path.join(os.tmpdir(), 'anonimiseren-service-'));
   const calls = [];
   const fetchImpl = async (url, init = {}) => {
@@ -44,7 +47,7 @@ function make(t, { env = {}, analysis = ANALYSIS, model = () => ({ fragmenten: [
     if (endpoint === 'find') return Response.json({ matches: spec.items.flatMap((item, index) => /reuma|Verbeek/i.test(item.text) ? [{ item: index, page: item.page ?? 0, text: item.text, rects: [[0.3, 0.6 + index * 0.05, 0.2, 0.012]] }] : []) });
     if (endpoint === 'render') return new Response(PNG, { headers: { 'content-type': 'image/png' } });
     if (endpoint === 'review') return new Response(Buffer.from('%PDF-1.4\ncontrole\n'), { headers: { 'content-type': 'application/pdf' } });
-    if (endpoint === 'redact') return new Response(Buffer.from('%PDF-1.4\ngelakt\n'), { headers: { 'content-type': 'application/pdf' } });
+    if (endpoint === 'redact') return redact(spec);
     return Response.json({ code: 'NOT_FOUND' }, { status: 404 });
   };
   // OCR has its own test; elsewhere it stays off so that the calls are the plain ones.
@@ -161,10 +164,10 @@ test('no export while proposals are open; the export carries only decided redact
   assert.ok(file.pdf.subarray(0, 5).equals(Buffer.from('%PDF-'))); assert.equal(file.redactions, 2);
   assert.equal(file.filename, 'Besluit concept-1 (gelakt).pdf');
   const redact = calls.find(call => call.to === 'redact');
+  // The final check searches the finished file for what was redacted; where the reviewer said "no", it may stay.
   assert.deepEqual(redact.spec, { mode: 'beeld', dpi: 150, style: 'wit', labels: true, redactions: [
-    { page: 0, rects: [[0.1, 0.1, 0.15, 0.012]], label: '5.1.2.e' }, { page: 0, rects: [[0.1, 0.2, 0.1, 0.012]], label: '5.1.1.e' },
-  ] });
-  assert.ok(!JSON.stringify(redact.spec).includes('Sanne'), 'the redacted text is not sent along');
+    { page: 0, rects: [[0.1, 0.1, 0.15, 0.012]], label: '5.1.2.e', text: 'Sanne Verbeek' }, { page: 0, rects: [[0.1, 0.2, 0.1, 0.012]], label: '5.1.1.e', text: '111222333' },
+  ], allowed: record.findings.slice(2).map(f => ({ page: f.page, rects: f.rects })) });
   assert.ok(service.getDocument('alice', record.id).exportedAt > 0);
   assert.match(service.inventory('alice').csv, /1;Besluit: concept-1;2;Deels openbaar;art\. 5\.1 lid 1 onder e Woo, art\. 5\.1 lid 2 onder e Woo;2/);
   assert.match(service.justification('alice', record.id).csv, /BSN;1/);
@@ -419,4 +422,85 @@ test('the copy for a second reader marks every decision and removes nothing', as
   assert.ok(marks.slice(2).every(mark => mark.state === 'open' && mark.label === 'open'));
   await assert.rejects(() => service.reviewCopy('bob', document.id), { code: 'NOT_FOUND' });
   assert.equal(service.getDocument('alice', document.id).exportedAt, undefined, 'it does not count as the published result');
+});
+
+test('the final check: its outcome is kept with the document, without any text of the document', async t => {
+  const { service, add, calls } = make(t, { env: { ANONIMISEREN_OCR_ENABLED: 'true', ANONIMISEREN_OCR_LANGUAGES: 'nld+deu', ANONIMISEREN_FINAL_CHECK_OCR_PAGES: '7' } });
+  const record = await add();
+  assert.throws(() => service.finalCheck('alice', record.id), { status: 404, code: 'NO_FINAL_CHECK' });
+  service.decide('alice', record.id, record.findings.map(f => ({ id: f.id, status: 'lakken' })));
+  const file = await service.exportPdf('alice', record.id);
+  const spec = calls.find(call => call.to === 'redact').spec;
+  assert.equal(spec.auditOcr, 'nld+deu'); assert.equal(spec.auditOcrPages, 7);
+  const { audit } = service.getDocument('alice', record.id);
+  assert.equal(audit.ok, true); assert.equal(audit.redactions, 5); assert.equal(audit.bytes, file.pdf.length);
+  assert.equal(audit.sha256, require('node:crypto').createHash('sha256').update(file.pdf).digest('hex'));
+  assert.deepEqual(audit.lines.map(line => [line.id, line.ok]), [['tekst', true], ['ocr', true], ['bytes', true], ['structuur', true], ['pixels', true]]);
+  assert.match(audit.lines[0].detail, /Gezocht naar 2 gelakte waarden/); assert.match(audit.lines[0].detail, /1 plek staat zo’n waarde leesbaar omdat je daar “niet lakken”/);
+  assert.match(audit.lines[1].detail, /Niet uitgevoerd/); assert.match(audit.lines[4].detail, /2 vlakken zijn in het beeld nagemeten/);
+  const report = service.finalCheck('alice', record.id);
+  assert.equal(report.filename, 'Dossier (controlerapport).txt');
+  assert.match(report.text, /Uitslag: GESLAAGD/); assert.match(report.text, new RegExp('SHA-256 van het gelakte bestand: ' + audit.sha256)); assert.match(report.text, /5\. De gelakte vlakken zelf: geslaagd/);
+  assert.ok(!/Sanne|111222333/.test(report.text + JSON.stringify(audit)), 'the report names no redacted text');
+  // A change after the check makes it a thing of the past.
+  service.decide('alice', record.id, [{ id: record.findings[0].id, status: 'niet' }]);
+  assert.equal(service.getDocument('alice', record.id).audit, undefined);
+});
+
+test('the final check: no file leaves without a report in which every check passed', async t => {
+  const pdf = headers => new Response(Buffer.from('%PDF-1.4\ngelakt\n'), { headers: { 'content-type': 'application/pdf', ...headers } });
+  const cases = [
+    ['no report', () => pdf({})],
+    ['unreadable report', () => pdf({ 'x-anonimiseren-report': '{nee' })],
+    ['a failed check', () => pdf({ 'x-anonimiseren-report': JSON.stringify({ ...PASSED, checks: PASSED.checks.map(check => (check.id === 'pixels' ? { ...check, ok: false, wrong: 1, pages: [1] } : check)) }) })],
+    ['a missing check', () => pdf({ 'x-anonimiseren-report': JSON.stringify({ ...PASSED, checks: PASSED.checks.slice(0, 4) }) })],
+    ['not ok overall', () => pdf({ 'x-anonimiseren-report': JSON.stringify({ ...PASSED, ok: false }) })],
+  ];
+  for (const [name, redact] of cases) {
+    const { service, add } = make(t, { redact });
+    const record = await add();
+    service.decide('alice', record.id, record.findings.map(f => ({ id: f.id, status: 'lakken' })));
+    await assert.rejects(service.exportPdf('alice', record.id), { status: 500, code: 'VERIFICATION_FAILED' }, name);
+    const after = service.getDocument('alice', record.id);
+    assert.equal(after.audit.ok, false, name); assert.equal(after.exportedAt, undefined, name);
+    assert.match(service.finalCheck('alice', record.id).text, /NIET GESLAAGD\. Er is geen bestand afgegeven\./, name);
+  }
+});
+
+test('the final check: text that is redacted in one place and readable in another becomes a proposal', async t => {
+  let round = 0;
+  const failed = { ...PASSED, ok: false, checks: PASSED.checks.map(check => (check.id === 'tekst' ? { ...check, ok: false, found: 2 } : check)),
+    remaining: [{ page: 1, rects: [[0.2, 0.3, 0.15, 0.012]], text: 'Sanne Verbeek' }, { page: 0, rects: [[0.1, 0.1, 0.15, 0.012]], text: 'Sanne Verbeek' }, { page: 7, rects: [[0.2, 0.3, 0.1, 0.01]], text: 'buiten het document' }, { page: 0, rects: 'kapot', text: 'x' }] };
+  const { service, add, calls } = make(t, { redact: () => (round++ ? passed() : Response.json({ code: 'VERIFICATION_FAILED', report: failed }, { status: 422 })) });
+  const record = await add();
+  service.decide('alice', record.id, record.findings.map(f => ({ id: f.id, status: 'lakken' })));
+  await assert.rejects(service.exportPdf('alice', record.id), { status: 409, code: 'STILL_READABLE' });
+  let after = service.getDocument('alice', record.id);
+  const added = after.findings.filter(f => f.source === 'eindcontrole');
+  // Only the place that was not known yet, on a page that exists; it takes kind and ground of its twin.
+  assert.deepEqual(added.map(f => [f.page, f.text, f.kind, f.ground, f.status]), [[1, 'Sanne Verbeek', 'naam', '5.1.2.e', 'voorstel']]);
+  assert.match(added[0].note, /eindcontrole/);
+  assert.equal(after.audit.ok, false); assert.equal(after.audit.added, 1); assert.equal(after.audit.lines[0].ok, false);
+  assert.match(after.audit.lines[0].detail, /Op 2 plekken is een gelakte waarde nog leesbaar/);
+  assert.equal(after.exportedAt, undefined);
+  await assert.rejects(service.exportPdf('alice', record.id), { status: 409, code: 'OPEN_PROPOSALS' });
+  assert.throws(() => service.removeFinding('alice', record.id, added[0].id), { code: 'NOT_REMOVABLE' });
+  // The reviewer decides: readable on purpose. The next check is told so.
+  service.decide('alice', record.id, [{ id: added[0].id, status: 'niet' }]);
+  const file = await service.exportPdf('alice', record.id);
+  assert.ok(file.pdf.length > 0);
+  assert.deepEqual(calls.filter(call => call.to === 'redact')[1].spec.allowed, [{ page: 1, rects: [[0.2, 0.3, 0.15, 0.012]] }]);
+  after = service.getDocument('alice', record.id);
+  assert.equal(after.audit.ok, true); assert.ok(after.exportedAt > 0);
+});
+
+test('the final check: a refusal without a place to decide about is an error for the administrator', async t => {
+  const failed = { ...PASSED, ok: false, remaining: [], checks: PASSED.checks.map(check => (check.id === 'structuur' ? { ...check, ok: false, problems: ['/Annots', '/Info/Author', 'eerdere versie', '<script>alert(1)</script>'] } : check)) };
+  const { service, add } = make(t, { redact: () => Response.json({ code: 'VERIFICATION_FAILED', report: failed }, { status: 422 }) });
+  const record = await add();
+  service.decide('alice', record.id, record.findings.map(f => ({ id: f.id, status: 'lakken' })));
+  await assert.rejects(service.exportPdf('alice', record.id), { status: 500, code: 'VERIFICATION_FAILED' });
+  const line = service.getDocument('alice', record.id).audit.lines[3];
+  assert.equal(line.ok, false);
+  assert.equal(line.detail, 'Het bestand bevat nog: opmerkingen of aantekeningen, documenteigenschappen, een eerdere versie van het bestand.');
 });

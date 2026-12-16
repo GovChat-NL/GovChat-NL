@@ -49,7 +49,7 @@ const LOCAL_KINDS = KINDS.filter(kind => kind.local).map(kind => kind.id);
 const kind = id => KINDS.find(item => item.id === id);
 const ground = code => GROUNDS.find(item => item.code === code);
 const STATUSES = Object.freeze(['voorstel', 'lakken', 'niet']);
-const SOURCES = Object.freeze(['regels', 'taalmodel', 'zoekterm', 'handmatig']);
+const SOURCES = Object.freeze(['regels', 'taalmodel', 'zoekterm', 'handmatig', 'eindcontrole']);
 
 const fail = code => { throw Object.assign(new Error(code), { code }); };
 
@@ -169,6 +169,81 @@ function inventory(records) {
   return csv(rows);
 }
 // Per document: which grounds were applied on which page.
+// --- Final check ------------------------------------------------------------
+// The detection service checks every finished file. Only numbers and fixed
+// names are taken over from its report: no text of the document is stored.
+const AUDIT_CHECKS = Object.freeze(['tekst', 'ocr', 'bytes', 'structuur', 'pixels']);
+const count = value => (Number.isInteger(value) && value >= 0 && value < 1e7 ? value : 0);
+function auditChecks(report) {
+  const given = Array.isArray(report?.checks) ? report.checks : [];
+  return AUDIT_CHECKS.map(id => {
+    const check = given.find(item => item && typeof item === 'object' && item.id === id);
+    // A check the service did not report counts as failed.
+    if (!check) return { id, ok: false, missing: true };
+    const ok = check.ok === true;
+    if (id === 'tekst') return { id, ok, found: count(check.found), underBars: count(check.underBars), searched: count(check.searched), skipped: count(check.skipped), allowed: count(check.allowed) };
+    if (id === 'ocr') return { id, ok, found: count(check.found), pages: count(check.pages), notRead: count(check.notRead), available: check.available === true };
+    if (id === 'bytes') return { id, ok, found: count(check.found) };
+    if (id === 'structuur') return { id, ok, problems: (Array.isArray(check.problems) ? check.problems : []).filter(name => typeof name === 'string' && /^[/A-Za-z ]{1,40}$/.test(name)).slice(0, 20) };
+    return { id, ok, bars: count(check.bars), wrong: count(check.wrong), pages: (Array.isArray(check.pages) ? check.pages : []).filter(page => Number.isInteger(page) && page > 0).slice(0, 50) };
+  });
+}
+const many = (n, one, more) => (n === 1 ? `1 ${one}` : `${n} ${more}`);
+const STRUCTURE_NAMES = Object.freeze({
+  '/Metadata': 'eigenschappen (XMP)', '/Names': 'bijlagen of benoemde bestemmingen', '/EmbeddedFiles': 'bijlagen', '/EF': 'bijlagen', '/Filespec': 'bijlagen', '/EmbeddedFile': 'bijlagen',
+  '/Annots': 'opmerkingen of aantekeningen', '/Annot': 'opmerkingen of aantekeningen', '/AcroForm': 'formuliervelden', '/OpenAction': 'een actie bij het openen', '/AA': 'automatische acties',
+  '/JS': 'JavaScript', '/JavaScript': 'JavaScript', '/Action': 'een actie', '/OCProperties': 'lagen', '/OCG': 'lagen', '/OCMD': 'lagen', '/OC': 'lagen', '/Thumb': 'miniaturen',
+  '/Outlines': 'bladwijzers', '/PieceInfo': 'gegevens van het programma waarmee het bestand is gemaakt', '/StructTreeRoot': 'documentstructuur', '/StructElem': 'documentstructuur',
+  '/Encrypt': 'versleuteling', '/Sig': 'een handtekening', 'eerdere versie': 'een eerdere versie van het bestand', 'onleesbaar object': 'een onleesbaar onderdeel',
+});
+// One readable line per check, for the page and for the report that goes with the export.
+function auditLines(checks) {
+  return checks.map(check => {
+    const line = (title, detail) => ({ id: check.id, ok: check.ok, title, detail });
+    if (check.missing) return line({ tekst: 'Tekst in het bestand', ocr: 'Beeld van de pagina’s (tekstherkenning)', bytes: 'Ruwe inhoud van het bestand', structuur: 'Alles wat geen pagina is', pixels: 'De gelakte vlakken zelf' }[check.id], 'Deze controle is niet uitgevoerd. Het bestand is daarom niet afgegeven.');
+    if (check.id === 'tekst') {
+      const parts = [check.searched ? `Gezocht naar ${many(check.searched, 'gelakte waarde', 'gelakte waarden')}, ook zonder spaties, in hoofd- en kleine letters en afgebroken over twee regels.` : 'Er was geen gelakte tekst om naar te zoeken.'];
+      if (check.underBars) parts.push(`Onder een gelakt vlak staat nog tekst (${many(check.underBars, 'teken', 'tekens')}).`);
+      if (check.found) parts.push(`Op ${many(check.found, 'plek', 'plekken')} is een gelakte waarde nog leesbaar.`);
+      if (!check.underBars && !check.found && check.searched) parts.push('Geen ervan is nog leesbaar op een plek die je niet zelf hebt vrijgegeven.');
+      if (check.allowed) parts.push(`Op ${many(check.allowed, 'plek', 'plekken')} staat zo’n waarde leesbaar omdat je daar “niet lakken” hebt gekozen.`);
+      if (check.skipped) parts.push(`${many(check.skipped, 'gelakt vlak is', 'gelakte vlakken zijn')} niet als tekst nagezocht: een groot vlak of een waarde van een paar tekens.`);
+      return line('Tekst in het bestand', parts.join(' '));
+    }
+    if (check.id === 'ocr') {
+      if (!check.available) return line('Beeld van de pagina’s (tekstherkenning)', 'Niet uitgevoerd: tekstherkenning staat uit of is niet geïnstalleerd. De andere controles zijn wel gedaan.');
+      const parts = [`${many(check.pages, 'pagina is', 'pagina’s zijn')} als beeld teruggelezen met tekstherkenning.`];
+      parts.push(check.found ? `Op ${many(check.found, 'plek', 'plekken')} is een gelakte waarde nog in beeld te lezen.` : 'Daarin is geen gelakte waarde te lezen.');
+      if (check.notRead) parts.push(`${many(check.notRead, 'pagina is', 'pagina’s zijn')} niet zo teruggelezen, omdat het maximum voor deze controle bereikt was.`);
+      return line('Beeld van de pagina’s (tekstherkenning)', parts.join(' '));
+    }
+    if (check.id === 'bytes') return line('Ruwe inhoud van het bestand', check.found ? `${many(check.found, 'gelakte waarde staat', 'gelakte waarden staan')} nog ergens in het bestand, buiten de zichtbare tekst.` : 'Het hele bestand is doorzocht, ook de ingepakte onderdelen. Geen gelakte waarde gevonden buiten de plekken die je zelf hebt vrijgegeven.');
+    if (check.id === 'structuur') {
+      const names = [...new Set(check.problems.map(name => STRUCTURE_NAMES[name] || (name.startsWith('/Info') ? 'documenteigenschappen' : 'een onbekend onderdeel')))];
+      return line('Alles wat geen pagina is', check.ok ? 'Het bestand bevat alleen pagina’s: geen eigenschappen, bijlagen, opmerkingen, formuliervelden, scripts, lagen, miniaturen, bladwijzers of eerdere versies.' : `Het bestand bevat nog: ${names.join(', ') || 'een onbekend onderdeel'}.`);
+    }
+    const where = check.pages.length ? ` (pagina ${check.pages.slice(0, 10).join(', ')}${check.pages.length > 10 ? ' en verder' : ''})` : '';
+    return line('De gelakte vlakken zelf', check.ok ? (check.bars ? `${many(check.bars, 'vlak is', 'vlakken zijn')} in het beeld nagemeten: elk vlak is dicht, en elke gelakte pagina bestaat uit één afbeelding zonder iets eronder.` : 'Er waren geen gelakte vlakken om na te meten.') : `${check.wrong ? many(check.wrong, 'vlak is', 'vlakken zijn') + ' niet dicht' : 'Een gelakte pagina bestaat niet uit één afbeelding'}${where}.`);
+  });
+}
+function auditReport(record, lines) {
+  const audit = record.audit;
+  const out = [
+    'Controlerapport van de eindcontrole', '',
+    `Document: ${record.title}`,
+    `Gecontroleerd op: ${new Date(audit.at).toLocaleString('nl-NL', { timeZone: 'Europe/Amsterdam', dateStyle: 'long', timeStyle: 'short' })} (Nederlandse tijd)`,
+    `Uitslag: ${audit.ok ? 'GESLAAGD' : 'NIET GESLAAGD. Er is geen bestand afgegeven.'}`,
+  ];
+  if (audit.ok) out.push(`Gelakte passages: ${audit.redactions}`, `Grootte van het gelakte bestand: ${audit.bytes} bytes`, `SHA-256 van het gelakte bestand: ${audit.sha256}`);
+  out.push('');
+  lines.forEach((line, index) => out.push(`${index + 1}. ${line.title}: ${line.ok ? 'geslaagd' : 'NIET GESLAAGD'}`, `   ${line.detail}`, ''));
+  out.push(
+    'Wat dit rapport zegt: het gelakte bestand is na het maken teruggelezen en bevat de gelakte passages niet meer.',
+    'Wat het niet zegt: of alles wat gelakt had moeten worden ook gelakt is. Dat blijft het oordeel van de behandelaar.',
+    audit.ok ? 'Met de SHA-256 stel je vast dat een bestand hetzelfde is als het bestand dat is gecontroleerd.' : '', '');
+  return out.join('\r\n');
+}
+
 function justification(record) {
   const rows = [['Pagina', 'Weigergrond', 'Omschrijving', 'Soort gegeven', 'Aantal']];
   const counts = new Map();
@@ -240,5 +315,5 @@ function isMail(bytes, name = '.eml') {
 module.exports = {
   TILE, withTile, PICTURE_NAME, isPicture, OFFICE_NAME, isOffice, MAIL_NAME, isMail,
   GROUNDS, GROUND_CODES, KINDS, KIND_IDS, LOCAL_KINDS, STATUSES, SOURCES, kind, ground, rect, rects, samePlace, kept, decision,
-  modelMessages, parseModelAnswer, inventory, justification, assessment, usedGrounds, csv,
+  modelMessages, parseModelAnswer, inventory, justification, AUDIT_CHECKS, auditChecks, auditLines, auditReport, assessment, usedGrounds, csv,
 };
