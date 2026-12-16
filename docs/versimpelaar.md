@@ -46,7 +46,7 @@ Verwijder uploads en verwerkingen **apart**:
 - Een upload verwijderen wist je huidige werktekst in het geopende browservenster niet. Kies **Nieuwe tekst** om die werkruimte leeg te maken.
 - Een verwerking verwijderen wist haar bron/resultaat van de actieve serveropslag en annuleert actieve verwerking. Hostback-ups, n8n-/modelaanbiederlogs kunnen andere bewaartermijnen hebben; dit moet de beheerder afzonderlijk regelen.
 
-Documentinhoud, aangepaste termen, resultaten en geschiedenis worden niet in lokale browseropslag bewaard. Alleen de licht/donker-keuze kan worden opgeslagen; de app volgt ook de bestaande LibreChat-themavoorkeur. Er is geen offline documentarchief. De werkruimte is tijdelijk; servergeschiedenis blijft beschikbaar na herladen zolang de bewaartermijn niet is verstreken.
+Documentinhoud, aangepaste termen, resultaten en geschiedenis worden niet in lokale browseropslag bewaard. Alleen de licht/donker-keuze kan worden opgeslagen; de app volgt ook de bestaande LibreChat-themavoorkeur. Er is geen offline documentarchief. De werkruimte is tijdelijk; wat onder Mijn teksten staat, blijft beschikbaar na herladen zolang de bewaartermijn niet is verstreken.
 
 ## Frontendintegratie voor beheerders en reviewers
 
