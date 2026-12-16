@@ -129,9 +129,10 @@ app.kubernetes.io/component: {{ .name }}
     - -ec
     - |
       cd /gedeeld
-      mkdir -p uploads/temp images logs/n8n overlay/publish overlay/data n8n-data
-      chown -R 1000:1000 uploads images logs/n8n n8n-data
+      mkdir -p uploads/temp images logs/n8n overlay/publish overlay/data n8n-data privacy/requests privacy/results
+      chown -R 1000:1000 uploads images logs/n8n n8n-data privacy
       chmod -R u+rwX,g+rwX uploads images logs/n8n
+      chmod -R u+rwX,go-rwx privacy
   securityContext:
     runAsUser: 0
     runAsNonRoot: false

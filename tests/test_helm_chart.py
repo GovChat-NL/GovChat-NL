@@ -227,6 +227,21 @@ class RenderTest(unittest.TestCase):
                             self.assertTrue(any(mount["subPath"] == p or mount["subPath"].startswith(p + "/") for p in bundled))
                             self.assertTrue(mount.get("readOnly"))
 
+    def test_shared_volume_directories_are_prepared(self):
+        # Elke map die een onderdeel van het gedeelde volume gebruikt, maakt de init-container
+        # "rechten" vooraf aan, zoals librechat-permissions bij Compose.
+        spec = pod_spec(self.workloads["librechat"])
+        script = [c for c in spec["initContainers"] if c["name"] == "rechten"][0]["command"][2]
+        made = re.search(r"mkdir -p ([^\n]+)", script).group(1).split()
+        for workload, doc in self.workloads.items():
+            for container in pod_spec(doc).get("initContainers", []) + pod_spec(doc)["containers"]:
+                for mount in container.get("volumeMounts", []):
+                    if mount["name"] != "gedeeld" or "subPath" not in mount:
+                        continue
+                    with self.subTest(workload=workload, subPath=mount["subPath"]):
+                        self.assertTrue(any(m == mount["subPath"] or m.startswith(mount["subPath"] + "/")
+                                            for m in made), f"{mount['subPath']} niet aangemaakt")
+
     def test_mounts_match_compose(self):
         for workload, service in WORKLOADS.items():
             with self.subTest(workload=workload):

@@ -22,6 +22,7 @@ COPY --chmod=a+rX scripts/bridge-manual-context-preload.js /bestanden/scripts/br
 COPY --chmod=a+rX scripts/bridge-project-context-preload.js /bestanden/scripts/bridge-project-context-preload.js
 COPY --chmod=a+rX scripts/govchat-retention-policy.js /bestanden/scripts/govchat-retention-policy.js
 COPY --chmod=a+rX scripts/govchat-retention-worker.js /bestanden/scripts/govchat-retention-worker.js
+COPY --chmod=a+rX scripts/govchat-user-data.js /bestanden/scripts/govchat-user-data.js
 COPY --chmod=a+rX scripts/internal-orchestrator-workflow.js /bestanden/scripts/internal-orchestrator-workflow.js
 COPY --chmod=a+rX scripts/librechat-manual-context-preload.js /bestanden/scripts/librechat-manual-context-preload.js
 COPY --chmod=a+rX scripts/librechat-manual-lifecycle.js /bestanden/scripts/librechat-manual-lifecycle.js

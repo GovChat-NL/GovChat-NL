@@ -305,8 +305,27 @@ function createOfficeStore({ dataDir, publishDir, env = process.env, now = () =>
     return removed;
   }
 
+  // AVG-verzoeken (docs/avg-verzoeken.md): de gemaakte bestanden van één gebruiker.
+  function privacyCount(userId) { return USER_ID.test(String(userId)) ? userFiles(userId).length : 0; }
+  function privacyExport(userId) {
+    if (!USER_ID.test(String(userId))) return [];
+    const dir = userDir(userId);
+    return userFiles(userId).flatMap((meta) => {
+      const entries = [{ name: `${meta.id}.json`, data: JSON.stringify(meta, null, 2) }];
+      const file = path.join(dir, `${meta.id}.bin`);
+      if (fs.existsSync(file)) entries.push({ name: `${meta.id}-${String(meta.filename || "bestand").replace(/[\\/\x00-\x1f]/g, "_")}`, data: fs.readFileSync(file) });
+      return entries;
+    });
+  }
+  function privacyRemove(userId) {
+    if (!USER_ID.test(String(userId))) return 0;
+    const count = userFiles(userId).length;
+    fs.rmSync(userDir(userId), { recursive: true, force: true });
+    return count;
+  }
+
   return { settings, publish, saveSettings, resetSettings, listTemplates, addTemplate, updateTemplate, removeTemplate, loadTemplate,
-    saveFile, readFile, cleanupFiles };
+    saveFile, readFile, cleanupFiles, privacyCount, privacyExport, privacyRemove };
 }
 
 module.exports = { TYPES, TEMPLATE_MODES, TTL_HOURS, MAX_TEMPLATES_PER_TYPE, MAX_FILES_PER_USER, MAX_BYTES_PER_USER, OfficeError, environmentDefaults, createOfficeStore };

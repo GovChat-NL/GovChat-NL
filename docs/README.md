@@ -6,6 +6,16 @@ De uitleg voor gebruikers en beslissers staat op de website: [govchat-nl.github.
 
 Een deel van de documenten is in het Engels geschreven. Dat staat er dan bij. Nieuwe documentatie schrijven we in het Nederlands; zie de [werkregels](../AGENTS.md).
 
+## Eerst: hoe het werkt
+
+| Document | Waarvoor |
+| --- | --- |
+| [Hoe het werkt, en waarom zo](hoe-het-werkt.md) | De opzet (kern en functionaliteiten), de rollen volgens het drieslagmodel, de uitrol, test en productie, en de versies |
+| [De uitrolrepository](uitrolrepository.md) | Een eigen repository met de versie, de functionaliteiten en de instellingen van je organisatie, met een [voorbeeld](voorbeelden/uitrolrepository/README.md) |
+| [Toetsvragen per functionaliteit](toetsvragen.md) | De vragen voor FG, CISO en AI-officer voordat een functionaliteit aan gaat |
+
+De [beheerdocumentatie op de website](https://govchat-nl.github.io/docs/beheer/hoe-het-werkt) zet dit bij elkaar met het beheerpaneel scherm voor scherm en alle omgevingsvariabelen.
+
 ## Ik wil GovChat-NL installeren
 
 | Document | Waarvoor |
@@ -13,6 +23,7 @@ Een deel van de documenten is in het Engels geschreven. Dat staat er dan bij. Ni
 | [README](../README.md#snel-starten) | Snel starten: van lege server naar een werkende chat |
 | [Containers](services.md) | Welke containers er draaien, en welke optioneel zijn |
 | [Kubernetes (Haven)](kubernetes.md) | GovChat-NL met de Helm-chart installeren op een Kubernetes-cluster, met dezelfde instellingen als bij Docker Compose |
+| [Kern en profielen](kern-en-profielen.md) | Alleen de chat draaien, of onderdelen zoals de orkestrator los aanzetten met `COMPOSE_PROFILES` |
 | [Deploymentconfiguratie](deployment-configuration.md) | Hostnamen, bindadres, datamap, netwerk, SSO en beheerpaden instellen zonder de broncode aan te passen |
 | [Beveiliging van de reverse proxy](nginx-security.md) | Limieten, afgesloten routes en afscherming van afbeeldingen per gebruiker; wat je vóór productie op de proxy instelt |
 | [Bewaarbeleid](retention-policy.md) | Hoe lang gesprekken en bestanden bewaard blijven |
@@ -36,6 +47,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | Document | Waarvoor |
 | --- | --- |
 | [Het beheerpaneel](beheerpaneel.md) | De indeling van GovChat Admin en hoe je er een pagina aan toevoegt |
+| [Instellingen per scherm](beheerpaneel-instellingen.json) | Per scherm van GovChat Admin de omgevingsvariabelen, het opslagbestand en hoe je teruggaat naar `.env`; de website leest dit bestand |
 
 ### De assistent
 
@@ -109,6 +121,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Statuspagina](statuspagina.md) | Zien of de onderdelen bereikbaar zijn |
 | [Beheerders en rollen](beheerders-en-rollen.md) | Beheerders met hun eigen account laten aanmelden, met een rol per groep |
 | [Wijzigingslogboek](wijzigingslogboek.md) | Aanmeldingen en wijzigingen in het beheerpaneel |
+| [AVG-verzoeken](avg-verzoeken.md) | Inzage en verwijdering van alle gegevens van één medewerker, en waar GovChat die gegevens bewaart |
 
 ## Ik wil bijdragen of iets bouwen
 

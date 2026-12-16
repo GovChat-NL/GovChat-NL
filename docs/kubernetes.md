@@ -23,6 +23,8 @@ De kern van GovChat-NL, zoals die met Docker Compose draait:
 
 De Kubernetes-namen van de onderdelen zijn dezelfde als de servicenamen in `docker-compose.yml`. Daardoor werken de interne adressen uit de configuratie en de workflows (zoals `http://n8n:5678` en `http://litellm:4000`) ongewijzigd. Het gevolg is dat er per namespace één installatie van GovChat-NL kan staan.
 
+De chart volgt de [Compose-profielen](kern-en-profielen.md) niet: hij installeert altijd de kern met de orkestrator (n8n en de bridge), wat bij Compose het profiel `orkestrator` is. Het beheerpaneel en de opruimer van de n8n-logs zet je uit met `enabled: false`.
+
 Nog niet in de chart: Tika, Qdrant, OpenBesluitvorming, de kennisbank, anonimiseren en de andere optionele onderdelen uit de aparte Compose-bestanden. Die volgen als opties (issue #41). Zonder die onderdelen werkt de chat; een hulpmiddel dat zo'n onderdeel nodig heeft, geeft dan een foutmelding.
 
 ## Wat je nodig hebt

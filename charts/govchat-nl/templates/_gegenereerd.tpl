@@ -379,6 +379,10 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ "/app/client/public/images" | quote }}
 - name: GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES" "op" ":-" "default" "60")) | quote }}
+- name: GOVCHAT_PRIVACY_DIR
+  value: {{ "/app/govchat-privacy" | quote }}
+- name: GOVCHAT_UPLOADS_DIR
+  value: {{ "/app/uploads" | quote }}
 {{- end }}
 
 {{- define "govchat.mounts.retention" -}}
@@ -400,6 +404,13 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   mountPath: /app/govchat-overlay/govchat-retention-worker.js
   subPath: scripts/govchat-retention-worker.js
   readOnly: true
+- name: bestanden
+  mountPath: /app/govchat-overlay/govchat-user-data.js
+  subPath: scripts/govchat-user-data.js
+  readOnly: true
+- name: gedeeld
+  mountPath: /app/govchat-privacy
+  subPath: privacy
 {{- end }}
 
 {{- define "govchat.tmpVolumes.retention" -}}
@@ -1694,6 +1705,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ "/data" | quote }}
 - name: PUBLISH_DIR
   value: {{ "/publish" | quote }}
+- name: GOVCHAT_PRIVACY_DIR
+  value: {{ "/privacy" | quote }}
 - name: APP_TITLE
   value: {{ (include "govchat.var" (dict "root" $ "name" "APP_TITLE" "op" ":-" "default" "GovChat-NL")) | quote }}
 - name: GOVCHAT_MANUAL_HARD_DISABLED
@@ -2133,6 +2146,9 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - name: gedeeld
   mountPath: /publish
   subPath: overlay/publish
+- name: gedeeld
+  mountPath: /privacy
+  subPath: privacy
 - name: bestanden
   mountPath: /app/defaults
   subPath: overlay/defaults
@@ -2245,6 +2261,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "scripts/bridge-project-context-preload.js"
 - "scripts/govchat-retention-policy.js"
 - "scripts/govchat-retention-worker.js"
+- "scripts/govchat-user-data.js"
 - "scripts/internal-orchestrator-workflow.js"
 - "scripts/librechat-manual-context-preload.js"
 - "scripts/librechat-manual-lifecycle.js"
