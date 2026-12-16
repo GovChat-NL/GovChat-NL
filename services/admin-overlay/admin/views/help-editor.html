@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Handleiding beheren — GovChat</title>
+  <title>Handleiding - GovChat Admin</title>
+  <link rel="stylesheet" href="admin-assets/admin.css">
   <link rel="stylesheet" href="help-editor-assets/editor.css">
   <script src="help-editor-assets/editor.js" defer></script>
 </head>
-<body>
+<body class="admin">
+  <!--admin-nav-->
   <a class="skip" href="#workspace">Direct naar de editor</a>
-  <header class="navbar"><a href="dashboard">GovChat Beheer</a><nav aria-label="Beheernavigatie"><a href="dashboard">Dashboard</a><a href="document-library">Documenten</a><a href="logout">Uitloggen</a></nav></header>
-  <main>
-    <h1>Handleiding beheren</h1>
-    <p>Pas de uitleg voor uw organisatie aan. Bewaar eerst een concept en controleer de preview. Alleen <strong>Publiceren</strong> verandert de handleiding voor gebruikers.</p>
+  <main class="wide" id="inhoud">
+    <header class="page-head"><div><h1>Handleiding</h1><p>Pas de uitleg voor uw organisatie aan. Bewaar eerst een concept en controleer de preview. Alleen <strong>Publiceren</strong> verandert de handleiding voor gebruikers.</p></div></header>
     <div id="status" class="notice" role="status" aria-live="polite">Handleiding laden…</div>
     <div id="locks" class="notice warning" hidden></div>
     <section id="conflict" class="panel warning" aria-labelledby="conflict-title" hidden>

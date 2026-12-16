@@ -41,7 +41,7 @@ Een scan zonder extraheerbare tekst moet als tekst-PDF worden aangeleverd.
 
 ## Dynamisch instellen
 
-Ga naar **GovChat Admin → Orchestrator → Documentbijlagen**. Daar zijn het maximum
+Ga naar **GovChat Admin → Assistent en modellen → Documentbijlagen**. Daar zijn het maximum
 aantal teksttekens, de gezamenlijke bestandsgrootte (bytes), het aantal bijlagen en
 de totale extractietijd (milliseconden) instelbaar. Opslaan werkt voor de volgende
 documentaanvraag: geen containerherstart of workflowpublicatie nodig.
