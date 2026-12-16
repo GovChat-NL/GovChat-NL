@@ -19,6 +19,7 @@ const { createLitellmModelCatalog } = require("./lib/litellm-model-catalog");
 const { createSpeechLanguageStore } = require("./lib/speech-language");
 const { registerSpeechLanguageRoutes } = require("./lib/speech-language-routes");
 const { createTourStore } = require("./lib/tour");
+const { createLearningLinksStore, registerLearningLinksRoutes } = require("./lib/learning-links");
 const { registerTourRoutes, registerTourProgressRoutes } = require("./lib/tour-routes");
 const { createTourProgressStore } = require("./lib/tour-progress");
 const rateLimit = require("express-rate-limit");
@@ -131,7 +132,9 @@ if (!["true", "false"].includes(MANUAL_HARD_DISABLED)) throw new Error("GOVCHAT_
 const manualStore = createManualStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR,
   hardDisabled: MANUAL_HARD_DISABLED === "true", configFile: String(process.env.GOVCHAT_MANUAL_CONFIG_FILE || ""),
   appTitle: process.env.APP_TITLE || "" });
-const manualContext = createManualContext({ baseUrl: LIBRECHAT_INTERNAL_URL,
+// Learning resources about AI: shown after the tour and as a topic in the manual when there are any.
+const learningLinksStore = createLearningLinksStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
+const manualContext = createManualContext({ baseUrl: LIBRECHAT_INTERNAL_URL, hasLearningLinks: () => learningLinksStore.hasLinks(),
   minimal: process.env.GOVCHAT_MINIMAL_UI === "true", readTools: () => readOrchestratorConfig(), readApps: () => readLauncherApps(),
   authorityUrl: process.env.GOVCHAT_MANUAL_USER_CONTEXT === "true" ? "http://librechat:3091" : undefined, authorityToken: CRAWLER_INTERNAL_TOKEN,
   readFeatures: () => require("./lib/manual-features").configuredFeatures({ filename: process.env.GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE || "/app/configured-orchestrator.json",
@@ -2520,6 +2523,7 @@ registerTourRoutes(app, {
   store: createTourStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   isAuthenticated, requireAdmin: requireAuth, sendView,
 });
+registerLearningLinksRoutes(app, { store: learningLinksStore, isAuthenticated });
 registerTourProgressRoutes(app, {
   store: createTourProgressStore({ dataDir: DATA_DIR }),
   requireUser: requireLibreChatUser,

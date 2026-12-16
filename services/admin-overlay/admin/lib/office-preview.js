@@ -56,16 +56,22 @@ blockquote{margin:0 0 12px 28px;font-style:italic}pre{font:13px/1.5 Consolas,ui-
 .link{color:#1d4ed8;text-decoration:underline}
 @media(max-width:560px){body{padding:12px 8px 24px}.page{padding:28px 22px}}`;
 
-function previewHtml({ title, subtitle, markdown, dateText, template, fields = {} }) {
+// The watermark as the file shows it: diagonally over the page, see-through, ignored by screen readers.
+const WATERMARK_STYLE = `.wm-host{position:relative}.wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden}
+.wm span{transform:rotate(-45deg);font:700 clamp(28px,11cqw,120px)/1 Calibri,"Segoe UI",system-ui,sans-serif;color:rgba(128,128,128,.28);white-space:nowrap}`;
+const watermarkHtml = (text) => (text ? `<div class="wm" aria-hidden="true"><span>${escape(text)}</span></div>` : "");
+const watermarkNote = (text) => (text ? ` Het bestand heeft het watermerk “${escape(text)}”.` : "");
+
+function previewHtml({ title, subtitle, markdown, dateText, template, fields = {}, watermark = "" }) {
   const extra = Object.entries(fields).filter(([, value]) => value).map(([key, value]) => `${escape(key.charAt(0).toUpperCase() + key.slice(1))}: ${escape(value)}`);
   const note = template
     ? `Voorbeeld van de inhoud. In Word staat dit in het sjabloon “${escape(template)}”, met de koptekst, het logo en de stijlen daarvan.`
     : "Voorbeeld van de inhoud. Het bestand zelf open je in Word.";
   return `<!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>${escape(cleanText(title))}</title><style>${STYLE}</style></head>
-<body><p class="note">${note}</p>
-<main class="page"><h1>${escape(cleanText(title))}</h1>${subtitle ? `\n<p class="sub">${escape(cleanText(subtitle))}</p>` : ""}
+<title>${escape(cleanText(title))}</title><style>${STYLE}${watermark ? `\n.page{container-type:inline-size}${WATERMARK_STYLE}` : ""}</style></head>
+<body><p class="note">${note}${watermarkNote(watermark)}</p>
+<main class="page${watermark ? " wm-host" : ""}">${watermarkHtml(watermark)}<h1>${escape(cleanText(title))}</h1>${subtitle ? `\n<p class="sub">${escape(cleanText(subtitle))}</p>` : ""}
 <p class="meta">${[escape(dateText), ...extra].join(" · ")}</p>
 ${blocksHtml(parseMarkdown(markdown))}
 </main></body></html>
@@ -87,11 +93,11 @@ blockquote{margin:0 0 1.1cqw;font-style:italic}pre{font:1.6cqw/1.45 Consolas,ui-
 @media(max-width:560px){body{padding:12px 8px 24px}}`;
 
 // The same slides as in the file, one card per slide, in a neutral look.
-function slidesPreviewHtml({ title, subtitle, markdown, dateText, template }) {
+function slidesPreviewHtml({ title, subtitle, markdown, dateText, template, watermark = "" }) {
   const { planSlides } = require("./office-powerpoint");
   const slides = planSlides(markdown, title);
   const total = slides.length + 1;
-  const card = (number, html, cover = false) => `<li><section class="slide${cover ? " cover" : ""}" aria-label="Dia ${number} van ${total}"><div class="inner">${html}</div></section><p class="count">Dia ${number} van ${total}</p></li>`;
+  const card = (number, html, cover = false) => `<li><section class="slide${cover ? " cover" : ""}${watermark ? " wm-host" : ""}" aria-label="Dia ${number} van ${total}">${watermarkHtml(watermark)}<div class="inner">${html}</div></section><p class="count">Dia ${number} van ${total}</p></li>`;
   const note = template
     ? `Voorbeeld van de inhoud per dia. In PowerPoint staan de dia's in het sjabloon “${escape(template)}”, met de achtergrond, het logo en de lettertypen daarvan.`
     : "Voorbeeld van de inhoud per dia. Het bestand zelf open je in PowerPoint.";
@@ -103,8 +109,8 @@ function slidesPreviewHtml({ title, subtitle, markdown, dateText, template }) {
   });
   return `<!DOCTYPE html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>${escape(cleanText(title))}</title><style>${SLIDE_STYLE}</style></head>
-<body><p class="note">${note}</p>
+<title>${escape(cleanText(title))}</title><style>${SLIDE_STYLE}${watermark ? `\n${WATERMARK_STYLE}` : ""}</style></head>
+<body><p class="note">${note}${watermarkNote(watermark)}</p>
 <ol class="deck">
 ${cards.join("\n")}
 </ol></body></html>

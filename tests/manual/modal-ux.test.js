@@ -143,10 +143,10 @@ test('manual UI upgrades an older stylesheet in place and uses the same version 
   h.document.head.append(link); h.productionLoadStyles(); h.productionLoadStyles();
   assert.equal(h.document.getElementById('gc-manual-style'), link);
   assert.equal(h.document.head.children.filter(element => element.id === 'gc-manual-style').length, 1);
-  assert.equal(link.getAttribute('href'), 'https://fixture.invalid/manual.css?v=20261216-tour');
+  assert.equal(link.getAttribute('href'), 'https://fixture.invalid/manual.css?v=20261216-leren');
   for (const file of ['../overlay.js', 'apps/start/start.js', 'apps/beleidskompas/page.js', 'apps/beleidskompas/panels/chat.js']) {
     const source = fs.readFileSync(path.join(shared, file.startsWith('../') ? file : '../' + file), 'utf8');
-    assert.match(source, /help\.js\?v=20261216-tour/);
+    assert.match(source, /help\.js\?v=20261216-leren/);
   }
 });
 test('toolbar icons retain labels, are decorative to assistive technology and update in fullscreen', async t => {

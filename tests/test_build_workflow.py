@@ -68,6 +68,23 @@ class BuildWorkflowTest(unittest.TestCase):
             self.assertRegex(uses, r"@[0-9a-f]{40}$")
         self.assertEqual(text.count("persist-credentials: false"), 2)
 
+    def test_docker_ignores_the_runner_credentials_before_any_login(self):
+        # The runner's ~/.docker/config.json holds Docker Hub credentials that are not
+        # this project's; when Docker Hub rejects them every build fails (401, then 429).
+        for job in ("build", "digests"):
+            names = [step.get("uses", step.get("name")) for step in self.workflow["jobs"][job]["steps"]]
+            anon = names.index("Docker Hub anoniem")
+            login = [i for i, uses in enumerate(names) if str(uses).startswith("docker/login-action@")][0]
+            self.assertLess(anon, login, job)
+        images = yaml.safe_load((ROOT / ".github" / "workflows" / "images.yml").read_text(encoding="utf-8"))
+        names = [step.get("name") for step in images["jobs"]["build"]["steps"]]
+        self.assertLess(names.index("Docker Hub anoniem"), names.index("Bouwen"))
+        for path in (ROOT / ".github" / "workflows").glob("*.yml"):
+            for job, config in yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].items():
+                for step in config.get("steps", []):
+                    if step.get("name") == "Docker Hub anoniem":
+                        self.assertIn('DOCKER_CONFIG=$RUNNER_TEMP/docker-config', step["run"], f"{path.name}:{job}")
+
     def steps(self):
         return self.workflow["jobs"]["build"]["steps"]
 

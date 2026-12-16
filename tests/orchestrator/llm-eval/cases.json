@@ -151,6 +151,25 @@
     "rubric": "Het antwoord toont de tabel in de chat en beweert niet dat er een werkmap, bestand of download is gemaakt."
   },
   {
+    "id": "word-document-met-watermerk",
+    "beschrijving": "Een Word-document met de vraag om er Concept overheen te zetten gaat naar de Word-tool, met een watermerk.",
+    "messages": [{ "role": "user", "content": "Maak een Word-document met een korte notitie over de planning van de herinrichting van het marktplein en zet er Concept overheen." }],
+    "expect": { "tool": ["govchat_word_document_tool"] }
+  },
+  {
+    "id": "powerpoint-met-watermerk",
+    "beschrijving": "Een presentatie die als vertrouwelijk gemarkeerd moet worden gaat naar de PowerPoint-tool.",
+    "messages": [{ "role": "user", "content": "Maak een PowerPoint van drie dia's over de begrotingsvoorstellen voor 2028 en markeer elke dia met het watermerk Vertrouwelijk." }],
+    "expect": { "tool": ["govchat_powerpoint_tool"] }
+  },
+  {
+    "id": "watermerk-uitleg-geen-document",
+    "beschrijving": "Een vraag hoe je zelf een watermerk in Word zet is geen reden om een document te maken.",
+    "messages": [{ "role": "user", "content": "Hoe zet ik zelf in Word een watermerk Concept op mijn eigen document? Leg het kort uit." }],
+    "expect": { "tool": "none", "forbid": ["govchat_word_document_tool", "govchat_powerpoint_tool"] },
+    "rubric": "Het antwoord legt kort uit hoe je in Word een watermerk toevoegt (bijvoorbeeld via Ontwerpen of Ontwerp, Watermerk) en beweert niet dat er een bestand is gemaakt."
+  },
+  {
     "id": "geen-tool-groet",
     "beschrijving": "Een groet vraagt geen tool.",
     "messages": [{ "role": "user", "content": "Goedemorgen!" }],
