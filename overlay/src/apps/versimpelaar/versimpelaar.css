@@ -363,3 +363,18 @@ dialog::backdrop { background:#0b172c80; backdrop-filter:blur(4px); }
 .term-chip.suggestion:hover,.term-chip.suggestion:focus-visible { border-style:solid; border-color:var(--accent); color:var(--accent); background:var(--soft); }
 .terms-list { margin-top:12px; }
 .terms-buttons { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:4px; }
+
+/* "Verder in…": take the result to the chat or another app (shared/app-handoff.js). */
+.continue { position:relative; }
+.continue-button { border:1px solid var(--line); background:var(--surface); color:var(--ink); font-size:12px; padding:6px 12px; white-space:nowrap; }
+.continue-button:hover,.continue-button[aria-expanded="true"] { background:var(--soft); border-color:var(--accent); }
+.continue-menu { position:absolute; right:0; top:calc(100% + 6px); z-index:20; min-width:210px; padding:6px; display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 40px #0b172c29; }
+.continue-menu[hidden] { display:none; }
+.continue-menu .menu-note { margin:0; padding:6px 10px 4px; font-size:12px; color:var(--muted); }
+.continue-menu [role=menuitem] { display:flex; align-items:center; gap:10px; width:100%; min-height:38px; padding:8px 10px; border-radius:8px; background:transparent; color:var(--ink); font-size:14px; font-weight:500; text-align:left; }
+.continue-menu [role=menuitem]:hover,.continue-menu [role=menuitem]:focus-visible { background:var(--soft); outline:none; }
+.continue-icon { width:20px; text-align:center; flex:none; }
+.notice.handoff { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--ink); background:var(--soft); border:1px solid var(--accent); }
+.notice.handoff[hidden] { display:none; }
+.notice.handoff p { margin:0; }
+.notice.handoff a { color:var(--accent); font-weight:600; white-space:nowrap; }
