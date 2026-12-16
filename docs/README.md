@@ -13,7 +13,7 @@ Een deel van de documenten is in het Engels geschreven. Dat staat er dan bij. Ni
 | [README](../README.md#snel-starten) | Snel starten: van lege server naar een werkende chat |
 | [Containers](services.md) | Welke containers er draaien, en welke optioneel zijn |
 | [Deploymentconfiguratie](deployment-configuration.md) | Hostnamen, bindadres, datamap, netwerk, SSO en beheerpaden instellen zonder de broncode aan te passen |
-| [Beveiliging van de reverse proxy](nginx-security.md) (Engels) | Limieten, afgesloten routes en afscherming van afbeeldingen per gebruiker; wat je vóór productie op de proxy instelt |
+| [Beveiliging van de reverse proxy](nginx-security.md) | Limieten, afgesloten routes en afscherming van afbeeldingen per gebruiker; wat je vóór productie op de proxy instelt |
 | [Bewaarbeleid](retention-policy.md) | Hoe lang gesprekken en bestanden bewaard blijven |
 | [Intern bedrijfsbeleid en MCP](internal-company-deployment.md) (Engels) | Wie de interne agent en interne hulpmiddelen krijgt, en een lokaal MCP-register |
 | [LibreChat bijwerken](librechat-upgrades.md) (Engels) | Een nieuwe versie van LibreChat gecontroleerd uitrollen |
@@ -83,7 +83,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Waarschuwing onder de chat](chat-disclaimer.md) | De tekst onder het invoerveld |
 | [Handleiding voor gebruikers](configurable-manual.md) (Engels) | De ingebouwde handleiding aanpassen en publiceren |
 | [Nederlandse vertalingen](TRANSLATIONS.md) | De vertaling van de LibreChat-interface |
-| [Zichtbaarheid van instellingen](settings-visibility.md) (Engels) | Welke instellingen gebruikers zien; de [volledige lijst](settings-visibility-catalog.md) (Engels) |
+| [Zichtbaarheid van instellingen](settings-visibility.md) | Welke instellingen gebruikers zien; de [volledige lijst](settings-visibility-catalog.md) (Engels) |
 | [Zichtbaarheid op v0.8.9](settings-visibility-v0.8.9.md) | Hetzelfde voor LibreChat v0.8.9; de [volledige lijst](settings-visibility-catalog-v0.8.9.md) (Engels) |
 
 ## Ik wil bijdragen of iets bouwen
