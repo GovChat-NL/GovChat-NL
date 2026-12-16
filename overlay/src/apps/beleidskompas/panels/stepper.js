@@ -1,7 +1,7 @@
 // The stepper on the left: one collapsible group per step with its title
 // and its substeps. The active step is open and its active substep is
 // marked; substeps with a report are marked done, and a step once all its
-// substeps are. A substep with a report the user did not open yet is blue
+// substeps are; a step with a blue substep is blue. A substep with a report the user did not open yet is blue
 // with a dot, and one to work out again is blue with an arrow, so the list
 // shows where to look. A substep whose report is being written shows a spinner.
 // Redraws itself when the active substep or a report
@@ -14,7 +14,7 @@ import { openStepInfo } from "../popups.js";
 const CHEVRON_DOWN_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>';
 
-// The sign after the name of a substep or a step, by its state.
+// The sign after the name of a substep, by its state.
 const SIGNS = { new: " ●", behind: " ↻", done: " ✓", "": "" };
 
 export function setupStepper(store) {
@@ -44,16 +44,17 @@ export function setupStepper(store) {
     stepGroupsEl.innerHTML = steps
       .map((s, idx) => {
         const isActive = s === store.activeStep();
-        // A step shows the state of its substeps: one that is new, else one to work out again, else all done.
-        const states = s.substeps.map(substepState);
-        const is = states.includes("new") ? "new" : states.includes("behind") ? "behind" : store.stepDone(s.id) ? "done" : "";
+        // A step is done when every substep has its checkmark: none without a report, to work out again or not opened yet.
+        const isDone = s.substeps.every((substep) => substepState(substep) === "done");
         const classes = ["gc-bk-step-group"];
         if (isActive) classes.push("is-open", "is-active");
-        if (is && !isActive) classes.push(`is-${is}`);
+        if (isDone && !isActive) classes.push("is-done");
+        // A step with a substep that asks for something (blue) is blue too.
+        if (s.substeps.some((substep) => ["new", "behind"].includes(substepState(substep)))) classes.push("is-todo");
         return `
           <section class="${classes.join(" ")}">
             <button type="button" class="gc-bk-step-group-head" data-step-index="${idx}" aria-expanded="${isActive ? "true" : "false"}" aria-controls="gc-bk-step-items-${idx}">
-              <span>Stap ${escapeHTML(String(s.nr))}${SIGNS[is]}</span>
+              <span>Stap ${escapeHTML(String(s.nr))}${isDone ? " ✓" : ""}</span>
               ${CHEVRON_DOWN_ICON}
             </button>
             <div class="gc-bk-step-group-items" id="gc-bk-step-items-${idx}">

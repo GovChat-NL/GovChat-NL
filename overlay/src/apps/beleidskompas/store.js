@@ -113,11 +113,6 @@ export function createStore(steps) {
     return Boolean(String(substepResult(substepId).report_text || "").trim());
   }
 
-  function stepDone(stepId) {
-    const step = steps.find((s) => s.id === stepId);
-    return Boolean(step && step.substeps.length && step.substeps.every((s) => substepDone(s.id)));
-  }
-
   /**
    * Replaces the reports and the citations of the open case by the ones
    * read from the server, and redraws the step cards.
@@ -246,7 +241,6 @@ export function createStore(steps) {
     setActiveStep,
     substepResult,
     substepDone,
-    stepDone,
     replaceResults,
     citationsOf,
     setAsking,

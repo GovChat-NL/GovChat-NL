@@ -1314,9 +1314,8 @@
   color: #15803d;
 }
 
-/* A substep with a report the user did not open yet or has to work out again, and the closed step it is in. */
-.gc-bk-step-group.is-new .gc-bk-step-group-head,
-.gc-bk-step-group.is-behind .gc-bk-step-group-head,
+/* A substep with a report the user did not open yet or has to work out again, and the step it is in. */
+.gc-bk-step-group.is-todo .gc-bk-step-group-head,
 .gc-bk-step-link.is-substep.is-new,
 .gc-bk-step-link.is-substep.is-behind {
   color: #0284c7;
@@ -2094,8 +2093,7 @@
   color: #4ade80;
 }
 
-.dark .gc-bk-step-group.is-new .gc-bk-step-group-head,
-.dark .gc-bk-step-group.is-behind .gc-bk-step-group-head,
+.dark .gc-bk-step-group.is-todo .gc-bk-step-group-head,
 .dark .gc-bk-step-link.is-substep.is-new,
 .dark .gc-bk-step-link.is-substep.is-behind {
   color: #7dd3fc;
