@@ -37,20 +37,11 @@
         },
         {
             "id": "transcriptie",
-            "name": "Live transcriptie",
+            "name": "Transcriptie",
             "icon": "\uD83C\uDFA4",
-            "description": "Live spraak-naar-tekst met sprekerbeheer",
-            "url": "https://n8n.example.com/webhook/transcriptie-litellm",
-            "target": "transcriptie",
-            "config": {
-                "webhook_token": "change-me",
-                "chunk_ms": 5000,
-                "max_duration_minutes": 120,
-                "litellm_model": "gpt-4o-transcribe",
-                "language": "nl",
-                "enable_speaker_labels": true,
-                "include_timestamps": true
-            }
+            "description": "Neem een vergadering op, schrijf haar uit en laat er notulen of een actielijst van maken",
+            "url": "/transcriptie/",
+            "target": "navigate"
         }
     ]
 }
