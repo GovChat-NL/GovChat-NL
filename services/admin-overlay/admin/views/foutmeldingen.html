@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Foutmeldingen - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  h2 { font-size: 1rem; color: #1a365d; margin-bottom: .35rem; }
+  .search { display: flex; gap: .5rem; flex-wrap: wrap; align-items: flex-end; margin-top: .75rem; }
+  .search label { display: block; font-size: .82rem; font-weight: 600; color: #334155; }
+  .search input { margin-top: .3rem; padding: .55rem .75rem; border: 1.5px solid #cbd5e1; border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1rem; letter-spacing: .06em; width: 16rem; max-width: 100%; }
+  .result { margin-top: 1rem; }
+  .hit { padding: .8rem 1rem; border: 1px solid #fca5a5; background: #fef2f2; border-radius: 8px; margin-top: .6rem; color: #7f1d1d; }
+  .hit dl { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; margin: .4rem 0 0; font-size: .86rem; color: #1e293b; }
+  .hit dt { color: #64748b; } .hit dd { margin: 0; overflow-wrap: anywhere; }
+  .none { padding: .8rem 1rem; border: 1px dashed #cbd5e1; background: #f8fafc; border-radius: 8px; margin-top: .6rem; color: #475569; }
+  .next { margin-top: .75rem; font-size: .86rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; padding: 0 .75rem .5rem 0; }
+  td { padding: .6rem .75rem .6rem 0; border-top: 1px solid #e2e8f0; vertical-align: top; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; word-break: break-all; }
+  button.code { background: none; border: 0; padding: 0; color: #1a365d; text-decoration: underline; cursor: pointer; font: inherit; }
+  @media (max-width: 640px) { .wide { display: none; } }
+  .field { margin-top: 1rem; }
+  .field > label { display: block; font-size: .82rem; font-weight: 600; color: #334155; }
+  .field input[type="number"] { margin-top: .3rem; width: 8rem; padding: .45rem .6rem; border: 1.5px solid #cbd5e1; border-radius: 8px; }
+  .check { display: flex; gap: .6rem; align-items: center; font-size: .86rem; font-weight: 600; color: #334155; }
+  .check input { margin: 0 .1rem 0 0; }
+  table { margin-top: .75rem; }
+  .meta { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .35rem; }
+  .badge { display: inline-block; padding: .12rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+  .badge.admin { background: #dcfce7; color: #166534; } .badge.environment { background: #e0f2fe; color: #075985; } .badge.default { background: #f1f5f9; color: #475569; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; align-items: center; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display: none; max-width: 28rem; }
+  .toast.ok { background: #15803d; display: block; } .toast.err { background: #b91c1c; display: block; }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Foutmeldingen</h1><p>Zoek een fout op met de referentiecode die een gebruiker doorgeeft.</p></div></header>
+  <section class="card">
+    <p class="muted">Bij een fout in de chat of in een app ziet de gebruiker een referentiecode van tien tekens, bijvoorbeeld <code>3f9a1c07be</code>. Vul die hier in. Je ziet dan wanneer de fout optrad, in welk onderdeel en welke foutcode de server gaf. Gespreksinhoud, namen en adressen worden niet bewaard.</p>
+    <form class="search" id="search-form" role="search">
+      <div><label for="code">Referentiecode</label><input id="code" name="code" autocomplete="off" spellcheck="false" maxlength="40" placeholder="bijvoorbeeld 3f9a1c07be"></div>
+      <button class="btn btn-primary" type="submit">Zoeken</button>
+    </form>
+    <div class="result" id="result" aria-live="polite"></div>
+  </section>
+  <section class="card">
+    <h2>Laatste fouten</h2>
+    <p class="muted">De meest recente fouten die GovChat Admin heeft vastgelegd. Klik op een code om hem op te zoeken.</p>
+    <table>
+      <thead><tr><th>Tijdstip</th><th>Code</th><th>Onderdeel</th><th class="wide">Wat</th><th>Uitkomst</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="5" class="muted">Laden…</td></tr></tbody>
+    </table>
+  </section>
+  <form id="settings" class="card" novalidate><h2>Instellingen</h2><p class="muted">Wat je hier opslaat, gaat voor de waarde uit de serverinstellingen (<code>.env</code>).</p><div id="fields"></div>
+    <div class="actions"><button class="btn btn-primary" type="submit">Opslaan</button><button class="btn btn-secondary" id="reset" type="button">Terug naar de serverinstellingen</button></div>
+  </form>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const API = "api/admin/error-references";
+  const PARTS = { chat: "Chat", vertaler: "Vertaler", versimpelaar: "Versimpelaar", anonimiseren: "Anonimiseren", transcriptie: "Transcriptie", beleidskompas: "Beleidskompas", start: "Startscherm", beheer: "Beheerpaneel", overig: "Overig" };
+  const SOURCES = { server: "Fout in GovChat Admin", taak: "Taak op de achtergrond mislukt", browser: "Fout getoond in de chat" };
+  const ORIGIN = { admin: "Opgeslagen in dit paneel", environment: "Uit de serverinstellingen", default: "Standaardwaarde" };
+  const fmt = new Intl.DateTimeFormat("nl-NL", { dateStyle: "medium", timeStyle: "medium" });
+  let settings = null;
+  function el(tag, props, text) { const e = document.createElement(tag); Object.assign(e, props || {}); if (text !== undefined) e.textContent = text; return e; }
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 5000); }
+  function outcome(entry) {
+    if (entry.status === null || entry.status === undefined) return entry.code || "–";
+    return (entry.status === 0 ? "geen verbinding" : "status " + entry.status) + (entry.code ? " · " + entry.code : "");
+  }
+  function what(entry) {
+    if (entry.source === "browser") return SOURCES.browser;
+    if (entry.source === "taak") return SOURCES.taak;
+    return (entry.method ? entry.method + " " : "") + (entry.route || "");
+  }
+  function showResult(data) {
+    const box = $("result"); box.textContent = "";
+    if (!data.entries.length) {
+      const none = el("div", { className: "none" });
+      none.append(el("strong", {}, "Geen fout met code " + data.reference + " gevonden in GovChat Admin."),
+        el("p", { className: "next" }, "De fout kan in een andere dienst zijn ontstaan, bijvoorbeeld in de proxy of het taalmodel, of hij is ouder dan de bewaartermijn. Laat de technisch beheerder op de server zoeken met:"),
+        el("p", {}, ""));
+      none.lastChild.append(el("code", {}, data.command));
+      box.append(none); return;
+    }
+    for (const entry of data.entries) {
+      const hit = el("div", { className: "hit" });
+      hit.append(el("strong", {}, (PARTS[entry.part] || entry.part) + ": " + (SOURCES[entry.source] || "Fout")));
+      const dl = el("dl");
+      const add = (term, value, mono) => { dl.append(el("dt", {}, term), el("dd", mono ? { className: "mono" } : {}, value)); };
+      add("Tijdstip", fmt.format(new Date(entry.at)));
+      add("Referentiecode", entry.reference, true);
+      if (entry.route && entry.source === "server") add("Verzoek", what(entry), true);
+      add("Uitkomst", outcome(entry));
+      if (entry.durationMs !== null && entry.durationMs !== undefined) add("Duur", (entry.durationMs / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 1 }) + " s");
+      hit.append(dl); box.append(hit);
+    }
+    const next = el("p", { className: "next muted" }, "Logregels van alle diensten rond dit moment, zonder gespreksinhoud, haalt de technisch beheerder op de server op met ");
+    next.append(el("code", {}, data.command), document.createTextNode("."));
+    box.append(next);
+  }
+  async function search(code) {
+    const box = $("result");
+    box.textContent = "Zoeken…";
+    try {
+      const response = await fetch(API + "?code=" + encodeURIComponent(code), { cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) { box.textContent = ""; box.append(el("div", { className: "none" }, data?.error?.message || "Zoeken is niet gelukt.")); return; }
+      showResult(data);
+    } catch { box.textContent = "Zoeken is niet gelukt. Probeer het opnieuw."; }
+  }
+  async function loadRecent() {
+    const rows = $("rows");
+    try {
+      const response = await fetch(API + "?limit=50", { cache: "no-store" });
+      if (!response.ok) throw new Error(String(response.status));
+      const entries = (await response.json()).entries || [];
+      rows.textContent = "";
+      if (!entries.length) { const tr = el("tr"); const td = el("td", { className: "muted", colSpan: 5 }, "Nog geen fouten vastgelegd."); tr.append(td); rows.append(tr); return; }
+      for (const entry of entries) {
+        const tr = el("tr");
+        const code = el("td"); const button = el("button", { type: "button", className: "code mono" }, entry.reference);
+        button.addEventListener("click", () => { $("code").value = entry.reference; search(entry.reference); $("code").focus(); });
+        code.append(button);
+        tr.append(el("td", {}, fmt.format(new Date(entry.at))), code, el("td", {}, PARTS[entry.part] || entry.part), el("td", { className: entry.source === "server" ? "wide mono" : "wide" }, what(entry)), el("td", {}, outcome(entry)));
+        rows.append(tr);
+      }
+    } catch { rows.textContent = ""; const tr = el("tr"); tr.append(el("td", { className: "muted", colSpan: 5 }, "De lijst kon niet worden geladen.")); rows.append(tr); }
+  }
+  function renderSettings() {
+    const box = $("fields"); box.textContent = "";
+    for (const row of settings.settings) {
+      const field = el("div", { className: "field" }), id = "f-" + row.key;
+      if (row.type === "boolean") {
+        const label = el("label", { className: "check", htmlFor: id });
+        label.append(el("input", { type: "checkbox", id, checked: row.value === true }), document.createTextNode(row.label));
+        field.append(label);
+      } else {
+        field.append(el("label", { htmlFor: id }, row.label), el("input", { type: "number", id, value: row.value, min: row.min, max: row.max, step: 1 }));
+      }
+      if (row.hint) field.append(el("p", { className: "muted" }, row.hint));
+      const meta = el("div", { className: "meta" });
+      meta.append(el("span", { className: "badge " + row.source }, ORIGIN[row.source] || row.source));
+      field.append(meta); box.append(field);
+    }
+  }
+  async function loadSettings() {
+    const response = await fetch(API + "/settings", { cache: "no-store" });
+    settings = await response.json();
+    if (!response.ok) { $("fields").textContent = settings?.error?.message || "Instellingen niet beschikbaar."; return; }
+    renderSettings();
+  }
+  $("search-form").addEventListener("submit", event => { event.preventDefault(); const code = $("code").value.trim(); if (code) search(code); });
+  $("settings").addEventListener("submit", async event => {
+    event.preventDefault();
+    const overrides = {};
+    for (const row of settings.settings) {
+      const input = $("f-" + row.key);
+      overrides[row.key] = row.type === "boolean" ? input.checked : Number(input.value);
+    }
+    const response = await fetch(API + "/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ overrides }) });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) { toast(data?.error?.message || "Opslaan is niet gelukt.", false); return; }
+    settings = data; renderSettings(); toast("Opgeslagen.", true);
+  });
+  $("reset").addEventListener("click", async () => {
+    const response = await fetch(API + "/settings", { method: "DELETE" });
+    const data = await response.json().catch(() => null);
+    if (!response.ok) { toast(data?.error?.message || "Terugzetten is niet gelukt.", false); return; }
+    settings = data; renderSettings(); toast("De serverinstellingen gelden weer.", true);
+  });
+  const initial = new URLSearchParams(location.search).get("code");
+  if (initial) { $("code").value = initial; search(initial); }
+  loadRecent();
+  loadSettings();
+})();
+</script>
+</body>
+</html>

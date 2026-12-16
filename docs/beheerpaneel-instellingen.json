@@ -301,6 +301,17 @@
       "direct": "Direct na opslaan."
     },
     {
+      "pagina": "foutmeldingen",
+      "naam": "Foutmeldingen",
+      "groep": "Inzicht",
+      "wat": "Een fout terugvinden met de referentiecode die een gebruiker bij een melding noemt, de laatste fouten bekijken, en instellen of gebruikers de code zien en hoe lang het foutregister fouten bewaart.",
+      "documenten": ["docs/referentiecodes.md"],
+      "bestanden": ["private/error-reference-settings.json"],
+      "omgevingsvariabelen": ["GOVCHAT_ERROR_REFERENCE_ENABLED", "GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS"],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Direct na opslaan; in de chat na het herladen van de pagina."
+    },
+    {
       "pagina": "app-access-editor",
       "naam": "Toegang tot apps",
       "groep": "Toegang en controle",
@@ -327,6 +338,16 @@
       ],
       "terug": "Serverwaarde gebruiken. Het paneel weigert het gedeelde wachtwoord uit te zetten als je er zelf mee bent aangemeld of als geen groep volledig beheer heeft.",
       "direct": "Vanaf de volgende aanmelding; wie al is aangemeld, houdt hooguit 24 uur zijn oude rol."
+    },
+    {
+      "pagina": "avg-verzoeken",
+      "naam": "AVG-verzoeken",
+      "groep": "Toegang en controle",
+      "wat": "Een medewerker opzoeken, zien wat GovChat-NL van die persoon bewaart, en een export maken voor inzage of alles verwijderen. Alleen met de rol Volledig beheer.",
+      "documenten": ["docs/avg-verzoeken.md"],
+      "bestanden": [],
+      "omgevingsvariabelen": [],
+      "alleenLezen": "Geen instelling maar een handeling. Verzoeken en uitkomsten staan tijdelijk in ${GOVCHAT_DATA_ROOT}/privacy en worden na een uur opgeruimd; elke export en verwijdering komt in het wijzigingslogboek."
     },
     {
       "pagina": "audit",
