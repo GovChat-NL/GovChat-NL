@@ -12,7 +12,7 @@ hele blok Modelkeuze, niet per instelling: zodra je in GovChat Admin de modelkeu
 waarden uit het beheerpaneel en worden de omgevingsvariabelen voor de modelkeuze niet meer gelezen, ook
 de waarden die je niet hebt aangepast. Verwijder je de override, dan gelden de omgevingsvariabelen weer.
 
-### 1. GovChat Admin → Orchestrator → Modelkeuze
+### 1. GovChat Admin → Assistent en modellen → Modelkeuze
 
 | Instelling | Effect |
 |---|---|

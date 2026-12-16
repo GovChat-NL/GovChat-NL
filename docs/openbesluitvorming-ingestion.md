@@ -775,7 +775,7 @@ test Qdrant instance, not the fresh full-run collection.
 ## Beveiligde nightly-ingesthistorie
 
 De bestaande Overlay Admin biedt na afzonderlijke beheerder-deployment een
-readonly sessieviewer via **Dashboard → Ingesthistorie**. Bron, bewijsgrenzen,
+readonly sessieviewer via **GovChat Admin → Ingesthistorie**. Bron, bewijsgrenzen,
 secretvrije tests, tokenisolatie en exacte deploy-/toegangsinstructies staan in
 [de nightly-historyhandleiding](../services/openbesluitvorming-nightly/README.md).
 Oude sessietellers blijven onbekend; sessie afgerond is niet corpus compleet.
