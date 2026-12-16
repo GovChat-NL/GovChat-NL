@@ -1333,6 +1333,12 @@ function pickOutputFormat(mime) {
   return { format: "jpeg", mime: "image/jpeg" };
 }
 
+// Returns the requested value when it is a positive integer below the limit, otherwise the limit.
+function cappedPositiveInt(requested, limit) {
+  const value = Number.parseInt(String(requested ?? ""), 10);
+  return Number.isInteger(value) && value > 0 ? Math.min(value, limit) : limit;
+}
+
 async function normalizeImageDataUrl(dataUrl, options = {}) {
   const { mime, base64 } = decodeDataUrlImage(dataUrl);
   const inputBuffer = Buffer.from(base64, "base64");
@@ -2692,8 +2698,9 @@ app.post("/api/config/orchestrator/normalize-image", async (req, res) => {
 
     const cfg = readOrchestratorConfig();
     const normalized = await normalizeImageDataUrl(imageDataUrl, {
-      max_resolution_px: req.body?.max_resolution_px || cfg.image_max_resolution_px,
-      max_chars: req.body?.max_chars || cfg.image_data_url_max_chars,
+      // A caller may ask for less than the configured limits, never for more.
+      max_resolution_px: cappedPositiveInt(req.body?.max_resolution_px, cfg.image_max_resolution_px),
+      max_chars: cappedPositiveInt(req.body?.max_chars, cfg.image_data_url_max_chars),
     });
 
     return res.json({ ok: true, ...normalized });

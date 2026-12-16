@@ -211,6 +211,25 @@ test("startup with corrupt stored config invalidates an obsolete published polic
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
+test('image normalization never exceeds the configured limits, whatever the caller asks', async (t) => {
+  const server = await startServer(t, { legacy: { image_data_url_max_chars: 700000, image_max_resolution_px: 600 } });
+  // Locally the admin's own node_modules are used; in the regression image sharp comes from NODE_PATH.
+  const local = path.resolve(__dirname, '../../services/admin-overlay/admin/node_modules/sharp');
+  const sharp = require(fs.existsSync(local) ? local : 'sharp');
+  const png = await sharp({ create: { width: 1600, height: 800, channels: 3, background: { r: 20, g: 90, b: 160 } } }).png().toBuffer();
+  const image_data_url = `data:image/png;base64,${png.toString('base64')}`;
+  const size = async (body) => {
+    const result = await server.request('/api/config/orchestrator/normalize-image', { image_data_url, ...body });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    const meta = await sharp(Buffer.from(result.body.image_data_url.split(',')[1], 'base64')).metadata();
+    return Math.max(meta.width, meta.height);
+  };
+  assert.equal(await size({}), 600);
+  assert.equal(await size({ max_resolution_px: 100000, max_chars: 99999999 }), 600);
+  assert.equal(await size({ max_resolution_px: 'veel' }), 600);
+  assert.equal(await size({ max_resolution_px: 512 }), 512);
+});
+
 test('published Beleidskompas configuration holds page texts only, never a token', async (t) => {
   const secret = 'beleidskompas-webhook-token-must-stay-private';
   const stored = 'token-saved-by-an-earlier-version';
