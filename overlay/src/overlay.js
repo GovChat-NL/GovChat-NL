@@ -12,8 +12,11 @@ import "./shared/charts.js?v=20261215-1";
 import { initializeFilePreview } from "./shared/file-preview.js?v=20261215-1";
 import { initializeSourceLinks } from "./shared/source-links.js?v=20261215-1";
 import { loadAppAccess, createAccess } from "./shared/app-access.js?v=20261216-1";
+import { initializeTour, scheduleTourAuto, suspendTour } from "./shared/tour.js?v=20261216-3";
 // Procesdiagramblokken in chatberichten; start zichzelf en doet niets als de diagramtool uit staat.
 import "./shared/diagrams.js?v=20261215-1";
+// Mededeling van de beheerder boven de pagina; start zichzelf en doet niets zonder mededeling.
+import "./shared/announcement.js?v=20261216-1";
 
 // Files made by the assistant open in a preview panel; independent of the launcher and its state.
 initializeFilePreview();
@@ -206,6 +209,7 @@ initializeFilePreview();
     if (!shouldBeActive && overlayActive) {
       overlayActive = false;
       suspendManual();
+      suspendTour();
       removeButtonsAndModals();
     }
   }
@@ -342,8 +346,12 @@ initializeFilePreview();
     if (appsData?.enabled === false) document.getElementById("gc-launcher-btn").hidden = true;
   }
 
+  // The tour for new users goes first: while it is about to start, the manual does not open by
+  // itself as well. It starts after the header buttons it points at are in place.
   async function loadHelpContent() {
-    await initializeManual({ auto: !requestedScreenId, nativeEntrypoints: true });
+    const tourStarts = launcherOnly ? false : await initializeTour({ auto: !requestedScreenId }).catch(() => false);
+    await initializeManual({ auto: !requestedScreenId && !tourStarts, nativeEntrypoints: true });
+    if (tourStarts && overlayActive) scheduleTourAuto();
   }
 
   function scheduleHelpModal() {
@@ -549,46 +557,46 @@ initializeFilePreview();
       <div class="gc-img-head">
         <div class="gc-mini-head-left">
           <button id="gc-img-back" class="gc-mini-nav-btn" type="button">← Overzicht</button>
-          <strong>Afbeelding generator</strong>
+          <strong>Afbeeldingen maken</strong>
         </div>
-        <button id="gc-img-close">✕</button>
+        <button id="gc-img-close" type="button" aria-label="Sluiten">✕</button>
       </div>
       <div class="gc-img-intro">
-        Start een generatie-opdracht. Je ziet live statusupdates tijdens het genereren.
+        Beschrijf wat je wilt zien. Het maken kan even duren. Hieronder zie je hoe ver het is.
       </div>
       <div class="gc-img-form-row">
-        <label for="gc-img-prompt">Prompt</label>
-        <textarea id="gc-img-prompt" placeholder="Beschrijf de gewenste afbeelding zo concreet mogelijk."></textarea>
+        <label for="gc-img-prompt">Beschrijving</label>
+        <textarea id="gc-img-prompt" placeholder="Bijvoorbeeld: een fietspad langs een rivier bij zonsopgang, als aquarel."></textarea>
       </div>
       <div class="gc-img-grid">
         <label for="gc-img-size">Formaat
           <select id="gc-img-size">
-            <option value="1024x1024" selected>1024x1024</option>
-            <option value="1536x1024">1536x1024</option>
-            <option value="1024x1536">1024x1536</option>
+            <option value="1024x1024" selected>Vierkant (1024 × 1024)</option>
+            <option value="1536x1024">Liggend (1536 × 1024)</option>
+            <option value="1024x1536">Staand (1024 × 1536)</option>
           </select>
         </label>
         <label for="gc-img-quality">Kwaliteit
           <select id="gc-img-quality">
-            <option value="standard" selected>standard</option>
-            <option value="hd">hd</option>
+            <option value="standard" selected>Standaard</option>
+            <option value="hd">Hoog (duurt langer)</option>
           </select>
         </label>
       </div>
       <div class="gc-img-actions">
-        <button id="gc-img-run" type="button">Genereer afbeelding</button>
+        <button id="gc-img-run" type="button">Afbeelding maken</button>
       </div>
-      <div id="gc-img-status" class="gc-img-status" data-kind="idle">
+      <div id="gc-img-status" class="gc-img-status" data-kind="idle" role="status" aria-live="polite">
         <span class="gc-spinner" aria-hidden="true" style="display:none"></span>
-        <span class="gc-img-status-text">Klaar om een afbeelding te starten.</span>
+        <span class="gc-img-status-text">Nog geen afbeelding gemaakt.</span>
       </div>
       <div id="gc-img-result" class="gc-img-result" hidden>
         <div class="gc-img-preview-wrap">
-          <img id="gc-img-preview" alt="Gegenereerde afbeelding" />
+          <img id="gc-img-preview" alt="Gemaakte afbeelding" />
         </div>
         <div class="gc-img-links">
           <a id="gc-img-open" href="#" target="_blank" rel="noopener noreferrer">Open afbeelding in nieuw tabblad</a>
-          <button id="gc-img-copy-md" type="button">Kopieer markdown</button>
+          <button id="gc-img-copy-md" type="button">Kopieer als Markdown</button>
         </div>
       </div>`;
 
@@ -674,7 +682,7 @@ initializeFilePreview();
           const errorMessage = String(job.error || "").trim();
 
           if (status === "failed") {
-            setStatus(errorMessage || message || "Afbeelding genereren is mislukt.", "error");
+            setStatus(errorMessage || message || "Het maken van de afbeelding is mislukt. Probeer het opnieuw of pas je beschrijving aan.", "error");
             runBtn.disabled = false;
             clearPolling();
             return;
@@ -688,13 +696,13 @@ initializeFilePreview();
             return;
           }
 
-          setStatus(message || "Afbeelding wordt verwerkt...", "info");
+          setStatus(message || "Je afbeelding wordt gemaakt...", "info");
           const nextDelay = Number(job.poll_after_ms) > 0 ? Number(job.poll_after_ms) : 1200;
           if (!isTerminalStatus(status)) {
             pollJob(jobId, nextDelay);
           }
         } catch (err) {
-          setStatus(`Status ophalen mislukt: ${err.message}`, "error");
+          setStatus(`De voortgang kon niet worden opgehaald: ${err.message}`, "error");
           runBtn.disabled = false;
           clearPolling();
         }
@@ -706,12 +714,12 @@ initializeFilePreview();
 
     copyMdBtn?.addEventListener("click", async () => {
       if (!lastMarkdown) {
-        setStatus("Er is nog geen markdown om te kopiëren.", "info");
+        setStatus("Er is nog geen afbeelding om te kopiëren.", "info");
         return;
       }
       try {
         await navigator.clipboard.writeText(lastMarkdown);
-        setStatus("Markdown gekopieerd.", "success");
+        setStatus("Gekopieerd. Plak de tekst in een chatbericht of document.", "success");
       } catch {
         setStatus("Kopiëren mislukt in deze browser.", "error");
       }
@@ -720,18 +728,18 @@ initializeFilePreview();
     runBtn?.addEventListener("click", async () => {
       const prompt = String(promptEl?.value || "").trim();
       if (!prompt) {
-        setStatus("Voer eerst een prompt in.", "error");
+        setStatus("Beschrijf eerst welke afbeelding je wilt.", "error");
         return;
       }
 
       if (!apiBase) {
-        setStatus("Image-jobs API ontbreekt. Stel deze in bij de app-configuratie.", "error");
+        setStatus("Afbeeldingen maken is nog niet ingesteld. Vraag je beheerder om de app in te stellen.", "error");
         return;
       }
 
       runBtn.disabled = true;
       if (resultEl) resultEl.hidden = true;
-      setStatus("Aanvraag wordt gestart...", "info");
+      setStatus("Je aanvraag wordt verstuurd...", "info");
 
       try {
         const resp = await fetch(apiBase, {
@@ -752,13 +760,20 @@ initializeFilePreview();
         } catch {
           body = { error: rawBody };
         }
+        if (resp.status === 404) {
+          // The image jobs endpoint answers 404 while the feature is switched off.
+          throw Object.assign(new Error("Afbeeldingen maken staat in deze omgeving niet aan. Vraag je beheerder om het aan te zetten."), { complete: true });
+        }
+        if (resp.status === 401) {
+          throw Object.assign(new Error("Je bent niet meer ingelogd. Vernieuw de pagina en probeer het opnieuw."), { complete: true });
+        }
         if (!resp.ok) {
           const msg = String(body?.error || body?.message || `HTTP ${resp.status}`).trim();
           throw new Error(msg || `HTTP ${resp.status}`);
         }
 
         const jobId = String(body.job_id || "").trim();
-        if (!jobId) throw new Error("Geen job-id ontvangen.");
+        if (!jobId) throw new Error("De server gaf geen geldig antwoord.");
 
         const firstMessage = String(body.message || "").trim() || "Je afbeelding staat in de wachtrij.";
         setStatus(firstMessage, "info");
@@ -766,7 +781,7 @@ initializeFilePreview();
         const firstDelay = Number(body.poll_after_ms) > 0 ? Number(body.poll_after_ms) : 1200;
         pollJob(jobId, firstDelay);
       } catch (err) {
-        setStatus(`Starten mislukt: ${err.message}`, "error");
+        setStatus(err.complete ? err.message : `Het starten is mislukt: ${err.message}`, "error");
         runBtn.disabled = false;
       }
     });

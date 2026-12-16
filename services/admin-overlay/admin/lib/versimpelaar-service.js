@@ -313,9 +313,9 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
     let filename;
     try { filename = decodeURIComponent(name || ''); } catch { error(400, 'INVALID_FILENAME', 'Ongeldige bestandsnaam'); }
     if (!filename || filename.length > 180 || /[\/\\\x00-\x1f]/.test(filename)) error(400, 'INVALID_FILENAME', 'Ongeldige bestandsnaam');
-    const formats = { pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', doc: 'application/msword', txt: 'text/plain', rtf: 'application/rtf' };
+    const formats = { pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', doc: 'application/msword', odt: 'application/vnd.oasis.opendocument.text', txt: 'text/plain', rtf: 'application/rtf' };
     const ext = filename.split('.').pop().toLowerCase();
-    if (!formats[ext]) error(415, 'UNSUPPORTED_FORMAT', 'Gebruik PDF, DOCX, DOC, TXT of RTF');
+    if (!formats[ext]) error(415, 'UNSUPPORTED_FORMAT', 'Gebruik PDF, DOCX, DOC, ODT, TXT of RTF');
     const accepted = [formats[ext], 'application/octet-stream', ...(ext === 'rtf' ? ['text/rtf', 'application/x-rtf'] : []), ...(ext === 'doc' ? ['application/vnd.ms-word'] : [])];
     if (!accepted.includes((mime || '').split(';')[0].toLowerCase())) error(415, 'MIME_MISMATCH', 'Bestandsformaat en inhoudstype komen niet overeen');
     if (config.jwtSecret.length < 32) error(503, 'EXTRACTION_NOT_CONFIGURED', 'Documentextractie is niet geconfigureerd');
@@ -334,6 +334,7 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
         // Never forward parser messages/payloads. Only these known reasons cross
         // the API boundary; integrity/quality failures remain failures.
         const reasons = {
+          invalid_text_encoding: [422, 'TEXT_ENCODING', 'Dit tekstbestand is niet als UTF-8 opgeslagen. Sla het opnieuw op als UTF-8 of plak de tekst.'],
           encrypted_document: [422, 'ENCRYPTED_DOCUMENT', 'Het document is beveiligd. Upload een niet-versleutelde kopie.'],
           unreadable_extraction: [422, 'UNREADABLE_EXTRACTION', 'De uitgelezen tekst is onvoldoende leesbaar. Exporteer het document opnieuw of plak de volledige tekst.'],
           empty_or_invalid_extraction: [422, 'EMPTY_EXTRACTION', 'Het document bevat geen leesbare tekst.'],

@@ -1,0 +1,148 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '../..');
+const { syncAppsDefaults, markAppsCustomized, clearAppsCustomized } = require(path.join(root, 'services/admin-overlay/admin/lib/apps-defaults.js'));
+
+const app = (id, extra = {}) => ({ id, name: id, target: 'navigate', url: `/${id}/`, ...extra });
+
+function setup(defaults) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'apps-defaults-'));
+  const dataDir = path.join(dir, 'data');
+  fs.mkdirSync(dataDir);
+  const defaultsFile = path.join(dir, 'defaults-apps.json');
+  const writeDefaults = value => fs.writeFileSync(defaultsFile, JSON.stringify(value));
+  writeDefaults(defaults);
+  const stored = () => JSON.parse(fs.readFileSync(path.join(dataDir, 'apps.json'), 'utf8'));
+  // What the Apps editor does on save: write the file, then mark it.
+  const save = value => {
+    fs.writeFileSync(path.join(dataDir, 'apps.json'), JSON.stringify(value));
+    markAppsCustomized({ dataDir, defaultsFile, stored: value });
+  };
+  return { dataDir, defaultsFile, writeDefaults, stored, save, sync: () => syncAppsDefaults({ dataDir, defaultsFile }) };
+}
+
+test('an installation that never saved the editor follows the defaults on every start', () => {
+  const t = setup({ title: 'Apps', apps: [app('chat')] });
+  assert.equal(t.sync(), 'defaults');
+  assert.deepEqual(t.stored().apps.map(a => a.id), ['chat']);
+  // An older volume with a stale entry and no marker is replaced as before.
+  fs.writeFileSync(path.join(t.dataDir, 'apps.json'), JSON.stringify({ apps: [app('chat', { url: 'https://old.example/webhook' })] }));
+  t.writeDefaults({ title: 'Apps', apps: [app('chat'), app('vertaler')] });
+  assert.equal(t.sync(), 'defaults');
+  assert.deepEqual(t.stored().apps.map(a => a.url), ['/chat/', '/vertaler/']);
+});
+
+test('what an administrator saved in the editor survives a restart', () => {
+  const t = setup({ title: 'Apps', landing: { enabled: true, apps: ['chat', 'vertaler'] }, apps: [app('chat'), app('vertaler')] });
+  t.sync();
+  const saved = { title: 'Onze apps', landing: { enabled: true, title: 'Welkom', apps: ['chat'] }, apps: [app('chat', { description: 'Eigen tekst' })] };
+  t.save(saved);
+  assert.equal(t.sync(), 'kept');
+  assert.deepEqual(t.stored(), saved);
+  // The removed Vertaler does not come back, also not after another restart.
+  assert.equal(t.sync(), 'kept');
+  assert.deepEqual(t.stored().apps.map(a => a.id), ['chat']);
+});
+
+test('an app that a later release adds is appended once, also to the start page', () => {
+  const t = setup({ apps: [app('chat')], landing: { enabled: true, apps: ['chat'] } });
+  t.sync();
+  t.save({ title: 'Onze apps', landing: { enabled: true, apps: ['chat'] }, apps: [app('chat', { name: 'Vraag het' })] });
+  t.writeDefaults({ apps: [app('chat'), app('vertaler'), app('afbeelding', { target: 'imagegen' })], landing: { enabled: true, apps: ['chat', 'vertaler'] } });
+  assert.equal(t.sync(), 'merged');
+  assert.deepEqual(t.stored().apps.map(a => a.id), ['chat', 'vertaler', 'afbeelding']);
+  assert.equal(t.stored().apps[0].name, 'Vraag het');
+  assert.deepEqual(t.stored().landing.apps, ['chat', 'vertaler']);
+  // The administrator removes the new app again; it stays away.
+  t.save({ ...t.stored(), apps: t.stored().apps.filter(a => a.id !== 'vertaler'), landing: { enabled: true, apps: ['chat'] } });
+  assert.equal(t.sync(), 'kept');
+  assert.deepEqual(t.stored().apps.map(a => a.id), ['chat', 'afbeelding']);
+});
+
+test('a damaged saved file or a reset falls back to the defaults', () => {
+  const t = setup({ apps: [app('chat')] });
+  t.sync();
+  t.save({ apps: [app('eigen')] });
+  fs.writeFileSync(path.join(t.dataDir, 'apps.json'), '{ niet af');
+  assert.equal(t.sync(), 'defaults');
+  assert.deepEqual(t.stored().apps.map(a => a.id), ['chat']);
+
+  t.save({ apps: [app('eigen')] });
+  clearAppsCustomized({ dataDir: t.dataDir });
+  assert.equal(t.sync(), 'defaults');
+  assert.deepEqual(t.stored().apps.map(a => a.id), ['chat']);
+  clearAppsCustomized({ dataDir: t.dataDir });
+});
+
+test('missing defaults leave the stored file alone', () => {
+  const t = setup({ apps: [app('chat')] });
+  t.save({ apps: [app('eigen')] });
+  fs.rmSync(t.defaultsFile);
+  assert.equal(t.sync(), 'missing');
+  assert.deepEqual(t.stored().apps.map(a => a.id), ['eigen']);
+});
+
+test('the admin server uses this at startup, on save and on reset, and never publishes the marker', () => {
+  const server = fs.readFileSync(path.join(root, 'services/admin-overlay/admin/server.js'), 'utf8');
+  assert.doesNotMatch(server, /copyFileSync\(appsSource/);
+  assert.match(server, /syncAppsDefaults\(\{ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, env: process\.env \}\)/);
+  assert.match(server, /writeJSON\("apps\.json", stored\);\s*markAppsCustomized\(/);
+  assert.match(server, /app\.post\("\/api\/config\/apps\/reset", requireAuth/);
+  assert.doesNotMatch(server, /publishFile\("apps-customized\.json"/);
+  const editor = fs.readFileSync(path.join(root, 'services/admin-overlay/admin/views/apps-editor.html'), 'utf8');
+  assert.match(editor, /api\/config\/apps\/reset/);
+});
+
+const { normalizeLanding, applyLandingEnv } = require(path.join(root, 'services/admin-overlay/admin/lib/apps-defaults.js'));
+
+test('a saved start page keeps only real tiles, single-line texts and a real boolean', () => {
+  const config = { apps: [app('start'), app('chat'), app('vertaler'), app('afbeelding', { target: 'imagegen' }), app('leeg', { url: '' })],
+    landing: { enabled: 'nee', title: '  Welkom\n<b>bij</b>   ons  ', subtitle: 'x'.repeat(400), apps: ['vertaler', 'start', 'afbeelding', 'leeg', 'bestaat-niet', 'vertaler', 'chat'], extra: 'weg' } };
+  const { landing } = normalizeLanding(config);
+  assert.deepEqual(landing.apps, ['vertaler', 'chat']);
+  assert.equal(landing.enabled, true);
+  assert.equal(landing.title, 'Welkom <b>bij</b> ons');
+  assert.equal(landing.subtitle.length, 160);
+  assert.deepEqual(Object.keys(landing).sort(), ['apps', 'enabled', 'subtitle', 'title']);
+  assert.equal(normalizeLanding({ apps: [app('chat')], landing: { enabled: false, apps: ['chat'] } }).landing.enabled, false);
+  // No "landing" stays no "landing"; other fields are untouched.
+  const plain = { title: 'Apps', apps: [app('chat')] };
+  assert.deepEqual(normalizeLanding(plain), plain);
+});
+
+test('GOVCHAT_START_* set the defaults of the start page and a saved editor wins', () => {
+  const defaults = { apps: [app('start'), app('chat'), app('vertaler')], landing: { enabled: true, title: 'Welkom bij GovChat-NL', subtitle: 'Kies.', apps: ['chat', 'vertaler'] } };
+  assert.equal(applyLandingEnv(defaults, {}), defaults);
+  assert.equal(applyLandingEnv(defaults, { GOVCHAT_START_ENABLED: 'misschien', GOVCHAT_START_TITLE: '  ' }), defaults);
+  const changed = applyLandingEnv(defaults, { GOVCHAT_START_ENABLED: 'FALSE', GOVCHAT_START_TITLE: 'Welkom bij de gemeente', GOVCHAT_START_SUBTITLE: 'Waar wil je mee beginnen?' });
+  assert.deepEqual(changed.landing, { enabled: false, title: 'Welkom bij de gemeente', subtitle: 'Waar wil je mee beginnen?', apps: ['chat', 'vertaler'] });
+  // Defaults without a start page get one with every page app as a tile.
+  assert.deepEqual(applyLandingEnv({ apps: [app('start'), app('chat'), app('x', { target: 'blank' })] }, { GOVCHAT_START_ENABLED: 'true' }).landing, { enabled: true, title: '', subtitle: '', apps: ['chat'] });
+
+  const t = setup(defaults);
+  const env = { GOVCHAT_START_TITLE: 'Welkom bij de gemeente' };
+  const sync = () => syncAppsDefaults({ dataDir: t.dataDir, defaultsFile: t.defaultsFile, env });
+  assert.equal(sync(), 'defaults');
+  assert.equal(t.stored().landing.title, 'Welkom bij de gemeente');
+  assert.equal(t.stored().landing.subtitle, 'Kies.');
+  t.save({ ...t.stored(), landing: { enabled: true, title: 'Eigen titel', subtitle: '', apps: ['vertaler'] } });
+  assert.equal(sync(), 'kept');
+  assert.equal(t.stored().landing.title, 'Eigen titel');
+});
+
+test('the admin server validates the start page on save and passes the environment on', () => {
+  const server = fs.readFileSync(path.join(root, 'services/admin-overlay/admin/server.js'), 'utf8');
+  assert.match(server, /const stored = normalizeLanding\(req\.body\);\s*writeJSON\("apps\.json", stored\);/);
+  assert.equal(server.match(/syncAppsDefaults\(\{ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, env: process\.env \}\)/g).length, 2);
+  const compose = fs.readFileSync(path.join(root, 'docker-compose.yml'), 'utf8');
+  const example = fs.readFileSync(path.join(root, '.env.example'), 'utf8');
+  for (const name of ['GOVCHAT_START_ENABLED', 'GOVCHAT_START_TITLE', 'GOVCHAT_START_SUBTITLE']) {
+    assert.match(compose, new RegExp(`- ${name}=\\$\\{${name}:-\\}`));
+    assert.match(example, new RegExp(`^${name}=''$`, 'm'));
+  }
+});
