@@ -78,6 +78,8 @@ Een resultaat uit de Versimpelaar, de Vertaler of Transcriptie, of een antwoord 
 
 ### Beheer
 
+Hoe GovChat-NL is opgezet, wie wat doet (functioneel beheerder, technisch beheerder, FG, CISO en AI-officer) en hoe een nieuwe functionaliteit via toetsing en een eigen [uitrolrepository](docs/uitrolrepository.md) bij je in gebruik komt, staat in [hoe het werkt](docs/hoe-het-werkt.md). De [beheerdocumentatie op de website](https://govchat-nl.github.io/docs/beheer/hoe-het-werkt) zet het beheerpaneel scherm voor scherm en alle omgevingsvariabelen bij elkaar.
+
 Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast aan te passen in **GovChat Admin**. Hoe dat paneel is ingedeeld, staat in [het beheerpaneel](docs/beheerpaneel.md). De volgorde is: eerst GovChat Admin, dan de omgevingsvariabele, dan de standaard van GovChat-NL.
 
 - **De assistent**: [naam in de chat](docs/orchestrator-display-name.md), [masterprompt](docs/orchestrator-prompt-management.md), [modelkeuze](docs/orchestrator-model-choice.md) en [beschrijvingen van hulpmiddelen](docs/tool-description-overrides.md).
@@ -233,6 +235,8 @@ De Provincie Limburg deelt haar Data Protection Impact Assessment (DPIA) als voo
 ## Documentatie
 
 - [Overzicht van alle documentatie](docs/README.md), ingedeeld per lezer en onderwerp
+- [Hoe het werkt, en waarom zo](docs/hoe-het-werkt.md): de opzet, de rollen, de uitrol en de versies
+- [Beheerdocumentatie op de website](https://govchat-nl.github.io/docs/beheer/hoe-het-werkt): het beheerpaneel scherm voor scherm, alle omgevingsvariabelen en de deploymentopties
 - [Website](https://govchat-nl.github.io/), met de [architectuur](https://govchat-nl.github.io/docs/architectuur/librechat), de [omgevingsvariabelen](https://govchat-nl.github.io/docs/handleidingen/librechat-omgevingsvariabelen) en de [snelle start](https://govchat-nl.github.io/docs/handleidingen/librechat-pre-release)
 - [Kwaliteit en beveiliging van de repository](docs/kwaliteit-en-beveiliging.md)
 - [LibreChat-overrides](docs/OVERRIDES.md)
