@@ -40,7 +40,7 @@ export function setupStepper(store) {
               ${CHEVRON_DOWN_ICON}
             </button>
             <div class="gc-bk-step-group-items" id="gc-bk-step-items-${idx}">
-              <button type="button" class="gc-bk-step-link is-title" data-step-info="${idx}" title="Toelichting bij deze stap">${escapeHTML(s.title)}</button>
+              <button type="button" class="gc-bk-step-link is-title" data-step-info="${idx}" data-tip="Toelichting bij deze stap">${escapeHTML(s.title)}</button>
               ${s.substeps.map(substepHTML).join("")}
             </div>
           </section>`;
