@@ -56,7 +56,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Naam in de chat](orchestrator-display-name.md) | De naam waaronder de assistent antwoordt |
 | [Modelkeuze](orchestrator-model-choice.md) | De modellen Luna, Terra en Sol en wat erachter zit |
 | [Masterprompt](orchestrator-prompt-management.md) | De inhoudelijke instructie van de assistent beheren |
-| [Hulpmiddelen](orchestrator-utility-tools.md) | Rekenmachine, nieuws, feestdagen, tijd, grafieken en diagrammen aan- of uitzetten |
+| [Hulpmiddelen](orchestrator-utility-tools.md) | Rekenmachine, nieuws, feestdagen, tijd, grafieken, diagrammen en wetten aan- of uitzetten |
 | [Beschrijvingen van hulpmiddelen](tool-description-overrides.md) | De tekst aanpassen waarmee de assistent een hulpmiddel kiest |
 | [Live aanroepen van hulpmiddelen](live-tool-calling.md) (Engels) | Hoe de kaarten van hulpmiddelen in de chat werken |
 
@@ -66,6 +66,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | --- | --- |
 | [Grafieken en kerncijfers](grafieken-in-de-chat.md) | Cijfers in beeld, en waarom dat veilig is |
 | [Procesdiagrammen en beslisbomen](procesdiagrammen-in-de-chat.md) | Een proces laten tekenen |
+| [Wetten en regelingen opzoeken](wetten-opzoeken.md) | De geldende tekst van een wetsartikel, met link en datum |
 | [Office-documenten](office-documenten.md) | Word, PowerPoint en Excel laten maken, met sjablonen |
 | [Documentbijlagen](chat-document-context.md) | Hoe een bijlage tekst wordt voor de assistent |
 | [Uploads via Tika](tika-upload-processing.md) (Engels) | Optionele verwerking van documenten bij het uploaden |
