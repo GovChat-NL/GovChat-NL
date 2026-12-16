@@ -47,4 +47,11 @@ Een onbekend pad stopt de bootstrap met een melding. Een gerichte herlaad wijzig
 
 ## Instellen in het beheerpaneel
 
-Deze instellingen staan niet in het beheerpaneel. Ze horen bij het uitrollen van een server en staan daarom in `.env`.
+Deze twee instellingen staan alleen in `.env`, net als `AGENTS_BOOTSTRAP_FORCE`. Ze bepalen wat de bootstrap doet bij het laden van workflows. Het beheerpaneel laadt zelf geen workflows en kan een workflow in n8n niet aan- of uitzetten. Een schakelaar in het beheerpaneel zou pas bij de volgende herlaad effect hebben, en dat is verwarrend.
+
+Voor het dagelijks aan- en uitzetten gebruik je de schakelaars die het beheerpaneel wel heeft. Die werken direct:
+
+- **Apps** (GovChat Admin → Apps): verbergt een app in het app-menu.
+- **Utility-tools** (GovChat Admin → Orchestrator): zet hulpmiddelen van de assistent aan of uit, zoals grafieken en procesdiagrammen.
+
+`N8N_DISABLED_WORKFLOWS` is voor workflows die op een server structureel uit blijven, bijvoorbeeld omdat de dienst erachter daar niet draait.
