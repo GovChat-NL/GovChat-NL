@@ -144,7 +144,7 @@ export function sourceButtonHTML(source) {
 
   const id = escapeAttr(source.id);
   const title = escapeAttr(source.filename);
-  return `<button type="button" class="gc-bk-citation-btn" data-doc-id="${id}" title="${title}">${fileHTML}${pagesHTML}</button>`;
+  return `<button type="button" class="gc-bk-citation-btn" data-doc-id="${id}" data-tip="${title}">${fileHTML}${pagesHTML}</button>`;
 }
 
 // A source with more pages than this shows how many pages, not which ones.

@@ -59,7 +59,7 @@ const HELP_ICON =
  *  conversation ("Stap 3 · Instrumentkeuze"), shown next to the author so
  *  the user sees which step answered, also when it is another step than
  *  the one they are in. With `caseHint`, the word "casus" in a start
- *  message is a button with that text in its card. */
+ *  message is a button with that text as its tooltip. */
 function messageHTML(m, idx, stepLabel, caseHint) {
   const isUser = m.role === "user";
   const label = !isUser && m.agent ? stepLabel(m.agent) : "";
@@ -82,7 +82,7 @@ function messageHTML(m, idx, stepLabel, caseHint) {
             m.pending && !m.text
               ? '<span class="gc-bk-typing-dots"><span></span><span></span><span></span></span>'
               : m.notice && caseHint
-              ? formatRichText(m.text).replace(" casus", () => ` <button type="button" class="gc-bk-term" data-open-help>casus<span class="gc-bk-ref-card">${escapeHTML(caseHint)}<span class="gc-bk-ref-card-source">Klik voor meer uitleg.</span></span></button>`)
+              ? formatRichText(m.text).replace(" casus", () => ` <button type="button" class="gc-bk-term" data-open-help data-tip="${escapeAttr(`${caseHint} Klik voor meer uitleg.`)}">casus</button>`)
               : scores
               ? instrumentScoresHTML(scores)
               : formatRichText(m.text)
@@ -131,7 +131,7 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
     notices = next;
     failedEl.hidden = !notices.length;
     failedEl.innerHTML = notices
-      .map((n, i) => `<div class="gc-bk-step-stale gc-bk-note"><span>${escapeHTML(noticeText(n))}</span>${n.text || n.noRetry ? "" : `<button class="gc-bk-feedback-send" type="button" data-retry="${i}">Opnieuw proberen</button>`}<button class="gc-bk-head-btn" type="button" data-close="${i}" title="Sluiten" aria-label="Melding sluiten">${CLOSE_ICON}</button></div>`)
+      .map((n, i) => `<div class="gc-bk-step-stale gc-bk-note"><span>${escapeHTML(noticeText(n))}</span>${n.text || n.noRetry ? "" : `<button class="gc-bk-feedback-send" type="button" data-retry="${i}">Opnieuw proberen</button>`}<button class="gc-bk-head-btn" type="button" data-close="${i}" data-tip="Sluiten" aria-label="Melding sluiten">${CLOSE_ICON}</button></div>`)
       .join("");
   }
 
@@ -160,12 +160,12 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
         const nameHTML = `<span class="gc-bk-citation-file">${escapeHTML(d.filename)}</span>`;
         // The document viewer shows a PDF, so only a PDF opens from here.
         const fileHTML = /\.pdf$/i.test(d.filename) ? `<button type="button" class="gc-bk-citation-btn" data-open-document="${escapeAttr(d.id)}">${nameHTML}</button>` : nameHTML;
-        return `<div class="gc-bk-attach-row" title="${escapeAttr(d.index_error || d.filename)}"><span class="gc-bk-attach-dot is-${status}"></span>${fileHTML}<button type="button" class="gc-bk-head-btn" data-remove-document="${escapeAttr(d.id)}" title="Verwijderen" aria-label="${escapeAttr(d.filename)} verwijderen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></div>`;
+        return `<div class="gc-bk-attach-row" data-tip="${escapeAttr(d.index_error || d.filename)}"><span class="gc-bk-attach-dot is-${status}"></span>${fileHTML}<button type="button" class="gc-bk-head-btn" data-remove-document="${escapeAttr(d.id)}" data-tip="Verwijderen" aria-label="${escapeAttr(d.filename)} verwijderen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></div>`;
       })
       .join("");
     // A chat exists from its first message; a document can be added after that.
     attachBtn.disabled = !state.conversationId;
-    attachBtn.title = state.conversationId ? "Document toevoegen" : "Beschrijf eerst je casus. Daarna kun je documenten toevoegen.";
+    attachBtn.dataset.tip = state.conversationId ? "Document toevoegen" : "Beschrijf eerst je casus. Daarna kun je documenten toevoegen.";
     attachCountEl.hidden = !documents.length;
     attachCountEl.textContent = String(documents.length);
     attachBtn.setAttribute(

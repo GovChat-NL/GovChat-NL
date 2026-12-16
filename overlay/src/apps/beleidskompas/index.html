@@ -52,7 +52,7 @@
     <section id="gc-bk-chat" class="gc-bk-card gc-bk-chat">
       <div class="gc-bk-card-head">
         <h2 id="gc-bk-convo-title">Nieuw gesprek</h2>
-        <button id="gc-bk-new-chat" class="gc-bk-head-btn" type="button" title="Nieuw gesprek" aria-label="Nieuw gesprek"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2zM12 7v6M9 10h6"/></svg></button>
+        <button id="gc-bk-new-chat" class="gc-bk-head-btn" type="button" data-tip="Nieuw gesprek" aria-label="Nieuw gesprek"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2zM12 7v6M9 10h6"/></svg></button>
         <button id="gc-bk-chat-toggle" class="gc-bk-head-btn gc-bk-panel-toggle" type="button" aria-controls="gc-bk-chat" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path class="gc-bk-arrow" d="M6 9l4 3-4 3z" fill="currentColor" stroke-width="1" stroke-linejoin="round"/><path class="gc-bk-arrow" d="M18 9l-4 3 4 3z" fill="currentColor" stroke-width="1" stroke-linejoin="round"/></svg></button>
       </div>
       <div id="gc-bk-chat-log" class="gc-bk-chat-log" role="log" aria-live="polite" aria-label="Gesprek"></div>
@@ -65,13 +65,13 @@
         </div>
         <div class="gc-bk-compose-field">
           <textarea id="gc-bk-chat-input" rows="1" placeholder="Beschrijf je casus" aria-label="Je casus, of een aanvulling bij de deelstap"></textarea>
-          <button id="gc-bk-attach" type="button" title="Document toevoegen" aria-label="Document toevoegen" aria-expanded="false" aria-controls="gc-bk-documents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg><span id="gc-bk-attach-count" hidden></span></button>
+          <button id="gc-bk-attach" type="button" data-tip="Document toevoegen" aria-label="Document toevoegen" aria-expanded="false" aria-controls="gc-bk-documents"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/></svg><span id="gc-bk-attach-count" hidden></span></button>
           <input id="gc-bk-file" type="file" multiple hidden accept=".pdf,.docx,.xlsx,.txt,.md" />
-          <button id="gc-bk-send" type="button" title="Verzenden (Enter)" aria-label="Verzenden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+          <button id="gc-bk-send" type="button" data-tip="Verzenden (Enter)" aria-label="Verzenden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
         </div>
         <div id="gc-bk-note" class="gc-bk-note">
           <span id="gc-bk-disclaimer">Ondersteunend hulpmiddel, geen automatische besluitvorming.</span>
-          <button id="gc-bk-note-close" class="gc-bk-head-btn" type="button" title="Verbergen" aria-label="Melding verbergen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button>
+          <button id="gc-bk-note-close" class="gc-bk-head-btn" type="button" data-tip="Verbergen" aria-label="Melding verbergen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
       </div>
     </section>
@@ -81,11 +81,10 @@
     <section id="gc-bk-step-card" class="gc-bk-card gc-bk-step">
       <div class="gc-bk-card-head">
         <h2 id="gc-bk-form-title"></h2>
-        <span id="gc-bk-progress" class="gc-bk-verdict" title="Voortgang van deze deelstap" hidden></span>
         <div class="gc-bk-step-nav">
-          <button id="gc-bk-prev" type="button" title="Vorige deelstap" aria-label="Vorige deelstap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg></button>
-          <button id="gc-bk-next" type="button" title="Volgende deelstap" aria-label="Volgende deelstap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
-          <button id="gc-bk-step-info" class="gc-bk-info-badge" type="button" title="Toelichting bij deze stap" aria-label="Toelichting bij deze stap">i</button>
+          <button id="gc-bk-prev" type="button" data-tip="Vorige deelstap" aria-label="Vorige deelstap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg></button>
+          <button id="gc-bk-next" type="button" data-tip="Volgende deelstap" aria-label="Volgende deelstap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button>
+          <button id="gc-bk-step-info" class="gc-bk-info-badge" type="button" data-tip="Toelichting bij deze stap" aria-label="Toelichting bij deze stap">i</button>
         </div>
         <button id="gc-bk-right-toggle" class="gc-bk-head-btn gc-bk-panel-toggle" type="button" aria-controls="gc-bk-step-card" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/><path class="gc-bk-arrow" d="M8 9l4 3-4 3z" fill="currentColor" stroke-width="1" stroke-linejoin="round"/></svg></button>
       </div>
@@ -98,8 +97,11 @@
         <div id="gc-bk-report-meta" class="gc-bk-step-meta"></div>
       </div>
       <div class="gc-bk-step-foot">
-        <button id="gc-bk-redo" type="button" hidden>Opnieuw uitwerken</button>
-        <button id="gc-bk-request-report" type="button">Deze deelstap uitwerken</button>
+        <div id="gc-bk-progress" class="gc-bk-progress" hidden></div>
+        <div class="gc-bk-step-buttons">
+          <button id="gc-bk-redo" type="button" hidden>Opnieuw uitwerken</button>
+          <button id="gc-bk-request-report" type="button">Deze deelstap uitwerken</button>
+        </div>
       </div>
     </section>
   </div>
