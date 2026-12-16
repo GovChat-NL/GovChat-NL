@@ -40,10 +40,10 @@ Op een telefoon of tablet kun je voorstellen beoordelen en zoeken. Een vlak slep
 
 De herkenning is een hulpmiddel en is nooit volledig. Reken op het volgende:
 
-- **Gemist:** namen in een handtekening, stempel, foto of andere afbeelding; ongebruikelijke namen en bijnamen; een functie of omschrijving waaraan iemand te herkennen is; alles op een gescande pagina.
+- **Gemist:** namen in een handtekening, stempel, foto of andere afbeelding; ongebruikelijke namen en bijnamen; een functie of omschrijving waaraan iemand te herkennen is; handschrift en slecht leesbare scans.
 - **Te veel:** een bedrijfsnaam met een achternaam erin, of een naam die doorloopt in de woorden erna. Wijs zo'n voorstel af en lak de naam zelf met *Lak overal*.
 - **Verborgen tekst** (wit op wit, onder een zwart vlak of buiten de pagina) ziet een lezer niet, maar is wel te kopiëren. De app meldt zulke pagina's, doet er gewoon voorstellen voor en neemt de verborgen tekst niet over in de gelakte PDF: zo'n pagina wordt altijd opnieuw opgebouwd uit een afbeelding. Tekst die onder een foto of andere afbeelding ligt, herkent de app niet als verborgen; kies bij twijfel de uitvoer *alle pagina's als afbeelding*.
-- **Gescande pagina's** hebben geen tekst. De app meldt dat bij het document en bij de pagina, en doet daar geen voorstellen. Lak die pagina's met de hand. Tekstherkenning op scans (OCR) is nog niet ingebouwd.
+- **Gescande pagina's en afbeeldingen** leest de app met tekstherkenning (OCR, Tesseract), in de detectieservice zelf. Dat geldt voor een pagina zonder tekst en voor afbeeldingen op een pagina met tekst, zoals een ingeplakte schermafdruk. Een scan die een kwartslag gedraaid of op zijn kop staat, wordt ook gelezen. De app meldt bij het document en bij de pagina dat er tekstherkenning is gebruikt. Reken op fouten bij handschrift, stempels, vage kopieën en kleine letters: lees zulke pagina's zelf na en lak met de hand wat ontbreekt. In de gelakte PDF blijven de herkende, niet-gelakte woorden van een gelakte scanpagina doorzoekbaar. Een lange scan kost tijd: reken op één tot enkele seconden per pagina. Staat tekstherkenning uit of is Tesseract niet geïnstalleerd, dan doet de app op scans geen voorstellen en meldt hij dat.
 - **Namen die openbaar blijven.** Namen van bestuurders en van medewerkers die uit hoofde van hun functie in de openbaarheid treden, worden doorgaans niet gelakt. De beheerder zet die namen op de lijst *Namen en woorden die standaard leesbaar blijven*. Een voorstel met zo'n naam staat dan klaar als *Niet lakken*; de gebruiker kan dat per document wijzigen.
 
 ## Weigergronden
@@ -118,6 +118,8 @@ Elke instelling heeft een omgevingsvariabele als standaard. Wat een beheerder op
 | Anonimiseren is beschikbaar voor gebruikers | `ANONIMISEREN_ENABLED` | `false` | `true` of `false` |
 | Gegevens waarvoor de app voorstellen doet | `ANONIMISEREN_DETECT_KINDS` | `naam,adres,telefoon,email,bsn,iban,kenteken,geboortedatum` | minstens één van deze soorten |
 | Namen en woorden die standaard leesbaar blijven | `ANONIMISEREN_KEEP_TERMS` | `[]` | JSON-lijst, hooguit 500 namen of woorden |
+| Lees gescande pagina's en tekst in afbeeldingen (tekstherkenning) | `ANONIMISEREN_OCR_ENABLED` | `true` | `true` of `false` |
+| Talen voor tekstherkenning | `ANONIMISEREN_OCR_LANGUAGES` | `nld+eng` | Tesseract-codes met een plus ertussen, bijvoorbeeld `nld+eng+deu` |
 | Laat het taalmodel meelezen | `ANONIMISEREN_LLM_ENABLED` | `false` | `true` of `false` |
 | Model (naam in LiteLLM) | `ANONIMISEREN_MODEL` | `govchat-default` | een alias uit de LiteLLM-configuratie |
 | Opbouw van de gelakte PDF | `ANONIMISEREN_OUTPUT_MODE` | `hybride` | `hybride` (alleen gelakte pagina's als afbeelding) of `beeld` (alle pagina's) |
@@ -148,6 +150,7 @@ Vier waarden zijn alleen via de omgeving in te stellen, omdat het adressen en sl
 |---|---|---|
 | [Deduce](https://github.com/vmenger/deduce) (UMC Utrecht) | herkenning van Nederlandse namen, adressen, telefoonnummers, e-mailadressen en BSN met regels en namenlijsten | LGPL-3.0-or-later |
 | [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) (PDFium) | tekst met posities lezen en pagina's tekenen | Apache-2.0 of BSD-3-Clause |
+| [Tesseract](https://github.com/tesseract-ocr/tesseract) met de Nederlandse en Engelse taalbestanden | tekstherkenning op scans en afbeeldingen, als apart programma in dezelfde container | Apache-2.0 |
 | [ReportLab](https://www.reportlab.com/opensource/), [pypdf](https://github.com/py-pdf/pypdf), [Pillow](https://python-pillow.org/) | de gelakte PDF opbouwen | BSD, BSD, MIT-CMU |
 
 Bekeken en niet gekozen:
@@ -159,7 +162,7 @@ Bekeken en niet gekozen:
 ## Beperkingen en vervolg
 
 - Alleen PDF. Word-bestanden en e-mailbestanden (`.msg`, `.eml`) moet de gebruiker eerst als PDF opslaan.
-- Geen tekstherkenning op scans; die pagina's lak je met de hand.
+- Tekstherkenning leest geen handschrift en maakt fouten op slechte scans; die pagina's lees je zelf na.
 - Een gelakte pagina is een afbeelding met een tekstlaag. Koppen, tabellen en leesvolgorde zijn daarin niet gemarkeerd, zoals de toegankelijkheidseisen voor overheidsdocumenten wel vragen.
 - Elk document staat op zichzelf. Een dossier met een doorlopende nummering en één besluit per dossier is er nog niet; de inventarislijst bevat alle documenten uit *Mijn documenten*.
 - Er is geen lijst voor intern gebruik waarin de gelakte tekst naast de grond staat.

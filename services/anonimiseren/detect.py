@@ -18,6 +18,8 @@ _TITLES = re.compile(r"^(?:de\s+heer|de\s+heren|dhr\.?|heer|mevrouw|mevr\.?|mw\.
 
 _IBAN = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{2}\d{2}(?:[ ]?[A-Za-z0-9]{4}){2,7}(?:[ ]?[A-Za-z0-9]{1,3})?(?![A-Za-z0-9])")
 # A Dutch account number with a typing error is still an account number.
+# The same number as OCR may read it: a letter O, I or l where a digit stands.
+_IBAN_LOOSE = re.compile(r"(?<![A-Za-z0-9])NL[0-9OIl]{2}[ ]?[A-Z]{4}(?:[ ]?[0-9OIl]){10}(?![A-Za-z0-9])")
 _IBAN_NL = re.compile(r"NL\d{2}[A-Z]{4}\d{10}")
 _PLATE = re.compile(
     r"(?<![A-Za-z0-9-])(?:[A-Z]{2}-\d{2}-\d{2}|\d{2}-\d{2}-[A-Z]{2}|\d{2}-[A-Z]{2}-\d{2}|[A-Z]{2}-\d{2}-[A-Z]{2}|[A-Z]{2}-[A-Z]{2}-\d{2}|\d{2}-[A-Z]{2}-[A-Z]{2}"
@@ -45,7 +47,8 @@ _INITIALS_BEFORE = re.compile(r"(?<![^\W\d_])((?:[A-Z]\.[ ]?){1,6})\s*\($")
 _SENTENCE_END = re.compile(r"(?<=[^\W\d_A-Z]{2})[.!?]\s+[A-Z]")
 _LOWER_TAIL = re.compile(r"(?:\s+[a-z]+)+\s*$")
 _ABBREVIATIONS = {"BSN", "IBAN", "KVK", "BTW", "BIC", "VAN", "AAN", "CC", "BCC", "TEL", "NR", "BV", "NV", "VOF", "WOO", "AVG", "GS", "PS", "BW"}
-_INITIALS = re.compile(r"(?<![^\W\d_])(?:[A-Z]\.[ ]?){1,6}$")
+# Also "PJ." as OCR sometimes reads "P.J.".
+_INITIALS = re.compile(r"(?<![^\W\d_])(?:(?:[A-Z]\.[ ]?){1,6}|[A-Z]{2,3}\.[ ]?)$")
 _CAPS_WORD = re.compile(r"\b[^\W\d_]{2,}\b")
 
 
@@ -167,6 +170,7 @@ def _hits(text: str) -> list[tuple[int, int, str]]:
             value = value.rsplit(" ", 1)[0]
         if _iban_valid(value):
             hits.append((m.start(), m.start() + len(value), "iban"))
+    hits += [(m.start(), m.end(), "iban") for m in _IBAN_LOOSE.finditer(text)]
     hits += [(m.start(), m.end(), "email") for m in _EMAIL.finditer(text)]
     hits += [(m.start(), m.end(), "kenteken") for m in _PLATE.finditer(text)]
     hits += [(m.start(1), m.end(1), "geboortedatum") for m in _BIRTH.finditer(text)]
@@ -232,7 +236,7 @@ def detect(text: str) -> list[dict]:
     for index, (start, end, kind) in enumerate(hits):
         if kind == "naam":
             initials = _INITIALS.search(text[:start])
-            if initials:
+            if initials and initials.group().strip(". ") not in _ABBREVIATIONS:
                 hits[index] = (initials.start(), end, kind)
     result, taken = [], []
     # Longest first, so a pattern inside a longer hit does not split it.

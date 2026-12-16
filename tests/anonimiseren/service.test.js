@@ -39,13 +39,14 @@ function make(t, { env = {}, analysis = ANALYSIS, model = () => ({ fragmenten: [
     const spec = init.body?.get('spec') ? JSON.parse(init.body.get('spec')) : null;
     calls.push({ to: endpoint, spec, authorization: init.headers?.Authorization, bytes: init.body ? Buffer.from(await init.body.get('file').arrayBuffer()) : null, page: init.body?.get('page') });
     if (endpoint === 'health') return Response.json({ ok: true });
-    if (endpoint === 'analyze') return analysis instanceof Response ? analysis : Response.json(analysis);
+    if (endpoint === 'analyze') { const answer = typeof analysis === 'function' ? analysis(spec) : analysis; return answer instanceof Response ? answer : Response.json(answer); }
     if (endpoint === 'find') return Response.json({ matches: spec.items.flatMap((item, index) => /reuma|Verbeek/i.test(item.text) ? [{ item: index, page: item.page ?? 0, text: item.text, rects: [[0.3, 0.6 + index * 0.05, 0.2, 0.012]] }] : []) });
     if (endpoint === 'render') return new Response(PNG, { headers: { 'content-type': 'image/png' } });
     if (endpoint === 'redact') return new Response(Buffer.from('%PDF-1.4\ngelakt\n'), { headers: { 'content-type': 'application/pdf' } });
     return Response.json({ code: 'NOT_FOUND' }, { status: 404 });
   };
-  const fullEnv = { ANONIMISEREN_ENABLED: 'true', ANONIMISEREN_SERVICE_URL: 'http://service.test', LITELLM_URL: 'http://model.test', LITELLM_API_KEY: 'synthetic-key', ...env };
+  // OCR has its own test; elsewhere it stays off so that the calls are the plain ones.
+  const fullEnv = { ANONIMISEREN_ENABLED: 'true', ANONIMISEREN_OCR_ENABLED: 'false', ANONIMISEREN_SERVICE_URL: 'http://service.test', LITELLM_URL: 'http://model.test', LITELLM_API_KEY: 'synthetic-key', ...env };
   const settings = createAnonimiserenSettings({ dataDir, env: fullEnv });
   const service = createAnonimiserenService({ dataDir, settings, env: fullEnv, fetchImpl, sleep: async () => {}, ...(now ? { now } : {}) });
   t.after(() => { service.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -250,4 +251,51 @@ test('the service token is sent when configured, and never appears in what users
   assert.equal(calls[0].authorization, 'Bearer synthetic-token');
   const visible = JSON.stringify([service.publicConfig(), record, service.documents('alice'), await service.state()]);
   assert.ok(!/synthetic-token|synthetic-key|service\.test|model\.test/.test(visible));
+});
+
+test('scans and pictures are read by OCR in small batches, and later calls read the document the same way', async t => {
+  const pages = [
+    { width: 595, height: 842, hasText: true, hiddenWords: 0, images: false, ocr: '' },
+    { width: 595, height: 842, hasText: false, hiddenWords: 0, images: true, ocr: '' },
+    { width: 595, height: 842, hasText: true, hiddenWords: 0, images: true, ocr: '' },
+    { width: 595, height: 842, hasText: false, hiddenWords: 0, images: false, ocr: '' },
+    { width: 595, height: 842, hasText: false, hiddenWords: 0, images: false, ocr: '' },
+  ];
+  const analysis = spec => {
+    if (!spec.pages) return { pages, findings: [{ page: 0, kind: 'naam', text: 'Sanne Verbeek', rects: [[0.1, 0.1, 0.15, 0.012]] }], texts: spec.texts ? ['Sanne Verbeek', '', 'Zie de bijlage', '', ''] : null };
+    // Page 4 is a blank sheet: OCR finds nothing there.
+    const read = { 1: 'pagina', 2: 'afbeeldingen', 3: 'pagina', 4: '' };
+    return {
+      pages: pages.map((page, index) => (spec.pages.includes(index) ? { ...page, ocr: read[index] } : { width: 595, height: 842, skipped: true })),
+      findings: spec.pages.filter(index => read[index]).map(index => ({ page: index, kind: 'naam', text: `Hakan Yilmaz ${index}`, rects: [[0.2, 0.2 + index / 100, 0.2, 0.012]] })),
+      texts: spec.texts ? pages.map((page, index) => (spec.pages.includes(index) && read[index] ? `Gescande brief ${index} over reuma` : '')) : null,
+    };
+  };
+  const { service, calls, add } = make(t, { analysis, env: { ANONIMISEREN_OCR_ENABLED: 'true', ANONIMISEREN_OCR_LANGUAGES: 'nld+deu', ANONIMISEREN_LLM_ENABLED: 'true' }, model: text => ({ fragmenten: /reuma/.test(text) ? [{ tekst: 'reuma', soort: 'bijzonder' }] : [] }) });
+  const record = await add();
+  assert.equal(record.status, 'ready');
+  const analyses = calls.filter(call => call.to === 'analyze');
+  assert.deepEqual(analyses.map(call => call.spec.pages), [undefined, [1, 2], [3, 4]]);
+  assert.deepEqual(analyses.map(call => call.spec.ocr), [undefined, 'nld+deu', 'nld+deu']);
+  assert.deepEqual(record.pages.map(page => page.ocr || ''), ['', 'pagina', 'afbeeldingen', 'pagina', '']);
+  assert.deepEqual(record.findings.filter(f => f.source === 'regels').map(f => f.text), ['Sanne Verbeek', 'Hakan Yilmaz 1', 'Hakan Yilmaz 2', 'Hakan Yilmaz 3']);
+  // The second check reads the recognised text too, and searching uses OCR again.
+  assert.equal(calls.filter(call => call.to === 'model').length, 3, 'the three pages with enough text, recognised ones included');
+  assert.ok(calls.filter(call => call.to === 'find').every(call => call.spec.ocr === 'nld+deu'));
+  assert.equal(service.documents('alice')[0].scannedPages, 1, 'only the page OCR could not read still counts as an unread scan');
+  for (const finding of service.getDocument('alice', record.id).findings) if (finding.status === 'voorstel') service.decide('alice', record.id, [{ id: finding.id, status: 'lakken' }]);
+  await service.addSearch('alice', record.id, { text: 'Verbeek' });
+  await service.exportPdf('alice', record.id);
+  assert.equal(calls.filter(call => call.to === 'find').at(-1).spec.ocr, 'nld+deu');
+  assert.equal(calls.find(call => call.to === 'redact').spec.ocr, 'nld+deu');
+  assert.equal(service.publicConfig().ocr, true);
+});
+
+test('with OCR switched off a scan is analysed in one call and stays an unread scan', async t => {
+  const { service, calls, add } = make(t);
+  const record = await add();
+  assert.deepEqual(calls.map(call => call.to), ['analyze']);
+  assert.equal(record.pages[1].ocr, undefined);
+  assert.equal(service.documents('alice')[0].scannedPages, 1);
+  assert.equal(service.publicConfig().ocr, false);
 });

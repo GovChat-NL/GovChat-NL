@@ -37,6 +37,10 @@ function modelName(value) {
   if (typeof value !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,99}$/.test(value.trim())) throw new Error('moet een modelnaam uit LiteLLM zijn (letters, cijfers, punt, streepje)');
   return value.trim();
 }
+function ocrLanguages(value) {
+  if (typeof value !== 'string' || !/^[a-z]{3}(?:_[a-z]+)?(?:\+[a-z]{3}(?:_[a-z]+)?){0,5}$/.test(value.trim())) throw new Error('moet taalcodes van drie letters zijn met een plus ertussen, bijvoorbeeld nld+eng');
+  return value.trim();
+}
 const choice = options => value => { if (!options.includes(value)) throw new Error(`moet een van deze waarden zijn: ${options.join(', ')}`); return value; };
 
 // One row per setting. `group`, `label` and `hint` are used by the admin page.
@@ -44,6 +48,8 @@ const SCHEMA = Object.freeze([
   { key: 'enabled', env: 'ANONIMISEREN_ENABLED', fallback: false, parse: boolean, type: 'boolean', group: 'Algemeen', label: 'Anonimiseren is beschikbaar voor gebruikers', hint: 'Zet dit pas aan als de detectieservice draait (zie de status bovenaan).' },
   { key: 'detectKinds', env: 'ANONIMISEREN_DETECT_KINDS', fallback: [...LOCAL_KINDS], parse: kinds, type: 'choices', group: 'Voorstellen', label: 'Gegevens waarvoor de app voorstellen doet', hint: 'De gebruiker beoordeelt elk voorstel en kan altijd zelf passages toevoegen.' },
   { key: 'keepTerms', env: 'ANONIMISEREN_KEEP_TERMS', fallback: [], parse: terms, type: 'terms', group: 'Voorstellen', label: 'Namen en woorden die standaard leesbaar blijven', hint: 'Bijvoorbeeld namen van bestuurders en van medewerkers die uit hoofde van hun functie in de openbaarheid treden. Een voorstel met zo’n naam staat klaar als “niet lakken”; de gebruiker kan dat per document wijzigen.' },
+  { key: 'ocrEnabled', env: 'ANONIMISEREN_OCR_ENABLED', fallback: true, parse: boolean, type: 'boolean', group: 'Scans en afbeeldingen', label: 'Lees gescande pagina’s en tekst in afbeeldingen (tekstherkenning)', hint: 'De tekstherkenning (OCR) draait in de detectieservice; er gaat niets naar buiten. Een scan van 50 pagina’s kost enkele minuten. Uit: op scans doet de app geen voorstellen.' },
+  { key: 'ocrLanguages', env: 'ANONIMISEREN_OCR_LANGUAGES', fallback: 'nld+eng', parse: ocrLanguages, type: 'text', group: 'Scans en afbeeldingen', label: 'Talen voor tekstherkenning', hint: 'Taalcodes van Tesseract met een plus ertussen, bijvoorbeeld nld+eng of nld+eng+deu. Een taal die niet in de detectieservice is geïnstalleerd, wordt overgeslagen.' },
   { key: 'llmEnabled', env: 'ANONIMISEREN_LLM_ENABLED', fallback: false, parse: boolean, type: 'boolean', group: 'Extra controle door het taalmodel', label: 'Laat het taalmodel meelezen', hint: 'Uit: alle detectie gebeurt in de eigen detectieservice en er gaat geen documenttekst naar een taalmodel. Aan: de tekst gaat per pagina via LiteLLM naar het gekozen model, dat ook bijzondere persoonsgegevens, bedrijfsgegevens en persoonlijke beleidsopvattingen voorstelt.' },
   { key: 'model', env: 'ANONIMISEREN_MODEL', fallback: 'govchat-default', parse: modelName, type: 'text', group: 'Extra controle door het taalmodel', label: 'Model (naam in LiteLLM)', hint: 'De alias uit de LiteLLM-configuratie, niet de naam bij de aanbieder.' },
   { key: 'outputMode', env: 'ANONIMISEREN_OUTPUT_MODE', fallback: 'hybride', parse: choice(MODES), type: 'choice', options: [{ value: 'hybride', label: 'Alleen gelakte pagina’s als afbeelding (kleiner bestand, overige pagina’s blijven scherp)' }, { value: 'beeld', label: 'Alle pagina’s als afbeelding (strengst)' }], group: 'Gelakte PDF', label: 'Opbouw van de gelakte PDF', hint: 'Een gelakte pagina wordt altijd opnieuw opgebouwd uit een afbeelding, zodat er niets onder een balk achterblijft.' },

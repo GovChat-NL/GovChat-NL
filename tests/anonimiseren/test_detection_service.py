@@ -287,7 +287,7 @@ def test_the_optional_token_is_enforced(sample, monkeypatch):
     assert client.post("/analyze", files=files).status_code == 401
     assert client.post("/analyze", files=files, headers={"Authorization": "Bearer verkeerd"}).status_code == 401
     assert client.post("/analyze", files=files, headers={"Authorization": "Bearer synthetic-token"}).status_code == 200
-    assert client.get("/health").json() == {"ok": True}
+    assert client.get("/health").json()["ok"] is True
 
 
 def _pdf(draw, size=A4) -> bytes:
@@ -370,3 +370,98 @@ def test_a_very_large_sheet_is_rendered_less_sharp_instead_of_refused(client):
 
 def test_leading_junk_before_the_header_is_accepted(client, sample):
     assert post(client, "/analyze", b"\x00\x00rommel\n" + sample).json()["findings"]
+
+
+def _scan(lines, rotate=0) -> Image.Image:
+    from PIL import ImageDraw, ImageFont
+    image = Image.new("RGB", (1240, 1754), "white")
+    draw = ImageDraw.Draw(image)
+    try:
+        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 30)
+    except OSError:
+        font = ImageFont.load_default(30)
+    for index, line in enumerate(lines):
+        draw.text((130, 160 + 60 * index), line, fill="black", font=font)
+    return image.rotate(rotate, expand=True, fillcolor="white") if rotate else image
+
+
+def _scanned_pdf(*images) -> bytes:
+    from reportlab.lib.utils import ImageReader
+    buffer = io.BytesIO()
+    sheet = canvas.Canvas(buffer, pagesize=A4)
+    for image in images:
+        sheet.drawImage(ImageReader(image), 0, 0, A4[0], A4[1])
+        sheet.showPage()
+    sheet.save()
+    return buffer.getvalue()
+
+
+import os  # noqa: E402
+import ocr  # noqa: E402
+
+needs_ocr = pytest.mark.skipif(not ocr.available()["ocr"] and not os.environ.get("ANONIMISEREN_REQUIRE_OCR"), reason="Tesseract is not installed on this machine; CI installs it")
+
+
+@needs_ocr
+def test_a_scan_is_read_by_ocr_proposed_redacted_and_stays_searchable(client):
+    pdf = _scanned_pdf(_scan(["Gemeente Voorbeeld, afdeling Vergunningen", "Betreft: aanvraag van Sanne Verbeek", "Molenweg 14, 5911 AB Venlo", "BSN 111222333, telefoon 06-12345678"]))
+    assert client.get("/health").json()["ocr"] is True
+    plain = post(client, "/analyze", pdf).json()
+    assert plain["pages"][0]["hasText"] is False and plain["pages"][0]["ocr"] == "" and plain["findings"] == []
+    analysis = post(client, "/analyze", pdf, {"ocr": "nld+eng", "texts": True}).json()
+    assert analysis["pages"][0]["ocr"] == "pagina" and analysis["pages"][0]["hasText"] is False
+    found = {(f["kind"], f["text"]) for f in analysis["findings"]}
+    assert {("naam", "Sanne Verbeek"), ("bsn", "111222333"), ("telefoon", "06-12345678"), ("adres", "Molenweg 14")} <= found
+    assert all(0 <= x and 0 <= y and x + w <= 1.0001 and y + h <= 1.0001 for f in analysis["findings"] for x, y, w, h in f["rects"])
+    # The bar lies on the name: the pixels there turn black.
+    name = next(f for f in analysis["findings"] if f["text"] == "Sanne Verbeek")
+    matches = post(client, "/find", pdf, {"items": [{"text": "verbeek"}], "ocr": "nld+eng"}).json()["matches"]
+    assert len(matches) == 1 and post(client, "/find", pdf, {"items": [{"text": "verbeek"}]}).json()["matches"] == []
+    redactions = [{"page": 0, "rects": f["rects"], "label": "5.1.2.e"} for f in analysis["findings"]]
+    response = post(client, "/redact", pdf, {"redactions": redactions, "ocr": "nld+eng"})
+    assert response.status_code == 200 and json.loads(response.headers["X-Anonimiseren-Report"])["ok"] is True
+    text = _text(response.content)
+    assert "Vergunningen" in text and "aanvraag" in text, "the readable words are searchable in the result"
+    for secret in ("Verbeek", "111222333", "12345678", "Molenweg"):
+        assert secret not in text
+    with pdfwork.LOCK:
+        document = pdfwork.open_document(response.content, 10)
+        image = pdfwork.render_page(document[0], 1000)
+        document.close()
+    x, y, w, h = name["rects"][0]
+    assert image.convert("L").getpixel((int((x + w * 0.1) * image.width), int((y + h / 2) * image.height))) < 60
+    # Read again without OCR, the result of an unread scan has no text layer at all.
+    assert _text(post(client, "/redact", pdf, {"redactions": redactions}).content).strip() == ""
+
+
+@needs_ocr
+def test_text_inside_a_picture_on_a_page_with_text_is_read_too(client):
+    from reportlab.lib.utils import ImageReader
+
+    def draw(sheet):
+        sheet.drawString(72, 780, "Bijlage bij het besluit, zie de afbeelding hieronder.")
+        sheet.drawImage(ImageReader(_scan(["Paspoort van Hakan Yilmaz", "BSN 111222333"]).crop((0, 100, 1240, 400))), 72, 500, 420, 102)
+        sheet.showPage()
+        sheet.drawString(72, 780, "Een pagina zonder afbeelding van Sanne Verbeek.")
+    pdf = _pdf(draw)
+    plain = post(client, "/analyze", pdf).json()
+    assert [page["images"] for page in plain["pages"]] == [True, False]
+    assert not any(f["text"] == "111222333" for f in plain["findings"])
+    analysis = post(client, "/analyze", pdf, {"ocr": "nld", "pages": [0]}).json()
+    assert analysis["pages"][0]["ocr"] == "afbeeldingen" and analysis["pages"][0]["hasText"] is True
+    assert analysis["pages"][1] == {"width": 595.28, "height": 841.89, "skipped": True}
+    assert {"111222333", "Hakan Yilmaz"} <= {f["text"] for f in analysis["findings"]} and all(f["page"] == 0 for f in analysis["findings"])
+    redactions = [{"page": 0, "rects": f["rects"], "label": "5.1.1.e"} for f in analysis["findings"]]
+    text = _text(post(client, "/redact", pdf, {"redactions": redactions, "ocr": "nld"}).content)
+    assert "Bijlage bij het besluit" in text and "Paspoort" in text and "111222333" not in text and "Yilmaz" not in text
+
+
+def test_ocr_options_are_validated_and_ignored_when_not_installed(client, sample, monkeypatch):
+    assert post(client, "/analyze", sample, {"pages": []}).status_code == 400
+    assert post(client, "/analyze", sample, {"pages": [-1]}).status_code == 400
+    assert post(client, "/analyze", sample, {"ocr": "x" * 80}).status_code == 400
+    monkeypatch.setattr(ocr, "_available", {"ocr": False, "languages": []})
+    scan = _scanned_pdf(_scan(["Sanne Verbeek"]))
+    analysis = post(client, "/analyze", scan, {"ocr": "nld"}).json()
+    assert analysis["pages"][0]["ocr"] == "" and analysis["findings"] == []
+    assert client.get("/health").json() == {"ok": True, "ocr": False, "languages": []}

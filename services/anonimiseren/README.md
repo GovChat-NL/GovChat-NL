@@ -10,6 +10,7 @@ en is alleen bereikbaar voor de beheercontainer. Uitleg voor beheerders staat in
 |---|---|---|
 | Herkenning van namen, adressen, telefoonnummers, e-mailadressen en BSN | [Deduce](https://github.com/vmenger/deduce) | LGPL-3.0-or-later |
 | Tekstposities en pagina's tekenen | [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) (PDFium) | Apache-2.0 of BSD-3-Clause |
+| Tekstherkenning op scans en afbeeldingen | [Tesseract](https://github.com/tesseract-ocr/tesseract) (systeempakket, talen via build-arg `OCR_LANGUAGES`) | Apache-2.0 |
 | Gelakte PDF opbouwen | [ReportLab](https://www.reportlab.com/opensource/), [pypdf](https://github.com/py-pdf/pypdf), [Pillow](https://python-pillow.org/) | BSD, BSD, MIT-CMU |
 
 Tests draaien zonder draaiende stack:

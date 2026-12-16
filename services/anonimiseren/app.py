@@ -13,6 +13,7 @@ from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, Response
 
 import detect
+import ocr
 import pdfwork
 
 MAX_BYTES = int(os.environ.get("ANONIMISEREN_SERVICE_MAX_BYTES", str(50 * 1024 * 1024)))
@@ -24,7 +25,7 @@ def _fail(status: int, code: str):
     raise HTTPException(status_code=status, detail={"code": code})
 
 
-_STATUS = {"UNSUPPORTED_FORMAT": 415, "ENCRYPTED_DOCUMENT": 422, "UNREADABLE_DOCUMENT": 422, "EMPTY_DOCUMENT": 422, "TOO_MANY_PAGES": 413, "PAGE_TOO_LARGE": 413}
+_STATUS = {"UNSUPPORTED_FORMAT": 415, "ENCRYPTED_DOCUMENT": 422, "UNREADABLE_DOCUMENT": 422, "EMPTY_DOCUMENT": 422, "TOO_MANY_PAGES": 413, "PAGE_TOO_LARGE": 413, "OCR_FAILED": 502}
 
 
 def _authorise(authorization: str | None) -> None:
@@ -53,19 +54,64 @@ def _spec(value: str) -> dict:
     return spec
 
 
-def _pages(data: bytes, max_pages: int, hidden: list | None = None):
-    """The text of every page. With `hidden`, that list receives per page the
-    words a reader does not see (see pdfwork.hidden_words)."""
+def _language(options: dict) -> str | None:
+    """The OCR languages for this call, or None when OCR is off or not installed."""
+    wanted = options.get("ocr")
+    if not wanted or not ocr.available()["ocr"]:
+        return None
+    if not isinstance(wanted, str) or len(wanted) > 60:
+        _fail(400, "INVALID_INPUT")
+    return ocr.languages(wanted)
+
+
+# A picture this large can hold a line of text (a pasted screenshot, a stamp with a name).
+IMAGE_SHARE = 0.015
+
+
+def _with_ocr(document_key: str, index: int, language: str, page, content):
+    """The page text plus what OCR reads: the whole page for a scan, the words
+    inside pictures for a page with text. Returns (text, kind) with kind
+    "pagina", "afbeeldingen" or ""."""
+    if not any(content.boxes):
+        read = ocr.cached(document_key, index, language, page, content)
+        return (read, "pagina") if any(read.boxes) else (content, "")
+    if pdfwork.image_share(page) < IMAGE_SHARE:
+        return content, ""
+    both = pdfwork.merged(content, ocr.cached(document_key, index, language, page, content))
+    return both, "afbeeldingen" if both is not content else ""
+
+
+def _pages(data: bytes, max_pages: int, info: list | None = None, language: str | None = None, select: set | None = None):
+    """The text of every page. `info` receives per page: the number of words a
+    reader does not see (see pdfwork.hidden_words), whether the page has
+    pictures that may hold text, and how OCR was used. With `language`, scans
+    and pictures are read by OCR. With `select`, only those pages are read;
+    the others are returned empty."""
+    document_key = ocr.key(data) if language else ""
     with pdfwork.LOCK:
         document = pdfwork.open_document(data, max_pages)
         try:
             pages = []
             for index in range(len(document)):
                 page = document[index]
+                if select is not None and index not in select:
+                    width, height = pdfwork._display_size(page)
+                    pages.append(pdfwork.PageText(width, height, "", []))
+                    if info is not None:
+                        info.append(None)
+                    page.close()
+                    continue
                 content = pdfwork.read_page(page)
+                details = {"hasText": any(content.boxes), "hiddenWords": 0, "images": False, "ocr": ""}
+                if info is not None:
+                    details["images"] = pdfwork.image_share(page) >= IMAGE_SHARE
+                    if details["hasText"]:
+                        details["hiddenWords"] = len(pdfwork.hidden_words(content, pdfwork.render_page(page, pdfwork.CHECK_WIDTH)))
+                if language:
+                    content, details["ocr"] = _with_ocr(document_key, index, language, page, content)
                 pages.append(content)
-                if hidden is not None:
-                    hidden.append(pdfwork.hidden_words(content, pdfwork.render_page(page, pdfwork.CHECK_WIDTH)) if any(content.boxes) else [])
+                if info is not None:
+                    info.append(details)
                 page.close()
             return pages
         finally:
@@ -103,7 +149,7 @@ def create_app() -> FastAPI:
     @app.get("/health")
     def health():
         detect.warm()
-        return {"ok": True}
+        return {"ok": True, **ocr.available()}
 
     @app.post("/analyze")
     async def analyze(file: UploadFile = File(...), spec: str = Form("{}"), authorization: str | None = Header(None)):
@@ -111,8 +157,12 @@ def create_app() -> FastAPI:
         _authorise(authorization)
         options = _spec(spec)
         max_pages = min(MAX_PAGES, int(options.get("maxPages") or MAX_PAGES))
-        hidden: list = []
-        pages = _pages(await _read(file), max_pages, hidden)
+        # With `pages`, only those pages are read: a long scan is analysed a few pages at a time.
+        select = options.get("pages")
+        if select is not None and (not isinstance(select, list) or not 1 <= len(select) <= 50 or any(not isinstance(n, int) or isinstance(n, bool) or n < 0 for n in select)):
+            _fail(400, "INVALID_INPUT")
+        info: list = []
+        pages = _pages(await _read(file), max_pages, info, _language(options), set(select) if select is not None else None)
         findings = []
         for index, page in enumerate(pages):
             for hit in detect.detect(page.text):
@@ -120,7 +170,8 @@ def create_app() -> FastAPI:
                 if rects:
                     findings.append({"page": index, "kind": hit["kind"], "text": " ".join(page.text[hit["start"]:hit["end"]].split()), "rects": rects})
         return {
-            "pages": [{"width": round(p.width, 2), "height": round(p.height, 2), "hasText": any(p.boxes), "hiddenWords": len(hidden[i])} for i, p in enumerate(pages)],
+            # A page that was not read in this call (see `pages`) only has its size.
+            "pages": [{"width": round(p.width, 2), "height": round(p.height, 2), **(info[i] or {"skipped": True})} for i, p in enumerate(pages)],
             "findings": findings,
             # Only used for the optional second check by the language model.
             "texts": [p.text for p in pages] if options.get("texts") else None,
@@ -135,7 +186,7 @@ def create_app() -> FastAPI:
         items = options.get("items")
         if not isinstance(items, list) or not 1 <= len(items) <= 2000:
             _fail(400, "INVALID_INPUT")
-        pages = _pages(await _read(file), MAX_PAGES)
+        pages = _pages(await _read(file), MAX_PAGES, language=_language(options))
         matches = []
         for number, item in enumerate(items):
             text = item.get("text") if isinstance(item, dict) else None
@@ -196,7 +247,11 @@ def create_app() -> FastAPI:
             document.close()
         if any(index >= count for index in by_page):
             _fail(400, "INVALID_INPUT")
-        result, report = pdfwork.redact(data, by_page, mode=mode, dpi=dpi, style=style, labels=options.get("labels", True) is not False, max_pages=MAX_PAGES)
+        language = _language(options)
+        document_key = ocr.key(data) if language else ""
+        # A scanned page that was read by OCR keeps its readable words in the result.
+        reader = (lambda index, page, content: _with_ocr(document_key, index, language, page, content)[0]) if language else None
+        result, report = pdfwork.redact(data, by_page, mode=mode, dpi=dpi, style=style, labels=options.get("labels", True) is not False, max_pages=MAX_PAGES, reader=reader)
         if not report["ok"]:
             # Never hand out a file that still has text under a bar.
             _fail(500, "VERIFICATION_FAILED")
