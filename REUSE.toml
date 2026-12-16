@@ -37,3 +37,10 @@ path = "overlay/native/*.patch"
 precedence = "override"
 SPDX-FileCopyrightText = ["2026 LibreChat", "2026 De bijdragers aan GovChat-NL (aanpassingen)"]
 SPDX-License-Identifier = "MIT"
+
+# De gedragscode is een bewerking van de Contributor Covenant en houdt de licentie daarvan.
+[[annotations]]
+path = "CODE_OF_CONDUCT.md"
+precedence = "override"
+SPDX-FileCopyrightText = ["Contributor Covenant-bijdragers (Coraline Ada Ehmke en anderen)", "2026 De bijdragers aan GovChat-NL (bewerking)"]
+SPDX-License-Identifier = "CC-BY-4.0"

@@ -229,7 +229,8 @@ De Provincie Limburg deelt haar Data Protection Impact Assessment (DPIA) als voo
 
 - **Meepraten.** Een stuurgroep van overheidsorganisaties bepaalt de koers; elke organisatie heeft één stem. Hoe dat werkt en hoe je aansluit, staat bij [governance](https://govchat-nl.github.io/docs/visie/governance).
 - **Zien wat er komt.** De [roadmap](https://govchat-nl.github.io/docs/visie/roadmap) laat zien waar de community aan werkt.
-- **Bijdragen.** Maak een branch vanaf `dev` en open een pull request naar `dev`. Lees eerst de [werkregels](AGENTS.md), en voor een nieuw hulpmiddel of een nieuwe koppeling [bijdragen aan agents en workflows](agents/CONTRIBUTING.md).
+- **Bijdragen.** Maak een branch vanaf `dev` en open een pull request naar `dev`. Lees eerst [bijdragen](CONTRIBUTING.md) en de [werkregels](AGENTS.md), en voor een nieuw hulpmiddel of een nieuwe koppeling [bijdragen aan agents en workflows](agents/CONTRIBUTING.md).
+- **Vragen en meldingen.** Stel een vraag in [Discussions](https://github.com/govchat-nl/govchat-nl/discussions) en meld een fout of wens met [een issueformulier](https://github.com/govchat-nl/govchat-nl/issues/new/choose). Iedereen die meedoet, houdt zich aan de [gedragscode](CODE_OF_CONDUCT.md).
 - **Een kwetsbaarheid melden.** Doe dat volgens [SECURITY.md](SECURITY.md), niet in een openbaar issue.
 
 ## Documentatie
@@ -253,6 +254,7 @@ op de EUPL-1.2 staan in [`REUSE.toml`](REUSE.toml) en de licentieteksten in [`LI
 - `agents/` valt onder Apache-2.0, omdat die map uit een eigen repository met die licentie komt.
 - Het Nederlandse OCR-taalmodel in `services/tika/` valt onder Apache-2.0 (tesseract-ocr/tessdata).
 - De patches in `overlay/native/` passen LibreChat aan en vallen onder de MIT-licentie van LibreChat.
+- De [gedragscode](CODE_OF_CONDUCT.md) is een bewerking van de Contributor Covenant en valt onder CC BY 4.0.
 - De bestanden `scripts/n8n-*.patched.js` zijn aangepaste n8n-bestanden en vallen onder de
   Sustainable Use License van n8n. Die staat gebruik binnen de eigen organisatie toe, maar beperkt commercieel aanbieden.
 
