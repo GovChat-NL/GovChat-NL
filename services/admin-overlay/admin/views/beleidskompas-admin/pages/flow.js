@@ -1,6 +1,6 @@
 // Flow builder: the steps, each with its texts, role, substeps and documents; plus the rules and prompts for all steps.
 import * as api from "../api.js";
-import { h, icon, card, field, bound, reveal } from "../dom.js";
+import { h, icon, card, field, bound, reveal, askText } from "../dom.js";
 import { flowList } from "../components/flow-list.js";
 import { toggle } from "../components/toggle.js";
 import { substepDocuments } from "../components/substep-documents.js";
@@ -53,8 +53,8 @@ export function renderFlow({ store, render, markDirty }) {
       changed();
       reveal(stepEl(idx + delta));
     },
-    onRemove: (idx) => {
-      if (!confirm(`Stap “${steps[idx].title || `Stap ${idx + 1}`}” verwijderen?`)) return;
+    onRemove: async (idx) => {
+      if ((await askText({ title: `Stap “${steps[idx].title || `Stap ${idx + 1}`}” verwijderen?`, message: "De stap en al zijn deelstappen worden verwijderd.", confirm: "Verwijderen" })) === null) return;
       steps.splice(idx, 1);
       changed();
     },
@@ -83,7 +83,7 @@ export function renderFlow({ store, render, markDirty }) {
     text(flow, "report_disclaimer", 2, "Staat onder elk stapresultaat."),
   );
 
-  return { content: h("div", { class: "stack" }, notice, rules, prompts, list) };
+  return { notice, content: h("div", { class: "stack" }, rules, prompts, list) };
 }
 
 const LABELS = {
