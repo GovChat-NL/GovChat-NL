@@ -93,7 +93,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal(uploaded.status, 201);
     document = (await uploaded.json()).document;
     assert.equal((await api.listDocuments())[0].preview_text, content.toString());
-    const flow = { title: "Edited", steps: [{ id: "one", document_ids: [document.id], substeps: [{ id: "all" }, { id: "none", document_ids: [] }] }] };
+    const flow = { title: "Edited", steps: [{ id: "one", document_ids: [document.id], substeps: [{ id: "all", prompt: "Werk uit" }, { id: "none", prompt: "Werk uit", document_ids: [] }] }] };
     saved = (await api.saveVersion(first.id, flow, "An edit")).version;
     assert.equal(saved.version, 2);
     second = await api.saveAsNewTemplate("Second template", flow);
@@ -121,6 +121,8 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     await assert.rejects(api.deployVersion(first, first.versions[0].id), /geen stappen/);
     const bare = (await api.saveVersion(first.id, { steps: [{ id: "one", substeps: [{ id: "s" }] }, { id: "two", substeps: [] }] }, "No substeps")).version; // saving is allowed at this stage, deployment is not
     await assert.rejects(api.deployVersion(first, bare.id), /zonder deelstappen/);
+    const noPrompt = (await api.saveVersion(first.id, { steps: [{ id: "one", substeps: [{ id: "s", prompt: "Werk uit" }, { id: "t", prompt: " " }] }] }, "No instructions")).version;
+    await assert.rejects(api.deployVersion(first, noPrompt.id), /deelstappen zonder instructies/);
     assert.equal(published, null, "a refused deploy publishes nothing");
     await api.deployVersion(first, saved.id);
     assert.equal(published.title, "Edited");
@@ -193,7 +195,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ filename: "old.md", mime_type: "text/markdown", content_base64: Buffer.from("# Not live").toString("base64") }),
     })).json();
-    const third = await api.saveAsNewTemplate("Third template", { title: "Third", steps: [{ id: "one", document_ids: [old.document.id], substeps: [{ id: "all" }] }] });
+    const third = await api.saveAsNewTemplate("Third template", { title: "Third", steps: [{ id: "one", document_ids: [old.document.id], substeps: [{ id: "all", prompt: "Werk uit" }] }] });
     await api.deleteDocument(old.document.id);
     assert.equal((await api.listDocuments()).find((doc) => doc.id === old.document.id).available, false, "the name stays, marked unavailable");
     assert.equal((await pool.query("SELECT octet_length(content) AS n FROM documents WHERE id = $1", [old.document.id])).rows[0].n, 0);
