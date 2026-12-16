@@ -1,25 +1,14 @@
-# Tika 4 (december 2026)
+# Kern en profielen (december 2026)
 
-Apache Tika 3 krijgt tot maart 2027 updates. Alle Tika-containers draaien nu op
-Tika 4.3.0, vastgepind met digest: de gedeelde `tika` in `docker-compose.yml`,
-de upload-Tika voor de documentextractor en de decoder-image. De configuratie is
-`services/tika/tika-config.json` (Tika 4 leest geen XML meer).
-
-Wat je merkt:
-
-- Tekst die n8n, TOPdesk, OpenBesluitvorming en de documentbibliotheek via
-  `/tika` ophalen, komt nu als Markdown: koppen, vet en tabellen blijven
-  herkenbaar. Wat al in een kennisbank staat, blijft staan; nieuwe en gewijzigde
-  documenten komen als Markdown binnen.
-- De documentextractor en de paginagewijze PDF-extractie lezen de nieuwe
-  metadata van Tika 4. Ze werken niet meer met Tika 3.
-- De migratie `20261216-tika-4` maakt `TIKA_VERSION` en
-  `GOVCHAT_UPLOAD_TIKA_IMAGE` leeg als ze nog op een oude Tika 3-waarde staan.
-  Een eigen waarde blijft staan; die moet dan een Tika 4-image zijn.
-- Bouw de upload-Tika opnieuw (`docker compose … up -d --build`) of haal hem uit
-  CI. De lokale tag is nu `govchat-tika-nl:4.3.0`.
-
-Zie [docs/tika-upload-processing.md](docs/tika-upload-processing.md).
+GovChat-NL start zonder profiel nu alleen de kern: LibreChat, de database, de
+proxy, het opruimen van oude gesprekken en LiteLLM. n8n, de bridge, Tika,
+Qdrant, de statistiekdienst en het beheerpaneel van LibreChat horen bij een
+profiel. Een bestaande installatie merkt daar niets van: de migratie
+`20261216-compose-profielen.sh` zet `COMPOSE_PROFILES='volledig'` in `.env`, en
+dat start precies wat er tot nu toe draaide. Wie de stack met `--profile
+admin-overlay` (of een andere bestaande profielnaam) start, krijgt ook zonder
+migratie de volledige stack. Compose 2.20 of nieuwer is nodig. Zie
+[docs/kern-en-profielen.md](docs/kern-en-profielen.md).
 
 # AVG-verzoeken in GovChat Admin (december 2026)
 
@@ -42,6 +31,29 @@ zonder de nieuwe `GOVCHAT_ADMIN_OIDC_*`-variabelen werkt aanmelden met het
 gedeelde wachtwoord precies als voorheen, met volledig beheer. Het logboek
 heeft een nieuwe kolom *Beheerder*; oude regels laten die leeg. Zie
 [docs/beheerders-en-rollen.md](docs/beheerders-en-rollen.md).
+
+# Tika 4 (december 2026)
+
+Apache Tika 3 krijgt tot maart 2027 updates. Alle Tika-containers draaien nu op
+Tika 4.3.0, vastgepind met digest: de gedeelde `tika` in `docker-compose.yml`,
+de upload-Tika voor de documentextractor en de decoder-image. De configuratie is
+`services/tika/tika-config.json` (Tika 4 leest geen XML meer).
+
+Wat je merkt:
+
+- Tekst die n8n, TOPdesk, OpenBesluitvorming en de documentbibliotheek via
+  `/tika` ophalen, komt nu als Markdown: koppen, vet en tabellen blijven
+  herkenbaar. Wat al in een kennisbank staat, blijft staan; nieuwe en gewijzigde
+  documenten komen als Markdown binnen.
+- De documentextractor en de paginagewijze PDF-extractie lezen de nieuwe
+  metadata van Tika 4. Ze werken niet meer met Tika 3.
+- De migratie `20261216-tika-4` maakt `TIKA_VERSION` en
+  `GOVCHAT_UPLOAD_TIKA_IMAGE` leeg als ze nog op een oude Tika 3-waarde staan.
+  Een eigen waarde blijft staan; die moet dan een Tika 4-image zijn.
+- Bouw de upload-Tika opnieuw (`docker compose … up -d --build`) of haal hem uit
+  CI. De lokale tag is nu `govchat-tika-nl:4.3.0`.
+
+Zie [docs/tika-upload-processing.md](docs/tika-upload-processing.md).
 
 # pypdf 7.4 in de OpenBesluitvorming-ingest (december 2026)
 
