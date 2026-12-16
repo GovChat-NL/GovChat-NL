@@ -63,5 +63,48 @@ class VastgepindeImagesMigrationTest(unittest.TestCase):
         self.assertEqual(self.run_migration("--check").returncode, 2)
 
 
+class Tika4MigrationTest(unittest.TestCase):
+    """migraties/20261216-tika-4.sh maakt alleen de oude Tika 3-standaardwaarden leeg."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.env = Path(self.tmp.name) / ".env"
+        self.vars = {"PATH": "/usr/bin:/bin", "GOVCHAT_REPO_ROOT": str(ROOT), "GOVCHAT_ENV_FILE": str(self.env)}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_migration(self, *args):
+        return subprocess.run([str(ROOT / "migraties" / "20261216-tika-4.sh"), *args], env=self.vars,
+                              capture_output=True, text=True, timeout=30)
+
+    def test_clears_tika_3_defaults_keeps_own_choices_and_is_idempotent(self):
+        self.env.write_text("TIKA_VERSION='3.2.3.0-full'\n"
+                            "GOVCHAT_UPLOAD_TIKA_IMAGE=govchat-tika-nl:3.2.3\n"
+                            "ADMIN_PANEL_IMAGE='ghcr.io/clickhouse/librechat-admin-panel:latest'\n"
+                            "LITELLM_MASTER_KEY='synthetic-secret-value'\n", encoding="utf-8")
+        self.env.chmod(0o600)
+        self.assertEqual(self.run_migration("--check").returncode, 1)
+        result = self.run_migration()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("synthetic-secret-value", result.stdout + result.stderr)
+        after = values(self.env)
+        self.assertEqual(after["TIKA_VERSION"], "")
+        self.assertEqual(after["GOVCHAT_UPLOAD_TIKA_IMAGE"], "")
+        # Another group's value is left for its own migration.
+        self.assertEqual(after["ADMIN_PANEL_IMAGE"], "ghcr.io/clickhouse/librechat-admin-panel:latest")
+        self.assertEqual(stat.S_IMODE(os.stat(self.env).st_mode), 0o600)
+        self.assertEqual(len(list(Path(self.tmp.name).glob(".env.voor-tika-4.*"))), 1)
+        self.assertEqual(self.run_migration("--check").returncode, 0)
+
+    def test_own_tika_choice_stays(self):
+        self.env.write_text("TIKA_VERSION='4.3.0-full'\nGOVCHAT_UPLOAD_TIKA_IMAGE=registry.example.test/tika@sha256:abc\n")
+        self.assertEqual(self.run_migration("--check").returncode, 0)
+
+    def test_env_example_needs_nothing(self):
+        self.env.write_text((ROOT / ".env.example").read_text(encoding="utf-8"), encoding="utf-8")
+        self.assertEqual(self.run_migration("--check").returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

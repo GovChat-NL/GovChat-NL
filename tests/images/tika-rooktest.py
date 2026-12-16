@@ -4,9 +4,12 @@ Start het image zonder netwerk, stuurt verzonnen documenten en controleert dat
 de aanroepen die de diensten doen tekst opleveren:
 
 - /tika met Accept: text/plain (n8n, documentbibliotheek, OpenBesluitvorming);
-- /rmeta/text met JSON-antwoord (documentextractor, paginagewijze PDF);
+  Tika 4 geeft hier Markdown;
+- /rmeta/text met JSON-antwoord (paginagewijze PDF);
 - OCR op een afbeelding en op een PDF zonder tekstlaag (Nederlands en Engels);
-- de OCR-herstelpoging van de documentextractor (alleen OCR voor een PDF).
+- met --per-request-config (de upload-Tika): /rmeta/config/text met grenzen en
+  OCR_ONLY in een config-deel, zoals de documentextractor het stuurt. Zonder die
+  optie moet het image zo'n verzoek juist weigeren (403).
 
 De container krijgt alleen een poort op 127.0.0.1 van de runner; de verzoeken
 komen van de runner zelf, zodat het image geen Python nodig heeft. Draait in
@@ -42,8 +45,15 @@ while True:
         time.sleep(1)
 results = {"version": version, "cases": {}}
 for name, case in cases.items():
-    request = urllib.request.Request(base + case["path"], method="PUT",
-                                     data=bytes.fromhex(case["body"]), headers=case["headers"])
+    data, headers, method = bytes.fromhex(case["body"]), dict(case["headers"]), "PUT"
+    if "config" in case:
+        boundary = "rooktest-grens-8d1f"
+        data = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"document\"\r\n"
+                f"Content-Type: {case['mime']}\r\n\r\n").encode() + data + (
+                f"\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"config\"; filename=\"config.json\"\r\n"
+                f"Content-Type: application/json\r\n\r\n{json.dumps(case['config'])}\r\n--{boundary}--\r\n").encode()
+        headers["Content-Type"], method = f"multipart/form-data; boundary={boundary}", "POST"
+    request = urllib.request.Request(base + case["path"], method=method, data=data, headers=headers)
     try:
         response = urllib.request.urlopen(request, timeout=200)
     except urllib.error.HTTPError as error:
@@ -143,17 +153,35 @@ DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 JSON_TEXT = {"Accept": "application/json"}
 
 
-def cases():
-    return {
+EXTRACTOR_LIMITS = {"parse-context": {"timeout-limits": {"totalTaskTimeoutMillis": 240000},
+                                      "output-limits": {"writeLimit": 15 * 1024 * 1024, "throwOnWriteLimit": False},
+                                      "embedded-limits": {"maxCount": 255}}}
+# Everything inside parse-context: Tika ignores top-level keys next to it.
+OCR_ONLY = {"parse-context": {**EXTRACTOR_LIMITS["parse-context"], "pdf-parser": {"ocr": {"strategy": "OCR_ONLY"}}}}
+
+
+def cases(per_request_config):
+    plain = {
         "pdf-tekst": ("/tika", text_pdf_fixture(), {"Content-Type": "application/pdf", "Accept": "text/plain"}),
         "docx-tekst": ("/tika", docx_fixture(), {"Content-Type": DOCX, "Accept": "text/plain"}),
         "docx-rmeta": ("/rmeta/text", docx_fixture(), {"Content-Type": DOCX, **JSON_TEXT}),
         "pdf-rmeta": ("/rmeta/text", text_pdf_fixture(), {"Content-Type": "application/pdf", **JSON_TEXT}),
         "afbeelding-ocr": ("/tika", png_fixture(), {"Content-Type": "image/png", "Accept": "text/plain"}),
         "scan-pdf-ocr": ("/rmeta/text", image_pdf_fixture(), {"Content-Type": "application/pdf", **JSON_TEXT}),
-        "scan-pdf-alleen-ocr": ("/rmeta/text", image_pdf_fixture(),
-                                {"Content-Type": "application/pdf", **JSON_TEXT, "X-Tika-PDFOcrStrategy": "ocr_only"}),
     }
+    configured = {
+        "extractor-docx": (DOCX, docx_fixture(), EXTRACTOR_LIMITS),
+        "extractor-scan-pdf": ("application/pdf", image_pdf_fixture(), EXTRACTOR_LIMITS),
+        # OCR_ONLY on a PDF that does have a text layer: the page must be OCR'd anyway.
+        "extractor-alleen-ocr": ("application/pdf", text_pdf_fixture(), OCR_ONLY),
+    }
+    out = {name: {"path": path, "body": body, "headers": headers} for name, (path, body, headers) in plain.items()}
+    for name, (mime, body, config) in configured.items():
+        out[name] = {"path": "/rmeta/config/text", "body": body, "headers": JSON_TEXT, "mime": mime,
+                     "config": config, "expect": 200 if per_request_config else 403}
+        if not per_request_config:
+            break  # One refused request proves the endpoint is closed.
+    return out
 
 
 def normalized(text):
@@ -163,33 +191,35 @@ def normalized(text):
 def text_of(name, result):
     if result["status"] != 200:
         raise AssertionError(f"{name}: status {result['status']}: {result['body'][:300]}")
-    if CASE_PATHS[name].startswith("/rmeta"):
+    if CASES[name]["path"].startswith("/rmeta"):
         if not result["type"].startswith("application/json"):
             raise AssertionError(f"{name}: verwacht JSON, kreeg {result['type']}")
         items = json.loads(result["body"])
         if not isinstance(items, list) or not items or not isinstance(items[0], dict):
             raise AssertionError(f"{name}: onverwachte rmeta-vorm")
-        errors = [k for item in items for k in item if k.startswith("X-TIKA:EXCEPTION")]
+        errors = [k for item in items for k in item if k.startswith(("tk:exception", "tk:warn"))]
         if errors:
-            raise AssertionError(f"{name}: parserfout {errors}")
-        return " ".join(str(item.get("X-TIKA:content", "")) for item in items)
+            raise AssertionError(f"{name}: parserfout of grens bereikt {errors}")
+        if CASES[name].get("config", {}).get("parse-context", {}).get("pdf-parser") and items[0].get("pdf:ocr-page-count") != "1":
+            raise AssertionError(f"{name}: OCR_ONLY niet toegepast (pdf:ocr-page-count={items[0].get('pdf:ocr-page-count')})")
+        return " ".join(str(item.get("tk:content", "")) for item in items)
     return result["body"]
 
 
-CASE_PATHS = {}
+CASES = {}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("image", nargs="?")
     parser.add_argument("--url", help="een draaiende Tika in plaats van een image")
+    parser.add_argument("--per-request-config", action="store_true",
+                        help="het image staat config per verzoek toe (de upload-Tika voor de documentextractor)")
     args = parser.parse_args()
     if bool(args.image) == bool(args.url):
         parser.error("geef een image of --url")
-    payload = {}
-    for name, (path, body, headers) in cases().items():
-        CASE_PATHS[name] = path
-        payload[name] = {"path": path, "body": body.hex(), "headers": headers}
+    CASES.update(cases(args.per_request_config))
+    payload = {name: {**case, "body": case["body"].hex()} for name, case in CASES.items()}
     if args.url:
         probe = subprocess.run([sys.executable, "-c", PROBE], input=json.dumps(payload), capture_output=True,
                                text=True, timeout=900, env={"TIKA_BASE": args.url.rstrip("/")})
@@ -220,6 +250,11 @@ def report(label, results):
     failures = []
     for name, result in results["cases"].items():
         try:
+            if CASES[name].get("expect") == 403:
+                if result["status"] != 403:
+                    raise AssertionError(f"{name}: config per verzoek moet geweigerd worden, kreeg {result['status']}")
+                print(f"OK   {name} (geweigerd)")
+                continue
             text = text_of(name, result)
             if MARKER not in normalized(text):
                 raise AssertionError(f"{name}: '{MARKER}' niet gevonden in: {normalized(text)[:200]!r}")
