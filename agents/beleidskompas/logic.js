@@ -34,6 +34,63 @@ function extractSuppliedToken(headers) {
   return '';
 }
 
+// Fail closed: without a configured token no step answers, and a wrong token
+// of the same length is compared without an early exit.
+function webhookTokenMatches(supplied, expected) {
+  const given = String(supplied || '');
+  const wanted = String(expected || '').trim();
+  if (!wanted || given.length !== wanted.length) return false;
+  let diff = 0;
+  for (let i = 0; i < wanted.length; i++) diff |= given.charCodeAt(i) ^ wanted.charCodeAt(i);
+  return diff === 0;
+}
+
+// Steps 2 to 4 give a fixed advice outline built from the step fields. They
+// check the webhook token exactly like step 1 before they answer.
+function runAdviceStep(ctx) {
+  const { input, env, stepId } = ctx;
+  const STEPS = {
+    stap2: {
+      title: 'Stap 2 advies (Rolbepaling).',
+      fields: [['problem', 'Probleemcontext: '], ['causes', 'Oorzaken: '], ['perspectives', 'Ontbrekend perspectief: ']],
+      closing: ['Weeg regulerend, regisserend, stimulerend en faciliterend op effectiviteit, legitimiteit en uitvoerbaarheid.'],
+    },
+    stap3: {
+      title: 'Stap 3 advies (Instrumentkeuze).',
+      fields: [['problem', 'Probleem: '], ['causes', 'Oorzaken: '], ['symptoms', 'Symptomen: ']],
+      closing: [
+        'Vergelijk minimaal drie instrumentopties op effectiviteit, juridische robuustheid, financiën en uitvoerbaarheid.',
+        'Benoem voorkeursoptie en twee alternatieven met risico-afweging.',
+      ],
+    },
+    stap4: {
+      title: 'Stap 4 advies (Governance-inrichting).',
+      fields: [['problem', 'Probleem: '], ['perspectives', 'Ontbrekend perspectief: '], ['references', 'Bronnen: ']],
+      closing: [
+        'Werk sturing, toezicht, beheersing en verantwoording uit met KPIs en escalatieregels.',
+        'Neem kwaliteitspoorten op voor menselijke validatie.',
+      ],
+    },
+  };
+  const step = STEPS[stepId];
+  if (!step) throw new Error('Onbekende stap: ' + stepId);
+  const raw = input || {};
+  const expectedToken = String((env && env.N8N_WEBHOOK_TOKEN) || '').trim();
+  if (!webhookTokenMatches(extractSuppliedToken(raw.headers || {}), expectedToken)) {
+    return { ok: false, step_id: stepId, error: 'Unauthorized webhook token', answer: '' };
+  }
+  const body = raw.body || {};
+  const q = String(body.question || '').trim();
+  const f = body.step_fields && typeof body.step_fields === 'object' ? body.step_fields : {};
+  const parts = [step.title];
+  for (const [key, label] of step.fields) {
+    if (f[key]) parts.push(label + String(f[key]));
+  }
+  if (q) parts.push('Vraag: ' + q);
+  parts.push(...step.closing);
+  return { ok: true, step_id: stepId, answer: parts.join(' ') };
+}
+
 function tokenizePolicyText(value) {
   return String(value || '')
     .toLowerCase()
@@ -573,7 +630,7 @@ async function runStep1(ctx) {
 
   const suppliedToken = extractSuppliedToken(headers);
   const expectedToken = String((env && env.N8N_WEBHOOK_TOKEN) || '').trim();
-  if (expectedToken && suppliedToken !== expectedToken) {
+  if (!webhookTokenMatches(suppliedToken, expectedToken)) {
     // Returned (not thrown): some n8n versions turn a thrown Code-node error into
     // a bare empty 200 response for a webhook in `responseNode` mode instead of a
     // visible error, which would silently swallow this rejection. Returning a
@@ -686,6 +743,8 @@ module.exports = {
   extractConvoCaseText,
   buildTitleResponse,
   extractSuppliedToken,
+  webhookTokenMatches,
+  runAdviceStep,
   tokenizePolicyText,
   selectSources,
   detectMissingInfo,
