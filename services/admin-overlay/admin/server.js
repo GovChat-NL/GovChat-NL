@@ -27,6 +27,7 @@ const { createManualStore } = require("./lib/manual-store");
 const { createManualContext } = require("./lib/manual-context");
 const { registerManualRoutes } = require("./lib/manual-routes");
 const { ADMIN_SESSION_TTL_MS, isAdminSessionValid } = require("./lib/admin-session");
+const { createAdminAudit, sessionCode } = require("./lib/admin-audit");
 const { adminPasswordUsable, escapeHtml, passwordMatches, sameOriginWrite, securityHeaders, seedJSON } = require("./lib/admin-security");
 const { createVersimpelaarService } = require("./lib/versimpelaar-service");
 const { registerVersimpelaarRoutes } = require("./lib/versimpelaar-routes");
@@ -49,6 +50,14 @@ const app = express();
 app.disable("x-powered-by");
 app.use(securityHeaders);
 app.use(canonicalizeAdminPage);
+// Wijzigingslogboek: legt elke wijziging met een beheerderssessie vast,
+// vóór alle routes, zodat geen beheerroute erbuiten valt.
+const adminAudit = createAdminAudit({ dataDir: process.env.DATA_DIR || "/data" });
+const auditCookies = cookieParser();
+app.use((req, res, next) => auditCookies(req, res, () => adminAudit.middleware({
+  isAdmin: (r) => isAuthenticated(r),
+  sessionOf: (r) => r.cookies?.session,
+})(req, res, next)));
 const PORT = process.env.PORT || 3002;
 // No built-in password: without a usable ADMIN_PASSWORD nobody can log in.
 const ADMIN_PASSWORD = String(process.env.ADMIN_PASSWORD || "");
@@ -2645,6 +2654,7 @@ app.post("/login", loginLimit, (req, res) => {
   }
   if (passwordMatches(req.body?.password, ADMIN_PASSWORD)) {
     const sid = createSession();
+    adminAudit.record({ event: "aanmelding", method: "POST", route: "/login", status: 302, session: sessionCode(sid), ip: req.ip });
     res.cookie("session", sid, {
       httpOnly: true,
       sameSite: "strict",
@@ -2655,12 +2665,16 @@ app.post("/login", loginLimit, (req, res) => {
     return res.redirect(adminRedirectPath(req.path, "/dashboard"));
   }
   res.status(401);
+  adminAudit.record({ event: "mislukte aanmelding", method: "POST", route: "/login", status: 401, ip: req.ip });
   sendView(res, "login.html", {
     error: '<p class="error">Onjuist wachtwoord. Probeer het opnieuw.</p>',
   });
 });
 
 app.get("/logout", (req, res) => {
+  if (isAuthenticated(req)) {
+    adminAudit.record({ event: "afmelding", method: "GET", route: "/logout", status: 302, session: sessionCode(req.cookies.session), ip: req.ip });
+  }
   const sid = req.cookies?.session;
   if (sid) sessions.delete(sid);
   res.clearCookie("session");
@@ -2668,6 +2682,12 @@ app.get("/logout", (req, res) => {
 });
 
 // ── Admin pages (auth required) ────────────────────────────────────
+app.get("/audit", requireAuth, (req, res) => sendView(res, "audit.html", {}));
+app.get("/api/admin/audit", (req, res) => {
+  if (!isAuthenticated(req)) return res.status(401).json({ error: "Niet ingelogd" });
+  res.set("Cache-Control", "no-store");
+  res.json({ entries: adminAudit.list(req.query.limit) });
+});
 registerIngestHistoryRoutes(app, { requireAuth });
 app.get("/", (req, res) => {
   if (isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, "/dashboard"));

@@ -102,10 +102,11 @@ Het paneel toont het echte PDF-bestand en de aangehaalde passage. Stel dit in vi
 
 De installatie bevat onder andere workflows voor:
 
-- **Versimpelaar** — eigen app voor B1/B2, documentupload, bron/resultaatvergelijking en persoonlijke servergeschiedenis. Zie [gebruik, privacy en frontendintegratie](docs/versimpelaar.md).
+- **Versimpelaar** — eigen app voor B1/B2, documentupload, bron/resultaatvergelijking en persoonlijke servergeschiedenis. Zie [gebruik, privacy en frontendintegratie](docs/versimpelaar.md). Andere agents en chats kunnen de Versimpelaar gebruiken via een [MCP-server](docs/versimpelaar-mcp.md).
 - **Vertaler** — eigen app die tekst en documenten vertaalt, met controle op getallen en beschermde woorden en een persoonlijke geschiedenis. Talen, model, limieten en bewaartermijn zijn instelbaar via `VERTALER_*` in [`.env.example`](.env.example) en via GovChat Admin → Vertaler; het paneel gaat voor. Zie [docs/vertaler.md](docs/vertaler.md).
 - **Toegang per groep of gebruiker** — bepaal per app wie hem mag gebruiken, bijvoorbeeld met groepen of app-rollen uit Entra ID of met losse e-mailadressen. Instelbaar via `GOVCHAT_APP_ACCESS_*` in [`.env.example`](.env.example) en via GovChat Admin → Toegang; het paneel gaat voor. Zie [docs/toegang-tot-apps.md](docs/toegang-tot-apps.md).
 - **Statuspagina** — beheerders zien in GovChat Admin → Status of de chat, de taalmodellen, de workflows, de documentverwerking en de kennisbank bereikbaar zijn. Geen eigen instellingen; de pagina volgt de adressen die de stack al kent. Zie [docs/statuspagina.md](docs/statuspagina.md).
+- **Wijzigingslogboek** — GovChat Admin → Logboek toont aanmeldingen, mislukte aanmeldingen en elke wijziging in het beheerpaneel, met tijdstip, route, uitkomst, sessiecode en adres, zonder de inhoud. Geen eigen instellingen. Zie [docs/wijzigingslogboek.md](docs/wijzigingslogboek.md).
 - **Live transcriptie** — zet audio om naar tekst via de geconfigureerde spraak- en modeldiensten. Gebruikers kunnen de presentatie of agenda toevoegen, zodat namen en vaktermen beter worden herkend en notulen de opbouw volgen. Zie [docs/transcriptie.md](docs/transcriptie.md).
 - **Verder in een andere app** — bij een resultaat in de Versimpelaar, de Vertaler of Transcriptie, en onder een antwoord in de chat, neemt de gebruiker de tekst met één klik mee naar de chat of een andere app. Het menu volgt de apps uit GovChat Admin → Apps. Zie [docs/verder-in-apps.md](docs/verder-in-apps.md).
 - **Afbeeldingsgeneratie** — optioneel in te schakelen.
@@ -220,3 +221,15 @@ Rondleiding; het adminpaneel gaat voor. Zie [rondleiding voor nieuwe gebruikers]
 
 GovChat-NL is beschikbaar onder de [European Union Public Licence v. 1.2](LICENSE) (EUPL-1.2).
 Onderdelen van derden, zoals LibreChat en n8n, houden hun eigen licentie.
+
+Per bestand staat vast welke licentie geldt, volgens de [REUSE-standaard](https://reuse.software). De uitzonderingen
+op de EUPL-1.2 staan in [`REUSE.toml`](REUSE.toml) en de licentieteksten in [`LICENSES/`](LICENSES/):
+
+- `agents/` valt onder Apache-2.0, omdat die map uit een eigen repository met die licentie komt.
+- Het Nederlandse OCR-taalmodel in `services/tika/` valt onder Apache-2.0 (tesseract-ocr/tessdata).
+- De patches in `overlay/native/` passen LibreChat aan en vallen onder de MIT-licentie van LibreChat.
+- De bestanden `scripts/n8n-*.patched.js` zijn aangepaste n8n-bestanden en vallen onder de
+  Sustainable Use License van n8n. Die staat gebruik binnen de eigen organisatie toe, maar beperkt commercieel aanbieden.
+
+Voeg je een bestand toe dat niet onder de EUPL-1.2 valt, zet het dan in `REUSE.toml`. De Kwaliteitschecks controleren
+dit met `reuse lint`.
