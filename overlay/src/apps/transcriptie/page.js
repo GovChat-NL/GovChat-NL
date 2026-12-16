@@ -4,7 +4,7 @@ import { api, errorMessage } from "./api.js";
 import { Outbox } from "./outbox.js";
 import { Recorder, listMicrophones, meetingCaptureSupported, wakeLockSupported } from "./recorder.js";
 import { renderMarkdown, escapeHtml } from "./markdown.js";
-import { chatMaterial, loadHandoffTargets, setupContinueMenu } from "../../shared/app-handoff.js?v=20261216-1";
+import { chatMaterial, loadHandoffTargets, setupContinueMenu } from "../../shared/app-handoff.js?v=20261216-2";
 
 const $ = id => document.getElementById(id);
 const WORKLET_URL = "/govchat-overlay/src/apps/transcriptie/worklet.js?v=20261215-1";

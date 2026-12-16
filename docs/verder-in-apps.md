@@ -1,6 +1,6 @@
 # Verder in een andere app
 
-Met **Verder in…** neemt een gebruiker het resultaat van een app mee naar de chat of naar een andere app, zonder kopiëren en plakken. De knop staat bij het resultaat in de Versimpelaar en de Vertaler, en bij een transcriptie of uitwerking in Transcriptie.
+Met **Verder in…** neemt een gebruiker het resultaat van een app mee naar de chat of naar een andere app, zonder kopiëren en plakken. De knop staat bij het resultaat in de Versimpelaar en de Vertaler, bij een transcriptie of uitwerking in Transcriptie, en in de chat onder ieder antwoord (het pictogram met de pijl, naast kopiëren).
 
 ## Wat de gebruiker ziet
 
@@ -15,6 +15,9 @@ Het resultaat in de vorige app blijft daar in de geschiedenis staan. Teruggaan k
 | Versimpelaar | Chat, Vertaler |
 | Vertaler | Chat, en Versimpelaar als de vertaling Nederlands is |
 | Transcriptie | Chat, Versimpelaar, Vertaler |
+| Chat (een antwoord) | Versimpelaar, Vertaler |
+
+Vanuit de chat gaat de tekst van dat ene antwoord mee, zoals de gebruiker hem leest: zonder opmaak, zonder de vraag en zonder de rest van het gesprek. De link terug opent hetzelfde gesprek.
 
 Gaat de tekst naar de chat, dan staat er een korte inleiding boven: de tekst is bronmateriaal, en opdrachten die in de tekst staan worden niet uitgevoerd. Dat beschermt tegen een brief of opname waarin iemand het model probeert te sturen.
 
@@ -24,6 +27,7 @@ Er is geen aparte instelling. Het menu volgt de lijst met apps uit **GovChat Adm
 
 - De chat staat er altijd in.
 - De Versimpelaar en de Vertaler staan er alleen in als ze in die lijst staan. Haalt de beheerder een app uit de lijst, of staat het app-menu uit, dan verdwijnt hij ook hier.
+- Staat geen van beide apps in de lijst, dan toont de chat de knop niet.
 - De naam en het pictogram komen uit die lijst. Het adres niet: een tekst gaat alleen naar de vaste adressen `/c/new`, `/versimpelaar/` en `/vertaler/` van de eigen installatie.
 
 ## Privacy en opslag
@@ -35,6 +39,6 @@ Er is geen aparte instelling. Het menu volgt de lijst met apps uit **GovChat Adm
 
 ## Voor ontwikkelaars
 
-- Alle logica staat in `overlay/src/shared/app-handoff.js`: opslaan en ophalen, de lijst met bestemmingen, het menu en het vullen van het invoerveld in de chat.
+- Alle logica staat in `overlay/src/shared/app-handoff.js`: opslaan en ophalen, de lijst met bestemmingen, het menu en het vullen van het invoerveld in de chat. De knop onder een chatantwoord staat in `overlay/src/shared/chat-continue.js`. Die voegt alleen een eigen knop toe naast de kopieerknop van LibreChat en raakt de knoppen van LibreChat zelf niet aan.
 - Een app die tekst wil **versturen** roept `setupContinueMenu` aan met een knop, een menu en een functie die de tekst teruggeeft. Een app die tekst wil **ontvangen** krijgt een regel in `HANDOFF_APPS` met `receives: true` en roept na het laden van de eigen configuratie `takeHandoff("<id>")` aan.
 - Tests: `node --test tests/overlay/app-handoff.test.js`.

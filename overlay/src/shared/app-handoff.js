@@ -19,14 +19,22 @@ export const HANDOFF_APPS = Object.freeze({
 
 function sessionStore() { return window.sessionStorage; }
 
-// Throws when the browser blocks or fills up storage; the caller tells the user.
-export function storeHandoff({ to, from, text }, storage = sessionStore(), now = Date.now()) {
-  if (!HANDOFF_APPS[to]?.receives || !HANDOFF_APPS[from] || to === from) throw new Error("Onbekende bestemming");
-  if (typeof text !== "string" || !text.trim()) throw new Error("Geen tekst");
-  storage.setItem(HANDOFF_KEY, JSON.stringify({ to, from, text, at: now }));
+// The page to return to. Only the chat sends one: the conversation the text
+// came from. Anything else than a conversation address is dropped.
+function conversationPath(value) {
+  return typeof value === "string" && /^\/c\/[A-Za-z0-9-]{1,80}$/.test(value) ? value : "";
 }
 
-// Returns { from, text } when a fresh text is waiting for this app, and removes
+// Throws when the browser blocks or fills up storage; the caller tells the user.
+export function storeHandoff({ to, from, text, back }, storage = sessionStore(), now = Date.now()) {
+  if (!HANDOFF_APPS[to]?.receives || !HANDOFF_APPS[from] || to === from) throw new Error("Onbekende bestemming");
+  if (typeof text !== "string" || !text.trim()) throw new Error("Geen tekst");
+  const item = { to, from, text, at: now };
+  if (from === "chat" && conversationPath(back)) item.back = back;
+  storage.setItem(HANDOFF_KEY, JSON.stringify(item));
+}
+
+// Returns { from, text, back } when a fresh text is waiting for this app, and removes
 // it. A text for another app stays until that app takes it or it expires.
 export function takeHandoff(to, storage = sessionStore(), now = Date.now()) {
   let item = null;
@@ -39,7 +47,7 @@ export function takeHandoff(to, storage = sessionStore(), now = Date.now()) {
     if (!fresh || item.to !== to) return null;
   } catch { return null; }
   if (typeof item.text !== "string" || !item.text.trim() || !HANDOFF_APPS[item.from] || item.from === to) return null;
-  return { from: item.from, text: item.text };
+  return { from: item.from, text: item.text, back: (item.from === "chat" && conversationPath(item.back)) || HANDOFF_APPS[item.from].url };
 }
 
 // Text for the chat box. The material may hold someone else's words (a
@@ -77,17 +85,21 @@ export async function loadHandoffTargets(current, fetchImpl = (...args) => fetch
 }
 
 // Wires a "Verder in…" button to its menu. `targets()` returns the list for
-// the result that is open; `pick(target)` returns the text to take along, or
-// nothing when there is none. `fail(message)` shows a message in the app.
-export function setupContinueMenu({ button, menu, targets, pick, fail, navigate = url => { window.location.href = url; }, signal }) {
+// the result that is open; `pick(target, button)` returns the text to take
+// along, or nothing when there is none. `fail(message)` shows a message in
+// the app. A page with many buttons and one menu (the chat) leaves `button`
+// out and calls `toggle(button)` itself.
+export function setupContinueMenu({ button: fixedButton, menu, targets, pick, fail, navigate = url => { window.location.href = url; }, signal }) {
   const options = signal ? { signal } : undefined;
+  let button = fixedButton || null;
   const items = () => [...menu.querySelectorAll("[data-to]")];
   const close = focus => {
     if (menu.hidden) return;
-    menu.hidden = true; button.setAttribute("aria-expanded", "false");
-    if (focus) button.focus();
+    menu.hidden = true; button?.setAttribute("aria-expanded", "false");
+    if (focus && button?.isConnected) button.focus();
   };
-  const open = () => {
+  const open = from => {
+    button = from;
     const note = document.createElement("p");
     note.className = "menu-note"; note.textContent = "Neem deze tekst mee naar:";
     const buttons = targets().map(target => {
@@ -102,14 +114,15 @@ export function setupContinueMenu({ button, menu, targets, pick, fail, navigate 
     menu.hidden = false; button.setAttribute("aria-expanded", "true");
     buttons[0]?.focus();
   };
-  button.addEventListener("click", event => { event.stopPropagation(); if (menu.hidden) open(); else close(false); }, options);
+  const toggle = from => { const same = from === button && !menu.hidden; close(false); if (!same) open(from); };
+  fixedButton?.addEventListener("click", event => { event.stopPropagation(); toggle(fixedButton); }, options);
   menu.addEventListener("click", event => {
     const item = event.target.closest("[data-to]");
     if (!item) return;
     const target = targets().find(candidate => candidate.id === item.dataset.to);
     close(false);
     if (!target) return;
-    const handoff = pick(target);
+    const handoff = pick(target, button);
     if (!handoff) return;
     try { storeHandoff({ ...handoff, to: target.id }); }
     catch { fail("Meenemen lukte niet in deze browser. Kopieer de tekst en plak die in de andere app."); return; }
@@ -124,8 +137,8 @@ export function setupContinueMenu({ button, menu, targets, pick, fail, navigate 
     } else if (event.key === "Home" || event.key === "End") { event.preventDefault(); list[event.key === "Home" ? 0 : list.length - 1]?.focus(); }
     else if (event.key === "Tab") close(false);
   }, options);
-  document.addEventListener("click", event => { if (!menu.contains(event.target) && event.target !== button) close(false); }, options);
-  return { close };
+  document.addEventListener("click", event => { if (!menu.contains(event.target) && !button?.contains(event.target)) close(false); }, options);
+  return { close, toggle, isOpen: () => !menu.hidden };
 }
 
 // Sets a React-controlled textarea the way typing would.

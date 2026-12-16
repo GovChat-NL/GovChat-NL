@@ -3,7 +3,7 @@ import { librechatFetch } from "../../shared/librechat-api.js";
 import { createController, isActive } from "../versimpelaar/controller.js";
 import { suggestTerms } from "../versimpelaar/insights.js";
 import { createApi, errorMessage, parseTerms, validateFile, warningKind } from "./api.js";
-import { HANDOFF_APPS, chatMaterial, loadHandoffTargets, setupContinueMenu, takeHandoff } from "../../shared/app-handoff.js?v=20261216-1";
+import { HANDOFF_APPS, chatMaterial, loadHandoffTargets, setupContinueMenu, takeHandoff } from "../../shared/app-handoff.js?v=20261216-2";
 
 // The Vertaler follows the Versimpelaar: one workspace, a sidebar with your
 // own history, server-side jobs that survive closing the page. Texts and
@@ -541,7 +541,7 @@ function receiveHandoff() {
   const origin = HANDOFF_APPS[handoff.from];
   controller.reset(); $("source").value = handoff.text; filename = ""; dirty = true; localError = "";
   text("handoff-text", `Deze tekst komt uit ${origin.article}. Controleer de tekst en klik daarna op Vertalen.`);
-  text("handoff-back", `Terug naar ${origin.article}`); $("handoff-back").href = origin.url;
+  text("handoff-back", `Terug naar ${origin.article}`); $("handoff-back").href = handoff.back;
   show("handoff", true); render(controller.state); $("source").focus(); $("source").setSelectionRange(0, 0); $("source").scrollTop = 0;
   announce(`Tekst overgenomen uit ${origin.article}.`);
 }

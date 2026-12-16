@@ -2,7 +2,7 @@ import { applyLibreChatTheme } from "../../shared/theme.js";
 import { librechatFetch } from "../../shared/librechat-api.js";
 import { createApi, errorMessage, parseTerms, validateFile } from "./api.js";
 import { createController, isActive } from "./controller.js";
-import { HANDOFF_APPS, chatMaterial, loadHandoffTargets, setupContinueMenu, takeHandoff } from "../../shared/app-handoff.js?v=20261216-1";
+import { HANDOFF_APPS, chatMaterial, loadHandoffTargets, setupContinueMenu, takeHandoff } from "../../shared/app-handoff.js?v=20261216-2";
 import { diffStats, diffWords, locate, readability, suggestTerms, warningKind } from "./insights.js";
 
 const $ = id => document.getElementById(id);
@@ -625,7 +625,7 @@ function receiveHandoff() {
   const origin = HANDOFF_APPS[handoff.from];
   controller.reset(); $("source").value = handoff.text; filename = ""; dirty = true; localError = "";
   text("handoff-text", `Deze tekst komt uit ${origin.article}. Controleer de tekst en klik daarna op Vereenvoudigen.`);
-  text("handoff-back", `Terug naar ${origin.article}`); $("handoff-back").href = origin.url;
+  text("handoff-back", `Terug naar ${origin.article}`); $("handoff-back").href = handoff.back;
   show("handoff", true); render(controller.state); $("source").focus(); $("source").setSelectionRange(0, 0); $("source").scrollTop = 0;
   announce(`Tekst overgenomen uit ${origin.article}.`);
 }
