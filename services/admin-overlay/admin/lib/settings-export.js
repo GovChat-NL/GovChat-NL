@@ -75,17 +75,35 @@ function readSettingsFile(dataDir, relative) {
   const root = path.resolve(dataDir);
   const file = path.resolve(root, relative);
   if (!file.startsWith(root + path.sep)) throw new Error("path outside data directory");
-  let stat;
-  try { stat = fs.lstatSync(file); } catch (error) {
+  // Open first and inspect the open descriptor, so that the file that is
+  // checked is the file that is read. O_NOFOLLOW refuses a symlink.
+  let fd;
+  try {
+    fd = fs.openSync(file, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+  } catch (error) {
     if (error.code === "ENOENT") return { status: "standaard" };
+    if (error.code === "ELOOP" || error.code === "EACCES" || error.code === "EISDIR") return { status: "onleesbaar" };
     throw error;
   }
-  if (!stat.isFile() || stat.isSymbolicLink()) return { status: "onleesbaar" };
-  if (stat.size > MAX_FILE_BYTES) return { status: "te-groot" };
   try {
-    return { status: "opgeslagen", content: JSON.parse(fs.readFileSync(file, "utf8")) };
-  } catch {
-    return { status: "onleesbaar" };
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile()) return { status: "onleesbaar" };
+    if (stat.size > MAX_FILE_BYTES) return { status: "te-groot" };
+    const buffer = Buffer.alloc(MAX_FILE_BYTES + 1);
+    let length = 0;
+    while (length < buffer.length) {
+      const read = fs.readSync(fd, buffer, length, buffer.length - length, null);
+      if (read === 0) break;
+      length += read;
+    }
+    if (length > MAX_FILE_BYTES) return { status: "te-groot" };
+    try {
+      return { status: "opgeslagen", content: JSON.parse(buffer.subarray(0, length).toString("utf8")) };
+    } catch {
+      return { status: "onleesbaar" };
+    }
+  } finally {
+    fs.closeSync(fd);
   }
 }
 
