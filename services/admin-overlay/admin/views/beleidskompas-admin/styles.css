@@ -114,7 +114,7 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .badge-waiting { background: var(--accent-soft); color: var(--accent); }
 .badge-failed { background: #fdf1f0; color: var(--red); }
 .version-badges { display: inline-flex; flex-wrap: wrap; width: max-content; max-width: 150px; gap: 3px 4px; margin-left: 6px; vertical-align: top; }
-.table-versions td > strong { display: inline-block; min-width: 2.2em; }
+.table-versions td > strong { display: inline-block; min-width: 2.2em; } /* wide enough for all version numbers with 2 digits */
 .finder-item .badge { flex: none; }
 .table { width: 100%; border-collapse: collapse; }
 .table-versions th:nth-child(-n+2), .table-versions td:nth-child(-n+2) { width: 1%; white-space: nowrap; padding-right: 24px; }
