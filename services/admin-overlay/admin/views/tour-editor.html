@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rondleiding beheer - GovChat Admin</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #1e293b; }
+  .navbar { background: #1a365d; padding: 0 1.5rem; min-height: 56px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+  .nav-brand-text { font-size: 0.9375rem; font-weight: 700; color: #fff; }
+  .nav-brand-text .nl { color: #e65100; }
+  .nav-links { display: flex; gap: 0.25rem; align-items: center; flex-wrap: wrap; }
+  .nav-links a { color: rgba(255,255,255,0.7); text-decoration: none; font-size: 0.8rem; font-weight: 500; padding: 0.375rem 0.75rem; border-radius: 6px; }
+  .nav-links a:hover, .nav-links .active { color: #fff; background: rgba(255,255,255,0.12); }
+  .container { max-width: 1000px; margin: 1.25rem auto 3rem; padding: 0 1rem; }
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); padding: 1.25rem; margin-bottom: 1rem; border: 1px solid #e2e8f0; }
+  h1 { font-size: 1.15rem; color: #1a365d; margin-bottom: .35rem; }
+  h2 { font-size: 1rem; color: #1a365d; margin-bottom: .35rem; }
+  .muted { color: #64748b; font-size: .8rem; line-height: 1.5; }
+  .field { margin-top: 1rem; }
+  .meta { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .35rem; }
+  label, legend { font-size: .82rem; font-weight: 600; color: #334155; }
+  fieldset { border: 0; }
+  input[type="text"], input[type="number"], textarea, select { width: 100%; margin-top: .3rem; padding: .5rem .75rem; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: .84rem; font-family: inherit; background: #fff; color: inherit; }
+  textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 1rem; }
+  .check { display: flex; gap: .5rem; align-items: center; font-weight: 500; }
+  .languages { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .35rem .75rem; margin-top: .5rem; }
+  .languages label { display: flex; gap: .45rem; align-items: center; font-weight: 500; }
+  .badge { display: inline-block; padding: .12rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+  .badge.admin { background: #dcfce7; color: #166534; } .badge.environment { background: #e0f2fe; color: #075985; } .badge.default { background: #f1f5f9; color: #475569; }
+  .link { background: none; border: 0; color: #1a365d; font-size: .75rem; text-decoration: underline; cursor: pointer; padding: 0; }
+  .btn { display: inline-flex; align-items: center; gap: .375rem; padding: .55rem 1rem; border: none; border-radius: 8px; font-size: .8rem; font-weight: 600; cursor: pointer; }
+  .btn-primary { background: #1a365d; color: #fff; } .btn-primary:hover { background: #e65100; }
+  .btn-secondary { background: #fff; color: #475569; border: 1.5px solid #cbd5e1; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; align-items: center; }
+  .notice { margin-top: .75rem; padding: .6rem .8rem; border-radius: 8px; font-size: .8rem; background: #fef3c7; color: #78350f; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display: none; max-width: 28rem; }
+  .toast.ok { background: #15803d; display: block; } .toast.err { background: #b91c1c; display: block; }
+  :focus-visible { outline: 3px solid #e65100; outline-offset: 2px; }
+  .step { border-top: 1px solid #e2e8f0; padding-top: .9rem; margin-top: .9rem; }
+  .step:first-of-type { border-top: 0; padding-top: 0; }
+  .step h3, .question h3 { font-size: .9rem; color: #1a365d; }
+  .question { border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem; margin-top: 1rem; background: #f8fafc; }
+  .question-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+  .answer { display: grid; grid-template-columns: auto 1fr auto; gap: .35rem .75rem; align-items: start; margin-top: .85rem; padding-top: .85rem; border-top: 1px dashed #cbd5e1; }
+  .answer .right { display: flex; gap: .4rem; align-items: center; font-weight: 600; font-size: .78rem; white-space: nowrap; padding-top: .55rem; }
+  .answer textarea { min-height: 64px; }
+  textarea.short { min-height: 78px; }
+  .count { font-size: .7rem; color: #64748b; text-align: right; margin-top: .15rem; }
+  .btn-small { padding: .35rem .65rem; font-size: .74rem; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  code { background: #f1f5f9; padding: .05rem .3rem; border-radius: 4px; font-size: .78rem; }
+</style>
+</head>
+<body>
+<nav class="navbar">
+  <span class="nav-brand-text">GovChat-<span class="nl">NL</span> Admin</span>
+  <div class="nav-links">
+    <a href="dashboard">Dashboard</a>
+    <a href="help-editor">Handleiding</a>
+    <a href="apps-editor">Apps</a>
+    <a href="tour-editor" class="active">Rondleiding</a>
+    <a href="logout">Uitloggen</a>
+  </div>
+</nav>
+<main class="container">
+  <div class="card">
+    <h1>Rondleiding: teksten en controlevragen</h1>
+    <p class="muted">Pas hier de teksten aan die nieuwe gebruikers in de rondleiding zien, en de controlevragen over werken met AI aan het einde. Zo kun je verwijzen naar de afspraken van je eigen organisatie. Wat je opslaat geldt voor alle gebruikers; zij zien het na het herladen van de chatpagina. Of de rondleiding en de vragen aan staan, stel je in op het <a href="dashboard">dashboard</a>.</p>
+    <p class="muted" style="margin-top:.5rem">Schrijf gewone tekst, zonder opmaak. <code>{{APP_NAME}}</code> wordt vervangen door de naam van de installatie. Een stap wijst altijd hetzelfde onderdeel van de chat aan; de volgorde van de stappen ligt vast.</p>
+    <div class="meta"><span class="badge default" id="source">Laden…</span></div>
+    <p class="notice" id="state" hidden></p>
+  </div>
+  <form id="form" novalidate>
+    <div class="card"><h2>Stappen</h2><p class="muted">Titel en uitleg bij elk onderdeel dat wordt uitgelicht.</p><div id="steps"></div></div>
+    <div class="card">
+      <h2>Controlevragen</h2>
+      <p class="muted">Eén tot acht meerkeuzevragen met twee tot vier antwoorden. Precies één antwoord per vraag is goed. Gebruikers zien de uitleg zodra ze een antwoord kiezen en gaan pas verder na het goede antwoord.</p>
+      <div class="field"><label for="quizIntro">Aankondiging op het welkomstscherm</label><textarea id="quizIntro" class="short"></textarea><div class="count" data-count="quizIntro"></div></div>
+      <div id="questions"></div>
+      <div class="actions"><button class="btn btn-secondary" id="addQuestion" type="button">Vraag toevoegen</button></div>
+    </div>
+    <div class="card"><h2>Slotscherm</h2><p class="muted">Het laatste scherm van de rondleiding. Staan de vragen aan, dan staat hieronder ook hoeveel vragen in één keer goed waren.</p><div id="done"></div></div>
+  </form>
+  <div class="actions">
+    <button class="btn btn-primary" id="save" type="submit" form="form" disabled>Opslaan</button>
+    <button class="btn btn-secondary" id="reset" type="button" disabled>Standaardteksten terugzetten</button>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const API = "api/tour/content";
+  let meta = null;       // step labels and limits from the server
+  let questions = [];    // the questions being edited
+  let counter = 0;
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 6000); }
+  function el(tag, attrs, text) { const e = document.createElement(tag); Object.assign(e, attrs || {}); if (text !== undefined) e.textContent = text; return e; }
+  // A labelled text field with a character counter. Line breaks are not allowed in the stored text.
+  function field(labelText, value, limit, { area = false, id } = {}) {
+    const wrap = el("div", { className: "field" });
+    const inputId = id || "f" + (++counter);
+    const input = area ? el("textarea", { id: inputId, className: "short" }) : el("input", { id: inputId, type: "text" });
+    input.maxLength = limit; input.value = value || "";
+    const count = el("div", { className: "count" });
+    const update = () => { count.textContent = input.value.length + " van " + limit + " tekens"; };
+    input.addEventListener("input", () => { if (/[\r\n]/.test(input.value)) input.value = input.value.replace(/[\r\n]+/g, " "); update(); });
+    update();
+    wrap.append(el("label", { htmlFor: inputId }, labelText), input, count);
+    return { wrap, input };
+  }
+  function pairFields(host, value, name) {
+    const title = field("Titel", value.title, meta.limits.title);
+    const text = field("Tekst", value.text, meta.limits.text, { area: true });
+    title.input.dataset.role = name + "-title"; text.input.dataset.role = name + "-text";
+    host.append(title.wrap, text.wrap);
+    return { title: title.input, text: text.input };
+  }
+  const stepInputs = {}; let doneInputs = null;
+  function renderSteps(content) {
+    const host = $("steps"); host.replaceChildren();
+    for (const step of meta.steps) {
+      const block = el("section", { className: "step" });
+      block.append(el("h3", {}, step.label));
+      stepInputs[step.id] = pairFields(block, content.steps[step.id], "step-" + step.id);
+      host.append(block);
+    }
+    const done = $("done"); done.replaceChildren();
+    doneInputs = pairFields(done, content.done, "done");
+  }
+  function readQuestions() {
+    // Keep what was typed before the list is drawn again.
+    for (const item of questions) {
+      if (!item.nodes) continue;
+      item.question = item.nodes.question.value;
+      item.answers.forEach(answer => { if (answer.nodes) { answer.text = answer.nodes.text.value; answer.why = answer.nodes.why.value; answer.correct = answer.nodes.correct.checked; } });
+    }
+  }
+  function renderQuestions() {
+    const host = $("questions"); host.replaceChildren();
+    questions.forEach((item, index) => {
+      const block = el("section", { className: "question" });
+      const head = el("div", { className: "question-head" });
+      head.append(el("h3", {}, "Vraag " + (index + 1)));
+      const tools = el("div", { className: "actions" }); tools.style.marginTop = "0";
+      const up = el("button", { type: "button", className: "btn btn-secondary btn-small", disabled: index === 0 }, "Omhoog");
+      const down = el("button", { type: "button", className: "btn btn-secondary btn-small", disabled: index === questions.length - 1 }, "Omlaag");
+      const remove = el("button", { type: "button", className: "btn btn-secondary btn-small", disabled: questions.length <= 1 }, "Vraag verwijderen");
+      for (const [button, label] of [[up, "Vraag " + (index + 1) + " omhoog"], [down, "Vraag " + (index + 1) + " omlaag"], [remove, "Vraag " + (index + 1) + " verwijderen"]]) button.setAttribute("aria-label", label);
+      up.addEventListener("click", () => { readQuestions(); questions.splice(index - 1, 0, questions.splice(index, 1)[0]); renderQuestions(); });
+      down.addEventListener("click", () => { readQuestions(); questions.splice(index + 1, 0, questions.splice(index, 1)[0]); renderQuestions(); });
+      remove.addEventListener("click", () => { readQuestions(); questions.splice(index, 1); renderQuestions(); });
+      tools.append(up, down, remove); head.append(tools); block.append(head);
+      const question = field("Vraag", item.question, meta.limits.question);
+      block.append(question.wrap);
+      item.nodes = { question: question.input };
+      const group = "correct-" + (++counter);
+      item.answers.forEach((answer, position) => {
+        const row = el("div", { className: "answer" });
+        const right = el("label", { className: "right" });
+        const radio = el("input", { type: "radio", name: group, checked: answer.correct === true });
+        right.append(radio, document.createTextNode("Goed antwoord"));
+        const middle = el("div");
+        const text = field("Antwoord " + (position + 1), answer.text, meta.limits.answer);
+        const why = field("Uitleg bij dit antwoord", answer.why, meta.limits.why, { area: true });
+        text.wrap.style.marginTop = "0";
+        middle.append(text.wrap, why.wrap);
+        const drop = el("button", { type: "button", className: "btn btn-secondary btn-small", disabled: item.answers.length <= meta.limits.minAnswers }, "Verwijderen");
+        drop.setAttribute("aria-label", "Antwoord " + (position + 1) + " van vraag " + (index + 1) + " verwijderen");
+        drop.addEventListener("click", () => { readQuestions(); item.answers.splice(position, 1); renderQuestions(); });
+        row.append(right, middle, drop);
+        block.append(row);
+        answer.nodes = { text: text.input, why: why.input, correct: radio };
+      });
+      const add = el("button", { type: "button", className: "btn btn-secondary btn-small", disabled: item.answers.length >= meta.limits.maxAnswers }, "Antwoord toevoegen");
+      add.addEventListener("click", () => { readQuestions(); item.answers.push({ text: "", why: "", correct: false }); renderQuestions(); });
+      const actions = el("div", { className: "actions" }); actions.append(add); block.append(actions);
+      host.append(block);
+    });
+    $("addQuestion").disabled = questions.length >= meta.limits.questions;
+  }
+  function render(data) {
+    meta = { steps: data.steps, limits: data.limits };
+    const badge = $("source");
+    badge.className = "badge " + (data.source === "admin" ? "admin" : "default");
+    badge.textContent = data.source === "admin" ? "Eigen teksten, opgeslagen in dit paneel" : "Standaardteksten van GovChat";
+    renderSteps(data.content);
+    const intro = $("quizIntro"); intro.maxLength = data.limits.text; intro.value = data.content.quizIntro;
+    const count = document.querySelector('[data-count="quizIntro"]');
+    const update = () => { count.textContent = intro.value.length + " van " + data.limits.text + " tekens"; };
+    intro.oninput = () => { if (/[\r\n]/.test(intro.value)) intro.value = intro.value.replace(/[\r\n]+/g, " "); update(); }; update();
+    questions = data.content.questions.map(item => ({ question: item.question, answers: item.answers.map(answer => ({ ...answer })) }));
+    renderQuestions();
+    $("save").disabled = false;
+    $("reset").disabled = data.source !== "admin";
+  }
+  function collect() {
+    readQuestions();
+    const pair = inputs => ({ title: inputs.title.value.trim(), text: inputs.text.value.trim() });
+    const steps = {};
+    for (const step of meta.steps) steps[step.id] = pair(stepInputs[step.id]);
+    return {
+      steps, quizIntro: $("quizIntro").value.trim(),
+      questions: questions.map(item => ({ question: item.question.trim(), answers: item.answers.map(answer => ({ text: answer.text.trim(), correct: answer.correct === true, why: answer.why.trim() })) })),
+      done: pair(doneInputs),
+    };
+  }
+  async function request(method, body) {
+    const state = $("state"); state.hidden = true;
+    $("save").disabled = true; $("reset").disabled = true;
+    try {
+      const response = await fetch(API, { method, credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "De teksten konden niet worden geladen");
+      render(data);
+      return true;
+    } catch (error) {
+      state.textContent = error.message; state.hidden = false;
+      if (meta) { $("save").disabled = false; }
+      if (method !== "GET") toast(error.message, false);
+      return false;
+    }
+  }
+  $("form").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (await request("POST", collect())) toast("Opgeslagen. Gebruikers zien de nieuwe teksten na het herladen van de chat.", true);
+  });
+  $("addQuestion").addEventListener("click", () => {
+    readQuestions();
+    questions.push({ question: "", answers: [{ text: "", why: "", correct: true }, { text: "", why: "", correct: false }, { text: "", why: "", correct: false }] });
+    renderQuestions();
+    questions[questions.length - 1].nodes.question.focus();
+  });
+  $("reset").addEventListener("click", async () => {
+    if (!window.confirm("De eigen teksten en vragen worden verwijderd en de standaardteksten van GovChat gelden weer. Doorgaan?")) return;
+    if (await request("DELETE")) toast("De standaardteksten gelden weer.", true);
+  });
+  request("GET");
+})();
+</script>
+</body>
+</html>

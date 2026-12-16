@@ -5,7 +5,7 @@
 // de rondleiding niet terugkomt op een ander apparaat en een nieuwe stap later los getoond kan
 // worden. Antwoorden op de controlevragen worden niet bewaard.
 import { librechatFetch } from './librechat-api.js';
-import { TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, parseTourConfig, parseProgress, mergeProgress, unseenSteps, seenAfterTour, shouldAutoStart, shouldShowNew, fillText, placePopover } from './tour-content.js?v=20261216-3';
+import { TOUR_STEPS, parseTourConfig, parseProgress, mergeProgress, unseenSteps, seenAfterTour, shouldAutoStart, shouldShowNew, fillText, placePopover } from './tour-content.js?v=20261216-4';
 
 const CONFIG_URL = '/govchat-overlay/tour.json';
 const PROGRESS_URL = '/govchat-api/tour-progress';
@@ -15,7 +15,7 @@ const COMPETING = '[role="dialog"]:not(#gc-tour-dialog),[role="alertdialog"],dia
 const AUTO_RETRY_MS = 1000, AUTO_RETRY_LIMIT = 300, NEW_RETRY_LIMIT = 20;
 const SPOT_PADDING = 6;
 
-let config = { mode: 'off', quiz: false };
+let config = parseTourConfig(null);
 let state = null;          // { available, done, seen, record() } for the signed-in user
 let booting = null, lifecycle = 0;
 let active = null;         // the running tour
@@ -32,7 +32,7 @@ function loadStyles() {
   if (document.getElementById(STYLE_ID)) return;
   const link = element('link');
   link.id = STYLE_ID; link.rel = 'stylesheet';
-  link.href = new URL('./tour.css?v=20261216-3', import.meta.url).href;
+  link.href = new URL('./tour.css?v=20261216-4', import.meta.url).href;
   document.head.append(link);
 }
 
@@ -149,7 +149,7 @@ export function suspendTour() {
   closeTour({ finished: false });
   menuObserver?.disconnect(); menuObserver = null;
   removeMenuEntry();
-  config = { mode: 'off', quiz: false }; state = null;
+  config = parseTourConfig(null); state = null;
 }
 
 // ── Account menu entry ───────────────────────────────────────────────────────
@@ -234,9 +234,14 @@ function firstTarget(step) {
 }
 
 function buildPages() {
-  const pages = TOUR_STEPS.filter(step => !step.targets || firstTarget(step)).map(step => ({ kind: 'step', step }));
-  if (config.quiz) QUIZ_QUESTIONS.forEach((question, index) => pages.push({ kind: 'quiz', question, index }));
-  pages.push({ kind: 'step', step: TOUR_DONE, last: true });
+  // Titles and texts come from the publication (own texts of the organisation) or the defaults.
+  const content = config.content;
+  const pages = TOUR_STEPS.filter(step => !step.targets || firstTarget(step)).map(step => ({ kind: 'step', step: { ...step, ...content.steps[step.id] } }));
+  if (config.quiz) {
+    pages[0].step.text += ` ${content.quizIntro}`;
+    content.questions.forEach((question, index) => pages.push({ kind: 'quiz', question, index, total: content.questions.length }));
+  }
+  pages.push({ kind: 'step', step: { id: 'klaar', ...content.done }, last: true });
   return pages;
 }
 
@@ -259,7 +264,7 @@ export function startTour({ automatic = false, steps = null } = {}) {
 
   active = {
     root, spot, dialog, automatic, update: !!steps, index: 0, target: null,
-    pages: steps ? steps.map((step, index) => ({ kind: 'step', step, last: index === steps.length - 1 })) : buildPages(),
+    pages: steps ? steps.map((step, index) => ({ kind: 'step', step: { ...step, ...config.content.steps[step.id] }, last: index === steps.length - 1 })) : buildPages(),
     answers: new Map(), firstTry: 0, returnFocus: document.activeElement,
     watch: setInterval(reposition, 250),
   };
@@ -338,7 +343,7 @@ function render() {
 
   const steps = tour.pages.filter(item => item.kind === 'step').length;
   const counter = page.kind === 'quiz'
-    ? `Vraag ${page.index + 1} van ${QUIZ_QUESTIONS.length}`
+    ? `Vraag ${page.index + 1} van ${page.total}`
     : `Stap ${tour.pages.slice(0, tour.index + 1).filter(item => item.kind === 'step').length} van ${steps}`;
   const head = element('div', 'gc-tour-head');
   const label = element('span', 'gc-tour-counter');
@@ -370,10 +375,10 @@ function render() {
     renderQuestion(tour, page, body, next);
     tour.target = null;
   } else {
-    title.textContent = fillText(page.step.title, appName(), config.quiz);
-    body.append(element('p', null, fillText(page.step.text, appName(), config.quiz)));
+    title.textContent = fillText(page.step.title, appName());
+    body.append(element('p', null, fillText(page.step.text, appName())));
     if (page.last && config.quiz && !tour.update) {
-      body.append(element('p', 'gc-tour-score', `Je had ${tour.firstTry} van de ${QUIZ_QUESTIONS.length} vragen in één keer goed. Onthoud vooral: controleer wat de assistent schrijft, en jij blijft verantwoordelijk voor wat je ermee doet.`));
+      body.append(element('p', 'gc-tour-score', `Je had ${tour.firstTry} van de ${config.content.questions.length} vragen in één keer goed. Onthoud vooral: controleer wat de assistent schrijft, en jij blijft verantwoordelijk voor wat je ermee doet.`));
     }
     tour.target = firstTarget(page.step);
   }

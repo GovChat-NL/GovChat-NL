@@ -163,6 +163,11 @@ test('LibreChat-antwoord: tekst, tools en fouten uit de stream', () => {
   assert.deepEqual([summary.completed, summary.text, summary.tools[0].name, summary.conversationId, summary.messageId],
     [true, 'Antwoord', 'tool_a', 'c1', 'm1']);
   assert.equal(summarize(parseEvents('data: {"created":true}\n\n')).completed, false);
+  // De chat toont een leesbare zin als naam; de technische naam staat in govchat_tool.
+  const labelled = summarize([{ final: true, responseMessage: { content: [
+    { type: 'tool_call', tool_call: { name: 'Datum en tijd opgezocht', args: { intent: 'Datum en tijd opgezocht', govchat_tool: 'govchat_time_tool' } } },
+    { type: 'tool_call', tool_call: { name: 'Grafiek gemaakt', args: '{"intent":"Grafiek gemaakt","govchat_tool":"govchat_chart_tool"}' } }] } }]);
+  assert.deepEqual(labelled.tools.map((tool) => tool.name), ['govchat_time_tool', 'govchat_chart_tool']);
   const failed = summarize([{ final: true, responseMessage: { content: [{ type: 'error', error: 'kapot' }] } }]);
   assert.deepEqual(failed.errors, ['kapot']);
 });
