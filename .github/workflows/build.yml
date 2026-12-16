@@ -85,15 +85,14 @@ jobs:
       - name: Docker Hub anoniem
         # De runner heeft in ~/.docker/config.json inloggegevens voor Docker Hub die niet
         # van dit project zijn. Weigert Docker Hub die (401, daarna 429), dan faalt elke
-        # pull. Een eigen, lege configuratie maakt pulls anoniem, net als in
+        # pull. Een lege configuratie maakt pulls anoniem, net als in
         # scripts/run_regressions.py. Altijd vóór docker/login-action.
         run: |
           python3 -c 'import json,os,sys; p=os.path.expanduser("~/.docker/config.json"); print("Registries met inloggegevens op de runner:", ", ".join(sorted(json.load(open(p)).get("auths", {}))) if os.path.exists(p) else "geen")' || true
-          mkdir -p "$RUNNER_TEMP/docker-config"
-          chmod 700 "$RUNNER_TEMP/docker-config"
-          echo '{}' > "$RUNNER_TEMP/docker-config/config.json"
-          if [ -d "$HOME/.docker/cli-plugins" ]; then ln -sfn "$HOME/.docker/cli-plugins" "$RUNNER_TEMP/docker-config/cli-plugins"; fi
-          echo "DOCKER_CONFIG=$RUNNER_TEMP/docker-config" >> "$GITHUB_ENV"
+          # Leegmaken op de vaste plek, geen eigen configuratiemap: actions/attest
+          # leest de inlog voor ghcr.io altijd uit ~/.docker/config.json.
+          mkdir -p "$HOME/.docker"
+          echo '{}' > "$HOME/.docker/config.json"
 
       - name: Image name and tags
         id: meta
@@ -217,15 +216,14 @@ jobs:
       - name: Docker Hub anoniem
         # De runner heeft in ~/.docker/config.json inloggegevens voor Docker Hub die niet
         # van dit project zijn. Weigert Docker Hub die (401, daarna 429), dan faalt elke
-        # pull. Een eigen, lege configuratie maakt pulls anoniem, net als in
+        # pull. Een lege configuratie maakt pulls anoniem, net als in
         # scripts/run_regressions.py. Altijd vóór docker/login-action.
         run: |
           python3 -c 'import json,os,sys; p=os.path.expanduser("~/.docker/config.json"); print("Registries met inloggegevens op de runner:", ", ".join(sorted(json.load(open(p)).get("auths", {}))) if os.path.exists(p) else "geen")' || true
-          mkdir -p "$RUNNER_TEMP/docker-config"
-          chmod 700 "$RUNNER_TEMP/docker-config"
-          echo '{}' > "$RUNNER_TEMP/docker-config/config.json"
-          if [ -d "$HOME/.docker/cli-plugins" ]; then ln -sfn "$HOME/.docker/cli-plugins" "$RUNNER_TEMP/docker-config/cli-plugins"; fi
-          echo "DOCKER_CONFIG=$RUNNER_TEMP/docker-config" >> "$GITHUB_ENV"
+          # Leegmaken op de vaste plek, geen eigen configuratiemap: actions/attest
+          # leest de inlog voor ghcr.io altijd uit ~/.docker/config.json.
+          mkdir -p "$HOME/.docker"
+          echo '{}' > "$HOME/.docker/config.json"
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0

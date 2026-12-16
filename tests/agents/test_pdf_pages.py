@@ -162,10 +162,11 @@ class PagewiseTests(unittest.TestCase):
 
     def test_structured_parser_metadata_requires_complete_exception_free_pdf_page(self):
         import worker
-        good = {'xmpTPg:NPages': '1', 'access_permission:extract_content': 'true',
-                'X-TIKA:Parsed-By': ['org.apache.tika.parser.pdf.PDFParser'], 'X-TIKA:content': ''}
-        for change in [{}, {'xmpTPg:NPages': '2'}, {'access_permission:extract_content': 'false'},
-                       {'X-TIKA:Parsed-By': []}, {'X-TIKA:Exception:runtime': 'PRIVATE_SENTINEL'}]:
+        good = {'xmpTPg:NPages': '1', 'access-permission:extract-content': 'true',
+                'tk:parsed-by': ['org.apache.tika.parser.pdf.PDFParser'], 'tk:content': ''}
+        for change in [{}, {'xmpTPg:NPages': '2'}, {'access-permission:extract-content': 'false'},
+                       {'tk:parsed-by': []}, {'tk:exception:container-exception': 'PRIVATE_SENTINEL'},
+                       {'tk:exception:write-limit-reached': 'true'}]:
             item = {**good, **change}
             class Http:
                 def request(self, endpoint, *args, **kwargs):

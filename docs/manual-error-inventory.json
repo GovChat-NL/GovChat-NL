@@ -9539,6 +9539,41 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/crawler-suggestions.js",
+      "sha256": "9f7f000c879b0c6a48e4e3a89c2ebc6cd3030b70baaf687d1d58d87ef790c4d8",
+      "entries": [
+        {
+          "code": "${ENV}: ${error.message}",
+          "message": "",
+          "line": 124,
+          "article": "err-unknown_provider_error",
+          "exclusion": "Dynamische exception-/provider-/SSO-tekst: geen vaste foutcode en geen betrouwbare tekstmatching. Gebruik probleem-algemeen; ErrorTypes-symbolen worden daarnaast als vaste enum geïnventariseerd.",
+          "relevance": "Fallback zonder diagnose."
+        },
+        {
+          "code": "ENOENT",
+          "message": "",
+          "line": 153,
+          "article": "err-enoent",
+          "disposition": "appendix",
+          "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "POST",
+          "message": "",
+          "line": 198,
+          "article": "err-post",
+          "disposition": "appendix",
+          "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/diagram-spec.js",
       "sha256": "f33db8e435d9d49a3f8c7aeac17506abf6f58b9e158aa040a1401d45330d8c47",
       "entries": [
@@ -14370,12 +14405,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "df5306ad8f5c76a99e66650860b15d7cea945ff9e8957b18eba124b1f3969aeb",
+      "sha256": "8e088385aab53be7bad1a9600bb1efed79f3dfb3e25bf69c447ee95c221e5cd4",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 283,
+          "line": 284,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14385,7 +14420,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 283,
+          "line": 284,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14395,7 +14430,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 297,
+          "line": 298,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14405,7 +14440,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 396,
+          "line": 397,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14415,7 +14450,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 396,
+          "line": 397,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14425,7 +14460,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 396,
+          "line": 397,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14435,7 +14470,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 945,
+          "line": 946,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14445,7 +14480,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1073,
+          "line": 1074,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14455,7 +14490,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 1081,
+          "line": 1082,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14465,7 +14500,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2202,
+          "line": 2203,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14475,7 +14510,7 @@
         {
           "code": "ROL",
           "message": "",
-          "line": 2524,
+          "line": 2525,
           "article": "err-rol",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -14485,7 +14520,7 @@
         {
           "code": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 2822,
+          "line": 2823,
           "article": "err--p-class--error--te-veel-aanmeldpogingen--probeer-het-over-een-kw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14497,7 +14532,7 @@
     {
       "origin": "repo",
       "path": "services/document-extractor/app.py",
-      "sha256": "365bf4e600e8257b74e37c6ad41906853e340c45ade33048a8df974612cf5d22",
+      "sha256": "d7adcf5379a37c3b5b721d8ae5da53bda1553a1cdcf146f28d06e7059489f66d",
       "entries": [
         {
           "code": "invalid_extraction_token",
@@ -14972,7 +15007,7 @@
         {
           "code": "unreadable_or_unsupported_document",
           "message": "",
-          "line": 268,
+          "line": 273,
           "article": "err-unreadable_or_unsupported_document",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14982,7 +15017,7 @@
         {
           "code": "parser_work_termination_unproven",
           "message": "",
-          "line": 270,
+          "line": 275,
           "article": "err-parser_work_termination_unproven",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14992,7 +15027,7 @@
         {
           "code": "worker_cpu_limit",
           "message": "",
-          "line": 283,
+          "line": 288,
           "article": "err-worker_cpu_limit",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15002,7 +15037,7 @@
         {
           "code": "worker_resource_limit",
           "message": "",
-          "line": 285,
+          "line": 290,
           "article": "err-worker_resource_limit",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15012,7 +15047,7 @@
         {
           "code": "invalid_or_unsupported_document",
           "message": "",
-          "line": 287,
+          "line": 292,
           "article": "err-invalid_or_unsupported_document",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15022,7 +15057,7 @@
         {
           "code": "invalid_or_unsupported_document",
           "message": "",
-          "line": 291,
+          "line": 296,
           "article": "err-invalid_or_unsupported_document",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15032,7 +15067,7 @@
         {
           "code": "invalid_or_unsupported_document",
           "message": "",
-          "line": 317,
+          "line": 322,
           "article": "err-invalid_or_unsupported_document",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15042,7 +15077,7 @@
         {
           "code": "upload_limit",
           "message": "",
-          "line": 338,
+          "line": 343,
           "article": "err-upload_limit-74ebe834",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15052,7 +15087,7 @@
         {
           "code": "fault",
           "message": "",
-          "line": 344,
+          "line": 349,
           "article": "err-fault",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -15062,7 +15097,7 @@
         {
           "code": "extractor_busy",
           "message": "",
-          "line": 346,
+          "line": 351,
           "article": "err-extractor_busy-3b0ac5c9",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15072,7 +15107,7 @@
         {
           "code": "content_length_required",
           "message": "",
-          "line": 349,
+          "line": 354,
           "article": "err-content_length_required",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15082,7 +15117,7 @@
         {
           "code": "upload_limit",
           "message": "",
-          "line": 351,
+          "line": 356,
           "article": "err-upload_limit-74ebe834",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15092,7 +15127,7 @@
         {
           "code": "fault",
           "message": "",
-          "line": 365,
+          "line": 370,
           "article": "err-fault",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -15102,7 +15137,7 @@
         {
           "code": "upload_disconnected",
           "message": "",
-          "line": 372,
+          "line": 377,
           "article": "err-upload_disconnected",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15112,7 +15147,7 @@
         {
           "code": "fault",
           "message": "",
-          "line": 387,
+          "line": 392,
           "article": "err-fault",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -15122,7 +15157,7 @@
         {
           "code": "extraction_deadline_exhausted",
           "message": "",
-          "line": 387,
+          "line": 392,
           "article": "err-extraction_deadline_exhausted",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15132,7 +15167,7 @@
         {
           "code": "fault",
           "message": "",
-          "line": 432,
+          "line": 437,
           "article": "err-fault",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -15142,7 +15177,7 @@
         {
           "code": "parsers_not_ready",
           "message": "",
-          "line": 437,
+          "line": 442,
           "article": "err-parsers_not_ready",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15152,7 +15187,7 @@
         {
           "code": "query_options_unsupported",
           "message": "",
-          "line": 446,
+          "line": 451,
           "article": "err-query_options_unsupported",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15162,7 +15197,7 @@
         {
           "code": "invalid_multipart_contract",
           "message": "",
-          "line": 449,
+          "line": 454,
           "article": "err-invalid_multipart_contract",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15172,7 +15207,7 @@
         {
           "code": "invalid_file_id",
           "message": "",
-          "line": 453,
+          "line": 458,
           "article": "err-invalid_file_id",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15182,7 +15217,7 @@
         {
           "code": "upload_limit",
           "message": "",
-          "line": 457,
+          "line": 462,
           "article": "err-upload_limit-74ebe834",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15192,7 +15227,7 @@
         {
           "code": "invalid_text_encoding",
           "message": "",
-          "line": 467,
+          "line": 472,
           "article": "err-invalid_text_encoding",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15202,7 +15237,7 @@
         {
           "code": "binary_text_mismatch",
           "message": "",
-          "line": 469,
+          "line": 474,
           "article": "err-binary_text_mismatch",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15212,7 +15247,7 @@
         {
           "code": "fault",
           "message": "",
-          "line": 485,
+          "line": 490,
           "article": "err-fault",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -15222,7 +15257,7 @@
         {
           "code": "invalid_multipart_contract",
           "message": "",
-          "line": 490,
+          "line": 495,
           "article": "err-invalid_multipart_contract",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15232,7 +15267,7 @@
         {
           "code": "invalid_document_request",
           "message": "",
-          "line": 492,
+          "line": 497,
           "article": "err-invalid_document_request",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15552,7 +15587,7 @@
     {
       "origin": "repo",
       "path": "services/openbesluitvorming-ingest/pdf_pages.py",
-      "sha256": "7b392728df4d116ae7cdd11947e817a3df8713c39d7bc16667eb13e82067b4b2",
+      "sha256": "82b00fae0ccc9d96b3eea23f5faa8a982758a207cfce0c047bb70685ffc04f45",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },

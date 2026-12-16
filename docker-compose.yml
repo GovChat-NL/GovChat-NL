@@ -959,11 +959,13 @@ services:
       - librechat-net
 
   # ---------------------------------------------------------------------------
-  #  Apache Tika - optioneel documenttekst uit TOPdesk-bijlagen halen.
-  #  Alleen intern bereikbaar; n8n gebruikt http://tika:9998/tika.
+  #  Apache Tika - documenttekst voor n8n, TOPdesk, OpenBesluitvorming en de
+  #  documentbibliotheek. Alleen intern bereikbaar via http://tika:9998/tika.
+  #  Tika 4: /tika geeft Markdown, /rmeta/text platte tekst met metadata.
+  #  TIKA_VERSION leeg laten: dan geldt de vaste versie hieronder.
   # ---------------------------------------------------------------------------
   tika:
-    image: apache/tika:${TIKA_VERSION:-3.2.3.0-full}
+    image: apache/tika:${TIKA_VERSION:-4.3.0-full@sha256:e1355a6497d8250d76e62ec7e71eb9e48f3c6a713b2130a5ca1dd85c61a30aff}
     container_name: librechat-tika
     profiles: *profiel-tika
     restart: unless-stopped
@@ -1351,6 +1353,7 @@ services:
       - GOVCHAT_OFFICE_WATERMARK_TEXT=${GOVCHAT_OFFICE_WATERMARK_TEXT:-}
       - CRAWLER_RUNS_LIMIT=${CRAWLER_RUNS_LIMIT:-200}
       - CRAWLER_EMBEDDING_MODEL=${CRAWLER_EMBEDDING_MODEL:-govchat-embedding}
+      - GOVCHAT_CRAWLER_SUGGESTIONS=${GOVCHAT_CRAWLER_SUGGESTIONS:-}
       # Transcription app (/transcriptie/): audio is kept only until it is transcribed; text is kept.
       - TRANSCRIPTIE_ENABLED=${TRANSCRIPTIE_ENABLED:-true}
       - TRANSCRIPTIE_LITELLM_URL=${TRANSCRIPTIE_LITELLM_URL:-${LITELLM_URL:-http://litellm:4000}}

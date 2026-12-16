@@ -9,7 +9,7 @@ const path = require('node:path');
 const test = require('node:test');
 
 const { evaluateTurn, validateScenario } = require('./lib/checks');
-const { parseEvents, summarize } = require('./lib/librechat');
+const { createClient, parseEvents, summarize } = require('./lib/librechat');
 const { MASK, createScrubber, findLeaks } = require('./lib/scrub');
 const { buildEnv, secretNames, serialize } = require('./make-env');
 const { createServer, createState, decide, fillText, normalize } = require('./model-stub/server');
@@ -305,5 +305,32 @@ test('teststack: de kern start zonder profiel en zonder de detectieservice', () 
   }
   for (const name of ['n8n', 'n8n-openai-bridge', 'tika', 'qdrant', 'admin-panel', 'govchat-overlay-admin']) {
     assert.ok(stack.NOT_IN_KERN.includes(name), name);
+  }
+});
+
+test('chat: een chatendpoint dat nog niet klaar is (503) wordt opnieuw geprobeerd, een echte weigering niet', async () => {
+  let refusals = 2;
+  let seen = 0;
+  const server = http.createServer((req, res) => {
+    req.resume();
+    req.on('end', () => {
+      seen += 1;
+      if (req.url.endsWith('/weiger')) { res.writeHead(403); res.end('nee'); return; }
+      if (refusals > 0) { refusals -= 1; res.writeHead(503); res.end('nog niet klaar'); return; }
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      res.end(`data: ${JSON.stringify({ final: true, responseMessage: { content: [{ type: 'text', text: 'Klaar' }] } })}\n\n`);
+    });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const result = await createClient({ baseUrl: base, endpoint: 'govchat', retryMs: 10 }).chat({ text: 'Hallo', model: 'govchat-default' });
+    assert.equal(seen, 3);
+    assert.equal(result.completed, true);
+    seen = 0;
+    await assert.rejects(createClient({ baseUrl: base, endpoint: 'weiger', retryMs: 10 }).chat({ text: 'Hallo' }), /status 403/);
+    assert.equal(seen, 1);
+  } finally {
+    server.close();
   }
 });
