@@ -1,0 +1,37 @@
+/* Mededeling aan gebruikers (overlay/src/shared/announcement.js). De balk staat vast
+   bovenaan; de pagina eronder schuift de hoogte van de balk op. */
+.gc-announcement {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 2147483000;
+  display: flex; align-items: flex-start; justify-content: center; gap: 0.75rem;
+  padding: 0.5rem 1rem; border-bottom: 1px solid;
+  font: 400 0.875rem/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+.gc-announcement__text { margin: 0; max-width: 70rem; overflow-wrap: anywhere; text-align: center; }
+.gc-announcement__link { color: inherit; font-weight: 600; text-decoration: underline; }
+.gc-announcement__close {
+  flex: none; width: 1.75rem; height: 1.75rem; margin: -0.15rem 0; border: 0; border-radius: 6px;
+  background: transparent; color: inherit; font-size: 0.9rem; line-height: 1; cursor: pointer;
+}
+.gc-announcement__close:hover { background: rgba(0, 0, 0, 0.08); }
+.gc-announcement__close:focus-visible, .gc-announcement__link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+.gc-announcement--info { background: #eff6ff; border-color: #93c5fd; color: #1e3a8a; }
+.gc-announcement--waarschuwing { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
+.gc-announcement--storing { background: #fef2f2; border-color: #fca5a5; color: #7f1d1d; }
+html.dark .gc-announcement--info { background: #172554; border-color: #1d4ed8; color: #dbeafe; }
+html.dark .gc-announcement--waarschuwing { background: #451a03; border-color: #b45309; color: #fef3c7; }
+html.dark .gc-announcement--storing { background: #450a0a; border-color: #b91c1c; color: #fee2e2; }
+html.dark .gc-announcement__close:hover { background: rgba(255, 255, 255, 0.12); }
+
+/* Ruimte maken voor de balk. LibreChat vult precies het venster; de apps en het
+   startscherm scrollen als gewone pagina's. */
+html.gc-has-announcement body { padding-top: var(--gc-announcement-height, 0px); }
+html.gc-has-announcement #root { height: calc(100dvh - var(--gc-announcement-height, 0px)); }
+/* LibreChat zet op de buitenste laag zelf een hoogte van het hele venster (inline); binnen de
+   verkleinde #root moet die laag de beschikbare hoogte volgen, anders valt het invoerveld buiten beeld. */
+html.gc-has-announcement #root > div.flex { height: 100% !important; }
+
+/* Een kopbalk die bij scrollen blijft staan (zoals in de Transcriptie-app) blijft onder de mededeling staan. */
+html.gc-has-announcement .topbar { top: var(--gc-announcement-height, 0px); }
+
+@media print { .gc-announcement { display: none; } html.gc-has-announcement body { padding-top: 0; } }

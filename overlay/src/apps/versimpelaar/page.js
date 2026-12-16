@@ -356,7 +356,7 @@ function render(state) {
   $("cancel").disabled = Boolean(state.pending); $("resume").disabled = Boolean(state.pending); $("retry").disabled = Boolean(state.pending);
   $("refresh").disabled = Boolean(state.pending);
   $("workspace")?.setAttribute("aria-busy", String(Boolean(state.pending)));
-  text("action-hint", state.pending === "config" ? "Je sessie en instellingen worden gecontroleerd…" : "Je resultaat wordt automatisch in je servergeschiedenis bewaard.");
+  text("action-hint", state.pending === "config" ? "Je sessie en instellingen worden gecontroleerd…" : "Je resultaat wordt automatisch bewaard onder Mijn teksten.");
   text("run", state.pending === "start" ? "Verwerking starten…" : "Vereenvoudigen");
   const uploading = state.pending === "upload";
   show("upload-status", uploading || state.upload);
@@ -392,7 +392,7 @@ function render(state) {
     if (result && document.activeElement === document.body) $("output").focus({ preventScroll: true });
     // On phones the result is below the source: bring it into view.
     if (result && window.matchMedia("(max-width: 600px)").matches) $("output-title").scrollIntoView({ block: "start" });
-    if (result) announce(result.status === "unchanged" ? "De tekst is ongewijzigd. Bekijk de aandachtspunten voor de reden." : result.status === "partial" || result.checks?.factual_equivalence === false ? "Je resultaat is gereed. Er zijn aandachtspunten: lees die voordat je de tekst deelt." : "Je resultaat is gereed en staat in je servergeschiedenis. Controleer de tekst voor je deelt.");
+    if (result) announce(result.status === "unchanged" ? "De tekst is ongewijzigd. Bekijk de aandachtspunten voor de reden." : result.status === "partial" || result.checks?.factual_equivalence === false ? "Je resultaat is gereed. Er zijn aandachtspunten: lees die voordat je de tekst deelt." : "Je resultaat is klaar en staat onder Mijn teksten. Controleer de tekst voor je deelt.");
   }
   const signature = JSON.stringify([state.history, state.jobs, state.uploads, job?.id, state.listsLoaded, state.listError, $("history-search").value]);
   if (signature !== listSignature) {

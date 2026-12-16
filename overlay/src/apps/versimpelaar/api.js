@@ -18,6 +18,7 @@ export function errorMessage(error) {
     TOO_MANY_CHUNKS: "De tekst bevat te veel tekstdelen. Verwerk een kleiner document.",
     INVALID_TERMS: "Gebruik maximaal 100 termen van 120 tekens, één per regel, zonder besturingstekens.",
     DISABLED: "Versimpelaar is uitgeschakeld. Neem contact op met je beheerder.",
+    TEXT_ENCODING: "Dit tekstbestand is niet als UTF-8 opgeslagen. Sla het opnieuw op als UTF-8 of plak de tekst. Je huidige tekst blijft behouden.",
     ENCRYPTED_DOCUMENT: "Dit document is beveiligd. Upload een niet-versleutelde kopie of plak de volledige tekst. Je huidige tekst blijft behouden.",
     UNREADABLE_EXTRACTION: "De uitgelezen tekst is onvoldoende leesbaar. Exporteer het document opnieuw of plak de volledige tekst. Je huidige tekst blijft behouden.",
     INVALID_EXTRACTION: "De extractie bevat ongeldige besturingstekens. Exporteer het document opnieuw of plak de volledige tekst. Je huidige tekst blijft behouden.",
@@ -37,7 +38,7 @@ export function errorMessage(error) {
     403: "Dit verzoek is niet toegestaan. Open Versimpelaar via dezelfde GovChat-omgeving.",
     404: "Dit item bestaat niet meer, is verlopen of is niet beschikbaar voor jouw account.",
     413: "De tekst of het bestand is te groot. Maak de invoer kleiner en probeer opnieuw.",
-    415: "Dit bestandsformaat wordt niet ondersteund. Gebruik PDF, DOCX, DOC, TXT of RTF.",
+    415: "Dit bestandsformaat wordt niet ondersteund. Gebruik PDF, DOCX, DOC, ODT, TXT of RTF.",
     422: "Er kon geen bruikbare tekst worden gelezen. Controleer of het document leesbaar en niet beveiligd is.",
     429: "Er zijn te veel verzoeken of opgeslagen bestanden. Wacht even of verwijder een oud bestand voordat je opnieuw probeert.",
     502: "De verwerking kon niet veilig worden afgerond. Er is geen goedgekeurd resultaat. Probeer later opnieuw.",
@@ -92,7 +93,7 @@ export function createApi(fetcher = globalThis.fetch, tokenProvider = force => g
 }
 export function validateFile(file, config) {
   const extension = String(file?.name || "").split(".").pop().toLowerCase();
-  if (!config?.formats?.includes(extension)) return "Kies een PDF-, DOCX-, DOC-, TXT- of RTF-bestand.";
+  if (!config?.formats?.includes(extension)) return "Kies een PDF-, DOCX-, DOC-, ODT-, TXT- of RTF-bestand.";
   if (!file.size) return "Dit bestand is leeg. Kies een bestand met tekst.";
   if (file.size > config.maxUploadBytes) return `Het bestand is te groot. Maximaal ${Math.round(config.maxUploadBytes / 1024 / 1024 * 10) / 10} MB.`;
   return "";
