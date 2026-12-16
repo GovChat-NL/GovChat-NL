@@ -6,6 +6,17 @@ is gelaten. Er is niets om te doen. De nieuwe variabele
 `GOVCHAT_ADMIN_SETUP_ACCEPTED` is optioneel. Zie
 [docs/beheerpaneel.md](docs/beheerpaneel.md#eerste-stap-na-de-installatie-inrichting).
 
+# AVG-verzoeken in GovChat Admin (december 2026)
+
+GovChat Admin heeft een pagina **AVG-verzoeken**: alle gegevens van één
+medewerker exporteren of verwijderen, over de chat en de apps heen, met een
+controle achteraf. Het beheerpaneel en de werker `govchat-retention` delen
+daarvoor de nieuwe map `${GOVCHAT_DATA_ROOT}/privacy`. De container
+`librechat-permissions` maakt die map aan bij `docker compose … up -d`. Er zijn
+geen nieuwe instellingen. Maak `govchat-retention` en het beheerpaneel opnieuw
+aan; dat gebeurt vanzelf bij `up -d` omdat hun configuratie is veranderd. Zie
+[docs/avg-verzoeken.md](docs/avg-verzoeken.md).
+
 # Beheerders met een eigen account en een rol (december 2026)
 
 GovChat Admin kan beheerders laten aanmelden met hun eigen account bij de

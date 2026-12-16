@@ -1285,6 +1285,58 @@ function createTranscriptieService(options = {}) {
     }
   }
   function stop() { clearInterval(sweepTimer); return flush(); }
+
+  // ── AVG-verzoeken (docs/avg-verzoeken.md) ─────────────────────────
+  // Everything of one user lives in <dataDir>/<user>/; they can also be
+  // named in the share list of someone else's meeting.
+  function sharedWith(user) {
+    const out = [];
+    for (const [id, e] of shareIndex) if (e.owner !== user && e.users.has(user)) out.push({ owner: e.owner, id });
+    return out;
+  }
+  function filesUnder(dir, prefix = '') {
+    let entries = [];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return []; }
+    return entries.flatMap(entry => entry.isDirectory()
+      ? filesUnder(path.join(dir, entry.name), `${prefix}${entry.name}/`)
+      : entry.isFile() ? [{ name: `${prefix}${entry.name}`, file: path.join(dir, entry.name) }] : []);
+  }
+  function privacyCount(user) {
+    if (!USER_RE.test(String(user || ''))) return 0;
+    return listIds(user).length + (fs.existsSync(path.join(userDir(user), 'settings.json')) ? 1 : 0) + sharedWith(user).length;
+  }
+  async function privacyExport(user) {
+    if (!USER_RE.test(String(user || ''))) return [];
+    await flush();
+    const entries = filesUnder(userDir(user)).map(item => ({ name: item.name, data: fs.readFileSync(item.file) }));
+    const shared = sharedWith(user).map(({ owner, id }) => {
+      let s = null; try { s = load(owner, id); } catch { /* gone meanwhile */ }
+      return s ? { sessie: id, titel: s.title || '', gedeeldDoor: s.shares?.ownerName || '' } : null;
+    }).filter(Boolean);
+    if (shared.length) entries.push({ name: 'gedeeld-met-deze-gebruiker.json', data: JSON.stringify(shared, null, 2) });
+    return entries;
+  }
+  async function privacyRemove(user) {
+    if (!USER_RE.test(String(user || ''))) return 0;
+    let removed = 0;
+    for (const id of listIds(user)) {
+      try { await remove(user, id, { reason: 'avg' }); } catch { /* a damaged session goes with the folder below */ }
+      removed++;
+    }
+    for (const key of [...writeTimers.keys()]) if (key.startsWith(`${user}/`)) { clearTimeout(writeTimers.get(key)); writeTimers.delete(key); }
+    for (const key of [...cache.keys()]) if (key.startsWith(`${user}/`)) cache.delete(key);
+    for (const q of [sttQueue, llmQueue]) for (let i = q.length - 1; i >= 0; i--) if (q[i].user === user) q.splice(i, 1);
+    if (fs.existsSync(userDir(user))) { await fsp.rm(userDir(user), { recursive: true, force: true }); removed++; }
+    // Take the user off the share lists of other people's meetings.
+    for (const { owner, id } of sharedWith(user)) {
+      let s; try { s = load(owner, id); } catch { continue; }
+      s.shares = { ...s.shares, users: (s.shares.users || []).filter(u => u.id !== user) };
+      indexShares(owner, s);
+      persist(owner, s, { immediate: true });
+      removed++;
+    }
+    return removed;
+  }
   function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
   function queueState() { return { sttQueued: sttQueue.length, sttActive, llmQueued: llmQueue.length, llmActive }; }
 
@@ -1293,6 +1345,7 @@ function createTranscriptieService(options = {}) {
     sttState, warmup,
     list, create, get, patch, remove, setShares, getShared, listShared, canRead, audit, putChunk, finish, retryFailed, receiveUpload, requestOutput,
     resume, addDocument, removeDocument, documentSettings, adminSettings, saveAdminSettings, userSettings, saveUserSettings, fullForExport: (user, id) => load(user, id),
+    privacyCount, privacyExport, privacyRemove,
     _internals: { applyResult, dedupeOverlap, isHallucination, load },
   };
 }
