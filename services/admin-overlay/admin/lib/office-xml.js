@@ -65,7 +65,7 @@ function elements(xml, name, { from = 0, to = xml.length, skip = [] } = {}) {
 const first = (xml, name, options) => elements(xml, name, options)[0] || null;
 
 function attribute(attributes, name) {
-  const match = String(attributes).match(new RegExp(`(?:^|\\s)${name.replace(/[.:]/g, "\\$&")}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`));
+  const match = String(attributes).match(new RegExp(`(?:^|\\s)${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`));
   return match ? match[1] ?? match[2] : undefined;
 }
 
