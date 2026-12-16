@@ -42,10 +42,11 @@ function registerTourProgressRoutes(app, { store, requireUser }) {
   });
   app.post(userPath, (req, res) => {
     if (!userId(req)) return res.status(401).json({ error: "Gebruiker niet gevonden" });
-    let progress;
-    try { progress = validateProgress(req.body); }
+    try { validateProgress(req.body); }
     catch (error) { return res.status(400).json({ error: error.message }); }
-    try { res.json(store.add(userId(req), progress)); }
+    // The store validates again; give it what the browser sent, not the normalised form
+    // (that one has done: false, which is not a valid message on its own).
+    try { res.json(store.add(userId(req), req.body)); }
     catch { res.status(503).json({ error: "Voortgang van de rondleiding kon niet worden opgeslagen" }); }
   });
 }

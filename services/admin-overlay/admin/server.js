@@ -32,6 +32,9 @@ const { registerManualRoutes } = require("./lib/manual-routes");
 const { ADMIN_SESSION_TTL_MS, isAdminSessionValid } = require("./lib/admin-session");
 const { createLiveUserCheck } = require("./lib/live-user");
 const { createAdminAudit, sessionCode } = require("./lib/admin-audit");
+const { createPrivacyQueue } = require("./lib/privacy-queue");
+const { registerPrivacyRoutes } = require("./lib/privacy-routes");
+const { createPrivacySources } = require("./lib/privacy-sources");
 const { createAdminAccounts, canEdit, canView, pageArea, roleLabels, writeArea } = require("./lib/admin-accounts");
 const { createOidcClient, oidcSettings } = require("./lib/admin-oidc");
 const { adminPasswordUsable, escapeHtml, passwordMatches, sameOriginWrite, securityHeaders, seedJSON } = require("./lib/admin-security");
@@ -2564,12 +2567,14 @@ registerTourRoutes(app, {
   isAuthenticated, requireAdmin: requireAuth, sendView,
 });
 registerLearningLinksRoutes(app, { store: learningLinksStore, isAuthenticated });
+const tourProgressStore = createTourProgressStore({ dataDir: DATA_DIR });
 registerTourProgressRoutes(app, {
-  store: createTourProgressStore({ dataDir: DATA_DIR }),
+  store: tourProgressStore,
   requireUser: requireLibreChatUser,
 });
+const officeStore = createOfficeStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
 registerOfficeRoutes(app, {
-  store: createOfficeStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
+  store: officeStore,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
   isAuthenticated,
@@ -2992,6 +2997,43 @@ registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertaler
 registerAnonimiserenAdminRoutes(app, { settings: anonimiserenSettings, service: anonimiserenService, requireAdmin: requireAuth, isAuthenticated, sendView,
   // The launcher reads the published apps.json: the tile follows the app switch at once.
   onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
+// AVG-verzoeken: inzage en verwijdering van alle gegevens van één gebruiker.
+// Zie docs/avg-verzoeken.md; welke plekken meetellen staat in lib/privacy-sources.js.
+const imageJobsPrivacy = {
+  privacyCount: userId => [...imageJobs.values()].filter(job => job.user_id === userId).length,
+  privacyExport: userId => [...imageJobs.values()].filter(job => job.user_id === userId).map(job => ({ name: `${job.id}.json`, data: JSON.stringify(job, null, 2) })),
+  privacyRemove: userId => {
+    let removed = 0;
+    for (const [jobId, job] of imageJobs.entries()) {
+      if (job.user_id !== userId) continue;
+      imageJobs.delete(jobId);
+      const queued = imageJobQueue.indexOf(jobId);
+      if (queued >= 0) imageJobQueue.splice(queued, 1);
+      fs.rmSync(imageJobFilepath(jobId), { force: true });
+      removed++;
+    }
+    return removed;
+  },
+};
+registerPrivacyRoutes(app, {
+  queue: createPrivacyQueue({ dir: process.env.GOVCHAT_PRIVACY_DIR || "" }),
+  sources: createPrivacySources({
+    versimpelaar: versimpelaarService,
+    vertaler: vertalerService,
+    anonimiseren: anonimiserenService,
+    transcriptie: transcriptieService,
+    office: officeStore,
+    rondleiding: tourProgressStore,
+    afbeeldingen: imageJobsPrivacy,
+  }),
+  isAuthenticated,
+  requireAdminPage: requireAuth,
+  sendView,
+  audit: entry => adminAudit.record({ method: "POST", route: "/avg-verzoeken", ...entry }),
+  sessionOf: req => sessionCode(req.cookies?.session),
+  actorOf: req => currentAdmin(req)?.name || "",
+  mayUse: req => canEdit(currentAdmin(req)?.roles || [], "beheer"),
+});
 registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR, version: readVersion }), requireAdmin: requireAuth, isAuthenticated, sendView });
 registerAnnouncementRoutes(app, { settings: announcementSettings, requireAdmin: requireAuth, isAuthenticated, sendView });
 

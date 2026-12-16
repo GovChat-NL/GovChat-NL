@@ -11,7 +11,7 @@ const path = require('node:path');
 // Containers die één keer draaien en daarna klaar zijn.
 const ONE_SHOT = new Set(['n8n-bootstrap', 'librechat-seed-admin']);
 // Containers waarvan het logboek op rechtenfouten wordt doorzocht.
-const LOG_SERVICES = ['librechat', 'librechat-proxy', 'govchat-overlay-admin', 'anonimiseren', 'n8n-openai-bridge'];
+const LOG_SERVICES = ['librechat', 'librechat-proxy', 'govchat-overlay-admin', 'govchat-retention', 'anonimiseren', 'n8n-openai-bridge'];
 const PERMISSION_ERROR = /PermissionError|EACCES|Permission denied|permission denied|\(13: /;
 // Pagina's en gepubliceerde bestanden die de browser bij het starten ophaalt.
 const PAGES = ['/start/', '/versimpelaar/', '/vertaler/', '/anonimiseren/', '/transcriptie/', '/beleidskompas/',
