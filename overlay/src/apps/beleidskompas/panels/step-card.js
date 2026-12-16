@@ -129,8 +129,8 @@ export function setupStepCard(store, { requestReport }) {
     renderReportButton(substep);
   }
 
-  /** The line above the buttons: blocks for the level, the level and what
-   *  to do next. New information about the substep, or a report being
+  /** Above the buttons: blocks for the level and the level, and under
+   *  them what to do next. New information about the substep, or a report being
    *  written, goes before what the level says. */
   function progressHTML(level, behind, busy) {
     const blocks = [1, 2, 3].map((n) => `<i class="${n <= level.filled ? "is-filled" : ""}"></i>`).join("");
@@ -140,7 +140,7 @@ export function setupStepCard(store, { requestReport }) {
       : behind
         ? "werk deze deelstap opnieuw uit om verder te gaan"
         : level.hint;
-    return `<span class="gc-bk-progress-blocks" aria-hidden="true">${blocks}</span><strong>${label}</strong><span>· ${hint}</span>`;
+    return `<span class="gc-bk-progress-blocks" aria-hidden="true">${blocks}</span><strong>${label}</strong><span>${hint}</span>`;
   }
 
   /** The button says what it does. It asks for the report of this substep

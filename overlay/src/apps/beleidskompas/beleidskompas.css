@@ -892,8 +892,9 @@
    renderStepCard). */
 .gc-bk-progress:not([hidden]) {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 2px 8px;
   padding: 6px 10px;
   font-size: 12px;
   border-radius: 8px;
@@ -915,7 +916,9 @@
   background: #fff7ed;
 }
 
+/* What to do next stands on a line of its own, where it can wrap. */
 .gc-bk-progress > :last-child {
+  flex-basis: 100%;
   opacity: 0.8;
 }
 
@@ -940,9 +943,10 @@
   background: #16a34a;
 }
 
-/* The two buttons of the step card stay in place: this substep again on
-   the left and large, the next substep on the right. Only their colour
-   changes. Without a report there is one button, as wide as the card. */
+/* The two buttons of the step card stay in place and share the width
+   equally: this substep again on the left, the next substep on the right.
+   Only their colour changes. Without a report there is one button, as wide
+   as the card. */
 .gc-bk-step-buttons {
   display: flex;
   gap: 8px;
@@ -959,10 +963,6 @@
   border: none;
   border-radius: 8px;
   cursor: pointer;
-}
-
-#gc-bk-redo,
-#gc-bk-redo[hidden] + #gc-bk-request-report {
   flex: 1;
 }
 
