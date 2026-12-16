@@ -128,7 +128,10 @@ function createClient({ baseUrl, endpoint = 'govchat-orchestrator', timeoutMs = 
     return summarize(parseEvents(response.body));
   }
 
-  return { login, chat };
+  /** De Authorization-header van de aangemelde gebruiker, voor routes van het beheerpaneel. */
+  const authorization = () => headers.authorization || '';
+
+  return { login, chat, authorization };
 }
 
 module.exports = { ROOT_MESSAGE, createClient, parseEvents, summarize };

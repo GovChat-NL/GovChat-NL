@@ -1,3 +1,26 @@
+# Kern en profielen (december 2026)
+
+GovChat-NL start zonder profiel nu alleen de kern: LibreChat, de database, de
+proxy, het opruimen van oude gesprekken en LiteLLM. n8n, de bridge, Tika,
+Qdrant, de statistiekdienst en het beheerpaneel van LibreChat horen bij een
+profiel. Een bestaande installatie merkt daar niets van: de migratie
+`20261216-compose-profielen.sh` zet `COMPOSE_PROFILES='volledig'` in `.env`, en
+dat start precies wat er tot nu toe draaide. Wie de stack met `--profile
+admin-overlay` (of een andere bestaande profielnaam) start, krijgt ook zonder
+migratie de volledige stack. Compose 2.20 of nieuwer is nodig. Zie
+[docs/kern-en-profielen.md](docs/kern-en-profielen.md).
+
+# AVG-verzoeken in GovChat Admin (december 2026)
+
+GovChat Admin heeft een pagina **AVG-verzoeken**: alle gegevens van één
+medewerker exporteren of verwijderen, over de chat en de apps heen, met een
+controle achteraf. Het beheerpaneel en de werker `govchat-retention` delen
+daarvoor de nieuwe map `${GOVCHAT_DATA_ROOT}/privacy`. De container
+`librechat-permissions` maakt die map aan bij `docker compose … up -d`. Er zijn
+geen nieuwe instellingen. Maak `govchat-retention` en het beheerpaneel opnieuw
+aan; dat gebeurt vanzelf bij `up -d` omdat hun configuratie is veranderd. Zie
+[docs/avg-verzoeken.md](docs/avg-verzoeken.md).
+
 # Beheerders met een eigen account en een rol (december 2026)
 
 GovChat Admin kan beheerders laten aanmelden met hun eigen account bij de
