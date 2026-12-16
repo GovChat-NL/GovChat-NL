@@ -30,7 +30,7 @@ def client(tmp_path):
     def fake(request):
         calls.append(request)
         if request.url.path == '/version':
-            return httpx.Response(200, text='Apache Tika 3.2.3')
+            return httpx.Response(200, text='Apache Tika 3.4.0')
         return httpx.Response(200, json=result)
     app = e.create_app(e.Settings(secret=SECRET, scratch=str(tmp_path)), httpx.MockTransport(fake))
     with TestClient(app) as c:
@@ -194,6 +194,16 @@ def test_native_http_error_cleanup(tmp_path, status):
             assert c.get('/health').status_code == 503
 
 
+@pytest.mark.parametrize('version,status', [('Apache Tika 3.2.3', 200), ('Apache Tika 3.4.0', 200),
+                                            ('Apache Tika 4.3.0', 503), ('Apache Tika 2.9.2', 503), ('nginx', 503)])
+def test_health_accepts_only_the_supported_tika_major(tmp_path, version, status):
+    def fake(request):
+        return httpx.Response(200, text=version)
+    app = e.create_app(e.Settings(secret=SECRET, scratch=str(tmp_path)), httpx.MockTransport(fake))
+    with TestClient(app) as c:
+        assert c.get('/health').status_code == status
+
+
 def test_transport_failure_fails_closed(tmp_path):
     def fake(request):
         raise httpx.ReadTimeout('synthetic timeout', request=request)
@@ -230,7 +240,7 @@ def recovery_client(tmp_path, results, deadline=270):
     calls = []
     async def fake(request):
         if request.url.path == '/version':
-            return httpx.Response(200, text='Apache Tika 3.2.3')
+            return httpx.Response(200, text='Apache Tika 3.4.0')
         calls.append(request)
         value = results[min(len(calls) - 1, len(results) - 1)]
         if callable(value):

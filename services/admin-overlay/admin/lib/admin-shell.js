@@ -29,6 +29,7 @@ const ICONS = {
   list: "M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z",
   map: "M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z",
   search: "m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z",
+  users: "M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z",
   logout: "M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9",
 };
 
@@ -64,6 +65,7 @@ const NAV_GROUPS = [
   ] },
   { label: "Toegang en controle", items: [
     { page: "app-access-editor", label: "Toegang tot apps", icon: "lock" },
+    { page: "beheerders", label: "Beheerders en rollen", icon: "users" },
     { page: "audit", label: "Wijzigingslogboek", icon: "list" },
   ] },
 ];
@@ -84,13 +86,20 @@ function escapeHtml(value) {
 /**
  * Zijbalk voor de pagina die bij `viewName` hoort (bijv. "dashboard.html").
  * `version` is de tekst uit lib/version.js; zonder versie blijft de regel weg.
+ * `visible(page)` bepaalt welke pagina's de beheerder ziet (standaard alle);
+ * `account` ({ name, roles }) toont wie er is aangemeld.
  */
-function renderAdminNav(viewName = "", { version = "" } = {}) {
+function renderAdminNav(viewName = "", { version = "", visible = () => true, account = null } = {}) {
   const activePage = String(viewName).replace(/\.html$/, "");
   const groups = NAV_GROUPS.map(group => {
+    const items = group.items.filter(item => visible(item.page));
+    if (!items.length) return "";
     const heading = group.label ? `<p class="admin-nav-heading">${group.label}</p>` : "";
-    return `<div class="admin-nav-group">${heading}${group.items.map(item => link(item, activePage)).join("")}</div>`;
+    return `<div class="admin-nav-group">${heading}${items.map(item => link(item, activePage)).join("")}</div>`;
   }).join("");
+  const who = account && account.name
+    ? `<p class="admin-nav-account"><span class="admin-nav-account-name">${escapeHtml(account.name)}</span>${account.roles && account.roles.length ? `<span class="admin-nav-account-roles">${escapeHtml(account.roles.join(", "))}</span>` : ""}</p>`
+    : "";
   return [
     '<a class="admin-skip" href="#inhoud">Naar de inhoud</a>',
     '<aside class="admin-side">',
@@ -98,7 +107,7 @@ function renderAdminNav(viewName = "", { version = "" } = {}) {
     '<input type="checkbox" id="admin-menu-toggle" class="admin-menu-toggle" aria-label="Menu tonen of verbergen">',
     '<label for="admin-menu-toggle" class="admin-menu-button" aria-hidden="true">Menu</label>',
     `<nav class="admin-nav" aria-label="Beheer">${groups}`,
-    `<div class="admin-nav-group admin-nav-end"><a href="logout">${icon("logout")}<span>Uitloggen</span></a>`,
+    `<div class="admin-nav-group admin-nav-end">${who}<a href="logout">${icon("logout")}<span>Uitloggen</span></a>`,
     version ? `<p class="admin-nav-version">Versie ${escapeHtml(version)}</p>` : "",
     "</div>",
     "</nav>",
@@ -106,9 +115,40 @@ function renderAdminNav(viewName = "", { version = "" } = {}) {
   ].join("");
 }
 
-/** Vervangt de markering in een view; views zonder markering blijven ongewijzigd. */
+// Tegels op het overzicht naar pagina's die de beheerder niet ziet, verdwijnen;
+// een groep zonder tegels ook.
+function hideOverviewTiles(html, visible) {
+  return html.replace(/<section class="overview-section">[\s\S]*?<\/section>/g, (section) => {
+    let had = 0, kept = 0;
+    const next = section.replace(/<article class="tile">[\s\S]*?<\/article>/g, (tile) => {
+      had++;
+      const page = (tile.match(/<a href="([a-z-]+)"/) || [])[1];
+      if (page && !visible(page)) return "";
+      kept++;
+      return tile;
+    });
+    return had && !kept ? "" : next;
+  });
+}
+
+const READ_ONLY_NOTICE = '<p class="notice admin-readonly" role="note">Je kunt deze pagina bekijken, maar je rol geeft geen rechten om hier iets te wijzigen. Opslaan wordt geweigerd.</p>';
+
+/**
+ * Vervangt de markering in een view; views zonder markering blijven ongewijzigd.
+ * Met `readOnly` komt bovenaan de inhoud een melding dat de pagina alleen te lezen is.
+ */
 function applyAdminShell(html, viewName, options = {}) {
-  return html.includes(NAV_MARKER) ? html.replace(NAV_MARKER, () => renderAdminNav(viewName, options)) : html;
+  if (!html.includes(NAV_MARKER)) return html;
+  let out = html.replace(NAV_MARKER, () => renderAdminNav(viewName, options));
+  if (options.readOnly) {
+    out = out.replace(/(<main\b[^>]*\bid="inhoud"[^>]*>)/, (match) => match + READ_ONLY_NOTICE);
+  }
+  // Zonder rolinformatie (oude aanroepen, tests) mag alles: dat was het gedrag met één wachtwoord.
+  const editable = Array.isArray(options.editable) ? options.editable : ["algemeen", "teksten", "apps", "beheer"];
+  const classes = ["admin", ...(options.readOnly ? ["admin-alleen-lezen"] : []), ...editable.map(area => `mag-${area}`)];
+  out = out.replace(/<body class="admin"/, () => `<body class="${classes.join(" ")}"`);
+  if (options.visible) out = hideOverviewTiles(out, options.visible);
+  return out;
 }
 
 /** Alleen het vaste, niet-gevoelige stijlbestand van het paneel; ook nodig op de inlogpagina. */

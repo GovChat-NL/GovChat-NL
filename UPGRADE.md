@@ -9,6 +9,17 @@ logverwerker die regels, pas dan het patroon aan. Er is niets in te vullen; de
 proxy en het beheerpaneel nemen de wijziging over bij de volgende
 `docker compose … up -d`. Zie [docs/referentiecodes.md](docs/referentiecodes.md).
 
+# Beheerders met een eigen account en een rol (december 2026)
+
+GovChat Admin kan beheerders laten aanmelden met hun eigen account bij de
+identiteitsprovider van de organisatie, met een rol per groep: volledig beheer,
+teksten en mededelingen, apps en toegang, of alleen lezen. Het
+wijzigingslogboek toont dan wie wat heeft gewijzigd. Dit staat standaard uit;
+zonder de nieuwe `GOVCHAT_ADMIN_OIDC_*`-variabelen werkt aanmelden met het
+gedeelde wachtwoord precies als voorheen, met volledig beheer. Het logboek
+heeft een nieuwe kolom *Beheerder*; oude regels laten die leeg. Zie
+[docs/beheerders-en-rollen.md](docs/beheerders-en-rollen.md).
+
 # pypdf 7.4 in de OpenBesluitvorming-ingest (december 2026)
 
 De ingest gebruikt pypdf 7.4.0 in plaats van 7.2.0. Staat de paginagewijze
