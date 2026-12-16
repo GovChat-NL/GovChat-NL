@@ -83,9 +83,10 @@ async function startPanel(t, provider, extraEnv = {}) {
   const base = `http://127.0.0.1:${port}`;
   const serverPath = path.resolve(__dirname, "../../services/admin-overlay/admin/server.js");
   // Alleen de provider op 127.0.0.1 is bereikbaar; elk ander adres faalt.
-  const guard = `const f=globalThis.fetch;globalThis.fetch=(u,o)=>String(u).startsWith(${JSON.stringify(provider.issuer)})?f(u,o):Promise.reject(new Error('TEST: geen uitgaand verkeer'));`;
-  const child = cp.spawn(process.execPath, ["-e", `${guard}require(${JSON.stringify(serverPath)})`], {
-    env: { PATH: process.env.PATH, ...(process.env.NODE_PATH ? { NODE_PATH: process.env.NODE_PATH } : {}),
+  // De adressen gaan via de omgeving mee, niet als code.
+  const guard = "const f=globalThis.fetch;globalThis.fetch=(u,o)=>String(u).startsWith(process.env.TEST_IDP_ORIGIN)?f(u,o):Promise.reject(new Error('TEST: geen uitgaand verkeer'));require(process.env.TEST_ADMIN_SERVER)";
+  const child = cp.spawn(process.execPath, ["-e", guard], {
+    env: { TEST_IDP_ORIGIN: provider.issuer, TEST_ADMIN_SERVER: serverPath, PATH: process.env.PATH, ...(process.env.NODE_PATH ? { NODE_PATH: process.env.NODE_PATH } : {}),
       PORT: String(port), ADMIN_PASSWORD: PASSWORD, DATA_DIR: path.join(root, "data"), PUBLISH_DIR: path.join(root, "publish"),
       CRAWLER_INTERNAL_TOKEN: "fixture-only-internal-token", IMAGE_JOBS_ENABLED: "false", TRANSCRIPTIE_ENABLED: "false",
       N8N_ORCHESTRATOR_ENABLE_NOS_NEWS: "false",
