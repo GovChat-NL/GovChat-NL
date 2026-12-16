@@ -155,6 +155,9 @@ label .muted { font-weight:400; }
 .seg.hit .txt { background:#ffe58a55; }
 .seg.gap { grid-template-columns:1fr; color:var(--warn); font-size:13px; font-style:italic; text-align:center; }
 .seg.pending .txt { color:var(--muted); font-style:italic; }
+.seg.preview .txt { color:var(--muted); }
+.seg.preview.interim .txt { font-style:italic; }
+.seg.preview .tag { display:inline-block; margin-left:.4em; padding:0 .45em; border:1px solid var(--line, currentColor); border-radius:999px; font-size:11px; line-height:1.6; font-style:normal; vertical-align:1px; opacity:.8; }
 .empty-state { text-align:center; padding:40px 16px; color:var(--muted); }
 .empty-state h3 { color:var(--ink); margin-bottom:6px; }
 .follow { position:sticky; bottom:16px; margin-left:auto; display:block; }
