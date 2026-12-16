@@ -916,9 +916,8 @@
   background: #fff7ed;
 }
 
-/* What to do next stands on a line of its own, where it can wrap. */
+/* What to do next stands right of the level, and goes to a line of its own when the panel is too narrow for that. */
 .gc-bk-progress > :last-child {
-  flex-basis: 100%;
   opacity: 0.8;
 }
 

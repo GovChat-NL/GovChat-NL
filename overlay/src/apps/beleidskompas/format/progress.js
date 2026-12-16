@@ -13,7 +13,7 @@ const PROGRESS_LEVELS = [
     label: "Uitstekend",
     look: "is-yes",
     filled: 3,
-    hint: "je kunt door naar de volgende deelstap",
+    hint: "Je kunt door naar de volgende deelstap",
     meaning: "Uitstekend: er zijn geen of nauwelijks open vragen meer voor deze deelstap.",
   },
   {
@@ -22,7 +22,7 @@ const PROGRESS_LEVELS = [
     label: "Goed",
     look: "is-unclear",
     filled: 2,
-    hint: "beantwoord de open vragen onder Voortgang en werk opnieuw uit",
+    hint: "Beantwoord de open vragen onder Voortgang en werk opnieuw uit",
     meaning: "Goed: de belangrijkste informatie is er. Enkele open vragen kunnen de uitwerking nog verbeteren.",
   },
   {
@@ -31,7 +31,7 @@ const PROGRESS_LEVELS = [
     label: "Matig",
     look: "is-unclear",
     filled: 1,
-    hint: "beantwoord de open vragen onder Voortgang en werk opnieuw uit",
+    hint: "Beantwoord de open vragen onder Voortgang en werk opnieuw uit",
     meaning: "Matig: er ontbreekt nog veel informatie.",
   },
 ];
