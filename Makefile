@@ -74,5 +74,5 @@ test-beleidskompas: ## Run the Beleidskompas unit tests: step 1 logic and the pa
 	cd agents/beleidskompas && node --test
 	cd overlay/src/apps/beleidskompas && node --test
 
-generate-stap1: ## Regenerate beleidskompas-step-stap1.json from agents/beleidskompas
+generate-stap1: ## Regenerate the Beleidskompas step workflows (stap1 to stap4) from agents/beleidskompas
 	cd agents/beleidskompas && node generate-workflow.js
