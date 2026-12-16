@@ -34,7 +34,9 @@ window.__tour = { suspendTour, isTourActive };
 document.getElementById('nav-user').addEventListener('click', () => {
   if (document.querySelector('.account-settings-popover')) return;
   const menu = document.createElement('div');
-  menu.className = 'account-settings-popover'; menu.setAttribute('role', 'menu');
+  // LibreChat v0.8.8 marks the account menu with a class; v0.8.9 does not (?v089 in the address).
+  if (!location.search.includes('v089')) menu.className = 'account-settings-popover';
+  menu.setAttribute('role', 'menu');
   for (const [label, id] of [['Instellingen', 'nav-settings'], ['Uitloggen', '']]) {
     const item = document.createElement('div'); item.setAttribute('role', 'menuitem'); item.className = 'select-item text-sm'; item.tabIndex = -1;
     if (id) item.setAttribute('data-testid', id); item.textContent = label; menu.append(item);
@@ -85,7 +87,7 @@ async function main() {
     await context.route('**/*', route => fulfill(route, options, requests));
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(String(error)));
-    await page.goto(ORIGIN + '/c/new');
+    await page.goto(ORIGIN + '/c/new' + (options.query || ''));
     await page.waitForFunction(() => window.__ready === true);
     return { context, page, requests, errors };
   };
@@ -233,6 +235,28 @@ async function main() {
     assert.deepEqual(errors, []);
     await context.close();
 
+    // LibreChat v0.8.9: the account menu has no class of its own; the entry is still added.
+    // The manual starts the tour with an event, and sees from <html> whether it may offer it.
+    ({ context, page, errors } = await open({ config: config('on-request'), query: '?v089' }));
+    assert.equal(await page.evaluate(() => document.documentElement.getAttribute('data-gc-tour')), 'available');
+    await page.locator('#nav-user').click();
+    await page.locator('#gc-tour-menu-item').waitFor();
+    assert.equal(await page.evaluate(() => document.querySelector('[data-testid="nav-settings"]').nextElementSibling.id), 'gc-tour-menu-item');
+    await page.locator('#gc-tour-menu-item').click();
+    await page.locator('#gc-tour-dialog').waitFor();
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('govchat:tour-start')));
+    await page.locator('#gc-tour-dialog').waitFor();
+    assert.equal(await title(page), 'Welkom bij Voorbeeldchat');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => window.__tour.suspendTour());
+    assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-gc-tour')), false);
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('govchat:tour-start')));
+    await page.waitForTimeout(400);
+    assert.equal(await page.locator('#gc-tour').count(), 0);
+    assert.deepEqual(errors, []);
+    await context.close();
+
     // On request only: nothing starts, the menu entry is there.
     ({ context, page, errors } = await open({ config: config('on-request') }));
     assert.equal(await page.evaluate(() => window.__starts), false);
@@ -252,6 +276,7 @@ async function main() {
       await page.waitForTimeout(500);
       assert.equal(await page.locator('#gc-tour').count(), 0);
       assert.equal(await page.locator('#gc-tour-menu-item').count(), 0);
+      assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-gc-tour')), false);
       assert.deepEqual(errors, []);
       await context.close();
     }
