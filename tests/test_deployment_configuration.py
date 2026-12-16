@@ -176,6 +176,23 @@ class ComposeConfigurationTests(unittest.TestCase):
         self.assertTrue(services["management-proxy"]["read_only"])
 
 
+class ProxyUpstreamConnectionTests(unittest.TestCase):
+    def test_librechat_upstream_does_not_pool_connections_it_asks_to_close(self):
+        # nginx stuurt "Connection: close" naar LibreChat (de standaard, en de
+        # waarde van $connection_upgrade zonder Upgrade). Een SSE-antwoord zegt
+        # zelf "keep-alive"; met een keepalive-pool hergebruikte nginx die
+        # verbinding en wees LibreChat het volgende verzoek af met een lege 400.
+        config = (ROOT / "nginx/librechat-overlay.conf").read_text(encoding="utf-8")
+        upstream = re.search(r"upstream librechat_upstream \{(.*?)\n\}", config, re.S).group(1)
+        directives = [line.strip() for line in upstream.splitlines() if not line.strip().startswith("#")]
+        self.assertFalse([line for line in directives if line.startswith("keepalive")])
+        self.assertRegex(config, r"map \$http_upgrade \$connection_upgrade \{\s+default upgrade;\s+''\s+close;")
+        # Geen route naar LibreChat mag de verbinding juist openhouden.
+        for block in re.findall(r"location [^{]+\{(?:[^{}]|\{[^{}]*\})*\}", config):
+            if "proxy_pass http://librechat_upstream" in block:
+                self.assertNotIn('proxy_set_header Connection "";', block)
+
+
 class PublicationSafetyTests(unittest.TestCase):
     def test_local_files_are_ignored_but_example_is_not(self):
         paths = [".env", "docker-compose.local.yml", "nginx/ingress.local.conf", "nginx/ingress.local.geo"]

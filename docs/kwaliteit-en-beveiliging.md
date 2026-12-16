@@ -96,7 +96,6 @@ gh api -X PATCH repos/govchat-nl/govchat-nl \
 
 ## Bekende problemen (gevonden bij het opzetten)
 
-- **`test_openbesluitvorming_transfer.py` faalt op `dev`** (34 van de 45 tests). `scripts/openbesluitvorming-transfer.py` kent de kolom `documents.resumable_claim` niet, die de ingest later heeft gekregen, en weigert daardoor de huidige ingest-database met `sqlite_columns_mismatch`. De test staat daarom met die reden in `NOT_IN_SUITE`. Werk het overdrachtsscript bij en haal de regel dan weg.
 - **Een deel van de tests draait nog niet in CI**, omdat ze een eigen harnas nodig hebben: de document-extractor (`tests/document-processing/`), de tika-decoder (`services/tika-decoder/test_decoder.py`), de Entra- en TOPdesk-identiteitstests tegen de bridge (`tests/librechat-entra.test.cjs`, `tests/topdesk-company-graph.test.cjs`, `tests/topdesk-bridge-runtime.test.cjs`). De volledige lijst met redenen staat in `NOT_IN_SUITE`.
 - **Er is geen browsertest in CI.** De end-to-end tests starten de hele stack, maar controleren de weergave in de browser niet. De smoketests in `tests/overlay/`, `tests/manual/` en `tests/settings/` draai je met de hand tegen een draaiende omgeving.
 - **Ongepinde images in `docker-compose.yml`**: onder meer `librechat-rag-api-dev-lite:latest`, `librechat-admin-panel:latest`, `pgadmin4:latest`, `litellm-database:main-stable` en de bridge op `:main`. Een herstart kan daardoor ongemerkt een andere versie ophalen. Pin ze op een versie (en liefst een digest).

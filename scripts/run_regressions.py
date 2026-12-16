@@ -73,6 +73,8 @@ NEW_FILES.update({"scripts/settings-catalog.v0.8.9.json", "scripts/settings-rele
                   "tests/native-policy-fixture.cjs", "overlay/native/ChatForm.manual-composer.v0.8.9.patch",
                   "tests/manual/v0.8.9/native-submit-harness.cjs", "tests/manual/v0.8.9/native-autosave-harness.cjs"})
 FILES.update({"docs/settings-visibility-catalog.md", "docs/settings-visibility-catalog-v0.8.9.md"})
+# The transfer tests check the server runbook that the utility ships in a bundle.
+FILES.add("docs/openbesluitvorming-transfer.md")
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",
@@ -105,7 +107,7 @@ AGENT_PYTHON_TESTS = ["test_ingest_history.py", "test_openbesluitvorming_ingest.
                       "test_openbesluitvorming_observation.py", "test_openbesluitvorming_preview_links.py",
                       "test_openbesluitvorming_qdrant_auth.py", "test_openbesluitvorming_refresh.py",
                       "test_openbesluitvorming_statistics.py", "test_openbesluitvorming_statistics_live.py",
-                      "test_openbesluitvorming_verify_counts.py", "test_topdesk_controller.py"]
+                      "test_openbesluitvorming_transfer.py", "test_openbesluitvorming_verify_counts.py", "test_topdesk_controller.py"]
 # Every test file must either run in this suite or be listed here with the reason.
 # tests/test_regression_runner.py fails on a test file that is in neither, so a
 # new test directory cannot silently stay outside CI. Do not park a failing test
@@ -117,9 +119,6 @@ NOT_IN_SUITE = {
     "tests/mcp-company-expression.test.cjs": "draait in mcp-registry-regression.yml (n8n-image)",
     "tests/orchestrator/llm-eval/llm-eval.test.js": "draait in kwaliteit.yml",
     "tests/e2e/e2e-unit.test.js": "draait in e2e.yml",
-    # Known failure on dev, found when this inventory was introduced.
-    "tests/agents/test_openbesluitvorming_transfer.py":
-        "faalt op dev: scripts/openbesluitvorming-transfer.py kent de kolom documents.resumable_claim niet",
     # Need a harness with mounts, services or images that this suite does not provide yet.
     "tests/document-processing/test_adapter.py": "vereist de document-extractor-image (tests/document-processing/Dockerfile)",
     "tests/document-processing/test_macro_excel.py": "vereist de document-extractor-image (tests/document-processing/Dockerfile)",

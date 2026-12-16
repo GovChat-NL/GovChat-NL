@@ -199,6 +199,13 @@ narrow exporter refuses unsettled pending/processing/retry queues and has-vector
 versus indexed mismatches. Finish/settle an active refresh before portable export.
 All existing phases/generations and retained-missing audit outcomes are recorded.
 
+The checkpoint schema must match the worker's exactly; an unknown table or column
+is refused with `sqlite_columns_mismatch`. The one tolerated difference is a
+checkpoint written before the worker introduced `documents.resumable_claim`: that
+column may be absent, because the worker adds it on its next start. When the
+worker gains a new checkpoint column, add it to `TABLES` (and `INTEGER_COLUMNS`
+or `LATER_COLUMNS` where it applies) in the transfer utility in the same change.
+
 ## Copy, but do not deploy credentials
 
 Use SCP over SSH, or WinSCP with verified host keys, to transfer the **bundle only**
