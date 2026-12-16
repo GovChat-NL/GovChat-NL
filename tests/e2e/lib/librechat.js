@@ -22,6 +22,18 @@ function parseEvents(text) {
   return events;
 }
 
+/**
+ * De chat toont een leesbare zin als toolnaam; de technische naam staat dan in
+ * het argument `govchat_tool` (zie scripts/librechat-tool-labels.js).
+ */
+function technicalToolName(call) {
+  let args = call.args;
+  if (typeof args === 'string') {
+    try { args = JSON.parse(args); } catch { args = null; }
+  }
+  return args && typeof args.govchat_tool === 'string' && args.govchat_tool ? args.govchat_tool : call.name;
+}
+
 /** Vat het eindbericht samen: tekst, aangeroepen tools en eventuele fout. */
 function summarize(events) {
   const final = [...events].reverse().find((event) => event && event.final);
@@ -34,7 +46,7 @@ function summarize(events) {
     completed: true,
     text,
     tools: content.filter((part) => part && part.type === 'tool_call' && part.tool_call)
-      .map((part) => ({ name: part.tool_call.name, args: part.tool_call.args })),
+      .map((part) => ({ name: technicalToolName(part.tool_call), args: part.tool_call.args })),
     errors: content.filter((part) => part && part.type === 'error').map((part) => String(part.error)),
     conversationId: (final.conversation && final.conversation.conversationId) || message.conversationId || null,
     messageId: message.messageId || null,
