@@ -17,7 +17,7 @@ Beide exports worden automatisch meegenomen door [`n8n/bootstrap.js`](../n8n/boo
 
 ## 1. Stel de workflowconfiguratie in
 
-Stel in `.env` `TOPDESK_TENANT` en `TOPDESK_BASE_DOMAIN` in. Bootstrap bouwt de API-basis-URL als `https://<tenant>.<base-domain>` en rendert die in de workflow vóór import. Voor Provincie Limburg zijn de waarden bijvoorbeeld `prvlimburg` en `topdesk.net`, die samen `https://prvlimburg.topdesk.net` opleveren. De workflowtemplate bevat geen organisatie-URL.
+Stel in `.env` `TOPDESK_TENANT` en `TOPDESK_BASE_DOMAIN` in. Bootstrap bouwt de API-basis-URL als `https://<tenant>.<base-domain>` en rendert die in de workflow vóór import. Met bijvoorbeeld `voorbeeldorganisatie` en `topdesk.net` wordt dat `https://voorbeeldorganisatie.topdesk.net`. De workflowtemplate bevat geen organisatie-URL.
 
 Stel optioneel `TOPDESK_PUBLIC_BASE_URL` in voor de SSP-link naar kennisitems, bijvoorbeeld `https://topdesk.example.invalid/tas/public/ssp/content/detail/knowledgeitem`. Bootstrap voegt `?unid=<item-id>` toe. Zonder deze instelling wordt geen publieke URL in de payload opgenomen.
 
@@ -69,12 +69,12 @@ lokaal uitvoerbaar zonder persistente metingen. Zie het
 
 Zet de gebruikersnaam en application password in de lokale `.env`:
 
-- `TOPDESK_API_USERNAME` — bijvoorbeeld `APILAICA`.
+- `TOPDESK_API_USERNAME` — de gebruikersnaam van het API-account.
 - `TOPDESK_API_PASSWORD` — TOPdesk application password.
 
 De n8n-bootstrap leest beide waarden, importeert een HTTP Basic Auth-credential met een stabiel ID in de versleutelde n8n credential store en verwijdert daarna het tijdelijke credentialbestand. De ingestnodes voor kennisitems, bijlagen en downloads refereren aan die credential. De geheimen worden niet in workflow-JSON of Code-node inputs opgeslagen en worden niet als runtimevariabelen aan de n8n Code-node doorgegeven. Zorg dat `N8N_ENCRYPTION_KEY` ingesteld is.
 
-Als beide TOPdesk-variabelen leeg zijn, slaat bootstrap het aanmaken van de credential over; als slechts één is ingevuld, stopt bootstrap met een duidelijke configuratiefout. Bestaande compatibele credentials worden behouden, niet overschreven. Roteer credentials alleen via een bewuste, afzonderlijk goedgekeurde credentialupdate; workflow-force-import roteert ze niet. Zie [interne bedrijfsautorisatie en gerichte migratie](internal-company-deployment.md).
+Als beide TOPdesk-variabelen leeg zijn, slaat bootstrap het aanmaken van de credential over; als slechts één is ingevuld, stopt bootstrap met een duidelijke configuratiefout. Als beide variabelen gezet zijn, maakt bootstrap de credential bij elke run gelijk aan `.env`; een nieuw wachtwoord zet je dus in `.env`, waarna je `n8n-bootstrap` opnieuw start. Wil je de credential zelf in n8n beheren, laat beide variabelen dan leeg. Zie [Credentials in n8n](interne-tokens.md#credentials-in-n8n).
 
 De meegeleverde nodes gebruiken HTTP Basic Auth. Als een TOPdesk-tenant uitsluitend een API-key/header accepteert, moet die auth-methode apart worden ingericht in n8n en in de nodes geselecteerd worden; deze bootstrapcredential is Basic Auth.
 
@@ -110,7 +110,7 @@ docker compose --env-file .env -f docker-compose.yml -f docker-compose.topdesk-c
 
 Gebruik bij deze beheercommando's ook alle bestaande private Compose-overlays van de installatie, in dezelfde volgorde. De bootstrap-update is een deploymentstap, geen live checkbox: het aanpassen van de private omgeving alleen verandert een al draaiende agent niet. Op een reeds volledig gezaaide installatie werkt de securitymigratie uitsluitend de managed orchestrator en TOPdesk Search bij, ook als zoeken uitstaat. Een herhaling importeert niets. Oudere ontbrekende migratiemarkers behouden hun eigen scoped updates; alleen een nieuwe installatie importeert de volledige workflowset. Voor deze securitymigratie is geen force-import nodig; laat de forceflag op false en behoud bestaande owners en credentials.
 
-**Toegang:** de server controleert de actuele bedrijfsnaam in Microsoft Graph, zowel voor toolbeschikbaarheid in beide agentpaden als onafhankelijk vóór embeddings/Qdrant. De standaard is exact Provincie Limburg; beheer kan de toegestane naam configureren. Dit is geen persoonlijke TOPdesk-ACL-controle: geef de toegestane organisatie alleen toegang tot kennisitems die zij mag lezen. Search filtert op zichtbare TOPdesk-punten; resultaten kunnen eerder geïndexeerde bijlagetext bevatten. De zoekworkflow heeft geen publieke webhook en accepteert geen door de gebruiker opgegeven identiteit als autorisatie.
+**Toegang:** de server controleert de actuele bedrijfsnaam in Microsoft Graph, zowel voor toolbeschikbaarheid in beide agentpaden als onafhankelijk vóór embeddings/Qdrant. Er is geen standaardorganisatie: beheer stelt de toegestane bedrijfsnaam exact in met `INTERNAL_ALLOWED_COMPANY_NAME` (hoofdletters en spaties tellen mee). Zonder die instelling blijven interne tools geweigerd. Dit is geen persoonlijke TOPdesk-ACL-controle: geef de toegestane organisatie alleen toegang tot kennisitems die zij mag lezen. Search filtert op zichtbare TOPdesk-punten; resultaten kunnen eerder geïndexeerde bijlagetext bevatten. De zoekworkflow heeft geen publieke webhook en accepteert geen door de gebruiker opgegeven identiteit als autorisatie.
 
 Controleer ingest afzonderlijk met een kleine collectie voordat je de ingestplanning activeert. Zoekaanroepen moeten via de geautoriseerde chatketen lopen: de bridge levert de server-owned requesthandle en de toolmapping geeft die door. Een handmatige search-aanroep met alleen een vraag wordt geweigerd; een handle mag nooit een modelargument, handmatig testveld of publiek configuratievoorbeeld worden.
 

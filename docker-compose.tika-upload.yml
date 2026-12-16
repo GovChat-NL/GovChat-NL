@@ -10,7 +10,7 @@ services:
         condition: service_healthy
   upload-tika:
     build: ./services/tika
-    image: govchat-tika-nl:3.2.3
+    image: ${GOVCHAT_UPLOAD_TIKA_IMAGE:-govchat-tika-nl:3.2.3}
     container_name: govchat-upload-tika
     environment:
       # Applies to BOTH watchdog and fork JVMs. Leave room for native OCR and tmpfs.
@@ -28,7 +28,7 @@ services:
     restart: unless-stopped
   document-extractor:
     build: ./services/document-extractor
-    image: govchat-tika-upload-adapter:local
+    image: ${GOVCHAT_DOCUMENT_EXTRACTOR_IMAGE:-govchat-tika-upload-adapter:local}
     container_name: govchat-upload-extractor
     environment:
       # Must match LibreChat's signing key; a separate key would reject every upload.

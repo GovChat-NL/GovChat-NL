@@ -1,0 +1,51 @@
+# Overlay voor de end-to-end tests. Zie tests/e2e/README.md.
+#
+#   docker compose --env-file .env.example --env-file <wegwerp-env> \
+#     -f docker-compose.yml -f docker-compose.override.yml \
+#     -f tests/e2e/docker-compose.e2e.yml --profile admin-overlay up -d <services>
+#
+# Paden zijn relatief aan de map van het eerste Compose-bestand (de repo-root).
+
+services:
+  # Scriptbaar nepmodel met de OpenAI-koppeling. Hiermee draait de hele keten
+  # (LibreChat, bridge, n8n, LiteLLM, tools) zonder modelsleutel en zonder kosten.
+  e2e-model-stub:
+    image: node:20-alpine
+    container_name: e2e-model-stub
+    restart: "no"
+    command: ["node", "/stub/server.js"]
+    user: node
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      PORT: "8080"
+    volumes:
+      - ./tests/e2e/model-stub:/stub:ro
+    ports:
+      - "127.0.0.1:${E2E_STUB_PORT:-18080}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - librechat-net
+
+  litellm:
+    depends_on:
+      e2e-model-stub:
+        condition: service_healthy
+    environment:
+      E2E_UPSTREAM_MODEL: ${E2E_UPSTREAM_MODEL}
+      E2E_UPSTREAM_API_BASE: ${E2E_UPSTREAM_API_BASE}
+      E2E_UPSTREAM_API_KEY: ${E2E_UPSTREAM_API_KEY}
+      # Modellen komen alleen uit het configuratiebestand van de tests.
+      STORE_MODEL_IN_DB: "False"
+
+  n8n:
+    environment:
+      # Niet elke testmachine heeft IPv6 in containers; n8n luistert standaard op '::'.
+      N8N_LISTEN_ADDRESS: 0.0.0.0

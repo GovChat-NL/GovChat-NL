@@ -111,7 +111,7 @@
             "parameters": [
               {
                 "name": "Authorization",
-                "value": "={{ 'Bearer ' + ($env.OBV_STATS_TOKEN || $env.N8N_WEBHOOK_TOKEN) }}"
+                "value": "={{ 'Bearer ' + ($env.OBV_STATS_TOKEN || '') }}"
               }
             ]
           },

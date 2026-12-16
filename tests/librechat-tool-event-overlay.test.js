@@ -343,3 +343,63 @@ test('n8n patched event stream emits an error for active calls if the event stre
   assert.equal(JSON.parse(toolError[2]).id, 'call-crash-1');
   assert.match(JSON.parse(toolError[2]).error, /stream disconnected/);
 });
+
+test('overlay geeft toolkaarten een begrijpelijke statusregel via intent', async () => {
+  const callbackSource = `const { saveBase64Image } = require('~/server/services/Files/process');
+const GraphEvents = { ON_RUN_STEP: 'on_run_step', ON_RUN_STEP_COMPLETED: 'on_run_step_completed', ON_MESSAGE_DELTA: 'on_message_delta' };
+function getDefaultHandlers({
+  res,
+  aggregateContent,
+  toolEndCallback,
+  streamId = null,
+}) {
+  const handlers = {
+    [GraphEvents.ON_RUN_STEP]: {
+      handle: async (event, data) => {
+        aggregateContent({ event, data });
+        await emitEvent(res, streamId, { event, data });
+      },
+    },
+    [GraphEvents.ON_MESSAGE_DELTA]: {
+      /**
+       * Handle ON_MESSAGE_DELTA event.
+       * @param {string} event - The event name.
+       * @param {StreamEventData} data - The event data.
+       * @param {GraphRunnableConfig['configurable']} [metadata] The runnable metadata.
+       */
+      handle: async (event, data, metadata) => {
+        aggregateContent({ event, data });
+        if (checkIfLastAgent(metadata?.last_agent_id, metadata?.langgraph_node)) {
+          await emitEvent(res, streamId, { event, data });
+        } else if (!metadata?.hide_sequential_outputs) {
+          await emitEvent(res, streamId, { event, data });
+        }
+      },
+    },
+  };
+  return handlers;
+}
+module.exports = { getDefaultHandlers };`;
+  const patched = patchCallbacksSource(callbackSource);
+  const emitted = [];
+  const module = { exports: {} };
+  const mockRequire = (name) => {
+    if (name === '/app/govchat-overlay/librechat-tool-event-protocol') return require('../scripts/librechat-tool-event-protocol');
+    if (name === '/app/govchat-overlay/librechat-tool-labels') return require('../scripts/librechat-tool-labels');
+    return { saveBase64Image: () => {} };
+  };
+  new Function('require', 'module', 'exports', 'emitEvent', 'checkIfLastAgent', patched)(
+    mockRequire, module, module.exports, async (_res, _streamId, event) => emitted.push(event), () => true,
+  );
+  const handlers = module.exports.getDefaultHandlers({ res: {}, aggregateContent: () => {}, contentParts: [] });
+  const marker = (event) => `\u001eLCSTEP:${Buffer.from(JSON.stringify(event)).toString('base64url')}\u001f`;
+  const call = { id: 'call-1', name: 'topdesk_knowledge_search_tool', args: { question: 'thuiswerken' } };
+  const text = marker({ event: 'on_run_step', data: { id: 'step-1', index: 0, stepDetails: { type: 'tool_calls', tool_calls: [call] } } }) +
+    marker({ event: 'on_run_step_completed', data: { result: { id: 'step-1', tool_call: { id: 'call-1', output: 'ok' } } } });
+  await handlers.on_message_delta.handle('on_message_delta', { id: 'm', delta: { content: text } });
+
+  const start = emitted.find(({ event }) => event === 'on_run_step');
+  assert.equal(start.data.stepDetails.tool_calls[0].args.intent, 'Zoeken in TOPdesk naar “thuiswerken”');
+  const done = emitted.find(({ event }) => event === 'on_run_step_completed');
+  assert.equal(done.data.result.tool_call.args.intent, 'Gezocht in TOPdesk naar “thuiswerken”');
+});

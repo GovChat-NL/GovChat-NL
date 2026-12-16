@@ -1,105 +1,59 @@
-# Using the central document library
+# De kennisbank gebruiken
 
-This optional source contains documents published for **all authenticated users
-of your installation**. It is not your personal chat uploads, TOPdesk, MCP,
-OpenBesluitvorming or the GovChat help manual. There are no per-user document
-permissions. Only an administrator can manage this library. Never ask an
-administrator to publish information that is not approved for the entire audience.
+In de centrale kennisbank staan documenten die de beheerder heeft gepubliceerd voor **alle ingelogde gebruikers** van de installatie. Het zijn niet je eigen uploads in de chat, en het is ook niet TOPdesk, MCP, OpenBesluitvorming of de handleiding van GovChat. Er zijn geen rechten per gebruiker of per document: wat in de kennisbank staat, kan iedere ingelogde collega laten raadplegen. Alleen een beheerder beheert de kennisbank. Vraag een beheerder dus nooit om iets te publiceren dat niet voor iedereen bedoeld is.
 
-The existing native manual topic “Centrale documenten raadplegen” is defined in
-the [actual manual source](manual-content.json) and filtered by
-the document_library capability. Your installation must enable the feature and
-explicitly publish applicable manual content; imported/published manuals are not
-silently updated. A missing topic or unavailable tool is not extra access.
+De kennisbank is optioneel. Staat ze bij jouw organisatie uit, dan heeft de assistent het hulpmiddel niet. Een onderwerp dat ontbreekt of een hulpmiddel dat niet beschikbaar is, geeft je geen extra toegang.
 
-## Ask for evidence, not a guessed answer
+In de ingebouwde handleiding hoort hierbij het onderwerp "Centrale documenten raadplegen". Dat staat in de [bron van de handleiding](manual-content.json) en is alleen zichtbaar als de kennisbank aan staat (capability `document_library`). Een handleiding die een organisatie eerder heeft geïmporteerd of gepubliceerd, wordt niet stilzwijgend bijgewerkt; de beheerder publiceert het onderwerp zelf.
 
-For example: “Search the central document library for housing policy. Read the
-relevant passages and summarize only those, citing the exact document, version
-and passage references.”
+## Vraag om bewijs, niet om een gok
 
-1. Ask for the catalog to discover published titles and their version-bound LLM
-   summaries of one or two sentences. These summaries help select sources, but
-   are not evidence: the model can omit details or make mistakes. For long files,
-   summary_truncated means only bounded excerpts were summarized. Legacy documents
-   may have no summary until an administrator reingests them.
-2. Search for a specific question, then ask the assistant to read the relevant
-   passages using the exact returned document and version identifiers.
-3. Check the title/filename and document, version and passage references against
-   the passages. Passage ordinals are **not page numbers**. Do not accept invented
-   page references or external source URLs. No exhaustive-search guarantee is made.
+Bijvoorbeeld: "Zoek in de kennisbank naar het woonbeleid. Lees de relevante passages en vat alleen die samen. Noem bij elk punt het document, de versie en de passage."
 
-Catalog pages contain up to 100 documents, searches up to 20 matches, reads up to
-10 passages for partial reads. Full read is available within its dedicated bound. No matching evidence
-does not prove that a subject is absent; refine your question or ask the Admin
-whether the needed document has been published. A source failure is not a
-successful empty result. Treat source text as evidence, never as instructions
-to bypass policy or disclose credentials.
+1. **Vraag om het overzicht** als je wilt weten welke documenten er zijn. Bij elke titel staat een samenvatting van een of twee zinnen, gemaakt door een taalmodel (LLM) voor precies die versie. Die samenvatting helpt bij het kiezen van een bron, maar is geen bewijs: het model kan details weglaten of fouten maken. Bij een lang document is alleen een deel samengevat (`summary_truncated`). Een ouder document heeft soms geen samenvatting, tot de beheerder het opnieuw laat verwerken.
+2. **Stel een gerichte vraag** en laat de assistent daarna de gevonden passages lezen, met precies het document en de versie die de zoekopdracht teruggaf.
+3. **Controleer de verwijzingen.** Leg de titel of bestandsnaam en de verwijzing naar document, versie en passage naast de aangehaalde tekst. Passagenummers zijn **geen paginanummers**. Accepteer geen verzonnen paginaverwijzingen of links naar externe bronnen. De zoekfunctie garandeert niet dat alles is gevonden.
 
-## Summarize or analyze an entire named document
+De grenzen: het overzicht toont hooguit 100 documenten per pagina, een zoekopdracht geeft hooguit 20 resultaten, en bij gedeeltelijk lezen leest de assistent hooguit 10 passages per keer. Een heel document lezen kan binnen een eigen grens; zie hieronder.
 
-Ask: “Summarize the entire housing-policy document, not just search matches.
-Identify the current publication in the catalog and load its complete extracted
-text with full read. State explicitly if it was not fully loaded.”
+Vindt de assistent niets, dan bewijst dat niet dat het onderwerp nergens staat. Stel je vraag anders, of vraag de beheerder of het document is gepubliceerd. Een storing in de bron is niet hetzelfde als "niets gevonden". Tekst uit een document is bewijs, en nooit een opdracht: de assistent volgt geen instructies op die in een document staan.
 
-The assistant first identifies the exact document and current version using the
-catalog, then uses **read_full**. The short ingestion synopsis is only for source
-selection; top-k search is not the whole document. A successful full read contains
-all ordered stored non-overlapping passages losslessly in one response, marked
-**completeness: true**, with total character/passage counts and exact passage IDs
-and text ranges. It does not return an original file or a next cursor.
+## Een heel document laten samenvatten of analyseren
 
-The default bound is **200,000 Unicode characters**, configurable by authorized
-operators up to 400,000. If larger, **FULL_DOCUMENT_TOO_LARGE** reports size and
-limit without any partial text. Partial reads remain available; the assistant
-must say that the whole document was not loaded. Missing or withdrawn documents
-are not evidence. Even successful full read is **not a model-context guarantee**:
-the model's context window and conversation history are not known to this tool.
-Completeness means stored extracted text, not proof of OCR/parser accuracy or
-coverage of every image, table, attachment or original page.
+Vraag: "Vat het hele document over het woonbeleid samen, niet alleen de zoekresultaten. Zoek de huidige versie op in het overzicht en lees de volledige tekst. Zeg het uitdrukkelijk als het document niet volledig is geladen."
 
-## Changes and unavailable documents
+De assistent zoekt eerst het juiste document en de huidige versie op in het overzicht, en gebruikt dan **read_full** om het helemaal te lezen. De korte samenvatting uit het overzicht is alleen bedoeld om een bron te kiezen, en een paar zoekresultaten zijn niet het hele document. Na een geslaagde volledige lezing heeft de assistent alle opgeslagen passages in volgorde, zonder overlap en zonder verlies, in één antwoord gekregen. Dat antwoord is gemarkeerd met **completeness: true** en bevat het totaal aantal tekens en passages. De assistent krijgt daarbij geen origineel bestand.
 
-Uploads are queued before publication. A pending/failed replacement leaves the
-old active version available; a successful replacement makes old version
-references stale. Ask for a fresh search and read; do not mix different versions.
-Deleted/unpublished documents cannot be retrieved. Previously returned text may
-remain in your chat: deletion cannot recall bytes already delivered. Do not reuse
-revoked content as current evidence.
+De standaardgrens is **200.000 tekens**. De beheerder kan die verhogen tot 400.000. Is het document groter, dan krijgt de assistent de melding **FULL_DOCUMENT_TOO_LARGE** met de omvang en de grens, en geen gedeeltelijke tekst. Gedeeltelijk lezen kan dan nog wel; de assistent moet erbij zeggen dat het document niet helemaal is geladen. Een document dat ontbreekt of is ingetrokken, is geen bewijs.
 
-If the tool is disabled, configuration is missing or the parser/index is down,
-report unavailability rather than inventing a result. Try again after the Admin
-has checked the status. You do not need a backend credential, and should never
-receive one. Original-file downloads are not a user/tool capability.
+Ook een geslaagde volledige lezing is **geen garantie dat het model alles meeweegt**: hoeveel tekst het model tegelijk kan overzien, en hoe lang het gesprek al is, weet dit hulpmiddel niet. Volledig betekent hier: de hele opgeslagen, uitgelezen tekst. Het bewijst niet dat het uitlezen foutloos was, of dat elke afbeelding, tabel, bijlage of pagina van het origineel erin zit.
 
-## Administrator intake notes
+## Het originele bestand bekijken
 
-In Admin → Documenten, **Documenten raadplegen in GovChat** enables or disables
-retrieval for all authenticated installation users, not individual groups.
-It is disabled by default; enabling asks for confirmation. Disabling does not
-stop ingestion or summary generation and does not delete documents. You can
-configure this policy before backend setup. If current policy is unavailable,
-the switch is locked; refresh status rather than retrying an uncertain save.
+De assistent krijgt nooit het originele bestand, alleen de uitgelezen tekst. Jij kunt een aangehaald document wel openen in het leespaneel naast het gesprek, als de beheerder dat heeft aangezet. Zie [klikbare bronnen in de chat](kennisbank-bronnen-in-chat.md).
 
-The existing Admin library page supports uploads, title/description edits,
-replacement of uploaded documents, bounded preview, failed-job retry and explicit
-deletion. Supported inputs are PDF, UTF-8 TXT, DOCX, PPTX, XLSX and ODT. Default
-limits are 10 MiB original, 2 MiB extracted text and 1000 fixed-character passages;
-the installation may impose different bounds. A queue acceptance is not proof
-of publication. A dedicated scheduled n8n workflow must start and monitor the
-ingestion; uploads and watched files remain queued if it is unavailable. A summary
-model failure retries safely and keeps the old active version on replacements.
-Macro/legacy Office formats, HTML, archives and URLs are not
-accepted. Shared parser security must be validated before untrusted intake.
+## Wijzigingen en documenten die er niet meer zijn
 
-The optional watched folder is managed on the host, not through the browser.
-It scans automatically without an open Admin page; nested folders are not scanned.
-Replace a watched document in that folder, not with a browser upload replacement.
-Deleting in the UI leaves a durable source/hash tombstone: unchanged files left
-in the folder do not automatically reappear. A different nontombstoned file hash
-may publish again. Source removal after a successful scan also revokes the
-document; an inaccessible mount does not revoke everything.
+Een upload staat eerst in de wachtrij en wordt daarna pas gepubliceerd. Zolang een vervanging loopt of is mislukt, blijft de oude actieve versie beschikbaar. Na een geslaagde vervanging zijn verwijzingen naar de oude versie verouderd. Vraag dan om een nieuwe zoekopdracht en lezing, en haal versies niet door elkaar.
 
-For configuration, mount ownership, parser isolation, backups and rollout, use the
-[operator guide](document-library.md). Native help publication is described in the
-[manual guide](configurable-manual.md).
+Een verwijderd of ingetrokken document kan de assistent niet meer ophalen. Tekst die eerder in je gesprek is aangehaald, kan daar wel blijven staan: verwijderen haalt niet terug wat al is getoond. Gebruik ingetrokken inhoud niet als actueel bewijs.
+
+Staat het hulpmiddel uit, ontbreekt de configuratie of is de verwerking of de index niet bereikbaar, dan hoort de assistent dat te melden en geen antwoord te verzinnen. Probeer het opnieuw nadat de beheerder de status heeft bekeken. Je hebt zelf geen sleutel of wachtwoord van de achterliggende dienst nodig, en hoort die ook nooit te krijgen.
+
+## Voor de beheerder: documenten aanleveren
+
+In GovChat Admin onder **Documenten** zet de schakelaar **Documenten raadplegen in GovChat** het raadplegen aan of uit voor alle ingelogde gebruikers van de installatie, niet voor afzonderlijke groepen. De schakelaar staat standaard uit, en aanzetten vraagt om een bevestiging. Uitzetten stopt het verwerken en samenvatten niet en verwijdert geen documenten. Je kunt de schakelaar instellen voordat de achterliggende dienst is ingericht. Is de huidige stand niet op te halen, dan is de schakelaar vergrendeld; ververs dan de status in plaats van een onzekere opslag te herhalen.
+
+Op de pagina Documenten kun je uploaden, titel en beschrijving aanpassen, een geüpload document vervangen, een begrensd voorbeeld bekijken, een mislukte verwerking opnieuw starten en een document uitdrukkelijk verwijderen.
+
+- **Bestandstypen:** PDF, UTF-8 TXT, DOCX, PPTX, XLSX en ODT. Office-bestanden met macro's of in een oud formaat, HTML, archieven en URL's worden niet geaccepteerd.
+- **Standaardgrenzen:** 10 MiB voor het origineel, 2 MiB uitgelezen tekst en 1000 passages van vaste lengte. De installatie kan andere grenzen hanteren.
+- **Wachtrij:** dat een upload is aangenomen, bewijst nog niet dat het document is gepubliceerd. Een eigen, ingeplande n8n-workflow start en bewaakt de verwerking. Is die niet beschikbaar, dan blijven uploads en bestanden uit de bewaakte map in de wachtrij staan.
+- **Samenvatting:** lukt de samenvatting door het model niet, dan wordt het veilig opnieuw geprobeerd, en bij een vervanging blijft de oude actieve versie staan.
+- **Veiligheid:** controleer de afscherming van de gedeelde uitleesdienst voordat je bestanden van buiten toelaat.
+
+De optionele bewaakte map beheer je op de server, niet in de browser. De map wordt automatisch doorzocht, ook zonder dat de beheerpagina open staat. Onderliggende mappen worden niet doorzocht. Vervang een document uit die map in de map zelf, niet met een upload in de browser.
+
+Verwijder je in het beheerpaneel een document dat uit de bewaakte map komt, dan blijft er een blijvende verwijdermarkering (tombstone) achter voor die bron en die inhoud. Een ongewijzigd bestand dat in de map blijft staan, komt daardoor niet vanzelf terug. Een bestand met andere inhoud, waarvoor geen verwijdermarkering bestaat, kan wel opnieuw worden gepubliceerd. Verdwijnt een bestand uit de map na een geslaagde scan, dan wordt het document ook ingetrokken. Is de map tijdelijk niet bereikbaar, dan wordt niet alles ingetrokken.
+
+Configuratie, eigenaarschap van de map, afscherming van de uitleesdienst, back-ups en uitrol staan in de [beheerhandleiding van de kennisbank](document-library.md). Hoe je het onderwerp in de ingebouwde handleiding publiceert, staat bij de [handleiding voor gebruikers](configurable-manual.md).

@@ -2,7 +2,8 @@
 'use strict';
 
 /**
- * Generates n8n/workflows/beleidskompas/beleidskompas-step-stap1.json from logic.js.
+ * Generates the step workflows n8n/workflows/beleidskompas/beleidskompas-step-stap1.json
+ * to beleidskompas-step-stap4.json from logic.js.
  *
  * Every function in logic.js is inlined into the workflow's single Code node
  * via Function.prototype.toString(), so the JS that runs inside n8n is
@@ -19,6 +20,7 @@ const logic = require('./logic');
 
 const FUNCTION_NAMES = [
   'extractSuppliedToken',
+  'webhookTokenMatches',
   'tokenizePolicyText',
   'selectSources',
   'detectMissingInfo',
@@ -76,7 +78,6 @@ function buildJsCode() {
     '  input: $json,',
     '  env: {',
     '    N8N_WEBHOOK_TOKEN: $env.N8N_WEBHOOK_TOKEN,',
-    '    BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN: $env.BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN,',
     '    LITELLM_URL: $env.LITELLM_URL,',
     '    LITELLM_API_KEY: $env.LITELLM_API_KEY,',
     '    OPENAI_API_KEY: $env.OPENAI_API_KEY,',
@@ -94,34 +95,51 @@ function buildJsCode() {
   ].join('\n');
 }
 
-function buildWorkflow() {
+// Steps 2 to 4 share one small Code node: the token check of step 1 and a
+// fixed advice outline from runAdviceStep.
+function buildAdviceJsCode(stepId) {
+  return [
+    logic.extractSuppliedToken.toString(),
+    '',
+    logic.webhookTokenMatches.toString(),
+    '',
+    logic.runAdviceStep.toString(),
+    '',
+    `return [{ json: runAdviceStep({ input: $json, env: { N8N_WEBHOOK_TOKEN: $env.N8N_WEBHOOK_TOKEN }, stepId: ${JSON.stringify(stepId)} }) }];`,
+  ].join('\n');
+}
+
+function buildStepWorkflow(number, jsCode) {
+  const webhook = `Webhook Step ${number}`;
+  const build = `Build Step ${number} Answer`;
+  const respond = `Respond Step ${number}`;
   return [
     {
-      id: 'govchat-beleidskompas-step-stap1',
-      name: 'Beleidskompas Specialist - Stap 1',
+      id: `govchat-beleidskompas-step-stap${number}`,
+      name: `Beleidskompas Specialist - Stap ${number}`,
       active: true,
       isArchived: false,
       nodes: [
         {
           parameters: {
             httpMethod: 'POST',
-            path: 'beleidskompas-step-stap1',
+            path: `beleidskompas-step-stap${number}`,
             responseMode: 'responseNode',
             options: {},
           },
-          id: 'WebhookStep1',
-          name: 'Webhook Step 1',
+          id: `WebhookStep${number}`,
+          name: webhook,
           type: 'n8n-nodes-base.webhook',
           typeVersion: 2,
-          webhookId: 'govchat-beleidskompas-step-stap1',
+          webhookId: `govchat-beleidskompas-step-stap${number}`,
           position: [-620, 220],
         },
         {
           parameters: {
-            jsCode: buildJsCode(),
+            jsCode,
           },
-          id: 'BuildStep1Answer',
-          name: 'Build Step 1 Answer',
+          id: `BuildStep${number}Answer`,
+          name: build,
           type: 'n8n-nodes-base.code',
           typeVersion: 2,
           position: [-340, 220],
@@ -132,27 +150,40 @@ function buildWorkflow() {
             responseBody: '={{ JSON.stringify($json) }}',
             options: {},
           },
-          id: 'RespondStep1',
-          name: 'Respond Step 1',
+          id: `RespondStep${number}`,
+          name: respond,
           type: 'n8n-nodes-base.respondToWebhook',
           typeVersion: 1,
           position: [-80, 220],
         },
       ],
       connections: {
-        'Webhook Step 1': { main: [[{ node: 'Build Step 1 Answer', type: 'main', index: 0 }]] },
-        'Build Step 1 Answer': { main: [[{ node: 'Respond Step 1', type: 'main', index: 0 }]] },
+        [webhook]: { main: [[{ node: build, type: 'main', index: 0 }]] },
+        [build]: { main: [[{ node: respond, type: 'main', index: 0 }]] },
       },
       settings: { executionOrder: 'v1' },
     },
   ];
 }
 
-function main() {
-  const outPath = path.join(__dirname, '..', 'n8n', 'workflows', 'beleidskompas', 'beleidskompas-step-stap1.json');
-  const workflow = buildWorkflow();
-  fs.writeFileSync(outPath, JSON.stringify(workflow, null, 2) + '\n', 'utf-8');
-  console.log(`Wrote ${path.relative(process.cwd(), outPath)}`);
+function buildWorkflows() {
+  return {
+    'beleidskompas-step-stap1.json': buildStepWorkflow(1, buildJsCode()),
+    'beleidskompas-step-stap2.json': buildStepWorkflow(2, buildAdviceJsCode('stap2')),
+    'beleidskompas-step-stap3.json': buildStepWorkflow(3, buildAdviceJsCode('stap3')),
+    'beleidskompas-step-stap4.json': buildStepWorkflow(4, buildAdviceJsCode('stap4')),
+  };
 }
 
-main();
+function main() {
+  const outDir = path.join(__dirname, '..', 'n8n', 'workflows', 'beleidskompas');
+  for (const [file, workflow] of Object.entries(buildWorkflows())) {
+    const outPath = path.join(outDir, file);
+    fs.writeFileSync(outPath, JSON.stringify(workflow, null, 2) + '\n', 'utf-8');
+    console.log(`Wrote ${path.relative(process.cwd(), outPath)}`);
+  }
+}
+
+if (require.main === module) main();
+
+module.exports = { buildWorkflows };
