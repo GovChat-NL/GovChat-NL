@@ -34,6 +34,8 @@ python tests/manual/native-source-check.py --source-root ./native-source
 MANUAL_NATIVE_SOURCE_ROOT=./native-source node --test tests/manual/native-patch.test.js
 ```
 
+For the opt-in v0.8.9 route, extract from the v0.8.9 stage and select the release in both checks (`--release v0.8.9` or `MANUAL_NATIVE_RELEASE=v0.8.9`). Release-specific submit and autosave harnesses live in [tests/manual/v0.8.9](../tests/manual/v0.8.9); the composer harness is shared.
+
 [native-source-check.py](../tests/manual/native-source-check.py) requires TypeScript for syntax and mocked native harnesses. An optional command-line dependency image runs only Node with networking disabled and the repository mounted read-only. The source-root and image can also be selected through MANUAL_NATIVE_SOURCE_ROOT and MANUAL_TEST_NODE_IMAGE. No local image/container name is assumed.
 
 [native-patch.test.js](../tests/manual/native-patch.test.js) checks the exact allowlist, malformed counts/offsets/context, drift, before-write validation, idempotence and rollback after injected write failures. Its pinned integration test requires the unpatched source root; metadata tests can run without it. No runtime account or token is needed.
@@ -42,6 +44,7 @@ MANUAL_NATIVE_SOURCE_ROOT=./native-source node --test tests/manual/native-patch.
 
 ```sh
 docker build -f scripts/manual-native.Dockerfile -t manual-native:test .
+docker build -f scripts/manual-native.Dockerfile --build-arg LIBRECHAT_NATIVE_RELEASE=v0.8.9 -t manual-native:v0.8.9-test .
 ```
 
 The recipe uses the public release's lockfile to restore dev dependencies, builds the Vite client and prunes development packages. Its Dockerfile-specific context permits only the recipe, two patch helpers, combined patch and composer hook. Environment files, Git metadata, runtime snapshots, private preparation files and unrelated sources are excluded. A full image build may require registry/package-network access; source replay alone does not prove that build has completed.

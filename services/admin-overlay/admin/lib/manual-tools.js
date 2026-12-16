@@ -6,7 +6,11 @@ const CATALOG = Object.freeze([
   { id: "image", key: "image", category: "action", name: "Afbeeldingen maken", passageId: "apps-afbeeldingen", nodeId: "ToolImageGeneration" },
   { id: "simplifier", key: "simplifier", category: "action", name: "Tekst vereenvoudigen", passageId: "apps-versimpelaar", appId: "versimpelaar" },
   { id: "transcript", key: "transcript", category: "action", name: "Opnamen transcriberen", passageId: "apps-transcript", appId: "transcriptie" },
+  { id: "translator", key: "translator", category: "action", name: "Teksten vertalen", passageId: "apps-vertaler", appId: "vertaler" },
+  { id: "anonymizer", key: "anonymizer", category: "action", name: "Documenten anonimiseren voor de Woo", passageId: "apps-anonimiseren", appId: "anonimiseren" },
   { id: "time", key: "time", category: "action", name: "Tijd en tijdzones berekenen", passageId: "tools-tijd", nodeId: "ToolTime" },
+  { id: "chart", key: "chart", category: "action", name: "Grafieken en kerncijfers maken", passageId: "tools-grafieken", nodeId: "ToolChart" },
+  { id: "diagram", key: "diagram", category: "action", name: "Procesdiagrammen en beslisbomen maken", passageId: "tools-procesdiagrammen", nodeId: "ToolDiagram" },
   { id: "nos", key: "nos_news", category: "retrieval", name: "Nieuws zoeken bij NOS", sourceName: "NOS", passageId: "tools-nieuws", nodeId: "ToolNosNews" },
   { id: "l1", key: "l1_news", category: "retrieval", name: "Nieuws zoeken bij L1", sourceName: "L1 Nieuws", passageId: "tools-l1", nodeId: "ToolL1News" },
   { id: "openbesluitvorming", key: "openbesluitvorming", category: "retrieval", name: "Zoeken in OpenBesluitvorming", sourceName: "OpenBesluitvorming", passageId: "apps-openbesluitvorming", nodeId: "ToolOpenBesluitvormingSearch" },
@@ -33,7 +37,7 @@ function configuredToolAvailability({ features, tools, apps } = {}) {
     } else {
       const native = object(features?.toolAvailability) ? features.toolAvailability[tool.key] : "unknown";
       state = ["available", "disabled", "unknown"].includes(native) ? native : "unknown";
-      if (["calculator", "time", "nos_news", "l1_news", "holidays"].includes(tool.key)) state = combine(state, booleanStatus(object(tools?.tools) ? tools.tools[tool.key] : undefined));
+      if (["calculator", "time", "nos_news", "l1_news", "holidays", "chart", "diagram"].includes(tool.key)) state = combine(state, booleanStatus(object(tools?.tools) ? tools.tools[tool.key] : undefined));
       if (tool.key === "document_library") state = combine(state, require("./manual-features").resolveFeatureState(tools, "document_library"));
     }
     result[tool.key] = state;

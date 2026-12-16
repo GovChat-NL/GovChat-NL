@@ -1,4 +1,4 @@
-import { chatHeader, headerActionHost, styleHeaderAction, bookIcon } from './header-actions.js?v=20261209-header-controls';
+import { attachTooltip, chatHeader, headerActionHost, styleHeaderAction, bookIcon } from './header-actions.js?v=20261209-header-controls';
 
 /** Native markers only. Called by the parent's existing route loop; no observer/timer loop.
  * getDocument must return the authenticated /document response (never an admin preview).
@@ -66,7 +66,7 @@ function attach(host, kind, target = {}) {
   button.className = 'rounded px-2 py-1 text-xs text-text-muted underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
   if (kind === 'header') {
     button.id = 'gc-header-manual-btn';
-    button.title = 'Handleiding openen';
+    attachTooltip(button, 'Handleiding openen');
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-controls', 'gc-manual-backdrop');
     button.textContent = ''; button.append(bookIcon());

@@ -14,6 +14,7 @@ class Element {
   setAttribute(name, value) { this.attrs[name] = String(value); }
   getAttribute(name) { return this.attrs[name] ?? null; }
   hasAttribute(name) { return Object.hasOwn(this.attrs, name); }
+  removeAttribute(name) { delete this.attrs[name]; }
   get parentElement() { return this.parentNode; }
   appendChild(child) { child.remove(); child.parentNode = this; this.childNodes.push(child); return child; }
   append(...children) { for (const child of children) this.appendChild(child); }
@@ -82,6 +83,9 @@ test('repeat sync yields one header button, no footer buttons, preserves native 
   assert.equal(header.querySelectorAll('[data-govchat-manual-owned]').length, 1);
   assert.equal(button.getAttribute('aria-label'), 'Open handleiding');
   assert.equal(button.type, 'button');
+  // The styled tooltip replaces the browser's own title box; aria-label keeps the name.
+  assert.equal(button.hasAttribute('title'), false);
+  for (const type of ['pointerenter', 'pointerleave', 'focus', 'blur']) assert.equal(button.listeners.get(type).size, 1, type);
   assert.equal(button.querySelector('svg').getAttribute('aria-hidden'), 'true');
   button.click(); button.click();
   h.window.dispatchEvent({ type: 'govchat:manual-open', preventDefault() {} });

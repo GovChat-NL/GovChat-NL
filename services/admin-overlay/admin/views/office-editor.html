@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Office-documenten - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  .muted code { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 4px; padding: 0 .25rem; font-size: .76rem; color: #334155; }
+  textarea { min-height: 3.4rem; resize: vertical; line-height: 1.45; }
+  .row { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .75rem 1.25rem; }
+  .choice { display:flex; gap:.6rem; align-items:flex-start; border:1.5px solid #e2e8f0; border-radius:10px; padding:.7rem .8rem; margin-top:.5rem; cursor:pointer; }
+  .choice:has(input:checked) { border-color:#1a365d; background:#f8fafc; }
+  .choice input { margin-top:.2rem; }
+  .choice strong { display:block; font-size:.84rem; }
+  .tpl { border:1.5px solid #e2e8f0; border-radius:10px; padding: .9rem; margin-top: .9rem; background:#f8fafc; }
+  .tpl-head { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; }
+  .tpl-head .file { font-size:.78rem; color:#64748b; margin-right:auto; overflow-wrap:anywhere; }
+  .doc-icon { flex:none; width:34px; height:42px; border-radius:5px; background:#185abd; color:#fff; font-weight:800; font-size:1rem; display:grid; place-items:center; }
+  .chips { display:flex; gap:.3rem; flex-wrap:wrap; margin-top:.35rem; }
+  .chip { font-family: ui-monospace, Consolas, monospace; font-size:.72rem; background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:.1rem .35rem; color:#334155; }
+  .tabs { display:flex; gap:.4rem; flex-wrap:wrap; margin-bottom:1rem; }
+  .tab { display:inline-flex; align-items:center; gap:.5rem; padding:.5rem .9rem; border:1.5px solid #e2e8f0; border-radius:10px; background:#fff; color:#475569; font-size:.84rem; font-weight:600; font-family:inherit; cursor:pointer; }
+  .tab[aria-selected="true"] { border-color:#1a365d; color:#1a365d; box-shadow: inset 0 -3px 0 #1a365d; }
+  .tab .dot { width:1.25rem; height:1.25rem; border-radius:4px; color:#fff; font-size:.7rem; font-weight:800; display:grid; place-items:center; }
+  .dot.word, .doc-icon.word { background:#185abd; } .dot.powerpoint, .doc-icon.powerpoint { background:#c43e1c; } .dot.excel, .doc-icon.excel { background:#107c41; }
+  [data-for][hidden] { display:none; }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Office-documenten</h1><p>Laat de assistent Word-documenten, PowerPoint-presentaties en Excel-werkmappen maken en beheer de sjablonen in je huisstijl.</p></div></header>
+  <div class="tabs" role="tablist" aria-label="Bestandstype">
+    <button class="tab" type="button" role="tab" id="tab-word" data-type="word" aria-controls="panel"><span class="dot word" aria-hidden="true">W</span>Word</button>
+    <button class="tab" type="button" role="tab" id="tab-powerpoint" data-type="powerpoint" aria-controls="panel"><span class="dot powerpoint" aria-hidden="true">P</span>PowerPoint</button>
+    <button class="tab" type="button" role="tab" id="tab-excel" data-type="excel" aria-controls="panel"><span class="dot excel" aria-hidden="true">X</span>Excel</button>
+  </div>
+  <div id="panel" role="tabpanel">
+  <section class="card" aria-labelledby="settings-title">
+    <h2 id="settings-title"></h2>
+    <p class="muted" data-for="word">De assistent kan op verzoek van een gebruiker een Word-document maken en als download in de chat zetten. De assistent levert alleen tekst aan; de server bouwt het bestand. Er komen dus geen macro's, scripts of externe koppelingen in. Alleen de gebruiker die erom vroeg kan het bestand openen. Wat je hier opslaat, gaat voor de waarden uit de serverinstellingen.</p>
+    <p class="muted" data-for="powerpoint">De assistent kan op verzoek van een gebruiker een PowerPoint-presentatie maken en als download in de chat zetten. De assistent levert alleen tekst aan; de server bouwt de dia's. Er komen dus geen macro's, scripts of externe koppelingen in. Elke kop wordt een dia; lange lijsten en tabellen worden over meerdere dia's verdeeld. Alleen de gebruiker die erom vroeg kan het bestand openen. Wat je hier opslaat, gaat voor de waarden uit de serverinstellingen.</p>
+    <p class="muted" data-for="excel">De assistent kan op verzoek van een gebruiker een Excel-werkmap maken en als download in de chat zetten. De assistent levert alleen tekst en tabellen aan; de server bouwt de werkbladen. Er komen dus geen macro's, gegevensverbindingen of externe koppelingen in. Elke tabel wordt een werkblad met een kopregel en filter. Formules zijn alleen toegestaan als ze rekenen met cellen uit het werkblad zelf (bijvoorbeeld een som); al het andere blijft gewone tekst. Alleen de gebruiker die erom vroeg kan het bestand openen. Wat je hier opslaat, gaat voor de waarden uit de serverinstellingen.</p>
+
+    <label class="check"><input id="enabled" type="checkbox"> <span id="enabled-label"></span> <span class="badge" id="src-enabled"></span></label>
+
+    <h3 style="margin-top:1.25rem">Gebruik van sjablonen <span class="badge" id="src-mode"></span></h3>
+    <div role="radiogroup" aria-label="Gebruik van sjablonen">
+      <label class="choice"><input type="radio" name="mode" value="optional">
+        <span><strong>Optioneel</strong><span class="muted">De assistent gebruikt een passend sjabloon als dat er is, of het standaardsjabloon. Vraagt de gebruiker om een bestand zonder sjabloon, dan krijgt het een neutrale opmaak.</span></span></label>
+      <label class="choice"><input type="radio" name="mode" value="required">
+        <span><strong>Verplicht</strong><span class="muted">Elk bestand wordt in een sjabloon gemaakt. Zonder actief sjabloon maakt de assistent geen bestand en meldt dat aan de gebruiker.</span></span></label>
+    </div>
+    <p class="notice" id="mode-warning" hidden></p>
+
+    <div class="row">
+      <div><label class="field" for="ttl">Bestanden bewaren (uren) <span class="badge" id="src-ttl"></span></label><input id="ttl" type="number" min="1" max="720" step="1">
+        <p class="muted" style="margin-top:.3rem">Daarna wordt het bestand verwijderd en werkt de link in de chat niet meer. Deze termijn geldt voor alle bestandstypen.</p></div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" id="save" type="button">Opslaan</button>
+      <button class="btn btn-secondary" id="reset" type="button">Terug naar serverinstellingen</button>
+      <a class="btn btn-secondary" id="plain-preview" href="api/office/preview/word">Voorbeeld zonder sjabloon</a>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="templates-title">
+    <h2 id="templates-title"></h2>
+    <p class="muted" data-for="word">Upload een Word-document of -sjabloon (.docx of .dotx, zonder macro's) in de huisstijl van je organisatie. Koptekst, voettekst, logo en stijlen blijven behouden; koppen in het document gebruiken de kopstijlen van het sjabloon. Zet op de plek waar tekst moet komen een van deze aanduidingen: <code>{{titel}}</code>, <code>{{ondertitel}}</code>, <code>{{datum}}</code>, <code>{{inhoud}}</code> en <code>{{ai_vermelding}}</code>. Zonder <code>{{inhoud}}</code> komt de tekst onderaan het document. Andere aanduidingen, bijvoorbeeld <code>{{afdeling}}</code> of <code>{{kenmerk}}</code>, vult de assistent in als het gesprek die informatie bevat; anders blijven ze leeg.</p>
+    <p class="muted" data-for="powerpoint">Upload een presentatie of sjabloon (.pptx of .potx, zonder macro's) in de huisstijl van je organisatie. Het diamodel blijft behouden: achtergrond, logo, kleuren en lettertypen. De dia's die in het bestand staan worden niet overgenomen. De assistent gebruikt de indeling 'Titeldia' voor de eerste dia en 'Titel en object' voor de overige dia's. Tekst die op elke dia moet komen zet je in het diamodel met een aanduiding: <code>{{titel}}</code>, <code>{{ondertitel}}</code>, <code>{{datum}}</code> en <code>{{ai_vermelding}}</code>. Andere aanduidingen, bijvoorbeeld <code>{{afdeling}}</code>, vult de assistent in als het gesprek die informatie bevat; anders blijven ze leeg.</p>
+    <p class="muted" data-for="excel">Upload een werkmap of sjabloon (.xlsx of .xltx, zonder macro's en zonder gegevensverbindingen) in de huisstijl van je organisatie. Het thema met kleuren en lettertypen en de bestaande werkbladen blijven behouden, bijvoorbeeld een voorblad met logo. De assistent zet zijn werkbladen daarachter; de kopregels krijgen de accentkleur van het thema. Op de bestaande werkbladen kun je aanduidingen zetten: <code>{{titel}}</code>, <code>{{ondertitel}}</code>, <code>{{datum}}</code> en <code>{{ai_vermelding}}</code>. Andere aanduidingen, bijvoorbeeld <code>{{afdeling}}</code>, vult de assistent in als het gesprek die informatie bevat; anders blijven ze leeg.</p>
+    <p class="muted" style="margin-top:.4rem">De beschrijving vertelt de assistent waarvoor een sjabloon bedoeld is. Gebruikers kunnen in de chat ook zelf een sjabloon bij naam noemen.</p>
+    <div class="actions">
+      <label class="btn btn-primary" for="upload">Sjabloon toevoegen</label>
+      <input class="sr-only" id="upload" type="file">
+      <span class="muted" id="upload-note">Maximaal 10 MB per sjabloon.</span>
+    </div>
+    <div id="templates" aria-live="polite"></div>
+  </section>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const SOURCE = { admin: ["ingesteld in beheer", "admin"], env: ["uit serverinstellingen", "env"], default: ["standaard", ""] };
+  const TYPES = {
+    word: { letter: "W", title: "Word-documenten laten maken", allow: "De assistent mag Word-documenten maken", templates: "Word-sjablonen", accept: ".docx,.dotx",
+      warning: "Sjablonen zijn verplicht, maar er is geen actief sjabloon. De assistent kan nu geen Word-documenten maken. Voeg hieronder een sjabloon toe.",
+      empty: "Nog geen sjablonen. Zonder sjabloon krijgen documenten een neutrale opmaak.", none: "Geen aanduidingen gevonden: titel en tekst komen onderaan het document." },
+    powerpoint: { letter: "P", title: "PowerPoint-presentaties laten maken", allow: "De assistent mag PowerPoint-presentaties maken", templates: "PowerPoint-sjablonen", accept: ".pptx,.potx",
+      warning: "Sjablonen zijn verplicht, maar er is geen actief sjabloon. De assistent kan nu geen PowerPoint-presentaties maken. Voeg hieronder een sjabloon toe.",
+      empty: "Nog geen sjablonen. Zonder sjabloon krijgen presentaties een neutrale opmaak.", none: "Geen aanduidingen in het diamodel gevonden. Dat is niet erg: titel en inhoud komen in de tijdelijke aanduidingen van de dia-indelingen." },
+    excel: { letter: "X", title: "Excel-werkmappen laten maken", allow: "De assistent mag Excel-werkmappen maken", templates: "Excel-sjablonen", accept: ".xlsx,.xltx",
+      warning: "Sjablonen zijn verplicht, maar er is geen actief sjabloon. De assistent kan nu geen Excel-werkmappen maken. Voeg hieronder een sjabloon toe.",
+      empty: "Nog geen sjablonen. Zonder sjabloon krijgen werkmappen een neutrale opmaak.", none: "Geen aanduidingen gevonden. Dat is niet erg: de werkbladen van de assistent komen achter de bestaande werkbladen." },
+  };
+  // The tab comes from this fixed list, never straight from the address bar.
+  const KINDS = Object.keys(TYPES);
+  let current = KINDS.find((kind) => `#${kind}` === location.hash) || KINDS[0];
+  let state = null;
+  let toastTimer = 0;
+
+  function toast(message, ok = true) {
+    const el = $("toast");
+    el.textContent = message;
+    el.className = `toast ${ok ? "ok" : "err"}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = "toast"; }, ok ? 3000 : 7000);
+  }
+
+  async function api(method, url, body, headers = {}) {
+    const response = await fetch(url, { method, body, headers, credentials: "same-origin" });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data?.ok) throw new Error(data?.error?.message || (response.status === 401 ? "Je sessie is verlopen. Log opnieuw in." : "Er ging iets mis"));
+    return data;
+  }
+  const json = (method, url, value) => api(method, url, JSON.stringify(value), { "Content-Type": "application/json" });
+
+  function badge(el, source) {
+    const [text, kind] = SOURCE[source] || SOURCE.default;
+    el.textContent = text;
+    el.className = `badge ${kind}`;
+  }
+
+  function el(tag, props = {}, children = []) {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(props)) {
+      if (key === "class") node.className = value; else if (key === "text") node.textContent = value; else node.setAttribute(key, value);
+    }
+    node.append(...children);
+    return node;
+  }
+
+  function templateCard(template) {
+    const name = el("input", { type: "text", maxlength: "80", id: `name-${template.id}` });
+    name.value = template.name;
+    const description = el("textarea", { maxlength: "500", id: `desc-${template.id}`, placeholder: "Bijvoorbeeld: voor memo's aan het college en korte notities" });
+    description.value = template.description;
+    const enabled = el("input", { type: "checkbox" });
+    enabled.checked = template.enabled;
+    const isDefault = el("input", { type: "checkbox" });
+    isDefault.checked = template.is_default;
+    const save = el("button", { class: "btn btn-primary", type: "button", text: "Opslaan" });
+    save.addEventListener("click", () => run(async () => {
+      render(await json("PATCH", `api/office/templates/${template.id}`, { name: name.value, description: description.value, enabled: enabled.checked, is_default: enabled.checked && isDefault.checked }));
+      toast("Sjabloon opgeslagen");
+    }));
+    const remove = el("button", { class: "btn btn-danger", type: "button", text: "Verwijderen" });
+    remove.addEventListener("click", () => {
+      if (!confirm(`Sjabloon "${template.name}" verwijderen?`)) return;
+      run(async () => { render(await api("DELETE", `api/office/templates/${template.id}`)); toast("Sjabloon verwijderd"); });
+    });
+    const chips = template.placeholders.length
+      ? template.placeholders.map((key) => el("span", { class: "chip", text: `{{${key}}}` }))
+      : [el("span", { class: "muted", text: TYPES[template.type].none })];
+    return el("article", { class: "tpl", "aria-label": `Sjabloon ${template.name}` }, [
+      el("div", { class: "tpl-head" }, [
+        el("span", { class: `doc-icon ${template.type}`, "aria-hidden": "true", text: TYPES[template.type].letter }),
+        el("span", { class: "file", text: `${template.filename} · ${Math.max(1, Math.round(template.bytes / 1024))} kB · toegevoegd ${new Date(template.uploaded_at).toLocaleDateString("nl-NL")}` }),
+        ...(template.is_default ? [el("span", { class: "badge admin", text: "Standaardsjabloon" })] : []),
+        ...(template.enabled ? [] : [el("span", { class: "badge off", text: "Uitgeschakeld" })]),
+      ]),
+      el("div", { class: "row" }, [
+        el("div", {}, [el("label", { class: "field", for: name.id, text: "Naam" }), name]),
+        el("div", {}, [el("label", { class: "field", for: description.id, text: "Beschrijving voor de assistent" }), description]),
+      ]),
+      el("label", { class: "field", text: "Aanduidingen in dit sjabloon" }),
+      el("div", { class: "chips" }, chips),
+      el("label", { class: "check" }, [enabled, document.createTextNode(" Actief: de assistent mag dit sjabloon gebruiken")]),
+      el("label", { class: "check" }, [isDefault, document.createTextNode(" Standaardsjabloon: gebruiken als de assistent of gebruiker geen sjabloon kiest")]),
+      el("div", { class: "actions" }, [save, el("a", { class: "btn btn-secondary", href: `api/office/templates/${template.id}/preview`, text: "Voorbeeld downloaden" }), remove]),
+    ]);
+  }
+
+  function render(data = state) {
+    state = data;
+    const { settings, templates } = data;
+    const text = TYPES[current];
+    for (const tab of document.querySelectorAll(".tab")) {
+      tab.setAttribute("aria-selected", String(tab.dataset.type === current));
+      tab.tabIndex = tab.dataset.type === current ? 0 : -1;
+    }
+    $("panel").setAttribute("aria-labelledby", `tab-${current}`);
+    for (const node of document.querySelectorAll("[data-for]")) node.hidden = node.dataset.for !== current;
+    $("settings-title").textContent = text.title;
+    $("enabled-label").textContent = text.allow;
+    $("templates-title").textContent = text.templates;
+    $("mode-warning").textContent = text.warning;
+    $("upload").accept = text.accept;
+    $("plain-preview").href = `api/office/preview/${current}`;
+    $("enabled").checked = settings[current].enabled;
+    for (const radio of document.querySelectorAll('input[name="mode"]')) radio.checked = radio.value === settings[current].template_mode;
+    $("ttl").value = settings.file_ttl_hours;
+    badge($("src-enabled"), settings.sources[current].enabled);
+    badge($("src-mode"), settings.sources[current].template_mode);
+    badge($("src-ttl"), settings.sources.file_ttl_hours);
+    const own = templates.filter((template) => template.type === current);
+    $("mode-warning").hidden = !(settings[current].enabled && settings[current].template_mode === "required" && !own.some((template) => template.enabled));
+    $("templates").replaceChildren(...(own.length ? own.map(templateCard) : [el("p", { class: "empty", text: text.empty })]));
+  }
+
+  const tabs = [...document.querySelectorAll(".tab")];
+  function choose(type, focus = false) {
+    current = KINDS.find((kind) => kind === type) || KINDS[0];
+    history.replaceState(null, "", `#${type}`);
+    if (state) render();
+    if (focus) $(`tab-${type}`).focus();
+  }
+  for (const [index, tab] of tabs.entries()) {
+    tab.addEventListener("click", () => choose(tab.dataset.type));
+    tab.addEventListener("keydown", (event) => {
+      const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+      if (!step) return;
+      event.preventDefault();
+      choose(tabs[(index + step + tabs.length) % tabs.length].dataset.type, true);
+    });
+  }
+
+  async function run(task) {
+    try { await task(); } catch (error) { toast(error.message, false); }
+  }
+
+  $("save").addEventListener("click", () => run(async () => {
+    const mode = document.querySelector('input[name="mode"]:checked')?.value;
+    const ttl = Number($("ttl").value);
+    const change = {};
+    const next = {};
+    // Only what the administrator changed becomes an override; the rest keeps following the server settings.
+    if ($("enabled").checked !== state.settings[current].enabled) change.enabled = $("enabled").checked;
+    if (mode !== state.settings[current].template_mode) change.template_mode = mode;
+    if (ttl !== state.settings.file_ttl_hours) next.file_ttl_hours = ttl;
+    render(await json("POST", "api/office/config", { ...next, ...Object.fromEntries([[current, change]]) }));
+    toast("Instellingen opgeslagen");
+  }));
+  $("reset").addEventListener("click", () => run(async () => {
+    render(await api("DELETE", "api/office/config"));
+    toast("De serverinstellingen gelden weer");
+  }));
+  $("upload").addEventListener("change", (event) => run(async () => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > state.limits.template_bytes) throw new Error("Het sjabloon is groter dan 10 MB.");
+    render(await api("POST", `api/office/templates?type=${current}&filename=${encodeURIComponent(file.name)}`, file, { "Content-Type": "application/octet-stream" }));
+    toast("Sjabloon toegevoegd. Vul een beschrijving in, zodat de assistent weet waarvoor het is.");
+  }));
+
+  run(async () => render(await api("GET", "api/office/config")));
+})();
+</script>
+</body>
+</html>

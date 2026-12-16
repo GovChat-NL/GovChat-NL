@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vertaler - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  .meta { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .35rem; }
+  textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 1rem; }
+  .languages { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .35rem .75rem; margin-top: .5rem; }
+  .languages label { display: flex; gap: .45rem; align-items: center; font-weight: 500; }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Vertaler</h1><p>Talen, standaardkeuzes en bewaartermijn van de Vertaler.</p></div></header>
+  <div class="card">
+    <h2>Zo werken deze instellingen</h2>
+    <p class="muted">Deze instellingen gelden voor alle gebruikers van de Vertaler en werken direct, zonder herstart. Wat je hier opslaat, gaat voor de waarde uit de serverinstellingen (<code>.env</code>). Bij elke instelling staat waar de huidige waarde vandaan komt. Adressen en sleutels van het taalmodel en de documentverwerking staan alleen in de serverinstellingen.</p>
+    <p class="notice" id="state" hidden></p>
+  </div>
+  <form id="form" novalidate></form>
+  <div class="actions">
+    <button class="btn btn-primary" id="save" type="submit" form="form">Opslaan</button>
+    <button class="btn btn-secondary" id="reset" type="button">Alles terug naar de serverinstellingen</button>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const API = "api/admin/vertaler/settings";
+  const SOURCES = { admin: "Opgeslagen in dit paneel", environment: "Uit de serverinstellingen", default: "Standaardwaarde" };
+  const TONES = { neutraal: "Zoals in de brontekst", formeel: "Formeel (u)", informeel: "Informeel (je)" };
+  let data = null;
+  // Settings the administrator set back to the server value in this session.
+  const cleared = new Set();
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 5000); }
+  function el(tag, attrs, text) { const e = document.createElement(tag); Object.assign(e, attrs || {}); if (text !== undefined) e.textContent = text; return e; }
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  function control(row, value) {
+    const id = "f-" + row.key;
+    if (row.type === "boolean") {
+      const label = el("label", { className: "check", htmlFor: id });
+      label.append(el("input", { type: "checkbox", id, checked: value === true }), document.createTextNode(row.label));
+      return { node: label, own: true };
+    }
+    if (row.type === "languages") {
+      const set = el("fieldset"); set.append(el("legend", {}, row.label));
+      const grid = el("div", { className: "languages" });
+      for (const language of data.languages) {
+        const label = el("label");
+        label.append(el("input", { type: "checkbox", name: id, value: language.code, checked: value.includes(language.code) }), document.createTextNode(language.name + " (" + language.code + ")"));
+        grid.append(label);
+      }
+      set.append(grid);
+      return { node: set, own: true };
+    }
+    if (row.type === "language" || row.type === "tone") {
+      const select = el("select", { id });
+      const options = row.type === "tone" ? data.tones.map(tone => [tone, TONES[tone] || tone]) : data.languages.map(language => [language.code, language.name]);
+      for (const [code, name] of options) select.append(el("option", { value: code, selected: code === value }, name));
+      return { node: select };
+    }
+    if (row.type === "terms") return { node: el("textarea", { id, value: value.join("\n"), placeholder: "Eén woord of naam per regel" }) };
+    if (row.type === "number") return { node: el("input", { type: "number", id, value, min: row.min, max: row.max, step: 1 }) };
+    return { node: el("input", { type: "text", id, value, maxLength: 100 }) };
+  }
+  function read(row) {
+    const id = "f-" + row.key;
+    if (row.type === "boolean") return $(id).checked;
+    if (row.type === "languages") return [...document.querySelectorAll('[name="' + id + '"]:checked')].map(box => box.value);
+    if (row.type === "terms") return $(id).value.split(/\r?\n/).map(term => term.trim()).filter(Boolean);
+    if (row.type === "number") return Number($(id).value);
+    return $(id).value.trim();
+  }
+  function render() {
+    const form = $("form"); form.textContent = "";
+    const groups = [...new Set(data.settings.map(row => row.group))];
+    for (const group of groups) {
+      const card = el("section", { className: "card" }); card.append(el("h2", {}, group));
+      const rows = el("div", { className: group === "Talen" || group === "Algemeen" ? "" : "row" });
+      for (const row of data.settings.filter(item => item.group === group)) {
+        const field = el("div", { className: "field" });
+        const made = control(row, cleared.has(row.key) ? row.environmentValue : row.value);
+        if (!made.own) field.append(el("label", { htmlFor: "f-" + row.key }, row.label));
+        field.append(made.node);
+        if (row.hint) field.append(el("p", { className: "muted" }, row.hint));
+        const source = cleared.has(row.key) ? (row.source === "admin" ? "environment" : row.source) : row.source;
+        const meta = el("p", { className: "meta" });
+        meta.append(el("span", { className: "badge " + source }, cleared.has(row.key) ? "Wordt de serverwaarde na opslaan" : SOURCES[source]), el("span", { className: "muted" }, row.env));
+        if (row.source === "admin" && !cleared.has(row.key)) {
+          const back = el("button", { type: "button", className: "link" }, "Serverwaarde gebruiken");
+          back.setAttribute("aria-label", row.label + ": serverwaarde gebruiken");
+          back.addEventListener("click", () => { cleared.add(row.key); render(); });
+          meta.append(back);
+        }
+        field.append(meta);
+        rows.append(field);
+      }
+      card.append(rows); form.append(card);
+    }
+    const notes = [];
+    if (!data.state.modelConfigured) notes.push("Er is geen sleutel voor het taalmodel ingesteld (LITELLM_API_KEY). Vertalen werkt pas als die er is.");
+    if (!data.state.documentsAvailable) notes.push("Documentverwerking is niet ingesteld. Gebruikers kunnen alleen tekstbestanden (txt, md) uploaden.");
+    $("state").textContent = notes.join(" "); $("state").hidden = !notes.length;
+  }
+  async function call(method, body) {
+    const response = await fetch(API, { method, credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result || result.ok !== true) throw new Error(result && result.error && result.error.message || "Opslaan is mislukt");
+    return result;
+  }
+  $("form").addEventListener("submit", async event => {
+    event.preventDefault();
+    // Only values that differ from the server value are stored, so a later
+    // change of the server value is not hidden by an identical saved copy.
+    const overrides = {};
+    for (const row of data.settings) {
+      const value = read(row);
+      if (cleared.has(row.key) && same(value, row.environmentValue)) continue;
+      if (row.source === "admin" && !cleared.has(row.key) || !same(value, row.environmentValue)) overrides[row.key] = value;
+    }
+    try { data = await call("PUT", { overrides }); cleared.clear(); render(); toast("Opgeslagen. De instellingen gelden direct.", true); }
+    catch (error) { toast(error.message, false); }
+  });
+  $("reset").addEventListener("click", async () => {
+    if (!window.confirm("Alle hier opgeslagen instellingen wissen en de serverinstellingen gebruiken?")) return;
+    try { data = await call("DELETE"); cleared.clear(); render(); toast("De serverinstellingen gelden weer.", true); }
+    catch (error) { toast(error.message, false); }
+  });
+  call("GET").then(result => { data = result; render(); }).catch(error => toast(error.message, false));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="same-origin">
+  <title>Anonimiseren · GovChat-NL</title>
+  <link rel="stylesheet" href="/govchat-overlay/src/apps/versimpelaar/versimpelaar.css?v=20261215-1">
+  <link rel="stylesheet" href="/govchat-overlay/src/apps/anonimiseren/anonimiseren.css?v=20261215-1">
+  <link rel="stylesheet" href="/govchat-overlay/src/launcher.css?v=20261215-1">
+  <script type="module" src="/govchat-overlay/src/overlay.js?minimal=1&amp;mount=anonimiseren&amp;v=20261215-1"></script>
+  <script type="module" src="/govchat-overlay/src/shared/app-access-guard.js?app=anonimiseren&amp;v=20261216-2"></script>
+  <script type="module" src="/govchat-overlay/src/apps/anonimiseren/page.js?v=20261215-1"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Direct naar het document</a>
+  <header class="topbar">
+    <div class="brand"><button id="menu" class="header-action menu-button" type="button" aria-label="Mijn documenten tonen" aria-expanded="false" aria-controls="sidebar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button><a class="brand-chat" href="/c/new" aria-label="GovChat-NL"><span class="brand-mark" aria-hidden="true">G</span> <span class="brand-name">GovChat-NL</span></a><span class="brand-divider" aria-hidden="true">/</span><span aria-current="page">Anonimiseren</span></div>
+    <nav aria-label="Appnavigatie"><span data-govchat-launcher-mount="anonimiseren"></span><button id="help" class="header-action help-button" type="button" aria-label="Hulp"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17h.01"/></svg><span>Hulp</span></button><button id="theme" class="header-action" type="button" aria-label="Donkere modus" aria-pressed="false" title="Donkere modus"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button></nav>
+  </header>
+  <div class="shell">
+  <aside id="sidebar" class="sidebar" aria-label="Mijn documenten">
+    <button id="new" class="primary new-button" type="button">+ Document toevoegen</button>
+    <label class="sr-only" for="history-search">Zoek in je documenten</label><input id="history-search" class="history-search" type="search" placeholder="Zoek in titels…" autocomplete="off">
+    <section id="history-section" class="history-section" aria-labelledby="history-title">
+      <div class="sidebar-head"><h2 id="history-title">Mijn documenten <span id="history-count" class="count-pill">0</span></h2><button id="refresh" class="icon-button" type="button" aria-label="Lijst vernieuwen">↻</button></div>
+      <div id="list-error" class="notice error" role="alert" hidden></div>
+      <ul id="history" class="record-list"><li class="list-empty">Laden…</li></ul>
+      <button id="inventory" class="secondary inventory-button" type="button" hidden>Inventarislijst downloaden</button>
+      <p id="retention" class="sidebar-foot">Documenten worden op de server bewaard.</p>
+      <div class="account">
+        <div id="account-menu" class="account-menu" role="menu" aria-labelledby="account" hidden>
+          <p id="account-email" class="account-email"></p>
+          <button id="open-settings" type="button" role="menuitem"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Instellingen</button>
+          <button id="account-help" type="button" role="menuitem"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17h.01"/></svg>Hulp</button>
+          <a href="/c/new" role="menuitem"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Naar de chat</a>
+          <hr>
+          <button id="logout" type="button" role="menuitem"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Uitloggen</button>
+        </div>
+        <button id="account" class="account-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="account-menu"><span id="account-avatar" class="avatar" aria-hidden="true"></span><span id="account-name" class="account-name">Mijn account</span></button>
+      </div>
+    </section>
+  </aside>
+  <div id="scrim" class="scrim" hidden></div>
+  <main id="main" class="app" tabindex="-1">
+    <div id="error" class="notice error" role="alert" hidden></div>
+    <a id="login" href="/login?redirect_to=%2Fc%2Fnew%3Fapp%3Danonimiseren" hidden>Opnieuw inloggen →</a>
+    <button id="boot-retry" type="button" hidden>Verbinding opnieuw proberen</button>
+
+    <section id="start" class="start" aria-labelledby="title">
+      <div class="intro"><div><h1 id="title">Anonimiseren</h1><p class="intro-text">Lak persoonsgegevens en andere passages in een PDF, Word-document, e-mail, scan of foto, bijvoorbeeld voor openbaarmaking onder de Woo.</p></div></div>
+      <div id="dropzone" class="drop-area">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8 13h8" stroke-width="3.2"/><path d="M8 17h5"/></svg>
+        <p id="drop-title" class="drop-title">Sleep PDF-bestanden, e-mails of afbeeldingen hierheen</p>
+        <button id="choose" class="primary" type="button" disabled>Kies bestanden</button>
+        <p id="formats" class="hint">PDF of afbeelding.</p>
+        <input id="file" type="file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp,.eml,.msg" multiple hidden>
+      </div>
+      <div id="upload-status" class="upload-status" role="status" hidden></div>
+      <ol class="steps">
+        <li><strong>De app doet voorstellen</strong><span>Namen, adressen, telefoonnummers, e-mailadressen, BSN's, rekeningnummers en kentekens worden gemarkeerd. <span id="steps-model"></span></span></li>
+        <li><strong>Jij beslist</strong><span>Je beoordeelt elk voorstel, kiest de weigergrond en lakt zelf wat de app niet zag. Zonder jouw beslissing wordt er niets gelakt.</span></li>
+        <li><strong>Je downloadt het resultaat</strong><span>Een gelakte PDF waarin de tekst onder de balken echt weg is, met een inventarislijst voor bij het besluit.</span></li>
+      </ol>
+      <p class="ai-note">De voorstellen zijn een hulpmiddel en niet volledig. Lees het hele document zelf na voordat je het openbaar maakt. <button id="help-tip" class="quiet" type="button" aria-label="Uitleg over anonimiseren">ⓘ</button></p>
+    </section>
+
+    <section id="busy" class="workspace busy" hidden>
+      <div class="progress-box" role="status"><span class="pulse" aria-hidden="true"></span><h4 id="busy-title">Het document wordt doorzocht</h4><p id="busy-detail"></p><progress id="busy-bar" max="100" value="0" aria-label="Voortgang"></progress><p class="hint">Je mag deze pagina open laten staan of later terugkomen via Mijn documenten.</p></div>
+    </section>
+    <section id="failed" class="workspace busy" hidden>
+      <div class="terminal" role="status"><h4>Dit document kon niet worden doorzocht</h4><p id="failed-detail"></p><button id="retry" class="secondary" type="button">Opnieuw proberen</button></div>
+    </section>
+
+    <section id="review" class="review-screen" aria-labelledby="doc-title" hidden>
+      <div class="review-bar">
+        <div class="review-title"><h1 id="doc-title"></h1><p id="doc-meta" class="doc-meta"></p></div>
+        <div class="review-actions">
+          <button id="download-review" class="secondary" type="button" title="Het hele document met alle beslissingen gemarkeerd en niets weggelakt, voor een tweede beoordelaar. Niet openbaar maken.">Controle-exemplaar</button>
+          <button id="download-list" class="secondary" type="button">Verantwoording (CSV)</button>
+          <button id="download" class="primary" type="button">Download gelakte PDF</button>
+        </div>
+      </div>
+      <div id="doc-notice" class="result-notice" role="note" hidden></div>
+      <section id="final-check" class="final-check" aria-labelledby="final-check-title" hidden>
+        <div class="final-check-head"><h2 id="final-check-title"></h2><button id="download-check" class="secondary" type="button">Controlerapport</button></div>
+        <p id="final-check-intro"></p>
+        <ul id="final-check-list"></ul>
+      </section>
+      <div class="review-grid">
+        <div class="pages-column">
+          <div class="page-tools" role="group" aria-label="Weergave van de pagina's">
+            <button id="zoom-out" class="secondary" type="button" aria-label="Pagina's kleiner tonen">−</button>
+            <span id="zoom-value" aria-live="polite">100%</span>
+            <button id="zoom-in" class="secondary" type="button" aria-label="Pagina's groter tonen">+</button>
+          </div>
+          <div class="pages-scroll">
+          <div id="pages" class="pages" aria-label="Pagina's van het document"></div>
+          </div>
+        </div>
+        <aside class="findings-column" aria-labelledby="findings-title">
+          <div class="progress-card">
+            <h2 id="findings-title">Beoordelen</h2>
+            <p id="progress-text" class="progress-text"></p>
+            <div class="meter" aria-hidden="true"><span id="meter-lakken"></span><span id="meter-niet"></span></div>
+            <div class="bulk"><button id="next-open" class="secondary" type="button">Volgende open voorstel</button><button id="accept-all" class="quiet" type="button">Alle open voorstellen lakken</button><button id="reject-all" class="quiet" type="button">Alle open voorstellen niet lakken</button><button id="undo" class="quiet" type="button" disabled title="Sneltoets: Ctrl+Z">Ongedaan maken</button></div>
+            <label class="same-text"><input id="same-text" type="checkbox" checked> Beslis open voorstellen met dezelfde tekst in één keer</label>
+          </div>
+          <form id="search-form" class="search-card">
+            <h2 id="own-title">Zelf lakken</h2>
+            <p class="hint">Sleep met de muis een vlak over de pagina, of lak een naam of woord overal in dit document.</p>
+            <div class="search-kind"><label for="search-kind">Zoek op</label><select id="search-kind"><option value="tekst">Naam of woord</option><option value="patroon">Eigen patroon</option></select></div>
+            <div class="search-row"><label class="sr-only" for="search-text">Naam, woord of patroon om in het hele document te zoeken</label><input id="search-text" type="text" maxlength="200" autocomplete="off" placeholder="Naam of woord"><button id="search-run" class="secondary" type="submit">Lak overal</button></div>
+            <p id="search-hint" class="hint" hidden></p>
+            <p id="search-result" class="hint" role="status"></p>
+            <div class="own-ground"><label for="draw-ground">Weigergrond voor wat je zelf lakt</label><select id="draw-ground" class="ground-select"></select></div>
+          </form>
+          <section id="legend" class="legend-card" aria-labelledby="legend-title" hidden><h2 id="legend-title">Legenda</h2><ul id="legend-list"></ul><p id="legend-note" class="hint"></p></section>
+          <div class="filter" role="group" aria-label="Toon"><button type="button" data-filter="alle" aria-pressed="true">Alle <span id="count-alle"></span></button><button type="button" data-filter="voorstel" aria-pressed="false">Open <span id="count-voorstel"></span></button><button type="button" data-filter="lakken" aria-pressed="false">Lakken <span id="count-lakken"></span></button><button type="button" data-filter="niet" aria-pressed="false">Niet lakken <span id="count-niet"></span></button></div>
+          <div id="findings" class="findings"></div>
+          <p class="hint keys">Sneltoetsen bij een gekozen passage: <kbd>L</kbd> lakken, <kbd>N</kbd> niet lakken, <kbd>↓</kbd> en <kbd>↑</kbd> volgende en vorige, <kbd>Ctrl</kbd>+<kbd>Z</kbd> ongedaan maken.</p>
+        </aside>
+      </div>
+    </section>
+    <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+  </main>
+  </div>
+  <dialog id="help-dialog" aria-labelledby="help-title"><div class="dialog-head"><h2 id="help-title">Anonimiseren, bewust gebruikt</h2><button data-close class="icon-button" type="button" aria-label="Uitleg sluiten">✕</button></div><div class="help-content"><h3>Zo werkt het</h3><p>Upload een PDF of een afbeelding, zoals een scan, een foto van een brief of een schermafbeelding van een chatgesprek. Een afbeelding wordt eerst een PDF, net als een e-mail (.eml of .msg uit Outlook) met zijn bijlagen, en een Word-document als je organisatie dat heeft aangezet. De app markeert gegevens die mogelijk niet openbaar kunnen worden. Bij elk voorstel kies je <strong>Lakken</strong> of <strong>Niet lakken</strong> en de weigergrond. Wat de app niet zag, lak je zelf: sleep een vlak over de pagina of gebruik <strong>Zoek en lak</strong> voor een naam die vaker voorkomt.</p><h3>Jij bent verantwoordelijk voor het resultaat</h3><p>De herkenning mist altijd iets: een naam in een handtekening of afbeelding, een bijnaam, een functie waaraan iemand te herkennen is. Ook stelt de app soms iets voor dat juist openbaar moet blijven, zoals de naam van een bestuurder. Lees daarom het hele document na. Een gescande pagina zonder tekst krijgt geen voorstellen; die lak je met de hand.</p><h3>Wat er met de PDF gebeurt</h3><p>Elke pagina waarop je iets lakt, wordt opnieuw opgebouwd uit een afbeelding met de balken erin. De tekst onder een balk bestaat in het nieuwe bestand niet meer en is niet terug te halen. De overige tekst blijft doorzoekbaar. Eigenschappen van het bestand, zoals auteur en titel, opmerkingen en bijlagen komen niet mee. Na het maken controleert de app of er geen tekst onder een balk is achtergebleven.</p><h3>Weigergronden</h3><p>In de balk staat de grond uit de Wet open overheid, bijvoorbeeld 5.1.2.e voor de persoonlijke levenssfeer. De <strong>inventarislijst</strong> noemt per document de gebruikte gronden en bevat nooit de gelakte tekst zelf.</p><h3>Jouw documenten en privacy</h3><p id="help-privacy">Het document en je beslissingen worden voor je account op de server bewaard.</p><p>Alleen jij ziet je documenten. Verwijder een document zodra je klaar bent. Gebruik alleen informatie die je volgens het beleid van je organisatie mag verwerken.</p></div><button data-close class="primary" type="button">Begrepen</button></dialog>
+  <dialog id="settings-dialog" aria-labelledby="settings-title"><div class="dialog-head"><h2 id="settings-title">Instellingen</h2><button data-close class="icon-button" type="button" aria-label="Instellingen sluiten">✕</button></div>
+    <fieldset class="setting"><legend>Weergave</legend><div class="segmented"><label><input type="radio" name="setting-theme" value="light"> Licht</label><label><input type="radio" name="setting-theme" value="dark"> Donker</label><label><input type="radio" name="setting-theme" value="system"> Systeem</label></div></fieldset>
+    <p class="setting-hint">Je chatinstellingen, zoals taal en account, beheer je in de chat via je naam linksonder.</p>
+    <div class="dialog-actions"><button data-close class="primary" type="button">Klaar</button></div>
+  </dialog>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title"><div class="dialog-head"><h2 id="confirm-title"></h2><button data-close class="icon-button" type="button" aria-label="Dialoog sluiten">✕</button></div><p id="confirm-message"></p><label id="rename-label" for="rename-value" hidden>Naam van het document</label><input id="rename-value" type="text" maxlength="160" hidden><p id="dialog-error" class="notice error" role="alert" hidden></p><div class="dialog-actions"><button data-close class="secondary" type="button">Terug</button><button id="confirm-ok" class="primary" type="button">Bevestigen</button></div></dialog>
+</body>
+</html>

@@ -344,6 +344,12 @@ for (const definition of utilityBuilder.definitions) {
   const utility = utilityBuilder.utilityWorkflow(definition);
   fs.writeFileSync(require('path').join(utilityWorkflowsDir, utility.id + '.json'), JSON.stringify([utility], null, 2) + '\n');
 }
+const officeBuilder = require('./orchestrator-office-workflow');
+officeBuilder.applyOfficeTools(wf);
+for (const definition of officeBuilder.definitions) {
+  const office = officeBuilder.officeWorkflow(definition);
+  fs.writeFileSync(require('path').join(utilityWorkflowsDir, office.id + '.json'), JSON.stringify([office], null, 2) + '\n');
+}
 require('./topdesk-workflow-security').applyTopdeskSecurity(data);
 const topdeskSearchPath = require('path').resolve(__dirname, '../agents/n8n/workflows/topdesk-knowledge-items-search.json');
 const topdeskSearch = JSON.parse(fs.readFileSync(topdeskSearchPath, 'utf8'));
@@ -356,6 +362,8 @@ manualBuilder.applyManualTool(wf);
 const libraryBuilder = require('./orchestrator-document-library-workflow');
 libraryBuilder.applyDocumentLibraryTool(wf);
 fs.writeFileSync(require('path').join(utilityWorkflowsDir, libraryBuilder.ID + '.json'), JSON.stringify([libraryBuilder.documentLibraryWorkflow()], null, 2) + '\n');
+// Project context last: it wraps the final external prompt and re-syncs the internal agent.
+require('./orchestrator-project-workflow').applyProjectContext(wf);
 require('./internal-orchestrator-workflow').syncAgents(wf);
 // Migration re-inserts its route nodes. Keep the manual node after those nodes
 // on every run, including the first run that introduces it.

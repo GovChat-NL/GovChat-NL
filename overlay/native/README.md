@@ -1,6 +1,14 @@
 # Native manual source integration
 
-The optional [Dockerfile](../../scripts/manual-native.Dockerfile) rebuilds the client over the digest-pinned public LibreChat v0.8.8 image. No previous custom image or preinstalled composer hook is required.
+The optional [Dockerfile](../../scripts/manual-native.Dockerfile) rebuilds the client over a digest-pinned public LibreChat image. No previous custom image or preinstalled composer hook is required.
+
+The build argument `LIBRECHAT_NATIVE_RELEASE` selects the release: `v0.8.8` (default) or the opt-in `v0.8.9`. Each release has its own source fingerprints in both patch helpers and its own composer patch ([v0.8.8](ChatForm.manual-composer.patch), [v0.8.9](ChatForm.manual-composer.v0.8.9.patch)); the composer hook is shared. An unknown release fails before any write.
+
+```sh
+LIBRECHAT_NATIVE_RELEASE=v0.8.9 docker compose -f docker-compose.yml -f docker-compose.manual-native-build.yml build librechat
+```
+
+This builds `govchat-manual-native:v0.8.9`. Use it for the opt-in route with `LIBRECHAT_V089_IMAGE=govchat-manual-native:v0.8.9`.
 
 ## Patch sequence
 

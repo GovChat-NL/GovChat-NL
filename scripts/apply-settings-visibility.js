@@ -14,6 +14,11 @@ function parser() {
     return createRequire(process.env.GOVCHAT_LIBRECHAT_PACKAGE || '/app/package.json')('acorn');
   }
 }
+// JSON as a JavaScript literal for injected chunk code. Escapes characters that
+// could close a script context or end a line, so data can never become code.
+function jsLiteral(value) {
+  return JSON.stringify(value).replace(/[<>\/\u2028\u2029]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+}
 function parse(source) {
   return parser().parse(source, { ecmaVersion: 'latest', sourceType: 'module' });
 }
@@ -65,6 +70,23 @@ function patchSettings(source, config) {
   if (JSON.stringify(ids) !== JSON.stringify(catalog.entries.map(e => e.id))) {
     throw new Error('LibreChat settings catalog changed; review the pinned image before upgrading');
   }
+  const tabAliases = new Map();
+  let tabDestructures = 0;
+  walk(ast, n => {
+    if (n.type !== 'VariableDeclarator' || n.id.type !== 'ObjectPattern' ||
+        !['GENERAL','CHAT','SPEECH','DATA','ACCOUNT','ABOUT'].every(key => n.id.properties.some(p => text(p.key) === key))) return;
+    for (const p of n.id.properties) tabAliases.set(text(p.value), text(p.key).toLowerCase());
+    tabDestructures++;
+  });
+  if (tabDestructures !== 1) throw new Error('Unsupported native settings tab aliases');
+  const metadata = registry.init.elements.map(e => {
+    const tab = property(e, 'tab');
+    const tabId = tab?.type === 'MemberExpression' ? text(tab.property)?.toLowerCase() : tabAliases.get(text(tab));
+    return [text(property(e, 'id')), tabId, text(property(e, 'section')), text(property(e, 'labelKey'))];
+  });
+  if (JSON.stringify(metadata) !== JSON.stringify(catalog.entries.map(e => [e.id, e.tab, e.section, e.labelKey]))) {
+    throw new Error('LibreChat settings catalog metadata changed; refusing unsupported registry');
+  }
   const changes = [];
   const registryName = text(registry.id), tabsName = text(tabs.id);
   // The initializer/declarator have the same end offset in this build. Keep the
@@ -110,6 +132,16 @@ function patchSettings(source, config) {
     const hook = source.slice(engineRead.callee.start, engineRead.callee.end);
     const store = source.slice(engineRead.arguments[0].object.start, engineRead.arguments[0].object.end);
     changes.push({ start:n.body.start+1,end:n.body.start+1,value:`const __gcRemember=${hook}(${store}.rememberDefaultFork),__gcAutoSend=${hook}(${store}.autoSendText);` });
+    // The context object is memoized: preference changes must invalidate it.
+    let memoDependencies = 0;
+    walk(n, call => {
+      if (call.type !== 'CallExpression' || call.arguments[1]?.type !== 'ArrayExpression') return;
+      const callback = call.arguments[0];
+      if (!callback || !source.slice(callback.start, callback.end).includes('hasMemoryOptOut:')) return;
+      changes.push({ start: call.arguments[1].start + 1, end: call.arguments[1].start + 1, value: '__gcRemember,__gcAutoSend,' });
+      memoDependencies++;
+    });
+    if (memoDependencies !== 1) throw new Error('Unsupported settings context memo dependencies');
     let objects = 0;
     walk(n, obj => {
       if (obj.type !== 'ObjectExpression' || !property(obj,'hasMemoryOptOut') || !property(obj,'adminPanelURL')) return;
@@ -122,7 +154,7 @@ function patchSettings(source, config) {
   if (contexts !== 1) throw new Error('Unsupported settings context');
   source = edits(source, changes);
   // Inject a self-contained immutable policy into the lazy-loaded native chunk.
-  return `const __govchatSettings=(${createPolicy.toString()})(${JSON.stringify(config)},${JSON.stringify(catalog.entries)},${JSON.stringify(catalog.leaves)});\n${source}`;
+  return `const __govchatSettings=(${createPolicy.toString()})(${jsLiteral(config)},${jsLiteral(catalog.entries)},${jsLiteral(catalog.leaves)});\n${source}`;
 }
 
 function patchPreferences(source) {
@@ -131,19 +163,22 @@ function patchPreferences(source) {
   let count = 0;
   // Use a writable constant selector at the existing store slots. Saved values
   // are left untouched, cannot influence reads, and cannot re-enable via setters.
-  let selector;
+  let selector, family, selectors = 0, families = 0;
   walk(ast, n => {
     if (n.type !== 'CallExpression') return;
     const key = property(n.arguments[0], 'key');
-    if (text(key) === 'submissionKeysSelector') selector = source.slice(n.callee.start, n.callee.end);
+    if (text(key) === 'submissionKeysSelector') { selector = source.slice(n.callee.start, n.callee.end); selectors++; }
+    if (text(key) === 'updateConversationSelector' && property(n.arguments[0], 'get') && property(n.arguments[0], 'set')) { family = source.slice(n.callee.start, n.callee.end); families++; }
   });
-  if (!selector) throw new Error('Cannot identify native Recoil selector');
+  if (selectors > 1 || families > 1) throw new Error('Ambiguous native Recoil selector');
+  if (!selector && !family) throw new Error('Cannot identify native Recoil selector');
   walk(ast, n => {
     if (n.type !== 'Property' || !['atCommand', 'modularChat'].includes(text(n.key))) return;
     const value = n.value;
     if (value.type !== 'CallExpression' || text(value.arguments[0]) !== text(n.key)) return;
     changes.push({ start: value.start, end: value.end,
-      value: `${selector}({key:${JSON.stringify(text(n.key))},get:()=>false,set:()=>{}})` });
+      value: selector ? `${selector}({key:${jsLiteral(text(n.key))},get:()=>false,set:()=>{}})` :
+        `${family}({key:${jsLiteral(text(n.key))},get:()=>()=>false,set:()=>()=>{}})("govchat-disabled")` });
     count++;
   });
   if (count !== 2) throw new Error(`Expected exactly two native preferences; found ${count}`);
@@ -158,13 +193,21 @@ function patchLeaves(source, definitions) {
   walk(ast, (n, parents) => { if (jsx(n)) candidates.push({ node: n, parents }); });
   for (const leaf of definitions) {
     if (leaf.type === 'permission') {
+      let count = 0;
       walk(ast, (node, parents) => {
         if (node.type !== 'ObjectExpression' || !parents.some(p => p.type === 'ArrayExpression' && p.elements.includes(node))) return;
-        if (!leaf.anchors.every(a => source.slice(node.start, node.end).includes(a))) return;
-        changes.push({ start:node.start, end:node.start, value:`...(__govchatLeaf(${JSON.stringify(leaf.id)})?[` });
+        // Exact localization literals: share must never also match share_public.
+        const literals = new Set();
+        walk(node, child => {
+          if (child.type === 'Literal' || child.type === 'TemplateLiteral') literals.add(text(child));
+        });
+        if (!leaf.anchors.every(a => literals.has(a))) return;
+        changes.push({ start:node.start, end:node.start, value:`...(__govchatLeaf(${jsLiteral(leaf.id)})?[` });
         changes.push({ start:node.end, end:node.end, value:']:[])' });
         matched.add(leaf.id);
+        count++;
       });
+      if (count > 1) throw new Error(`Unsupported leaf ${leaf.id}: ${count} matches`);
       continue;
     }
     // Fingerprints use source keys/props, never translated text or mangled names.
@@ -172,6 +215,7 @@ function patchLeaves(source, definitions) {
       const body = source.slice(node.start, node.end);
       if (!leaf.anchors.every(a => body.includes(a))) return false;
       if (leaf.prop && !property(node.arguments[1], leaf.prop)) return false;
+      if (leaf.propValue && text(property(node.arguments[1], leaf.prop)) !== leaf.propValue) return false;
       if (leaf.tag && text(node.arguments[0]) !== leaf.tag) return false;
       if (leaf.scope && !parents.some(p => ['FunctionDeclaration', 'ArrowFunctionExpression', 'FunctionExpression'].includes(p.type) && leaf.scope.every(a => source.slice(p.start, p.end).includes(a)))) return false;
       return true;
@@ -181,7 +225,7 @@ function patchLeaves(source, definitions) {
     if (minimal.length === 0) continue; // Can be a different lazy chunk.
     if (leaf.count && minimal.length !== leaf.count) throw new Error(`Unsupported leaf ${leaf.id}: ${minimal.length} matches`);
     for (const { node } of minimal) {
-      changes.push({ start: node.start, end: node.start, value: `(__govchatLeaf(${JSON.stringify(leaf.id)})?` });
+      changes.push({ start: node.start, end: node.start, value: `(__govchatLeaf(${jsLiteral(leaf.id)})?` });
       changes.push({ start: node.end, end: node.end, value: ':null)' });
     }
     matched.add(leaf.id);
@@ -210,18 +254,21 @@ function apply({ assetsDir = process.env.LIBRECHAT_ASSETS_DIR || '/app/client/di
   if (settingsFiles.length !== 1 || preferenceFiles.length !== 1) throw new Error('Unsupported LibreChat settings/store chunks');
   const output = new Map();
   const matched = new Set();
-  const serialized = JSON.stringify(config);
+  const serialized = jsLiteral(config);
   for (const [f, original] of originals) {
     let source = original;
-    if (f === settingsFiles[0][0]) source = patchSettings(source, config);
-    if (f === preferenceFiles[0][0]) source = patchPreferences(source);
+    let hasLeaves = false;
+    // Match pristine upstream syntax, never the catalog/policy we inject below.
     const relevant = catalog.leaves.filter(e => e.anchors.every(a => original.includes(a)));
     if (relevant.length) {
       const result = patchLeaves(source, relevant);
       source = result.source;
       result.matched.forEach(id => matched.add(id));
-      if (result.matched.size) source = `const __govchatLeaf=id=>id.split('.').every((_,i,a)=>(${serialized}).items[a.slice(0,i+1).join('.')]!==false);\n${source}`;
+      hasLeaves = result.matched.size > 0;
     }
+    if (f === settingsFiles[0][0]) source = patchSettings(source, config);
+    if (f === preferenceFiles[0][0]) source = patchPreferences(source);
+    if (hasLeaves) source = `const __govchatLeaf=id=>id.split('.').every((_,i,a)=>(${serialized}).items[a.slice(0,i+1).join('.')]!==false);\n${source}`;
     if (source !== original) { parse(source); output.set(f, source); }
   }
   const missing = catalog.leaves.filter(e => !matched.has(e.id));
@@ -264,7 +311,7 @@ function rewriteAssetVersions(assetsDir, files, version) {
   fs.writeFileSync(`${worker}.br`, zlib.brotliCompressSync(updatedWorker, {params:{[zlib.constants.BROTLI_PARAM_QUALITY]:5}}));
 }
 
-module.exports = { apply, patchSettings, patchPreferences, patchLeaves, parse, walk, text, property, rewriteAssetVersions };
+module.exports = { apply, jsLiteral, patchSettings, patchPreferences, patchLeaves, parse, walk, text, property, rewriteAssetVersions };
 if (require.main === module) {
   try { apply(); } catch (error) { console.error(`GovChat settings visibility: ${error.message}`); process.exitCode = 1; }
 }

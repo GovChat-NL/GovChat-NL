@@ -6,25 +6,84 @@
 html.dark #gc-launcher-btn.gc-header-action, html.dark #gc-header-manual-btn.gc-header-action { --gc-action-bg:33 33 33; --gc-action-ink:236 236 236; --gc-action-border:33 33 33; --gc-action-hover:47 47 47; }
 #gc-launcher-btn.gc-header-action:hover, #gc-header-manual-btn.gc-header-action:hover, #gc-launcher-btn.gc-header-action[aria-expanded="true"] { background:rgb(var(--surface-active-alt,var(--gc-action-hover)))!important; }
 #gc-launcher-btn.gc-header-action svg, #gc-header-manual-btn.gc-header-action svg { width:var(--theme-icon-md,1.25rem); height:var(--theme-icon-md,1.25rem); }
+/* Same values as the native .tooltip of the share button; fallbacks cover pages without native CSS. */
+.gc-tooltip { --gc-tooltip-bg:255 255 255; --gc-tooltip-ink:33 33 33; position:fixed; z-index:150; box-sizing:border-box; max-width:min(320px,calc(100vw - 16px)); margin:0; padding:.25rem .5rem; border-radius:.275rem; background-color:rgb(var(--surface-primary,var(--gc-tooltip-bg))); color:rgb(var(--text-primary,var(--gc-tooltip-ink))); font-size:1rem; line-height:1.5rem; font-weight:400; text-align:left; white-space:nowrap; box-shadow:0 2px 4px 0 rgb(0 0 0 / .25); pointer-events:none; opacity:0; transform:translateY(8px); transition:opacity .15s ease-out, transform .15s ease-out; }
+html.dark .gc-tooltip { --gc-tooltip-bg:13 13 13; --gc-tooltip-ink:236 236 236; box-shadow:0 1px 2px 0 rgb(0 0 0 / .35); }
+.gc-tooltip[data-side="top"] { transform:translateY(-8px); }
+.gc-tooltip[data-visible="true"] { opacity:1; transform:none; }
+.gc-tooltip-arrow { position:absolute; bottom:100%; width:16px; height:16px; fill:rgb(var(--surface-primary,var(--gc-tooltip-bg))); pointer-events:none; }
+.gc-tooltip[data-side="top"] .gc-tooltip-arrow { bottom:auto; top:100%; transform:rotate(180deg); }
+@media(prefers-reduced-motion:reduce) { .gc-tooltip { transition:none; transform:none!important; } }
 [data-govchat-manual-slot="desktop"], [data-govchat-manual-slot="mobile"] { display:none!important; }
 #gc-launcher-btn.gc-launcher-fallback { position:fixed!important; top:12px; right:64px; }
 #gc-launcher-btn[hidden] { display:none!important; }
-#gc-app-backdrop button:focus-visible { outline:3px solid #21836b; outline-offset:3px; }
-#gc-app-backdrop { box-sizing:border-box; width:min(680px,calc(100vw - 32px)); max-height:calc(100dvh - 40px); margin:auto; padding:20px; border:1px solid #cbd5e1; border-radius:12px; background:#fff; color:#243746; overflow:auto; font:14px system-ui; }
+/* The app menu: a small panel under its button, with one tile per app. It is a modal <dialog>, so focus stays
+   inside and Escape closes it; the backdrop is transparent because the chat stays readable behind it. */
+#gc-app-backdrop { --gc-app-bg:#fff; --gc-app-ink:#1f2937; --gc-app-muted:#4b5563; --gc-app-line:#d9dee7; --gc-app-hover:#eef2ff; --gc-app-tile:#f3f4f6; --gc-app-accent:#1d4ed8; box-sizing:border-box; display:block; align-items:initial; justify-content:initial; width:min(376px,calc(100vw - 24px)); max-width:none; max-height:calc(100dvh - 24px); margin:12px auto auto; padding:12px; border:1px solid var(--gc-app-line); border-radius:16px; background:var(--gc-app-bg); color:var(--gc-app-ink); overflow:auto; font:14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif; box-shadow:0 12px 40px rgb(15 23 42 / .18); }
+html.dark #gc-app-backdrop { --gc-app-bg:#1f2733; --gc-app-ink:#f3f4f6; --gc-app-muted:#c3cad5; --gc-app-line:#465364; --gc-app-hover:#2b3a55; --gc-app-tile:#2a3442; --gc-app-accent:#93c5fd; box-shadow:0 12px 40px rgb(0 0 0 / .5); }
 #gc-app-backdrop:not([open]) { display:none!important; }
-#gc-app-backdrop[open] { display:block; position:fixed; inset:0; }
-#gc-app-backdrop::backdrop { background:#0007; }
-#gc-app-backdrop #gc-app-modal { width:auto; max-height:none; padding:0; margin:0; background:inherit; color:inherit; border:0; }
-#gc-app-backdrop .gc-modal-head { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; }
-#gc-app-backdrop h2 { margin:0; font-size:20px; }
+#gc-app-backdrop[open] { position:fixed; inset:0; }
+#gc-app-backdrop.gc-app-anchored[open] { inset:var(--gc-app-top,60px) var(--gc-app-right,12px) auto auto; margin:0; max-height:calc(100dvh - var(--gc-app-top,60px) - 12px); }
+#gc-app-backdrop::backdrop { background:transparent; }
+#gc-app-backdrop #gc-app-modal { display:block; width:auto; max-height:none; padding:0; margin:0; border:0; border-radius:0; background:transparent; color:inherit; box-shadow:none; overflow:visible; }
+#gc-app-backdrop .gc-modal-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 6px; padding:0 0 0 6px; }
+#gc-app-backdrop h2 { margin:0; font-size:13px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--gc-app-muted); }
 #gc-app-backdrop button { cursor:pointer; color:inherit; font:inherit; }
-#gc-app-close { border:0; background:none; min-width:40px; min-height:40px; }
-#gc-app-backdrop .gc-app-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-#gc-app-backdrop .gc-app-card { display:flex; align-items:center; gap:12px; padding:14px; text-align:left; border:1px solid #cbd5e1; border-radius:8px; background:transparent; }
-#gc-app-backdrop .gc-app-card:hover { background:#eaf4ef; }
-#gc-app-backdrop .gc-app-meta { display:flex; flex-direction:column; gap:5px; }
-#gc-app-backdrop .gc-app-name { font-weight:600; }
-#gc-app-backdrop .gc-app-desc { font-size:12px; opacity:.8; }
-html.dark #gc-app-backdrop { background:#1a2632; color:#edf2f7; border-color:#536373; }
-html.dark #gc-app-backdrop .gc-app-card:hover { background:#203d36; }
-@media(max-width:600px) { #gc-app-backdrop .gc-app-grid { grid-template-columns:1fr; } }
+#gc-app-backdrop button:focus-visible { outline:2px solid var(--gc-app-accent); outline-offset:1px; }
+#gc-app-close { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; padding:0; border:0; border-radius:8px; background:none; color:var(--gc-app-muted)!important; }
+#gc-app-close:hover { background:var(--gc-app-hover); }
+#gc-app-backdrop .gc-app-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin:0; }
+#gc-app-backdrop .gc-app-card { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; padding:12px 2px 10px; text-align:center; border:0; border-radius:12px; background:transparent; }
+#gc-app-backdrop .gc-app-card:hover, #gc-app-backdrop .gc-app-card:focus-visible { background:var(--gc-app-hover); }
+#gc-app-backdrop .gc-app-icon { display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; border-radius:12px; background:var(--gc-app-tile); font-size:22px; line-height:1; }
+#gc-app-backdrop .gc-app-meta { display:block; max-width:100%; min-width:0; }
+#gc-app-backdrop .gc-app-name { display:block; font-size:13px; font-weight:600; line-height:1.25; overflow-wrap:break-word; hyphens:auto; }
+/* The description is shown in the line under the tiles (#gc-app-hint). */
+#gc-app-backdrop .gc-app-desc { display:none; }
+#gc-app-backdrop .gc-app-card[aria-current="page"] { background:var(--gc-app-hover); color:var(--gc-app-accent); }
+#gc-app-backdrop .gc-app-card[aria-current="page"] .gc-app-icon { background:var(--gc-app-bg); }
+#gc-app-hint { box-sizing:border-box; min-height:calc(2.7em + 10px); margin:8px 0 0; padding:10px 6px 0; border-top:1px solid var(--gc-app-line); font-size:12.5px; line-height:1.35; color:var(--gc-app-muted); opacity:1; }
+@media(max-width:520px) { #gc-app-backdrop { width:calc(100vw - 24px); margin-top:56px; } }
+@media(hover:none) { #gc-app-hint { display:none; } }
+/* Files the assistant made (docs/office-documenten.md): the plain Markdown link becomes a file card.
+   CSS only, so LibreChat's own message markup and React rendering stay untouched. */
+a[href^="/govchat-api/office/files/"]:not(.gc-file-preview-download) { --gc-file-bg:255 255 255; --gc-file-ink:33 33 33; --gc-file-border:217 217 227; --gc-file-hover:247 247 248; display:inline-grid!important; grid-template-columns:2.5rem minmax(0,1fr); column-gap:.75rem; align-items:center; box-sizing:border-box; width:22rem; max-width:100%; margin:.5rem 0; padding:.625rem 3rem .625rem .75rem; border:1px solid rgb(var(--border-medium,var(--gc-file-border)) / var(--border-medium-alpha,1)); border-radius:.75rem; background:rgb(var(--surface-primary,var(--gc-file-bg))) url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%236b7280%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14%22/%3E%3C/svg%3E") right .875rem center / 1.25rem no-repeat; color:rgb(var(--text-primary,var(--gc-file-ink)))!important; font-size:.9375rem; font-weight:600; line-height:1.35; text-decoration:none!important; overflow-wrap:anywhere; vertical-align:middle; box-shadow:0 1px 2px rgb(0 0 0 / .05); transition:background-color .15s ease, border-color .15s ease, box-shadow .15s ease; }
+a[href^="/govchat-api/office/files/"]:not(.gc-file-preview-download)::before { content:""; grid-row:1 / span 2; width:2.5rem; height:2.5rem; background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Cpath fill=%22%23fff%22 stroke=%22%23c8d3e0%22 d=%22M11.5 3.5h13.3l7.7 7.7v22.3a3 3 0 0 1-3 3h-18a3 3 0 0 1-3-3v-27a3 3 0 0 1 3-3z%22/%3E%3Cpath fill=%22%23dfe7f1%22 d=%22M24.5 3.5v5a3 3 0 0 0 3 3h5z%22/%3E%3Cpath stroke=%22%239fb3cc%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 d=%22M23 17h6M23 21.5h6M23 26h6%22/%3E%3Crect x=%224%22 y=%2214%22 width=%2217%22 height=%2217%22 rx=%223%22 fill=%22%23185abd%22/%3E%3Cpath fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22m8 18.5 2.2 8 2.3-7 2.3 7 2.2-8%22/%3E%3C/svg%3E") center / contain no-repeat; }
+a[href^="/govchat-api/office/files/"]:not(.gc-file-preview-download)::after { content:"Bestand · bekijken"; grid-column:2; font-size:.8125rem; font-weight:400; opacity:.7; }
+a[href^="/govchat-api/office/files/"]:not(.gc-file-preview-download)[href$=".docx"]::after { content:"Word-document · bekijken"; }
+a[href^="/govchat-api/office/files/"]:not(.gc-file-preview-download)[href$=".pptx"]::before { background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Cpath fill=%22%23fff%22 stroke=%22%23e3cfc8%22 d=%22M11.5 3.5h13.3l7.7 7.7v22.3a3 3 0 0 1-3 3h-18a3 3 0 0 1-3-3v-27a3 3 0 0 1 3-3z%22/%3E%3Cpath fill=%22%23f3e3de%22 d=%22M24.5 3.5v5a3 3 0 0 0 3 3h5z%22/%3E%3Cpath stroke=%22%23dfb3a5%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 d=%22M23 17h6M23 21.5h6M23 26h6%22/%3E%3Crect x=%224%22 y=%2214%22 width=%2217%22 height=%2217%22 rx=%223%22 fill=%22%23c43e1c%22/%3E%3Cpath fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22M9.8 27v-9h3.4a2.9 2.9 0 0 1 0 5.8H9.8%22/%3E%3C/svg%3E"); }
+a[href^="/govchat-api/office/files/"]:not(.gc-file-preview-download)[href$=".pptx"]::after { content:"PowerPoint-presentatie · bekijken"; }
+a[href^="/govchat-api/office/files/"]:not(.gc-file-preview-download)[href$=".xlsx"]::before { background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Cpath fill=%22%23fff%22 stroke=%22%23c5dccd%22 d=%22M11.5 3.5h13.3l7.7 7.7v22.3a3 3 0 0 1-3 3h-18a3 3 0 0 1-3-3v-27a3 3 0 0 1 3-3z%22/%3E%3Cpath fill=%22%23deeee4%22 d=%22M24.5 3.5v5a3 3 0 0 0 3 3h5z%22/%3E%3Cpath stroke=%22%239fcbb0%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 d=%22M23 17h6M23 21.5h6M23 26h6%22/%3E%3Crect x=%224%22 y=%2214%22 width=%2217%22 height=%2217%22 rx=%223%22 fill=%22%23107c41%22/%3E%3Cpath fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22m9 18.5 7 8m0-8-7 8%22/%3E%3C/svg%3E"); }
+a[href^="/govchat-api/office/files/"]:not(.gc-file-preview-download)[href$=".xlsx"]::after { content:"Excel-werkmap · bekijken"; }
+a[href^="/govchat-api/office/files/"]:not(.gc-file-preview-download):hover { background-color:rgb(var(--surface-hover,var(--gc-file-hover))); border-color:#185abd; box-shadow:0 2px 6px rgb(0 0 0 / .08); }
+a[href^="/govchat-api/office/files/"]:not(.gc-file-preview-download):focus-visible { outline:3px solid #185abd; outline-offset:2px; }
+html.dark a[href^="/govchat-api/office/files/"]:not(.gc-file-preview-download) { --gc-file-bg:33 33 33; --gc-file-ink:236 236 236; --gc-file-border:66 66 66; --gc-file-hover:47 47 47; background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23b4b4b4%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14%22/%3E%3C/svg%3E"); box-shadow:none; }
+@media(prefers-reduced-motion:reduce) { a[href^="/govchat-api/office/files/"]:not(.gc-file-preview-download) { transition:none; } }
+/* Preview panel for those files (shared/file-preview.js). */
+#gc-file-preview { --gc-file-bg:255 255 255; --gc-file-ink:33 33 33; --gc-file-border:217 217 227; box-sizing:border-box; width:min(920px,calc(100vw - 32px)); height:min(88dvh,1100px); max-width:none; max-height:none; margin:auto; padding:0; border:1px solid rgb(var(--border-medium,var(--gc-file-border)) / var(--border-medium-alpha,1)); border-radius:.875rem; background:rgb(var(--surface-primary,var(--gc-file-bg))); color:rgb(var(--text-primary,var(--gc-file-ink))); overflow:hidden; box-shadow:0 20px 50px rgb(0 0 0 / .3); font:14px/1.4 system-ui,sans-serif; }
+#gc-file-preview[open] { display:flex; flex-direction:column; }
+#gc-file-preview::backdrop { background:rgb(0 0 0 / .5); }
+#gc-file-preview header { display:flex; align-items:center; gap:.75rem; padding:.75rem .75rem .75rem 1rem; border-bottom:1px solid rgb(var(--border-medium,var(--gc-file-border)) / var(--border-medium-alpha,1)); }
+#gc-file-preview .gc-file-preview-icon { flex:none; width:2.25rem; height:2.25rem; background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Cpath fill=%22%23fff%22 stroke=%22%23c8d3e0%22 d=%22M11.5 3.5h13.3l7.7 7.7v22.3a3 3 0 0 1-3 3h-18a3 3 0 0 1-3-3v-27a3 3 0 0 1 3-3z%22/%3E%3Cpath fill=%22%23dfe7f1%22 d=%22M24.5 3.5v5a3 3 0 0 0 3 3h5z%22/%3E%3Cpath stroke=%22%239fb3cc%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 d=%22M23 17h6M23 21.5h6M23 26h6%22/%3E%3Crect x=%224%22 y=%2214%22 width=%2217%22 height=%2217%22 rx=%223%22 fill=%22%23185abd%22/%3E%3Cpath fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22m8 18.5 2.2 8 2.3-7 2.3 7 2.2-8%22/%3E%3C/svg%3E") center / contain no-repeat; }
+#gc-file-preview[data-kind="pptx"] .gc-file-preview-icon { background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Cpath fill=%22%23fff%22 stroke=%22%23e3cfc8%22 d=%22M11.5 3.5h13.3l7.7 7.7v22.3a3 3 0 0 1-3 3h-18a3 3 0 0 1-3-3v-27a3 3 0 0 1 3-3z%22/%3E%3Cpath fill=%22%23f3e3de%22 d=%22M24.5 3.5v5a3 3 0 0 0 3 3h5z%22/%3E%3Cpath stroke=%22%23dfb3a5%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 d=%22M23 17h6M23 21.5h6M23 26h6%22/%3E%3Crect x=%224%22 y=%2214%22 width=%2217%22 height=%2217%22 rx=%223%22 fill=%22%23c43e1c%22/%3E%3Cpath fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22M9.8 27v-9h3.4a2.9 2.9 0 0 1 0 5.8H9.8%22/%3E%3C/svg%3E"); }
+#gc-file-preview[data-kind="xlsx"] .gc-file-preview-icon { background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Cpath fill=%22%23fff%22 stroke=%22%23c5dccd%22 d=%22M11.5 3.5h13.3l7.7 7.7v22.3a3 3 0 0 1-3 3h-18a3 3 0 0 1-3-3v-27a3 3 0 0 1 3-3z%22/%3E%3Cpath fill=%22%23deeee4%22 d=%22M24.5 3.5v5a3 3 0 0 0 3 3h5z%22/%3E%3Cpath stroke=%22%239fcbb0%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 d=%22M23 17h6M23 21.5h6M23 26h6%22/%3E%3Crect x=%224%22 y=%2214%22 width=%2217%22 height=%2217%22 rx=%223%22 fill=%22%23107c41%22/%3E%3Cpath fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22 d=%22m9 18.5 7 8m0-8-7 8%22/%3E%3C/svg%3E"); }
+#gc-file-preview .gc-file-preview-name { flex:1; min-width:0; }
+#gc-file-preview h2 { margin:0; font-size:1rem; font-weight:600; line-height:1.3; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#gc-file-preview p { margin:0; font-size:.8125rem; opacity:.7; }
+#gc-file-preview .gc-file-preview-download { flex:none; display:inline-flex; align-items:center; min-height:2.25rem; padding:0 .9rem; border-radius:.6rem; background:#185abd; color:#fff!important; font-weight:600; text-decoration:none!important; }
+#gc-file-preview .gc-file-preview-download:hover { background:#124a9c; }
+#gc-file-preview .gc-file-preview-close { flex:none; width:2.25rem; height:2.25rem; border:0; border-radius:.6rem; background:transparent; color:inherit; font-size:1.5rem; line-height:1; cursor:pointer; }
+#gc-file-preview .gc-file-preview-close:hover { background:rgb(127 127 127 / .18); }
+#gc-file-preview a:focus-visible, #gc-file-preview button:focus-visible { outline:3px solid #f59e0b; outline-offset:2px; }
+#gc-file-preview iframe { flex:1; width:100%; min-height:0; border:0; background:#e9edf2; }
+html.dark #gc-file-preview { --gc-file-bg:33 33 33; --gc-file-ink:236 236 236; --gc-file-border:66 66 66; }
+@media(max-width:560px) { #gc-file-preview { width:100vw; height:100dvh; border:0; border-radius:0; } }
+/* "Verder in…" under an answer in the chat (shared/chat-continue.js). */
+.gc-continue-menu { --gc-menu-bg:255 255 255; --gc-menu-ink:33 33 33; --gc-menu-line:227 227 227; --gc-menu-hover:240 240 240; position:fixed; z-index:140; box-sizing:border-box; min-width:210px; max-width:calc(100vw - 16px); padding:6px; display:flex; flex-direction:column; border:1px solid rgb(var(--gc-menu-line)); border-radius:12px; background:rgb(var(--gc-menu-bg)); color:rgb(var(--gc-menu-ink)); box-shadow:0 12px 40px rgb(0 0 0 / .16); font-size:14px; }
+html.dark .gc-continue-menu { --gc-menu-bg:33 33 33; --gc-menu-ink:236 236 236; --gc-menu-line:66 66 66; --gc-menu-hover:52 52 52; }
+.gc-continue-menu[hidden] { display:none; }
+.gc-continue-menu .menu-note { margin:0; padding:6px 10px 4px; font-size:12px; opacity:.75; }
+.gc-continue-menu [role=menuitem] { display:flex; align-items:center; gap:10px; width:100%; min-height:38px; padding:8px 10px; border:0; border-radius:8px; background:transparent; color:inherit; font:inherit; font-weight:500; text-align:left; cursor:pointer; }
+.gc-continue-menu [role=menuitem]:hover,.gc-continue-menu [role=menuitem]:focus-visible { background:rgb(var(--gc-menu-hover)); outline:none; }
+.gc-continue-menu .continue-icon { width:20px; text-align:center; flex:none; }
+.gc-continue-notice { position:fixed; left:50%; bottom:96px; transform:translateX(-50%); z-index:150; max-width:min(480px,calc(100vw - 32px)); padding:10px 14px; border-radius:10px; background:rgb(33 33 33); color:#fff; font-size:14px; box-shadow:0 8px 30px rgb(0 0 0 / .3); }

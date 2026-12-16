@@ -17,7 +17,7 @@ function createManualContext({ baseUrl, fetchImpl = fetch, minimal = false, read
     // UI visibility cannot override disabled/unknown effective upload configuration.
     // The agent has no authenticated file configuration; keep these passages closed.
     // These are trusted, existing backend product configurations, not manual settings.
-    try { for (const [key, enabled] of Object.entries((toolConfig === undefined ? readTools() : toolConfig)?.tools || {})) if (enabled === true && ["nos_news", "l1_news", "time", "holidays", "calculator"].includes(key)) capabilities.push(key); } catch { /* safe subset */ }
+    try { for (const [key, enabled] of Object.entries((toolConfig === undefined ? readTools() : toolConfig)?.tools || {})) if (enabled === true && ["nos_news", "l1_news", "time", "holidays", "calculator", "chart", "diagram"].includes(key)) capabilities.push(key); } catch { /* safe subset */ }
     return { capabilities, rights: [] };
   }
   const object = value => value && typeof value === "object" && !Array.isArray(value);
@@ -101,9 +101,9 @@ function createManualContext({ baseUrl, fetchImpl = fetch, minimal = false, read
       for (const [key, right] of [["USE", "use"], ["CREATE", "create"], ["CREATE", "edit"], ["SHARE", "share"], ["SHARE_PUBLIC", "sharePublic"]]) if (promptsEnabled && permissions[key] === true) effective.rights.push(`prompts.${right}`);
       // Apps are visible only from existing trusted app config; no webhook tokens leave here.
       if (apps?.enabled === true) for (const app of apps.apps || []) if (app.enabled !== false) {
-        const key = { beleidskompas: "beleidskompas", versimpelaar: "simplifier", transcriptie: "transcript", "afbeelding-generator": "image" }[app.id];
+        const key = { beleidskompas: "beleidskompas", versimpelaar: "simplifier", vertaler: "translator", anonimiseren: "anonymizer", transcriptie: "transcript", "afbeelding-generator": "image" }[app.id];
         // A launcher entry is not sufficient evidence that an optional backend works.
-        if (key && key !== "transcript" && (key !== "image" || features.image === true)) effective.capabilities.push(key);
+        if (key && (key !== "transcript" || features.transcript === true) && (key !== "image" || features.image === true)) effective.capabilities.push(key);
       }
       applyConfiguredApps(effective, features, apps);
       effective.toolAvailability = configuredToolAvailability({ features, tools, apps });

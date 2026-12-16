@@ -2,7 +2,15 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { createVersimpelaarCore } = require('./versimpelaar-core');
-const core = createVersimpelaarCore();
+// The everyday word list makes the rule-based word check (analyze) match the
+// check the workflow uses. Without the file the check skips unknown words.
+function commonWords() {
+  try {
+    return fs.readFileSync(path.join(__dirname, 'versimpelaar-common-words.txt'), 'utf8')
+      .split('\n').filter(line => line && !line.startsWith('#')).join(' ');
+  } catch { return ''; }
+}
+const core = createVersimpelaarCore({ commonWords: commonWords() || undefined });
 
 class ApiError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
@@ -41,7 +49,9 @@ function configuration(env) {
     timeoutMs: bounded(env, 'VERSIMPELAAR_WEBHOOK_TIMEOUT_MS', 570000, 1000, 600000),
     extractionTimeoutMs: bounded(env, 'VERSIMPELAAR_EXTRACTION_TIMEOUT_MS', 280000, 1000, 300000),
     webhookUrl: env.VERSIMPELAAR_WEBHOOK_URL || 'http://n8n:5678/webhook/versimpelaar',
-    webhookToken: env.VERSIMPELAAR_WEBHOOK_TOKEN || env.N8N_WEBHOOK_TOKEN || '',
+    webhookToken: env.VERSIMPELAAR_WEBHOOK_TOKEN || '',
+    // Own token for the MCP server; empty keeps the MCP server off.
+    mcpToken: env.VERSIMPELAAR_MCP_TOKEN || '',
     extractorUrl: env.VERSIMPELAAR_EXTRACTOR_URL || 'http://govchat-upload-extractor:8000/text',
     jwtSecret: env.JWT_SECRET || '',
   };
@@ -284,19 +294,38 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
       result = body.result && typeof body.result === 'object' && !Array.isArray(body.result) ? body.result : error(400, 'INVALID_INPUT', 'Resultaat ontbreekt');
       core.result(result, input.text, input.level, input.preserved_words);
     } catch (e) { if (e instanceof ApiError) throw e; error(400, 'INVALID_RESULT', 'Resultaat voldoet niet aan de controles'); }
+    return { id: storeCompleted(user, input, result, { kind: 'chat' }).id };
+  }
+  function storeCompleted(user, input, result, source, title) {
     const stored = { text: result.text, level: result.level, status: result.status, changes: result.changes || [], warnings: result.warnings || [], checks: result.checks, ...(Array.isArray(result.chunk_report) ? { chunk_report: result.chunk_report } : {}) };
     const parts = Array.isArray(result.chunk_report) && result.chunk_report.length ? result.chunk_report.length : 1;
     const mine = list(user, 'job');
     const terminal = mine.filter(r => !['running', 'queued'].includes(r.status)), active = mine.length - terminal.length;
     const record = {
-      id: crypto.randomUUID(), type: 'job', owner: owner(user), title: safeTitle(undefined, defaultTitle(input.text)),
+      id: crypto.randomUUID(), type: 'job', owner: owner(user), title: title || safeTitle(undefined, defaultTitle(input.text)),
       createdAt: now(), updatedAt: now(), expiresAt: now() + config.retentionDays * 86400000,
-      status: 'completed', input, source: { kind: 'chat' }, result: stored,
+      status: 'completed', input, source, result: stored,
       progress: { completedChunks: parts, totalChunks: parts, percent: 100 },
     };
     const remove = new Set(terminal.slice(Math.max(0, config.historyLimit - 1 - active)).map(r => r.id));
     records = records.filter(r => !remove.has(r.id)); records.push(record); persist();
-    return { id: record.id };
+    return publicRecord(record);
+  }
+  // Rewrite an earlier result once more, following an instruction from the
+  // user ("korter", "spreek de lezer aan met je"). The original text stays the
+  // source for the facts; the workflow runs the same checks as for a new text.
+  // The new version is stored as a new history item, the old one stays.
+  async function revise(user, id, instruction) {
+    const previous = find(user, id, 'job');
+    if (previous.status !== 'completed') error(409, 'NOT_COMPLETED', 'Deze vereenvoudiging is nog niet klaar');
+    if (typeof instruction !== 'string' || !instruction.trim() || instruction.length > 1000 || /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(instruction)) error(400, 'INVALID_INPUT', 'Geef een instructie van hooguit 1000 tekens');
+    if (previous.input.text.length > 16000 || previous.result.text.length > 16000) error(413, 'REVISE_TOO_LONG', 'Herschrijven kan tot 16.000 tekens. Gebruik voor langere teksten de app.');
+    if (!config.webhookToken) error(503, 'WORKFLOW_NOT_CONFIGURED', 'Versimpelaar workflow is niet geconfigureerd');
+    await limitsReady;
+    const controller = new AbortController();
+    await limiter.reserve(estimateTokens(previous.input.text.length + previous.result.text.length), 4, controller.signal);
+    const result = await invoke({ ...previous.input, revision: { current: previous.result.text, instruction: instruction.trim() } }, controller.signal);
+    return storeCompleted(user, previous.input, result, { kind: 'revision', jobId: previous.id }, safeTitle(undefined, `${previous.title.slice(0, 140)} (herschreven)`));
   }
   function cancel(user, id) {
     const r = find(user, id, 'job');
@@ -313,9 +342,9 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
     let filename;
     try { filename = decodeURIComponent(name || ''); } catch { error(400, 'INVALID_FILENAME', 'Ongeldige bestandsnaam'); }
     if (!filename || filename.length > 180 || /[\/\\\x00-\x1f]/.test(filename)) error(400, 'INVALID_FILENAME', 'Ongeldige bestandsnaam');
-    const formats = { pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', doc: 'application/msword', txt: 'text/plain', rtf: 'application/rtf' };
+    const formats = { pdf: 'application/pdf', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', doc: 'application/msword', odt: 'application/vnd.oasis.opendocument.text', txt: 'text/plain', rtf: 'application/rtf' };
     const ext = filename.split('.').pop().toLowerCase();
-    if (!formats[ext]) error(415, 'UNSUPPORTED_FORMAT', 'Gebruik PDF, DOCX, DOC, TXT of RTF');
+    if (!formats[ext]) error(415, 'UNSUPPORTED_FORMAT', 'Gebruik PDF, DOCX, DOC, ODT, TXT of RTF');
     const accepted = [formats[ext], 'application/octet-stream', ...(ext === 'rtf' ? ['text/rtf', 'application/x-rtf'] : []), ...(ext === 'doc' ? ['application/vnd.ms-word'] : [])];
     if (!accepted.includes((mime || '').split(';')[0].toLowerCase())) error(415, 'MIME_MISMATCH', 'Bestandsformaat en inhoudstype komen niet overeen');
     if (config.jwtSecret.length < 32) error(503, 'EXTRACTION_NOT_CONFIGURED', 'Documentextractie is niet geconfigureerd');
@@ -334,6 +363,7 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
         // Never forward parser messages/payloads. Only these known reasons cross
         // the API boundary; integrity/quality failures remain failures.
         const reasons = {
+          invalid_text_encoding: [422, 'TEXT_ENCODING', 'Dit tekstbestand is niet als UTF-8 opgeslagen. Sla het opnieuw op als UTF-8 of plak de tekst.'],
           encrypted_document: [422, 'ENCRYPTED_DOCUMENT', 'Het document is beveiligd. Upload een niet-versleutelde kopie.'],
           unreadable_extraction: [422, 'UNREADABLE_EXTRACTION', 'De uitgelezen tekst is onvoldoende leesbaar. Exporteer het document opnieuw of plak de volledige tekst.'],
           empty_or_invalid_extraction: [422, 'EMPTY_EXTRACTION', 'Het document bevat geen leesbare tekst.'],
@@ -368,7 +398,7 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
     } finally { extractingUsers.delete(user); extractionActive--; }
   }
   return {
-    config, createJob, importResult, upload, cancel, remove,
+    config, createJob, importResult, revise, upload, cancel, remove, core,
     getJob: (user, id) => publicRecord(find(user, id, 'job')),
     jobs: user => list(user, 'job').map(summary),
     history: user => list(user, 'job').filter(r => r.status === 'completed').map(summary),

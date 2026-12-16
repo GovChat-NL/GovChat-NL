@@ -6,6 +6,7 @@ const path = require("node:path");
 const { dom, settle } = require("./manual/editor-dom-fixture");
 const { Api, mount, canReplace } = require("../services/admin-overlay/admin/views/document-library");
 const directory = path.resolve(__dirname, "../services/admin-overlay/admin/views");
+const { applyAdminShell } = require("../services/admin-overlay/admin/lib/admin-shell");
 const html = fs.readFileSync(path.join(directory, "document-library.html"), "utf8");
 const source = fs.readFileSync(path.join(directory, "document-library.js"), "utf8");
 const ID = "11111111-1111-4111-8111-111111111111", VERSION = "22222222-2222-4222-8222-222222222222";
@@ -24,6 +25,13 @@ async function ui(overrides = {}) {
       if (options.method === "POST") state.enabled = JSON.parse(options.body).enabled;
       data = { enabled: state.enabled };
     }
+    else if (/\/source-(links|originals)$/.test(url)) {
+      const key = url.endsWith("links") ? "links" : "originals";
+      state[key] ||= { enabled: true, source: "default" };
+      if (options.method === "POST") state[key] = { enabled: JSON.parse(options.body).enabled, source: "admin" };
+      if (options.method === "DELETE") state[key] = { enabled: true, source: "default" };
+      data = state[key];
+    }
     else if (options.method === "GET" && url.includes("/documents?")) data = { documents: state.documents, next_cursor: state.next_cursor };
     else if (options.method === "GET" && url.includes("/content?")) {
       if (state.previewError) return { ok: false, status: 409, json: async () => ({ error: { code: "stale_version" } }) };
@@ -41,7 +49,11 @@ test("Dutch UI uses external self-hosted assets, accessibility/status hooks and 
   assert.match(html, /lang="nl"/); assert.match(html, /defer/); assert.match(html, /aria-live="polite"/); assert.match(html, /<noscript>/);
   assert.doesNotMatch(html, /\{\{|<script[^>]*>\s*[^<\s]|on(?:click|submit|error)=|DOCUMENT_LIBRARY_.*TOKEN/);
   assert.doesNotMatch(source, /\.innerHTML\s*=|insertAdjacentHTML|readAsDataURL|\.arrayBuffer\(|btoa\(/);
-  for (const page of ["dashboard.html", "help-editor.html", "apps-editor.html", "crawler-editor.html", "orchestrator-editor.html", "beleidskompas-editor.html"]) assert.match(fs.readFileSync(path.join(directory, page), "utf8"), /href="document-library"/);
+  // De navigatie is gedeeld: elke pagina krijgt dezelfde zijbalk via de markering.
+  for (const page of ["dashboard.html", "help-editor.html", "apps-editor.html", "crawler-editor.html", "orchestrator-editor.html", "beleidskompas-editor.html", "document-library.html"]) {
+    const rendered = applyAdminShell(fs.readFileSync(path.join(directory, page), "utf8"), page);
+    assert.match(rendered, /href="document-library"/, page);
+  }
 });
 test("catalog metadata, errors and published preview are rendered as inert text; failed replacement retains published-version preview", async () => {
   const f = await ui(); assert.equal(f.calls[0].url, "/management/api/admin/document-library/csrf");
@@ -119,4 +131,17 @@ test("uncertain policy save locks repeat mutations until current policy refresh 
   assert.equal(f.$("policy-toggle").disabled, true); assert.equal(f.control.api.policy, null); assert.match(f.$("notice").textContent, /kan al verwerkt zijn/);
   const count = f.calls.length; await f.click("policy-toggle"); assert.equal(f.calls.length, count);
   f.state.failure = false; f.state.enabled = true; await f.click("refresh"); assert.equal(f.control.api.policy, true); assert.equal(f.$("policy-toggle").disabled, false);
+});
+test("source settings show their origin, save through CSRF-protected booleans and reset only an admin override", async () => {
+  const f = await ui({ originals: { enabled: false, source: "environment" } });
+  assert.match(f.$("originals-help").textContent, /ALLE aangemelde gebruikers/);
+  assert.match(f.$("links-status").textContent, /Ingeschakeld \(GovChat-standaard\)/);
+  assert.match(f.$("originals-status").textContent, /Uitgeschakeld \(ingesteld via DOCUMENT_LIBRARY_SOURCE_ORIGINALS\)/);
+  assert.equal(f.$("links-reset").disabled, true); assert.equal(f.$("originals-toggle").getAttribute("aria-checked"), "false");
+  await f.click("originals-toggle");
+  const post = f.calls.at(-1); assert.equal(post.url, "/management/api/admin/document-library/source-originals");
+  assert.deepEqual(JSON.parse(post.options.body), { enabled: true }); assert.equal(post.options.headers["X-CSRF-Token"], "session-csrf-fixture");
+  assert.match(f.$("originals-status").textContent, /Ingeschakeld \(ingesteld in dit beheerpaneel\)/); assert.equal(f.$("originals-reset").disabled, false);
+  await f.click("links-toggle"); assert.match(f.$("links-toggle").textContent, /Klikbare bronnen inschakelen/);
+  await f.click("links-reset"); assert.equal(f.calls.at(-1).options.method, "DELETE"); assert.match(f.$("links-status").textContent, /GovChat-standaard/);
 });

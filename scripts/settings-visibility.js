@@ -1,7 +1,12 @@
 'use strict';
 
 // Visibility is deliberately separate from LibreChat values and permissions.
-const catalog = require('./settings-catalog.json');
+// The catalog belongs to one pinned LibreChat release. The opt-in v0.8.9 route
+// points GOVCHAT_SETTINGS_CATALOG at its own reviewed catalog; default is v0.8.8.
+const fs = require('node:fs');
+const path = require('node:path');
+const catalogFile = process.env.GOVCHAT_SETTINGS_CATALOG || path.join(__dirname, 'settings-catalog.json');
+const catalog = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
 
 function envName(kind, id) {
   return `GOVCHAT_SETTINGS_${kind}_${id.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[.-]/g, '_').toUpperCase()}_VISIBLE`;
@@ -14,12 +19,13 @@ function boolean(value, fallback, name) {
   throw new Error(`${name} must be true or false (received an invalid value)`);
 }
 
-function options() {
+function options(c = catalog) {
   return [
-    ...catalog.tabs.map(id => ({ kind: 'TAB', id, default: true })),
-    ...catalog.sections.map(id => ({ kind: 'SECTION', id, default: true })),
-    ...catalog.entries.map(e => ({ kind: 'ITEM', id: e.id, default: e.visible !== false })),
-    ...catalog.leaves.map(e => ({ kind: 'ITEM', id: e.id, default: true })),
+    ...c.tabs.map(id => ({ kind: 'TAB', id, default: true })),
+    ...c.sections.map(id => ({ kind: 'SECTION', id, default: true })),
+    ...c.entries.map(e => ({ kind: 'ITEM', id: e.id, default: e.visible !== false })),
+    ...c.leaves.map(e => ({ kind: 'ITEM', id: e.id, default: e.visible !== false })),
+    ...(c.retired || []).map(e => ({ kind: 'ITEM', id: e.id, default: e.visible !== false })),
   ].map(e => ({ ...e, name: envName(e.kind, e.id) }));
 }
 
@@ -27,7 +33,7 @@ function configure(env = process.env) {
   const result = { tabs: {}, sections: {}, items: {} };
   const definitions = options();
   const known = new Set(definitions.map(e => e.name));
-  const runtimeOptions = new Set(['GOVCHAT_SETTINGS_SCRIPT', 'GOVCHAT_SETTINGS_BACKUP_DIR', 'GOVCHAT_SETTINGS_TEST_ASSETS']);
+  const runtimeOptions = new Set(['GOVCHAT_SETTINGS_SCRIPT', 'GOVCHAT_SETTINGS_BACKUP_DIR', 'GOVCHAT_SETTINGS_TEST_ASSETS', 'GOVCHAT_SETTINGS_CATALOG']);
   for (const name of Object.keys(env)) {
     if (name.startsWith('GOVCHAT_SETTINGS_') && !known.has(name) && !runtimeOptions.has(name)) {
       throw new Error(`Unknown settings visibility option: ${name}`);

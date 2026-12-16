@@ -4,7 +4,8 @@ export const isActive = job => ["queued", "running"].includes(job?.status);
 // Memory-only document state. Independent watch generations reject late polls.
 // Mutations are never retried automatically: an uncertain response may already
 // have created a server record. Disposal aborts browser work, not server jobs.
-export function createController(api, onChange, { setTimer = setTimeout, clearTimer = clearTimeout, interval = 1500 } = {}) {
+// The Vertaler app reuses this controller with its own API and error texts.
+export function createController(api, onChange, { setTimer = setTimeout, clearTimer = clearTimeout, interval = 1500, errorMessage: describeError = errorMessage } = {}) {
   const life = new AbortController();
   let disposed = false, generation = 0, watch, timer, listGeneration = 0;
   const state = { config: null, jobs: [], history: [], uploads: [], job: null, upload: null, pending: "", error: "", listError: "", pollError: false, listsLoaded: false };
@@ -22,7 +23,7 @@ export function createController(api, onChange, { setTimer = setTimeout, clearTi
       Object.assign(state, { jobs: jobs.jobs, history: history.history, uploads: uploads.uploads, listError: "", listsLoaded: true });
     } catch (error) {
       if (disposed || version !== listGeneration) return;
-      state.listError = errorMessage(error); state.listsLoaded = true;
+      state.listError = describeError(error); state.listsLoaded = true;
     }
     emit();
   }
@@ -42,7 +43,7 @@ export function createController(api, onChange, { setTimer = setTimeout, clearTi
         else { stopWatch(); void refresh(); }
       } catch (error) {
         if (disposed || version !== generation) return;
-        state.pollError = true; state.error = errorMessage(error); emit();
+        state.pollError = true; state.error = describeError(error); emit();
       }
     }
     timer = setTimer(poll, interval);
@@ -55,7 +56,7 @@ export function createController(api, onChange, { setTimer = setTimeout, clearTi
       if (disposed) return false;
       apply?.(result); return true;
     } catch (error) {
-      if (!disposed) { state.error = errorMessage(error); void refresh(); }
+      if (!disposed) { state.error = describeError(error); void refresh(); }
       return false;
     } finally {
       if (!disposed) { state.pending = ""; emit(); }

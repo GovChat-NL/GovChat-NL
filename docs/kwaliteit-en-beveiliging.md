@@ -6,26 +6,48 @@ Dit document beschrijft welke automatische controles er op deze repository draai
 
 | Workflow | Wanneer | Wat | Blokkerend |
 |---|---|---|---|
-| **Kwaliteitschecks** (`kwaliteit.yml`) | Iedere PR, push naar `dev`/`main` | `node --check` op alle JS, Python-compilatie, geldige JSON, Compose-config, Ruff (alleen echte fouten), ShellCheck (foutniveau), statische LLM-eval, actionlint en zizmor | Ja, behalve de n8n-workflowvalidatie (zie bekende problemen) |
+| **Kwaliteitschecks** (`kwaliteit.yml`) | Iedere PR, push naar `dev`/`main` | `node --check` op alle JS, Python-compilatie, geldige JSON, Compose-config, Ruff (alleen echte fouten), ShellCheck (foutniveau), licentie per bestand (REUSE), statische LLM-eval, n8n-workflowvalidatie, actionlint en zizmor | Ja |
 | **Beveiliging** (`beveiliging.yml`) | Iedere PR, push, wekelijks | Dependency review (nieuwe afhankelijkheden met kwetsbaarheid *high* of hoger), gitleaks op nieuwe commits, CodeQL voor JavaScript, Python en Actions | Ja |
 | **Orchestrator LLM-eval** (`orchestrator-llm-eval.yml`) | PR's die de orkestrator, standaardprompt of cases raken; wekelijks; handmatig | Laat een klein model (Azure OpenAI of LiteLLM, via secrets) de vaste testvragen beantwoorden en controleert de toolkeuze | Nee, rapporterend |
 | **OpenSSF Scorecard** (`scorecard.yml`) | Push naar `main`, wekelijks | Score voor supply-chain-hygiëne | Nee |
-| LibreChat public regression | Bestaand | Geïsoleerde regressiesuite | Ja |
+| **End-to-end tests** (`e2e.yml`) | Iedere PR naar `dev`/`main`, elke nacht, handmatig | Start de hele stack op de runner en speelt verzonnen gesprekken af door LibreChat, de bridge, n8n, LiteLLM en de tools, met een scriptbaar nepmodel. Optioneel ook met een echt model, zie hieronder | Ja (nepmodel) |
+| **LibreChat public regression** (`librechat-regression.yml`) | Iedere PR, push naar `dev`/`main` | De regressiesuite (`scripts/run_regressions.py`): Node- en Python-tests in geïsoleerde containers en op de host, zie hieronder | Ja |
 | MCP runtime regression | Bestaand | MCP-registry en expressieparser | Ja |
+| **Images bouwen** (`build.yml`) | Push naar `dev`/`main`, handmatig | Bouwt alle eigen images, zet ze in de GitHub Container Registry en verzamelt de digests in een artifact; zie [Images uit CI](images-uit-ci.md) | Nee |
 
-Daarnaast houdt **Dependabot** (`.github/dependabot.yml`) wekelijks op maandag GitHub Actions, de npm-afhankelijkheden van de admin, de Python-requirements en de Docker-basisimages bij. Updates worden per ecosysteem gebundeld en gaan naar `dev`. De LibreChat-image valt erbuiten: die volgt het eigen releaseproces (`scripts/librechat_release.py`).
+Daarnaast houdt **Dependabot** (`.github/dependabot.yml`) maandelijks GitHub Actions, de npm-afhankelijkheden van de admin, de Python-requirements en de Docker-basisimages bij. Versie-updates gaan naar `dev`. Minor- en patchupdates worden per ecosysteem in één PR gebundeld; een major-update komt als losse PR, zodat je die apart kunt beoordelen. Beveiligingsupdates komen direct binnen, ook buiten het maandschema, en worden per ecosysteem gebundeld.
+
+Een paar upgrades worden bewust genegeerd, omdat ze een geplande migratie vragen:
+
+- **Express 5** in de admin: de routesyntax verandert.
+- **Node- en Python-runtimes en Apache Tika** in de Docker-basisimages: alleen patchupdates komen automatisch; een nieuwe Node- of Tika-major of een nieuwe Python-versie (zoals 3.13 → 3.14) voer je los en gepland door.
+- **pypdf** in de OpenBesluitvorming-ingest: de versie zit in de cachesleutel van de paginagewijze PDF-extractie (`pdf_pages.py`). Een update laat alle PDF's opnieuw verwerken.
+
+De LibreChat-image valt erbuiten: die volgt het eigen releaseproces (`scripts/librechat_release.py`).
+
+## Welke tests de regressiesuite draait
+
+`scripts/run_regressions.py` kiest de tests met vaste patronen per image (LibreChat, n8n, bridge, admin) en een lijst met Python-tests die op de host draaien. Een test in een nieuwe map valt daar niet vanzelf onder. Daarom bewaakt `tests/test_regression_runner.py` de volledigheid: ieder testbestand (`*.test.js`, `*.test.cjs`, `*.test.mjs`, `test_*.py`) moet óf door de suite gedraaid worden, óf met een reden in `NOT_IN_SUITE` in `scripts/run_regressions.py` staan. Staat een testbestand in geen van beide, dan faalt de suite.
+
+- **Nieuwe test toegevoegd en de suite faalt hierop?** Voeg het bestand of de map toe aan het patroon van de image waarin de test hoort te draaien.
+- **`NOT_IN_SUITE` is geen quarantaine.** De lijst maakt zichtbaar welke tests CI nog niet dekt en waarom (een andere workflow draait ze, of ze hebben een harnas nodig dat de suite nog niet biedt). Een falende test repareer je; je parkeert hem daar niet om groen te krijgen.
+
+De suite haalt de images tegelijk op en draait de onafhankelijke testgroepen (per image) naast elkaar, zodat een PR sneller uitsluitsel krijgt. De uitvoer van een opdracht verschijnt dan in één blok zodra die klaar is, met de duur erachter. Met `python3 scripts/run_regressions.py --jobs 1` draait alles na elkaar met directe uitvoer; dat leest makkelijker bij het zoeken naar een fout.
 
 ## Lokaal draaien
 
 ```sh
-make lint               # zelfde statische checks als CI (ontbrekende tools worden overgeslagen)
-make check              # Compose en n8n-workflowexports
+make lint               # statische checks uit CI (ontbrekende tools worden overgeslagen)
+make check              # Compose en n8n-workflowexports; samen met make lint dekt dit de Kwaliteitschecks, op de JSON-controle na
 make eval-static        # eval-cases tegen de workflow, zonder model
 EVAL_BASE_URL=http://localhost:4000/v1 EVAL_API_KEY=$LITELLM_API_KEY make eval-orchestrator   # toolkeuze via de lokale LiteLLM
 python3 scripts/run_regressions.py                     # volledige publieke regressiesuite
+make e2e                # hele stack starten en gesprekken afspelen met het nepmodel (Docker nodig, ongeveer een kwartier)
 ```
 
-Optionele tools: `pip install ruff shellcheck-py zizmor` en [actionlint](https://github.com/rhysd/actionlint).
+De regressiesuite kopieert alleen bestanden die git kent. Doe dus eerst `git add` voor nieuwe bestanden; committen hoeft niet. Tests van het beheerpaneel die je los met `node --test` draait, hebben de afhankelijkheden van het paneel nodig: draai eenmalig `npm ci` in `services/admin-overlay/admin` en zet `NODE_PATH` op de map `node_modules` daar.
+
+Optionele tools: `pip install ruff shellcheck-py zizmor reuse` en [actionlint](https://github.com/rhysd/actionlint).
 
 ## De LLM-eval van de orkestrator
 
@@ -34,6 +56,18 @@ De orkestrator kiest op basis van de systeemprompt en de toolbeschrijvingen welk
 Voor de modelrun in CI zijn de secrets `EVAL_BASE_URL` en `EVAL_API_KEY` en de variabele `EVAL_MODEL` nodig (zie de kop van de workflow). Zonder die secrets draait alleen de statische controle.
 
 Zet de modelrun pas op blokkerend als de score een paar weken stabiel is (verwijder dan `continue-on-error` in de workflow).
+
+## End-to-end tests
+
+De end-to-end tests starten de hele stack in een wegwerpomgeving en sturen gesprekken door dezelfde route als een gebruiker: LibreChat, de bridge, de orkestrator in n8n, LiteLLM en de tools. Een scriptbaar nepmodel neemt de plaats van het taalmodel in en bepaalt welke tool wordt aangeroepen. Daardoor draaien de tests op iedere PR, zonder sleutel en zonder kosten, en hangt de uitkomst niet van een model af. Uitleg, het toevoegen van scenario's en de maatregelen voor geheimhouding staan in [tests/e2e/README.md](../tests/e2e/README.md).
+
+Dezelfde scenario's kunnen ook tegen een echt model draaien (Claude via de Anthropic API). Dat staat uit totdat een beheerder het aanzet:
+
+1. Maak de environments `e2e-nightly` (alleen de branch `dev`) en `e2e-pr` (met een verplichte reviewer) aan onder **Settings → Environments**.
+2. Zet in beide de secrets `E2E_ANTHROPIC_API_KEY` en `E2E_MODEL`.
+3. Zet de repositoryvariabele `E2E_MODEL_ENABLED` op `true` (**Settings → Secrets and variables → Actions → Variables**).
+
+Zonder variabele wordt de job overgeslagen; met de variabele maar zonder secret slaat de job de modelrun over en blijft de workflow groen. Per run begrenst LiteLLM de kosten (`E2E_RUN_BUDGET_USD`); stel daarnaast in de Claude Console een bestedingslimiet in voor de workspace van de sleutel.
 
 ## Instellingen die een beheerder moet aanzetten
 
@@ -65,7 +99,7 @@ gh api -X PATCH repos/govchat-nl/govchat-nl \
 
 ## Bekende problemen (gevonden bij het opzetten)
 
-- **`make check` faalt op `dev`.** `tests/agents/validate-workflows.js` loopt sinds de TOPdesk-ingest-herziening (#105) achter op de workflow: hij verwacht onder meer `Accept: application/json` terwijl de workflow bewust `application/x.topdesk-kb-ki-list-v1+json` gebruikt, en een attachment-normalizer die anders is opgebouwd. Omdat geen CI-job dit script draaide, viel dat niet op. In `kwaliteit.yml` staat de stap daarom tijdelijk op `continue-on-error`. Werk de asserties bij en haal die regel weg.
-- **De Python-testsuite draait niet in CI** en heeft op `dev` bestaande fouten (onder meer in `test_openbesluitvorming_transfer.py` en `test_pdf_pages.py`). Een volgende stap is een rapporterende pytest-job, en die blokkerend maken zodra de suite groen is.
+- **Een deel van de tests draait nog niet in CI**, omdat ze een eigen harnas nodig hebben: de document-extractor (`tests/document-processing/`), de tika-decoder (`services/tika-decoder/test_decoder.py`), de Entra- en TOPdesk-identiteitstests tegen de bridge (`tests/librechat-entra.test.cjs`, `tests/topdesk-company-graph.test.cjs`, `tests/topdesk-bridge-runtime.test.cjs`). De volledige lijst met redenen staat in `NOT_IN_SUITE`.
+- **Er is geen browsertest in CI.** De end-to-end tests starten de hele stack, maar controleren de weergave in de browser niet. De smoketests in `tests/overlay/`, `tests/manual/` en `tests/settings/` draai je met de hand tegen een draaiende omgeving.
 - **Ongepinde images in `docker-compose.yml`**: onder meer `librechat-rag-api-dev-lite:latest`, `librechat-admin-panel:latest`, `pgadmin4:latest`, `litellm-database:main-stable` en de bridge op `:main`. Een herstart kan daardoor ongemerkt een andere versie ophalen. Pin ze op een versie (en liefst een digest).
 - **Ruff en ShellCheck** draaien nu alleen op het strengste foutniveau, omdat de bestaande code op lagere niveaus meldingen heeft (31 Ruff-meldingen in de `F`-regels, 10 ShellCheck-waarschuwingen). Verhoog het niveau stap voor stap als die zijn opgelost.

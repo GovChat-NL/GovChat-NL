@@ -1,180 +1,151 @@
-# GovChat-NL Overlay voor Open WebUI
+# GovChat Admin: het beheerpaneel van GovChat-NL
 
-> [!IMPORTANT]
-> **Monorepo-integratie:** de GovChat-NL LibreChat deployment bouwt uitsluitend [`admin/`](admin/) uit deze component (`services/admin-overlay/admin`). De servicecode, beheerschermen en API-functies worden gebruikt door de LibreChat-stack. De Open WebUI-gerichte root-level loader/assets/configuratie en [`admin/defaults/`](admin/defaults/) zijn historische/standalone Open WebUI-defaults en worden niet gemount door de LibreChat Compose-service. LibreChat-defaults zijn eigendom van [`../../overlay/defaults/`](../../overlay/defaults/). Gebruik de Open WebUI Compose quickstart hieronder niet om de LibreChat-stack te starten.
+Deze component levert het beheerpaneel **GovChat Admin** en de serverkant van de apps. Hij draait als de container `govchat-overlay-admin` naast LibreChat.
 
-> [!WARNING]
-> **Status: niet productierijp / niet gegarandeerd werkend.**
-> Deze repository wordt gedeeld als **inspiratie en referentie-implementatie** voor leveranciers en mede-overheden.
-> Gebruik dit niet als kant-en-klare productieoplossing zonder eigen validatie, security review, hardening en acceptatietesten.
+Wat hij doet:
 
-## Doel van publicatie
+- **Beheerpaneel.** Een webinterface waarin de beheerder de assistent, de apps, de handleiding en de kennisbank instelt, zonder een image opnieuw te bouwen.
+- **Serverkant van de apps.** De Versimpelaar, de Vertaler en Transcriptie halen hier hun gegevens op en slaan hier het werk van gebruikers op.
+- **Hulpmiddelen van de assistent.** Grafieken, procesdiagrammen, Office-documenten, nieuws, feestdagen en datum en tijd lopen via deze service. De assistent haalt hier ook zijn instellingen op, zoals de naam, de vaste instructie en de modelkeuze.
+- **Publiceren.** Wat de beheerder opslaat, zet de service als bestand klaar voor de chat en de apps. Een herstart is meestal niet nodig.
 
-- Inspiratie bieden voor leveranciersselectie en doorontwikkeling binnen overheidscontext.
-- Transparant delen van architectuurkeuzes en implementatie-ideeën.
-- Niet bedoeld als “direct deploybaar” standaardproduct.
+Zonder deze container werkt de assistent in de chat niet, en de apps ook niet. Start hem dus mee bij een normale installatie.
 
-Een configureerbare overlay die **help-button**, **app launcher** en **admin panel** toevoegt aan een standaard [Open WebUI](https://github.com/open-webui/open-webui) deployment — zonder fork, zonder codewijzigingen.
+> [!NOTE]
+> GovChat-NL is een referentie-implementatie. Je richt zelf de beveiliging, de back-ups en de toegang in voordat je het in productie neemt. Zie de [README in de hoofdmap](../../README.md).
 
-Ontwikkeld als onderdeel van [GovChat-NL](https://github.com/GovChat-NL/GovChat-NL), het open-source AI-platform met LibreChat als standaard front-end. Zie de [GovChat-NL-documentatie](https://govchat-nl.github.io/) voor actuele informatie.
+## Starten
 
-## Wat zit erin?
+Je start GovChat Admin met de `docker-compose.yml` in de hoofdmap van de repository, met het profiel `admin-overlay`:
 
-| Component | Omschrijving |
-|---|---|
-| **Help-button** | Floating "?" button rechtsonder met een complete handleiding-modal |
-| **App Launcher** | Grid met apps rechtsboven in de navbar (Versimpelaar, externe tools, etc.) |
-| **Admin Panel** | Webinterface om handleiding en apps te beheren — zonder herbouw van het Docker image |
-| **Versimpelaar** | Ingebouwde tekstvereenvoudiger (B1/B2 taalniveau) via n8n webhook |
-
-## Architectuur
-
-Elke gemeente draait twee containers:
-
-1. **`ghcr.io/open-webui/open-webui:<versie>`** — het officiële Open WebUI image, versie naar keuze
-2. **`ghcr.io/.../govchat-overlay-admin:latest`** — publiceert alle overlay-bestanden
-
-Communicatie verloopt via een **shared Docker volume**:
-
-```
-┌─────────────────────┐                        ┌──────────────────┐
-│   Open WebUI         │  ← shared volume ──   │  govchat-admin   │
-│   (officieel image)  │   /app/backend/static  │  (Node.js/Express)│
-│                      │                        │                  │
-│   Serveert:          │                        │  Publiceert:     │
-│   loader.js          │                        │  loader.js       │
-│   custom.css         │                        │  custom.css      │
-│   help-content.json  │                        │  help-content.json│
-│   apps.json          │                        │  apps.json       │
-└─────────────────────┘                        └──────────────────┘
-                                                       │
-                                                ┌──────┴──────┐
-                                                │  Beheerder   │
-                                                │  :3002       │
-                                                │  Admin UI    │
-                                                └─────────────┘
+```sh
+docker compose --env-file .env --profile admin-overlay up -d
 ```
 
-**Startup-volgorde:**
-1. Open WebUI start → kopieert eigen defaults naar STATIC_DIR
-2. Admin container start → publiceert overlay-bestanden naar hetzelfde volume (overschrijft defaults)
-3. Browsers laden de overlay via `/static/loader.js`
+Het paneel staat daarna op `http://127.0.0.1:3002` (poort instelbaar met `GOVCHAT_OVERLAY_ADMIN_PORT`). Het luistert alleen op de server zelf. Bereik het via een SSH-tunnel of via een beheeringang met eigen authenticatie; zie [toegang via een proxy](admin/PROXY-ACCESS.md).
 
-**Er is geen custom Docker image meer nodig.** Gemeentes kiezen zelf hun Open WebUI versie.
+De installatiestappen voor de hele stack staan in de [README in de hoofdmap](../../README.md).
 
-## Snel starten
+## Wat staat waar?
 
-```bash
-# Clone de repository
-git clone https://github.com/MarjoleinVerP/open-webui-govchat-overlay.git
-cd open-webui-govchat-overlay
+| Pad | Wat het is |
+| --- | --- |
+| [`admin/`](admin/) | De service: `server.js`, de logica in `lib/` en de pagina's van het paneel in `views/`. Alleen deze map wordt gebouwd. |
+| [`../../overlay/`](../../overlay/) | De schermen van de apps en de aanvullingen op de chat, en de standaardinhoud in `overlay/defaults/`. |
+| Bestanden in deze map (`loader.js`, `custom.css`, `apps.json`, `help-content.json`, `docker-compose.govchat.yaml`, `sync-config.sh`) en [`admin/defaults/`](admin/defaults/) | Horen bij de eerdere variant voor Open WebUI. De huidige stack gebruikt ze niet. |
 
-# Start met docker compose (productie-voorbeeld met alle services)
-GOVCHAT_ADMIN_PASSWORD=mijnwachtwoord docker compose -f docker-compose.govchat.yaml up -d
-```
+De service bewaart zijn gegevens in twee mappen onder de datamap (`GOVCHAT_DATA_ROOT`): `overlay/data` voor instellingen en het werk van gebruikers, en `overlay/publish` voor wat de chat en de apps mogen lezen. Neem beide mee in de back-up.
 
-Open daarna:
-- **Open WebUI**: http://localhost:3000
-- **Admin Panel**: http://localhost:3002
+## Pagina's van het paneel
 
-## Bestanden
+| Pagina | Wat stel je er in |
+| --- | --- |
+| Dashboard | Overzicht, en de standaardtaal voor spraak-naar-tekst |
+| Handleiding | De ingebouwde handleiding voor gebruikers |
+| Documenten | De kennisbank en de bronnen in de chat |
+| Apps | De apps in het appmenu en op het startscherm |
+| Crawler | Welke overheidswebsites automatisch worden ingelezen |
+| Ingesthistorie | Overzicht van wat er aan bronnen is verwerkt |
+| Orchestrator | De assistent: naam, vaste instructie, modelkeuze, hulpmiddelen en limieten voor bijlagen |
+| Beleidskompas | Stappen, documenten en versies van het Beleidskompas |
+| Transcriptie | Bewaartermijn, standaardtaal, sjablonen en stukken bij een vergadering. Zie [docs/transcriptie.md](../../docs/transcriptie.md) |
+| Vertaler | Talen, standaardkeuzes, limieten en bewaartermijn. Zie [docs/vertaler.md](../../docs/vertaler.md) |
+| Office-documenten | Word, PowerPoint en Excel, met sjablonen. Zie [docs/office-documenten.md](../../docs/office-documenten.md) |
 
-```
-open-webui-help-overlay/
-├── loader.js                     # Injecteert help-button, app launcher, versimpelaar
-├── custom.css                    # Alle styling (dark mode, responsive)
-├── help-content.json             # Standaard handleiding (fallback)
-├── apps.json                     # Standaard apps config (fallback)
-├── docker-compose.yaml           # Basis compose (ontwikkeling)
-├── docker-compose.govchat.yaml   # Productie config (volledig voorbeeld)
-└── admin/
-    ├── Dockerfile                # Admin panel image (node:20-alpine)
-    ├── package.json
-    ├── server.js                 # Express server met API + admin UI
-    ├── views/
-    │   ├── login.html            # Login pagina
-    │   ├── dashboard.html        # Overzicht met snelkoppelingen
-    │   ├── help-editor.html      # WYSIWYG handleiding-editor
-    │   └── apps-editor.html      # Apps configuratie
-    └── defaults/
-        ├── help-content.json     # Standaard handleiding
-        ├── apps.json             # Standaard apps config
-        ├── loader.js             # Standaard overlay loader
-        └── custom.css            # Standaard overlay styling
-```
+De Versimpelaar heeft geen eigen pagina. Die stel je in met `VERSIMPELAAR_*` in `.env`; zie [docs/versimpelaar.md](../../docs/versimpelaar.md).
 
-## Admin Panel
+Bijna elke instelling heeft een omgevingsvariabele als standaard. Wat je in het paneel opslaat, gaat voor. Let op: sommige pagina's slaan een heel blok in één keer op. Daarna gelden voor dat hele blok de waarden uit het paneel, ook voor velden die je niet hebt aangepast.
 
-Het admin panel draait als aparte container en biedt:
+## Meer over enkele instellingen
 
 - **Handleiding bewerken** — WYSIWYG editor met rich text toolbar, emoji picker, secties en subsecties toevoegen/verwijderen
 - **Apps configureren** — Apps toevoegen, verwijderen, herschikken met emoji picker en target type (navigate/iframe/blank/versimpelaar)
 - **App Launcher aan/uit** — Toggle om de app launcher knop te verbergen
-- **Direct publishing** — Wijzigingen worden direct naar Open WebUI gepubliceerd via een shared Docker volume
+- **Startscherm** — Titel en ondertitel, het vraagveld met voorbeeldvragen, het blok "Je opgeslagen opdrachten" (standaard uit), het blok "Begin met een document" (standaard uit), het blok "Onderwerpen die je volgt" (standaard uit) met de vraag die de chat krijgt, het blok "Actielijsten uit je vergaderingen" (standaard uit), het blok "Verder waar je was" en de tegels met hun volgorde (Apps). Elke instelling heeft een `GOVCHAT_START_*`-variabele als standaard; wat je hier opslaat gaat voor. Zie [docs/apps-en-startscherm.md](../../docs/apps-en-startscherm.md)
+- **Spraak-naar-tekst** — Standaardtaal voor de microfoonknop in de chat (Dashboard). Standaard Nederlands; gaat vóór `GOVCHAT_STT_DEFAULT_LANGUAGE`. Zie [docs/speech-to-text-language.md](../../docs/speech-to-text-language.md)
+- **Rondleiding** — Rondleiding voor nieuwe gebruikers in de chat, met controlevragen over werken met AI aan het einde (Dashboard). Kies of ze vanzelf start bij het eerste bezoek, alleen op verzoek beschikbaar is of uit staat, en of de vragen erbij horen. De service onthoudt per gebruiker welke stappen hij heeft gehad (`overlay/data/private/tour-progress.json`, zonder naam of e-mailadres), zodat de rondleiding niet terugkomt op een ander apparaat en een nieuwe functie alleen een korte uitleg krijgt. Gaat vóór `GOVCHAT_TOUR_MODE` en `GOVCHAT_TOUR_QUIZ`. Via **Teksten en controlevragen aanpassen** schrijf je eigen teksten per stap en eigen vragen, en zet je de standaardteksten terug. Zie [docs/rondleiding.md](../../docs/rondleiding.md)
+- **Bronnen in de chat** — Bronnen uit de kennisbank als klikbaar kaartje met leespaneel, en het echte bestand (PDF) in dat paneel (Documenten). Beide standaard ingeschakeld; gaan vóór `DOCUMENT_LIBRARY_SOURCE_LINKS` en `DOCUMENT_LIBRARY_SOURCE_ORIGINALS`. Zie [docs/kennisbank-bronnen-in-chat.md](../../docs/kennisbank-bronnen-in-chat.md).
+- **Toegang** — Bepaal per app welke groepen (bijvoorbeeld uit Entra ID) en losse gebruikers hem mogen gebruiken. Standaard mag iedereen die is ingelogd alles. De `GOVCHAT_APP_ACCESS_*`-variabelen zijn de standaard; wat je hier opslaat gaat voor en werkt zonder herstart. Zie [docs/toegang-tot-apps.md](../../docs/toegang-tot-apps.md)
+- **Vertaler** — Talen, standaard doeltaal en aanspreekvorm, beschermde woorden, model, limieten en bewaartermijn van de Vertaler-app. Elke instelling heeft een `VERTALER_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont per instelling waar de waarde vandaan komt. Zie [docs/vertaler.md](../../docs/vertaler.md)
+- **Anonimiseren** — Aan/uit, soorten gegevens die de app voorstelt, namen en woorden die leesbaar blijven, tekstherkenning op scans, Word-documenten, tweede controle door een taalmodel, uitvoer van de gelakte PDF (balk, legenda) en de eindcontrole daarop, limieten en bewaartermijn van de Anonimiseren-app. Elke instelling heeft een `ANONIMISEREN_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont of de detectieservice bereikbaar is. Zie [docs/anonimiseren.md](../../docs/anonimiseren.md)
+- **Direct gepubliceerd** — Wijzigingen staan direct klaar voor de chat en de apps, via een gedeelde map
 
 Beveiligd met een wachtwoord via de `GOVCHAT_ADMIN_PASSWORD` environment variable.
 
-## Features
+### Aanmelden en sessie
 
-- Floating "?" help-button rechtsonder
-- Modal met sidebar-navigatie en collapsible secties
-- App launcher knop rechtsboven in de navbar
-- Versimpelaar voor tekstvereenvoudiging (B1/B2)
-- Dark mode support (volgt Open WebUI theme)
-- Print-functie en fullscreen toggle
-- "Niet meer automatisch tonen" checkbox
-- `{{APP_NAME}}` placeholder-support
-- Configureerbaar via admin panel (geen herbouw nodig)
+- Er is geen ingebouwd wachtwoord. Is `GOVCHAT_ADMIN_PASSWORD` leeg of een bekende voorbeeldwaarde (zoals `changeme`), dan staat aanmelden uit en meldt het aanmeldscherm dat. Stel een lange, unieke waarde in en herstart het beheerpaneel.
+- Na twintig mislukte pogingen binnen een kwartier wacht het aanmeldscherm tot dat kwartier voorbij is. De telling geldt voor het hele paneel, omdat alle beheerders achter de proxy hetzelfde adres kunnen hebben.
+- De sessie duurt 24 uur en vervalt bij een herstart. De sessiecookie is alleen voor het paneel zelf (`HttpOnly`, `SameSite=Strict`) en krijgt `Secure` zodra het paneel via HTTPS wordt bezocht.
+- Wijzigingen worden alleen geaccepteerd vanaf het beheerpaneel zelf. Een andere website, ook op een verwant domein, kan de browser van een beheerder dus niet namens hem laten opslaan. Laat een proxy vóór het paneel daarom de oorspronkelijke `Host`-header doorgeven.
+- Het paneel hoort niet aan internet. De Compose-configuratie bindt de poort aan `127.0.0.1`; gebruik een SSH-tunnel of een beheeringang met eigen authenticatie.
 
-## Configuratie via environment variables
+## Omgevingsvariabelen
 
-| Variable | Omschrijving | Voorbeeld |
+De volledige lijst met uitleg staat in [`.env.example`](../../.env.example). De belangrijkste voor deze service:
+
+| Variabele | Omschrijving | Voorbeeld |
 |---|---|---|
-| `GOVCHAT_ADMIN_PASSWORD` | Wachtwoord voor het admin panel | `geheim123` |
-| `STATIC_DIR` | Open WebUI static directory (belangrijk!) | `/app/backend/static` |
-| `CORS_ALLOW_ORIGIN` | Toegestane origin voor API calls | `https://chat.organisatie.nl` |
-| `WEBUI_NAME` | Naam van de applicatie | `GovChat` |
+| `GOVCHAT_ADMIN_PASSWORD` | Wachtwoord voor het admin panel (verplicht; leeg of een voorbeeldwaarde zet aanmelden uit) | een lange, unieke waarde |
+| `GOVCHAT_OVERLAY_CORS_ORIGIN` | Eén herkomst die de leesroutes onder `/api/config` via CORS mag opvragen. Leeg betekent: geen CORS-header | leeg |
+| `PUBLIC_BASE_URL` | Het adres waarop gebruikers GovChat-NL openen; nodig voor de apps | `https://chat.organisatie.example` |
+| `GOVCHAT_OVERLAY_ADMIN_PORT` | Poort van het paneel op de server (leeg = `3002`) | `3002` |
+| `APP_TITLE` | Naam van de applicatie (leeg = `GovChat-NL`) | `GovChat-NL` |
+| `GOVCHAT_STT_DEFAULT_LANGUAGE` | Standaardtaal spraak-naar-tekst in de chat (leeg = `nl-NL`, `auto` = browser kiest) | `nl-NL` |
+| `GOVCHAT_TOUR_MODE` | Rondleiding voor nieuwe gebruikers: `first-use`, `on-request` of `off` (leeg = `first-use`) | `first-use` |
+| `GOVCHAT_TOUR_QUIZ` | Controlevragen over werken met AI aan het einde van de rondleiding (leeg = `true`) | `true` |
+| `DOCUMENT_LIBRARY_SOURCE_LINKS` | Klikbare bronnen uit de kennisbank in de chat (leeg = `true`) | `true` |
+| `DOCUMENT_LIBRARY_SOURCE_ORIGINALS` | Origineel bestand (echte PDF) tonen in het leespaneel (leeg = `true`) | `true` |
+| `GOVCHAT_APP_ACCESS_RULES` | JSON: per app-id de groeps-id's of app-rollen die de app mogen gebruiken (leeg = iedereen) | `{"transcriptie":["00000000-0000-0000-0000-000000000000"]}` |
+| `GOVCHAT_APP_ACCESS_USERS` | JSON: per app-id de e-mailadressen van losse gebruikers | `{"transcriptie":["voornaam.achternaam@organisatie.example"]}` |
+| `GOVCHAT_APP_ACCESS_CLAIMS` | Claims in het inlogtoken met groepen en rollen (leeg = `groups,roles`) | `groups` |
+| `VERTALER_ENABLED` | Vertaler aan of uit (leeg = `true`) | `true` |
+| `VERTALER_LANGUAGES` | Talen die gebruikers kunnen kiezen, minstens twee | `nl,en,de,fr` |
+| `VERTALER_DEFAULT_TARGET_LANGUAGE` | Doeltaal die klaarstaat (leeg = `en`) | `en` |
+| `VERTALER_DEFAULT_TONE` | Aanspreekvorm: `neutraal`, `formeel` of `informeel` | `neutraal` |
+| `VERTALER_DEFAULT_PRESERVED_WORDS` | JSON-lijst met woorden die standaard onvertaald blijven | `["Omgevingsloket"]` |
+| `VERTALER_MODEL` | LiteLLM-alias van het model dat vertaalt (leeg = `govchat-default`) | `govchat-default` |
+| `VERTALER_MAX_CHARS` | Maximale tekstlengte in tekens | `100000` |
+| `VERTALER_CHUNK_CHARS` | Grootte van een tekstdeel in tekens | `4000` |
+| `VERTALER_MAX_UPLOAD_BYTES` | Maximale bestandsgrootte in bytes | `10485760` |
+| `VERTALER_CONCURRENCY` | Vertalingen tegelijk, alle gebruikers samen | `2` |
+| `VERTALER_CHUNK_CONCURRENCY` | Tekstdelen tegelijk per vertaling | `4` |
+| `VERTALER_TIMEOUT_MS` | Wachttijd per modelaanroep in milliseconden | `120000` |
+| `VERTALER_RETENTION_DAYS` | Bewaartermijn van vertalingen in dagen | `30` |
+| `VERTALER_HISTORY_LIMIT` | Maximaal aantal bewaarde vertalingen per gebruiker | `50` |
+| `VERTALER_LITELLM_URL`, `VERTALER_LITELLM_API_KEY`, `VERTALER_EXTRACTOR_URL` | Alleen via de omgeving; leeg valt terug op `LITELLM_URL`, `LITELLM_API_KEY` en `VERSIMPELAAR_EXTRACTOR_URL` | |
+| `ANONIMISEREN_ENABLED` | Anonimiseren aan of uit (leeg = `false`) | `true` |
+| `ANONIMISEREN_DETECT_KINDS` | Soorten gegevens waarvoor de app voorstellen doet | `naam,adres,telefoon,email,bsn,iban` |
+| `ANONIMISEREN_KEEP_TERMS` | JSON-lijst met namen en woorden die standaard leesbaar blijven | `["Gedeputeerde Staten"]` |
+| `ANONIMISEREN_OCR_ENABLED` | Tekstherkenning op scans en afbeeldingen (leeg = `true`) | `true` |
+| `ANONIMISEREN_OCR_LANGUAGES` | Talen voor tekstherkenning, Tesseract-codes (leeg = `nld+eng`) | `nld+eng` |
+| `ANONIMISEREN_OFFICE_ENABLED` | Word-documenten aannemen en omzetten naar PDF (leeg = `true`) | `true` |
+| `ANONIMISEREN_LLM_ENABLED` | Tweede controle door een taalmodel (leeg = `false`) | `false` |
+| `ANONIMISEREN_MODEL` | LiteLLM-alias voor de tweede controle (leeg = `govchat-default`) | `govchat-default` |
+| `ANONIMISEREN_OUTPUT_MODE` | Opbouw van de gelakte PDF: `hybride` of `beeld` | `hybride` |
+| `ANONIMISEREN_OUTPUT_DPI` | Scherpte van gelakte pagina's in dpi | `200` |
+| `ANONIMISEREN_BAR_STYLE` | Uiterlijk van de balk: `zwart` of `wit` | `zwart` |
+| `ANONIMISEREN_SHOW_GROUND` | Weigergrond in de balk zetten (leeg = `true`) | `true` |
+| `ANONIMISEREN_LEGEND_PAGE` | Legenda van de gebruikte weigergronden als laatste pagina (leeg = `true`) | `true` |
+| `ANONIMISEREN_FINAL_CHECK_OCR_PAGES` | Eindcontrole: aantal pagina's dat ook als beeld wordt teruggelezen (0 = niet) | `20` |
+| `ANONIMISEREN_MAX_UPLOAD_BYTES` | Maximale bestandsgrootte in bytes | `26214400` |
+| `ANONIMISEREN_MAX_PAGES` | Maximaal aantal pagina's per document | `200` |
+| `ANONIMISEREN_CONCURRENCY` | Documenten tegelijk in verwerking, alle gebruikers samen | `2` |
+| `ANONIMISEREN_TIMEOUT_MS` | Wachttijd per aanroep in milliseconden | `120000` |
+| `ANONIMISEREN_RETENTION_DAYS` | Bewaartermijn van documenten in dagen | `14` |
+| `ANONIMISEREN_HISTORY_LIMIT` | Maximaal aantal bewaarde documenten per gebruiker | `25` |
+| `ANONIMISEREN_SERVICE_URL`, `ANONIMISEREN_SERVICE_TOKEN`, `ANONIMISEREN_LITELLM_URL`, `ANONIMISEREN_LITELLM_API_KEY` | Alleen via de omgeving; adres en gedeeld geheim van de detectieservice, en LiteLLM (leeg valt terug op `LITELLM_URL` en `LITELLM_API_KEY`) | |
 
-**Let op**: `STATIC_DIR=/app/backend/static` is vereist in de Open WebUI container zodat de overlay-bestanden correct worden geserveerd.
+De `VERTALER_*`-instellingen (behalve de laatste rij) zijn ook in het admin panel te wijzigen; het paneel gaat voor. Zie [docs/vertaler.md](../../docs/vertaler.md).
 
-## Updaten naar nieuwe Open WebUI versie
+De `ANONIMISEREN_*`-instellingen (behalve de laatste rij) zijn ook in het admin panel te wijzigen; het paneel gaat voor. De detectieservice start je met `docker-compose.anonimiseren.yml`. Zie [docs/anonimiseren.md](../../docs/anonimiseren.md).
 
-Pas de image tag aan in je `docker-compose.govchat.yaml`:
+## Privacy
 
-```yaml
-open-webui:
-  image: ghcr.io/open-webui/open-webui:v0.9.0   # nieuwe versie
-```
+De service draait op de infrastructuur van de organisatie. Tekst en audio uit de apps gaan naar de taal- en spraakmodellen die de organisatie zelf in LiteLLM instelt; de organisatie bepaalt daarmee welke aanbieder en regio de gegevens verwerken. Het werk van gebruikers staat onversleuteld op het volume van deze service. Andere gebruikers zien het niet en het paneel toont het niet, maar wie de server of de back-ups beheert, kan erbij.
 
-Herstart:
+## Meer lezen
 
-```bash
-docker compose -f docker-compose.govchat.yaml up -d
-```
-
-De overlay-bestanden worden automatisch opnieuw gepubliceerd door de admin container. Er hoeft geen image herbouwd te worden.
-
----
-
-## GovChat-NL
-
-Dit project is onderdeel van **[GovChat-NL](https://github.com/GovChat-NL/GovChat-NL)** — een initiatief dat AI-chattools toegankelijk en veilig maakt voor de Nederlandse overheid.
-
-### Wat is GovChat-NL?
-
-GovChat-NL is een open-source AI-chatplatform specifiek ontwikkeld voor Nederlandse overheidsorganisaties. Het biedt een veilige, privacy-vriendelijke omgeving waarin ambtenaren kunnen werken met grote taalmodellen (LLMs), zonder dat gevoelige gegevens naar externe partijen gaan.
-
-### Wie werken eraan?
-
-GovChat-NL is een samenwerkingsverband van Nederlandse overheidsorganisaties — gemeenten, provincies en andere publieke instellingen — die samen werken aan veilige en toegankelijke AI-tools.
-
-### Meedoen of interesse?
-
-GovChat-NL is open source en staat open voor deelname van alle Nederlandse overheidsorganisaties.
-
-- **Documentatie**: [govchat-nl.github.io](https://govchat-nl.github.io/)
-- **Contact**: Neem contact op via de website voor meer informatie over deelname
-- **GitHub**: Bekijk de broncode, dien issues in of draag bij via pull requests
-- **Licentie**: Open source — vrij te gebruiken en aan te passen
-
-Of je nu een gemeente, provincie, waterschap of andere overheidsorganisatie bent: je bent welkom om GovChat-NL te gebruiken, te testen en mee te ontwikkelen.
+- [README in de hoofdmap](../../README.md): installeren, de beheeringangen en wat je regelt voor productie
+- [Documentatie per onderwerp](../../docs/)
+- [Website van GovChat-NL](https://govchat-nl.github.io/)

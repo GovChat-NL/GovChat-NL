@@ -67,7 +67,7 @@ services:
       HOST: 0.0.0.0
       PORT: "3080"
       NODE_ENV: production
-      NODE_OPTIONS: --require=/app/govchat-overlay/librechat-tool-event-preload.js --require=/app/govchat-overlay/librechat-orchestrator-name-preload.js --require=/app/govchat-overlay/librechat-tika-upload-preload.js
+      NODE_OPTIONS: --require=/app/govchat-overlay/librechat-tool-event-preload.js --require=/app/govchat-overlay/librechat-orchestrator-name-preload.js --require=/app/govchat-overlay/librechat-speech-language-preload.js --require=/app/govchat-overlay/librechat-tika-upload-preload.js
       ENDPOINTS: custom
       MONGO_URI: mongodb://mongo:27017/TikaLocalLibreChat
       RAG_API_URL: http://govchat-upload-extractor:8000
@@ -95,12 +95,17 @@ services:
       - images:/app/client/public/images
       - ./scripts/librechat-tool-event-overlay.js:/app/govchat-overlay/librechat-tool-event-overlay.js:ro
       - ./scripts/librechat-tool-event-protocol.js:/app/govchat-overlay/librechat-tool-event-protocol.js:ro
+      - ./scripts/librechat-tool-labels.js:/app/govchat-overlay/librechat-tool-labels.js:ro
       - ./scripts/librechat-tool-event-preload.js:/app/govchat-overlay/librechat-tool-event-preload.js:ro
       - ./scripts/librechat-tika-upload-preload.js:/app/govchat-overlay/librechat-tika-upload-preload.js:ro
       - ./services/document-extractor/routes.json:/app/govchat-overlay/document-extractor-routes.json:ro
       - ./scripts/librechat-orchestrator-name.js:/app/govchat-overlay/librechat-orchestrator-name.js:ro
       - ./scripts/librechat-orchestrator-name-preload.js:/app/govchat-overlay/librechat-orchestrator-name-preload.js:ro
       - ./services/admin-overlay/admin/lib/orchestrator-name.js:/app/govchat-overlay/orchestrator-name.js:ro
+      - ./services/admin-overlay/admin/lib/orchestrator-models.js:/app/govchat-overlay/orchestrator-models.js:ro
+      - ./scripts/librechat-speech-language.js:/app/govchat-overlay/librechat-speech-language.js:ro
+      - ./scripts/librechat-speech-language-preload.js:/app/govchat-overlay/librechat-speech-language-preload.js:ro
+      - ./services/admin-overlay/admin/lib/speech-language.js:/app/govchat-overlay/speech-language.js:ro
     read_only: true
     tmpfs:
       - /app/api/logs:rw,nosuid,size=16777216,mode=1777

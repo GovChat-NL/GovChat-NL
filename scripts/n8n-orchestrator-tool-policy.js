@@ -9,6 +9,18 @@ const TOOL_KEYS = Object.freeze({
   govchat_l1_news_tool: "l1_news",
   govchat_holidays_tool: "holidays",
   govchat_time_tool: "time",
+  govchat_chart_tool: "chart",
+  govchat_diagram_tool: "diagram",
+});
+// Later toegevoegde tools: een oudere gepubliceerde policy zonder dit veld blijft geldig
+// voor de andere tools; de ontbrekende tool zelf staat dan uit.
+const OPTIONAL_KEYS = Object.freeze(["chart", "diagram"]);
+// Office document tools have their own published policy, so an older orchestrator
+// policy file without them stays valid.
+const OFFICE_TOOL_TYPES = Object.freeze({
+  govchat_word_document_tool: "word",
+  govchat_powerpoint_tool: "powerpoint",
+  govchat_excel_tool: "excel",
 });
 const DESCRIPTION_OVERRIDES = Object.freeze({
   topdesk_knowledge_search_tool: "N8N_TOPDESK_TOOL_DESCRIPTION",
@@ -54,13 +66,31 @@ function readManualPolicy(filename = process.env.N8N_MANUAL_POLICY_FILE || "/gov
   } catch { return false; }
 }
 
+function readOfficePolicy(filename = process.env.N8N_OFFICE_POLICY_FILE || "/govchat-config/office-config.json") {
+  let descriptor;
+  try {
+    // One descriptor for the size check and the read, so the file cannot change in between.
+    descriptor = fs.openSync(filename, "r");
+    const stat = fs.fstatSync(descriptor);
+    if (!stat.isFile() || stat.size > 4096) return null;
+    const policy = JSON.parse(fs.readFileSync(descriptor, "utf8"));
+    return policy && policy.schemaVersion === 1 ? policy : null;
+  } catch { return null; }
+  finally { if (descriptor !== undefined) fs.closeSync(descriptor); }
+}
+// Missing, unreadable or incomplete policy means the tool is not offered.
+function officeToolEnabled(name, policy = readOfficePolicy()) {
+  return policy?.[OFFICE_TOOL_TYPES[name]]?.enabled === true;
+}
+
 function readPolicy(filename = process.env.N8N_ORCHESTRATOR_POLICY_FILE || "/govchat-config/orchestrator-config.json") {
   try {
     const stat = fs.statSync(filename);
     if (!stat.isFile() || stat.size > 16384) return null;
     const config = JSON.parse(fs.readFileSync(filename, "utf8"));
     if (!config || !config.tools || Array.isArray(config.tools) ||
-        Object.values(TOOL_KEYS).some((key) => typeof config.tools[key] !== "boolean") ||
+        Object.values(TOOL_KEYS).some((key) => typeof config.tools[key] !== "boolean" &&
+          !(OPTIONAL_KEYS.includes(key) && config.tools[key] === undefined)) ||
         typeof config.default_timezone !== "string") return null;
     return config;
   } catch {
@@ -72,6 +102,7 @@ function selectTools(tools, policy = readPolicy(), env = process.env) {
   return tools.filter((tool) => {
     if (tool.name === "govchat_manual_tool") return readManualPolicy();
     if (tool.name === "govchat_document_library_tool") return resolveFeatureState(policy, "document_library") === "available";
+    if (Object.hasOwn(OFFICE_TOOL_TYPES, tool.name)) return officeToolEnabled(tool.name);
     if (tool.name === "mcp_hub") {
       return typeof tool.description === "string" && tool.description.startsWith("[GOVCHAT_MCP_AVAILABLE] ");
     }
@@ -142,4 +173,4 @@ function guardTool(tool) {
   return tool;
 }
 
-module.exports = { TOOL_KEYS, DESCRIPTION_OVERRIDES, resolveFeatureState, readPolicy, readManualPolicy, selectTools, guardTool };
+module.exports = { TOOL_KEYS, OFFICE_TOOL_TYPES, readOfficePolicy, officeToolEnabled, DESCRIPTION_OVERRIDES, resolveFeatureState, readPolicy, readManualPolicy, selectTools, guardTool };

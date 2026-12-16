@@ -3,14 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Documentenbibliotheek · GovChat Admin</title>
+  <title>Documenten - GovChat Admin</title>
+  <link rel="stylesheet" href="admin-assets/admin.css">
   <link rel="stylesheet" href="document-library-assets/document-library.css">
   <script src="document-library-assets/document-library.js" defer></script>
 </head>
-<body>
-  <nav aria-label="Beheer"><a class="brand" href="dashboard">GovChat-<span>NL</span> Admin</a><div><a href="dashboard">Dashboard</a><a href="help-editor">Handleiding</a><a href="document-library" aria-current="page">Documenten</a><a href="orchestrator-editor">Orchestrator</a><a href="logout">Uitloggen</a></div></nav>
-  <main>
-    <header><div><p class="eyebrow">CENTRALE KENNISBRON</p><h1>Documentenbibliotheek</h1><p>Beheer de documenten die alle aangemelde gebruikers kunnen raadplegen.</p></div><button id="refresh" type="button">Status vernieuwen</button></header>
+<body class="admin">
+  <!--admin-nav-->
+  <main id="inhoud">
+    <header class="page-head"><div><p class="page-eyebrow">Centrale kennisbron</p><h1>Documenten</h1><p>Beheer de documenten die alle aangemelde gebruikers kunnen raadplegen.</p></div><div class="page-head-actions"><button id="refresh" type="button" class="secondary">Status vernieuwen</button></div></header>
     <div id="notice" class="notice" role="status" aria-live="polite">Bibliotheek laden…</div>
     <noscript>Schakel JavaScript in om documenten veilig te beheren.</noscript>
     <section class="panel" aria-labelledby="policy-heading">
@@ -18,6 +19,19 @@
       <p id="policy-help">Deze instelling geldt voor ALLE aangemelde gebruikers van deze installatie. Inschakelen maakt gepubliceerde documenten raadpleegbaar in GovChat. Uitschakelen stopt de ingestie en samenvattingen niet en verwijdert geen documenten. Standaard uitgeschakeld.</p>
       <p id="policy-status" role="status" aria-live="polite">Instelling laden…</p>
       <button id="policy-toggle" type="button" role="switch" aria-checked="false" aria-describedby="policy-help policy-status" disabled>Raadplegen inschakelen</button>
+    </section>
+    <section class="panel" aria-labelledby="links-heading">
+      <h2 id="links-heading">Bronnen in de chat</h2>
+      <h3>Klikbare bronnen</h3>
+      <p id="links-help">Ingeschakeld toont GovChat elke bron uit de kennisbank als klikbaar kaartje met bestandstype. Een klik opent het document naast het gesprek. Uitgeschakeld noemt de assistent bronnen als gewone tekst. Gaat vóór de omgevingsvariabele DOCUMENT_LIBRARY_SOURCE_LINKS.</p>
+      <p id="links-status" role="status" aria-live="polite">Instelling laden…</p>
+      <button id="links-toggle" type="button" role="switch" aria-checked="false" aria-describedby="links-help links-status" disabled>Klikbare bronnen inschakelen</button>
+      <button id="links-reset" type="button" class="secondary" aria-describedby="links-help" disabled>Terug naar standaard</button>
+      <h3>Origineel bestand tonen</h3>
+      <p id="originals-help">Ingeschakeld zien ALLE aangemelde gebruikers het echte bestand: een PDF direct in het leespaneel, andere bestandstypen als download. Het origineel kan meer bevatten dan de uitgelezen tekst, zoals opmaak, afbeeldingen en documenteigenschappen. Uitgeschakeld toont het paneel alleen de uitgelezen tekst. Gaat vóór de omgevingsvariabele DOCUMENT_LIBRARY_SOURCE_ORIGINALS.</p>
+      <p id="originals-status" role="status" aria-live="polite">Instelling laden…</p>
+      <button id="originals-toggle" type="button" role="switch" aria-checked="false" aria-describedby="originals-help originals-status" disabled>Origineel bestand tonen inschakelen</button>
+      <button id="originals-reset" type="button" class="secondary" aria-describedby="originals-help" disabled>Terug naar standaard</button>
     </section>
     <section class="panel intake" aria-labelledby="upload-heading"><div><h2 id="upload-heading">Document toevoegen</h2><p>PDF, TXT, DOCX, PPTX, XLSX of ODT. Publicatie vindt pas plaats na volledige verwerking.</p><p id="upload-limit" class="hint"></p></div><form id="upload-form"><label for="upload-file">Bestand</label><input id="upload-file" type="file" accept=".pdf,.txt,.docx,.pptx,.xlsx,.odt" required><button id="upload" type="submit" disabled>Uploaden</button></form></section>
     <section class="panel" aria-labelledby="catalog-heading">

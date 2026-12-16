@@ -1,0 +1,66 @@
+/* Clickable sources from the central document library (kennisbank) in the chat.
+   The chip is pure CSS on the link LibreChat renders; see source-links.js. */
+:root {
+  --gc-source-ink: #1f2937; --gc-source-muted: #5b6472; --gc-source-surface: #ffffff; --gc-source-chip: #f3f5f8;
+  --gc-source-chip-hover: #e6eaf0; --gc-source-border: #d5dae2; --gc-source-mark: #fff1b8; --gc-source-mark-edge: #e0a800;
+  --gc-source-focus: #1a5fb4;
+}
+html.dark {
+  --gc-source-ink: #ececec; --gc-source-muted: #a9b1bd; --gc-source-surface: #212121; --gc-source-chip: #2f2f2f;
+  --gc-source-chip-hover: #3a3a3a; --gc-source-border: #454545; --gc-source-mark: #4d3f0b; --gc-source-mark-edge: #d9a400;
+  --gc-source-focus: #8ab4f8;
+}
+
+a[href^="#kennisbank/"] {
+  display: inline-block; max-width: min(100%, 26em); margin: 0 .1em; padding: .05em .55em .05em .3em; vertical-align: bottom;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border: 1px solid var(--gc-source-border); border-radius: .55em; background: var(--gc-source-chip);
+  color: var(--gc-source-ink) !important; font-size: .9em; font-weight: 500; line-height: 1.55; text-decoration: none !important;
+  cursor: pointer; transition: background-color .12s ease, border-color .12s ease;
+}
+a[href^="#kennisbank/"]:hover { background: var(--gc-source-chip-hover); border-color: var(--gc-source-muted); }
+a[href^="#kennisbank/"]:focus-visible, .gc-source-panel :focus-visible { outline: 2px solid var(--gc-source-focus); outline-offset: 2px; }
+a[href^="#kennisbank/"]::before, .gc-source-icon::before {
+  content: "DOC"; display: inline-block; margin-right: .45em; padding: 0 .4em; border-radius: .35em; background: #5b6472; color: #fff;
+  font-size: .68em; font-weight: 700; letter-spacing: .04em; line-height: 1.7; vertical-align: .12em;
+}
+[data-gc-source-kind="pdf"]::before { content: "PDF" !important; background: #c5221f !important; }
+[data-gc-source-kind="word"]::before { content: "DOC" !important; background: #2b579a !important; }
+[data-gc-source-kind="sheet"]::before { content: "XLS" !important; background: #1d6f42 !important; }
+[data-gc-source-kind="slides"]::before { content: "PPT" !important; background: #b7472a !important; }
+[data-gc-source-kind="text"]::before { content: "TXT" !important; background: #5b6472 !important; }
+
+.gc-source-panel {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 140; box-sizing: border-box; display: flex; flex-direction: column;
+  width: min(36rem, 100vw); border-left: 1px solid var(--gc-source-border); background: var(--gc-source-surface); color: var(--gc-source-ink);
+  box-shadow: -12px 0 32px rgb(0 0 0 / .14); font-size: 1rem; animation: gc-source-in .16s ease-out;
+}
+@keyframes gc-source-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .gc-source-panel { animation: none; } }
+.gc-source-header { display: flex; align-items: center; gap: .75rem; padding: .9rem 1rem; border-bottom: 1px solid var(--gc-source-border); }
+.gc-source-icon { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; border-radius: .7rem; background: var(--gc-source-chip); }
+.gc-source-icon::before { margin: 0; font-size: .7rem; vertical-align: baseline; }
+.gc-source-heading { flex: 1; min-width: 0; }
+.gc-source-title { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.05rem; font-weight: 600; line-height: 1.35; }
+.gc-source-subtitle { margin: .1rem 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--gc-source-muted); font-size: .85rem; line-height: 1.3; }
+.gc-source-download { flex: none; padding: .45rem .8rem; border: 1px solid var(--gc-source-border); border-radius: .75rem; background: var(--gc-source-chip); color: inherit; font: inherit; font-size: .85rem; font-weight: 500; cursor: pointer; }
+.gc-source-download:hover { background: var(--gc-source-chip-hover); }
+.gc-source-download[hidden], .gc-source-tabs[hidden], .gc-source-file[hidden], .gc-source-body[hidden], .gc-source-footer[hidden] { display: none; }
+.gc-source-wide { width: min(52rem, 100vw); }
+.gc-source-tabs { display: flex; gap: .25rem; padding: .5rem 1rem 0; border-bottom: 1px solid var(--gc-source-border); }
+.gc-source-tab { margin-bottom: -1px; padding: .45rem .8rem; border: 1px solid transparent; border-bottom: 2px solid transparent; border-radius: .5rem .5rem 0 0; background: transparent; color: var(--gc-source-muted); font: inherit; font-size: .9rem; font-weight: 500; cursor: pointer; }
+.gc-source-tab:hover { color: var(--gc-source-ink); }
+.gc-source-tab[aria-selected="true"] { border-bottom-color: var(--gc-source-focus); color: var(--gc-source-ink); }
+.gc-source-file { flex: 1; min-height: 0; display: flex; background: var(--gc-source-chip); }
+.gc-source-frame { flex: 1; width: 100%; height: 100%; border: 0; background: #fff; }
+.gc-source-close { flex: none; width: 2.25rem; height: 2.25rem; border: 1px solid var(--gc-source-border); border-radius: .75rem; background: transparent; color: inherit; font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.gc-source-close:hover, .gc-source-more:hover { background: var(--gc-source-chip-hover); }
+.gc-source-body { flex: 1; min-height: 0; overflow-y: auto; padding: 1rem 1.25rem; }
+.gc-source-status { margin: 0 0 1rem; color: var(--gc-source-muted); }
+.gc-source-error { padding: .75rem 1rem; border: 1px solid var(--gc-source-mark-edge); border-radius: .6rem; background: var(--gc-source-mark); color: var(--gc-source-ink); }
+.gc-source-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .95rem; line-height: 1.7; }
+.gc-source-cited { padding: .1em 0; border-radius: .2em; background: var(--gc-source-mark); box-shadow: -3px 0 0 var(--gc-source-mark-edge); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.gc-source-more { display: block; margin: .75rem auto; padding: .4rem .9rem; border: 1px solid var(--gc-source-border); border-radius: .75rem; background: var(--gc-source-chip); color: inherit; font: inherit; font-size: .9rem; cursor: pointer; }
+.gc-source-more[hidden] { display: none; }
+.gc-source-footer { padding: .6rem 1.25rem; border-top: 1px solid var(--gc-source-border); color: var(--gc-source-muted); font-size: .8rem; line-height: 1.4; }
+@media (max-width: 640px) { .gc-source-panel { width: 100vw; border-left: 0; } }

@@ -151,7 +151,8 @@ test("inline n8n preparation uses only utility token and operator gateway URL", 
   assert.equal(result.token, "synthetic-utility"); assert.equal(result.url, "http://govchat-overlay-admin:3002/api/document-library/tools");
   assert.equal(fn({ request: '{"action":"catalog"}' }, { API_PROXY_TOKEN: "proxy-token", CRAWLER_INTERNAL_TOKEN: "legacy-token" }, Buffer)[0].json.token, "proxy-token");
   assert.throws(() => fn({ request: '{"action":"catalog"}' }, {}, Buffer), /AUTH_UNAVAILABLE/);
-  assert.equal(fn({ request: '{"action":"catalog"}' }, { N8N_WEBHOOK_TOKEN: "fallback" }, Buffer)[0].json.token, "fallback");
+  // Het gedeelde webhooktoken is geen terugval meer voor de kennisbanktool.
+  assert.throws(() => fn({ request: '{"action":"catalog"}' }, { N8N_WEBHOOK_TOKEN: "fallback" }, Buffer), /AUTH_UNAVAILABLE/);
   assert.throws(() => fn({ request: '{"action":"catalog"}' }, { CRAWLER_INTERNAL_TOKEN: "x", CRAWLER_ADMIN_BASE_URL: "http://example.invalid/path" }, Buffer), /CONFIG_UNAVAILABLE/);
 });
 

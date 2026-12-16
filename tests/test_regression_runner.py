@@ -48,7 +48,7 @@ class RunnerTests(unittest.TestCase):
 
     def test_library_synthetic_suites_are_selected_without_runtime_harness(self):
         args = runner.node_tests(ROOT, runner.LIBRARY_ADMIN_TEST_PATTERNS)
-        self.assertEqual(len(args[3:]), 6)
+        self.assertEqual(len(args[3:]), 7)
         for name in ['tests/document-library-admin-routes.test.cjs',
                      'tests/document-library-admin-server.test.cjs',
                      'tests/document-library-admin-ui.test.cjs',
@@ -75,12 +75,132 @@ class RunnerTests(unittest.TestCase):
             self.assertFalse(runner.public_path(name), name)
 
     def test_obv_python_history_runs_in_both_modes(self):
-        source = (ROOT / 'scripts/run_regressions.py').read_text()
-        start = source.index('def execute_suite(')
-        branch = source.index('    if offline:', start)
-        setup = source[start:branch]
-        self.assertIn('"tests/agents"', setup)
-        self.assertIn('"test_openbesluitvorming_nightly.py"', setup)
+        self.assertIn("test_openbesluitvorming_nightly.py", runner.AGENT_PYTHON_TESTS)
+        for offline in (False, True):
+            with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run"):
+                runner.execute_suite(ROOT, offline=offline)
+            for name in runner.AGENT_PYTHON_TESTS:
+                selected = [call for call in run.call_args_list
+                            if list(map(str, call.args[0]))[-5:] == ["-s", "tests/agents", "-p", name, "-v"]]
+                self.assertEqual(len(selected), 1, name)
+                # Host-side, stdlib only: the ingest modules come from the source tree.
+                self.assertEqual(selected[0].args[2]["PYTHONPATH"], "services/openbesluitvorming-ingest")
+                self.assertNotIn("docker", list(map(str, selected[0].args[0])))
+
+    @staticmethod
+    def _test_files():
+        # The snapshot has no git index, so walk the public source roots instead.
+        found = set()
+        for top in ("tests", "agents", "overlay", "services", "scripts", "n8n", "bridge", "security"):
+            for path in (ROOT / top).rglob("*"):
+                name = path.name
+                if "node_modules" in path.parts or not path.is_file():
+                    continue
+                if (name.endswith((".test.js", ".test.cjs", ".test.mjs"))
+                        or name.startswith("test_") and name.endswith(".py")):
+                    found.add(path.relative_to(ROOT).as_posix())
+        return found
+
+    @staticmethod
+    def _executed_test_files(calls):
+        executed = set()
+        for call in calls:
+            args = list(map(str, call.args[0]))
+            if "discover" in args:
+                # unittest discovery is not recursive here: no test directory is a package.
+                directory, pattern = args[args.index("-s") + 1], args[args.index("-p") + 1] if "-p" in args else "test*.py"
+                executed.update(path.relative_to(ROOT).as_posix() for path in (ROOT / directory).glob(pattern))
+            else:
+                executed.update(arg for arg in args
+                                if arg.endswith((".test.js", ".test.cjs", ".test.mjs")) and (ROOT / arg).is_file())
+        return executed
+
+    def test_every_test_file_runs_in_the_suite_or_is_listed_with_a_reason(self):
+        self.assertFalse(any((ROOT / path).is_dir() and (ROOT / path / "__init__.py").exists()
+                             for path in ("tests", "tests/agents", "tests/document_library")),
+                         "a test package changes unittest discovery; update _executed_test_files")
+        with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run"):
+            runner.execute_suite(ROOT)
+        executed = self._executed_test_files(run.call_args_list)
+        listed = set(runner.NOT_IN_SUITE)
+        missing = sorted(self._test_files() - executed - listed)
+        self.assertEqual(missing, [], "test files that no CI step runs; add them to a pattern in "
+                         "scripts/run_regressions.py (or, with a reason, to NOT_IN_SUITE)")
+        self.assertEqual(sorted(listed & executed), [], "listed as not in the suite but executed")
+        # The snapshot omits non-public directories, so only assert existence from a checkout.
+        if (ROOT / ".github").is_dir():
+            self.assertEqual(sorted(name for name in listed if not (ROOT / name).is_file()), [],
+                             "stale NOT_IN_SUITE entries")
+        self.assertTrue(all(reason.strip() for reason in runner.NOT_IN_SUITE.values()))
+
+    def test_lanes_run_in_order_one_after_another_by_default(self):
+        seen = []
+        runner.run_lanes([[lambda: seen.append("a1"), lambda: seen.append("a2")], [], [lambda: seen.append("b1")]])
+        self.assertEqual(seen, ["a1", "a2", "b1"])
+
+    def test_parallel_lanes_keep_order_within_a_lane_and_finish_before_raising(self):
+        seen, lock = [], runner.threading.Lock()
+
+        def note(value):
+            with lock:
+                seen.append(value)
+
+        def fail():
+            raise runner.subprocess.CalledProcessError(1, ["lane"])
+
+        lanes = [[fail, lambda: note("never")], [lambda: note("b1"), lambda: note("b2")], [lambda: note("c1")]]
+        with self.assertRaises(runner.subprocess.CalledProcessError):
+            runner.run_lanes(lanes, jobs=3)
+        # A failing step stops its own lane only; the other lanes still report.
+        self.assertEqual(sorted(seen), ["b1", "b2", "c1"])
+        self.assertLess(seen.index("b1"), seen.index("b2"))
+        self.assertFalse(runner._CAPTURE.is_set())
+
+    def test_parallel_commands_print_their_output_in_one_piece_and_still_fail(self):
+        import contextlib
+        import io
+        with tempfile.TemporaryDirectory() as directory:
+            output = io.StringIO()
+            script = "import sys; print('line-one'); print('line-two', file=sys.stderr); sys.exit(int(sys.argv[1]))"
+            lanes = [[runner.functools.partial(runner.run, [runner.sys.executable, "-c", script, code], directory)]
+                     for code in ("0", "3", "0")]
+            with contextlib.redirect_stdout(output), self.assertRaises(runner.subprocess.CalledProcessError):
+                runner.run_lanes(lanes, jobs=3)
+            blocks = [block for block in output.getvalue().split("+ ") if block]
+            self.assertEqual(len(blocks), 3)
+            for block in blocks:
+                self.assertIn("line-one\n", block)
+                self.assertIn("line-two\n", block)
+            self.assertEqual(sum("exit 3]" in block for block in blocks), 1)
+
+    def test_pull_retries_a_rate_limited_registry_and_then_gives_up(self):
+        error = runner.subprocess.CalledProcessError(1, ["docker", "pull"])
+        with patch.object(runner, "run", side_effect=[error, None]) as run, patch.object(runner.time, "sleep") as sleep:
+            runner.pull("example:1", ROOT)
+        self.assertEqual([call.args[0] for call in run.call_args_list], [["docker", "pull", "example:1"]] * 2)
+        sleep.assert_called_once_with(runner.PULL_BACKOFF_SECONDS)
+        with patch.object(runner, "run", side_effect=error) as run, patch.object(runner.time, "sleep"), \
+                self.assertRaises(runner.subprocess.CalledProcessError):
+            runner.pull("example:1", ROOT)
+        self.assertEqual(run.call_count, runner.PULL_ATTEMPTS)
+
+    def test_parallel_suite_runs_exactly_the_same_commands_as_the_sequential_suite(self):
+        def commands(jobs):
+            with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run"), \
+                    patch.object(runner.uuid, "uuid4", return_value=Mock(hex="fixed")):
+                runner.execute_suite(ROOT, jobs=jobs)
+            return sorted(repr((call.args, call.kwargs)) for call in run.call_args_list)
+        self.assertEqual(commands(4), commands(1))
+        with patch.object(runner, "execute_suite") as execute, patch.object(runner, "snapshot"):
+            runner.main(["--jobs", "3"])
+        self.assertEqual(execute.call_args.args[1:], (False, 3))
+
+    def test_offline_mode_runs_the_same_host_side_python_suites(self):
+        with patch.object(runner, "run") as run:
+            runner.execute_suite(ROOT, offline=True)
+        executed = self._executed_test_files(run.call_args_list)
+        for name in runner.AGENT_PYTHON_TESTS:
+            self.assertIn("tests/agents/" + name, executed)
 
     def test_source_suite_includes_policy_and_start_page_regressions(self):
         args = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS)
@@ -94,7 +214,8 @@ class RunnerTests(unittest.TestCase):
         all_tests = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS)[3:]
         bridge_tests = runner.node_tests(ROOT, runner.BRIDGE_TEST_PATTERNS)[3:]
         librechat_tests = runner.node_tests(ROOT, runner.SOURCE_TEST_PATTERNS, exclude=bridge_tests)[3:]
-        self.assertEqual(bridge_tests, ["tests/n8n-bridge-manual-context.test.js", "tests/n8n-bridge-tool-events.test.js"])
+        self.assertEqual(bridge_tests, ["tests/n8n-bridge-manual-context.test.js", "tests/n8n-bridge-tool-events.test.js",
+                                        "tests/project-context.test.js"])
         self.assertFalse(set(librechat_tests) & set(bridge_tests))
         self.assertEqual(sorted(librechat_tests + bridge_tests), all_tests)
 
@@ -249,7 +370,8 @@ class RunnerTests(unittest.TestCase):
         with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run"):
             runner.execute_suite(ROOT)
         commands = [call.args[0] for call in run.call_args_list]
-        native = [command for command in commands if "GOVCHAT_TEST_LIBRECHAT_ROOT=/app" in command]
+        native = [command for command in commands if "GOVCHAT_TEST_LIBRECHAT_ROOT=/app" in command
+                  and runner.PROJECT_NATIVE_IMAGE not in command]
         self.assertEqual(len(native), 1)
         self.assertIn("MANUAL_NATIVE_SOURCE_ROOT=/app", native[0])
         self.assertIn("tests/manual/native-patch.test.js", native[0])
@@ -261,6 +383,27 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(native[0][native[0].index("--network") + 1], "none")
         self.assertTrue(any("tests/manual/workflow.test.js" in command and
                             "tests/versimpelaar/core.test.js" in command for command in commands))
+
+    def test_opt_in_v089_route_reruns_release_aware_contracts_in_v089_image(self):
+        with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run"):
+            runner.execute_suite(ROOT)
+        commands = [call.args[0] for call in run.call_args_list]
+        v089 = [command for command in commands if "MANUAL_NATIVE_RELEASE=v0.8.9" in command]
+        self.assertEqual(len(v089), 1)
+        command = v089[0]
+        self.assertIn(runner.PROJECT_NATIVE_IMAGE, command)
+        self.assertIn("GOVCHAT_SETTINGS_CATALOG=/repo/scripts/settings-catalog.v0.8.9.json", command)
+        self.assertIn("GOVCHAT_TEST_LIBRECHAT_ROOT=/app", command)
+        self.assertEqual(command[command.index("--network") + 1], "none")
+        for name in ["tests/manual/native-patch.test.js", "tests/manual/entrypoints-native.test.js",
+                     "tests/settings-visibility.test.js", "tests/settings-visibility-runtime.test.js",
+                     "tests/settings-catalog-generator.test.js"]:
+            self.assertIn(name, command)
+        # The default suite stays on the pinned v0.8.8 image without a release override.
+        default = [c for c in commands if "tests/settings-visibility.test.js" in c and c is not command]
+        self.assertTrue(default)
+        for c in default:
+            self.assertNotIn("MANUAL_NATIVE_RELEASE=v0.8.9", c)
 
     def test_docker_commands_use_temporary_empty_client_configuration(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(runner.subprocess, "run") as execute:
@@ -326,7 +469,8 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(len(bridge_runs), 2, "Bridge preflight and tests must both run")
         self.assertIn("/app/src/n8nClient.js", bridge_runs[0][-1])
         self.assertIn("patchSource", bridge_runs[0][-1])
-        self.assertEqual(bridge_runs[1][-1], "tests/n8n-bridge-tool-events.test.js")
+        self.assertEqual(bridge_runs[1][-3:], ["tests/n8n-bridge-manual-context.test.js",
+                                               "tests/n8n-bridge-tool-events.test.js", "tests/project-context.test.js"])
         for command in bridge_runs:
             self.assertEqual(command[command.index("--network") + 1], "none")
             self.assertIn(f"type=bind,source={ROOT},target=/repo,readonly", command)
@@ -355,7 +499,7 @@ class RunnerTests(unittest.TestCase):
 
     def test_bridge_test_failure_is_fatal_and_cleans_test_images(self):
         def fail_test(args, *unused, **kwargs):
-            if args[:2] == ["docker", "run"] and args[-1] == "tests/n8n-bridge-tool-events.test.js":
+            if args[:2] == ["docker", "run"] and "tests/n8n-bridge-tool-events.test.js" in args:
                 raise runner.subprocess.CalledProcessError(1, args)
         with patch.object(runner, "run", side_effect=fail_test), patch.object(runner.subprocess, "run") as cleanup, self.assertRaises(runner.subprocess.CalledProcessError):
             runner.execute_suite(ROOT)

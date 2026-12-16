@@ -54,7 +54,10 @@ async function loadNativeFooter(config) {
     react: React,
     "react-markdown": ReactMarkdown,
     "react-gtm-module": { initialize() {} },
-    "librechat-data-provider": { Constants: { VERSION: "test-version" } },
+    "librechat-data-provider": { ...require("librechat-data-provider"), Constants: { VERSION: "test-version" } },
+    // v0.8.9+ footers read the real release policy module; v0.8.8 has none.
+    ...(fs.existsSync(path.join(librechatRoot, "client/src/utils/policies.ts"))
+      ? { "~/utils/policies": require("./native-policy-fixture.cjs")(librechatRoot) } : {}),
     "~/data-provider": { useGetStartupConfig: () => ({ data: config }) },
     "~/hooks": { useLocalize: () => key => key },
   };
@@ -76,7 +79,7 @@ test("pinned native footer renders configured warning instead of upstream brandi
   assert.ok(html.includes(warning));
   assert.equal(html.split(warning).length - 1, 1);
   assert.doesNotMatch(html, /test-version|librechat\.ai/);
-  // v0.8.8 uses an absolutely positioned band, without the old contentinfo role.
+  // The release uses an absolutely positioned band, without the old contentinfo role.
   const cssClasses = html.match(/class="([^"]*items-center[^"]*)"/)[1];
   assert.match(cssClasses, /hidden/);
   assert.match(cssClasses, /sm:flex/);

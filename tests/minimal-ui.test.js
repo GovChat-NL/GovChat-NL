@@ -37,7 +37,9 @@ test('minimal mode preserves auth, headers, upload limits and source config whil
   assert.deepEqual(config.fileConfig.endpoints.default, { fileSizeLimit: 7, disabled: false });
   assert.equal(config.endpoints.custom.length, 1);
   assert.deepEqual(config.endpoints.custom[0].headers, source.endpoints.custom[0].headers);
-  assert.deepEqual(config.endpoints.custom[0].models, { default: ['govchat-orchestrator'], fetch: false });
+  assert.deepEqual(config.endpoints.custom[0].models, { default: ['luna', 'terra', 'sol', 'govchat-orchestrator'], fetch: false });
+  assert.deepEqual(config.modelSpecs.list.map(spec => spec.preset.model), ['luna', 'terra', 'sol']);
+  assert.equal(minimalConfig({ endpoints: { custom: [{ name: 'govchat-orchestrator' }] } }).endpoints.custom[0].models.default[0], 'govchat-orchestrator');
   assert.equal(config.endpoints.custom[0].apiKey, '${N8N_OPENAI_BRIDGE_BEARER_TOKEN}');
   assert.throws(() => minimalConfig({ endpoints: {} }), /requires the govchat-orchestrator/);
 });

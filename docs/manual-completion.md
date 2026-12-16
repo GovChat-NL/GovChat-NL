@@ -1,23 +1,23 @@
-# Manual integration and security boundaries
+# Handleiding: onderdelen en beveiligingsgrenzen
 
-## Components
+## Onderdelen
 
-- [manual-model.js](../services/admin-overlay/admin/lib/manual-model.js): validated model, sanitizer and audience-specific compilation.
-- [manual-store.js](../services/admin-overlay/admin/lib/manual-store.js): private draft/live state, optimistic revisions, explicit publishing/reset and fail-closed recovery.
-- [manual-context.js](../services/admin-overlay/admin/lib/manual-context.js): current authenticated native configuration and permission resolution.
-- [manual-routes.js](../services/admin-overlay/admin/lib/manual-routes.js): authenticated browser reads, private administration and bounded internal-agent reads.
-- [manual-tools.js](../services/admin-overlay/admin/lib/manual-tools.js): tool applicability and visibility, independent of connection health.
-- [manual-source-status.js](../services/admin-overlay/admin/lib/manual-source-status.js): optional bounded statistics from the fixed service origin; no upstream diagnostics in the projected result.
-- [native source integration](../overlay/native/README.md): entrypoints, detached question submission and autosave retention over the pinned public release.
+- [manual-model.js](../services/admin-overlay/admin/lib/manual-model.js): het gevalideerde model, het opschonen van inhoud en het samenstellen van de inhoud per doelgroep.
+- [manual-store.js](../services/admin-overlay/admin/lib/manual-store.js): de afgeschermde concept- en liveversie, revisies met optimistische vergrendeling, expliciet publiceren en terugzetten, en herstel dat bij twijfel weigert.
+- [manual-context.js](../services/admin-overlay/admin/lib/manual-context.js): bepaalt de actuele configuratie en rechten van de ingelogde gebruiker.
+- [manual-routes.js](../services/admin-overlay/admin/lib/manual-routes.js): leesroutes voor ingelogde browsers, afgeschermd beheer en begrensde leesroutes voor de interne agent.
+- [manual-tools.js](../services/admin-overlay/admin/lib/manual-tools.js): welke tools van toepassing en zichtbaar zijn, los van de vraag of de verbinding gezond is.
+- [manual-source-status.js](../services/admin-overlay/admin/lib/manual-source-status.js): optionele, begrensde statistieken van het vaste adres van de dienst. Diagnostische gegevens van de bron komen niet in het resultaat terecht.
+- [koppeling met de broncode van LibreChat](../overlay/native/README.md): de ingangen, het losstaand verzenden van een vraag en het bewaren van het concept, bovenop de vastgepinde openbare release.
 
-## Security contract
+## Beveiligingsafspraken
 
-Public activation metadata contains flags and revision information, not the content catalogue. Browser reads validate current authentication and derive capabilities/rights server-side. Client-selected roles, identities and forwarded proofs are not authorization. Internal agent reads require service authentication and request-bound native user context. Service credentials remain private deployment configuration.
+De openbare activeringsgegevens bevatten alleen schakelaars en revisie-informatie, niet de inhoud van de handleiding. Leesverzoeken van de browser controleren de actuele aanmelding, en de server leidt zelf af wat de gebruiker kan en mag. Rollen, identiteiten of doorgestuurde bewijzen die de client aanlevert, gelden niet als autorisatie. Leesverzoeken van de interne agent vereisen aanmelding als dienst en de context van de gebruiker die bij het verzoek hoort. De inloggegevens van diensten blijven afgeschermde configuratie van de installatie.
 
-Unknown or revoked identity/configuration fails closed. Hidden chapters/topics and their references cannot be restored by a more permissive child flag. The internal error catalogue is excluded from every browser/print/search projection. Failed storage writes and stale revisions cannot silently publish old or partially updated content.
+Bij een onbekende of ingetrokken identiteit of configuratie wordt toegang geweigerd. Een verborgen hoofdstuk of onderwerp, en alles wat ernaar verwijst, kan niet weer zichtbaar worden door een ruimere instelling op een onderliggend onderdeel. De interne foutencatalogus zit in geen enkele weergave voor browser, afdrukken of zoeken. Een mislukte schrijfactie of een verouderde revisie kan er niet toe leiden dat oude of half bijgewerkte inhoud ongemerkt wordt gepubliceerd.
 
-Content editing does not authorize the underlying tools, source documents, prompt sharing or operational policy. No model, retention, privacy, provider-health or availability guarantee is inferred from manual text. Organization data belongs to reviewed deployment configuration.
+Wie inhoud mag bewerken, krijgt daarmee geen rechten op de onderliggende tools, brondocumenten, het delen van prompts of het operationele beleid. Uit de tekst van de handleiding volgt geen garantie over modellen, bewaartermijnen, privacy, de gezondheid van leveranciers of beschikbaarheid. Gegevens van de organisatie horen in beoordeelde configuratie van de installatie.
 
-## Verification scope
+## Wat de tests dekken
 
-The repository includes unit/API fixtures, native source replay and mocked composer/submission/autosave tests. They test contracts without an actual account or live model run. Synthetic browser fixtures exercise geometry/navigation and fail-closed missing-hook behavior; they are not end-to-end native acceptance. [Developer checks](manual-development.md) describe reproduction and the typecheck baseline limitation. Adding a build recipe does not deploy or recreate a service.
+De repository bevat unit- en API-fixtures, het opnieuw toepassen van de wijzigingen op de broncode van LibreChat, en tests met nagebootst verzenden en automatisch opslaan. Die testen de afspraken zonder echt account en zonder echte modelaanroep. Synthetische browserfixtures testen afmetingen, navigatie en het weigeren bij een ontbrekende koppeling. Het zijn geen acceptatietests van begin tot eind in LibreChat. [Controles voor ontwikkelaars](manual-development.md) beschrijft hoe je ze draait en welke beperking de typecontrole heeft. Een buildrecept toevoegen rolt niets uit en maakt geen dienst opnieuw aan.

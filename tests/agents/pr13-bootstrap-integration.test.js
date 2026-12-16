@@ -65,7 +65,7 @@ test('regenerating the moved orchestrator does not create duplicate utility expo
   try {
     const scripts = path.join(temporary, 'scripts');
     fs.mkdirSync(scripts);
-    for (const file of ['update-orchestrator-workflow.js', 'orchestrator-utility-workflow.js',
+    for (const file of ['update-orchestrator-workflow.js', 'orchestrator-utility-workflow.js', 'orchestrator-office-workflow.js',
       'orchestrator-document-library-workflow.js',
       'orchestrator-document-workflow.js', 'n8n-document-context.js',
       'orchestrator-image-workflow.js', 'orchestrator-prompt-workflow.js',
@@ -77,7 +77,7 @@ test('regenerating the moved orchestrator does not create duplicate utility expo
       'openbesluitvorming-filter-description.js',
       'openbesluitvorming-search-dataset.js', 'openbesluitvorming-document-lookup.js',
       'workflow-function-source.js', 'topdesk-workflow-security.js', 'versimpelaar-workflow.js',
-      'internal-orchestrator-workflow.js', 'orchestrator-common-prompt.js', 'mcp-local-registry.js', 'mcp-schema-policy.js']) {
+      'internal-orchestrator-workflow.js', 'orchestrator-project-workflow.js', 'n8n-project-context.js', 'orchestrator-common-prompt.js', 'mcp-local-registry.js', 'mcp-schema-policy.js']) {
       fs.copyFileSync(path.resolve(__dirname, '../../scripts', file), path.join(scripts, file));
     }
     const coreDir = path.join(temporary, 'services/admin-overlay/admin/lib');

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Transcriptie - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  textarea { min-height: 170px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: .78rem; line-height: 1.5; }
+  .row { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .75rem; }
+  .tpl { border:1.5px solid #e2e8f0; border-radius:10px; padding: .9rem; margin-top: .9rem; background:#f8fafc; }
+  .tpl-head { display:flex; gap:.6rem; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Transcriptie</h1><p>Bewaartermijn, live opnemen, vermelding en sjablonen voor notulen, actielijsten en besluiten.</p></div>
+    <div class="page-head-actions"><button class="btn btn-primary" id="save" type="button">Opslaan</button></div></header>
+  <div class="card">
+    <h2>Standaardinstellingen</h2>
+    <p class="muted">Deze instellingen gelden voor alle gebruikers. Gebruikers kunnen hun bewaartermijn korter of langer zetten tot het maximum, en sjablonen voor zichzelf aanpassen. Audio wordt na het uitschrijven verwijderd: alleen de tekst blijft bewaard.</p>
+    <div class="row">
+      <div><label for="ret-default">Standaard bewaartermijn (dagen)</label><input id="ret-default" type="number" min="1" max="3650"></div>
+      <div><label for="ret-max">Maximale bewaartermijn (dagen)</label><input id="ret-max" type="number" min="1" max="3650"></div>
+      <div><label for="lang">Standaardtaal</label>
+        <select id="lang"><option value="nl">Nederlands</option><option value="en">Engels</option><option value="de">Duits</option><option value="fr">Frans</option><option value="auto">Automatisch</option></select></div>
+    </div>
+    <h3 style="margin-top:1.25rem">Live opnemen: knippen bij stilte</h3>
+    <p class="muted">Een live opname wordt in stukjes naar de spraakserver gestuurd. Een stukje wordt afgesloten bij de eerste stilte nadat het minimaal zo lang is. Korter betekent dat de tekst sneller verschijnt, maar ook meer kleine stukjes. Geldt voor nieuwe opnames.</p>
+    <div class="row">
+      <div><label for="chunk-min">Minimale lengte van een stukje (seconden)</label><input id="chunk-min" type="number" min="2" max="20" step="0.5"></div>
+      <div><label for="chunk-pause">Stilte die telt als pauze (milliseconden)</label><input id="chunk-pause" type="number" min="150" max="2000" step="50"></div>
+    </div>
+    <h3 style="margin-top:1.25rem">Voorlopige tekst tijdens het opnemen</h3>
+    <p class="muted">De browser kan zelf meeluisteren en direct voorlopige tekst tonen, tot de server het stukje heeft uitgeschreven. Alleen spraakherkenning op het apparaat zelf wordt gebruikt (nu Chrome en Edge vanaf versie 139, met een eenmalig taalpakket van ongeveer 60 MB). Gaat de herkenning via de cloud van Google, Microsoft of Apple, dan blijft dit uit. De definitieve tekst komt altijd van de server.</p>
+    <div class="row">
+      <div><label for="live-preview">Voorlopige tekst</label><select id="live-preview"><option value="off">Uit</option><option value="local">Aan, alleen op het apparaat zelf</option></select></div>
+      <div><label>Standaard uit de serverinstellingen</label><p class="muted" id="live-preview-default" style="margin:.5rem 0 0"></p></div>
+    </div>
+    <h3 style="margin-top:1.25rem">Vermelding bij AI-uitwerkingen</h3>
+    <p class="muted">Onder notulen, uitwerkingen en exports staat "Gemaakt door …". Laat leeg voor de standaard uit de serverinstellingen.</p>
+    <div class="row">
+      <div><label for="ai-label">Naam</label><input id="ai-label" type="text" maxlength="80"></div>
+      <div><label>Voorbeeld</label><p class="muted" id="ai-preview" style="margin:.5rem 0 0"></p></div>
+    </div>
+    <h3 style="margin-top:1.25rem">Stukken bij de vergadering</h3>
+    <p class="muted">Gebruikers kunnen een presentatie, agenda of eerder verslag toevoegen. Namen en vaktermen daaruit helpen de spraakherkenning, en uitwerkingen zoals notulen krijgen de tekst als achtergrond mee. Alleen de tekst wordt bewaard, niet het bestand. Wat je hier opslaat, gaat voor de waarden uit de serverinstellingen.</p>
+    <label class="check" style="margin-top:.75rem"><input id="docs-enabled" type="checkbox"> Gebruikers mogen stukken toevoegen</label>
+    <div class="row">
+      <div><label for="docs-count">Maximaal aantal stukken per vergadering</label><input id="docs-count" type="number" min="1" max="20"></div>
+      <div><label for="docs-mb">Maximale grootte per stuk (MB)</label><input id="docs-mb" type="number" min="1" max="12" step="1"></div>
+      <div><label for="docs-chars">Tekens naar het taalmodel (alle stukken samen)</label><input id="docs-chars" type="number" min="2000" max="400000" step="1000"></div>
+    </div>
+    <p class="muted" id="docs-note" style="margin-top:.5rem"></p>
+    <p class="muted" id="queue" style="margin-top:.75rem"></p>
+  </div>
+  <div class="card">
+    <h2>Sjablonen voor uitwerkingen</h2>
+    <p class="muted">De instructie die het taalmodel krijgt voor notulen, actielijst, besluiten enzovoort. Schrijf in gewone taal welke koppen, tabellen en toon je wilt. Algemene regels (niets verzinnen, Nederlands, Markdown) worden altijd toegevoegd.</p>
+    <div id="templates"></div>
+    <div class="actions"><button class="btn btn-secondary" id="add" type="button">+ Eigen sjabloon voor iedereen</button></div>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  let settings = null;
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 3500); }
+  function el(tag, attrs, text) { const e = document.createElement(tag); Object.assign(e, attrs || {}); if (text) e.textContent = text; return e; }
+  function render() {
+    $("ret-default").value = settings.retentionDaysDefault;
+    $("ret-max").value = settings.retentionDaysMax;
+    $("lang").value = settings.defaultLanguage;
+    $("chunk-min").value = settings.chunkMinMs / 1000;
+    $("chunk-pause").value = settings.chunkPauseMs;
+    $("ai-label").value = settings.aiLabel === settings.aiLabelDefault ? "" : settings.aiLabel;
+    $("ai-label").placeholder = settings.aiLabelDefault;
+    $("live-preview").value = settings.livePreview === "local" ? "local" : "off";
+    $("live-preview-default").textContent = settings.livePreviewDefault === "local" ? "Aan, alleen op het apparaat zelf" : "Uit";
+    $("docs-enabled").checked = settings.documentsEnabled !== false;
+    $("docs-count").value = settings.documentsMaxCount;
+    $("docs-mb").value = Math.floor(settings.documentsMaxBytes / 1048576) || 1;
+    $("docs-chars").value = settings.documentsMaxChars;
+    preview();
+    const box = $("templates"); box.textContent = "";
+    settings.templates.forEach((t, i) => {
+      const wrap = el("div", { className: "tpl" });
+      const head = el("div", { className: "tpl-head" });
+      const left = el("div");
+      left.append(el("h3", {}, t.label), el("span", { className: "badge" }, t.builtin ? (t.adminChanged ? "standaard, aangepast" : "standaard") : "eigen sjabloon"));
+      const right = el("div", { className: "actions" }); right.style.marginTop = "0";
+      const on = el("label"); on.style.cssText = "display:flex;gap:.4rem;align-items:center;margin:0;text-transform:none";
+      const cb = el("input", { type: "checkbox", checked: t.enabled !== false }); cb.addEventListener("change", () => { t.enabled = cb.checked; });
+      on.append(cb, document.createTextNode("Zichtbaar voor gebruikers"));
+      right.append(on);
+      if (t.builtin) { const reset = el("button", { className: "btn btn-secondary", type: "button" }, "Standaardtekst herstellen"); reset.addEventListener("click", () => { t.reset = true; t.instruction = ""; t.label = ""; save(); }); right.append(reset); }
+      else { const del = el("button", { className: "btn btn-danger", type: "button" }, "Verwijderen"); del.addEventListener("click", () => { settings.templates.splice(i, 1); render(); }); right.append(del); }
+      head.append(left, right);
+      const lab = el("label", {}, "Naam"); const name = el("input", { type: "text", value: t.label, maxLength: 60 }); name.addEventListener("input", () => { t.label = name.value; });
+      const lab2 = el("label", {}, "Instructie"); const ins = el("textarea", { value: t.instruction, maxLength: 6000 }); ins.addEventListener("input", () => { t.instruction = ins.value; });
+      wrap.append(head, lab, name, lab2, ins);
+      box.append(wrap);
+    });
+  }
+  async function load() {
+    const r = await fetch("api/admin/transcriptie/settings", { credentials: "same-origin", cache: "no-store" });
+    if (!r.ok) { toast("Laden mislukt (" + r.status + ")", false); return; }
+    const d = await r.json(); settings = d.settings;
+    const docs = d.documents || {};
+    $("docs-note").textContent = docs.office
+      ? `Bestandstypen: ${(docs.extensions || []).join(", ")}. Meer tekens naar het taalmodel geeft meer context, maar kost meer tokens per uitwerking.`
+      : "Documentverwerking (Tika-uploads) staat niet aan op deze server. Gebruikers kunnen daarom alleen tekstbestanden (txt, md) toevoegen. Zie docs/transcriptie.md.";
+    const q = d.queue || {}; $("queue").textContent = `Wachtrij nu: ${q.sttActive || 0} fragmenten bezig, ${q.sttQueued || 0} wachtend · ${q.llmActive || 0} uitwerkingen bezig, ${q.llmQueued || 0} wachtend.`;
+    render();
+  }
+  async function save() {
+    const body = {
+      retentionDaysDefault: Number($("ret-default").value), retentionDaysMax: Number($("ret-max").value), defaultLanguage: $("lang").value,
+      chunkMinMs: Math.round(Number($("chunk-min").value) * 1000), chunkPauseMs: Number($("chunk-pause").value),
+      aiLabel: $("ai-label").value.trim(),
+      livePreview: $("live-preview").value,
+      documentsEnabled: $("docs-enabled").checked, documentsMaxCount: Number($("docs-count").value),
+      documentsMaxBytes: Math.round(Number($("docs-mb").value) * 1048576), documentsMaxChars: Number($("docs-chars").value),
+      templates: settings.templates.filter(t => !t.reset && (!t.builtin || t.adminChanged || t.edited || t.enabled === false || true)).filter(t => !t.reset).map(t => ({ id: t.id, label: t.label, instruction: t.instruction, enabled: t.enabled !== false })),
+    };
+    const r = await fetch("api/admin/transcriptie/settings", { method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!r.ok) { toast("Opslaan mislukt", false); return; }
+    settings = (await r.json()).settings; render(); toast("Opgeslagen", true);
+  }
+  function preview() { $("ai-preview").textContent = `Gemaakt door ${$("ai-label").value.trim() || settings.aiLabelDefault}. Controleer de inhoud voordat je deze deelt of vaststelt.`; }
+  $("ai-label").addEventListener("input", preview);
+  $("save").addEventListener("click", save);
+  $("add").addEventListener("click", () => {
+    const id = "c-" + Math.random().toString(36).slice(2, 10).padEnd(8, "0");
+    settings.templates.push({ id, label: "Nieuw sjabloon", instruction: "Beschrijf hier wat het taalmodel moet maken.", builtin: false, enabled: true });
+    render();
+  });
+  load();
+})();
+</script>
+</body>
+</html>
