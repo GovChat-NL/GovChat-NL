@@ -8774,7 +8774,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/admin-shell.js",
-      "sha256": "31313e349b9c5baa152b37323d8f77a0c52d420196c67382981e297ec62a3941",
+      "sha256": "b43cf309275345e1d14a944c12b7be06ba260531d9a811f675aaf1358ee67038",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
