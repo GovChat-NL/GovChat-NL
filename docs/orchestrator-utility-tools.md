@@ -43,7 +43,7 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
     "time": true,
     "chart": true,
     "diagram": true,
-    "wetten": true
+    "wetten": false
   },
   "default_timezone": "Europe/Amsterdam"
 }
@@ -60,7 +60,7 @@ Omgevingsdefaults op de **govchat-overlay-admin** service:
 | N8N_ORCHESTRATOR_ENABLE_TIME | true |
 | N8N_ORCHESTRATOR_ENABLE_CHART | true |
 | N8N_ORCHESTRATOR_ENABLE_DIAGRAM | true |
-| N8N_ORCHESTRATOR_ENABLE_WETTEN | true |
+| N8N_ORCHESTRATOR_ENABLE_WETTEN | false |
 | N8N_ORCHESTRATOR_DEFAULT_TIMEZONE | Europe/Amsterdam |
 
 Omgevingsbooleans moeten letterlijk `true` of `false` zijn. Opgeslagen/API-toolwaarden
