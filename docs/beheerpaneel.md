@@ -8,17 +8,23 @@ Elke pagina heeft dezelfde zijbalk. Op een smal scherm staat de navigatie achter
 
 | Groep | Pagina | Wat stel je er in |
 |---|---|---|
-| | Overzicht | Startpagina met de status per onderdeel en de standaardtaal voor spraak-naar-tekst |
+| | Overzicht | Startpagina met een tegel per onderdeel en snelle instellingen voor de spraaktaal en de rondleiding |
+| | Status | Of de chat, de taalmodellen, de workflows en de documentverwerking bereikbaar zijn |
 | Assistent | Assistent en modellen | Naam in de chat, modelkeuze, masterprompt, limieten voor afbeeldingen en documentbijlagen, hulpmiddelen in de chat |
-| Assistent | Apps | De apps in het app-menu van de chat |
-| Assistent | Handleiding | De handleiding en transparantieverklaring voor gebruikers |
+| Assistent | Apps | De apps in het app-menu en het startscherm |
+| Voor gebruikers | Handleiding | De handleiding en transparantieverklaring voor gebruikers |
+| Voor gebruikers | Rondleiding | Teksten en controlevragen van de rondleiding voor nieuwe gebruikers |
+| Voor gebruikers | Mededeling | Een korte mededeling boven de chat en de apps, met begin- en eindtijd |
 | Kennis en bronnen | Documenten | De centrale documentenbibliotheek en de bronnen in de chat |
 | Kennis en bronnen | Overheidscrawler | Toegestane bronnen, interval en handmatige runs |
 | Kennis en bronnen | Ingesthistorie | Alleen-lezen overzicht van de nachtelijke verwerking |
 | Kennis en bronnen | Beleidskompas | Stappen, documenten, versies en publicatie |
 | Toepassingen | Transcriptie | Bewaartermijn, live opnemen en sjablonen |
 | Toepassingen | Vertaler | Talen, standaardkeuzes en bewaartermijn |
+| Toepassingen | Anonimiseren | De app aanzetten, welke gegevens worden voorgesteld en de bewaartermijn |
 | Toepassingen | Office-documenten | Word, PowerPoint en Excel laten maken, met sjablonen |
+| Toegang en controle | Toegang tot apps | Welke groepen welke apps mogen gebruiken |
+| Toegang en controle | Wijzigingslogboek | Aanmeldingen en wijzigingen in het paneel, zonder inhoud van prompts of teksten |
 
 Voor instellingen geldt overal dezelfde voorrang: wat een beheerder in het paneel opslaat gaat voor de omgevingsvariabele, en die gaat voor de GovChat-standaard. De details per onderdeel staan in het document van dat onderdeel, bijvoorbeeld [modelkeuze](orchestrator-model-choice.md), [masterprompt](orchestrator-prompt-management.md), [transcriptie](transcriptie.md), [vertaler](vertaler.md) en [Office-documenten](office-documenten.md).
 
