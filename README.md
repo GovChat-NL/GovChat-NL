@@ -159,6 +159,8 @@ defaults, migratie van lokale overrides en de bijbehorende tests.
 - [Een bestaande installatie bijwerken](UPGRADE.md)
 - [LibreChat-overrides](docs/OVERRIDES.md)
 - [Nederlandse LibreChat-vertalingen](docs/TRANSLATIONS.md)
+- [Bijdragen aan GovChat-NL](CONTRIBUTING.md)
+- [Een app aansluiten op GovChat](docs/apps/aansluiten.md)
 - [Bijdragen aan agents en workflows](agents/CONTRIBUTING.md)
 - [Werkregels voor bijdragers en AI-assistenten](AGENTS.md)
 - [Kwaliteit en beveiliging van de repository](docs/kwaliteit-en-beveiliging.md)

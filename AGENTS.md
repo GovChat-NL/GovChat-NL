@@ -32,6 +32,7 @@ Meld in de PR welke tests al faalden op `dev` vóór je wijziging. Zet nooit een
 - Gegenereerde exports (zoals `beleidskompas-step-stap1.json` en de door `scripts/*-workflow.js` gerenderde workflows) pas je aan via hun generator, niet met de hand. Draai de generator opnieuw en commit het resultaat.
 - Modelnodes gebruiken altijd `${LITELLM_URL}/v1` en `${LITELLM_API_KEY}`; nooit een provider-URL of sleutel in een workflow.
 - Een nieuwe utility-tool raakt een vaste reeks bestanden; volg [docs/tool-toevoegen.md](docs/tool-toevoegen.md).
+- Een nieuwe app met een eigen scherm raakt nog meer onderdelen (scherm, orkestrator, appkiezer, handleiding, beheerpaneel, tests); volg [docs/apps/aansluiten.md](docs/apps/aansluiten.md). `tests/overlay/app-registration.test.cjs` controleert een deel daarvan.
 - **Nieuwe of gewijzigde tool of toolbeschrijving:** voeg in [`tests/orchestrator/llm-eval/cases.json`](tests/orchestrator/llm-eval/cases.json) minstens één case toe waarin de tool gekozen moet worden en één waarin hij juist níét gekozen mag worden. Toolbeschrijvingen zijn prompt: behandel ze als code.
 
 ## Documentatie

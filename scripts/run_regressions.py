@@ -75,6 +75,8 @@ NEW_FILES.update({"scripts/settings-catalog.v0.8.9.json", "scripts/settings-rele
 FILES.update({"docs/settings-visibility-catalog.md", "docs/settings-visibility-catalog-v0.8.9.md"})
 # The transfer tests check the server runbook that the utility ships in a bundle.
 FILES.add("docs/openbesluitvorming-transfer.md")
+# Checked by tests/overlay/app-registration.test.cjs.
+FILES.update({"CONTRIBUTING.md", "docs/apps/aansluiten.md", "docs/transcriptie.md"})
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",
