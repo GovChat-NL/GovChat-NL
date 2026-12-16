@@ -64,6 +64,5 @@ class SecurityHardeningTests(unittest.TestCase):
         self.assertIn('"127.0.0.1:${ADMIN_PANEL_PORT:-3100}:3000"', self.compose)
 
 
-
 if __name__ == "__main__":
     unittest.main()
