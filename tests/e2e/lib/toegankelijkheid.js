@@ -308,7 +308,8 @@ async function runAccessibility({ chromium, baseUrl, userLogin, adminUrl, adminP
           await examine(page, { id: item.id, label: item.id, variant, help: item.help });
         } catch (error) {
           await shot(page, `${item.id}-${variant.id}-mislukt`);
-          fail(`${item.id} (${variant.id})`, new Error(`${String(error.message).split('\n')[0]} (pagina ${new URL(page.url()).pathname})`));
+          const text = await page.evaluate(() => (document.body ? document.body.innerText : '').replace(/\s+/g, ' ').trim().slice(0, 160)).catch(() => '');
+          fail(`${item.id} (${variant.id})`, new Error(`${String(error.message).split('\n')[0]} (pagina ${new URL(page.url()).pathname}; tekst "${text}")`));
         }
       }
       if (chat) {
