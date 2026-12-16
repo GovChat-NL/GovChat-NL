@@ -1936,6 +1936,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "CRAWLER_RUNS_LIMIT" "op" ":-" "default" "200")) | quote }}
 - name: CRAWLER_EMBEDDING_MODEL
   value: {{ (include "govchat.var" (dict "root" $ "name" "CRAWLER_EMBEDDING_MODEL" "op" ":-" "default" "govchat-embedding")) | quote }}
+- name: GOVCHAT_CRAWLER_SUGGESTIONS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_CRAWLER_SUGGESTIONS" "op" ":-" "default" "")) | quote }}
 - name: TRANSCRIPTIE_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "TRANSCRIPTIE_ENABLED" "op" ":-" "default" "true")) | quote }}
 - name: TRANSCRIPTIE_LITELLM_URL
