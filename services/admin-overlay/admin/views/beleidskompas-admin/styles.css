@@ -65,6 +65,7 @@ a.crumb:hover { color: var(--select); }
 .subheader { margin-top: 3px; color: var(--muted); }
 .subheader strong { color: var(--text); }
 .dirty-flag { color: var(--orange); font-weight: 600; }
+.dirty-parts { color: var(--muted); font-weight: 400; }
 .header-controls { display: flex; gap: 8px; align-items: center; }
 
 /* ── Buttons ──────────────────────────────────────── */
