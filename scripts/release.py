@@ -191,7 +191,11 @@ def prepare(text, version, date, cwd=ROOT):
     return head + empty + section + released
 
 
-def check(version_text, changelog, release=False, tags=()):
+COMPLIANCE_FILE = "docs/compliance/README.md"
+COMPLIANCE_MARK = "Nagelopen voor versie:"
+
+
+def check(version_text, changelog, release=False, tags=(), compliance=None):
     """Lijst met problemen; leeg betekent in orde."""
     problems = []
     try:
@@ -220,6 +224,8 @@ def check(version_text, changelog, release=False, tags=()):
                 problems.append(f"de samenvatting in gewone taal bij {version} is nog niet geschreven")
         if f"v{version}" in tags:
             problems.append(f"de tag v{version} bestaat al")
+        if compliance is not None and not re.search(rf"^{re.escape(COMPLIANCE_MARK)} {re.escape(version)}\s*$", compliance, re.M):
+            problems.append(f"{COMPLIANCE_FILE} is niet nagelopen voor {version}: werk de regel '{COMPLIANCE_MARK} …' bij")
     return problems
 
 
@@ -244,7 +250,9 @@ def main(argv=None):
     try:
         if args.command == "check":
             tags = git("tag", "--list").split() if args.release else ()
-            problems = check(version_file.read_text(encoding="utf-8"), changelog, args.release, tags)
+            compliance_file = ROOT / COMPLIANCE_FILE
+            compliance = compliance_file.read_text(encoding="utf-8") if args.release and compliance_file.exists() else ("" if args.release else None)
+            problems = check(version_file.read_text(encoding="utf-8"), changelog, args.release, tags, compliance)
             for problem in problems:
                 print(f"fout: {problem}", file=sys.stderr)
             if not problems:

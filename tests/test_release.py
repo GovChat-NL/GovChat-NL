@@ -141,6 +141,20 @@ class ReleaseCheckTest(unittest.TestCase):
         self.assertIn("samenvatting", " ".join(release.check("2027.1.0", self.changelog(release.SUMMARY_PLACEHOLDER), release=True)))
         self.assertIn("bestaat al", " ".join(release.check("2027.1.0", self.changelog(), release=True, tags=["v2027.1.0"])))
 
+    def test_release_requires_reviewed_compliance_pack(self):
+        reviewed = "# Compliance\n\nNagelopen voor versie: 2027.1.0\n"
+        self.assertEqual(release.check("2027.1.0", self.changelog(), release=True, compliance=reviewed), [])
+        old = reviewed.replace("2027.1.0", "2026.10.0")
+        self.assertIn("niet nagelopen", " ".join(release.check("2027.1.0", self.changelog(), release=True, compliance=old)))
+        self.assertIn("niet nagelopen", " ".join(release.check("2027.1.0", self.changelog(), release=True, compliance="")))
+        self.assertIn("niet nagelopen", " ".join(release.check("2027.1.0", self.changelog(), release=True, compliance=reviewed.replace("2027.1.0", "2027.1.00"))))
+        # Buiten een release telt het pakket niet mee.
+        self.assertEqual(release.check("2027.1.0-dev", self.changelog(), compliance=old), [])
+
+    def test_compliance_pack_has_review_line(self):
+        text = (ROOT / release.COMPLIANCE_FILE).read_text(encoding="utf-8")
+        self.assertRegex(text, r"(?m)^Nagelopen voor versie: \d{4}\.\d+\.\d+\s*$")
+
     def test_structure_problems(self):
         self.assertTrue(release.check("latest", self.changelog())[0].startswith("VERSION:"))
         self.assertTrue(release.check("2027.1.0", "# Iets anders\n"))

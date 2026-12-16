@@ -34,7 +34,7 @@ FILES.update({"docker-compose.document-library.yml", "docker-compose.document-li
               "docs/document-library-user-guide.md", "docs/document-library-workflow-integration.md",
               "services/document-library/README.md", "UPGRADE.md", "docs/configurable-manual.md",
               "docs/deployment-configuration.md", "docs/document-library-validation.md",
-              "docs/kennisbank-bronnen-in-chat.md"})
+              "docs/kennisbank-bronnen-in-chat.md", "docs/overheidscrawler-bronnen.md"})
 FILES.add(".env.settings-visibility.example")
 FILES.update({"VERSION", "CHANGELOG.md"})
 FILES.add("docker-compose.librechat-v0.8.9.yml")
@@ -100,6 +100,16 @@ FILES.update({"GOVERNANCE.md", "MAINTAINERS.md", "AGENTS.md", "CODE_OF_CONDUCT.m
               "REUSE.toml", "docs/releases.md", "docs/OVERRIDES.md", "docs/TRANSLATIONS.md",
               ".github/CODEOWNERS", ".github/ISSUE_TEMPLATE/4-rfc.yml"})
 DIRECTORIES.add("security")
+# Checked by tests/test_compliance_docs.py: the compliance pack, the overview that lists it
+# and every file the pack links to, so its links stay checkable without opening all of docs/.
+COMPLIANCE_DIR = ROOT / "docs" / "compliance"
+FILES.add("docs/README.md")
+for _doc in sorted(COMPLIANCE_DIR.glob("*.md")):
+    FILES.add(_doc.relative_to(ROOT).as_posix())
+    for _target in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", _doc.read_text(encoding="utf-8")):
+        _resolved = (_doc.parent / _target).resolve()
+        if not re.match(r"[a-z]+:", _target) and _resolved.is_relative_to(ROOT.resolve()):
+            FILES.add(_resolved.relative_to(ROOT.resolve()).as_posix())
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",

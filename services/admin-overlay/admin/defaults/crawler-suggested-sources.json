@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "suggestions": [
+    {
+      "id": "algoritmekader",
+      "name": "Algoritmekader",
+      "description": "Vereisten en maatregelen per fase van een algoritme of AI-systeem, uitleg over de AI-verordening en over generatieve AI.",
+      "start_url": "https://algoritmes.overheid.nl/nl/algoritmekader",
+      "allowed_domains": ["algoritmes.overheid.nl"],
+      "allowed_path_prefixes": ["/nl/algoritmekader"],
+      "sitemap_urls": [],
+      "maintainer": "Ministerie van Binnenlandse Zaken en Koninkrijksrelaties",
+      "license": "De tekst van de website mag worden hergebruikt; voor afbeeldingen en documenten met een eigen vermelding gelden die voorwaarden.",
+      "license_url": "https://algoritmes.overheid.nl/nl/footer/copyright",
+      "checked_on": "2026-12-16",
+      "interval_minutes": 10080,
+      "max_pages": 300,
+      "max_depth": 5
+    }
+  ]
+}

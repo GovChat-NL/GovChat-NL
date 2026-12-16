@@ -37,7 +37,7 @@ Beheerders melden aan met hun eigen account bij de identiteitsprovider van de or
 | Voor gebruikers | Rondleiding | Teksten en controlevragen van de rondleiding voor nieuwe gebruikers, en links naar leeraanbod over AI |
 | Voor gebruikers | Mededeling | Een korte mededeling boven de chat en de apps, met begin- en eindtijd |
 | Kennis en bronnen | Documenten | De centrale documentenbibliotheek en de bronnen in de chat |
-| Kennis en bronnen | Overheidscrawler | Toegestane bronnen, interval en handmatige runs |
+| Kennis en bronnen | Overheidscrawler | Toegestane bronnen, voorgestelde openbare bronnen, interval en handmatige runs |
 | Kennis en bronnen | Ingesthistorie | Alleen-lezen overzicht van de nachtelijke verwerking |
 | Kennis en bronnen | Beleidskompas | Stappen, documenten, versies en publicatie |
 | Toepassingen | Transcriptie | Bewaartermijn, live opnemen en sjablonen |
