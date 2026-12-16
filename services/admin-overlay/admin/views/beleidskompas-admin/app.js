@@ -28,12 +28,45 @@ export const store = {
   templateId: null, // nothing selected until the admin picks a template in the Editor
   versionId: null, // selected version, the base of the next save; null means the newest
   flow: null, // working copy of the selected version; saved as a whole, always as a new version
-  dirty: false,
+  saved: null, // the selected version as text
+  get dirty() {
+    return this.flow !== null && flowText() !== this.saved;
+  },
   documents: [],
   answerFeedback: null,
   generalFeedback: null,
   ui: { docId: null, stepId: null, fbTemplate: "all", fbVersion: "all", fbPeriod: "30", fbCategory: "all", fbFrom: "", fbTo: "", depTemplate: null, depVersion: null },
 };
+
+// The working copy as text, compared with the saved version. "" and [] count as missing, as they mean the same,
+// and the order of documents is ignored. Except a substep's empty document_ids: with [] it uses no documents, without it uses all.
+const flowText = () => JSON.stringify(store.flow, function (k, v) {
+  if (k === "document_ids" && v) return v.length || !("substeps" in this) ? [...v].sort() : undefined;
+  return v?.length === 0 ? undefined : v;
+});
+
+const PART_LABELS = { title: "Titel", disclaimer: "Disclaimer", specialist_contact: "Contactgegevens", rules: "Opmaakregels",
+  report_prompt: "Report prompt", conversation_prompt: "Conversation prompt", orchestrator_prompt: "Orchestrator prompt", report_disclaimer: "Disclaimer onder stapresultaat" };
+
+// What differs from the saved version, short: the general fields, then the steps, matched by id and named by their number now.
+function changedParts() {
+  const [saved, now] = [JSON.parse(store.saved), JSON.parse(flowText())];
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const parts = Object.keys({ ...saved, ...now }).filter((k) => k !== "steps" && !same(saved[k], now[k])).map((k) => PART_LABELS[k] || k);
+  const [oldSteps, newSteps] = [saved.steps || [], now.steps || []];
+  const old = new Map(oldSteps.map((s) => [s.id, s]));
+  const kept = new Set(newSteps.map((s) => s.id));
+  const numbers = (test) => newSteps.flatMap((s, i) => (test(s) ? [i + 1] : []));
+  const added = numbers((s) => !old.has(s.id));
+  const edited = numbers((s) => old.has(s.id) && !same(old.get(s.id), s));
+  if (added.length) parts.push(`Stap ${added.join(", ")} toegevoegd`);
+  if (oldSteps.some((s) => !kept.has(s.id))) parts.push("Stappen verwijderd");
+  // The order of the steps that are in both versions; adding or removing a step alone does not count.
+  if (!same(oldSteps.map((s) => s.id).filter((id) => kept.has(id)), newSteps.map((s) => s.id).filter((id) => old.has(id)))) parts.push("Volgorde stappen gewijzigd");
+  if (edited.length) parts.push(`Stap ${edited.join(", ")} gewijzigd`);
+  return parts.join(", ");
+}
+const dirtyText = () => (store.dirty ? `: ${changedParts()}` : "");
 
 export const template = () => store.templates.find((t) => t.id === store.templateId) || null;
 
@@ -67,7 +100,7 @@ export async function reload() {
   store.templates = api.listTemplates(state);
   if (!store.templates.some((t) => t.id === store.templateId)) store.templateId = null;
   store.flow = flowOf(template());
-  store.dirty = false;
+  store.saved = flowText();
   store.answerFeedback = null;
   await loadDocuments();
 }
@@ -77,7 +110,7 @@ export async function selectTemplate(id, versionId = null) {
   store.templateId = id;
   store.versionId = versionId;
   store.flow = flowOf(template());
-  store.dirty = false;
+  store.saved = flowText();
   store.ui.stepId = null;
   store.ui.docId = null;
   await loadDocuments();
@@ -85,9 +118,10 @@ export async function selectTemplate(id, versionId = null) {
 }
 
 export function markDirty() {
-  store.dirty = true;
   const el = document.getElementById("dirty-flag");
-  if (el) el.hidden = false;
+  if (!el) return;
+  el.hidden = !store.dirty;
+  el.lastChild.textContent = dirtyText();
 }
 
 async function saveVersion() {
@@ -150,7 +184,7 @@ function crumbsFor(route) {
 }
 
 export const dirtyFlag = () =>
-  h("span", { id: "dirty-flag", class: "dirty-flag", hidden: !store.dirty }, " · niet-opgeslagen wijzigingen");
+  h("span", { id: "dirty-flag", class: "dirty-flag", hidden: !store.dirty }, " · niet-opgeslagen wijzigingen", h("span", { class: "dirty-parts" }, dirtyText()));
 
 function subtitleFor(def) {
   if (!def.editor) return null;
@@ -184,11 +218,11 @@ export function render() {
     ...toolbar({ crumbs: crumbsFor(route), actions }),
   );
 
-  const { controls, content, subtitle } = def.page({ store, render, markDirty, selectTemplate, saveAsNewTemplate, reload });
+  const { controls, content, subtitle, notice } = def.page({ store, render, markDirty, selectTemplate, saveAsNewTemplate, reload });
   const body = document.getElementById("body");
   // Only a new page starts at the top; a redraw of the same page keeps the scroll position.
   const scrollTop = route === lastRoute ? body.scrollTop : 0;
-  body.replaceChildren(header({ title: def.title, subtitle: subtitle ?? subtitleFor(def), controls }), content);
+  body.replaceChildren(header({ title: def.title, subtitle: subtitle ?? subtitleFor(def), controls, notice }), content);
   body.scrollTop = scrollTop;
   lastRoute = route;
 }
