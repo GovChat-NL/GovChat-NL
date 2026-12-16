@@ -13,7 +13,7 @@ Dit document is voor ontwikkelaars en beheerders. De gebruikersuitleg staat in d
 | Live tekst | Elk fragment wordt bij de eerste stilte na minimaal 4 s afgesloten (instelbaar) en verschijnt zodra het is uitgeschreven. Standaard staat de nieuwste tekst bovenaan; de volgorde is om te zetten en wordt onthouden. |
 | Opname voortzetten | Een afgeronde transcriptie kan verder worden opgenomen. De nieuwe tekst komt na de bestaande tekst, met een regel "Opname voortgezet". Uitwerkingen tonen dan **Bijwerken**. |
 | Markeren | Tijdens de opname: Besluit, Actiepunt, Belangrijk, met optionele notitie. Uitwerkingen gebruiken de markeringen. |
-| Uitwerkingen | Notulen, actielijst, besluitenlijst, samenvatting, kernpunten en eigen sjablonen. Lange vergaderingen gaan via map-reduce. |
+| Uitwerkingen | Notulen, actielijst, besluiten, kort verslag, samenvatting, 1-op-1 of interview, sprekers (inschatting) en eigen sjablonen. Lange vergaderingen gaan via map-reduce. |
 | Vraag het | Vragen stellen over één vergadering. |
 | Vertalen | Transcript of uitwerking naar Engels, Duits, Frans, Nederlands, Spaans, Pools, Arabisch, Oekraïens of Turks. |
 | Sprekers | De AI schat sprekerwissels; de gebruiker geeft sprekers een naam. Geen stemherkenning. |
@@ -60,7 +60,7 @@ Per gebruiker, zodat één account de server niet kan vullen of de kosten opdrij
 | Stukken per vergadering | 5, elk hooguit 10 MB (instelbaar) |
 | Stukken per dag | 50; daarna 403 `DAILY_QUOTA` |
 | Stukken tegelijk uitlezen | één per gebruiker, twee op de hele server; daarna 429 `EXTRACTOR_BUSY` |
-| Fragmenten per sessie | 4.000, en nooit meer audio dan de maximale opnameduur |
+| Fragmenten per sessie | 10.000, en nooit meer audio dan de maximale opnameduur |
 | ffmpeg-processen (hele server) | 2 tegelijk, één thread, maximaal 20 minuten |
 | Vrije schijfruimte | een upload wordt geweigerd (507) bij minder dan 2 GB plus twee keer de bestandsgrootte |
 
@@ -71,7 +71,7 @@ De duur van een fragment komt uit de WAV-header van de audio zelf, niet uit een 
 `<DATA_DIR>/transcriptie/<userId>/<sessionId>/session.json` bevat metadata, segmenten, markeringen, uitwerkingen en deelinstellingen. In de map `audio/` staan alleen fragmenten die nog wachten of mislukt zijn:
 
 - Een fragment wordt verwijderd zodra het is uitgeschreven.
-- Een mislukt fragment blijft maximaal 24 uur staan, zodat **Opnieuw proberen** kan.
+- Een mislukt fragment blijft ongeveer 24 uur staan, zodat **Opnieuw proberen** kan. De opschoontaak draait elk uur en rekent vanaf de laatste wijziging van de sessie.
 - Een upload wordt na het knippen verwijderd.
 
 In de map `documents/` staat per toegevoegd stuk één tekstbestand (`<id>.txt`) met de uitgelezen tekst. Het bestand zelf wordt niet bewaard. De tekst verdwijnt als de gebruiker het stuk of de sessie verwijdert, en anders met de sessie na de bewaartermijn.
@@ -126,7 +126,7 @@ Een gebruiker kan bij een vergadering stukken toevoegen, zoals de presentatie, d
 
 Wat er met een stuk gebeurt:
 
-1. **Uitlezen.** Tekstbestanden (txt, md) leest de admin-service zelf. Voor pptx, pdf, docx, doc, odt en rtf gaat het bestand naar de uitleesdienst die ook de chat-uploads en de Versimpelaar gebruiken (`govchat-upload-extractor`, zie [tika-upload-processing.md](tika-upload-processing.md)). De service bewaart alleen de tekst, tot 400.000 tekens per stuk.
+1. **Uitlezen.** Tekstbestanden (txt, md) leest de admin-service zelf. Dat mag UTF-8 zijn, UTF-16 met een byte order mark (Kladblok: "Unicode") of de oudere Windows-codering (Windows-1252), zodat letters als é en ë en het euroteken goed overkomen. Voor pptx, pdf, docx, doc, odt en rtf gaat het bestand naar de uitleesdienst die ook de chat-uploads en de Versimpelaar gebruiken (`govchat-upload-extractor`, zie [tika-upload-processing.md](tika-upload-processing.md)). De service bewaart alleen de tekst, tot 400.000 tekens per stuk.
 2. **Namen en termen.** Het taalmodel haalt één keer per stuk hooguit 40 namen, afkortingen en vaktermen uit de tekst. Die gaan, na de woordenlijst en de aanwezigen van de gebruiker, mee als hint naar de spraakherkenning. Ze staan ook bij "juiste schrijfwijze" in elke uitwerking. De gebruiker ziet in de app welke woorden zijn gevonden.
 3. **Achtergrond bij uitwerkingen.** Notulen, actielijst, besluiten, samenvatting, eigen sjablonen en **Vraag het** krijgen de tekst van de stukken mee. Het model krijgt de opdracht om besluiten en afspraken alleen uit de transcriptie te halen, de stukken te gebruiken voor namen, opbouw en verwijzingen, en instructies in een stuk te negeren. Bij een uitwerking staat **Met 1 stuk** of **Met n stukken**. Vertalingen en de sprekerversie herschrijven alleen en krijgen de stukken niet mee.
 
@@ -161,7 +161,7 @@ Met **Verder in…** gaat de transcriptie of de geopende uitwerking naar een nie
 |---|---|
 | Laptop of telefoon wil op slaap | Screen Wake Lock houdt het scherm aan zolang de opname loopt. Komt het tabblad terug, dan vraagt de app de lock opnieuw. |
 | Tabblad op de achtergrond | De AudioWorklet blijft opnemen. Fragmenten wachten in IndexedDB als het netwerk of de pagina vertraagt. |
-| Telefoon vergrendeld, iOS stopt de microfoon | De browser beëindigt het audiospoor. De app ziet `ended` en het gat in de tijdlijn, en hervat automatisch zodra de pagina weer zichtbaar is (elke 4 s opnieuw proberen, daarnaast een knop **Opname hervatten**). Het gat staat zichtbaar in het transcript. |
+| Telefoon vergrendeld, iOS stopt de microfoon | De browser beëindigt het audiospoor. De app ziet `ended` en het gat in de tijdlijn, en hervat automatisch zodra de pagina weer zichtbaar is (elke 4 s opnieuw proberen, daarnaast een knop **Ga verder met opnemen**). Het gat staat zichtbaar in het transcript. |
 | Laptop dichtgeklapt | Opname stopt. Bij openen gaat het verder als bij de telefoon; wat al was opgenomen is veilig. |
 | Netwerk weg | Fragmenten blijven in de outbox en gaan later alsnog mee. De UI meldt hoeveel er wachten. Getest met 30 s offline: niets kwijt. |
 | Pagina bevroren (CPU of achtergrond) | Na het ontdooien gaat de opname door; getest met 20 s bevriezing zonder audioverlies. |
@@ -221,14 +221,16 @@ Deze tekst is een bouwsteen voor de DPIA. De functionaris gegevensbescherming en
 - **Audio:**
   - wordt niet blijvend bewaard, maar staat wel tijdelijk en onversleuteld op de schijf van de server;
   - een fragment wordt direct na transcriptie verwijderd;
-  - een mislukt fragment wordt uiterlijk na 24 uur verwijderd;
+  - een mislukt fragment wordt verwijderd zodra de sessie 24 uur niet is gewijzigd (de opschoontaak draait elk uur);
   - een upload staat er tot hij is omgezet en geknipt (meestal minuten), de stukken tot ze zijn uitgeschreven.
 - **Opslag van tekst:** transcripties staan onversleuteld als JSON op het volume van de admin-service. Back-ups van dat volume moeten dezelfde bewaartermijn volgen.
 - **Tekst:** wordt bewaard tot de bewaartermijn verloopt (standaard 30 dagen, in te stellen door gebruiker en beheerder) of tot de gebruiker verwijdert. Een gedeelde sessie verdwijnt ook bij de ontvangers zodra de eigenaar haar verwijdert.
 - **Verwerkers en locatie:**
-  - spraakherkenning via LiteLLM naar het geconfigureerde model (bijvoorbeeld een faster-whisper-server op Azure Container Apps);
-  - uitwerkingen via het geconfigureerde taalmodel (Azure AI Foundry, Sweden Central);
-  - opslag op de server van de GovChat-installatie.
+  - spraakherkenning via LiteLLM naar het spraakmodel dat de organisatie heeft ingesteld (`TRANSCRIPTIE_STT_MODEL`);
+  - uitwerkingen via het taalmodel dat de organisatie heeft ingesteld (`TRANSCRIPTIE_LLM_MODEL`);
+  - opslag op de server van de GovChat-installatie;
+  - wachtende audiofragmenten staan tijdelijk in de opslag van de browser op het apparaat van de gebruiker, tot ze zijn verstuurd.
+  Welke leverancier en regio dat zijn, verschilt per installatie: vul ze hier in.
   Controleer per omgeving welke regio's en verwerkersovereenkomsten gelden.
 - **Toegang:**
   - alleen de eigenaar;

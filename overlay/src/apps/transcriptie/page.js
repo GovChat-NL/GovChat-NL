@@ -5,6 +5,7 @@ import { Outbox } from "./outbox.js";
 import { Recorder, listMicrophones, meetingCaptureSupported, wakeLockSupported } from "./recorder.js";
 import { renderMarkdown, escapeHtml } from "./markdown.js";
 import { chatMaterial, loadHandoffTargets, setupContinueMenu } from "../../shared/app-handoff.js?v=20261216-2";
+import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
 
 const $ = id => document.getElementById(id);
 const WORKLET_URL = "/govchat-overlay/src/apps/transcriptie/worklet.js?v=20261215-1";
@@ -997,7 +998,7 @@ function shareable() {
   return { kind: "transcriptie", label: "Transcriptie", text: s.segments.map(x => `[${fmtTime(x.start)}] ${x.text}`).join("\n"), markdown: false };
 }
 let continueTargets = [];
-void loadHandoffTargets("transcriptie").then(targets => { continueTargets = targets; });
+void loadHandoffTargets("transcriptie", undefined, loadAppAccess()).then(targets => { continueTargets = targets; });
 setupContinueMenu({
   button: $("further-btn"), menu: $("further-menu"), fail: toast,
   targets: () => continueTargets,
@@ -1112,7 +1113,7 @@ $("people-form").addEventListener("submit", async e => {
     const { session } = await api.setShares(state.currentId, { public: $("people-public").checked, scope: $("people-scope").value, users: peopleDraft });
     state.current = session; $("people-dialog").close(); renderSession(); refreshHistory();
     const n = session.shares.users.length;
-    toast(session.shares.public ? "Iedereen in LAICA kan dit nu bekijken." : n ? `Gedeeld met ${n} collega${n === 1 ? "" : "'s"}.` : "Niet meer gedeeld.");
+    toast(session.shares.public ? "Iedereen in deze omgeving kan dit nu bekijken." : n ? `Gedeeld met ${n} collega${n === 1 ? "" : "'s"}.` : "Niet meer gedeeld.");
   } catch (err) { toast(errorMessage(err)); }
 });
 

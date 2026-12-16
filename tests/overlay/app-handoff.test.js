@@ -109,6 +109,17 @@ test('the list of apps comes from the apps configuration; without it only the ch
   assert.deepEqual(plain(await api.loadHandoffTargets('versimpelaar', async () => { throw new Error('offline'); })).map(t => t.id), ['chat']);
 });
 
+test('an app limited to groups the user is not in is not offered', async () => {
+  const api = load();
+  const apps = async () => ({ ok: true, json: async () => ({ apps: [{ id: 'vertaler' }, { id: 'versimpelaar' }] }) });
+  const access = { canUse: id => id !== 'vertaler' };
+  assert.deepEqual(plain(api.handoffTargets({ apps: [{ id: 'vertaler' }, { id: 'versimpelaar' }] }, 'transcriptie', access.canUse)).map(t => t.id), ['chat', 'versimpelaar']);
+  assert.deepEqual(plain(await api.loadHandoffTargets('transcriptie', apps, Promise.resolve(access))).map(t => t.id), ['chat', 'versimpelaar']);
+  assert.deepEqual(plain(await api.loadHandoffTargets('transcriptie', apps, Promise.reject(new Error('geen antwoord')))).map(t => t.id), ['chat'], 'without an answer only the chat');
+  assert.deepEqual(plain(await api.loadHandoffTargets('transcriptie', apps, Promise.resolve({}))).map(t => t.id), ['chat']);
+  assert.deepEqual(plain(api.handoffTargets({ apps: [] }, 'vertaler', () => false)).map(t => t.id), ['chat'], 'the chat is never limited');
+});
+
 test('every app offers the menu and the receiving apps take the text after their configuration', () => {
   const pages = ['versimpelaar', 'vertaler', 'transcriptie'].map(app => [app, read(`overlay/src/apps/${app}/index.html`), read(`overlay/src/apps/${app}/page.js`)]);
   for (const [app, html, script] of pages) {
@@ -116,7 +127,7 @@ test('every app offers the menu and the receiving apps take the text after their
     assert.match(html, /<div id="(continue|further)-menu"[^>]*role="menu"[^>]*hidden>/, app);
     const ids = html.match(/\sid="[^"]+"/g);
     assert.equal(new Set(ids).size, ids.length, `${app}: every id is unique`);
-    assert.match(script, new RegExp(`loadHandoffTargets\\("${app}"\\)`), app);
+    assert.match(script, new RegExp(`loadHandoffTargets\\("${app}", undefined, loadAppAccess\\(\\)\\)`), `${app} only offers apps the user may use`);
     assert.match(script, /chatMaterial\(/, `${app} fences text for the chat`);
   }
   for (const [app, html, script] of pages.slice(0, 2)) {
