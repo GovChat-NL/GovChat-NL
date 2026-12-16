@@ -6,7 +6,7 @@ Dit document beschrijft welke automatische controles er op deze repository draai
 
 | Workflow | Wanneer | Wat | Blokkerend |
 |---|---|---|---|
-| **Kwaliteitschecks** (`kwaliteit.yml`) | Iedere PR, push naar `dev`/`main` | `node --check` op alle JS, Python-compilatie, geldige JSON, Compose-config, Ruff (alleen echte fouten), ShellCheck (foutniveau), statische LLM-eval, n8n-workflowvalidatie, actionlint en zizmor | Ja |
+| **Kwaliteitschecks** (`kwaliteit.yml`) | Iedere PR, push naar `dev`/`main` | `node --check` op alle JS, Python-compilatie, geldige JSON, Compose-config, Ruff (alleen echte fouten), ShellCheck (foutniveau), licentie per bestand (REUSE), statische LLM-eval, n8n-workflowvalidatie, actionlint en zizmor | Ja |
 | **Beveiliging** (`beveiliging.yml`) | Iedere PR, push, wekelijks | Dependency review (nieuwe afhankelijkheden met kwetsbaarheid *high* of hoger), gitleaks op nieuwe commits, CodeQL voor JavaScript, Python en Actions | Ja |
 | **Orchestrator LLM-eval** (`orchestrator-llm-eval.yml`) | PR's die de orkestrator, standaardprompt of cases raken; wekelijks; handmatig | Laat een klein model (Azure OpenAI of LiteLLM, via secrets) de vaste testvragen beantwoorden en controleert de toolkeuze | Nee, rapporterend |
 | **OpenSSF Scorecard** (`scorecard.yml`) | Push naar `main`, wekelijks | Score voor supply-chain-hygiëne | Nee |
@@ -46,7 +46,7 @@ make e2e                # hele stack starten en gesprekken afspelen met het nepm
 
 De regressiesuite kopieert alleen bestanden die git kent. Doe dus eerst `git add` voor nieuwe bestanden; committen hoeft niet. Tests van het beheerpaneel die je los met `node --test` draait, hebben de afhankelijkheden van het paneel nodig: draai eenmalig `npm ci` in `services/admin-overlay/admin` en zet `NODE_PATH` op de map `node_modules` daar.
 
-Optionele tools: `pip install ruff shellcheck-py zizmor` en [actionlint](https://github.com/rhysd/actionlint).
+Optionele tools: `pip install ruff shellcheck-py zizmor reuse` en [actionlint](https://github.com/rhysd/actionlint).
 
 ## De LLM-eval van de orkestrator
 

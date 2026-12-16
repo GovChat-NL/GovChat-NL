@@ -220,3 +220,15 @@ Rondleiding; het adminpaneel gaat voor. Zie [rondleiding voor nieuwe gebruikers]
 
 GovChat-NL is beschikbaar onder de [European Union Public Licence v. 1.2](LICENSE) (EUPL-1.2).
 Onderdelen van derden, zoals LibreChat en n8n, houden hun eigen licentie.
+
+Per bestand staat vast welke licentie geldt, volgens de [REUSE-standaard](https://reuse.software). De uitzonderingen
+op de EUPL-1.2 staan in [`REUSE.toml`](REUSE.toml) en de licentieteksten in [`LICENSES/`](LICENSES/):
+
+- `agents/` valt onder Apache-2.0, omdat die map uit een eigen repository met die licentie komt.
+- Het Nederlandse OCR-taalmodel in `services/tika/` valt onder Apache-2.0 (tesseract-ocr/tessdata).
+- De patches in `overlay/native/` passen LibreChat aan en vallen onder de MIT-licentie van LibreChat.
+- De bestanden `scripts/n8n-*.patched.js` zijn aangepaste n8n-bestanden en vallen onder de
+  Sustainable Use License van n8n. Die staat gebruik binnen de eigen organisatie toe, maar beperkt commercieel aanbieden.
+
+Voeg je een bestand toe dat niet onder de EUPL-1.2 valt, zet het dan in `REUSE.toml`. De Kwaliteitschecks controleren
+dit met `reuse lint`.
