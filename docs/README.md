@@ -122,6 +122,12 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Wijzigingslogboek](wijzigingslogboek.md) | Aanmeldingen en wijzigingen in het beheerpaneel |
 | [AVG-verzoeken](avg-verzoeken.md) | Inzage en verwijdering van alle gegevens van één medewerker, en waar GovChat die gegevens bewaart |
 
+### Inzicht en ondersteuning
+
+| Document | Waarvoor |
+| --- | --- |
+| [Referentiecodes bij foutmeldingen](referentiecodes.md) | Een fout terugvinden met de code die een gebruiker bij een melding noemt |
+
 ## Ik wil bijdragen of iets bouwen
 
 | Document | Waarvoor |

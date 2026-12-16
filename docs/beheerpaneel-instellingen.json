@@ -301,6 +301,17 @@
       "direct": "Direct na opslaan."
     },
     {
+      "pagina": "foutmeldingen",
+      "naam": "Foutmeldingen",
+      "groep": "Inzicht",
+      "wat": "Een fout terugvinden met de referentiecode die een gebruiker bij een melding noemt, de laatste fouten bekijken, en instellen of gebruikers de code zien en hoe lang het foutregister fouten bewaart.",
+      "documenten": ["docs/referentiecodes.md"],
+      "bestanden": ["private/error-reference-settings.json"],
+      "omgevingsvariabelen": ["GOVCHAT_ERROR_REFERENCE_ENABLED", "GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS"],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Direct na opslaan; in de chat na het herladen van de pagina."
+    },
+    {
       "pagina": "app-access-editor",
       "naam": "Toegang tot apps",
       "groep": "Toegang en controle",
