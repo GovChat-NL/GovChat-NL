@@ -120,6 +120,7 @@ NOT_IN_SUITE = {
     "tests/mcp-registry-runner.test.cjs": "draait in mcp-registry-regression.yml (runner-image)",
     "tests/mcp-company-expression.test.cjs": "draait in mcp-registry-regression.yml (n8n-image)",
     "tests/orchestrator/llm-eval/llm-eval.test.js": "draait in kwaliteit.yml",
+    "tests/e2e/e2e-unit.test.js": "draait in e2e.yml",
     # Need a harness with mounts, services or images that this suite does not provide yet.
     "tests/document-processing/test_adapter.py": "vereist de document-extractor-image (tests/document-processing/Dockerfile)",
     "tests/document-processing/test_macro_excel.py": "vereist de document-extractor-image (tests/document-processing/Dockerfile)",
