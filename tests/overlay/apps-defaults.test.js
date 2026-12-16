@@ -90,10 +90,59 @@ test('missing defaults leave the stored file alone', () => {
 test('the admin server uses this at startup, on save and on reset, and never publishes the marker', () => {
   const server = fs.readFileSync(path.join(root, 'services/admin-overlay/admin/server.js'), 'utf8');
   assert.doesNotMatch(server, /copyFileSync\(appsSource/);
-  assert.match(server, /syncAppsDefaults\(\{ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE \}\)/);
-  assert.match(server, /writeJSON\("apps\.json", req\.body\);\s*markAppsCustomized\(/);
+  assert.match(server, /syncAppsDefaults\(\{ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, env: process\.env \}\)/);
+  assert.match(server, /writeJSON\("apps\.json", stored\);\s*markAppsCustomized\(/);
   assert.match(server, /app\.post\("\/api\/config\/apps\/reset", requireAuth/);
   assert.doesNotMatch(server, /publishFile\("apps-customized\.json"/);
   const editor = fs.readFileSync(path.join(root, 'services/admin-overlay/admin/views/apps-editor.html'), 'utf8');
   assert.match(editor, /api\/config\/apps\/reset/);
+});
+
+const { normalizeLanding, applyLandingEnv } = require(path.join(root, 'services/admin-overlay/admin/lib/apps-defaults.js'));
+
+test('a saved start page keeps only real tiles, single-line texts and a real boolean', () => {
+  const config = { apps: [app('start'), app('chat'), app('vertaler'), app('afbeelding', { target: 'imagegen' }), app('leeg', { url: '' })],
+    landing: { enabled: 'nee', title: '  Welkom\n<b>bij</b>   ons  ', subtitle: 'x'.repeat(400), apps: ['vertaler', 'start', 'afbeelding', 'leeg', 'bestaat-niet', 'vertaler', 'chat'], extra: 'weg' } };
+  const { landing } = normalizeLanding(config);
+  assert.deepEqual(landing.apps, ['vertaler', 'chat']);
+  assert.equal(landing.enabled, true);
+  assert.equal(landing.title, 'Welkom <b>bij</b> ons');
+  assert.equal(landing.subtitle.length, 160);
+  assert.deepEqual(Object.keys(landing).sort(), ['apps', 'enabled', 'subtitle', 'title']);
+  assert.equal(normalizeLanding({ apps: [app('chat')], landing: { enabled: false, apps: ['chat'] } }).landing.enabled, false);
+  // No "landing" stays no "landing"; other fields are untouched.
+  const plain = { title: 'Apps', apps: [app('chat')] };
+  assert.deepEqual(normalizeLanding(plain), plain);
+});
+
+test('GOVCHAT_START_* set the defaults of the start page and a saved editor wins', () => {
+  const defaults = { apps: [app('start'), app('chat'), app('vertaler')], landing: { enabled: true, title: 'Welkom bij GovChat-NL', subtitle: 'Kies.', apps: ['chat', 'vertaler'] } };
+  assert.equal(applyLandingEnv(defaults, {}), defaults);
+  assert.equal(applyLandingEnv(defaults, { GOVCHAT_START_ENABLED: 'misschien', GOVCHAT_START_TITLE: '  ' }), defaults);
+  const changed = applyLandingEnv(defaults, { GOVCHAT_START_ENABLED: 'FALSE', GOVCHAT_START_TITLE: 'Welkom bij de gemeente', GOVCHAT_START_SUBTITLE: 'Waar wil je mee beginnen?' });
+  assert.deepEqual(changed.landing, { enabled: false, title: 'Welkom bij de gemeente', subtitle: 'Waar wil je mee beginnen?', apps: ['chat', 'vertaler'] });
+  // Defaults without a start page get one with every page app as a tile.
+  assert.deepEqual(applyLandingEnv({ apps: [app('start'), app('chat'), app('x', { target: 'blank' })] }, { GOVCHAT_START_ENABLED: 'true' }).landing, { enabled: true, title: '', subtitle: '', apps: ['chat'] });
+
+  const t = setup(defaults);
+  const env = { GOVCHAT_START_TITLE: 'Welkom bij de gemeente' };
+  const sync = () => syncAppsDefaults({ dataDir: t.dataDir, defaultsFile: t.defaultsFile, env });
+  assert.equal(sync(), 'defaults');
+  assert.equal(t.stored().landing.title, 'Welkom bij de gemeente');
+  assert.equal(t.stored().landing.subtitle, 'Kies.');
+  t.save({ ...t.stored(), landing: { enabled: true, title: 'Eigen titel', subtitle: '', apps: ['vertaler'] } });
+  assert.equal(sync(), 'kept');
+  assert.equal(t.stored().landing.title, 'Eigen titel');
+});
+
+test('the admin server validates the start page on save and passes the environment on', () => {
+  const server = fs.readFileSync(path.join(root, 'services/admin-overlay/admin/server.js'), 'utf8');
+  assert.match(server, /const stored = normalizeLanding\(req\.body\);\s*writeJSON\("apps\.json", stored\);/);
+  assert.equal(server.match(/syncAppsDefaults\(\{ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, env: process\.env \}\)/g).length, 2);
+  const compose = fs.readFileSync(path.join(root, 'docker-compose.yml'), 'utf8');
+  const example = fs.readFileSync(path.join(root, '.env.example'), 'utf8');
+  for (const name of ['GOVCHAT_START_ENABLED', 'GOVCHAT_START_TITLE', 'GOVCHAT_START_SUBTITLE']) {
+    assert.match(compose, new RegExp(`- ${name}=\\$\\{${name}:-\\}`));
+    assert.match(example, new RegExp(`^${name}=''$`, 'm'));
+  }
 });
