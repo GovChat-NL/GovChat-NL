@@ -329,6 +329,16 @@
       "direct": "Vanaf de volgende aanmelding; wie al is aangemeld, houdt hooguit 24 uur zijn oude rol."
     },
     {
+      "pagina": "avg-verzoeken",
+      "naam": "AVG-verzoeken",
+      "groep": "Toegang en controle",
+      "wat": "Een verzoek om inzage of verwijdering afhandelen: één medewerker opzoeken, zien wat GovChat-NL van die persoon bewaart, alles exporteren of alles verwijderen met een controle achteraf. Alleen voor de rol volledig beheer.",
+      "documenten": ["docs/avg-verzoeken.md"],
+      "bestanden": [],
+      "omgevingsvariabelen": [],
+      "alleenLezen": "Hier stel je niets in. De pagina voert een verzoek uit via de werker govchat-retention; wat eronder valt, volgt uit de opslag en de bewaartermijnen van de onderdelen zelf."
+    },
+    {
       "pagina": "audit",
       "naam": "Wijzigingslogboek",
       "groep": "Toegang en controle",
