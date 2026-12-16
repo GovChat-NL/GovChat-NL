@@ -7430,12 +7430,12 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/transcriptie/page.js",
-      "sha256": "3d0975c10fe26c8046f5eb499518f86161bd96ab9351867872fa2c041eb866c6",
+      "sha256": "666ed3b1b5e830e40118ea025135419ce951d621972bbad73ebdb8dd6c36d848",
       "entries": [
         {
           "code": "NO_DISPLAY_AUDIO",
           "message": "",
-          "line": 280,
+          "line": 281,
           "article": "err-no_display_audio",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -7445,7 +7445,7 @@
         {
           "code": "NO_MIC_IN_MEETING",
           "message": "",
-          "line": 353,
+          "line": 354,
           "article": "err-no_mic_in_meeting",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -7455,7 +7455,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 764,
+          "line": 765,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -7579,7 +7579,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/versimpelaar/page.js",
-      "sha256": "2dec962fc159f6a2f4805413de575169bf40292ee3c9b2dcea7eebf0c98542fa",
+      "sha256": "b59d360d009af255c5808fa706ab446d1c0d77759f97f12a098718e0ffb91f6c",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7613,7 +7613,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/vertaler/page.js",
-      "sha256": "9127357ce0eefd2d3c44ba1cc0b3f5fbd2760ff215377ad39b4119e4318f0b4c",
+      "sha256": "efeb2f1336399a2c45fa1c5f835845ceb42667f8c52e6f639a1504f198f658f9",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },

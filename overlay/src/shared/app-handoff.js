@@ -51,15 +51,17 @@ export function chatMaterial(what, text) {
 }
 
 // The apps a text can go to from `current`: the chat always, another app
-// only when the administrator lists it in the apps configuration. Names and
+// only when the administrator lists it in the apps configuration and the
+// user may use it (`canUse`, from the group access of the apps). Names and
 // icons follow that configuration.
-export function handoffTargets(appsData, current) {
+export function handoffTargets(appsData, current, canUse = () => true) {
   const listed = appsData && appsData.enabled !== false && Array.isArray(appsData.apps) ? appsData.apps : [];
   const targets = [];
   for (const [id, app] of Object.entries(HANDOFF_APPS)) {
     if (!app.receives || id === current) continue;
     const configured = listed.find(item => item && item.id === id);
     if (!configured && id !== "chat") continue;
+    if (id !== "chat" && !canUse(id)) continue;
     const name = typeof configured?.name === "string" && configured.name.trim() ? configured.name.trim().slice(0, 60) : app.name;
     const icon = typeof configured?.icon === "string" && configured.icon.trim() ? configured.icon.trim().slice(0, 8) : app.icon;
     targets.push({ id, name, icon, url: app.url });
@@ -67,13 +69,22 @@ export function handoffTargets(appsData, current) {
   return targets;
 }
 
-export async function loadHandoffTargets(current, fetchImpl = (...args) => fetch(...args)) {
+// `access` is the group access of the apps (or a promise of it). When it
+// cannot be read, only the chat is offered.
+export async function loadHandoffTargets(current, fetchImpl = (...args) => fetch(...args), access = null) {
   let appsData = null;
   try {
     const response = await fetchImpl(APPS_URL, { cache: "no-store" });
     appsData = response.ok ? await response.json() : null;
   } catch { appsData = null; }
-  return handoffTargets(appsData, current);
+  let canUse = () => true;
+  if (access) {
+    try {
+      const resolved = await access;
+      canUse = typeof resolved?.canUse === "function" ? id => resolved.canUse(id) : () => false;
+    } catch { canUse = () => false; }
+  }
+  return handoffTargets(appsData, current, canUse);
 }
 
 // Wires a "Verder in…" button to its menu. `targets()` returns the list for

@@ -4,6 +4,7 @@ import { createController, isActive } from "../versimpelaar/controller.js";
 import { suggestTerms } from "../versimpelaar/insights.js";
 import { createApi, errorMessage, parseTerms, validateFile, warningKind } from "./api.js";
 import { HANDOFF_APPS, chatMaterial, loadHandoffTargets, setupContinueMenu, takeHandoff } from "../../shared/app-handoff.js?v=20261216-1";
+import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
 
 // The Vertaler follows the Versimpelaar: one workspace, a sidebar with your
 // own history, server-side jobs that survive closing the page. Texts and
@@ -525,7 +526,7 @@ on(document, "keydown", event => {
 // text that another app sent here. The text travels in the session storage of this tab for at
 // most two minutes and is removed on arrival (see shared/app-handoff.js).
 let continueTargets = [];
-void loadHandoffTargets("vertaler").then(targets => { continueTargets = targets; });
+void loadHandoffTargets("vertaler", undefined, loadAppAccess()).then(targets => { continueTargets = targets; });
 setupContinueMenu({
   button: $("continue"), menu: $("continue-menu"), signal: events.signal,
   targets: () => continueTargets.filter(target => target.id !== "versimpelaar" || controller.state.job?.result?.target_language === "nl"),
