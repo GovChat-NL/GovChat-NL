@@ -9,18 +9,18 @@ niet nodig. De configuratie geldt voor alle pagina's, inclusief gedeelde links.
 ## Variabelen en defaults
 
 Stel de waarden in je lokale, niet-gecommitteerde omgeving in. Het
-[env-voorbeeld](../.env.example:36) bevat de variabelen; [Compose](../docker-compose.yml:48)
+[env-voorbeeld](../.env.example) bevat de variabelen; [Compose](../docker-compose.yml)
 geeft ze door aan de LibreChat-container.
 
 | Variabele | Gedrag |
 | --- | --- |
-| [`APP_TITLE`](../.env.example:36) | Bestaande applicatienaam; standaard `GovChat-NL`. Gebruikt voor de HTML-titel, Open Graph-sitenaam en -titel, Twitter-titel en alternatieve afbeeldingtekst. Ook de overlaynaam en webappnaam blijven hiervan afgeleid. |
-| [`APP_DESCRIPTION`](../.env.example:39) | Eigen publieke omschrijving. Niet ingesteld, leeg of alleen witruimte: de applicatienaam gevolgd door ` — AI-chatassistent`. Witruimte aan begin/einde wordt verwijderd. Gebruikt voor de gewone HTML-beschrijving, Open Graph en Twitter. |
-| [`APP_IMAGE_URL`](../.env.example:42) | Optionele absolute HTTP(S)-URL voor de previewafbeelding. Leeg of alleen witruimte: geen afbeeldingtags en een Twitter-summarykaart. Met afbeelding: een grote Twitter-summarykaart. Er wordt geen LibreChat-afbeelding of favicon als fallback ingevoegd. |
-| [`PUBLIC_BASE_URL`](../.env.example:44) | Bestaande publieke applicatie-URL; levert ook de Open Graph-URL. Gebruik de voor gebruikers zichtbare URL, niet een interne containernaam. De wrapper gebruikt de bestaande clientdomeinvariabele als fallback; ontbreken beide, dan wordt de Open Graph-URL weggelaten. |
+| [`APP_TITLE`](../.env.example) | Bestaande applicatienaam; standaard `GovChat-NL`. Gebruikt voor de HTML-titel, Open Graph-sitenaam en -titel, Twitter-titel en alternatieve afbeeldingtekst. Ook de overlaynaam en webappnaam blijven hiervan afgeleid. |
+| [`APP_DESCRIPTION`](../.env.example) | Eigen publieke omschrijving. Niet ingesteld, leeg of alleen witruimte: de applicatienaam gevolgd door ` — AI-chatassistent`. Witruimte aan begin/einde wordt verwijderd. Gebruikt voor de gewone HTML-beschrijving, Open Graph en Twitter. |
+| [`APP_IMAGE_URL`](../.env.example) | Optionele absolute HTTP(S)-URL voor de previewafbeelding. Leeg of alleen witruimte: geen afbeeldingtags en een Twitter-summarykaart. Met afbeelding: een grote Twitter-summarykaart. Er wordt geen LibreChat-afbeelding of favicon als fallback ingevoegd. |
+| [`PUBLIC_BASE_URL`](../.env.example) | Bestaande publieke applicatie-URL; levert ook de Open Graph-URL. Gebruik de voor gebruikers zichtbare URL, niet een interne containernaam. De wrapper gebruikt de bestaande clientdomeinvariabele als fallback; ontbreken beide, dan wordt de Open Graph-URL weggelaten. |
 
 De metadata wordt in **alle drie brandingmodi** toegepast. De
-[brandingmodus](BRANDING.md:3) bepaalt de logo's en favicons, niet de linkpreviewtekst.
+[brandingmodus](BRANDING.md) bepaalt de logo's en favicons, niet de linkpreviewtekst.
 Lege waarden schakelen de omschrijving niet uit: de generieke default voorkomt
 dat crawlers alsnog de oorspronkelijke LibreChat-beschrijving kiezen.
 

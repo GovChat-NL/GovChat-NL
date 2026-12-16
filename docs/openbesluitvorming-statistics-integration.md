@@ -187,7 +187,7 @@ The supplier failure above is **historical, before the parent's long-string fix*
 The original evidence is preserved in the report, but is superseded by the focused
 runtime validation below. Long metadata strings remain discoverable; the separate
 group-key byte budget and client filter limit are described in the
-[current contract](../services/openbesluitvorming-statistics/README.md:223).
+[current contract](../services/openbesluitvorming-statistics/README.md).
 
 ### Post-fix focused runtime validation — 09:35–09:59 UTC
 

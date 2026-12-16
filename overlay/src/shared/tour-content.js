@@ -19,9 +19,9 @@ export const TOUR_STEPS = [
     text: 'In een paar stappen zie je waar je alles vindt. Je kunt de rondleiding op elk moment overslaan en later opnieuw starten via het accountmenu.' },
   { id: 'invoer', title: 'Stel hier je vraag', targets: ['#prompt-textarea', 'textarea[data-testid="text-input"]'], closest: 'form',
     text: 'Typ je vraag of opdracht in gewone taal en druk op Enter. Hoe duidelijker je zegt wat je wilt en voor wie het is, hoe beter het antwoord. Met Shift+Enter begin je een nieuwe regel.' },
-  { id: 'bijlage', title: 'Bestanden toevoegen', targets: ['#attach-file-button', '#attach-file-menu-button'],
+  { id: 'bijlage', title: 'Bestanden toevoegen', targets: ['#attach-file-button', '#attach-file-menu-button', '[data-testid="composer-palette-button"]'],
     text: 'Voeg een document of afbeelding toe en stel er vragen over. Vraag bijvoorbeeld om een samenvatting of om de belangrijkste punten.' },
-  { id: 'microfoon', title: 'Inspreken', targets: ['#audio-recorder'],
+  { id: 'microfoon', title: 'Inspreken', targets: ['#audio-recorder', 'button[aria-label="Microfoon gebruiken"]', 'button[aria-label="Use microphone"]'],
     text: 'Liever praten dan typen? Klik op de microfoon en spreek je vraag in.' },
   { id: 'model', title: 'Model kiezen', targets: ['[data-testid="model-selector-button"]'],
     text: 'Hier kies je welk model je vraag beantwoordt. Een snel model is prima voor dagelijkse vragen; een sterker model helpt bij lastige vragen.' },
@@ -30,11 +30,11 @@ export const TOUR_STEPS = [
   { id: 'gesprekken', layout: true, title: 'Eerdere gesprekken', targets: ['[data-testid="chat-filter-menu"]', '[data-testid="nav-panel-conversations"]'], closest: '[role="region"]',
     text: 'Je gesprekken blijven hier staan. Klik op een gesprek om verder te gaan, of geef het een andere naam.' },
   { id: 'apps', title: 'Apps', targets: ['#gc-launcher-btn'],
-    text: 'Achter deze knop staan apps voor een vaste taak. Welke apps je ziet, bepaalt je organisatie.' },
+    text: 'Achter deze knop staan apps voor een vaste taak. Welke apps je ziet, bepaalt je organisatie. Met Ctrl+K (op een Mac Cmd+K) open je het menu ook vanaf het toetsenbord.' },
   { id: 'handleiding', title: 'Handleiding', targets: ['#gc-header-manual-btn'],
     text: 'Meer weten? In de handleiding staat uitleg per onderwerp en hulp bij foutmeldingen.' },
   { id: 'account', layout: true, title: 'Account en instellingen', targets: ['[data-testid="nav-user"]'],
-    text: 'Hier pas je instellingen aan, zoals het thema, en log je uit. Je start hier ook deze rondleiding opnieuw.' },
+    text: 'Hier pas je instellingen aan, zoals het thema, en log je uit. Je start hier ook deze rondleiding opnieuw, net als in de handleiding.' },
 ];
 
 // Staat achter de welkomsttekst als de controlevragen aan staan.
@@ -79,7 +79,7 @@ export const QUIZ_QUESTIONS = [
 ];
 
 export const TOUR_DONE = { id: 'klaar', title: 'Je bent er klaar voor',
-  text: 'Veel succes met {{APP_NAME}}. Wil je de rondleiding nog eens zien? Open het accountmenu en kies Rondleiding.' };
+  text: 'Veel succes met {{APP_NAME}}. Wil je de rondleiding nog eens zien? Kies Rondleiding in het accountmenu of in de handleiding.' };
 
 // Alleen een volledig geldige publicatie telt; al het andere betekent "uit".
 export function parseTourConfig(value) {

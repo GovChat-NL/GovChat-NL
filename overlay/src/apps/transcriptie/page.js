@@ -5,7 +5,7 @@ import { Outbox } from "./outbox.js";
 import { Recorder, listMicrophones, meetingCaptureSupported, wakeLockSupported } from "./recorder.js?v=20261216-3";
 import { renderMarkdown, escapeHtml } from "./markdown.js";
 import { LivePreview, localStatus, installLocal, speechLang, coverage } from "./preview.js?v=20261216-3";
-import { chatMaterial, loadHandoffTargets, setupContinueMenu } from "../../shared/app-handoff.js?v=20261216-2";
+import { chatMaterial, loadHandoffTargets, setupContinueMenu } from "../../shared/app-handoff.js?v=20261216-3";
 import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
 
 const $ = id => document.getElementById(id);
@@ -123,8 +123,10 @@ $("logout").addEventListener("click", async () => {
 });
 window.addEventListener("hashchange", route);
 function route() {
-  const m = location.hash.match(/^#s=([A-Za-z0-9_-]+)/);
-  if (m) showSession(m[1]); else showNew();
+  // "#s=<id>" opens a session; "&tab=<uitwerking>" opens it on that tab
+  // (the start page links to the action list this way).
+  const m = location.hash.match(/^#s=([A-Za-z0-9_-]+)(?:&tab=([a-z0-9-]{1,30}))?$/) || location.hash.match(/^#s=([A-Za-z0-9_-]+)/);
+  if (m) showSession(m[1], m[2] || ""); else showNew();
 }
 
 // ── boot ────────────────────────────────────────────────────────────
@@ -525,8 +527,12 @@ async function startUpload() {
 }
 
 // ── session view ────────────────────────────────────────────────────
-async function showSession(id) {
+async function showSession(id, tab = "") {
   if (state.currentId !== id) { state.tab = "transcript"; state.editingOutput = ""; state.follow = true; state.search = ""; }
+  // Only a tab from the user's own list of templates is opened; its name is
+  // taken from that list, never from the address.
+  const linked = tab ? templates().find(t => t.id === tab) : null;
+  if (linked) { state.tab = linked.id; state.editingOutput = ""; }
   state.currentId = id;
   $("view-new").hidden = true; $("view-session").hidden = false;
   renderHistory(); renderRecorder();
