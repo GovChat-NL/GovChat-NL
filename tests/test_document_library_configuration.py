@@ -196,13 +196,21 @@ class DocumentLibraryComposeTests(unittest.TestCase):
             self.assertFalse(any(key.startswith("DOCUMENT_LIBRARY_") for key in services[name]["environment"]))
 
     def test_utility_alias_precedence_is_consistent_in_all_consumers(self):
-        keys = ("GOVCHAT_UTILITY_API_TOKEN", "API_PROXY_TOKEN", "CRAWLER_INTERNAL_TOKEN", "N8N_WEBHOOK_TOKEN")
+        keys = ("GOVCHAT_UTILITY_API_TOKEN", "API_PROXY_TOKEN", "CRAWLER_INTERNAL_TOKEN")
         for index, selected in enumerate(keys):
             values = {key: ("" if number < index else "synthetic-" + key.lower()) for number, key in enumerate(keys)}
             with self.subTest(selected=selected):
                 services = self.config(OVERLAY, settings=values)["services"]
                 for name in ("govchat-overlay-admin", "n8n", "n8n-runners"):
                     self.assertEqual(services[name]["environment"]["API_PROXY_TOKEN"], values[selected])
+
+    def test_shared_webhook_token_is_never_a_fallback_for_the_utility_token(self):
+        values = {"GOVCHAT_UTILITY_API_TOKEN": "", "API_PROXY_TOKEN": "", "CRAWLER_INTERNAL_TOKEN": "",
+                  "N8N_WEBHOOK_TOKEN": "synthetic-shared-webhook-token"}
+        services = self.config(OVERLAY, settings=values)["services"]
+        for name in ("govchat-overlay-admin", "n8n", "n8n-runners"):
+            self.assertEqual(services[name]["environment"]["API_PROXY_TOKEN"], "")
+            self.assertEqual(services[name]["environment"]["CRAWLER_INTERNAL_TOKEN"], "")
 
     def test_limits_model_collection_and_private_gateway_origin_are_configurable(self):
         values = {"DOCUMENT_LIBRARY_MAX_BYTES": "5242880", "DOCUMENT_LIBRARY_DIMENSIONS": "1536",
@@ -281,8 +289,9 @@ class DocumentLibraryDocumentationTests(unittest.TestCase):
 
     def test_user_guide_does_not_invent_pages_or_download_rights(self):
         guide = " ".join(self.text("docs/document-library-user-guide.md").split())
-        for phrase in ("all authenticated users", "not page numbers", "not a user/tool capability",
-                       "old active version", "tombstone", "without an open Admin page", "not silently updated"):
+        for phrase in ("alle ingelogde gebruikers", "geen paginanummers", "krijgt nooit het originele bestand",
+                       "oude actieve versie", "verwijdermarkering", "zonder dat de beheerpagina open staat",
+                       "niet stilzwijgend bijgewerkt"):
             self.assertIn(phrase, guide)
         for extension in ("PDF", "UTF-8 TXT", "DOCX", "PPTX", "XLSX", "ODT"):
             self.assertIn(extension, guide)

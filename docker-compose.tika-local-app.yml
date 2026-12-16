@@ -95,6 +95,7 @@ services:
       - images:/app/client/public/images
       - ./scripts/librechat-tool-event-overlay.js:/app/govchat-overlay/librechat-tool-event-overlay.js:ro
       - ./scripts/librechat-tool-event-protocol.js:/app/govchat-overlay/librechat-tool-event-protocol.js:ro
+      - ./scripts/librechat-tool-labels.js:/app/govchat-overlay/librechat-tool-labels.js:ro
       - ./scripts/librechat-tool-event-preload.js:/app/govchat-overlay/librechat-tool-event-preload.js:ro
       - ./scripts/librechat-tika-upload-preload.js:/app/govchat-overlay/librechat-tika-upload-preload.js:ro
       - ./services/document-extractor/routes.json:/app/govchat-overlay/document-extractor-routes.json:ro
