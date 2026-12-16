@@ -14,6 +14,8 @@ const { createAppAccess, createAppAccessStore, createTokenVerifier } = require("
 const { registerAppAccessGuards, registerAppAccessRoutes } = require("./lib/app-access-routes");
 const { createModelStore } = require("./lib/orchestrator-models");
 const { registerModelRoutes } = require("./lib/orchestrator-model-routes");
+const { createDisabledWorkflowsStore, registerDisabledWorkflowRoutes } = require("./lib/disabled-workflows");
+const { createLitellmModelCatalog } = require("./lib/litellm-model-catalog");
 const { createSpeechLanguageStore } = require("./lib/speech-language");
 const { registerSpeechLanguageRoutes } = require("./lib/speech-language-routes");
 const { createTourStore } = require("./lib/tour");
@@ -49,6 +51,7 @@ const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
 const { createSourceLinkStore, createSourceOriginalStore } = require("./lib/document-library-links");
 const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require("./lib/document-library-routes");
 const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
+const { applyAdminShell, registerAdminAssetRoutes } = require("./lib/admin-shell");
 const { syncAppsDefaults, markAppsCustomized, clearAppsCustomized, normalizeLanding } = require("./lib/apps-defaults");
 
 const app = express();
@@ -181,14 +184,36 @@ function verifyJwtHs256(token, secret) {
   }
 }
 
+// Login via OpenID (Entra) with OPENID_REUSE_TOKENS=true: LibreChat then stores the
+// identity provider's refresh token in `refreshToken`, which we cannot verify. The user
+// is in `openid_user_id` instead: a JWT that LibreChat signs with JWT_REFRESH_SECRET and,
+// from v0.8.8 on, binds to that refresh token with a SHA-256 hash. Same check as LibreChat.
+function userIdFromOpenIdMarker(req, refreshToken) {
+  if (req.cookies?.token_provider !== "openid") return "";
+  const marker = verifyJwtHs256(String(req.cookies?.openid_user_id || "").trim(), LIBRECHAT_JWT_REFRESH_SECRET);
+  if (!marker || typeof marker !== "object") return "";
+  if (marker.refreshTokenHash !== undefined) {
+    if (typeof marker.refreshTokenHash !== "string" || !refreshToken) return "";
+    const actual = Buffer.from(crypto.createHash("sha256").update(refreshToken).digest("base64url"));
+    const expected = Buffer.from(marker.refreshTokenHash);
+    if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return "";
+  }
+  return String(marker.id || "").trim();
+}
+
+function userIdFromRefreshJwt(token) {
+  if (!token) return "";
+  const payload = verifyJwtHs256(token, LIBRECHAT_JWT_REFRESH_SECRET);
+  if (!payload || typeof payload !== "object") return "";
+  return String(payload.id || payload.userId || payload.sub || "").trim();
+}
+
 function resolveUserFromVerifiedRefreshToken(req) {
   const token = String(req.cookies?.refreshToken || "").trim();
-  if (!token || !LIBRECHAT_JWT_REFRESH_SECRET) return null;
+  if (!LIBRECHAT_JWT_REFRESH_SECRET) return null;
 
-  const payload = verifyJwtHs256(token, LIBRECHAT_JWT_REFRESH_SECRET);
-  if (!payload || typeof payload !== "object") return null;
-
-  const id = String(payload.id || payload.userId || payload.sub || "").trim();
+  // Both checks verify a signature; neither result decides whether the other runs.
+  const id = userIdFromOpenIdMarker(req, token) || userIdFromRefreshJwt(token);
   if (!id) return null;
 
   return {
@@ -2456,7 +2481,7 @@ function requireAuth(req, res, next) {
 // ── View helper ────────────────────────────────────────────────────
 function sendView(res, name, vars = {}) {
   const filepath = path.join(__dirname, "views", name);
-  let html = fs.readFileSync(filepath, "utf-8");
+  let html = applyAdminShell(fs.readFileSync(filepath, "utf-8"), name);
   for (const [key, value] of Object.entries(vars)) {
     // A function, so "$&" and friends in a value are never read as a pattern.
     html = html.replaceAll(`{{${key}}}`, () => value);
@@ -2503,11 +2528,19 @@ registerPromptRoutes(app, {
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
 });
+app.use("/api/n8n/disabled-workflows", express.json({ limit: "8kb", strict: true }));
+registerDisabledWorkflowRoutes(app, {
+  store: createDisabledWorkflowsStore({ dataDir: DATA_DIR }),
+  isAuthenticated,
+  token: CRAWLER_INTERNAL_TOKEN,
+  extractToken,
+});
 registerModelRoutes(app, {
   store: createModelStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   isAuthenticated,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
+  catalog: createLitellmModelCatalog({ url: process.env.LITELLM_URL || "http://litellm:4000", key: process.env.LITELLM_API_KEY }),
 });
 
 registerManualRoutes(app, { store: manualStore, context: manualContext, isAuthenticated,
@@ -2648,6 +2681,7 @@ app.get("/api/image-jobs/:jobId", requireImageJobsAuth, (req, res) => {
 });
 
 // ── Login ──────────────────────────────────────────────────────────
+registerAdminAssetRoutes(app, { directory: path.join(__dirname, "views", "admin-assets") });
 app.get("/login", (req, res) => {
   if (isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, "/dashboard"));
   sendView(res, "login.html", { error: "" });
@@ -2707,7 +2741,7 @@ app.get("/api/admin/audit", (req, res) => {
   res.set("Cache-Control", "no-store");
   res.json({ entries: adminAudit.list(req.query.limit) });
 });
-registerIngestHistoryRoutes(app, { requireAuth });
+registerIngestHistoryRoutes(app, { requireAuth, sendView });
 app.get("/", (req, res) => {
   if (isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, "/dashboard"));
   res.redirect(adminRedirectPath(req.path, "/login"));

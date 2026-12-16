@@ -1,16 +1,51 @@
-// Start script of the start page (/start/): a choice between the apps
-// listed in apps.json under "landing", each a link to a page of its own.
+// Start script of the start page (/start/). Users can type a question that
+// opens in a new chat, begin with a document, pick one of the apps listed in
+// apps.json under "landing", or continue with something they worked on recently.
 // The overlay sends users here after they log in.
 
 import { escapeHTML, escapeAttr } from "../../shared/html.js";
 import { getLibreChatAuthToken } from "../../shared/librechat-api.js";
-import { initializeManual, openHelpModal, scheduleManualAuto } from "../../shared/help.js?v=20261209-tools-wrench";
+import { initializeManual, openHelpModal, scheduleManualAuto } from "../../shared/help.js?v=20261216-tour";
 import { applyLibreChatTheme } from "../../shared/theme.js";
 import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
 import "../../shared/announcement.js?v=20261216-1";
+import { storeHandoff } from "../../shared/app-handoff.js?v=20261216-3";
+import { chatDocumentText, storeDocumentHandoff } from "../../shared/document-handoff.js?v=20261215-1";
 
 const APPS_URL = "/govchat-overlay/apps.json";
 const CHAT_URL = "/c/new";
+// A question goes to the chat in the address (LibreChat reads ?prompt= and
+// sends it with submit=true). The whole address has to fit in one request
+// line of the proxy, so a long text is refused here instead of cut off.
+const MAX_PROMPT_URL_LENGTH = 6000;
+const MAX_SUGGESTIONS = 6;
+const RECENT_LIMIT = 5;
+const SAVED_PROMPTS_LIMIT = 6;
+// Apps that can read the text out of a document (PDF, Word, TXT or RTF).
+// Each has the same upload endpoint; the chat borrows one of them.
+const DOCUMENT_READERS = [
+  { id: "versimpelaar", path: "/versimpelaar/", api: "/govchat-api/versimpelaar", label: "Versimpelen" },
+  { id: "vertaler", path: "/vertaler/", api: "/govchat-api/vertaler", label: "Vertalen" },
+];
+const DOCUMENT_FORMATS = ["pdf", "docx", "doc", "txt", "rtf"];
+const DOCUMENT_ERRORS = {
+  413: "Het bestand is te groot of bevat te veel tekst.",
+  415: "Dit bestandsformaat wordt niet ondersteund. Kies een PDF-, DOCX-, DOC-, TXT- of RTF-bestand.",
+  422: "Er kon geen bruikbare tekst worden gelezen. Controleer of het document leesbaar en niet beveiligd is.",
+  429: "Er staan te veel uitgelezen bestanden klaar. Verwijder een oude upload in de app of probeer het later opnieuw.",
+};
+// Topics a user follows. The list is the user's own and stays in this
+// browser; a click asks the chat what is new about the topic.
+const TOPICS_KEY = "gc-start-topics";
+const MAX_TOPICS = 8;
+const TOPIC_MAX = 60;
+const TOPIC_PLACEHOLDER = "{onderwerp}";
+const DEFAULT_TOPIC_PROMPT = "Wat is er de afgelopen weken nieuw over {onderwerp}? Zoek in het nieuws en in de raadsstukken en noem je bronnen.";
+// Meetings of which the Transcriptie app has made an action list.
+const ACTION_LISTS_LIMIT = 3;
+const ACTION_LISTS_URL = "/govchat-api/transcriptie/sessions";
+// Beleidskompas cases are LibreChat conversations too, but belong to its own page.
+const BELEIDSKOMPAS_ENDPOINT = "govchat-beleidskompas";
 // After a login LibreChat can only redirect to its own routes, so the way
 // back to this page goes through the chat, which the overlay forwards here.
 const LOGIN_URL = "/login?redirect_to=" + encodeURIComponent("/c/new?app=start");
@@ -56,8 +91,385 @@ async function start() {
   }
 
   const helpData = await initializeManual({ auto: false });
-  render(cfg, tiles, chatUrl, helpData.enabled ? helpData : null);
+  const chatApp = all.find((a) => a && a.target === "navigate" && isChatUrl(a.url));
+  const targets = cfg.documents === true ? documentTargets(all) : [];
+  render(cfg, tiles, chatUrl, helpData.enabled ? helpData : null, chatApp ? chatApp.id : "", targets);
   scheduleManualAuto();
+  if (cfg.topics === true && chatApp) bindTopics(cfg.topicsPrompt, chatApp.id);
+  // Saved prompts fill the question field, so they need it.
+  if (cfg.savedPrompts === true && cfg.prompt !== false) {
+    loadSavedPrompts().then(renderSavedPrompts, () => {
+      // An extra, like recent work.
+    });
+  }
+  if (cfg.actionLists === true) {
+    loadActionLists(all).then(renderActionLists, () => {
+      // An extra, like recent work.
+    });
+  }
+  if (cfg.recent !== false) {
+    loadRecent(all).then(renderRecent, () => {
+      // Recent work is an extra; without it the rest of the page still works.
+    });
+  }
+}
+
+// The address that opens a new chat with this question, or null when the
+// text does not fit in an address.
+function promptUrl(text) {
+  const question = String(text || "").trim();
+  if (!question) return "";
+  const url = `${CHAT_URL}?prompt=${encodeURIComponent(question)}&submit=true`;
+  return url.length > MAX_PROMPT_URL_LENGTH ? null : url;
+}
+
+function suggestionsOf(cfg) {
+  const list = Array.isArray(cfg.suggestions) ? cfg.suggestions : [];
+  return list.filter((text) => typeof text === "string" && text.trim()).map((text) => text.trim()).slice(0, MAX_SUGGESTIONS);
+}
+
+// What a user can do with a document from the start page: ask about it in
+// the chat, or open it in an app that works with documents. Only apps that
+// are offered count, and without one of them nothing can read the file.
+function documentTargets(all) {
+  const navigable = all.filter((a) => a && a.target === "navigate" && a.url);
+  const readers = DOCUMENT_READERS
+    .map((reader) => ({ ...reader, app: navigable.find((a) => pathOf(a.url) === reader.path) }))
+    .filter((reader) => reader.app);
+  if (readers.length === 0) return [];
+  const chatApp = navigable.find((a) => isChatUrl(a.url));
+  const chat = chatApp ? [{ id: "chat", api: readers[0].api, label: "Vraag erover in de chat", app: chatApp, temporary: true }] : [];
+  return [...chat, ...readers.map((reader) => ({ ...reader, label: `${reader.label} in ${reader.app.name || reader.label}`, href: reader.path }))];
+}
+
+// Returns a message when the file cannot be used, otherwise "".
+function documentProblem(file) {
+  const extension = String(file?.name || "").split(".").pop().toLowerCase();
+  if (!file || !DOCUMENT_FORMATS.includes(extension)) return "Kies een PDF-, DOCX-, DOC-, TXT- of RTF-bestand.";
+  if (!file.size) return "Dit bestand is leeg. Kies een bestand met tekst.";
+  return "";
+}
+
+// Has the app read the file and returns { id, text, filename }.
+async function readDocument(api, file) {
+  const token = await getLibreChatAuthToken(false);
+  const resp = await fetch(`${api}/uploads`, {
+    method: "POST", cache: "no-store", credentials: "include", body: file,
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": file.type || "application/octet-stream", "X-Filename": encodeURIComponent(file.name) },
+  });
+  const data = await resp.json().catch(() => null);
+  if (!resp.ok || !data || data.ok !== true || typeof data.upload?.text !== "string") {
+    throw new Error(DOCUMENT_ERRORS[resp.status] || "Het bestand kon niet worden uitgelezen. Probeer het later opnieuw.");
+  }
+  return data.upload;
+}
+
+// The chat does not keep the uploaded text with the app that read it.
+async function forgetDocument(api, id) {
+  try {
+    const token = await getLibreChatAuthToken(false);
+    await fetch(`${api}/uploads/${encodeURIComponent(id)}`, { method: "DELETE", cache: "no-store", credentials: "include", keepalive: true, headers: { Authorization: `Bearer ${token}` } });
+  } catch {
+    // The app removes uploads by itself after a day.
+  }
+}
+
+// Reads the file for this target, hands the text over and returns the
+// address to open.
+async function sendDocument(target, file) {
+  const upload = await readDocument(target.api, file);
+  const filename = upload.filename || file.name;
+  if (target.id === "chat") {
+    storeHandoff({ to: "chat", from: "start", text: chatDocumentText(filename, upload.text) });
+    await forgetDocument(target.api, upload.id);
+    return CHAT_URL;
+  }
+  storeDocumentHandoff(target.id, { text: upload.text, filename });
+  return target.href;
+}
+
+// Plain single-line topics without doubles (ignoring capitals), at most eight.
+function topicList(value) {
+  const seen = new Set();
+  return (Array.isArray(value) ? value : [])
+    .filter((text) => typeof text === "string")
+    .map((text) => text.replace(/\s+/g, " ").trim().slice(0, TOPIC_MAX).trim())
+    .filter((text) => text && !seen.has(text.toLowerCase()) && seen.add(text.toLowerCase()))
+    .slice(0, MAX_TOPICS);
+}
+
+function readTopics() {
+  try {
+    return topicList(JSON.parse(localStorage.getItem(TOPICS_KEY) || "[]"));
+  } catch {
+    return [];
+  }
+}
+
+// Returns false when the browser does not keep the list.
+function writeTopics(topics) {
+  try {
+    localStorage.setItem(TOPICS_KEY, JSON.stringify(topicList(topics)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// The question the chat gets for a topic. The administrator's text is used
+// when it has a place for the topic, otherwise the default.
+function topicPrompt(template, topic) {
+  const text = typeof template === "string" && template.includes(TOPIC_PLACEHOLDER) ? template : DEFAULT_TOPIC_PROMPT;
+  return text.split(TOPIC_PLACEHOLDER).join(topic);
+}
+
+// The block "Onderwerpen die je volgt": a link per topic that opens the
+// chat with the question, a button to stop following, and a field to add one.
+function bindTopics(template, chatAppId) {
+  const list = document.getElementById("gc-landing-topics-list");
+  const form = document.getElementById("gc-landing-topic-form");
+  const input = document.getElementById("gc-landing-topic-input");
+  const note = document.getElementById("gc-landing-topic-note");
+  if (!list || !form || !input || !note) return;
+  let topics = readTopics();
+  const say = (message) => {
+    note.textContent = message;
+    note.hidden = !message;
+  };
+  const draw = () => {
+    list.replaceChildren(...topics.map((topic) => {
+      const item = document.createElement("li");
+      const link = document.createElement("a");
+      link.className = "gc-landing-topic";
+      link.href = promptUrl(topicPrompt(template, topic)) || CHAT_URL;
+      link.textContent = topic;
+      link.title = `Vraag de chat wat er nieuw is over ${topic}`;
+      link.addEventListener("click", () => {
+        try {
+          sessionStorage.setItem(REQUESTED_SCREEN_KEY, chatAppId);
+        } catch {
+          // Without storage the user simply sees the start page once more.
+        }
+      });
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "gc-landing-topic-remove";
+      remove.setAttribute("aria-label", `Stop met volgen van ${topic}`);
+      remove.textContent = "×";
+      remove.addEventListener("click", () => {
+        topics = topics.filter((other) => other !== topic);
+        writeTopics(topics);
+        say("");
+        draw();
+        input.focus();
+      });
+      item.append(link, remove);
+      return item;
+    }));
+    list.hidden = topics.length === 0;
+    const full = topics.length >= MAX_TOPICS;
+    form.hidden = full;
+    if (full) say(`Je volgt het maximum van ${MAX_TOPICS} onderwerpen. Verwijder er een om een ander te volgen.`);
+  };
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const [topic] = topicList([input.value]);
+    if (!topic) return;
+    if (topics.some((other) => other.toLowerCase() === topic.toLowerCase())) {
+      say("Dit onderwerp volg je al.");
+      return;
+    }
+    topics = topicList([...topics, topic]);
+    input.value = "";
+    say(writeTopics(topics) ? "" : "Deze browser bewaart de lijst niet. Je onderwerpen verdwijnen als je de pagina sluit.");
+    draw();
+  });
+  input.addEventListener("input", () => say(""));
+  draw();
+}
+
+// The user's saved prompts from LibreChat's prompt library. Prompts that are
+// shared with everyone come after the others (the user's own and the ones
+// shared with them personally); the library's order, most used first, is
+// kept within each group. A prompt without text is left out.
+async function loadSavedPrompts() {
+  const token = await getLibreChatAuthToken(false);
+  const resp = await fetch("/api/prompts/groups?pageSize=30", { cache: "no-store", credentials: "include", headers: { Authorization: `Bearer ${token}` } });
+  if (!resp.ok) return [];
+  const data = await resp.json();
+  const groups = (Array.isArray(data?.promptGroups) ? data.promptGroups : [])
+    .map((group) => ({
+      name: String(group?.name || "").trim(),
+      oneliner: String(group?.oneliner || "").trim(),
+      text: String(group?.productionPrompt?.prompt || "").trim(),
+      shared: group?.isPublic === true,
+    }))
+    .filter((group) => group.name && group.text && promptUrl(group.text) !== null);
+  return [...groups.filter((group) => !group.shared), ...groups.filter((group) => group.shared)].slice(0, SAVED_PROMPTS_LIMIT);
+}
+
+function savedPromptsHTML(items) {
+  return items.map((item) => `
+      <li><button type="button" class="gc-landing-saved-item" data-saved-prompt="${escapeAttr(item.text)}">
+        <span class="gc-landing-saved-name">${escapeHTML(item.name)}</span>
+        <span class="gc-landing-saved-desc">${escapeHTML(item.oneliner || item.text.replace(/\s+/g, " ").slice(0, 90))}</span>
+      </button></li>`).join("");
+}
+
+// The first variable of a saved prompt ({{onderwerp}}), so that typing
+// replaces it. Returns null when the prompt has none.
+function firstVariable(text) {
+  const match = /\{\{[^{}\n]+\}\}/.exec(String(text || ""));
+  return match ? { start: match.index, end: match.index + match[0].length } : null;
+}
+
+function renderSavedPrompts(items) {
+  const section = document.getElementById("gc-landing-saved");
+  const list = document.getElementById("gc-landing-saved-list");
+  const prompt = document.getElementById("gc-landing-prompt");
+  if (!section || !list || !prompt || !Array.isArray(items) || items.length === 0) return;
+  list.innerHTML = savedPromptsHTML(items);
+  list.querySelectorAll("[data-saved-prompt]").forEach((button) => {
+    button.addEventListener("click", () => {
+      prompt.value = button.getAttribute("data-saved-prompt");
+      // The field listens to "input" to grow with its text.
+      prompt.dispatchEvent(new Event("input", { bubbles: true }));
+      prompt.focus();
+      const variable = firstVariable(prompt.value);
+      if (variable) prompt.setSelectionRange(variable.start, variable.end);
+      else prompt.setSelectionRange(prompt.value.length, prompt.value.length);
+    });
+  });
+  section.hidden = false;
+}
+
+// "vandaag", "gisteren", the weekday within a week, otherwise the date.
+function dayLabel(value, now = new Date()) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOfDay(now) - startOfDay(date)) / 86400000);
+  if (days <= 0) return "vandaag";
+  if (days === 1) return "gisteren";
+  if (days < 7) return date.toLocaleDateString("nl-NL", { weekday: "long" });
+  const sameYear = date.getFullYear() === now.getFullYear();
+  return date.toLocaleDateString("nl-NL", sameYear ? { day: "numeric", month: "long" } : { day: "numeric", month: "long", year: "numeric" });
+}
+
+function pathOf(url) {
+  try {
+    const parsed = new URL(url || "", window.location.origin);
+    return parsed.origin === window.location.origin ? parsed.pathname : "";
+  } catch {
+    return "";
+  }
+}
+
+// Where the user's own recent work comes from. Each source belongs to an
+// app in apps.json and is skipped when that app is not offered.
+const RECENT_SOURCES = [
+  {
+    match: (app) => isChatUrl(app.url),
+    url: "/api/convos?limit=10",
+    items: (data) => (Array.isArray(data?.conversations) ? data.conversations : [])
+      .filter((c) => c && c.conversationId && c.endpoint !== BELEIDSKOMPAS_ENDPOINT)
+      .map((c) => ({ title: c.title, when: c.updatedAt || c.createdAt, href: `/c/${encodeURIComponent(c.conversationId)}` })),
+  },
+  {
+    match: (app) => pathOf(app.url) === "/versimpelaar/",
+    url: "/govchat-api/versimpelaar/history",
+    items: (data) => (Array.isArray(data?.history) ? data.history : [])
+      .map((r) => ({ title: r.title, when: r.updatedAt || r.createdAt, href: `/versimpelaar/#open=${encodeURIComponent(r.id)}` })),
+  },
+  {
+    match: (app) => pathOf(app.url) === "/vertaler/",
+    url: "/govchat-api/vertaler/history",
+    items: (data) => (Array.isArray(data?.history) ? data.history : [])
+      .map((r) => ({ title: r.title, when: r.updatedAt || r.createdAt, href: `/vertaler/#open=${encodeURIComponent(r.id)}` })),
+  },
+  {
+    match: (app) => pathOf(app.url) === "/transcriptie/",
+    url: "/govchat-api/transcriptie/sessions",
+    items: (data) => (Array.isArray(data?.sessions) ? data.sessions : [])
+      .map((r) => ({ title: r.title, when: r.updatedAt || r.createdAt, href: `/transcriptie/#s=${encodeURIComponent(r.id)}` })),
+  },
+];
+
+// One request per address, also when two blocks need the same list.
+// Resolves to the answer, or null when the request fails or is refused.
+const answers = new Map();
+function ownJson(url) {
+  if (!answers.has(url)) {
+    answers.set(url, (async () => {
+      try {
+        const token = await getLibreChatAuthToken(false);
+        const resp = await fetch(url, { cache: "no-store", credentials: "include", headers: { Authorization: `Bearer ${token}` } });
+        return resp.ok ? await resp.json() : null;
+      } catch {
+        return null;
+      }
+    })());
+  }
+  return answers.get(url);
+}
+
+// The user's own meetings that have a finished action list, newest first.
+// Only whether a list exists is read here; the list itself stays in the app.
+async function loadActionLists(all) {
+  const app = all.find((a) => a && a.target === "navigate" && a.url && pathOf(a.url) === "/transcriptie/");
+  if (!app) return [];
+  const data = await ownJson(ACTION_LISTS_URL);
+  return (Array.isArray(data?.sessions) ? data.sessions : [])
+    .filter((s) => s && /^[A-Za-z0-9_-]+$/.test(String(s.id || "")) && s.outputs?.actielijst === "done")
+    .map((s) => ({ title: s.title, when: s.updatedAt || s.createdAt, href: `/transcriptie/#s=${s.id}&tab=actielijst`, app }))
+    .filter((item) => item.when && !Number.isNaN(new Date(item.when).getTime()))
+    .sort((a, b) => new Date(b.when) - new Date(a.when))
+    .slice(0, ACTION_LISTS_LIMIT);
+}
+
+function renderActionLists(items) {
+  const section = document.getElementById("gc-landing-actions");
+  const list = document.getElementById("gc-landing-actions-list");
+  if (!section || !list || !Array.isArray(items) || items.length === 0) return;
+  list.innerHTML = recentHTML(items.map((item) => ({ ...item, app: { ...item.app, icon: "☑️", name: "Actielijst" } })));
+  section.hidden = false;
+}
+
+// The newest items of the user's own work across the apps. A source that
+// fails or is switched off simply contributes nothing.
+async function loadRecent(all) {
+  const navigable = all.filter((a) => a && a.target === "navigate" && a.url);
+  const sources = RECENT_SOURCES.map((source) => ({ source, app: navigable.find(source.match) })).filter((entry) => entry.app);
+  if (sources.length === 0) return [];
+  const lists = await Promise.all(sources.map(async ({ source, app }) => {
+    try {
+      const data = await ownJson(source.url);
+      if (!data) return [];
+      return source.items(data)
+        .filter((item) => item && item.when && !Number.isNaN(new Date(item.when).getTime()))
+        .map((item) => ({ ...item, app }));
+    } catch {
+      return [];
+    }
+  }));
+  return lists.flat().sort((a, b) => new Date(b.when) - new Date(a.when)).slice(0, RECENT_LIMIT);
+}
+
+function recentHTML(items, now = new Date()) {
+  return items.map((item) => `
+      <li><a class="gc-landing-recent-item" href="${escapeAttr(item.href)}">
+        <span class="gc-landing-recent-icon" aria-hidden="true">${escapeHTML(item.app.icon || "📦")}</span>
+        <span class="gc-landing-recent-title">${escapeHTML(String(item.title || "").trim() || "Zonder titel")}</span>
+        <span class="gc-landing-recent-meta">${escapeHTML(item.app.name || "App")} · ${escapeHTML(dayLabel(item.when, now))}</span>
+      </a></li>`).join("");
+}
+
+function renderRecent(items) {
+  const section = document.getElementById("gc-landing-recent");
+  const list = document.getElementById("gc-landing-recent-list");
+  if (!section || !list || !Array.isArray(items) || items.length === 0) return;
+  list.innerHTML = recentHTML(items);
+  section.hidden = false;
 }
 
 function isChatUrl(url) {
@@ -69,16 +481,19 @@ function isChatUrl(url) {
   }
 }
 
-function render(cfg, tiles, chatUrl, helpData) {
+function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) {
+  const ask = cfg.prompt !== false;
+  const suggestions = ask ? suggestionsOf(cfg) : [];
   const cards = tiles
     .map((app) => {
       const href = isChatUrl(app.url) ? chatUrl : app.url;
       return `
       <a class="gc-landing-card" data-id="${escapeAttr(app.id)}" href="${escapeAttr(href)}">
         <span class="gc-landing-icon" aria-hidden="true">${escapeHTML(app.icon || "📦")}</span>
-        <span class="gc-landing-name">${escapeHTML(app.name || "App")}</span>
-        <span class="gc-landing-desc">${escapeHTML(app.description || "")}</span>
-        <span class="gc-landing-open" aria-hidden="true">Openen →</span>
+        <span class="gc-landing-text">
+          <span class="gc-landing-name">${escapeHTML(app.name || "App")}</span>
+          <span class="gc-landing-desc">${escapeHTML(app.description || "")}</span>
+        </span>
       </a>`;
     })
     .join("");
@@ -88,7 +503,68 @@ function render(cfg, tiles, chatUrl, helpData) {
       <div class="gc-landing-inner">
         <h1 id="gc-landing-title">${escapeHTML(cfg.title || "Welkom")}</h1>
         ${cfg.subtitle ? `<p class="gc-landing-subtitle">${escapeHTML(cfg.subtitle)}</p>` : ""}
-        <div class="gc-landing-grid">${cards}</div>
+        ${ask ? `
+        <form id="gc-landing-ask" action="${CHAT_URL}" method="get">
+          <label class="gc-landing-sr" for="gc-landing-prompt">Je vraag voor de chat</label>
+          <textarea id="gc-landing-prompt" name="prompt" rows="2" placeholder="Stel een vraag of beschrijf wat je wilt doen…" aria-describedby="gc-landing-ask-hint"></textarea>
+          <input type="hidden" name="submit" value="true">
+          <div class="gc-landing-ask-row">
+            <span id="gc-landing-ask-hint">Enter om te versturen, Shift+Enter voor een nieuwe regel</span>
+            <button type="submit" id="gc-landing-send" aria-label="Versturen naar de chat">
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>
+            </button>
+          </div>
+          <p id="gc-landing-ask-note" role="alert" hidden></p>
+        </form>` : ""}
+        ${suggestions.length ? `
+        <ul class="gc-landing-suggestions" aria-label="Voorbeelden om mee te beginnen">${suggestions.map((text) => `
+          <li><button type="button" data-suggestion="${escapeAttr(text)}">${escapeHTML(text.replace(/[\s:…]+$/, ""))}…</button></li>`).join("")}
+        </ul>` : ""}
+        ${documentActions.length ? `
+        <section id="gc-landing-doc" aria-labelledby="gc-landing-doc-choose">
+          <input type="file" id="gc-landing-doc-file" accept="${DOCUMENT_FORMATS.map((f) => `.${f}`).join(",")}" hidden>
+          <div id="gc-landing-doc-start">
+            <button type="button" id="gc-landing-doc-choose"><span aria-hidden="true">📄</span> Begin met een document</button>
+            <span class="gc-landing-doc-hint">of sleep een bestand naar deze pagina · PDF, Word, TXT of RTF</span>
+          </div>
+          <div id="gc-landing-doc-chosen" hidden>
+            <p class="gc-landing-doc-file"><span aria-hidden="true">📄</span> <span id="gc-landing-doc-name"></span>
+              <button type="button" id="gc-landing-doc-clear" aria-label="Ander document kiezen">Wijzigen</button></p>
+            <p class="gc-landing-doc-question" id="gc-landing-doc-question">Wat wil je met dit document doen?</p>
+            <div class="gc-landing-doc-actions" role="group" aria-labelledby="gc-landing-doc-question">${documentActions.map((target) => `
+              <button type="button" data-doc-target="${escapeAttr(target.id)}"><span aria-hidden="true">${escapeHTML(target.app.icon || "📦")}</span> ${escapeHTML(target.label)}</button>`).join("")}
+            </div>
+          </div>
+          <p id="gc-landing-doc-status" role="status" aria-live="polite" hidden></p>
+        </section>` : ""}
+        ${ask ? `<h2 class="gc-landing-heading">Of kies een app</h2>` : ""}
+        <div class="gc-landing-grid${ask ? " gc-landing-grid-compact" : ""}">${cards}</div>
+        ${ask && cfg.savedPrompts === true ? `
+        <section id="gc-landing-saved" aria-labelledby="gc-landing-saved-heading" hidden>
+          <h2 class="gc-landing-heading" id="gc-landing-saved-heading">Je opgeslagen opdrachten</h2>
+          <ul id="gc-landing-saved-list"></ul>
+        </section>` : ""}
+        ${cfg.topics === true && chatAppId ? `
+        <section id="gc-landing-topics" aria-labelledby="gc-landing-topics-heading">
+          <h2 class="gc-landing-heading" id="gc-landing-topics-heading">Onderwerpen die je volgt</h2>
+          <p class="gc-landing-topics-hint" id="gc-landing-topics-hint">Eén klik en de chat zoekt uit wat er nieuw is. Je lijst staat alleen in deze browser.</p>
+          <ul id="gc-landing-topics-list" hidden></ul>
+          <form id="gc-landing-topic-form">
+            <label class="gc-landing-sr" for="gc-landing-topic-input">Onderwerp om te volgen</label>
+            <input type="text" id="gc-landing-topic-input" maxlength="${TOPIC_MAX}" autocomplete="off" placeholder="Bijvoorbeeld woningbouw" aria-describedby="gc-landing-topics-hint">
+            <button type="submit">Volgen</button>
+          </form>
+          <p id="gc-landing-topic-note" role="status" aria-live="polite" hidden></p>
+        </section>` : ""}
+        ${cfg.actionLists === true ? `
+        <section id="gc-landing-actions" aria-labelledby="gc-landing-actions-heading" hidden>
+          <h2 class="gc-landing-heading" id="gc-landing-actions-heading">Actielijsten uit je vergaderingen</h2>
+          <ul id="gc-landing-actions-list"></ul>
+        </section>` : ""}
+        <section id="gc-landing-recent" aria-labelledby="gc-landing-recent-heading" hidden>
+          <h2 class="gc-landing-heading" id="gc-landing-recent-heading">Verder waar je was</h2>
+          <ul id="gc-landing-recent-list"></ul>
+        </section>
         ${helpData ? `<p class="gc-landing-help">Twijfel je wat je nodig hebt? <button type="button" id="gc-landing-help-btn" data-gc-manual-entry>Bekijk de handleiding</button></p>` : ""}
       </div>
     </main>`;
@@ -111,8 +587,157 @@ function render(cfg, tiles, chatUrl, helpData) {
     openHelpModal();
   });
 
-  const first = document.querySelector(".gc-landing-card");
+  const rememberChat = () => {
+    if (!chatAppId) return;
+    try {
+      sessionStorage.setItem(REQUESTED_SCREEN_KEY, chatAppId);
+    } catch {
+      // Without storage the user simply sees the start page once more.
+    }
+  };
+  const form = document.getElementById("gc-landing-ask");
+  const prompt = document.getElementById("gc-landing-prompt");
+  const error = document.getElementById("gc-landing-ask-note");
+  if (form && prompt) {
+    const grow = () => {
+      prompt.style.height = "auto";
+      prompt.style.height = `${Math.min(prompt.scrollHeight, 220)}px`;
+    };
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const url = promptUrl(prompt.value);
+      if (url === null) {
+        if (error) {
+          error.textContent = "Deze tekst is te lang om vanaf het startscherm te versturen. Open de chat en plak je tekst daar.";
+          error.hidden = false;
+        }
+        return;
+      }
+      rememberChat();
+      // An empty field opens a new chat. Only this page's own fixed
+      // address is used here, never one taken from the query string.
+      window.location.assign(url || CHAT_URL);
+    });
+    prompt.addEventListener("input", () => {
+      grow();
+      if (error) error.hidden = true;
+    });
+    // Enter sends, like in the chat; Shift+Enter starts a new line.
+    prompt.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+      event.preventDefault();
+      form.requestSubmit();
+    });
+    document.querySelectorAll("[data-suggestion]").forEach((button) => {
+      button.addEventListener("click", () => {
+        prompt.value = `${button.getAttribute("data-suggestion")} `;
+        grow();
+        prompt.focus();
+        prompt.setSelectionRange(prompt.value.length, prompt.value.length);
+      });
+    });
+    // "/" jumps to the question field from anywhere on the page.
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (/^(input|textarea|select)$/i.test(event.target?.tagName || "") || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      prompt.focus();
+    });
+  }
+
+  if (documentActions.length) bindDocument(documentActions, rememberChat);
+
+  // Typing can start right away where there is a keyboard; on a touch
+  // screen focusing the field would open the on-screen keyboard over the page.
+  const keyboard = typeof window.matchMedia === "function" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const first = prompt ? (keyboard ? prompt : null) : document.querySelector(".gc-landing-card");
   if (first) first.focus();
+}
+
+// The document block: choose or drop a file, then pick what to do with it.
+function bindDocument(targets, rememberChat) {
+  const section = document.getElementById("gc-landing-doc");
+  const input = document.getElementById("gc-landing-doc-file");
+  const startRow = document.getElementById("gc-landing-doc-start");
+  const chosen = document.getElementById("gc-landing-doc-chosen");
+  const name = document.getElementById("gc-landing-doc-name");
+  const status = document.getElementById("gc-landing-doc-status");
+  if (!section || !input || !startRow || !chosen || !name || !status) return;
+  const buttons = [...chosen.querySelectorAll("[data-doc-target]")];
+  let file = null;
+  let busy = false;
+  const say = (message, problem = false) => {
+    status.textContent = message;
+    status.hidden = !message;
+    status.classList.toggle("gc-landing-doc-problem", problem);
+  };
+  const show = () => {
+    startRow.hidden = Boolean(file);
+    chosen.hidden = !file;
+    name.textContent = file ? file.name : "";
+    buttons.forEach((button) => { button.disabled = busy; });
+  };
+  const choose = (picked) => {
+    if (busy || !picked) return;
+    const problem = documentProblem(picked);
+    file = problem ? null : picked;
+    say(problem, Boolean(problem));
+    show();
+    if (file && buttons[0]) buttons[0].focus();
+  };
+  document.getElementById("gc-landing-doc-choose")?.addEventListener("click", () => input.click());
+  document.getElementById("gc-landing-doc-clear")?.addEventListener("click", () => {
+    if (busy) return;
+    file = null;
+    say("");
+    show();
+    document.getElementById("gc-landing-doc-choose")?.focus();
+  });
+  input.addEventListener("change", () => {
+    const picked = input.files && input.files[0];
+    input.value = "";
+    choose(picked);
+  });
+  buttons.forEach((button) => {
+    button.addEventListener("click", async () => {
+      const target = targets.find((t) => t.id === button.getAttribute("data-doc-target"));
+      if (!target || !file || busy) return;
+      busy = true;
+      show();
+      say("Bestand uploaden en tekst uitlezen… Dit kan even duren.");
+      try {
+        const url = await sendDocument(target, file);
+        if (target.id === "chat") rememberChat();
+        window.location.assign(url);
+      } catch (error) {
+        busy = false;
+        show();
+        say(error?.name === "QuotaExceededError" ? "De tekst is te groot om in deze browser door te geven. Open de app en kies het bestand daar." : error?.message || "Het bestand kon niet worden uitgelezen. Probeer het later opnieuw.", true);
+      }
+    });
+  });
+  // A file can be dropped anywhere on the page.
+  const hasFiles = (event) => [...(event.dataTransfer?.types || [])].includes("Files");
+  let depth = 0;
+  document.addEventListener("dragenter", (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    depth += 1;
+    section.classList.add("gc-landing-doc-dragging");
+  });
+  document.addEventListener("dragover", (event) => { if (hasFiles(event)) event.preventDefault(); });
+  document.addEventListener("dragleave", (event) => {
+    if (!hasFiles(event)) return;
+    depth = Math.max(0, depth - 1);
+    if (depth === 0) section.classList.remove("gc-landing-doc-dragging");
+  });
+  document.addEventListener("drop", (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    depth = 0;
+    section.classList.remove("gc-landing-doc-dragging");
+    choose(event.dataTransfer.files[0]);
+  });
 }
 
 async function fetchJson(url) {

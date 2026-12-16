@@ -3,7 +3,7 @@
 
 COMPOSE := docker compose
 
-.PHONY: help env up up-n8n down logs reload-workflows check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1
+.PHONY: help env up up-n8n down logs reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
@@ -25,6 +25,12 @@ logs: ## Tail the logs of all services, or of one: make logs service=n8n
 
 reload-workflows: ## Re-import and publish the workflows from agents/n8n/workflows, then restart n8n
 	AGENTS_BOOTSTRAP_FORCE=true $(COMPOSE) up -d --force-recreate n8n-bootstrap
+	$(COMPOSE) wait n8n-bootstrap
+	$(COMPOSE) restart n8n
+
+reload-workflows-gericht: ## Alleen BESTANDEN="map/a.json map/b.json" plus de orchestrator opnieuw laden
+	@test -n "$(BESTANDEN)" || { echo 'Geef BESTANDEN="..." mee (paden binnen agents/n8n/workflows)'; exit 2; }
+	AGENTS_IMPORT_FILES="$(BESTANDEN)" $(COMPOSE) up -d --force-recreate n8n-bootstrap
 	$(COMPOSE) wait n8n-bootstrap
 	$(COMPOSE) restart n8n
 
@@ -60,6 +66,7 @@ lint: ## Static checks without a stack, as in the Kwaliteitschecks CI workflow (
 	@if command -v zizmor >/dev/null; then zizmor --offline .github/workflows/; else echo "zizmor ontbreekt: pip install zizmor"; fi
 	node tests/orchestrator/llm-eval/run.js --static
 	node --test tests/orchestrator/llm-eval/llm-eval.test.js
+	python3 scripts/check-docs-index.py
 
 eval-static: ## Validate the orchestrator LLM-eval cases against the workflow (no model needed)
 	node tests/orchestrator/llm-eval/run.js --static

@@ -33,7 +33,7 @@ Een ongeldige waarde (bijvoorbeeld `Nederlands`) wordt niet stil vervangen door 
 meldt een fout en LibreChat schrijft een foutmelding in het log en past dan geen standaardtaal toe.
 De chat zelf blijft werken.
 
-**Adminpaneel.** In **GovChat Admin → Dashboard → Spraak-naar-tekst** kies je de standaardtaal en klik je
+**Adminpaneel.** In **GovChat Admin → Overzicht → Spraak-naar-tekst** kies je de standaardtaal en klik je
 op **Opslaan**. **Terug naar standaard** verwijdert de keuze uit het adminpaneel; dan geldt weer de
 omgevingsvariabele of Nederlands. De statusregel laat zien welke taal actief is en waar die vandaan komt.
 Een wijziging geldt vanaf het volgende configuratieverzoek: gebruikers zien hem na het herladen van de

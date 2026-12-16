@@ -1,9 +1,10 @@
 import { applyLibreChatTheme } from "../../shared/theme.js";
+import { takeDocumentHandoff } from "../../shared/document-handoff.js?v=20261215-1";
 import { librechatFetch } from "../../shared/librechat-api.js";
 import { createController, isActive } from "../versimpelaar/controller.js";
 import { suggestTerms } from "../versimpelaar/insights.js";
 import { createApi, errorMessage, parseTerms, validateFile, warningKind } from "./api.js";
-import { HANDOFF_APPS, chatMaterial, loadHandoffTargets, setupContinueMenu, takeHandoff } from "../../shared/app-handoff.js?v=20261216-2";
+import { HANDOFF_APPS, chatMaterial, loadHandoffTargets, setupContinueMenu, takeHandoff } from "../../shared/app-handoff.js?v=20261216-3";
 import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
 
 // The Vertaler follows the Versimpelaar: one workspace, a sidebar with your
@@ -557,4 +558,20 @@ on(window, "beforeunload", event => { if (dirty) { event.preventDefault(); event
 // than reviving a disposed watcher with stale private document text.
 on(window, "pagehide", () => { controller.dispose(); events.abort(); resolveDialog?.(false); });
 window.addEventListener("pageshow", event => { if (event.persisted) window.location.reload(); });
-void controller.boot().then(receiveHandoff);
+// A link from the start page (#open=<id>) opens that translation directly.
+async function openFromLink() {
+  const match = /^#open=([0-9a-f-]{36})$/.exec(window.location.hash);
+  if (!match || !controller.state.config) return;
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  if (!await openRecord(match[1], true)) { localError = "Deze vertaling is niet (meer) beschikbaar. Ze is misschien verwijderd of verlopen."; render(controller.state); }
+}
+// A document chosen on the start page arrives with its text already read.
+function openFromStartPage() {
+  if (!controller.state.config) return;
+  const handed = takeDocumentHandoff("vertaler");
+  if (!handed) return;
+  $("source").value = handed.text; filename = handed.filename; dirty = true;
+  render(controller.state); $("source").focus(); $("source").setSelectionRange(0, 0); $("source").scrollTop = 0; announce("Bestand uitgelezen. Controleer de tekst voordat je begint.");
+}
+void controller.boot().then(openFromLink).then(openFromStartPage).then(receiveHandoff);
+on(window, "hashchange", () => { void openFromLink(); });
