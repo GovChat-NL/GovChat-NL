@@ -2451,7 +2451,7 @@ registerNameRoutes(app, {
   isAuthenticated,
 });
 registerAppAccessRoutes(app, { store: appAccessStore, access: appAccess, isAuthenticated, requireAdminPage: requireAuth, sendView,
-  readApps: () => readJSON("apps.json") });
+  readApps: () => readAppsConfig() });
 registerSpeechLanguageRoutes(app, {
   store: createSpeechLanguageStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   isAuthenticated,
