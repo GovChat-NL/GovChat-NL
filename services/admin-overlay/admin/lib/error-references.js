@@ -50,6 +50,8 @@ function partOf(route) {
   return 'overig';
 }
 const ERROR_CODE = /^[A-Z][A-Z0-9_]{1,63}$/;
+// Een logregel blijft één regel: geen regeleinden of stuurtekens uit een verzoek.
+const oneLine = value => String(value).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, '');
 
 // Instellingen: omgevingsvariabele als standaard, het beheerpaneel gaat voor.
 function boolean(value) {
@@ -214,7 +216,8 @@ function createErrorReferences({ dataDir, publishDir, env = process.env, now = D
       const route = maskRoute(req.originalUrl || req.url);
       const durationMs = Number(process.hrtime.bigint() - started) / 1e6;
       const entry = record({ reference, source: 'server', method: req.method, route, status: res.statusCode, code: res.locals?.errorCode, durationMs });
-      logger.error(`[ref ${reference}] ${entry.method} ${entry.route} ${entry.status}${entry.code ? ` ${entry.code}` : ''} ${entry.durationMs} ms`);
+      const line = `${entry.method} ${entry.route} ${entry.status}${entry.code ? ` ${entry.code}` : ''} ${entry.durationMs} ms`;
+      logger.error(`[ref ${entry.reference}] ${oneLine(line)}`);
     });
     storage.run({ reference }, next);
   }
@@ -224,7 +227,7 @@ function createErrorReferences({ dataDir, publishDir, env = process.env, now = D
   function recordTaskFailure({ part, code }) {
     const reference = newReference();
     record({ reference, source: 'taak', part, code, route: `/taak/${part}` });
-    logger.error(`[ref ${reference}] taak ${part} mislukt${ERROR_CODE.test(String(code || '')) ? ` ${code}` : ''}`);
+    logger.error(`[ref ${reference}] ${oneLine(`taak ${PARTS.includes(part) ? part : 'overig'} mislukt${ERROR_CODE.test(String(code || '')) ? ` ${code}` : ''}`)}`);
     return reference;
   }
 

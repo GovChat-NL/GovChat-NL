@@ -2845,7 +2845,7 @@ registerAnonimiserenAdminRoutes(app, { settings: anonimiserenSettings, service: 
   onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
 registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR, version: readVersion }), requireAdmin: requireAuth, isAuthenticated, sendView });
 registerAnnouncementRoutes(app, { settings: announcementSettings, requireAdmin: requireAuth, isAuthenticated, sendView });
-registerErrorReferenceRoutes(app, { references: errorReferences, requireAdmin: requireAuth, isAuthenticated, requireUser: requireLibreChatUser, sendView });
+registerErrorReferenceRoutes(app, { references: errorReferences, requireAdmin: requireAuth, isAuthenticated, requireUser: requireLiveLibreChatUser, sendView });
 
 app.get("/beleidskompas-editor", requireAuth, (req, res) => {
   sendView(res, "beleidskompas-editor.html", {

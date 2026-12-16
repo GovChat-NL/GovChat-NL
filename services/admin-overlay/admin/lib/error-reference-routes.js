@@ -47,7 +47,9 @@ function registerErrorReferenceRoutes(app, { references, requireAdmin, isAuthent
   });
 
   // De chat meldt een fout die LibreChat toonde, met de code van het verzoek.
-  // Alleen voor ingelogde gebruikers; wie het was, wordt niet bewaard.
+  // Alleen met het toegangstoken van LibreChat (Bearer), niet met een cookie: een
+  // andere website kan dit verzoek dus niet namens de gebruiker sturen. Wie het
+  // was, wordt niet bewaard.
   const reportPath = '/api/error-references';
   const limit = rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false,
     validate: { xForwardedForHeader: false }, message: { error: 'Te veel verzoeken' } });

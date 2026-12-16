@@ -10841,7 +10841,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/error-reference-routes.js",
-      "sha256": "8695acf14debf443a0a2d8089d867ff73db6ee683d135263455ffed36e117a5d",
+      "sha256": "93640544b05327e47de4bbb001b4a4fe5f064f8254f12c25d4840b1c1989784f",
       "entries": [
         {
           "code": "PUT",
@@ -10856,7 +10856,7 @@
         {
           "code": "CROSS_SITE",
           "message": "",
-          "line": 56,
+          "line": 58,
           "article": "err-cross_site",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10866,7 +10866,7 @@
         {
           "code": "JSON_REQUIRED",
           "message": "",
-          "line": 57,
+          "line": 59,
           "article": "err-json_required",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10876,7 +10876,7 @@
         {
           "code": "INVALID_REPORT",
           "message": "",
-          "line": 65,
+          "line": 67,
           "article": "err-invalid_report",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10888,12 +10888,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/error-references.js",
-      "sha256": "9dea827567d94f932efd715b9408b0a166a4546302ed7b5446ffd497ddc93758",
+      "sha256": "621346c6b9b8a9526eb83e02acb999b487b4ededf1d1d02dc03606eb0c0a3215",
       "entries": [
         {
           "code": "ENOENT",
           "message": "",
-          "line": 128,
+          "line": 130,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -14245,7 +14245,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "3472c5576f7a00fa4bd8e776ce869b79022987edcd05b3c09039bb601325f2a2",
+      "sha256": "97564ede37f23dd3809c51bb210e958da89266fb6d03b7f5a7ffdce0aa58ae5c",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
