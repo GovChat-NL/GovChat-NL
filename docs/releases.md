@@ -70,9 +70,10 @@ Een release gaat in vier stappen. Alleen de laatste stap maakt iets wat niet ter
    - hij vanaf `main` draait;
    - de ingevulde versie gelijk is aan `VERSION`, zonder `-dev`;
    - `CHANGELOG.md` een sectie voor die versie heeft, met een samenvatting;
-   - de tag nog niet bestaat.
+   - de tag nog niet bestaat;
+   - elk image dat CI voor deze commit bouwde, ondertekend is en een herkomstverklaring en SBOM heeft (zie [images uit CI](images-uit-ci.md#handtekening-herkomst-en-sbom)). Is de run van **Build and push Docker images** voor deze commit nog niet klaar, dan stopt de workflow hier; start hem opnieuw als die run klaar is.
 
-   Daarna maakt hij de tag `v2027.1.0` en een GitHub-release met de sectie uit `CHANGELOG.md` als releasenotes. De tweede stap draait in de omgeving `release`; stel onder **Settings → Environments** in dat iemand die stap moet goedkeuren.
+   Daarna maakt hij de tag `v2027.1.0` en een GitHub-release met de sectie uit `CHANGELOG.md` als releasenotes. Bij de release staan `image-digests.json` en per image een SBOM (`sbom-<naam>.cdx.json`). De tweede stap draait in de omgeving `release`; stel onder **Settings → Environments** in dat iemand die stap moet goedkeuren.
 
 4. **Door op `dev`.** Zet na de release de volgende versie klaar en open daarvoor een PR naar `dev`:
 
