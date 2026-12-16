@@ -7532,7 +7532,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/versimpelaar/api.js",
-      "sha256": "66ebe16a8bbbd93fa418966e9467b7393c326535b60a233786209bd7a20bda81",
+      "sha256": "ceda06fe35f37e78393dbb48603d4887826b3c1e16e7a1c52b8159dd6f844b91",
       "entries": [
         {
           "code": "Request failed",
@@ -7600,7 +7600,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/vertaler/api.js",
-      "sha256": "96d4886f77e4ff44f4af69127900afdeec65a92f360a051d054e6d180c18ec9b",
+      "sha256": "7693a852663369785a9346db0ea8e7ec9681a905eed6ffad17c767aa21b08c9e",
       "entries": [
         {
           "code": "Request failed",
@@ -7615,7 +7615,7 @@
         {
           "code": "Invalid resource",
           "message": "Invalid resource",
-          "line": 82,
+          "line": 84,
           "article": "err-invalid-resource",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10151,6 +10151,13 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         }
       ]
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/live-user.js",
+      "sha256": "699626013f063b1043768ee3e46474108350324bbef9b9f329f4e1a5ecbb5c99",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
@@ -13402,12 +13409,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "5b06c3221fbeb3fa05325ba6eae58377727b6926112ec864b690f13e81fdc22d",
+      "sha256": "b2da40726ac4f785db76b5e13b4c47d17c17740b06682a84be8438ff81c11809",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 223,
+          "line": 224,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13417,7 +13424,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 223,
+          "line": 224,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13427,17 +13434,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 237,
-          "article": "err-unauthorized-87a5e00b",
-          "disposition": "error",
-          "reviewReason": "Specifieke begrenzing of foutfamilie.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
-        {
-          "code": "UNAUTHORIZED",
-          "message": "",
-          "line": 252,
+          "line": 238,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",

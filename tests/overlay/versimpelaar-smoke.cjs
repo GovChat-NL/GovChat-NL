@@ -92,7 +92,8 @@ const server = http.createServer(async(req,res)=>{
     assert.equal(await page.locator('.terms').getAttribute('open'),null);
     assert.equal(await page.locator('#sidebar').isVisible(),true);assert.equal(await page.locator('#menu').getAttribute('aria-expanded'),'true');
     await page.locator('#refresh').click();
-    assert.equal(refreshes,1);assert.equal(configRequests,2);assert.equal(await page.locator('#run').isDisabled(),true);
+    // One token for the page, one forced refresh after the 401 on the first config request.
+    assert.equal(refreshes,2);assert.equal(configRequests,2);assert.equal(await page.locator('#run').isDisabled(),true);
     await page.waitForFunction(()=>document.getElementById('account-name').textContent==='Sanne de Vries');assert.equal(await page.locator('#account-avatar').textContent(),'SD');assert.equal(await page.locator('#account-avatar img').count(),0);
     await page.locator('#account').click();assert.equal(await page.locator('#account-menu').isVisible(),true);assert.equal(await page.locator('#account-email').textContent(),'sanne@example.test');
     await page.screenshot({path:path.join(out,'desktop-light-account-menu.png')});

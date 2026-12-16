@@ -81,6 +81,8 @@ docker compose … up -d --build
 
 Compose bouwt de images die bij de repository horen opnieuw (onder meer GovChat Admin en de bridge) en maakt de containers opnieuw aan waarvan de configuratie is veranderd. Gebruikers merken een korte onderbreking.
 
+Gebruik je de images die CI heeft gebouwd, zet dan eerst de digests van de nieuwe versie in `.env` en gebruik `pull` en `up -d --no-build`. Zie [Images uit CI](images-uit-ci.md).
+
 Kijk of alles draait:
 
 ```sh
