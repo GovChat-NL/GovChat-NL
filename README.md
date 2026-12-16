@@ -216,7 +216,7 @@ een knop om over te slaan. Ze sluit af met een paar controlevragen over werken m
 via het accountmenu. De rondleiding onthoudt per gebruiker welke stappen hij heeft gehad: ze komt niet terug op een
 ander apparaat, en een functie die later bij komt of voor iemand aan gaat, krijgt alleen een korte uitleg met het label
 Nieuw. Stel dit in via `GOVCHAT_TOUR_MODE` en `GOVCHAT_TOUR_QUIZ` of GovChat Admin → Dashboard →
-Rondleiding; het adminpaneel gaat voor. Zie [rondleiding voor nieuwe gebruikers](docs/rondleiding.md).
+Rondleiding; het adminpaneel gaat voor. De teksten en de vragen pas je in het adminpaneel aan je eigen organisatie aan. Zie [rondleiding voor nieuwe gebruikers](docs/rondleiding.md).
 
 ## Licentie
 
