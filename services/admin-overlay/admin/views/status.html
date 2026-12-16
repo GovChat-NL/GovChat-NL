@@ -18,6 +18,7 @@
   td.ms { white-space: nowrap; color: #475569; }
   .pill { display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
   .pill.ok { background: #dcfce7; color: #166534; } .pill.storing { background: #fee2e2; color: #991b1b; } .pill.onbekend { background: #fef3c7; color: #78350f; }
+  .version { margin: .9rem 0 0; font-size: .85rem; color: #475569; } .version strong { color: #1a365d; font-variant-numeric: tabular-nums; }
   .actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
   @media (max-width: 640px) { th.ms, td.ms { display: none; } }
 </style>
@@ -29,6 +30,7 @@
   <div class="card">
     <p class="muted">Hier zie je of de onderdelen waar GovChat-NL op draait bereikbaar zijn. Meldt een gebruiker dat iets niet werkt, kijk dan eerst hier. De controle zegt alleen of een onderdeel antwoordt, niet of elk model of elke bron goed werkt. De pagina ververst zichzelf elke minuut.</p>
     <div class="summary" id="summary" role="status" aria-live="polite">Bezig met controleren…</div>
+    <p class="version" id="version">Versie van GovChat-NL: <strong id="version-label">wordt opgehaald</strong>. Noem deze versie als je een storing of fout meldt. Wat er per versie is veranderd, staat in het <a href="https://github.com/govchat-nl/govchat-nl/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">wijzigingsoverzicht</a>.</p>
     <div class="actions">
       <button class="btn" id="refresh" type="button">Nu opnieuw controleren</button>
     </div>
@@ -50,6 +52,7 @@
     const summary = $("summary");
     summary.className = "summary " + data.summary.state;
     summary.replaceChildren(el("span", "", data.summary.text), el("span", "when", "Gecontroleerd om " + new Date(data.checkedAt).toLocaleTimeString("nl-NL")));
+    $("version-label").textContent = (data.version && data.version.label) || "onbekend";
     $("rows").replaceChildren(...data.components.map(item => {
       const row = el("tr");
       const name = el("td", "name", item.name);

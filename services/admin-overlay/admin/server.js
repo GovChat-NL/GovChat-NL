@@ -52,6 +52,7 @@ const { createSourceLinkStore, createSourceOriginalStore } = require("./lib/docu
 const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require("./lib/document-library-routes");
 const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
 const { applyAdminShell, registerAdminAssetRoutes } = require("./lib/admin-shell");
+const { readVersion, versionLabel } = require("./lib/version");
 const { syncAppsDefaults, markAppsCustomized, clearAppsCustomized, normalizeLanding } = require("./lib/apps-defaults");
 
 const app = express();
@@ -2481,7 +2482,7 @@ function requireAuth(req, res, next) {
 // ── View helper ────────────────────────────────────────────────────
 function sendView(res, name, vars = {}) {
   const filepath = path.join(__dirname, "views", name);
-  let html = applyAdminShell(fs.readFileSync(filepath, "utf-8"), name);
+  let html = applyAdminShell(fs.readFileSync(filepath, "utf-8"), name, { version: versionLabel(readVersion()) });
   for (const [key, value] of Object.entries(vars)) {
     // A function, so "$&" and friends in a value are never read as a pattern.
     html = html.replaceAll(`{{${key}}}`, () => value);
@@ -2831,7 +2832,7 @@ registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertaler
 registerAnonimiserenAdminRoutes(app, { settings: anonimiserenSettings, service: anonimiserenService, requireAdmin: requireAuth, isAuthenticated, sendView,
   // The launcher reads the published apps.json: the tile follows the app switch at once.
   onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
-registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR }), requireAdmin: requireAuth, isAuthenticated, sendView });
+registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR, version: readVersion }), requireAdmin: requireAuth, isAuthenticated, sendView });
 registerAnnouncementRoutes(app, { settings: announcementSettings, requireAdmin: requireAuth, isAuthenticated, sendView });
 
 app.get("/beleidskompas-editor", requireAuth, (req, res) => {

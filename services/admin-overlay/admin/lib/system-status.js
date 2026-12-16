@@ -5,6 +5,7 @@
 // mee naar de browser.
 const fs = require('fs');
 const path = require('path');
+const { readVersion, versionLabel } = require('./version');
 
 const TIMEOUT_MS = 4000;
 const CACHE_MS = 15000;
@@ -88,12 +89,16 @@ function summarize(items) {
   return { state: 'ok', text: 'Alle onderdelen zijn bereikbaar' };
 }
 
-function createSystemStatus({ env = process.env, dataDir = '', fetchImpl = fetch, now = () => Date.now(), cacheMs = CACHE_MS } = {}) {
+function createSystemStatus({ env = process.env, dataDir = '', fetchImpl = fetch, now = () => Date.now(), cacheMs = CACHE_MS, version = readVersion } = {}) {
   let cached = null, running = null;
   async function run() {
     const items = await Promise.all(components(env).map(component => probe(component, fetchImpl, now)));
     items.push(storageCheck(dataDir));
-    return { checkedAt: new Date(now()).toISOString(), summary: summarize(items), components: items };
+    const info = version();
+    return {
+      checkedAt: new Date(now()).toISOString(), summary: summarize(items), components: items,
+      version: { label: versionLabel(info), version: info?.version || null, development: Boolean(info?.development) },
+    };
   }
   /** Eén controle tegelijk; een verse uitkomst wordt kort hergebruikt. */
   async function check({ fresh = false } = {}) {
