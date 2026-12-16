@@ -29,6 +29,8 @@ function createMessage(role, text, meta = {}) {
     retrieval_trace: meta.retrieval_trace || null,
   };
   if (meta.pending) message.pending = true;
+  // A fixed text from the page itself (the welcome), not an answer.
+  if (meta.notice) message.notice = true;
   return message;
 }
 
@@ -45,7 +47,7 @@ export function createStore(steps) {
     activeStep: 0,
     conversationId: readStoredConversationId(),
     lastMessageId: null,
-    messages: [createMessage("assistant", "Hallo! Ik ben je beleidsassistent. Beschrijf je casus en ik help je stap voor stap.")],
+    messages: [createMessage("assistant", "Hallo! Ik ben je beleidsassistent. Beschrijf hieronder je casus en ik help je stap voor stap.", { notice: true })],
     steps: emptyStepStates(steps),
   };
 
@@ -121,7 +123,7 @@ export function createStore(steps) {
     state.lastMessageId = null;
     state.steps = emptyStepStates(steps);
     state.activeStep = 0;
-    state.messages = [createMessage("assistant", "Nieuwe sessie gestart. Beschrijf je casus en we lopen de stappen samen door.")];
+    state.messages = [createMessage("assistant", "Nieuw gesprek gestart. Beschrijf hieronder je casus en we lopen de stappen samen door.", { notice: true })];
     setConversationId(null);
     changed("chat", "steps");
   }

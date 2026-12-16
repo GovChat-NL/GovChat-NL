@@ -54,10 +54,22 @@
 /* Accent colour per tile; the default is blue, other apps get their own. */
 .gc-landing-card {
   --gc-accent: 37, 99, 235;
+  /* Text on the light tint and the filled button need a darker shade than
+     the accent itself to stay readable (contrast of at least 4.5 to 1). */
+  --gc-accent-text: 29, 78, 216;
 }
 
 .gc-landing-card[data-id="beleidskompas"] {
   --gc-accent: 13, 148, 136;
+  --gc-accent-text: 15, 118, 110;
+}
+
+.dark .gc-landing-card {
+  --gc-accent-text: 147, 197, 253;
+}
+
+.dark .gc-landing-card[data-id="beleidskompas"] {
+  --gc-accent-text: 94, 234, 212;
 }
 
 .gc-landing-card {
@@ -136,14 +148,19 @@
   background: rgba(var(--gc-accent), 0.1);
   font-size: 14px;
   font-weight: 600;
-  color: rgb(var(--gc-accent));
+  color: rgb(var(--gc-accent-text));
   transition: background-color 150ms ease, color 150ms ease;
 }
 
 .gc-landing-card:hover .gc-landing-open,
 .gc-landing-card:focus-visible .gc-landing-open {
-  background: rgb(var(--gc-accent));
+  background: rgb(var(--gc-accent-text));
   color: #fff;
+}
+
+.dark .gc-landing-card:hover .gc-landing-open,
+.dark .gc-landing-card:focus-visible .gc-landing-open {
+  color: #0f172a;
 }
 
 /* "Bekijk de handleiding" line under the tiles. */

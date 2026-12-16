@@ -27,7 +27,9 @@ const NUMBERING = Object.freeze({
 
 function runs(parts, base = {}) {
   return (parts || []).map((part) => {
+    if (part.break) return new docx.TextRun({ break: 1, ...base });
     const options = { text: part.text, ...base };
+    if (part.strike) options.strike = true;
     if (part.bold) options.bold = true;
     if (part.italic) options.italics = true;
     if (part.code) options.font = "Consolas";
