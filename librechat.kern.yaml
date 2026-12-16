@@ -1,0 +1,73 @@
+# LibreChat-configuratie voor de kern van GovChat-NL (zie docs/kern-en-profielen.md).
+#
+# De kern chat zonder n8n en zonder bridge: LibreChat praat rechtstreeks met
+# LiteLLM. Gebruik dit bestand met
+#
+#   COMPOSE_PROFILES=
+#   LIBRECHAT_CONFIG_PATH=./librechat.kern.yaml
+#
+# Er staan hier geen adressen of sleutels: LITELLM_URL en LITELLM_API_KEY komen
+# uit .env. De modelnamen zijn de model_name-waarden uit litellm/config.yaml.
+version: 1.2.8
+
+cache: true
+
+# Zelfde veiligheidsinstelling als librechat.yaml: geen geheugen over gesprekken heen.
+memory:
+  disabled: true
+
+interface:
+  # De kiezer toont alleen de modelSpecs hieronder.
+  modelSelect: false
+  parameters: true
+  # Agents en apps horen bij de orkestrator; die staat in de kern uit.
+  agents: false
+  contextUsage: false
+  contextCost: false
+
+# Dezelfde namen als in de volledige stack, zodat gebruikers niets nieuws hoeven te leren.
+modelSpecs:
+  prioritize: true
+  list:
+    - name: luna
+      label: Luna
+      description: "Snel en zuinig. Geschikt voor de meeste vragen."
+      default: true
+      order: 1
+      iconURL: "/assets/logo.svg"
+      preset:
+        endpoint: govchat
+        model: govchat-default
+    - name: terra
+      label: Terra
+      description: "Gebalanceerd. Voor langere teksten en meer samenhang."
+      order: 2
+      iconURL: "/assets/logo.svg"
+      preset:
+        endpoint: govchat
+        model: govchat-terra
+    - name: sol
+      label: Sol
+      description: "Het krachtigst. Voor complexe analyses; iets trager."
+      order: 3
+      iconURL: "/assets/logo.svg"
+      preset:
+        endpoint: govchat
+        model: govchat-sol
+
+endpoints:
+  custom:
+    - name: govchat
+      apiKey: "${LITELLM_API_KEY}"
+      baseURL: "${LITELLM_URL}/v1"
+      modelDisplayLabel: "GovChat"
+      iconURL: "/assets/logo.svg"
+      models:
+        default:
+          - govchat-default
+          - govchat-terra
+          - govchat-sol
+        # Niet ophalen: LiteLLM kent ook modellen voor spraak en embeddings.
+        fetch: false
+      titleConvo: true
+      titleModel: govchat-default

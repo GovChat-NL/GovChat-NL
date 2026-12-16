@@ -91,7 +91,9 @@ test('Compose defaults and imported state override keep service internal/read-on
   assert.equal(probe.status, 0, 'Docker Compose must be usable when Docker CLI is installed');
   const run = files => JSON.parse(execFileSync('docker',['compose','--profile','*','--env-file','.env.example',...files.flatMap(f=>['-f',f]),'config','--format','json'],{cwd:root,encoding:'utf8',env:{...process.env,OBV_STATS_STATE_VOLUME:'existing-checkpoint'},stdio:['ignore','pipe','pipe']}));
   const base = run(['docker-compose.yml']); const s = base.services['openbesluitvorming-statistics'];
-  assert.equal(s.user,'10001:10001'); assert.equal(s.read_only,true); assert.ok(!s.ports); assert.ok(!s.profiles);
+  assert.equal(s.user,'10001:10001'); assert.equal(s.read_only,true); assert.ok(!s.ports);
+  // Starts with the full stack (docs/kern-en-profielen.md), not with the kern alone.
+  assert.ok(s.profiles.includes('volledig') && s.profiles.includes('openbesluitvorming'));
   assert.deepEqual(s.cap_drop,['ALL']); assert.equal(s.volumes[0].read_only,true); assert.equal(s.volumes[0].source,'openbesluitvorming-ingest-state');
   assert.equal(s.environment.OBV_STATS_COLLECTION,'limburg_full_20261111');
   assert.ok(base.services.n8n.depends_on['openbesluitvorming-statistics']);
