@@ -40,6 +40,8 @@ FILES.add("docker-compose.librechat-v0.8.9.yml")
 FILES.update({"docker-compose.projects-rag.yml", ".env.projects.example",
               "docs/projects-rag-production-runbook.md"})
 FILES.add(".github/workflows/librechat-regression.yml")
+# De kern zonder orkestrator (docs/kern-en-profielen.md), gelezen door tests/test_kern_en_profielen.py.
+FILES.add("librechat.kern.yaml")
 FILES.update({".github/workflows/build.yml", ".github/workflows/images.yml", "docker-compose.tika-upload.yml"})
 # Read by tests/test_build_workflow.py (signing, attestations, rescan, release check).
 FILES.update({".github/workflows/images-scannen.yml", ".github/workflows/release.yml"})
