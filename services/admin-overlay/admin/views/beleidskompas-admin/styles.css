@@ -251,6 +251,7 @@ textarea.input { resize: vertical; line-height: 1.45; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
 .toast-success { background: #1f6e37; }
 .toast-error { background: var(--red); }
+.toast-warning { background: #fff4ce; color: #5c4400; }
 
 @media (max-width: 675px) {
   .window { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: auto; min-height: calc(100vh - 32px); }
