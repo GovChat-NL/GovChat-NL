@@ -1,3 +1,14 @@
+# Leesrechten na een update met strenge umask (december 2026)
+
+Op een server met een strenge `umask` (zoals `077`) maakte `git pull` bestanden
+die alleen de eigenaar kon lezen. De containers lezen veel van die bestanden als
+een andere gebruiker; de proxy gaf dan een 403 op het startscherm, de
+rondleiding en de bestandskaart, en LibreChat liep vast na het inloggen. De
+nieuwe migratie `20261216-leesrechten-repository` maakt de bestanden die git
+volgt weer leesbaar, bij elke update opnieuw als dat nodig is. `.env` en andere
+bestanden die git niet volgt blijven zoals ze zijn. Draai de migraties als de
+eigenaar van de bestanden. Zie [docs/migraties.md](docs/migraties.md).
+
 # Migraties als script (december 2026)
 
 Handelingen bij het bijwerken komen voortaan als script in `migraties/`, in

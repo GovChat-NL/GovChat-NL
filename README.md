@@ -175,7 +175,7 @@ Je hebt een Linux-server of werkstation nodig met Docker Engine en de Compose-pl
 
    **Sluit een taalmodel aan.** De meegeleverde [`litellm/config.yaml`](litellm/config.yaml) gaat uit van Azure OpenAI: vul `AZURE_OPENAI_API_BASE` en `AZURE_OPENAI_API_KEY` in. Heet je deployment anders dan in dat bestand of gebruik je een andere aanbieder, pas dan de regels `model:` aan. Laat de namen onder `model_name` staan (zoals `govchat-default` en `govchat-versimpelaar`), want de chat en de apps verwijzen ernaar.
 
-   Draai daarna `scripts/migrate-function-tokens.sh`. Dat geeft elke interne functie een eigen token; zie [interne tokens](docs/interne-tokens.md).
+   Draai daarna `make migraties FASE=voor-start`. Dat geeft elke interne functie een eigen token (zie [interne tokens](docs/interne-tokens.md)) en maakt de bestanden van de repository leesbaar voor de containers, ook als je server een strenge `umask` gebruikt (zie [Migraties](docs/migraties.md)).
 
    Bewaar `N8N_ENCRYPTION_KEY` en `CREDS_KEY` op een veilige plek: zonder die sleutels zijn opgeslagen inloggegevens na een herstel niet meer te lezen.
 

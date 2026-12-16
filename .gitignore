@@ -1,6 +1,7 @@
 # Local environment
 /.env
 /.env.*
+/.leesrechten-voor.*
 !/.env.example
 !/.env.tika-upload.example
 !/.env.document-library.example
