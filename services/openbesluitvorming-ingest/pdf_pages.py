@@ -17,7 +17,7 @@ import tempfile
 import threading
 import time
 
-VERSION = 'pypdf-7.2.0/pagewise-v2-verified-metadata'
+VERSION = 'pypdf-7.4.0/pagewise-v2-verified-metadata'
 PROGRESS = {'pdf_pages_total', 'pdf_pages_completed', 'pdf_pages_reused',
             'pdf_page_attempts', 'pdf_page_failures', 'pdf_incomplete'}
 PROGRESS.add('pdf_non_text_pages')
@@ -373,7 +373,7 @@ def split_child(directory, policy):
     import warnings
     import pypdf
     from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, StreamObject
-    if pypdf.__version__ != '7.2.0':
+    if pypdf.__version__ != '7.4.0':
         raise PdfError('pdf_dependency_version_mismatch')
     def denied(*args, **kwargs):
         raise PdfError('pdf_network_forbidden')
