@@ -1,6 +1,6 @@
 // Editor landing page: template picker, template settings, versions, export/import.
 import * as api from "../api.js";
-import { h, icon, card, field, bound, toast, formatDate } from "../dom.js";
+import { h, icon, card, field, bound, toast, askText, formatDate } from "../dom.js";
 import { templateSelector } from "../components/template-selector.js";
 import { template, versionLabel, versionStatus, selectedVersion, dirtyFlag } from "../app.js";
 
@@ -69,7 +69,7 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
     if (!file) return;
     try {
       const json = JSON.parse(await file.text());
-      if (!confirm("Dit bestand als nieuw template importeren?")) return;
+      if ((await askText({ title: "Template importeren?", message: `“${file.name}” wordt een nieuw template.`, confirm: "Importeren" })) === null) return;
       const { template: imported } = await api.importState(json);
       await reload();
       await selectTemplate(imported.id);
@@ -103,7 +103,7 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
       class: "btn btn-danger",
       disabled: live,
       onClick: async () => {
-        if (!confirm(`Template “${tpl.name}” met al zijn versies verwijderen? Dit kan niet ongedaan worden gemaakt.`)) return;
+        if ((await askText({ title: `Template “${tpl.name}” verwijderen?`, message: "Het template en al zijn versies worden verwijderd. Dit kan niet ongedaan worden gemaakt.", confirm: "Verwijderen" })) === null) return;
         try {
           await api.deleteTemplate(tpl.id);
           if (store.ui.fbTemplate === tpl.id) Object.assign(store.ui, { fbTemplate: "all", fbVersion: "all" }); // Feedback filter on the deleted template.
