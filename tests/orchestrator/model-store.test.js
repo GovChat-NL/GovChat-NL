@@ -8,6 +8,7 @@ const express = require("express");
 const { createModelStore, environmentDefaults, validateConfig, validatePublicMetadata, resolveModel } =
   require("../../services/admin-overlay/admin/lib/orchestrator-models");
 const { registerModelRoutes } = require("../../services/admin-overlay/admin/lib/orchestrator-model-routes");
+const { createLitellmModelCatalog, checkModels } = require("../../services/admin-overlay/admin/lib/litellm-model-catalog");
 const { applyModels, overlayAppConfig, readModels } = require("../../scripts/librechat-orchestrator-name");
 
 const spec = model => ({ name: model, label: model, preset: { endpoint: "govchat-orchestrator", model } });
@@ -137,6 +138,65 @@ test("routes: admin session for management, bearer token for n8n, which only lea
   const after = await fetch(base + "/api/internal/orchestrator/models?model=sol", { headers: { authorization: "Bearer secret-token" } });
   assert.equal((await after.json()).litellm_model, "admin-sol");
   assert.equal((await (await fetch(base + "/api/orchestrator/models", { method: "DELETE" })).json()).source, "environment");
+});
+
+test("routes: a model LiteLLM does not serve is refused, reported in the admin view and logged at startup", async t => {
+  const store = tempStore(t);
+  const app = express();
+  app.use("/api/orchestrator/models", express.json());
+  let served = ["voorbeeld-luna", "voorbeeld-zon"];
+  const catalog = { list: async () => ({ status: "ok", models: served }) };
+  const logged = [];
+  const log = { error: m => logged.push(["error", m]), warn: m => logged.push(["warn", m]), log: m => logged.push(["log", m]) };
+  const startup = await registerModelRoutes(app, { store, isAuthenticated: () => true, token: "secret-token",
+    extractToken: () => "", catalog, log });
+  assert.equal(startup.status, "missing");
+  assert.match(logged[0][1], /LiteLLM kent deze gekozen modellen niet: gpt-5\.4 \(luna\), govchat-terra \(terra\), govchat-sol \(sol\)/);
+  assert.match(logged[0][1], /voorbeeld-luna, voorbeeld-zon/);
+  const server = app.listen(0); t.after(() => server.close());
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const current = await (await fetch(base + "/api/orchestrator/models")).json();
+  assert.equal(current.modelCheck.status, "missing");
+  assert.deepEqual(current.modelCheck.available, served);
+  const body = { enabled: current.enabled, default: current.default, models: current.models };
+  body.models.luna.litellm_model = "voorbeeld-luna";
+  body.models.terra.litellm_model = "voorbeeld-luna";
+  const refused = await fetch(base + "/api/orchestrator/models", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  assert.equal(refused.status, 400);
+  assert.match((await refused.json()).error, /LiteLLM kent deze modellen niet: govchat-sol \(sol\)/);
+  assert.equal(store.read().source, "environment");
+  body.models.sol.litellm_model = "voorbeeld-zon";
+  const saved = await fetch(base + "/api/orchestrator/models", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  assert.equal(saved.status, 200);
+  assert.equal((await saved.json()).modelCheck.status, "ok");
+  // LiteLLM down: never blocks saving, the check says it could not run.
+  catalog.list = async () => ({ status: "unavailable", reason: "LiteLLM onbereikbaar" });
+  body.models.sol.litellm_model = "nog-onbekend";
+  const offline = await fetch(base + "/api/orchestrator/models", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  assert.equal(offline.status, 200);
+  assert.equal((await offline.json()).modelCheck.status, "unavailable");
+});
+
+test("LiteLLM catalog: reads only model ids, caches, and reports outages without throwing", async () => {
+  let calls = 0; let clock = 0;
+  const seen = [];
+  const fetchImpl = async (url, options) => {
+    calls++; seen.push([url, options.headers.Authorization]);
+    return { ok: true, status: 200, json: async () => ({ data: [{ id: "b" }, { id: "a" }, { id: 7 }, { id: "a" }] }) };
+  };
+  const catalog = createLitellmModelCatalog({ url: "http://litellm:4000/v1/", key: "test-key", fetchImpl, now: () => clock });
+  assert.deepEqual(await catalog.list(), { status: "ok", models: ["a", "b"] });
+  await catalog.list();
+  assert.equal(calls, 1);
+  clock = 61_000; await catalog.list();
+  assert.equal(calls, 2);
+  assert.deepEqual(seen[0], ["http://litellm:4000/v1/models", "Bearer test-key"]);
+  assert.equal((await createLitellmModelCatalog({ url: "http://x", key: "" }).list()).status, "unavailable");
+  const down = createLitellmModelCatalog({ url: "http://x", key: "k", fetchImpl: async () => { throw new Error("ECONNREFUSED"); } });
+  assert.deepEqual(await down.list(), { status: "unavailable", reason: "LiteLLM onbereikbaar" });
+  const denied = createLitellmModelCatalog({ url: "http://x", key: "k", fetchImpl: async () => ({ ok: false, status: 401 }) });
+  assert.equal((await denied.list()).reason, "LiteLLM gaf HTTP 401");
+  assert.equal(checkModels(environmentDefaults({}), null).status, "unavailable");
 });
 
 test("published model choice: only Luna/Terra/Sol in the selector, also with a YAML without specs", t => {

@@ -86,6 +86,8 @@
       Voorrang: beheerdersoverride → omgevingsvariabelen (N8N_ORCHESTRATOR_MODEL_*, GOVCHAT_MODEL_*) → GovChat-standaard.
       Opslaan werkt vanaf het volgende verzoek; herlaad de chatpagina. Reset verwijdert de override.</p>
     <p id="modelsStatus" role="status">Modelkeuze laden…</p>
+    <p id="modelsCheck" class="muted" role="status" aria-live="polite"></p>
+    <datalist id="litellmModels"></datalist>
     <div class="row">
       <div class="group">
         <label><input id="modelsEnabled" type="checkbox" disabled> Modelkiezer tonen in de chat</label>
@@ -249,6 +251,9 @@ function renderModels(config) {
   rows.replaceChildren();
   const select = document.getElementById('modelsDefault');
   select.replaceChildren();
+  const check = config.modelCheck || { status: 'unavailable', missing: [], available: [] };
+  const missing = new Set((check.missing || []).map(item => item.slot));
+  renderModelCheck(check);
   for (const slot of MODEL_SLOTS) {
     const model = config.models[slot];
     const tr = document.createElement('tr');
@@ -262,7 +267,10 @@ function renderModels(config) {
     visible.checked = model.visible; visible.setAttribute('aria-label', slot + ' zichtbaar'); cell(visible, 'center');
     cell(input('label', model.label, 40));
     cell(input('description', model.description, 200));
-    cell(input('litellm', model.litellm_model, 128, 'bijv. gpt-5.4'));
+    const litellm = input('litellm', model.litellm_model, 128, 'bijv. gpt-5.4');
+    litellm.setAttribute('list', 'litellmModels');
+    if (missing.has(slot)) { litellm.setAttribute('aria-invalid', 'true'); litellm.style.borderColor = '#b91c1c'; }
+    cell(litellm);
     rows.append(tr);
     const option = document.createElement('option'); option.value = slot; option.textContent = model.label;
     option.selected = config.default === slot; select.append(option);
@@ -270,6 +278,17 @@ function renderModels(config) {
   document.getElementById('modelsEnabled').checked = config.enabled;
   const sources = { admin: 'opgeslagen beheerdersoverride', environment: 'omgevingsvariabelen / GovChat-standaard' };
   document.getElementById('modelsStatus').textContent = 'Actieve bron: ' + sources[config.source];
+}
+function renderModelCheck(check) {
+  const list = document.getElementById('litellmModels');
+  list.replaceChildren(...(check.available || []).map(id => { const o = document.createElement('option'); o.value = id; return o; }));
+  const el = document.getElementById('modelsCheck');
+  el.style.color = check.status === 'missing' ? '#b91c1c' : '';
+  if (check.status === 'ok') el.textContent = 'Alle gekozen modellen bestaan in LiteLLM.';
+  else if (check.status === 'missing') el.textContent = 'Let op: LiteLLM kent ' +
+    check.missing.map(item => item.litellm_model + ' (' + item.slot + ')').join(', ') +
+    ' niet. Chats met deze keuze krijgen een foutmelding. Beschikbaar: ' + ((check.available || []).join(', ') || 'geen') + '.';
+  else el.textContent = 'Modelnamen niet gecontroleerd: ' + (check.reason || 'LiteLLM onbereikbaar') + '.';
 }
 function readModels() {
   const models = {};
@@ -289,7 +308,10 @@ async function modelsRequest(method, body) {
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'Modelkeuzeverzoek mislukt');
+  if (!response.ok) {
+    if (data.modelCheck) renderModelCheck(data.modelCheck);
+    throw new Error(data.error || 'Modelkeuzeverzoek mislukt');
+  }
   if (!data.models || !['admin', 'environment'].includes(data.source)) throw new Error('Ongeldige modelkeuzeconfiguratie');
   return data;
 }
