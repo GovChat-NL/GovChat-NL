@@ -12,6 +12,7 @@ Alle verzoeken lopen binnen de container via 127.0.0.1, net als
 services/tika-decoder/validate_image.py. Draait in .github/workflows/images.yml.
 
     python3 tests/images/tika-rooktest.py IMAGE
+    python3 tests/images/tika-rooktest.py --url http://127.0.0.1:9998   # een draaiende Tika
 """
 import argparse
 import io
@@ -22,15 +23,16 @@ import zipfile
 
 from PIL import Image, ImageDraw, ImageFont
 
-MARKER = "ROOKTEST 2718"
+MARKER = "ROOKTEST HAVENSTAD"
 
 PROBE = r'''
-import json, sys, time, urllib.error, urllib.request
+import json, os, sys, time, urllib.error, urllib.request
+base = os.environ.get("TIKA_BASE", "http://127.0.0.1:9998")
 cases = json.loads(sys.stdin.read())
 deadline = time.monotonic() + 120
 while True:
     try:
-        with urllib.request.urlopen("http://127.0.0.1:9998/version", timeout=2) as r:
+        with urllib.request.urlopen(base + "/version", timeout=2) as r:
             version = r.read().decode()
         break
     except (OSError, urllib.error.URLError):
@@ -39,7 +41,7 @@ while True:
         time.sleep(1)
 results = {"version": version, "cases": {}}
 for name, case in cases.items():
-    request = urllib.request.Request("http://127.0.0.1:9998" + case["path"], method="PUT",
+    request = urllib.request.Request(base + case["path"], method="PUT",
                                      data=bytes.fromhex(case["body"]), headers=case["headers"])
     try:
         response = urllib.request.urlopen(request, timeout=200)
@@ -178,12 +180,22 @@ CASE_PATHS = {}
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("image")
+    parser.add_argument("image", nargs="?")
+    parser.add_argument("--url", help="een draaiende Tika in plaats van een image")
     args = parser.parse_args()
+    if bool(args.image) == bool(args.url):
+        parser.error("geef een image of --url")
     payload = {}
     for name, (path, body, headers) in cases().items():
         CASE_PATHS[name] = path
         payload[name] = {"path": path, "body": body.hex(), "headers": headers}
+    if args.url:
+        probe = subprocess.run([sys.executable, "-c", PROBE], input=json.dumps(payload), capture_output=True,
+                               text=True, timeout=900, env={"TIKA_BASE": args.url.rstrip("/")})
+        if probe.returncode != 0:
+            raise SystemExit(f"Probe mislukt: {probe.stderr.strip()[-2000:]}")
+        report(args.url, json.loads(probe.stdout))
+        return
     container = subprocess.run(
         ["docker", "run", "--detach", "--network", "none", "--memory", "2g", "--cpus", "2",
          "--pids-limit", "512", args.image], check=True, capture_output=True, text=True).stdout.strip()
@@ -197,6 +209,10 @@ def main():
         results = json.loads(probe.stdout)
     finally:
         subprocess.run(["docker", "rm", "--force", container], capture_output=True)
+    report(args.image, results)
+
+
+def report(label, results):
     print(f"Tika: {results['version'].strip()}")
     failures = []
     for name, result in results["cases"].items():
@@ -209,9 +225,9 @@ def main():
             failures.append(str(error))
             print(f"FOUT {error}")
     if failures:
-        print(f"::error::{args.image}: {len(failures)} van {len(results['cases'])} rooktests mislukt")
+        print(f"::error::{label}: {len(failures)} van {len(results['cases'])} rooktests mislukt")
         raise SystemExit(1)
-    print(f"{args.image}: alle {len(results['cases'])} rooktests geslaagd")
+    print(f"{label}: alle {len(results['cases'])} rooktests geslaagd")
 
 
 if __name__ == "__main__":
