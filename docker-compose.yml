@@ -293,29 +293,35 @@ services:
 
         echo "Probeer admin gebruiker te registreren (dev-only)..."
 
-        RESPONSE=$$(curl -sS -X POST "$${LIBRECHAT_BASE_URL}/api/auth/register" \
+        # LibreChat geeft bij registratie altijd dezelfde melding terug, of het
+        # account nu nieuw is of al bestond. Beoordeel de registratie daarom op
+        # de statuscode en controleer het resultaat door in te loggen.
+        register() {
+          curl -sS -o /dev/null -w '%{http_code}' -X POST "$${LIBRECHAT_BASE_URL}/api/auth/register" \
+            -H "Content-Type: application/json" \
+            -d "{\"name\":\"$${DEV_SEED_ADMIN_NAME}\",\"email\":\"$${DEV_SEED_ADMIN_EMAIL}\",\"password\":\"$${DEV_SEED_ADMIN_PASSWORD}\",\"$$1\":\"$${DEV_SEED_ADMIN_PASSWORD}\"}" || true
+        }
+
+        STATUS=$$(register confirm_password)
+        case "$${STATUS}" in
+          2*) ;;
+          *)
+            echo "Registratie gaf status $${STATUS}; probeer alternatief payload-formaat"
+            STATUS=$$(register confirmPassword)
+            ;;
+        esac
+
+        LOGIN=$$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$${LIBRECHAT_BASE_URL}/api/auth/login" \
           -H "Content-Type: application/json" \
-          -d "{\"name\":\"$${DEV_SEED_ADMIN_NAME}\",\"email\":\"$${DEV_SEED_ADMIN_EMAIL}\",\"password\":\"$${DEV_SEED_ADMIN_PASSWORD}\",\"confirm_password\":\"$${DEV_SEED_ADMIN_PASSWORD}\"}" || true)
+          -d "{\"email\":\"$${DEV_SEED_ADMIN_EMAIL}\",\"password\":\"$${DEV_SEED_ADMIN_PASSWORD}\"}" || true)
 
-        echo "$${RESPONSE}" | grep -Eiq "already|exists|duplicate|succes|success" && {
-          echo "Seeder gereed (account bestaat al of registratie gelukt)"
+        if [ "$${LOGIN}" = "200" ]; then
+          echo "Seeder gereed (account bestaat en inloggen werkt)"
           exit 0
-        }
+        fi
 
-        echo "$${RESPONSE}" | grep -Eiq "error|invalid|failed" && {
-          echo "Eerste registratiepoging gaf fout; probeer alternatief payload-formaat"
-        }
-
-        RESPONSE2=$$(curl -sS -X POST "$${LIBRECHAT_BASE_URL}/api/auth/register" \
-          -H "Content-Type: application/json" \
-          -d "{\"name\":\"$${DEV_SEED_ADMIN_NAME}\",\"email\":\"$${DEV_SEED_ADMIN_EMAIL}\",\"password\":\"$${DEV_SEED_ADMIN_PASSWORD}\",\"confirmPassword\":\"$${DEV_SEED_ADMIN_PASSWORD}\"}" || true)
-
-        echo "$${RESPONSE2}" | grep -Eiq "already|exists|duplicate|succes|success" && {
-          echo "Seeder gereed (account bestaat al of registratie gelukt)"
-          exit 0
-        }
-
-        echo "Seeder kon user niet automatisch registreren. Response: $${RESPONSE2}"
+        echo "Seeder kon het account niet aanmaken of er niet mee inloggen (registratie: status $${STATUS}, inloggen: status $${LOGIN})."
+        echo "Bestaat het account al met een ander wachtwoord, of staat registratie of inloggen met e-mail uit?"
         exit 1
     networks:
       - librechat-net
@@ -1183,7 +1189,13 @@ services:
       - GOVCHAT_MANUAL_CONFIG_FILE=${GOVCHAT_MANUAL_CONFIG_FILE:-}
       - GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE=/app/configured-orchestrator.json
       - GOVCHAT_MINIMAL_UI=${GOVCHAT_MINIMAL_UI:-false}
+      - GOVCHAT_START_ENABLED=${GOVCHAT_START_ENABLED:-}
+      - GOVCHAT_START_TITLE=${GOVCHAT_START_TITLE:-}
+      - GOVCHAT_START_SUBTITLE=${GOVCHAT_START_SUBTITLE:-}
       - LIBRECHAT_INTERNAL_URL=http://librechat:3080
+      # Statuspagina van het beheerpaneel: dezelfde adressen als n8n en de ingest gebruiken.
+      - N8N_DOCUMENT_TIKA_URL=${N8N_DOCUMENT_TIKA_URL:-http://tika:9998/tika}
+      - OBV_QDRANT_URL=http://qdrant:6333
       - VERSIMPELAAR_ENABLED=${VERSIMPELAAR_ENABLED:-true}
       - VERSIMPELAAR_DEFAULT_PRESERVED_WORDS=${VERSIMPELAAR_DEFAULT_PRESERVED_WORDS:-}
       - VERSIMPELAAR_WEBHOOK_URL=${VERSIMPELAAR_WEBHOOK_URL:-http://n8n:5678/webhook/versimpelaar}
@@ -1248,6 +1260,9 @@ services:
       - GOVCHAT_MODEL_SOL_VISIBLE=${GOVCHAT_MODEL_SOL_VISIBLE:-}
       # Standaardtaal spraak-naar-tekst in de chat; publiek gepubliceerd voor LibreChat.
       - GOVCHAT_STT_DEFAULT_LANGUAGE=${GOVCHAT_STT_DEFAULT_LANGUAGE:-}
+      # Rondleiding voor nieuwe gebruikers in de chat; GovChat Admin gaat voor.
+      - GOVCHAT_TOUR_MODE=${GOVCHAT_TOUR_MODE:-}
+      - GOVCHAT_TOUR_QUIZ=${GOVCHAT_TOUR_QUIZ:-}
       # Office documents made by the assistant; GovChat Admin overrides these defaults.
       - GOVCHAT_OFFICE_WORD_ENABLED=${GOVCHAT_OFFICE_WORD_ENABLED:-}
       - GOVCHAT_OFFICE_WORD_TEMPLATE_MODE=${GOVCHAT_OFFICE_WORD_TEMPLATE_MODE:-}
@@ -1281,6 +1296,16 @@ services:
       - TRANSCRIPTIE_DOCUMENTS_MAX_BYTES=${TRANSCRIPTIE_DOCUMENTS_MAX_BYTES:-10485760}
       - TRANSCRIPTIE_DOCUMENTS_MAX_CHARS=${TRANSCRIPTIE_DOCUMENTS_MAX_CHARS:-40000}
       - TRANSCRIPTIE_EXTRACTOR_URL=${TRANSCRIPTIE_EXTRACTOR_URL:-${VERSIMPELAAR_EXTRACTOR_URL:-http://govchat-upload-extractor:8000/text}}
+      # Mededeling aan gebruikers boven de chat en de apps. Leeg is de standaard (uit); een waarde
+      # uit het beheerpaneel (Mededeling) gaat voor. Zie docs/mededelingen.md.
+      - GOVCHAT_ANNOUNCEMENT_ENABLED=${GOVCHAT_ANNOUNCEMENT_ENABLED:-}
+      - GOVCHAT_ANNOUNCEMENT_TEXT=${GOVCHAT_ANNOUNCEMENT_TEXT:-}
+      - GOVCHAT_ANNOUNCEMENT_LEVEL=${GOVCHAT_ANNOUNCEMENT_LEVEL:-}
+      - GOVCHAT_ANNOUNCEMENT_LINK_URL=${GOVCHAT_ANNOUNCEMENT_LINK_URL:-}
+      - GOVCHAT_ANNOUNCEMENT_LINK_LABEL=${GOVCHAT_ANNOUNCEMENT_LINK_LABEL:-}
+      - GOVCHAT_ANNOUNCEMENT_FROM=${GOVCHAT_ANNOUNCEMENT_FROM:-}
+      - GOVCHAT_ANNOUNCEMENT_UNTIL=${GOVCHAT_ANNOUNCEMENT_UNTIL:-}
+      - GOVCHAT_ANNOUNCEMENT_DISMISSIBLE=${GOVCHAT_ANNOUNCEMENT_DISMISSIBLE:-}
       # Vertaler app (/vertaler/). Empty means the built-in default; a value saved in
       # the admin panel (Vertaler) wins over these. See docs/vertaler.md.
       - VERTALER_ENABLED=${VERTALER_ENABLED:-}

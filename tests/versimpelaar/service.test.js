@@ -95,7 +95,7 @@ test('all five formats use shared multipart extraction with short-lived authenti
     assert.ok(init.body.get('file_id')); assert.ok(init.body.get('file'));
     return Response.json({ text: 'Een leesbare tekst.' });
   } });
-  for (const ext of ['pdf', 'docx', 'doc', 'txt', 'rtf']) {
+  for (const ext of ['pdf', 'docx', 'doc', 'odt', 'txt', 'rtf']) {
     const upload = await service.upload('alice', Buffer.from('file'), `document.${ext}`, 'application/octet-stream');
     assert.equal(upload.text, 'Een leesbare tekst.'); assert.ok(!upload.owner);
     assert.throws(() => service.createJob('bob', { uploadId: upload.id }), { status: 404 });
@@ -103,9 +103,16 @@ test('all five formats use shared multipart extraction with short-lived authenti
   }
   assert.equal(service.uploads('bob').length, 0); assert.ok(!service.uploads('alice')[0].text);
 });
+test('an OpenDocument text file is sent to the extractor with its own MIME type', async t => {
+  let sent;
+  const { service } = setup(t, { fetchImpl: async (url, init) => { sent = init.body.get('file'); return Response.json({ text: 'Tekst uit een ODT-bestand.' }); } });
+  const upload = await service.upload('alice', Buffer.from('file'), 'Brief.ODT', 'application/vnd.oasis.opendocument.text');
+  assert.equal(upload.filename, 'Brief.ODT'); assert.equal(upload.text, 'Tekst uit een ODT-bestand.');
+  assert.equal(sent.type, 'application/vnd.oasis.opendocument.text');
+});
 test('upload size, MIME, unsupported files, extraction failure and empty/oversized output are explicit', async t => {
   const { service } = setup(t);
-  for (const [bytes, name, mime, code] of [[Buffer.alloc(0), 'a.txt', 'text/plain', 'UPLOAD_TOO_LARGE'], [Buffer.from('x'), '../a.pdf', 'application/pdf', 'INVALID_FILENAME'], [Buffer.from('x'), 'a.exe', 'application/octet-stream', 'UNSUPPORTED_FORMAT'], [Buffer.from('x'), 'a.pdf', 'text/plain', 'MIME_MISMATCH']]) await assert.rejects(service.upload('alice', bytes, name, mime), { code });
+  for (const [bytes, name, mime, code] of [[Buffer.alloc(0), 'a.txt', 'text/plain', 'UPLOAD_TOO_LARGE'], [Buffer.from('x'), '../a.pdf', 'application/pdf', 'INVALID_FILENAME'], [Buffer.from('x'), 'a.exe', 'application/octet-stream', 'UNSUPPORTED_FORMAT'], [Buffer.from('x'), 'a.pdf', 'text/plain', 'MIME_MISMATCH'], [Buffer.from('x'), 'a.odt', 'application/pdf', 'MIME_MISMATCH']]) await assert.rejects(service.upload('alice', bytes, name, mime), { code });
   for (const upstream of [Response.json({ detail: 'encrypted_document' }, { status: 422 }), Response.json({ text: '' }), Response.json({ text: 'a'.repeat(100001) })]) {
     const { service: failing } = setup(t, { fetchImpl: async () => upstream });
     await assert.rejects(failing.upload('alice', Buffer.from('x'), 'a.txt', 'text/plain'));
@@ -224,4 +231,9 @@ test('tpm/rpm are read from LiteLLM model info and allow more parts in parallel'
   assert.ok(peak <= 2);
   assert.throws(() => configuration({ VERSIMPELAAR_TPM: '-1' }));
   assert.equal(configuration({ VERSIMPELAAR_TPM: '90000' }).tpm, 90000);
+});
+test('a text file in another encoding gets a message that says what to do', async t => {
+  const { service } = setup(t, { fetchImpl: async () => Response.json({ detail: 'invalid_text_encoding' }, { status: 422 }) });
+  await assert.rejects(service.upload('alice', Buffer.from([0x63, 0x61, 0x66, 0xe9]), 'notitie.txt', 'text/plain'), { status: 422, code: 'TEXT_ENCODING', message: /UTF-8/ });
+  assert.equal(service.uploads('alice').length, 0);
 });
