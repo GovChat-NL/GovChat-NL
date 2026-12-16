@@ -5,7 +5,7 @@ Dit document beschrijft de beveiliging van de publieke ingang van LibreChat: de 
 ## Wat de proxy doet
 
 - **Limieten.** Nginx hanteert per verbonden adres een maximum aan verbindingen en verzoeken, time-outs voor het verzoek en de inhoud, en per route eigen grenzen voor grootte en tempo. Achter een ingress gelden die limieten pas per gebruiker nadat je de adresreeksen van die ingress hebt ingesteld; zie hieronder.
-- **n8n is dicht.** Alleen `POST /n8n/webhook/versimpelaar` wordt publiek doorgegeven. Elk ander verzoek onder `/n8n/` krijgt 404. Compose publiceert de poort van de n8n-editor niet.
+- **n8n is dicht.** Geen enkel pad van n8n wordt publiek doorgegeven: elk verzoek onder `/n8n/` krijgt 404. De Versimpelaar-pagina gebruikt `/govchat-api/versimpelaar`, waarvoor de gebruiker ingelogd moet zijn; de n8n-webhook daarachter is alleen via het Docker-netwerk bereikbaar. Compose publiceert de poort van de n8n-editor niet.
 - **Interne routes zijn dicht.** Routes die alleen interne diensten aanroepen en die met een token zijn beveiligd, geven op de publieke ingang 404: `/govchat-api/internal/`, `/govchat-api/crawler/internal/`, `/govchat-api/orchestrator/tools/`, `/govchat-api/office/tools`, `/govchat-api/document-library/tools`, `/govchat-api/document-library/ingestion/` en de configuratie-API `/govchat-api/config/` (inclusief het verkleinen van afbeeldingen). n8n bereikt ze via het Docker-netwerk; de chat leest de configuratie uit de gepubliceerde bestanden onder `/govchat-overlay/`. Van buiten is een token alleen dus nooit genoeg.
 - **Het beheerpaneel luistert alleen lokaal.** De poort van GovChat Admin is gebonden aan de server zelf, voor onderhoud. Gebruik een SSH-tunnel of het Docker-netwerk in plaats van de poort publiek te maken.
 - **Databases en beheeringangen luisteren alleen lokaal.** De poorten van MongoDB, LiteLLM, het beheerpaneel van LibreChat, PgAdmin en GovChat Admin zijn standaard aan de server zelf gebonden. Heb je voor beheer een MongoDB-client op afstand nodig, zet `MONGO_BIND_IP` dan bewust en beperk die poort in de firewall of het VPN tot uitdrukkelijk genoemde adresreeksen.
@@ -41,7 +41,7 @@ HSTS en een strikte Content Security Policy staan in deze container bewust niet 
 3. Rol uit naar een testomgeving en controleer:
    - Nginx start met een alleen-lezen bestandssysteem;
    - aanmelden (ook via OAuth), uploads, streaming en de realtime WebSocket werken;
-   - alleen de webhook van de Versimpelaar is bereikbaar;
+   - geen enkel pad onder `/n8n/` is bereikbaar;
    - de poorten van n8n en de beheeringangen zijn van buiten niet bereikbaar;
    - bij verzoeken via de vertrouwde proxy blijft het publieke protocol behouden.
 4. Controleer de toegang tot afbeeldingen met twee accounts. De eigenaar ziet de eigen afbeelding. Een andere ingelogde gebruiker, een uitgelogde browser, een rechtstreeks adres zonder `Referer` en een verzonnen `Referer` krijgen haar niet. Test ook een ongeldig en een verlopen refresh-token, en een GovChat Admin die niet bereikbaar is: de toegang moet dan geweigerd worden.

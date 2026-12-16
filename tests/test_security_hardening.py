@@ -47,6 +47,12 @@ class SecurityHardeningTests(unittest.TestCase):
         self.assertIn("ownsLock = true", prepare)
         self.assertIn("if (ownsLock)", prepare)
 
+    def test_no_n8n_path_is_public(self):
+        self.assertIn("location ^~ /n8n/ {\n    return 404;", self.nginx)
+        self.assertEqual(self.nginx.count("/n8n/"), 1)
+        self.assertNotRegex(self.nginx, r"proxy_pass\s+http://n8n")
+        self.assertNotIn("webhook_per_ip", self.nginx)
+
     def test_n8n_editor_is_not_host_published_and_admin_is_loopback_only(self):
         n8n_match = re.search(r"(?ms)^  n8n:\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)", self.compose)
         self.assertIsNotNone(n8n_match)
