@@ -5,8 +5,8 @@ Adres: {{ include "govchat.var" (dict "root" . "name" "PUBLIC_BASE_URL" "op" ":-
 Volg de start met:
   kubectl -n {{ .Release.Namespace }} get pods -w
 
-De workflows worden geladen door de job n8n-bootstrap-{{ .Release.Revision }}:
-  kubectl -n {{ .Release.Namespace }} logs -f job/n8n-bootstrap-{{ .Release.Revision }}
+De workflows worden geladen door een job n8n-bootstrap-{{ .Release.Revision }}-…:
+  kubectl -n {{ .Release.Namespace }} logs -f -l app.kubernetes.io/component=n8n-bootstrap --all-containers
 
 Controleer de installatie met:
   helm test {{ .Release.Name }} -n {{ .Release.Namespace }}

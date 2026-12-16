@@ -1,13 +1,18 @@
 {{- /*
 Importeert en publiceert de workflows, zoals n8n-bootstrap bij Compose na elke start.
-Een nieuwe Job per Helm-revisie, zodat elke upgrade de workflows opnieuw laadt.
+Een nieuwe Job per Helm-revisie, zodat elke upgrade de workflows opnieuw laadt. De naam
+bevat ook een vingerafdruk van de inhoud: tools die de chart alleen renderen (zoals Argo CD,
+waar de revisie altijd 1 is) krijgen zo een nieuwe Job zodra workflows of instellingen
+veranderen, in plaats van een fout omdat een Job niet te wijzigen is.
 */ -}}
 {{- $values := .Values.n8nBootstrap -}}
 {{- $mounts := include "govchat.mounts.n8nBootstrap" . -}}
+{{- $inhoud := list (include "govchat.env.n8nBootstrap" .) (include "govchat.bestandenImage" .) (include "govchat.image" (dict "root" . "key" "n8nBootstrap")) (toJson .Values.files) (toJson $values) -}}
+{{- $naam := printf "n8n-bootstrap-%d-%s" .Release.Revision (toJson $inhoud | sha256sum | trunc 8) -}}
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ printf "n8n-bootstrap-%d" .Release.Revision }}
+  name: {{ $naam }}
   labels:
     {{- include "govchat.labels" . | nindent 4 }}
     app.kubernetes.io/component: n8n-bootstrap

@@ -20,7 +20,7 @@ installeer() {
   kubectl create namespace "$NS" --dry-run=client -o yaml | kubectl apply -f -
   # Alleen de eerste keer: de databases en n8n houden de geheimen van hun eerste start.
   if ! kubectl -n "$NS" get secret govchat-geheimen >/dev/null 2>&1; then
-    python3 "$ROOT/tests/kubernetes/geheimen.py" "$WERK/geheimen.env"
+    python3 "$ROOT/scripts/kubernetes-geheimen.py" "$WERK/geheimen.env" --alles
     kubectl -n "$NS" create secret generic govchat-geheimen --from-env-file="$WERK/geheimen.env"
     rm -f "$WERK/geheimen.env"
   fi
@@ -41,7 +41,8 @@ installeer() {
     kubectl -n "$NS" rollout status "deployment/$deploy" --timeout=15m
   done
   revision=$(helm -n "$NS" history "$RELEASE" -o json | python3 -c 'import json,sys; print(json.load(sys.stdin)[-1]["revision"])')
-  kubectl -n "$NS" wait --for=condition=complete "job/n8n-bootstrap-$revision" --timeout=20m
+  job=$(kubectl -n "$NS" get jobs -l app.kubernetes.io/component=n8n-bootstrap -o name | grep "n8n-bootstrap-$revision-")
+  kubectl -n "$NS" wait --for=condition=complete "$job" --timeout=20m
   echo "Installatie klaar."
 }
 

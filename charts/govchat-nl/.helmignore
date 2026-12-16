@@ -1,5 +1,6 @@
 # Niet in het chartpakket.
 ci/
+voorbeelden/
 bestanden.Dockerfile
 *.md.orig
 .DS_Store

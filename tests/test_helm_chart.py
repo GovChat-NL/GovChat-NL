@@ -27,6 +27,10 @@ spec = importlib.util.spec_from_file_location("helm_chart", ROOT / "scripts" / "
 generator = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(generator)
 
+secrets_spec = importlib.util.spec_from_file_location("kubernetes_geheimen", ROOT / "scripts" / "kubernetes-geheimen.py")
+kubernetes_geheimen = importlib.util.module_from_spec(secrets_spec)
+secrets_spec.loader.exec_module(kubernetes_geheimen)
+
 pins_spec = importlib.util.spec_from_file_location("image_pins", ROOT / "tests" / "test_image_pins.py")
 image_pins = importlib.util.module_from_spec(pins_spec)
 pins_spec.loader.exec_module(image_pins)
@@ -34,7 +38,7 @@ pins_spec.loader.exec_module(image_pins)
 COMPOSE = yaml.safe_load((ROOT / "docker-compose.yml").read_text(encoding="utf-8"))
 # Kubernetes-naam van de workload -> service in docker-compose.yml.
 WORKLOADS = {name: name for name in generator.COMPONENTS.values()}
-WORKLOADS["n8n-bootstrap-1"] = WORKLOADS.pop("n8n-bootstrap")
+WORKLOADS["n8n-bootstrap"] = WORKLOADS.pop("n8n-bootstrap")
 
 
 def helm_template(*extra, values=(CI_VALUES,), check=True):
@@ -96,6 +100,31 @@ class GeneratorTest(unittest.TestCase):
             self.assertIn(f" {path} /bestanden/{path}", dockerfile)
 
 
+class SecretFileTest(unittest.TestCase):
+    def test_takes_over_compose_secrets_and_makes_missing_required_ones(self):
+        values, made, missing = kubernetes_geheimen.build({"JWT_SECRET": "uit-env", "APP_TITLE": "geen geheim"})
+        self.assertEqual(values["JWT_SECRET"], "uit-env")
+        self.assertNotIn("APP_TITLE", values)
+        self.assertEqual(values["MONGO_ROOT_USER"], "librechat")
+        self.assertEqual(values["LITELLM_API_KEY"], values["LITELLM_MASTER_KEY"])
+        for key in generator.REQUIRED_SECRETS:
+            self.assertTrue(values[key], key)
+        self.assertIn("OPENID_CLIENT_SECRET", missing)
+        self.assertNotIn("JWT_SECRET", made)
+
+    def test_refuses_passwords_that_break_a_connection_url(self):
+        with tempfile.TemporaryDirectory() as folder:
+            env = pathlib.Path(folder) / ".env"
+            env.write_text("MONGO_ROOT_PASS='ab@cd'\n", encoding="utf-8")
+            target = pathlib.Path(folder) / "geheimen.env"
+            self.assertEqual(kubernetes_geheimen.main([str(target), "--van", str(env)]), 1)
+            self.assertFalse(target.exists())
+            env.write_text("MONGO_ROOT_PASS='abcd'\n", encoding="utf-8")
+            self.assertEqual(kubernetes_geheimen.main([str(target), "--van", str(env)]), 0)
+            self.assertEqual(target.stat().st_mode & 0o777, 0o600)
+            self.assertIn("MONGO_ROOT_PASS=abcd\n", target.read_text(encoding="utf-8"))
+
+
 @unittest.skipUnless(HELM or os.environ.get("GOVCHAT_HELM_REQUIRED") == "1", "helm ontbreekt")
 class RenderTest(unittest.TestCase):
     @classmethod
@@ -104,8 +133,8 @@ class RenderTest(unittest.TestCase):
             raise AssertionError("helm ontbreekt, maar GOVCHAT_HELM_REQUIRED=1")
         cls.docs = documents(helm_template().stdout)
         cls.by_name = {(d["kind"], d["metadata"]["name"]): d for d in cls.docs}
-        cls.workloads = {d["metadata"]["name"]: d for d in cls.docs
-                         if d["kind"] in ("Deployment", "StatefulSet", "Job")}
+        cls.workloads = {re.sub(r"^(n8n-bootstrap)-1-[0-9a-f]{8}$", r"\1", d["metadata"]["name"]): d
+                         for d in cls.docs if d["kind"] in ("Deployment", "StatefulSet", "Job")}
 
     def container(self, workload):
         return pod_spec(self.workloads[workload])["containers"][0]
@@ -225,10 +254,18 @@ class RenderTest(unittest.TestCase):
                 self.assertEqual(image, expected)
 
     def test_bootstrap_waits_for_n8n_and_reruns_per_revision(self):
-        job = self.workloads["n8n-bootstrap-1"]
+        job = self.workloads["n8n-bootstrap"]
         names = [c["name"] for c in pod_spec(job)["initContainers"]]
         self.assertEqual(names[-1], "wacht-op-n8n")
-        self.assertEqual(self.container("n8n-bootstrap-1")["command"], ["node", "/bootstrap/bootstrap.js"])
+        self.assertEqual(self.container("n8n-bootstrap")["command"], ["node", "/bootstrap/bootstrap.js"])
+
+    def test_bootstrap_name_follows_its_content(self):
+        def name(*extra):
+            docs = documents(helm_template(*extra).stdout)
+            return [d["metadata"]["name"] for d in docs if d["kind"] == "Job"][0]
+        self.assertEqual(name(), name())
+        self.assertNotEqual(name(), name("--set", "env.N8N_DISABLED_WORKFLOWS=x.json"))
+        self.assertTrue(name().startswith("n8n-bootstrap-1-"))
 
     def test_ingress_points_at_the_proxy(self):
         ingress = self.by_name[("Ingress", "govchat-nl")]

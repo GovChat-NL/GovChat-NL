@@ -16,7 +16,7 @@ De kern van GovChat-NL, zoals die met Docker Compose draait:
 | `mongodb`, `redis`, `meilisearch` | StatefulSet en Service | Database, cache en zoekindex van LibreChat |
 | `litellm` en `litellm-postgres` | Deployment, StatefulSet | De verbinding met de taalmodellen |
 | `n8n`, `n8n-runners`, `n8n-postgres` | Deployment, StatefulSet | De assistent en zijn hulpmiddelen |
-| `n8n-bootstrap-<revisie>` | Job | Laadt de workflows in n8n na elke installatie en upgrade |
+| `n8n-bootstrap-<revisie>-<vingerafdruk>` | Job | Laadt de workflows in n8n na elke installatie en upgrade |
 | `n8n-log-pruner` | Deployment | Ruimt oude n8n-logs op (uit te zetten) |
 | `n8n-openai-bridge` | Deployment en Service | De bridge tussen LibreChat en n8n |
 | `govchat-overlay-admin` | Deployment en Service | Het beheerpaneel (GovChat Admin; uit te zetten) |
@@ -46,12 +46,15 @@ kubectl create namespace govchat
 
 De chart maakt zelf **geen** Secret en leest geen geheimen uit de waarden. Zo staan er geen geheimen in Git, in de waarden of in de Helm-release. Je maakt het Secret vooraf, met dezelfde sleutelnamen als in `.env`. Heb je al een `.env` van een Compose-installatie, dan neem je daar de geheimen uit over. Anders maak je nieuwe, zoals in de [README](../README.md#snel-starten) staat (`openssl rand -hex 32`).
 
-Zet de geheimen in een tijdelijk bestand, bijvoorbeeld `geheimen.env`, en maak er een Secret van:
+Het script `scripts/kubernetes-geheimen.py` maakt het bestand voor je. Het neemt de geheimen over uit je `.env` (bij een overstap van Compose), maakt willekeurige waarden voor verplichte geheimen die nog ontbreken, en noemt de optionele geheimen die je nog niet hebt gezet. Instellingen die geen geheim zijn, laat het weg: die horen onder `env:` in de waarden. Het script print nooit een waarde.
 
 ```sh
+python3 scripts/kubernetes-geheimen.py geheimen.env --van .env   # of zonder --van voor een nieuwe installatie
 kubectl -n govchat create secret generic govchat-geheimen --from-env-file=geheimen.env
 rm geheimen.env
 ```
+
+Gebruik voor `MONGO_ROOT_USER`, `MONGO_ROOT_PASS` en `LITELLM_POSTGRES_PASSWORD` alleen letters, cijfers en `.`, `_`, `~` of `-`. Die waarden komen in een verbindingsadres (`mongodb://gebruiker:wachtwoord@…`), en een teken als `@` of `/` breekt dat adres. Het script weigert zulke waarden. Zonder eigen `LITELLM_API_KEY` zet het script die gelijk aan `LITELLM_MASTER_KEY`; maak daarna in LiteLLM een eigen sleutel met een budget en zet die in het Secret.
 
 Gebruik je een kluis, zoals OpenBao, Vault of de External Secrets Operator, laat die dan een Secret met deze naam en sleutels maken. De naam stel je in met `secret.name`.
 
@@ -110,7 +113,7 @@ helm upgrade --install govchat charts/govchat-nl -n govchat -f govchat-waarden.y
 kubectl -n govchat get pods -w
 ```
 
-Na de installatie laadt de job `n8n-bootstrap-<revisie>` de workflows in n8n. Dat duurt een paar minuten. Volg het met `kubectl -n govchat logs -f job/n8n-bootstrap-1`.
+Na de installatie laadt de job `n8n-bootstrap-<revisie>-<vingerafdruk>` de workflows in n8n. Dat duurt een paar minuten. Volg het met `kubectl -n govchat logs -f -l app.kubernetes.io/component=n8n-bootstrap --all-containers`.
 
 ### 5. Controleren
 
@@ -119,6 +122,15 @@ helm test govchat -n govchat
 ```
 
 De test vraagt via de proxy de startpagina en `/health` van LibreChat op.
+
+## Uitrollen met Fleet of Argo CD
+
+Veel organisaties rollen uit vanuit een eigen configuratierepo, zonder met de hand `helm` te draaien: elke wijziging is een pull request, en de merge is de uitrol. De chart werkt zo ook. In de configuratierepo staan alleen de waarden van de organisatie; de geheimen blijven in het Secret.
+
+- **Rancher Fleet** installeert een Helm-chart uit een map in de configuratierepo. Zet daar een kopie van `charts/govchat-nl` van de commit die je uitrolt, je waardenbestand en een `fleet.yaml`. Een voorbeeld staat in [`charts/govchat-nl/voorbeelden/fleet.yaml`](../charts/govchat-nl/voorbeelden/fleet.yaml).
+- **Argo CD** haalt de chart rechtstreeks uit deze repository op een vaste commit, en de waarden uit je configuratierepo. Zie [`charts/govchat-nl/voorbeelden/argocd-application.yaml`](../charts/govchat-nl/voorbeelden/argocd-application.yaml).
+
+Argo CD rendert de chart met `helm template`, waarbij de revisie altijd 1 is. De naam van de job die de workflows laadt, bevat daarom ook een vingerafdruk van zijn inhoud. Verandert er iets aan de workflows of de instellingen, dan maakt Argo CD een nieuwe job.
 
 ## De images
 
@@ -200,7 +212,11 @@ Deze drie variabelen gelden alleen voor de proxy en hebben bij Compose dezelfde 
 2. Zet de digests van de nieuwe commit in je waardenbestand.
 3. `helm upgrade govchat charts/govchat-nl -n govchat -f govchat-waarden.yaml`.
 
-Bij elke upgrade start een nieuwe job `n8n-bootstrap-<revisie>`, die de workflows opnieuw laadt, net als bij `docker compose up`. De migratiescripts in `migraties/` zijn voor Compose geschreven. Vraagt een release een migratie, dan staat in de beschrijving wat je op Kubernetes doet.
+Bij elke upgrade start een nieuwe job `n8n-bootstrap-<revisie>-<vingerafdruk>`, die de workflows opnieuw laadt, net als bij `docker compose up`. De migratiescripts in `migraties/` zijn voor Compose geschreven. Vraagt een release een migratie, dan staat in de beschrijving wat je op Kubernetes doet.
+
+## Verwant: de proef met een modulaire kern
+
+Súdwest-Fryslân werkt binnen de organisatie GovChat-NL aan een proef met een modulaire GovChat (de repositories `swf-modulair-*`). Die kern is alleen LibreChat op de officiële LibreChat-chart, met inloggen via de organisatie en één model; al het andere is een losse app. Deze chart kiest een andere weg: hij installeert de huidige GovChat-NL met alle onderdelen van de Compose-installatie, zodat een organisatie dezelfde functies en instellingen krijgt als op een server met Docker Compose. Uit de proef zijn overgenomen: uitrol vanuit een configuratierepo met Fleet, het onderscheid tussen geheimen die je kunt laten maken en geheimen die je moet aanleveren, en wachtwoorden die veilig zijn in een verbindingsadres.
 
 ## Hoe de chart in elkaar zit
 
