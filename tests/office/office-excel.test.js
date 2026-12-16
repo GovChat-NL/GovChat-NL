@@ -192,7 +192,7 @@ test("the tool makes a workbook with its own setting, templates and an owner-onl
     env: { GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE: "required", GOVCHAT_OFFICE_POWERPOINT_ENABLED: "false" }, now: () => NOW.getTime() });
   const tool = createOfficeTool({ store, now: () => NOW.getTime() });
   const failsWith = (promise, code) => assert.rejects(promise, (error) => error instanceof OfficeError && error.code === code, code);
-  assert.deepEqual(store.settings().excel, { enabled: true, template_mode: "required" });
+  assert.deepEqual(store.settings().excel, { enabled: true, template_mode: "required", edit_enabled: true });
   const request = { action: "create", title: "Laadpalen", markdown: TABLE };
   await failsWith(tool("excel", USER, request), "TEMPLATE_REQUIRED_UNAVAILABLE");
   const added = store.addTemplate("excel", "Huisstijl.xltx", await excel.inspectTemplate(fixture.houseStyleWorkbook()));
@@ -210,5 +210,5 @@ test("the tool makes a workbook with its own setting, templates and an owner-onl
   assert.equal(store.readFile("user-bbbbbbbb", id), null);
   store.saveSettings({ excel: { enabled: false } });
   await failsWith(tool("excel", USER, request), "TOOL_DISABLED");
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, "publish/office-config.json"))), { schemaVersion: 1, word: { enabled: true }, powerpoint: { enabled: false }, excel: { enabled: false } });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, "publish/office-config.json"))), { schemaVersion: 1, word: { enabled: true, edit_enabled: true }, powerpoint: { enabled: false, edit_enabled: false }, excel: { enabled: false, edit_enabled: false } });
 });

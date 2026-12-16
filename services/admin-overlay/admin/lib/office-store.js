@@ -43,14 +43,19 @@ function environmentDefaults(env = process.env) {
   for (const [type, spec] of Object.entries(TYPES)) {
     const enabled = env[`GOVCHAT_OFFICE_${spec.env}_ENABLED`];
     const mode = env[`GOVCHAT_OFFICE_${spec.env}_TEMPLATE_MODE`];
+    const edit = env[`GOVCHAT_OFFICE_${spec.env}_EDIT_ENABLED`];
+    if (edit !== undefined && edit !== "" && edit !== "true" && edit !== "false") {
+      throw new Error(`GOVCHAT_OFFICE_${spec.env}_EDIT_ENABLED moet true of false zijn`);
+    }
     if (enabled !== undefined && enabled !== "" && enabled !== "true" && enabled !== "false") {
       throw new Error(`GOVCHAT_OFFICE_${spec.env}_ENABLED moet true of false zijn`);
     }
     if (mode !== undefined && mode !== "" && !TEMPLATE_MODES.includes(mode)) {
       throw new Error(`GOVCHAT_OFFICE_${spec.env}_TEMPLATE_MODE moet optional of required zijn`);
     }
-    result[type] = { enabled: enabled === undefined || enabled === "" ? true : enabled === "true", template_mode: mode || "optional" };
-    sources[type] = { enabled: enabled ? "env" : "default", template_mode: mode ? "env" : "default" };
+    result[type] = { enabled: enabled === undefined || enabled === "" ? true : enabled === "true", template_mode: mode || "optional",
+      edit_enabled: edit === undefined || edit === "" ? true : edit === "true" };
+    sources[type] = { enabled: enabled ? "env" : "default", template_mode: mode ? "env" : "default", edit_enabled: edit ? "env" : "default" };
   }
   return { values: result, sources };
 }
@@ -74,7 +79,7 @@ function validateOverride(input) {
       plainObject(value, key);
       const type = {};
       for (const [field, setting] of Object.entries(value)) {
-        if (field === "enabled" && typeof setting === "boolean") type.enabled = setting;
+        if ((field === "enabled" || field === "edit_enabled") && typeof setting === "boolean") type[field] = setting;
         else if (field === "template_mode" && TEMPLATE_MODES.includes(setting)) type.template_mode = setting;
         else throw new OfficeError("INVALID_INPUT", `Ongeldige instelling: ${key}.${field}`);
       }
@@ -110,11 +115,12 @@ function createOfficeStore({ dataDir, publishDir, env = process.env, now = () =>
     return { ...values, sources };
   }
 
-  // n8n reads this to decide whether the tool is offered at all. Nothing private goes in.
+  // n8n reads this to decide whether the tool is offered at all, and whether an uploaded
+  // file is handed over so it can be changed. Nothing private goes in.
   function publish() {
     const current = settings();
     atomicWriteJSON(publishDir, CONFIG_FILE, { schemaVersion: 1,
-      ...Object.fromEntries(Object.keys(TYPES).map((type) => [type, { enabled: current[type].enabled }])) });
+      ...Object.fromEntries(Object.keys(TYPES).map((type) => [type, { enabled: current[type].enabled, edit_enabled: current[type].enabled && current[type].edit_enabled }])) });
     return current;
   }
 
@@ -232,7 +238,7 @@ function createOfficeStore({ dataDir, publishDir, env = process.env, now = () =>
     fs.rmSync(path.join(dir, `${meta.id}.html`), { force: true });
   }
 
-  function saveFile(userId, { type, filename, buffer, template, preview }) {
+  function saveFile(userId, { type, filename, buffer, template, preview, origin, sha256 }) {
     const dir = userDir(userId);
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
     const existing = userFiles(userId);
@@ -248,11 +254,33 @@ function createOfficeStore({ dataDir, publishDir, env = process.env, now = () =>
     }
     const created = now();
     const meta = { id: crypto.randomBytes(16).toString("hex"), type, filename, bytes: buffer.length, preview_bytes: previewBytes, template: template || null,
+      ...(origin ? { origin } : {}), ...(sha256 ? { sha256 } : {}),
       created_at: created, expires_at: created + settings().file_ttl_hours * 3600_000 };
     fs.writeFileSync(path.join(dir, `${meta.id}.bin`), buffer, { flag: "wx", mode: 0o600 });
     if (preview) fs.writeFileSync(path.join(dir, `${meta.id}.html`), preview, { flag: "wx", mode: 0o600 });
     fs.writeFileSync(path.join(dir, `${meta.id}.json`), JSON.stringify(meta), { flag: "wx", mode: 0o600 });
     return meta;
+  }
+
+  /**
+   * Keeps a file the user uploaded in the chat, so the assistant can change it later. The same
+   * file is sent along with every turn of a conversation; it is stored once and only kept longer.
+   */
+  function saveUpload(userId, { type, filename, buffer }) {
+    const sha256 = crypto.createHash("sha256").update(buffer).digest("hex");
+    const known = userFiles(userId).find((meta) => meta.origin === "upload" && meta.type === type && meta.sha256 === sha256 && meta.filename === filename && meta.expires_at > now());
+    if (known) {
+      known.expires_at = now() + settings().file_ttl_hours * 3600_000;
+      fs.writeFileSync(path.join(userDir(userId), `${known.id}.json`), JSON.stringify(known), { mode: 0o600 });
+      return known;
+    }
+    return saveFile(userId, { type, filename, buffer, origin: "upload", sha256 });
+  }
+
+  /** The user's own files of one type that can still be opened, newest first. */
+  function listFiles(userId, type) {
+    if (!USER_ID.test(String(userId))) return [];
+    return userFiles(userId).filter((meta) => meta.type === type && meta.expires_at > now()).reverse();
   }
 
   /** Only the owner can read a file; an unknown, expired or someone else's id looks the same. */
@@ -278,7 +306,7 @@ function createOfficeStore({ dataDir, publishDir, env = process.env, now = () =>
   }
 
   return { settings, publish, saveSettings, resetSettings, listTemplates, addTemplate, updateTemplate, removeTemplate, loadTemplate,
-    saveFile, readFile, cleanupFiles };
+    saveFile, saveUpload, listFiles, readFile, cleanupFiles };
 }
 
 module.exports = { TYPES, TEMPLATE_MODES, TTL_HOURS, MAX_TEMPLATES_PER_TYPE, MAX_FILES_PER_USER, MAX_BYTES_PER_USER, OfficeError, environmentDefaults, createOfficeStore };

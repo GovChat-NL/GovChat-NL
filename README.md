@@ -179,12 +179,15 @@ Zie [modelkeuze](docs/orchestrator-model-choice.md).
 # Office-documenten
 
 De assistent kan op verzoek een **Word-document**, een **PowerPoint-presentatie** of een **Excel-werkmap** maken. Het bestand verschijnt in de
-chat als bestandskaart, met een voorbeeld van de inhoud en een downloadknop. Beheerders voegen sjablonen in de eigen
+chat als bestandskaart, met een voorbeeld van de inhoud en een downloadknop. Hij kan ook een bestaand bestand
+aanpassen: een Word-, PowerPoint- of Excel-bestand dat de gebruiker in het gesprek uploadt, of een bestand dat hij
+eerder zelf maakte. De opmaak blijft daarbij behouden en het resultaat is een nieuw bestand. Beheerders voegen sjablonen in de eigen
 huisstijl toe en bepalen per bestandstype of een sjabloon optioneel of verplicht is. Standaardwaarden via
 `GOVCHAT_OFFICE_WORD_ENABLED`, `GOVCHAT_OFFICE_WORD_TEMPLATE_MODE`, `GOVCHAT_OFFICE_POWERPOINT_ENABLED`,
-`GOVCHAT_OFFICE_POWERPOINT_TEMPLATE_MODE`, `GOVCHAT_OFFICE_EXCEL_ENABLED`, `GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE` en
+`GOVCHAT_OFFICE_POWERPOINT_TEMPLATE_MODE`, `GOVCHAT_OFFICE_EXCEL_ENABLED`, `GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE`,
+`GOVCHAT_OFFICE_WORD_EDIT_ENABLED`, `GOVCHAT_OFFICE_POWERPOINT_EDIT_ENABLED`, `GOVCHAT_OFFICE_EXCEL_EDIT_ENABLED` en
 `GOVCHAT_OFFICE_FILE_TTL_HOURS`; GovChat Admin → Office-documenten gaat voor.
-Zie [Office-documenten laten maken](docs/office-documenten.md).
+Zie [Office-documenten laten maken en aanpassen](docs/office-documenten.md).
 
 # Spraak-naar-tekst
 

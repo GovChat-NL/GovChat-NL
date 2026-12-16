@@ -8,7 +8,7 @@
     {
       "origin": "repo",
       "path": "nginx/librechat-overlay.conf",
-      "sha256": "abb14a48644a0c8d8894ed853a063fd08462f9712690c778c4e92d741aae9913",
+      "sha256": "12f63d34afd9b8a44c4665c14e885cc2298ce42bb035ccf02b2c09b650a36cfd",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7946,12 +7946,12 @@
     {
       "origin": "repo",
       "path": "scripts/n8n-document-context.js",
-      "sha256": "262b59cf234a580152504f1089c5703583c44da7540fc7f0042f775e7cd9a75d",
+      "sha256": "fe2b700cfc9135765a7d5c27aa583082e56050c2da955322feaf08c21ca0f972",
       "entries": [
         {
           "code": "CONFIG_INVALID",
           "message": "",
-          "line": 28,
+          "line": 33,
           "article": "err-config_invalid",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -7961,7 +7961,7 @@
         {
           "code": "CONFIG_INVALID",
           "message": "",
-          "line": 41,
+          "line": 46,
           "article": "err-config_invalid",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -7971,30 +7971,10 @@
         {
           "code": "ENOENT",
           "message": "",
-          "line": 44,
+          "line": 49,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
-        {
-          "code": "CONFIG_INVALID",
-          "message": "",
-          "line": 44,
-          "article": "err-config_invalid",
-          "disposition": "error",
-          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
-        {
-          "code": "CONFIG_INVALID",
-          "message": "",
-          "line": 47,
-          "article": "err-config_invalid",
-          "disposition": "error",
-          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
           "reachableAt": [],
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
@@ -8009,9 +7989,29 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
         {
+          "code": "CONFIG_INVALID",
+          "message": "",
+          "line": 52,
+          "article": "err-config_invalid",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "CONFIG_INVALID",
+          "message": "",
+          "line": 54,
+          "article": "err-config_invalid",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
           "code": "timeout_ms",
           "message": "",
-          "line": 51,
+          "line": 56,
           "article": "err-timeout_ms",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -8021,7 +8021,7 @@
         {
           "code": "CONFIG_INVALID",
           "message": "",
-          "line": 51,
+          "line": 56,
           "article": "err-config_invalid",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8031,7 +8031,7 @@
         {
           "code": "CONFIG_INVALID",
           "message": "",
-          "line": 65,
+          "line": 70,
           "article": "err-config_invalid",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8041,7 +8041,7 @@
         {
           "code": "EXTRACTION_FAILED",
           "message": "",
-          "line": 86,
+          "line": 91,
           "article": "err-extraction_failed",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8051,7 +8051,7 @@
         {
           "code": "TEXT_TOO_LARGE",
           "message": "",
-          "line": 95,
+          "line": 100,
           "article": "err-text_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8061,7 +8061,7 @@
         {
           "code": "EXTRACTION_FAILED",
           "message": "",
-          "line": 101,
+          "line": 106,
           "article": "err-extraction_failed",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8071,7 +8071,7 @@
         {
           "code": "EXTRACTION_FAILED",
           "message": "",
-          "line": 102,
+          "line": 107,
           "article": "err-extraction_failed",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8081,7 +8081,7 @@
         {
           "code": "EXTRACTION_FAILED",
           "message": "",
-          "line": 105,
+          "line": 110,
           "article": "err-extraction_failed",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8091,7 +8091,7 @@
         {
           "code": "EXTRACTION_TIMEOUT",
           "message": "",
-          "line": 107,
+          "line": 112,
           "article": "err-extraction_timeout",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8101,7 +8101,7 @@
         {
           "code": "TOO_MANY_DOCUMENTS",
           "message": "",
-          "line": 124,
+          "line": 188,
           "article": "err-too_many_documents",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8111,7 +8111,7 @@
         {
           "code": "INLINE_BYTES_REQUIRED",
           "message": "",
-          "line": 131,
+          "line": 195,
           "article": "err-inline_bytes_required",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8121,7 +8121,7 @@
         {
           "code": "INVALID_DOCUMENT",
           "message": "",
-          "line": 134,
+          "line": 198,
           "article": "err-invalid_document",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8131,7 +8131,7 @@
         {
           "code": "UNSUPPORTED_DOCUMENT",
           "message": "",
-          "line": 136,
+          "line": 200,
           "article": "err-unsupported_document",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8141,7 +8141,7 @@
         {
           "code": "DOCUMENT_TOO_LARGE",
           "message": "",
-          "line": 138,
+          "line": 202,
           "article": "err-document_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8151,7 +8151,7 @@
         {
           "code": "INVALID_DOCUMENT",
           "message": "",
-          "line": 140,
+          "line": 204,
           "article": "err-invalid_document",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8161,7 +8161,7 @@
         {
           "code": "DOCUMENT_TOO_LARGE",
           "message": "",
-          "line": 142,
+          "line": 206,
           "article": "err-document_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8171,7 +8171,7 @@
         {
           "code": "INVALID_DOCUMENT",
           "message": "",
-          "line": 144,
+          "line": 208,
           "article": "err-invalid_document",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8181,7 +8181,7 @@
         {
           "code": "EXTRACTION_TIMEOUT",
           "message": "",
-          "line": 146,
+          "line": 210,
           "article": "err-extraction_timeout",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8191,7 +8191,7 @@
         {
           "code": "TEXT_TOO_LARGE",
           "message": "",
-          "line": 148,
+          "line": 212,
           "article": "err-text_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8201,7 +8201,7 @@
         {
           "code": "NO_READABLE_TEXT",
           "message": "",
-          "line": 150,
+          "line": 214,
           "article": "err-no_readable_text",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8211,7 +8211,7 @@
         {
           "code": "EXTRACTION_TIMEOUT",
           "message": "",
-          "line": 152,
+          "line": 216,
           "article": "err-extraction_timeout",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8221,7 +8221,7 @@
         {
           "code": "NO_READABLE_TEXT",
           "message": "",
-          "line": 153,
+          "line": 217,
           "article": "err-no_readable_text",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8231,7 +8231,7 @@
         {
           "code": "TEXT_TOO_LARGE",
           "message": "",
-          "line": 154,
+          "line": 218,
           "article": "err-text_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10492,8 +10492,29 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/office-edit-excel.js",
+      "sha256": "b28a1f40cb78cbb3c8ec7ecdab2cd985a8ae7e572f3e07b79268e99cfd2f75ff",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/office-edit-powerpoint.js",
+      "sha256": "b45f739f3d0b2c961f289891bebf1754d005d0318d6799ea3c56e8553fa367f1",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/office-edit-word.js",
+      "sha256": "e2ba674d0d75731d0106c5c2f5a96d8533df400d913fd59fb694b2182556c0bc",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-excel.js",
-      "sha256": "e8fb02982115347cf88bc8e5a302b3372eec6ddbe75bbb8fe78675e8c6832c6a",
+      "sha256": "d07915a15b22471adb4429090a6c800b6c23ee0fc70fad96065b5fa531a1f76e",
       "entries": [
         {
           "code": "NO_TABLE",
@@ -10517,7 +10538,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-package.js",
-      "sha256": "08df39a10cabb95deae959dc8b8aba94b266f24d051cb07aecbd815d561a3984",
+      "sha256": "91c5e382241e1fa4b764a900470c1771f8855c0cdcf0d656c44c5479b33cc9ad",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -10531,26 +10552,26 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-powerpoint.js",
-      "sha256": "0a4017b0f85b2f4eb0b733225f2adba869888b65b75e9d0d559f76231bc26c9f",
+      "sha256": "3072dbd7adc72372f8a8516a6e7884ef2f791c036575a8ec8b0f678b9f14405c",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-preview.js",
-      "sha256": "d0eb5cba341c960eae1a85fa202420afa9e3135ee458c5d73f6737305788b969",
+      "sha256": "c297fac0e4cbf8de794a23617cdc2754262315f7e3751e6cbc55a19bf7ec9e27",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-routes.js",
-      "sha256": "3f6ef79d822ba19e55c78a1f411cf29a708ce18e2f14327bc492e6a66d945e2c",
+      "sha256": "7f8b54cd93a4434fcf7bb7f7001f19aba330965af8968becde12be95a87573fa",
       "entries": [
         {
           "code": "INTERNAL_ERROR",
           "message": "",
-          "line": 51,
+          "line": 54,
           "article": "err-internal_error",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10560,7 +10581,7 @@
         {
           "code": "RATE_LIMITED",
           "message": "",
-          "line": 58,
+          "line": 61,
           "article": "err-rate_limited",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10570,7 +10591,7 @@
         {
           "code": "AUTH_NOT_CONFIGURED",
           "message": "",
-          "line": 68,
+          "line": 71,
           "article": "err-auth_not_configured",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10580,7 +10601,27 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 69,
+          "line": 72,
+          "article": "err-unauthorized-87a5e00b",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "AUTH_NOT_CONFIGURED",
+          "message": "",
+          "line": 78,
+          "article": "err-auth_not_configured",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "UNAUTHORIZED",
+          "message": "",
+          "line": 79,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10590,7 +10631,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 75,
+          "line": 85,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10600,7 +10641,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 80,
+          "line": 90,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10610,7 +10651,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 80,
+          "line": 90,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10620,7 +10661,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 129,
+          "line": 161,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10630,7 +10671,7 @@
         {
           "code": "CROSS_SITE",
           "message": "",
-          "line": 138,
+          "line": 170,
           "article": "err-cross_site",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -10640,7 +10681,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 180,
+          "line": 212,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10652,21 +10693,55 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-store.js",
-      "sha256": "ad6c755d4c993fb2b3b9243d01b53ea444f53718c2c1fa875366f3b81a2c936d",
+      "sha256": "e6b48b8cca8cd502225b09bdbd458018b533f1660a3542d1429230955de83864",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-tools.js",
-      "sha256": "5dcaeaef98adb67fea68b8aa83f1bc244c67794ff8afd891fcbbcf57e7f6205c",
+      "sha256": "d9a8cd8049de18f02fa429b75376b2c0d3346198a937a4223fedc2e8e8cab3c7",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/office-upload.js",
+      "sha256": "619de0efd0d49a9b4253c69dc4a0e6a5e415bc09314d517550131b6e5596b0b5",
+      "entries": [
+        {
+          "code": "TEMPLATE_TOO_LARGE",
+          "message": "",
+          "line": 27,
+          "article": "err-template_too_large",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "UPLOAD_TOO_LARGE",
+          "message": "",
+          "line": 27,
+          "article": "err-upload_too_large-48b816d4",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-word.js",
-      "sha256": "09209e75d380f00bcc97710710e70f18d66940c49125c84b28d800b2197949d7",
+      "sha256": "1fe05a0198450bfbfecddd5705ea814afef2e22f2d50169d2d2a665723318cb1",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/office-xml.js",
+      "sha256": "a3deb5b1d6e1dc246f745b8e73f8dcfee83b53e54f2a95de2c0117a59af3c2ad",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -33853,6 +33928,26 @@
           "rights": [],
           "related": [
             "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-template_too_large",
+          "title": "Naslag: de gevraagde productactie: TEMPLATE_TOO_LARGE",
+          "content": "<p>Herkenbare melding/code: TEMPLATE_TOO_LARGE</p><h3>Betekenis</h3><p>De bron bevat “TEMPLATE_TOO_LARGE”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TEMPLATE_TOO_LARGE"
+          ],
+          "messages": [],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
             "ondersteuning"
           ]
         },

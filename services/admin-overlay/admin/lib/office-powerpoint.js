@@ -397,4 +397,5 @@ async function renderPlain(context) {
   return build(files, describeLayouts(files), { ...context, known: ["ai_vermelding"] });
 }
 
-module.exports = { PPTX_MIME, LIMITS, inspectTemplate, renderPlain, renderTemplate, planSlides, describeLayouts, safeFilename };
+module.exports = { PPTX_MIME, LIMITS, SLIDE_TYPE, inspectTemplate, renderPlain, renderTemplate, planSlides, describeLayouts, relationships, relsPath,
+  placeholderXml, bodyXml, tableXml, slideXml, titleParagraph, safeFilename };

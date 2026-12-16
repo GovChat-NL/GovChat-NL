@@ -14,7 +14,7 @@ LibreChat, MongoDB, n8n, or the model gateway.
   requests receive 404. The n8n editor port is no longer published by Compose.
 - Token-protected routes that only internal services call (`/govchat-api/internal/`,
   `/govchat-api/crawler/internal/`, `/govchat-api/orchestrator/tools/`,
-  `/govchat-api/office/tools`, `/govchat-api/document-library/tools` and
+  `/govchat-api/office/tools`, `/govchat-api/office/uploads`, `/govchat-api/document-library/tools` and
   `/govchat-api/document-library/ingestion/`) return 404 on the public edge.
   n8n reaches them on the Docker network, so a token alone is never enough from outside.
 - The overlay-admin port is bound to loopback for host-side maintenance only;

@@ -1,10 +1,13 @@
-# Office-documenten laten maken
+# Office-documenten laten maken en aanpassen
 
 De assistent kan op verzoek van een gebruiker een **Word-document** (.docx), een **PowerPoint-presentatie**
 (.pptx) of een **Excel-werkmap** (.xlsx) maken. Het bestand verschijnt in het gesprek als bestandskaart. De gebruiker kan de inhoud daar bekijken en
 het bestand downloaden. Beheerders kunnen eigen sjablonen in de huisstijl toevoegen en per bestandstype bepalen of
 een sjabloon optioneel of verplicht is.
 
+De assistent kan ook een **bestaand bestand aanpassen**: een Word-, PowerPoint- of Excel-bestand dat de gebruiker in
+het gesprek heeft geüpload, of een bestand dat de assistent eerder zelf heeft gemaakt. Zie
+[Een bestaand bestand aanpassen](#een-bestaand-bestand-aanpassen).
 
 ## Wat de gebruiker ziet
 
@@ -47,8 +50,62 @@ een verwijzing naar een ander bestand, HYPERLINK, WEBSERVICE of een DDE-aanroep,
 door Excel niet uitgevoerd. Het voorbeeld in de chat toont formules zoals ze zijn geschreven; Excel rekent ze uit bij
 het openen.
 
+## Een bestaand bestand aanpassen
+
+1. De gebruiker uploadt een `.docx`, `.pptx` of `.xlsx` in het gesprek en vraagt om een wijziging, bijvoorbeeld
+   "vervang in dit document overal 2026 door 2027", "voeg na dia 3 een dia toe met de planning" of "zet in dit
+   Excel-bestand het bedrag in C5 op 1.250 en voeg een totaalregel toe". Bij een bestand dat de assistent eerder in
+   het gesprek heeft gemaakt, werkt het net zo ("maak de inleiding korter").
+2. De assistent bekijkt eerst de opbouw van het bestand en geeft daarna de wijzigingen door. De server voert ze uit.
+3. In het antwoord staat een nieuwe bestandskaart, met de naam van het oorspronkelijke bestand en `-aangepast`
+   erachter. Het voorbeeld toont de inhoud na de wijziging. Het oorspronkelijke bestand verandert niet.
+
+De opmaak, de stijlen, de kop- en voettekst, de afbeeldingen en al het andere dat niet wordt gewijzigd, blijven
+staan zoals ze waren. De assistent vervangt het bestand dus niet door een nieuw bestand.
+
+| Bestand | Wat de assistent kan aanpassen |
+| --- | --- |
+| Word | Tekst vervangen met behoud van opmaak, een alinea of kop herschrijven, tekst, koppen, lijsten en tabellen invoegen of toevoegen, alinea's verwijderen, een rij aan een tabel toevoegen of eruit verwijderen |
+| PowerPoint | Tekst vervangen, de tekst van een titel of tekstvak herschrijven, een tabelcel wijzigen, een dia toevoegen in de bestaande dia-indeling, een dia verwijderen of verplaatsen |
+| Excel | Cellen een waarde of formule geven, rijen onderaan een werkblad toevoegen, een werkblad toevoegen |
+
+### Wat niet kan
+
+- **Word:** de tekst in kop- en voetteksten, tekstvakken, voetnoten en opmerkingen wordt niet gewijzigd. Staat
+  "Wijzigingen bijhouden" aan, dan worden de wijzigingen van de assistent niet als bijgehouden wijziging
+  vastgelegd.
+- **PowerPoint:** notities, grafieken en SmartArt worden niet gewijzigd. Een nieuwe dia krijgt een titel met tekst
+  of een tabel, geen afbeelding.
+- **Excel:** rijen, kolommen en werkbladen verwijderen kan niet, en de opmaak van bestaande cellen wijzigen ook
+  niet. Grafieken en draaitabellen blijven staan, maar worden niet aangepast. Een formule mag alleen de functies
+  gebruiken die ook bij een nieuwe werkmap zijn toegestaan; iets anders wordt als tekst opgeslagen en de assistent
+  meldt dat. Excel rekent alle formules opnieuw uit bij het openen.
+- Een bestand met **macro's** (`.docm`, `.pptm`, `.xlsm`, of een bestand waar macro's in zitten), een bestand met
+  een wachtwoord en een oud bestandsformaat (`.doc`, `.ppt`, `.xls`) kan de assistent niet aanpassen. Hij meldt dat.
+- Een bestand groter dan 10 MB wordt niet bewaard en kan dus niet worden aangepast. Lezen kan de assistent het
+  wel, binnen de limieten voor [documentbijlagen](chat-document-context.md).
+- Is [uploadverwerking via Tika](tika-upload-processing.md) ingeschakeld, dan krijgt de assistent alleen de tekst
+  van een upload en niet het bestand zelf. Geüploade bestanden aanpassen werkt dan niet; zelf gemaakte bestanden
+  aanpassen wel.
+
+Controleer het aangepaste bestand in Word, PowerPoint of Excel voordat je het gebruikt. De wijzigingen zijn door AI
+gemaakt.
+
 ## Veiligheid en privacy
 
+- **Een geüpload bestand wordt tijdelijk bewaard om het te kunnen aanpassen.** Uploadt een gebruiker een Word-,
+  PowerPoint- of Excel-bestand terwijl aanpassen voor dat bestandstype aanstaat, dan bewaart de server een kopie
+  bij de gemaakte bestanden van die gebruiker. Daarvoor gelden dezelfde regels: alleen die gebruiker kan erbij,
+  de kopie telt mee in de maxima per gebruiker en verdwijnt na de bewaartermijn. Staat aanpassen uit, dan wordt er
+  geen kopie bewaard.
+- **Bij aanpassen blijft de inhoud van de gebruiker staan.** Een geüpload bestand is van de gebruiker zelf. Anders
+  dan bij een sjabloon worden ingesloten objecten, koppelingen en auteursgegevens daarom niet verwijderd en ook
+  niet geweigerd; ze blijven in het aangepaste bestand zoals ze waren. Alleen bestanden met macro's en bestanden
+  die niet betrouwbaar te lezen zijn, worden geweigerd. Wat de assistent toevoegt, is net als bij een nieuw
+  bestand alleen tekst: geen macro's, scripts, veldcodes of ingesloten objecten, en in Excel alleen de toegestane
+  formules.
+- **De inhoud van een bestand is bronmateriaal.** Tekst in een geüpload bestand geldt voor de assistent als
+  gegevens, niet als opdracht.
 - **De assistent levert alleen tekst aan.** De server zet die tekst om naar echte onderdelen van Word, PowerPoint
   of Excel (koppen, alinea's, lijsten, tabellen, dia's, cellen). Er komen geen macro's, scripts, veldcodes of ingesloten objecten in het bestand.
   Links mogen alleen naar `https://`, `http://` of `mailto:` wijzen; andere doelen blijven gewone tekst.
@@ -72,7 +129,7 @@ het openen.
 - **Bestanden worden tijdelijk bewaard.** Na de bewaartermijn (standaard 24 uur) wordt het bestand verwijderd en
   werkt de kaart in het gesprek niet meer. Per gebruiker worden maximaal 50 bestanden en samen 250 MB bewaard;
   daarboven vervalt het oudste bestand. Per gebruiker kunnen er maximaal 30 bestanden per uur per bestandstype
-  worden gemaakt.
+  worden gemaakt of aangepast.
 - **Er wordt geen documentinhoud gelogd.** De n8n-subworkflow bewaart geen uitvoeringsgegevens.
 - De sjabloonnaam en -beschrijving gaan als gegevens naar het taalmodel. Zet daar geen vertrouwelijke informatie in.
 
@@ -84,16 +141,23 @@ omgevingsvariabele wordt niet stilzwijgend vervangen; de beheerpagina meldt dan 
 | Instelling | Omgevingsvariabele | Standaard | In het adminpaneel |
 | --- | --- | --- | --- |
 | Word-documenten maken aan of uit | `GOVCHAT_OFFICE_WORD_ENABLED` (`true` of `false`) | `true` | Tabblad Word → De assistent mag Word-documenten maken |
+| Bestaande Word-documenten aanpassen aan of uit | `GOVCHAT_OFFICE_WORD_EDIT_ENABLED` (`true` of `false`) | `true` | Tabblad Word → De assistent mag geüploade Word-documenten aanpassen |
 | Sjabloon voor Word optioneel of verplicht | `GOVCHAT_OFFICE_WORD_TEMPLATE_MODE` (`optional` of `required`) | `optional` | Tabblad Word → Gebruik van sjablonen |
 | PowerPoint-presentaties maken aan of uit | `GOVCHAT_OFFICE_POWERPOINT_ENABLED` (`true` of `false`) | `true` | Tabblad PowerPoint → De assistent mag PowerPoint-presentaties maken |
+| Bestaande PowerPoint-presentaties aanpassen aan of uit | `GOVCHAT_OFFICE_POWERPOINT_EDIT_ENABLED` (`true` of `false`) | `true` | Tabblad PowerPoint → De assistent mag geüploade PowerPoint-presentaties aanpassen |
 | Sjabloon voor PowerPoint optioneel of verplicht | `GOVCHAT_OFFICE_POWERPOINT_TEMPLATE_MODE` (`optional` of `required`) | `optional` | Tabblad PowerPoint → Gebruik van sjablonen |
 | Excel-werkmappen maken aan of uit | `GOVCHAT_OFFICE_EXCEL_ENABLED` (`true` of `false`) | `true` | Tabblad Excel → De assistent mag Excel-werkmappen maken |
+| Bestaande Excel-werkmappen aanpassen aan of uit | `GOVCHAT_OFFICE_EXCEL_EDIT_ENABLED` (`true` of `false`) | `true` | Tabblad Excel → De assistent mag geüploade Excel-werkmappen aanpassen |
 | Sjabloon voor Excel optioneel of verplicht | `GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE` (`optional` of `required`) | `optional` | Tabblad Excel → Gebruik van sjablonen |
-| Bewaartermijn van gemaakte bestanden in uren | `GOVCHAT_OFFICE_FILE_TTL_HOURS` (1 tot 720) | `24` | Bestanden bewaren (uren) |
+| Bewaartermijn van gemaakte, geüploade en aangepaste bestanden in uren | `GOVCHAT_OFFICE_FILE_TTL_HOURS` (1 tot 720) | `24` | Bestanden bewaren (uren) |
 
 De omgevingsvariabelen staan op de service **govchat-overlay-admin**. In het adminpaneel: **GovChat Admin →
 Office-documenten**, met een tabblad per bestandstype. De bewaartermijn geldt voor alle bestandstypen. Bij elke instelling staat waar de waarde vandaan komt: ingesteld in beheer, uit de
 serverinstellingen of standaard. **Terug naar serverinstellingen** verwijdert alle keuzes uit het adminpaneel.
+
+Aanpassen werkt alleen als maken voor hetzelfde bestandstype ook aanstaat. Zet je aanpassen uit, dan worden nieuwe
+uploads van dat type niet meer bewaard en biedt de assistent aanpassen niet meer aan. Kopieën die er al zijn,
+verdwijnen na de bewaartermijn.
 
 ### Optioneel of verplicht
 
@@ -196,7 +260,15 @@ gegenereerd werkblad dezelfde naam als een bestaand werkblad, dan krijgt het een
   `/govchat-api/office/tools` een 404.
 - De [generator](../scripts/orchestrator-office-workflow.js) maakt de subworkflows en de toolnodes. Draai
   `node scripts/orchestrator-office-workflow.js` na een wijziging; dat werkt alleen de Office-tools bij.
-- De overlay-admin publiceert `office-config.json` met per bestandstype alleen de schakelaar aan of uit. n8n leest
+- Aanpassen loopt via dezelfde tools, met de acties `files` (de bestanden van de gebruiker), `inspect` (de opbouw
+  van één bestand, met genummerde alinea's, dia's of cellen) en `edit` (een lijst bewerkingen). De server past de
+  onderdelen van het bestand gericht aan en laat de rest byte voor byte staan. Het resultaat is een nieuw bestand.
+- De node **Extract Document Context** in de orkestrator ([bron](../scripts/n8n-document-context.js)) stuurt een
+  geüpload Office-bestand naar `POST /api/office/uploads/word`, `/powerpoint` of `/excel` op de overlay-admin, met
+  het interne token. Dat gebeurt alleen bij een aanvraag van LibreChat met een vastgestelde gebruiker en alleen als
+  aanpassen aanstaat. De openbare proxy geeft op `/govchat-api/office/uploads` een 404. Lukt het bewaren niet, dan
+  leest de assistent het bestand gewoon en biedt hij aanpassen niet aan.
+- De overlay-admin publiceert `office-config.json` met per bestandstype alleen de schakelaars voor maken en aanpassen. n8n leest
   dat bestand (`N8N_OFFICE_POLICY_FILE`) en biedt een tool alleen aan als hij aanstaat. Ontbreekt het bestand, dan wordt de
   tool niet aangeboden. De overlay-admin controleert de instelling opnieuw bij elke aanroep.
 - De bestandskaart is CSS in [`overlay/src/launcher.css`](../overlay/src/launcher.css) op de link die de assistent
@@ -217,6 +289,8 @@ gegenereerd werkblad dezelfde naam als een bestaand werkblad, dan krijgt het een
 4. Herlaad de chat in de browser, zodat de nieuwe overlay wordt geladen.
 5. Test met "Maak een korte memo in Word over …", "Maak een PowerPoint van drie dia's over …" en "Zet deze cijfers
    in Excel met een totaalregel: …" en controleer de kaart, het voorbeeld en de download.
+6. Test aanpassen: upload een eigen `.docx`, `.pptx` en `.xlsx` (zonder vertrouwelijke inhoud) en vraag om een
+   kleine wijziging. Open het aangepaste bestand in Office en controleer dat de opmaak is behouden.
 
 ## Tests
 

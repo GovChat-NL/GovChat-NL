@@ -27,17 +27,17 @@ const create = (extra = {}) => ({ action: "create", title: "Memo laadpalen", mar
 
 test("environment gives the defaults, the admin override wins and reset returns to the environment", (t) => {
   const { store, root } = setup(t, { GOVCHAT_OFFICE_WORD_TEMPLATE_MODE: "required", GOVCHAT_OFFICE_FILE_TTL_HOURS: "48" });
-  assert.deepEqual(store.settings().word, { enabled: true, template_mode: "required" });
-  assert.deepEqual(store.settings().sources, { file_ttl_hours: "env", word: { enabled: "default", template_mode: "env" }, powerpoint: { enabled: "default", template_mode: "default" }, excel: { enabled: "default", template_mode: "default" } });
+  assert.deepEqual(store.settings().word, { enabled: true, template_mode: "required", edit_enabled: true });
+  assert.deepEqual(store.settings().sources, { file_ttl_hours: "env", word: { enabled: "default", template_mode: "env", edit_enabled: "default" }, powerpoint: { enabled: "default", template_mode: "default", edit_enabled: "default" }, excel: { enabled: "default", template_mode: "default", edit_enabled: "default" } });
   store.saveSettings({ word: { template_mode: "optional" } });
   store.saveSettings({ word: { enabled: false } });
-  assert.deepEqual(store.settings().word, { enabled: false, template_mode: "optional" });
+  assert.deepEqual(store.settings().word, { enabled: false, template_mode: "optional", edit_enabled: true });
   assert.equal(store.settings().file_ttl_hours, 48);
-  assert.deepEqual(store.settings().sources.word, { enabled: "admin", template_mode: "admin" });
+  assert.deepEqual(store.settings().sources.word, { enabled: "admin", template_mode: "admin", edit_enabled: "default" });
   // Only the on/off switch is published for n8n; nothing else leaves the private store.
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, "publish/office-config.json"))), { schemaVersion: 1, word: { enabled: false }, powerpoint: { enabled: true }, excel: { enabled: true } });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, "publish/office-config.json"))), { schemaVersion: 1, word: { enabled: false, edit_enabled: false }, powerpoint: { enabled: true, edit_enabled: true }, excel: { enabled: true, edit_enabled: true } });
   store.resetSettings();
-  assert.deepEqual(store.settings().word, { enabled: true, template_mode: "required" });
+  assert.deepEqual(store.settings().word, { enabled: true, template_mode: "required", edit_enabled: true });
   assert.equal(JSON.parse(fs.readFileSync(path.join(root, "publish/office-config.json"))).word.enabled, true);
 });
 
@@ -45,7 +45,7 @@ test("invalid environment values and settings are refused, not silently replaced
   for (const env of [{ GOVCHAT_OFFICE_WORD_ENABLED: "ja" }, { GOVCHAT_OFFICE_WORD_TEMPLATE_MODE: "verplicht" }, { GOVCHAT_OFFICE_FILE_TTL_HOURS: "0" }, { GOVCHAT_OFFICE_FILE_TTL_HOURS: "1e3" }]) {
     assert.throws(() => environmentDefaults(env), /GOVCHAT_OFFICE_/);
   }
-  assert.deepEqual(environmentDefaults({ GOVCHAT_OFFICE_WORD_ENABLED: "", GOVCHAT_OFFICE_WORD_TEMPLATE_MODE: "" }).values.word, { enabled: true, template_mode: "optional" });
+  assert.deepEqual(environmentDefaults({ GOVCHAT_OFFICE_WORD_ENABLED: "", GOVCHAT_OFFICE_WORD_TEMPLATE_MODE: "" }).values.word, { enabled: true, template_mode: "optional", edit_enabled: true });
   const { store } = setup(t);
   for (const input of [{ word: { enabled: "true" } }, { word: { template_mode: "soms" } }, { file_ttl_hours: 100000 }, { visio: {} }, { word: { other: 1 } }, []]) {
     assert.throws(() => store.saveSettings(input), OfficeError);

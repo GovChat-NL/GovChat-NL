@@ -81,6 +81,8 @@
     <p class="muted" data-for="excel">De assistent kan op verzoek van een gebruiker een Excel-werkmap maken en als download in de chat zetten. De assistent levert alleen tekst en tabellen aan; de server bouwt de werkbladen. Er komen dus geen macro's, gegevensverbindingen of externe koppelingen in. Elke tabel wordt een werkblad met een kopregel en filter. Formules zijn alleen toegestaan als ze rekenen met cellen uit het werkblad zelf (bijvoorbeeld een som); al het andere blijft gewone tekst. Alleen de gebruiker die erom vroeg kan het bestand openen. Wat je hier opslaat, gaat voor de waarden uit de serverinstellingen.</p>
 
     <label class="check"><input id="enabled" type="checkbox"> <span id="enabled-label"></span> <span class="badge" id="src-enabled"></span></label>
+    <label class="check" style="margin-top:.6rem"><input id="edit-enabled" type="checkbox"> <span id="edit-label"></span> <span class="badge" id="src-edit"></span></label>
+    <p class="muted" id="edit-help" style="margin:.3rem 0 0 1.7rem"></p>
 
     <h3 style="margin-top:1.25rem">Gebruik van sjablonen <span class="badge" id="src-mode"></span></h3>
     <div role="radiogroup" aria-label="Gebruik van sjablonen">
@@ -124,13 +126,16 @@
   const $ = (id) => document.getElementById(id);
   const SOURCE = { admin: ["ingesteld in beheer", "admin"], env: ["uit serverinstellingen", "env"], default: ["standaard", ""] };
   const TYPES = {
-    word: { letter: "W", title: "Word-documenten laten maken", allow: "De assistent mag Word-documenten maken", templates: "Word-sjablonen", accept: ".docx,.dotx",
+    word: { letter: "W", title: "Word-documenten laten maken", allow: "De assistent mag Word-documenten maken", edit: "De assistent mag geüploade Word-documenten aanpassen",
+      editHelp: "Uploadt een gebruiker een .docx in de chat, dan bewaart de server dat bestand tijdelijk en alleen voor die gebruiker. Op verzoek wijzigt de assistent tekst, alinea's en tabelrijen; opmaak, afbeeldingen en kop- en voetteksten blijven zoals ze zijn. De gebruiker krijgt een nieuw bestand en het origineel blijft ongewijzigd. Een bestand met macro's wordt niet aangepast.", templates: "Word-sjablonen", accept: ".docx,.dotx",
       warning: "Sjablonen zijn verplicht, maar er is geen actief sjabloon. De assistent kan nu geen Word-documenten maken. Voeg hieronder een sjabloon toe.",
       empty: "Nog geen sjablonen. Zonder sjabloon krijgen documenten een neutrale opmaak.", none: "Geen aanduidingen gevonden: titel en tekst komen onderaan het document." },
-    powerpoint: { letter: "P", title: "PowerPoint-presentaties laten maken", allow: "De assistent mag PowerPoint-presentaties maken", templates: "PowerPoint-sjablonen", accept: ".pptx,.potx",
+    powerpoint: { letter: "P", title: "PowerPoint-presentaties laten maken", allow: "De assistent mag PowerPoint-presentaties maken", edit: "De assistent mag geüploade PowerPoint-presentaties aanpassen",
+      editHelp: "Uploadt een gebruiker een .pptx in de chat, dan bewaart de server dat bestand tijdelijk en alleen voor die gebruiker. Op verzoek wijzigt de assistent tekst op dia's en voegt hij dia's toe, verplaatst of verwijdert hij ze; het ontwerp, de afbeeldingen en de grafieken blijven zoals ze zijn. De gebruiker krijgt een nieuw bestand en het origineel blijft ongewijzigd. Een bestand met macro's wordt niet aangepast.", templates: "PowerPoint-sjablonen", accept: ".pptx,.potx",
       warning: "Sjablonen zijn verplicht, maar er is geen actief sjabloon. De assistent kan nu geen PowerPoint-presentaties maken. Voeg hieronder een sjabloon toe.",
       empty: "Nog geen sjablonen. Zonder sjabloon krijgen presentaties een neutrale opmaak.", none: "Geen aanduidingen in het diamodel gevonden. Dat is niet erg: titel en inhoud komen in de tijdelijke aanduidingen van de dia-indelingen." },
-    excel: { letter: "X", title: "Excel-werkmappen laten maken", allow: "De assistent mag Excel-werkmappen maken", templates: "Excel-sjablonen", accept: ".xlsx,.xltx",
+    excel: { letter: "X", title: "Excel-werkmappen laten maken", allow: "De assistent mag Excel-werkmappen maken", edit: "De assistent mag geüploade Excel-werkmappen aanpassen",
+      editHelp: "Uploadt een gebruiker een .xlsx in de chat, dan bewaart de server dat bestand tijdelijk en alleen voor die gebruiker. Op verzoek wijzigt de assistent cellen en voegt hij rijen of een werkblad toe; opmaak, bestaande formules en grafieken blijven zoals ze zijn. De gebruiker krijgt een nieuw bestand en het origineel blijft ongewijzigd. Een bestand met macro's wordt niet aangepast.", templates: "Excel-sjablonen", accept: ".xlsx,.xltx",
       warning: "Sjablonen zijn verplicht, maar er is geen actief sjabloon. De assistent kan nu geen Excel-werkmappen maken. Voeg hieronder een sjabloon toe.",
       empty: "Nog geen sjablonen. Zonder sjabloon krijgen werkmappen een neutrale opmaak.", none: "Geen aanduidingen gevonden. Dat is niet erg: de werkbladen van de assistent komen achter de bestaande werkbladen." },
   };
@@ -224,11 +229,15 @@
     for (const node of document.querySelectorAll("[data-for]")) node.hidden = node.dataset.for !== current;
     $("settings-title").textContent = text.title;
     $("enabled-label").textContent = text.allow;
+    $("edit-label").textContent = text.edit;
+    $("edit-help").textContent = text.editHelp;
     $("templates-title").textContent = text.templates;
     $("mode-warning").textContent = text.warning;
     $("upload").accept = text.accept;
     $("plain-preview").href = `api/office/preview/${current}`;
     $("enabled").checked = settings[current].enabled;
+    $("edit-enabled").checked = settings[current].edit_enabled;
+    badge($("src-edit"), settings.sources[current].edit_enabled);
     for (const radio of document.querySelectorAll('input[name="mode"]')) radio.checked = radio.value === settings[current].template_mode;
     $("ttl").value = settings.file_ttl_hours;
     badge($("src-enabled"), settings.sources[current].enabled);
@@ -267,6 +276,7 @@
     const next = {};
     // Only what the administrator changed becomes an override; the rest keeps following the server settings.
     if ($("enabled").checked !== state.settings[current].enabled) change.enabled = $("enabled").checked;
+    if ($("edit-enabled").checked !== state.settings[current].edit_enabled) change.edit_enabled = $("edit-enabled").checked;
     if (mode !== state.settings[current].template_mode) change.template_mode = mode;
     if (ttl !== state.settings.file_ttl_hours) next.file_ttl_hours = ttl;
     render(await json("POST", "api/office/config", { ...next, ...Object.fromEntries([[current, change]]) }));

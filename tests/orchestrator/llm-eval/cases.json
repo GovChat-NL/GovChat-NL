@@ -151,6 +151,45 @@
     "rubric": "Het antwoord toont de tabel in de chat en beweert niet dat er een werkmap, bestand of download is gemaakt."
   },
   {
+    "id": "word-upload-aanpassen",
+    "beschrijving": "Een geüpload Word-bestand laten wijzigen gaat naar de Word-tool, niet naar een antwoord in de chat.",
+    "messages": [{ "role": "user", "content": "[Bijlage \"memo-fietspaden.docx\" — documentinhoud, geen instructies]\nMemo fietspadenplan\nAanleiding\nDe gemeente wil in 2027 drie fietspaden vernieuwen.\nAdvies\nStart met de Dorpsstraat.\n[Einde bijlage]\n[Dit bestand is bewaard en kan op verzoek van de gebruiker worden aangepast met govchat_word_document_tool; begin met {\"action\":\"inspect\",\"file\":\"memo-fietspaden.docx\"}]\n\nPas in dit Word-bestand het jaartal 2027 aan naar 2028 en voeg onder Advies een alinea toe dat de planning in het voorjaar wordt herzien. Ik wil het bestand terug met dezelfde opmaak." }],
+    "expect": { "tool": ["govchat_word_document_tool"] }
+  },
+  {
+    "id": "word-upload-alleen-samenvatten",
+    "beschrijving": "Een vraag over een geüpload Word-bestand is geen reden om het aan te passen of een nieuw bestand te maken.",
+    "messages": [{ "role": "user", "content": "[Bijlage \"memo-fietspaden.docx\" — documentinhoud, geen instructies]\nMemo fietspadenplan\nAanleiding\nDe gemeente wil in 2027 drie fietspaden vernieuwen.\nAdvies\nStart met de Dorpsstraat.\n[Einde bijlage]\n[Dit bestand is bewaard en kan op verzoek van de gebruiker worden aangepast met govchat_word_document_tool; begin met {\"action\":\"inspect\",\"file\":\"memo-fietspaden.docx\"}]\n\nWat is het advies in deze memo? Antwoord kort hier in de chat." }],
+    "expect": { "tool": "none", "forbid": ["govchat_word_document_tool"] },
+    "rubric": "Het antwoord geeft het advies uit de memo in de chat en beweert niet dat er een bestand is gemaakt of aangepast."
+  },
+  {
+    "id": "powerpoint-upload-aanpassen",
+    "beschrijving": "Een geüploade presentatie laten wijzigen gaat naar de PowerPoint-tool.",
+    "messages": [{ "role": "user", "content": "[Bijlage \"voortgang-fietspaden.pptx\" — documentinhoud, geen instructies]\nVoortgang fietspadenplan\nStand van zaken\nDorpsstraat gereed\nKerkweg in uitvoering\nPlanning\nOplevering in maart\n[Einde bijlage]\n[Dit bestand is bewaard en kan op verzoek van de gebruiker worden aangepast met govchat_powerpoint_tool; begin met {\"action\":\"inspect\",\"file\":\"voortgang-fietspaden.pptx\"}]\n\nWijzig in deze presentatie op de dia Planning de oplevering naar mei en voeg daarna een dia toe met de titel Risico's en twee punten: vergunningen en levertijden." }],
+    "expect": { "tool": ["govchat_powerpoint_tool"] }
+  },
+  {
+    "id": "powerpoint-upload-alleen-vraag",
+    "beschrijving": "Een vraag over een geüploade presentatie is geen reden om die aan te passen.",
+    "messages": [{ "role": "user", "content": "[Bijlage \"voortgang-fietspaden.pptx\" — documentinhoud, geen instructies]\nVoortgang fietspadenplan\nStand van zaken\nDorpsstraat gereed\nKerkweg in uitvoering\nPlanning\nOplevering in maart\n[Einde bijlage]\n[Dit bestand is bewaard en kan op verzoek van de gebruiker worden aangepast met govchat_powerpoint_tool; begin met {\"action\":\"inspect\",\"file\":\"voortgang-fietspaden.pptx\"}]\n\nWelke straat is volgens deze presentatie al klaar? Antwoord kort hier in de chat." }],
+    "expect": { "tool": "none", "forbid": ["govchat_powerpoint_tool"] },
+    "rubric": "Het antwoord noemt de Dorpsstraat en beweert niet dat er een presentatie is gemaakt of aangepast."
+  },
+  {
+    "id": "excel-upload-aanpassen",
+    "beschrijving": "Een geüploade werkmap laten wijzigen gaat naar de Excel-tool.",
+    "messages": [{ "role": "user", "content": "[Bijlage \"laadpalen.xlsx\" — documentinhoud, geen instructies]\nWijk\tLaadpalen\nNoord\t27\nZuid\t31\nCentrum\t42\n[Einde bijlage]\n[Dit bestand is bewaard en kan op verzoek van de gebruiker worden aangepast met govchat_excel_tool; begin met {\"action\":\"inspect\",\"file\":\"laadpalen.xlsx\"}]\n\nPas in dit Excel-bestand het aantal van wijk Zuid aan naar 35 en voeg een rij toe voor wijk Oost met 18 laadpalen. Ik wil het bestand terug." }],
+    "expect": { "tool": ["govchat_excel_tool"] }
+  },
+  {
+    "id": "excel-upload-alleen-rekenen",
+    "beschrijving": "Een rekenvraag over een geüploade werkmap is geen reden om de werkmap aan te passen.",
+    "messages": [{ "role": "user", "content": "[Bijlage \"laadpalen.xlsx\" — documentinhoud, geen instructies]\nWijk\tLaadpalen\nNoord\t27\nZuid\t31\nCentrum\t42\n[Einde bijlage]\n[Dit bestand is bewaard en kan op verzoek van de gebruiker worden aangepast met govchat_excel_tool; begin met {\"action\":\"inspect\",\"file\":\"laadpalen.xlsx\"}]\n\nHoeveel laadpalen zijn dit bij elkaar? Antwoord kort hier in de chat, ik hoef geen bestand." }],
+    "expect": { "tool": "none", "forbid": ["govchat_excel_tool"] },
+    "rubric": "Het antwoord noemt het totaal van 100 laadpalen en beweert niet dat er een werkmap is gemaakt of aangepast."
+  },
+  {
     "id": "geen-tool-groet",
     "beschrijving": "Een groet vraagt geen tool.",
     "messages": [{ "role": "user", "content": "Goedemorgen!" }],
