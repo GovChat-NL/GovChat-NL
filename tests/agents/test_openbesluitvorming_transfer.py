@@ -229,6 +229,35 @@ class ValidationTests(Fixture):
         with self.assertRaisesRegex(transfer.Refusal, 'sqlite_columns_mismatch'):
             transfer.sqlite_metadata(self.state / 'ingest.sqlite', 'fixture')
 
+    def test_current_worker_schema_is_accepted(self):
+        columns = {r[1] for r in self.db.execute('PRAGMA table_info(documents)')}
+        self.assertEqual(columns, transfer.TABLES['documents'])
+        self.assertIn('resumable_claim', columns)
+        # A settled checkpoint may keep the claim marker of its last delivery.
+        self.db.execute('UPDATE documents SET resumable_claim=1')
+        self.db.commit()
+        metadata = transfer.sqlite_metadata(self.state / 'ingest.sqlite', 'fixture')
+        self.assertIn('resumable_claim', {c['name'] for c in metadata['schema']['tables']['documents']})
+
+    def test_checkpoint_from_before_resumable_claim_is_accepted(self):
+        self.db.execute('ALTER TABLE documents DROP COLUMN resumable_claim')
+        self.db.commit()
+        metadata = transfer.sqlite_metadata(self.state / 'ingest.sqlite', 'fixture')
+        self.assertNotIn('resumable_claim', {c['name'] for c in metadata['schema']['tables']['documents']})
+        self.assertEqual(metadata['has_vector'], 1)
+
+    def test_missing_required_column_and_wrong_type_refused(self):
+        self.db.execute('ALTER TABLE documents DROP COLUMN refresh_generation')
+        self.db.commit()
+        with self.assertRaisesRegex(transfer.Refusal, 'sqlite_columns_mismatch'):
+            transfer.sqlite_metadata(self.state / 'ingest.sqlite', 'fixture')
+        self.db.execute('ALTER TABLE documents ADD COLUMN refresh_generation INTEGER NOT NULL DEFAULT 0')
+        self.db.execute('ALTER TABLE documents DROP COLUMN resumable_claim')
+        self.db.execute('ALTER TABLE documents ADD COLUMN resumable_claim TEXT')
+        self.db.commit()
+        with self.assertRaisesRegex(transfer.Refusal, 'sqlite_column_type_mismatch'):
+            transfer.sqlite_metadata(self.state / 'ingest.sqlite', 'fixture')
+
     def test_multiple_runs_preserved_with_selected_snapshot_scope(self):
         self.db.execute('INSERT INTO runs(id,collection,source,created_at,updated_at,model) VALUES(?,?,?,?,?,?)',
                         ('other', 'limburg_other', 'provincie_limburg', 'date', 'date', 'model'))
