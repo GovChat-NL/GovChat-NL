@@ -10,13 +10,15 @@ USER 0:0
 # Core 1.4.0 is already bundled in the digest-pinned Tika server.
 # The inherited launcher includes /tika-extras/* for both server and forked workers.
 # Fixed public URL and SHA-256; no build args can override the artifact or checksum.
-# Maven Central answers CI runners with 429 now and then: try both official
-# hostnames, with a longer pause between rounds. The checksum stays fixed.
+# Maven Central answers CI runners with 429 and sometimes 404 per IP address.
+# Try Google's official Maven Central mirror first, then both Maven Central
+# hostnames, with a longer pause between rounds. The checksum stays fixed, so
+# every host must serve exactly the same file.
 RUN mkdir -p /tika-extras \
     && jar=/tika-extras/jai-imageio-jpeg2000-1.4.0.jar \
     && path=maven2/com/github/jai-imageio/jai-imageio-jpeg2000/1.4.0/jai-imageio-jpeg2000-1.4.0.jar \
     && for round in 1 2 3 4; do \
-         for host in repo.maven.apache.org repo1.maven.org; do \
+         for host in maven-central.storage-download.googleapis.com maven-central-eu.storage-download.googleapis.com repo1.maven.org repo.maven.apache.org; do \
            wget --https-only --timeout=30 --tries=1 -O "$jar" "https://$host/$path" && break 2; \
          done; \
          sleep $((round * 20)); \
