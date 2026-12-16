@@ -3,7 +3,7 @@
 
 COMPOSE := docker compose
 
-.PHONY: help env up up-n8n down logs reload-workflows check-projects rebuild-admin check lint eval-static eval-orchestrator test-beleidskompas generate-stap1
+.PHONY: help env up up-n8n down logs reload-workflows check-projects rebuild-admin check lint eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
@@ -46,6 +46,7 @@ lint: ## Static checks without a stack, as in the Kwaliteitschecks CI workflow (
 	$(COMPOSE) --env-file .env.example config --quiet
 	@if command -v ruff >/dev/null; then git ls-files -z '*.py' | xargs -0 ruff check --select E9,F63,F7,F82; else echo "ruff ontbreekt: pip install ruff"; fi
 	@if command -v shellcheck >/dev/null; then git ls-files -z '*.sh' | xargs -0 shellcheck --severity=error; else echo "shellcheck ontbreekt: pip install shellcheck-py"; fi
+	@if command -v reuse >/dev/null; then reuse lint --quiet && echo "REUSE: alle bestanden hebben een licentie"; else echo "reuse ontbreekt: pip install reuse"; fi
 	@if command -v actionlint >/dev/null; then actionlint; else echo "actionlint ontbreekt: zie https://github.com/rhysd/actionlint"; fi
 	@if command -v zizmor >/dev/null; then zizmor --offline .github/workflows/; else echo "zizmor ontbreekt: pip install zizmor"; fi
 	node tests/orchestrator/llm-eval/run.js --static
@@ -56,6 +57,12 @@ eval-static: ## Validate the orchestrator LLM-eval cases against the workflow (n
 
 eval-orchestrator: ## Run the orchestrator LLM-eval against a model; set EVAL_API_KEY (and EVAL_BASE_URL/EVAL_MODEL for LiteLLM)
 	node tests/orchestrator/llm-eval/run.js --judge $(EVAL_ARGS)
+
+e2e: ## Start a throwaway stack, replay the end-to-end scenarios with the model stub and remove the stack (needs Docker; see tests/e2e/README.md)
+	node tests/e2e/run.js all
+
+e2e-unit: ## Run the unit tests of the end-to-end harness, including the secret-leak test (no Docker needed)
+	node --test tests/e2e/e2e-unit.test.js
 
 test-beleidskompas: ## Run the Beleidskompas unit tests: step 1 logic and the page (no Docker needed)
 	cd agents/beleidskompas && node --test

@@ -14,7 +14,7 @@ test('integrated admin server verifies real refresh JWTs and isolates new API wi
   const secret = crypto.randomBytes(32).toString('hex');
   const serverFile = path.resolve(__dirname, '../../services/admin-overlay/admin/server.js');
   const child = spawn(process.execPath, [serverFile], {
-    cwd: path.dirname(serverFile), env: { ...process.env, PORT: String(port), DATA_DIR: path.join(root, 'private'), PUBLISH_DIR: path.join(root, 'public'), PUBLIC_BASE_URL: 'https://govchat.test', JWT_REFRESH_SECRET: secret, JWT_SECRET: secret, N8N_WEBHOOK_TOKEN: 'synthetic-webhook-token', LIBRECHAT_INTERNAL_URL: 'http://127.0.0.1:1', VERSIMPELAAR_WEBHOOK_URL: 'http://127.0.0.1:1/webhook/versimpelaar', VERSIMPELAAR_EXTRACTOR_URL: 'http://127.0.0.1:1/text' }, stdio: ['ignore', 'pipe', 'pipe'],
+    cwd: path.dirname(serverFile), env: { ...process.env, PORT: String(port), DATA_DIR: path.join(root, 'private'), PUBLISH_DIR: path.join(root, 'public'), PUBLIC_BASE_URL: 'https://govchat.test', JWT_REFRESH_SECRET: secret, JWT_SECRET: secret, VERSIMPELAAR_WEBHOOK_TOKEN: 'synthetic-webhook-token', LIBRECHAT_INTERNAL_URL: 'http://127.0.0.1:1', VERSIMPELAAR_WEBHOOK_URL: 'http://127.0.0.1:1/webhook/versimpelaar', VERSIMPELAAR_EXTRACTOR_URL: 'http://127.0.0.1:1/text' }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   let logs = ''; child.stdout.on('data', data => { logs += data; }); child.stderr.on('data', data => { logs += data; });
   t.after(async () => { child.kill(); if (child.exitCode === null && child.signalCode === null) await new Promise(r => child.once('exit', r)); fs.rmSync(root, { recursive: true, force: true }); });
@@ -38,7 +38,9 @@ test('integrated admin server verifies real refresh JWTs and isolates new API wi
   assert.equal((await fetch(base + '/api/versimpelaar/jobs/' + job.id, { headers: { cookie: cookie('bob') } })).status, 404);
   const invalidCookie = cookie('alice').slice(0, -1) + '!';
   assert.equal((await fetch(base + '/api/versimpelaar/config', { headers: { cookie: invalidCookie } })).status, 401);
-  assert.equal((await fetch(base + '/api/transcript-sessions', { headers: { cookie: cookie('alice') } })).status, 200);
+  // The old transcript sessions route was removed together with the built-in live transcription view.
+  assert.equal((await fetch(base + '/api/transcript-sessions', { headers: { cookie: cookie('alice') } })).status, 404);
+  assert.equal((await fetch(base + '/api/realtime-stt')).status, 404);
   const extracted = await fetch(base + '/api/versimpelaar/uploads', { method: 'POST', headers: { cookie: cookie('alice'), origin: 'https://govchat.test', 'x-filename': 'test.txt', 'content-type': 'text/plain' }, body: 'Text' });
   assert.equal(extracted.status, 502); assert.equal((await extracted.json()).error.code, 'EXTRACTION_UNAVAILABLE');
   // Chat-tool results are stored for the bridge-authenticated user and opened via a link.

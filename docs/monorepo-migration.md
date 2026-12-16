@@ -63,7 +63,7 @@ node --check n8n/bootstrap.js
 node --check services/admin-overlay/admin/server.js
 ```
 
-The existing orchestrator and transcript validation scripts require a running stack and provider credentials. After startup, run `node tests/orchestrator/run-validation.js` (or `--only-text`) and `node tests/transcript/run-validation.js`. The imported Admin project defines no standalone test script; syntax/build and service-route checks are required. A real deployment also requires environment-specific host paths under `/opt/librechat` and secrets copied into the ignored `.env` from `.env.example`.
+The existing orchestrator and transcript validation scripts require a running stack and provider credentials. After startup, run `node tests/orchestrator/run-validation.js` (or `--only-text`). The imported Admin project defines no standalone test script; syntax/build and service-route checks are required. A real deployment also requires environment-specific host paths under `/opt/librechat` and secrets copied into the ignored `.env` from `.env.example`.
 
 ### Results from this migration session
 

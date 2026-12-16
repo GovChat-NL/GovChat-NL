@@ -1,3 +1,31 @@
+# Oude live-transcriptie verwijderd (december 2026)
+
+Het ingebouwde venster "Live transcriptie", de spraakbrug en de oude sessieroute
+zijn verwijderd; de Transcriptie-app op `/transcriptie/` vervangt ze. Bouw het
+beheerpaneel opnieuw, herlaad de proxy en draai `make reload-workflows`, zodat de
+twee oude transcriptiewebhooks in n8n worden uitgezet. Stond er in de apps-editor
+ooit een webhooktoken bij de app "Live transcriptie", vervang dat token dan: het
+was zonder inlog leesbaar. Zie [docs/transcriptie.md](docs/transcriptie.md) voor
+de variabelen die uit `.env` kunnen en het bestand met oude sessies.
+
+# Eigen token per functie (december 2026)
+
+De interne tokens vallen niet meer terug op `N8N_WEBHOOK_TOKEN`. Elke functie heeft
+een eigen token nodig, anders weigert hij. Doe dit bij het bijwerken, vóór je de
+stack opnieuw start:
+
+1. Maak een back-up van `.env`.
+2. Draai `scripts/migrate-function-tokens.sh`. Het vult ontbrekende tokens met een
+   nieuwe willekeurige waarde en laat bestaande eigen waarden staan.
+3. Maak n8n, de runners, het beheerpaneel, de bridge, LibreChat en de
+   statistiekdienst opnieuw aan en draai `make reload-workflows`. De workflows
+   moeten opnieuw worden geladen, omdat de tokencontrole in de workflows zelf zit.
+
+Zonder stap 2 start de statistiekdienst niet en geven de Versimpelaar, de
+utility- en Office-tools, de kennisbanktool en de crawler een fout.
+`BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN` is vervallen. Alle details staan in
+[Interne tokens](docs/interne-tokens.md).
+
 # PR #13 bovenop dev installeren
 
 > De algemene stappen voor een upgrade staan in [GovChat-NL bijwerken](docs/bijwerken.md). Dit document bevat de aanvullende notities bij één eerdere wijziging.

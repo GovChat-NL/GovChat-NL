@@ -5,7 +5,7 @@
     "id": "govchat-transcriptie-title-litellm",
     "name": "GovChat Transcriptie Titel (LiteLLM)",
     "description": "Genereert een korte sessietitel op basis van transcriptietekst in de gekozen taal",
-    "active": true,
+    "active": false,
     "isArchived": false,
     "nodes": [
       {
