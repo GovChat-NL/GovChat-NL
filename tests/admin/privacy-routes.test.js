@@ -5,7 +5,6 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const express = require("express");
-const cookieParser = require("cookie-parser");
 const { unzipSync, strFromU8 } = require("fflate");
 const { createPrivacyQueue } = require("../../services/admin-overlay/admin/lib/privacy-queue");
 const { createPrivacySources } = require("../../services/admin-overlay/admin/lib/privacy-sources");
@@ -66,11 +65,10 @@ async function start(t, { complete = true } = {}) {
   const worker = fakeWorker(root, { complete });
   const audits = [];
   const app = express();
-  app.use(cookieParser());
   registerPrivacyRoutes(app, {
     queue: createPrivacyQueue({ dir: root, pollMs: 10 }),
     sources: createPrivacySources({ vertaler: memorySource({ [ANNA]: ['{"tekst":"vertaling van Anna"}'] }), rondleiding: memorySource({ [ANNA]: ["{}"], other: ["{}"] }) }),
-    isAuthenticated: req => req.cookies.session === "ok",
+    isAuthenticated: req => req.get("x-test-session") === "ok",
     requireAdminPage: (req, res, next) => next(),
     sendView: (res, name) => res.send(name),
     audit: entry => audits.push(entry),
@@ -80,8 +78,8 @@ async function start(t, { complete = true } = {}) {
   const base = `http://127.0.0.1:${server.address().port}`;
   t.after(() => { worker.stop(); server.close(); fs.rmSync(root, { recursive: true, force: true }); });
   const call = async (route, body, headers = {}) => {
-    const response = await fetch(base + route, body === undefined ? { headers: { cookie: "session=ok", ...headers } } : {
-      method: "POST", headers: { cookie: "session=ok", "content-type": "application/json", ...headers }, body: JSON.stringify(body),
+    const response = await fetch(base + route, body === undefined ? { headers: { "x-test-session": "ok", ...headers } } : {
+      method: "POST", headers: { "x-test-session": "ok", "content-type": "application/json", ...headers }, body: JSON.stringify(body),
     });
     return response;
   };
@@ -175,7 +173,6 @@ test("without a running worker nothing is deleted", async (t) => {
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   let removed = 0;
   const app = express();
-  app.use(cookieParser());
   registerPrivacyRoutes(app, {
     queue: createPrivacyQueue({ dir: root, pollMs: 10 }),
     sources: createPrivacySources({ vertaler: { privacyCount: () => 1, privacyExport: () => [], privacyRemove: () => { removed++; return 1; } } }),

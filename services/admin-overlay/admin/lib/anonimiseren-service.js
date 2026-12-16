@@ -561,11 +561,10 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     privacyCount: user => records.filter(r => r.owner === owner(user)).length,
     privacyExport: user => records.filter(r => r.owner === owner(user)).flatMap(r => {
       const entries = [{ name: `${r.id}/document.json`, data: JSON.stringify(publicRecord(r), null, 2) }];
-      let names = [];
-      try { names = fs.readdirSync(folder(r)); } catch { /* no files (yet) */ }
-      for (const name of names) {
-        const file = path.join(folder(r), name);
-        if (fs.statSync(file).isFile()) entries.push({ name: `${r.id}/${name}`, data: fs.readFileSync(file) });
+      let items = [];
+      try { items = fs.readdirSync(folder(r), { withFileTypes: true }); } catch { /* no files (yet) */ }
+      for (const item of items) {
+        if (item.isFile()) entries.push({ name: `${r.id}/${item.name}`, data: fs.readFileSync(path.join(folder(r), item.name)) });
       }
       return entries;
     }),

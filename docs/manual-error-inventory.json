@@ -8949,7 +8949,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/anonimiseren-service.js",
-      "sha256": "85df897e316c7869aecff9d403af5449c3c235b15e91b2730d941892199a85a3",
+      "sha256": "9fdf8c659f7d67b6eb251b58d4ef01ed856b4bdbcbff69854b37425e1d98b144",
       "entries": [
         {
           "code": "Invalid Anonimiseren store",

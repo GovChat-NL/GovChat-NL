@@ -476,8 +476,14 @@ function createUserDataProcessor({
         for (const name of names) {
           const file = path.join(requestsDir, name);
           try {
-            const stat = await fsp.stat(file);
-            requests.push({ file, at: stat.mtimeMs, request: readRequest(await fsp.readFile(file, 'utf8')) });
+            // Eén bestandshandle voor tijdstip en inhoud, zodat beide van hetzelfde bestand komen.
+            const handle = await fsp.open(file, 'r');
+            try {
+              const stat = await handle.stat();
+              requests.push({ file, at: stat.mtimeMs, request: readRequest(await handle.readFile('utf8')) });
+            } finally {
+              await handle.close();
+            }
           } catch (error) {
             logger.warn?.(`[govchat-avg] Verzoek ${name} overgeslagen: ${error.message}`);
             await fsp.rm(file, { force: true });

@@ -9,9 +9,6 @@
  */
 const { randomBytes, randomUUID } = require('node:crypto');
 const { spawnSync } = require('node:child_process');
-const fs = require('node:fs');
-const os = require('node:os');
-const path = require('node:path');
 
 const { createClient } = require('./librechat');
 
@@ -20,17 +17,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Lijst en inhoud van een ZIP-bestand, met Python uit de standaardbibliotheek. */
 function readZip(buffer) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'govchat-avg-zip-'));
-  try {
-    const file = path.join(dir, 'export.zip');
-    fs.writeFileSync(file, buffer);
-    const script = 'import json,sys,zipfile\nz=zipfile.ZipFile(sys.argv[1])\nprint(json.dumps({n:z.read(n).decode("utf-8","replace") for n in z.namelist()}))';
-    const result = spawnSync('python3', ['-I', '-c', script, file], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-    if (result.status !== 0) throw new Error(`ZIP niet leesbaar: ${String(result.stderr).slice(0, 200)}`);
-    return JSON.parse(result.stdout);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
+  const script = 'import io,json,sys,zipfile\nz=zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read()))\nprint(json.dumps({n:z.read(n).decode("utf-8","replace") for n in z.namelist()}))';
+  const result = spawnSync('python3', ['-I', '-c', script], { input: buffer, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (result.status !== 0) throw new Error(`ZIP niet leesbaar: ${String(result.stderr).slice(0, 200)}`);
+  return JSON.parse(result.stdout);
 }
 
 function createAdmin(adminUrl) {
