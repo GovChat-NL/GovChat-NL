@@ -11844,7 +11844,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/system-status.js",
-      "sha256": "13221e6f4a5e40a0227c660a7e2dd933259b2154e7b624e66a16cdfa2f23d344",
+      "sha256": "3940bb3fc8c3893b777ff86c875020d7de48926634e8cdc19fd0cb300b8fc89e",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },

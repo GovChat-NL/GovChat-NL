@@ -3,7 +3,7 @@
 
 COMPOSE := docker compose
 
-.PHONY: help env up up-n8n down logs reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende
+.PHONY: help env up up-n8n down logs reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende backup restore backup-controleren hersteltest
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
@@ -45,6 +45,20 @@ migraties: ## Run pending deployment migrations from migraties/ in order (option
 
 migraties-controleren: ## Read-only: show which deployment migrations are still pending (exit 1 if any)
 	python3 scripts/migraties.py controleren $(if $(FASE),--fase $(FASE))
+
+backup: ## Back-up van de draaiende installatie maken (databases, bestanden, .env); zie docs/back-up-en-herstel.md
+	COMPOSE="$(COMPOSE)" python3 scripts/backup.py maken $(if $(DOEL),--doel "$(DOEL)")
+
+restore: ## Een back-up terugzetten: make restore BACKUP=pad/naar/govchat-backup-....tar (JA=1 slaat de bevestiging over)
+	@test -n "$(BACKUP)" || { echo "Gebruik: make restore BACKUP=pad/naar/govchat-backup-JJJJMMDD-UUMMSS.tar"; exit 2; }
+	COMPOSE="$(COMPOSE)" python3 scripts/backup.py terugzetten "$(BACKUP)" $(if $(JA),--ja)
+
+backup-controleren: ## Een back-up controleren zonder iets te wijzigen: make backup-controleren BACKUP=...
+	@test -n "$(BACKUP)" || { echo "Gebruik: make backup-controleren BACKUP=pad/naar/back-up"; exit 2; }
+	python3 scripts/backup.py controleren "$(BACKUP)"
+
+hersteltest: ## Wegwerpinstallatie met verzonnen gegevens back-uppen, weggooien en terugzetten (needs Docker)
+	python3 tests/herstel/hersteltest.py
 
 rebuild-admin: ## Rebuild and restart the overlay admin
 	$(COMPOSE) up -d --build govchat-overlay-admin
