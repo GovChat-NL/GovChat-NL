@@ -83,7 +83,10 @@ class BuildWorkflowTest(unittest.TestCase):
             for job, config in yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].items():
                 for step in config.get("steps", []):
                     if step.get("name") == "Docker Hub anoniem":
-                        self.assertIn('DOCKER_CONFIG=$RUNNER_TEMP/docker-config', step["run"], f"{path.name}:{job}")
+                        # Clear the default file; never move DOCKER_CONFIG, because actions/attest
+                        # only reads the ghcr.io login from ~/.docker/config.json.
+                        self.assertIn('''echo '{}' > "$HOME/.docker/config.json"''', step["run"], f"{path.name}:{job}")
+                        self.assertNotIn("DOCKER_CONFIG", step["run"], f"{path.name}:{job}")
 
     def steps(self):
         return self.workflow["jobs"]["build"]["steps"]
