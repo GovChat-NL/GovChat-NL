@@ -93,11 +93,13 @@ function createSetupOverview({ dataDir, env = process.env, checks = {}, now = ()
   // `accepted`: true (bewust zo gelaten), false (toch aandacht nodig) of null
   // (terug naar de waarde uit GOVCHAT_ADMIN_SETUP_ACCEPTED).
   function setAccepted(key, accepted, actor = "") {
-    if (!KEYS.has(key)) throw badRequest("Onbekend onderdeel");
+    // Sleutel en keuze komen uit de vaste lijst, niet rechtstreeks uit het verzoek.
+    const item = ITEMS.find(entry => entry.key === key);
+    if (!item) throw badRequest("Onbekend onderdeel");
     if (accepted !== null && typeof accepted !== "boolean") throw badRequest("accepted moet true, false of null zijn");
     const stored = readStored();
-    if (accepted === null) delete stored[key];
-    else stored[key] = { accepted, at: now().toISOString(), by: String(actor || "").replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 120) };
+    if (accepted === null) delete stored[item.key];
+    else stored[item.key] = { accepted: accepted === true, at: now().toISOString(), by: String(actor || "").replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 120) };
     fs.mkdirSync(dataDir, { recursive: true });
     if (!Object.keys(stored).length) { fs.rmSync(file, { force: true }); return; }
     const tmp = `${file}.${process.pid}.${crypto.randomBytes(4).toString("hex")}.tmp`;
