@@ -10895,12 +10895,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/functionaliteiten.js",
-      "sha256": "bedffad9d1ac33e79ca5a423098736bcbe0d3a5dae7663bfcd959fa2c5ac7dae",
+      "sha256": "bd8f25b68f210086d4bbf8f5f619fee8e4446766f48da05dea7cee2aa36dda3d",
       "entries": [
         {
           "code": "ENOENT",
           "message": "",
-          "line": 68,
+          "line": 96,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -10910,7 +10910,7 @@
         {
           "code": "ENOENT",
           "message": "",
-          "line": 176,
+          "line": 233,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -10920,7 +10920,7 @@
         {
           "code": "POST",
           "message": "",
-          "line": 227,
+          "line": 284,
           "article": "err-post",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
