@@ -1,19 +1,22 @@
 // Rondleiding voor nieuwe gebruikers: licht de belangrijkste knoppen van de chat één voor één uit,
 // met uitleg, en sluit af met een paar controlevragen over werken met AI. Overslaan kan altijd.
-// De instelling komt uit /govchat-overlay/tour.json (omgevingsvariabele of beheerpaneel). Of iemand
-// de rondleiding heeft gehad, staat alleen in de eigen browser; antwoorden worden niet bewaard.
+// De instelling komt uit /govchat-overlay/tour.json (omgevingsvariabele of beheerpaneel). Welke
+// stappen iemand heeft gehad, onthoudt de server per gebruiker (en de browser als reserve), zodat
+// de rondleiding niet terugkomt op een ander apparaat en een nieuwe stap later los getoond kan
+// worden. Antwoorden op de controlevragen worden niet bewaard.
 import { librechatFetch } from './librechat-api.js';
-import { TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, parseTourConfig, shouldAutoStart, fillText, placePopover } from './tour-content.js?v=20261216-1';
+import { TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, parseTourConfig, parseProgress, mergeProgress, unseenSteps, seenAfterTour, shouldAutoStart, shouldShowNew, fillText, placePopover } from './tour-content.js?v=20261216-3';
 
 const CONFIG_URL = '/govchat-overlay/tour.json';
+const PROGRESS_URL = '/govchat-api/tour-progress';
 const STYLE_ID = 'gc-tour-style';
 const MENU_SELECTOR = '.account-settings-popover[role="menu"]';
 const COMPETING = '[role="dialog"]:not(#gc-tour-dialog),[role="alertdialog"],dialog[open],#gc-app-backdrop,#gc-iframe,#gc-vs,#gc-img,#gc-tr';
-const AUTO_RETRY_MS = 1000, AUTO_RETRY_LIMIT = 300;
+const AUTO_RETRY_MS = 1000, AUTO_RETRY_LIMIT = 300, NEW_RETRY_LIMIT = 20;
 const SPOT_PADDING = 6;
 
 let config = { mode: 'off', quiz: false };
-let state = null;          // { available, done, finish() } for the signed-in user
+let state = null;          // { available, done, seen, record() } for the signed-in user
 let booting = null, lifecycle = 0;
 let active = null;         // the running tour
 let autoTimer = null, menuObserver = null;
@@ -29,15 +32,17 @@ function loadStyles() {
   if (document.getElementById(STYLE_ID)) return;
   const link = element('link');
   link.id = STYLE_ID; link.rel = 'stylesheet';
-  link.href = new URL('./tour.css?v=20261216-1', import.meta.url).href;
+  link.href = new URL('./tour.css?v=20261216-3', import.meta.url).href;
   document.head.append(link);
 }
 
 function appName() { return window.GOVCHAT_BRANDING?.appName || document.title || ''; }
 
-// The key is a digest of the installation and the verified user id: no name or address is stored.
+// What the signed-in user has had of the tour. The server remembers it per user; the browser keeps
+// a copy for when the server cannot be reached. The browser key is a digest of the installation
+// and the verified user id: no name or address is stored.
 async function userState() {
-  const unavailable = { available: false, done: false, finish() {} };
+  const unavailable = { available: false, done: false, seen: [], record() {} };
   try {
     const response = await librechatFetch('/api/user', { cache: 'no-store' });
     if (!response.ok) return unavailable;
@@ -46,11 +51,34 @@ async function userState() {
     if (typeof id !== 'string' || !id || !globalThis.crypto?.subtle) return unavailable;
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${window.location.origin}\n${id}`));
     const key = `gc_tour_v1_${Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('')}`;
-    const storage = window.localStorage;
-    let done = false;
-    try { done = JSON.parse(storage.getItem(key) || '{}').done === true; } catch { done = false; }
-    storage.setItem(key, JSON.stringify({ done }));
-    const result = { available: true, done, finish() { result.done = true; try { storage.setItem(key, JSON.stringify({ done: true })); } catch { result.available = false; } } };
+
+    let local = null, remote = null;
+    const writeLocal = progress => {
+      try { window.localStorage.setItem(key, JSON.stringify(progress)); return true; } catch { return false; }
+    };
+    try { local = parseProgress(JSON.parse(window.localStorage.getItem(key) || '{}')); } catch { local = null; }
+    if (local && !writeLocal(local)) local = null;
+    try {
+      const answer = await librechatFetch(PROGRESS_URL, { cache: 'no-store' });
+      if (answer.ok) remote = parseProgress(await answer.json());
+    } catch { remote = null; }
+    // Without any place to remember it, the tour would return on every visit.
+    if (!local && !remote) return unavailable;
+
+    const send = progress => librechatFetch(PROGRESS_URL, {
+      method: 'POST', cache: 'no-store', keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(progress.done ? { done: true, seen: progress.seen } : { seen: progress.seen }),
+    }).catch(() => {});
+    const result = { available: true, ...mergeProgress(local, remote), record(progress) {
+      Object.assign(result, mergeProgress(result, progress));
+      const current = { done: result.done, seen: result.seen };
+      writeLocal(current);
+      send(current);
+    } };
+    writeLocal({ done: result.done, seen: result.seen });
+    // What only this browser knew (the server was unreachable last time) is passed on now.
+    if (remote && (result.done !== remote.done || result.seen.length !== remote.seen.length)) send({ done: result.done, seen: result.seen });
     return result;
   } catch { return unavailable; }
 }
@@ -74,6 +102,7 @@ export function initializeTour({ auto = true } = {}) {
       if (config.mode === 'off') { removeMenuEntry(); return false; }
       loadStyles();
       watchAccountMenu();
+      if (auto && shouldShowNew(config, state)) scheduleNewSteps();
       return auto && shouldAutoStart(config, state);
     })();
   }
@@ -91,6 +120,25 @@ export function scheduleTourAuto() {
     if (++tries < AUTO_RETRY_LIMIT) autoTimer = setTimeout(attempt, AUTO_RETRY_MS);
   };
   autoTimer = setTimeout(attempt, 400);
+}
+
+// For someone who already had the tour: shows only the steps they have not seen and whose button
+// is in view now. That is a step added in a later version, or a feature that was switched on for
+// them. Waits until the page has settled, so steps that appear together are shown together.
+function scheduleNewSteps() {
+  clearTimeout(autoTimer);
+  let tries = 0, previous = '';
+  const generation = lifecycle;
+  const attempt = () => {
+    if (generation !== lifecycle || active || !shouldShowNew(config, state)) return;
+    const ready = !document.querySelector(COMPETING) && firstTarget(TOUR_STEPS[1]);
+    const fresh = ready ? unseenSteps(TOUR_STEPS, state, step => !!firstTarget(step)) : [];
+    const ids = fresh.map(step => step.id).join(',');
+    if (ids && ids === previous) { startTour({ automatic: true, steps: fresh }); return; }
+    previous = ids;
+    if (++tries < NEW_RETRY_LIMIT) autoTimer = setTimeout(attempt, AUTO_RETRY_MS);
+  };
+  autoTimer = setTimeout(attempt, 1500);
 }
 
 export function isTourActive() { return !!active; }
@@ -192,7 +240,8 @@ function buildPages() {
   return pages;
 }
 
-export function startTour({ automatic = false } = {}) {
+// Without `steps` this is the whole tour; with `steps` only those, as a short "new" tour.
+export function startTour({ automatic = false, steps = null } = {}) {
   if (active || config.mode === 'off') return false;
   loadStyles();
   const root = element('div', 'gc-tour');
@@ -209,7 +258,8 @@ export function startTour({ automatic = false } = {}) {
   document.body.append(root);
 
   active = {
-    root, spot, dialog, automatic, pages: buildPages(), index: 0, target: null,
+    root, spot, dialog, automatic, update: !!steps, index: 0, target: null,
+    pages: steps ? steps.map((step, index) => ({ kind: 'step', step, last: index === steps.length - 1 })) : buildPages(),
     answers: new Map(), firstTry: 0, returnFocus: document.activeElement,
     watch: setInterval(reposition, 250),
   };
@@ -232,7 +282,10 @@ export function closeTour({ finished = true } = {}) {
   document.removeEventListener('focusin', keepFocus, true);
   tour.root.remove();
   // Finishing and skipping both count: the tour does not come back by itself.
-  if (finished) state?.finish();
+  if (finished && state) {
+    const shown = tour.pages.filter(page => page.kind === 'step').map(page => page.step.id);
+    state.record({ done: true, seen: seenAfterTour(TOUR_STEPS, shown, step => !!firstTarget(step), !tour.update) });
+  }
   if (tour.returnFocus?.isConnected && typeof tour.returnFocus.focus === 'function') tour.returnFocus.focus();
   else document.querySelector('#prompt-textarea')?.focus?.();
 }
@@ -288,7 +341,10 @@ function render() {
     ? `Vraag ${page.index + 1} van ${QUIZ_QUESTIONS.length}`
     : `Stap ${tour.pages.slice(0, tour.index + 1).filter(item => item.kind === 'step').length} van ${steps}`;
   const head = element('div', 'gc-tour-head');
-  head.append(element('span', 'gc-tour-counter', counter));
+  const label = element('span', 'gc-tour-counter');
+  if (tour.update) label.append(element('span', 'gc-tour-new', 'Nieuw'));
+  if (!tour.update || total > 1) label.append(document.createTextNode(counter));
+  head.append(label);
   const close = button('', 'gc-tour-close', () => closeTour());
   close.setAttribute('aria-label', 'Rondleiding sluiten');
   close.append(element('span', null, '×'));
@@ -306,7 +362,7 @@ function render() {
   body.id = 'gc-tour-body';
   dialog.append(title, body);
 
-  const nextLabel = page.last ? 'Afronden' : tour.index === 0 ? 'Start rondleiding' : 'Volgende';
+  const nextLabel = page.last ? (tour.update && total === 1 ? 'Begrepen' : 'Afronden') : tour.index === 0 && !tour.update ? 'Start rondleiding' : 'Volgende';
   const next = button(nextLabel, 'gc-tour-button gc-tour-primary', () => go(1));
 
   if (page.kind === 'quiz') {
@@ -316,7 +372,7 @@ function render() {
   } else {
     title.textContent = fillText(page.step.title, appName(), config.quiz);
     body.append(element('p', null, fillText(page.step.text, appName(), config.quiz)));
-    if (page.last && config.quiz) {
+    if (page.last && config.quiz && !tour.update) {
       body.append(element('p', 'gc-tour-score', `Je had ${tour.firstTry} van de ${QUIZ_QUESTIONS.length} vragen in één keer goed. Onthoud vooral: controleer wat de assistent schrijft, en jij blijft verantwoordelijk voor wat je ermee doet.`));
     }
     tour.target = firstTarget(page.step);

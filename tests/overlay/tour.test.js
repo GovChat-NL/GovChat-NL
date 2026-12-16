@@ -9,8 +9,8 @@ const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const context = vm.createContext({});
 vm.runInContext(read('overlay/src/shared/tour-content.js').replace(/^export /gm, '') +
-  '\nthis.api = { TOUR_MODES, TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, parseTourConfig, shouldAutoStart, fillText, placePopover };', context);
-const { TOUR_MODES, TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, parseTourConfig, shouldAutoStart, fillText, placePopover } = context.api;
+  '\nthis.api = { TOUR_MODES, TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, parseTourConfig, shouldAutoStart, shouldShowNew, parseProgress, mergeProgress, unseenSteps, seenAfterTour, fillText, placePopover };', context);
+const { TOUR_MODES, TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, parseTourConfig, shouldAutoStart, shouldShowNew, parseProgress, mergeProgress, unseenSteps, seenAfterTour, fillText, placePopover } = context.api;
 const plain = value => JSON.parse(JSON.stringify(value));
 
 test('the frontend accepts exactly the modes the admin service publishes', () => {
@@ -33,6 +33,48 @@ test('the tour starts by itself only on first use and only when that can be reme
   assert.equal(shouldAutoStart(first, null), false);
   assert.equal(shouldAutoStart({ mode: 'on-request', quiz: true }, { available: true, done: false }), false);
   assert.equal(shouldAutoStart({ mode: 'off', quiz: true }, { available: true, done: false }), false);
+});
+
+test('progress from the server and from the browser add up; anything invalid is dropped', () => {
+  assert.deepEqual(plain(parseProgress(null)), { done: false, seen: [] });
+  assert.deepEqual(plain(parseProgress({ done: 'true', seen: ['apps', 'apps', 'Fout', 7, '<x>', 'welkom'] })), { done: false, seen: ['apps', 'welkom'] });
+  assert.deepEqual(plain(mergeProgress({ done: true, seen: ['welkom'] }, { done: false, seen: ['apps'] })), { done: true, seen: ['apps', 'welkom'] });
+  assert.deepEqual(plain(mergeProgress(null, null)), { done: false, seen: [] });
+});
+
+test('someone who had the tour gets only steps that are new for them and in view now', () => {
+  const first = { mode: 'first-use', quiz: true };
+  assert.equal(shouldShowNew(first, { available: true, done: true }), true);
+  assert.equal(shouldShowNew(first, { available: true, done: false }), false, 'a first visit gets the whole tour');
+  assert.equal(shouldShowNew(first, { available: false, done: true }), false);
+  assert.equal(shouldShowNew({ mode: 'on-request', quiz: true }, { available: true, done: true }), false);
+  const visible = ids => step => ids.includes(step.id);
+  const ids = steps => plain(steps.map(step => step.id));
+  // The microphone was off during the tour and is on now; the apps are still not there.
+  const had = { done: true, seen: ['welkom', 'invoer', 'bijlage', 'model', 'nieuw', 'gesprekken', 'handleiding', 'account'] };
+  assert.deepEqual(ids(unseenSteps(TOUR_STEPS, had, visible(['invoer', 'microfoon', 'model']))), ['microfoon']);
+  assert.deepEqual(ids(unseenSteps(TOUR_STEPS, had, visible(['invoer']))), []);
+  // A step added in a later version is new for everyone who can see its button.
+  const extended = [...TOUR_STEPS, { id: 'nieuwe-functie', title: 'x', text: 'y', targets: ['#x'] }];
+  assert.deepEqual(ids(unseenSteps(extended, { ...had, seen: [...had.seen, 'microfoon', 'apps'] }, () => true)), ['nieuwe-functie']);
+  // The welcome step has no button and never comes on its own.
+  assert.deepEqual(ids(unseenSteps(TOUR_STEPS, { done: true, seen: [] }, () => false)), []);
+});
+
+test('after the whole tour, parts missing only because of the layout count as had; features that are off do not', () => {
+  const shown = ['welkom', 'invoer', 'bijlage', 'klaar'];
+  const seen = plain(seenAfterTour(TOUR_STEPS, shown, step => ['invoer', 'bijlage', 'model'].includes(step.id), true));
+  for (const id of [...shown, 'model', 'nieuw', 'gesprekken', 'account']) assert.ok(seen.includes(id), id);
+  for (const id of ['microfoon', 'apps', 'handleiding']) assert.ok(!seen.includes(id), id);
+  // A short tour of new steps marks only those.
+  assert.deepEqual(plain(seenAfterTour(TOUR_STEPS, ['microfoon'], () => true, false)), ['microfoon']);
+  assert.deepEqual(plain(TOUR_STEPS.filter(step => step.layout).map(step => step.id)), ['nieuw', 'gesprekken', 'account']);
+});
+
+test('step ids fit what the server stores', () => {
+  const { validateProgress } = require('../../services/admin-overlay/admin/lib/tour-progress');
+  const ids = [...TOUR_STEPS, TOUR_DONE].map(step => step.id);
+  assert.deepEqual(validateProgress({ done: true, seen: ids }).seen, [...ids].sort());
 });
 
 test('steps are complete, unique and point at one part of the chat each', () => {
@@ -98,8 +140,12 @@ test('the chat overlay loads the tour, lets it go before the manual and cleans i
   assert.match(overlay, /initializeManual\(\{ auto: !requestedScreenId && !tourStarts/);
   assert.match(overlay, /suspendManual\(\);\s+suspendTour\(\);/);
   const tour = read('overlay/src/shared/tour.js');
-  // Texts are written as text, never as HTML; answers and progress are not sent anywhere.
+  // Texts are written as text, never as HTML.
   assert.doesNotMatch(tour, /innerHTML|insertAdjacentHTML|outerHTML/);
-  assert.equal((tour.match(/fetch\(/gi) || []).length, 2, 'only the setting and the signed-in user are requested');
-  assert.doesNotMatch(tour, /method:\s*['"]POST/);
+  // Four requests: the setting, the signed-in user, and reading and writing that user's progress.
+  assert.equal((tour.match(/fetch\(/gi) || []).length, 4);
+  assert.equal((tour.match(/method:\s*['"]POST/g) || []).length, 1);
+  // What is sent is only whether the tour was had and which steps; answers stay in the page.
+  assert.match(tour, /body: JSON\.stringify\(progress\.done \? \{ done: true, seen: progress\.seen \} : \{ seen: progress\.seen \}\)/);
+  assert.doesNotMatch(tour.slice(tour.indexOf('function renderQuestion')), /fetch|record\(|localStorage/);
 });

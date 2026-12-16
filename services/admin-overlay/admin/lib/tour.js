@@ -7,7 +7,7 @@
 //   quiz: GOVCHAT_TOUR_QUIZ  true (default) | false
 // The private file holds only the overrides an administrator saved; the public
 // file holds the effective values and where each comes from. Neither contains
-// user data: whether someone finished the tour stays in that user's browser.
+// user data: which steps someone has had is kept by tour-progress.js.
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");

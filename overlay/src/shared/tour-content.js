@@ -7,6 +7,13 @@ export const TOUR_MODES = ['first-use', 'on-request', 'off'];
 // Elke stap wijst één onderdeel van de chat aan. `targets` zijn selectors in volgorde van voorkeur;
 // een stap zonder zichtbaar doel wordt overgeslagen (bijvoorbeeld de zijbalk op een telefoon).
 // `closest` licht het omringende blok uit in plaats van alleen de knop zelf.
+//
+// Een stap toevoegen: zet hem hier op de plek waar hij in de rondleiding hoort, met een nieuw `id`
+// (kleine letters, cijfers en streepjes) dat daarna nooit meer verandert. Wie de rondleiding al
+// had, krijgt alleen de nieuwe stap te zien. Hoort de stap bij een functie die uit kan staan of die
+// niet iedereen heeft, dan is `targets` genoeg: zonder zichtbare knop geen stap, en wie de functie
+// later krijgt, ziet de stap dan alsnog. `layout: true` is voor vaste onderdelen die alleen door de
+// schermindeling ontbreken (zijbalk dicht, telefoon); die komen later niet apart terug.
 export const TOUR_STEPS = [
   { id: 'welkom', title: 'Welkom bij {{APP_NAME}}',
     text: 'In een paar stappen zie je waar je alles vindt. {{QUIZ_INTRO}}Je kunt de rondleiding op elk moment overslaan en later opnieuw starten via het accountmenu.' },
@@ -18,15 +25,15 @@ export const TOUR_STEPS = [
     text: 'Liever praten dan typen? Klik op de microfoon en spreek je vraag in.' },
   { id: 'model', title: 'Model kiezen', targets: ['[data-testid="model-selector-button"]'],
     text: 'Hier kies je welk model je vraag beantwoordt. Een snel model is prima voor dagelijkse vragen; een sterker model helpt bij lastige vragen.' },
-  { id: 'nieuw', title: 'Nieuw gesprek', targets: ['[data-testid="new-chat-button"]', '[data-testid="nav-new-chat-fab"]'],
+  { id: 'nieuw', layout: true, title: 'Nieuw gesprek', targets: ['[data-testid="new-chat-button"]', '[data-testid="nav-new-chat-fab"]'],
     text: 'Begin voor elk nieuw onderwerp een nieuw gesprek. De assistent kijkt alleen naar wat in het huidige gesprek staat.' },
-  { id: 'gesprekken', title: 'Eerdere gesprekken', targets: ['[data-testid="chat-filter-menu"]', '[data-testid="nav-panel-conversations"]'], closest: '[role="region"]',
+  { id: 'gesprekken', layout: true, title: 'Eerdere gesprekken', targets: ['[data-testid="chat-filter-menu"]', '[data-testid="nav-panel-conversations"]'], closest: '[role="region"]',
     text: 'Je gesprekken blijven hier staan. Klik op een gesprek om verder te gaan, of geef het een andere naam.' },
   { id: 'apps', title: 'Apps', targets: ['#gc-launcher-btn'],
     text: 'Achter deze knop staan apps voor een vaste taak. Welke apps je ziet, bepaalt je organisatie.' },
   { id: 'handleiding', title: 'Handleiding', targets: ['#gc-header-manual-btn'],
     text: 'Meer weten? In de handleiding staat uitleg per onderwerp en hulp bij foutmeldingen.' },
-  { id: 'account', title: 'Account en instellingen', targets: ['[data-testid="nav-user"]'],
+  { id: 'account', layout: true, title: 'Account en instellingen', targets: ['[data-testid="nav-user"]'],
     text: 'Hier pas je instellingen aan, zoals het thema, en log je uit. Je start hier ook deze rondleiding opnieuw.' },
 ];
 
@@ -79,10 +86,45 @@ export function parseTourConfig(value) {
   return { mode: value.mode, quiz: value.quiz };
 }
 
+const STEP_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+// Voortgang van één gebruiker: is de rondleiding geweest, en welke stappen zijn gezien.
+export function parseProgress(value) {
+  const seen = Array.isArray(value?.seen) ? value.seen.filter(id => typeof id === 'string' && STEP_ID.test(id)) : [];
+  return { done: value?.done === true, seen: [...new Set(seen)].sort().slice(0, 100) };
+}
+
+// Voortgang groeit alleen: wat de server weet en wat de browser weet, tellen samen.
+export function mergeProgress(first, second) {
+  const a = parseProgress(first), b = parseProgress(second);
+  return parseProgress({ done: a.done || b.done, seen: [...a.seen, ...b.seen] });
+}
+
+// Stappen die deze gebruiker nog niet zag en waarvan het onderdeel nu in beeld is. Dat zijn
+// stappen die later zijn toegevoegd en functies die voor deze gebruiker zijn aangezet.
+export function unseenSteps(steps, progress, isAvailable) {
+  const seen = new Set(parseProgress(progress).seen);
+  return steps.filter(step => step.targets && !seen.has(step.id) && isAvailable(step));
+}
+
+// Wat na een rondleiding als gezien telt: de getoonde stappen, alles wat nu in beeld is, en de
+// vaste onderdelen die alleen door de schermindeling ontbraken. Een functie die uit staat blijft
+// ongezien, zodat de stap later alsnog komt.
+export function seenAfterTour(steps, shownIds, isAvailable, full) {
+  const seen = new Set(shownIds);
+  if (full) for (const step of steps) if (!step.targets || step.layout || isAvailable(step)) seen.add(step.id);
+  return [...seen].filter(id => STEP_ID.test(id)).sort();
+}
+
 // Automatisch starten kan alleen als de browser kan onthouden dat de rondleiding is geweest;
 // anders zou ze bij elk bezoek opnieuw verschijnen.
 export function shouldAutoStart(config, state) {
   return config?.mode === 'first-use' && !!state && state.available === true && state.done !== true;
+}
+
+// Wie de rondleiding al had, krijgt alleen wat er sindsdien bij is gekomen, in dezelfde stand.
+export function shouldShowNew(config, state) {
+  return config?.mode === 'first-use' && !!state && state.available === true && state.done === true;
 }
 
 export function fillText(text, appName, quiz) {

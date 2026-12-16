@@ -32,6 +32,7 @@ html.dark {
 .gc-tour-dialog :focus-visible { outline: 2px solid var(--gc-tour-accent); outline-offset: 2px; }
 .gc-tour-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .gc-tour-counter { color: var(--gc-tour-muted); font-size: .8rem; font-weight: 600; letter-spacing: .02em; }
+.gc-tour-new { display: inline-block; margin-right: .5rem; padding: .1rem .5rem; border-radius: 999px; background: var(--gc-tour-accent); color: var(--gc-tour-accent-ink, #fff); font-size: .75rem; }
 .gc-tour-close {
   width: 2rem; height: 2rem; margin: -.35rem -.45rem -.35rem 0; border: 0; border-radius: .6rem; background: transparent;
   color: var(--gc-tour-muted); font-size: 1.4rem; line-height: 1; cursor: pointer;

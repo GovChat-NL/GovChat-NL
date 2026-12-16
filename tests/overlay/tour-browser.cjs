@@ -61,6 +61,16 @@ function fulfill(route, options, requests) {
   if (url.pathname === '/govchat-overlay/tour.json') return options.config ? json(200, options.config) : json(404, {});
   if (url.pathname === '/api/auth/refresh') return json(200, { token: 'synthetic-session' });
   if (url.pathname === '/api/user') return json(200, { id: options.user || 'user-1', name: 'Test Gebruiker', email: 'test@example.org' });
+  // The admin service, when options.server is given: remembers progress per user and only adds to it.
+  if (url.pathname === '/govchat-api/tour-progress' && options.server) {
+    const user = options.user || 'user-1';
+    const current = options.server[user] || { done: false, seen: [] };
+    if (route.request().method() === 'POST') {
+      const body = route.request().postDataJSON();
+      options.server[user] = { done: current.done || body.done === true, seen: [...new Set([...current.seen, ...(body.seen || [])])].sort() };
+    }
+    return json(200, { version: 1, ...(options.server[user] || current) });
+  }
   return json(404, {});
 }
 
@@ -83,7 +93,8 @@ async function main() {
   const next = page => page.locator('.gc-tour-primary').click();
   try {
     // First use: the tour starts by itself, walks past the visible parts and ends with the questions.
-    let { context, page, requests, errors } = await open({ config: config('first-use') });
+    const server = {};
+    let { context, page, requests, errors } = await open({ config: config('first-use'), server });
     await page.locator('#gc-tour-dialog').waitFor();
     assert.equal(await title(page), 'Welkom bij Voorbeeldchat');
     assert.equal(await page.locator('#gc-tour-dialog').getAttribute('aria-modal'), 'true');
@@ -115,12 +126,17 @@ async function main() {
     await next(page);
     await page.getByRole('button', { name: 'Afronden' }).click();
     assert.equal(await page.locator('#gc-tour').count(), 0);
-    // Only a digest key with a done flag is stored: no name, address or answers.
+    // Only a digest key with the steps that were had is stored: no name, address or answers.
+    // The microphone and the apps are not on this page, so those steps stay unseen.
+    const had = { done: true, seen: ['account', 'bijlage', 'gesprekken', 'handleiding', 'invoer', 'klaar', 'model', 'nieuw', 'welkom'] };
     const stored = await page.evaluate(() => Object.entries(localStorage));
     assert.equal(stored.length, 1);
     assert.match(stored[0][0], /^gc_tour_v1_[0-9a-f]{64}$/);
-    assert.equal(stored[0][1], '{"done":true}');
-    assert.deepEqual(requests.filter(item => !item.startsWith('GET /govchat-overlay/src/')).sort(), ['GET /api/user', 'GET /c/new', 'GET /govchat-overlay/tour.json', 'POST /api/auth/refresh']);
+    assert.deepEqual(JSON.parse(stored[0][1]), had);
+    // The server remembers the same for this user.
+    for (let tries = 0; tries < 20 && !server['user-1']?.done; tries++) await page.waitForTimeout(50);
+    assert.deepEqual(server['user-1'], had);
+    assert.deepEqual(requests.filter(item => !item.startsWith('GET /govchat-overlay/src/')).sort(), ['GET /api/user', 'GET /c/new', 'GET /govchat-api/tour-progress', 'GET /govchat-overlay/tour.json', 'POST /api/auth/refresh', 'POST /govchat-api/tour-progress']);
     // It does not come back by itself, but the account menu starts it again.
     await page.reload();
     await page.waitForFunction(() => window.__ready === true);
@@ -148,14 +164,63 @@ async function main() {
     assert.deepEqual(errors, []);
     await context.close();
 
+    // Another browser or device: the server knows this user had the tour, so it does not start.
+    ({ context, page, errors } = await open({ config: config('first-use'), server }));
+    assert.equal(await page.evaluate(() => window.__starts), false);
+    await page.waitForTimeout(3200);
+    assert.equal(await page.locator('#gc-tour').count(), 0);
+    assert.deepEqual(JSON.parse(await page.evaluate(() => Object.values(localStorage)[0])), had);
+    assert.deepEqual(errors, []);
+    await context.close();
+
+    // A feature that is switched on later for this user (here: the apps): only that step is shown.
+    ({ context, page, errors } = await open({ config: config('first-use'), server, html: HTML.replace('aria-label="Apps openen" hidden', 'aria-label="Apps openen"') }));
+    assert.equal(await page.evaluate(() => window.__starts), false);
+    await page.locator('#gc-tour-dialog').waitFor({ timeout: 6000 });
+    assert.equal(await title(page), 'Apps');
+    assert.equal(await page.locator('.gc-tour-counter').textContent(), 'Nieuw');
+    assert.equal(await page.getByRole('button', { name: 'Overslaan' }).count(), 0);
+    await page.getByRole('button', { name: 'Begrepen' }).click();
+    assert.equal(await page.locator('#gc-tour').count(), 0);
+    for (let tries = 0; tries < 20 && !server['user-1'].seen.includes('apps'); tries++) await page.waitForTimeout(50);
+    assert.deepEqual(server['user-1'], { done: true, seen: [...had.seen, 'apps'].sort() });
+    await page.reload();
+    await page.waitForFunction(() => window.__ready === true);
+    await page.waitForTimeout(3200);
+    assert.equal(await page.locator('#gc-tour').count(), 0);
+    assert.deepEqual(errors, []);
+    await context.close();
+
+    // On request only: a step that is new for this user does not start by itself either.
+    ({ context, page, errors } = await open({ config: config('on-request'), server: { 'user-1': { done: true, seen: ['invoer'] } } }));
+    await page.waitForTimeout(3200);
+    assert.equal(await page.locator('#gc-tour').count(), 0);
+    assert.deepEqual(errors, []);
+    await context.close();
+
+    // Several new steps at once come as one short tour; skipping it counts for all of them.
+    const partly = { 'user-1': { done: true, seen: ['welkom', 'invoer', 'nieuw', 'gesprekken', 'account', 'klaar'] } };
+    ({ context, page, errors } = await open({ config: config('first-use'), server: partly }));
+    await page.locator('#gc-tour-dialog').waitFor({ timeout: 6000 });
+    assert.equal(await title(page), 'Bestanden toevoegen');
+    assert.equal(await page.locator('.gc-tour-counter').textContent(), 'NieuwStap 1 van 3');
+    await next(page);
+    assert.equal(await title(page), 'Model kiezen');
+    await page.getByRole('button', { name: 'Overslaan' }).click();
+    for (let tries = 0; tries < 20 && !partly['user-1'].seen.includes('handleiding'); tries++) await page.waitForTimeout(50);
+    assert.deepEqual(partly['user-1'].seen, ['account', 'bijlage', 'gesprekken', 'handleiding', 'invoer', 'klaar', 'model', 'nieuw', 'welkom']);
+    assert.deepEqual(errors, []);
+    await context.close();
+
     // Another user on the same browser gets their own first tour; skipping counts as done.
+    // Without a reachable server the browser alone remembers it.
     ({ context, page, errors } = await open({ config: config('first-use', false), user: 'user-2' }));
     await page.locator('#gc-tour-dialog').waitFor();
     assert.doesNotMatch(await page.locator('#gc-tour-body').textContent(), /vragen/);
     assert.equal(await page.locator('.gc-tour-counter').textContent(), 'Stap 1 van 9');
     await page.getByRole('button', { name: 'Overslaan' }).click();
     assert.equal(await page.locator('#gc-tour').count(), 0);
-    assert.equal(await page.evaluate(() => Object.values(localStorage)[0]), '{"done":true}');
+    assert.equal(JSON.parse(await page.evaluate(() => Object.values(localStorage)[0])).done, true);
     assert.deepEqual(errors, []);
     await context.close();
 
@@ -205,6 +270,12 @@ async function main() {
       await next(page);
     }
     assert.equal(await title(page), 'Je bent er klaar voor');
+    await next(page);
+    // The parts that are only missing because of the small screen count as had, so they do not
+    // come back as "new" on a computer.
+    const phone = JSON.parse(await page.evaluate(() => Object.values(localStorage)[0]));
+    for (const id of ['nieuw', 'gesprekken', 'account']) assert.ok(phone.seen.includes(id), id);
+    assert.ok(!phone.seen.includes('microfoon'));
     assert.deepEqual(errors, []);
     await context.close();
   } finally { await browser.close(); }

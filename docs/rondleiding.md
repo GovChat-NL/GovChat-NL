@@ -27,8 +27,34 @@ Escape-toets sluiten haar op elk moment. De rondleiding werkt met het toetsenbor
 het lichte en het donkere thema en op een telefoon. Tijdens de rondleiding kan de chat eronder niet per
 ongeluk worden bediend.
 
-De rondleiding verschijnt één keer vanzelf. Daarna start een gebruiker haar opnieuw via het accountmenu
-(linksonder) → **Rondleiding**. Afronden en overslaan tellen allebei als "gezien".
+De rondleiding verschijnt één keer vanzelf, ook op een ander apparaat of in een andere browser niet opnieuw.
+Daarna start een gebruiker haar zo vaak als hij wil opnieuw via het accountmenu (linksonder) →
+**Rondleiding**. Afronden en overslaan tellen allebei als "gezien".
+
+## Nieuwe functies en functies die aan of uit staan
+
+De rondleiding onthoudt per gebruiker welke stappen hij heeft gehad, niet alleen dát hij haar heeft gehad.
+Daardoor groeit ze mee:
+
+- **Een functie staat uit, of iemand heeft haar niet.** De stap valt voor die gebruiker weg. Dat geldt ook als
+  een functie alleen voor bepaalde groepen of personen aan staat: de rondleiding kijkt naar de knoppen die
+  deze gebruiker werkelijk ziet.
+- **Een functie gaat later aan voor iemand.** Bij het eerstvolgende bezoek ziet die gebruiker alleen de stap
+  van die functie, met het label **Nieuw**. De rest van de rondleiding en de controlevragen komen niet terug.
+- **Er komt in een nieuwe versie een stap bij.** Iedereen die de rondleiding al had en de nieuwe knop ziet,
+  krijgt alleen die stap. Komen er meerdere stappen tegelijk bij, dan volgen ze in één korte rondleiding
+  ("Nieuw · Stap 1 van 2").
+- **Nieuwe gebruikers** krijgen altijd de hele rondleiding, met alle stappen die voor hen gelden.
+
+Onderdelen die alleen door de schermindeling ontbreken (de zijbalk op een telefoon) tellen na de rondleiding
+als gezien. Wie de rondleiding op een telefoon deed, krijgt ze op een computer dus niet apart alsnog.
+
+De losse stappen met het label **Nieuw** verschijnen alleen in de stand `first-use`. In de stand `on-request`
+start niets vanzelf; via het accountmenu ziet een gebruiker altijd de hele, actuele rondleiding.
+
+De stap **Apps** legt de knop uit en noemt geen afzonderlijke apps. Welke apps iemand achter die knop ziet,
+bepaalt de beheerder; de tekst van de stap blijft daardoor kloppen als apps per groep of gebruiker worden
+afgeschermd.
 
 Opent bij het eerste bezoek ook de handleiding vanzelf (zie [configureerbare handleiding](configurable-manual.md)),
 dan gaat de rondleiding voor. De handleiding opent bij dat bezoek niet ook nog. Staat er al een ander venster
@@ -74,13 +100,23 @@ zij haar dus één keer bij hun eerstvolgende bezoek. Wil je dat niet, begin dan
 
 ## Privacy
 
-- Of iemand de rondleiding heeft gehad, staat alleen in de browser van die gebruiker (`localStorage`). De
-  sleutel is een hash van het adres van de installatie en het gebruikers-ID; er staat geen naam of e-mailadres in.
-  In een andere browser of na het wissen van de browsergegevens verschijnt de rondleiding dus opnieuw.
-- De antwoorden op de controlevragen en de score worden niet bewaard en niet verstuurd. Beheerders kunnen
-  niet zien wie de rondleiding heeft gevolgd of hoe iemand heeft geantwoord.
-- Kan de browser niets onthouden (opslag geblokkeerd), dan start de rondleiding niet vanzelf. Starten via
-  het accountmenu blijft werken.
+- De adminservice bewaart per gebruiker welke stappen hij heeft gehad, in
+  `overlay/data/private/tour-progress.json`. Per gebruiker staat daar een hash van het gebruikers-ID van
+  LibreChat, de namen van de stappen (zoals `invoer` en `apps`) en de datum van de laatste wijziging. Er staat
+  geen naam, e-mailadres of gebruikers-ID in.
+- De browser houdt een kopie bij (`localStorage`), onder een sleutel die een hash is van het adres van de
+  installatie en het gebruikers-ID. Is de server even niet bereikbaar, dan werkt de rondleiding daarmee
+  verder en geeft de browser het later alsnog door.
+- De antwoorden op de controlevragen en de score worden niet bewaard en niet verstuurd. Het adminpaneel toont
+  niet wie de rondleiding heeft gevolgd.
+- Voortgang groeit alleen. Een gebruiker kan via de chat niets wissen of terugzetten, en kan alleen zijn
+  eigen voortgang lezen en aanvullen: de server haalt de gebruiker uit de inlogsessie van LibreChat.
+- Wil je dat iedereen de rondleiding opnieuw krijgt, verwijder dan `tour-progress.json` en herstart
+  `govchat-overlay-admin`. Gebruikers moeten dan ook hun browsergegevens wissen, of je wacht tot ze een andere
+  browser gebruiken; de kopie in de browser telt namelijk mee. Neem het bestand mee in je bewaartermijnen: van
+  een verwijderd account blijft alleen de hash met de stappen achter.
+- Kunnen server én browser niets onthouden, dan start de rondleiding niet vanzelf. Starten via het accountmenu
+  blijft werken.
 
 ## Techniek
 
@@ -88,18 +124,40 @@ zij haar dus één keer bij hun eerstvolgende bezoek. Wil je dat niet, begin dan
   geldende waarden en hun herkomst naar `overlay/publish/tour.json`. De chat leest dat bestand als
   `/govchat-overlay/tour.json`.
 - Draait het adminpaneel niet, of is het gepubliceerde bestand ongeldig, dan is er geen rondleiding.
+- De chat leest en schrijft de voortgang via `GET` en `POST /govchat-api/tour-progress`. Die route vraagt een
+  ingelogde LibreChat-gebruiker, weigert verzoeken van een andere site en neemt alleen `done: true` en een
+  lijst met stapnamen aan.
 - De rondleiding is onderdeel van de overlay ([`overlay/src/shared/tour.js`](../overlay/src/shared/tour.js))
   en wijzigt LibreChat niet. Ze herkent de knoppen aan vaste kenmerken van LibreChat, zoals
   `data-testid="model-selector-button"`. Controleer bij een LibreChat-upgrade of alle stappen nog verschijnen;
   een knop die niet meer wordt gevonden, valt stil weg uit de rondleiding.
 - De keuze **Rondleiding** wordt aan het accountmenu van LibreChat toegevoegd, onder **Instellingen**.
 
+## Een stap toevoegen (voor ontwikkelaars)
+
+Voeg de stap toe aan `TOUR_STEPS` in [`overlay/src/shared/tour-content.js`](../overlay/src/shared/tour-content.js),
+op de plek waar hij in de rondleiding hoort:
+
+- `id`: een nieuwe naam in kleine letters, cijfers en streepjes. Verander een bestaand `id` nooit; daaraan
+  herkent de rondleiding wat iemand al heeft gezien.
+- `targets`: selectors van de knop, in volgorde van voorkeur. Hoort de stap bij een functie die uit kan staan
+  of die niet iedereen heeft, dan is dit genoeg: zonder zichtbare knop is er geen stap.
+- `layout: true`: alleen voor vaste onderdelen die door de schermindeling kunnen ontbreken.
+- `title` en `text`: korte, gewone zinnen.
+
+Verhoog daarna het versienummer achter `tour.js` en `tour-content.js` in de import-regels, zodat browsers de
+nieuwe versie ophalen. Wie de rondleiding al had, krijgt bij het volgende bezoek alleen de nieuwe stap.
+
 ## Tests
+
+- [`tests/tour-progress.test.js`](../tests/tour-progress.test.js): de opslag per gebruiker (groeit alleen,
+  geen gebruikers-ID in het bestand, beschadigde opslag) en de route (inloggen vereist, eigen voortgang,
+  cross-site-bescherming).
 
 - [`tests/tour-settings.test.js`](../tests/tour-settings.test.js): voorrang en reset, validatie, het publieke
   bestand en de adminroutes (sessie, cross-site-bescherming, alleen de twee instellingen).
 - [`tests/overlay/tour.test.js`](../tests/overlay/tour.test.js): de stappen en vragen (precies één goed
-  antwoord, uitleg bij elk antwoord), wanneer de rondleiding vanzelf start en de plaatsing van het uitlegvenster.
+  antwoord, uitleg bij elk antwoord), wanneer de rondleiding vanzelf start, welke stappen nieuw zijn voor iemand en de plaatsing van het uitlegvenster.
 - [`tests/overlay/tour-browser.cjs`](../tests/overlay/tour-browser.cjs): de rondleiding in een browser op een
   nagebootste chatpagina. Draai dit met `node tests/overlay/tour-browser.cjs`; het vraagt Playwright met
   Chromium en zit daarom niet in de regressiesuite.
