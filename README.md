@@ -173,6 +173,7 @@ defaults, migratie van lokale overrides en de bijbehorende tests.
 - [Serverspecifieke instellingen: één vaste plek](docs/serverspecifieke-instellingen.md)
 - [Images uit CI gebruiken in plaats van op de server bouwen](docs/images-uit-ci.md)
 - [Migraties bij het bijwerken](docs/migraties.md)
+- [Workflows gericht laden en bewust uitzetten](docs/workflows-gericht-laden.md)
 - [Instellingen van GovChat Admin vergelijken tussen servers](docs/instellingen-vergelijken.md)
 - [End-to-end tests van de hele keten](tests/e2e/README.md)
 - [Een kwetsbaarheid melden](SECURITY.md)
