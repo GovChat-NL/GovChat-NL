@@ -10,7 +10,7 @@
     "@js-temporal/polyfill": "0.5.1",
     "cookie-parser": "^1.4.7",
     "docx": "^9.16.2",
-    "express": "^4.22.3",
+    "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "fast-xml-parser": "^5.12.1",
     "fflate": "0.8.4",

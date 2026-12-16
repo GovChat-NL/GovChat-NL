@@ -3,7 +3,7 @@
 
 COMPOSE := docker compose
 
-.PHONY: help env up up-n8n down logs reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende backup restore backup-controleren hersteltest
+.PHONY: help env up up-n8n down logs reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende images-controleren backup restore backup-controleren hersteltest
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
@@ -98,6 +98,10 @@ release-voorbereiden: ## Prepare a release on dev: make release-voorbereiden VER
 release-volgende: ## After a release, on dev: make release-volgende VERSIE=2027.4.0 (VERSION becomes 2027.4.0-dev)
 	@test -n "$(VERSIE)" || { echo "Gebruik: make release-volgende VERSIE=2027.4.0"; exit 2; }
 	python3 scripts/release.py next-dev "$(VERSIE)"
+
+images-controleren: ## Check signature, provenance and SBOM of CI-built images: make images-controleren DIGESTS=image-digests.json (needs cosign and gh)
+	@test -n "$(DIGESTS)" || { echo "Gebruik: make images-controleren DIGESTS=image-digests.json"; exit 2; }
+	python3 scripts/controleer-images.py controleer --digests "$(DIGESTS)"
 
 eval-static: ## Validate the orchestrator LLM-eval cases against the workflow (no model needed)
 	node tests/orchestrator/llm-eval/run.js --static

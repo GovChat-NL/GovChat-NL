@@ -57,6 +57,10 @@ const { syncAppsDefaults, markAppsCustomized, clearAppsCustomized, normalizeLand
 
 const app = express();
 app.disable("x-powered-by");
+// Express 5 leaves req.body undefined when no parser ran. The routes expect an
+// empty object then, as under Express 4, so a request without a body gets a 400
+// from the validation instead of a 500 from a TypeError.
+app.use((req, res, next) => { if (req.body === undefined) req.body = {}; next(); });
 app.use(securityHeaders);
 app.use(canonicalizeAdminPage);
 // Wijzigingslogboek: legt elke wijziging met een beheerderssessie vast,
