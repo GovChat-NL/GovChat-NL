@@ -32,7 +32,7 @@ export function setupOverview(store, { versionId, resumeConversation }) {
 
   // The names of the steps stand once, above the blocks of the cases. A click on a name opens the explanation of that step.
   const columnsEl = requireElement("gc-bk-case-columns");
-  columnsEl.innerHTML = steps.map((step, idx) => `<button type="button" data-step-info="${idx}" title="Toelichting bij deze stap">${escapeHTML(`${step.nr}. ${step.title}`)}</button>`).join("");
+  columnsEl.innerHTML = steps.map((step, idx) => `<button type="button" data-step-info="${idx}" data-tip="Toelichting bij deze stap">${escapeHTML(`${step.nr}. ${step.title}`)}</button>`).join("");
   columnsEl.addEventListener("click", (e) => {
     const name = e.target.closest("[data-step-info]");
     if (name) openStepInfo(steps[Number(name.dataset.stepInfo)]);
@@ -52,7 +52,7 @@ export function setupOverview(store, { versionId, resumeConversation }) {
         const blocks = step.substeps
           .map((substep) => {
             const status = outdated(c) ? { look: "", text: "Gemaakt met een eerdere versie van het template" } : substepStatus(c.reports[substep.id]);
-            return `<button type="button" class="gc-bk-case-block ${status.look}" data-substep-id="${escapeAttr(substep.id)}" title="${escapeAttr(`${substep.label} ${substep.title} · ${status.text}`)}" aria-label="${escapeAttr(`${substep.label} ${substep.title}: ${status.text}`)}"></button>`;
+            return `<button type="button" class="gc-bk-case-block ${status.look}" data-substep-id="${escapeAttr(substep.id)}" data-tip="${escapeAttr(`${substep.label} ${substep.title} · ${status.text}`)}" aria-label="${escapeAttr(`${substep.label} ${substep.title}: ${status.text}`)}"></button>`;
           })
           .join("");
         return `<div>${blocks}</div>`;
@@ -67,7 +67,7 @@ export function setupOverview(store, { versionId, resumeConversation }) {
     return `
       <div class="gc-bk-case ${open ? "is-open" : ""} ${c.conversationId === state.conversationId ? "is-active" : ""}" data-conversation-id="${escapeAttr(c.conversationId)}">
         <div class="gc-bk-case-info">
-          <button type="button" class="gc-bk-case-title" title="${escapeAttr(c.title)}" aria-expanded="${open}">${escapeHTML(c.title)}</button>
+          <button type="button" class="gc-bk-case-title" data-tip="${escapeAttr(c.title)}" aria-expanded="${open}">${escapeHTML(c.title)}</button>
           <span class="gc-bk-case-date">${escapeHTML(formatRelativeCaseDate(c.updatedAt))}</span>
         </div>
         <button type="button" class="gc-bk-case-star" data-star="${!c.starred}" aria-pressed="${c.starred}" aria-label="Bovenaan houden">${STAR_ICON}</button>
