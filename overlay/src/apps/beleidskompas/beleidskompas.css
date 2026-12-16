@@ -1556,7 +1556,8 @@
   background: #fff;
   border: 1px solid #dbeafe;
   border-radius: 10px;
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.18);
+  /* A filter, so the shadow also follows the point of the card. */
+  filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.18));
   pointer-events: none;
 }
 
