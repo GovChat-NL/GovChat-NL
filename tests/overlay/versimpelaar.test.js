@@ -109,7 +109,7 @@ test('all HTTP error categories and invalid JSON are safe; model/server messages
   await assert.rejects(lib.createApi(async()=>({ok:true,status:200,json:async()=>{throw Error('bad')}})).config(),e=>e.code==='INVALID_RESPONSE');
 });
 test('file validation honors configured limits and all extraction formats, empty/unsupported files rejected',()=>{
-  const {validateFile,parseTerms}=load();const config={formats:['pdf','docx','doc','txt','rtf'],maxUploadBytes:1024};
+  const {validateFile,parseTerms}=load();const config={formats:['pdf','docx','doc','odt','txt','rtf'],maxUploadBytes:1024};
   for(const ext of config.formats)assert.equal(validateFile({name:'TEST.'+ext.toUpperCase(),size:10},config),'');
   for(const file of [{name:'x.exe',size:10},{name:'x.pdf',size:0},{name:'x.pdf',size:1025}])assert.ok(validateFile(file,config));
   assert.deepEqual(Array.from(parseTerms(' Awb\n\nAwb\r\nartikel 5')),['Awb','artikel 5']);

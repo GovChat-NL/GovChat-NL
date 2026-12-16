@@ -1108,7 +1108,7 @@ $("people-form").addEventListener("submit", async e => {
     const { session } = await api.setShares(state.currentId, { public: $("people-public").checked, scope: $("people-scope").value, users: peopleDraft });
     state.current = session; $("people-dialog").close(); renderSession(); refreshHistory();
     const n = session.shares.users.length;
-    toast(session.shares.public ? "Iedereen in LAICA kan dit nu bekijken." : n ? `Gedeeld met ${n} collega${n === 1 ? "" : "'s"}.` : "Niet meer gedeeld.");
+    toast(session.shares.public ? "Iedereen in deze omgeving kan dit nu bekijken." : n ? `Gedeeld met ${n} collega${n === 1 ? "" : "'s"}.` : "Niet meer gedeeld.");
   } catch (err) { toast(errorMessage(err)); }
 });
 

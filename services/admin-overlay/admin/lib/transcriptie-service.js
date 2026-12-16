@@ -1117,8 +1117,9 @@ function createTranscriptieService(options = {}) {
     if (usage(user).outputs >= config.dailyOutputs) throw new ApiError(403, 'DAILY_QUOTA', 'Je hebt vandaag het maximum aantal uitwerkingen bereikt. Morgen kan het weer.');
     if (template.translate && template.translate.source !== 'transcript' && !(s.outputs[template.translate.source]?.status === 'done' && s.outputs[template.translate.source].text)) {
       throw new ApiError(409, 'NO_SOURCE', 'Maak eerst de uitwerking die je wilt vertalen');
-    addUsage(user, 'outputs', 1);
     }
+    // Counted only once the request is accepted, so a refused one is free.
+    addUsage(user, 'outputs', 1);
     s.outputs[kind] = { status: 'queued', text: current?.text || '', label: template.label, instruction: template.instruction, question, translate: template.translate || null, requestedAt: now(), error: '' };
     persist(user, s, { immediate: true });
     llmQueue.push({ user, id, kind });
