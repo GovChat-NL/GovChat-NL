@@ -28,6 +28,7 @@ const SECTIONS = [
   { id: "orkestrator-naam", files: ["private/orchestrator-name.json"] },
   { id: "modelkeuze", files: ["private/orchestrator-models.json"] },
   { id: "apps", files: ["apps.json"] },
+  { id: "functionaliteiten", files: ["private/functionaliteiten.json"] },
   { id: "toegang-apps", files: ["private/app-access.json"], hashOnly: true },
   { id: "office", files: ["office-config.json"] },
   { id: "spraaktaal", files: ["private/speech-language.json"] },

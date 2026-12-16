@@ -192,6 +192,23 @@
       "direct": "Na Publiceren."
     },
     {
+      "pagina": "functionaliteiten",
+      "naam": "Functionaliteiten",
+      "groep": "Toepassingen",
+      "wat": "Welke functionaliteiten aan staan, zoals de Versimpelaar, de Vertaler en Transcriptie. Staat er een uit, dan verdwijnt de app uit het menu, geeft de API 404 en biedt de assistent de tools niet meer aan. De pagina toont ook welke Compose-profielen de server daarvoor nodig heeft.",
+      "documenten": ["docs/functionaliteiten.md", "docs/kern-en-profielen.md"],
+      "bestanden": ["private/functionaliteiten.json"],
+      "omgevingsvariabelen": ["GOVCHAT_FUNCTIONALITEITEN"],
+      "alleenEnv": [
+        {
+          "variabelen": ["COMPOSE_PROFILES"],
+          "reden": "Welke containers draaien, bepaalt Docker Compose bij het starten. Het paneel kan geen containers starten of stoppen; het toont welke profielen nodig zijn."
+        }
+      ],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Het app-menu en de API direct na opslaan; de workflows en tools van de assistent bij de volgende herlaad van n8n-bootstrap."
+    },
+    {
       "pagina": "transcriptie-editor",
       "naam": "Transcriptie",
       "groep": "Toepassingen",
@@ -327,6 +344,18 @@
       ],
       "terug": "Serverwaarde gebruiken. Het paneel weigert het gedeelde wachtwoord uit te zetten als je er zelf mee bent aangemeld of als geen groep volledig beheer heeft.",
       "direct": "Vanaf de volgende aanmelding; wie al is aangemeld, houdt hooguit 24 uur zijn oude rol."
+    },
+    {
+      "pagina": "avg-verzoeken",
+      "naam": "AVG-verzoeken",
+      "groep": "Toegang en controle",
+      "wat": "Alle gegevens van één medewerker exporteren of verwijderen, over de chat en de apps heen, met een controle achteraf.",
+      "documenten": ["docs/avg-verzoeken.md"],
+      "bestanden": [],
+      "omgevingsvariabelen": [],
+      "alleenPaneel": "Een AVG-verzoek is een handeling, geen instelling. De werkmap ${GOVCHAT_DATA_ROOT}/privacy volgt uit de bestaande GOVCHAT_DATA_ROOT.",
+      "terug": "",
+      "direct": "Direct."
     },
     {
       "pagina": "audit",
