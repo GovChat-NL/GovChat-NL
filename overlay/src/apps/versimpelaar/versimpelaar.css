@@ -347,9 +347,9 @@ dialog::backdrop { background:#0b172c80; backdrop-filter:blur(4px); }
 .terms[open] { padding-bottom:6px; }
 .terms-intro { margin:10px 0 10px; color:var(--muted); font-size:13px; }
 .term-chips { list-style:none; display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; }
-.term-chip { display:inline-flex; align-items:center; gap:2px; padding:3px 4px 3px 11px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--muted); font-size:13px; font-weight:600; line-height:1.4; }
+.term-chip { display:inline-flex; align-items:center; gap:2px; padding:2px 3px 2px 11px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--muted); font-size:13px; font-weight:600; line-height:1.4; }
 .term-chip.present { background:var(--soft); border-color:transparent; color:var(--accent); }
-.term-remove { display:grid; place-items:center; width:22px; height:22px; padding:0; border:0; border-radius:50%; background:transparent; color:inherit; font-size:15px; line-height:1; cursor:pointer; opacity:.7; }
+.term-remove { display:grid; place-items:center; width:24px; height:24px; padding:0; border:0; border-radius:50%; background:transparent; color:inherit; font-size:15px; line-height:1; cursor:pointer; opacity:.7; }
 .term-remove:hover,.term-remove:focus-visible { opacity:1; background:var(--surface); }
 .term-remove:disabled { visibility:hidden; }
 .term-empty { color:var(--muted); font-size:13px; }

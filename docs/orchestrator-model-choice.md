@@ -1,13 +1,16 @@
 # Modelkeuze voor de orkestrator (Luna / Terra / Sol)
 
 Gebruikers kiezen in de modelkiezer van LibreChat tussen **Luna**, **Terra** en **Sol**.
-Ze praten altijd met de assistent (de orkestratornaam, bv. LAICA); alleen het taalmodel achter
+Ze praten altijd met de assistent (de naam uit de chatweergavenaam, standaard "GovChat Orchestrator"); alleen het taalmodel achter
 de orkestrator verschilt. LibreChat zelf is niet aangepast: alles loopt via configuratie en de
 bestaande GovChat-overlays.
 
 ## Beheren
 
-Er zijn drie lagen. Per instelling geldt: **GovChat Admin → omgevingsvariabele → GovChat-standaard**.
+Er zijn drie lagen: **GovChat Admin → omgevingsvariabele → GovChat-standaard**. De voorrang geldt voor het
+hele blok Modelkeuze, niet per instelling: zodra je in GovChat Admin de modelkeuze opslaat, gelden alle
+waarden uit het beheerpaneel en worden de omgevingsvariabelen voor de modelkeuze niet meer gelezen, ook
+de waarden die je niet hebt aangepast. Verwijder je de override, dan gelden de omgevingsvariabelen weer.
 
 ### 1. GovChat Admin → Orchestrator → Modelkeuze
 
@@ -35,7 +38,8 @@ Opslaan werkt vanaf het volgende verzoek, zonder herstart (herlaad de chatpagina
 | `GOVCHAT_MODEL_<LUNA\|TERRA\|SOL>_DESCRIPTION` | korte omschrijving |
 | `GOVCHAT_MODEL_<LUNA\|TERRA\|SOL>_VISIBLE` | `true` |
 
-Ongeldige waarden laten de admin-overlay weigeren te starten (fail closed). Wijzigingen vereisen
+Bij een ongeldige waarde start GovChat Admin wel, maar meldt het blok Modelkeuze "Modelkeuze ongeldig of
+onbereikbaar; herstel of reset vereist" en wordt er geen modelkeuze geleverd (fail closed). Wijzigingen vereisen
 hercreatie van `govchat-overlay-admin`. `N8N_ORCHESTRATOR_MODEL_*` staat ook op n8n: dat is de
 terugval als GovChat Admin onbereikbaar is.
 
@@ -88,7 +92,7 @@ Controleer ook of `LIBRECHAT_CONFIG_PATH` in `.env` naar `./librechat.yaml` wijs
    De bridge stuurt het modelveld zelf niet naar n8n; de query wel.
 3. **n8n** (`Detect Image Messages`): vraagt `GET /api/internal/orchestrator/models?model=sol`
    (intern token) en krijgt alleen `{ slot, litellm_model }` terug. Het chatmodel-knooppunt gebruikt
-   dat model, of bij een storing `N8N_ORCHESTRATOR_MODEL_*` uit de omgeving. Onbekend → standaard.
+   dat model, of bij een storing `N8N_ORCHESTRATOR_MODEL_*` uit de omgeving. Een onbekende keuze wordt de standaard.
 4. **LiteLLM** routeert naar het echte model.
 
 Bestaande gesprekken met model `govchat-orchestrator` blijven werken en gebruiken de standaardkeuze.
