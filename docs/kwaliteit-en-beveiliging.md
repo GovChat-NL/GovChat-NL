@@ -40,7 +40,7 @@ De suite haalt de images tegelijk op en draait de onafhankelijke testgroepen (pe
 
 De runners van GitHub hebben zelf inloggegevens voor Docker Hub in `~/.docker/config.json`. Die zijn niet van dit project en we beheren ze niet. Weigert Docker Hub ze, dan faalt elke build en elke pull: eerst met `401 incorrect username or password`, en na een paar pogingen met `429 too many failed login attempts`. Een anonieme pull werkt dan nog wel.
 
-Daarom begint elke job die images ophaalt of bouwt met de stap **Docker Hub anoniem**. Die zet `DOCKER_CONFIG` op een eigen, lege map, zodat Docker Hub-pulls anoniem gaan. `scripts/run_regressions.py` doet hetzelfde. Het inloggen bij `ghcr.io` (`docker/login-action`) komt daarna in die eigen map terecht. `tests/test_build_workflow.py` controleert dat die stap vóór het inloggen staat.
+Daarom begint elke job die images ophaalt of bouwt met de stap **Docker Hub anoniem**. Die maakt `~/.docker/config.json` op de runner leeg, zodat Docker Hub-pulls anoniem gaan. Het inloggen bij `ghcr.io` (`docker/login-action`) schrijft daarna in hetzelfde bestand. De stap verlegt `DOCKER_CONFIG` bewust niet: het ondertekenen met `actions/attest` leest de inlog voor `ghcr.io` altijd uit `~/.docker/config.json`. `tests/test_build_workflow.py` controleert dat die stap vóór het inloggen staat.
 
 ## Lokaal draaien
 

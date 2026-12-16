@@ -14,7 +14,7 @@ PROBE = r'''
 import hashlib, json, sys, time, urllib.request, urllib.error
 from pathlib import Path
 pdf = sys.stdin.buffer.read()
-config_sha256 = hashlib.sha256(Path("/tika-config.xml").read_bytes()).hexdigest()
+config_sha256 = hashlib.sha256(Path("/tika-config.json").read_bytes()).hexdigest()
 jar = Path("/tika-extras/jai-imageio-jpeg2000-1.4.0.jar")
 decoder_sha256 = hashlib.sha256(jar.read_bytes()).hexdigest() if jar.exists() else None
 deadline = time.monotonic() + 90
@@ -78,7 +78,7 @@ def main():
     report = {"fixture_sha256": hashlib.sha256(pdf).hexdigest(), "fixture_bytes": len(pdf),
               "baseline": baseline, "decoder": decoder}
     print(json.dumps(report, indent=2))
-    policy = Path(__file__).resolve().parent.parent / "tika" / "tika-config.xml"
+    policy = Path(__file__).resolve().parent.parent / "tika" / "tika-config.json"
     config_sha256 = hashlib.sha256(policy.read_bytes()).hexdigest()
     if baseline["config_sha256"] != config_sha256 or decoder["config_sha256"] != config_sha256:
         raise AssertionError("Validation did not preserve the existing OCR policy")

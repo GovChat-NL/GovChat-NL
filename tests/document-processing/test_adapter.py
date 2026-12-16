@@ -17,6 +17,19 @@ spec.loader.exec_module(e)
 SECRET = 'synthetic-contract-test-secret-000000000000'
 
 
+def parts(request):
+    """The multipart parts of a Tika request: the document and the per-request config."""
+    from email.parser import BytesParser
+    from email.policy import HTTP
+    raw = b'Content-Type: ' + request.headers['content-type'].encode() + b'\r\n\r\n' + request.read()
+    return {part.get_param('name', header='content-disposition'): part.get_payload(decode=True)
+            for part in BytesParser(policy=HTTP).parsebytes(raw).iter_parts()}
+
+
+def tika_config(request):
+    return __import__('json').loads(parts(request)['config'])
+
+
 def token(**changes):
     claims = {'id': 'synthetic-owner', 'iat': int(time.time()), 'exp': int(time.time()) + 300}
     claims.update(changes)
@@ -26,11 +39,11 @@ def token(**changes):
 @pytest.fixture
 def client(tmp_path):
     calls = []
-    result = [{'X-TIKA:content': 'Gemeente financiële 12345,67', 'xmpTPg:NPages': '2'}]
+    result = [{'tk:content': 'Gemeente financiële 12345,67', 'xmpTPg:NPages': '2'}]
     def fake(request):
         calls.append(request)
         if request.url.path == '/version':
-            return httpx.Response(200, text='Apache Tika 3.4.0')
+            return httpx.Response(200, text='Apache Tika 4.3.0')
         return httpx.Response(200, json=result)
     app = e.create_app(e.Settings(secret=SECRET, scratch=str(tmp_path)), httpx.MockTransport(fake))
     with TestClient(app) as c:
@@ -67,7 +80,7 @@ def test_admission_rejection_logged_once_without_payload(client, caplog):
 
 
 def test_parser_rejection_logged_once_without_payload(client, caplog):
-    client.result[0]['X-TIKA:WARN:parse'] = 'private-parser-sentinel'
+    client.result[0]['tk:warn:parse'] = 'private-parser-sentinel'
     with caplog.at_level('WARNING', logger='govchat.document_extractor'):
         response = upload(client, filename='private-filename-sentinel.pdf')
     assert response.status_code == 422
@@ -89,9 +102,13 @@ def test_unknown_rejection_detail_not_logged(caplog):
 
 def test_once_native_parser_and_cleanup(client):
     r = upload(client)
-    assert r.status_code == 200 and r.json() == {'text': client.result[0]['X-TIKA:content']}
-    assert [x.url.path for x in client.calls] == ['/rmeta/text']
-    assert client.calls[0].headers['X-Tika-Timeout-Millis'] == '240000'
+    assert r.status_code == 200 and r.json() == {'text': client.result[0]['tk:content']}
+    assert [x.url.path for x in client.calls] == ['/rmeta/config/text']
+    assert client.calls[0].method == 'POST'
+    assert tika_config(client.calls[0]) == {'parse-context': {
+        'timeout-limits': {'totalTaskTimeoutMillis': 240000},
+        'output-limits': {'writeLimit': 15 * 1024 * 1024, 'throwOnWriteLimit': False},
+        'embedded-limits': {'maxCount': 255}}}
     assert not list(client.scratch.iterdir())
     assert client.get('/health').status_code == 200
 
@@ -102,8 +119,8 @@ def test_routes(ext):
     assert e.select_route('x.' + ext, 'application/octet-stream', routes) == (ext, 'tika')
 
 
-@pytest.mark.parametrize('key', ['X-TIKA:EXCEPTION:runtime', 'X-TIKA:WARN:parse',
-    'X-TIKA:write_limit_reached', 'X-TIKA:embedded_resource_limit_reached', 'X-TIKA:parse_time_millis:timeout'])
+@pytest.mark.parametrize('key', ['tk:exception:container-exception', 'tk:warn:truncated-metadata',
+    'tk:exception:write-limit-reached', 'tk:exception:embedded-resource-limit-reached', 'tk:exception:timeout'])
 def test_partial_rejected(client, key):
     client.result[0][key] = 'true'
     r = upload(client)
@@ -113,7 +130,7 @@ def test_partial_rejected(client, key):
 
 
 def test_empty_rejected(client):
-    client.result[0]['X-TIKA:content'] = ''
+    client.result[0]['tk:content'] = ''
     assert upload(client).status_code == 422
 
 
@@ -141,7 +158,7 @@ def test_217_page_pdf_accepted_before_native_context_handling(client):
     client.result[0]['xmpTPg:NPages'] = '217'
     response = upload(client, pdf(pages=217))
     assert response.status_code == 200
-    assert response.json() == {'text': client.result[0]['X-TIKA:content']}
+    assert response.json() == {'text': client.result[0]['tk:content']}
     assert len(client.calls) == 1
     assert not list(client.scratch.iterdir())
 
@@ -160,12 +177,12 @@ def test_native_text_preserved(client):
 
 def test_output_cap():
     with pytest.raises(e.HTTPException):
-        e.tika_text([{'X-TIKA:content': 'abc'}], 2)
+        e.tika_text([{'tk:content': 'abc'}], 2)
 
 
 def test_pdf_page_count_required():
     with pytest.raises(e.HTTPException):
-        e.tika_text([{'X-TIKA:content': 'abc', 'xmpTPg:NPages': '1'}], 100, 2)
+        e.tika_text([{'tk:content': 'abc', 'xmpTPg:NPages': '1'}], 100, 2)
 
 
 def test_encrypted_pdf(client):
@@ -194,8 +211,8 @@ def test_native_http_error_cleanup(tmp_path, status):
             assert c.get('/health').status_code == 503
 
 
-@pytest.mark.parametrize('version,status', [('Apache Tika 3.2.3', 200), ('Apache Tika 3.4.0', 200),
-                                            ('Apache Tika 4.3.0', 503), ('Apache Tika 2.9.2', 503), ('nginx', 503)])
+@pytest.mark.parametrize('version,status', [('Apache Tika 4.3.0', 200), ('Apache Tika 4.4.1', 200),
+                                            ('Apache Tika 3.4.0', 503), ('Apache Tika 5.0.0', 503), ('nginx', 503)])
 def test_health_accepts_only_the_supported_tika_major(tmp_path, version, status):
     def fake(request):
         return httpx.Response(200, text=version)
@@ -240,7 +257,7 @@ def recovery_client(tmp_path, results, deadline=270):
     calls = []
     async def fake(request):
         if request.url.path == '/version':
-            return httpx.Response(200, text='Apache Tika 3.4.0')
+            return httpx.Response(200, text='Apache Tika 4.3.0')
         calls.append(request)
         value = results[min(len(calls) - 1, len(results) - 1)]
         if callable(value):
@@ -249,7 +266,7 @@ def recovery_client(tmp_path, results, deadline=270):
             raise value
         if isinstance(value, httpx.Response):
             return value
-        return httpx.Response(200, json=[{'X-TIKA:content': value, 'xmpTPg:NPages': '2'}])
+        return httpx.Response(200, json=[{'tk:content': value, 'xmpTPg:NPages': '2'}])
     app = e.create_app(e.Settings(secret=SECRET, scratch=str(tmp_path), deadline=deadline),
                        httpx.MockTransport(fake))
     return app, calls
@@ -260,9 +277,10 @@ def test_pdf_quality_one_recovery_same_bytes(tmp_path):
     with TestClient(app) as c:
         r = upload(c)
         assert r.status_code == 200 and '\ufffd' not in r.json()['text']
-        assert len(calls) == 2 and calls[0].content == calls[1].content
-        assert 'X-Tika-PDFOcrStrategy' not in calls[0].headers
-        assert calls[1].headers['X-Tika-PDFOcrStrategy'] == 'ocr_only'
+        assert len(calls) == 2 and parts(calls[0])['file'] == parts(calls[1])['file']
+        assert 'pdf-parser' not in tika_config(calls[0])['parse-context']
+        assert set(tika_config(calls[1])) == {'parse-context'}
+        assert tika_config(calls[1])['parse-context']['pdf-parser'] == {'ocr': {'strategy': 'OCR_ONLY'}}
         assert c.get('/health').json()['quality_recovery'] == {
             'quality_rejections': 1, 'ocr_recovery_attempts': 1,
             'ocr_recovery_successes': 1, 'ocr_recovery_failures': 0}
@@ -310,7 +328,7 @@ def test_retry_uses_remaining_admission_deadline(tmp_path, fast_preflight):
     app, calls = recovery_client(tmp_path, [delayed, '13'], deadline=3)
     with TestClient(app) as c:
         assert upload(c).status_code == 200
-        budgets = [int(x.headers['X-Tika-Timeout-Millis']) for x in calls]
+        budgets = [tika_config(x)['parse-context']['timeout-limits']['totalTaskTimeoutMillis'] for x in calls]
         assert 1000 <= budgets[1] < budgets[0] <= 2500
         assert calls[1].extensions['timeout']['read'] < calls[0].extensions['timeout']['read']
 
@@ -410,7 +428,7 @@ async def test_concurrent_attachments_queue_with_one_parser(tmp_path, fast_prefl
         peak = max(peak, active)
         await asyncio.sleep(0.1)
         active -= 1
-        return httpx.Response(200, json=[{'X-TIKA:content': 'Gemeente 2026', 'xmpTPg:NPages': '2'}])
+        return httpx.Response(200, json=[{'tk:content': 'Gemeente 2026', 'xmpTPg:NPages': '2'}])
 
     app = e.create_app(e.Settings(secret=SECRET, scratch=str(tmp_path)), httpx.MockTransport(fake))
     async with app.router.lifespan_context(app):
