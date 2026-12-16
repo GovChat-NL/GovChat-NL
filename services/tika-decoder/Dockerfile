@@ -11,7 +11,7 @@ USER 0:0
 # The inherited launcher includes /tika-extras/* for both server and forked workers.
 # Fixed public URL and SHA-256; no build args can override the artifact or checksum.
 RUN mkdir -p /tika-extras \
-    && wget --https-only --timeout=30 --tries=3 -O /tika-extras/jai-imageio-jpeg2000-1.4.0.jar \
+    && wget --https-only --timeout=30 --tries=5 --waitretry=15 --retry-on-http-error=429,500,502,503,504 -O /tika-extras/jai-imageio-jpeg2000-1.4.0.jar \
        https://repo.maven.apache.org/maven2/com/github/jai-imageio/jai-imageio-jpeg2000/1.4.0/jai-imageio-jpeg2000-1.4.0.jar \
     && echo '07fb6e3a3040122b846c5e52520033175c3251e2ec8830df82f87cb21f388bb1  /tika-extras/jai-imageio-jpeg2000-1.4.0.jar' | sha256sum -c - \
     && chmod 0755 /tika-extras \

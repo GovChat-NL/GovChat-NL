@@ -44,6 +44,8 @@ function judgeContainers(containers) {
       }
       continue;
     }
+    // Een hulpcontainer zonder herstartbeleid (zoals librechat-permissions) mag klaar zijn met code 0.
+    if (state.Status === 'exited' && state.ExitCode === 0 && ['no', ''].includes(item.policy || 'no') && !item.restarts) continue;
     if (state.Status !== 'running') problems.push(`${service}: ${state.Status}${state.ExitCode ? ` met code ${state.ExitCode}` : ''}`);
     else if (state.Health && state.Health.Status !== 'healthy') problems.push(`${service}: gezondheid ${state.Health.Status}`);
     if (item.restarts > 0) problems.push(`${service}: ${item.restarts} keer herstart`);

@@ -162,6 +162,7 @@ function containers() {
     service: item.Config.Labels['com.docker.compose.service'],
     state: item.State,
     restarts: item.RestartCount,
+    policy: (item.HostConfig && item.HostConfig.RestartPolicy && item.HostConfig.RestartPolicy.Name) || 'no',
   }));
 }
 

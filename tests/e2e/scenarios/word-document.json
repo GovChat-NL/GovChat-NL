@@ -7,7 +7,7 @@
       "stub": {
         "steps": [
           { "tools": [{ "name": "govchat_word_document_tool", "arguments": { "request": "{\"action\":\"create\",\"title\":\"Testnotitie\",\"markdown\":\"## Inleiding\\n\\nDit is verzonnen testtekst voor de end-to-end test.\"}" } }] },
-          { "text": "Het document staat klaar.\n\n{{tool.markdown_link}}" }
+          { "text": "Het document staat klaar.\n\n{{tool.file.markdown_link}}" }
         ]
       },
       "expect": {

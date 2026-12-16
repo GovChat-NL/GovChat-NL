@@ -49,7 +49,15 @@ async function runBrowser({ baseUrl, email, password, outputDir, officeConversat
       checks.push({ check: name, ok: true, detail: detail || '' });
       return true;
     } catch (error) {
-      checks.push({ check: name, ok: false, detail: String(error.message).split('\n')[0].slice(0, 300) });
+      // Waar de pagina stond en welke velden er waren: de schermafbeelding zit in het artefact,
+      // maar dit staat ook in het verslag zelf.
+      const where = await page.evaluate(() => ({
+        path: location.pathname,
+        inputs: [...document.querySelectorAll('input,textarea')].slice(0, 8).map((el) => `${el.tagName.toLowerCase()}#${el.id || '-'}[${el.name || el.type}]`),
+        buttons: [...document.querySelectorAll('button')].slice(0, 8).map((el) => (el.getAttribute('data-testid') || el.textContent || '').trim().slice(0, 30)),
+      })).catch(() => null);
+      const context = where ? ` (pagina ${where.path}; velden ${where.inputs.join(', ') || 'geen'}; knoppen ${where.buttons.join(', ') || 'geen'})` : '';
+      checks.push({ check: name, ok: false, detail: `${String(error.message).split('\n')[0].slice(0, 300)}${context}` });
       await shot(`mislukt-${name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`);
       return false;
     }
@@ -81,9 +89,11 @@ async function runBrowser({ baseUrl, email, password, outputDir, officeConversat
       });
 
       await step('rondleiding vanuit het accountmenu', async () => {
-        // Bij de eerste keer start de rondleiding vanzelf; sluit die eerst.
-        const automatic = page.locator('#gc-tour-dialog');
-        if (await automatic.isVisible().catch(() => false)) {
+        // Bij de eerste keer start de rondleiding na een korte wachttijd vanzelf. Wacht daarop
+        // en sluit hem, zodat hij de klik op het accountmenu niet onderschept.
+        const automatic = page.locator('#gc-tour');
+        const started = await automatic.waitFor({ state: 'attached', timeout: 8000 }).then(() => true, () => false);
+        if (started) {
           await shot('rondleiding-automatisch');
           await page.keyboard.press('Escape');
           await automatic.waitFor({ state: 'detached', timeout: 10000 });
@@ -97,7 +107,7 @@ async function runBrowser({ baseUrl, email, password, outputDir, officeConversat
         await shot('rondleiding');
         const title = await page.locator('#gc-tour-title').innerText();
         await page.keyboard.press('Escape');
-        return title;
+        return `${title}${started ? ' (startte ook vanzelf)' : ''}`;
       });
 
       if (officeConversation) {

@@ -100,6 +100,9 @@ test('nepmodel: stap volgt uit het aantal toolresultaten en negeert het titelver
   assert.deepEqual([title.kind, title.text, title.aside], ['text', 'Titel', true]);
   assert.equal(decide(state, [{ role: 'user', content: 'zonder markering' }], []).matched, null);
   assert.equal(fillText('{{tool.ontbreekt}}', [toolResult]), '');
+  const nested = { role: 'tool', content: JSON.stringify([{ response: JSON.stringify({ file: { markdown_link: '[a.docx](/x)' } }) }]) };
+  assert.equal(fillText('Zie {{tool.file.markdown_link}}', [nested]), 'Zie [a.docx](/x)');
+  assert.equal(fillText('{{tool.file.ontbreekt}}', [nested]), '');
 
   // Bij een vervolgbeurt wint de markering die het laatst in het gesprek staat.
   state.scripts.push({ match: 'MARKER-0002', steps: [{ text: 'tweede' }], asides: [] });
@@ -225,7 +228,9 @@ test('rooktest: containertoestand, rechtenfouten en overlaybestanden', async () 
     { service: 'anonimiseren', state: healthy, restarts: 0 },
     { service: 'n8n-bootstrap', state: { Status: 'exited', ExitCode: 0 }, restarts: 0 },
     { service: 'librechat-seed-admin', state: { Status: 'exited', ExitCode: 1 }, restarts: 0 },
+    { service: 'librechat-permissions', state: { Status: 'exited', ExitCode: 0 }, restarts: 0, policy: 'no' },
   ]), []);
+  assert.equal(judgeContainers([{ service: 'librechat', state: { Status: 'exited', ExitCode: 0 }, restarts: 0, policy: 'unless-stopped' }]).length, 1);
   const problems = judgeContainers([
     { service: 'anonimiseren', state: { Status: 'restarting', ExitCode: 1 }, restarts: 3 },
     { service: 'govchat-overlay-admin', state: { Status: 'running', Health: { Status: 'unhealthy' } }, restarts: 0 },
