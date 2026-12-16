@@ -100,6 +100,8 @@ FILES.update({"GOVERNANCE.md", "MAINTAINERS.md", "AGENTS.md", "CODE_OF_CONDUCT.m
               "REUSE.toml", "docs/releases.md", "docs/OVERRIDES.md", "docs/TRANSLATIONS.md",
               ".github/CODEOWNERS", ".github/ISSUE_TEMPLATE/4-rfc.yml"})
 DIRECTORIES.add("security")
+# Manifests van de functionaliteiten (docs/functionaliteiten.md).
+DIRECTORIES.add("functionaliteiten")
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",
