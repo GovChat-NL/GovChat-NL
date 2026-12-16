@@ -46,4 +46,4 @@ Rollback: herstel de geback-upte admin-image/mounts en private Compose/configura
 
 ## Tests
 
-De nieuwe tests staan in `tests/orchestrator/prompt-management.test.js`, `tests/orchestrator/prompt-routes.test.js` en `tests/orchestrator/prompt-editor.test.js`. Draai deze samen met de chronology-, TOPdesk- en utility-regressietests. De route-tests gebruiken de bestaande admin-afhankelijkheden en een geïsoleerde tijdelijke opslag; ze benaderen geen live beheerconfiguratie.
+De tests staan in `tests/orchestrator/prompt-management.test.js`, `tests/orchestrator/prompt-routes.test.js` en `tests/orchestrator/prompt-editor.test.js`. Draai deze samen met de chronology-, TOPdesk- en utility-regressietests. De route-tests gebruiken de bestaande admin-afhankelijkheden en een geïsoleerde tijdelijke opslag; ze benaderen geen live beheerconfiguratie.

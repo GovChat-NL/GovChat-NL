@@ -1,5 +1,7 @@
 # PR #13 bovenop dev installeren
 
+> De algemene stappen voor een upgrade staan in [GovChat-NL bijwerken](docs/bijwerken.md). Dit document bevat de aanvullende notities bij één eerdere wijziging.
+
 ## Optional document-library rollout is separate
 
 The central library remains disabled unless explicitly configured and enabled.

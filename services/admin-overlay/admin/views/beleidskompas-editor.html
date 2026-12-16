@@ -96,10 +96,6 @@
       <div class="group"><label>Hoofdagent webhook pad</label><input id="flow-orchestrator-path" type="text"></div>
     </div>
     <div class="row">
-      <div class="group"><label>Webhook token (x-govchat-token)</label><input id="flow-webhook-token" type="text"></div>
-      <div class="group"><label class="muted">Tip</label><div class="muted">Gebruik dezelfde token als N8N_WEBHOOK_TOKEN/BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN.</div></div>
-    </div>
-    <div class="row">
       <div class="group"><label>Titel</label><input id="flow-title" type="text"></div>
       <div class="group"><label>Specialistenteam</label><input id="flow-specialist" type="text"></div>
     </div>
@@ -198,6 +194,9 @@ let state = {};
 try { state = JSON.parse(document.getElementById('bk-seed')?.textContent || '{}'); } catch { state = {}; }
 
 function esc(v) { return String(v || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+// A value as a JavaScript string inside an HTML attribute: quoted as JSON first,
+// then escaped for the attribute, so a quote in the value cannot end the string.
+function jsArg(v) { return esc(JSON.stringify(String(v ?? ''))); }
 function tagsCsv(tags) { return Array.isArray(tags) ? tags.join(', ') : ''; }
 function parseTags(v) { return String(v || '').split(',').map(s => s.trim()).filter(Boolean); }
 function normalizeStepRagClient(step = {}) {
@@ -264,7 +263,6 @@ function renderFlow() {
   const flow = state.draft;
   document.getElementById('flow-orchestrator-id').value = String(flow.orchestrator_workflow_id || 'govchat-beleidskompas-hoofdagent');
   document.getElementById('flow-orchestrator-path').value = String(flow.orchestrator_webhook_path || 'beleidskompas-hoofdagent');
-  document.getElementById('flow-webhook-token').value = String(flow.webhook_token || '');
   document.getElementById('flow-title').value = flow.title || '';
   document.getElementById('flow-disclaimer').value = flow.disclaimer || '';
   document.getElementById('flow-specialist').value = flow.specialist_team || '';
@@ -345,9 +343,9 @@ function renderDocuments() {
           <div class="muted">${esc(doc.mime_type)} · ${Math.round((Number(doc.size_bytes || 0) / 1024) * 10) / 10} KB</div>
         </div>
         <div class="inline">
-          <button class="btn btn-secondary" type="button" onclick="previewDocument('${esc(doc.id)}')">Preview</button>
-          <button class="btn btn-secondary" type="button" onclick="downloadDocument('${esc(doc.id)}')">Download</button>
-          <button class="btn btn-danger" type="button" onclick="deleteDocument('${esc(doc.id)}')">Verwijder</button>
+          <button class="btn btn-secondary" type="button" onclick="previewDocument(${jsArg(doc.id)})">Preview</button>
+          <button class="btn btn-secondary" type="button" onclick="downloadDocument(${jsArg(doc.id)})">Download</button>
+          <button class="btn btn-danger" type="button" onclick="deleteDocument(${jsArg(doc.id)})">Verwijder</button>
         </div>
       </div>
       <div class="row">
@@ -370,7 +368,7 @@ function renderVersions() {
           <strong>${esc(v.id)}</strong>
           <span class="badge ${v.is_live ? 'badge-ok' : 'badge-warn'}">${v.is_live ? 'LIVE' : 'archive'}</span>
         </div>
-        <button class="btn btn-secondary" type="button" onclick="rollbackVersion('${esc(v.id)}')">Rollback naar deze versie</button>
+        <button class="btn btn-secondary" type="button" onclick="rollbackVersion(${jsArg(v.id)})">Rollback naar deze versie</button>
       </div>
       <div class="muted">Gepubliceerd: ${esc(new Date(v.published_at || Date.now()).toLocaleString('nl-NL'))} door ${esc(v.published_by || '-')}</div>
       <div class="muted">Notitie: ${esc(v.note || '-')}</div>`;
@@ -393,7 +391,6 @@ function renderAll() {
 function collectFlowFromForm() {
   state.draft.orchestrator_workflow_id = String(document.getElementById('flow-orchestrator-id').value || '').trim() || 'govchat-beleidskompas-hoofdagent';
   state.draft.orchestrator_webhook_path = String(document.getElementById('flow-orchestrator-path').value || '').trim() || 'beleidskompas-hoofdagent';
-  state.draft.webhook_token = String(document.getElementById('flow-webhook-token').value || '').trim();
   state.draft.title = String(document.getElementById('flow-title').value || '').trim();
   state.draft.disclaimer = String(document.getElementById('flow-disclaimer').value || '').trim();
   state.draft.specialist_team = String(document.getElementById('flow-specialist').value || '').trim();
