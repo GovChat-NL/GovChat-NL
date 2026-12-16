@@ -99,7 +99,7 @@ the utility credential and provider keys.
 
 The workflow calls the Admin gateway with the **existing utility Bearer**. The
 overlay consistently maps GOVCHAT_UTILITY_API_TOKEN, then API_PROXY_TOKEN, then
-CRAWLER_INTERNAL_TOKEN, then N8N_WEBHOOK_TOKEN to the existing API_PROXY_TOKEN
+CRAWLER_INTERNAL_TOKEN (never N8N_WEBHOOK_TOKEN) to the existing API_PROXY_TOKEN
 variable in Admin, n8n and runners. Empty values fall back in that order. Backend
 ADMIN/TOOL credentials and library provider credentials **must never enter n8n
 or runner environments**. Existing unrelated n8n provider settings are not changed.

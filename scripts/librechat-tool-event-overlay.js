@@ -38,7 +38,16 @@ const V087_HANDLER_ANCHOR = `    [GraphEvents.ON_MESSAGE_DELTA]: {
     },`;
 
 const REQUIRE_PATCH = `${REQUIRE_ANCHOR}
-const { createLibreChatStepEventDecoder } = require('/app/govchat-overlay/librechat-tool-event-protocol');`;
+const { createLibreChatStepEventDecoder } = require('/app/govchat-overlay/librechat-tool-event-protocol');
+const createLibreChatToolLabeler = (() => {
+  try {
+    const labels = require('/app/govchat-overlay/librechat-tool-labels');
+    if (typeof labels?.createToolLabeler === 'function') return labels.createToolLabeler;
+  } catch {
+    // Zonder labelmodule blijven de standaard LibreChat-teksten staan.
+  }
+  return () => (_event, data) => data;
+})();`;
 const HANDLER_PATCH = `    [GraphEvents.ON_MESSAGE_DELTA]: {
       /**
        * Decode lifecycle envelopes tunneled through OpenAI-compatible text
@@ -89,7 +98,7 @@ const HANDLER_PATCH = `    [GraphEvents.ON_MESSAGE_DELTA]: {
               continue;
             }
             const eventName = segment.event.event;
-            let eventData = segment.event.data;
+            let eventData = labelLibreChatToolEvent(eventName, segment.event.data);
             if (eventName === GraphEvents.ON_RUN_STEP && streamId) {
               const job = await GenerationJobManager.getJob(streamId).catch(() => null);
               const responseMessageId = job?.metadata?.responseMessageId;
@@ -146,6 +155,7 @@ function patchCallbacksSource(source) {
   patched = patched.replace(
     handlersAnchor,
     `  const libreChatStepDecoder = createLibreChatStepEventDecoder();
+  const labelLibreChatToolEvent = createLibreChatToolLabeler();
   let nextLibreChatToolStepIndex = 0;
   const libreChatAssistantSteps = new Map();
   const emitDecodedStepEvent = (event, data) => {
