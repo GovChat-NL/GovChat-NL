@@ -58,5 +58,17 @@ class SecurityHardeningTests(unittest.TestCase):
         self.assertIn('"127.0.0.1:${ADMIN_PANEL_PORT:-3100}:3000"', self.compose)
 
 
+    def test_config_api_is_internal_and_cors_is_opt_in(self):
+        # n8n calls /api/config on the Docker network; browsers read /govchat-overlay/.
+        self.assertIn("location ^~ /govchat-api/config/ { return 404; }", self.nginx)
+        self.assertNotIn("normalize-image", self.nginx)
+        server = (ROOT / "services/admin-overlay/admin/server.js").read_text(encoding="utf-8")
+        self.assertIn('const CORS_ORIGIN = String(process.env.CORS_ORIGIN || "").trim();', server)
+        self.assertNotIn('app.use("/api/beleidskompas-feedback"', server)
+        self.assertIn('app.post("/api/beleidskompas-feedback", requireBeleidskompasFeedbackUser,', server)
+        env_example = (ROOT / ".env.example").read_text(encoding="utf-8")
+        self.assertIn("GOVCHAT_OVERLAY_CORS_ORIGIN=''", env_example)
+
+
 if __name__ == "__main__":
     unittest.main()

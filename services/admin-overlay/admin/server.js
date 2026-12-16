@@ -51,7 +51,8 @@ const PORT = process.env.PORT || 3002;
 // No built-in password: without a usable ADMIN_PASSWORD nobody can log in.
 const ADMIN_PASSWORD = String(process.env.ADMIN_PASSWORD || "");
 const ADMIN_LOGIN_ENABLED = adminPasswordUsable(ADMIN_PASSWORD);
-const CORS_ORIGIN = process.env.CORS_ORIGIN || "*";
+// Leeg betekent: geen CORS-header. Een andere herkomst mag de configuratie dan niet lezen.
+const CORS_ORIGIN = String(process.env.CORS_ORIGIN || "").trim();
 const PUBLIC_BASE_URL = String(process.env.PUBLIC_BASE_URL || "").trim();
 const DATA_DIR = process.env.DATA_DIR || "/data";
 const PUBLISH_DIR = process.env.PUBLISH_DIR || "/publish";
@@ -443,27 +444,26 @@ app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-// CORS for public, read-only configuration endpoints
+// CORS for the public, read-only configuration endpoints, and only for the one
+// configured origin. Empty means no CORS header at all.
 app.use("/api/config", (req, res, next) => {
-  res.set("Access-Control-Allow-Origin", CORS_ORIGIN);
-  res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.set("Access-Control-Allow-Headers", "Content-Type");
+  if (CORS_ORIGIN) {
+    res.set("Access-Control-Allow-Origin", CORS_ORIGIN);
+    res.set("Access-Control-Allow-Methods", "GET, OPTIONS");
+    res.set("Access-Control-Allow-Headers", "Content-Type");
+    if (CORS_ORIGIN !== "*") res.vary("Origin");
+  }
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
 
 app.use("/api/transcript-sessions", (req, res, next) => {
-  res.set("Access-Control-Allow-Origin", CORS_ORIGIN);
-  res.set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
-  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
-  if (req.method === "OPTIONS") return res.sendStatus(204);
-  next();
-});
-
-app.use("/api/beleidskompas-feedback", (req, res, next) => {
-  res.set("Access-Control-Allow-Origin", CORS_ORIGIN);
-  res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.set("Access-Control-Allow-Headers", "Content-Type");
+  if (CORS_ORIGIN) {
+    res.set("Access-Control-Allow-Origin", CORS_ORIGIN);
+    res.set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
+    res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    if (CORS_ORIGIN !== "*") res.vary("Origin");
+  }
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
@@ -3024,7 +3024,32 @@ function readBeleidskompasFeedback() {
   return items;
 }
 
-app.post("/api/beleidskompas-feedback", (req, res) => {
+// Feedback comes from a signed-in user on the Beleidskompas page. The user id is
+// only used to limit how often one person can send; it is never stored.
+const BELEIDSKOMPAS_FEEDBACK_PER_HOUR = 30;
+const beleidskompasFeedbackSenders = new Map();
+function requireBeleidskompasFeedbackUser(req, res, next) {
+  const user = resolveUserFromVerifiedRefreshToken(req);
+  if (!user || !/^[A-Za-z0-9_-]{1,128}$/.test(user.id)) {
+    return res.status(401).json({ error: "Niet ingelogd" });
+  }
+  if (!sameOriginWrite(req)) {
+    return res.status(403).json({ error: "Cross-origin verzoek geweigerd" });
+  }
+  const now = Date.now();
+  for (const [id, times] of beleidskompasFeedbackSenders) {
+    if (!times.some((time) => now - time < 3600000)) beleidskompasFeedbackSenders.delete(id);
+  }
+  const recent = (beleidskompasFeedbackSenders.get(user.id) || []).filter((time) => now - time < 3600000);
+  if (recent.length >= BELEIDSKOMPAS_FEEDBACK_PER_HOUR) {
+    return res.status(429).json({ error: "Te veel reacties in korte tijd. Probeer het later opnieuw." });
+  }
+  recent.push(now);
+  beleidskompasFeedbackSenders.set(user.id, recent);
+  return next();
+}
+
+app.post("/api/beleidskompas-feedback", requireBeleidskompasFeedbackUser, (req, res) => {
   const rating = String(req.body?.rating || "").trim().toLowerCase();
   if (rating !== "up" && rating !== "down") {
     return res.status(400).json({ error: 'Veld "rating" moet "up" of "down" zijn' });

@@ -8,7 +8,7 @@
     {
       "origin": "repo",
       "path": "nginx/librechat-overlay.conf",
-      "sha256": "00710bed679411f420e0a3471aeb5971a45b78ba24131ff301c3a4d099122d42",
+      "sha256": "aa5b6078c66ace1fd40755f4f405331233ec27f946705e0b5289fd819ea273a3",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -13166,12 +13166,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "7c07627da74dac3b82187df687dbb0651e618723dea78fd8ae6675f4e6e26c16",
+      "sha256": "bfad7fd5139208d2fcac16a104d6df069d9ddda20b2e68019f6c1ce57122f0d8",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 344,
+          "line": 345,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13181,7 +13181,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 344,
+          "line": 345,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13191,7 +13191,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 353,
+          "line": 354,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13201,7 +13201,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 368,
+          "line": 369,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13211,7 +13211,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 438,
+          "line": 439,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13221,7 +13221,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 438,
+          "line": 439,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13231,7 +13231,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 438,
+          "line": 439,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13311,7 +13311,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 3582,
+          "line": 3607,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
