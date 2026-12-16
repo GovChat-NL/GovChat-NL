@@ -36,7 +36,8 @@ TABLES = {
              'snapshot_complete', 'created_at', 'updated_at', 'last_error', 'model',
              'generation', 'refresh_phase'},
     'documents': {'run_id', 'entity_id', 'record', 'status', 'attempts', 'next_attempt',
-                  'error', 'evidence', 'updated_at', 'has_vector', 'refresh_generation'},
+                  'error', 'evidence', 'updated_at', 'has_vector', 'refresh_generation',
+                  'resumable_claim'},
     'pages': {'run_id', 'page', 'cursor', 'next_cursor', 'raw', 'headers'},
     'rejected_pages': {'id', 'run_id', 'cursor', 'raw', 'headers', 'error', 'created_at'},
     'contexts': {'entity_id', 'detail', 'fetched_at'},
@@ -45,6 +46,9 @@ TABLES = {
     'refresh_seen': {'run_id', 'generation', 'entity_id', 'entity_type', 'disposition'},
     'document_history': {'run_id', 'generation', 'entity_id', 'checkpoint'},
 }
+# Columns the worker adds on its next start. A checkpoint written by an older
+# worker may still lack them; every other difference from TABLES is refused.
+LATER_COLUMNS = {'documents': {'resumable_claim'}}
 RUN_FIELDS = ('id', 'collection', 'source', 'model', 'pages', 'snapshot_complete',
               'generation', 'refresh_phase', 'created_at', 'updated_at')
 CODE_REQUIRED = {'scripts/openbesluitvorming-transfer.py',
@@ -56,7 +60,7 @@ CODE_REQUIRED = {'scripts/openbesluitvorming-transfer.py',
                  'services/openbesluitvorming-ingest/worker.py', 'docker-compose.yml'}
 INTEGER_COLUMNS = {
     'runs': {'pages', 'snapshot_complete', 'generation'},
-    'documents': {'attempts', 'has_vector', 'refresh_generation'},
+    'documents': {'attempts', 'has_vector', 'refresh_generation', 'resumable_claim'},
     'pages': {'page'}, 'rejected_pages': {'id'},
     'refresh_generations': {'generation', 'retry_size'},
     'refresh_seen': {'generation'}, 'document_history': {'generation'},
@@ -183,7 +187,9 @@ def sqlite_metadata(path, run_id):
         columns = {}
         for table, expected in TABLES.items():
             columns[table] = [dict(r) for r in db.execute(f'PRAGMA table_info("{table}")')]
-            require({r['name'] for r in columns[table]} == expected, 'sqlite_columns_mismatch')
+            present = {r['name'] for r in columns[table]}
+            require(present <= expected and expected - present <= LATER_COLUMNS.get(table, set()),
+                    'sqlite_columns_mismatch')
             for column in columns[table]:
                 name = column['name']
                 expected_type = ('INTEGER' if name in INTEGER_COLUMNS.get(table, set()) else
