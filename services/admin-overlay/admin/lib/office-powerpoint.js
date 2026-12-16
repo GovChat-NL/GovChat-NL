@@ -9,6 +9,7 @@
 const path = require("node:path").posix;
 const { unzipSync, zipSync, strFromU8, strToU8 } = require("fflate");
 const { parseMarkdown, cleanText, plainText } = require("./office-markdown");
+const { slideWatermarkXml } = require("./office-watermark");
 const { RESERVED, FIELD_NAME, AI_NOTE, TemplateError, unpack, assertPassivePackage, decodeXml, relationTags, stripAuthors, dutchDate, safeFilename } = require("./office-package");
 
 const PPTX_MIME = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
@@ -320,7 +321,7 @@ async function inspectTemplate(buffer) {
 }
 
 // ── Writing the presentation ─────────────────────────────────────────
-function build(files, layouts, { title, subtitle, markdown, fields = {}, known = [], now = new Date(), timeZone = "Europe/Amsterdam" }) {
+function build(files, layouts, { title, subtitle, markdown, fields = {}, known = [], watermark = "", now = new Date(), timeZone = "Europe/Amsterdam" }) {
   const date = dutchDate(now, timeZone);
   const values = { titel: title, ondertitel: subtitle || "", datum: date, ai_vermelding: AI_NOTE, inhoud: "" };
   for (const key of known) if (!RESERVED.includes(key)) values[key] = Object.hasOwn(fields, key) ? fields[key] : "";
@@ -350,6 +351,13 @@ function build(files, layouts, { title, subtitle, markdown, fields = {}, known =
     slides.push({ layout: layouts.content.part, shapes, links });
   }
   if (slides.length > LIMITS.slides) throw new RangeError("Too many slides");
+  if (watermark) {
+    const size = strFromU8(files["ppt/presentation.xml"]).match(/<p:sldSz\b[^>]*>/)?.[0] || "";
+    const cx = Number(attribute(size, "cx")) || 12192000;
+    const cy = Number(attribute(size, "cy")) || 6858000;
+    // Last in the shape tree, so it lies over a table or picture too; it is see-through.
+    for (const slide of slides) slide.shapes.push(slideWatermarkXml(watermark, 90, { cx, cy }));
+  }
 
   const ids = [];
   const relations = [];
