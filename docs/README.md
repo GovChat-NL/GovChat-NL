@@ -80,6 +80,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | --- | --- |
 | [Branding](BRANDING.md) | Huisstijlopties en eigen logo's |
 | [Linkpreviews](LINK_PREVIEWS.md) | Titel, beschrijving en afbeelding bij gedeelde links |
+| [Apps in het menu en op het startscherm](apps-en-startscherm.md) | Waar de lijst met apps vandaan komt en hoe je haar aanpast |
 | [Waarschuwing onder de chat](chat-disclaimer.md) | De tekst onder het invoerveld |
 | [Handleiding voor gebruikers](configurable-manual.md) (Engels) | De ingebouwde handleiding aanpassen en publiceren |
 | [Nederlandse vertalingen](TRANSLATIONS.md) | De vertaling van de LibreChat-interface |
