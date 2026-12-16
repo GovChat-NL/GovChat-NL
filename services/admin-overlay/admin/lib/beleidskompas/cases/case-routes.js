@@ -105,8 +105,8 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
         return { starred };
       }),
 
-    // The user looks at a case: what is in it now is no longer new.
-    setMySeen: (req) => handleMine(req, async (userId) => (await repository.markSeen({ caseId: p(req).id, userId }), { ok: true })),
+    // The user looks at a case, on the substep `substep_id`: the chat and the report of that substep are no longer new.
+    setMySeen: (req) => handleMine(req, async (userId) => (await repository.markSeen({ caseId: p(req).id, userId, substepId: b(req).substep_id }), { ok: true })),
 
     // A document the user adds in a chat goes to the document repository
     // (`getDocuments`), which indexes it like a document of the library.

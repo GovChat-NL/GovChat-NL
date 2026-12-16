@@ -112,6 +112,16 @@ export function setupOverview(store, { versionId, resumeConversation }) {
     runningTimer = setTimeout(watchRunning, 4000);
   }
 
+  /** The report of a substep is seen once that substep is on the screen. */
+  function seeSubstep() {
+    const substep = store.activeSubstep();
+    const result = store.substepResult(substep.id);
+    if (workspaceEl.hidden || !result.isNew) return;
+    result.isNew = false;
+    markCaseSeen(state.conversationId, substep.id);
+  }
+  store.subscribe("steps", seeSubstep);
+
   function setView(view) {
     const isOverview = view === "overview";
     overviewEl.hidden = !isOverview;
@@ -124,7 +134,10 @@ export function setupOverview(store, { versionId, resumeConversation }) {
     } catch (_) {}
     if (isOverview) renderCases();
     // With the workspace on the screen, the user looks at the open case.
-    else if (state.conversationId) markCaseSeen(state.conversationId);
+    else if (state.conversationId) {
+      markCaseSeen(state.conversationId);
+      seeSubstep();
+    }
   }
 
   viewToggleBtn.addEventListener("click", () => setView(overviewEl.hidden ? "overview" : "workspace"));

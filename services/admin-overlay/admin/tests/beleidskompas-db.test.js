@@ -98,6 +98,22 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     await repository.markSeen({ caseId: "conv-5", userId: "user-a" });
     assert.deepEqual(await newSubsteps("conv-5"), []);
 
+    // A report is new until the user has its substep on the screen: looking at the case, or at another
+    // substep, leaves it new, and a newer report of a substep makes it new again.
+    const newReports = async () => Object.entries((await repository.getState({ caseId: "conv-5", userId: "user-a" })).reports).filter(([, r]) => r.new).map(([id]) => id).sort();
+    await repository.addReport({ caseId: "conv-5", userId: "user-a", substepId: "1.3", text: "Rapport 1.3." });
+    await repository.addReport({ caseId: "conv-5", userId: "user-a", substepId: "3.1", text: "Rapport 3.1." });
+    await repository.markSeen({ caseId: "conv-5", userId: "user-a" });
+    assert.deepEqual(await newSubsteps("conv-5"), ["1.3", "3.1"]);
+    await repository.markSeen({ caseId: "conv-5", userId: "user-a", substepId: "1.3" });
+    assert.deepEqual(await newSubsteps("conv-5"), ["3.1"]);
+    assert.deepEqual(await newReports(), ["3.1"]);
+    await repository.addReport({ caseId: "conv-5", userId: "user-a", substepId: "1.3", text: "Rapport 1.3, opnieuw." });
+    assert.deepEqual(await newReports(), ["1.3", "3.1"]);
+    await repository.markSeen({ caseId: "conv-5", userId: "user-a", substepId: "1.3" });
+    await repository.markSeen({ caseId: "conv-5", userId: "user-a", substepId: "3.1" });
+    assert.deepEqual(await newSubsteps("conv-5"), []);
+
     // A new case records the template version that is live; without one it records none.
     assert.equal(first.template_version_id, null);
     await client.query("INSERT INTO templates (id, name) VALUES (1, 'T')");

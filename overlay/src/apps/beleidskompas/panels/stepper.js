@@ -1,7 +1,9 @@
 // The stepper on the left: one collapsible group per step with its title
 // and its substeps. The active step is open and its active substep is
 // marked; substeps with a report are marked done, and a step once all its
-// substeps are. A substep whose report is being written shows a spinner.
+// substeps are. A substep with a report the user did not open yet is blue
+// with a dot, and one to work out again is blue with an arrow, so the list
+// shows where to look. A substep whose report is being written shows a spinner.
 // Redraws itself when the active substep or a report
 // changes.
 
@@ -12,31 +14,46 @@ import { openStepInfo } from "../popups.js";
 const CHEVRON_DOWN_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>';
 
+// The sign after the name of a substep or a step, by its state.
+const SIGNS = { new: " ●", behind: " ↻", done: " ✓", "": "" };
+
 export function setupStepper(store) {
   const { steps, substeps } = store;
   const stepGroupsEl = requireElement("gc-bk-step-groups");
 
+  /** The state of a substep: "new" with a report the user did not open
+   *  yet, "behind" with one to work out again, "done" with any other
+   *  report, "" without one. The open substep is on the screen, so its
+   *  report is not new. */
+  function substepState(substep) {
+    const result = store.substepResult(substep.id);
+    return result.isNew && substep.id !== store.activeSubstep().id ? "new" : result.behind ? "behind" : store.substepDone(substep.id) ? "done" : "";
+  }
+
   function substepHTML(substep) {
     const classes = ["gc-bk-step-link", "is-substep"];
+    const is = substepState(substep);
     if (substep.id === store.activeSubstep().id) classes.push("is-active");
-    if (store.substepDone(substep.id)) classes.push("is-done");
+    if (is) classes.push(`is-${is}`);
     const index = substeps.findIndex((s) => s.id === substep.id);
     const busy = store.reportUnderWay(substep.id) ? '<span class="gc-bk-spinner" aria-label="wordt uitgewerkt"></span>' : "";
-    return `<button type="button" class="${classes.join(" ")}" data-substep-index="${index}">${escapeHTML(substep.label)} ${escapeHTML(substep.title)}${store.substepDone(substep.id) ? " ✓" : ""}${busy}</button>`;
+    return `<button type="button" class="${classes.join(" ")}" data-substep-index="${index}">${escapeHTML(substep.label)} ${escapeHTML(substep.title)}${SIGNS[is]}${busy}</button>`;
   }
 
   function renderStepper() {
     stepGroupsEl.innerHTML = steps
       .map((s, idx) => {
         const isActive = s === store.activeStep();
-        const isDone = store.stepDone(s.id);
+        // A step shows the state of its substeps: one that is new, else one to work out again, else all done.
+        const states = s.substeps.map(substepState);
+        const is = states.includes("new") ? "new" : states.includes("behind") ? "behind" : store.stepDone(s.id) ? "done" : "";
         const classes = ["gc-bk-step-group"];
         if (isActive) classes.push("is-open", "is-active");
-        if (isDone && !isActive) classes.push("is-done");
+        if (is && !isActive) classes.push(`is-${is}`);
         return `
           <section class="${classes.join(" ")}">
             <button type="button" class="gc-bk-step-group-head" data-step-index="${idx}" aria-expanded="${isActive ? "true" : "false"}" aria-controls="gc-bk-step-items-${idx}">
-              <span>Stap ${escapeHTML(String(s.nr))}${isDone ? " ✓" : ""}</span>
+              <span>Stap ${escapeHTML(String(s.nr))}${SIGNS[is]}</span>
               ${CHEVRON_DOWN_ICON}
             </button>
             <div class="gc-bk-step-group-items" id="gc-bk-step-items-${idx}">
