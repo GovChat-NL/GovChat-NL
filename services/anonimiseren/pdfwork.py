@@ -19,6 +19,7 @@ import pypdfium2 as pdfium
 import pypdfium2.raw as raw
 from PIL import Image, ImageDraw, ImageFont
 from pypdf import PdfReader, PdfWriter
+from pypdf.generic import DictionaryObject, NameObject, NumberObject, StreamObject
 from reportlab.pdfgen import canvas
 
 # pdfium is not thread-safe; every call into it holds this lock.
@@ -351,11 +352,46 @@ def _words(page: PageText, rects, hidden=()):
         yield match.group(), (x0, y0, x1, y1)
 
 
-def _image_page(image: Image.Image, page: PageText, rects, grayscale: bool, hidden=()) -> bytes:
+_GREY_STEPS = bytes(min(15, (value + 8) // 17) for value in range(256))
+
+
+def _sixteen_greys(image: Image.Image) -> StreamObject:
+    """The picture as a PDF image in sixteen shades of grey, four bits a pixel.
+
+    A page of black text on white needs no more, and it makes the file about a
+    third smaller. The compressed rows of a PNG are what a PDF expects too, so
+    they go in as they are."""
+    width, height = image.size
+    reduced = Image.frombytes("P", (width, height), image.convert("L").point(_GREY_STEPS).tobytes())
+    reduced.putpalette([shade for step in range(16) for shade in (step * 17,) * 3])
+    encoded = io.BytesIO()
+    reduced.save(encoded, format="PNG", bits=4)
+    data, rows, at = encoded.getvalue(), bytearray(), 8
+    while at < len(data):
+        length, kind = int.from_bytes(data[at:at + 4], "big"), data[at + 4:at + 8]
+        if kind == b"IDAT":
+            rows += data[at + 8:at + 8 + length]
+        at += 12 + length
+    stream = StreamObject()
+    stream._data = bytes(rows)
+    stream.update({
+        NameObject("/Type"): NameObject("/XObject"), NameObject("/Subtype"): NameObject("/Image"),
+        NameObject("/Width"): NumberObject(width), NameObject("/Height"): NumberObject(height),
+        NameObject("/BitsPerComponent"): NumberObject(4),
+        # Four bits of grey run from black to white in sixteen even steps: exactly the shades chosen above.
+        NameObject("/ColorSpace"): NameObject("/DeviceGray"),
+        NameObject("/Filter"): NameObject("/FlateDecode"),
+        NameObject("/DecodeParms"): DictionaryObject({NameObject("/Predictor"): NumberObject(15), NameObject("/Colors"): NumberObject(1), NameObject("/BitsPerComponent"): NumberObject(4), NameObject("/Columns"): NumberObject(width)}),
+    })
+    return stream
+
+
+def _image_page(image: Image.Image, page: PageText, rects, grayscale: bool, hidden=(), compact: bool = False) -> bytes:
     buffer = io.BytesIO()
     sheet = canvas.Canvas(buffer, pagesize=(page.width, page.height), pageCompression=1)
     picture = io.BytesIO()
-    (image.convert("L") if grayscale else image).save(picture, format="PNG")
+    # With `compact` the real picture is put in afterwards; reportlab only reserves its place.
+    (Image.new("L", (1, 1), 255) if compact else image.convert("L") if grayscale else image).save(picture, format="PNG")
     picture.seek(0)
     from reportlab.lib.utils import ImageReader
     sheet.drawImage(ImageReader(picture), 0, 0, width=page.width, height=page.height)
@@ -379,7 +415,15 @@ def _image_page(image: Image.Image, page: PageText, rects, grayscale: bool, hidd
         sheet.drawText(text)
     sheet.showPage()
     sheet.save()
-    return buffer.getvalue()
+    if not compact:
+        return buffer.getvalue()
+    writer = PdfWriter()
+    sheet_page = writer.add_page(PdfReader(io.BytesIO(buffer.getvalue())).pages[0])
+    pictures = sheet_page["/Resources"]["/XObject"]
+    pictures[NameObject(next(iter(pictures)))] = writer._add_object(_sixteen_greys(image))
+    output = io.BytesIO()
+    writer.write(output)
+    return output.getvalue()
 
 
 def redact(data: bytes, redactions: dict[int, list[dict]], *, mode: str, dpi: int, style: str, labels: bool, max_pages: int, reader=None) -> tuple[bytes, dict]:
@@ -401,6 +445,8 @@ def redact(data: bytes, redactions: dict[int, list[dict]], *, mode: str, dpi: in
                         continue
                 image = render_page(page, max(200, int(content.width / 72 * dpi)))
                 hidden = hidden_words(content, image) if any(content.boxes) else []
+                # Typed text without pictures; a scan or a page with a photo keeps all its shades.
+                plain = any(content.boxes) and image_share(page) < 0.02
                 if reader:
                     # Words that OCR read on a scan or inside a picture, when the caller works that way.
                     content = reader(index, page, content)
@@ -409,7 +455,7 @@ def redact(data: bytes, redactions: dict[int, list[dict]], *, mode: str, dpi: in
                 for item in items:
                     _paint(image, item["rects"], item.get("label", "") if labels else "", style)
                 grayscale = not _has_colour(image)
-                rebuilt[index] = _image_page(image, content, rects, grayscale, hidden)
+                rebuilt[index] = _image_page(image, content, rects, grayscale, hidden, compact=grayscale and plain)
                 page.close()
             total = len(document)
         finally:

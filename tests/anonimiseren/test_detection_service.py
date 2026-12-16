@@ -951,3 +951,50 @@ def test_the_copy_for_a_second_reader_keeps_all_text_and_says_what_it_is(client,
     assert all("/XObject" in page["/Resources"] for page in reader.pages)
     for spec in ({"marks": [{"page": 0, "rects": [[0.1, 0.1, 0.2, 0.02]], "state": "weg"}]}, {"marks": [{"page": 99, "rects": [[0.1, 0.1, 0.2, 0.02]], "state": "open"}]}, {"marks": "geen lijst"}, {"marks": [], "dpi": 50}):
         assert post(client, "/review", sample, spec).status_code == 400
+
+
+def test_a_redacted_page_of_plain_text_is_stored_in_sixteen_greys_and_reads_the_same(client):
+    buffer = io.BytesIO()
+    sheet = canvas.Canvas(buffer, pagesize=A4)
+    sheet.setFont("Helvetica", 11)
+    for line in range(30):
+        sheet.drawString(72, 780 - line * 22, f"Regel {line}: gesproken met Sanne Verbeek over het bezwaar tegen de vergunning.")
+    sheet.save()
+    source = buffer.getvalue()
+    found = [hit for hit in post(client, "/analyze", source).json()["findings"] if hit["kind"] == "naam"]
+    assert len(found) == 30
+    redactions = [{"page": 0, "rects": hit["rects"], "label": "5.1.2.e"} for hit in found]
+    result = post(client, "/redact", source, {"redactions": redactions}).content
+    page = PdfReader(io.BytesIO(result)).pages[0]
+    picture = next(iter(page["/Resources"]["/XObject"].values())).get_object()
+    assert picture["/BitsPerComponent"] == 4 and picture["/ColorSpace"] == "/DeviceGray"
+    assert "Verbeek" not in page.extract_text() and "vergunning" in page.extract_text()
+    # What a reader sees is the original page with bars: light where it was light, dark where it was dark.
+    with pdfwork.LOCK:
+        before = pdfwork.render_page(pdfwork.open_document(source, 10)[0], 800).convert("L")
+        after = pdfwork.render_page(pdfwork.open_document(result, 10)[0], 800).convert("L")
+    x, y, w, h = found[0]["rects"][0]
+    bar = after.crop((int((x + w * 0.1) * 800), int((y + h * 0.3) * after.size[1]), int((x + w * 0.9) * 800), int((y + h * 0.7) * after.size[1])))
+    assert max(bar.resize((1, 1)).tobytes()) < 90
+    strip = (0, int(after.size[1] * 0.9), 800, after.size[1])
+    assert min(after.crop(strip).tobytes()) > 235 and min(before.crop(strip).tobytes()) > 235
+    # The stored picture itself is the page in sixteen shades: nowhere more than one step from the original.
+    width = int(picture["/Width"])
+    with pdfwork.LOCK:
+        exact = pdfwork.render_page(pdfwork.open_document(source, 10)[0], width).convert("L")
+        stored = pdfwork.render_page(pdfwork.open_document(result, 10)[0], width).convert("L")
+    assert stored.size == exact.size
+    left = (int(0.12 * width), int(0.05 * stored.size[1]), int(0.22 * width), int(0.6 * stored.size[1]))
+    steps = sorted(abs(a - b) for a, b in zip(exact.crop(left).tobytes(), stored.crop(left).tobytes()))
+    assert steps[-1] <= 9, (steps[-1], sum(steps) / len(steps))
+    # A page with a picture keeps all its shades.
+    photo = saved(picture_page := Image.effect_noise((600, 400), 60), "PNG")
+    mixed = io.BytesIO()
+    sheet = canvas.Canvas(mixed, pagesize=A4)
+    from reportlab.lib.utils import ImageReader
+    sheet.drawImage(ImageReader(io.BytesIO(photo)), 72, 300, width=400, height=260)
+    sheet.drawString(72, 780, "Foto bij de melding van Sanne Verbeek.")
+    sheet.save()
+    hit = next(hit for hit in post(client, "/analyze", mixed.getvalue()).json()["findings"] if hit["kind"] == "naam")
+    kept = PdfReader(io.BytesIO(post(client, "/redact", mixed.getvalue(), {"redactions": [{"page": 0, "rects": hit["rects"], "label": "5.1.2.e"}]}).content)).pages[0]
+    assert next(iter(kept["/Resources"]["/XObject"].values())).get_object()["/BitsPerComponent"] == 8
