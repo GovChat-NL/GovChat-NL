@@ -183,14 +183,34 @@ function verifyJwtHs256(token, secret) {
   }
 }
 
+// Login via OpenID (Entra) with OPENID_REUSE_TOKENS=true: LibreChat then stores the
+// identity provider's refresh token in `refreshToken`, which we cannot verify. The user
+// is in `openid_user_id` instead: a JWT that LibreChat signs with JWT_REFRESH_SECRET and,
+// from v0.8.8 on, binds to that refresh token with a SHA-256 hash. Same check as LibreChat.
+function userIdFromOpenIdMarker(req, refreshToken) {
+  if (req.cookies?.token_provider !== "openid") return "";
+  const marker = verifyJwtHs256(String(req.cookies?.openid_user_id || "").trim(), LIBRECHAT_JWT_REFRESH_SECRET);
+  if (!marker || typeof marker !== "object") return "";
+  if (marker.refreshTokenHash !== undefined) {
+    if (typeof marker.refreshTokenHash !== "string" || !refreshToken) return "";
+    const actual = Buffer.from(crypto.createHash("sha256").update(refreshToken).digest("base64url"));
+    const expected = Buffer.from(marker.refreshTokenHash);
+    if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) return "";
+  }
+  return String(marker.id || "").trim();
+}
+
 function resolveUserFromVerifiedRefreshToken(req) {
   const token = String(req.cookies?.refreshToken || "").trim();
-  if (!token || !LIBRECHAT_JWT_REFRESH_SECRET) return null;
+  if (!LIBRECHAT_JWT_REFRESH_SECRET) return null;
 
-  const payload = verifyJwtHs256(token, LIBRECHAT_JWT_REFRESH_SECRET);
-  if (!payload || typeof payload !== "object") return null;
-
-  const id = String(payload.id || payload.userId || payload.sub || "").trim();
+  let id = userIdFromOpenIdMarker(req, token);
+  if (!id) {
+    if (!token) return null;
+    const payload = verifyJwtHs256(token, LIBRECHAT_JWT_REFRESH_SECRET);
+    if (!payload || typeof payload !== "object") return null;
+    id = String(payload.id || payload.userId || payload.sub || "").trim();
+  }
   if (!id) return null;
 
   return {
