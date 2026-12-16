@@ -79,6 +79,8 @@ Draai daarna de migraties die vóór het starten moeten gebeuren, zoals een nieu
 make migraties FASE=voor-start
 ```
 
+Deze stap maakt ook de bestanden die `git pull` net heeft geschreven leesbaar voor de containers. Op een server met een strenge `umask` (zoals `077`) krijgen nieuwe bestanden anders rechten waarmee alleen de eigenaar ze kan lezen; de proxy geeft dan een 403 op het startscherm en de rondleiding, en LibreChat kan zijn scripts niet laden. Draai de migraties daarom als de eigenaar van de bestanden, meestal met `sudo`.
+
 Zie [Migraties](migraties.md). Wil je eerst zien wat er gaat gebeuren, gebruik dan `make migraties-controleren`.
 
 ## Stap 5: werk de containers bij
