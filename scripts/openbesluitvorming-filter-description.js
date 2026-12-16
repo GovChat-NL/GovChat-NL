@@ -7,7 +7,7 @@ const loader = `
 // BEGIN OBV FILTER OPTIONS
 let openbesluitvormingFilterOptions = 'Exacte filterwaarden momenteel niet beschikbaar. Raad geen waarden; vraag beschikbare waarden op met de statistiektool.';
 try {
-  const token = String($env.OBV_STATS_TOKEN || $env.N8N_WEBHOOK_TOKEN || '').trim();
+  const token = String($env.OBV_STATS_TOKEN || '').trim();
   const response = await requestJson('http://openbesluitvorming-statistics:8092/tool-options', {method:'GET',timeoutMs:5000,headers:{authorization:'Bearer '+token}});
   if (!response || !response.options || typeof response.options !== 'object') throw new Error('Opties ontbreken');
   const fields=['document_type','classification','supplier','organization','source_key','entity_type'];

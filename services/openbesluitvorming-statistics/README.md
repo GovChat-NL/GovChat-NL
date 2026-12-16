@@ -13,8 +13,8 @@ registration and normal-chat routing are documented in the
 ## Internal HTTP contract
 
 - GET /healthz: unauthenticated, only reports service process health, not data readiness.
-- POST /query: Authorization: Bearer followed by OBV_STATS_TOKEN. If unset,
-  N8N_WEBHOOK_TOKEN is used. Startup fails without either. Never expose publicly.
+- POST /query: Authorization: Bearer followed by OBV_STATS_TOKEN. There is no
+  fallback token: startup fails when it is unset. Never expose publicly.
 - Content-Type: application/json; Content-Length required; no compressed/chunked bodies.
 - Request is one JSON object. Unknown keys, duplicate keys, nonfinite numbers,
   invalid paths/operators, raw Qdrant filters, SQL, URLs, collection/run overrides,
@@ -247,7 +247,7 @@ Qdrant count or a completed scan alone.
 
 | Environment setting | Default |
 | --- | --- |
-| OBV_STATS_TOKEN | N8N_WEBHOOK_TOKEN fallback; required |
+| OBV_STATS_TOKEN | required; no fallback |
 | OBV_QDRANT_URL | http://qdrant:6333, server-controlled only |
 | OBV_QDRANT_API_KEY | optional; never logged |
 | OBV_STATS_COLLECTION | limburg_full_20261111 |
