@@ -7678,7 +7678,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/vertaler/page.js",
-      "sha256": "d79d0ad26acb381873fd4f28b95080d3f97f47e5017ebe20a28b1cd96b3bb8fe",
+      "sha256": "99564ed84cbd8b7b97cbcf83644378fff081783e99005baefba0a133cc8d60ab",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },

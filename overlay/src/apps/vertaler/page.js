@@ -573,5 +573,5 @@ function openFromStartPage() {
   $("source").value = handed.text; filename = handed.filename; dirty = true;
   render(controller.state); $("source").focus(); $("source").setSelectionRange(0, 0); $("source").scrollTop = 0; announce("Bestand uitgelezen. Controleer de tekst voordat je begint.");
 }
-void controller.boot().then(() => { receiveHandoff(); return openFromLink(); }).then(openFromStartPage);
+void controller.boot().then(openFromLink).then(openFromStartPage).then(receiveHandoff);
 on(window, "hashchange", () => { void openFromLink(); });
