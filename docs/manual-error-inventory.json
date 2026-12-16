@@ -11436,14 +11436,14 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-powerpoint.js",
-      "sha256": "0a4017b0f85b2f4eb0b733225f2adba869888b65b75e9d0d559f76231bc26c9f",
+      "sha256": "ee30a870a810e78a1ed117feb2f4e56eadfd3086479ba7d0e68380b6fe05dc08",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-preview.js",
-      "sha256": "1d66c2dcbd412edc7fbc502942ac8c1a52798cd3181d32ace0b12699f0d30aad",
+      "sha256": "7851d2b9eaa46bffa51e98b4a8b5976a2f641a119d7e9a31362c45a62f91c70f",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -11557,14 +11557,21 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-store.js",
-      "sha256": "ad6c755d4c993fb2b3b9243d01b53ea444f53718c2c1fa875366f3b81a2c936d",
+      "sha256": "9b85ce80ab61ecd4f1e2b8bde8c14596c2ad252f37f5ddc2c71fc12780162745",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-tools.js",
-      "sha256": "5dcaeaef98adb67fea68b8aa83f1bc244c67794ff8afd891fcbbcf57e7f6205c",
+      "sha256": "ad6efb98d47692a11388a71694086a7d24f75b77cebfe29536d8fcd69e319eef",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/office-watermark.js",
+      "sha256": "9a29f4021e692bce9cc4fea50b4371c1e9124e81373eede24e5d3bce86e63a74",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
