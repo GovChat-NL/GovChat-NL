@@ -18,6 +18,7 @@ Een deel van de documenten is in het Engels geschreven. Dat staat er dan bij. Ni
 | [Intern bedrijfsbeleid en MCP](internal-company-deployment.md) (Engels) | Wie de interne agent en interne hulpmiddelen krijgt, en een lokaal MCP-register |
 | [LibreChat bijwerken](librechat-upgrades.md) (Engels) | Een nieuwe versie van LibreChat gecontroleerd uitrollen |
 | [Uitrolnotities](../UPGRADE.md) | Aandachtspunten bij eerdere uitrolstappen |
+| [Back-up en herstel](back-up-en-herstel.md) | Met `make backup` alles veiligstellen en met `make restore` een complete installatie terugzetten, inplannen en versleutelen |
 | [Bijwerken](bijwerken.md) | Een nieuwe versie uitrollen in zeven stappen, met terugdraaien en veelvoorkomende problemen |
 | [Versies en releases](releases.md) | Het versieschema, het ritme, waar je de versie ziet, vastgepinde images en hoe een release wordt gemaakt |
 | [Migraties bij het bijwerken](migraties.md) | Scripts voor handelingen bij een nieuwe versie |

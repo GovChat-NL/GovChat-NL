@@ -169,7 +169,7 @@ test("settings: environment default, admin override, publication for n8n and res
   assert.equal((await server.tool(create(ALICE))).body.error.code, "TEMPLATE_REQUIRED_UNAVAILABLE");
   const saved = await server.json("POST", "/api/office/config", { word: { template_mode: "optional", enabled: false }, file_ttl_hours: 3 });
   assert.equal(saved.status, 200);
-  assert.deepEqual(saved.json.settings.sources, { file_ttl_hours: "admin", word: { enabled: "admin", template_mode: "admin" }, powerpoint: { enabled: "default", template_mode: "default" }, excel: { enabled: "default", template_mode: "default" } });
+  assert.deepEqual(saved.json.settings.sources, { file_ttl_hours: "admin", watermark_default: "default", watermark_text: "default", word: { enabled: "admin", template_mode: "admin" }, powerpoint: { enabled: "default", template_mode: "default" }, excel: { enabled: "default", template_mode: "default" } });
   assert.equal(policy().word.enabled, false);
   assert.equal((await server.tool(create(ALICE))).body.error.code, "TOOL_DISABLED");
   assert.equal((await server.json("POST", "/api/office/config", { word: { template_mode: "soms" } })).status, 400);

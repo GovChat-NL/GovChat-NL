@@ -13,6 +13,7 @@ Op de pagina **Status** in GovChat Admin zie je in één oogopslag of de onderde
 | Documentverwerking (Tika) | Geüploade bestanden in de chat en nieuwe documenten voor de kennisbank worden niet verwerkt. |
 | Kennisbank (Qdrant) | De assistent vindt niets in de kennisbank en in de raadsinformatie. |
 | Opslag van het beheerpaneel | Wijzigingen in het beheerpaneel gaan verloren. |
+| Back-up | Na een storing of fout kun je gegevens kwijtraken. Deze regel verschijnt pas na de eerste `make backup` en staat op **Storing** als de laatste back-up ouder is dan twee dagen. Zie [back-up en herstel](back-up-en-herstel.md). |
 
 Per onderdeel zie je **In orde**, **Storing** of **Onbekend**, een korte toelichting en de reactietijd. Bovenaan staat een samenvatting en het tijdstip van de laatste controle.
 
