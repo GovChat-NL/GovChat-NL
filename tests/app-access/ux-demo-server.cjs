@@ -13,7 +13,6 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const express = require('express');
-const cookieParser = require('cookie-parser');
 const rateLimit = require('express-rate-limit');
 const { createAppAccess, createAppAccessStore } = require('../../services/admin-overlay/admin/lib/app-access');
 const { registerAppAccessGuards, registerAppAccessRoutes } = require('../../services/admin-overlay/admin/lib/app-access-routes');
@@ -40,13 +39,14 @@ function createDemo({ origin } = {}) {
   const app = express();
   // Loopback only, but limited like any server that reads files.
   app.use(rateLimit({ windowMs: 60_000, limit: 6000, standardHeaders: 'draft-7', legacyHeaders: false, validate: { xForwardedForHeader: false } }));
-  app.use(cookieParser());
+  // Which demo user the browser picked. Not a login: the demo has no accounts.
+  const demoUser = req => { const who = /(?:^|;\s*)demo_user=([a-z-]{1,32})(?:;|$)/.exec(String(req.headers.cookie || ''))?.[1]; return Object.hasOwn(USERS, who || '') ? who : 'geen-lid'; };
   app.get('/demo/als/:who', (req, res) => {
     if (!Object.hasOwn(USERS, req.params.who)) return res.status(404).send('Onbekende demogebruiker');
     res.cookie('demo_user', req.params.who, { httpOnly: true, sameSite: 'lax' }).redirect('/start/');
   });
   app.post('/api/auth/refresh', (req, res) => {
-    const who = Object.hasOwn(USERS, req.cookies.demo_user) ? req.cookies.demo_user : 'geen-lid';
+    const who = demoUser(req);
     res.json({ token: token(USERS[who], who), user: { id: 'demo-user', name: 'Demo' } });
   });
   app.get('/govchat-overlay/app-access.json', (req, res) => { store.read(); res.set('Cache-Control', 'no-store').sendFile(store.publicFilename); });

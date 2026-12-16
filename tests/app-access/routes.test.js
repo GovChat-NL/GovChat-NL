@@ -5,7 +5,6 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const express = require('express');
-const cookieParser = require('cookie-parser');
 const { createAppAccess, createAppAccessStore } = require('../../services/admin-overlay/admin/lib/app-access');
 const { registerAppAccessGuards, registerAppAccessRoutes } = require('../../services/admin-overlay/admin/lib/app-access-routes');
 
@@ -21,8 +20,8 @@ async function setup(t, env = {}) {
   const access = createAppAccess({ store, verify });
   const app = express();
   registerAppAccessGuards(app, { access, log: { warn() {} } });
-  app.use(cookieParser());
-  const isAuthenticated = req => req.cookies?.session === 'admin';
+  // The header itself, as in the other route tests: no cookie middleware needed here.
+  const isAuthenticated = req => req.headers.cookie === 'session=admin';
   registerAppAccessRoutes(app, { store, access, isAuthenticated, requireAdminPage: (req, res, next) => isAuthenticated(req) ? next() : res.redirect('login'),
     sendView: (res, name) => res.type('html').send(name), readApps: () => ({ apps: [{ id: 'chat', name: 'Chat' }, { id: 'transcriptie', name: 'Transcriptie', icon: '🎙️' }] }) });
   for (const route of ['/api/transcriptie/sessions', '/api/vertaler/history', '/api/image-jobs', '/api/transcript-sessions', '/api/internal/versimpelaar/x']) app.all(route, (req, res) => res.json({ reached: true }));
