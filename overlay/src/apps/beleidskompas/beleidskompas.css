@@ -2106,3 +2106,26 @@
 .dark .gc-bk-help-title {
   color: #bfdbfe;
 }
+
+/* The card of the tour (vendor/driver) in the font of the page, and dark
+   with the page. Its point is a border of which one side has a colour. */
+.driver-popover {
+  --driver-popover-font-family: inherit;
+}
+
+.dark .driver-popover,
+.dark .driver-popover-footer-btn {
+  color: #e5e7eb;
+  background: #111827;
+  border-color: #374151;
+}
+
+.dark .driver-popover-footer-btn:hover,
+.dark .driver-popover-footer-btn:focus-visible {
+  background: #1f2937;
+}
+
+.dark .driver-popover-arrow-side-top { border-top-color: #111827; }
+.dark .driver-popover-arrow-side-bottom { border-bottom-color: #111827; }
+.dark .driver-popover-arrow-side-left { border-left-color: #111827; }
+.dark .driver-popover-arrow-side-right { border-right-color: #111827; }
