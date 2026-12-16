@@ -68,6 +68,7 @@ function registerAnonimiserenRoutes(app, { service, requireUser, publicBaseUrl }
     res.set('X-Anonimiseren-Redactions', String(file.redactions));
     download(res, 'application/pdf', file.filename, file.pdf);
   }));
+  router.get('/documents/:id/review.pdf', route(async (req, res) => { const file = await service.reviewCopy(user(req), req.params.id); download(res, 'application/pdf', file.filename, file.pdf); }));
   router.get('/documents/:id/justification.csv', route((req, res) => { const file = service.justification(user(req), req.params.id); download(res, 'text/csv; charset=utf-8', file.filename, file.csv); }));
   router.use((err, req, res, next) => {
     if (err.type === 'entity.too.large') return sendError(res, new ApiError(413, 'UPLOAD_TOO_LARGE', 'Invoer is te groot'));

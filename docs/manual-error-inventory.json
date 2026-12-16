@@ -7254,7 +7254,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/anonimiseren/api.js",
-      "sha256": "ff3fb075c36ce2dc28d2f5c260fccfb3620be23d95b54feea88523fd0b074b25",
+      "sha256": "74153030b3722b2646859fe464db6b27a8a0ad979d499379b26953f5f4147431",
       "entries": [
         {
           "code": "Request failed",
@@ -7271,7 +7271,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/anonimiseren/page.js",
-      "sha256": "0a116bf6bf70a986f4f2026a2be50ed4f32a0a224f10f802e44159d7647d62d7",
+      "sha256": "86831c353319f06a14c5412d1587f32827ad2918f79ab6b2c229f8cec85b90e0",
       "entries": [
         {
           "code": ", current: null, error: ",
@@ -7286,7 +7286,7 @@
         {
           "code": "DISABLED",
           "message": "",
-          "line": 352,
+          "line": 353,
           "article": "err-disabled",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -7678,7 +7678,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/vertaler/page.js",
-      "sha256": "d79d0ad26acb381873fd4f28b95080d3f97f47e5017ebe20a28b1cd96b3bb8fe",
+      "sha256": "99564ed84cbd8b7b97cbcf83644378fff081783e99005baefba0a133cc8d60ab",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -8905,7 +8905,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/anonimiseren-routes.js",
-      "sha256": "247a6b1281f770336ae8b10a466a1bfbfc32a3416a9997c19796547bc99dc610",
+      "sha256": "fc4b58d8d0b0736895ea8a7611261db46139db26be4c089f618147bde62dfe5f",
       "entries": [
         {
           "code": "SERVICE_UNAVAILABLE",
@@ -8920,7 +8920,7 @@
         {
           "code": "PUT",
           "message": "",
-          "line": 93,
+          "line": 94,
           "article": "err-put",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -8932,7 +8932,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/anonimiseren-service.js",
-      "sha256": "8f3a9df25219bb828a1258970384c3c18cf3a4a743ba280aa84b6c765c23f7fb",
+      "sha256": "d2d00252a679a730ea54e3cfaf95627c2ed6869ed2fecb3067eeb4622d98a859",
       "entries": [
         {
           "code": "Invalid Anonimiseren store",
@@ -9318,6 +9318,16 @@
           "code": "SERVICE_UNAVAILABLE",
           "message": "",
           "line": 444,
+          "article": "err-service_unavailable",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "SERVICE_UNAVAILABLE",
+          "message": "",
+          "line": 459,
           "article": "err-service_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",

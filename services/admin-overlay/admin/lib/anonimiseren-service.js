@@ -445,6 +445,20 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     if (records.includes(record)) { record.exportedAt = now(); persist(); }
     return { pdf, filename: downloadName(record, ' (gelakt).pdf'), redactions: redactions.length };
   }
+  // For a second reader: the whole document with every decision marked and nothing removed.
+  async function reviewCopy(user, id) {
+    const record = ready(user, id);
+    const marks = record.findings.map(finding => ({
+      page: finding.page, rects: finding.rects,
+      state: finding.status === 'lakken' ? 'lakken' : finding.status === 'voorstel' ? 'open' : 'niet',
+      label: finding.status === 'lakken' ? finding.ground : finding.status === 'voorstel' ? 'open' : 'niet lakken',
+    }));
+    let response;
+    try { response = await call('review', record, { spec: { marks } }); } catch (e) { serviceError(e); }
+    const pdf = Buffer.from(await response.arrayBuffer());
+    if (pdf.subarray(0, 5).toString('latin1') !== '%PDF-') error(503, 'SERVICE_UNAVAILABLE', 'De detectieservice gaf geen PDF terug');
+    return { pdf, filename: downloadName(record, ' (controle-exemplaar, niet openbaar).pdf') };
+  }
   function inventory(user) {
     const mine = list(user).filter(record => record.status === 'ready').reverse();
     return { csv: core.inventory(mine), filename: 'inventarislijst.csv' };
@@ -473,7 +487,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     };
   }
   return {
-    config, publicConfig, enabled, upload, remove, retry, decide, addManual, addSearch, removeFinding, pageImage, exportPdf, inventory, justification,
+    config, publicConfig, enabled, upload, remove, retry, decide, addManual, addSearch, removeFinding, pageImage, exportPdf, reviewCopy, inventory, justification,
     documents: user => list(user).map(summary),
     getDocument: (user, id) => publicRecord(find(user, id)),
     rename: (user, id, title) => { const r = find(user, id); r.title = safeTitle(title, r.title); touch(r); return summary(r); },

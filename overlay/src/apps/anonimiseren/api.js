@@ -90,6 +90,7 @@ export function createApi(fetcher = globalThis.fetch, tokenProvider = force => g
     removeFinding: (value, finding, signal) => request(`/documents/${id(value)}/findings/${id(finding)}`, { method: "DELETE", signal }),
     page: (value, page, signal) => binary(`/documents/${id(value)}/pages/${Number(page)}`, "image/png", signal),
     exportPdf: (value, signal) => binary(`/documents/${id(value)}/export.pdf`, "application/pdf", signal),
+    reviewCopy: (value, signal) => binary(`/documents/${id(value)}/review.pdf`, "application/pdf", signal),
     justification: (value, signal) => binary(`/documents/${id(value)}/justification.csv`, "text/csv", signal),
     inventory: signal => binary("/inventory.csv", "text/csv", signal),
   };
