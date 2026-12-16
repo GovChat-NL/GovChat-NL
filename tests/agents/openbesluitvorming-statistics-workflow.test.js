@@ -39,7 +39,8 @@ test('published subworkflow is trigger-only with fixed internal URI and HTTP hea
   const http = w.nodes[2].parameters;
   assert.equal(http.url,'http://openbesluitvorming-statistics:8092/query');
   assert.equal(http.options.timeout,240000);
-  assert.match(http.headerParameters.parameters[0].value,/OBV_STATS_TOKEN.*N8N_WEBHOOK_TOKEN/);
+  assert.match(http.headerParameters.parameters[0].value,/OBV_STATS_TOKEN/);
+  assert.doesNotMatch(http.headerParameters.parameters[0].value,/N8N_WEBHOOK_TOKEN/);
   const actual = vm.runInNewContext(`(function(){${w.nodes[1].parameters.jsCode}})()`,{$json:{query:'{"operation":"count"}'}});
   assert.equal(actual[0].json.operation,'count');
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root,'agents/n8n/workflows/openbesluitvorming/govchat-openbesluitvorming-statistics.json')))[0],w);

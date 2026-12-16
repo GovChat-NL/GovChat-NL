@@ -182,7 +182,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     config = Config.environment()
-    token = os.environ.get("OBV_STATS_TOKEN") or os.environ.get("N8N_WEBHOOK_TOKEN", "")
+    token = os.environ.get("OBV_STATS_TOKEN", "")
     state = os.environ.get("OBV_STATS_STATE_DIR", "/state")
     statistics = Statistics(config, status_reader=lambda: read_status(state, config), revision_reader=lambda: read_revision(state, config))
     server = Server((os.environ.get("OBV_STATS_HOST", "0.0.0.0"), int(os.environ.get("OBV_STATS_PORT", "8092"))),

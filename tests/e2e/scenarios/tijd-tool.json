@@ -1,0 +1,21 @@
+{
+  "id": "tijd-tool",
+  "beschrijving": "De tijdtool wordt echt uitgevoerd en het resultaat komt terug bij het model.",
+  "turns": [
+    {
+      "user": "Hoe laat is het nu in Nederland?",
+      "stub": {
+        "steps": [
+          { "tools": [{ "name": "govchat_time_tool", "arguments": { "request": "{\"action\":\"now\"}" } }] },
+          { "text": "De tijdtool gaf een actuele tijd terug." }
+        ]
+      },
+      "expect": {
+        "tools": ["govchat_time_tool"],
+        "forbid": ["govchat_chart_tool"],
+        "stub": { "tool_result_pattern": "20\\d\\d-\\d\\d-\\d\\dT\\d\\d:\\d\\d" },
+        "model": { "answer_pattern": "\\d{1,2}[:.]\\d{2}" }
+      }
+    }
+  ]
+}
