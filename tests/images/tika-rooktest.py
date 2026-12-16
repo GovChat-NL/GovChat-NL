@@ -8,8 +8,9 @@ de aanroepen die de diensten doen tekst opleveren:
 - OCR op een afbeelding en op een PDF zonder tekstlaag (Nederlands en Engels);
 - de OCR-herstelpoging van de documentextractor (alleen OCR voor een PDF).
 
-Alle verzoeken lopen binnen de container via 127.0.0.1, net als
-services/tika-decoder/validate_image.py. Draait in .github/workflows/images.yml.
+De container krijgt alleen een poort op 127.0.0.1 van de runner; de verzoeken
+komen van de runner zelf, zodat het image geen Python nodig heeft. Draait in
+.github/workflows/images.yml.
 
     python3 tests/images/tika-rooktest.py IMAGE
     python3 tests/images/tika-rooktest.py --url http://127.0.0.1:9998   # een draaiende Tika
@@ -197,11 +198,13 @@ def main():
         report(args.url, json.loads(probe.stdout))
         return
     container = subprocess.run(
-        ["docker", "run", "--detach", "--network", "none", "--memory", "2g", "--cpus", "2",
+        ["docker", "run", "--detach", "--publish", "127.0.0.1::9998", "--memory", "2g", "--cpus", "2",
          "--pids-limit", "512", args.image], check=True, capture_output=True, text=True).stdout.strip()
     try:
-        probe = subprocess.run(["docker", "exec", "-i", container, "python3", "-c", PROBE],
-                               input=json.dumps(payload), capture_output=True, text=True, timeout=900)
+        port = subprocess.run(["docker", "port", container, "9998/tcp"], check=True, capture_output=True,
+                              text=True).stdout.split()[0].rsplit(":", 1)[1]
+        probe = subprocess.run([sys.executable, "-c", PROBE], input=json.dumps(payload), capture_output=True,
+                               text=True, timeout=900, env={"TIKA_BASE": f"http://127.0.0.1:{port}"})
         if probe.returncode != 0:
             logs = subprocess.run(["docker", "logs", container], capture_output=True, text=True)
             print((logs.stdout + logs.stderr)[-5000:], file=sys.stderr)
