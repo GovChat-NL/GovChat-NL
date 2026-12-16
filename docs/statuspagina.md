@@ -1,0 +1,40 @@
+# Statuspagina voor beheerders
+
+Op de pagina **Status** in GovChat Admin zie je in één oogopslag of de onderdelen waar GovChat-NL op draait bereikbaar zijn. Dat is de eerste plek om te kijken als een gebruiker meldt dat de chat of een app niet werkt.
+
+## Wat de pagina controleert
+
+| Onderdeel | Wat stilvalt als het niet bereikbaar is |
+|---|---|
+| Chat (LibreChat) | Niemand kan chatten of inloggen. |
+| Taalmodellen (LiteLLM) | Er komen geen antwoorden, vertalingen of transcripties. |
+| Assistent en workflows (n8n) | De assistent, de Versimpelaar en het Beleidskompas werken niet. |
+| Tekst uit documenten (extractor) | De apps kunnen geen geüploade documenten lezen. |
+| Documentverwerking (Tika) | Geüploade bestanden in de chat en nieuwe documenten voor de kennisbank worden niet verwerkt. |
+| Kennisbank (Qdrant) | De assistent vindt niets in de kennisbank en in de raadsinformatie. |
+| Opslag van het beheerpaneel | Wijzigingen in het beheerpaneel gaan verloren. |
+
+Per onderdeel zie je **In orde**, **Storing** of **Onbekend**, een korte toelichting en de reactietijd. Bovenaan staat een samenvatting en het tijdstip van de laatste controle. De pagina ververst zichzelf elke minuut; met **Nu opnieuw controleren** vraag je direct een nieuwe controle aan.
+
+## Wat de pagina niet controleert
+
+De controle zegt alleen of een onderdeel antwoordt. Ze zegt niet of elk taalmodel werkt, of de sleutel van een modelleverancier nog geldig is, of dat een externe bron bereikbaar is. Staat alles op **In orde** en werkt een antwoord toch niet, kijk dan in de logboeken van het betreffende onderdeel.
+
+## Hoe het werkt
+
+Het beheerpaneel vraagt bij elk onderdeel het vaste controleadres op (bijvoorbeeld `/health`) en wacht hooguit vier seconden op antwoord. De uitkomst wordt vijftien seconden hergebruikt, zodat veel open tabbladen de onderdelen niet belasten. De pagina en de bijbehorende API (`/api/admin/status`) zijn alleen bereikbaar met een beheerderssessie. Interne adressen worden niet aan de browser getoond.
+
+## Instellingen
+
+De statuspagina heeft geen eigen instellingen. Ze gebruikt de adressen die de stack al kent:
+
+| Onderdeel | Variabele | Standaard |
+|---|---|---|
+| Chat | `LIBRECHAT_INTERNAL_URL` | `http://librechat:3080` |
+| Taalmodellen | `LITELLM_URL` | `http://litellm:4000` |
+| Workflows | `BELEIDSKOMPAS_N8N_BASE_URL` | `http://n8n:5678` |
+| Extractor | `VERSIMPELAAR_EXTRACTOR_URL` | `http://govchat-upload-extractor:8000/text` |
+| Tika | `N8N_DOCUMENT_TIKA_URL` | `http://tika:9998/tika` |
+| Kennisbank | vast in `docker-compose.yml` | `http://qdrant:6333` |
+
+Draait een onderdeel in jouw omgeving onder een andere naam, dan volgt de statuspagina vanzelf de waarde die je voor dat onderdeel al hebt ingesteld.

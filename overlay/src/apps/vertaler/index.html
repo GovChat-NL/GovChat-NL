@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="same-origin">
   <title>Vertaler · GovChat-NL</title>
-  <link rel="stylesheet" href="/govchat-overlay/src/apps/versimpelaar/versimpelaar.css?v=20261215-1">
-  <link rel="stylesheet" href="/govchat-overlay/src/apps/vertaler/vertaler.css?v=20261215-1">
-  <link rel="stylesheet" href="/govchat-overlay/src/launcher.css?v=20261215-1">
-  <script type="module" src="/govchat-overlay/src/overlay.js?minimal=1&amp;mount=vertaler&amp;v=20261215-1"></script>
-  <script type="module" src="/govchat-overlay/src/apps/vertaler/page.js?v=20261215-1"></script>
+  <link rel="stylesheet" href="/govchat-overlay/src/apps/versimpelaar/versimpelaar.css?v=20261216-2">
+  <link rel="stylesheet" href="/govchat-overlay/src/apps/vertaler/vertaler.css?v=20261216-2">
+  <link rel="stylesheet" href="/govchat-overlay/src/launcher.css?v=20261216-2">
+  <script type="module" src="/govchat-overlay/src/overlay.js?minimal=1&amp;mount=vertaler&amp;v=20261216-2"></script>
+  <script type="module" src="/govchat-overlay/src/shared/app-access-guard.js?app=vertaler&amp;v=20261216-2"></script>
+  <script type="module" src="/govchat-overlay/src/apps/vertaler/page.js?v=20261216-2"></script>
 </head>
 <body>
   <a class="skip" href="#source">Direct naar de tekst</a>
@@ -44,6 +45,7 @@
   <main class="app">
     <section class="intro" aria-labelledby="title"><div><h1 id="title">Vertaler</h1><p class="intro-text">Vertaal een tekst of document naar een andere taal.</p></div></section>
     <div id="error" class="notice error" role="alert" hidden></div>
+    <div id="handoff" class="notice handoff" role="status" hidden><p><span id="handoff-text"></span> <a id="handoff-back" href="/c/new"></a></p><button id="handoff-close" class="icon-button" type="button" aria-label="Melding sluiten">✕</button></div>
     <a id="login" href="/login?redirect_to=%2Fc%2Fnew%3Fapp%3Dvertaler" hidden>Opnieuw inloggen →</a>
     <button id="boot-retry" type="button" hidden>Verbinding opnieuw proberen</button>
     <div class="layout">
@@ -56,7 +58,7 @@
               <div class="language-field"><label for="target-language">Naar</label><select id="target-language"></select></div>
               <div class="language-field"><label for="tone">Aanspreekvorm</label><select id="tone"><option value="neutraal">Zoals in de brontekst</option><option value="formeel">Formeel (u)</option><option value="informeel">Informeel (je)</option></select></div>
             </fieldset>
-            <div class="run-wrap"><button id="run" class="primary" type="submit" disabled>Vertalen</button><span class="kbd-hint" aria-hidden="true">of Ctrl + Enter</span></div><p id="action-hint" class="sr-only">Je vertaling wordt automatisch in je servergeschiedenis bewaard.</p>
+            <div class="run-wrap"><button id="run" class="primary" type="submit" disabled>Vertalen</button><span class="kbd-hint" aria-hidden="true">of Ctrl + Enter</span></div><p id="action-hint" class="sr-only">Je vertaling wordt automatisch bewaard onder Mijn vertalingen.</p>
           </div>
           <div class="settings"><details class="terms"><summary>Woorden die niet vertaald worden <span id="term-count">0</span></summary>
             <p class="terms-intro">Namen, afkortingen en vaktermen die letterlijk moeten blijven staan, zoals de naam van een regeling of een afdeling. Getallen en datums bewaakt de Vertaler al automatisch.</p>
@@ -76,7 +78,7 @@
               <p id="source-hint" class="panel-foot">Je kunt de uitgelezen tekst aanpassen voordat je begint.</p>
             </section>
             <section class="text-panel output-panel" aria-labelledby="output-title">
-              <div class="panel-head"><h3 id="output-title">Vertaling <span id="result-language" class="badge" hidden></span></h3><div id="result-tools" class="result-tools" hidden><button id="copy" class="copy-button" type="button">Kopieer tekst</button></div></div>
+              <div class="panel-head"><h3 id="output-title">Vertaling <span id="result-language" class="badge" hidden></span></h3><div id="result-tools" class="result-tools" hidden><button id="copy" class="copy-button" type="button">Kopieer tekst</button><div class="continue"><button id="continue" class="continue-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="continue-menu">Verder in… <span aria-hidden="true">▾</span></button><div id="continue-menu" class="continue-menu" role="menu" aria-label="Tekst meenemen naar een andere app" hidden></div></div></div></div>
               <div id="empty" class="empty"><p>Je vertaling verschijnt hier.</p></div>
               <div id="progress" class="progress-box" role="status" hidden><span class="pulse" aria-hidden="true"></span><h4 id="progress-title">Even geduld, je tekst wordt vertaald</h4><p id="progress-detail"></p><progress id="progress-bar" max="100" value="0" aria-label="Vertaalde tekstdelen"></progress><p class="hint">Lange teksten worden in delen vertaald en kunnen enkele minuten duren. Je mag deze pagina open laten staan of later terugkomen via Mijn vertalingen.</p><button id="cancel" class="secondary" type="button">Vertaling annuleren</button><button id="resume" class="secondary" type="button" hidden>Status opnieuw ophalen</button></div>
               <div id="terminal" class="terminal" role="status" hidden><h4 id="terminal-title"></h4><p id="terminal-detail"></p><button id="retry" class="secondary" type="button">Opnieuw proberen</button></div>
