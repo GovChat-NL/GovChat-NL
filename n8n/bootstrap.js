@@ -102,8 +102,13 @@ function configureTopdeskIntegration(template, env = process.env) {
 // comma-separated workflow ids). A reload imports them but never publishes them, and
 // orchestrator tools that call them are left out, so the assistant never offers a tool
 // that cannot run. The orchestrator itself cannot be disabled this way.
+// Set once per run from the admin panel; kept apart from the environment so that
+// a remote answer never becomes part of the configuration used to render workflows.
+let adminDisabledIds = null;
+
 function disabledWorkflowIds(env = process.env) {
-  const ids = String(env.N8N_DISABLED_WORKFLOWS || '').split(',').map(id => id.trim()).filter(Boolean);
+  const raw = adminDisabledIds !== null ? adminDisabledIds.join(',') : String(env.N8N_DISABLED_WORKFLOWS || '');
+  const ids = raw.split(',').map(id => id.trim()).filter(Boolean);
   for (const id of ids) {
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id)) throw new Error(`N8N_DISABLED_WORKFLOWS bevat een ongeldige workflow-id: ${id}`);
   }
@@ -566,11 +571,15 @@ async function applyAdminDisabledWorkflows(env = process.env, fetchImpl = global
     throw new Error('Onverwacht antwoord van het beheerpaneel voor de uitgezette workflows');
   }
   if (body.source !== 'admin') return 'environment';
-  env.N8N_DISABLED_WORKFLOWS = body.ids.join(',');
-  disabledWorkflowIds(env);
+  const ids = body.ids.map(id => String(id).trim()).filter(Boolean);
+  if (ids.some(id => !/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id))) throw new Error('Beheerpaneel gaf een ongeldige workflow-id voor de uitgezette workflows');
+  if (ids.includes(ORCHESTRATOR_ID)) throw new Error('Het beheerpaneel mag de orchestrator niet uitzetten');
+  adminDisabledIds = ids;
   console.log('[bootstrap] Bewust uitgezette workflows komen uit het beheerpaneel');
   return 'admin';
 }
+
+function resetAdminDisabledWorkflows() { adminDisabledIds = null; }
 
 async function main() {
   await applyAdminDisabledWorkflows();
@@ -625,6 +634,7 @@ module.exports = {
   importVerifyAndPublish,
   readExistingCredential,
   removeToolsForDisabledWorkflows,
+  resetAdminDisabledWorkflows,
   renderWorkflowTemplate,
   selectImportFiles,
   syncManagedCredential,

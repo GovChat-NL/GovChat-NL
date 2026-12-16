@@ -27,13 +27,17 @@ test("store: admin override wins over the environment, reset returns to it", t =
   assert.deepEqual(store.read(), { ids: ["env-a", "env-b"], source: "environment", environment: ["env-a", "env-b"] });
   assert.deepEqual(store.save(["admin-a"]).ids, ["admin-a"]);
   assert.equal(store.read().source, "admin");
-  assert.equal(fs.statSync(store.filename).mode & 0o777, 0o600);
+  const fd = fs.openSync(store.filename, "r");
+  try { assert.equal(fs.fstatSync(fd).mode & 0o777, 0o600); } finally { fs.closeSync(fd); }
   // An empty admin list is a deliberate choice too: nothing stays off.
   assert.deepEqual(store.save([]), { ids: [], source: "admin", environment: ["env-a", "env-b"] });
   assert.equal(store.reset().source, "environment");
   assert.equal(tempStore(t).read().source, "none");
-  fs.writeFileSync(store.filename, "{kapot");
-  assert.throws(() => store.read(), /herstel of reset/);
+  const broken = tempStore(t);
+  broken.save(["x"]);
+  const handle = fs.openSync(broken.filename, "r+");
+  try { fs.ftruncateSync(handle, 0); fs.writeSync(handle, "{kapot"); } finally { fs.closeSync(handle); }
+  assert.throws(() => broken.read(), /herstel of reset/);
 });
 
 test("routes: admin session to manage, bearer token for the bootstrap", async t => {

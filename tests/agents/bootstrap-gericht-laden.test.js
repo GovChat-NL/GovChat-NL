@@ -70,26 +70,29 @@ test('a targeted reload publishes active workflows, unpublishes disabled ones an
   } finally { fs.rmSync(temporary, { recursive: true, force: true }); }
 });
 
-test('the admin panel list wins over N8N_DISABLED_WORKFLOWS; without an admin panel the environment stays', async () => {
-  const { applyAdminDisabledWorkflows } = require('../../n8n/bootstrap');
+test('the admin panel list wins over N8N_DISABLED_WORKFLOWS; without an admin panel the environment stays', async (t) => {
+  const { applyAdminDisabledWorkflows, resetAdminDisabledWorkflows } = require('../../n8n/bootstrap');
+  t.after(resetAdminDisabledWorkflows);
   const answer = (status, body) => async (url, options) => {
     assert.equal(url, 'http://admin:3002/api/internal/n8n/disabled-workflows');
     assert.equal(options.headers.Authorization, 'Bearer test-token');
     return { ok: status === 200, status, json: async () => body };
   };
-  const base = { CRAWLER_ADMIN_BASE_URL: 'http://admin:3002/', CRAWLER_INTERNAL_TOKEN: 'test-token', N8N_DISABLED_WORKFLOWS: 'env-a' };
-  let env = { ...base };
-  assert.equal(await applyAdminDisabledWorkflows(env, answer(200, { ids: ['admin-a', 'admin-b'], source: 'admin' })), 'admin');
-  assert.equal(env.N8N_DISABLED_WORKFLOWS, 'admin-a,admin-b');
-  env = { ...base };
-  assert.equal(await applyAdminDisabledWorkflows(env, answer(200, { ids: [], source: 'admin' })), 'admin');
-  assert.equal(env.N8N_DISABLED_WORKFLOWS, '');
-  for (const fetchImpl of [answer(200, { ids: ['env-a'], source: 'environment' }), answer(404, {}), async () => { throw new Error('ECONNREFUSED'); }]) {
-    env = { ...base };
-    assert.equal(await applyAdminDisabledWorkflows(env, fetchImpl), 'environment');
-    assert.equal(env.N8N_DISABLED_WORKFLOWS, 'env-a');
-  }
-  assert.equal(await applyAdminDisabledWorkflows({ N8N_DISABLED_WORKFLOWS: 'env-a' }, answer(200, {})), 'environment');
-  await assert.rejects(applyAdminDisabledWorkflows({ ...base }, answer(503, {})), /HTTP 503/);
-  await assert.rejects(applyAdminDisabledWorkflows({ ...base }, answer(200, { ids: ['govchat-orchestrator-litellm'], source: 'admin' })), /orchestrator/);
+  const env = { CRAWLER_ADMIN_BASE_URL: 'http://admin:3002/', CRAWLER_INTERNAL_TOKEN: 'test-token', N8N_DISABLED_WORKFLOWS: 'env-a' };
+  const run = async (fetchImpl, expected, ids, e = env) => {
+    resetAdminDisabledWorkflows();
+    assert.equal(await applyAdminDisabledWorkflows(e, fetchImpl), expected);
+    assert.deepEqual(disabledWorkflowIds(e), ids);
+    assert.equal(e.N8N_DISABLED_WORKFLOWS, 'env-a');
+  };
+  await run(answer(200, { ids: ['admin-a', 'admin-b'], source: 'admin' }), 'admin', ['admin-a', 'admin-b']);
+  await run(answer(200, { ids: [], source: 'admin' }), 'admin', []);
+  await run(answer(200, { ids: ['env-a'], source: 'environment' }), 'environment', ['env-a']);
+  await run(answer(404, {}), 'environment', ['env-a']);
+  await run(async () => { throw new Error('ECONNREFUSED'); }, 'environment', ['env-a']);
+  await run(answer(200, {}), 'environment', ['env-a'], { N8N_DISABLED_WORKFLOWS: 'env-a' });
+  resetAdminDisabledWorkflows();
+  await assert.rejects(applyAdminDisabledWorkflows(env, answer(503, {})), /HTTP 503/);
+  await assert.rejects(applyAdminDisabledWorkflows(env, answer(200, { ids: ['govchat-orchestrator-litellm'], source: 'admin' })), /orchestrator/);
+  await assert.rejects(applyAdminDisabledWorkflows(env, answer(200, { ids: ['a b'], source: 'admin' })), /ongeldige workflow-id/);
 });
