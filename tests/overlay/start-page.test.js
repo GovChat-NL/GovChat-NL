@@ -414,3 +414,16 @@ test('the transcription page opens a session on the tab named in the link', () =
   assert.match(script, /const linked = tab \? templates\(\)\.find\(t => t\.id === tab\) : null;\s*if \(linked\) \{ state\.tab = linked\.id; state\.editingOutput = ""; \}/);
   assert.doesNotMatch(script, /state\.tab = tab;/);
 });
+
+test('apps the user may not use offer no document action, action list or recent work', async () => {
+  const sessionsUrl = '/govchat-api/transcriptie/sessions';
+  const responses = {
+    [sessionsUrl]: { ok: true, sessions: [{ id: 's_a', title: 'Overleg', updatedAt: new Date().toISOString(), outputs: { actielijst: 'done' } }] },
+    '/govchat-api/vertaler/history': { ok: true, history: [{ id: 'v1', title: 'Vertaling', updatedAt: new Date().toISOString() }] },
+  };
+  const all = [chat, pageApp('versimpelaar'), pageApp('vertaler'), pageApp('transcriptie')];
+  const landing = { enabled: true, apps: ['chat'], documents: true, actionLists: true };
+  const result = await page({ apps: { landing, apps: all }, responses, hidden: ['vertaler', 'transcriptie'] });
+  assert.deepEqual(Array.from(result.html.matchAll(/data-doc-target="([^"]+)"/g), match => match[1]), ['chat', 'versimpelaar']);
+  assert.deepEqual(result.fetched.filter(call => call.url === sessionsUrl || call.url === '/govchat-api/vertaler/history'), [], 'nothing is asked of a hidden app');
+});

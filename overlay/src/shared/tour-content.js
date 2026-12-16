@@ -30,7 +30,7 @@ export const TOUR_STEPS = [
   { id: 'gesprekken', layout: true, title: 'Eerdere gesprekken', targets: ['[data-testid="chat-filter-menu"]', '[data-testid="nav-panel-conversations"]'], closest: '[role="region"]',
     text: 'Je gesprekken blijven hier staan. Klik op een gesprek om verder te gaan, of geef het een andere naam.' },
   { id: 'apps', title: 'Apps', targets: ['#gc-launcher-btn'],
-    text: 'Achter deze knop staan apps voor een vaste taak. Welke apps je ziet, bepaalt je organisatie.' },
+    text: 'Achter deze knop staan apps voor een vaste taak. Welke apps je ziet, bepaalt je organisatie. Met Ctrl+K (op een Mac Cmd+K) open je het menu ook vanaf het toetsenbord.' },
   { id: 'handleiding', title: 'Handleiding', targets: ['#gc-header-manual-btn'],
     text: 'Meer weten? In de handleiding staat uitleg per onderwerp en hulp bij foutmeldingen.' },
   { id: 'account', layout: true, title: 'Account en instellingen', targets: ['[data-testid="nav-user"]'],
