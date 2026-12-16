@@ -67,13 +67,13 @@ jobs:
             context: ./services/tika
             file: ./services/tika/Dockerfile
             user: ''
-            paths: /tika-config.xml /usr/share/tesseract-ocr/5/tessdata/nld.traineddata
-            rooktest: tika
+            paths: /tika-config.json /usr/share/tesseract-ocr/5/tessdata/nld.traineddata
+            rooktest: tika-upload
           - name: tika-decoder
             context: ./services/tika
             file: ./services/tika-decoder/Dockerfile
             user: ''
-            paths: /tika-config.xml /usr/share/tesseract-ocr/5/tessdata/nld.traineddata
+            paths: /tika-config.json /usr/share/tesseract-ocr/5/tessdata/nld.traineddata
             rooktest: tika
           - name: anonimiseren
             context: ./services/anonimiseren
@@ -121,13 +121,16 @@ jobs:
       # Tika: tekst, OCR en de aanroepen van de diensten werken echt in dit image.
       # Zo blijkt een kapotte configuratie of een Tika-upgrade vóór de merge.
       - name: Rooktest Tika
-        if: matrix.image.rooktest == 'tika'
+        if: startsWith(matrix.image.rooktest, 'tika')
         env:
           NAME: ${{ matrix.image.name }}
+          ROOKTEST: ${{ matrix.image.rooktest }}
         run: |
           python3 -m venv "$RUNNER_TEMP/rooktest"
           "$RUNNER_TEMP/rooktest/bin/pip" install --quiet -r services/tika-decoder/requirements-test.txt
-          "$RUNNER_TEMP/rooktest/bin/python" tests/images/tika-rooktest.py "govchat-ci/$NAME:pr"
+          args=()
+          if [ "$ROOKTEST" = tika-upload ]; then args+=(--per-request-config); fi
+          "$RUNNER_TEMP/rooktest/bin/python" tests/images/tika-rooktest.py "${args[@]}" "govchat-ci/$NAME:pr"
 
       # Dezelfde SBOM als build.yml na de merge ondertekent. Zo blijkt vóór de
       # merge al of het maken lukt en of hij onder de grens van 16 MB blijft die

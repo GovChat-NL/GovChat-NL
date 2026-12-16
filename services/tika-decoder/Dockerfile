@@ -1,13 +1,13 @@
 # Build context is ../tika: reuse the existing OCR assets/policy unchanged.
-FROM apache/tika:3.4.0.0-full@sha256:33d96e4c936b4bc716e9ca310a2e8d93f609be55571e9f777ae247e85462306f AS baseline
+FROM apache/tika:4.3.0-full@sha256:e1355a6497d8250d76e62ec7e71eb9e48f3c6a713b2130a5ca1dd85c61a30aff AS baseline
 COPY --chmod=0444 nld.traineddata /usr/share/tesseract-ocr/5/tessdata/nld.traineddata
 RUN echo 'ced0e5e046a84c908a6aa7accbef9a232c4a5d9a8276691b81c6ee64d02963f6  /usr/share/tesseract-ocr/5/tessdata/nld.traineddata' | sha256sum -c -
-COPY --chmod=0444 tika-config.xml /tika-config.xml
-CMD ["-c", "/tika-config.xml"]
+COPY --chmod=0444 tika-config.json /tika-config.json
+CMD ["-c", "/tika-config.json"]
 
 FROM baseline AS decoder
 USER 0:0
-# Core 1.4.0 is already bundled in the digest-pinned Tika server JAR.
+# Core 1.4.0 is already bundled in the digest-pinned Tika server.
 # The inherited launcher includes /tika-extras/* for both server and forked workers.
 # Fixed public URL and SHA-256; no build args can override the artifact or checksum.
 RUN mkdir -p /tika-extras \

@@ -2,16 +2,18 @@
 
 This is an opt-in image build, not a deployment change. The
 [`Dockerfile`](Dockerfile:1) reuses the existing generic
-[`tika-config.xml`](../tika/tika-config.xml:1) and Dutch OCR asset without editing
+[`tika-config.json`](../tika/tika-config.json:1) and Dutch OCR asset without editing
 either. Only this directory is owned by this change. No deployment configuration,
 environment files, main checkout, error inventory, live documents, state, jobs or
 private files are inputs to validation. No commits, pushes or live operations occur.
 
 ## Pins and classpath
 
-- Public base: Apache Tika 3.2.3 full, release tag 3.2.3.0-full, OCI index digest
-  `sha256:21d8052de04e491ccf66e8680ade4da6f3d453a56d59f740b4167e54167219b7`.
-  Docker Hub's public manifest response confirmed this digest on 2026-12-03.
+- Public base: Apache Tika 4.3.0 full, release tag 4.3.0-full, OCI index digest
+  `sha256:e1355a6497d8250d76e62ec7e71eb9e48f3c6a713b2130a5ca1dd85c61a30aff`
+  (confirmed on Docker Hub on 2026-12-16; the image still puts `/tika-extras/*`
+  on the classpath). The notes below about the child digest describe the earlier
+  3.2.3 validation.
   The Linux/amd64 child digest is
   `sha256:affa793863b1b3e4aa40e47594b6a6f61b8b1a52a873b86ebe6b5fb9c89d2a2b`.
 - Added public artifact: [JAI ImageIO JPEG2000 1.4.0 from Maven Central](https://repo.maven.apache.org/maven2/com/github/jai-imageio/jai-imageio-jpeg2000/1.4.0/jai-imageio-jpeg2000-1.4.0.jar),
