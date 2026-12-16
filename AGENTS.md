@@ -16,7 +16,7 @@ Draai minimaal wat bij je wijziging hoort. Alles hieronder werkt zonder draaiend
 
 | Wijziging in | Draai |
 |---|---|
-| Altijd | `make lint` (syntax, JSON, Compose, workflows-lint) |
+| Altijd | `make lint` (syntax, JSON, Compose, workflows-lint, documentatie-overzicht) |
 | `agents/n8n/workflows/**` | `make check` en de tests in `tests/agents/` die de workflow raken |
 | Orkestrator, toolbeschrijvingen of standaardprompt | `make eval-static`, en bij inhoudelijke wijziging `make eval-orchestrator` |
 | `services/admin-overlay/**`, `overlay/**`, `scripts/*.js` | `node --test` op de bijbehorende tests in `tests/` |
@@ -41,6 +41,7 @@ Meld in de PR welke tests al faalden op `dev` vóór je wijziging. Zet nooit een
 - Documentatie is in het **Nederlands**, in gewone zinnen, voor beheerders van een overheidsorganisatie.
 - Nieuwe functionaliteit of configuratievariabele: werk het relevante document in `docs/` bij en, als het een omgevingsvariabele is, `.env.example` (met een veilige of lege standaardwaarde).
 - Eén onderwerp per document; link vanuit `README.md` of het bestaande overzichtsdocument in plaats van te dupliceren.
+- Nieuw document in `docs/`: zet het in het overzicht [`docs/README.md`](docs/README.md), onder de lezer voor wie het is. `make lint` waarschuwt als het ontbreekt.
 - Vraagt je wijziging een handeling bij het bijwerken van een server (een `.env`-waarde vullen, data omzetten), lever dan een migratiescript in [`migraties/`](migraties/README.md) in plaats van een stappenlijst. `UPGRADE.md` beschrijft wat er verandert, niet wat je moet typen. Zie [docs/migraties.md](docs/migraties.md).
 - Geen tijdelijke werkdocumenten (merge-notities, statusverslagen van één PR) in `docs/`. Die horen in de PR-beschrijving.
 

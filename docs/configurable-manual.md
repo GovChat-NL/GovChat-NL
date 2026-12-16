@@ -19,7 +19,7 @@ The manual is disabled by default. Automatic opening is independent and defaults
 
 [orchestrator-manual-workflow.js](../scripts/orchestrator-manual-workflow.js) preserves the existing manual tool ID/name and both agent connections while using the builtin HTTP tool with explicit JSON content. Only the request string comes from the model. The backend URL, server-environment Bearer credential and three original webhook proof headers are hidden fixed expressions; no external Code runner receives credentials. Strict schema, size, action, forgery and rights validation remains in the internal backend. Responses must cite the exact received title/href as a Markdown source link; errors produce safe unavailability guidance to Problems, not internal diagnostics.
 
-The retained [reader export](../agents/n8n/workflows/govchat-manual-read.json) keeps its workflow/node IDs for compatible private callers but now uses builtin Set/HTTP/Set nodes, explicit JSON content and same-owner caller policy. Missing proof remains empty and is rejected by user-context backend verification. [Deployment migration](../scripts/internal-orchestrator-workflow.js) restores manual prompt/tool integration after the shared common-prompt reset. Existing seeded installations must explicitly reimport the updated exports using the supported [bootstrap force setting](../n8n/bootstrap.js:473); existing seed markers alone do not prove that new templates were installed.
+The retained [reader export](../agents/n8n/workflows/govchat-manual-read.json) keeps its workflow/node IDs for compatible private callers but now uses builtin Set/HTTP/Set nodes, explicit JSON content and same-owner caller policy. Missing proof remains empty and is rejected by user-context backend verification. [Deployment migration](../scripts/internal-orchestrator-workflow.js) restores manual prompt/tool integration after the shared common-prompt reset. Existing seeded installations must explicitly reimport the updated exports using the supported [bootstrap force setting](../n8n/bootstrap.js); existing seed markers alone do not prove that new templates were installed.
 
 ## Assistant guidance and lookup fallback
 
@@ -63,7 +63,7 @@ The model includes schema version, enabled/agent-enabled flags, automatic-openin
 
 ### Application name and optional contacts
 
-The manual service receives the same application-title environment setting as the chat interface through [docker-compose.yml](../docker-compose.yml:1132). When configured, it is authoritative for the application-name placeholder in browser reads, agent reads, previews, imports and rollbacks, including previously saved publications. The editor displays the name as read-only and identifies its environment source. Without that setting, the existing manual/profile name and explicit empty-value semantics remain unchanged. Literal technical error codes are not renamed.
+The manual service receives the same application-title environment setting as the chat interface through [docker-compose.yml](../docker-compose.yml). When configured, it is authoritative for the application-name placeholder in browser reads, agent reads, previews, imports and rollbacks, including previously saved publications. The editor displays the name as read-only and identifies its environment source. Without that setting, the existing manual/profile name and explicit empty-value semantics remain unchanged. Literal technical error codes are not renamed.
 
 Standalone contact or policy-link paragraphs with an unset organization value are omitted rather than rendered with empty labels or links. The default content always explains the fallback: use the organization’s helpdesk, intranet or incident procedure. Legacy paragraphs combining several contacts display “Niet ingesteld” for a missing link without removing configured contacts.
 
@@ -85,7 +85,7 @@ See [frontend behavior](manual-frontend.md), [integration boundaries](manual-com
 ## Central library documentation
 
 The existing capability-filtered central-library topic is grounded in the
-[manual source](../scripts/build-manual-content.py:118). See the
+[manual source](../scripts/build-manual-content.py). See the
 [user guide](document-library-user-guide.md) and [operator guide](document-library.md).
 Library activation does not silently rewrite imported/published manual content;
 review the draft and explicitly publish using the existing manual lifecycle.

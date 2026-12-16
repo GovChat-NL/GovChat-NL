@@ -66,6 +66,7 @@ lint: ## Static checks without a stack, as in the Kwaliteitschecks CI workflow (
 	@if command -v zizmor >/dev/null; then zizmor --offline .github/workflows/; else echo "zizmor ontbreekt: pip install zizmor"; fi
 	node tests/orchestrator/llm-eval/run.js --static
 	node --test tests/orchestrator/llm-eval/llm-eval.test.js
+	python3 scripts/check-docs-index.py
 
 eval-static: ## Validate the orchestrator LLM-eval cases against the workflow (no model needed)
 	node tests/orchestrator/llm-eval/run.js --static

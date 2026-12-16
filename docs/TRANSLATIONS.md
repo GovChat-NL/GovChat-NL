@@ -8,7 +8,7 @@ gecontroleerde asset- en serviceworker-signatures van de gekozen LibreChat-image
 
 ## Instelling
 
-Stel [`LIBRECHAT_NL_TRANSLATIONS_ENABLED`](../.env.example:11) in het lokale
+Stel [`LIBRECHAT_NL_TRANSLATIONS_ENABLED`](../.env.example) in het lokale
 [`.env`](../.env.example)-bestand in:
 
 | Waarde | Gedrag |
@@ -16,7 +16,7 @@ Stel [`LIBRECHAT_NL_TRANSLATIONS_ENABLED`](../.env.example:11) in het lokale
 | `true` | Past de ingevulde vertalingen uit [`overlay/locales/nl/translation.json`](../overlay/locales/nl/translation.json) toe. Dit is de standaard. |
 | `false` | Herstelt de originele Nederlandse bundel uit de image en schakelt de eigen vertalingen uit. |
 
-De instelling staat los van [`BRANDING_MODE`](BRANDING.md:3). Ook met de
+De instelling staat los van [`BRANDING_MODE`](BRANDING.md). Ook met de
 LibreChat-huisstijl kan de Nederlandse vertaaloverride actief blijven.
 
 ## Vertalingen aanpassen en fallback
@@ -72,7 +72,7 @@ wissen of serviceworkers unregisteren hoort niet bij de normale procedure.
 
 ## LibreChat-image bijwerken
 
-De imageversie staat vast in [`docker-compose.yml`](../docker-compose.yml:13).
+De imageversie staat vast in [`docker-compose.yml`](../docker-compose.yml).
 Een build-time LibreChat-fork of custom image zou de schoonste oplossing zijn
 voor compile-time content hashes, maar wijkt af van de operationele keuze om de
 officiële image rechtstreeks te gebruiken. Daarom blijft dit een versiegebonden
@@ -86,7 +86,7 @@ proxy schakelt browser-HTTP-caching voor die localebestanden uit.
 Een LibreChat-upgrade is een expliciete acceptatiestap, geen automatische
 tag-upgrade:
 
-1. Wijzig de gepinde image in [`docker-compose.yml`](../docker-compose.yml:13)
+1. Wijzig de gepinde image in [`docker-compose.yml`](../docker-compose.yml)
    naar een expliciet gekozen release en haal die image op.
 2. Voer de unit-tests uit met `node tests/translations/run-tests.js`.
 3. Test de kandidaat-image tegen zijn **eigen echte** gebundelde locale en
