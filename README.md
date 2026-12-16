@@ -83,6 +83,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 - **De assistent**: [naam in de chat](docs/orchestrator-display-name.md), [masterprompt](docs/orchestrator-prompt-management.md), [modelkeuze](docs/orchestrator-model-choice.md) en [beschrijvingen van hulpmiddelen](docs/tool-description-overrides.md).
 - **Huisstijl en teksten**: [branding](docs/BRANDING.md), [linkpreviews](docs/LINK_PREVIEWS.md), de [waarschuwing onder de chatinvoer](docs/chat-disclaimer.md), de [handleiding voor gebruikers](docs/configurable-manual.md) en de [Nederlandse vertalingen](docs/TRANSLATIONS.md).
 - **Wat gebruikers zien**: [zichtbaarheid van instellingen](docs/settings-visibility.md).
+- **Kennisbronnen**: [voorgestelde openbare bronnen voor de crawler](docs/overheidscrawler-bronnen.md), zoals het Algoritmekader.
 - **Bewaartermijnen**: [bewaarbeleid](docs/retention-policy.md).
 - **Gebruikers informeren**: een [mededeling](docs/mededelingen.md) boven de chat en de apps, de [rondleiding voor nieuwe gebruikers](docs/rondleiding.md) en links naar [leeraanbod over AI](docs/leeraanbod-ai.md).
 - **Toegang en controle**: [toegang tot apps](docs/toegang-tot-apps.md) per groep of gebruiker, de [statuspagina](docs/statuspagina.md) en het [wijzigingslogboek](docs/wijzigingslogboek.md).

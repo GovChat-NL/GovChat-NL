@@ -1295,6 +1295,7 @@ services:
       - GOVCHAT_OFFICE_WATERMARK_TEXT=${GOVCHAT_OFFICE_WATERMARK_TEXT:-}
       - CRAWLER_RUNS_LIMIT=${CRAWLER_RUNS_LIMIT:-200}
       - CRAWLER_EMBEDDING_MODEL=${CRAWLER_EMBEDDING_MODEL:-govchat-embedding}
+      - GOVCHAT_CRAWLER_SUGGESTIONS=${GOVCHAT_CRAWLER_SUGGESTIONS:-}
       # Transcription app (/transcriptie/): audio is kept only until it is transcribed; text is kept.
       - TRANSCRIPTIE_ENABLED=${TRANSCRIPTIE_ENABLED:-true}
       - TRANSCRIPTIE_LITELLM_URL=${TRANSCRIPTIE_LITELLM_URL:-${LITELLM_URL:-http://litellm:4000}}

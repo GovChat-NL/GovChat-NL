@@ -15,6 +15,12 @@ The [independent validation record](document-library-validation.md) records the
 latest review fixes, exact Linux results, disposable runtime acceptance and open
 production gates. Historical implementation counts below are not final acceptance.
 
+## Public government sources via the crawler
+
+Public knowledge sources of the government, such as the Algoritmekader, are added through the crawler
+(**GovChat Admin → Overheidscrawler → Voorgestelde openbare bronnen**), not through this library. See
+[Openbare bronnen voor de crawler](overheidscrawler-bronnen.md) (Dutch).
+
 ## Activation boundaries
 
 The base Compose file does not start this service. Include the
