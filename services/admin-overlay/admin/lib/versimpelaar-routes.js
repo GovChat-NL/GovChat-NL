@@ -1,6 +1,14 @@
 const express = require('express');
 const cookieParser = require('cookie-parser');
+const crypto = require('node:crypto');
 const { ApiError } = require('./versimpelaar-service');
+const { createVersimpelaarContract } = require('./versimpelaar-contract');
+const { createMcpServer } = require('./versimpelaar-mcp');
+
+const sameToken = (expected, given) => {
+  const a = Buffer.from(String(expected || '')), b = Buffer.from(String(given || ''));
+  return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+};
 
 function registerVersimpelaarRoutes(app, { service, requireUser, publicBaseUrl }) {
   const router = express.Router();
@@ -65,7 +73,7 @@ function registerVersimpelaarRoutes(app, { service, requireUser, publicBaseUrl }
     res.set('Cache-Control', 'no-store');
     const expected = Buffer.from(String(service.config.webhookToken || ''));
     const given = Buffer.from(String(req.get('authorization') || '').replace(/^Bearer\s+/i, ''));
-    if (!service.config.enabled || !expected.length || given.length !== expected.length || !require('node:crypto').timingSafeEqual(given, expected)) return sendError(res, new ApiError(401, 'UNAUTHORIZED', 'Niet toegestaan'));
+    if (!service.config.enabled || !expected.length || given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return sendError(res, new ApiError(401, 'UNAUTHORIZED', 'Niet toegestaan'));
     next();
   }, express.json({ limit: '1mb', strict: true }), route((req, res) => {
     const userId = String(req.body?.userId || '');
@@ -73,7 +81,28 @@ function registerVersimpelaarRoutes(app, { service, requireUser, publicBaseUrl }
     const { id } = service.importResult(userId, { request: req.body.request, result: req.body.result });
     res.status(201).json({ ok: true, id, url: `/versimpelaar/#open=${id}` });
   }));
-  internal.use((err, req, res, next) => sendError(res, err));
+  // Internal MCP server (docs/versimpelaar-mcp.md). Only reachable inside the
+  // Docker network: LibreChat or n8n send their own token and the id of the
+  // signed-in user, which they take from their own session, never from the model.
+  const contract = createVersimpelaarContract({ service, publicBaseUrl });
+  const mcp = createMcpServer({
+    name: 'govchat-versimpelaar', title: 'Versimpelaar', version: '1.0.0', contract,
+    instructions: 'De Versimpelaar herschrijft Nederlandse teksten naar begrijpelijke taal (B1 of B2) en controleert dat de feiten gelijk blijven. Gebruik versimpelaar_analyseren om te meten, versimpelaar_vereenvoudigen om te herschrijven en versimpelaar_herschrijven om een resultaat aan te passen. Geef de gebruiker altijd de link open_url, zodat die het resultaat in de app kan bekijken.',
+    log: message => console.warn(message),
+  });
+  internal.all('/mcp', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    if (!service.config.mcpToken) return res.status(404).json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'MCP staat uit' } });
+    if (!sameToken(service.config.mcpToken, String(req.get('authorization') || '').replace(/^Bearer\s+/i, ''))) return res.status(401).json({ jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Niet toegestaan' } });
+    const userId = String(req.get('x-govchat-user-id') || '');
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(userId)) return res.status(401).json({ jsonrpc: '2.0', id: null, error: { code: -32001, message: 'Gebruiker ontbreekt' } });
+    req.mcpUser = userId;
+    next();
+  }, express.json({ limit: '700kb', strict: false }), (req, res) => Promise.resolve(mcp.http(req, res)).catch(() => res.status(500).json({ jsonrpc: '2.0', id: null, error: { code: -32603, message: 'Internal error' } })));
+  internal.use((err, req, res, next) => {
+    if (req.path === '/mcp') return res.status(err.type === 'entity.too.large' ? 413 : 400).json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
+    return sendError(res, err);
+  });
   app.use('/api/internal/versimpelaar', internal);
 }
 

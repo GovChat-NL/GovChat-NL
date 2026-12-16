@@ -102,7 +102,7 @@ Het paneel toont het echte PDF-bestand en de aangehaalde passage. Stel dit in vi
 
 De installatie bevat onder andere workflows voor:
 
-- **Versimpelaar** — eigen app voor B1/B2, documentupload, bron/resultaatvergelijking en persoonlijke servergeschiedenis. Zie [gebruik, privacy en frontendintegratie](docs/versimpelaar.md).
+- **Versimpelaar** — eigen app voor B1/B2, documentupload, bron/resultaatvergelijking en persoonlijke servergeschiedenis. Zie [gebruik, privacy en frontendintegratie](docs/versimpelaar.md). Andere agents en chats kunnen de Versimpelaar gebruiken via een [MCP-server](docs/versimpelaar-mcp.md).
 - **Vertaler** — eigen app die tekst en documenten vertaalt, met controle op getallen en beschermde woorden en een persoonlijke geschiedenis. Talen, model, limieten en bewaartermijn zijn instelbaar via `VERTALER_*` in [`.env.example`](.env.example) en via GovChat Admin → Vertaler; het paneel gaat voor. Zie [docs/vertaler.md](docs/vertaler.md).
 - **Toegang per groep of gebruiker** — bepaal per app wie hem mag gebruiken, bijvoorbeeld met groepen of app-rollen uit Entra ID of met losse e-mailadressen. Instelbaar via `GOVCHAT_APP_ACCESS_*` in [`.env.example`](.env.example) en via GovChat Admin → Toegang; het paneel gaat voor. Zie [docs/toegang-tot-apps.md](docs/toegang-tot-apps.md).
 - **Statuspagina** — beheerders zien in GovChat Admin → Status of de chat, de taalmodellen, de workflows, de documentverwerking en de kennisbank bereikbaar zijn. Geen eigen instellingen; de pagina volgt de adressen die de stack al kent. Zie [docs/statuspagina.md](docs/statuspagina.md).
