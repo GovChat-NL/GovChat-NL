@@ -128,6 +128,25 @@ class MigratiesTest(unittest.TestCase):
         for migration in migrations:
             self.assertTrue(migration["omschrijving"])
 
+    def test_insights_account_migration_check_and_missing_root_credentials(self):
+        script = ROOT / "migraties" / "20261217-inzicht-leesaccount.sh"
+        env_file = self.root / ".env"
+        env = {"PATH": "/usr/bin:/bin", "GOVCHAT_REPO_ROOT": str(ROOT), "GOVCHAT_ENV_FILE": str(env_file),
+               "GOVCHAT_COMPOSE": "false"}
+        env_file.write_text("MONGO_ROOT_USER='librechat'\nMONGO_ROOT_PASS=''\n", encoding="utf-8")
+        self.assertEqual(subprocess.run([str(script), "--check"], env=env, capture_output=True).returncode, 1)
+        result = subprocess.run([str(script)], env=env, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("MONGO_ROOT_PASS ontbreekt", result.stderr)
+        self.assertNotIn("GOVCHAT_INSIGHTS_MONGO_URI", env_file.read_text(encoding="utf-8"))
+        env_file.write_text("MONGO_ROOT_USER='librechat'\nMONGO_ROOT_PASS='x'\n", encoding="utf-8")
+        result = subprocess.run([str(script)], env=env, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0, "a failing database step leaves .env alone")
+        self.assertNotIn("GOVCHAT_INSIGHTS_MONGO_URI", env_file.read_text(encoding="utf-8"))
+        env_file.write_text("GOVCHAT_INSIGHTS_MONGO_URI=''\n", encoding="utf-8")
+        self.assertEqual(subprocess.run([str(script), "--check"], env=env, capture_output=True).returncode, 0)
+        self.assertEqual(subprocess.run([str(script)], env=env, capture_output=True).returncode, 0)
+
     def test_function_token_migration_uses_check_contract(self):
         shutil.copy(ROOT / ".env.example", self.root / ".env")
         script = ROOT / "migraties" / "20261210-eigen-token-per-functie.sh"

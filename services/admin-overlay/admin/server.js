@@ -62,6 +62,10 @@ const { readVersion, versionLabel } = require("./lib/version");
 const { syncAppsDefaults, markAppsCustomized, clearAppsCustomized, normalizeLanding } = require("./lib/apps-defaults");
 const { createErrorReferences, prefixConsole } = require("./lib/error-references");
 const { registerErrorReferenceRoutes } = require("./lib/error-reference-routes");
+const { createInsightsSource } = require("./lib/insights-source");
+const { createInsightsSettings } = require("./lib/insights-settings");
+const { createFeedbackInsights } = require("./lib/feedback-insights");
+const { registerFeedbackInsightsRoutes } = require("./lib/feedback-insights-routes");
 
 const app = express();
 app.disable("x-powered-by");
@@ -3043,6 +3047,13 @@ registerPrivacyRoutes(app, {
 });
 registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR, version: readVersion }), requireAdmin: requireAuth, isAuthenticated, sendView });
 registerAnnouncementRoutes(app, { settings: announcementSettings, requireAdmin: requireAuth, isAuthenticated, sendView });
+// Inzicht: tellingen uit de gesprekkendatabase, zonder gespreksinhoud (docs/inzicht-waardering.md).
+const insightsSource = createInsightsSource();
+const insightsSettings = createInsightsSettings({ dataDir: DATA_DIR });
+registerFeedbackInsightsRoutes(app, {
+  insights: createFeedbackInsights({ source: insightsSource, settings: insightsSettings, audit: adminAudit }),
+  settings: insightsSettings, configured: insightsSource.configured, requireAdmin: requireAuth, isAuthenticated, sendView,
+});
 registerErrorReferenceRoutes(app, { references: errorReferences, requireAdmin: requireAuth, isAuthenticated, requireUser: requireLiveLibreChatUser, sendView });
 
 app.get("/beleidskompas-editor", requireAuth, (req, res) => {

@@ -1,3 +1,14 @@
+# Overzicht van de waardering in GovChat Admin (december 2026)
+
+GovChat Admin heeft een nieuwe pagina **Inzicht → Waardering**: hoe vaak
+gebruikers een antwoord met duim omhoog of omlaag waarderen, per week en per
+model, app en hulpmiddel. De pagina leest de gesprekkendatabase met een eigen
+account dat alleen tellingen mag opvragen. De migratie
+`20261217-inzicht-leesaccount` maakt dat account aan en zet het adres in `.env`
+(`make migraties FASE=na-start`); maak daarna het beheerpaneel opnieuw aan. Zonder
+die stap blijft de pagina leeg met uitleg. Zie
+[docs/inzicht-waardering.md](docs/inzicht-waardering.md).
+
 # Referentiecodes bij foutmeldingen (december 2026)
 
 Elke foutmelding in de chat en in de apps toont nu een referentiecode van tien
