@@ -256,9 +256,14 @@ def _divider(line: str) -> bytes:
 def _attachment(item: dict, max_pages: int, depth: int) -> tuple[bytes | None, str]:
     """The attachment as a PDF, or the reason it is not in the document."""
     data = item["data"]
-    if not data.strip():
+    if item.get("mail") is None and not data.strip():
         return None, "leeg"
     try:
+        import msg
+        if item.get("mail") is not None or msg.recognise(data):
+            if depth >= MAX_DEPTH:
+                return None, "e-mail in een e-mail in een e-mail: sla die apart op"
+            return build(item.get("mail") or msg.read(data), max_pages, depth + 1), ""
         if data.startswith(b"%PDF-"):
             with pdfwork.LOCK:
                 pdfwork.open_document(data, max_pages).close()
@@ -289,7 +294,11 @@ def _attachment(item: dict, max_pages: int, depth: int) -> tuple[bytes | None, s
 
 
 def to_pdf(data: bytes, max_pages: int, depth: int = 0) -> bytes:
-    mail = _read(data)
+    return build(_read(data), max_pages, depth)
+
+
+def build(mail: dict, max_pages: int, depth: int = 0) -> bytes:
+    """The PDF of a message that has been read: its own pages, then the attachments."""
     converted: list[tuple[str, bytes]] = []
     listing: list[str] = []
     nameless = 0

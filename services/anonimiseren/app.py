@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse, Response
 import convert
 import detect
 import mail
+import msg
 import ocr
 import office
 import pdfwork
@@ -225,6 +226,8 @@ def create_app() -> FastAPI:
                     data = convert.to_pdf(data, max_pages)
                 elif mail.recognise(data):
                     data = mail.to_pdf(data, max_pages)
+                elif msg.recognise(data):
+                    data = msg.to_pdf(data, max_pages)
                 else:
                     data = office.to_pdf(data, max_pages)
         return Response(data, media_type="application/pdf", headers={"Cache-Control": "no-store"})

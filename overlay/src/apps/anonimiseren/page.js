@@ -355,7 +355,7 @@ async function boot() {
   const word = config.formats.includes("docx");
   $("file").accept = extensions(config).map(extension => `.${extension}`).join(",");
   text("drop-title", word ? "Sleep PDF-bestanden, Word-documenten, e-mails of afbeeldingen hierheen" : "Sleep PDF-bestanden, e-mails of afbeeldingen hierheen");
-  text("formats", `PDF, ${word ? "Word (docx, doc, odt, rtf), " : ""}e-mail (eml) of afbeelding (PNG, JPG, TIFF, BMP, WebP), maximaal ${megabytes(config.maxUploadBytes)} en ${number(config.maxPages)} pagina's per bestand.`);
+  text("formats", `PDF, ${word ? "Word (docx, doc, odt, rtf), " : ""}e-mail (eml, msg) of afbeelding (PNG, JPG, TIFF, BMP, WebP), maximaal ${megabytes(config.maxUploadBytes)} en ${number(config.maxPages)} pagina's per bestand.`);
   text("steps-model", config.modelCheck ? "Het taalmodel leest mee en wijst ook op bijzondere persoonsgegevens, bedrijfsgegevens en persoonlijke beleidsopvattingen." : "De herkenning draait in de eigen omgeving; er gaat geen tekst naar een taalmodel.");
   text("retention", `Documenten worden ${number(config.retentionDays)} dagen bewaard en daarna verwijderd. Je kunt ze ook zelf verwijderen.`);
   text("help-privacy", `Het ongelakte document en je beslissingen worden voor je account op de server bewaard en na ${number(config.retentionDays)} dagen verwijderd. ${config.modelCheck ? "De tekst van het document gaat per pagina naar het taalmodel dat je organisatie heeft ingesteld." : "De herkenning draait in de eigen omgeving van je organisatie; de tekst gaat niet naar een taalmodel."}`);

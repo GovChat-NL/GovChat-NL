@@ -13,6 +13,7 @@ en is alleen bereikbaar voor de beheercontainer. Uitleg voor beheerders staat in
 | Tekstposities en pagina's tekenen | [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) (PDFium) | Apache-2.0 of BSD-3-Clause |
 | Tekstherkenning op scans en afbeeldingen | [Tesseract](https://github.com/tesseract-ocr/tesseract) (systeempakket, talen via build-arg `OCR_LANGUAGES`) | Apache-2.0 |
 | Word-documenten omzetten naar PDF | [LibreOffice](https://www.libreoffice.org/) Writer (systeempakket, weglaten met build-arg `OFFICE_DOCUMENTS=false`) | MPL-2.0 |
+| Outlook-berichten (`.msg`) openen | [olefile](https://github.com/decalage2/olefile) | BSD-2-Clause |
 | Gelakte PDF opbouwen | [ReportLab](https://www.reportlab.com/opensource/), [pypdf](https://github.com/py-pdf/pypdf), [Pillow](https://python-pillow.org/) | BSD, BSD, MIT-CMU |
 
 Tests draaien zonder draaiende stack:

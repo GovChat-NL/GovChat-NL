@@ -18,9 +18,11 @@ import app as service
 import convert
 import detect
 import mail
+import msg
 import office
 import pdfwork
 from make_sample_pdf import build
+import make_msg
 
 
 @pytest.fixture(scope="module")
@@ -806,3 +808,86 @@ def test_long_and_awkward_messages_still_convert(client):
     texts = " ".join(" ".join(page_texts(convert_file(client, deepest.as_bytes()).content)).split())
     assert "Bericht op niveau 3." in texts and "Diepste bericht" not in texts
     assert "niveau-4.eml (niet opgenomen: e-mail in een e-mail in een e-mail: sla die apart op)" in texts
+
+
+# ---- Outlook messages -------------------------------------------------------------
+def outlook(**options) -> bytes:
+    """An invented message as Outlook saves it."""
+    import datetime
+    fields = {
+        "subject": "RE: Bezwaar Molenweg 14", "body": "Beste Maarten,\r\n\r\nIk heb mevrouw Verbeek gebeld op 06-12345678.\r\n\r\nFatima El Amrani",
+        "sender": ("Fatima El Amrani", "f.elamrani@voorbeeldstad.example"), "sent": datetime.datetime(2025, 5, 12, 12, 3, tzinfo=datetime.timezone.utc),
+        "recipients": [(1, "Maarten de Wit", "m.dewit@voorbeeld.example"), (2, "Pieter de Groot", "p.degroot@voorbeeld.example"), (3, "Karin Smit", "k.smit@voorbeeld.example")], **options,
+    }
+    return make_msg.build(**fields)
+
+
+def test_an_outlook_message_is_told_apart_from_other_office_files():
+    assert msg.recognise(outlook())
+    ole = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\x00" * 64
+    assert not msg.recognise(ole + "WordDocument".encode("utf-16-le") + "__substg1.0_".encode("utf-16-le"))
+    assert not msg.recognise(ole + "Workbook".encode("utf-16-le"))
+    assert not msg.recognise(letter_docx()) and not msg.recognise(message().as_bytes())
+    assert office.recognise(outlook()) is None
+
+
+def test_an_outlook_message_becomes_a_pdf_with_every_recipient_and_the_dutch_time(client):
+    response = convert_file(client, outlook())
+    assert response.status_code == 200, response.content[:200]
+    text = " ".join(page_texts(response.content)[0].split())
+    for visible in ("RE: Bezwaar Molenweg 14", "Van: Fatima El Amrani <f.elamrani@voorbeeldstad.example>", "Aan: Maarten de Wit <m.dewit@voorbeeld.example>", "Cc: Pieter de Groot <p.degroot@voorbeeld.example>",
+                    "Bcc: Karin Smit <k.smit@voorbeeld.example>", "Datum: 12-05-2025 14:03 (Nederlandse tijd)", "Ik heb mevrouw Verbeek gebeld op 06-12345678."):
+        assert visible in text
+    found = {finding["text"] for finding in post(client, "/analyze", response.content).json()["findings"]}
+    assert {"k.smit@voorbeeld.example", "06-12345678", "Fatima El Amrani"} <= found
+
+
+def test_attachments_of_an_outlook_message_follow_it_including_a_forwarded_message(client, sample):
+    inner = make_msg.message(subject="Mijn bezwaar", body="Geachte gemeente,\r\n\r\nBel mij op 06-87654321.\r\n\r\nSanne Verbeek", sender=("Sanne Verbeek", "s.verbeek@voorbeeld.example"), top=False)
+    data = outlook(attachments=[("Dossier Molenweg.pdf", sample), ("begroting.xlsx", b"PK\x03\x04 verzonnen rekenblad"), ("Mijn bezwaar.msg", inner), ("groot.bin", b"x" * 9000)])
+    pages = [" ".join(text.split()) for text in page_texts(convert_file(client, data).content)]
+    assert len(pages) == 1 + 1 + len(page_texts(sample)) + 1 + 1
+    for line in ("Dossier Molenweg.pdf (opgenomen als bijlage 1)", "begroting.xlsx (niet opgenomen: dit bestandstype leest de app niet)", "Mijn bezwaar.msg (opgenomen als bijlage 2)", "groot.bin (niet opgenomen"):
+        assert line in pages[0]
+    assert pages[-2] == "Bijlage 2 van 2: Mijn bezwaar.msg"
+    assert "Van: Sanne Verbeek <s.verbeek@voorbeeld.example>" in pages[-1] and "06-87654321" in pages[-1]
+    # An Outlook message attached to a saved e-mail is unpacked too.
+    wrapper = message()
+    wrapper.add_attachment(outlook(), maintype="application", subtype="vnd.ms-outlook", filename="doorgestuurd.msg")
+    texts = " ".join(" ".join(page_texts(convert_file(client, wrapper.as_bytes()).content)).split())
+    assert "doorgestuurd.msg (opgenomen als bijlage 1)" in texts and "Bcc: Karin Smit <k.smit@voorbeeld.example>" in texts
+
+
+def test_an_outlook_message_without_plain_text_is_read_from_its_html_or_formatted_text(client):
+    page = "<html><body><p>Beste Jan Jansen, mail <a href='mailto:k.smit@voorbeeld.example'>Karin</a>. Café Łódź.</p><script>verborgen</script></body></html>".encode("utf-8")
+    text = " ".join(page_texts(convert_file(client, outlook(body="", html=page)).content)[0].split())
+    assert "Beste Jan Jansen, mail Karin (k.smit@voorbeeld.example). Café Łódź." in text and "verborgen" not in text
+    formatted = rb"{\rtf1\ansi\ansicpg1252\deff0{\fonttbl{\f0 Arial;}}{\*\generator Verzonnen;}\pard\f0 Beste Sanne Verbeek,\par Caf\'e9 \u321?\'f3d\u378? \{tussen accolades\}\par Bel 06-12345678.\par}"
+    text = " ".join(page_texts(convert_file(client, outlook(body="", rtf=formatted)).content)[0].split())
+    assert "Beste Sanne Verbeek, Café Łódź {tussen accolades} Bel 06-12345678." in text and "Arial" not in text and "Verzonnen;" not in text
+    wrapped = (
+        rb"{\rtf1\ansi\ansicpg1252\fromhtml1 \deff0{\fonttbl{\f0\fswiss Arial;}}{\*\htmltag19 <html>}{\*\htmltag241 <style>p{color:red}</style>}{\*\htmltag50 <body>}{\*\htmltag64 <p>}"
+        rb"\htmlrtf {\htmlrtf0 Beste Jan Jansen, mail {\*\htmltag84 <a href=\"mailto:k.smit@voorbeeld.example\">}\htmlrtf {\field{\*\fldinst{HYPERLINK \"mailto:k.smit@voorbeeld.example\"}}{\fldrslt\cf1\ul \htmlrtf0 Karin"
+        rb"{\*\htmltag92 </a>}\htmlrtf }\htmlrtf0 \htmlrtf }\htmlrtf0 .{\*\htmltag72 </p>}\htmlrtf\par}\htmlrtf0 {\*\htmltag58 </body>}{\*\htmltag27 </html>}}"
+    )
+    text = " ".join(page_texts(convert_file(client, outlook(body="", rtf=wrapped)).content)[0].split())
+    assert "Beste Jan Jansen, mail Karin (k.smit@voorbeeld.example)." in text and "color:red" not in text and "HYPERLINK" not in text
+    empty = " ".join(page_texts(convert_file(client, outlook(body="")).content)[0].split())
+    assert "(Dit bericht heeft geen tekst.)" in empty
+
+
+def test_formatted_text_from_outlook_is_unpacked_as_the_specification_shows():
+    # The example from Microsoft's description of the compression (MS-OXRTFCP).
+    packed = bytes.fromhex("2d0000002b0000004c5a4675f1c5c7a703000a007263706731323542320af32068656c090020627705b06c647d0a800fa0")
+    assert msg._rtf_unpacked(packed) == b"{\\rtf1\\ansi\\ansicpg1252\\pard hello world}\r\n"
+    assert msg.rtf_text(msg._rtf_unpacked(packed)) == "hello world"
+    assert msg._rtf_unpacked(b"kort") == b"" and msg._rtf_unpacked(b"\x00" * 40) == b""
+
+
+def test_a_damaged_outlook_message_is_refused(client):
+    data = outlook()
+    response = convert_file(client, data[:700])
+    assert response.status_code in (415, 422) and response.json()["code"] in ("UNSUPPORTED_FORMAT", "UNREADABLE_DOCUMENT")
+    scrambled = data[:512] + b"\xff" * 512 + data[1024:]
+    response = convert_file(client, scrambled)
+    assert (response.status_code, response.json()) == (422, {"code": "UNREADABLE_DOCUMENT"})
