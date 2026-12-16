@@ -13,6 +13,7 @@ Dit document beschrijft welke automatische controles er op deze repository draai
 | **End-to-end tests** (`e2e.yml`) | Iedere PR naar `dev`/`main`, elke nacht, handmatig | Start de hele stack op de runner en speelt verzonnen gesprekken af door LibreChat, de bridge, n8n, LiteLLM en de tools, met een scriptbaar nepmodel. Optioneel ook met een echt model, zie hieronder | Ja (nepmodel) |
 | **LibreChat public regression** (`librechat-regression.yml`) | Iedere PR, push naar `dev`/`main` | De regressiesuite (`scripts/run_regressions.py`): Node- en Python-tests in geïsoleerde containers en op de host, zie hieronder | Ja |
 | MCP runtime regression | Bestaand | MCP-registry en expressieparser | Ja |
+| **Images bouwen** (`build.yml`) | Push naar `dev`/`main`, handmatig | Bouwt alle eigen images, zet ze in de GitHub Container Registry en verzamelt de digests in een artifact; zie [Images uit CI](images-uit-ci.md) | Nee |
 
 Daarnaast houdt **Dependabot** (`.github/dependabot.yml`) maandelijks GitHub Actions, de npm-afhankelijkheden van de admin, de Python-requirements en de Docker-basisimages bij. Versie-updates gaan naar `dev`. Minor- en patchupdates worden per ecosysteem in één PR gebundeld; een major-update komt als losse PR, zodat je die apart kunt beoordelen. Beveiligingsupdates komen direct binnen, ook buiten het maandschema, en worden per ecosysteem gebundeld.
 
