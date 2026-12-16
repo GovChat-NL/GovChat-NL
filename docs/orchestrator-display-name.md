@@ -19,10 +19,9 @@ regel-/paragraafscheiding of HTML-hoekhaakjes. Buitenste spaties worden verwijde
 uitsluitend een gevalideerde whitelist van naam, bron, versie en limiet naar een apart naambestand.
 [Adminroutes](../services/admin-overlay/admin/lib/orchestrator-name-routes.js) vereisen een bestaande beheerderssessie,
 controleren Origin/Fetch-Metadata bij writes en eisen JSON voor opslaan. Responses zijn no-store.
-De publieke GET-route `/api/config/orchestrator/name` bevat alleen naammetadata; de bestaande publieke policy krijgt geen promptvelden.
+De GET-route `/api/config/orchestrator/name` bevat alleen naammetadata en is alleen op het interne netwerk bereikbaar; de chatproxy geeft `/govchat-api/config/` een 404.
 De chatproxy serveert het publieke bestand onder `/govchat-overlay/orchestrator-name.json`.
-Oudere private proxy-overlays kunnen de equivalente `/govchat-api/config/orchestrator/name`-route niet correct doorsturen;
-de request-time backendintegratie gebruikt het bestand en is niet van die legacy-doorsturing afhankelijk.
+De request-time backendintegratie gebruikt het gepubliceerde bestand en heeft die route niet nodig.
 De masterprompt blijft in aparte private opslag en achter de bestaande interne/adminauthenticatie.
 
 [LibreChat-runtime-integratie](../scripts/librechat-orchestrator-name.js) leest het publieke naambestand bij configuratieverzoeken
@@ -41,8 +40,6 @@ om terug te vallen op env. Corrupt/onleesbaar naambestand veroorzaakt een config
 Bij envwijziging: hercreëer alleen **govchat-overlay-admin** en **librechat** via de echte Compose-entrypoint met
 admin-overlayprofiel, zonder build of afhankelijke services. Herstart n8n niet en importeer geen workflows.
 Bewaar private backups van actuele omgeving, Compose en lokale patchkandidaten; deze kunnen secrets bevatten.
-Bij multi-worktrees: merge de kleine server/editor-aanpassingen in een nieuwe live kandidaat en behoud bestaande auth/disclaimerpatches.
-Verwijder eventuele oude startup-labelrendering: die mag niet concurreren met de request-time naam.
 
 ## Tests en rollback
 
