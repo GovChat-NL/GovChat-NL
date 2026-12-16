@@ -47,11 +47,7 @@ function createTemplateService({ pool, templates, documents }) {
         step.document_ids = stored(step.document_ids || []);
         for (const substep of step.substeps || []) if (substep.document_ids) substep.document_ids = stored(substep.document_ids);
       }
-      // A name that is taken gets a number, so the picker can tell the two apart.
-      const base = String(name || "").trim(), taken = new Set((await db.query("SELECT name FROM templates")).rows.map((r) => r.name));
-      let title = base;
-      for (let n = 2; taken.has(title); n++) title = `${base} (${n})`;
-      return templates.insertTemplate(db, title, snapshot);
+      return templates.insertTemplate(db, name, snapshot);
     });
     return templates.getTemplate(templateId);
   }

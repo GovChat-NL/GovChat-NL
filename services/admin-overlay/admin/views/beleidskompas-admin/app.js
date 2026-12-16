@@ -150,7 +150,7 @@ async function saveAsNewTemplate() {
     const tpl = await api.saveAsNewTemplate(name, store.flow || store.state.default_flow);
     await reload();
     await selectTemplate(tpl.id);
-    toast(`Template “${name}” opgeslagen. Live zetten doe je via Deploy live.`, "success");
+    toast(`Template “${tpl.name}” opgeslagen. Live zetten doe je via Deploy live.`, "success");
   } catch (err) {
     toast(`Aanmaken mislukt: ${err.message}`, "error");
   }

@@ -149,6 +149,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal(imported.live_version_id, null);
     assert.equal(imported.versions[0].snapshot.steps[0].document_ids[0], document.id);
     assert.equal((await api.importState({ ...exported, name: "Imported" })).template.name, "Imported (2)", "a taken name gets a number");
+    assert.equal((await api.saveAsNewTemplate("Imported", defaultFlow())).name, "Imported (3)", "the first free number, also from Opslaan als nieuw template");
     await api.saveSettings({ retention_days: 30 });
     repository = createTemplateRepository(pool, { retention_days: 365 });
     assert.equal((await api.getState()).state.settings.retention_days, 30);
@@ -204,6 +205,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     })).json();
     assert.deepEqual([back.document.id, back.document.available], [old.document.id, true], "uploading the same file brings it back");
     assert.equal(back.document.index_status, "pending", "a restored document is indexed again");
+    assert.ok(new Date(back.document.uploaded_at) > new Date(old.document.uploaded_at), "a restored document is dated anew");
     assert.equal((await pool.query("SELECT octet_length(content) AS n FROM documents WHERE id = $1", [old.document.id])).rows[0].n, 10, "its file is back");
     await api.deployVersion(third, third.versions[0].id); // Its version can go live again.
   });
