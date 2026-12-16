@@ -68,6 +68,13 @@ CASES = [
  ("Kenteken: GH-123-K\nKlantnummer 60451277", [("GH-123-K","kenteken"),("60451277","nummer")], ["Klantnummer"]),
  ("Het Waterschap Limburg, het Deltaprogramma Maas en Aannemersbedrijf Janssen zijn geraadpleegd over de Nota van Antwoord.", [], ["Waterschap", "Deltaprogramma", "Janssen", "Nota"]),
  ("Stichting Verbeek steunt het plan; mevrouw Schaap ook.", [("Schaap","naam")], ["Stichting", "Verbeek"]),
+ ("Ondertekenaar: mr. drs. J. Jansen; advies van prof. dr. ir. A.B. de Groot.", [("J. Jansen","naam"),("A.B. de Groot","naam")], ["drs", "prof"]),
+ ("Aan: 'Dubois, Thomas' <thomas.dubois@voorbeeld.example>; Wit, M. de (Maarten)", [("Dubois, Thomas","naam"),("Wit, M. de (Maarten)","naam"),("thomas.dubois@voorbeeld.example","email")], []),
+ ("Verbeek, Sanne; Amrani, Fatima el; Linden, P.J. van der", [("Verbeek, Sanne","naam"),("Amrani, Fatima el","naam"),("Linden, P.J. van der","naam")], []),
+ ("Betreft: Bezwaar, Aanvraag en Beroep", [], ["Bezwaar", "Aanvraag"]),
+ ("Aanwezig: M. uit den Bogaard, Abdelkarim Ait Ben Haddou en Sanne V.", [("M. uit den Bogaard","naam"),("Abdelkarim Ait Ben Haddou","naam"),("Sanne V.","naam")], []),
+ ("Mailadres: p.de.vries(at)voorbeeld.example; @sanne.verbeek kun jij dit oppakken?", [("p.de.vries(at)voorbeeld.example","email"),("@sanne.verbeek","naam")], []),
+ ("SANNE VERBEEK\nMOLENWEG 14\n5911 AB VENLO", [("SANNE VERBEEK","naam"),("MOLENWEG 14","adres"),("5911 AB","adres")], []),
  ("Mevrouw Limburg heeft gebeld.", [("Limburg","naam")], []),
 ]
 

@@ -56,7 +56,7 @@ De volgorde is: **keuze in GovChat Admin → omgevingsvariabele → standaard (a
 
 | Waar | Instelling |
 |---|---|
-| GovChat Admin → Orchestrator → Utility-tools | Vinkje **Grafieken en kerncijfers in de chat** |
+| GovChat Admin → Assistent en modellen → Hulpmiddelen in de chat | Vinkje **Grafieken en kerncijfers in de chat** |
 | `.env` | `N8N_ORCHESTRATOR_ENABLE_CHART` (`true` of `false`, standaard `true`) |
 
 Een opgeslagen keuze in het beheerpaneel wint van de omgevingsvariabele. De omgevingsvariabele geldt voor de

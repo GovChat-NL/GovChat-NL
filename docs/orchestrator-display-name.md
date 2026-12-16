@@ -8,7 +8,7 @@ De generieke standaard blijft **GovChat Orchestrator**; organisatiekeuzes horen 
 
 Voorrang: opgeslagen beheerdersoverride → **N8N_ORCHESTRATOR_DISPLAY_NAME** → generieke standaard.
 Een lege envwaarde betekent standaard. Een ongeldige niet-lege waarde wordt niet stilzwijgend vervangen.
-In **GovChat Admin → Orchestrator → Chatweergavenaam** staan het naamveld, de actieve bron, opslaan en reset.
+In **GovChat Admin → Assistent en modellen → Chatweergavenaam** staan het naamveld, de actieve bron, opslaan en reset.
 Reset verwijdert uitsluitend de naamoverride, niet de envwaarde en nooit de masterpromptoverride.
 Namen: maximaal 100 UTF-16-tekeneenheden, niet leeg, platte tekst, geen control-/format-/surrogaattekens,
 regel-/paragraafscheiding of HTML-hoekhaakjes. Buitenste spaties worden verwijderd. De editor gebruikt veilige tekstvelden.

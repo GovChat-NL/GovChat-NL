@@ -1,14 +1,17 @@
 <!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nightly-ingesthistorie — GovChat beheer</title>
-<style>body{font:16px system-ui;margin:2rem;color:#14283c}nav,header{margin-bottom:1rem}table{border-collapse:collapse;width:100%}th,td{padding:.6rem;border:1px solid #ccd4dc;text-align:left;vertical-align:top}button{padding:.5rem;margin:.4rem}pre{white-space:pre-wrap;overflow-wrap:anywhere} .scroll{overflow-x:auto}#message{min-height:1.5rem}</style></head>
-<body><nav><a href="dashboard">Dashboard</a> · <a href="logout">Uitloggen</a></nav>
-<h1>Nightly-ingesthistorie</h1>
-<p>Alleen lezen. Tijdstippen: Europe/Amsterdam. Nieuw/aangepast/verwijderd zijn unieke, succesvol vastgelegde documentuitkomsten <strong>in deze sessie</strong>, geen dagelijkse corpustotalen.</p>
+<title>Nightly-ingesthistorie - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>td{white-space:pre-line;min-width:9rem}pre{white-space:pre-wrap;overflow-wrap:anywhere}.explain{margin-bottom:1rem}.explain summary{cursor:pointer;font-weight:600;color:var(--navy-ink)}.explain p{margin-top:.6rem;font-size:.875rem;color:var(--muted);max-width:110ch}.pager{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:.75rem}#message{min-height:1.5rem;font-size:.875rem;color:var(--muted)}</style></head>
+<body class="admin"><!--admin-nav-->
+<main class="container wide" id="inhoud">
+<header class="page-head"><div><h1>Ingesthistorie</h1><p>Alleen lezen. Tijdstippen: Europe/Amsterdam. Nieuw/aangepast/verwijderd zijn unieke, succesvol vastgelegde documentuitkomsten <strong>in deze sessie</strong>, geen dagelijkse corpustotalen.</p></div></header>
+<details class="card explain"><summary>Zo lees je de cijfers</summary>
 <p>OBV: processed = vastgelegde taakuitkomsten (inclusief fouten); attempts = vastgelegde claims; failures = mislukte taakpogingen; retries = documentpogingen na een eerdere claim/fout, niet HTTP-retries. TOPdesk: processed = bevestigde artikel-/bijlagewrites (ondergrens van vastgelegd bewijs), geen aantal verwerkte taken of mutaties. Nieuwe metingen tonen logische taakpogingen afzonderlijk als voltooid, mislukt en onafgerond. Delivery-retries zijn herhaalde eventleveringen, geen nieuwe werkpogingen of HTTP-retries. Stage-fouten zijn afzonderlijke foutobservaties, niet het aantal mislukte taakpogingen. Oudere pogingen/retries zonder meting en nieuw/aangepast/verwijderd blijven onbekend.</p>
 <p>Een afgeronde sessie of voltooide bronscan is niet automatisch een volledig corpus. TOPdesk-inventaris telt scanobservaties, pagina's en opgesomde items, geen writes of corpustotalen. Artikelen en bijlagen hebben afzonderlijke dekking; uitgeschakeld betekent buiten scope. Onbekend betekent: geen historisch bewijs. Nul betekent geen vastgelegd bewijs, niet noodzakelijk nul externe operaties.</p>
 <p>Snapshotdelta = audittoevoegingen/-overgangen tijdens deze sessie, ook bij hervatting. Generatie-audit en checkpointaantallen zijn expliciet cumulatief en bewijzen niet de volledige actuele brondekking. Performance meet workeruitvoering, duur meet daadwerkelijke sessiestart tot einde.</p>
-<button id="refresh">Vernieuwen</button><button id="previous" disabled>Vorige</button><button id="next" disabled>Volgende</button>
+</details>
+<div class="pager"><button id="refresh" class="btn btn-primary">Vernieuwen</button><button id="previous" class="btn btn-secondary" disabled>Vorige</button><button id="next" class="btn btn-secondary" disabled>Volgende</button></div>
 <p id="message" role="status" aria-live="polite"></p><div class="scroll"><table><thead><tr><th>Dag / bron</th><th>Claim / start / einde / duur</th><th>Sessie / stage / reden</th><th>Bronscan / inventaris</th><th>Nieuw / aangepast / verwijderd</th><th>Verwerking / fouten / pogingen</th><th>Queues / dead letters</th><th>Werkelijke dekking</th><th>Bewijs / performance</th></tr></thead><tbody id="rows"></tbody></table></div>
 <script>
 'use strict';
@@ -60,4 +63,5 @@ async function load() {
   finally { el('refresh').disabled=false; }
 }
 el('refresh').onclick=load; el('previous').onclick=()=>{offset=Math.max(0,offset-limit);load();}; el('next').onclick=()=>{offset+=limit;load();}; load();
-</script></body></html>
+</script></main>
+</body></html>

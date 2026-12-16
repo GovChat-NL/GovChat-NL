@@ -6,6 +6,7 @@ const path = require("node:path");
 const { dom, settle } = require("./manual/editor-dom-fixture");
 const { Api, mount, canReplace } = require("../services/admin-overlay/admin/views/document-library");
 const directory = path.resolve(__dirname, "../services/admin-overlay/admin/views");
+const { applyAdminShell } = require("../services/admin-overlay/admin/lib/admin-shell");
 const html = fs.readFileSync(path.join(directory, "document-library.html"), "utf8");
 const source = fs.readFileSync(path.join(directory, "document-library.js"), "utf8");
 const ID = "11111111-1111-4111-8111-111111111111", VERSION = "22222222-2222-4222-8222-222222222222";
@@ -48,7 +49,11 @@ test("Dutch UI uses external self-hosted assets, accessibility/status hooks and 
   assert.match(html, /lang="nl"/); assert.match(html, /defer/); assert.match(html, /aria-live="polite"/); assert.match(html, /<noscript>/);
   assert.doesNotMatch(html, /\{\{|<script[^>]*>\s*[^<\s]|on(?:click|submit|error)=|DOCUMENT_LIBRARY_.*TOKEN/);
   assert.doesNotMatch(source, /\.innerHTML\s*=|insertAdjacentHTML|readAsDataURL|\.arrayBuffer\(|btoa\(/);
-  for (const page of ["dashboard.html", "help-editor.html", "apps-editor.html", "crawler-editor.html", "orchestrator-editor.html", "beleidskompas-editor.html"]) assert.match(fs.readFileSync(path.join(directory, page), "utf8"), /href="document-library"/);
+  // De navigatie is gedeeld: elke pagina krijgt dezelfde zijbalk via de markering.
+  for (const page of ["dashboard.html", "help-editor.html", "apps-editor.html", "crawler-editor.html", "orchestrator-editor.html", "beleidskompas-editor.html", "document-library.html"]) {
+    const rendered = applyAdminShell(fs.readFileSync(path.join(directory, page), "utf8"), page);
+    assert.match(rendered, /href="document-library"/, page);
+  }
 });
 test("catalog metadata, errors and published preview are rendered as inert text; failed replacement retains published-version preview", async () => {
   const f = await ui(); assert.equal(f.calls[0].url, "/management/api/admin/document-library/csrf");

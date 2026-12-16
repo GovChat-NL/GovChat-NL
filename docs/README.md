@@ -30,6 +30,10 @@ Een deel van de documenten is in het Engels geschreven. Dat staat er dan bij. Ni
 
 Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast aan te passen in GovChat Admin. Het paneel gaat voor. Hoe lang gesprekken en bestanden bewaard blijven, staat in het [bewaarbeleid](retention-policy.md).
 
+| Document | Waarvoor |
+| --- | --- |
+| [Het beheerpaneel](beheerpaneel.md) | De indeling van GovChat Admin en hoe je er een pagina aan toevoegt |
+
 ### De assistent
 
 | Document | Waarvoor |
