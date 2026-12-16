@@ -11892,12 +11892,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/settings-export.js",
-      "sha256": "d7f373ca2088f2d8e61c396b89a241951cb4c024a1d90abf9cd501fe47f72e0b",
+      "sha256": "c835b361edc0a4ef5f6afd67a73509c08567a41d66655a4c17b61b20bd900a17",
       "entries": [
         {
           "code": "ENOENT",
           "message": "",
-          "line": 84,
+          "line": 85,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -11907,7 +11907,7 @@
         {
           "code": "ELOOP",
           "message": "",
-          "line": 85,
+          "line": 86,
           "article": "err-eloop",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -11917,7 +11917,7 @@
         {
           "code": "EACCES",
           "message": "",
-          "line": 85,
+          "line": 86,
           "article": "err-eacces",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -11927,7 +11927,7 @@
         {
           "code": "EISDIR",
           "message": "",
-          "line": 85,
+          "line": 86,
           "article": "err-eisdir",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
