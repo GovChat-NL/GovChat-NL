@@ -230,20 +230,20 @@
   padding-bottom: 84px;
 }
 
-/* The head and every case share two columns: the case on the left, and
-   next to it the steps. */
+/* The head and every case share three columns: the case on the left, then
+   the star, then the steps. */
 .gc-bk-overview-head,
 .gc-bk-case {
   display: grid;
-  grid-template-columns: minmax(200px, 24%) minmax(0, 1fr);
-  column-gap: 40px;
+  grid-template-columns: minmax(200px, 24%) 44px minmax(0, 1fr);
+  column-gap: 16px;
   align-items: center;
 }
 
 .gc-bk-overview-head > span {
-  font-size: 11px;
+  font-size: 16px;
   font-weight: 600;
-  color: #86868b;
+  color: #000;
 }
 
 /* The button for a new case floats at the bottom of the overview, in the middle. */
@@ -285,8 +285,8 @@
   color: #86868b;
 }
 
-/* A case is a row. On the left its name with the star right after it and,
-   under that, when it was last worked on; next to that its blocks. */
+/* A case is a row. On the left its name and, under that, when it was last
+   worked on; then its star; then its blocks. */
 .gc-bk-case {
   margin: 0 -8px;
   padding: 11px 8px;
@@ -296,9 +296,8 @@
 
 .gc-bk-case-info {
   display: grid;
-  grid-template-columns: minmax(0, max-content) 20px;
-  align-items: center;
-  gap: 2px 4px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
 }
 
 .gc-bk-case:hover {
@@ -332,15 +331,14 @@
   padding: 7px 8px;
 }
 
+.gc-bk-case:not(.is-open) .gc-bk-case-star {
+  margin: -7px 0;
+}
+
 .gc-bk-case:not(.is-open) .gc-bk-case-title {
   font-size: 12px;
   font-weight: 400;
   color: #86868b;
-}
-
-.gc-bk-case-date {
-  grid-column: 1 / 3;
-  grid-row: 2;
 }
 
 .gc-bk-case-date,
@@ -355,9 +353,13 @@
   padding: 10px 0;
 }
 
-.gc-bk-case-star {
+/* The star fills its column over the full height of the row, so a click
+   near it lands on it. */
+.gc-bk-case .gc-bk-case-star {
   display: grid;
   place-items: center;
+  align-self: stretch;
+  margin: -11px 0;
   color: #aeaeb2;
   transition: transform 0.12s ease, color 0.12s ease;
 }
@@ -394,6 +396,7 @@
    head (their names) and under every open case (a block per substep). */
 .gc-bk-case-steps {
   display: grid;
+  grid-column: 3;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   gap: 48px;
@@ -462,6 +465,7 @@
   background: #111827;
 }
 
+.dark .gc-bk-overview-head > span,
 .dark .gc-bk-case .gc-bk-case-title {
   color: #f5f5f7;
 }
