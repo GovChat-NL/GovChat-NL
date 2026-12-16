@@ -53,7 +53,7 @@ Elke release begint met een korte samenvatting in gewone taal, voor functioneel 
 
 ## Een release maken
 
-Een release gaat in vier stappen. Alleen de laatste stap maakt iets wat niet terug te draaien is.
+Een release gaat in vijf stappen. Alleen de derde stap maakt iets wat niet terug te draaien is.
 
 1. **Voorbereiden op `dev`.** Maak een branch vanaf `dev` en draai:
 
@@ -80,6 +80,8 @@ Een release gaat in vier stappen. Alleen de laatste stap maakt iets wat niet ter
    ```sh
    make release-volgende VERSIE=2027.4.0
    ```
+
+5. **Releasebericht.** Zet een releasebericht op de [website](https://govchat-nl.github.io/nieuws), in gewone taal voor functioneel beheerders: wat is er nieuw voor medewerkers en wat moet een beheerder doen bij het bijwerken. Gebruik het sjabloon `nieuws/_sjabloon-releasebericht.md` in de [repository van de website](https://github.com/GovChat-NL/GovChat-NL.github.io) en neem de samenvatting uit `CHANGELOG.md` over. Organisaties volgen de berichten via de RSS-feed. Een patchrelease met een beveiligingsfix krijgt ook een bericht.
 
 Een patchrelease gaat hetzelfde, met `VERSIE=2027.1.1`. Moet een fix sneller dan via `dev`, maak dan een branch vanaf de tag, breng de fix daar uit en neem hem daarna ook op `dev` op.
 
