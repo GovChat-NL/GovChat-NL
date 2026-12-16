@@ -84,7 +84,7 @@ Een app die niet in de chat hoort, sla je hier over. Zet de reden in de PR.
 
 Het doel is dat elke app zijn contract ook als MCP-server aanbiedt (streamable HTTP, inloggen met OAuth via Entra ID). Dan kunnen LibreChat Agents, andere chats en andere organisaties de app gebruiken, en kan de orkestrator overstappen van de n8n-tool naar MCP zodra n8n per aanroep een gebruiker kan meesturen. Tot die tijd houd je de n8n-koppeling en schrijf je het contract al zo dat de MCP-server er later zonder herschrijven bij kan.
 
-Een MCP-server registreer je in de [MCP-registry](../../agents/mcp-hub/README.md). Externe MCP-servers komen GovChat binnen via de MCP-hub.
+De Versimpelaar is het eerste voorbeeld: zie [Versimpelaar als MCP-server](../versimpelaar-mcp.md), met het contract in `versimpelaar-contract.js` en het protocol in `versimpelaar-mcp.js`. Hergebruik die bestanden voor een nieuwe app. Een MCP-server registreer je in de [MCP-registry](../../agents/mcp-hub/README.md). Externe MCP-servers komen GovChat binnen via de MCP-hub.
 
 ## 4. Appkiezer en startscherm
 
@@ -141,6 +141,7 @@ Verzin alle testteksten zelf. Gebruik nooit echte documenten, gesprekken of pers
 - Een regel over de app in de lijst met apps in [README.md](../../README.md), met een link naar `docs/voorbeeld.md`, en een schermafbeelding als de andere apps die ook hebben.
 - De container en zijn rol in [services.md](../services.md) als de app iets aan de containers verandert.
 - Zet in de PR schermafbeeldingen van het scherm, in licht en donker thema en op een smal scherm.
+- **De website.** Elke nieuwe app of functie komt ook op de website [govchat-nl.github.io](https://govchat-nl.github.io/), die een eigen repository heeft: een korte uitleg in gewone taal, een schermafbeelding en waar nodig een handleiding. Werk de website bij in dezelfde week als de merge naar `dev`, en zet de link naar die wijziging in je PR. Kun je de website niet zelf bijwerken, zet dan in de PR wat erop moet komen.
 
 ## Volgorde
 
@@ -151,6 +152,6 @@ Verzin alle testteksten zelf. Gebruik nooit echte documenten, gesprekken of pers
 5. Beheerpaneel en configuratie.
 6. Koppeling met de orkestrator, met eval-cases.
 7. Toegang, Verder in… en de rondleiding.
-8. Documentatie en de volledige regressie.
+8. Documentatie, de website en de volledige regressie.
 
 Het kan in één PR, maar een PR per stap of twee is makkelijker te beoordelen. Zet in elke PR welke onderdelen van deze lijst nog openstaan.

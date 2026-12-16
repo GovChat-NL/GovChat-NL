@@ -46,6 +46,7 @@ lint: ## Static checks without a stack, as in the Kwaliteitschecks CI workflow (
 	$(COMPOSE) --env-file .env.example config --quiet
 	@if command -v ruff >/dev/null; then git ls-files -z '*.py' | xargs -0 ruff check --select E9,F63,F7,F82; else echo "ruff ontbreekt: pip install ruff"; fi
 	@if command -v shellcheck >/dev/null; then git ls-files -z '*.sh' | xargs -0 shellcheck --severity=error; else echo "shellcheck ontbreekt: pip install shellcheck-py"; fi
+	@if command -v reuse >/dev/null; then reuse lint --quiet && echo "REUSE: alle bestanden hebben een licentie"; else echo "reuse ontbreekt: pip install reuse"; fi
 	@if command -v actionlint >/dev/null; then actionlint; else echo "actionlint ontbreekt: zie https://github.com/rhysd/actionlint"; fi
 	@if command -v zizmor >/dev/null; then zizmor --offline .github/workflows/; else echo "zizmor ontbreekt: pip install zizmor"; fi
 	node tests/orchestrator/llm-eval/run.js --static
@@ -67,5 +68,5 @@ test-beleidskompas: ## Run the Beleidskompas unit tests: step 1 logic and the pa
 	cd agents/beleidskompas && node --test
 	cd overlay/src/apps/beleidskompas && node --test
 
-generate-stap1: ## Regenerate beleidskompas-step-stap1.json from agents/beleidskompas
+generate-stap1: ## Regenerate the Beleidskompas step workflows (stap1 to stap4) from agents/beleidskompas
 	cd agents/beleidskompas && node generate-workflow.js
