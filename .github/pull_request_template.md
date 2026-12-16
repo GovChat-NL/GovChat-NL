@@ -16,7 +16,7 @@
 
 ## Uitrol
 
-<!-- Wat moet een beheerder doen: workflows opnieuw importeren, image builden, .env aanpassen? Of: niets. -->
+<!-- Wat moet een beheerder doen: workflows opnieuw importeren, image builden, .env aanpassen? Of: niets. Een handeling bij het bijwerken hoort als script in migraties/ (zie docs/migraties.md). -->
 
 ## Checklist
 
