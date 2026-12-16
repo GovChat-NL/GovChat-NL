@@ -10949,6 +10949,23 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/settings-export.js",
+      "sha256": "eb9c21745a958fda411e50619aef05dc6683b8dacbb9be7f68f824a9671d8bdf",
+      "entries": [
+        {
+          "code": "ENOENT",
+          "message": "",
+          "line": 80,
+          "article": "err-enoent",
+          "disposition": "appendix",
+          "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/speech-language-routes.js",
       "sha256": "5dfa03d92090d65a06502437f205413648f73a0dcf5130c12a0d4acd30bd0e0f",
       "entries": [
