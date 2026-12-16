@@ -175,8 +175,12 @@ function isErrorOutput(output) {
   );
 }
 
-/** Zet `intent` vooraan in de argumenten, in hetzelfde type (object of string). */
-function withIntent(args, intent) {
+/**
+ * Zet `intent` vooraan in de argumenten, in hetzelfde type (object of string).
+ * Met `tool` blijft de technische toolnaam bewaard in `govchat_tool`, want
+ * `name` wordt de leesbare zin; beheerders en de end-to-end tests lezen hem daar.
+ */
+function withIntent(args, intent, tool) {
   let parsed = {};
   if (typeof args === 'string') {
     if (args.trim() !== '') {
@@ -192,8 +196,8 @@ function withIntent(args, intent) {
   } else if (args != null) {
     return args;
   }
-  const { intent: _previous, ...rest } = parsed;
-  const next = { intent, ...rest };
+  const { intent: _previous, govchat_tool: _tool, ...rest } = parsed;
+  const next = { intent, ...(tool ? { govchat_tool: tool } : {}), ...rest };
   return typeof args === 'string' ? JSON.stringify(next) : next;
 }
 
@@ -214,7 +218,7 @@ function createToolLabeler() {
     if (!call || typeof call !== 'object' || typeof call.name !== 'string' || !call.name) return call;
     remember(call);
     const label = describeToolCall(call.name, call.args, 'running');
-    return { ...call, name: label, args: withIntent(call.args ?? {}, label) };
+    return { ...call, name: label, args: withIntent(call.args ?? {}, label, call.name) };
   }
 
   function labelDone(call) {
@@ -226,7 +230,7 @@ function createToolLabeler() {
     const phase = isErrorOutput(call.output) ? 'running' : 'done';
     calls.delete(call.id);
     const label = describeToolCall(name, args, phase);
-    return { ...call, name: label, args: withIntent(args, label) };
+    return { ...call, name: label, args: withIntent(args, label, name) };
   }
 
   return function labelToolEvent(eventName, data) {

@@ -136,7 +136,8 @@ argument `intent` in de toolaanroep (LibreChat v0.8.8 gebruikt dat veld als
 statusregel van de kaart) en als `name` (LibreChat gebruikt de naam in de
 kopregel boven een of meer aanroepen, zoals *2 acties uitgevoerd · Gezocht in
 TOPdesk naar …*). De technische toolnaam is daardoor niet meer zichtbaar in de
-chat; in de logboeken van n8n en de bridge staat hij nog wel. De zin wordt ook in het gesprek bewaard, dus een oud gesprek
+kopregel; hij staat in het argument `govchat_tool` (zichtbaar bij uitklappen) en
+in de logboeken van n8n en de bridge. De zin wordt ook in het gesprek bewaard, dus een oud gesprek
 opnieuw openen toont dezelfde tekst. Naam en `intent` zijn alleen weergave: n8n
 heeft de tool dan al met de echte naam en argumenten aangeroepen, en de
 orkestrator leest uit eerdere berichten alleen de tekst. Gesprekken van vóór
@@ -149,7 +150,7 @@ deze wijziging houden hun oude, technische regel.
   een eigen zin volgens [een tool toevoegen](tool-toevoegen.md).
 - Ontbreekt het bestand in de container, dan start LibreChat gewoon en blijven
   de standaardteksten van LibreChat staan.
-- Uitklappen van de kaart toont de argumenten, inclusief het veld `intent`.
+- Uitklappen van de kaart toont de argumenten, inclusief `intent` en `govchat_tool`.
 
 ## n8n runner prerequisite
 

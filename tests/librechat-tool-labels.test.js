@@ -48,7 +48,7 @@ test('labeler zet de lopende zin bij de start en de voltooide zin bij de afrondi
   const label = createToolLabeler();
   const call = { id: 'call-1', name: 'topdesk_knowledge_search_tool', args: { question: 'wachtwoord' } };
   const started = label('on_run_step', { id: 'step-1', stepDetails: { type: 'tool_calls', tool_calls: [call] } });
-  assert.deepEqual(started.stepDetails.tool_calls[0].args, { intent: 'Zoeken in TOPdesk naar “wachtwoord”', question: 'wachtwoord' });
+  assert.deepEqual(started.stepDetails.tool_calls[0].args, { intent: 'Zoeken in TOPdesk naar “wachtwoord”', govchat_tool: 'topdesk_knowledge_search_tool', question: 'wachtwoord' });
   assert.equal(started.stepDetails.tool_calls[0].name, 'Zoeken in TOPdesk naar “wachtwoord”', 'de groepskop toont geen technische naam');
   assert.equal(started.stepDetails.tool_calls[0].id, 'call-1');
   assert.deepEqual(call.args, { question: 'wachtwoord' }, 'het origineel wordt niet aangepast');
@@ -57,6 +57,7 @@ test('labeler zet de lopende zin bij de start en de voltooide zin bij de afrondi
   const done = label('on_run_step_completed', { result: { id: 'step-1', tool_call: { id: 'call-1', output: 'resultaat' } } });
   assert.equal(done.result.tool_call.args.intent, 'Gezocht in TOPdesk naar “wachtwoord”');
   assert.equal(done.result.tool_call.name, 'Gezocht in TOPdesk naar “wachtwoord”');
+  assert.equal(done.result.tool_call.args.govchat_tool, 'topdesk_knowledge_search_tool', 'de technische naam blijft bewaard');
   assert.equal(done.result.tool_call.output, 'resultaat');
 });
 
