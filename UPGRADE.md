@@ -1,3 +1,12 @@
+# Functionaliteiten los aan- en uitzetten (december 2026)
+
+De Versimpelaar, de Vertaler, Transcriptie, Anonimiseren, het Beleidskompas en
+Afbeeldingen maken zijn nu losse functionaliteiten met één schakelaar:
+`GOVCHAT_FUNCTIONALITEITEN` in `.env`, of GovChat Admin → Functionaliteiten.
+Een bestaande installatie merkt niets: zonder die regel in `.env` staat alles
+aan zoals voorheen. Een nieuwe installatie vanuit `.env.example` begint met alles
+uit. Zie [docs/functionaliteiten.md](docs/functionaliteiten.md).
+
 # Kern en profielen (december 2026)
 
 GovChat-NL start zonder profiel nu alleen de kern: LibreChat, de database, de

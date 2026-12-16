@@ -1,0 +1,31 @@
+{
+  "id": "anonimiseren",
+  "naam": "Anonimiseren",
+  "beschrijving": "Doet voorstellen om persoonsgegevens en andere gegevens in een document te lakken; de gebruiker beslist en downloadt een gelakte PDF.",
+  "versie": "1.0.0",
+  "kern": ">=2027.1.0",
+  "standaard": "uit",
+  "workflows": [],
+  "apps": [
+    "anonimiseren"
+  ],
+  "profielen": [
+    "govchat-admin"
+  ],
+  "api": [
+    "/api/anonimiseren"
+  ],
+  "data": {
+    "taalmodel": "Alleen als de beheerder het aanzet: LiteLLM (ANONIMISEREN_LITELLM_URL)",
+    "externe_diensten": [],
+    "container": "govchat-anonimiseren via docker-compose.anonimiseren.yml, zonder verbinding naar buiten"
+  },
+  "tests": [
+    "tests/anonimiseren/core.test.js",
+    "tests/anonimiseren/service.test.js",
+    "tests/anonimiseren/routes.test.js"
+  ],
+  "testgegevens": [
+    "functionaliteiten/anonimiseren/testgegevens/README.md"
+  ]
+}

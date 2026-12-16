@@ -1,0 +1,34 @@
+{
+  "id": "versimpelaar",
+  "naam": "Versimpelaar",
+  "beschrijving": "Herschrijft een tekst of document naar taalniveau B1 of B2, met behoud van betekenis en vaste termen.",
+  "versie": "1.0.0",
+  "kern": ">=2027.1.0",
+  "standaard": "uit",
+  "workflows": [
+    "govchat-versimpelaar-b1-litellm"
+  ],
+  "apps": [
+    "versimpelaar"
+  ],
+  "profielen": [
+    "govchat-admin",
+    "orkestrator"
+  ],
+  "api": [
+    "/api/versimpelaar",
+    "/api/internal/versimpelaar"
+  ],
+  "data": {
+    "taalmodel": "LiteLLM (VERSIMPELAAR_MODEL of govchat-versimpelaar)",
+    "externe_diensten": []
+  },
+  "tests": [
+    "tests/versimpelaar/core.test.js",
+    "tests/versimpelaar/service.test.js",
+    "tests/versimpelaar/routes.test.js"
+  ],
+  "testgegevens": [
+    "functionaliteiten/versimpelaar/testgegevens/brief.txt"
+  ]
+}

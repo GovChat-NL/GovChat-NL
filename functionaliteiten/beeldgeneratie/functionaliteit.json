@@ -1,0 +1,32 @@
+{
+  "id": "beeldgeneratie",
+  "naam": "Afbeeldingen maken",
+  "beschrijving": "Maakt een afbeelding van een beschrijving in gewone taal, in de chat en in een eigen venster.",
+  "versie": "1.0.0",
+  "kern": ">=2027.1.0",
+  "standaard": "uit",
+  "workflows": [
+    "govchat-image-generator-litellm"
+  ],
+  "apps": [
+    "afbeelding-generator"
+  ],
+  "profielen": [
+    "govchat-admin",
+    "orkestrator"
+  ],
+  "api": [
+    "/api/image-jobs"
+  ],
+  "data": {
+    "taalmodel": "LiteLLM: beeldmodel N8N_LITELLM_IMAGE_MODEL",
+    "externe_diensten": []
+  },
+  "tests": [
+    "tests/image-tool-identity.test.js",
+    "tests/image-request-compatibility.test.js"
+  ],
+  "testgegevens": [
+    "functionaliteiten/beeldgeneratie/testgegevens/beschrijving.txt"
+  ]
+}
