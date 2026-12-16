@@ -4,6 +4,7 @@
 import argparse
 import concurrent.futures
 import functools
+import json
 import os
 import re
 import shutil
@@ -82,6 +83,15 @@ FILES.update({"docs/anonimiseren.md", "docker-compose.anonimiseren.yml"})
 FILES.add("docs/openbesluitvorming-transfer.md")
 # Checked by tests/overlay/app-registration.test.cjs.
 FILES.update({"CONTRIBUTING.md", "docs/apps/aansluiten.md", "docs/transcriptie.md"})
+# Checked by tests/test_check_instellingen.py: the overview of the admin screens, the
+# documents it names, and the generated v0.8.9 visibility catalog.
+FILES.add("docs/beheerpaneel-instellingen.json")
+FILES.update(document for screen in json.loads((ROOT / "docs/beheerpaneel-instellingen.json").read_text(encoding="utf-8"))["schermen"]
+             for document in screen["documenten"])
+# Checked by tests/test_uitrolrepository_voorbeeld.py.
+FILES.update({"docs/voorbeelden/uitrolrepository/" + name for name in (
+    "README.md", "govchat-versie", "instellingen.env", "docker-compose.local.yml", "toepassen.py",
+    ".github/CODEOWNERS", ".github/pull_request_template.md", "toetsen/README.md")})
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",
@@ -231,12 +241,17 @@ def run_lanes(lanes, jobs=1):
             raise error
 
 
+# Openbare voorbeelden zonder waarden; scripts/check-instellingen.py leest ze allemaal.
+PUBLIC_ENV_EXAMPLES = {".env.example", ".env.document-library.example", ".env.settings-visibility.example",
+                       ".env.projects.example", ".env.tika-upload.example"}
+
+
 def public_path(name):
     path = Path(name)
     return (not path.is_absolute() and ".." not in path.parts
             and (name in FILES or path.parts[0] in DIRECTORIES)
             and not any(part in {"node_modules", "runtime", "data", "private", "publish", ".git", "__pycache__"}
-                        or part == ".env" or part.startswith(".env.") and name not in {".env.example", ".env.document-library.example", ".env.settings-visibility.example"}
+                        or part == ".env" or part.startswith(".env.") and name not in PUBLIC_ENV_EXAMPLES
                         or ".local." in part for part in path.parts))
 
 
