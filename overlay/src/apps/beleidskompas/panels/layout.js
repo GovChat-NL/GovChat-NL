@@ -118,7 +118,7 @@ export function setupLayout() {
       panels[side].classList.toggle("is-collapsed", folded);
       toggles[side].setAttribute("aria-expanded", String(!folded));
       toggles[side].setAttribute("aria-label", label);
-      toggles[side].title = label;
+      toggles[side].dataset.tip = label;
       if (!resizers[side]) continue;
       const locked = folded || side === fill(); // the filling panel has no width to drag
       resizers[side].classList.toggle("is-disabled", locked);
