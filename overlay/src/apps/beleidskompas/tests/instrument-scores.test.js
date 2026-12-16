@@ -61,14 +61,14 @@ test("below an instrument, each answer has its points and says in a tooltip how 
 
   // The answer that counts most comes first.
   assert.ok(card.indexOf("Sturing telt voor 30% mee in de score.") < card.indexOf("Rol telt voor 24% mee in de score."));
-  assert.match(card, /data-tip="Rol telt voor 24% mee in de score\.">\s*<dt>Rol<\/dt>\s*<dd><progress[^>]* value="100"/);
+  assert.match(card, /data-tip="Rol telt voor 24% mee in de score\.">\s*<dt><span data-tip-at>Rol<\/span><\/dt>\s*<dd><progress[^>]* value="100"/);
 });
 
 test("an answer the model left empty has no points on the card", () => {
   const card = cardOf([instrument("Subsidies", 89)]);
 
   assert.ok(card.includes("Dit antwoord is niet ingevuld."));
-  assert.match(card, /<dt>Wettelijke basis<span class="gc-bk-score-empty">niet ingevuld<\/span><\/dt>\s*<dd><span class="gc-bk-score-bar is-empty"/);
+  assert.match(card, /<dt><span data-tip-at>Wettelijke basis<\/span><span class="gc-bk-score-empty">niet ingevuld<\/span><\/dt>\s*<dd><span class="gc-bk-score-bar is-empty"/);
   // The 60 points the tool gave for the empty answers are not on the card.
   assert.ok(!card.includes('value="60"'));
 });
@@ -86,5 +86,5 @@ test("an answer the tool assumed is shown as not given, with the assumed answer 
 
   assert.ok(card.includes('<div class="is-empty"><dt>Sturing</dt><dd>niet ingevuld, gerekend met neutraal</dd></div>'));
   assert.ok(card.includes("Er is gerekend met neutraal."));
-  assert.match(card, /<dt>Sturing<span class="gc-bk-score-empty">niet ingevuld<\/span><\/dt>\s*<dd><progress[^>]* value="81"/);
+  assert.match(card, /<dt><span data-tip-at>Sturing<\/span><span class="gc-bk-score-empty">niet ingevuld<\/span><\/dt>\s*<dd><progress[^>]* value="81"/);
 });

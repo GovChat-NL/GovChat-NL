@@ -74,7 +74,9 @@ function pointsHTML(answer, instrument, { answers, assumedAnswers, weights }) {
   if (!given && assumed) tooltip.push(`Dit antwoord is niet ingevuld. Er is gerekend met ${assumed}.`);
   if (!given && !assumed) tooltip.push("Dit antwoord is niet ingevuld. Elk instrument krijgt er dan evenveel punten voor.");
 
-  const name = given ? answer.label : `${answer.label}<span class="gc-bk-score-empty">niet ingevuld</span>`;
+  // The tooltip of the line stands at the name of the answer.
+  const label = `<span data-tip-at>${answer.label}</span>`;
+  const name = given ? label : `${label}<span class="gc-bk-score-empty">niet ingevuld</span>`;
   const bar = hasPoints
     ? `<progress class="gc-bk-score-bar" max="100" value="${points}" aria-hidden="true"></progress>`
     : '<span class="gc-bk-score-bar is-empty" aria-hidden="true"></span>';
