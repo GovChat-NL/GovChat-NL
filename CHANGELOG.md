@@ -10,6 +10,7 @@ Alles tot nu toe; er is nog geen eerdere versie.
 
 ### Nieuw
 
+- **release**: versienummer, wijzigingsoverzicht, release-workflow en vastgepinde images
 - **anonimiseren**: zoeken met patronen, ongedaan maken en een legenda ([#265](https://github.com/govchat-nl/govchat-nl/pull/265))
 - **anonimiseren**: verplichte eindcontrole na elke export ([#260](https://github.com/govchat-nl/govchat-nl/pull/260))
 - **anonimiseren**: hele pagina lakken, zoomen en één beslissing voor dezelfde tekst ([#253](https://github.com/govchat-nl/govchat-nl/pull/253))
@@ -183,6 +184,8 @@ Alles tot nu toe; er is nog geen eerdere versie.
 
 ### Documentatie
 
+- gedragscode, issueformulieren en publiccode.yml ([#329](https://github.com/govchat-nl/govchat-nl/pull/329))
+- tijdelijke screenshots voor de PR-beschrijving
 - README herindelen, overzicht van alle documentatie en werkende links ([#216](https://github.com/govchat-nl/govchat-nl/pull/216))
 - **apps**: richtlijn voor het aansluiten van apps, met CONTRIBUTING.md ([#275](https://github.com/govchat-nl/govchat-nl/pull/275))
 - corrigeer feitelijke fouten uit de testlezing ([#239](https://github.com/govchat-nl/govchat-nl/pull/239))
@@ -233,5 +236,5 @@ Alles tot nu toe; er is nog geen eerdere versie.
 - Create .env.example
 - Create docker-compose.yml
 
-Daarnaast 20 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
+Daarnaast 23 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
 
