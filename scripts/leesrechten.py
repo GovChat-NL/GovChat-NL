@@ -78,10 +78,6 @@ def main(argv=None, root=ROOT):
     except (OSError, subprocess.CalledProcessError) as error:
         print(f"Fout: controleren mislukt: {error}", file=sys.stderr)
         return 2
-    blocked = [parent for parent in root.resolve().parents if not os.stat(parent).st_mode & stat.S_IXOTH]
-    for parent in blocked:
-        print(f"Let op: de bovenliggende map {parent} is niet doorzoekbaar voor andere gebruikers; "
-              "containers kunnen dan geen bestanden uit de repository lezen. Dit script past die map niet aan.")
     if args.check:
         if found:
             print(f"{len(found)} bestanden of mappen van de repository zijn niet leesbaar voor de containers.")
