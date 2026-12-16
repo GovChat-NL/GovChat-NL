@@ -71,6 +71,9 @@ const { createInsightsSource } = require("./lib/insights-source");
 const { createInsightsSettings } = require("./lib/insights-settings");
 const { createFeedbackInsights } = require("./lib/feedback-insights");
 const { registerFeedbackInsightsRoutes } = require("./lib/feedback-insights-routes");
+const { createUsageInsights } = require("./lib/usage-insights");
+const { registerUsageInsightsRoutes } = require("./lib/usage-insights-routes");
+const { createLitellmSpend } = require("./lib/litellm-spend");
 
 const app = express();
 app.disable("x-powered-by");
@@ -3147,6 +3150,13 @@ const insightsSettings = createInsightsSettings({ dataDir: DATA_DIR });
 registerFeedbackInsightsRoutes(app, {
   insights: createFeedbackInsights({ source: insightsSource, settings: insightsSettings, audit: adminAudit }),
   settings: insightsSettings, configured: insightsSource.configured, requireAdmin: requireAuth, isAuthenticated, sendView,
+});
+// Gebruik en kosten per maand (docs/inzicht-gebruik.md); kosten met een aparte leessleutel voor LiteLLM.
+const usageSpend = createLitellmSpend();
+registerUsageInsightsRoutes(app, {
+  insights: createUsageInsights({ source: insightsSource, spend: usageSpend, settings: insightsSettings }),
+  settings: insightsSettings, configured: insightsSource.configured, costsConfigured: usageSpend.configured,
+  requireAdmin: requireAuth, isAuthenticated, sendView,
 });
 registerErrorReferenceRoutes(app, { references: errorReferences, requireAdmin: requireAuth, isAuthenticated, requireUser: requireLiveLibreChatUser, sendView });
 

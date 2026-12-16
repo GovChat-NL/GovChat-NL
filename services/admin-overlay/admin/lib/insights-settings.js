@@ -21,8 +21,10 @@ const integer = (min, max) => value => {
 
 const SCHEMA = Object.freeze([
   { key: 'feedbackEnabled', env: 'GOVCHAT_FEEDBACK_INSIGHTS_ENABLED', fallback: true, parse: boolean, type: 'boolean', label: 'Overzicht van waarderingen tonen', hint: 'Tellingen van duim omhoog en duim omlaag per week, per model, app en hulpmiddel. Zonder gespreksinhoud.' },
-  { key: 'minGroup', env: 'GOVCHAT_INSIGHTS_MIN_GROUP', fallback: 5, parse: integer(2, 100), type: 'number', min: 2, max: 100, label: 'Minimale groepsgrootte', hint: 'Een week of onderdeel met minder verschillende gebruikers dan dit aantal wordt niet getoond, zodat je niet kunt herleiden wie wat vond.' },
+  { key: 'minGroup', env: 'GOVCHAT_INSIGHTS_MIN_GROUP', fallback: 5, parse: integer(2, 100), type: 'number', min: 2, max: 100, label: 'Minimale groepsgrootte', hint: 'Een week, maand of onderdeel met minder verschillende gebruikers dan dit aantal wordt niet getoond, zodat je niet kunt herleiden wie wat deed.' },
   { key: 'weeks', env: 'GOVCHAT_FEEDBACK_INSIGHTS_WEEKS', fallback: 12, parse: integer(4, 52), type: 'number', min: 4, max: 52, label: 'Aantal weken in het overzicht', hint: 'Hoe ver het overzicht terugkijkt.' },
+  { key: 'usageEnabled', env: 'GOVCHAT_USAGE_INSIGHTS_ENABLED', fallback: true, parse: boolean, type: 'boolean', label: 'Overzicht van gebruik en kosten tonen', hint: 'Actieve gebruikers, gesprekken, gebruik per app en hulpmiddel, en tokens en geschatte kosten per model, per maand. Zonder gespreksinhoud.' },
+  { key: 'usageMonths', env: 'GOVCHAT_USAGE_INSIGHTS_MONTHS', fallback: 12, parse: integer(1, 36), type: 'number', min: 1, max: 36, label: 'Aantal maanden in het overzicht', hint: 'Hoe ver het overzicht van gebruik terugkijkt.' },
 ].map(Object.freeze));
 const BY_KEY = new Map(SCHEMA.map(row => [row.key, row]));
 
@@ -71,7 +73,7 @@ function createInsightsSettings({ dataDir, env = process.env }) {
   }
   function describe(keys = SCHEMA.map(row => row.key)) {
     const state = load();
-    return SCHEMA.filter(row => keys.includes(row.key)).map(({ parse, fallback, ...row }) => ({ ...row, value: state.values[row.key], source: state.sources[row.key], environmentValue: base.values[row.key] }));
+    return keys.map(key => BY_KEY.get(key)).filter(Boolean).map(({ parse, fallback, ...row }) => ({ ...row, value: state.values[row.key], source: state.sources[row.key], environmentValue: base.values[row.key] }));
   }
   function save(input) {
     let overrides;

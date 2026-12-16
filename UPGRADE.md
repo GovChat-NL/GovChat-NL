@@ -1,3 +1,14 @@
+# Overzicht van gebruik en kosten in GovChat Admin (december 2026)
+
+GovChat Admin heeft een nieuwe pagina **Inzicht → Gebruik**: per maand het aantal
+actieve gebruikers, gesprekken en vragen, het gebruik per app en hulpmiddel, en
+de tokens en geschatte kosten per model, te downloaden als CSV. De aantallen
+komen uit de gesprekkendatabase met het leesaccount van de waardering. Voor de
+kosten maakt de migratie `20261218-gebruik-kostensleutel` in LiteLLM een sleutel
+die alleen mag lezen en zet die in `.env` (`make migraties FASE=na-start`); maak
+daarna het beheerpaneel opnieuw aan. Zonder die sleutel toont de pagina alles
+behalve de kosten. Zie [docs/inzicht-gebruik.md](docs/inzicht-gebruik.md).
+
 # Overzicht van de waardering in GovChat Admin (december 2026)
 
 GovChat Admin heeft een nieuwe pagina **Inzicht → Waardering**: hoe vaak
