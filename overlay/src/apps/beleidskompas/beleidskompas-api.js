@@ -8,6 +8,16 @@
 // GET /api/agents/chat/stream/:streamId (streamId === conversationId).
 
 import { getLibreChatAuthToken, librechatFetch, newClientMessageId } from "../../shared/librechat-api.js";
+import { referenceFrom, reportReference, withReference } from "../../shared/error-reference.js";
+
+// Een fout van de server krijgt de referentiecode van het verzoek, en GovChat
+// Admin hoort ervan (Foutmeldingen). Alleen de code, nooit de casustekst.
+function failure(message, response, status = response?.status) {
+  const reference = referenceFrom(response);
+  const shown = withReference(message, { reference, status });
+  if (shown !== message) reportReference(librechatFetch, { reference, part: "beleidskompas", status: response?.status ?? null });
+  return new Error(shown);
+}
 
 const BELEIDSKOMPAS_ENDPOINT = "govchat-beleidskompas";
 const NO_PARENT_MESSAGE_ID = "00000000-0000-0000-0000-000000000000";
@@ -139,7 +149,7 @@ export async function sendBeleidskompasChatMessage({ text, conversationId, paren
   });
   const startData = await startResp.json().catch(() => ({}));
   if (!startResp.ok || !startData?.streamId) {
-    throw new Error(String(startData?.message || startData?.error || `Kon geen antwoord starten (HTTP ${startResp.status}).`));
+    throw failure(String(startData?.message || startData?.error || `Kon geen antwoord starten (HTTP ${startResp.status}).`), startResp);
   }
 
   const streamId = startData.streamId;
@@ -149,7 +159,7 @@ export async function sendBeleidskompasChatMessage({ text, conversationId, paren
     headers: { Authorization: `Bearer ${token}`, Accept: "text/event-stream" },
   });
   if (!streamResp.ok || !streamResp.body) {
-    throw new Error(`Kon geen antwoordstroom openen (HTTP ${streamResp.status}).`);
+    throw failure(`Kon geen antwoordstroom openen (HTTP ${streamResp.status}).`, streamResp);
   }
 
   const reader = streamResp.body.getReader();
@@ -203,7 +213,7 @@ export async function sendBeleidskompasChatMessage({ text, conversationId, paren
   }
 
   if (!finalPayload) {
-    throw new Error(sawError || "Geen eindantwoord ontvangen van Beleidskompas.");
+    throw failure(sawError || "Geen eindantwoord ontvangen van Beleidskompas.", streamResp, null);
   }
 
   const responseMessage = finalPayload.responseMessage || {};

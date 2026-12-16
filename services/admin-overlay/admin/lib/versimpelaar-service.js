@@ -92,7 +92,7 @@ function createRateLimiter({ now = Date.now, sleep = ms => new Promise(r => setT
     },
   };
 }
-function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fetch, now = Date.now, ...options }) {
+function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fetch, now = Date.now, onFailure = () => '', ...options }) {
   const config = configuration(env);
   const limiter = options.limiter || createRateLimiter({ now });
   limiter.set({ tpm: config.tpm, rpm: config.rpm });
@@ -247,6 +247,9 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
         record.status = 'failed'; record.updatedAt = now();
         const codes = ['FACT_CHECK_FAILED', 'INVALID_MODEL_OUTPUT', 'INVALID_WORKFLOW_OUTPUT', 'WORKFLOW_NOT_CONFIGURED', 'WORKFLOW_FAILED', 'UPSTREAM_RESPONSE_TOO_LARGE', 'INVALID_UPSTREAM_JSON', 'MODEL_UNAVAILABLE'];
         record.error = { code: codes.includes(e.code) ? e.code : e.name === 'TimeoutError' ? 'WORKFLOW_TIMEOUT' : 'WORKFLOW_UNAVAILABLE', message: 'De vereenvoudigingsdienst was niet bereikbaar. Probeer het later opnieuw of neem contact op met de beheerder.' };
+        // Referentiecode voor de helpdesk; staat ook in de logregel van deze fout.
+        const reference = onFailure({ part: 'versimpelaar', code: record.error.code });
+        if (reference) record.error.reference = reference;
         persist();
       }
     } finally { controllers.delete(id); }

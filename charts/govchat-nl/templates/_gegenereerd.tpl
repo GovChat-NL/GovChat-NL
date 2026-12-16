@@ -2007,6 +2007,10 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ANNOUNCEMENT_UNTIL" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_ANNOUNCEMENT_DISMISSIBLE
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ANNOUNCEMENT_DISMISSIBLE" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ERROR_REFERENCE_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ERROR_REFERENCE_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_APP_ACCESS_RULES
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_APP_ACCESS_RULES" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_APP_ACCESS_USERS
