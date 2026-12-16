@@ -332,11 +332,11 @@
       "pagina": "avg-verzoeken",
       "naam": "AVG-verzoeken",
       "groep": "Toegang en controle",
-      "wat": "Een verzoek om inzage of verwijdering afhandelen: één medewerker opzoeken, zien wat GovChat-NL van die persoon bewaart, alles exporteren of alles verwijderen met een controle achteraf. Alleen voor de rol volledig beheer.",
+      "wat": "Een medewerker opzoeken, zien wat GovChat-NL van die persoon bewaart, en een export maken voor inzage of alles verwijderen. Alleen met de rol Volledig beheer.",
       "documenten": ["docs/avg-verzoeken.md"],
       "bestanden": [],
       "omgevingsvariabelen": [],
-      "alleenLezen": "Hier stel je niets in. De pagina voert een verzoek uit via de werker govchat-retention; wat eronder valt, volgt uit de opslag en de bewaartermijnen van de onderdelen zelf."
+      "alleenLezen": "Geen instelling maar een handeling. Verzoeken en uitkomsten staan tijdelijk in ${GOVCHAT_DATA_ROOT}/privacy en worden na een uur opgeruimd; elke export en verwijdering komt in het wijzigingslogboek."
     },
     {
       "pagina": "audit",
