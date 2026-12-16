@@ -203,6 +203,15 @@ De microfoonknop in de chat herkent standaard **Nederlands** (`nl-NL`). Kies een
 Een taal die een gebruiker zelf kiest in de spraakinstellingen blijft gelden.
 Zie [standaardtaal voor spraak-naar-tekst](docs/speech-to-text-language.md).
 
+# Rondleiding voor nieuwe gebruikers
+
+Bij het eerste bezoek licht een **rondleiding** de belangrijkste knoppen van de chat één voor één uit, met uitleg en
+een knop om over te slaan. Ze sluit af met een paar controlevragen over werken met AI. Gebruikers starten haar opnieuw
+via het accountmenu. De rondleiding onthoudt per gebruiker welke stappen hij heeft gehad: ze komt niet terug op een
+ander apparaat, en een functie die later bij komt of voor iemand aan gaat, krijgt alleen een korte uitleg met het label
+Nieuw. Stel dit in via `GOVCHAT_TOUR_MODE` en `GOVCHAT_TOUR_QUIZ` of GovChat Admin → Dashboard →
+Rondleiding; het adminpaneel gaat voor. Zie [rondleiding voor nieuwe gebruikers](docs/rondleiding.md).
+
 ## Licentie
 
 GovChat-NL is beschikbaar onder de [European Union Public Licence v. 1.2](LICENSE) (EUPL-1.2).

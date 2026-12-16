@@ -1254,6 +1254,9 @@ services:
       - GOVCHAT_MODEL_SOL_VISIBLE=${GOVCHAT_MODEL_SOL_VISIBLE:-}
       # Standaardtaal spraak-naar-tekst in de chat; publiek gepubliceerd voor LibreChat.
       - GOVCHAT_STT_DEFAULT_LANGUAGE=${GOVCHAT_STT_DEFAULT_LANGUAGE:-}
+      # Rondleiding voor nieuwe gebruikers in de chat; GovChat Admin gaat voor.
+      - GOVCHAT_TOUR_MODE=${GOVCHAT_TOUR_MODE:-}
+      - GOVCHAT_TOUR_QUIZ=${GOVCHAT_TOUR_QUIZ:-}
       # Office documents made by the assistant; GovChat Admin overrides these defaults.
       - GOVCHAT_OFFICE_WORD_ENABLED=${GOVCHAT_OFFICE_WORD_ENABLED:-}
       - GOVCHAT_OFFICE_WORD_TEMPLATE_MODE=${GOVCHAT_OFFICE_WORD_TEMPLATE_MODE:-}
