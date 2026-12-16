@@ -39,7 +39,7 @@ FILES.add("docker-compose.librechat-v0.8.9.yml")
 FILES.update({"docker-compose.projects-rag.yml", ".env.projects.example",
               "docs/projects-rag-production-runbook.md"})
 FILES.add(".github/workflows/librechat-regression.yml")
-FILES.update({".github/workflows/build.yml", "docker-compose.tika-upload.yml"})
+FILES.update({".github/workflows/build.yml", ".github/workflows/images.yml", "docker-compose.tika-upload.yml"})
 # Permit this change set before the maintainer's first commit, not arbitrary untracked files.
 NEW_FILES = {"scripts/librechat_release.py", "scripts/librechat-release-pin.js", "scripts/run_regressions.py",
              "tests/test_librechat_release.py", "tests/test_regression_runner.py", "tests/librechat-release-pin.test.js",
