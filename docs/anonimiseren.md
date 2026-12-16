@@ -22,6 +22,17 @@ Drie uitgangspunten:
 
 Op een telefoon of tablet kun je voorstellen beoordelen en zoeken. Een vlak slepen kan alleen met een muis.
 
+## Een tweede beoordelaar laten meelezen
+
+Bij een Woo-besluit kijkt vaak een tweede persoon mee voordat stukken openbaar worden. Documenten in de app zijn alleen zichtbaar voor de gebruiker die ze heeft geüpload; een collega kan er niet in. Voor het meelezen is er daarom het **controle-exemplaar**: een PDF van het hele document waarin niets is weggelakt, maar elke beslissing zichtbaar is.
+
+- Wat gelakt gaat worden is geel gemarkeerd, met de weigergrond erboven.
+- Wat de gebruiker bewust niet lakt, heeft een groene rand met *niet lakken*.
+- Voorstellen die nog open staan, hebben een rode rand met *open*.
+- Boven elke pagina staat in een rode balk dat het een controle-exemplaar is dat niet openbaar gemaakt mag worden.
+
+De gebruiker downloadt het met de knop *Controle-exemplaar*, ook als nog niet alles is beoordeeld, en deelt het intern op de manier die de organisatie voor vertrouwelijke stukken gebruikt. De tweede beoordelaar geeft opmerkingen terug; de eerste verwerkt ze in de app en downloadt daarna de gelakte PDF. Het controle-exemplaar bevat alle persoonsgegevens en is dus net zo vertrouwelijk als het origineel. De app legt niet vast wie het tweede paar ogen was; noteer dat waar je organisatie het besluit vastlegt.
+
 ## Wat de app wel en niet herkent
 
 | Soort gegeven | Standaard weigergrond | Herkend door |
