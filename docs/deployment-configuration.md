@@ -11,7 +11,8 @@ ingestion parser. Keep generated configurations and operational overlays private
 authenticated deployment acceptance is separate from isolated contract tests.
 
 Instellingen horen in een private `.env` of `docker-compose.local.yml`, niet in
-de gedeelde broncode. `.env`, `*.local.yml` en `nginx/*.local.conf`/`*.local.geo`
+de gedeelde broncode. Leg de lijst met Compose-bestanden vast met `COMPOSE_FILE`
+in `.env`; zie [serverspecifieke instellingen](serverspecifieke-instellingen.md). `.env`, `*.local.yml` en `nginx/*.local.conf`/`*.local.geo`
 worden genegeerd door Git. Reeds getrackte bestanden worden door een ignore-regel
 niet beschermd: controleer altijd de volledige staged diff vóór een commit.
 Publiceer geen secrets, tenant/client-ID's, interne hostnamen, ingress-adressen,

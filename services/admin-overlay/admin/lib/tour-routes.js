@@ -1,6 +1,7 @@
 "use strict";
 const rateLimit = require("express-rate-limit");
 const { validateOverride, MODE_CHOICES } = require("./tour");
+const { DEFAULT_CONTENT, LIMITS, STEP_IDS, STEP_LABELS, validateContent } = require("./tour-content");
 const { validateProgress } = require("./tour-progress");
 
 function sameOrigin(req) {
@@ -49,8 +50,9 @@ function registerTourProgressRoutes(app, { store, requireUser }) {
   });
 }
 
-function registerTourRoutes(app, { store, isAuthenticated }) {
+function registerTourRoutes(app, { store, isAuthenticated, requireAdmin, sendView }) {
   const adminPath = "/api/tour";
+  const settingsResponse = ({ content, ...settings }) => ({ ...settings, ownTexts: content !== undefined, choices: MODE_CHOICES });
   // Behind the proxy all requests can share one address: the limit is then per route, not per user.
   const limit = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false,
     validate: { xForwardedForHeader: false }, message: { error: "Te veel verzoeken; probeer het zo opnieuw" } });
@@ -64,18 +66,39 @@ function registerTourRoutes(app, { store, isAuthenticated }) {
     }
     next();
   });
+  // Texts and questions. Registered before the settings routes below; both share the guard above.
+  const contentPath = adminPath + "/content";
+  const contentResponse = value => ({
+    ...value, defaults: DEFAULT_CONTENT, limits: LIMITS,
+    steps: STEP_IDS.map(id => ({ id, label: STEP_LABELS[id] })),
+  });
+  app.get(contentPath, (req, res) => {
+    try { res.json(contentResponse(store.readContent())); }
+    catch { res.status(503).json({ error: "Teksten van de rondleiding ongeldig of onbereikbaar; herstel of reset vereist" }); }
+  });
+  app.post(contentPath, (req, res) => {
+    try { validateContent(req.body); }
+    catch (error) { return res.status(400).json({ error: error.message }); }
+    try { res.json(contentResponse(store.saveContent(req.body))); }
+    catch { res.status(503).json({ error: "Teksten konden niet veilig worden opgeslagen of gepubliceerd" }); }
+  });
+  app.delete(contentPath, (req, res) => {
+    try { res.json(contentResponse(store.resetContent())); }
+    catch { res.status(503).json({ error: "Terugzetten mislukt; controleer de opslag van het beheerpaneel" }); }
+  });
+  if (requireAdmin && sendView) app.get("/tour-editor", requireAdmin, (req, res) => sendView(res, "tour-editor.html", {}));
   app.get(adminPath, (req, res) => {
-    try { res.json({ ...store.read(), choices: MODE_CHOICES }); }
+    try { res.json(settingsResponse(store.read())); }
     catch { res.status(503).json({ error: "Rondleidingconfiguratie ongeldig of onbereikbaar; herstel of reset vereist" }); }
   });
   app.post(adminPath, (req, res) => {
     try { validateOverride(req.body); }
     catch (error) { return res.status(400).json({ error: error.message }); }
-    try { res.json({ ...store.save(req.body), choices: MODE_CHOICES }); }
+    try { res.json(settingsResponse(store.save(req.body))); }
     catch { res.status(503).json({ error: "Rondleiding kon niet veilig worden opgeslagen of gepubliceerd" }); }
   });
   app.delete(adminPath, (req, res) => {
-    try { res.json({ ...store.reset(), choices: MODE_CHOICES }); }
+    try { res.json(settingsResponse(store.reset())); }
     catch { res.status(503).json({ error: "Reset mislukt; controleer opslag, GOVCHAT_TOUR_MODE en GOVCHAT_TOUR_QUIZ" }); }
   });
   // Publish the effective environment/default settings before accepting traffic.

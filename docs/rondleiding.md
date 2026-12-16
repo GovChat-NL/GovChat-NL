@@ -73,8 +73,8 @@ Bij elk antwoord staat uitleg. Na een fout antwoord kiest de gebruiker opnieuw; 
 goede antwoord. Overslaan blijft altijd mogelijk: de vragen zijn bedoeld om te leren, niet om de toegang tot
 de chat af te sluiten. Het laatste scherm toont hoeveel vragen in één keer goed waren.
 
-De vragen zijn algemeen gehouden en verwijzen naar "de afspraken van je organisatie". De teksten van de
-stappen en de vragen staan in [`overlay/src/shared/tour-content.js`](../overlay/src/shared/tour-content.js).
+De standaardvragen zijn algemeen gehouden en verwijzen naar "de afspraken van je organisatie". Beheerders
+kunnen de teksten en de vragen aanpassen aan hun eigen organisatie; zie [Teksten en vragen aanpassen](#teksten-en-vragen-aanpassen).
 
 ## Instellen
 
@@ -97,6 +97,31 @@ vandaan komt. Een wijziging werkt zonder herstart; gebruikers zien haar na het h
 
 Bij de eerste uitrol hebben ook bestaande gebruikers de rondleiding nog niet gezien. Met `first-use` krijgen
 zij haar dus één keer bij hun eerstvolgende bezoek. Wil je dat niet, begin dan met `on-request`.
+
+## Teksten en vragen aanpassen
+
+In **GovChat Admin → Dashboard → Rondleiding → Teksten en controlevragen aanpassen** (pagina `tour-editor`)
+pas je aan wat gebruikers lezen:
+
+- per stap de titel en de uitleg;
+- de zin op het welkomstscherm die de vragen aankondigt;
+- de controlevragen: één tot acht vragen, elk met twee tot vier antwoorden, precies één goed antwoord en uitleg
+  bij elk antwoord. Je kunt vragen toevoegen, verwijderen en van volgorde wisselen;
+- het slotscherm.
+
+Zo kun je verwijzen naar de eigen AI-richtlijn of het privacycontact van je organisatie. Schrijf gewone tekst
+zonder opmaak; `{{APP_NAME}}` wordt vervangen door de naam van de installatie. Welk onderdeel een stap aanwijst
+en de volgorde van de stappen liggen vast.
+
+**Opslaan** vervangt alle teksten in één keer. Het paneel weigert een onvolledige set, bijvoorbeeld een lege
+titel of een vraag zonder goed antwoord, en zegt wat er ontbreekt. **Standaardteksten terugzetten** verwijdert
+de eigen teksten; dan gelden weer de teksten van GovChat. Gebruikers zien een wijziging na het herladen van de
+chatpagina. De kaart op het dashboard laat zien of eigen teksten of de standaardteksten actief zijn.
+
+De teksten hebben geen omgevingsvariabele: ze zijn te lang en te gestructureerd voor `.env`. De standaard is
+de set die GovChat meelevert; het adminpaneel gaat voor.
+
+Schrijf in de teksten geen vertrouwelijke informatie: ze staan in een publiek leesbaar bestand van de installatie.
 
 ## Privacy
 
@@ -123,6 +148,11 @@ zij haar dus één keer bij hun eerstvolgende bezoek. Wil je dat niet, begin dan
 - Het adminpaneel bewaart de keuzes privé in `overlay/data/private/tour.json` en publiceert alleen de
   geldende waarden en hun herkomst naar `overlay/publish/tour.json`. De chat leest dat bestand als
   `/govchat-overlay/tour.json`.
+- Eigen teksten staan privé in `overlay/data/private/tour-content.json` en worden als `content` in hetzelfde
+  publieke bestand gepubliceerd. De chat gebruikt ze alleen als de set volledig en geldig is, en toont ze altijd
+  als tekst, nooit als HTML. De standaardteksten staan op twee plekken die een test gelijk houdt:
+  [`overlay/src/shared/tour-content.js`](../overlay/src/shared/tour-content.js) voor de chat en
+  [`tour-content-default.json`](../services/admin-overlay/admin/lib/tour-content-default.json) voor het adminpaneel.
 - Draait het adminpaneel niet, of is het gepubliceerde bestand ongeldig, dan is er geen rondleiding.
 - De chat leest en schrijft de voortgang via `GET` en `POST /govchat-api/tour-progress`. Die route vraagt een
   ingelogde LibreChat-gebruiker, weigert verzoeken van een andere site en neemt alleen `done: true` en een
@@ -148,6 +178,11 @@ op de plek waar hij in de rondleiding hoort:
 Verhoog daarna het versienummer achter `tour.js` en `tour-content.js` in de import-regels, zodat browsers de
 nieuwe versie ophalen. Wie de rondleiding al had, krijgt bij het volgende bezoek alleen de nieuwe stap.
 
+Heeft een beheerder eigen teksten opgeslagen, dan krijgt de nieuwe stap de standaardtekst uit dit bestand tot
+de beheerder hem aanpast; de andere eigen teksten blijven gelden. Voeg het `id` met een label ook toe aan
+`STEP_LABELS` in `services/admin-overlay/admin/lib/tour-content.js` en de standaardtekst aan
+`tour-content-default.json`, zodat de stap in het beheerpaneel te bewerken is.
+
 ## Tests
 
 - [`tests/tour-progress.test.js`](../tests/tour-progress.test.js): de opslag per gebruiker (groeit alleen,
@@ -155,9 +190,12 @@ nieuwe versie ophalen. Wie de rondleiding al had, krijgt bij het volgende bezoek
   cross-site-bescherming).
 
 - [`tests/tour-settings.test.js`](../tests/tour-settings.test.js): voorrang en reset, validatie, het publieke
-  bestand en de adminroutes (sessie, cross-site-bescherming, alleen de twee instellingen).
+  bestand en de adminroutes (sessie, cross-site-bescherming, alleen de twee instellingen), en hetzelfde voor
+  eigen teksten en vragen.
 - [`tests/overlay/tour.test.js`](../tests/overlay/tour.test.js): de stappen en vragen (precies één goed
-  antwoord, uitleg bij elk antwoord), wanneer de rondleiding vanzelf start, welke stappen nieuw zijn voor iemand en de plaatsing van het uitlegvenster.
+  antwoord, uitleg bij elk antwoord), wanneer de rondleiding vanzelf start, welke stappen nieuw zijn voor iemand, de
+  plaatsing van het uitlegvenster, dat chat en adminpaneel dezelfde standaardteksten hebben en dat ongeldige eigen
+  teksten worden genegeerd.
 - [`tests/overlay/tour-browser.cjs`](../tests/overlay/tour-browser.cjs): de rondleiding in een browser op een
   nagebootste chatpagina. Draai dit met `node tests/overlay/tour-browser.cjs`; het vraagt Playwright met
   Chromium en zit daarom niet in de regressiesuite.
