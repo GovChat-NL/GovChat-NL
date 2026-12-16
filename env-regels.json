@@ -1,0 +1,1177 @@
+{
+  "_uitleg": [
+    "Regels voor de configuratiecheck (scripts/controleer-config.py, make controleer-config). Zie docs/deployment-configuration.md#configuratie-controleren.",
+    "Elke variabele uit .env.example staat hier; tests/test_controleer_config.py controleert dat.",
+    "soort: tekst, geheim, url, getal, janee, email of json. Een lege waarde is altijd geldig (dan geldt de standaard), behalve als de variabele verplicht is.",
+    "verplicht: true, of een voorwaarde: \"VAR\" (VAR is ingevuld), \"VAR=waarde\", \"VAR!=waarde\" of \"profiel:a,b\" (een van deze Compose-profielen staat aan).",
+    "niveau: fout (standaard; make up stopt) of waarschuwing. hint: wat de beheerder moet doen. min_lengte en hex (exacte lengte in hexadecimale tekens) gelden voor geheimen.",
+    "samenhang: meldingen als alle voorwaarden in \"als\" gelden. Extra voorwaarden: \"VAR=\" (leeg), \"VAR^=begin\" en \"VAR!^=begin\"."
+  ],
+  "variabelen": {
+    "MONGO_ROOT_USER": {
+      "soort": "tekst"
+    },
+    "MONGO_ROOT_PASS": {
+      "soort": "geheim",
+      "verplicht": true
+    },
+    "MONGO_BIND_IP": {
+      "soort": "tekst"
+    },
+    "OBV_STATS_TOKEN": {
+      "soort": "geheim",
+      "verplicht": true,
+      "hint": "Draai make migraties FASE=voor-start; die geeft elke interne functie een eigen token (docs/interne-tokens.md)."
+    },
+    "OBV_STATS_COLLECTION": {
+      "soort": "tekst"
+    },
+    "OBV_STATS_RUN_ID": {
+      "soort": "tekst"
+    },
+    "OBV_STATS_SOURCE_KEY": {
+      "soort": "tekst"
+    },
+    "OBV_STATS_MAX_GROUP_BYTES": {
+      "soort": "getal"
+    },
+    "OBV_STATS_PAGE_SIZE": {
+      "soort": "getal"
+    },
+    "OBV_STATS_MAX_PAGE_SIZE": {
+      "soort": "getal"
+    },
+    "OBV_STATS_TARGET_PAGE_BYTES": {
+      "soort": "getal"
+    },
+    "OBV_CANONICAL_DATE_FIELD": {
+      "soort": "tekst"
+    },
+    "OBV_CANONICAL_TYPE_FIELD": {
+      "soort": "tekst"
+    },
+    "OBV_RERANKER_MODEL": {
+      "soort": "tekst"
+    },
+    "OBV_QDRANT_API_KEY": {
+      "soort": "geheim"
+    },
+    "OBV_PREVIEW_ADAPTER": {
+      "soort": "tekst"
+    },
+    "OBV_PREVIEW_SOURCE_KEY": {
+      "soort": "tekst"
+    },
+    "OBV_PREVIEW_PORTAL_URL": {
+      "soort": "url"
+    },
+    "LC_PORT": {
+      "soort": "getal"
+    },
+    "BRANDING_MODE": {
+      "soort": "tekst"
+    },
+    "LIBRECHAT_NL_TRANSLATIONS_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_MINIMAL_UI": {
+      "soort": "janee"
+    },
+    "GOVCHAT_START_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_START_TITLE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_START_SUBTITLE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_START_PROMPT_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_START_SUGGESTIONS": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_START_RECENT_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_START_SAVED_PROMPTS_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_START_DOCUMENTS_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_START_TOPICS_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_START_TOPICS_PROMPT": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_START_ACTION_LISTS_ENABLED": {
+      "soort": "janee"
+    },
+    "APP_TITLE": {
+      "soort": "tekst"
+    },
+    "APP_DESCRIPTION": {
+      "soort": "tekst"
+    },
+    "APP_IMAGE_URL": {
+      "soort": "tekst"
+    },
+    "PUBLIC_BASE_URL": {
+      "soort": "url",
+      "verplicht": true
+    },
+    "ADMIN_PANEL_PUBLIC_URL": {
+      "soort": "url"
+    },
+    "LIBRECHAT_CONFIG_PATH": {
+      "soort": "tekst"
+    },
+    "POSTGRES_DB": {
+      "soort": "tekst"
+    },
+    "POSTGRES_USER": {
+      "soort": "tekst"
+    },
+    "POSTGRES_PASSWORD": {
+      "soort": "geheim",
+      "verplicht": "profiel:rag,admin"
+    },
+    "MEILI_MASTER_KEY": {
+      "soort": "geheim",
+      "verplicht": true,
+      "min_lengte": 16
+    },
+    "JWT_SECRET": {
+      "soort": "geheim",
+      "verplicht": true,
+      "min_lengte": 32
+    },
+    "JWT_REFRESH_SECRET": {
+      "soort": "geheim",
+      "verplicht": true,
+      "min_lengte": 32
+    },
+    "SESSION_SECRET": {
+      "soort": "geheim",
+      "verplicht": true,
+      "min_lengte": 32
+    },
+    "CREDS_KEY": {
+      "soort": "geheim",
+      "verplicht": true,
+      "hex": 64
+    },
+    "CREDS_IV": {
+      "soort": "geheim",
+      "verplicht": true,
+      "hex": 32
+    },
+    "ENTRA_TENANT_ID": {
+      "soort": "tekst"
+    },
+    "OPENID_CLIENT_ID": {
+      "soort": "tekst",
+      "verplicht": "ENTRA_TENANT_ID"
+    },
+    "OPENID_CLIENT_SECRET": {
+      "soort": "geheim",
+      "verplicht": "ENTRA_TENANT_ID"
+    },
+    "OPENID_SESSION_SECRET": {
+      "soort": "geheim",
+      "verplicht": "ENTRA_TENANT_ID"
+    },
+    "OPENID_REQUIRED_ROLE": {
+      "soort": "tekst"
+    },
+    "OPENID_SCOPE": {
+      "soort": "tekst"
+    },
+    "OPENID_NAME_CLAIM": {
+      "soort": "tekst"
+    },
+    "OPENID_REUSE_TOKENS": {
+      "soort": "tekst"
+    },
+    "OPENID_ON_BEHALF_FLOW_FOR_USERINFO_REQUIRED": {
+      "soort": "tekst"
+    },
+    "ENTRA_JWT_ENABLED": {
+      "soort": "janee"
+    },
+    "ENTRA_EXPECTED_AUDIENCE": {
+      "soort": "tekst"
+    },
+    "ENTRA_EXPECTED_ISSUER": {
+      "soort": "tekst"
+    },
+    "ENTRA_REQUIRED_SCOPE": {
+      "soort": "tekst"
+    },
+    "ENTRA_ALLOWED_CLIENT_ID": {
+      "soort": "tekst"
+    },
+    "MCP_HUB_REGISTRY_JSON": {
+      "soort": "json"
+    },
+    "MCP_HUB_REGISTRY_FILE": {
+      "soort": "tekst"
+    },
+    "MCP_HUB_REGISTRY_PATH": {
+      "soort": "tekst"
+    },
+    "MCP_HUB_CREDENTIAL_PROFILES_JSON": {
+      "soort": "json"
+    },
+    "JEMS_MCP_API_KEY": {
+      "soort": "geheim"
+    },
+    "JEMS_MCP_USERNAME": {
+      "soort": "tekst"
+    },
+    "JEMS_MCP_PASSWORD": {
+      "soort": "geheim"
+    },
+    "LITELLM_URL": {
+      "soort": "url"
+    },
+    "LITELLM_API_KEY": {
+      "soort": "geheim",
+      "verplicht": true
+    },
+    "OPENAI_API_KEY": {
+      "soort": "geheim"
+    },
+    "LITELLM_CONFIG_PATH": {
+      "soort": "tekst"
+    },
+    "AZURE_OPENAI_API_BASE": {
+      "soort": "url"
+    },
+    "AZURE_OPENAI_API_VERSION": {
+      "soort": "tekst"
+    },
+    "AZURE_OPENAI_API_KEY": {
+      "soort": "geheim"
+    },
+    "LITELLM_MODEL_TERRA": {
+      "soort": "tekst"
+    },
+    "LITELLM_MODEL_SOL": {
+      "soort": "tekst"
+    },
+    "AZURE_OPENAI_STT_API_BASE": {
+      "soort": "url"
+    },
+    "AZURE_OPENAI_STT_API_VERSION": {
+      "soort": "tekst"
+    },
+    "AZURE_OPENAI_STT_API_KEY": {
+      "soort": "geheim"
+    },
+    "LITELLM_STT_NEXT_MODEL": {
+      "soort": "tekst"
+    },
+    "LITELLM_STT_NEXT_API_BASE": {
+      "soort": "url"
+    },
+    "LITELLM_STT_NEXT_API_VERSION": {
+      "soort": "tekst"
+    },
+    "LITELLM_STT_NEXT_API_KEY": {
+      "soort": "geheim"
+    },
+    "GOVCHAT_STT_DEFAULT_LANGUAGE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_TOUR_MODE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_TOUR_QUIZ": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_OFFICE_WORD_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_OFFICE_WORD_TEMPLATE_MODE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_OFFICE_POWERPOINT_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_OFFICE_POWERPOINT_TEMPLATE_MODE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_OFFICE_EXCEL_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_OFFICE_FILE_TTL_HOURS": {
+      "soort": "getal"
+    },
+    "GOVCHAT_OFFICE_WATERMARK_DEFAULT": {
+      "soort": "janee"
+    },
+    "GOVCHAT_OFFICE_WATERMARK_TEXT": {
+      "soort": "tekst"
+    },
+    "TRANSCRIPTIE_ENABLED": {
+      "soort": "janee"
+    },
+    "TRANSCRIPTIE_STT_MODEL": {
+      "soort": "tekst"
+    },
+    "TRANSCRIPTIE_LLM_MODEL": {
+      "soort": "tekst"
+    },
+    "TRANSCRIPTIE_LITELLM_URL": {
+      "soort": "url"
+    },
+    "TRANSCRIPTIE_LITELLM_API_KEY": {
+      "soort": "geheim"
+    },
+    "TRANSCRIPTIE_STT_CONCURRENCY": {
+      "soort": "getal"
+    },
+    "TRANSCRIPTIE_LLM_CONCURRENCY": {
+      "soort": "getal"
+    },
+    "TRANSCRIPTIE_STT_TIMEOUT_MS": {
+      "soort": "getal"
+    },
+    "TRANSCRIPTIE_RETENTION_DAYS": {
+      "soort": "getal"
+    },
+    "TRANSCRIPTIE_RETENTION_DAYS_MAX": {
+      "soort": "getal"
+    },
+    "TRANSCRIPTIE_MAX_UPLOAD_BYTES": {
+      "soort": "getal"
+    },
+    "TRANSCRIPTIE_MAX_DURATION_MS": {
+      "soort": "getal"
+    },
+    "TRANSCRIPTIE_CHUNK_MIN_MS": {
+      "soort": "getal"
+    },
+    "TRANSCRIPTIE_CHUNK_PAUSE_MS": {
+      "soort": "getal"
+    },
+    "TRANSCRIPTIE_AI_LABEL": {
+      "soort": "tekst"
+    },
+    "TRANSCRIPTIE_LIVE_PREVIEW": {
+      "soort": "tekst"
+    },
+    "TRANSCRIPTIE_DOCUMENTS_ENABLED": {
+      "soort": "janee"
+    },
+    "TRANSCRIPTIE_DOCUMENTS_MAX_COUNT": {
+      "soort": "getal"
+    },
+    "TRANSCRIPTIE_DOCUMENTS_MAX_BYTES": {
+      "soort": "getal"
+    },
+    "TRANSCRIPTIE_DOCUMENTS_MAX_CHARS": {
+      "soort": "getal"
+    },
+    "TRANSCRIPTIE_EXTRACTOR_URL": {
+      "soort": "url"
+    },
+    "GOVCHAT_APP_ACCESS_RULES": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_APP_ACCESS_USERS": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_APP_ACCESS_CLAIMS": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ANNOUNCEMENT_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_ANNOUNCEMENT_TEXT": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ANNOUNCEMENT_LEVEL": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ANNOUNCEMENT_LINK_URL": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ANNOUNCEMENT_LINK_LABEL": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ANNOUNCEMENT_FROM": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ANNOUNCEMENT_UNTIL": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ANNOUNCEMENT_DISMISSIBLE": {
+      "soort": "tekst"
+    },
+    "VERTALER_ENABLED": {
+      "soort": "janee"
+    },
+    "VERTALER_LANGUAGES": {
+      "soort": "tekst"
+    },
+    "VERTALER_DEFAULT_TARGET_LANGUAGE": {
+      "soort": "tekst"
+    },
+    "VERTALER_DEFAULT_TONE": {
+      "soort": "tekst"
+    },
+    "VERTALER_DEFAULT_PRESERVED_WORDS": {
+      "soort": "tekst"
+    },
+    "VERTALER_MODEL": {
+      "soort": "tekst"
+    },
+    "VERTALER_MAX_CHARS": {
+      "soort": "getal"
+    },
+    "VERTALER_CHUNK_CHARS": {
+      "soort": "getal"
+    },
+    "VERTALER_MAX_UPLOAD_BYTES": {
+      "soort": "getal"
+    },
+    "VERTALER_CONCURRENCY": {
+      "soort": "getal"
+    },
+    "VERTALER_CHUNK_CONCURRENCY": {
+      "soort": "getal"
+    },
+    "VERTALER_TIMEOUT_MS": {
+      "soort": "getal"
+    },
+    "VERTALER_RETENTION_DAYS": {
+      "soort": "getal"
+    },
+    "VERTALER_HISTORY_LIMIT": {
+      "soort": "getal"
+    },
+    "VERTALER_LITELLM_URL": {
+      "soort": "url"
+    },
+    "VERTALER_LITELLM_API_KEY": {
+      "soort": "geheim"
+    },
+    "VERTALER_EXTRACTOR_URL": {
+      "soort": "url"
+    },
+    "ANONIMISEREN_ENABLED": {
+      "soort": "janee"
+    },
+    "ANONIMISEREN_DETECT_KINDS": {
+      "soort": "tekst"
+    },
+    "ANONIMISEREN_KEEP_TERMS": {
+      "soort": "tekst"
+    },
+    "ANONIMISEREN_OCR_ENABLED": {
+      "soort": "janee"
+    },
+    "ANONIMISEREN_OCR_LANGUAGES": {
+      "soort": "tekst"
+    },
+    "ANONIMISEREN_OFFICE_ENABLED": {
+      "soort": "janee"
+    },
+    "ANONIMISEREN_LLM_ENABLED": {
+      "soort": "janee"
+    },
+    "ANONIMISEREN_MODEL": {
+      "soort": "tekst"
+    },
+    "ANONIMISEREN_OUTPUT_MODE": {
+      "soort": "tekst"
+    },
+    "ANONIMISEREN_OUTPUT_DPI": {
+      "soort": "getal"
+    },
+    "ANONIMISEREN_BAR_STYLE": {
+      "soort": "tekst"
+    },
+    "ANONIMISEREN_SHOW_GROUND": {
+      "soort": "tekst"
+    },
+    "ANONIMISEREN_LEGEND_PAGE": {
+      "soort": "tekst"
+    },
+    "ANONIMISEREN_FINAL_CHECK_OCR_PAGES": {
+      "soort": "getal"
+    },
+    "ANONIMISEREN_MAX_UPLOAD_BYTES": {
+      "soort": "getal"
+    },
+    "ANONIMISEREN_MAX_PAGES": {
+      "soort": "getal"
+    },
+    "ANONIMISEREN_CONCURRENCY": {
+      "soort": "getal"
+    },
+    "ANONIMISEREN_TIMEOUT_MS": {
+      "soort": "getal"
+    },
+    "ANONIMISEREN_RETENTION_DAYS": {
+      "soort": "getal"
+    },
+    "ANONIMISEREN_HISTORY_LIMIT": {
+      "soort": "getal"
+    },
+    "ANONIMISEREN_SERVICE_URL": {
+      "soort": "url"
+    },
+    "ANONIMISEREN_SERVICE_TOKEN": {
+      "soort": "geheim"
+    },
+    "ANONIMISEREN_LITELLM_URL": {
+      "soort": "url"
+    },
+    "ANONIMISEREN_LITELLM_API_KEY": {
+      "soort": "geheim"
+    },
+    "AZURE_OPENAI_REALTIME_API_BASE": {
+      "soort": "url"
+    },
+    "AZURE_OPENAI_REALTIME_API_VERSION": {
+      "soort": "tekst"
+    },
+    "AZURE_OPENAI_REALTIME_API_KEY": {
+      "soort": "geheim"
+    },
+    "N8N_OPENAI_BRIDGE_BEARER_TOKEN": {
+      "soort": "geheim",
+      "verplicht": true,
+      "min_lengte": 32
+    },
+    "N8N_OPENAI_BRIDGE_IMAGE": {
+      "soort": "tekst"
+    },
+    "LITELLM_POSTGRES_PASSWORD": {
+      "soort": "geheim",
+      "verplicht": true
+    },
+    "LITELLM_MASTER_KEY": {
+      "soort": "geheim",
+      "verplicht": true,
+      "min_lengte": 16
+    },
+    "LITELLM_SALT_KEY": {
+      "soort": "geheim",
+      "verplicht": true,
+      "min_lengte": 16
+    },
+    "LITELLM_UI_USERNAME": {
+      "soort": "tekst"
+    },
+    "LITELLM_UI_PASSWORD": {
+      "soort": "geheim",
+      "verplicht": true
+    },
+    "LITELLM_PORT": {
+      "soort": "getal"
+    },
+    "LITELLM_LOG_LEVEL": {
+      "soort": "tekst"
+    },
+    "LITELLM_NUM_WORKERS": {
+      "soort": "getal"
+    },
+    "LITELLM_DB_POOL_LIMIT": {
+      "soort": "getal"
+    },
+    "LITELLM_DB_TIMEOUT": {
+      "soort": "getal"
+    },
+    "ADMIN_SESSION_SECRET": {
+      "soort": "geheim",
+      "verplicht": "profiel:admin-overlay",
+      "min_lengte": 32
+    },
+    "GOVCHAT_ADMIN_PASSWORD": {
+      "soort": "geheim",
+      "verplicht": "profiel:admin-overlay",
+      "min_lengte": 12
+    },
+    "GOVCHAT_OVERLAY_CORS_ORIGIN": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_OVERLAY_ADMIN_PORT": {
+      "soort": "getal"
+    },
+    "N8N_VERSION": {
+      "soort": "tekst"
+    },
+    "N8N_POSTGRES_PASSWORD": {
+      "soort": "geheim",
+      "verplicht": true
+    },
+    "N8N_ENCRYPTION_KEY": {
+      "soort": "geheim",
+      "verplicht": true,
+      "min_lengte": 32
+    },
+    "N8N_BASIC_AUTH_USER": {
+      "soort": "tekst"
+    },
+    "N8N_BASIC_AUTH_PASSWORD": {
+      "soort": "geheim",
+      "verplicht": true
+    },
+    "N8N_WEBHOOK_TOKEN": {
+      "soort": "geheim",
+      "verplicht": true,
+      "min_lengte": 32
+    },
+    "N8N_RUNNERS_AUTH_TOKEN": {
+      "soort": "geheim",
+      "verplicht": true,
+      "min_lengte": 32
+    },
+    "N8N_RUNNERS_TASK_REQUEST_TIMEOUT": {
+      "soort": "getal"
+    },
+    "N8N_RUNNERS_GRANT_TOKEN_TTL": {
+      "soort": "getal"
+    },
+    "N8N_OWNER_EMAIL": {
+      "soort": "email",
+      "verplicht": true,
+      "niveau": "waarschuwing",
+      "hint": "Zonder eigenaar kun je niet inloggen in n8n."
+    },
+    "N8N_OWNER_PASSWORD": {
+      "soort": "geheim",
+      "verplicht": "N8N_OWNER_EMAIL",
+      "niveau": "waarschuwing"
+    },
+    "N8N_OWNER_FIRST_NAME": {
+      "soort": "tekst"
+    },
+    "N8N_OWNER_LAST_NAME": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_CHAT_RETENTION_HOURS": {
+      "soort": "getal"
+    },
+    "GOVCHAT_UPLOAD_RETENTION_DAYS": {
+      "soort": "getal"
+    },
+    "GOVCHAT_PROMPT_RETENTION_DAYS": {
+      "soort": "getal"
+    },
+    "GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS": {
+      "soort": "getal"
+    },
+    "GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES": {
+      "soort": "getal"
+    },
+    "N8N_EXECUTION_RETENTION_HOURS": {
+      "soort": "getal"
+    },
+    "N8N_EXECUTION_HARD_DELETE_BUFFER_HOURS": {
+      "soort": "getal"
+    },
+    "N8N_EXECUTION_HARD_DELETE_INTERVAL_MINUTES": {
+      "soort": "getal"
+    },
+    "N8N_EXECUTION_SOFT_DELETE_INTERVAL_MINUTES": {
+      "soort": "getal"
+    },
+    "N8N_LOG_RETENTION_DAYS": {
+      "soort": "getal"
+    },
+    "N8N_LOG_FILE_SIZE_MAX": {
+      "soort": "getal"
+    },
+    "N8N_LOG_FILE_COUNT_MAX": {
+      "soort": "getal"
+    },
+    "N8N_LOG_PRUNE_INTERVAL_SECONDS": {
+      "soort": "getal"
+    },
+    "N8N_LOG_MAX_SIZE": {
+      "soort": "tekst"
+    },
+    "N8N_LOG_MAX_FILES": {
+      "soort": "getal"
+    },
+    "N8N_ENABLE_IMAGE_TOOL": {
+      "soort": "janee"
+    },
+    "N8N_LITELLM_IMAGE_BASE_URL": {
+      "soort": "url"
+    },
+    "N8N_LITELLM_IMAGE_API_KEY": {
+      "soort": "geheim"
+    },
+    "N8N_LITELLM_IMAGE_MODEL": {
+      "soort": "tekst"
+    },
+    "N8N_LITELLM_IMAGE_API_VERSION": {
+      "soort": "tekst"
+    },
+    "N8N_ORCHESTRATOR_VISION_MODEL": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_MODEL_CHOICE_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_MODEL_DEFAULT": {
+      "soort": "tekst"
+    },
+    "N8N_ORCHESTRATOR_MODEL_LUNA": {
+      "soort": "tekst"
+    },
+    "N8N_ORCHESTRATOR_MODEL_TERRA": {
+      "soort": "tekst"
+    },
+    "N8N_ORCHESTRATOR_MODEL_SOL": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_MODEL_LUNA_LABEL": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_MODEL_LUNA_DESCRIPTION": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_MODEL_LUNA_VISIBLE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_MODEL_TERRA_LABEL": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_MODEL_TERRA_DESCRIPTION": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_MODEL_TERRA_VISIBLE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_MODEL_SOL_LABEL": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_MODEL_SOL_DESCRIPTION": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_MODEL_SOL_VISIBLE": {
+      "soort": "tekst"
+    },
+    "N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS": {
+      "soort": "getal"
+    },
+    "N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX": {
+      "soort": "getal"
+    },
+    "IMAGE_JOBS_ENABLED": {
+      "soort": "janee"
+    },
+    "IMAGE_JOBS_WEBHOOK_URL": {
+      "soort": "url"
+    },
+    "IMAGE_JOBS_WEBHOOK_TOKEN": {
+      "soort": "geheim",
+      "verplicht": true,
+      "hint": "Draai make migraties FASE=voor-start; die geeft elke interne functie een eigen token (docs/interne-tokens.md)."
+    },
+    "IMAGE_JOBS_CONCURRENCY": {
+      "soort": "getal"
+    },
+    "IMAGE_JOBS_TTL_HOURS": {
+      "soort": "getal"
+    },
+    "AGENTS_LOCAL_WORKFLOWS_DIR": {
+      "soort": "tekst"
+    },
+    "AGENTS_BOOTSTRAP_FORCE": {
+      "soort": "janee"
+    },
+    "N8N_DISABLED_WORKFLOWS": {
+      "soort": "tekst"
+    },
+    "TOPDESK_TENANT": {
+      "soort": "tekst",
+      "verplicht": "N8N_ENABLE_TOPDESK_SEARCH=true"
+    },
+    "TOPDESK_BASE_DOMAIN": {
+      "soort": "tekst"
+    },
+    "TOPDESK_PUBLIC_BASE_URL": {
+      "soort": "url"
+    },
+    "TOPDESK_API_USERNAME": {
+      "soort": "tekst",
+      "verplicht": "N8N_ENABLE_TOPDESK_SEARCH=true"
+    },
+    "TOPDESK_API_PASSWORD": {
+      "soort": "geheim",
+      "verplicht": "N8N_ENABLE_TOPDESK_SEARCH=true"
+    },
+    "N8N_ENABLE_TOPDESK_SEARCH": {
+      "soort": "janee"
+    },
+    "N8N_TOPDESK_TOOL_DESCRIPTION": {
+      "soort": "tekst"
+    },
+    "N8N_MANUAL_TOOL_DESCRIPTION": {
+      "soort": "tekst"
+    },
+    "API_PROXY_TOKEN": {
+      "soort": "geheim"
+    },
+    "INTERNAL_COMPANY_POLICY_ENABLED": {
+      "soort": "janee"
+    },
+    "INTERNAL_ALLOWED_COMPANY_NAME": {
+      "soort": "tekst"
+    },
+    "TOPDESK_OBO_CLIENT_SECRET_PATH": {
+      "soort": "tekst"
+    },
+    "TOPDESK_COMPANY_GRAPH_ENABLED": {
+      "soort": "janee"
+    },
+    "TIKA_VERSION": {
+      "soort": "tekst"
+    },
+    "N8N_DOCUMENT_TIKA_URL": {
+      "soort": "url"
+    },
+    "VERSIMPELAAR_ENABLED": {
+      "soort": "janee"
+    },
+    "VERSIMPELAAR_DEFAULT_PRESERVED_WORDS": {
+      "soort": "tekst"
+    },
+    "VERSIMPELAAR_MODEL": {
+      "soort": "tekst"
+    },
+    "VERSIMPELAAR_UNVERIFIED_POLICY": {
+      "soort": "tekst"
+    },
+    "VERSIMPELAAR_WEBHOOK_URL": {
+      "soort": "url"
+    },
+    "VERSIMPELAAR_WEBHOOK_TOKEN": {
+      "soort": "geheim",
+      "verplicht": true,
+      "hint": "Draai make migraties FASE=voor-start; die geeft elke interne functie een eigen token (docs/interne-tokens.md)."
+    },
+    "VERSIMPELAAR_MCP_TOKEN": {
+      "soort": "geheim"
+    },
+    "VERSIMPELAAR_EXTRACTOR_URL": {
+      "soort": "url"
+    },
+    "VERSIMPELAAR_MAX_CHARS": {
+      "soort": "getal"
+    },
+    "VERSIMPELAAR_CHUNK_CHARS": {
+      "soort": "getal"
+    },
+    "VERSIMPELAAR_MAX_UPLOAD_BYTES": {
+      "soort": "getal"
+    },
+    "VERSIMPELAAR_RETENTION_DAYS": {
+      "soort": "getal"
+    },
+    "VERSIMPELAAR_HISTORY_LIMIT": {
+      "soort": "getal"
+    },
+    "VERSIMPELAAR_CONCURRENCY": {
+      "soort": "getal"
+    },
+    "VERSIMPELAAR_CHUNK_CONCURRENCY": {
+      "soort": "getal"
+    },
+    "VERSIMPELAAR_MAX_PARALLEL": {
+      "soort": "getal"
+    },
+    "VERSIMPELAAR_TPM": {
+      "soort": "getal"
+    },
+    "VERSIMPELAAR_RPM": {
+      "soort": "getal"
+    },
+    "VERSIMPELAAR_WEBHOOK_TIMEOUT_MS": {
+      "soort": "getal"
+    },
+    "VERSIMPELAAR_EXTRACTION_TIMEOUT_MS": {
+      "soort": "getal"
+    },
+    "N8N_DOCUMENT_MAX_BYTES": {
+      "soort": "getal"
+    },
+    "N8N_DOCUMENT_MAX_CHARS": {
+      "soort": "getal"
+    },
+    "N8N_DOCUMENT_MAX_COUNT": {
+      "soort": "getal"
+    },
+    "N8N_DOCUMENT_TIMEOUT_MS": {
+      "soort": "getal"
+    },
+    "CRAWLER_ADMIN_BASE_URL": {
+      "soort": "url"
+    },
+    "CRAWLER_INTERNAL_TOKEN": {
+      "soort": "geheim",
+      "verplicht": true,
+      "hint": "Draai make migraties FASE=voor-start; die geeft elke interne functie een eigen token (docs/interne-tokens.md)."
+    },
+    "N8N_ORCHESTRATOR_ENABLE_CALCULATOR": {
+      "soort": "janee"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_NOS_NEWS": {
+      "soort": "janee"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_L1_NEWS": {
+      "soort": "janee"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_HOLIDAYS": {
+      "soort": "janee"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_TIME": {
+      "soort": "janee"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_CHART": {
+      "soort": "janee"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_DIAGRAM": {
+      "soort": "janee"
+    },
+    "N8N_ORCHESTRATOR_DEFAULT_TIMEZONE": {
+      "soort": "tekst"
+    },
+    "CRAWLER_N8N_WEBHOOK_URL": {
+      "soort": "url"
+    },
+    "CRAWLER_N8N_WEBHOOK_TOKEN": {
+      "soort": "geheim",
+      "verplicht": true,
+      "hint": "Draai make migraties FASE=voor-start; die geeft elke interne functie een eigen token (docs/interne-tokens.md)."
+    },
+    "CRAWLER_RUNS_LIMIT": {
+      "soort": "getal"
+    },
+    "CRAWLER_EMBEDDING_MODEL": {
+      "soort": "tekst"
+    },
+    "TZ": {
+      "soort": "tekst"
+    },
+    "PGADMIN_DEFAULT_EMAIL": {
+      "soort": "email"
+    },
+    "PGADMIN_DEFAULT_PASSWORD": {
+      "soort": "geheim",
+      "verplicht": "profiel:admin"
+    },
+    "DEV_SEED_ADMIN_ENABLED": {
+      "soort": "janee"
+    },
+    "DEV_SEED_ADMIN_NAME": {
+      "soort": "tekst"
+    },
+    "DEV_SEED_ADMIN_EMAIL": {
+      "soort": "email",
+      "verplicht": "DEV_SEED_ADMIN_ENABLED=true"
+    },
+    "DEV_SEED_ADMIN_PASSWORD": {
+      "soort": "geheim",
+      "verplicht": "DEV_SEED_ADMIN_ENABLED=true",
+      "min_lengte": 12
+    },
+    "GOVCHAT_BACKUP_DIR": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_BACKUP_KEEP": {
+      "soort": "getal"
+    },
+    "GOVCHAT_BACKUP_GPG_RECIPIENT": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_DATA_ROOT": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_NETWORK_NAME": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_NETWORK_EXTERNAL": {
+      "soort": "janee"
+    },
+    "MONGO_IMAGE": {
+      "soort": "tekst"
+    },
+    "N8N_OPENAI_BRIDGE_BUILD_CONTEXT": {
+      "soort": "tekst"
+    },
+    "LC_BIND_IP": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_SERVER_NAMES": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_BLOCK_PASSWORD_AUTH": {
+      "soort": "janee"
+    },
+    "NGINX_TRUSTED_PROXIES_CONF_PATH": {
+      "soort": "tekst"
+    },
+    "NGINX_TRUSTED_PROXIES_GEO_PATH": {
+      "soort": "tekst"
+    },
+    "OPENID_ADMIN_ROLE": {
+      "soort": "tekst"
+    },
+    "OPENID_ADMIN_ROLE_TOKEN_KIND": {
+      "soort": "tekst"
+    },
+    "OPENID_ADMIN_ROLE_PARAMETER_PATH": {
+      "soort": "tekst"
+    },
+    "ADMIN_SSO_ONLY": {
+      "soort": "janee"
+    },
+    "ADMIN_PANEL_IMAGE": {
+      "soort": "tekst"
+    },
+    "ADMIN_PANEL_API_SERVER_URL": {
+      "soort": "url"
+    },
+    "ADMIN_PANEL_PORT": {
+      "soort": "getal"
+    },
+    "ADMIN_PANEL_BASE_PATH": {
+      "soort": "tekst"
+    },
+    "ADMIN_PANEL_BUILD_IMAGE": {
+      "soort": "tekst"
+    },
+    "N8N_PATH": {
+      "soort": "tekst"
+    },
+    "N8N_EDITOR_BASE_URL": {
+      "soort": "url"
+    },
+    "N8N_WEBHOOK_URL": {
+      "soort": "url"
+    },
+    "N8N_PROXY_HOPS": {
+      "soort": "getal"
+    },
+    "N8N_SECURE_COOKIE": {
+      "soort": "janee"
+    },
+    "N8N_MANAGEMENT_PORT": {
+      "soort": "getal"
+    },
+    "QDRANT_MANAGEMENT_PORT": {
+      "soort": "getal"
+    },
+    "MEILI_MANAGEMENT_PORT": {
+      "soort": "getal"
+    },
+    "BRIDGE_MANAGEMENT_PORT": {
+      "soort": "getal"
+    },
+    "MANAGEMENT_SINK_PORT": {
+      "soort": "getal"
+    },
+    "N8N_MANAGEMENT_PATH": {
+      "soort": "tekst"
+    },
+    "QDRANT_MANAGEMENT_PATH": {
+      "soort": "tekst"
+    },
+    "MANAGEMENT_FORWARDED_PROTO": {
+      "soort": "tekst"
+    },
+    "N8N_ORCHESTRATOR_MASTER_PROMPT": {
+      "soort": "tekst"
+    },
+    "N8N_ORCHESTRATOR_DISPLAY_NAME": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_MANUAL_HARD_DISABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_MANUAL_USER_CONTEXT": {
+      "soort": "janee"
+    },
+    "GOVCHAT_MANUAL_CONFIG_FILE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_OVERLAY_ADMIN_IMAGE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_N8N_LOG_PRUNER_IMAGE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_OBV_STATISTICS_IMAGE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_OBV_INGEST_IMAGE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_DOCUMENT_LIBRARY_IMAGE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_DOCUMENT_EXTRACTOR_IMAGE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_UPLOAD_TIKA_IMAGE": {
+      "soort": "tekst"
+    }
+  },
+  "samenhang": [
+    {
+      "als": [
+        "DEV_SEED_ADMIN_ENABLED!=true",
+        "ENTRA_TENANT_ID="
+      ],
+      "niveau": "waarschuwing",
+      "melding": "Er is geen manier om in te loggen: zet SSO op (ENTRA_TENANT_ID en OPENID_*) of, alleen om uit te proberen, DEV_SEED_ADMIN_ENABLED=true."
+    },
+    {
+      "als": [
+        "DEV_SEED_ADMIN_ENABLED=true"
+      ],
+      "niveau": "waarschuwing",
+      "melding": "DEV_SEED_ADMIN_ENABLED staat aan: iedereen die de chat bereikt kan een account registreren. Niet gebruiken in productie."
+    },
+    {
+      "als": [
+        "AZURE_OPENAI_API_BASE=",
+        "LITELLM_CONFIG_PATH=./litellm/config.yaml"
+      ],
+      "niveau": "waarschuwing",
+      "melding": "Er is geen taalmodel aangesloten: AZURE_OPENAI_API_BASE is leeg en LiteLLM gebruikt de meegeleverde configuratie. De chat start wel, maar geeft geen antwoorden."
+    },
+    {
+      "als": [
+        "AZURE_OPENAI_API_BASE",
+        "AZURE_OPENAI_API_KEY="
+      ],
+      "niveau": "fout",
+      "melding": "AZURE_OPENAI_API_BASE is ingevuld maar AZURE_OPENAI_API_KEY is leeg."
+    },
+    {
+      "als": [
+        "N8N_SECURE_COOKIE=true",
+        "PUBLIC_BASE_URL^=http://",
+        "PUBLIC_BASE_URL!^=http://localhost"
+      ],
+      "niveau": "waarschuwing",
+      "melding": "PUBLIC_BASE_URL gebruikt http zonder TLS op een ander adres dan localhost. Zet er voor productie een reverse proxy met HTTPS voor (docs/deployment-configuration.md)."
+    }
+  ]
+}

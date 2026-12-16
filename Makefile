@@ -3,7 +3,7 @@
 
 COMPOSE := docker compose
 
-.PHONY: help env up up-n8n down logs reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende images-controleren backup restore backup-controleren hersteltest
+.PHONY: help env controleer-config up up-n8n down logs reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende images-controleren backup restore backup-controleren hersteltest
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
@@ -11,10 +11,18 @@ help: ## Show this help
 env: ## Create .env from .env.example if it doesn't exist yet
 	@test -f .env || (cp .env.example .env && echo "Created .env - fill in the required secrets (see README.md)")
 
-up: env ## Start the full stack
+controleer-config: ## Controleer .env vóór het starten: ontbrekende, voorbeeld- en ongeldige waarden (alleen lezen; toont nooit waarden)
+	python3 scripts/controleer-config.py
+
+# Stopt bij fouten in .env; met CONFIG_NEGEREN=1 start de stack toch.
+CONFIG_VOOR_START = @python3 scripts/controleer-config.py --stil || { test -n "$(CONFIG_NEGEREN)" && echo "CONFIG_NEGEREN staat aan: toch starten."; }
+
+up: env ## Start the full stack (checks .env first; CONFIG_NEGEREN=1 starts anyway)
+	$(CONFIG_VOOR_START)
 	$(COMPOSE) up -d
 
 up-n8n: env ## Start only n8n and LiteLLM (to test workflows without the full UI)
+	$(CONFIG_VOOR_START)
 	$(COMPOSE) up -d n8n-postgres litellm-postgres litellm n8n n8n-runners
 
 down: ## Stop and remove all containers and the network (keeps the data volumes and /opt/librechat)
@@ -82,7 +90,7 @@ lint: ## Static checks without a stack, as in the Kwaliteitschecks CI workflow (
 	node --test tests/orchestrator/llm-eval/llm-eval.test.js
 	python3 scripts/check-docs-index.py
 	python3 scripts/release.py check
-	python3 -m unittest tests.test_image_pins
+	python3 -m unittest tests.test_image_pins tests.test_controleer_config
 	@$(MAKE) --no-print-directory publiccode
 
 publiccode: ## Validate publiccode.yml with publiccode-parser (go install github.com/italia/publiccode-parser-go/v5/publiccode-parser@v5.4.3)

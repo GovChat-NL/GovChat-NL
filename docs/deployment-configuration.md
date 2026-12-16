@@ -18,6 +18,30 @@ niet beschermd: controleer altijd de volledige staged diff vóór een commit.
 Publiceer geen secrets, tenant/client-ID's, interne hostnamen, ingress-adressen,
 browserstates, databasebestanden of deploymentlogs.
 
+## Configuratie controleren
+
+`make up` controleert `.env` voordat de stack start, en stopt bij een fout. Hetzelfde kan los, zonder iets te starten of te wijzigen:
+
+```sh
+make controleer-config
+```
+
+De controle meldt per variabele:
+
+- **ontbreekt**: een verplichte waarde is leeg. Sommige zijn alleen verplicht in samenhang, bijvoorbeeld `OPENID_CLIENT_SECRET` als `ENTRA_TENANT_ID` is ingevuld, of `POSTGRES_PASSWORD` als het profiel `rag` aan staat (`COMPOSE_PROFILES`);
+- **staat nog op de voorbeeldwaarde**: een geheim is gelijk aan de waarde uit `.env.example` of bevat `change_me`;
+- **ongeldig formaat**: geen adres (`https://…`), geen getal, geen `true`/`false`, geen e-mailadres, geen geldige JSON, of een sleutel met de verkeerde lengte (zoals `CREDS_KEY`, precies 64 hexadecimale tekens);
+- **past niet bij een andere instelling**: bijvoorbeeld `AZURE_OPENAI_API_BASE` zonder `AZURE_OPENAI_API_KEY`;
+- **onbekend**: een variabele die nergens in `.env.example` of de Compose-bestanden voorkomt. Vaak is dat een typfout.
+
+Fouten stoppen `make up`; waarschuwingen niet. Een waarschuwing krijg je bijvoorbeeld als niemand kan inloggen (geen SSO en geen testaccount) of als er geen taalmodel is aangesloten. De uitvoer noemt alleen namen, nooit een waarde, zodat je hem veilig kunt delen.
+
+Wil je toch starten, bijvoorbeeld omdat je een onderdeel bewust nog niet gebruikt: `make up CONFIG_NEGEREN=1`. Gebruik je zelf `docker compose up`, draai de controle dan eerst los.
+
+De regels staan in [`env-regels.json`](../env-regels.json), naast `.env.example`. Elke variabele uit `.env.example` staat erin met zijn soort, en zo nodig wanneer hij verplicht is. Een test (`tests/test_controleer_config.py`, ook in `make lint`) faalt als een nieuwe variabele in `.env.example` geen regel heeft. Voeg bij een nieuwe variabele dus ook een regel toe.
+
+Deze controle is niet in het beheerpaneel in te stellen: ze draait vóór het starten, als het beheerpaneel er nog niet is.
+
 ## Basis en compatibiliteit
 
 Gebruik Docker Compose v2 en Nginx 1.28 of nieuwer (de standaardimage). Dynamische
