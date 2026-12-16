@@ -23,6 +23,7 @@ const { createSpeechLanguageStore } = require("./lib/speech-language");
 const { registerSpeechLanguageRoutes } = require("./lib/speech-language-routes");
 const { createTourStore } = require("./lib/tour");
 const { createLearningLinksStore, registerLearningLinksRoutes } = require("./lib/learning-links");
+const { createCrawlerSuggestionsStore, registerCrawlerSuggestionsRoutes } = require("./lib/crawler-suggestions");
 const { registerTourRoutes, registerTourProgressRoutes } = require("./lib/tour-routes");
 const { createTourProgressStore } = require("./lib/tour-progress");
 const rateLimit = require("express-rate-limit");
@@ -3478,6 +3479,8 @@ app.post("/api/beleidskompas/rag/query", requireAuth, (req, res) => {
     return res.status(400).json({ error: String(err?.message || err) });
   }
 });
+
+registerCrawlerSuggestionsRoutes(app, { store: createCrawlerSuggestionsStore({ dataDir: DATA_DIR }), isAuthenticated });
 
 app.get("/api/crawler/config", requireAuth, (req, res) => {
   res.json(readCrawlerConfig());
