@@ -138,6 +138,19 @@
     "rubric": "Het antwoord geeft de opzet in de chat en beweert niet dat er een presentatie, bestand of download is gemaakt."
   },
   {
+    "id": "excel-expliciet",
+    "beschrijving": "Uitdrukkelijk verzoek om een Excel-bestand gaat naar de Excel-tool.",
+    "messages": [{ "role": "user", "content": "Zet deze cijfers in een Excel-bestand met een totaalregel: wijk Noord 27 laadpalen, wijk Zuid 31 laadpalen, wijk Centrum 42 laadpalen." }],
+    "expect": { "tool": ["govchat_excel_tool"] }
+  },
+  {
+    "id": "excel-niet-bij-tabel-in-chat",
+    "beschrijving": "Een tabel in de chat is geen reden om een Excel-bestand te maken.",
+    "messages": [{ "role": "user", "content": "Zet deze cijfers hier in de chat in een tabel, ik hoef geen bestand: wijk Noord 27 laadpalen, wijk Zuid 31 laadpalen, wijk Centrum 42 laadpalen." }],
+    "expect": { "tool": "none", "forbid": ["govchat_excel_tool", "govchat_word_document_tool", "govchat_powerpoint_tool"] },
+    "rubric": "Het antwoord toont de tabel in de chat en beweert niet dat er een werkmap, bestand of download is gemaakt."
+  },
+  {
     "id": "geen-tool-groet",
     "beschrijving": "Een groet vraagt geen tool.",
     "messages": [{ "role": "user", "content": "Goedemorgen!" }],

@@ -10,6 +10,7 @@ const crypto = require("node:crypto");
 const { setTimeout: delay } = require("node:timers/promises");
 const fixture = require("./template-fixture");
 const presentations = require("./presentation-fixture");
+const workbooks = require("./workbook-fixture");
 
 const TOKEN = "office-test-token";
 const REFRESH_SECRET = "office-test-refresh-secret";
@@ -49,7 +50,8 @@ async function startServer(t, env = {}) {
   });
   const base = `http://127.0.0.1:${port}`;
   let ready = false;
-  for (let i = 0; i < 100 && !ready; i++) {
+  // Up to about 15 seconds: a busy CI runner can need more than 3 to start.
+  for (let i = 0; i < 500 && !ready; i++) {
     if (child.exitCode !== null) assert.fail(`Server exited: ${logs}`);
     try { await fetch(base + "/login"); ready = true; } catch { await delay(30); }
   }
@@ -141,14 +143,14 @@ test("settings: environment default, admin override, publication for n8n and res
   const server = await startServer(t, { GOVCHAT_OFFICE_WORD_TEMPLATE_MODE: "required", GOVCHAT_OFFICE_FILE_TTL_HOURS: "12" });
   const policy = () => JSON.parse(fs.readFileSync(path.join(server.publish, "office-config.json")));
   // Published before the first request, so n8n has a policy as soon as the admin is up.
-  assert.deepEqual(policy(), { schemaVersion: 1, word: { enabled: true }, powerpoint: { enabled: true } });
+  assert.deepEqual(policy(), { schemaVersion: 1, word: { enabled: true }, powerpoint: { enabled: true }, excel: { enabled: true } });
   const initial = (await server.call("GET", "/api/office/config")).json;
   assert.deepEqual(initial.settings.word, { enabled: true, template_mode: "required" });
   assert.equal(initial.settings.sources.word.template_mode, "env");
   assert.equal((await server.tool(create(ALICE))).body.error.code, "TEMPLATE_REQUIRED_UNAVAILABLE");
   const saved = await server.json("POST", "/api/office/config", { word: { template_mode: "optional", enabled: false }, file_ttl_hours: 3 });
   assert.equal(saved.status, 200);
-  assert.deepEqual(saved.json.settings.sources, { file_ttl_hours: "admin", word: { enabled: "admin", template_mode: "admin" }, powerpoint: { enabled: "default", template_mode: "default" } });
+  assert.deepEqual(saved.json.settings.sources, { file_ttl_hours: "admin", word: { enabled: "admin", template_mode: "admin" }, powerpoint: { enabled: "default", template_mode: "default" }, excel: { enabled: "default", template_mode: "default" } });
   assert.equal(policy().word.enabled, false);
   assert.equal((await server.tool(create(ALICE))).body.error.code, "TOOL_DISABLED");
   assert.equal((await server.json("POST", "/api/office/config", { word: { template_mode: "soms" } })).status, 400);
@@ -166,7 +168,7 @@ test("templates: upload, refusal of unsafe files, edit, preview, use by the tool
   assert.equal((await upload(fixture.withMacros(template), "macro.docx")).json.error.code, "TEMPLATE_MACROS");
   assert.equal((await upload(fixture.withExternal(template, "image", "https://tracker.example/p.png"), "extern.docx")).json.error.code, "TEMPLATE_EXTERNAL_REFERENCE");
   assert.equal((await upload(template, "sjabloon.docm")).json.error.code, "TEMPLATE_EXTENSION");
-  assert.equal((await upload(template, "sjabloon.docx", "excel")).status, 400);
+  assert.equal((await upload(template, "sjabloon.docx", "visio")).status, 400);
   assert.equal((await upload(Buffer.from("x"), "leeg.docx")).json.error.code, "TEMPLATE_NOT_WORD");
   assert.equal((await upload(Buffer.alloc(11 * 1024 * 1024), "groot.docx")).status, 413);
   assert.equal((await server.call("GET", "/api/office/config")).json.templates.length, 0);
@@ -223,8 +225,53 @@ test("templates: upload, refusal of unsafe files, edit, preview, use by the tool
   assert.equal((await server.call("GET", deckPath, { cookie: refreshCookie(BOB) })).status, 404);
   await server.call("DELETE", `/api/office/templates/${storedDeck.id}`);
 
+  // Excel templates and workbooks go through the same routes.
+  const book = workbooks.houseStyleWorkbook();
+  assert.equal((await upload(book, "huisstijl.pptx", "excel")).json.error.code, "TEMPLATE_EXTENSION");
+  assert.equal((await upload(deck, "huisstijl.xlsx", "excel")).json.error.code, "TEMPLATE_NOT_EXCEL");
+  assert.equal((await upload(workbooks.withConnection(book), "verbinding.xlsx", "excel")).json.error.code, "TEMPLATE_EXTERNAL_REFERENCE");
+  const sheets = await upload(workbooks.asXltx(book), "Huisstijl werkmap.xltx", "excel");
+  assert.equal(sheets.status, 201);
+  const storedBook = sheets.json.templates.find((entry) => entry.type === "excel");
+  const bookPreview = await server.call("GET", `/api/office/templates/${storedBook.id}/preview`);
+  assert.equal(bookPreview.headers.get("content-type"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  assert.deepEqual(workbooks.workbookSheets(bookPreview.buffer).sheets.map((sheet) => sheet.name), ["Voorblad", "Tabel", "Toelichting"]);
+  assert.equal((await server.call("GET", "/api/office/preview/excel")).headers.get("content-type"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  const excelTool = (request) => fetch(server.base + "/api/office/tools/excel", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` },
+    body: JSON.stringify({ userId: ALICE, request }) }).then(async (response) => ({ status: response.status, body: await response.json() }));
+  const noTable = await excelTool({ action: "create", title: "Leeg", markdown: "Geen tabel." });
+  assert.equal(noTable.status, 400);
+  assert.equal(noTable.body.error.code, "INVALID_INPUT");
+  const madeBook = (await excelTool({ action: "create", title: "Laadpalen", markdown: "## Cijfers\n| Wijk | Aantal |\n|---|---|\n| Noord | 27 |\n| Totaal | =SUM(B2:B2) |", template: "Huisstijl werkmap", fields: { afdeling: "Ruimte" } })).body;
+  assert.match(madeBook.file.download_url, /\.xlsx$/);
+  const bookPath = madeBook.file.download_url.replace("/govchat-api/", "/api/");
+  const bookFile = await server.call("GET", bookPath, { cookie: refreshCookie(ALICE) });
+  assert.equal(bookFile.headers.get("content-type"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  assert.equal(workbooks.workbookSheets(bookFile.buffer).sheet("Cijfers").cells.B3.formula, "SUM(B2:B2)");
+  assert.match((await server.call("GET", `${bookPath}?view=preview`, { cookie: refreshCookie(ALICE) })).buffer.toString(), /<td class="formula">=SUM\(B2:B2\)<\/td>/);
+  assert.equal((await server.call("GET", bookPath, { cookie: refreshCookie(BOB) })).status, 404);
+  await server.call("DELETE", `/api/office/templates/${storedBook.id}`);
+
   const removed = await server.call("DELETE", `/api/office/templates/${stored.id}`);
   assert.equal(removed.json.templates.length, 1);
   assert.deepEqual(fs.readdirSync(path.join(server.data, "office-templates")).filter((name) => name.endsWith(".docx")).length, 1);
   assert.equal((await server.tool(create(ALICE, { template: "Memo" }))).body.error.code, "TEMPLATE_NOT_FOUND");
+});
+
+test("callers are checked before their body is read, and a limit counts per user", async (t) => {
+  const server = await startServer(t);
+  // Too large and not valid: without the right token or session the answer is 401, not a complaint about the body.
+  const tooLarge = Buffer.alloc(11 * 1024 * 1024, 0x20);
+  const upload = await fetch(`${server.base}/api/office/templates?type=word&filename=groot.docx`, { method: "POST", headers: { "content-type": "application/octet-stream" }, body: tooLarge });
+  assert.equal(upload.status, 401);
+  const invalid = await fetch(`${server.base}/api/office/tools/word`, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer verkeerd" }, body: "{geen json" });
+  assert.equal(invalid.status, 401);
+
+  // One user who keeps asking does not use up the room of another user.
+  const file = `${server.base}/api/office/files/${"a".repeat(32)}/nota.docx`;
+  const statuses = [];
+  for (let i = 0; i < 125; i++) statuses.push((await fetch(file, { headers: { cookie: refreshCookie(ALICE) } })).status);
+  assert.equal(statuses[0], 404);
+  assert.equal(statuses.at(-1), 429);
+  assert.equal((await fetch(file, { headers: { cookie: refreshCookie(BOB) } })).status, 404);
 });

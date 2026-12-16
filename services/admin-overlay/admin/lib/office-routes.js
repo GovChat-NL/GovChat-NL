@@ -4,18 +4,21 @@
 //   /api/office/files/:id        the user's own generated file (verified LibreChat session)
 //   /api/office/config|templates administration (admin session, same-origin writes)
 
+const crypto = require("node:crypto");
 const express = require("express");
+const cookieParser = require("cookie-parser");
 const rateLimit = require("express-rate-limit");
 const { safeTokenEqual } = require("./utility-tools");
 const { OfficeError, TYPES, TEMPLATE_MODES, TTL_HOURS } = require("./office-store");
 const { createOfficeTool } = require("./office-tools");
 const word = require("./office-word");
 const powerpoint = require("./office-powerpoint");
+const excel = require("./office-excel");
 const { TEMPLATE_LIMITS, TemplateError, safeFilename } = require("./office-package");
 
 const TOOL_BODY_LIMIT = "512kb";
-const MIME = Object.freeze({ word: word.DOCX_MIME, powerpoint: powerpoint.PPTX_MIME });
-const RENDERERS = Object.freeze({ word, powerpoint });
+const MIME = Object.freeze({ word: word.DOCX_MIME, powerpoint: powerpoint.PPTX_MIME, excel: excel.XLSX_MIME });
+const RENDERERS = Object.freeze({ word, powerpoint, excel });
 const SAMPLE = Object.freeze({
   title: "Voorbeelddocument",
   subtitle: "Zo ziet een document met dit sjabloon eruit",
@@ -48,10 +51,29 @@ function fail(res, error) {
   return res.status(500).json({ ok: false, error: { code: "INTERNAL_ERROR", message: "Er ging iets mis" } });
 }
 
-/** Body parsers that must run before the server's general 20 MB JSON parser. */
-function registerOfficeParsers(app) {
-  app.use("/api/office/tools", express.json({ limit: TOOL_BODY_LIMIT, strict: true }));
-  app.use("/api/office/templates", express.raw({ type: "application/octet-stream", limit: TEMPLATE_LIMITS.bytes }));
+// The service sits behind the proxy and sees one address for everyone, so a limit counts per
+// signed-in user, administrator session or service; only callers without any of those share one counter.
+const limiter = (limit, identity) => rateLimit({ windowMs: 60_000, limit, standardHeaders: "draft-7", legacyHeaders: false,
+  keyGenerator: (req) => { const who = identity(req); return who ? crypto.createHash("sha256").update(who).digest("hex") : "anonymous"; },
+  validate: { xForwardedForHeader: false }, message: { ok: false, error: { code: "RATE_LIMITED", message: "Te veel verzoeken; probeer het zo opnieuw" } } });
+
+/**
+ * Body parsers that must run before the server's general 20 MB JSON parser. The caller is
+ * checked first, so nothing is read into memory for someone who may not use the route.
+ */
+function registerOfficeParsers(app, { token, extractToken, isAuthenticated }) {
+  const service = (req) => (token && safeTokenEqual(extractToken(req), token) ? "service" : "");
+  app.use("/api/office/tools", limiter(600, service), (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    if (!token) return fail(res, new OfficeError("AUTH_NOT_CONFIGURED", "Interne authenticatie is niet ingesteld", 503));
+    if (!safeTokenEqual(extractToken(req), token)) return fail(res, new OfficeError("UNAUTHORIZED", "Niet geautoriseerd", 401));
+    return next();
+  }, express.json({ limit: TOOL_BODY_LIMIT, strict: true }));
+  app.use("/api/office/templates", cookieParser(), limiter(120, (req) => (isAuthenticated(req) ? `admin:${req.cookies?.session}` : "")), (req, res, next) => {
+    if (isAuthenticated(req)) return next();
+    res.set("Cache-Control", "no-store");
+    return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Beheerderssessie vereist" } });
+  }, express.raw({ type: "application/octet-stream", limit: TEMPLATE_LIMITS.bytes }));
   app.use(["/api/office/tools", "/api/office/templates"], (error, req, res, next) => {
     if (!error) return next();
     const tooLarge = error.type === "entity.too.large";
@@ -62,8 +84,6 @@ function registerOfficeParsers(app) {
 function registerOfficeRoutes(app, { store, token, extractToken, isAuthenticated, requireAdminPage, sendView, resolveUser, timeZone }) {
   const tool = createOfficeTool({ store, timeZone });
   const wrap = (handler) => (req, res) => Promise.resolve().then(() => handler(req, res)).catch((error) => fail(res, error));
-  const limiter = (limit) => rateLimit({ windowMs: 60_000, limit, standardHeaders: "draft-7", legacyHeaders: false,
-    validate: { xForwardedForHeader: false }, message: { ok: false, error: { code: "RATE_LIMITED", message: "Te veel verzoeken; probeer het zo opnieuw" } } });
 
   // ── Orchestrator tool ──────────────────────────────────────────────
   app.post("/api/office/tools/:type", wrap(async (req, res) => {
@@ -78,8 +98,9 @@ function registerOfficeRoutes(app, { store, token, extractToken, isAuthenticated
   }));
 
   // ── The user's own files ───────────────────────────────────────────
-  app.get("/api/office/files/:id/:name?", limiter(120), (req, res) => {
-    const user = resolveUser(req);
+  const fileUser = (req) => { if (req.officeUser === undefined) req.officeUser = resolveUser(req) || null; return req.officeUser; };
+  app.get("/api/office/files/:id/:name?", limiter(120, (req) => { const user = fileUser(req); return user ? `user:${user.id}` : ""; }), (req, res) => {
+    const user = fileUser(req);
     // ?view=preview gives the read-only HTML view the chat shows before downloading.
     const preview = req.query.view === "preview";
     const file = user ? store.readFile(user.id, req.params.id, { preview }) : null;
@@ -103,7 +124,7 @@ function registerOfficeRoutes(app, { store, token, extractToken, isAuthenticated
   });
 
   const admin = ["/api/office/config", "/api/office/templates"];
-  app.use(admin, limiter(120), (req, res, next) => {
+  app.use(admin, limiter(120, (req) => (isAuthenticated(req) ? `admin:${req.cookies?.session}` : "")), (req, res, next) => {
     res.set("Cache-Control", "no-store");
     if (!isAuthenticated(req)) return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Beheerderssessie vereist" } });
     if (!["GET", "HEAD"].includes(req.method)) {

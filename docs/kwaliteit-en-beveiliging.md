@@ -30,6 +30,8 @@ De LibreChat-image valt erbuiten: die volgt het eigen releaseproces (`scripts/li
 - **Nieuwe test toegevoegd en de suite faalt hierop?** Voeg het bestand of de map toe aan het patroon van de image waarin de test hoort te draaien.
 - **`NOT_IN_SUITE` is geen quarantaine.** De lijst maakt zichtbaar welke tests CI nog niet dekt en waarom (een andere workflow draait ze, of ze hebben een harnas nodig dat de suite nog niet biedt). Een falende test repareer je; je parkeert hem daar niet om groen te krijgen.
 
+De suite haalt de images tegelijk op en draait de onafhankelijke testgroepen (per image) naast elkaar, zodat een PR sneller uitsluitsel krijgt. De uitvoer van een opdracht verschijnt dan in één blok zodra die klaar is, met de duur erachter. Met `python3 scripts/run_regressions.py --jobs 1` draait alles na elkaar met directe uitvoer; dat leest makkelijker bij het zoeken naar een fout.
+
 ## Lokaal draaien
 
 ```sh
@@ -80,7 +82,6 @@ gh api -X PATCH repos/govchat-nl/govchat-nl \
 
 ## Bekende problemen (gevonden bij het opzetten)
 
-- **`test_openbesluitvorming_transfer.py` faalt op `dev`** (34 van de 45 tests). `scripts/openbesluitvorming-transfer.py` kent de kolom `documents.resumable_claim` niet, die de ingest later heeft gekregen, en weigert daardoor de huidige ingest-database met `sqlite_columns_mismatch`. De test staat daarom met die reden in `NOT_IN_SUITE`. Werk het overdrachtsscript bij en haal de regel dan weg.
 - **Een deel van de tests draait nog niet in CI**, omdat ze een eigen harnas nodig hebben: de document-extractor (`tests/document-processing/`), de tika-decoder (`services/tika-decoder/test_decoder.py`), de Entra- en TOPdesk-identiteitstests tegen de bridge (`tests/librechat-entra.test.cjs`, `tests/topdesk-company-graph.test.cjs`, `tests/topdesk-bridge-runtime.test.cjs`). De volledige lijst met redenen staat in `NOT_IN_SUITE`.
 - **Er is geen test die de hele stack start** en geen browsertest in CI. De smoketests in `tests/overlay/`, `tests/manual/` en `tests/settings/` draai je met de hand tegen een draaiende omgeving.
 - **Ongepinde images in `docker-compose.yml`**: onder meer `librechat-rag-api-dev-lite:latest`, `librechat-admin-panel:latest`, `pgadmin4:latest`, `litellm-database:main-stable` en de bridge op `:main`. Een herstart kan daardoor ongemerkt een andere versie ophalen. Pin ze op een versie (en liefst een digest).

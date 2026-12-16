@@ -841,6 +841,10 @@ services:
       - ./scripts/mcp-local-registry.js:/scripts/mcp-local-registry.js:ro
       - ./scripts/mcp-schema-policy.js:/scripts/mcp-schema-policy.js:ro
       - ./scripts/workflow-function-source.js:/scripts/workflow-function-source.js:ro
+      - ./scripts/orchestrator-manual-workflow.js:/scripts/orchestrator-manual-workflow.js:ro
+      - ./scripts/orchestrator-document-library-workflow.js:/scripts/orchestrator-document-library-workflow.js:ro
+      # De documentbibliotheekgenerator deelt één validator met de admin-overlay.
+      - ./services/admin-overlay/admin/lib/document-library.js:/services/admin-overlay/admin/lib/document-library.js:ro
       - ./scripts/orchestrator-project-workflow.js:/scripts/orchestrator-project-workflow.js:ro
       - ./scripts/orchestrator-chain-workflow.js:/scripts/orchestrator-chain-workflow.js:ro
       - ./scripts/n8n-project-context.js:/scripts/n8n-project-context.js:ro
@@ -1249,6 +1253,8 @@ services:
       - GOVCHAT_OFFICE_WORD_TEMPLATE_MODE=${GOVCHAT_OFFICE_WORD_TEMPLATE_MODE:-}
       - GOVCHAT_OFFICE_POWERPOINT_ENABLED=${GOVCHAT_OFFICE_POWERPOINT_ENABLED:-}
       - GOVCHAT_OFFICE_POWERPOINT_TEMPLATE_MODE=${GOVCHAT_OFFICE_POWERPOINT_TEMPLATE_MODE:-}
+      - GOVCHAT_OFFICE_EXCEL_ENABLED=${GOVCHAT_OFFICE_EXCEL_ENABLED:-}
+      - GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE=${GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE:-}
       - GOVCHAT_OFFICE_FILE_TTL_HOURS=${GOVCHAT_OFFICE_FILE_TTL_HOURS:-}
       - CRAWLER_RUNS_LIMIT=${CRAWLER_RUNS_LIMIT:-200}
       - CRAWLER_EMBEDDING_MODEL=${CRAWLER_EMBEDDING_MODEL:-govchat-embedding}

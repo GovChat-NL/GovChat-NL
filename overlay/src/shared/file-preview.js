@@ -4,7 +4,7 @@
 // module the link still works and downloads the file.
 const FILE_LINK = 'a[href^="/govchat-api/office/files/"]';
 const FILE_PATH = /^\/govchat-api\/office\/files\/[a-f0-9]{32}(?:\/[^/?#]{1,200})?$/;
-const KINDS = { docx: 'Word-document', pptx: 'PowerPoint-presentatie' };
+const KINDS = { docx: 'Word-document', pptx: 'PowerPoint-presentatie', xlsx: 'Excel-werkmap' };
 let dialog = null;
 let opener = null;
 

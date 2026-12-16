@@ -284,6 +284,22 @@
           "messages": []
         },
         {
+          "id": "tools-excel",
+          "title": "Excel-werkmappen laten maken",
+          "content": "<p>Als je beheerder dit heeft aangezet, kan de assistent een Excel-werkmap voor je maken. Vraag er uitdrukkelijk om, bijvoorbeeld om cijfers in Excel te zetten. De werkmap verschijnt als bestandskaart in het gesprek. Klik op de kaart om de werkbladen te bekijken en het bestand te downloaden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zet deze cijfers per wijk in een Excel-bestand, met een kolom voor het aantal, een kolom voor de kosten en een totaalregel.</p><p>Elke tabel wordt een werkblad met een kopregel en filter. Getallen, bedragen, percentages en datums worden echte waarden, zodat je ermee kunt rekenen en sorteren. De assistent kan eenvoudige formules toevoegen, zoals een som of gemiddelde; in het voorbeeld zie je de formule en Excel rekent hem uit zodra je het bestand opent. Heeft je organisatie sjablonen ingesteld, dan krijgt de werkmap de huisstijl van een passend sjabloon.</p><p>Alleen jij kunt het bestand openen. Het wordt na een door de beheerder ingestelde tijd verwijderd, dus download het als je het wilt bewaren. Controleer cijfers en formules voordat je de werkmap gebruikt of deelt: de inhoud is door AI opgesteld.</p>",
+          "requires": [],
+          "rights": [],
+          "related": [],
+          "items": [],
+          "aliases": [
+            "xlsx",
+            "Excel",
+            "spreadsheet"
+          ],
+          "codes": [],
+          "messages": []
+        },
+        {
           "id": "tools-nieuws",
           "title": "Nieuws zoeken bij NOS",
           "content": "<p>Vraag om recente berichten over een onderwerp, inclusief publicatiedatum en oorspronkelijke bronlinks. De actie haalt beschikbare feeditems op en filtert die lokaal op je zoekwoord; ze doorzoekt geen volledig nieuwsarchief. Lees bij de kennisbron welke feed wordt gebruikt.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zoek recente NOS-berichten over woningbouw. Geef maximaal vijf berichten met publicatiedatum en oorspronkelijke bronlink; zeg welke recente feed is geraadpleegd.</p><p>Bron, dekking en beschikbare status: <a href=\"manual:bron-nos\">NOS: openbare nieuwsfeeds</a>.</p>",
@@ -5267,6 +5283,23 @@
           "aliases": [],
           "codes": [
             "no_system_messages"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-no_table",
+          "title": "Weergave of export niet afgerond: NO_TABLE",
+          "content": "<p>Herkenbare melding/code: NO_TABLE</p><h3>Betekenis</h3><p>Het gevraagde bestand, diagram, tabel of voorbeeld kon niet betrouwbaar worden opgehaald of opgebouwd. Dit zegt op zichzelf niets over de juistheid van de onderliggende tekst.</p><h3>Wat kun je doen?</h3><p>Lees de broninhoud rechtstreeks en controleer de bestemming en toegestane exportvorm. Gebruik geen foutieve preview als bewijs en open geen onverwachte downloadlink.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "NO_TABLE"
           ],
           "messages": [],
           "requires": [],
@@ -12142,6 +12175,25 @@
           ]
         },
         {
+          "id": "err--p-class--error--aanmelden-staat-uit--stel-eerst-een-eigen-wachtw",
+          "title": "Historische bronvermelding, geen foutdiagnose: <p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>",
+          "content": "<p>Herkenbare melding/code: &lt;p class=&quot;error&quot;&gt;Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.&lt;/p&gt;</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "<p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>"
+          ],
+          "messages": [
+            "<p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-sessie",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err--p-class--error--onjuist-wachtwoord--probeer-het-opnieuw---p-",
           "title": "Historische bronvermelding, geen foutdiagnose: <p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
           "content": "<p>Herkenbare melding/code: &lt;p class=&quot;error&quot;&gt;Onjuist wachtwoord. Probeer het opnieuw.&lt;/p&gt;</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
@@ -12152,6 +12204,25 @@
           ],
           "messages": [
             "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err--p-class--error--te-veel-mislukte-pogingen--probeer-het-over-een-",
+          "title": "Historische bronvermelding, geen foutdiagnose: <p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>",
+          "content": "<p>Herkenbare melding/code: &lt;p class=&quot;error&quot;&gt;Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.&lt;/p&gt;</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "<p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>"
+          ],
+          "messages": [
+            "<p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>"
           ],
           "requires": [],
           "rights": [],
