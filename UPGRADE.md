@@ -1,3 +1,14 @@
+# Referentiecodes bij foutmeldingen (december 2026)
+
+Elke foutmelding in de chat en in de apps toont nu een referentiecode van tien
+tekens. De helpdesk zoekt die op in GovChat Admin onder **Inzicht →
+Foutmeldingen**, of op de server met `make referentie CODE=…`. De toegangslog
+van de proxy krijgt daarvoor een eigen indeling: met de code (`ref=…`) en het
+pad zonder querystring, en zonder verwijzer en browsergegevens. Leest een
+logverwerker die regels, pas dan het patroon aan. Er is niets in te vullen; de
+proxy en het beheerpaneel nemen de wijziging over bij de volgende
+`docker compose … up -d`. Zie [docs/referentiecodes.md](docs/referentiecodes.md).
+
 # Inlogpagina van LibreChat v0.8.9 bleef leeg (december 2026)
 
 LibreChat v0.8.9 vraagt bij de eerste paginaweergave ruim honderd bestanden

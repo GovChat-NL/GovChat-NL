@@ -18,6 +18,7 @@ import { initializeTour, scheduleTourAuto, suspendTour } from "./shared/tour.js?
 import "./shared/diagrams.js?v=20261215-1";
 // Mededeling van de beheerder boven de pagina; start zichzelf en doet niets zonder mededeling.
 import "./shared/announcement.js?v=20261216-1";
+import { initializeChatErrorReferences } from "./shared/chat-error-reference.js?v=20261216-1";
 
 // Files made by the assistant open in a preview panel; independent of the launcher and its state.
 initializeFilePreview();
@@ -31,6 +32,8 @@ initializeFilePreview();
   const launcherOnly = new URL(import.meta.url).searchParams.get("minimal") === "1";
   // Dedicated pages next to LibreChat that host the launcher themselves.
   const launcherMount = new URL(import.meta.url).searchParams.get("mount");
+  // Referentiecode onder een foutmelding in de chat; niet op de eigen pagina's van de apps.
+  if (!launcherMount) initializeChatErrorReferences();
   const dedicatedLauncher = launcherOnly && ["versimpelaar", "transcriptie", "vertaler", "anonimiseren"].includes(launcherMount);
 
   const CONFIG = {

@@ -85,6 +85,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 - **Wat gebruikers zien**: [zichtbaarheid van instellingen](docs/settings-visibility.md).
 - **Bewaartermijnen**: [bewaarbeleid](docs/retention-policy.md).
 - **Gebruikers informeren**: een [mededeling](docs/mededelingen.md) boven de chat en de apps, en de [rondleiding voor nieuwe gebruikers](docs/rondleiding.md).
+- **Fouten terugvinden**: elke foutmelding heeft een [referentiecode](docs/referentiecodes.md) die de helpdesk opzoekt in GovChat Admin of met `make referentie CODE=…`.
 - **Toegang en controle**: [toegang tot apps](docs/toegang-tot-apps.md) per groep of gebruiker, de [statuspagina](docs/statuspagina.md) en het [wijzigingslogboek](docs/wijzigingslogboek.md).
 - **Op de server**: [interne tokens](docs/interne-tokens.md), [serverspecifieke instellingen](docs/serverspecifieke-instellingen.md), [workflows gericht laden](docs/workflows-gericht-laden.md) en [instellingen vergelijken tussen servers](docs/instellingen-vergelijken.md).
 

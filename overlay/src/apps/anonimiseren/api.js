@@ -1,8 +1,9 @@
 import { getLibreChatAuthToken } from "../../shared/librechat-api.js";
+import { referenceFrom, withReference } from "../../shared/error-reference.js";
 
 export const BASE = "/govchat-api/anonimiseren";
 export class ApiError extends Error {
-  constructor(status, code) { super("Request failed"); this.status = status; this.code = code; }
+  constructor(status, code, reference = "") { super("Request failed"); this.status = status; this.code = code; this.reference = reference; }
 }
 export function errorMessage(error) {
   const codes = {
@@ -41,7 +42,8 @@ export function errorMessage(error) {
     429: "Er zijn te veel verzoeken. Wacht even voordat je het opnieuw probeert.",
     503: "Anonimiseren is tijdelijk niet beschikbaar. Probeer het later opnieuw of neem contact op met je beheerder.",
   };
-  return codes[error?.code] || statuses[error?.status] || "De verbinding is onderbroken. Controleer je document voordat je verdergaat.";
+  // Bij een fout van de server: de referentiecode voor een melding bij de helpdesk.
+  return withReference(codes[error?.code] || statuses[error?.status] || "De verbinding is onderbroken. Controleer je document voordat je verdergaat.", error);
 }
 export function createApi(fetcher = globalThis.fetch, tokenProvider = force => getLibreChatAuthToken(force)) {
   async function send(path, options = {}) {
@@ -64,13 +66,13 @@ export function createApi(fetcher = globalThis.fetch, tokenProvider = force => g
   async function request(path, options) {
     const response = await send(path, options);
     const data = await response.json().catch(() => null);
-    if (!response.ok || !data || data.ok !== true) throw new ApiError(response.status, data?.error?.code || "INVALID_RESPONSE");
+    if (!response.ok || !data || data.ok !== true) throw new ApiError(response.status, data?.error?.code || "INVALID_RESPONSE", referenceFrom(response));
     return data;
   }
   // Page images and downloads: binary answers, errors still arrive as JSON.
   async function binary(path, type, signal) {
     const response = await send(path, { signal });
-    if (!response.ok) { const data = await response.json().catch(() => null); throw new ApiError(response.status, data?.error?.code || "INVALID_RESPONSE"); }
+    if (!response.ok) { const data = await response.json().catch(() => null); throw new ApiError(response.status, data?.error?.code || "INVALID_RESPONSE", referenceFrom(response)); }
     if (!String(response.headers.get("content-type") || "").startsWith(type)) throw new ApiError(502, "INVALID_RESPONSE");
     return response.blob();
   }

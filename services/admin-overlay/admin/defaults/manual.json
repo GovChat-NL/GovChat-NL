@@ -1046,7 +1046,7 @@
     {
       "id": "problemen",
       "title": "Problemen oplossen",
-      "content": "<p>Zoek hieronder het probleem dat je herkent. Controleer eerst of een opdracht nog loopt voordat je opnieuw verstuurt. Noteer bij een aanhoudende fout het tijdstip, het onderdeel en de zichtbare melding, zonder gevoelige chatinhoud mee te sturen.</p><p>Je kunt de assistent vragen de handleiding te raadplegen voor een foutcode, als zijn handleidingtool werkt. Bij een storing in de chat zelf gebruik je de helpdeskroute.</p>",
+      "content": "<p>Zoek hieronder het probleem dat je herkent. Controleer eerst of een opdracht nog loopt voordat je opnieuw verstuurt. Noteer bij een aanhoudende fout het tijdstip, het onderdeel en de zichtbare melding, zonder gevoelige chatinhoud mee te sturen. Staat er een referentiecode onder de melding (tien tekens, bijvoorbeeld 3f9a1c07be), noem die dan: daarmee vindt de helpdesk precies jouw fout terug.</p><p>Je kunt de assistent vragen de handleiding te raadplegen voor een foutcode, als zijn handleidingtool werkt. Bij een storing in de chat zelf gebruik je de helpdeskroute.</p>",
       "requires": [],
       "rights": [],
       "related": [],
@@ -1054,7 +1054,7 @@
         {
           "id": "probleem-algemeen",
           "title": "Onbekende fout of vastgelopen scherm",
-          "content": "<p>Controleer eerst of je netwerkverbinding werkt en of de opdracht nog loopt. Bewaar alleen niet-gevoelige concepttekst als dat volgens beleid mag. Opnieuw laden of aanmelden kan helpen, maar garandeert niets en kan invoer verliezen.</p><p>Bij een onbekende melding: noteer tijdstip, onderdeel, foutcode en een korte niet-gevoelige beschrijving. Meld het via de afgesproken helpdeskroute. Stuur nooit een wachtwoord, sessiecookie, toegangstoken of volledige gevoelige bijlage mee.</p>",
+          "content": "<p>Controleer eerst of je netwerkverbinding werkt en of de opdracht nog loopt. Bewaar alleen niet-gevoelige concepttekst als dat volgens beleid mag. Opnieuw laden of aanmelden kan helpen, maar garandeert niets en kan invoer verliezen.</p><p>Bij een onbekende melding: noteer tijdstip, onderdeel, foutcode en een korte niet-gevoelige beschrijving. Staat er een referentiecode onder de melding, neem die dan over. De code zegt niets over jou of je gesprek; hij wijst alleen het verzoek aan dat misging. Meld het via de afgesproken helpdeskroute. Stuur nooit een wachtwoord, sessiecookie, toegangstoken of volledige gevoelige bijlage mee.</p>",
           "requires": [],
           "rights": [],
           "related": [
@@ -17203,6 +17203,23 @@
           ]
         },
         {
+          "id": "err-invalid_report",
+          "title": "Naslag: de gevraagde productactie: INVALID_REPORT",
+          "content": "<p>Herkenbare melding/code: INVALID_REPORT</p><h3>Betekenis</h3><p>De bron bevat “INVALID_REPORT”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID_REPORT"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid_response",
           "title": "Ingesthistorie niet beschikbaar: invalid_response",
           "content": "<p>Herkenbare melding/code: invalid_response</p><h3>Betekenis</h3><p>De alleen-lezen historieaanvraag heeft geen betrouwbaar resultaat. Dit bewijst niet dat ingest is mislukt of dat er geen documenten zijn. Onbekende of oudere metingen zijn geen nul. Een afgeronde sessie is geen bewijs van een volledig corpus; uitgeschakelde bijlagen vallen buiten de gemeten scope.</p><h3>Wat kun je doen?</h3><p>Vernieuw één keer als dat nodig is en meld aanhoudende onbeschikbaarheid met tijdstip en code. Start ingest niet opnieuw om alleen de historie te herstellen. Deel geen broninhoud, identifiers, hashes of toegangstokens.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de vaste historieverbindingsroute, de afzonderlijke alleen-lezen credential en de compatibiliteit van controller, worker en viewer. Beoordeel vastgelegde stage/reason-codes, retry- en dead-letterwachtrijen en onafgeronde pogingen via bevoegd beheer. Transport-, paginatie-, extractie-, embedding- of schrijffouten kunnen naast behouden bevestigde writes bestaan. write_unconfirmed is geen bevestigde write; missing_retained is geen bevestigde bronverwijdering. Een budgetgrens of incomplete status is geen volledige bronscan. Herhaal writes niet blind en verlaag geen validatie, authenticatie of limieten.</p>",
@@ -17711,8 +17728,8 @@
         },
         {
           "id": "err-request-failed",
-          "title": "Naslag: de gevraagde productactie: Request failed",
-          "content": "<p>Herkenbare melding/code: Request failed</p><h3>Betekenis</h3><p>De bron bevat “Request failed”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "title": "Historische bronvermelding, geen foutdiagnose: Request failed",
+          "content": "<p>Herkenbare melding/code: Request failed</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
           "items": [],
           "aliases": [],
           "codes": [

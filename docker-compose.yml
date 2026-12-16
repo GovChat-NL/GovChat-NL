@@ -1325,6 +1325,9 @@ services:
       - GOVCHAT_ANNOUNCEMENT_FROM=${GOVCHAT_ANNOUNCEMENT_FROM:-}
       - GOVCHAT_ANNOUNCEMENT_UNTIL=${GOVCHAT_ANNOUNCEMENT_UNTIL:-}
       - GOVCHAT_ANNOUNCEMENT_DISMISSIBLE=${GOVCHAT_ANNOUNCEMENT_DISMISSIBLE:-}
+      # Referentiecode bij foutmeldingen; GovChat Admin → Foutmeldingen gaat voor. Zie docs/referentiecodes.md.
+      - GOVCHAT_ERROR_REFERENCE_ENABLED=${GOVCHAT_ERROR_REFERENCE_ENABLED:-}
+      - GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS=${GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS:-}
       # Vertaler app (/vertaler/). Empty means the built-in default; a value saved in
       # the admin panel (Vertaler) wins over these. See docs/vertaler.md.
       - GOVCHAT_APP_ACCESS_RULES=${GOVCHAT_APP_ACCESS_RULES:-}

@@ -3,7 +3,7 @@
 
 COMPOSE := docker compose
 
-.PHONY: help env up up-n8n down logs reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende
+.PHONY: help env up up-n8n down logs referentie reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
@@ -22,6 +22,9 @@ down: ## Stop and remove all containers and the network (keeps the data volumes 
 
 logs: ## Tail the logs of all services, or of one: make logs service=n8n
 	$(COMPOSE) logs -f $(service)
+
+referentie: ## Read-only: zoek de referentiecode uit een foutmelding op in de logregels: make referentie CODE=3f9a1c07be
+	@python3 scripts/referentie-zoeken.py "$(CODE)" --compose "$(COMPOSE)"
 
 reload-workflows: ## Re-import and publish the workflows from agents/n8n/workflows, then restart n8n
 	AGENTS_BOOTSTRAP_FORCE=true $(COMPOSE) up -d --force-recreate n8n-bootstrap

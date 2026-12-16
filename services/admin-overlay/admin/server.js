@@ -54,9 +54,16 @@ const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-naviga
 const { applyAdminShell, registerAdminAssetRoutes } = require("./lib/admin-shell");
 const { readVersion, versionLabel } = require("./lib/version");
 const { syncAppsDefaults, markAppsCustomized, clearAppsCustomized, normalizeLanding } = require("./lib/apps-defaults");
+const { createErrorReferences, prefixConsole } = require("./lib/error-references");
+const { registerErrorReferenceRoutes } = require("./lib/error-reference-routes");
 
 const app = express();
 app.disable("x-powered-by");
+// Referentiecode per verzoek (X-Request-Id van de proxy): in elke logregel, en
+// fouten komen in het register dat de helpdesk doorzoekt (Foutmeldingen).
+prefixConsole(console);
+const errorReferences = createErrorReferences({ dataDir: process.env.DATA_DIR || "/data", publishDir: process.env.PUBLISH_DIR || "/publish" });
+app.use(errorReferences.middleware);
 app.use(securityHeaders);
 app.use(canonicalizeAdminPage);
 // Wijzigingslogboek: legt elke wijziging met een beheerderssessie vast,
@@ -269,7 +276,7 @@ async function requireLiveLibreChatUser(req, res, next) {
   req.librechatUser = user;
   next();
 }
-const versimpelaarService = createVersimpelaarService({ dataDir: DATA_DIR });
+const versimpelaarService = createVersimpelaarService({ dataDir: DATA_DIR, onFailure: errorReferences.recordTaskFailure });
 registerVersimpelaarRoutes(app, {
   service: versimpelaarService,
   requireUser: requireLiveLibreChatUser,
@@ -279,7 +286,7 @@ registerVersimpelaarRoutes(app, {
 // panel win over the environment and apply without a restart.
 const vertalerSettings = createVertalerSettings({ dataDir: DATA_DIR });
 const announcementSettings = createAnnouncementSettings({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
-const vertalerService = createVertalerService({ dataDir: DATA_DIR, settings: vertalerSettings });
+const vertalerService = createVertalerService({ dataDir: DATA_DIR, settings: vertalerSettings, onFailure: errorReferences.recordTaskFailure });
 registerVertalerRoutes(app, {
   service: vertalerService,
   requireUser: requireLiveLibreChatUser,
@@ -293,7 +300,7 @@ const anonimiserenSettings = createAnonimiserenSettings({ dataDir: DATA_DIR });
 function readLauncherApps() {
   return withAnonimiserenTile(readAppsConfig(), anonimiserenSettings.current().enabled === true);
 }
-const anonimiserenService = createAnonimiserenService({ dataDir: DATA_DIR, settings: anonimiserenSettings });
+const anonimiserenService = createAnonimiserenService({ dataDir: DATA_DIR, settings: anonimiserenSettings, onFailure: errorReferences.recordTaskFailure });
 registerAnonimiserenRoutes(app, {
   service: anonimiserenService,
   requireUser: requireLiveLibreChatUser,
@@ -2834,6 +2841,7 @@ registerAnonimiserenAdminRoutes(app, { settings: anonimiserenSettings, service: 
   onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
 registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR, version: readVersion }), requireAdmin: requireAuth, isAuthenticated, sendView });
 registerAnnouncementRoutes(app, { settings: announcementSettings, requireAdmin: requireAuth, isAuthenticated, sendView });
+registerErrorReferenceRoutes(app, { references: errorReferences, requireAdmin: requireAuth, isAuthenticated, requireUser: requireLibreChatUser, sendView });
 
 app.get("/beleidskompas-editor", requireAuth, (req, res) => {
   sendView(res, "beleidskompas-editor.html", {
@@ -3377,6 +3385,8 @@ publishOrchestratorConfig();
 publishAnnouncement();
 // Een mededeling met een eindtijd verdwijnt ook uit het gepubliceerde bestand als niemand iets opslaat.
 setInterval(publishAnnouncement, 60 * 1000).unref();
+try { errorReferences.publish(); errorReferences.prune(); } catch (error) { console.error(`[referentiecodes] Publicatie mislukt: ${error.code || error.message}`); }
+setInterval(() => { try { errorReferences.prune(); } catch { /* volgende keer opnieuw */ } }, 60 * 60 * 1000).unref();
 loadPersistedImageJobs();
 setInterval(cleanupImageJobs, 10 * 60 * 1000);
 setImmediate(pumpImageJobs);

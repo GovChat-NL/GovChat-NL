@@ -24,7 +24,7 @@ const INPUT_MESSAGES = {
   INPUT_TOO_LARGE: 'De tekst overschrijdt de tekenlimiet',
 };
 
-function createVertalerService({ dataDir, settings, env = process.env, fetchImpl = fetch, now = Date.now, sleep = ms => new Promise(r => setTimeout(r, ms)) }) {
+function createVertalerService({ dataDir, settings, env = process.env, fetchImpl = fetch, now = Date.now, sleep = ms => new Promise(r => setTimeout(r, ms)), onFailure = () => '' }) {
   // Deployment values: environment only, never in the admin panel or the repository.
   const litellmUrl = String(env.VERTALER_LITELLM_URL || env.LITELLM_URL || 'http://litellm:4000').replace(/\/+$/, '').replace(/\/v1$/, '');
   const litellmKey = String(env.VERTALER_LITELLM_API_KEY || env.LITELLM_API_KEY || '').trim();
@@ -162,6 +162,9 @@ function createVertalerService({ dataDir, settings, env = process.env, fetchImpl
         const codes = ['MODEL_NOT_CONFIGURED', 'MODEL_UNAVAILABLE', 'INVALID_RESULT', 'TOO_MANY_CHUNKS'];
         record.status = 'failed'; record.updatedAt = now();
         record.error = { code: codes.includes(e.code) ? e.code : 'TRANSLATION_FAILED' };
+        // Referentiecode voor de helpdesk; staat ook in de logregel van deze fout.
+        const reference = onFailure({ part: 'vertaler', code: record.error.code });
+        if (reference) record.error.reference = reference;
         persist();
       }
     } finally { controllers.delete(id); }

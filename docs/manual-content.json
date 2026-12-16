@@ -1017,7 +1017,7 @@
   {
     "id": "problemen",
     "title": "Problemen oplossen",
-    "content": "<p>Zoek hieronder het probleem dat je herkent. Controleer eerst of een opdracht nog loopt voordat je opnieuw verstuurt. Noteer bij een aanhoudende fout het tijdstip, het onderdeel en de zichtbare melding, zonder gevoelige chatinhoud mee te sturen.</p><p>Je kunt de assistent vragen de handleiding te raadplegen voor een foutcode, als zijn handleidingtool werkt. Bij een storing in de chat zelf gebruik je de helpdeskroute.</p>",
+    "content": "<p>Zoek hieronder het probleem dat je herkent. Controleer eerst of een opdracht nog loopt voordat je opnieuw verstuurt. Noteer bij een aanhoudende fout het tijdstip, het onderdeel en de zichtbare melding, zonder gevoelige chatinhoud mee te sturen. Staat er een referentiecode onder de melding (tien tekens, bijvoorbeeld 3f9a1c07be), noem die dan: daarmee vindt de helpdesk precies jouw fout terug.</p><p>Je kunt de assistent vragen de handleiding te raadplegen voor een foutcode, als zijn handleidingtool werkt. Bij een storing in de chat zelf gebruik je de helpdeskroute.</p>",
     "requires": [],
     "rights": [],
     "related": [],
@@ -1025,7 +1025,7 @@
       {
         "id": "probleem-algemeen",
         "title": "Onbekende fout of vastgelopen scherm",
-        "content": "<p>Controleer eerst of je netwerkverbinding werkt en of de opdracht nog loopt. Bewaar alleen niet-gevoelige concepttekst als dat volgens beleid mag. Opnieuw laden of aanmelden kan helpen, maar garandeert niets en kan invoer verliezen.</p><p>Bij een onbekende melding: noteer tijdstip, onderdeel, foutcode en een korte niet-gevoelige beschrijving. Meld het via de afgesproken helpdeskroute. Stuur nooit een wachtwoord, sessiecookie, toegangstoken of volledige gevoelige bijlage mee.</p>",
+        "content": "<p>Controleer eerst of je netwerkverbinding werkt en of de opdracht nog loopt. Bewaar alleen niet-gevoelige concepttekst als dat volgens beleid mag. Opnieuw laden of aanmelden kan helpen, maar garandeert niets en kan invoer verliezen.</p><p>Bij een onbekende melding: noteer tijdstip, onderdeel, foutcode en een korte niet-gevoelige beschrijving. Staat er een referentiecode onder de melding, neem die dan over. De code zegt niets over jou of je gesprek; hij wijst alleen het verzoek aan dat misging. Meld het via de afgesproken helpdeskroute. Stuur nooit een wachtwoord, sessiecookie, toegangstoken of volledige gevoelige bijlage mee.</p>",
         "requires": [],
         "rights": [],
         "related": [

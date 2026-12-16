@@ -51,6 +51,7 @@ De service bewaart zijn gegevens in twee mappen onder de datamap (`GOVCHAT_DATA_
 | Transcriptie | Bewaartermijn, standaardtaal, sjablonen en stukken bij een vergadering. Zie [docs/transcriptie.md](../../docs/transcriptie.md) |
 | Vertaler | Talen, standaardkeuzes, limieten en bewaartermijn. Zie [docs/vertaler.md](../../docs/vertaler.md) |
 | Office-documenten | Word, PowerPoint en Excel, met sjablonen. Zie [docs/office-documenten.md](../../docs/office-documenten.md) |
+| Foutmeldingen | Een fout opzoeken met de referentiecode uit een melding. Zie [docs/referentiecodes.md](../../docs/referentiecodes.md) |
 
 De Versimpelaar heeft geen eigen pagina. Die stel je in met `VERSIMPELAAR_*` in `.env`; zie [docs/versimpelaar.md](../../docs/versimpelaar.md).
 
@@ -68,6 +69,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard. Wat je in het 
 - **Toegang** — Bepaal per app welke groepen (bijvoorbeeld uit Entra ID) en losse gebruikers hem mogen gebruiken. Standaard mag iedereen die is ingelogd alles. De `GOVCHAT_APP_ACCESS_*`-variabelen zijn de standaard; wat je hier opslaat gaat voor en werkt zonder herstart. Zie [docs/toegang-tot-apps.md](../../docs/toegang-tot-apps.md)
 - **Vertaler** — Talen, standaard doeltaal en aanspreekvorm, beschermde woorden, model, limieten en bewaartermijn van de Vertaler-app. Elke instelling heeft een `VERTALER_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont per instelling waar de waarde vandaan komt. Zie [docs/vertaler.md](../../docs/vertaler.md)
 - **Anonimiseren** — Aan/uit, soorten gegevens die de app voorstelt, namen en woorden die leesbaar blijven, tekstherkenning op scans, Word-documenten, tweede controle door een taalmodel, uitvoer van de gelakte PDF (balk, legenda) en de eindcontrole daarop, limieten en bewaartermijn van de Anonimiseren-app. Elke instelling heeft een `ANONIMISEREN_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont of de detectieservice bereikbaar is. Zie [docs/anonimiseren.md](../../docs/anonimiseren.md)
+- **Foutmeldingen** — Zoek een fout op met de referentiecode die een gebruiker bij een melding noemt, bekijk de laatste fouten, en kies of gebruikers de code zien en hoe lang het foutregister bewaard blijft. Gaat vóór `GOVCHAT_ERROR_REFERENCE_ENABLED` en `GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS`. Het register (`overlay/data/private/error-references.jsonl`) bevat geen gespreksinhoud, namen of adressen. Zie [docs/referentiecodes.md](../../docs/referentiecodes.md)
 - **Direct gepubliceerd** — Wijzigingen staan direct klaar voor de chat en de apps, via een gedeelde map
 
 Beveiligd met een wachtwoord via de `GOVCHAT_ADMIN_PASSWORD` environment variable.

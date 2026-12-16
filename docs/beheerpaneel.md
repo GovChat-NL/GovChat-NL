@@ -23,6 +23,7 @@ Elke pagina heeft dezelfde zijbalk. Op een smal scherm staat de navigatie achter
 | Toepassingen | Vertaler | Talen, standaardkeuzes en bewaartermijn |
 | Toepassingen | Anonimiseren | De app aanzetten, welke gegevens worden voorgesteld en de bewaartermijn |
 | Toepassingen | Office-documenten | Word, PowerPoint en Excel laten maken, met sjablonen |
+| Inzicht | Foutmeldingen | Een fout opzoeken met de referentiecode uit een melding, de laatste fouten en de bewaartermijn; zie [referentiecodes](referentiecodes.md) |
 | Toegang en controle | Toegang tot apps | Welke groepen welke apps mogen gebruiken |
 | Toegang en controle | Wijzigingslogboek | Aanmeldingen en wijzigingen in het paneel, zonder inhoud van prompts of teksten |
 

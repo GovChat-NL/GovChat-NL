@@ -25,7 +25,7 @@ const readingOrder = (a, b) => a.page - b.page || (Math.abs(a.rects[0][1] - b.re
 const isPdf = bytes => bytes.subarray(0, 5).toString('latin1') === '%PDF-';
 const coded = code => Object.assign(new Error(code), { code });
 
-function createAnonimiserenService({ dataDir, settings, env = process.env, fetchImpl = fetch, now = Date.now, sleep = ms => new Promise(r => setTimeout(r, ms)) }) {
+function createAnonimiserenService({ dataDir, settings, env = process.env, fetchImpl = fetch, now = Date.now, sleep = ms => new Promise(r => setTimeout(r, ms)), onFailure = () => '' }) {
   // Deployment values: environment only, never in the admin panel or the repository.
   const serviceUrl = String(env.ANONIMISEREN_SERVICE_URL || 'http://govchat-anonimiseren:8000').replace(/\/+$/, '');
   const serviceToken = String(env.ANONIMISEREN_SERVICE_TOKEN || '').trim();
@@ -288,6 +288,9 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
       if (records.includes(record) && record.status === 'running') {
         record.status = 'failed'; record.updatedAt = now();
         record.error = { code: Object.hasOwn(SERVICE_CODES, e.code) || e.code === 'SERVICE_UNAVAILABLE' ? e.code : 'ANALYSIS_FAILED' };
+        // Referentiecode voor de helpdesk; staat ook in de logregel van deze fout.
+        const reference = onFailure({ part: 'anonimiseren', code: record.error.code });
+        if (reference) record.error.reference = reference;
         persist();
       }
     } finally { controllers.delete(id); }
