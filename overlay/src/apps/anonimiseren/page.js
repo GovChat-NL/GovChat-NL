@@ -184,12 +184,15 @@ function buildPages(record) {
   record.pages.forEach((page, index) => {
     const wrapper = el("section", "page"); wrapper.id = `page-${index}`; wrapper.setAttribute("aria-label", `Pagina ${index + 1}`);
     const head = el("div", "page-head"); head.append(el("span", "", `Pagina ${index + 1} van ${record.pages.length}`));
+    const whole = el("button", "link page-all", "Hele pagina lakken"); whole.type = "button"; whole.dataset.wholePage = index;
+    whole.setAttribute("aria-label", `Hele pagina ${index + 1} lakken`);
     if (page.ocr === "pagina") head.append(el("span", "scan", "Scan, gelezen met tekstherkenning: controleer extra"));
     else if (page.ocr === "afbeeldingen") head.append(el("span", "scan", "Tekst in afbeeldingen is meegelezen: controleer extra"));
     else if (!page.hasText) head.append(el("span", "scan", "Scan zonder tekst: geen voorstellen, lak met de hand"));
     else if (page.hiddenWords) head.append(el("span", "scan", "Verborgen tekst: komt niet in de gelakte PDF"));
     const sheet = el("div", "sheet"); sheet.dataset.page = index; sheet.style.aspectRatio = `${page.width} / ${page.height}`;
     sheet.append(el("div", "loading", "Pagina laden…"));
+    head.append(whole);
     wrapper.append(head, sheet); fragment.append(wrapper); pageObserver.observe(sheet);
   });
   $("pages").replaceChildren(fragment);
@@ -206,8 +209,8 @@ function renderBoxes(record) {
         if (finding.id === state.currentFinding) box.classList.add("current");
         Object.assign(box.style, { left: `${rect[0] * 100}%`, top: `${rect[1] * 100}%`, width: `${rect[2] * 100}%`, height: `${rect[3] * 100}%` });
         if (part) { box.tabIndex = -1; box.setAttribute("aria-hidden", "true"); }
-        else box.setAttribute("aria-label", `${finding.text || "Zelf gelakt vlak"}: ${finding.status === "lakken" ? "wordt gelakt" : finding.status === "niet" ? "wordt niet gelakt" : "open voorstel"}. Klik om te wisselen.`);
-        box.title = finding.text ? `${finding.text} · ${kindLabel(finding.kind)}` : "Zelf gelakt vlak";
+        else box.setAttribute("aria-label", `${ownLabel(finding)}: ${finding.status === "lakken" ? "wordt gelakt" : finding.status === "niet" ? "wordt niet gelakt" : "open voorstel"}. Klik om te wisselen.`);
+        box.title = finding.text ? `${finding.text} · ${kindLabel(finding.kind)}` : ownLabel(finding);
         sheet.append(box);
       });
     }
@@ -230,8 +233,8 @@ function renderFindings(record) {
     for (const finding of findings) {
       const item = el("li", "finding"); item.dataset.finding = finding.id; item.dataset.status = finding.status;
       if (finding.id === state.currentFinding) item.classList.add("current");
-      const title = el("button", "finding-text", finding.text || "Zelf gelakt vlak"); title.type = "button"; title.dataset.goto = finding.id;
-      title.setAttribute("aria-label", `Toon op de pagina: ${finding.text || "zelf gelakt vlak"}`);
+      const title = el("button", "finding-text", ownLabel(finding)); title.type = "button"; title.dataset.goto = finding.id;
+      title.setAttribute("aria-label", `Toon op de pagina: ${ownLabel(finding).toLowerCase()}`);
       item.append(title, el("p", "finding-meta", [kindLabel(finding.kind), SOURCE_LABEL[finding.source]].join(" · ")));
       if (finding.note) item.append(el("p", "finding-note", finding.note));
       const controls = el("div", "finding-controls");
@@ -428,6 +431,23 @@ on($("retry"), "click", async () => {
 // Decisions are saved immediately. The page shows the new state at once and
 // takes the server's answer as the truth; a failed save is rolled back.
 let saving = Promise.resolve();
+// One decision for every open proposal with the same text, so that a name is treated the same on every page.
+const SAME_TEXT_KEY = "govchat-anonimiseren-zelfde-tekst";
+function sameTextOn() { try { return localStorage.getItem(SAME_TEXT_KEY) !== "uit"; } catch { return true; } }
+const plain = value => String(value || "").replace(/\s+/g, " ").trim().toLowerCase();
+function sameText(record, finding) {
+  if (!sameTextOn() || !plain(finding.text)) return [];
+  return record.findings.filter(other => other.id !== finding.id && other.status === "voorstel" && other.kind === finding.kind && plain(other.text) === plain(finding.text));
+}
+const twinNote = twins => twins.length ? ` Ook toegepast op ${twins.length === 1 ? "1 andere open plek" : `${number(twins.length)} andere open plekken`} met dezelfde tekst.` : "";
+// The page as large as the reader needs it for small print or a precise box.
+const ZOOM_STEPS = [75, 100, 125, 150, 200];
+let zoom = 100;
+function setZoom(value) {
+  zoom = value; $("pages").style.width = `${zoom}%`;
+  text("zoom-value", `${zoom}%`); $("zoom-out").disabled = zoom === ZOOM_STEPS[0]; $("zoom-in").disabled = zoom === ZOOM_STEPS.at(-1);
+}
+const ownLabel = finding => finding.text || (finding.rects.length === 1 && finding.rects[0][2] >= 0.98 && finding.rects[0][3] >= 0.98 ? "Hele pagina" : "Zelf gelakt vlak");
 function decide(updates, message) {
   const record = state.current; if (!record || !updates.length) return;
   const before = structuredClone(record.findings);
@@ -460,7 +480,8 @@ on($("findings"), "click", async event => {
     // Pressing the active choice again reopens the proposal.
     const status = finding.status === target.dataset.set ? "voorstel" : target.dataset.set;
     state.currentFinding = finding.id;
-    return decide([{ id: finding.id, status }], `${finding.text || "Vlak"}: ${status === "lakken" ? "wordt gelakt" : status === "niet" ? "wordt niet gelakt" : "staat weer open"}.`);
+    const twins = status === "voorstel" ? [] : sameText(record, finding);
+    return decide([{ id: finding.id, status }, ...twins.map(twin => ({ id: twin.id, status }))], `${finding.text || "Vlak"}: ${status === "lakken" ? "wordt gelakt" : status === "niet" ? "wordt niet gelakt" : "staat weer open"}.${twinNote(twins)}`);
   }
   if (target.dataset.same) {
     const finding = record.findings.find(item => item.id === target.dataset.same); if (!finding) return;
@@ -528,7 +549,8 @@ on(document, "keydown", event => {
   // The next passage is chosen before the list changes under the filter.
   const visible = filterFindings(record.findings, state.filter), index = visible.findIndex(item => item.id === finding.id);
   const next = visible[index + 1] || visible[index - 1];
-  decide([{ id: finding.id, status }], `${finding.text || "Vlak"}: ${status === "lakken" ? "wordt gelakt" : "wordt niet gelakt"}.`);
+  const twins = sameText(record, finding);
+  decide([{ id: finding.id, status }, ...twins.map(twin => ({ id: twin.id, status }))], `${finding.text || "Vlak"}: ${status === "lakken" ? "wordt gelakt" : "wordt niet gelakt"}.${twinNote(twins)}`);
   if (next) focusFinding(next.id);
 });
 
@@ -589,6 +611,18 @@ on($("download"), "click", async () => {
   } catch (error) { state.error = errorMessage(error); }
   state.busy = ""; render();
 });
+on($("pages"), "click", async event => {
+  const button = event.target.closest("[data-whole-page]"), record = state.current; if (!button || !record) return;
+  const page = Number(button.dataset.wholePage);
+  if (!await ask(`Pagina ${page + 1} helemaal lakken?`, `De hele pagina wordt één gelakt vlak met de weigergrond die bij "Zelf lakken" is gekozen (${$("draw-ground").value}). Je kunt dit in de lijst weer verwijderen.`, "Hele pagina lakken")) return;
+  try {
+    const result = await api.addManual(record.id, { page, rect: [0, 0, 1, 1], ground: $("draw-ground").value }, events.signal);
+    if (state.current?.id === record.id) { state.current = result.document; state.currentFinding = result.added[0]; render(); announce(`Pagina ${page + 1} wordt helemaal gelakt.`); void refreshList().then(renderList); }
+  } catch (error) { fail(error); }
+});
+on($("zoom-in"), "click", () => setZoom(ZOOM_STEPS[Math.min(ZOOM_STEPS.length - 1, ZOOM_STEPS.indexOf(zoom) + 1)]));
+on($("zoom-out"), "click", () => setZoom(ZOOM_STEPS[Math.max(0, ZOOM_STEPS.indexOf(zoom) - 1)]));
+on($("same-text"), "change", event => { try { localStorage.setItem(SAME_TEXT_KEY, event.target.checked ? "aan" : "uit"); } catch { /* optional preference */ } });
 on($("download-review"), "click", async () => {
   const record = state.current; if (!record || state.busy) return;
   if (!await ask("Controle-exemplaar voor een tweede beoordelaar", "In dit bestand is niets weggelakt. Wat je gaat lakken is geel gemarkeerd met de weigergrond erbij, wat je niet lakt heeft een groene rand en open voorstellen een rode. Het is bedoeld om een collega te laten meelezen en bevat alle persoonsgegevens: deel het alleen intern en maak het niet openbaar.", "Downloaden")) return;
