@@ -70,3 +70,16 @@ test('explicit dedicated mount is used only on the dedicated route, never login'
   context.placeButton(button);assert.equal(button.parentElement,mount);assert.equal(button.fallback,false);
   window.location.pathname='/login';context.placeButton(button);assert.equal(button.parentElement,body);
 });
+test('app menu marks the current page, explains apps in one line and has a keyboard shortcut that respects other windows', () => {
+  const source = read('overlay/src/overlay.js');
+  assert.match(source, /aria-current="page"/);
+  assert.match(source, /id="gc-app-hint" aria-hidden="true"/);
+  assert.match(source, /document\.addEventListener\("keydown", onLauncherShortcut\)/);
+  // Cmd+K on a Mac, Ctrl+K elsewhere: Ctrl+K on a Mac deletes to the end of the line in a text field.
+  assert.match(source, /IS_MAC \? !event\.metaKey \|\| event\.ctrlKey : !event\.ctrlKey \|\| event\.metaKey/);
+  assert.match(source, /if \(!open && document\.querySelector\("dialog\[open\]"\)\) return;/);
+  const css = read('overlay/src/launcher.css');
+  assert.match(css, /#gc-app-backdrop\.gc-app-anchored\[open\]/);
+  assert.match(css, /#gc-app-backdrop::backdrop \{ background:transparent; \}/);
+  assert.match(css, /#gc-app-backdrop \.gc-app-card\[aria-current="page"\]/);
+});
