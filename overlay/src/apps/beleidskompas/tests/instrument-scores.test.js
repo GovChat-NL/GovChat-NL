@@ -61,7 +61,7 @@ test("below an instrument, each answer has its points and says in a tooltip how 
 
   // The answer that counts most comes first.
   assert.ok(card.indexOf("Sturing telt voor 30% mee in de score.") < card.indexOf("Rol telt voor 24% mee in de score."));
-  assert.match(card, /title="Rol telt voor 24% mee in de score\.">\s*<dt>Rol<\/dt>\s*<dd><progress[^>]* value="100"/);
+  assert.match(card, /data-tip="Rol telt voor 24% mee in de score\.">\s*<dt>Rol<\/dt>\s*<dd><progress[^>]* value="100"/);
 });
 
 test("an answer the model left empty has no points on the card", () => {

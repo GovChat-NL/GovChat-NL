@@ -80,7 +80,7 @@ function pointsHTML(answer, instrument, { answers, assumedAnswers, weights }) {
     : '<span class="gc-bk-score-bar is-empty" aria-hidden="true"></span>';
 
   return `
-    <div title="${escapeAttr(tooltip.join(" "))}">
+    <div data-tip="${escapeAttr(tooltip.join(" "))}">
       <dt>${name}</dt>
       <dd>${bar}<span class="gc-bk-score-value">${hasPoints ? points : "–"}</span></dd>
     </div>`;
