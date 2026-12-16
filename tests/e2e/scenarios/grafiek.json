@@ -1,0 +1,21 @@
+{
+  "id": "grafiek",
+  "beschrijving": "De grafiektool maakt van verzonnen cijfers een grafiekblok dat in het antwoord terechtkomt.",
+  "turns": [
+    {
+      "user": "Maak een staafgrafiek van het aantal aanvragen per jaar: 120 in 2023 en 135 in 2024. Dit zijn verzonnen testcijfers.",
+      "stub": {
+        "steps": [
+          { "tools": [{ "name": "govchat_chart_tool", "arguments": { "request": "{\"type\":\"staaf\",\"titel\":\"Aanvragen per jaar\",\"categorieen\":[\"2023\",\"2024\"],\"reeksen\":[{\"naam\":\"Aanvragen\",\"waarden\":[120,135]}],\"bron\":\"Verzonnen testcijfers\"}" } }] },
+          { "text": "Hier is de grafiek.\n\n{{tool.markdown}}" }
+        ]
+      },
+      "expect": {
+        "tools": ["govchat_chart_tool"],
+        "forbid": ["govchat_diagram_tool", "image_generation_tool"],
+        "answer_contains": ["```grafiek", "135"],
+        "stub": { "tool_result_pattern": "\"ok\\\\?\":true" }
+      }
+    }
+  ]
+}

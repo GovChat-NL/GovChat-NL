@@ -66,6 +66,7 @@
     <a href="help-editor">Handleiding</a>
     <a href="document-library">Documenten</a>
     <a href="apps-editor">Apps</a>
+    <a href="app-access-editor">Toegang</a>
     <a href="crawler-editor">Crawler</a>
     <a href="ingest-history">Ingesthistorie</a>
     <a href="orchestrator-editor">Orchestrator</a>
@@ -118,6 +119,17 @@
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z"/></svg>
         Bewerken
       </a>
+    </div>
+    <div class="card">
+      <div class="card-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/>
+        </svg>
+      </div>
+      <h3>Toegang tot apps</h3>
+      <p>Bepaal per app welke groepen hem mogen gebruiken, bijvoorbeeld met groepen uit Entra ID.</p>
+      <div class="stat"><span class="stat-dot"></span> {{appAccessSummary}}</div>
+      <a href="app-access-editor" class="btn">Beheren</a>
     </div>
     <div class="card">
       <div class="card-icon">
@@ -212,6 +224,27 @@
         <button type="button" id="speechLanguageReset" class="btn btn-secondary" disabled>Terug naar standaard</button>
       </div>
     </div>
+    <div class="card" id="tourCard">
+      <div class="card-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M5 6h11l3 3-3 3H5V6Zm14 8H9l-3 3 3 3h10v-6Z"/>
+        </svg>
+      </div>
+      <h3>Rondleiding</h3>
+      <p>Rondleiding voor nieuwe gebruikers in de chat: de belangrijkste knoppen worden één voor één uitgelicht en uitgelegd. Gebruikers kunnen haar altijd overslaan. Per gebruiker wordt onthouden welke stappen hij heeft gehad; een functie die later aan gaat, krijgt alleen een korte uitleg. Werkt na het herladen van de chatpagina.</p>
+      <div class="stat" id="tourStatus" role="status">Instelling laden…</div>
+      <label for="tourMode">Rondleiding tonen</label>
+      <select id="tourMode" disabled></select>
+      <label for="tourQuiz">Controlevragen over werken met AI aan het einde</label>
+      <select id="tourQuiz" disabled>
+        <option value="true">Aan</option>
+        <option value="false">Uit</option>
+      </select>
+      <div class="actions">
+        <button type="button" id="tourSave" class="btn" disabled>Opslaan</button>
+        <button type="button" id="tourReset" class="btn btn-secondary" disabled>Terug naar standaard</button>
+      </div>
+    </div>
   </div>
 </div>
 <script>
@@ -252,6 +285,51 @@
   }
   buttons[0].addEventListener('click', () => request('POST', { language: select.value }));
   buttons[1].addEventListener('click', () => request('DELETE'));
+  request('GET');
+})();
+</script>
+<script>
+(() => {
+  const mode = document.getElementById('tourMode');
+  const quiz = document.getElementById('tourQuiz');
+  const status = document.getElementById('tourStatus');
+  const controls = [mode, quiz, document.getElementById('tourSave'), document.getElementById('tourReset')];
+  const sources = {
+    mode: { admin: 'ingesteld in dit beheerpaneel', environment: 'ingesteld via GOVCHAT_TOUR_MODE', default: 'GovChat-standaard' },
+    quiz: { admin: 'ingesteld in dit beheerpaneel', environment: 'ingesteld via GOVCHAT_TOUR_QUIZ', default: 'GovChat-standaard' },
+  };
+  function setBusy(busy) { controls.forEach(control => { control.disabled = busy; }); }
+  function render(config) {
+    mode.replaceChildren();
+    for (const choice of config.choices) {
+      const option = document.createElement('option');
+      option.value = choice.value;
+      option.textContent = choice.label;
+      mode.append(option);
+    }
+    mode.value = config.mode;
+    quiz.value = String(config.quiz);
+    const active = config.choices.find(choice => choice.value === config.mode);
+    status.textContent = 'Rondleiding: ' + (active ? active.label : config.mode) + ' (' + sources.mode[config.sources.mode] + '). ' +
+      'Controlevragen: ' + (config.quiz ? 'aan' : 'uit') + ' (' + sources.quiz[config.sources.quiz] + ').';
+  }
+  async function request(method, body) {
+    setBusy(true);
+    try {
+      const response = await fetch('api/tour', {
+        method, credentials: 'same-origin',
+        headers: body ? { 'Content-Type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Rondleiding kon niet worden geladen');
+      render(data);
+    } catch (error) {
+      status.textContent = error.message;
+    } finally { setBusy(false); }
+  }
+  controls[2].addEventListener('click', () => request('POST', { mode: mode.value, quiz: quiz.value === 'true' }));
+  controls[3].addEventListener('click', () => request('DELETE'));
   request('GET');
 })();
 </script>

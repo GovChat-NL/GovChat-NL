@@ -31,7 +31,7 @@
           0
         ],
         "parameters": {
-          "jsCode": "const expected = String($env.N8N_WEBHOOK_TOKEN || '');\nconst supplied = String($json.headers?.['x-govchat-token'] || '');\nlet difference = expected.length ^ supplied.length;\nfor (let i=0; i<expected.length; i++) difference |= expected.charCodeAt(i) ^ (supplied.charCodeAt(i) || 0);\nconst authorized = !!expected && difference === 0;\nreturn [{json:authorized ? {authorized:true,request:$json.body} : {authorized:false,ok:false,error:{code:expected?'UNAUTHORIZED':'WEBHOOK_NOT_CONFIGURED',message:'Webhook authentication failed'},httpCode:expected?401:503}}];"
+          "jsCode": "const expected = String($env.VERSIMPELAAR_WEBHOOK_TOKEN || '');\nconst supplied = String($json.headers?.['x-govchat-token'] || '');\nlet difference = expected.length ^ supplied.length;\nfor (let i=0; i<expected.length; i++) difference |= expected.charCodeAt(i) ^ (supplied.charCodeAt(i) || 0);\nconst authorized = !!expected && difference === 0;\nreturn [{json:authorized ? {authorized:true,request:$json.body} : {authorized:false,ok:false,error:{code:expected?'UNAUTHORIZED':'WEBHOOK_NOT_CONFIGURED',message:'Webhook authentication failed'},httpCode:expected?401:503}}];"
         }
       },
       {
@@ -145,7 +145,7 @@
           300
         ],
         "parameters": {
-          "jsCode": "const {httpCode,...result}=$json;\nconst input = $('Workflow Input').first().json;\nconst userId = typeof input.userId === 'string' ? input.userId.trim() : '';\nif (result.ok !== false && typeof result.text === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(userId)) {\n  try {\n    const base = String($env.VERSIMPELAAR_ADMIN_URL || $env.CRAWLER_ADMIN_BASE_URL || 'http://govchat-overlay-admin:3002').replace(/\\/+$/, '');\n    const token = String($env.N8N_WEBHOOK_TOKEN || '').trim();\n    if (token && /^https?:\\/\\/[^/?#@]+$/.test(base)) {\n      const saved = await this.helpers.httpRequest({ method: 'POST', url: base + '/api/internal/versimpelaar/import', headers: { Authorization: 'Bearer ' + token }, body: { userId, request: input.request, result }, json: true, timeout: 15000 });\n      if (saved && saved.ok === true && /^\\/versimpelaar\\/#open=[0-9a-f-]{36}$/.test(String(saved.url))) result.open_url = saved.url;\n    }\n  } catch { /* the result itself is still returned */ }\n}\nreturn [{json:result}];"
+          "jsCode": "const {httpCode,...result}=$json;\nconst input = $('Workflow Input').first().json;\nconst userId = typeof input.userId === 'string' ? input.userId.trim() : '';\nif (result.ok !== false && typeof result.text === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(userId)) {\n  try {\n    const base = String($env.VERSIMPELAAR_ADMIN_URL || $env.CRAWLER_ADMIN_BASE_URL || 'http://govchat-overlay-admin:3002').replace(/\\/+$/, '');\n    const token = String($env.VERSIMPELAAR_WEBHOOK_TOKEN || '').trim();\n    if (token && /^https?:\\/\\/[^/?#@]+$/.test(base)) {\n      const saved = await this.helpers.httpRequest({ method: 'POST', url: base + '/api/internal/versimpelaar/import', headers: { Authorization: 'Bearer ' + token }, body: { userId, request: input.request, result }, json: true, timeout: 15000 });\n      if (saved && saved.ok === true && /^\\/versimpelaar\\/#open=[0-9a-f-]{36}$/.test(String(saved.url))) result.open_url = saved.url;\n    }\n  } catch { /* the result itself is still returned */ }\n}\nreturn [{json:result}];"
         }
       }
     ],

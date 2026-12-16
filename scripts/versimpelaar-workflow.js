@@ -67,7 +67,7 @@ const userId = typeof input.userId === 'string' ? input.userId.trim() : '';
 if (result.ok !== false && typeof result.text === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(userId)) {
   try {
     const base = String($env.VERSIMPELAAR_ADMIN_URL || $env.CRAWLER_ADMIN_BASE_URL || 'http://govchat-overlay-admin:3002').replace(/\\/+$/, '');
-    const token = String($env.N8N_WEBHOOK_TOKEN || '').trim();
+    const token = String($env.VERSIMPELAAR_WEBHOOK_TOKEN || '').trim();
     if (token && /^https?:\\/\\/[^/?#@]+$/.test(base)) {
       const saved = await this.helpers.httpRequest({ method: 'POST', url: base + '/api/internal/versimpelaar/import', headers: { Authorization: 'Bearer ' + token }, body: { userId, request: input.request, result }, json: true, timeout: 15000 });
       if (saved && saved.ok === true && /^\\/versimpelaar\\/#open=[0-9a-f-]{36}$/.test(String(saved.url))) result.open_url = saved.url;
@@ -82,7 +82,7 @@ function workflow() {
     id: 'govchat-versimpelaar-b1-litellm', name: 'GovChat Versimpelaar B1/B2 (verified JSON)', active: true,
     nodes: [
       { id: 'WebhookVersimpelaar', name: 'Webhook Versimpelaar', type: 'n8n-nodes-base.webhook', typeVersion: 2, position: [0, 0], webhookId: 'govchat-versimpelaar', parameters: { httpMethod: 'POST', path: 'versimpelaar', responseMode: 'responseNode', options: {} } },
-      { id: 'Authenticate', name: 'Authenticate Webhook', type: 'n8n-nodes-base.code', typeVersion: 2, position: [220, 0], parameters: { jsCode: `const expected = String($env.N8N_WEBHOOK_TOKEN || '');
+      { id: 'Authenticate', name: 'Authenticate Webhook', type: 'n8n-nodes-base.code', typeVersion: 2, position: [220, 0], parameters: { jsCode: `const expected = String($env.VERSIMPELAAR_WEBHOOK_TOKEN || '');
 const supplied = String($json.headers?.['x-govchat-token'] || '');
 let difference = expected.length ^ supplied.length;
 for (let i=0; i<expected.length; i++) difference |= expected.charCodeAt(i) ^ (supplied.charCodeAt(i) || 0);
@@ -119,9 +119,9 @@ const raw=$json.request;
 if(typeof raw!=='string' || raw.length>200000) throw new Error('request moet een begrensde JSON-string zijn');
 let request; try { request=JSON.parse(raw); } catch { throw new Error('Ongeldige JSON request'); }
 request=createVersimpelaarCore().input(request);
-if(!String($env.N8N_WEBHOOK_TOKEN || '')) throw new Error('N8N_WEBHOOK_TOKEN ontbreekt');
+if(!String($env.VERSIMPELAAR_WEBHOOK_TOKEN || '')) throw new Error('VERSIMPELAAR_WEBHOOK_TOKEN ontbreekt');
 return [{json:{request}}];` } },
-      { id: 'http', name: 'Call Versimpelaar', type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: [440, 0], parameters: { method: 'POST', url: 'http://n8n:5678/webhook/versimpelaar', sendHeaders: true, headerParameters: { parameters: [{ name: 'x-govchat-token', value: '={{ $env.N8N_WEBHOOK_TOKEN }}' }] }, sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify($json.request) }}', options: { timeout: 600000, response: { response: { responseFormat: 'json', neverError: true } } } } },
+      { id: 'http', name: 'Call Versimpelaar', type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: [440, 0], parameters: { method: 'POST', url: 'http://n8n:5678/webhook/versimpelaar', sendHeaders: true, headerParameters: { parameters: [{ name: 'x-govchat-token', value: '={{ $env.VERSIMPELAAR_WEBHOOK_TOKEN }}' }] }, sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify($json.request) }}', options: { timeout: 600000, response: { response: { responseFormat: 'json', neverError: true } } } } },
       { id: 'return', name: 'Return Tool Result', type: 'n8n-nodes-base.code', typeVersion: 2, position: [660, 0], parameters: { jsCode: `${createVersimpelaarCore.toString()}
 if (typeof $json.ok !== 'boolean') throw new Error('Ongeldig antwoord van Versimpelaar');
 let response;

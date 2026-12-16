@@ -17,7 +17,7 @@ function setup(t, env = {}) {
   const calls = [];
   const service = createVersimpelaarService({
     dataDir,
-    env: { N8N_WEBHOOK_TOKEN: 'synthetic-webhook', VERSIMPELAAR_MCP_TOKEN: 'synthetic-mcp-token', JWT_SECRET: 'a'.repeat(32), ...env },
+    env: { VERSIMPELAAR_WEBHOOK_TOKEN: 'synthetic-webhook', VERSIMPELAAR_MCP_TOKEN: 'synthetic-mcp-token', JWT_SECRET: 'a'.repeat(32), ...env },
     fetchImpl: async (url, init) => {
       const body = JSON.parse(init.body); calls.push(body);
       const text = body.revision ? `${body.text} Kort.` : body.text;

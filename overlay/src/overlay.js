@@ -6,11 +6,13 @@
 import { escapeHTML, escapeAttr } from "./shared/html.js";
 import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manualRouteCheck, scheduleManualAuto, suspendManual } from "./shared/help.js?v=20261209-tools-wrench";
 import "./launcher.js?v=20261209-header-controls";
-import { deliverTranscriptHandoff } from "./shared/transcript-handoff.js?v=20261210-1";
+import { deliverChatHandoff } from "./shared/app-handoff.js?v=20261216-1";
 // Grafiekblokken in chatberichten; start zichzelf en doet niets als de grafiektool uit staat.
 import "./shared/charts.js?v=20261215-1";
 import { initializeFilePreview } from "./shared/file-preview.js?v=20261215-1";
 import { initializeSourceLinks } from "./shared/source-links.js?v=20261215-1";
+import { loadAppAccess, createAccess } from "./shared/app-access.js?v=20261216-1";
+import { initializeTour, scheduleTourAuto, suspendTour } from "./shared/tour.js?v=20261216-3";
 // Procesdiagramblokken in chatberichten; start zichzelf en doet niets als de diagramtool uit staat.
 import "./shared/diagrams.js?v=20261215-1";
 // Mededeling van de beheerder boven de pagina; start zichzelf en doet niets zonder mededeling.
@@ -57,6 +59,8 @@ initializeFilePreview();
   }
 
   let appsData = null;
+  // Until the answer is in, nothing counts as limited; loadAppsConfig replaces this.
+  let appAccess = createAccess([], []);
   let overlayActive = false;
   // App id that the URL asked for, until the overlay is active and can
   // open it.
@@ -77,7 +81,7 @@ initializeFilePreview();
     if (launcherOnly) { observeRouteChanges(); refreshOverlayState(); return; }
     rememberRequestedScreen();
     if (forwardToStartPage()) return;
-    deliverTranscriptHandoff();
+    deliverChatHandoff();
     observeRouteChanges();
     refreshOverlayState();
   }
@@ -205,6 +209,7 @@ initializeFilePreview();
     if (!shouldBeActive && overlayActive) {
       overlayActive = false;
       suspendManual();
+      suspendTour();
       removeButtonsAndModals();
     }
   }
@@ -341,8 +346,12 @@ initializeFilePreview();
     if (appsData?.enabled === false) document.getElementById("gc-launcher-btn").hidden = true;
   }
 
+  // The tour for new users goes first: while it is about to start, the manual does not open by
+  // itself as well. It starts after the header buttons it points at are in place.
   async function loadHelpContent() {
-    await initializeManual({ auto: !requestedScreenId, nativeEntrypoints: true });
+    const tourStarts = launcherOnly ? false : await initializeTour({ auto: !requestedScreenId }).catch(() => false);
+    await initializeManual({ auto: !requestedScreenId && !tourStarts, nativeEntrypoints: true });
+    if (tourStarts && overlayActive) scheduleTourAuto();
   }
 
   function scheduleHelpModal() {
@@ -356,6 +365,11 @@ initializeFilePreview();
     } catch {
       appsData = { title: "App Launcher", enabled: false, apps: [] };
     }
+
+    // Apps the administrator has limited to groups this user is not in are
+    // left out everywhere: the menu, the start page link and ?app=<id>.
+    appAccess = await loadAppAccess();
+    appsData.apps = appAccess.filter(appsData.apps);
 
     if (appsData.enabled === false) {
       const btn = document.getElementById("gc-launcher-btn");
@@ -655,6 +669,7 @@ initializeFilePreview();
         try {
           const resp = await fetch(`${apiBase}/${encodeURIComponent(jobId)}`, {
             method: "GET",
+            headers: await appAccess.headers("afbeelding-generator"),
             credentials: "same-origin",
             cache: "no-store",
           });
@@ -729,7 +744,7 @@ initializeFilePreview();
       try {
         const resp = await fetch(apiBase, {
           method: "POST",
-          headers: getAuthHeaders(),
+          headers: { ...getAuthHeaders(), ...(await appAccess.headers("afbeelding-generator")) },
           credentials: "same-origin",
           body: JSON.stringify({
             prompt,
@@ -1037,7 +1052,7 @@ initializeFilePreview();
       const res = await fetch(url.toString(), {
         method: "GET",
         credentials: "include",
-        headers: { Accept: "application/json" },
+        headers: { Accept: "application/json", ...(await appAccess.headers("transcriptie")) },
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -1053,6 +1068,7 @@ initializeFilePreview();
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
+          ...(await appAccess.headers("transcriptie")),
         },
         body: JSON.stringify(entry),
       });
@@ -1070,6 +1086,7 @@ initializeFilePreview();
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
+          ...(await appAccess.headers("transcriptie")),
         },
         body: JSON.stringify(payload || {}),
       });
@@ -1084,7 +1101,7 @@ initializeFilePreview();
       const res = await fetch(`${sessionsApiBase}/${encodeURIComponent(id)}`, {
         method: "DELETE",
         credentials: "include",
-        headers: { Accept: "application/json" },
+        headers: { Accept: "application/json", ...(await appAccess.headers("transcriptie")) },
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {

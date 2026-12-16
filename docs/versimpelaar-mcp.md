@@ -25,7 +25,7 @@ Fouten die de gebruiker of het model kan oplossen (te lange tekst, ongeldige inv
 
 De server werkt altijd voor één gebruiker, en die komt nooit uit de invoer van het model. De client stuurt bij elk verzoek twee headers mee:
 
-- `Authorization: Bearer <VERSIMPELAAR_MCP_TOKEN>`, het eigen token van de MCP-server. Het webhooktoken van n8n werkt hier niet.
+- `Authorization: Bearer <VERSIMPELAAR_MCP_TOKEN>`, het eigen token van de MCP-server. Het webhooktoken van de Versimpelaar-workflow werkt hier niet.
 - `X-GovChat-User-Id`, het id van de ingelogde LibreChat-gebruiker. De client vult dit zelf in vanuit zijn eigen sessie.
 
 Een gebruiker ziet en wijzigt alleen zijn eigen werk. Een `job_id` van iemand anders geeft `NOT_FOUND`.

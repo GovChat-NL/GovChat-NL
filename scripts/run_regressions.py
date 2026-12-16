@@ -120,6 +120,7 @@ NOT_IN_SUITE = {
     "tests/mcp-registry-runner.test.cjs": "draait in mcp-registry-regression.yml (runner-image)",
     "tests/mcp-company-expression.test.cjs": "draait in mcp-registry-regression.yml (n8n-image)",
     "tests/orchestrator/llm-eval/llm-eval.test.js": "draait in kwaliteit.yml",
+    "tests/e2e/e2e-unit.test.js": "draait in e2e.yml",
     # Need a harness with mounts, services or images that this suite does not provide yet.
     "tests/document-processing/test_adapter.py": "vereist de document-extractor-image (tests/document-processing/Dockerfile)",
     "tests/document-processing/test_macro_excel.py": "vereist de document-extractor-image (tests/document-processing/Dockerfile)",
@@ -371,7 +372,7 @@ def execute_suite(source, offline=False, jobs=1):
         admin_bridge_lane = [
             step(run, ["docker", "build", "--tag", admin_image, "--file", "-", "services/admin-overlay/admin"], source,
                  input_text=admin_recipe + "\nUSER root\nRUN apk add --no-cache python3\nUSER node\n"),
-            step(run, container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/model*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/office/*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js", "tests/vertaler/*.test.js", "tests/status/*.test.js", "tests/announcement/*.test.js"], exclude=native_manual_tests[3:])), source),
+            step(run, container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/model*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/office/*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js", "tests/vertaler/*.test.js", "tests/status/*.test.js", "tests/announcement/*.test.js", "tests/app-access/*.test.js"], exclude=native_manual_tests[3:])), source),
             step(run, container_args(source, admin_image, node_tests(source, ["tests/transcriptie/*.test.js"])), source),
             step(run, container_args(source, admin_image, node_tests(source, LIBRARY_ADMIN_TEST_PATTERNS)), source),
             step(run, ["docker", "build", "--tag", bridge_image, "--file", "-", BRIDGE_CONTEXT], source,

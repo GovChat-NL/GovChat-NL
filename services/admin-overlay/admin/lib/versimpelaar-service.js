@@ -49,7 +49,7 @@ function configuration(env) {
     timeoutMs: bounded(env, 'VERSIMPELAAR_WEBHOOK_TIMEOUT_MS', 570000, 1000, 600000),
     extractionTimeoutMs: bounded(env, 'VERSIMPELAAR_EXTRACTION_TIMEOUT_MS', 280000, 1000, 300000),
     webhookUrl: env.VERSIMPELAAR_WEBHOOK_URL || 'http://n8n:5678/webhook/versimpelaar',
-    webhookToken: env.VERSIMPELAAR_WEBHOOK_TOKEN || env.N8N_WEBHOOK_TOKEN || '',
+    webhookToken: env.VERSIMPELAAR_WEBHOOK_TOKEN || '',
     // Own token for the MCP server; empty keeps the MCP server off.
     mcpToken: env.VERSIMPELAAR_MCP_TOKEN || '',
     extractorUrl: env.VERSIMPELAAR_EXTRACTOR_URL || 'http://govchat-upload-extractor:8000/text',
