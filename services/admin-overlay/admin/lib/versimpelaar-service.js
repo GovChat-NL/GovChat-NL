@@ -334,6 +334,7 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
         // Never forward parser messages/payloads. Only these known reasons cross
         // the API boundary; integrity/quality failures remain failures.
         const reasons = {
+          invalid_text_encoding: [422, 'TEXT_ENCODING', 'Dit tekstbestand is niet als UTF-8 opgeslagen. Sla het opnieuw op als UTF-8 of plak de tekst.'],
           encrypted_document: [422, 'ENCRYPTED_DOCUMENT', 'Het document is beveiligd. Upload een niet-versleutelde kopie.'],
           unreadable_extraction: [422, 'UNREADABLE_EXTRACTION', 'De uitgelezen tekst is onvoldoende leesbaar. Exporteer het document opnieuw of plak de volledige tekst.'],
           empty_or_invalid_extraction: [422, 'EMPTY_EXTRACTION', 'Het document bevat geen leesbare tekst.'],

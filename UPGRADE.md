@@ -48,7 +48,7 @@ databases en uploads. De PR verplaatst geen bestaande gebruikers of gesprekken.
 2. Controleer de samengestelde deployment inclusief eigen private overrides.
 3. Hermaak de LibreChat-applicatie, proxy, bridge en eventuele overlay-admin zodat
    het extra endpoint, de routes en de modulaire assets worden geladen.
-4. Start de workflowbootstrap en wacht op een succesvolle exit. Herstart daarna
+4. Start de workflowbootstrap met `make reload-workflows` en wacht op een succesvolle exit. Herstart daarna
    n8n wanneer de bootstrap aangeeft dat publicatiewijzigingen dat vereisen.
 5. Controleer login/SSO, beide losse pagina's, de chattegel, eerdere casussen,
    gewone chat, document-/afbeeldingsverwerking en het gekozen model.

@@ -52,7 +52,7 @@ onbekende modus stoppen de container met een duidelijke foutmelding.
 ## De modus wijzigen
 
 1. Wijzig `BRANDING_MODE` in `.env` in `govchat`, `custom` of `librechat`.
-2. Voer vanuit deze map uit:
+2. Voer in de hoofdmap van de repository (de map met `docker-compose.yml`) uit:
 
    ```sh
    docker compose up -d
@@ -70,7 +70,7 @@ en de bijbehorende serviceworker-revisies bij. De proxy laat brandingbestanden o
 zodat een oude HTTP-cache niet de vorige huisstijl blijft tonen.
 De brandingassets zelf worden niet persistent in `client/dist/assets` gemount:
 zo blijven de originele imagebestanden intact en herstelt modus `librechat` de
-originele branding bij een nieuwe container. Start voor een wissel dus de
+originele branding bij een nieuwe container. Maak voor een wissel dus de
 container opnieuw aan via Compose; een browser-refresh alleen wijzigt de
 containerassets niet.
 
