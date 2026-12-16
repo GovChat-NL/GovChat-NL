@@ -121,12 +121,9 @@ function joinLines(lines) {
 }
 
 // Words that join the parts of a compound, so the hyphen before them is meant: "rol- en instrumentkeuze".
-// When in doubt a word goes on the list: one word left apart ("zo- als") beats two glued together ("rolen").
-const JOINING_NL = [
-  "en", "én", "of", "óf", "ofwel", "oftewel", "tot", "t/m", "als", "alsmede", "alsook", "evenals", "dan",
-  "danwel", "noch", "maar", "doch", "benevens", "naast", "in", "respectievelijk", "resp", "c.q", "plus", "versus", "vs",
-];
-const JOINING_EN = ["and", "or", "to", "nor", "but", "not", "through", "than", "as", "rather", "instead"];
+// Only the frequent ones: a rare one ("korte- versus langetermijn") is still glued together.
+const JOINING_NL = ["en", "of", "tot", "als", "dan", "maar", "noch"];
+const JOINING_EN = ["and", "or", "to"];
 const SPLIT_WORD = new RegExp(`(\\p{Ll})-\\s(?!(?:${[...JOINING_NL, ...JOINING_EN].join("|")})\\b)(\\p{Ll})`, "gu");
 
 /** Puts words back together that the typesetting took apart. */
