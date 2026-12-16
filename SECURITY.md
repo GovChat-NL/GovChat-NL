@@ -26,6 +26,7 @@ GovChat-NL draait op onderdelen van andere partijen (LibreChat, n8n, LiteLLM en 
 ## Wat we automatisch controleren
 
 - Dependabot-updates voor GitHub Actions, npm, pip en Docker-basisimages.
+- Ondertekende images met een herkomstverklaring en SBOM, en een kwetsbaarhedenscan van elk image; controleren kan met `make images-controleren` (zie [docs/images-uit-ci.md](docs/images-uit-ci.md)).
 - CodeQL (JavaScript, Python en GitHub Actions), gitleaks op nieuwe commits, dependency review op PR's en zizmor voor workflowbeveiliging.
 
 Zie [docs/kwaliteit-en-beveiliging.md](docs/kwaliteit-en-beveiliging.md) voor de volledige opzet.

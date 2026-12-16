@@ -34,7 +34,9 @@ class BuildWorkflowTest(unittest.TestCase):
 
     def test_permissions_are_minimal(self):
         self.assertEqual(self.workflow["permissions"], {})
-        self.assertEqual(self.workflow["jobs"]["build"]["permissions"], {"contents": "read", "packages": "write"})
+        self.assertEqual(self.workflow["jobs"]["build"]["permissions"], {
+            "contents": "read", "packages": "write",
+            "id-token": "write", "attestations": "write", "security-events": "write"})
         self.assertEqual(self.workflow["jobs"]["digests"]["permissions"], {"contents": "read", "packages": "read"})
 
     def test_matrix_matches_digest_collector(self):
@@ -65,6 +67,75 @@ class BuildWorkflowTest(unittest.TestCase):
         for uses in re.findall(r"uses:\s*(\S+)", text):
             self.assertRegex(uses, r"@[0-9a-f]{40}$")
         self.assertEqual(text.count("persist-credentials: false"), 2)
+
+    def steps(self):
+        return self.workflow["jobs"]["build"]["steps"]
+
+    def step(self, name):
+        found = [step for step in self.steps() if step.get("name") == name]
+        self.assertEqual(len(found), 1, name)
+        return found[0]
+
+    def test_every_image_is_signed_attested_and_scanned_by_digest(self):
+        names = [step.get("name") for step in self.steps()]
+        order = ["Build and push", "Sign image (cosign, keyless)", "Attest build provenance",
+                 "Generate SBOM (CycloneDX)", "Attest SBOM", "Scan for known vulnerabilities (Grype)",
+                 "Vulnerabilities to the Security tab"]
+        self.assertEqual([name for name in names if name in order], order)
+
+        sign = self.step("Sign image (cosign, keyless)")
+        self.assertEqual(sign["run"], 'cosign sign --yes "${IMAGE}@${DIGEST}"')
+        self.assertEqual(sign["env"]["DIGEST"], "${{ steps.push.outputs.digest }}")
+
+        for name in ("Attest build provenance", "Attest SBOM"):
+            attest = self.step(name)["with"]
+            self.assertEqual(attest["subject-digest"], "${{ steps.push.outputs.digest }}", name)
+            self.assertIs(attest["push-to-registry"], True, name)
+        self.assertEqual(self.step("Attest SBOM")["with"]["sbom-path"], "sbom.cdx.json")
+        self.assertNotIn("sbom-path", self.step("Attest build provenance")["with"])
+
+        sbom = self.step("Generate SBOM (CycloneDX)")["with"]
+        self.assertTrue(sbom["image"].endswith("@${{ steps.push.outputs.digest }}"))
+        self.assertEqual(sbom["format"], "cyclonedx-json")
+
+        scan = self.step("Scan for known vulnerabilities (Grype)")["with"]
+        self.assertEqual(scan["sbom"], "sbom.cdx.json")
+        upload = self.step("Vulnerabilities to the Security tab")["with"]
+        self.assertEqual(upload["sarif_file"], scan["output-file"])
+        self.assertEqual(upload["category"], "image-${{ matrix.image.name }}")
+
+    def test_pr_build_checks_the_same_sbom(self):
+        images = yaml.safe_load((ROOT / ".github" / "workflows" / "images.yml").read_text(encoding="utf-8"))
+        steps = {step.get("name"): step for step in images["jobs"]["build"]["steps"]}
+        sbom = steps["SBOM maken (CycloneDX)"]
+        self.assertEqual(sbom["uses"], self.step("Generate SBOM (CycloneDX)")["uses"])
+        self.assertEqual(sbom["with"]["format"], "cyclonedx-json")
+        self.assertIn("controleer-images.py sbom-check sbom.cdx.json", steps["SBOM is geldig en klein genoeg om te ondertekenen"]["run"])
+
+    def test_weekly_rescan_covers_every_image(self):
+        path = ROOT / ".github" / "workflows" / "images-scannen.yml"
+        rescan = yaml.safe_load(path.read_text(encoding="utf-8"))
+        triggers = rescan[True]
+        self.assertIn("schedule", triggers)
+        self.assertNotIn("pull_request", triggers)
+        self.assertEqual(rescan["permissions"], {})
+        job = rescan["jobs"]["scan"]
+        self.assertEqual(job["permissions"], {"contents": "read", "packages": "read", "security-events": "write"})
+        self.assertEqual(job["strategy"]["matrix"]["image"], list(self.collector.IMAGES))
+        upload = [step for step in job["steps"] if "upload-sarif" in step.get("uses", "")][0]
+        self.assertEqual(upload["with"]["category"], "image-${{ matrix.image }}")
+        for uses in re.findall(r"uses:\s*(\S+)", path.read_text(encoding="utf-8")):
+            self.assertRegex(uses, r"@[0-9a-f]{40}$")
+
+    def test_release_checks_images_of_main_before_tagging(self):
+        release = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
+        check = release["jobs"]["controleren"]
+        self.assertEqual(check["permissions"], {"contents": "read", "packages": "read", "attestations": "read"})
+        runs = "\n".join(step.get("run", "") for step in check["steps"])
+        self.assertIn("scripts/controleer-images.py controleer", runs)
+        self.assertIn("--branch main", runs)
+        publish = "\n".join(step.get("run", "") for step in release["jobs"]["uitbrengen"]["steps"])
+        self.assertIn("release-images/image-digests.json", publish)
 
     def test_collect_writes_digest_references(self):
         commit = "a" * 40
