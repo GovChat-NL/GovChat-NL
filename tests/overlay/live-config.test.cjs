@@ -31,7 +31,7 @@ test('integration URLs must be explicit and rejected values never appear in erro
   }
   assert.throws(() => explicitURL('https://example.invalid/path', 'LIVE_ORIGIN', true), /path/);
   assert.equal(explicitURL('https://example.invalid/', 'LIVE_ORIGIN', true), 'https://example.invalid');
-  const config = extractionConfig({ ...enabled, VERSIMPELAAR_EXTRACTOR_URL: 'http://127.0.0.1:1234/text', JWT_SECRET: 'x'.repeat(32), N8N_WEBHOOK_TOKEN: 'unused-synthetic' });
+  const config = extractionConfig({ ...enabled, VERSIMPELAAR_EXTRACTOR_URL: 'http://127.0.0.1:1234/text', JWT_SECRET: 'x'.repeat(32), VERSIMPELAAR_WEBHOOK_TOKEN: 'unused-synthetic' });
   assert.deepEqual(Object.keys(config).sort(), ['JWT_SECRET', 'VERSIMPELAAR_EXTRACTOR_URL']);
   assert.throws(() => extractionConfig({ ...enabled, VERSIMPELAAR_EXTRACTOR_URL: config.VERSIMPELAAR_EXTRACTOR_URL }), /JWT_SECRET/);
 });
