@@ -10,10 +10,18 @@ USER 0:0
 # Core 1.4.0 is already bundled in the digest-pinned Tika server.
 # The inherited launcher includes /tika-extras/* for both server and forked workers.
 # Fixed public URL and SHA-256; no build args can override the artifact or checksum.
+# Maven Central answers CI runners with 429 now and then: try both official
+# hostnames, with a longer pause between rounds. The checksum stays fixed.
 RUN mkdir -p /tika-extras \
-    && wget --https-only --timeout=30 --tries=5 --waitretry=15 --retry-on-http-error=429,500,502,503,504 -O /tika-extras/jai-imageio-jpeg2000-1.4.0.jar \
-       https://repo.maven.apache.org/maven2/com/github/jai-imageio/jai-imageio-jpeg2000/1.4.0/jai-imageio-jpeg2000-1.4.0.jar \
-    && echo '07fb6e3a3040122b846c5e52520033175c3251e2ec8830df82f87cb21f388bb1  /tika-extras/jai-imageio-jpeg2000-1.4.0.jar' | sha256sum -c - \
+    && jar=/tika-extras/jai-imageio-jpeg2000-1.4.0.jar \
+    && path=maven2/com/github/jai-imageio/jai-imageio-jpeg2000/1.4.0/jai-imageio-jpeg2000-1.4.0.jar \
+    && for round in 1 2 3 4; do \
+         for host in repo.maven.apache.org repo1.maven.org; do \
+           wget --https-only --timeout=30 --tries=1 -O "$jar" "https://$host/$path" && break 2; \
+         done; \
+         sleep $((round * 20)); \
+       done \
+    && echo "07fb6e3a3040122b846c5e52520033175c3251e2ec8830df82f87cb21f388bb1  $jar" | sha256sum -c - \
     && chmod 0755 /tika-extras \
-    && chmod 0644 /tika-extras/jai-imageio-jpeg2000-1.4.0.jar
+    && chmod 0644 "$jar"
 USER 35002:35002
