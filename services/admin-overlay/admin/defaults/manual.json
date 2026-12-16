@@ -16220,6 +16220,57 @@
           ]
         },
         {
+          "id": "err-eacces",
+          "title": "Naslag: de gevraagde productactie: EACCES",
+          "content": "<p>Herkenbare melding/code: EACCES</p><h3>Betekenis</h3><p>De bron bevat “EACCES”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "EACCES"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-eisdir",
+          "title": "Naslag: de gevraagde productactie: EISDIR",
+          "content": "<p>Herkenbare melding/code: EISDIR</p><h3>Betekenis</h3><p>De bron bevat “EISDIR”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "EISDIR"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-eloop",
+          "title": "Naslag: de gevraagde productactie: ELOOP",
+          "content": "<p>Herkenbare melding/code: ELOOP</p><h3>Betekenis</h3><p>De bron bevat “ELOOP”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "ELOOP"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-empty_extracted_text",
           "title": "Interne bibliotheekverwerking niet afgerond: empty_extracted_text",
           "content": "<p>Herkenbare melding/code: empty_extracted_text</p><h3>Betekenis</h3><p>Dit is een vaste beheer-/ingestiecode, geen zelfstandige chatmelding. Verwerking of samenvatting is niet als publicatie afgerond; een bestaande actieve versie kan beschikbaar blijven. Een samenvatting is geen bewijs van volledige brondekking.</p><h3>Wat kun je doen?</h3><p>Controleer de huidige publicatie en retry-status. Gebruik geen ongepubliceerde vervanging. Beheerders onderzoeken de mislukte stap; herhaal geen verwerking of verwijdering blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
