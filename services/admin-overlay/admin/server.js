@@ -200,17 +200,19 @@ function userIdFromOpenIdMarker(req, refreshToken) {
   return String(marker.id || "").trim();
 }
 
+function userIdFromRefreshJwt(token) {
+  if (!token) return "";
+  const payload = verifyJwtHs256(token, LIBRECHAT_JWT_REFRESH_SECRET);
+  if (!payload || typeof payload !== "object") return "";
+  return String(payload.id || payload.userId || payload.sub || "").trim();
+}
+
 function resolveUserFromVerifiedRefreshToken(req) {
   const token = String(req.cookies?.refreshToken || "").trim();
   if (!LIBRECHAT_JWT_REFRESH_SECRET) return null;
 
-  let id = userIdFromOpenIdMarker(req, token);
-  if (!id) {
-    if (!token) return null;
-    const payload = verifyJwtHs256(token, LIBRECHAT_JWT_REFRESH_SECRET);
-    if (!payload || typeof payload !== "object") return null;
-    id = String(payload.id || payload.userId || payload.sub || "").trim();
-  }
+  // Both checks verify a signature; neither result decides whether the other runs.
+  const id = userIdFromOpenIdMarker(req, token) || userIdFromRefreshJwt(token);
   if (!id) return null;
 
   return {
