@@ -1282,6 +1282,7 @@ services:
       # Rondleiding voor nieuwe gebruikers in de chat; GovChat Admin gaat voor.
       - GOVCHAT_TOUR_MODE=${GOVCHAT_TOUR_MODE:-}
       - GOVCHAT_TOUR_QUIZ=${GOVCHAT_TOUR_QUIZ:-}
+      - GOVCHAT_LEARNING_LINKS=${GOVCHAT_LEARNING_LINKS:-}
       # Office documents made by the assistant; GovChat Admin overrides these defaults.
       - GOVCHAT_OFFICE_WORD_ENABLED=${GOVCHAT_OFFICE_WORD_ENABLED:-}
       - GOVCHAT_OFFICE_WORD_TEMPLATE_MODE=${GOVCHAT_OFFICE_WORD_TEMPLATE_MODE:-}
