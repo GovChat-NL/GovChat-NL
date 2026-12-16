@@ -247,6 +247,68 @@ def _paint(image: Image.Image, rects, label: str, style: str) -> None:
             draw.text((box[0] + (box_w - text_w) / 2, box[1] + (box_h - size) / 2 - size * 0.12), label, fill=ink, font=font)
 
 
+REVIEW_NOTICE = "CONTROLE-EXEMPLAAR - bevat ongelakte gegevens - niet openbaar maken"
+_REVIEW_STYLES = {
+    # state: (fill with alpha or None, outline, ink)
+    "lakken": ((255, 214, 10, 110), (120, 80, 0), (60, 40, 0)),
+    "niet": (None, (0, 110, 70), (0, 90, 60)),
+    "open": (None, (190, 30, 30), (160, 20, 20)),
+}
+
+
+def _mark(image: Image.Image, rects, label: str, state: str) -> None:
+    """A passage in the copy for a second reader: shown, not removed."""
+    draw = ImageDraw.Draw(image, "RGBA")
+    width, height = image.size
+    fill, outline, ink = _REVIEW_STYLES[state]
+    line = max(2, width // 600)
+    size = max(7, width // 110)
+    font = _font(size)
+    for index, (x, y, w, h) in enumerate(rects):
+        box = [int(x * width), int(y * height), int((x + w) * width) + 1, int((y + h) * height) + 1]
+        draw.rectangle(box, fill=fill, outline=outline, width=line)
+        if label and index == 0:
+            # The ground or the decision, in the margin above the passage so that the text stays readable.
+            text_w = draw.textlength(label, font=font)
+            left = max(0, min(box[0], width - int(text_w) - 6))
+            top = max(0, box[1] - size - 4)
+            draw.rectangle([left, top, left + text_w + 6, top + size + 3], fill=(255, 255, 255, 235))
+            draw.text((left + 3, top), label, fill=ink, font=font)
+
+
+def review_copy(data: bytes, marks: dict[int, list[dict]], *, dpi: int, max_pages: int) -> bytes:
+    """A copy for a second reader: every page as it is, with the passages that
+    will be redacted marked in yellow with their ground and the other decisions
+    outlined. Nothing is removed, so every page says that it is not for publication."""
+    pages = []
+    with LOCK:
+        document = open_document(data, max_pages)
+        try:
+            for index in range(len(document)):
+                page = document[index]
+                content = read_page(page)
+                image = render_page(page, max(200, int(content.width / 72 * dpi)))
+                for item in marks.get(index, []):
+                    _mark(image, item["rects"], item.get("label", ""), item["state"])
+                draw = ImageDraw.Draw(image, "RGBA")
+                size = max(9, image.size[0] // 75)
+                font = _font(size)
+                band = size + 10
+                draw.rectangle([0, 0, image.size[0], band], fill=(190, 30, 30, 235))
+                draw.text(((image.size[0] - draw.textlength(REVIEW_NOTICE, font=font)) / 2, 4), REVIEW_NOTICE, fill=(255, 255, 255), font=font)
+                pages.append(_image_page(image, content, [], False))
+                page.close()
+        finally:
+            document.close()
+    writer = PdfWriter()
+    for page in pages:
+        writer.add_page(PdfReader(io.BytesIO(page)).pages[0])
+    writer.add_metadata({"/Producer": "GovChat-NL Anonimiseren", "/Title": REVIEW_NOTICE})
+    output = io.BytesIO()
+    writer.write(output)
+    return output.getvalue()
+
+
 def _intersects(box, rects) -> bool:
     x0, y0, x1, y1 = box
     return any(x0 < x + w and x1 > x and y0 < y + h and y1 > y for x, y, w, h in rects)

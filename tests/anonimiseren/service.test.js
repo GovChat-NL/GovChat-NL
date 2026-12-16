@@ -43,6 +43,7 @@ function make(t, { env = {}, analysis = ANALYSIS, model = () => ({ fragmenten: [
     if (endpoint === 'analyze') { const answer = typeof analysis === 'function' ? analysis(spec) : analysis; return answer instanceof Response ? answer : Response.json(answer); }
     if (endpoint === 'find') return Response.json({ matches: spec.items.flatMap((item, index) => /reuma|Verbeek/i.test(item.text) ? [{ item: index, page: item.page ?? 0, text: item.text, rects: [[0.3, 0.6 + index * 0.05, 0.2, 0.012]] }] : []) });
     if (endpoint === 'render') return new Response(PNG, { headers: { 'content-type': 'image/png' } });
+    if (endpoint === 'review') return new Response(Buffer.from('%PDF-1.4\ncontrole\n'), { headers: { 'content-type': 'application/pdf' } });
     if (endpoint === 'redact') return new Response(Buffer.from('%PDF-1.4\ngelakt\n'), { headers: { 'content-type': 'application/pdf' } });
     return Response.json({ code: 'NOT_FOUND' }, { status: 404 });
   };
@@ -402,4 +403,20 @@ test('a PDF with filled-in form fields is stored with the fields made part of th
   assert.equal(document.formPages, 2);
   assert.deepEqual(calls.map(call => call.to), ['convert', 'analyze']);
   assert.deepEqual(calls[1].bytes, flattened, 'the analysis reads the document with the fields on the page');
+});
+
+test('the copy for a second reader marks every decision and removes nothing', async t => {
+  const { add, service, calls } = make(t);
+  const document = await add();
+  const [first, second] = document.findings;
+  service.decide('alice', document.id, [{ id: first.id, status: 'lakken' }, { id: second.id, status: 'niet' }]);
+  const file = await service.reviewCopy('alice', document.id);
+  assert.match(file.filename, /controle-exemplaar, niet openbaar\)\.pdf$/);
+  assert.equal(file.pdf.subarray(0, 5).toString(), '%PDF-');
+  const { marks } = calls.find(call => call.to === 'review').spec;
+  assert.equal(marks.length, document.findings.length, 'open proposals are shown too');
+  assert.deepEqual(marks.slice(0, 2).map(mark => [mark.state, mark.label]), [['lakken', first.ground], ['niet', 'niet lakken']]);
+  assert.ok(marks.slice(2).every(mark => mark.state === 'open' && mark.label === 'open'));
+  await assert.rejects(() => service.reviewCopy('bob', document.id), { code: 'NOT_FOUND' });
+  assert.equal(service.getDocument('alice', document.id).exportedAt, undefined, 'it does not count as the published result');
 });

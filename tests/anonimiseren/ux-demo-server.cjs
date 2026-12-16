@@ -51,6 +51,7 @@ async function standIn(endpoint, form) {
     const items = JSON.parse(form.get('spec')).items;
     return Response.json({ matches: items.flatMap((item, index) => STAND_IN.texts[0].toLowerCase().includes(item.text.toLowerCase()) ? [{ item: index, page: 0, text: item.text, rects: [[0.1 + 0.05 * index, 0.5 + 0.03 * index, 0.2, 0.013]] }] : []) });
   }
+  if (endpoint === 'review') return new Response(Buffer.from('%PDF-1.4\n% stand-in controle\n'), { headers: { 'Content-Type': 'application/pdf' } });
   if (endpoint === 'redact') return new Response(Buffer.from('%PDF-1.4\n% stand-in\n'), { headers: { 'Content-Type': 'application/pdf' } });
   return Response.json({ code: 'NOT_FOUND' }, { status: 404 });
 }
