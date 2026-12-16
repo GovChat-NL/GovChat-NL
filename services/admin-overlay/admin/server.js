@@ -2896,8 +2896,10 @@ app.post("/login", loginLimit, (req, res) => {
 });
 
 app.get("/logout", (req, res) => {
+  if (isAuthenticated(req)) {
+    adminAudit.record({ event: "afmelding", method: "GET", route: "/logout", status: 302, session: sessionCode(req.cookies.session), ip: req.ip });
+  }
   const sid = req.cookies?.session;
-  if (sid && isAuthenticated(req)) adminAudit.record({ event: "afmelding", method: "GET", route: "/logout", status: 302, session: sessionCode(sid), ip: req.ip });
   if (sid) sessions.delete(sid);
   res.clearCookie("session");
   res.redirect(adminRedirectPath(req.path, "/login"));

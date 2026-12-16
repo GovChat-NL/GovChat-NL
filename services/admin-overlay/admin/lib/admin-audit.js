@@ -29,10 +29,17 @@ function createAdminAudit({ dataDir, fileName = "admin-audit.jsonl", maxBytes = 
   const file = path.join(dataDir, fileName);
 
   function shrinkIfNeeded() {
-    let size = 0;
-    try { size = fs.statSync(file).size; } catch { return; }
-    if (size <= maxBytes) return;
-    const lines = fs.readFileSync(file, "utf8").split("\n").filter(Boolean);
+    // Grootte en inhoud komen van dezelfde geopende handle.
+    let fd;
+    try { fd = fs.openSync(file, "r"); } catch { return; }
+    let text = "";
+    try {
+      if (fs.fstatSync(fd).size <= maxBytes) return;
+      text = fs.readFileSync(fd, "utf8");
+    } finally {
+      fs.closeSync(fd);
+    }
+    const lines = text.split("\n").filter(Boolean);
     const keep = lines.slice(Math.floor(lines.length / 2));
     const tmp = `${file}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, keep.join("\n") + "\n", { mode: 0o600 });

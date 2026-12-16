@@ -8664,7 +8664,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/admin-audit.js",
-      "sha256": "499fdba7500bbf5cf865184f2b15c40e857b0ac4072fbb4bb0db39502b60f726",
+      "sha256": "b03fa57acb41ba13227fbd00e8bae8bab4fab9d2218bfe77801669b5276ada02",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -13245,7 +13245,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "6656001e97fd617cfce4965c15167e9fcf0bf2ebab95b34c202b1c923ab48fec",
+      "sha256": "def3caae080d8e7a00331eeb25c3694f6c16fc9430359fa0f9af761bfceba840",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
@@ -13390,7 +13390,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 3613,
+          "line": 3615,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
