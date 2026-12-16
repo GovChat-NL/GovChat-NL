@@ -6,6 +6,8 @@ name: Images bouwen
 # gebruiker waarmee de container draait zijn eigen bestanden kan lezen. Zo vangt
 # CI een kapotte Dockerfile of een COPY zonder --chmod vóór de merge, in plaats
 # van pas bij "Build and push Docker images" na de merge of op de server.
+# Daarna maakt hij de SBOM die build.yml na de merge ondertekent, en controleert
+# dat die geldig is en onder de grens van actions/attest blijft.
 # tests/test_images_workflow.py controleert dat elk Dockerfile hieronder staat.
 
 on:
@@ -66,11 +68,13 @@ jobs:
             file: ./services/tika/Dockerfile
             user: ''
             paths: /tika-config.xml /usr/share/tesseract-ocr/5/tessdata/nld.traineddata
+            rooktest: tika
           - name: tika-decoder
             context: ./services/tika
             file: ./services/tika-decoder/Dockerfile
             user: ''
             paths: /tika-config.xml /usr/share/tesseract-ocr/5/tessdata/nld.traineddata
+            rooktest: tika
           - name: anonimiseren
             context: ./services/anonimiseren
             file: ./services/anonimiseren/Dockerfile
@@ -113,3 +117,29 @@ jobs:
         run: |
           # shellcheck disable=SC2086 # PATHS is bewust een lijst met spaties
           sh tests/images/leesbaar.sh "govchat-ci/$NAME:pr" "$RUN_AS" $PATHS
+
+      # Tika: tekst, OCR en de aanroepen van de diensten werken echt in dit image.
+      # Zo blijkt een kapotte configuratie of een Tika-upgrade vóór de merge.
+      - name: Rooktest Tika
+        if: matrix.image.rooktest == 'tika'
+        env:
+          NAME: ${{ matrix.image.name }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/rooktest"
+          "$RUNNER_TEMP/rooktest/bin/pip" install --quiet -r services/tika-decoder/requirements-test.txt
+          "$RUNNER_TEMP/rooktest/bin/python" tests/images/tika-rooktest.py "govchat-ci/$NAME:pr"
+
+      # Dezelfde SBOM als build.yml na de merge ondertekent. Zo blijkt vóór de
+      # merge al of het maken lukt en of hij onder de grens van 16 MB blijft die
+      # actions/attest stelt, in plaats van pas in "Build and push Docker images".
+      - name: SBOM maken (CycloneDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: govchat-ci/${{ matrix.image.name }}:pr
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: SBOM is geldig en klein genoeg om te ondertekenen
+        run: python3 scripts/controleer-images.py sbom-check sbom.cdx.json

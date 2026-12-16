@@ -74,6 +74,9 @@ Na de laatste knop volgen vier meerkeuzevragen:
 - hoe je omgaat met persoonsgegevens (de afspraken van de organisatie volgen en alleen delen wat nodig is);
 - wie verantwoordelijk is voor een tekst die je verstuurt (jijzelf).
 
+Heeft de beheerder links naar leeraanbod ingesteld, dan staan die op het slotscherm onder **Meer leren over AI**;
+zie [Leeraanbod over AI](leeraanbod-ai.md).
+
 Bij elk antwoord staat uitleg. Na een fout antwoord kiest de gebruiker opnieuw; verder gaan kan pas na het
 goede antwoord. Overslaan blijft altijd mogelijk: de vragen zijn bedoeld om te leren, niet om de toegang tot
 de chat af te sluiten. Het laatste scherm toont hoeveel vragen in één keer goed waren.

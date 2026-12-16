@@ -41,7 +41,7 @@ Gebruikers praten met één assistent. Die kiest zelf welk hulpmiddel hij nodig 
 | Modelkeuze | Kiezen tussen Luna, Terra en Sol: snel, gebalanceerd of krachtig | [modelkeuze](docs/orchestrator-model-choice.md) |
 | Grafieken en kerncijfers | Cijfers laten tekenen, met tabel en download | [grafieken in de chat](docs/grafieken-in-de-chat.md) |
 | Procesdiagrammen | Een beschreven proces of beslisboom laten tekenen | [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md) |
-| Word, PowerPoint en Excel | Een bestand laten maken in het sjabloon van de organisatie | [Office-documenten laten maken](docs/office-documenten.md) |
+| Word, PowerPoint en Excel | Een bestand laten maken in het sjabloon van de organisatie, desgewenst met een watermerk zoals *Concept* | [Office-documenten laten maken](docs/office-documenten.md) |
 | Documenten als bijlage | Vragen stellen over een geüploade PDF of een ander document | [documenten in de chat](docs/chat-document-context.md) |
 | Kleine hulpmiddelen | Rekenen, nieuws, feestdagen, datum en tijd | [hulpmiddelen van de assistent](docs/orchestrator-utility-tools.md) |
 | Dicteren | Een bericht inspreken, standaard in het Nederlands | [spraak-naar-tekst](docs/speech-to-text-language.md) |
@@ -84,7 +84,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 - **Huisstijl en teksten**: [branding](docs/BRANDING.md), [linkpreviews](docs/LINK_PREVIEWS.md), de [waarschuwing onder de chatinvoer](docs/chat-disclaimer.md), de [handleiding voor gebruikers](docs/configurable-manual.md) en de [Nederlandse vertalingen](docs/TRANSLATIONS.md).
 - **Wat gebruikers zien**: [zichtbaarheid van instellingen](docs/settings-visibility.md).
 - **Bewaartermijnen**: [bewaarbeleid](docs/retention-policy.md).
-- **Gebruikers informeren**: een [mededeling](docs/mededelingen.md) boven de chat en de apps, en de [rondleiding voor nieuwe gebruikers](docs/rondleiding.md).
+- **Gebruikers informeren**: een [mededeling](docs/mededelingen.md) boven de chat en de apps, de [rondleiding voor nieuwe gebruikers](docs/rondleiding.md) en links naar [leeraanbod over AI](docs/leeraanbod-ai.md).
 - **Toegang en controle**: [toegang tot apps](docs/toegang-tot-apps.md) per groep of gebruiker, de [statuspagina](docs/statuspagina.md) en het [wijzigingslogboek](docs/wijzigingslogboek.md).
 - **Op de server**: [interne tokens](docs/interne-tokens.md), [serverspecifieke instellingen](docs/serverspecifieke-instellingen.md), [workflows gericht laden](docs/workflows-gericht-laden.md) en [instellingen vergelijken tussen servers](docs/instellingen-vergelijken.md).
 
@@ -208,10 +208,10 @@ De beheeringangen luisteren alleen op de server zelf (`127.0.0.1`). Bereik ze vi
 
 - **HTTPS en toegang.** Zet een reverse proxy met TLS voor de chat en publiceer databases, n8n en LiteLLM niet op het internet. Zie [deploymentconfiguratie](docs/deployment-configuration.md) en [nginx-beveiliging](docs/nginx-security.md).
 - **Aanmelden.** Gebruik SSO en zet de testgebruiker uit (`DEV_SEED_ADMIN_ENABLED='false'`).
-- **Back-ups.** Maak back-ups van de datamap (`GOVCHAT_DATA_ROOT`), van de Docker-volumes `n8n-postgres-data`, `n8n-data`, `qdrant-storage` en `openbesluitvorming-ingest-state`, en van `.env` met daarin `N8N_ENCRYPTION_KEY` en `CREDS_KEY`. Test of je ze kunt terugzetten.
+- **Back-ups.** Plan `make backup` elke nacht in, versleutel met `GOVCHAT_BACKUP_GPG_RECIPIENT` en kopieer de back-up naar een plek buiten de server. `make restore` zet een complete installatie terug. Zie [back-up en herstel](docs/back-up-en-herstel.md).
 - **Bewaartermijnen en privacy.** Stel het [bewaarbeleid](docs/retention-policy.md) in en leg met de modelaanbieder vast wat die bewaart en logt.
 - **Versies.** Elke uitgebrachte versie heeft een nummer zoals `2027.1.0`, releasenotes en een sectie in het [wijzigingsoverzicht](CHANGELOG.md). Hoe dat werkt en welke versies beveiligingsfixes krijgen, staat in [Versies en releases](docs/releases.md) en [SECURITY.md](SECURITY.md#ondersteunde-versies).
-- **Bijwerken.** Volg de [handleiding voor bijwerken](docs/bijwerken.md) en de [migraties](docs/migraties.md). Met [images uit CI](docs/images-uit-ci.md) hoef je op de server niet te bouwen. Lees ook [LibreChat bijwerken](docs/librechat-upgrades.md) en de [uitrolnotities](UPGRADE.md) voordat je een nieuwe versie uitrolt.
+- **Bijwerken.** Volg de [handleiding voor bijwerken](docs/bijwerken.md) en de [migraties](docs/migraties.md). Met [images uit CI](docs/images-uit-ci.md) hoef je op de server niet te bouwen; die images zijn ondertekend en hebben een SBOM, en je controleert ze met `make images-controleren`. Lees ook [LibreChat bijwerken](docs/librechat-upgrades.md) en de [uitrolnotities](UPGRADE.md) voordat je een nieuwe versie uitrolt.
 - **Aanpassen zonder de broncode te wijzigen.** Hostnamen, bindadres, datamap, netwerk, SSO en beheerpaden zijn instelbaar. Zie [deploymentconfiguratie](docs/deployment-configuration.md).
 
 ## In de praktijk
@@ -222,7 +222,7 @@ De Provincie Limburg deelt haar Data Protection Impact Assessment (DPIA) als voo
 
 ## Meedoen
 
-- **Meepraten.** Een stuurgroep van overheidsorganisaties bepaalt de koers; elke organisatie heeft één stem. Hoe dat werkt en hoe je aansluit, staat bij [governance](https://govchat-nl.github.io/docs/visie/governance).
+- **Meepraten.** Een stuurgroep van overheidsorganisaties bepaalt de koers; elke organisatie heeft één stem. Hoe dat werkt en hoe je aansluit, staat bij [governance](https://govchat-nl.github.io/docs/visie/governance). Wie maintainer is, hoe besluiten vallen, hoe een grote wijziging wordt besproken en hoe het roadmapoverleg werkt, staat in [GOVERNANCE.md](GOVERNANCE.md) en [MAINTAINERS.md](MAINTAINERS.md).
 - **Zien wat er komt.** De [roadmap](https://govchat-nl.github.io/docs/visie/roadmap) laat zien waar de community aan werkt.
 - **Bijdragen.** Maak een branch vanaf `dev` en open een pull request naar `dev`. Lees eerst [bijdragen](CONTRIBUTING.md) en de [werkregels](AGENTS.md), en voor een nieuw hulpmiddel of een nieuwe koppeling [bijdragen aan agents en workflows](agents/CONTRIBUTING.md).
 - **Vragen en meldingen.** Stel een vraag in [Discussions](https://github.com/govchat-nl/govchat-nl/discussions) en meld een fout of wens met [een issueformulier](https://github.com/govchat-nl/govchat-nl/issues/new/choose). Iedereen die meedoet, houdt zich aan de [gedragscode](CODE_OF_CONDUCT.md).

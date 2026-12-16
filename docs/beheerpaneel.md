@@ -9,11 +9,11 @@ Elke pagina heeft dezelfde zijbalk. Op een smal scherm staat de navigatie achter
 | Groep | Pagina | Wat stel je er in |
 |---|---|---|
 | | Overzicht | Startpagina met een tegel per onderdeel en snelle instellingen voor de spraaktaal en de rondleiding |
-| | Status | Of de chat, de taalmodellen, de workflows en de documentverwerking bereikbaar zijn |
+| | Status | Of de chat, de taalmodellen, de workflows en de documentverwerking bereikbaar zijn, en wanneer de laatste back-up is gemaakt |
 | Assistent | Assistent en modellen | Naam in de chat, modelkeuze, masterprompt, limieten voor afbeeldingen en documentbijlagen, hulpmiddelen in de chat |
 | Assistent | Apps | De apps in het app-menu en het startscherm |
 | Voor gebruikers | Handleiding | De handleiding en transparantieverklaring voor gebruikers |
-| Voor gebruikers | Rondleiding | Teksten en controlevragen van de rondleiding voor nieuwe gebruikers |
+| Voor gebruikers | Rondleiding | Teksten en controlevragen van de rondleiding voor nieuwe gebruikers, en links naar leeraanbod over AI |
 | Voor gebruikers | Mededeling | Een korte mededeling boven de chat en de apps, met begin- en eindtijd |
 | Kennis en bronnen | Documenten | De centrale documentenbibliotheek en de bronnen in de chat |
 | Kennis en bronnen | Overheidscrawler | Toegestane bronnen, interval en handmatige runs |
@@ -22,7 +22,7 @@ Elke pagina heeft dezelfde zijbalk. Op een smal scherm staat de navigatie achter
 | Toepassingen | Transcriptie | Bewaartermijn, live opnemen en sjablonen |
 | Toepassingen | Vertaler | Talen, standaardkeuzes en bewaartermijn |
 | Toepassingen | Anonimiseren | De app aanzetten, welke gegevens worden voorgesteld en de bewaartermijn |
-| Toepassingen | Office-documenten | Word, PowerPoint en Excel laten maken, met sjablonen |
+| Toepassingen | Office-documenten | Word, PowerPoint en Excel laten maken, met sjablonen en een watermerk zoals *Concept* |
 | Toegang en controle | Toegang tot apps | Welke groepen welke apps mogen gebruiken |
 | Toegang en controle | Wijzigingslogboek | Aanmeldingen en wijzigingen in het paneel, zonder inhoud van prompts of teksten |
 

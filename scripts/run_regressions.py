@@ -41,6 +41,8 @@ FILES.update({"docker-compose.projects-rag.yml", ".env.projects.example",
               "docs/projects-rag-production-runbook.md"})
 FILES.add(".github/workflows/librechat-regression.yml")
 FILES.update({".github/workflows/build.yml", ".github/workflows/images.yml", "docker-compose.tika-upload.yml"})
+# Read by tests/test_build_workflow.py (signing, attestations, rescan, release check).
+FILES.update({".github/workflows/images-scannen.yml", ".github/workflows/release.yml"})
 # Permit this change set before the maintainer's first commit, not arbitrary untracked files.
 NEW_FILES = {"scripts/librechat_release.py", "scripts/librechat-release-pin.js", "scripts/run_regressions.py",
              "tests/test_librechat_release.py", "tests/test_regression_runner.py", "tests/librechat-release-pin.test.js",
@@ -80,6 +82,12 @@ FILES.update({"docs/anonimiseren.md", "docker-compose.anonimiseren.yml"})
 FILES.add("docs/openbesluitvorming-transfer.md")
 # Checked by tests/overlay/app-registration.test.cjs.
 FILES.update({"CONTRIBUTING.md", "docs/apps/aansluiten.md", "docs/transcriptie.md"})
+# Checked by tests/test_governance.py: the governance documents, the files they link
+# to and the paths that MAINTAINERS.md assigns to maintainers.
+FILES.update({"GOVERNANCE.md", "MAINTAINERS.md", "AGENTS.md", "CODE_OF_CONDUCT.md", "SECURITY.md", "LICENSE",
+              "REUSE.toml", "docs/releases.md", "docs/OVERRIDES.md", "docs/TRANSLATIONS.md",
+              ".github/CODEOWNERS", ".github/ISSUE_TEMPLATE/4-rfc.yml"})
+DIRECTORIES.add("security")
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",
