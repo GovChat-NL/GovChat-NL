@@ -34,6 +34,7 @@ const { createLiveUserCheck } = require("./lib/live-user");
 const { createAdminAudit, sessionCode } = require("./lib/admin-audit");
 const { createAdminAccounts, canEdit, canView, pageArea, roleLabels, writeArea } = require("./lib/admin-accounts");
 const { createOidcClient, oidcSettings } = require("./lib/admin-oidc");
+const { createSetupOverview } = require("./lib/admin-setup");
 const { adminPasswordUsable, escapeHtml, passwordMatches, sameOriginWrite, securityHeaders, seedJSON } = require("./lib/admin-security");
 const { createVersimpelaarService } = require("./lib/versimpelaar-service");
 const { registerVersimpelaarRoutes } = require("./lib/versimpelaar-routes");
@@ -2549,8 +2550,9 @@ function sendView(res, name, vars = {}) {
 }
 
 // ── Public API endpoints (no auth) ────────────────────────────────
+const nameStore = createNameStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
 registerNameRoutes(app, {
-  store: createNameStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
+  store: nameStore,
   isAuthenticated,
 });
 registerAppAccessRoutes(app, { store: appAccessStore, access: appAccess, isAuthenticated, requireAdminPage: requireAuth, sendView,
@@ -2559,8 +2561,9 @@ registerSpeechLanguageRoutes(app, {
   store: createSpeechLanguageStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   isAuthenticated,
 });
+const tourStore = createTourStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
 registerTourRoutes(app, {
-  store: createTourStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
+  store: tourStore,
   isAuthenticated, requireAdmin: requireAuth, sendView,
 });
 registerLearningLinksRoutes(app, { store: learningLinksStore, isAuthenticated });
@@ -2578,8 +2581,9 @@ registerOfficeRoutes(app, {
   resolveUser: resolveUserFromVerifiedRefreshToken,
   timeZone: () => { try { return readOrchestratorConfig().default_timezone; } catch { return "Europe/Amsterdam"; } },
 });
+const promptStore = createPromptStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
 registerPromptRoutes(app, {
-  store: createPromptStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
+  store: promptStore,
   isAuthenticated,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
@@ -2901,6 +2905,65 @@ app.get("/", (req, res) => {
   res.redirect(adminRedirectPath(req.path, "/login"));
 });
 
+// ── Inrichtingsoverzicht ─────────────────────────────────────────
+// Elke controle leest dezelfde bron als de pagina waar je het instelt.
+const setupOverview = createSetupOverview({
+  dataDir: DATA_DIR,
+  checks: {
+    naam: () => nameStore.read().source !== "default",
+    masterprompt: () => promptStore.read().source !== "default",
+    contact: () => { const org = manualStore.liveOrganization(); return Boolean(org.name && org.helpdeskEmail); },
+    transparantie: () => { const org = manualStore.liveOrganization(); return Boolean(org.privacyEmail && org.policyUrl); },
+    rondleiding: () => tourStore.readContent().source !== "default",
+    // Opgeslagen in de app-editor, of het startscherm ingesteld met GOVCHAT_START_*.
+    apps: () => fs.existsSync(path.join(DATA_DIR, "apps-customized.json"))
+      || Object.keys(process.env).some(key => key.startsWith("GOVCHAT_START_") && String(process.env[key]).trim() !== ""),
+    toegang: () => appAccessStore.read().source !== "default",
+    beheerders: () => ADMIN_OIDC.enabled,
+  },
+});
+
+const SETUP_STATES = { ingesteld: "Ingesteld", standaard: "Nog standaard", bewust: "Bewust standaard gelaten", onbekend: "Niet te bepalen" };
+
+function setupBlock(admin) {
+  const roles = admin ? admin.roles : ["beheer"];
+  const overview = setupOverview.describe({ visible: (page) => canView(roles, pageArea(page)) });
+  if (!overview.items.length) return "";
+  const mayAccept = canEdit(roles, "beheer");
+  const rows = overview.items.map(item => {
+    const action = item.state === "standaard" && mayAccept
+      ? `<button type="button" class="btn btn-secondary setup-accept" data-key="${item.key}" data-accept="true">Bewust zo laten</button>`
+      : item.state === "bewust" && mayAccept && item.source === "admin"
+        ? `<button type="button" class="btn btn-secondary setup-accept" data-key="${item.key}" data-accept="false">Toch weer aandacht geven</button>`
+        : "";
+    const who = item.state === "bewust" && item.acceptedBy ? ` <span class="muted">(${escapeHtml(item.acceptedBy)})</span>` : item.state === "bewust" && item.source === "environment" ? ` <span class="muted">(${overview.env})</span>` : "";
+    return `<li class="setup-item setup-${item.state}"><span class="setup-state">${SETUP_STATES[item.state]}</span><div class="setup-text"><a href="${item.page}">${escapeHtml(item.label)}</a>${who}<p class="muted">${escapeHtml(item.hint)}</p></div>${action}</li>`;
+  }).join("");
+  const summary = overview.open
+    ? `Nog ${overview.open} van de ${overview.total} onderdelen staan op de GovChat-standaard. Loop ze na voordat je organisatie live gaat.`
+    : "Alles is ingesteld of bewust op de standaard gelaten.";
+  return `<section class="overview-section setup" aria-labelledby="setup-title"><h2 id="setup-title">Inrichting</h2><div class="card"><p class="setup-summary">${summary}</p><ul class="setup-list">${rows}</ul><p class="muted setup-error" id="setupError" role="status" aria-live="polite"></p></div></section>`;
+}
+
+app.use("/api/admin/setup", express.json({ limit: "2kb", strict: true }));
+app.get("/api/admin/setup", (req, res) => {
+  const admin = currentAdmin(req);
+  res.set("Cache-Control", "no-store");
+  if (!admin) return res.status(401).json({ ok: false, error: { message: "Beheerderssessie vereist" } });
+  res.json({ ok: true, ...setupOverview.describe({ visible: (page) => canView(admin.roles, pageArea(page)) }) });
+});
+app.put("/api/admin/setup/:key", requireAuth, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    setupOverview.setAccepted(String(req.params.key), req.body?.accepted ?? null, currentAdmin(req)?.name);
+    res.json({ ok: true, ...setupOverview.describe() });
+  } catch (error) {
+    if (error.status === 400) return res.status(400).json({ ok: false, error: { message: error.message } });
+    console.error(`[govchat-admin] Inrichting opslaan mislukt: ${error.message}`);
+    res.status(503).json({ ok: false, error: { message: "De keuze kon niet worden opgeslagen" } });
+  }
+});
+
 function adminLoginSummary() {
   const passwordLogin = adminAccounts.effective().passwordLogin;
   if (ADMIN_OIDC.enabled) return passwordLogin ? "Eigen accounts, wachtwoord staat nog aan" : "Eigen accounts via de identiteitsprovider";
@@ -2937,6 +3000,7 @@ app.get("/dashboard", requireAuth, (req, res) => {
       catch { return "Instellingen ongeldig"; }
     })(),
     adminLoginSummary: escapeHtml(adminLoginSummary()),
+    setupBlock: setupBlock(currentAdmin(req)),
     beleidskompasVersionCount: String(beleidskompasVersionCount),
     beleidskompasStepCount: String(beleidskompasStepCount),
     beleidskompasDocCount: String(beleidskompasDocCount),

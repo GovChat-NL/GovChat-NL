@@ -6,13 +6,30 @@ GovChat Admin is de beheeromgeving van GovChat-NL. Beheerders stellen hier in ho
 
 Elke pagina heeft dezelfde zijbalk. Op een smal scherm staat de navigatie achter de knop **Menu**. Onderaan de zijbalk staan je naam en rol, **Uitloggen** en de versie van GovChat-NL die de server draait (zie [Versies en releases](releases.md#waar-je-de-versie-ziet)).
 
+## Eerste stap na de installatie: Inrichting
+
+Bovenaan het **Overzicht** staat het blok **Inrichting**. Daarin staat per onderdeel of het al is ingesteld, nog op de GovChat-standaard staat, of bewust standaard is gelaten, met een link naar de pagina waar je het instelt. Loop het na voordat je organisatie live gaat, zodat gebruikers bijvoorbeeld niet de lege contactgegevens van de standaardhandleiding zien.
+
+| Onderdeel | Ingesteld als | Pagina |
+|---|---|---|
+| Naam van de assistent | een naam in het paneel of in `N8N_ORCHESTRATOR_DISPLAY_NAME` | Assistent en modellen |
+| Instructie van de assistent | een eigen masterprompt in het paneel of in de omgevingsvariabele | Assistent en modellen |
+| Organisatie en contactgegevens | de gepubliceerde handleiding heeft een organisatienaam en een adres van de servicedesk | Handleiding |
+| Privacy en beleid | de gepubliceerde handleiding heeft een privacyadres en een link naar het AI-beleid | Handleiding |
+| Rondleiding | eigen teksten en controlevragen opgeslagen | Rondleiding |
+| Apps en startscherm | de apps opgeslagen in het paneel, of het startscherm ingesteld met `GOVCHAT_START_*` | Apps |
+| Toegang tot apps | een keuze in het paneel of in de omgevingsvariabelen | Toegang tot apps |
+| Eigen accounts voor beheerders | aanmelden via de identiteitsprovider ingesteld | Beheerders en rollen |
+
+Het blok leest dezelfde instellingen als die pagina's; er is geen aparte administratie. Laat je een onderdeel bewust op de standaard, klik dan op **Bewust zo laten**. Het blok noemt het dan niet meer als open punt, met wie het zo liet. Met **Toch weer aandacht geven** draai je dat terug. Op een server zonder paneelkeuze kun je dezelfde keuze vooraf vastleggen met `GOVCHAT_ADMIN_SETUP_ACCEPTED`, bijvoorbeeld `rondleiding,toegang`; een keuze op het dashboard gaat voor. Alleen beheerders met volledig beheer kunnen een onderdeel bewust zo laten. Andere rollen zien alleen de onderdelen van hun eigen pagina's.
+
 ## Aanmelden en rollen
 
-Beheerders melden aan met hun eigen account bij de identiteitsprovider van de organisatie, of met het gedeelde wachtwoord (`GOVCHAT_ADMIN_PASSWORD`). Met een eigen account zie je alleen de pagina's van je rol: volledig beheer, teksten en mededelingen, apps en toegang, of alleen lezen. Het gedeelde wachtwoord geeft altijd volledig beheer en is vooral bedoeld voor kleine installaties en als noodtoegang. Hoe je dit instelt staat in [beheerders en rollen](beheerders-en-rollen.md); doe dat als eerste stap na de installatie.
+Beheerders melden aan met hun eigen account bij de identiteitsprovider van de organisatie, of met het gedeelde wachtwoord (`GOVCHAT_ADMIN_PASSWORD`). Met een eigen account zie je alleen de pagina's van je rol: volledig beheer, teksten en mededelingen, apps en toegang, of alleen lezen. Het gedeelde wachtwoord geeft altijd volledig beheer en is vooral bedoeld voor kleine installaties en als noodtoegang. Hoe je dit instelt staat in [beheerders en rollen](beheerders-en-rollen.md).
 
 | Groep | Pagina | Wat stel je er in |
 |---|---|---|
-| | Overzicht | Startpagina met een tegel per onderdeel en snelle instellingen voor de spraaktaal en de rondleiding |
+| | Overzicht | Startpagina met het inrichtingsoverzicht, een tegel per onderdeel en snelle instellingen voor de spraaktaal en de rondleiding |
 | | Status | Of de chat, de taalmodellen, de workflows en de documentverwerking bereikbaar zijn, en wanneer de laatste back-up is gemaakt |
 | Assistent | Assistent en modellen | Naam in de chat, modelkeuze, masterprompt, limieten voor afbeeldingen en documentbijlagen, hulpmiddelen in de chat |
 | Assistent | Apps | De apps in het app-menu en het startscherm |
@@ -33,7 +50,7 @@ Beheerders melden aan met hun eigen account bij de identiteitsprovider van de or
 
 Voor instellingen geldt overal dezelfde voorrang: wat een beheerder in het paneel opslaat gaat voor de omgevingsvariabele, en die gaat voor de GovChat-standaard. De details per onderdeel staan in het document van dat onderdeel, bijvoorbeeld [modelkeuze](orchestrator-model-choice.md), [masterprompt](orchestrator-prompt-management.md), [transcriptie](transcriptie.md), [vertaler](vertaler.md) en [Office-documenten](office-documenten.md).
 
-Het paneel heeft geen eigen instellingen voor de vormgeving. De omgevingsvariabelen voor aanmelden en rollen (`GOVCHAT_ADMIN_OIDC_*`, `GOVCHAT_ADMIN_GROUPS_*` en `GOVCHAT_ADMIN_PASSWORD_LOGIN`) staan in [beheerders en rollen](beheerders-en-rollen.md).
+Het paneel heeft geen eigen instellingen voor de vormgeving. De omgevingsvariabelen voor aanmelden en rollen (`GOVCHAT_ADMIN_OIDC_*`, `GOVCHAT_ADMIN_GROUPS_*` en `GOVCHAT_ADMIN_PASSWORD_LOGIN`) staan in [beheerders en rollen](beheerders-en-rollen.md); `GOVCHAT_ADMIN_SETUP_ACCEPTED` hoort bij het inrichtingsoverzicht hierboven.
 
 ## Voor ontwikkelaars: een pagina toevoegen of aanpassen
 

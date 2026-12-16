@@ -1,3 +1,11 @@
+# Inrichtingsoverzicht in GovChat Admin (december 2026)
+
+Bovenaan het overzicht van GovChat Admin staat een blok **Inrichting** met per
+onderdeel of het is ingesteld, nog op de standaard staat of bewust standaard
+is gelaten. Er is niets om te doen. De nieuwe variabele
+`GOVCHAT_ADMIN_SETUP_ACCEPTED` is optioneel. Zie
+[docs/beheerpaneel.md](docs/beheerpaneel.md#eerste-stap-na-de-installatie-inrichting).
+
 # Beheerders met een eigen account en een rol (december 2026)
 
 GovChat Admin kan beheerders laten aanmelden met hun eigen account bij de
