@@ -94,23 +94,46 @@ test('generic credential profiles are metadata-only, reject duplicate/reserved I
   assert.ok(w.nodes.some(n => n.name === 'MCP credential route'));
 });
 
-test('existing credentials are checked, never rewritten, and collisions refuse all import calls', () => {
+test('managed credentials are synchronised from the environment, never decrypted, and collisions refuse all import calls', () => {
   const credential = {id:'synthetic-id',name:'Synthetic',type:'httpMultipleHeadersAuth',data:{}};
+  const logs = [];
+  const log = line => logs.push(line);
   let imports = 0;
-  const execute = () => { imports++; };
-  bootstrap.importManagedHubCredential(credential,{readExisting:() => ({name:credential.name,type:credential.type}),execute});
-  assert.equal(imports, 0);
-  assert.throws(() => bootstrap.importManagedHubCredential(credential,{readExisting:() => ({name:'Other owner credential',type:credential.type}),execute}), /collision/);
-  assert.equal(imports, 0);
-  let input;
-  bootstrap.importManagedHubCredential(credential,{readExisting:() => null,execute:(_command,args) => {
-    input = args[1].slice('--input='.length);
+  const inputs = [];
+  const execute = (command,args) => {
+    assert.equal(command,'n8n');
+    assert.equal(args[0],'import:credentials');
+    assert.equal(args.includes('--decrypted'), false);
+    const input = args[1].slice('--input='.length);
     assert.deepEqual(JSON.parse(fs.readFileSync(input)), [credential]);
     assert.equal(fs.statSync(input).mode & 0o777, 0o600);
+    inputs.push(input);
     imports++;
-  }});
+  };
+  // An existing compatible credential is rewritten with the current value (for example after a token rotation).
+  assert.equal(bootstrap.syncManagedCredential(credential,{readExisting:() => ({name:credential.name,type:credential.type}),execute,log}), 'gesynchroniseerd');
   assert.equal(imports, 1);
-  assert.equal(fs.existsSync(input), false);
+  // A collision on the managed ID refuses before any import.
+  assert.throws(() => bootstrap.syncManagedCredential(credential,{readExisting:() => ({name:'Other owner credential',type:credential.type}),execute,log}), /collision/);
+  assert.equal(imports, 1);
+  assert.equal(bootstrap.syncManagedCredential(credential,{readExisting:() => null,execute,log}), 'aangemaakt');
+  assert.equal(imports, 2);
+  assert.equal(bootstrap.syncManagedCredential(null,{readExisting:() => { throw new Error('not called'); },execute,log}), null);
+  for (const input of inputs) assert.equal(fs.existsSync(input), false);
+  // Failures and logs never reveal credential data.
+  assert.throws(() => bootstrap.syncManagedCredential({...credential,data:{value:'synthetic-secret'}},{readExisting:() => null,execute:() => { throw new Error('synthetic-secret'); },log}), error => !/synthetic-secret/.test(error.message) && /details withheld/.test(error.message));
+  assert.deepEqual(logs, ["[bootstrap] Credential 'Synthetic' gesynchroniseerd vanuit de omgeving", "[bootstrap] Credential 'Synthetic' aangemaakt vanuit de omgeving"]);
+});
+
+test('bridge and LiteLLM credentials follow the current environment values', () => {
+  const bridge = bootstrap.buildBridgeCredential({N8N_WEBHOOK_TOKEN:' synthetic-rotated-token '});
+  assert.equal(bridge.id, '00000000-0000-4000-8000-000000000444');
+  assert.deepEqual(bridge.data, {name:'Authorization', value:'Bearer synthetic-rotated-token'});
+  assert.throws(() => bootstrap.buildBridgeCredential({}), /N8N_WEBHOOK_TOKEN required/);
+  const litellm = bootstrap.buildLiteLLMCredential({LITELLM_API_KEY:'synthetic-key', LITELLM_URL:'http://litellm.invalid:4000/'});
+  assert.equal(litellm.id, '00000000-0000-4000-8000-000000000111');
+  assert.deepEqual(litellm.data, {apiKey:'synthetic-key', url:'http://litellm.invalid:4000/v1'});
+  assert.throws(() => bootstrap.buildLiteLLMCredential({LITELLM_URL:'http://litellm.invalid:4000'}), /LITELLM_API_KEY/);
 });
 
 test('neutral example and registry have no organization, endpoint or group defaults', () => {

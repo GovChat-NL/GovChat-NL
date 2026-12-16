@@ -19,10 +19,9 @@ regel-/paragraafscheiding of HTML-hoekhaakjes. Buitenste spaties worden verwijde
 uitsluitend een gevalideerde whitelist van naam, bron, versie en limiet naar een apart naambestand.
 [Adminroutes](../services/admin-overlay/admin/lib/orchestrator-name-routes.js) vereisen een bestaande beheerderssessie,
 controleren Origin/Fetch-Metadata bij writes en eisen JSON voor opslaan. Responses zijn no-store.
-De publieke GET-route `/api/config/orchestrator/name` bevat alleen naammetadata; de bestaande publieke policy krijgt geen promptvelden.
+De GET-route `/api/config/orchestrator/name` bevat alleen naammetadata en is alleen op het interne netwerk bereikbaar; de chatproxy geeft `/govchat-api/config/` een 404.
 De chatproxy serveert het publieke bestand onder `/govchat-overlay/orchestrator-name.json`.
-Oudere private proxy-overlays kunnen de equivalente `/govchat-api/config/orchestrator/name`-route niet correct doorsturen;
-de request-time backendintegratie gebruikt het bestand en is niet van die legacy-doorsturing afhankelijk.
+De request-time backendintegratie gebruikt het gepubliceerde bestand en heeft die route niet nodig.
 De masterprompt blijft in aparte private opslag en achter de bestaande interne/adminauthenticatie.
 
 [LibreChat-runtime-integratie](../scripts/librechat-orchestrator-name.js) leest het publieke naambestand bij configuratieverzoeken

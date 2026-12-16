@@ -8,6 +8,8 @@ const path = require('node:path');
 
 const {
   extractSuppliedToken,
+  webhookTokenMatches,
+  runAdviceStep,
   selectSources,
   detectMissingInfo,
   parseAgentJson,
@@ -30,7 +32,10 @@ const missingInfoCase = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'fixtures', 'sample-case-missing-info.json'), 'utf-8'),
 );
 
-function webhookInput(body, token) {
+// Synthetic token: every step refuses to answer without a configured token.
+const TEST_TOKEN = 'synthetic-webhook-token';
+
+function webhookInput(body, token = TEST_TOKEN) {
   return {
     body,
     headers: token ? { 'x-govchat-token': token } : {},
@@ -198,7 +203,7 @@ test('parseCitationsMetaBlock leaves plain text (no meta block) unchanged', () =
 test('runStep1 text field carries the same citations as the structured citations field', async () => {
   const result = await runStep1({
     input: webhookInput(sampleCase),
-    env: {},
+    env: { N8N_WEBHOOK_TOKEN: TEST_TOKEN },
     sources: [],
     passages,
     fetchImpl: global.fetch,
@@ -228,6 +233,60 @@ test('runStep1 returns a clear ok:false error for a wrong webhook token (never t
   });
   assert.equal(result.ok, false);
   assert.match(result.error, /Unauthorized webhook token/);
+});
+
+test('runStep1 refuses to answer when no webhook token is configured (fail closed)', async () => {
+  const result = await runStep1({
+    input: webhookInput(sampleCase),
+    env: {},
+    sources: [],
+    passages,
+    fetchImpl: global.fetch,
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /Unauthorized webhook token/);
+});
+
+test('webhookTokenMatches needs a configured, exactly equal token', () => {
+  assert.equal(webhookTokenMatches('abc', 'abc'), true);
+  assert.equal(webhookTokenMatches('abd', 'abc'), false);
+  assert.equal(webhookTokenMatches('ab', 'abc'), false);
+  assert.equal(webhookTokenMatches('', ''), false);
+  assert.equal(webhookTokenMatches('', '  '), false);
+});
+
+// --- runAdviceStep: steps 2 to 4 ---
+
+for (const stepId of ['stap2', 'stap3', 'stap4']) {
+  test(`runAdviceStep ${stepId} answers only with the right webhook token`, () => {
+    const body = { question: 'Wat nu?', step_fields: { problem: 'Laadpalen', causes: 'Netcongestie' } };
+    for (const [input, env] of [
+      [webhookInput(body), {}],
+      [webhookInput(body, 'wrong-token'), { N8N_WEBHOOK_TOKEN: TEST_TOKEN }],
+      [webhookInput(body, null), { N8N_WEBHOOK_TOKEN: TEST_TOKEN }],
+    ]) {
+      const refused = runAdviceStep({ input, env, stepId });
+      assert.deepEqual(refused, { ok: false, step_id: stepId, error: 'Unauthorized webhook token', answer: '' });
+    }
+    const bridge = { body, headers: { authorization: 'Bearer ' + TEST_TOKEN } };
+    const result = runAdviceStep({ input: bridge, env: { N8N_WEBHOOK_TOKEN: TEST_TOKEN }, stepId });
+    assert.equal(result.ok, true);
+    assert.equal(result.step_id, stepId);
+    assert.match(result.answer, new RegExp('^Stap ' + stepId.slice(-1) + ' advies'));
+    assert.match(result.answer, /Probleem(context)?: Laadpalen/);
+    assert.match(result.answer, /Vraag: Wat nu\?/);
+  });
+}
+
+test('runAdviceStep keeps the step 3 outline unchanged', () => {
+  const result = runAdviceStep({
+    input: webhookInput({ question: 'Q', step_fields: { problem: 'P', causes: 'C', symptoms: 'S' } }),
+    env: { N8N_WEBHOOK_TOKEN: TEST_TOKEN },
+    stepId: 'stap3',
+  });
+  assert.equal(result.answer, 'Stap 3 advies (Instrumentkeuze). Probleem: P Oorzaken: C Symptomen: S Vraag: Q '
+    + 'Vergelijk minimaal drie instrumentopties op effectiviteit, juridische robuustheid, financiën en uitvoerbaarheid. '
+    + 'Benoem voorkeursoptie en twee alternatieven met risico-afweging.');
 });
 
 // --- extractSuppliedToken (n8n-openai-bridge sends Authorization: Bearer, not x-govchat-token) ---
@@ -277,7 +336,7 @@ test('runStep1 accepts a real bridge-shaped request (Authorization bearer + curr
 test('runStep1 uses the demo fallback when no LLM credentials are configured', async () => {
   const result = await runStep1({
     input: webhookInput(sampleCase),
-    env: {},
+    env: { N8N_WEBHOOK_TOKEN: TEST_TOKEN },
     sources: ['SiS 4.0 Strategisch kader'],
     passages,
     fetchImpl: global.fetch,
@@ -296,7 +355,7 @@ test('runStep1 uses the demo fallback when no LLM credentials are configured', a
 test('runStep1 handles a case with no problem/causes/perspectives without crashing', async () => {
   const result = await runStep1({
     input: webhookInput(missingInfoCase),
-    env: {},
+    env: { N8N_WEBHOOK_TOKEN: TEST_TOKEN },
     sources: [],
     passages,
     fetchImpl: global.fetch,
@@ -353,7 +412,7 @@ test('runStep1 calls the configured LLM endpoint and parses its structured JSON 
     async (baseUrl) => {
       const result = await runStep1({
         input: webhookInput(sampleCase),
-        env: { LITELLM_URL: baseUrl, LITELLM_API_KEY: 'test-key' },
+        env: { N8N_WEBHOOK_TOKEN: TEST_TOKEN, LITELLM_URL: baseUrl, LITELLM_API_KEY: 'test-key' },
         sources: ['SiS 4.0 Strategisch kader'],
         passages,
         fetchImpl: global.fetch,
@@ -380,7 +439,7 @@ test('runStep1 falls back to demo mode when the configured LLM endpoint fails', 
     async (baseUrl) => {
       const result = await runStep1({
         input: webhookInput(sampleCase),
-        env: { LITELLM_URL: baseUrl, LITELLM_API_KEY: 'test-key' },
+        env: { N8N_WEBHOOK_TOKEN: TEST_TOKEN, LITELLM_URL: baseUrl, LITELLM_API_KEY: 'test-key' },
         sources: [],
         passages,
         fetchImpl: global.fetch,
@@ -431,7 +490,7 @@ test('runStep1 derives the title from the real case, not the instruction, when t
         'User: Een gemeente wil een zwembad subsidiëren met provinciaal geld.\n' +
         'AI: ## Samenvatting casus\nDe invoer bevat een verzoek om provinciale subsidie voor een zwembad.',
     }),
-    env: {},
+    env: { N8N_WEBHOOK_TOKEN: TEST_TOKEN },
     sources: [],
     passages,
     fetchImpl: global.fetch,
@@ -448,7 +507,7 @@ test('runStep1 returns a short title (not the full analysis) for a title request
       question: `${TITLE_REQUEST_MARKER} Geef een titel voor dit gesprek.`,
       case_text: 'Een gemeente wil een zwembad subsidiëren met provinciaal geld.',
     }),
-    env: {},
+    env: { N8N_WEBHOOK_TOKEN: TEST_TOKEN },
     sources: [],
     passages,
     fetchImpl: global.fetch,
@@ -478,7 +537,7 @@ test('runStep1 uses the real LLM for a title request when configured', async () 
           question: `${TITLE_REQUEST_MARKER} Geef een titel voor dit gesprek.`,
           case_text: 'Een gemeente wil een zwembad subsidiëren met provinciaal geld.',
         }),
-        env: { LITELLM_URL: baseUrl, LITELLM_API_KEY: 'test-key' },
+        env: { N8N_WEBHOOK_TOKEN: TEST_TOKEN, LITELLM_URL: baseUrl, LITELLM_API_KEY: 'test-key' },
         sources: [],
         passages,
         fetchImpl: global.fetch,
@@ -502,7 +561,7 @@ test('runStep1 falls back to a deterministic title if the LLM call fails during 
           question: `${TITLE_REQUEST_MARKER} Geef een titel voor dit gesprek.`,
           case_text: 'Een gemeente wil een zwembad subsidiëren met provinciaal geld.',
         }),
-        env: { LITELLM_URL: baseUrl, LITELLM_API_KEY: 'test-key' },
+        env: { N8N_WEBHOOK_TOKEN: TEST_TOKEN, LITELLM_URL: baseUrl, LITELLM_API_KEY: 'test-key' },
         sources: [],
         passages,
         fetchImpl: global.fetch,
@@ -513,4 +572,18 @@ test('runStep1 falls back to a deterministic title if the LLM call fails during 
       assert.ok(result.text.length > 0);
     },
   );
+});
+
+// --- generated step workflows stay in sync with logic.js ---
+
+test('the committed step workflows equal the generator output', () => {
+  const { buildWorkflows } = require('./generate-workflow');
+  const dir = path.join(__dirname, '..', 'n8n', 'workflows', 'beleidskompas');
+  for (const [file, workflow] of Object.entries(buildWorkflows())) {
+    const committed = fs.readFileSync(path.join(dir, file), 'utf-8');
+    assert.equal(committed, JSON.stringify(workflow, null, 2) + '\n', `${file} is out of date: run make generate-stap1`);
+    const code = workflow[0].nodes.find((node) => node.type === 'n8n-nodes-base.code').parameters.jsCode;
+    assert.match(code, /webhookTokenMatches\(/, `${file} checks the webhook token`);
+    assert.match(code, /\$env\.N8N_WEBHOOK_TOKEN/);
+  }
 });

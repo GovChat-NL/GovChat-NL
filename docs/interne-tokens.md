@@ -51,3 +51,27 @@ Gebruik je een eigen manier om geheimen te beheren, zet de variabelen uit de tab
 ## Een token vervangen
 
 Zet een nieuwe waarde in `.env` en maak de onderdelen uit de tabel die het token sturen of controleren opnieuw aan. Een gelekt token is pas opgelost als het is vervangen; zie ook [SECURITY.md](../SECURITY.md).
+
+`N8N_WEBHOOK_TOKEN` staat ook als credential in n8n ("GovChat Bridge Bearer"). Die neemt n8n niet zelf over uit `.env`. De bootstrap zet hem bij elke run gelijk aan `.env`; zie [Credentials in n8n](#credentials-in-n8n). Start na het vervangen dus ook de bootstrap:
+
+```bash
+docker compose up -d --force-recreate n8n n8n-runners n8n-openai-bridge n8n-bootstrap
+```
+
+Gebeurt dat niet, dan antwoordt de orkestrator met 403 en krijgen gebruikers een leeg antwoord.
+
+## Credentials in n8n
+
+Een paar waarden uit `.env` staan in n8n ook als opgeslagen credential, omdat workflows ze daar ophalen. De bootstrap van n8n (`n8n-bootstrap`) maakt deze credentials bij **elke run** gelijk aan `.env`. `.env` is de enige bron. Een credential die je in n8n met de hand wijzigt, wordt bij de volgende run dus weer overschreven.
+
+| Credential in n8n | Bron in `.env` |
+|---|---|
+| GovChat Bridge Bearer | `N8N_WEBHOOK_TOKEN` |
+| LiteLLM API | `LITELLM_API_KEY` en `LITELLM_URL` |
+| LiteLLM Embeddings Header Auth | `LITELLM_API_KEY` |
+| TOPdesk API - Knowledge Items | `TOPDESK_API_USERNAME` en `TOPDESK_API_PASSWORD`, alleen als beide gezet zijn |
+| JEMS MCP Auth | `JEMS_MCP_API_KEY`, `JEMS_MCP_USERNAME` en `JEMS_MCP_PASSWORD`, alleen als alle drie gezet zijn |
+
+Wil je de TOPdesk- of JEMS-credential liever zelf in n8n beheren, laat de variabelen dan leeg. De bootstrap slaat die credential dan over en laat hem staan.
+
+Credentials die je zelf in n8n aanmaakt (zoals MCP-credentialprofielen), raakt de bootstrap niet aan. Heeft een credential met een van de vaste ID's een andere naam of een ander type, dan stopt de bootstrap zonder iets te schrijven. De bootstrap toont nooit de waarde van een credential en ontsleutelt bestaande credentials niet.
