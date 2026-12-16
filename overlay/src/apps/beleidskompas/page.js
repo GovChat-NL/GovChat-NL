@@ -10,6 +10,7 @@ import { buildConfig } from "./config.js";
 import { createStore } from "./store.js";
 import { setupCases } from "./panels/cases.js";
 import { setupChat } from "./panels/chat.js";
+import { setupTooltips } from "./tooltip.js";
 import { setupStepper } from "./panels/stepper.js";
 import { setupStepCard } from "./panels/step-card.js";
 import { setupOverview } from "./panels/overview.js";
@@ -105,6 +106,7 @@ function openBeleidskompas(config, help) {
   };
   const { setView } = setupOverview(store, { versionId: config.versionId, resumeConversation: openCase });
   setupLayout();
+  setupTooltips();
 
   store.changed("chat", "steps", "conversation");
   // A new session starts on the overview. With a case open, a reload comes

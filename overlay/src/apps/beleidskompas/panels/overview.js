@@ -16,7 +16,7 @@ import { openStepInfo } from "../popups.js";
 // How many cases without a star start with their progress showing.
 const OPEN_WITHOUT_STAR = 5;
 
-const STAR_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linejoin="round" d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>';
+const STAR_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linejoin="round" d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>';
 
 /** `versionId` is the template version the page runs on, and
  *  `resumeConversation` opens a case in the workspace. */
@@ -35,7 +35,7 @@ export function setupOverview(store, { versionId, resumeConversation }) {
 
   // The names of the steps stand once, above the blocks of the cases. A click on a name opens the explanation of that step.
   const columnsEl = requireElement("gc-bk-case-columns");
-  columnsEl.innerHTML = steps.map((step, idx) => `<button type="button" data-step-info="${idx}" title="Toelichting bij deze stap">${escapeHTML(`${step.nr}. ${step.title}`)}</button>`).join("");
+  columnsEl.innerHTML = steps.map((step, idx) => `<button type="button" data-step-info="${idx}" data-tip="Toelichting bij deze stap">${escapeHTML(`${step.nr}. ${step.title}`)}</button>`).join("");
   columnsEl.addEventListener("click", (e) => {
     const name = e.target.closest("[data-step-info]");
     if (name) openStepInfo(steps[Number(name.dataset.stepInfo)]);
@@ -58,7 +58,7 @@ export function setupOverview(store, { versionId, resumeConversation }) {
             const busy = running.get(c.conversationId) === substep.id;
             const status = busy ? { look: "is-busy", text: "Bezig" } : outdated(c) ? { look: "", text: "Gemaakt met een eerdere versie van het template" } : substepStatus(c.reports[substep.id]);
             // A substep with an answer the user did not see yet stays light blue.
-            return `<button type="button" class="gc-bk-case-block ${status.look} ${c.newSubsteps.includes(substep.id) ? "is-new" : ""}" data-substep-id="${escapeAttr(substep.id)}" title="${escapeAttr(`${substep.label} ${substep.title} · ${status.text}`)}" aria-label="${escapeAttr(`${substep.label} ${substep.title}: ${status.text}`)}"></button>`;
+            return `<button type="button" class="gc-bk-case-block ${status.look} ${c.newSubsteps.includes(substep.id) ? "is-new" : ""}" data-substep-id="${escapeAttr(substep.id)}" data-tip="${escapeAttr(`${substep.label} ${substep.title} · ${status.text}`)}" aria-label="${escapeAttr(`${substep.label} ${substep.title}: ${status.text}`)}"></button>`;
           })
           .join("");
         return `<div>${blocks}</div>`;
@@ -66,17 +66,17 @@ export function setupOverview(store, { versionId, resumeConversation }) {
       .join("");
   }
 
-  /** One case as a row: on the left its name, its star and when it was
-   *  last worked on, and next to that its progress. `open` says whether
+  /** One case as a row: on the left its name and when it was last worked
+   *  on, then its star in a column of its own, then its progress. `open` says whether
    *  the progress shows. */
   function caseHTML(c, open) {
     return `
       <div class="gc-bk-case ${open ? "is-open" : ""} ${c.conversationId === state.conversationId ? "is-active" : ""}" data-conversation-id="${escapeAttr(c.conversationId)}">
         <div class="gc-bk-case-info">
-          <button type="button" class="gc-bk-case-title" title="${escapeAttr(c.title)}" aria-expanded="${open}">${escapeHTML(c.title)}</button>
-          <button type="button" class="gc-bk-case-star" data-star="${!c.starred}" aria-pressed="${c.starred}" aria-label="Bovenaan houden">${STAR_ICON}</button>
+          <button type="button" class="gc-bk-case-title" data-tip="${escapeAttr(c.title)}" aria-expanded="${open}">${escapeHTML(c.title)}</button>
           <span class="gc-bk-case-date">${escapeHTML(formatRelativeCaseDate(c.updatedAt))}</span>
         </div>
+        <button type="button" class="gc-bk-case-star" data-star="${!c.starred}" aria-pressed="${c.starred}" aria-label="Bovenaan houden">${STAR_ICON}</button>
         ${open ? `<div class="gc-bk-case-steps">${blocksHTML(c)}</div>` : ""}
       </div>`;
   }

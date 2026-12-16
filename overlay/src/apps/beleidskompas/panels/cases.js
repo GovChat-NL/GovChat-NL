@@ -52,7 +52,7 @@ export function setupCases(store, { showError }) {
   function setConversationTitle(title) {
     const clean = String(title || "").trim();
     convoTitleEl.textContent = clean || "Nieuw gesprek";
-    convoTitleEl.title = clean;
+    convoTitleEl.dataset.tip = clean;
   }
 
   // The user gives the open case a name of their own by typing in the

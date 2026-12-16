@@ -163,7 +163,6 @@
 .gc-bk-chat.is-collapsed .gc-bk-card-head > h2,
 .gc-bk-chat.is-collapsed #gc-bk-new-chat,
 .gc-bk-step.is-collapsed .gc-bk-card-head > h2,
-.gc-bk-step.is-collapsed #gc-bk-progress,
 .gc-bk-step.is-collapsed .gc-bk-step-nav {
   display: none;
 }
@@ -183,13 +182,6 @@
 #gc-bk .gc-bk-panel-toggle,
 #gc-bk-new-chat {
   color: inherit;
-}
-
-/* The progress pill sits right after the title; the free space goes behind
-   it. */
-#gc-bk-progress {
-  flex-shrink: 0;
-  margin-right: auto;
 }
 
 /* --- Overview of the cases ------------------------------------------------ */
@@ -230,20 +222,20 @@
   padding-bottom: 84px;
 }
 
-/* The head and every case share two columns: the case on the left, and
-   next to it the steps. */
+/* The head and every case share three columns: the case on the left, then
+   the star, then the steps. */
 .gc-bk-overview-head,
 .gc-bk-case {
   display: grid;
-  grid-template-columns: minmax(200px, 24%) minmax(0, 1fr);
-  column-gap: 40px;
+  grid-template-columns: minmax(200px, 24%) 44px minmax(0, 1fr);
+  column-gap: 16px;
   align-items: center;
 }
 
 .gc-bk-overview-head > span {
-  font-size: 11px;
+  font-size: 16px;
   font-weight: 600;
-  color: #86868b;
+  color: #000;
 }
 
 /* The button for a new case floats at the bottom of the overview, in the middle. */
@@ -285,8 +277,8 @@
   color: #86868b;
 }
 
-/* A case is a row. On the left its name with the star right after it and,
-   under that, when it was last worked on; next to that its blocks. */
+/* A case is a row. On the left its name and, under that, when it was last
+   worked on; then its star; then its blocks. */
 .gc-bk-case {
   margin: 0 -8px;
   padding: 11px 8px;
@@ -296,9 +288,8 @@
 
 .gc-bk-case-info {
   display: grid;
-  grid-template-columns: minmax(0, max-content) 20px;
-  align-items: center;
-  gap: 2px 4px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
 }
 
 .gc-bk-case:hover {
@@ -332,15 +323,14 @@
   padding: 7px 8px;
 }
 
+.gc-bk-case:not(.is-open) .gc-bk-case-star {
+  margin: -7px 0;
+}
+
 .gc-bk-case:not(.is-open) .gc-bk-case-title {
   font-size: 12px;
   font-weight: 400;
   color: #86868b;
-}
-
-.gc-bk-case-date {
-  grid-column: 1 / 3;
-  grid-row: 2;
 }
 
 .gc-bk-case-date,
@@ -355,9 +345,13 @@
   padding: 10px 0;
 }
 
-.gc-bk-case-star {
+/* The star fills its column over the full height of the row, so a click
+   near it lands on it. */
+.gc-bk-case .gc-bk-case-star {
   display: grid;
   place-items: center;
+  align-self: stretch;
+  margin: -11px 0;
   color: #aeaeb2;
   transition: transform 0.12s ease, color 0.12s ease;
 }
@@ -394,6 +388,7 @@
    head (their names) and under every open case (a block per substep). */
 .gc-bk-case-steps {
   display: grid;
+  grid-column: 3;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   gap: 48px;
@@ -486,6 +481,7 @@
   background: #111827;
 }
 
+.dark .gc-bk-overview-head > span,
 .dark .gc-bk-case .gc-bk-case-title {
   color: #f5f5f7;
 }
@@ -1073,57 +1069,122 @@
 
 .gc-bk-step-foot {
   display: flex;
+  flex-direction: column;
   gap: 8px;
   flex-shrink: 0;
   padding: 8px 12px;
   border-top: 1px solid #e5e7eb;
 }
 
+/* The progress of the substep, above the buttons: blocks for the level,
+   the level and what to do next, on a tint that goes with the level (see
+   renderStepCard). */
+.gc-bk-progress:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.gc-bk-progress[data-tone="excellent"] {
+  color: #14532d;
+  background: #f0fdf4;
+}
+
+.gc-bk-progress[data-tone="good"],
+.gc-bk-progress[data-tone="moderate"] {
+  color: #78350f;
+  background: #fffbeb;
+}
+
+.gc-bk-progress[data-tone="behind"] {
+  color: #9a3412;
+  background: #fff7ed;
+}
+
+/* What to do next stands right of the level, and goes to a line of its own when the panel is too narrow for that. */
+.gc-bk-progress > :last-child {
+  opacity: 0.8;
+}
+
+.gc-bk-progress-blocks {
+  display: flex;
+  gap: 3px;
+  margin-right: 2px;
+}
+
+.gc-bk-progress-blocks i {
+  width: 18px;
+  height: 6px;
+  background: #e5e7eb;
+  border-radius: 3px;
+}
+
+.gc-bk-progress-blocks i.is-filled {
+  background: #f59e0b;
+}
+
+.gc-bk-progress[data-tone="excellent"] .gc-bk-progress-blocks i.is-filled {
+  background: #16a34a;
+}
+
+/* The two buttons of the step card stay in place and share the width
+   equally: this substep again on the left, the next substep on the right.
+   Only their colour changes. Without a report there is one button, as wide
+   as the card. */
+.gc-bk-step-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+#gc-bk-redo,
 #gc-bk-request-report {
-  flex: 1;
   padding: 8px 12px;
+  font-family: inherit;
   font-size: 12px;
   font-weight: 600;
-  color: #fff;
-  background: #15803d;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-#gc-bk-request-report:hover:not(:disabled) {
-  background: #166534;
-}
-
-#gc-bk-request-report:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* While it is working, the button stays at full strength, so it reads as
-   busy rather than unavailable. */
-#gc-bk-request-report.is-working:disabled {
-  opacity: 1;
-  cursor: progress;
-}
-
-#gc-bk-redo {
-  padding: 8px 12px;
-  font-size: 12px;
   color: #0f172a;
   background: #e2e8f0;
   border: none;
   border-radius: 8px;
   cursor: pointer;
+  flex: 1;
 }
 
-#gc-bk-redo:hover:not(:disabled) {
+#gc-bk-redo:hover:not(:disabled),
+#gc-bk-request-report:hover:not([aria-disabled="true"]) {
   background: #cbd5e1;
 }
 
-#gc-bk-redo:disabled {
+#gc-bk-redo:disabled,
+#gc-bk-request-report[aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* The button the user is steered to is green (see renderStepCard), and so
+   is the one that is working: at full strength, so it reads as busy rather
+   than unavailable. */
+.gc-bk-step-buttons[data-lead="redo"] > #gc-bk-redo,
+.gc-bk-step-buttons[data-lead="next"] > #gc-bk-request-report,
+.gc-bk-step-buttons > #gc-bk-redo.is-working,
+.gc-bk-step-buttons > #gc-bk-request-report.is-working {
+  color: #fff;
+  background: #15803d;
+}
+
+.gc-bk-step-buttons[data-lead="redo"] > #gc-bk-redo:hover:not(:disabled),
+.gc-bk-step-buttons[data-lead="next"] > #gc-bk-request-report:hover:not([aria-disabled="true"]) {
+  background: #166534;
+}
+
+.gc-bk-step-buttons > #gc-bk-redo.is-working:disabled,
+.gc-bk-step-buttons > #gc-bk-request-report.is-working[aria-disabled="true"] {
+  opacity: 1;
+  cursor: progress;
 }
 
 .gc-bk-step-stale {
@@ -1631,8 +1692,33 @@
   background: #fff;
   border: 1px solid #dbeafe;
   border-radius: 10px;
-  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.18);
+  /* A filter, so the shadow also follows the point of the card. */
+  filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.18));
   pointer-events: none;
+}
+
+/* The point of the card, towards the element the card is about. */
+.gc-bk-ref-card::after {
+  content: "";
+  position: absolute;
+  left: var(--point);
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border: inherit;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.gc-bk-ref-card[data-side="above"]::after {
+  bottom: -6px;
+  border-top: none;
+  border-left: none;
+}
+
+.gc-bk-ref-card[data-side="under"]::after {
+  top: -6px;
+  border-right: none;
+  border-bottom: none;
 }
 
 /* The word "casus" in a start message: its card shows while the pointer or
@@ -1645,29 +1731,6 @@
   border: none;
   border-bottom: 1px dotted currentColor;
   cursor: pointer;
-}
-
-/* Under the message, from its left edge, so the card stays inside the chat. */
-.gc-bk-msg-text:has(.gc-bk-term) {
-  position: relative;
-}
-
-.gc-bk-term .gc-bk-ref-card {
-  display: none;
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  text-align: left;
-}
-
-.gc-bk-term .gc-bk-ref-card-source {
-  display: block;
-  margin-top: 6px;
-}
-
-.gc-bk-term:hover .gc-bk-ref-card,
-.gc-bk-term:focus-visible .gc-bk-ref-card {
-  display: block;
 }
 
 .dark .gc-bk-term {
@@ -1910,14 +1973,9 @@
   background: #374151;
 }
 
-.dark .gc-bk-chat-compose,
-.dark #gc-bk-redo {
+.dark .gc-bk-chat-compose {
   color: #f9fafb;
   background: #374151;
-}
-
-.dark #gc-bk-redo:hover:not(:disabled) {
-  background: #4b5563;
 }
 
 .dark .gc-bk-step-stale {
@@ -1939,6 +1997,37 @@
 
 .dark .gc-bk-step-nav button:hover:not(:disabled) {
   background: #1f2937;
+}
+
+.dark #gc-bk-redo,
+.dark #gc-bk-request-report {
+  color: #f9fafb;
+  background: #374151;
+}
+
+.dark #gc-bk-redo:hover:not(:disabled),
+.dark #gc-bk-request-report:hover:not([aria-disabled="true"]) {
+  background: #4b5563;
+}
+
+.dark .gc-bk-progress[data-tone="excellent"] {
+  color: #bbf7d0;
+  background: rgba(22, 101, 52, 0.3);
+}
+
+.dark .gc-bk-progress[data-tone="good"],
+.dark .gc-bk-progress[data-tone="moderate"] {
+  color: #fde68a;
+  background: rgba(146, 64, 14, 0.3);
+}
+
+.dark .gc-bk-progress[data-tone="behind"] {
+  color: #fed7aa;
+  background: rgba(154, 52, 18, 0.35);
+}
+
+.dark .gc-bk-progress-blocks i:not(.is-filled) {
+  background: #4b5563;
 }
 
 .dark .gc-bk-info-badge {
