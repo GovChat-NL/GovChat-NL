@@ -121,8 +121,8 @@ function registerOfficeRoutes(app, { store, token, extractToken, isAuthenticated
     const settings = store.settings();
     if (settings[type].enabled !== true || settings[type].edit_enabled !== true) throw new OfficeError("EDIT_DISABLED", "Bestanden aanpassen is uitgeschakeld door de beheerder.", 403);
     if (!req.is("application/octet-stream") || !Buffer.isBuffer(req.body) || !req.body.length) throw new OfficeError("FILE_REQUIRED", "Stuur het bestand als bytes", 415);
-    // A view on the same bytes that is a Buffer by construction, whatever the body parser produced.
-    const bytes = Buffer.from(req.body.buffer, req.body.byteOffset, req.body.length);
+    // Our own copy, a Buffer by construction, whatever the body parser produced.
+    const bytes = Buffer.concat([req.body]);
     openUpload(bytes, type);
     const extension = `.${TYPES[type].extension}`;
     let filename = cleanText(String(req.query.filename || "")).replace(/[\\/<>:"|?*]/g, "_").replace(/\s+/g, " ").trim().slice(0, 120) || `bestand${extension}`;

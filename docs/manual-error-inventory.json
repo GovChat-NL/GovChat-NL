@@ -7946,7 +7946,7 @@
     {
       "origin": "repo",
       "path": "scripts/n8n-document-context.js",
-      "sha256": "8dd1ca18c00fd40b55e1cab394daa058648d566fdbfdfe4190af6b059a88aaeb",
+      "sha256": "573eb4c843944f5733673c69503d59747ddcd8adfaffdd0fe77b2893550ed3b7",
       "entries": [
         {
           "code": "CONFIG_INVALID",
@@ -8101,7 +8101,7 @@
         {
           "code": "TOO_MANY_DOCUMENTS",
           "message": "",
-          "line": 192,
+          "line": 190,
           "article": "err-too_many_documents",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8111,7 +8111,7 @@
         {
           "code": "INLINE_BYTES_REQUIRED",
           "message": "",
-          "line": 199,
+          "line": 197,
           "article": "err-inline_bytes_required",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8121,7 +8121,7 @@
         {
           "code": "INVALID_DOCUMENT",
           "message": "",
-          "line": 202,
+          "line": 200,
           "article": "err-invalid_document",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8131,7 +8131,7 @@
         {
           "code": "UNSUPPORTED_DOCUMENT",
           "message": "",
-          "line": 204,
+          "line": 202,
           "article": "err-unsupported_document",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8141,7 +8141,7 @@
         {
           "code": "DOCUMENT_TOO_LARGE",
           "message": "",
-          "line": 206,
+          "line": 204,
           "article": "err-document_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8151,7 +8151,7 @@
         {
           "code": "INVALID_DOCUMENT",
           "message": "",
-          "line": 208,
+          "line": 206,
           "article": "err-invalid_document",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8161,7 +8161,7 @@
         {
           "code": "DOCUMENT_TOO_LARGE",
           "message": "",
-          "line": 210,
+          "line": 208,
           "article": "err-document_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8171,7 +8171,7 @@
         {
           "code": "INVALID_DOCUMENT",
           "message": "",
-          "line": 212,
+          "line": 210,
           "article": "err-invalid_document",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8181,7 +8181,7 @@
         {
           "code": "EXTRACTION_TIMEOUT",
           "message": "",
-          "line": 214,
+          "line": 212,
           "article": "err-extraction_timeout",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8191,7 +8191,7 @@
         {
           "code": "TEXT_TOO_LARGE",
           "message": "",
-          "line": 216,
+          "line": 214,
           "article": "err-text_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8201,7 +8201,7 @@
         {
           "code": "NO_READABLE_TEXT",
           "message": "",
-          "line": 218,
+          "line": 216,
           "article": "err-no_readable_text",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8211,7 +8211,7 @@
         {
           "code": "EXTRACTION_TIMEOUT",
           "message": "",
-          "line": 220,
+          "line": 218,
           "article": "err-extraction_timeout",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8221,7 +8221,7 @@
         {
           "code": "NO_READABLE_TEXT",
           "message": "",
-          "line": 221,
+          "line": 219,
           "article": "err-no_readable_text",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8231,7 +8231,7 @@
         {
           "code": "TEXT_TOO_LARGE",
           "message": "",
-          "line": 222,
+          "line": 220,
           "article": "err-text_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -10566,7 +10566,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-routes.js",
-      "sha256": "5b282b3796f9f1ead7a0a27e05037b2d1e7ee516b75e0fe6b7ef704d60f90be2",
+      "sha256": "4a6c49ab7da1676538fd9148103e34ac58e7d39d5591f0292b3c2980c57ad7a1",
       "entries": [
         {
           "code": "INTERNAL_ERROR",

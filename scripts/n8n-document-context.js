@@ -140,11 +140,9 @@ async function normalizeDocumentContext(input, env = {}, extractText, readConfig
           else {
             const fs = require("fs");
             const filename = env.N8N_OFFICE_POLICY_FILE || "/govchat-config/office-config.json";
-            // One open handle for the size check and the read, so both see the same file.
-            const handle = fs.openSync(filename, "r");
-            try {
-              if (fs.fstatSync(handle).size <= 65536) officePolicy = JSON.parse(fs.readFileSync(handle, "utf8"));
-            } finally { fs.closeSync(handle); }
+            // Read once and judge what was read; a separate size check could see another file.
+            const text = fs.readFileSync(filename, "utf8");
+            if (text.length <= 65536) officePolicy = JSON.parse(text);
           }
         } catch { officePolicy = null; }
       }
