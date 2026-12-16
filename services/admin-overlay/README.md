@@ -88,7 +88,7 @@ open-webui-help-overlay/
 ├── docker-compose.yaml           # Basis compose (ontwikkeling)
 ├── docker-compose.govchat.yaml   # Productie config (volledig voorbeeld)
 └── admin/
-    ├── Dockerfile                # Admin panel image (node:20-alpine)
+    ├── Dockerfile                # Admin panel image (node:22-alpine)
     ├── package.json
     ├── server.js                 # Express server met API + admin UI
     ├── views/
