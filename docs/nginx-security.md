@@ -10,8 +10,9 @@ LibreChat, MongoDB, n8n, or the model gateway.
 - Nginx applies per-peer connection and request budgets, request/body timeouts,
   and endpoint-specific body/rate limits. These limits only become per-client
   behind an ingress after its source ranges are configured.
-- Only `POST /n8n/webhook/versimpelaar` is proxied publicly. Other `/n8n/`
-  requests receive 404. The n8n editor port is no longer published by Compose.
+- No n8n path is proxied publicly: every `/n8n/` request receives 404. The
+  Versimpelaar page uses `/govchat-api/versimpelaar`, which requires a signed-in
+  user; the n8n webhook behind it is only reachable on the Docker network. The n8n editor port is no longer published by Compose.
 - Token-protected routes that only internal services call (`/govchat-api/internal/`,
   `/govchat-api/crawler/internal/`, `/govchat-api/orchestrator/tools/`,
   `/govchat-api/office/tools`, `/govchat-api/document-library/tools` and
