@@ -6,7 +6,7 @@ De Vertaler is een eigen toepassing naast de chat. Gebruikers openen hem via **S
 
 1. **Kies de talen.** Bij *Van* staat standaard *Taal herkennen*; het model bepaalt dan zelf de brontaal. Bij *Naar* kies je de doeltaal. Met de wisselknop draai je de twee talen om. De beheerder bepaalt welke talen in de lijst staan.
 2. **Kies de aanspreekvorm.** *Zoals in de brontekst* volgt het origineel. *Formeel* en *Informeel* sturen op u of je, voor zover de doeltaal dat onderscheid kent.
-3. **Plak tekst of upload één document.** PDF, DOCX, DOC, ODT, RTF, TXT en MD worden ondersteund. De app toont de limieten voor bestandsgrootte en tekstlengte. Je mag de uitgelezen tekst aanpassen voordat je begint.
+3. **Plak tekst of upload één document.** PDF, DOCX, DOC, ODT, RTF, TXT en MD worden ondersteund. Een tekstbestand mag in UTF-8, UTF-16 of de oudere Windows-codering zijn opgeslagen. De app toont de limieten voor bestandsgrootte en tekstlengte. Je mag de uitgelezen tekst aanpassen voordat je begint.
 4. **Bescherm woorden die niet vertaald mogen worden.** Open *Woorden die niet vertaald worden* en voeg namen van regelingen, afdelingen of producten toe. Maximaal 100 woorden van 120 tekens. De beheerder kan een standaardlijst instellen.
 5. **Kies Vertalen** (of Ctrl + Enter). Een lange tekst wordt in delen vertaald. Je ziet hoeveel delen klaar zijn. Je krijgt het resultaat als het hele document is afgerond.
 6. **Lees de aandachtspunten.** De bron en de vertaling staan naast elkaar (op mobiel onder elkaar). Onder het resultaat staat per tekstdeel wat de automatische controle heeft gevonden.
