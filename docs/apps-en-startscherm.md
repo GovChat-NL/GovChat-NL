@@ -12,15 +12,40 @@ De adminservice (`govchat-overlay-admin`) publiceert de lijst voor de browser. Z
 
 Open **GovChat Admin → Apps**. Daar pas je namen, beschrijvingen, iconen en de volgorde aan, zet je het app-menu uit of haal je een app weg. Kies **Opslaan**. Gebruikers zien de wijziging nadat ze de pagina opnieuw laden.
 
+## Wat gebruikers op het startscherm zien
+
+Het startscherm is de plek waar een gebruiker direct kan beginnen. Van boven naar beneden staat er:
+
+- **Een vraagveld.** Wat de gebruiker typt, opent als eerste bericht in een nieuwe chat. Enter verstuurt, Shift+Enter begint een nieuwe regel. Met de toets `/` springt de cursor naar het vraagveld. Een bestand toevoegen kan hier niet; dat doet de gebruiker in de chat zelf.
+- **Voorbeeldvragen.** Een klik zet het voorbeeld in het vraagveld, zodat de gebruiker het zelf afmaakt en verstuurt.
+- **De apps**, als tegels met naam en beschrijving.
+- **Begin met een document** (standaard uit). De gebruiker kiest een bestand of sleept het naar de pagina (PDF, Word, TXT of RTF) en kiest daarna wat hij ermee wil doen: er een vraag over stellen in de chat, het versimpelen of het vertalen. De Versimpelaar of de Vertaler leest de tekst uit het bestand; daarna opent de gekozen app met die tekst erin. Er wordt nog niets verstuurd of verwerkt: de gebruiker controleert de tekst en start zelf. Kiest hij voor de chat, dan staat de tekst in het chatvak met ruimte voor zijn vraag, en wordt de uitgelezen tekst direct weer bij de app verwijderd. Kiest hij voor de Versimpelaar of de Vertaler, dan blijft de upload daar staan zoals bij een upload in de app zelf (24 uur, zichtbaar onder Uploads). Alleen de apps die je aanbiedt verschijnen als keuze. Zonder Versimpelaar en Vertaler kan niets het bestand uitlezen en blijft het blok weg. De grenzen voor bestandsgrootte en tekstlengte zijn die van de app die het bestand uitleest.
+- **Je opgeslagen opdrachten** (standaard uit). Hooguit zes prompts uit de promptbibliotheek van de gebruiker: eerst de eigen prompts, dan de prompts die met iedereen zijn gedeeld, de meest gebruikte voorop. Een klik zet de prompt in het vraagveld. Staat er een variabele in, zoals `{{onderwerp}}`, dan is die geselecteerd zodat de gebruiker er direct overheen typt. Het blok verschijnt alleen als de gebruiker prompts heeft.
+- **Onderwerpen die je volgt** (standaard uit). De gebruiker houdt zelf een lijst bij van hooguit acht onderwerpen, zoals "woningbouw" of "stikstof". Een klik op een onderwerp opent een nieuwe chat met de vraag wat er nieuw is over dat onderwerp; de assistent zoekt dat uit met de hulpmiddelen die hij heeft, zoals het nieuws en de raadsstukken. De lijst staat alleen in de browser van de gebruiker (`localStorage`), niet op de server: op een ander apparaat of in een andere browser begint de gebruiker met een lege lijst. Er komen geen meldingen en het startscherm haalt zelf niets op; er gebeurt pas iets als de gebruiker klikt. De vraag staat, net als bij het vraagveld, in het adres van de nieuwe chat. Het blok verschijnt alleen als je de chat aanbiedt.
+- **Actielijsten uit je vergaderingen** (standaard uit). De drie nieuwste eigen sessies uit Transcriptie waarvan een actielijst is gemaakt. Een klik opent de sessie direct op het tabblad Actielijst. Het startscherm toont alleen de titel van de sessie en de dag; de acties zelf, en de namen die erin staan, blijven in Transcriptie. Het blok houdt niet bij welke acties af zijn. Sessies die met de gebruiker zijn gedeeld tellen niet mee. Het blok verschijnt alleen als je Transcriptie aanbiedt en de gebruiker zo'n actielijst heeft.
+- **Verder waar je was.** De vijf nieuwste eigen items van de gebruiker uit de chat, de Versimpelaar, de Vertaler en de Transcriptie. Een klik opent het item. Het blok verschijnt alleen als de gebruiker al iets heeft gemaakt, en alleen voor apps die in de lijst staan.
+
+De vraag gaat via het adres naar de chat (`/c/new?prompt=…&submit=true`). Dat heeft twee gevolgen. Een tekst die niet in een adres past (ongeveer 6000 tekens na codering) wordt niet verstuurd; de gebruiker krijgt de melding dat hij de tekst in de chat moet plakken. En de vraag kan in de toegangslog van de proxy terechtkomen, net als elk ander adres. Houd daar rekening mee in je logbeleid, of zet het vraagveld uit. Staat in `librechat.yaml` `interface.autoSubmitFromUrl` op `false`, dan wordt de vraag wel ingevuld maar niet automatisch verstuurd.
+
+Gebruikers maken en delen prompts in de chat, in het zijpaneel onder Prompts. Wil je als beheerder een vaste set aanreiken, maak die prompts dan daar en deel ze met iedereen. Het startscherm leest alleen; het wijzigt niets in de promptbibliotheek.
+
+Het blok "Verder waar je was" vraagt de gegevens op met de sessie van de gebruiker zelf, bij dezelfde diensten die ook de geschiedenis in de apps tonen. Er wordt niets extra opgeslagen en niemand anders ziet de lijst.
+
 ## Het startscherm instellen
 
 Op dezelfde pagina staat het blok **Startscherm**. Daar bepaal je:
 
 - of gebruikers na het inloggen het startscherm zien of direct naar de chat gaan;
 - de titel en de ondertitel (hooguit 80 en 160 tekens);
+- of het vraagveld wordt getoond, en welke voorbeeldvragen eronder staan (één per regel, hooguit zes van elk hooguit 80 tekens);
+- of het blok "Je opgeslagen opdrachten" wordt getoond (alleen met het vraagveld aan);
+- of het blok "Begin met een document" wordt getoond;
+- of het blok "Onderwerpen die je volgt" wordt getoond, en welke vraag de chat bij een onderwerp krijgt (met `{onderwerp}` op de plek van het onderwerp);
+- of het blok "Actielijsten uit je vergaderingen" wordt getoond;
+- of het blok "Verder waar je was" wordt getoond;
 - welke apps een tegel krijgen en in welke volgorde. Vink een app aan en verplaats hem met de pijltjes.
 
-Alleen apps die als eigen pagina openen kunnen een tegel zijn. De tekst op een tegel is de naam en de beschrijving van de app. Kies **Opslaan** om de wijziging door te voeren.
+Alleen apps die als eigen pagina openen kunnen een tegel zijn. De tekst op een tegel is de naam en de beschrijving van de app. Zonder vraagveld toont het startscherm alleen de tegels, in groot formaat. Kies **Opslaan** om de wijziging door te voeren.
 
 Wil je de standaard voor een installatie vastleggen zonder het beheerpaneel, gebruik dan deze variabelen in `.env`. Ze gelden zolang er in het beheerpaneel nog niets is opgeslagen. Daarna wint wat in het beheerpaneel staat.
 
@@ -28,9 +53,25 @@ Wil je de standaard voor een installatie vastleggen zonder het beheerpaneel, geb
 |---|---|---|
 | `GOVCHAT_START_ENABLED` | `true` of `false`: startscherm tonen na het inloggen | leeg (de standaardlijst bepaalt het: aan) |
 | `GOVCHAT_START_TITLE` | Titel van het startscherm | leeg (`Welkom bij GovChat-NL`) |
-| `GOVCHAT_START_SUBTITLE` | Ondertitel | leeg (`Kies waarmee je wilt werken.`) |
+| `GOVCHAT_START_SUBTITLE` | Ondertitel | leeg (`Stel je vraag of kies een app.`) |
+| `GOVCHAT_START_PROMPT_ENABLED` | `true` of `false`: vraagveld tonen | leeg (aan) |
+| `GOVCHAT_START_SUGGESTIONS` | Voorbeeldvragen, gescheiden door een verticale streep, bijvoorbeeld `Schrijf een e-mail over\|Vat deze tekst samen:` | leeg (de vier voorbeelden uit de standaardlijst) |
+| `GOVCHAT_START_SAVED_PROMPTS_ENABLED` | `true` of `false`: blok "Je opgeslagen opdrachten" tonen | leeg (uit) |
+| `GOVCHAT_START_DOCUMENTS_ENABLED` | `true` of `false`: blok "Begin met een document" tonen | leeg (uit) |
+| `GOVCHAT_START_TOPICS_ENABLED` | `true` of `false`: blok "Onderwerpen die je volgt" tonen | leeg (uit) |
+| `GOVCHAT_START_TOPICS_PROMPT` | De vraag die de chat bij een onderwerp krijgt, met `{onderwerp}` op de plek van het onderwerp, hooguit 300 tekens | leeg (`Wat is er de afgelopen weken nieuw over {onderwerp}? Zoek in het nieuws en in de raadsstukken en noem je bronnen.`) |
+| `GOVCHAT_START_ACTION_LISTS_ENABLED` | `true` of `false`: blok "Actielijsten uit je vergaderingen" tonen | leeg (uit) |
+| `GOVCHAT_START_RECENT_ENABLED` | `true` of `false`: blok "Verder waar je was" tonen | leeg (aan) |
 
-Een andere waarde dan `true` of `false` bij `GOVCHAT_START_ENABLED` wordt genegeerd. Na een wijziging in `.env` moet `govchat-overlay-admin` opnieuw worden aangemaakt (`docker compose up -d govchat-overlay-admin`); alleen herstarten leest `.env` niet opnieuw.
+Een andere waarde dan `true` of `false` bij de schakelaars wordt genegeerd. Na een wijziging in `.env` moet `govchat-overlay-admin` opnieuw worden aangemaakt (`docker compose up -d govchat-overlay-admin`); alleen herstarten leest `.env` niet opnieuw.
+
+Had je het startscherm al opgeslagen voordat het vraagveld bestond, dan staan het vraagveld en "Verder waar je was" na de update aan, zonder voorbeeldvragen. Pas dat aan in het beheerpaneel als je het anders wilt.
+
+## Het app-menu
+
+De knop met de negen blokjes rechtsboven in de chat en in de apps opent het app-menu: een klein paneel met een tegel per app. De app waarin de gebruiker zit, is gemarkeerd. De regel onder de tegels toont de beschrijving van de app onder de muisaanwijzer of de toetsenbordfocus.
+
+Het menu is ook met het toetsenbord te bedienen. Ctrl+K (op een Mac Cmd+K) opent en sluit het. Met de pijltjestoetsen, Home en End loop je door de apps, een letter springt naar de volgende app die met die letter begint, Enter opent de app en Escape sluit het menu.
 
 ## Wat er bij een herstart gebeurt
 

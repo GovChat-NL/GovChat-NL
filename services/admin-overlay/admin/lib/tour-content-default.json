@@ -30,7 +30,7 @@
     },
     "apps": {
       "title": "Apps",
-      "text": "Achter deze knop staan apps voor een vaste taak. Welke apps je ziet, bepaalt je organisatie."
+      "text": "Achter deze knop staan apps voor een vaste taak. Welke apps je ziet, bepaalt je organisatie. Met Ctrl+K (op een Mac Cmd+K) open je het menu ook vanaf het toetsenbord."
     },
     "handleiding": {
       "title": "Handleiding",
@@ -38,7 +38,7 @@
     },
     "account": {
       "title": "Account en instellingen",
-      "text": "Hier pas je instellingen aan, zoals het thema, en log je uit. Je start hier ook deze rondleiding opnieuw."
+      "text": "Hier pas je instellingen aan, zoals het thema, en log je uit. Je start hier ook deze rondleiding opnieuw, net als in de handleiding."
     }
   },
   "quizIntro": "Aan het einde volgen een paar korte vragen over werken met AI.",
@@ -126,6 +126,6 @@
   ],
   "done": {
     "title": "Je bent er klaar voor",
-    "text": "Veel succes met {{APP_NAME}}. Wil je de rondleiding nog eens zien? Open het accountmenu en kies Rondleiding."
+    "text": "Veel succes met {{APP_NAME}}. Wil je de rondleiding nog eens zien? Kies Rondleiding in het accountmenu of in de handleiding."
   }
 }

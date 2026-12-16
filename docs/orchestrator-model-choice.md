@@ -12,7 +12,7 @@ hele blok Modelkeuze, niet per instelling: zodra je in GovChat Admin de modelkeu
 waarden uit het beheerpaneel en worden de omgevingsvariabelen voor de modelkeuze niet meer gelezen, ook
 de waarden die je niet hebt aangepast. Verwijder je de override, dan gelden de omgevingsvariabelen weer.
 
-### 1. GovChat Admin → Orchestrator → Modelkeuze
+### 1. GovChat Admin → Assistent en modellen → Modelkeuze
 
 | Instelling | Effect |
 |---|---|
@@ -69,6 +69,16 @@ Azure-deployment erachter zit, staat niet in de repo maar in `.env`:
 
 Zonder deze variabelen werken Terra en Sol dus wel, maar met het Luna-model.
 
+### Controle op modelnamen
+
+Een modelnaam die LiteLLM niet kent, laat elke chat met die keuze mislukken. GovChat controleert dat daarom op drie plekken:
+
+- **Bij het starten** vraagt GovChat Admin de modellijst op bij LiteLLM (`/v1/models`). Ontbreekt een gekozen model, dan staat in de log van `govchat-overlay-admin` een regel die begint met `[models] LiteLLM kent deze gekozen modellen niet`. Die regel noemt de keuze, de modelnaam en de modellen die LiteLLM wel kent.
+- **In GovChat Admin** toont het blok Modelkeuze of alle gekozen modellen bestaan. Het invulveld voor het LiteLLM-model stelt de bestaande namen voor. Opslaan met een onbekende naam wordt geweigerd. Is LiteLLM onbereikbaar, dan kun je wel opslaan en meldt het blok dat de namen niet gecontroleerd zijn.
+- **In de chat** krijgt de gebruiker bij een fout van het taalmodel een korte melding in plaats van een leeg antwoord, bijvoorbeeld dat het ingestelde taalmodel niet bestaat. De melding noemt geen modelnamen of technische details. De uitvoering in n8n blijft als fout staan, zodat je de echte oorzaak in n8n en in de LiteLLM-log terugvindt.
+
+GovChat Admin gebruikt hiervoor `LITELLM_URL` en `LITELLM_API_KEY`, die het al heeft. De modellijst wordt een minuut bewaard.
+
 ### Kiezer toont nog endpoints of Beleidskompas?
 
 Dan draait LibreChat nog met een oude configuratie. LibreChat leest `librechat.yaml` alleen bij het
@@ -102,6 +112,8 @@ Bestaande gesprekken met model `govchat-orchestrator` blijven werken en gebruike
 
 - `services/admin-overlay/admin/lib/orchestrator-models.js`: validatie, opslag, publicatie, resolutie.
 - `services/admin-overlay/admin/lib/orchestrator-model-routes.js`: admin- en runtime-API.
+- `services/admin-overlay/admin/lib/litellm-model-catalog.js`: controle van de modelnamen bij LiteLLM.
+- `scripts/n8n-processEventStream.patched.js`: leesbare melding in de chat als het taalmodel faalt.
 - `services/admin-overlay/admin/views/orchestrator-editor.html`: sectie Modelkeuze.
 - `scripts/librechat-orchestrator-name.js`: LibreChat-overlay (naam + modelkeuze).
 - `tests/orchestrator/model-store.test.js`, `tests/orchestrator-model-choice.test.js`.
