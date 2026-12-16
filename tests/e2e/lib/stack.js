@@ -122,7 +122,12 @@ async function up({ envFile, scrub, env, budgetUsd }) {
 
   console.log('Wachten tot de workflows zijn geïmporteerd...');
   await waitFor('n8n-bootstrap', () => inspect('librechat-n8n-bootstrap', '{{.State.Status}}') === 'exited', { timeoutMs: 1200000 });
-  if (inspect('librechat-n8n-bootstrap', '{{.State.ExitCode}}') !== '0') throw new Error('n8n-bootstrap is mislukt');
+  if (inspect('librechat-n8n-bootstrap', '{{.State.ExitCode}}') !== '0') {
+    // De laatste regels in de uitvoer van de stap, zodat de oorzaak zonder artefact te zien is.
+    const tail = serviceLogs(envFile, 'n8n-bootstrap').split('\n').slice(-40).join('\n');
+    console.error(scrub(`Laatste regels van n8n-bootstrap:\n${tail}`));
+    throw new Error('n8n-bootstrap is mislukt');
+  }
 
   // n8n laadt gepubliceerde workflows pas na een herstart (zie `make reload-workflows`).
   if (docker([...composeArgs(envFile), 'restart', 'n8n', 'n8n-runners'], { scrub }).status !== 0) throw new Error('n8n herstarten is mislukt');

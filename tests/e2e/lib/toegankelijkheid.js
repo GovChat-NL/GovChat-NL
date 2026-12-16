@@ -34,7 +34,7 @@ const ADMIN_PAGES = ['/dashboard', '/status', '/apps-editor', '/app-access-edito
 const VARIANTS = [
   { id: 'licht', theme: 'light', viewport: { width: 1280, height: 800 } },
   { id: 'donker', theme: 'dark', viewport: { width: 1280, height: 800 } },
-  { id: 'mobiel', theme: 'light', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+  { id: 'mobiel', theme: 'light', viewport: { width: 390, height: 844 } },
 ];
 
 let axeSource = null;
@@ -198,23 +198,29 @@ async function reflowCheck(page) {
   });
 }
 
-/** Zet het thema zoals LibreChat en de app-pagina's het lezen, vóór het laden van de pagina. */
-async function newContext(browser, { baseUrl, variant, storageState }) {
-  const context = await browser.newContext({
+/** Een browsercontext voor de toets. Het thema volgt `useVariant` of de systeeminstelling. */
+async function newContext(browser, { baseUrl, variant }) {
+  return browser.newContext({
     baseURL: baseUrl,
     viewport: variant.viewport,
-    isMobile: Boolean(variant.isMobile),
-    hasTouch: Boolean(variant.hasTouch),
     locale: 'nl-NL',
     colorScheme: variant.theme,
     // axe wordt als script in de pagina gezet; de CSP van de app-pagina's zou dat weigeren.
     bypassCSP: true,
-    storageState,
   });
-  await context.addInitScript((theme) => {
-    try { localStorage.setItem('color-theme', theme); } catch { /* geen localStorage */ }
-  }, variant.theme);
-  return context;
+}
+
+/**
+ * Wisselt thema en schermbreedte in een bestaande pagina; geldt vanaf de volgende navigatie.
+ * LibreChat en de app-pagina's lezen het thema uit localStorage `color-theme`, met de
+ * systeeminstelling als terugval.
+ */
+async function useVariant(page, variant) {
+  await page.setViewportSize(variant.viewport);
+  await page.emulateMedia({ colorScheme: variant.theme });
+  await page.evaluate((theme) => {
+    try { localStorage.setItem('color-theme', theme); } catch { /* nog geen pagina of geen opslag */ }
+  }, variant.theme).catch(() => {});
 }
 
 /**
@@ -279,45 +285,44 @@ async function runAccessibility({ chromium, baseUrl, userLogin, adminUrl, adminP
   };
 
   try {
-    // Gebruikersschermen, ingelogd zoals een medewerker.
-    let userState = null;
+    // Gebruikersschermen, ingelogd zoals een medewerker. Eén context voor alle varianten: LibreChat
+    // vervangt het verversingstoken bij gebruik en begrenst het aantal aanmeldingen, dus we melden
+    // één keer aan en wisselen daarna thema en schermbreedte in dezelfde pagina.
+    const userContext = await newContext(browser, { baseUrl, variant: variants[0] });
+    const page = await userContext.newPage();
+    let ready = true;
     if (userLogin) {
-      const context = await newContext(browser, { baseUrl, variant: VARIANTS[0] });
-      const page = await context.newPage();
       try {
         await userLogin(page);
-        userState = await context.storageState();
       } catch (error) {
         fail('aanmelden als medewerker voor de toegankelijkheidstoets', error);
-      }
-      await context.close();
-    }
-    if (!userLogin || userState) {
-      for (const variant of variants) {
-        const context = await newContext(browser, { baseUrl, variant, storageState: userState || undefined });
-        const page = await context.newPage();
-        for (const item of userPages) {
-          try {
-            await page.goto(item.path, { waitUntil: 'domcontentloaded' });
-            await page.locator(item.ready).first().waitFor({ state: 'visible', timeout: 30000 });
-            await examine(page, { id: item.id, label: item.id, variant, help: item.help });
-          } catch (error) {
-            fail(`${item.id} (${variant.id})`, error);
-          }
-        }
-        if (chat) {
-          // De chat is LibreChat; alleen de GovChat-onderdelen (overlay, apps-knop, handleiding) tellen mee.
-          try {
-            await page.goto('/c/new', { waitUntil: 'domcontentloaded' });
-            await page.waitForFunction(() => window.__govchatOverlayInitialized === true, null, { timeout: 60000 });
-            await examine(page, { id: 'chat', label: 'chat, GovChat-onderdelen', variant, govchatOnly: true });
-          } catch (error) {
-            fail(`chat, GovChat-onderdelen (${variant.id})`, error);
-          }
-        }
-        await context.close();
+        ready = false;
       }
     }
+    for (const variant of ready ? variants : []) {
+      await useVariant(page, variant);
+      for (const item of userPages) {
+        try {
+          await page.goto(item.path, { waitUntil: 'domcontentloaded' });
+          await page.locator(item.ready).first().waitFor({ state: 'visible', timeout: 30000 });
+          await examine(page, { id: item.id, label: item.id, variant, help: item.help });
+        } catch (error) {
+          await shot(page, `${item.id}-${variant.id}-mislukt`);
+          fail(`${item.id} (${variant.id})`, new Error(`${String(error.message).split('\n')[0]} (pagina ${new URL(page.url()).pathname})`));
+        }
+      }
+      if (chat) {
+        // De chat is LibreChat; alleen de GovChat-onderdelen (overlay, apps-knop, handleiding) tellen mee.
+        try {
+          await page.goto('/c/new', { waitUntil: 'domcontentloaded' });
+          await page.waitForFunction(() => window.__govchatOverlayInitialized === true, null, { timeout: 60000 });
+          await examine(page, { id: 'chat', label: 'chat, GovChat-onderdelen', variant, govchatOnly: true });
+        } catch (error) {
+          fail(`chat, GovChat-onderdelen (${variant.id})`, error);
+        }
+      }
+    }
+    await userContext.close();
 
     // Beheerpaneel: het aanmeldscherm en daarna elk scherm.
     if (adminUrl) {

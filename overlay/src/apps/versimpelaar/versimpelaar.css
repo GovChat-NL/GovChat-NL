@@ -378,3 +378,5 @@ dialog::backdrop { background:#0b172c80; backdrop-filter:blur(4px); }
 .notice.handoff[hidden] { display:none; }
 .notice.handoff p { margin:0; }
 .notice.handoff a { color:var(--accent); font-weight:600; white-space:nowrap; }
+/* Op 320 pixels breed (zoals bij 400% vergroting) past de kopregel met alle knoppen zonder horizontaal scrollen (WCAG 1.4.10). */
+@media(max-width:360px) { .topbar { padding:10px 8px; gap:4px; } .topbar nav { gap:4px; } .brand { gap:4px; } }
