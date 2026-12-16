@@ -39,6 +39,7 @@
         <option value="wijziging">wijzigingen</option>
         <option value="aanmelding">aanmeldingen</option>
         <option value="mislukte aanmelding">mislukte aanmeldingen</option>
+        <option value="AVG">AVG-verzoeken</option>
       </select>
       <button class="btn" id="refresh" type="button">Vernieuwen</button>
       <span class="muted" id="count" role="status" aria-live="polite"></span>
@@ -64,7 +65,7 @@
     return td;
   }
   function render() {
-    const shown = entries.filter((e) => !filter.value || e.event === filter.value);
+    const shown = entries.filter((e) => !filter.value || e.event === filter.value || (filter.value === 'AVG' && String(e.event).startsWith('AVG-')));
     rows.replaceChildren();
     if (!shown.length) {
       const tr = document.createElement('tr');
@@ -75,7 +76,7 @@
       tr.append(
         cell(fmt.format(new Date(e.at)), 'ms'),
         cell(e.event, 'ev' + (e.event === 'mislukte aanmelding' || e.status >= 400 ? ' fail' : '')),
-        cell(`${e.method} ${e.route}`, 'route'),
+        cell(e.detail ? e.detail : `${e.method} ${e.route}`, 'route'),
         cell(e.status >= 400 ? `geweigerd of mislukt (${e.status})` : `gelukt (${e.status})`),
         cell(e.session || '–'),
         cell(e.ip || '–', 'ms'),

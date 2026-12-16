@@ -251,6 +251,16 @@ function createVertalerService({ dataDir, settings, env = process.env, fetchImpl
     getHistory: (user, id) => { const r = find(user, id, 'job'); if (r.status !== 'completed') error(404, 'NOT_FOUND', 'Item niet gevonden'); return publicRecord(r); },
     rename: (user, id, title) => { const r = find(user, id, 'job'); r.title = safeTitle(title, r.title); r.updatedAt = now(); persist(); return publicRecord(r); },
     uploads: user => list(user, 'upload').map(r => { const visible = publicRecord(r); delete visible.text; return visible; }),
+    // AVG-verzoeken (docs/avg-verzoeken.md): alles van één gebruiker tellen, exporteren of verwijderen.
+    privacyCount: user => records.filter(r => r.owner === owner(user)).length,
+    privacyExport: user => records.filter(r => r.owner === owner(user)).map(r => ({ name: `${r.type === 'job' ? 'opdrachten' : 'uploads'}/${r.id}.json`, data: JSON.stringify(publicRecord(r), null, 2) })),
+    privacyRemove: user => {
+      const ids = new Set(records.filter(r => r.owner === owner(user)).map(r => r.id));
+      for (const id of ids) controllers.get(id)?.abort();
+      records = records.filter(r => !ids.has(r.id));
+      if (ids.size) persist();
+      return ids.size;
+    },
     state: () => ({ active, queued: queue.length, modelConfigured: Boolean(litellmKey), documentsAvailable: reader.officeAvailable }),
     close: () => { closed = true; queue.length = 0; clearInterval(timer); for (const controller of controllers.values()) controller.abort(); },
   };

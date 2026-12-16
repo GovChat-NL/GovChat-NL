@@ -83,12 +83,15 @@ jobs:
       - name: Browsertest (inloggen, startscherm, rondleiding, bestandskaart)
         if: success() || failure()
         run: node tests/e2e/run.js browser
+      - name: AVG-verzoek (export en verwijdering van een testgebruiker)
+        if: success() || failure()
+        run: node tests/e2e/run.js avg
       - name: Samenvatting
         if: always()
         run: |
           rapport="$RUNNER_TEMP/govchat-e2e/rapport"
           found=false
-          for name in rook.md rapport.md browser.md; do
+          for name in rook.md rapport.md browser.md avg.md; do
             if [ -f "$rapport/$name" ]; then cat "$rapport/$name" >> "$GITHUB_STEP_SUMMARY"; found=true; fi
           done
           if [ "$found" = false ]; then

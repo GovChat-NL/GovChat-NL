@@ -24,6 +24,7 @@ Elke pagina heeft dezelfde zijbalk. Op een smal scherm staat de navigatie achter
 | Toepassingen | Anonimiseren | De app aanzetten, welke gegevens worden voorgesteld en de bewaartermijn |
 | Toepassingen | Office-documenten | Word, PowerPoint en Excel laten maken, met sjablonen |
 | Toegang en controle | Toegang tot apps | Welke groepen welke apps mogen gebruiken |
+| Toegang en controle | AVG-verzoeken | Alle gegevens van één medewerker exporteren of verwijderen; zie [AVG-verzoeken](avg-verzoeken.md) |
 | Toegang en controle | Wijzigingslogboek | Aanmeldingen en wijzigingen in het paneel, zonder inhoud van prompts of teksten |
 
 Voor instellingen geldt overal dezelfde voorrang: wat een beheerder in het paneel opslaat gaat voor de omgevingsvariabele, en die gaat voor de GovChat-standaard. De details per onderdeel staan in het document van dat onderdeel, bijvoorbeeld [modelkeuze](orchestrator-model-choice.md), [masterprompt](orchestrator-prompt-management.md), [transcriptie](transcriptie.md), [vertaler](vertaler.md) en [Office-documenten](office-documenten.md).

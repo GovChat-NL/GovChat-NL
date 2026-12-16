@@ -8746,7 +8746,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/admin-audit.js",
-      "sha256": "b03fa57acb41ba13227fbd00e8bae8bab4fab9d2218bfe77801669b5276ada02",
+      "sha256": "641970946343e89ce9e1325955d34a863dce8c0151fa66457fa1102e955637b4",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -8774,7 +8774,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/admin-shell.js",
-      "sha256": "31313e349b9c5baa152b37323d8f77a0c52d420196c67382981e297ec62a3941",
+      "sha256": "4fdf88eccfe36589c14df8b79a3ce9236b1559c53cc5cfea8407d5e5393a7e0f",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -8949,7 +8949,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/anonimiseren-service.js",
-      "sha256": "ddaab29890a2b05508d72ac18de05497662259050fda89e04bd5a6d901afa62f",
+      "sha256": "85df897e316c7869aecff9d403af5449c3c235b15e91b2730d941892199a85a3",
       "entries": [
         {
           "code": "Invalid Anonimiseren store",
@@ -11557,7 +11557,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-store.js",
-      "sha256": "ad6c755d4c993fb2b3b9243d01b53ea444f53718c2c1fa875366f3b81a2c936d",
+      "sha256": "c23442f9dc42f420e8c37e0b50e342dc111b7e92487f55540d8ffa1853cec381",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -11742,6 +11742,57 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/privacy-queue.js",
+      "sha256": "e5583e8ae37023cde87f76f7559cf54e3b313821e5bca2a7a2243c72a9667b22",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/privacy-routes.js",
+      "sha256": "8734edc967b6c5872d8e81c2a196863d481608019cbf0a81758440d658c36faf",
+      "entries": [
+        {
+          "code": "GET",
+          "message": "",
+          "line": 106,
+          "article": "err-get",
+          "disposition": "appendix",
+          "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "FAILED",
+          "message": "",
+          "line": 111,
+          "article": "err-failed-02bd3492",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "CONFIRM_MISMATCH",
+          "message": "",
+          "line": 178,
+          "article": "err-confirm_mismatch",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/privacy-sources.js",
+      "sha256": "7a0fb459976f909a6879861daec326e4b17b67d88089c6636222b4b5a32864f5",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/settings-export.js",
       "sha256": "d7f373ca2088f2d8e61c396b89a241951cb4c024a1d90abf9cd501fe47f72e0b",
       "entries": [
@@ -11858,7 +11909,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/tour-progress.js",
-      "sha256": "c20c88b3fc479b20c42b99e35194fb4cf3657d0917bb7c384b8b3f0485539897",
+      "sha256": "c20940db8849d861a8e9dcaee3e5a253f08709c11d563588b0470f51001d70a4",
       "entries": [
         {
           "code": "ENOENT",
@@ -12094,7 +12145,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/transcriptie-service.js",
-      "sha256": "93658f101e02b28b932dd02de281d310ee28a890fd0fd07162d9670ef7143fd0",
+      "sha256": "d702ff7511bbad2adb9e2c6734f7c12ee25c558089573ecb0994a1b79e6f7ec7",
       "entries": [
         {
           "code": "[transcriptie] quota opslaan mislukt",
@@ -13204,7 +13255,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/versimpelaar-service.js",
-      "sha256": "bde2b16f1515a24d356840dae89bc9656a3789eca3e39d96c85e2fc0b09a3e8d",
+      "sha256": "4eb4d0537762bb8e605d602b9b18c367fc26fc9372fc5eead8b5e9b5befc6540",
       "entries": [
         {
           "code": "Invalid ${key}",
@@ -13967,7 +14018,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/vertaler-service.js",
-      "sha256": "16bfb13d4f1ba5be97361c41df644fd4cffbdf7be279660767547259112e6705",
+      "sha256": "39a2ba55cedd6c98b411142ec7f2c556648e6f6612a49dfe2ce3b37cb8cb5eeb",
       "entries": [
         {
           "code": "Invalid Vertaler history store",
@@ -14221,12 +14272,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "c507f3635ba015a6317c3345ec80bbc568d5081c5a3210af5a1322c6c8f4d663",
+      "sha256": "b985b952cc941e9cf1e4d4f145f2fc6cedd10b468ba5ddf650adb3ca21d693ea",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 254,
+          "line": 257,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14236,7 +14287,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 254,
+          "line": 257,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14246,7 +14297,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 268,
+          "line": 271,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14256,7 +14307,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 367,
+          "line": 370,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14266,7 +14317,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 367,
+          "line": 370,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14276,7 +14327,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 367,
+          "line": 370,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14286,7 +14337,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 916,
+          "line": 919,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14296,7 +14347,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1044,
+          "line": 1047,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14306,7 +14357,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 1052,
+          "line": 1055,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14316,7 +14367,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2173,
+          "line": 2176,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14326,7 +14377,7 @@
         {
           "code": "<p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 2698,
+          "line": 2703,
           "article": "err--p-class--error--te-veel-mislukte-pogingen--probeer-het-over-een-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14336,7 +14387,7 @@
         {
           "code": "<p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>",
           "message": "<p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>",
-          "line": 2706,
+          "line": 2711,
           "article": "err--p-class--error--aanmelden-staat-uit--stel-eerst-een-eigen-wachtw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14346,7 +14397,7 @@
         {
           "code": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
           "message": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
-          "line": 2724,
+          "line": 2729,
           "article": "err--p-class--error--onjuist-wachtwoord--probeer-het-opnieuw---p-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -33901,6 +33952,23 @@
           ]
         },
         {
+          "id": "err-confirm_mismatch",
+          "title": "Naslag: de gevraagde productactie: CONFIRM_MISMATCH",
+          "content": "<p>Herkenbare melding/code: CONFIRM_MISMATCH</p><h3>Betekenis</h3><p>De bron bevat “CONFIRM_MISMATCH”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "CONFIRM_MISMATCH"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-cross_site",
           "title": "Naslag: de gevraagde productactie: CROSS_SITE",
           "content": "<p>Herkenbare melding/code: CROSS_SITE</p><h3>Betekenis</h3><p>De bron bevat “CROSS_SITE”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
@@ -34051,6 +34119,23 @@
           "requires": [
             "transcript"
           ],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-failed-02bd3492",
+          "title": "Naslag: de gevraagde productactie: FAILED",
+          "content": "<p>Herkenbare melding/code: FAILED</p><h3>Betekenis</h3><p>De bron bevat “FAILED”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "FAILED"
+          ],
+          "messages": [],
+          "requires": [],
           "rights": [],
           "related": [
             "probleem-algemeen",

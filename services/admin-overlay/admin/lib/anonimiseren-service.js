@@ -557,6 +557,25 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
   return {
     config, publicConfig, enabled, upload, remove, retry, decide, addManual, addSearch, removeFinding, pageImage, exportPdf, reviewCopy, finalCheck, inventory, justification,
     documents: user => list(user).map(summary),
+    // AVG-verzoeken (docs/avg-verzoeken.md): alles van één gebruiker tellen, exporteren of verwijderen.
+    privacyCount: user => records.filter(r => r.owner === owner(user)).length,
+    privacyExport: user => records.filter(r => r.owner === owner(user)).flatMap(r => {
+      const entries = [{ name: `${r.id}/document.json`, data: JSON.stringify(publicRecord(r), null, 2) }];
+      let names = [];
+      try { names = fs.readdirSync(folder(r)); } catch { /* no files (yet) */ }
+      for (const name of names) {
+        const file = path.join(folder(r), name);
+        if (fs.statSync(file).isFile()) entries.push({ name: `${r.id}/${name}`, data: fs.readFileSync(file) });
+      }
+      return entries;
+    }),
+    privacyRemove: user => {
+      const mine = records.filter(r => r.owner === owner(user));
+      records = records.filter(r => r.owner !== owner(user));
+      if (mine.length) persist();
+      for (const record of mine) discard(record);
+      return mine.length;
+    },
     getDocument: (user, id) => publicRecord(find(user, id)),
     rename: (user, id, title) => { const r = find(user, id); r.title = safeTitle(title, r.title); touch(r); return summary(r); },
     state: async () => { const health = await serviceHealth(); return { active, queued: queue.length, modelConfigured: Boolean(litellmKey), serviceReachable: health.reachable, ocrAvailable: health.ocr, ocrLanguages: health.languages, officeAvailable: health.office, documents: records.length }; },
