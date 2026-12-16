@@ -14,14 +14,15 @@ Een deel van de documenten is in het Engels geschreven. Dat staat er dan bij. Ni
 | [Containers](services.md) | Welke containers er draaien, en welke optioneel zijn |
 | [Deploymentconfiguratie](deployment-configuration.md) | Hostnamen, bindadres, datamap, netwerk, SSO en beheerpaden instellen zonder de broncode aan te passen |
 | [Beveiliging van de reverse proxy](nginx-security.md) (Engels) | Limieten, afgesloten routes en afscherming van afbeeldingen per gebruiker; wat je vóór productie op de proxy instelt |
-| [Bewaarbeleid](retention-policy.md) (Engels) | Hoe lang gesprekken en bestanden bewaard blijven |
+| [Bewaarbeleid](retention-policy.md) | Hoe lang gesprekken en bestanden bewaard blijven |
 | [Intern bedrijfsbeleid en MCP](internal-company-deployment.md) (Engels) | Wie de interne agent en interne hulpmiddelen krijgt, en een lokaal MCP-register |
 | [LibreChat bijwerken](librechat-upgrades.md) (Engels) | Een nieuwe versie van LibreChat gecontroleerd uitrollen |
 | [Uitrolnotities](../UPGRADE.md) | Aandachtspunten bij eerdere uitrolstappen |
+| [Bijwerken](bijwerken.md) | Een nieuwe versie uitrollen in zeven stappen, met terugdraaien en veelvoorkomende problemen |
 
 ## Ik beheer een installatie
 
-Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast aan te passen in GovChat Admin. Het paneel gaat voor. Hoe lang gesprekken en bestanden bewaard blijven, staat in het [bewaarbeleid](retention-policy.md) (Engels).
+Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast aan te passen in GovChat Admin. Het paneel gaat voor. Hoe lang gesprekken en bestanden bewaard blijven, staat in het [bewaarbeleid](retention-policy.md).
 
 ### De assistent
 
@@ -52,6 +53,8 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | Document | Waarvoor |
 | --- | --- |
 | [Versimpelaar](versimpelaar.md) | Gebruik, privacy en instellingen |
+| [Beleidskompas](beleidskompas.md) | Gebruik, opslag en instellen |
+| [Afbeeldingen maken](afbeeldingen-maken.md) | Aanzetten, grenzen en bewaren |
 | [Versimpelaar: API](versimpelaar-api.md) (Engels) | De backend en de koppeling met n8n |
 | [Vertaler](vertaler.md) | Gebruik, controles, privacy en instellingen |
 | [Transcriptie](transcriptie.md) | Functies, architectuur, limieten en instellingen |
@@ -61,7 +64,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | Document | Waarvoor |
 | --- | --- |
 | [Documentbibliotheek: beheer](document-library.md) (Engels) | De kennisbank inrichten, vullen en terugdraaien |
-| [Documentbibliotheek: gebruik](document-library-user-guide.md) (Engels) | Hoe een gebruiker de kennisbank bevraagt |
+| [Documentbibliotheek: gebruik](document-library-user-guide.md) | Hoe een gebruiker de kennisbank bevraagt |
 | [Klikbare bronnen](kennisbank-bronnen-in-chat.md) | Bronkaartjes en het leespaneel in de chat |
 | [OpenBesluitvorming: ingest](openbesluitvorming-ingestion.md) (Engels) | Volledige documenten verwerken: starten, hervatten, status |
 | [OpenBesluitvorming: statistieken](openbesluitvorming-statistics-integration.md) (Engels) | Tellingen in de chat, los van zoeken |
@@ -89,6 +92,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | --- | --- |
 | [Werkregels](../AGENTS.md) | Branches, PR's, tests en documentatie, voor mensen en AI-assistenten |
 | [Bijdragen aan agents en workflows](../agents/CONTRIBUTING.md) | Een hulpmiddel of workflow toevoegen |
+| [Een tool toevoegen](tool-toevoegen.md) | Stappengids voor een nieuwe utility-tool |
 | [Agent-workflows](../agents/README.md) | Wat er in `agents/` staat |
 | [Kwaliteit en beveiliging](kwaliteit-en-beveiliging.md) | De controles in CI en hoe je ze lokaal draait |
 | [Overlays en overrides](OVERRIDES.md) | Waar GovChat-NL LibreChat aanvult of overschrijft |
