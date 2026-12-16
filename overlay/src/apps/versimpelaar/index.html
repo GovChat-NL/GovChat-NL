@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="same-origin">
   <title>Versimpelaar · GovChat-NL</title>
-  <link rel="stylesheet" href="/govchat-overlay/src/apps/versimpelaar/versimpelaar.css?v=20261130-3">
-  <link rel="stylesheet" href="/govchat-overlay/src/launcher.css?v=20261130-3">
-  <script type="module" src="/govchat-overlay/src/overlay.js?minimal=1&amp;mount=versimpelaar&amp;v=20261130-3"></script>
-  <script type="module" src="/govchat-overlay/src/apps/versimpelaar/page.js?v=20261130-3"></script>
+  <link rel="stylesheet" href="/govchat-overlay/src/apps/versimpelaar/versimpelaar.css?v=20261216-1">
+  <link rel="stylesheet" href="/govchat-overlay/src/launcher.css?v=20261216-1">
+  <script type="module" src="/govchat-overlay/src/overlay.js?minimal=1&amp;mount=versimpelaar&amp;v=20261216-1"></script>
+  <script type="module" src="/govchat-overlay/src/apps/versimpelaar/page.js?v=20261216-1"></script>
 </head>
 <body>
   <a class="skip" href="#source">Direct naar de tekst</a>
@@ -45,6 +45,7 @@
   <main class="app">
     <section class="intro" aria-labelledby="title"><div><h1 id="title">Versimpelaar</h1><p class="intro-text">Maak je tekst duidelijker op B1- of B2-niveau.</p></div></section>
     <div id="error" class="notice error" role="alert" hidden></div>
+    <div id="handoff" class="notice handoff" role="status" hidden><p><span id="handoff-text"></span> <a id="handoff-back" href="/c/new"></a></p><button id="handoff-close" class="icon-button" type="button" aria-label="Melding sluiten">✕</button></div>
     <a id="login" href="/login?redirect_to=%2Fc%2Fnew%3Fapp%3Dversimpelaar" hidden>Opnieuw inloggen →</a>
     <button id="boot-retry" type="button" hidden>Verbinding opnieuw proberen</button>
     <div class="layout">
@@ -70,7 +71,7 @@
               <p id="source-hint" class="panel-foot">Je kunt de uitgelezen tekst aanpassen voordat je begint.</p>
             </section>
             <section class="text-panel output-panel" aria-labelledby="output-title">
-              <div class="panel-head"><h3 id="output-title">Resultaat <span id="result-level" class="badge" hidden></span></h3><div id="result-tools" class="result-tools" hidden><div class="view-toggle" role="group" aria-label="Weergave"><button id="view-text" type="button" aria-pressed="true">Tekst</button><button id="view-diff" type="button" aria-pressed="false">Wijzigingen</button></div><button id="copy" class="copy-button" type="button">Kopieer tekst</button></div></div>
+              <div class="panel-head"><h3 id="output-title">Resultaat <span id="result-level" class="badge" hidden></span></h3><div id="result-tools" class="result-tools" hidden><div class="view-toggle" role="group" aria-label="Weergave"><button id="view-text" type="button" aria-pressed="true">Tekst</button><button id="view-diff" type="button" aria-pressed="false">Wijzigingen</button></div><button id="copy" class="copy-button" type="button">Kopieer tekst</button><div class="continue"><button id="continue" class="continue-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="continue-menu">Verder in… <span aria-hidden="true">▾</span></button><div id="continue-menu" class="continue-menu" role="menu" aria-label="Tekst meenemen naar een andere app" hidden></div></div></div></div>
               <div id="empty" class="empty"><p>Je vereenvoudigde tekst verschijnt hier.</p></div>
               <div id="progress" class="progress-box" role="status" hidden><span class="pulse" aria-hidden="true"></span><h4 id="progress-title">Even geduld, je tekst wordt vereenvoudigd</h4><p id="progress-detail"></p><progress id="progress-bar" max="100" value="0" aria-label="Succesvol verwerkte tekstdelen"></progress><p class="hint">Iedere alinea wordt herschreven én gecontroleerd. Lange teksten kunnen enkele minuten duren; je mag deze pagina open laten staan of later terugkomen via Geschiedenis.</p><button id="cancel" class="secondary" type="button">Verwerking annuleren</button><button id="resume" class="secondary" type="button" hidden>Status opnieuw ophalen</button></div>
               <div id="terminal" class="terminal" role="status" hidden><h4 id="terminal-title"></h4><p id="terminal-detail"></p><button id="retry" class="secondary" type="button">Opnieuw proberen</button></div>

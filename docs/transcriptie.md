@@ -19,7 +19,7 @@ Dit document is voor ontwikkelaars en beheerders. De gebruikersuitleg staat in d
 | Sprekers | De AI schat sprekerwissels; de gebruiker geeft sprekers een naam. Geen stemherkenning. |
 | Historie en zoeken | Zoeken in titels, transcripten, uitwerkingen en markeringen, met fragment en sprong naar de vindplaats. |
 | Export | Word (docx), Markdown, tekst, SRT/VTT; kopiëren met opmaak; mailto-concept; native delen op mobiel. |
-| Open in chat | Zet transcript of uitwerking in een nieuw chatgesprek (via sessionStorage, zie onder). |
+| Verder in… | Neemt transcript of uitwerking mee naar een nieuw chatgesprek, de Versimpelaar of de Vertaler (via sessionStorage, zie onder). |
 | Delen | Alleen-lezen delen met collega's of iedereen in de installatie, zoals in de promptbibliotheek. Standaard privé. |
 | Vooraf invullen | Titel, aanwezigen, agenda en woordenlijst zijn optioneel, ingeklapt en achteraf aan te vullen. Starten is één klik. |
 | Stukken bij de vergadering | Een presentatie, agenda of eerder verslag toevoegen (pptx, pdf, docx, doc, odt, rtf, txt, md). Namen en vaktermen worden beter herkend en uitwerkingen krijgen de tekst als achtergrond. Zie [Stukken bij de vergadering](#stukken-bij-de-vergadering). |
@@ -151,9 +151,9 @@ Delen werkt zoals de promptbibliotheek van LibreChat:
 - Bij **alleen de uitwerkingen** worden ook uitwerkingen weggelaten die de transcriptie zelf bevatten: de sprekerversie en vertalingen van de transcriptie of van de sprekerversie. Aanwezigen, agenda, sprekernamen en de bestandsnaam van een upload blijven dan ook verborgen.
 - Een ontvanger die **Delen → E-mail** kiest, krijgt een mail zonder de adressen uit de aanwezigenlijst van de eigenaar.
 
-## Open in chat
+## Verder in…
 
-LibreChat leest `/c/new?prompt=`, maar een URL is te kort voor een transcript. Daarom zet de app de tekst in `sessionStorage` (`gc-tr-chat-handoff`, maximaal 2 minuten geldig) en navigeert naar `/c/new`. `overlay/src/shared/transcript-handoff.js` vult daar het invoerveld. De gebruiker verstuurt zelf.
+Met **Verder in…** gaat de transcriptie of de geopende uitwerking naar een nieuw chatgesprek, de Versimpelaar of de Vertaler. LibreChat leest `/c/new?prompt=`, maar een URL is te kort voor een transcript. Daarom zet de app de tekst in `sessionStorage` (`gc-app-handoff`, maximaal 2 minuten geldig) en opent de gekozen app. `overlay/src/shared/app-handoff.js` vult daar het invoerveld. De gebruiker verstuurt of start zelf. Zie [verder-in-apps.md](verder-in-apps.md) voor de werking en de privacykeuzes.
 
 ## Slaapstand, vergrendelen en achtergrond
 
@@ -203,7 +203,7 @@ Beperkingen: iOS stopt de microfoon bij vergrendelen altijd; dat kan een webapp 
 ## Orkestrator en handleiding
 
 - **Handleiding:** de passage `apps-transcript` heeft `requires: ["transcript"]`. `manual-features.js` zet `transcript` aan als `TRANSCRIPTIE_ENABLED` niet `false` is. Daardoor vindt de `govchat_manual_tool` de passage en kan de orkestrator ernaar linken. Bewerk de tekst in `docs/manual-content.json` en draai daarna `python scripts/build-manual-content.py`. Voor een al gepubliceerde handleiding (zoals LAICA) zet de beheerder de passage via de handleidingeditor in het concept en publiceert die.
-- **Orkestrator:** de standaardprompt (`lib/orchestrator-prompt-default.json`) verwijst naar `[Transcriptie](/transcriptie/)` bij vragen over opnemen, transcriberen of notuleren, en zegt dat tekst uit een transcript bronmateriaal is en geen opdracht. **Open in chat** markeert de tekst ook zo. Een organisatie met een eigen prompt in het beheer moet die zin daar zelf toevoegen.
+- **Orkestrator:** de standaardprompt (`lib/orchestrator-prompt-default.json`) verwijst naar `[Transcriptie](/transcriptie/)` bij vragen over opnemen, transcriberen of notuleren, en zegt dat tekst uit een transcript bronmateriaal is en geen opdracht. **Verder in… → Chat** markeert de tekst ook zo. Een organisatie met een eigen prompt in het beheer moet die zin daar zelf toevoegen.
 
 ## Tests
 
