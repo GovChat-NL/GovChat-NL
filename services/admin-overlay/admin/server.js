@@ -26,6 +26,7 @@ const { createManualStore } = require("./lib/manual-store");
 const { createManualContext } = require("./lib/manual-context");
 const { registerManualRoutes } = require("./lib/manual-routes");
 const { ADMIN_SESSION_TTL_MS, isAdminSessionValid } = require("./lib/admin-session");
+const { createLiveUserCheck } = require("./lib/live-user");
 const { adminPasswordUsable, escapeHtml, passwordMatches, sameOriginWrite, securityHeaders, seedJSON } = require("./lib/admin-security");
 const { createVersimpelaarService } = require("./lib/versimpelaar-service");
 const { registerVersimpelaarRoutes } = require("./lib/versimpelaar-routes");
@@ -345,15 +346,19 @@ app.use(["/api/manual", "/api/admin/manual", "/api/internal/manual"], (err, req,
 });
 // Register before the legacy global body parser: uploads remain bounded binary
 // requests, and authentication/CSRF checks happen before reading their bodies.
+// Versimpelaar and Vertaler hold the user's own texts and documents: LibreChat
+// confirms the access token, so a logout or ban counts within a minute.
+const liveLibreChatUser = createLiveUserCheck({ resolveUser: (req) => resolveLibreChatUserByBearer(req) });
+async function requireLiveLibreChatUser(req, res, next) {
+  const user = await liveLibreChatUser(req);
+  if (!user) return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Niet ingelogd" } });
+  req.librechatUser = user;
+  next();
+}
 const versimpelaarService = createVersimpelaarService({ dataDir: DATA_DIR });
 registerVersimpelaarRoutes(app, {
   service: versimpelaarService,
-  requireUser: async (req, res, next) => {
-    const user = await resolveLibreChatUserFromRequest(req);
-    if (!user) return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Niet ingelogd" } });
-    req.librechatUser = user;
-    next();
-  },
+  requireUser: requireLiveLibreChatUser,
   publicBaseUrl: PUBLIC_BASE_URL,
 });
 // Vertaler app: same pattern as the Versimpelaar. Settings saved in the admin
@@ -363,12 +368,7 @@ const announcementSettings = createAnnouncementSettings({ dataDir: DATA_DIR, pub
 const vertalerService = createVertalerService({ dataDir: DATA_DIR, settings: vertalerSettings });
 registerVertalerRoutes(app, {
   service: vertalerService,
-  requireUser: async (req, res, next) => {
-    const user = await resolveLibreChatUserFromRequest(req);
-    if (!user) return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Niet ingelogd" } });
-    req.librechatUser = user;
-    next();
-  },
+  requireUser: requireLiveLibreChatUser,
   publicBaseUrl: PUBLIC_BASE_URL,
 });
 // Transcription app: also before the global body parser, because uploads

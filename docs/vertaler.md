@@ -82,7 +82,7 @@ De kwaliteit verschilt per taal en per model. Voor kleinere talen, zoals Tigriny
 ## Hoe het werkt
 
 - De pagina en modules staan in [de appmap](../overlay/src/apps/vertaler/). Ze gebruiken de stylesheet en de controller van de Versimpelaar, zodat beide apps hetzelfde werken. Er is geen bundler, extra afhankelijkheid of frontendbuild.
-- De browser praat alleen met **/govchat-api/vertaler**, via de bestaande proxy naar de adminservice. Elke aanroep vereist een ingelogde gebruiker; wijzigingen vereisen daarnaast een verzoek vanaf de eigen site.
+- De browser praat alleen met **/govchat-api/vertaler**, via de bestaande proxy naar de adminservice. Elke aanroep vereist een ingelogde gebruiker: de browser stuurt het toegangstoken van LibreChat mee en de server vraagt LibreChat of het nog geldig is, zodat uitloggen of blokkeren binnen een minuut werkt; wijzigingen vereisen daarnaast een verzoek vanaf de eigen site.
 - De adminservice roept het model aan via `${LITELLM_URL}/v1/chat/completions` met de ingestelde alias. Er is geen n8n-workflow en geen nieuwe tool voor de orkestrator: in de chat kan het model zelf al vertalen.
 - De paginaroutes **/vertaler** en **/vertaler/** en de uploadroute met langere wachttijd staan in [de proxyconfiguratie](../nginx/librechat-overlay.conf). De pagina heeft een eigen strikte Content-Security-Policy.
 
