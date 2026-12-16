@@ -170,6 +170,7 @@ defaults, migratie van lokale overrides en de bijbehorende tests.
 - [Kwaliteit en beveiliging van de repository](docs/kwaliteit-en-beveiliging.md)
 - [Interne tokens: één token per functie](docs/interne-tokens.md)
 - [Serverspecifieke instellingen: één vaste plek](docs/serverspecifieke-instellingen.md)
+- [Images uit CI gebruiken in plaats van op de server bouwen](docs/images-uit-ci.md)
 - [End-to-end tests van de hele keten](tests/e2e/README.md)
 - [Een kwetsbaarheid melden](SECURITY.md)
 - [Bridge voor n8n](https://github.com/GovChat-NL/n8n-openai-bridge)
