@@ -1,0 +1,14 @@
+{{- define "govchat.probes.admin" -}}
+readinessProbe:
+  tcpSocket: {port: http}
+  periodSeconds: 10
+livenessProbe:
+  tcpSocket: {port: http}
+  periodSeconds: 30
+  failureThreshold: 5
+{{- end -}}
+{{- if .Values.admin.enabled }}
+{{- include "govchat.workload" (dict "root" . "key" "admin" "name" "govchat-overlay-admin" "kind" "Deployment" "strategy" "Recreate"
+      "ports" (list (dict "name" "http" "port" 3002))
+      "probes" (include "govchat.probes.admin" .)) }}
+{{- end }}

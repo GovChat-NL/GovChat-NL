@@ -1,0 +1,3 @@
+{{- if .Values.n8nLogPruner.enabled }}
+{{- include "govchat.workload" (dict "root" . "key" "n8nLogPruner" "name" "n8n-log-pruner" "kind" "Deployment" "strategy" "Recreate") }}
+{{- end }}

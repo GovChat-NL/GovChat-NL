@@ -12,6 +12,7 @@ Een deel van de documenten is in het Engels geschreven. Dat staat er dan bij. Ni
 | --- | --- |
 | [README](../README.md#snel-starten) | Snel starten: van lege server naar een werkende chat |
 | [Containers](services.md) | Welke containers er draaien, en welke optioneel zijn |
+| [Kubernetes (Haven)](kubernetes.md) | GovChat-NL met de Helm-chart installeren op een Kubernetes-cluster, met dezelfde instellingen als bij Docker Compose |
 | [Deploymentconfiguratie](deployment-configuration.md) | Hostnamen, bindadres, datamap, netwerk, SSO en beheerpaden instellen zonder de broncode aan te passen |
 | [Beveiliging van de reverse proxy](nginx-security.md) | Limieten, afgesloten routes en afscherming van afbeeldingen per gebruiker; wat je vóór productie op de proxy instelt |
 | [Bewaarbeleid](retention-policy.md) | Hoe lang gesprekken en bestanden bewaard blijven |

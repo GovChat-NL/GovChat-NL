@@ -1,0 +1,14 @@
+GovChat-NL is geïnstalleerd in namespace {{ .Release.Namespace }}.
+
+Adres: {{ include "govchat.var" (dict "root" . "name" "PUBLIC_BASE_URL" "op" ":-" "default" "") }}
+
+Volg de start met:
+  kubectl -n {{ .Release.Namespace }} get pods -w
+
+De workflows worden geladen door de job n8n-bootstrap-{{ .Release.Revision }}:
+  kubectl -n {{ .Release.Namespace }} logs -f job/n8n-bootstrap-{{ .Release.Revision }}
+
+Controleer de installatie met:
+  helm test {{ .Release.Name }} -n {{ .Release.Namespace }}
+
+Uitleg: docs/kubernetes.md in de repository.

@@ -1,0 +1,317 @@
+# Standaardwaarden voor de Helm-chart van GovChat-NL.
+# Uitleg: docs/kubernetes.md. Zet hier nooit geheimen; die horen in het Secret (zie `secret`).
+
+# -----------------------------------------------------------------------------
+# Instellingen: dezelfde namen als in .env bij Docker Compose.
+# -----------------------------------------------------------------------------
+# Alles wat je in .env zet en geen geheim is, zet je hier met dezelfde naam.
+# Wat je niet zet, krijgt dezelfde standaardwaarde als bij Docker Compose.
+# Zet getallen en ja/nee-waarden tussen aanhalingstekens, zoals in .env.
+#
+# Voorbeeld:
+#   env:
+#     PUBLIC_BASE_URL: "https://govchat.example.nl"
+#     APP_TITLE: "GovChat"
+#     ENTRA_TENANT_ID: "00000000-0000-0000-0000-000000000000"
+#     OPENID_CLIENT_ID: "00000000-0000-0000-0000-000000000000"
+env: {}
+
+# -----------------------------------------------------------------------------
+# Geheimen
+# -----------------------------------------------------------------------------
+# De chart maakt zelf geen Secret: je maakt het vooraf, met dezelfde sleutelnamen
+# als in .env (zie docs/kubernetes.md, "Geheimen"). Zo staan er geen geheimen in
+# de waarden, in de Helm-release of in Git.
+secret:
+  # Naam van het bestaande Secret in dezelfde namespace.
+  name: govchat-geheimen
+  # Sommige sleutels vallen bij Docker Compose terug op een andere sleutel als je
+  # ze niet zet, bijvoorbeeld API_PROXY_TOKEN op CRAWLER_INTERNAL_TOKEN en
+  # VERTALER_LITELLM_API_KEY op LITELLM_API_KEY. Heb je zo'n sleutel wel in het
+  # Secret gezet, noem hem dan hier.
+  optionalKeys: []
+
+# -----------------------------------------------------------------------------
+# Images die GovChat-NL zelf bouwt
+# -----------------------------------------------------------------------------
+# CI bouwt en ondertekent deze images (docs/images-uit-ci.md). Gebruik bij voorkeur
+# per image de digest uit image-digests.json van de commit die je uitrolt.
+govchatImages:
+  registry: ghcr.io/govchat-nl/govchat-nl
+  # Label (de volledige commit) voor images zonder digest. Leeg: elk image moet een digest hebben.
+  tag: ""
+  digests:
+    # Bestanden uit deze repository: scripts, overlay, workflows, configuratie.
+    bestanden: ""
+    # Beheerpaneel (GovChat Admin).
+    admin: ""
+    # Opruimen van de n8n-logs.
+    n8n-log-pruner: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# Domein van het cluster, voor de volledige DNS-namen die de proxy gebruikt.
+clusterDomain: cluster.local
+
+# -----------------------------------------------------------------------------
+# Eigen bestanden
+# -----------------------------------------------------------------------------
+# Vervang een bestand uit de repository door je eigen versie, met het pad zoals in
+# de repository. Dit vervangt de bind mounts met eigen paden bij Docker Compose,
+# zoals LIBRECHAT_CONFIG_PATH, LITELLM_CONFIG_PATH en NGINX_TRUSTED_PROXIES_CONF_PATH.
+#
+#   files:
+#     librechat.yaml: |
+#       ...
+#     nginx/trusted-proxies.conf: |
+#       set_real_ip_from 10.0.0.0/8;
+files: {}
+
+# -----------------------------------------------------------------------------
+# Opslag
+# -----------------------------------------------------------------------------
+persistence:
+  # Gedeelde map (zoals GOVCHAT_DATA_ROOT bij Compose): uploads, afbeeldingen, logs,
+  # de gepubliceerde instellingen van het beheerpaneel en de gegevens van n8n.
+  # Meerdere onderdelen gebruiken hem tegelijk, ook op verschillende nodes:
+  # daarom ReadWriteMany. Haven vereist dat het cluster dat aanbiedt.
+  gedeeld:
+    existingClaim: ""
+    storageClass: ""
+    accessModes: [ReadWriteMany]
+    size: 20Gi
+    # Bij elke start de mappen maken en aan gebruiker 1000 geven, zoals
+    # librechat-permissions bij Compose. Zet uit als je opslag dat niet toestaat
+    # en je de rechten zelf regelt.
+    rechtenZetten: true
+
+# -----------------------------------------------------------------------------
+# Toegang van buiten
+# -----------------------------------------------------------------------------
+ingress:
+  enabled: false
+  className: ""
+  # De hostnaam van GovChat-NL. Zonder env.PUBLIC_BASE_URL wordt dat https://<host>.
+  host: ""
+  annotations: {}
+  # Naam van het Secret met het TLS-certificaat (bijvoorbeeld van cert-manager).
+  tlsSecretName: ""
+
+# Netwerkregels: alleen de onderdelen van deze installatie praten met elkaar, en
+# alleen de proxy is van buiten de namespace bereikbaar.
+networkPolicy:
+  enabled: false
+  # Waar de ingress-controller draait, voor verkeer naar de proxy.
+  ingressNamespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: ingress-nginx
+
+# -----------------------------------------------------------------------------
+# Onderdelen
+# -----------------------------------------------------------------------------
+# Elk onderdeel heeft dezelfde knoppen:
+#   enabled            aan of uit (alleen bij onderdelen die je kunt missen)
+#   image              eigen image; leeg is hetzelfde image als in docker-compose.yml
+#   replicas           aantal pods (alleen waar dat kan)
+#   resources          requests en limits
+#   extraEnv           extra omgevingsvariabelen (lijst zoals in een pod)
+#   podSecurityContext en securityContext
+#   nodeSelector, tolerations, affinity
+#   persistence.size en persistence.storageClass (alleen databases)
+
+librechat:
+  image: ""
+  replicas: 1
+  resources:
+    requests: {cpu: 250m, memory: 768Mi}
+  extraEnv: []
+  podSecurityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true}
+  securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Automatisch opruimen van oude gesprekken en bestanden (govchat-retention).
+retention:
+  image: ""
+  resources:
+    requests: {cpu: 50m, memory: 256Mi}
+  extraEnv: []
+  podSecurityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true}
+  securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# De proxy voor LibreChat (librechat-proxy): de enige ingang van buiten.
+proxy:
+  image: ""
+  replicas: 1
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+  extraEnv: []
+  podSecurityContext: {}
+  # Zoals bij Compose: alleen-lezen bestandssysteem en alleen de rechten die nginx nodig heeft.
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities: {drop: [ALL], add: [CHOWN, SETUID, SETGID]}
+  service:
+    type: ClusterIP
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+mongodb:
+  image: ""
+  resources:
+    requests: {cpu: 100m, memory: 512Mi}
+  extraEnv: []
+  podSecurityContext: {runAsUser: 999, runAsGroup: 999, fsGroup: 999, runAsNonRoot: true}
+  securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+  persistence: {size: 10Gi, storageClass: ""}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+redis:
+  image: ""
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+  extraEnv: []
+  podSecurityContext: {runAsUser: 999, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true}
+  securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+  persistence: {size: 1Gi, storageClass: ""}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+meilisearch:
+  image: ""
+  resources:
+    requests: {cpu: 50m, memory: 256Mi}
+  extraEnv: []
+  podSecurityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true}
+  securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+  persistence: {size: 5Gi, storageClass: ""}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+litellmPostgres:
+  image: ""
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+  extraEnv: []
+  podSecurityContext: {runAsUser: 70, runAsGroup: 70, fsGroup: 70, runAsNonRoot: true}
+  securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+  persistence: {size: 5Gi, storageClass: ""}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+litellm:
+  image: ""
+  replicas: 1
+  resources:
+    requests: {cpu: 200m, memory: 768Mi}
+  extraEnv: []
+  podSecurityContext: {}
+  securityContext: {allowPrivilegeEscalation: false}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+n8nPostgres:
+  image: ""
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+  extraEnv: []
+  podSecurityContext: {runAsUser: 70, runAsGroup: 70, fsGroup: 70, runAsNonRoot: true}
+  securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+  persistence: {size: 5Gi, storageClass: ""}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+n8n:
+  image: ""
+  resources:
+    requests: {cpu: 200m, memory: 512Mi}
+  extraEnv: []
+  podSecurityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true}
+  securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+n8nRunners:
+  image: ""
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+  extraEnv: []
+  podSecurityContext: {fsGroup: 1000}
+  securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Importeert de workflows in n8n na elke installatie en upgrade (n8n-bootstrap).
+n8nBootstrap:
+  image: ""
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+  extraEnv: []
+  podSecurityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true}
+  securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+  # Hoe lang een afgeronde import zichtbaar blijft (seconden).
+  ttlSecondsAfterFinished: 86400
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Ruimt oude n8n-logs op (n8n-log-pruner).
+n8nLogPruner:
+  enabled: true
+  image: ""
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+  extraEnv: []
+  podSecurityContext: {fsGroup: 1000}
+  securityContext: {allowPrivilegeEscalation: false}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# De bridge tussen LibreChat en n8n (n8n-openai-bridge). Die staat in een eigen
+# repository; zet hier het image dat je daaruit bouwt (zie docs/kubernetes.md).
+bridge:
+  image: ""
+  replicas: 1
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+  extraEnv: []
+  podSecurityContext: {}
+  securityContext: {allowPrivilegeEscalation: false}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Het beheerpaneel (govchat-overlay-admin).
+admin:
+  enabled: true
+  image: ""
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+  extraEnv: []
+  podSecurityContext: {fsGroup: 1000}
+  securityContext: {allowPrivilegeEscalation: false}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Hulpcontainers die de bestanden klaarzetten en de rechten van de gedeelde map regelen.
+initContainers:
+  resources:
+    requests: {cpu: 10m, memory: 16Mi}
