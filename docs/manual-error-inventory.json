@@ -7430,7 +7430,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/transcriptie/page.js",
-      "sha256": "72963c9454e7dae3433a391f5aafb27f64b9180eccbae884bee6211a0ac0f534",
+      "sha256": "3d0975c10fe26c8046f5eb499518f86161bd96ab9351867872fa2c041eb866c6",
       "entries": [
         {
           "code": "NO_DISPLAY_AUDIO",
@@ -7579,7 +7579,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/versimpelaar/page.js",
-      "sha256": "70afa5ffeddd4762f0a993783be6f590827e0f6a3d7c9d6824949c9e73591973",
+      "sha256": "2dec962fc159f6a2f4805413de575169bf40292ee3c9b2dcea7eebf0c98542fa",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7613,7 +7613,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/vertaler/page.js",
-      "sha256": "c13e34591bced9d48d7cd9a538939fd80c013a9603295eb3985132c51052d238",
+      "sha256": "9127357ce0eefd2d3c44ba1cc0b3f5fbd2760ff215377ad39b4119e4318f0b4c",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
