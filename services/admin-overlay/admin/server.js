@@ -696,7 +696,6 @@ function defaultBeleidskompasFlow() {
     title: "Beleidskompas",
     orchestrator_workflow_id: "govchat-beleidskompas-hoofdagent",
     orchestrator_webhook_path: BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT,
-    webhook_token: String(BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN || "").trim(),
     disclaimer:
       "Deze toepassing is een ondersteunend hulpmiddel en vervangt geen menselijke besluitvorming.",
     specialist_team:
@@ -838,7 +837,6 @@ function normalizeBeleidskompasFlow(input) {
     orchestrator_webhook_path:
       String(src.orchestrator_webhook_path || fallback.orchestrator_webhook_path || BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT).trim() ||
       BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT,
-    webhook_token: String(src.webhook_token || fallback.webhook_token || "").trim(),
     disclaimer: String(src.disclaimer || fallback.disclaimer).trim() || fallback.disclaimer,
     specialist_team: String(src.specialist_team || fallback.specialist_team).trim() || fallback.specialist_team,
     sources: normalizeTags(src.sources || fallback.sources),
@@ -924,9 +922,28 @@ function writeBeleidskompasState(state) {
   return normalized;
 }
 
-function publishBeleidskompasLiveConfig(flow) {
+// The published file is readable by every visitor of the chat. It therefore
+// holds only what the Beleidskompas page shows (the step prompt is its info
+// text). Tokens, workflow ids, webhook paths and retrieval settings stay private.
+function publicBeleidskompasFlow(flow) {
   const normalized = normalizeBeleidskompasFlow(flow);
-  writeJSON(BELEIDSKOMPAS_LIVE_FILE, normalized);
+  return {
+    title: normalized.title,
+    disclaimer: normalized.disclaimer,
+    specialist_team: normalized.specialist_team,
+    sources: normalized.sources,
+    steps: normalized.steps.map((step) => ({
+      id: step.id,
+      title: step.title,
+      description: step.description,
+      prompt: step.prompt,
+      substeps: step.substeps,
+    })),
+  };
+}
+
+function publishBeleidskompasLiveConfig(flow) {
+  writeJSON(BELEIDSKOMPAS_LIVE_FILE, publicBeleidskompasFlow(flow));
 }
 
 function ensureBeleidskompasWorkflowsDir() {
