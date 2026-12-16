@@ -7,7 +7,6 @@ Zie docs/kubernetes.md.
 """
 
 import importlib.util
-import json
 import os
 import pathlib
 import re
@@ -111,6 +110,25 @@ class SecretFileTest(unittest.TestCase):
             self.assertTrue(values[key], key)
         self.assertIn("OPENID_CLIENT_SECRET", missing)
         self.assertNotIn("JWT_SECRET", made)
+
+    def test_test_install_keeps_litellm_keys_valid(self):
+        # Bij --alles krijgen LiteLLM-sleutels geen verzonnen waarde: die kent LiteLLM niet.
+        values, _, _ = kubernetes_geheimen.build({}, everything=True)
+        self.assertTrue(values["LITELLM_MASTER_KEY"].startswith("sk-"))
+        self.assertEqual(values["LITELLM_API_KEY"], values["LITELLM_MASTER_KEY"])
+        for key in values:
+            if kubernetes_geheimen.LITELLM_KEY.search(key) and key != "LITELLM_API_KEY":
+                with self.subTest(key=key):
+                    self.assertEqual(values[key], "")
+        self.assertTrue(values["N8N_WEBHOOK_TOKEN"])
+
+    def test_refuses_a_litellm_master_key_without_prefix(self):
+        with tempfile.TemporaryDirectory() as folder:
+            env = pathlib.Path(folder) / ".env"
+            env.write_text("LITELLM_MASTER_KEY=zonder-voorvoegsel\n", encoding="utf-8")
+            target = pathlib.Path(folder) / "geheimen.env"
+            self.assertEqual(kubernetes_geheimen.main([str(target), "--van", str(env)]), 1)
+            self.assertFalse(target.exists())
 
     def test_refuses_passwords_that_break_a_connection_url(self):
         with tempfile.TemporaryDirectory() as folder:

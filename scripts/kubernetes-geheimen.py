@@ -38,6 +38,9 @@ FROM_ELSEWHERE = {
     "JEMS_MCP_PASSWORD", "MCP_HUB_CREDENTIAL_PROFILES_JSON", "OBV_QDRANT_API_KEY",
 }
 
+# Sleutels waarmee onderdelen bij LiteLLM aankloppen. Een verzonnen waarde werkt daar niet.
+LITELLM_KEY = re.compile(r"LITELLM\w*_API_KEY$")
+
 
 def read_env(path):
     values = {}
@@ -70,6 +73,9 @@ def build(source, everything=False):
         elif key in generator.REQUIRED_SECRETS and key != "LITELLM_API_KEY":
             values[key] = FIXED.get(key) or random_value(key)
             made.append(key)
+        elif everything and LITELLM_KEY.search(key):
+            # Een LiteLLM-sleutel moet LiteLLM kennen; leeg valt terug op LITELLM_API_KEY.
+            values[key] = ""
         elif everything and key not in FROM_ELSEWHERE:
             values[key] = random_value(key)
             made.append(key)
@@ -97,6 +103,9 @@ def main(argv=None):
     if problems:
         print("Deze waarden komen in een verbindingsadres en mogen alleen letters, cijfers en . _ ~ - bevatten: "
               + ", ".join(problems), file=sys.stderr)
+        return 1
+    if not values["LITELLM_MASTER_KEY"].startswith("sk-"):
+        print("LITELLM_MASTER_KEY moet met sk- beginnen; anders weigert LiteLLM elke sleutel.", file=sys.stderr)
         return 1
     target = pathlib.Path(args.doel)
     fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
