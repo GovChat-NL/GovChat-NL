@@ -1,3 +1,14 @@
+# Credentials in n8n volgen .env (december 2026)
+
+De bootstrap van n8n zet de credentials die hij zelf beheert nu bij elke run
+gelijk aan `.env`: de bridge (`N8N_WEBHOOK_TOKEN`), LiteLLM, de embeddings en,
+als de variabelen gezet zijn, TOPdesk en JEMS. Eerder bleef een bestaande
+credential staan, waardoor een vervangen token in n8n op de oude waarde bleef
+(403 op de orkestrator en lege antwoorden). Er is niets om te doen bij het
+bijwerken. Heb je een van deze credentials met de hand in n8n gewijzigd, zet die
+waarde dan in `.env`, anders wordt hij bij de volgende run overschreven. Zie
+[Credentials in n8n](docs/interne-tokens.md#credentials-in-n8n).
+
 # Oude live-transcriptie verwijderd (december 2026)
 
 Het ingebouwde venster "Live transcriptie", de spraakbrug en de oude sessieroute
