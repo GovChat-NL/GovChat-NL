@@ -296,6 +296,9 @@
     "GOVCHAT_LEARNING_LINKS": {
       "soort": "json"
     },
+    "COMPOSE_PROFILES": {
+      "soort": "tekst"
+    },
     "GOVCHAT_OFFICE_WORD_ENABLED": {
       "soort": "janee"
     },

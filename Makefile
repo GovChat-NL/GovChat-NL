@@ -3,7 +3,7 @@
 
 COMPOSE := docker compose
 
-.PHONY: help env controleer-config up up-n8n down logs reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende images-controleren backup restore backup-controleren hersteltest
+.PHONY: help env controleer-config up up-kern opruimen-uitgezet up-n8n down logs reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende images-controleren backup restore backup-controleren hersteltest
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
@@ -20,6 +20,12 @@ CONFIG_VOOR_START = @python3 scripts/controleer-config.py --stil || { test -n "$
 up: env ## Start the full stack (checks .env first; CONFIG_NEGEREN=1 starts anyway)
 	$(CONFIG_VOOR_START)
 	$(COMPOSE) up -d
+
+up-kern: env ## Start alleen de kern: chat via LiteLLM, zonder n8n en bridge (zie docs/kern-en-profielen.md)
+	COMPOSE_PROFILES= LIBRECHAT_CONFIG_PATH=./librechat.kern.yaml $(COMPOSE) up -d
+
+opruimen-uitgezet: ## Toon containers van uitgezette profielen; met UITVOEREN=ja stoppen en verwijderen
+	UITVOEREN="$(UITVOEREN)" scripts/opruimen-uitgezet.sh "$(COMPOSE)"
 
 up-n8n: env ## Start only n8n and LiteLLM (to test workflows without the full UI)
 	$(CONFIG_VOOR_START)

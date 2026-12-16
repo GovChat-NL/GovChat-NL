@@ -288,3 +288,22 @@ test('teststack: kiest de LibreChat-versie en start de detectieservice van Anoni
   }
   assert.ok(stack.SERVICES.includes('anonimiseren'));
 });
+
+test('teststack: de kern start zonder profiel en zonder de detectieservice', () => {
+  const stack = require('./lib/stack');
+  const previous = process.env.E2E_STACK;
+  try {
+    process.env.E2E_STACK = 'kern';
+    const args = stack.composeArgs('/tmp/e2e.env');
+    assert.ok(!args.includes('--profile'));
+    assert.ok(!args.includes('docker-compose.anonimiseren.yml'));
+    assert.ok(args.includes('tests/e2e/docker-compose.e2e.yml'));
+    process.env.E2E_STACK = 'iets';
+    assert.throws(() => stack.composeArgs('/tmp/e2e.env'), /E2E_STACK/);
+  } finally {
+    if (previous === undefined) delete process.env.E2E_STACK; else process.env.E2E_STACK = previous;
+  }
+  for (const name of ['n8n', 'n8n-openai-bridge', 'tika', 'qdrant', 'admin-panel', 'govchat-overlay-admin']) {
+    assert.ok(stack.NOT_IN_KERN.includes(name), name);
+  }
+});
