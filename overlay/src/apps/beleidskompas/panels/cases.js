@@ -2,7 +2,7 @@
 // cases is on the overview (panels/overview.js).
 
 import { requireElement } from "../../../shared/dom.js";
-import { fetchCaseCitations, fetchCaseState, fetchLastMessage, readCaseState, renameCase } from "../beleidskompas-api.js";
+import { fetchCaseCitations, fetchCaseState, fetchLastMessage, markCaseSeen, readCaseState, renameCase } from "../beleidskompas-api.js";
 
 export function setupCases(store, { showError }) {
   const { state } = store;
@@ -19,6 +19,8 @@ export function setupCases(store, { showError }) {
     if (state.conversationId !== conversationId) return [];
     // Beleidskompas names a case after its first message.
     setConversationTitle(caseState.title);
+    // The user sees the answer when the case is on the screen, not behind the overview.
+    if (!requireElement("gc-bk-workspace").hidden) markCaseSeen(conversationId);
     store.replaceResults(results, citations);
     return messages;
   }

@@ -443,10 +443,15 @@
   background: #ffcc00;
 }
 
-/* The block of a substep that is being worked on moves in light blue. It
-   stays still for someone who asked the system for less motion. */
-.gc-bk-case .gc-bk-case-block.is-busy {
+/* The block of a substep that is being worked on moves in light blue, and
+   stays light blue until the user has seen its answer. It stays still for
+   someone who asked the system for less motion. */
+.gc-bk-case .gc-bk-case-block.is-busy,
+.gc-bk-case .gc-bk-case-block.is-new {
   background: #7dd3fc;
+}
+
+.gc-bk-case .gc-bk-case-block.is-busy {
   animation: gc-bk-busy 1s ease-in-out infinite alternate;
 }
 
@@ -498,7 +503,7 @@
   color: #9ca3af;
 }
 
-.dark .gc-bk-case .gc-bk-case-block:not(.is-yes, .is-unclear, .is-busy) {
+.dark .gc-bk-case .gc-bk-case-block:not(.is-yes, .is-unclear, .is-busy, .is-new) {
   background: #1f2937;
 }
 

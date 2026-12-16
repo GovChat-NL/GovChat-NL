@@ -84,6 +84,20 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     await repository.setStarred({ caseId: "conv-1", userId: "user-a", starred: false });
     assert.deepEqual((await repository.listCases({ userId: "user-a" })).map((c) => c.id), ["conv-2", "conv-1"]);
 
+    // A substep is new when an answer about it came in after the user last looked at the case. Looking at
+    // the case ends that; a message of the user makes nothing new, and another user cannot look for this one.
+    const newSubsteps = async (id) => (await repository.listCases({ userId: "user-a" })).find((c) => c.id === id).new_substeps.sort();
+    await repository.setCaseText({ caseId: "conv-5", userId: "user-a", text: "Vijfde casus." });
+    await repository.addTurn({ caseId: "conv-5", userId: "user-a", role: "user", askedFrom: "1.2", text: "Een vraag." });
+    assert.deepEqual(await newSubsteps("conv-5"), []);
+    await repository.addTurn({ caseId: "conv-5", userId: "user-a", role: "assistant", stepId: "stap1", askedFrom: "1.2", text: "Een antwoord." });
+    await repository.addTurn({ caseId: "conv-5", userId: "user-a", role: "assistant", stepId: "stap1", askedFrom: "1.2", text: "Nog een antwoord." });
+    await repository.addTurn({ caseId: "conv-5", userId: "user-a", role: "assistant", stepId: "stap1", text: "Een antwoord zonder deelstap." });
+    assert.deepEqual(await newSubsteps("conv-5"), ["", "1.2"]);
+    await assert.rejects(repository.markSeen({ caseId: "conv-5", userId: "user-b" }), (err) => err.status === 404);
+    await repository.markSeen({ caseId: "conv-5", userId: "user-a" });
+    assert.deepEqual(await newSubsteps("conv-5"), []);
+
     // A new case records the template version that is live; without one it records none.
     assert.equal(first.template_version_id, null);
     await client.query("INSERT INTO templates (id, name) VALUES (1, 'T')");

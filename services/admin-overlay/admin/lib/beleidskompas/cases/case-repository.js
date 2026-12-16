@@ -130,6 +130,12 @@ function createCaseRepository(query) {
     await query("UPDATE cases SET starred = $2 WHERE id = $1", [id, Boolean(starred)]);
   }
 
+  /** Records that the user looks at the case now. */
+  async function markSeen({ caseId, userId }) {
+    const { id } = await requireOwnedCase(requireText(caseId, "case id"), requireText(userId, "user id"));
+    await query("UPDATE cases SET seen_at = now() WHERE id = $1", [id]);
+  }
+
   /** The state of a case: the case row, the newest case text, the newest
    *  report per substep and the conversation (the last `maxTurns` turns, in
    *  order). Null when there is no such case for this user. */
@@ -177,7 +183,9 @@ function createCaseRepository(query) {
   }
 
   /** The cases of a user: the starred ones first, and then the one that was
-   *  worked on last first. Each case has the template version
+   *  worked on last first. `new_substeps` are the substeps with an answer
+   *  that came in after the user last looked at the case ("" for an answer
+   *  that belongs to no substep). Each case has the template version
    *  it started on and, for every substep with a report, how far that
    *  report is: `{ progress, behind }`. `progress` is the percentage in the
    *  line "Voortgang: N%" of the newest report, or null without that line;
@@ -187,6 +195,7 @@ function createCaseRepository(query) {
     const max = Math.max(1, Math.min(200, Number.parseInt(String(limit || 20), 10) || 20));
     const { rows } = await query(
       `SELECT id, title, created_at, updated_at, starred, template_version_id,
+              ARRAY(SELECT DISTINCT coalesce(t.asked_from, '') FROM conversation_turns t WHERE t.case_id = cases.id AND t.role = 'assistant' AND t.created_at > cases.seen_at) AS new_substeps,
               (SELECT json_object_agg(substep_id, json_build_object('progress', progress, 'behind', behind)) FROM (
                  SELECT DISTINCT ON (substep_id) substep_id, substring(text from '(?in)^\\**Voortgang:?\\**\\s*(\\d{1,3})\\s*%') AS progress, ${BEHIND} AS behind
                  FROM reports r WHERE r.case_id = cases.id ORDER BY substep_id, version DESC
@@ -194,10 +203,10 @@ function createCaseRepository(query) {
        FROM cases WHERE user_id = $1 ORDER BY starred DESC, updated_at DESC LIMIT $2`,
       [owner, max],
     );
-    return rows.map((r) => ({ id: r.id, title: r.title || null, created_at: r.created_at, updated_at: r.updated_at, starred: Boolean(r.starred), template_version_id: r.template_version_id ?? null, reports: r.reports || {} }));
+    return rows.map((r) => ({ id: r.id, title: r.title || null, created_at: r.created_at, updated_at: r.updated_at, starred: Boolean(r.starred), new_substeps: r.new_substeps || [], template_version_id: r.template_version_id ?? null, reports: r.reports || {} }));
   }
 
-  return { ensureCase, setCaseText, addReport, addTurn, setTitle, setStarred, getState, listCases };
+  return { ensureCase, setCaseText, addReport, addTurn, setTitle, setStarred, markSeen, getState, listCases };
 }
 
 module.exports = { createCaseRepository };

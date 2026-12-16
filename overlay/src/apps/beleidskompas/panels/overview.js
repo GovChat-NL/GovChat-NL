@@ -8,7 +8,7 @@
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { listBeleidskompasCases, runningSubsteps, starCase } from "../beleidskompas-api.js";
+import { listBeleidskompasCases, markCaseSeen, runningSubsteps, starCase } from "../beleidskompas-api.js";
 import { formatRelativeCaseDate } from "../format/dates.js";
 import { substepStatus } from "../format/progress.js";
 import { openStepInfo } from "../popups.js";
@@ -57,7 +57,8 @@ export function setupOverview(store, { versionId, resumeConversation }) {
             // The block of the substep that is being worked on moves in light blue.
             const busy = running.get(c.conversationId) === substep.id;
             const status = busy ? { look: "is-busy", text: "Bezig" } : outdated(c) ? { look: "", text: "Gemaakt met een eerdere versie van het template" } : substepStatus(c.reports[substep.id]);
-            return `<button type="button" class="gc-bk-case-block ${status.look}" data-substep-id="${escapeAttr(substep.id)}" title="${escapeAttr(`${substep.label} ${substep.title} · ${status.text}`)}" aria-label="${escapeAttr(`${substep.label} ${substep.title}: ${status.text}`)}"></button>`;
+            // A substep with an answer the user did not see yet stays light blue.
+            return `<button type="button" class="gc-bk-case-block ${status.look} ${c.newSubsteps.includes(substep.id) ? "is-new" : ""}" data-substep-id="${escapeAttr(substep.id)}" title="${escapeAttr(`${substep.label} ${substep.title} · ${status.text}`)}" aria-label="${escapeAttr(`${substep.label} ${substep.title}: ${status.text}`)}"></button>`;
           })
           .join("");
         return `<div>${blocks}</div>`;
@@ -88,10 +89,10 @@ export function setupOverview(store, { versionId, resumeConversation }) {
       // While a request is running in one of the cases, the overview keeps watching, so that case shows the result when it is there.
       if (cases.some((c) => running.has(c.conversationId))) runningTimer = setTimeout(watchRunning, 4000);
       // The starred cases and the first few of the others are open when there is progress to show, and so is
-      // a case in which a request is running; the user opens any other case with a click.
+      // a case in which a request is running or that has something new; the user opens any other case with a click.
       const starred = cases.filter((c) => c.starred);
       const others = cases.filter((c) => !c.starred);
-      const open = (c, first) => (first && hasProgress(c)) || opened.has(c.conversationId) || running.has(c.conversationId);
+      const open = (c, first) => (first && hasProgress(c)) || opened.has(c.conversationId) || running.has(c.conversationId) || c.newSubsteps.length > 0;
       favoritesEl.innerHTML = starred.length ? `<h4>Favorieten</h4>${starred.map((c) => caseHTML(c, open(c, true))).join("")}` : "";
       casesEl.innerHTML = cases.length
         ? `<h4>Recent</h4>${others.map((c, i) => caseHTML(c, open(c, i < OPEN_WITHOUT_STAR))).join("")}`
@@ -117,7 +118,13 @@ export function setupOverview(store, { versionId, resumeConversation }) {
     workspaceEl.hidden = isOverview;
     viewToggleBtn.textContent = isOverview ? "Naar de uitwerking" : "Casusoverzicht";
     viewToggleBtn.setAttribute("aria-pressed", isOverview ? "true" : "false");
+    // A reload comes back to this view (see page.js); without sessionStorage it opens the case.
+    try {
+      sessionStorage.setItem("gc_bk_view", view);
+    } catch (_) {}
     if (isOverview) renderCases();
+    // With the workspace on the screen, the user looks at the open case.
+    else if (state.conversationId) markCaseSeen(state.conversationId);
   }
 
   viewToggleBtn.addEventListener("click", () => setView(overviewEl.hidden ? "overview" : "workspace"));

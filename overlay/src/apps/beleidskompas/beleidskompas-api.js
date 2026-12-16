@@ -372,7 +372,9 @@ export async function renameCase(caseId, title) {
 }
 
 /** The user's own cases from the store: the starred ones first, and then
- *  the one that was worked on last first. Each case has
+ *  the one that was worked on last first. `newSubsteps` are the substeps
+ *  with an answer that came in after the user last looked at the case.
+ *  Each case has
  *  the template version it started on (`versionId`) and, per substep with
  *  a report, how far that report is (`reports`, see substepStatus). */
 export async function listBeleidskompasCases() {
@@ -384,6 +386,7 @@ export async function listBeleidskompasCases() {
     title: String(c.title || "").trim() || "Naamloze casus",
     updatedAt: c.updated_at || c.created_at || null,
     starred: Boolean(c.starred),
+    newSubsteps: c.new_substeps || [],
     versionId: String(c.template_version_id ?? ""),
     reports: c.reports || {},
   }));
@@ -393,4 +396,9 @@ export async function listBeleidskompasCases() {
 export async function starCase(caseId, starred) {
   const resp = await fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/star`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ starred }) });
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+}
+
+/** Tells the store that the user looks at a case now, so what is in it is no longer new. */
+export function markCaseSeen(caseId) {
+  fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/seen`, { method: "PUT" }).catch(() => {});
 }

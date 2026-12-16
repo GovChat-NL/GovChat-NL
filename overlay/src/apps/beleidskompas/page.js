@@ -107,9 +107,13 @@ function openBeleidskompas(config, help) {
   setupLayout();
 
   store.changed("chat", "steps", "conversation");
-  // A new session starts on the overview; a resumed case opens straight in
-  // the workspace, so you continue where you left off.
-  setView(store.state.conversationId ? "workspace" : "overview");
+  // A new session starts on the overview. With a case open, a reload comes
+  // back to the view the user was on, so you continue where you left off.
+  let view = "";
+  try {
+    view = sessionStorage.getItem("gc_bk_view");
+  } catch (_) {}
+  setView(store.state.conversationId && view !== "overview" ? "workspace" : "overview");
   container.hidden = false;
 
   if (store.state.conversationId) {
