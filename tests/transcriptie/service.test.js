@@ -369,7 +369,21 @@ test('quota: duration from the audio, queue and daily limits', async t => {
   assert.throws(() => svc.requestOutput('user1', s.id, 'vertaal_notulen_en'), /eerst/);
   assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'transcriptie', 'user1', 'quota.json'), 'utf8')).outputs || 0, before, 'a refused request does not count');
   svc.requestOutput('user1', s.id, 'notulen');
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, 'transcriptie', 'user1', 'quota.json'), 'utf8')).outputs, before + 1, 'an accepted request counts');
   assert.throws(() => svc.requestOutput('user1', s.id, 'actielijst'), e => e.code === 'QUEUE_FULL');
+});
+
+test('quota: the daily limit on AI work-outs is enforced', async t => {
+  const { svc, cleanup } = setup({ service: { dailyOutputs: 10, maxQueuedOutputsPerUser: 50 } });
+  t.after(cleanup);
+  const s = svc.create('user1', { source: 'mic' });
+  svc.putChunk('user1', s.id, 0, tone(3), { startMs: 0, durationMs: 3000 });
+  await waitFor(() => svc.get('user1', s.id).chunks.done === 1);
+  for (let i = 0; i < 10; i++) {
+    svc.requestOutput('user1', s.id, 'vraag', { question: `Vraag ${i}` });
+    await waitFor(() => svc.get('user1', s.id).outputs.vraag?.status === 'done');
+  }
+  assert.throws(() => svc.requestOutput('user1', s.id, 'vraag', { question: 'Nog een' }), e => e.code === 'DAILY_QUOTA' && e.status === 403);
 });
 
 test('scheduler: live before uploads, uploads keep one slot free, fair per user', () => {
