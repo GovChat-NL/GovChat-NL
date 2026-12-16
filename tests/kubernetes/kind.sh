@@ -43,6 +43,8 @@ installeer() {
   revision=$(helm -n "$NS" history "$RELEASE" -o json | python3 -c 'import json,sys; print(json.load(sys.stdin)[-1]["revision"])')
   job=$(kubectl -n "$NS" get jobs -l app.kubernetes.io/component=n8n-bootstrap -o name | grep "n8n-bootstrap-$revision-")
   kubectl -n "$NS" wait --for=condition=complete "$job" --timeout=20m
+  # De job herstart n8n zodat de gepubliceerde workflows actief worden; wacht daarop.
+  kubectl -n "$NS" rollout status deployment/n8n --timeout=15m
   echo "Installatie klaar."
 }
 

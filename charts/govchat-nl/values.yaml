@@ -267,6 +267,11 @@ n8nBootstrap:
   securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
   # Hoe lang een afgeronde import zichtbaar blijft (seconden).
   ttlSecondsAfterFinished: 86400
+  # Herstart n8n na het laden, zodat gepubliceerde workflows en webhooks actief worden
+  # (zoals `make reload-workflows`). Maakt een ServiceAccount met een Role die alleen de
+  # n8n-Deployment mag lezen en patchen. Uit: herstart n8n zelf na elke upgrade.
+  herstartN8n:
+    enabled: true
   nodeSelector: {}
   tolerations: []
   affinity: {}

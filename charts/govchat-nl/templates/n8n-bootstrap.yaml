@@ -6,8 +6,8 @@ waar de revisie altijd 1 is) krijgen zo een nieuwe Job zodra workflows of instel
 veranderen, in plaats van een fout omdat een Job niet te wijzigen is.
 */ -}}
 {{- $values := .Values.n8nBootstrap -}}
-{{- $mounts := include "govchat.mounts.n8nBootstrap" . -}}
 {{- $inhoud := list (include "govchat.env.n8nBootstrap" .) (include "govchat.bestandenImage" .) (include "govchat.image" (dict "root" . "key" "n8nBootstrap")) (toJson .Values.files) (toJson $values) -}}
+{{- $bootstrap := include "govchat.n8nBootstrapContainer" . -}}
 {{- $naam := printf "n8n-bootstrap-%d-%s" .Release.Revision (toJson $inhoud | sha256sum | trunc 8) -}}
 apiVersion: batch/v1
 kind: Job
@@ -29,6 +29,9 @@ spec:
       restartPolicy: OnFailure
       enableServiceLinks: false
       automountServiceAccountToken: false
+      {{- if $values.herstartN8n.enabled }}
+      serviceAccountName: n8n-bootstrap
+      {{- end }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets: {{- toYaml . | nindent 8 }}
       {{- end }}
@@ -64,23 +67,81 @@ spec:
             {{- toYaml $values.securityContext | nindent 12 }}
             seccompProfile: {type: RuntimeDefault}
           resources: {{- toYaml .Values.initContainers.resources | nindent 12 }}
+      {{- if $values.herstartN8n.enabled }}
+{{ $bootstrap | indent 8 }}
       containers:
-        - name: n8n-bootstrap
+        # n8n laadt gepubliceerde workflows (en hun webhooks) pas bij een herstart, net als
+        # `make reload-workflows` bij Compose. Herstart daarom de n8n-Deployment en wacht
+        # tot de nieuwe pod beschikbaar is.
+        - name: herstart-n8n
           image: {{ include "govchat.image" (dict "root" . "key" "n8nBootstrap") }}
           command:
-            {{- include "govchat.command.n8nBootstrap" . | nindent 12 }}
-          env:
-            {{- include "govchat.env.n8nBootstrap" . | nindent 12 }}
-            {{- with $values.extraEnv }}
-            {{- toYaml . | nindent 12 }}
-            {{- end }}
+            - node
+            - -e
+            - |
+              const fs = require('node:fs');
+              const https = require('node:https');
+              const map = '/var/run/secrets/kubernetes.io/serviceaccount';
+              const token = fs.readFileSync(`${map}/token`, 'utf8');
+              const ca = fs.readFileSync(`${map}/ca.crt`);
+              const ns = fs.readFileSync(`${map}/namespace`, 'utf8').trim();
+              const pad = `/apis/apps/v1/namespaces/${ns}/deployments/n8n`;
+              const vraag = (method, body) => new Promise((klaar, mis) => {
+                const verzoek = https.request({
+                  host: 'kubernetes.default.svc', port: 443, path: pad, method, ca,
+                  headers: {
+                    authorization: `Bearer ${token}`,
+                    'content-type': 'application/strategic-merge-patch+json',
+                  },
+                }, (antwoord) => {
+                  let tekst = '';
+                  antwoord.on('data', (deel) => { tekst += deel; });
+                  antwoord.on('end', () => {
+                    if (antwoord.statusCode >= 300) {
+                      mis(new Error(`${method} ${pad}: ${antwoord.statusCode} ${tekst.slice(0, 300)}`));
+                    } else {
+                      klaar(JSON.parse(tekst));
+                    }
+                  });
+                });
+                verzoek.on('error', mis);
+                if (body) verzoek.write(JSON.stringify(body));
+                verzoek.end();
+              });
+              const herstart = async () => {
+                const tijd = new Date().toISOString();
+                const na = await vraag('PATCH', {spec: {template: {metadata: {annotations: {
+                  'govchat-nl.nl/workflows-geladen': tijd,
+                }}}}});
+                console.log(`n8n herstart na het laden van de workflows (${tijd})`);
+                for (let poging = 1; poging <= 180; poging += 1) {
+                  await new Promise((klaar) => setTimeout(klaar, 5000));
+                  const d = await vraag('GET');
+                  const s = d.status || {};
+                  const gewenst = d.spec.replicas ?? 1;
+                  if ((s.observedGeneration ?? 0) >= na.metadata.generation
+                      && (s.updatedReplicas ?? 0) === gewenst
+                      && (s.availableReplicas ?? 0) === gewenst
+                      && (s.replicas ?? 0) === gewenst) {
+                    console.log('n8n is weer beschikbaar');
+                    return;
+                  }
+                }
+                throw new Error('n8n kwam niet terug binnen 15 minuten');
+              };
+              herstart().catch((fout) => { console.error(fout.message); process.exit(1); });
           securityContext:
             {{- toYaml $values.securityContext | nindent 12 }}
             seccompProfile: {type: RuntimeDefault}
-          resources:
-            {{- toYaml ($values.resources | default dict) | nindent 12 }}
+          resources: {{- toYaml .Values.initContainers.resources | nindent 12 }}
           volumeMounts:
-            {{- $mounts | nindent 12 }}
+            - name: api-toegang
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
+      {{- else }}
+      containers:
+{{ $bootstrap | indent 8 }}
+      {{- end }}
       volumes:
         - name: bestanden
           emptyDir: {}
@@ -90,6 +151,22 @@ spec:
         - name: gedeeld
           persistentVolumeClaim:
             claimName: {{ include "govchat.gedeeldClaim" . }}
+        {{- if $values.herstartN8n.enabled }}
+        # Alleen de container die n8n herstart krijgt het token van het serviceaccount.
+        - name: api-toegang
+          projected:
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  expirationSeconds: 3600
+              - configMap:
+                  name: kube-root-ca.crt
+                  items: [{key: ca.crt, path: ca.crt}]
+              - downwardAPI:
+                  items:
+                    - path: namespace
+                      fieldRef: {fieldPath: metadata.namespace}
+        {{- end }}
       {{- with $values.nodeSelector }}
       nodeSelector: {{- toYaml . | nindent 8 }}
       {{- end }}
@@ -99,3 +176,41 @@ spec:
       {{- with $values.affinity }}
       affinity: {{- toYaml . | nindent 8 }}
       {{- end }}
+{{- if $values.herstartN8n.enabled }}
+---
+# Mag alleen de n8n-Deployment van deze installatie lezen en herstarten.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: n8n-bootstrap
+  labels:
+    {{- include "govchat.labels" . | nindent 4 }}
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: n8n-bootstrap
+  labels:
+    {{- include "govchat.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [n8n]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: n8n-bootstrap
+  labels:
+    {{- include "govchat.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: n8n-bootstrap
+subjects:
+  - kind: ServiceAccount
+    name: n8n-bootstrap
+    namespace: {{ .Release.Namespace }}
+{{- end }}

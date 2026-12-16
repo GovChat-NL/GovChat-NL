@@ -113,7 +113,7 @@ helm upgrade --install govchat charts/govchat-nl -n govchat -f govchat-waarden.y
 kubectl -n govchat get pods -w
 ```
 
-Na de installatie laadt de job `n8n-bootstrap-<revisie>-<vingerafdruk>` de workflows in n8n. Dat duurt een paar minuten. Volg het met `kubectl -n govchat logs -f -l app.kubernetes.io/component=n8n-bootstrap --all-containers`.
+Na de installatie laadt de job `n8n-bootstrap-<revisie>-<vingerafdruk>` de workflows in n8n. Dat duurt een paar minuten. Daarna herstart de job n8n, want n8n zet gepubliceerde workflows en hun webhooks pas bij een herstart aan. Bij Compose doet `make reload-workflows` hetzelfde. Volg het met `kubectl -n govchat logs -f -l app.kubernetes.io/component=n8n-bootstrap --all-containers`.
 
 ### 5. Controleren
 
@@ -202,6 +202,7 @@ Deze drie variabelen gelden alleen voor de proxy en hebben bij Compose dezelfde 
 ## Beveiliging
 
 - De pods krijgen geen token voor de Kubernetes-API (`automountServiceAccountToken: false`) en draaien met het standaard seccomp-profiel.
+- Eén uitzondering: de container `herstart-n8n` in de job `n8n-bootstrap` krijgt een kortlevend token van het serviceaccount `n8n-bootstrap`. De bijbehorende Role mag alleen de Deployment `n8n` lezen en patchen, om n8n te herstarten na het laden van de workflows. Mag je in je namespace geen Role aanmaken, zet dan `n8nBootstrap.herstartN8n.enabled: false` en herstart n8n zelf na elke installatie en upgrade, zodra de job klaar is: `kubectl -n govchat rollout restart deployment/n8n`.
 - Geen container mag zijn rechten verhogen (`allowPrivilegeEscalation: false`). LibreChat, n8n en de databases draaien als gewone gebruiker zonder extra rechten. De proxy heeft, net als bij Compose, een alleen-lezen bestandssysteem en alleen de rechten die nginx nodig heeft.
 - Een paar images draaien als root, net als bij Compose: het beheerpaneel, LiteLLM, de bridge en de opruimer van de n8n-logs. De init-container die de rechten van het gedeelde volume zet, draait kort als root met alleen de rechten om eigenaar en rechten te wijzigen.
 - Per onderdeel pas je dit aan met `podSecurityContext` en `securityContext`.

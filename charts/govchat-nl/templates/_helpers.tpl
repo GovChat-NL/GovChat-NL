@@ -319,3 +319,24 @@ spec:
     {{- end }}
 {{- end }}
 {{- end -}}
+
+{{/* De container die de workflows importeert en publiceert (n8n-bootstrap). */}}
+{{- define "govchat.n8nBootstrapContainer" -}}
+{{- $values := .Values.n8nBootstrap -}}
+- name: n8n-bootstrap
+  image: {{ include "govchat.image" (dict "root" . "key" "n8nBootstrap") }}
+  command:
+    {{- include "govchat.command.n8nBootstrap" . | nindent 4 }}
+  env:
+    {{- include "govchat.env.n8nBootstrap" . | nindent 4 }}
+    {{- with $values.extraEnv }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+  securityContext:
+    {{- toYaml $values.securityContext | nindent 4 }}
+    seccompProfile: {type: RuntimeDefault}
+  resources:
+    {{- toYaml ($values.resources | default dict) | nindent 4 }}
+  volumeMounts:
+    {{- include "govchat.mounts.n8nBootstrap" . | nindent 4 }}
+{{- end }}

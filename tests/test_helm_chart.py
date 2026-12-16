@@ -137,7 +137,11 @@ class RenderTest(unittest.TestCase):
                          for d in cls.docs if d["kind"] in ("Deployment", "StatefulSet", "Job")}
 
     def container(self, workload):
-        return pod_spec(self.workloads[workload])["containers"][0]
+        spec = pod_spec(self.workloads[workload])
+        for container in spec.get("initContainers", []) + spec["containers"]:
+            if container["name"] == workload:
+                return container
+        return spec["containers"][0]
 
     def test_every_core_service_is_present(self):
         self.assertEqual(set(self.workloads), set(WORKLOADS))
@@ -256,8 +260,30 @@ class RenderTest(unittest.TestCase):
     def test_bootstrap_waits_for_n8n_and_reruns_per_revision(self):
         job = self.workloads["n8n-bootstrap"]
         names = [c["name"] for c in pod_spec(job)["initContainers"]]
-        self.assertEqual(names[-1], "wacht-op-n8n")
+        self.assertEqual(names[-2:], ["wacht-op-n8n", "n8n-bootstrap"])
         self.assertEqual(self.container("n8n-bootstrap")["command"], ["node", "/bootstrap/bootstrap.js"])
+
+    def test_bootstrap_restarts_n8n_with_minimal_rights(self):
+        # n8n activeert gepubliceerde workflows (en webhooks) pas na een herstart.
+        spec = pod_spec(self.workloads["n8n-bootstrap"])
+        self.assertEqual([c["name"] for c in spec["containers"]], ["herstart-n8n"])
+        self.assertEqual(spec["serviceAccountName"], "n8n-bootstrap")
+        self.assertFalse(spec["automountServiceAccountToken"])
+        with_token = [c["name"] for c in spec["initContainers"] + spec["containers"]
+                      if any(m["name"] == "api-toegang" for m in c.get("volumeMounts", []))]
+        self.assertEqual(with_token, ["herstart-n8n"])
+        role = self.by_name[("Role", "n8n-bootstrap")]
+        self.assertEqual(role["rules"], [{"apiGroups": ["apps"], "resources": ["deployments"],
+                                          "resourceNames": ["n8n"], "verbs": ["get", "patch"]}])
+        binding = self.by_name[("RoleBinding", "n8n-bootstrap")]
+        self.assertEqual(binding["subjects"][0]["name"], "n8n-bootstrap")
+        self.assertFalse(self.by_name[("ServiceAccount", "n8n-bootstrap")]["automountServiceAccountToken"])
+
+        docs = documents(helm_template("--set", "n8nBootstrap.herstartN8n.enabled=false").stdout)
+        job = [d for d in docs if d["kind"] == "Job"][0]
+        self.assertEqual([c["name"] for c in pod_spec(job)["containers"]], ["n8n-bootstrap"])
+        self.assertNotIn("serviceAccountName", pod_spec(job))
+        self.assertFalse({"ServiceAccount", "Role", "RoleBinding"} & {d["kind"] for d in docs})
 
     def test_bootstrap_name_follows_its_content(self):
         def name(*extra):

@@ -678,6 +678,16 @@
         "ttlSecondsAfterFinished": {
           "type": "integer",
           "minimum": 0
+        },
+        "herstartN8n": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Herstart n8n na het laden van de workflows; vraagt een Role op de n8n-Deployment."
+            }
+          }
         }
       }
     },
