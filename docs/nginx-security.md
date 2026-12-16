@@ -1,118 +1,56 @@
-# Reverse-proxy and tenant-isolation hardening
+# Beveiliging van de reverse proxy en afscherming tussen gebruikers
 
-This hardening targets the public LibreChat edge in `docker-compose.yml` and
-`nginx/librechat-overlay.conf`. It is fail-closed for user-owned images and
-image-job polling; it does not replace application-level authorization in
-LibreChat, MongoDB, n8n, or the model gateway.
+Dit document beschrijft de beveiliging van de publieke ingang van LibreChat: de proxy uit `docker-compose.yml` en `nginx/librechat-overlay.conf`. Voor afbeeldingen van gebruikers en voor het opvragen van afbeeldingstaken geldt: bij twijfel wordt toegang geweigerd. Deze maatregelen vervangen niet de autorisatie in LibreChat, MongoDB, n8n of de modelgateway zelf.
 
-## What changed
+## Wat de proxy doet
 
-- Nginx applies per-peer connection and request budgets, request/body timeouts,
-  and endpoint-specific body/rate limits. These limits only become per-client
-  behind an ingress after its source ranges are configured.
-- Only `POST /n8n/webhook/versimpelaar` is proxied publicly. Other `/n8n/`
-  requests receive 404. The n8n editor port is no longer published by Compose.
-- Token-protected routes that only internal services call (`/govchat-api/internal/`,
-  `/govchat-api/crawler/internal/`, `/govchat-api/orchestrator/tools/`,
-  `/govchat-api/office/tools`, `/govchat-api/document-library/tools` and
-  `/govchat-api/document-library/ingestion/`) return 404 on the public edge.
-  n8n reaches them on the Docker network, so a token alone is never enough from outside.
-- The overlay-admin port is bound to loopback for host-side maintenance only;
-  use an SSH tunnel or the Docker network instead of publishing it publicly.
-- MongoDB, LiteLLM, the LibreChat Admin Panel, PgAdmin, and overlay-admin host
-  ports default to loopback. If a remote MongoDB client
-  is operationally required, set `MONGO_BIND_IP` deliberately and restrict that
-  port at the host firewall/VPN to explicit source ranges.
-- Per-user images are served only at `/images/<user-id>/<filename>`. An Nginx
-  `auth_request` checks the signed LibreChat refresh cookie and requires the
-  token subject to match the path's user id. Empty/missing/invalid cookies,
-  mismatched owners, unsupported legacy global image paths, and auth-service
-  failures are denied. `Referer` is not treated as an authorization control.
-- Image-job APIs require a valid refresh token, enforce same-origin POSTs, bind
-  every job to the verified user, return 404 when another user polls a job,
-  cap active jobs per user, and do not use a shared browser-visible API token.
-- The image workflow validates caller token using a timing-safe compare,
-  validates the user-id and prompt/size/quality, checks upstream response and
-  PNG/JPEG magic bytes, writes files into owner-specific directories, and uses
-  an exclusive-lock rolling budget of six generations per user per hour across
-  the workflow's internal entry points.
-- Workflow execution without a trusted internal user identity fails closed;
-  never expose `user_id` as a browser-supplied identity or model-controlled
-  tool argument. Shared-chat guests do not receive access to private image
-  files; public/shared image links need a separate expiring share authorization.
-- `PUBLIC_BASE_URL` must be the browser-visible application origin. Refresh-token
-  verification is signed with `JWT_REFRESH_SECRET` (falls back to `JWT_SECRET`).
+- **Limieten.** Nginx hanteert per verbonden adres een maximum aan verbindingen en verzoeken, time-outs voor het verzoek en de inhoud, en per route eigen grenzen voor grootte en tempo. Achter een ingress gelden die limieten pas per gebruiker nadat je de adresreeksen van die ingress hebt ingesteld; zie hieronder.
+- **n8n is dicht.** Alleen `POST /n8n/webhook/versimpelaar` wordt publiek doorgegeven. Elk ander verzoek onder `/n8n/` krijgt 404. Compose publiceert de poort van de n8n-editor niet.
+- **Interne routes zijn dicht.** Routes die alleen interne diensten aanroepen en die met een token zijn beveiligd, geven op de publieke ingang 404: `/govchat-api/internal/`, `/govchat-api/crawler/internal/`, `/govchat-api/orchestrator/tools/`, `/govchat-api/office/tools`, `/govchat-api/document-library/tools` en `/govchat-api/document-library/ingestion/`. n8n bereikt ze via het Docker-netwerk. Van buiten is een token alleen dus nooit genoeg.
+- **Het beheerpaneel luistert alleen lokaal.** De poort van GovChat Admin is gebonden aan de server zelf, voor onderhoud. Gebruik een SSH-tunnel of het Docker-netwerk in plaats van de poort publiek te maken.
+- **Databases en beheeringangen luisteren alleen lokaal.** De poorten van MongoDB, LiteLLM, het beheerpaneel van LibreChat, PgAdmin en GovChat Admin zijn standaard aan de server zelf gebonden. Heb je voor beheer een MongoDB-client op afstand nodig, zet `MONGO_BIND_IP` dan bewust en beperk die poort in de firewall of het VPN tot uitdrukkelijk genoemde adresreeksen.
+- **Afbeeldingen per gebruiker.** Een afbeelding van een gebruiker staat alleen op `/images/<gebruikers-id>/<bestandsnaam>`. Nginx controleert met `auth_request` de ondertekende refresh-cookie van LibreChat en eist dat de gebruiker uit het token dezelfde is als het gebruikers-id in het pad. Geweigerd worden: een lege, ontbrekende of ongeldige cookie, een andere eigenaar, de oude gedeelde afbeeldingspaden, en elk verzoek terwijl de controledienst niet werkt. De header `Referer` telt niet als autorisatie.
+- **Afbeeldingstaken.** De API voor afbeeldingstaken eist een geldig refresh-token, accepteert alleen POST-verzoeken van dezelfde herkomst en koppelt elke taak aan de gecontroleerde gebruiker. Vraagt een andere gebruiker de taak op, dan krijgt die 404. Er geldt een maximum aan lopende taken per gebruiker, en er is geen gedeeld token dat in de browser zichtbaar is.
+- **De afbeeldingsworkflow.** De workflow vergelijkt het token van de aanroeper op een manier die geen tijdsverschil prijsgeeft, en controleert het gebruikers-id, de prompt, het formaat en de kwaliteit. Hij controleert het antwoord van de aanbieder en de eerste bytes van het PNG- of JPEG-bestand, schrijft bestanden in een map per eigenaar, en hanteert met een exclusieve vergrendeling een voortschrijdend maximum van zes afbeeldingen per gebruiker per uur, over alle interne ingangen van de workflow samen.
+- **Geen identiteit, geen uitvoering.** Zonder een vertrouwde interne gebruikersidentiteit voert de workflow niets uit. Neem `user_id` nooit over uit de browser en laat het model die waarde nooit zelf invullen. Gasten van een gedeelde chat krijgen geen toegang tot privé-afbeeldingen. Voor publieke of gedeelde afbeeldingslinks is een aparte autorisatie met een einddatum nodig.
+- **Adres en ondertekening.** `PUBLIC_BASE_URL` moet het adres zijn dat de browser ziet. De controle van het refresh-token gebruikt `JWT_REFRESH_SECRET`, en anders `JWT_SECRET`.
 
-## Required ingress configuration before production
+## Wat je instelt voordat je in productie gaat
 
-The service may be behind an external TLS terminator. Do **not** copy arbitrary
-`X-Forwarded-For` or `X-Forwarded-Proto` values from clients. Add the exact
-source ranges of the trusted ingress to both files:
+De dienst kan achter een externe proxy staan die TLS afhandelt. Neem de headers `X-Forwarded-For` en `X-Forwarded-Proto` **niet** zomaar over van een willekeurige client. Zet de exacte adresreeksen van de vertrouwde ingress in beide bestanden:
 
-- `nginx/trusted-proxies.conf`: `set_real_ip_from <ingress-CIDR>;`
-- `nginx/trusted-proxies.geo`: `<ingress-CIDR> 1;`
+- `nginx/trusted-proxies.conf`: `set_real_ip_from <adresreeks-van-de-ingress>;`
+- `nginx/trusted-proxies.geo`: `<adresreeks-van-de-ingress> 1;`
 
-Use one line for each proxy/CDN source range. Never add `0.0.0.0/0` or `::/0`.
-These files are mounted read-only into Nginx. Until ranges are configured,
-Nginx intentionally ignores forwarded client addresses and uses its direct
-peer address; `$scheme` is used as the upstream protocol. That default is safe
-against spoofing but may make the application see HTTP behind TLS termination,
-so determine the real ingress ranges before enabling the production change.
-Also set the second, non-default Nginx `server_name` in
-`nginx/librechat-overlay.conf` to the exact hostname(s) from `PUBLIC_BASE_URL`;
-unknown Host headers are closed with status 444.
+Gebruik één regel per adresreeks van een proxy of CDN. Voeg nooit `0.0.0.0/0` of `::/0` toe. De bestanden worden alleen-lezen in Nginx gekoppeld.
 
-Keep the external proxy restricted to this Nginx listener. Do not also publish
-`librechat:3080`, `govchat-overlay-admin:3002`, or `n8n:5678` directly. Set
-`NGINX_IMAGE` to an approved, scanned immutable image reference (prefer a
-version plus digest) during production deployments; the Compose fallback is a
-versioned Alpine tag.
+Zolang er geen reeksen zijn ingesteld, negeert Nginx bewust het doorgegeven clientadres en gebruikt het het adres van de directe verbinding; als protocol naar LibreChat geldt `$scheme`. Die standaard is veilig tegen vervalste headers, maar LibreChat kan daardoor HTTP zien terwijl de gebruiker HTTPS gebruikt. Stel dus eerst de echte adresreeksen van de ingress vast voordat je de wijziging in productie neemt.
 
-HSTS and a strict Content Security Policy are deliberately not enabled in this
-container: TLS ends upstream and LibreChat/overlay compatibility needs a separate
-end-to-end verification. Add HSTS only at the HTTPS ingress after all hostnames
-and subdomains are confirmed HTTPS-only. Avoid enabling CSP without browser
-testing OAuth, streaming, audio, uploads, and injected overlay scripts.
+De proxy accepteert alleen de hostnaam uit `PUBLIC_BASE_URL`, of de namen uit `GOVCHAT_SERVER_NAMES`. Een verzoek met een onbekende `Host`-header wordt gesloten met status 444. Zie [deploymentconfiguratie](deployment-configuration.md).
 
-## Staged verification and rollout
+Laat de externe proxy alleen naar deze Nginx-ingang wijzen. Publiceer `librechat:3080`, `govchat-overlay-admin:3002` en `n8n:5678` niet daarnaast rechtstreeks. Zet `NGINX_IMAGE` in productie op een goedgekeurde, gescande en onveranderlijke image (bij voorkeur een versie met digest). Zonder die variabele gebruikt Compose een Alpine-image met een versienummer.
 
-1. Confirm the real external reverse-proxy CIDRs and HTTPS behavior; configure
-   the two trusted-proxy files, then review the resulting proxy chain with the
-   infrastructure owner.
-2. Run `docker compose --env-file ../.env config -q` from this service directory.
-   On the deployment host, run `docker compose --env-file .env run --rm --no-deps
-   librechat-proxy nginx -t` (adjust the env-file path to the deployment layout).
-3. Deploy to staging and check: Nginx starts with a read-only filesystem;
-   LibreChat login/OAuth, file uploads, SSE/streaming, and realtime WebSocket;
-   only the Versimpelaar webhook is reachable; direct n8n/admin ports are not
-   externally reachable; allowed requests from trusted proxy ranges preserve
-   the public scheme.
-4. Verify image access using two separate accounts: owner can view their image;
-   another signed-in user, a signed-out browser, a direct URL with no Referer,
-   and a fabricated Referer cannot fetch it. Also test bad/expired refresh
-   tokens and an unavailable overlay-admin service (must fail closed).
-5. Verify image-job abuse boundaries: unauthenticated requests fail; owner can
-   create/poll; user B cannot poll user A's UUID; wrong `Origin` fails; invalid
-   prompt/size/quality fails; active-job cap and Nginx throttling return 429.
-6. Import/deploy `agents/n8n/workflows/algemeen/image-generator-litellm.json` using the
-   normal n8n bootstrap/release path. Test a successful generated PNG and JPEG,
-   invalid webhook token, missing user identity, invalid/oversized provider
-   payload, and disabled image generation.
-7. Roll out first to a small user cohort, observe Nginx 401/403/404/429 rates,
-   overlay auth failures, and storage permissions, then expand.
+HSTS en een strikte Content Security Policy staan in deze container bewust niet aan: TLS eindigt bij de ingress ervoor, en of LibreChat en de overlay ermee werken moet apart van begin tot eind worden getest. Zet HSTS alleen aan op de HTTPS-ingress, en pas nadat vaststaat dat alle hostnamen en subdomeinen alleen via HTTPS werken. Zet geen CSP aan zonder in een browser OAuth, streaming, audio, uploads en de scripts van de overlay te testen.
 
-The request limits are initial safeguards, not a substitute for capacity tests.
-Tune them from real chat/SSE/WebSocket traffic while retaining stricter budgets
-for costly endpoints.
+## Stap voor stap controleren en uitrollen
 
-## Rollback
+1. Stel de echte adresreeksen van de externe reverse proxy en het HTTPS-gedrag vast. Vul de twee bestanden met vertrouwde proxy's in en loop de keten daarna na met de eigenaar van de infrastructuur.
+2. Controleer de configuratie met `docker compose --env-file .env config -q`. Controleer op de server de Nginx-configuratie met `docker compose --env-file .env run --rm --no-deps librechat-proxy nginx -t`. Pas het pad naar het `.env`-bestand aan je eigen indeling aan.
+3. Rol uit naar een testomgeving en controleer:
+   - Nginx start met een alleen-lezen bestandssysteem;
+   - aanmelden (ook via OAuth), uploads, streaming en de realtime WebSocket werken;
+   - alleen de webhook van de Versimpelaar is bereikbaar;
+   - de poorten van n8n en de beheeringangen zijn van buiten niet bereikbaar;
+   - bij verzoeken via de vertrouwde proxy blijft het publieke protocol behouden.
+4. Controleer de toegang tot afbeeldingen met twee accounts. De eigenaar ziet de eigen afbeelding. Een andere ingelogde gebruiker, een uitgelogde browser, een rechtstreeks adres zonder `Referer` en een verzonnen `Referer` krijgen haar niet. Test ook een ongeldig en een verlopen refresh-token, en een GovChat Admin die niet bereikbaar is: de toegang moet dan geweigerd worden.
+5. Controleer de grenzen van de afbeeldingstaken. Een verzoek zonder aanmelding mislukt. De eigenaar kan een taak maken en opvragen. Gebruiker B kan de taak van gebruiker A niet opvragen. Een verkeerde `Origin` mislukt. Een ongeldige prompt, een ongeldig formaat of een ongeldige kwaliteit mislukt. Het maximum aan lopende taken en de limieten van Nginx geven 429.
+6. Importeer `agents/n8n/workflows/algemeen/image-generator-litellm.json` via de gewone bootstrap of releaseprocedure van n8n. Test een geslaagde PNG en JPEG, een ongeldig webhooktoken, een ontbrekende gebruikersidentiteit, een ongeldig of te groot antwoord van de aanbieder, en uitgeschakelde beeldgeneratie.
+7. Rol eerst uit naar een kleine groep gebruikers. Kijk naar het aantal antwoorden 401, 403, 404 en 429 van Nginx, naar mislukte controles van de overlay en naar de rechten op de opslag. Breid daarna uit.
 
-Use a reviewed revert commit for application changes and redeploy the previous
-container/config revision. Do not restore globally readable image paths or
-browser-shared tokens as a rollback shortcut. If owner-scoped images fail, keep
-the image route denied, restore service availability for chat, and repair
-refresh-cookie verification, proxy CIDRs, or filesystem permissions first.
+De limieten op verzoeken zijn een eerste bescherming en vervangen geen capaciteitstest. Stel ze bij aan de hand van echt chat-, streaming- en WebSocket-verkeer, en houd strengere limieten voor routes die veel kosten.
 
-The removed public n8n port, loopback-only admin/database ports, and new image
-ownership checks are deliberate security boundaries; any temporary exception
-must be firewall-restricted and time-bounded.
+## Terugdraaien
+
+Draai een wijziging in de applicatie terug met een beoordeelde revert-commit en rol de vorige versie van de container en de configuratie opnieuw uit. Herstel bij het terugdraaien geen afbeeldingspaden die voor iedereen leesbaar zijn, en geen tokens die met de browser worden gedeeld. Werken de afbeeldingen per eigenaar niet, houd de afbeeldingsroute dan dicht, zorg dat de chat beschikbaar blijft en herstel eerst de controle van de refresh-cookie, de adresreeksen van de proxy of de rechten op het bestandssysteem.
+
+De verwijderde publieke poort van n8n, de beheer- en databasepoorten die alleen lokaal luisteren, en de controle op de eigenaar van afbeeldingen zijn bewuste beveiligingsgrenzen. Een tijdelijke uitzondering moet in de firewall zijn beperkt en een einddatum hebben.
