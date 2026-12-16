@@ -35,8 +35,12 @@ function createTemplateRepository(pool, defaultSettings = {}) {
   /** Stores a template with its first version and returns the id of the
    *  template. `db` is a client inside a transaction. */
   async function insertTemplate(db, name, flow) {
-    const title = String(name || "").trim();
-    if (!title) throw new HttpError(400, "Naam van het template is verplicht");
+    const base = String(name || "").trim();
+    if (!base) throw new HttpError(400, "Naam van het template is verplicht");
+    // A name that is taken gets the first free number, so the picker can tell the templates apart.
+    const taken = new Set((await db.query("SELECT name FROM templates")).rows.map((r) => r.name));
+    let title = base;
+    for (let n = 2; taken.has(title); n++) title = `${base} (${n})`;
     const { rows } = await db.query("INSERT INTO templates (name) VALUES ($1) RETURNING id", [title]);
     await insertVersion(db, rows[0].id, flow, "Eerste versie");
     return String(rows[0].id);
