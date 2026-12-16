@@ -280,9 +280,10 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
     showFailure(null);
     const text = composePrompt({ substep, message });
     const userMessage = message ? store.addMessage("user", message, { substepId: substep.id }) : null;
-    await follow(substep, message, userMessage, (onStart) =>
-      sendBeleidskompasChatMessage({ text, conversationId: state.conversationId, parentMessageId: state.lastMessageId }, { onStart }),
-    );
+    // A new case gets its id when its first request starts, so a reload finds the case again.
+    const session = state.session;
+    const onStart = (caseId) => state.session === session && store.setConversationId(caseId);
+    await follow(substep, message, userMessage, sendBeleidskompasChatMessage({ text, conversationId: state.conversationId, parentMessageId: state.lastMessageId }, { onStart }));
   }
 
   /** Follows the request that is running in the open case, when there is
@@ -296,7 +297,7 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
     const { substep_id: substepId, message = "" } = request || last.request || {};
     const substep = store.substeps.find((s) => s.id === substepId) || store.activeSubstep();
     const userMessage = message ? state.messages.findLast((m) => m.role === "user" && m.text === message) : null;
-    if (request) return follow(substep, message, userMessage, () => listenForAnswer(caseId, true));
+    if (request) return follow(substep, message, userMessage, listenForAnswer(caseId, true));
     try {
       if (last.text) readAnswer(last);
     } catch (err) {
@@ -305,8 +306,8 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
   }
 
   /** Shows that a request about `substep` is under way and handles its
-   *  answer. `waitForAnswer(onStart)` gives the answer of the request. */
-  async function follow(substep, message, userMessage, waitForAnswer) {
+   *  answer, which `answered` resolves to. */
+  async function follow(substep, message, userMessage, answered) {
     // Without text, the answer bubble shows typing dots until the answer
     // arrives.
     const pendingMessage = message ? store.addMessage("assistant", "", { pending: true, substepId: substep.id }) : null;
@@ -315,8 +316,7 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
     const session = state.session;
     const stillOpen = () => state.session === session;
     try {
-      // A new case gets its id when its first request starts, so a reload finds the case again.
-      const result = readAnswer(await waitForAnswer((caseId) => stillOpen() && store.setConversationId(caseId)));
+      const result = readAnswer(await answered);
       if (!stillOpen()) {
         // The answer stays off the screen, but its case may be new or has
         // just changed, so the list of cases is refreshed.

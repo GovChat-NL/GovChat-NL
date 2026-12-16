@@ -342,7 +342,7 @@ export function readCaseState(state) {
   let newest = "";
   for (const [substepId, report] of Object.entries(state?.reports || {})) {
     const updatedAt = String(report.created_at || "");
-    results[substepId] = { report_text: String(report.text || ""), retrieval_trace: report.retrieval_trace || null, updated_at: updatedAt, behind: Boolean(report.behind), isNew: Boolean(report.new) };
+    results[substepId] = { report_text: String(report.text || ""), retrieval_trace: report.retrieval_trace || null, updated_at: updatedAt, behind: Boolean(report.behind), isNew: Boolean(report.new), progress: report.progress ?? "" };
     if (updatedAt >= newest) {
       newest = updatedAt;
       lastReportSubstepId = substepId;
@@ -402,5 +402,5 @@ export async function starCase(caseId, starred) {
  *  chat are no longer new and, with `substepId`, neither is the report of
  *  that substep. */
 export function markCaseSeen(caseId, substepId) {
-  fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/seen`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ substep_id: substepId }) }).catch(() => {});
+  fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/seen`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ substep_id: substepId }) }).catch(console.error);
 }

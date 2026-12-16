@@ -8,7 +8,7 @@
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { listBeleidskompasCases, markCaseSeen, runningSubsteps, starCase } from "../beleidskompas-api.js";
+import { listBeleidskompasCases, runningSubsteps, starCase } from "../beleidskompas-api.js";
 import { formatRelativeCaseDate } from "../format/dates.js";
 import { substepStatus } from "../format/progress.js";
 import { openStepInfo } from "../popups.js";
@@ -106,44 +106,25 @@ export function setupOverview(store, { versionId, resumeConversation }) {
   /** Looks whether the running requests changed, and draws the list again only when they did:
    *  a list that is drawn again loses the pointer's tooltip and the keyboard's place. */
   async function watchRunning() {
-    if (overviewEl.hidden) return;
+    if (state.view !== "overview") return;
     const now = await runningSubsteps().catch(() => running);
     if (now.size !== running.size || [...now].some(([caseId, substepId]) => running.get(caseId) !== substepId)) return renderCases();
     runningTimer = setTimeout(watchRunning, 4000);
   }
 
-  /** The report of a substep is seen once that substep is on the screen. */
-  function seeSubstep() {
-    const substep = store.activeSubstep();
-    const result = store.substepResult(substep.id);
-    if (workspaceEl.hidden || !result.isNew) return;
-    result.isNew = false;
-    markCaseSeen(state.conversationId, substep.id);
-  }
-  store.subscribe("steps", seeSubstep);
-
-  function setView(view) {
-    const isOverview = view === "overview";
+  store.subscribe("view", () => {
+    const isOverview = state.view === "overview";
     overviewEl.hidden = !isOverview;
     workspaceEl.hidden = isOverview;
     viewToggleBtn.textContent = isOverview ? "Naar de uitwerking" : "Casusoverzicht";
     viewToggleBtn.setAttribute("aria-pressed", isOverview ? "true" : "false");
-    // A reload comes back to this view (see page.js); without sessionStorage it opens the case.
-    try {
-      sessionStorage.setItem("gc_bk_view", view);
-    } catch (_) {}
     if (isOverview) renderCases();
-    // With the workspace on the screen, the user looks at the open case.
-    else if (state.conversationId) {
-      markCaseSeen(state.conversationId);
-      seeSubstep();
-    }
-  }
+  });
 
-  viewToggleBtn.addEventListener("click", () => setView(overviewEl.hidden ? "overview" : "workspace"));
+  viewToggleBtn.addEventListener("click", () => store.setView(state.view === "overview" ? "workspace" : "overview"));
   requireElement("gc-bk-new-case").addEventListener("click", () => {
     store.startNewSession();
-    setView("workspace");
+    store.setView("workspace");
   });
   // In a row: the star keeps the case at the top and a block opens the case on that substep.
   // Any other click shows the progress of a closed row, and opens the case of an open row where it was left.
@@ -163,12 +144,10 @@ export function setupOverview(store, { versionId, resumeConversation }) {
       } else {
         if (conversationId !== state.conversationId) await resumeConversation(conversationId);
         if (block) store.setActiveSubstep(substeps.findIndex((s) => s.id === block.dataset.substepId));
-        setView("workspace");
+        store.setView("workspace");
       }
     } catch (err) {
       casesEl.insertAdjacentHTML("afterbegin", `<p class="gc-bk-cases-note">Dat lukte niet: ${escapeHTML(String(err?.message || err))}</p>`);
     }
   });
-
-  return { setView };
 }

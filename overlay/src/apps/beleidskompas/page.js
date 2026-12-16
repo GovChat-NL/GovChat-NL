@@ -104,18 +104,11 @@ function openBeleidskompas(config, help) {
   const openCase = async (conversationId) => {
     followRunning(await resumeConversation(conversationId));
   };
-  const { setView } = setupOverview(store, { versionId: config.versionId, resumeConversation: openCase });
+  setupOverview(store, { versionId: config.versionId, resumeConversation: openCase });
   setupLayout();
   setupTooltips();
 
-  store.changed("chat", "steps", "conversation");
-  // A new session starts on the overview. With a case open, a reload comes
-  // back to the view the user was on, so you continue where you left off.
-  let view = "";
-  try {
-    view = sessionStorage.getItem("gc_bk_view");
-  } catch (_) {}
-  setView(store.state.conversationId && view !== "overview" ? "workspace" : "overview");
+  store.changed("chat", "steps", "conversation", "view");
   container.hidden = false;
 
   if (store.state.conversationId) {

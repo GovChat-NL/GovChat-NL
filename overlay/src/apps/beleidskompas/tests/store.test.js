@@ -49,6 +49,25 @@ test("every change tells exactly the panels that show it", () => {
   assert.deepEqual(seen.sort(), ["chat", "conversation", "steps"]);
 });
 
+test("a report is seen once its substep is open with the workspace on the screen", () => {
+  const store = createStore(STEPS);
+  const seen = [];
+  for (const topic of ["view", "steps"]) store.subscribe(topic, () => seen.push(topic));
+  const isNew = () => ["1.1", "1.2"].map((id) => store.substepResult(id).isNew);
+
+  // A new session starts on the overview: nothing on it counts as seen.
+  assert.equal(store.state.view, "overview");
+  store.replaceResults({ "1.1": { report_text: "een", isNew: true }, "1.2": { report_text: "twee", isNew: true } });
+  assert.deepEqual(isNew(), [true, true]);
+
+  seen.length = 0;
+  store.setView("workspace");
+  assert.deepEqual(seen, ["view", "steps"]);
+  assert.deepEqual(isNew(), [false, true]);
+  store.setActiveSubstep(1);
+  assert.deepEqual(isNew(), [false, false]);
+});
+
 test("the substeps are walked in the order of the steps, and a step opens at its first substep", () => {
   const store = createStore(STEPS);
   assert.deepEqual(store.substeps.map((s) => s.id), ["1.1", "1.2", "2.1"]);

@@ -19,8 +19,6 @@ export function setupCases(store, { showError }) {
     if (state.conversationId !== conversationId) return [];
     // Beleidskompas names a case after its first message.
     setConversationTitle(caseState.title);
-    // The user sees the answer when the case is on the screen, not behind the overview.
-    if (!requireElement("gc-bk-workspace").hidden) markCaseSeen(conversationId);
     store.replaceResults(results, citations);
     return messages;
   }
@@ -46,6 +44,13 @@ export function setupCases(store, { showError }) {
     store.replaceResults(results, citations);
     return last;
   }
+
+  // What the user has on the screen is no longer new: the chat of the open
+  // case and the report of the open substep. The store of the cases hears it
+  // whenever that changes.
+  store.subscribe("screen", () => {
+    if (state.view === "workspace" && state.conversationId) markCaseSeen(state.conversationId, store.activeSubstep().id);
+  });
 
   /** The heading of the chat card: the case title Beleidskompas gives
    *  the case, once there is one, otherwise "Nieuw gesprek". */

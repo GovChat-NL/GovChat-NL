@@ -30,6 +30,9 @@ const BEHIND = "EXISTS (SELECT 1 FROM conversation_turns t WHERE t.case_id = r.c
 // A report `r` is new when it was written after the user last had its substep on the screen.
 const NEW = "NOT EXISTS (SELECT 1 FROM substeps_seen s WHERE s.case_id = r.case_id AND s.substep_id = r.substep_id AND s.seen_at >= r.created_at)";
 
+// The percentage in the line "Voortgang: N%" of a report `r`, or null without that line; the page reads the same line in format/advice.js.
+const PROGRESS = "substring(r.text from '(?in)^\\**Voortgang:?\\**\\s*(\\d{1,3})\\s*%')";
+
 function createCaseRepository(query) {
   if (typeof query !== "function") throw new Error("createCaseRepository needs a query function");
 
@@ -151,7 +154,7 @@ function createCaseRepository(query) {
     const [texts, reports, turns, documents] = await Promise.all([
       query("SELECT version, text, created_at FROM case_texts WHERE case_id = $1 ORDER BY version DESC LIMIT 1", [row.id]),
       query(
-        `SELECT DISTINCT ON (substep_id) substep_id, version, text, retrieval_trace, created_at, ${BEHIND} AS behind, ${NEW} AS new
+        `SELECT DISTINCT ON (substep_id) substep_id, version, text, retrieval_trace, created_at, ${BEHIND} AS behind, ${NEW} AS new, ${PROGRESS} AS progress
          FROM reports r WHERE case_id = $1 ORDER BY substep_id, version DESC`,
         [row.id],
       ),
@@ -173,6 +176,7 @@ function createCaseRepository(query) {
         created_at: r.created_at,
         behind: Boolean(r.behind),
         new: Boolean(r.new),
+        progress: r.progress,
       };
     }
     return {
@@ -205,7 +209,7 @@ function createCaseRepository(query) {
               ARRAY(SELECT DISTINCT coalesce(t.asked_from, '') FROM conversation_turns t WHERE t.case_id = cases.id AND t.role = 'assistant' AND t.created_at > cases.seen_at
                     UNION SELECT r.substep_id FROM reports r WHERE r.case_id = cases.id AND ${NEW}) AS new_substeps,
               (SELECT json_object_agg(substep_id, json_build_object('progress', progress, 'behind', behind)) FROM (
-                 SELECT DISTINCT ON (substep_id) substep_id, substring(text from '(?in)^\\**Voortgang:?\\**\\s*(\\d{1,3})\\s*%') AS progress, ${BEHIND} AS behind
+                 SELECT DISTINCT ON (substep_id) substep_id, ${PROGRESS} AS progress, ${BEHIND} AS behind
                  FROM reports r WHERE r.case_id = cases.id ORDER BY substep_id, version DESC
                ) newest) AS reports
        FROM cases WHERE user_id = $1 ORDER BY starred DESC, updated_at DESC LIMIT $2`,

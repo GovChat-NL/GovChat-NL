@@ -75,6 +75,8 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     const second = listed.find((c) => c.id === "conv-2");
     assert.deepEqual(first.reports, { "1.1": { progress: null, behind: true }, "1.2": { progress: null, behind: false } });
     assert.deepEqual(second.reports, { "2.1": { progress: "90", behind: false } });
+    // The state of a case gives the same percentage with the report.
+    assert.equal((await repository.getState({ caseId: "conv-2", userId: "user-a" })).reports["2.1"].progress, "90");
 
     // A starred case stands above the others, whenever it was last worked on; another user cannot star it.
     await repository.setStarred({ caseId: "conv-1", userId: "user-a", starred: true });

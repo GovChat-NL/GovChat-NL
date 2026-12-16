@@ -10,8 +10,7 @@
 
 import { escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { parseAdvice } from "../format/advice.js";
-import { progressLevel } from "../format/progress.js";
+import { substepStatus } from "../format/progress.js";
 import { openStepInfo } from "../popups.js";
 
 const CHEVRON_DOWN_ICON =
@@ -24,19 +23,8 @@ export function setupStepper(store) {
   const { steps, substeps } = store;
   const stepGroupsEl = requireElement("gc-bk-step-groups");
 
-  /** The state of a substep: "new" with a report the user did not open
-   *  yet, "behind" with one to work out again, "ongoing" with one whose
-   *  progress is below Uitstekend, "done" with any other report, ""
-   *  without one. The open substep is on the screen, so its report is not
-   *  new. */
-  function substepState(substep) {
-    const result = store.substepResult(substep.id);
-    if (result.isNew && substep.id !== store.activeSubstep().id) return "new";
-    if (result.behind) return "behind";
-    if (!store.substepDone(substep.id)) return "";
-    const level = progressLevel(parseAdvice(result.report_text)?.progress ?? "");
-    return level && level.id !== "excellent" ? "ongoing" : "done";
-  }
+  /** The state of a substep (see substepStatus). */
+  const substepState = (substep) => substepStatus(store.substepDone(substep.id) ? store.substepResult(substep.id) : null).is;
 
   function substepHTML(substep) {
     const classes = ["gc-bk-step-link", "is-substep"];
