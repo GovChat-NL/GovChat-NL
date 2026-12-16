@@ -143,13 +143,7 @@ GovChat-NL draait met Docker Compose, op een eigen server of in een cloudomgevin
 
 Je hebt een Linux-server of werkstation nodig met Docker Engine en de Compose-plugin, `git`, `make` en internettoegang. Bij de eerste start bouwt Compose een paar images zelf; dat duurt enkele minuten.
 
-1. **Haal de GovChat-bridge op** naast deze repository:
-
-   ```sh
-   git clone --depth 1 --branch main https://github.com/GovChat-NL/n8n-openai-bridge.git ../n8n-openai-bridge-main
-   ```
-
-2. **Maak de datamap aan.** De standaardplek is `/opt/librechat`; een andere plek stel je in met `GOVCHAT_DATA_ROOT`.
+1. **Maak de datamap aan.** De standaardplek is `/opt/librechat`; een andere plek stel je in met `GOVCHAT_DATA_ROOT`.
 
    ```sh
    sudo mkdir -p /opt/librechat/{data/mongodb,data/meilisearch,data/redis,data/litellm-postgres,uploads,logs/n8n,images,overlay/data,overlay/publish}
@@ -157,7 +151,7 @@ Je hebt een Linux-server of werkstation nodig met Docker Engine en de Compose-pl
 
    Met het optionele profiel `rag` komt daar `data/pgvector` bij. De gegevens van n8n en Qdrant staan in Docker-volumes en niet in deze map.
 
-3. **Maak een `.env`** met `make env` (kopieert [`.env.example`](.env.example); een bestaande `.env` blijft staan) en vul de waarden hieronder in. Deel of commit dit bestand nooit.
+2. **Maak een `.env`** met `make env` (kopieert [`.env.example`](.env.example); een bestaande `.env` blijft staan) en vul de waarden hieronder in. Deel of commit dit bestand nooit.
 
    Zet eerst `PUBLIC_BASE_URL` op het adres waarop gebruikers de chat openen, bijvoorbeeld `http://servernaam:3080`. De chat weigert elk ander adres. Laat je de standaardwaarde staan, dan werkt alleen `http://localhost:3080` op de server zelf of via een SSH-tunnel.
 
@@ -179,23 +173,23 @@ Je hebt een Linux-server of werkstation nodig met Docker Engine en de Compose-pl
 
    Bewaar `N8N_ENCRYPTION_KEY` en `CREDS_KEY` op een veilige plek: zonder die sleutels zijn opgeslagen inloggegevens na een herstel niet meer te lezen.
 
-4. **Regel hoe de eerste gebruiker inlogt.** Standaard staan registreren en inloggen met e-mail en wachtwoord uit. Zonder SSO kan dan niemand inloggen. Kies één van deze twee:
+3. **Regel hoe de eerste gebruiker inlogt.** Standaard staan registreren en inloggen met e-mail en wachtwoord uit. Zonder SSO kan dan niemand inloggen. Kies één van deze twee:
 
    - **Lokaal uitproberen:** zet `DEV_SEED_ADMIN_ENABLED='true'` en kies een eigen `DEV_SEED_ADMIN_EMAIL` en `DEV_SEED_ADMIN_PASSWORD`. Bij het starten wordt die gebruiker aangemaakt. Zolang deze instelling aan staat, kan iedereen die de chat bereikt een account registreren. Gebruik dit dus niet in productie.
    - **Met de accounts van de organisatie:** richt SSO in met Microsoft Entra ID en vul `ENTRA_TENANT_ID`, `OPENID_CLIENT_ID`, `OPENID_CLIENT_SECRET` en `OPENID_SESSION_SECRET` in. Zie [SSO-configuratie](https://govchat-nl.github.io/docs/handleidingen/sso-configuratie) en [deploymentconfiguratie](docs/deployment-configuration.md).
 
-5. **Controleer de configuratie en start.** Het profiel `admin-overlay` start GovChat Admin mee. Daarop draaien ook de apps (Versimpelaar, Vertaler en Transcriptie) en een deel van de hulpmiddelen van de assistent.
+4. **Controleer de configuratie en start.** Het profiel `admin-overlay` start GovChat Admin mee. Daarop draaien ook de apps (Versimpelaar, Vertaler en Transcriptie) en een deel van de hulpmiddelen van de assistent.
 
    ```sh
    docker compose --env-file .env config --quiet
    docker compose --env-file .env --profile admin-overlay up -d
    ```
 
-   Het eerste commando controleert alleen of de Compose-bestanden geldig zijn. Het merkt niet of een geheim leeg is; loop de tabel uit stap 3 dus zelf na.
+   Het eerste commando controleert alleen of de Compose-bestanden geldig zijn. Het merkt niet of een geheim leeg is; loop de tabel uit stap 2 dus zelf na.
 
    Zonder `--profile admin-overlay` starten de chat, n8n, LiteLLM en het beheerpaneel van LibreChat wel, maar GovChat Admin niet. Dan werken de apps niet, en ook niet de hulpmiddelen die via GovChat Admin lopen, zoals grafieken, diagrammen en Office-documenten. `make up` start zonder dit profiel.
 
-6. **Open de chat** op het adres uit `PUBLIC_BASE_URL` (standaard `http://localhost:3080`; de poort stel je in met `LC_PORT`).
+5. **Open de chat** op het adres uit `PUBLIC_BASE_URL` (standaard `http://localhost:3080`; de poort stel je in met `LC_PORT`).
 
 De [`Makefile`](Makefile) bundelt de gebruikelijke commando's; `make help` toont ze allemaal.
 
@@ -216,6 +210,7 @@ De beheeringangen luisteren alleen op de server zelf (`127.0.0.1`). Bereik ze vi
 - **Aanmelden.** Gebruik SSO en zet de testgebruiker uit (`DEV_SEED_ADMIN_ENABLED='false'`).
 - **Back-ups.** Maak back-ups van de datamap (`GOVCHAT_DATA_ROOT`), van de Docker-volumes `n8n-postgres-data`, `n8n-data`, `qdrant-storage` en `openbesluitvorming-ingest-state`, en van `.env` met daarin `N8N_ENCRYPTION_KEY` en `CREDS_KEY`. Test of je ze kunt terugzetten.
 - **Bewaartermijnen en privacy.** Stel het [bewaarbeleid](docs/retention-policy.md) in en leg met de modelaanbieder vast wat die bewaart en logt.
+- **Versies.** Elke uitgebrachte versie heeft een nummer zoals `2027.1.0`, releasenotes en een sectie in het [wijzigingsoverzicht](CHANGELOG.md). Hoe dat werkt en welke versies beveiligingsfixes krijgen, staat in [Versies en releases](docs/releases.md) en [SECURITY.md](SECURITY.md#ondersteunde-versies).
 - **Bijwerken.** Volg de [handleiding voor bijwerken](docs/bijwerken.md) en de [migraties](docs/migraties.md). Met [images uit CI](docs/images-uit-ci.md) hoef je op de server niet te bouwen. Lees ook [LibreChat bijwerken](docs/librechat-upgrades.md) en de [uitrolnotities](UPGRADE.md) voordat je een nieuwe versie uitrolt.
 - **Aanpassen zonder de broncode te wijzigen.** Hostnamen, bindadres, datamap, netwerk, SSO en beheerpaden zijn instelbaar. Zie [deploymentconfiguratie](docs/deployment-configuration.md).
 

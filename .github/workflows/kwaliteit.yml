@@ -90,6 +90,11 @@ jobs:
       - name: Documentatie-overzicht en links
         run: python scripts/check-docs-index.py --github
 
+      - name: Versie, wijzigingsoverzicht en vastgepinde images
+        run: |
+          python scripts/release.py check
+          python -m unittest tests.test_image_pins tests.test_release -v
+
   anonimiseren:
     name: Anonimiseren detectieservice
     runs-on: ubuntu-24.04

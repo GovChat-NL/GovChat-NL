@@ -1,3 +1,23 @@
+# Versienummer, wijzigingsoverzicht en vastgepinde images (december 2026)
+
+GovChat-NL krijgt een versienummer in de vorm `JJJJ.M.patch`. Het staat in het
+nieuwe bestand `VERSION` en is te zien in GovChat Admin, onderaan de zijbalk en
+op de pagina **Status**. Wat er per versie verandert, staat in `CHANGELOG.md`.
+Zie [docs/releases.md](docs/releases.md).
+
+De images van LiteLLM, de RAG API, het LibreChat-beheerportaal en pgAdmin staan
+nu op een vaste versie met digest in plaats van op `latest` of `main-stable`.
+LiteLLM komt voortaan van `ghcr.io/berriai/litellm-database` (versie 1.110.4,
+dezelfde image als het huidige `main-stable`). De GovChat-bridge bouwt Compose
+uit een vaste commit van de bridge-repository; een losse checkout in
+`../n8n-openai-bridge-main` is niet meer nodig. De migratie
+`20261216-vastgepinde-images` maakt de oude standaardwaarden voor
+`ADMIN_PANEL_IMAGE`, `N8N_OPENAI_BRIDGE_BUILD_CONTEXT` en
+`N8N_OPENAI_BRIDGE_IMAGE` in `.env` leeg; een eigen keuze blijft staan. Maak na
+het bijwerken het beheerpaneel opnieuw aan, zodat het `VERSION` ziet. Bij de
+eerste start bouwt Compose de bridge opnieuw; daarvoor moet de server
+`github.com` kunnen bereiken.
+
 # Leesrechten na een update met strenge umask (december 2026)
 
 Op een server met een strenge `umask` (zoals `077`) maakte `git pull` bestanden

@@ -69,6 +69,7 @@ body.admin { padding-left: var(--side-width); min-height: 100vh; }
 .admin-nav a[aria-current="page"] { background: rgba(255, 255, 255, .13); color: #fff; font-weight: 600; box-shadow: inset 3px 0 0 #ff8a4c; }
 .admin-nav a:focus-visible { outline-color: #ffb48a; }
 .admin-nav-end { margin-top: auto; padding-top: .75rem; border-top: 1px solid rgba(255, 255, 255, .1); }
+.admin-nav-version { margin: .55rem .6rem 0; font-size: .72rem; color: #a9bbd1; font-variant-numeric: tabular-nums; }
 
 .container, body.admin > main { max-width: 1080px; margin: 0 auto; padding: 1.75rem 1.75rem 3.5rem; }
 .container.wide, body.admin > main.wide { max-width: 1480px; }

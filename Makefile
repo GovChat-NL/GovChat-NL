@@ -3,7 +3,7 @@
 
 COMPOSE := docker compose
 
-.PHONY: help env up up-n8n down logs reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1
+.PHONY: help env up up-n8n down logs reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
@@ -67,6 +67,19 @@ lint: ## Static checks without a stack, as in the Kwaliteitschecks CI workflow (
 	node tests/orchestrator/llm-eval/run.js --static
 	node --test tests/orchestrator/llm-eval/llm-eval.test.js
 	python3 scripts/check-docs-index.py
+	python3 scripts/release.py check
+	python3 -m unittest tests.test_image_pins
+
+changelog: ## Rewrite the "Nog niet uitgebracht" section of CHANGELOG.md from the commits since the last release
+	python3 scripts/release.py changelog --write
+
+release-voorbereiden: ## Prepare a release on dev: make release-voorbereiden VERSIE=2027.1.0 (sets VERSION and the CHANGELOG.md section)
+	@test -n "$(VERSIE)" || { echo "Gebruik: make release-voorbereiden VERSIE=2027.1.0"; exit 2; }
+	python3 scripts/release.py prepare "$(VERSIE)"
+
+release-volgende: ## After a release, on dev: make release-volgende VERSIE=2027.4.0 (VERSION becomes 2027.4.0-dev)
+	@test -n "$(VERSIE)" || { echo "Gebruik: make release-volgende VERSIE=2027.4.0"; exit 2; }
+	python3 scripts/release.py next-dev "$(VERSIE)"
 
 eval-static: ## Validate the orchestrator LLM-eval cases against the workflow (no model needed)
 	node tests/orchestrator/llm-eval/run.js --static
