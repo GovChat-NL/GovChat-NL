@@ -211,6 +211,16 @@ Beperkingen: iOS stopt de microfoon bij vergrendelen altijd; dat kan een webapp 
 - `node --test tests/transcriptie/documents.test.js`: stukken (uitlezen, limieten, foutmeldingen, termen voor de spraakherkenning, achtergrond bij uitwerkingen, delen, beheerinstellingen).
 - End-to-end (lokaal, Playwright met nep-microfoon): live opname, upload van 2 uur, netwerkuitval, bevriezen, wegvallende microfoon, uitwerkingen, zoeken, Word-export, delen met drie testgebruikers (eigenaar, collega, buitenstaander) en mobiel formaat. LibreChat registreert een service worker die Playwright-navigatie blokkeert; gebruik in testcontexten `serviceWorkers: "block"`.
 
+## De oude ingebouwde live-transcriptie is verwijderd
+
+Vóór deze app bestond er een ingebouwd venster "Live transcriptie" in de chat. Dat venster, de bijbehorende instellingen in de apps-editor (waaronder een veld voor een webhooktoken), de route `/govchat-api/transcript-sessions` en de spraakbrug `/govchat-api/realtime-stt` zijn verwijderd. De reden: de instellingen van een app staan in `apps.json`, en dat bestand is zonder inlog leesbaar. Een token hoort daar niet in.
+
+- Een tegel die nog het oude doel "Live transcriptie" had, opent nu deze app op `/transcriptie/`.
+- Het beheerpaneel bewaart en publiceert geen instellingen meer waarvan de naam op een geheim wijst (zoals `webhook_token` of `api_key`).
+- De n8n-workflows `govchat-transcriptie-litellm` en `govchat-transcriptie-title-litellm` staan als inactief in de repository. `make reload-workflows` zet ze in n8n uit.
+- Eerder opgeslagen sessies van het oude venster staan nog in `transcript-sessions.json` in de datamap van het beheerpaneel, maar worden niet meer getoond. Verwijder dat bestand als je de sessies niet meer nodig hebt; er kunnen gesprekken in staan.
+- De variabelen `REALTIME_STT_TOKEN`, `REALTIME_STT_PROVIDER`, `LITELLM_REALTIME_URL`, `LITELLM_REALTIME_MODEL`, `LITELLM_REALTIME_API_KEY` en `AZURE_OPENAI_REALTIME_MODEL` worden niet meer gelezen en kunnen uit `.env`.
+
 ## Privacy (DPIA-bouwsteen)
 
 Deze tekst is een bouwsteen voor de DPIA. De functionaris gegevensbescherming en de privacy officer moeten hem toetsen; het is geen afgeronde beoordeling.

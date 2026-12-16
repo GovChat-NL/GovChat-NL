@@ -1,3 +1,13 @@
+# Oude live-transcriptie verwijderd (december 2026)
+
+Het ingebouwde venster "Live transcriptie", de spraakbrug en de oude sessieroute
+zijn verwijderd; de Transcriptie-app op `/transcriptie/` vervangt ze. Bouw het
+beheerpaneel opnieuw, herlaad de proxy en draai `make reload-workflows`, zodat de
+twee oude transcriptiewebhooks in n8n worden uitgezet. Stond er in de apps-editor
+ooit een webhooktoken bij de app "Live transcriptie", vervang dat token dan: het
+was zonder inlog leesbaar. Zie [docs/transcriptie.md](docs/transcriptie.md) voor
+de variabelen die uit `.env` kunnen en het bestand met oude sessies.
+
 # Eigen token per functie (december 2026)
 
 De interne tokens vallen niet meer terug op `N8N_WEBHOOK_TOKEN`. Elke functie heeft
