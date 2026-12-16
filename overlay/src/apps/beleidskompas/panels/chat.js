@@ -103,7 +103,7 @@ function messageHTML(m, idx) {
           ${Array.isArray(m.citations) && m.citations.length
             ? `<div class="gc-bk-citations">${m.citations.map(citationButtonHTML).join("")}</div>`
             : ""}
-          ${!isUser && !m.pending && m.text ? feedbackHTML(m, idx) : ""}
+          ${!isUser && !m.pending && !m.notice && m.text ? feedbackHTML(m, idx) : ""}
         </div>
         <div class="gc-bk-msg-time">${escapeHTML(formatTime(m.ts))}</div>
       </div>
