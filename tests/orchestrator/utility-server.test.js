@@ -250,7 +250,7 @@ test('published Beleidskompas configuration holds page texts only, never a token
     steps: [{ id: 'stap1', title: 'Eerste stap', description: 'Korte uitleg', prompt: 'Infotekst', workflow_id: 'private-step', webhook_path: 'private-step-path', doc_tags: ['intern'], substeps: [{ id: '1.1', title: 'Vraag', description: 'Verdieping' }] }],
   };
   const server = await startServer(t, {
-    env: { BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN: secret },
+    env: { N8N_WEBHOOK_TOKEN: secret },
     // State written by a version that still kept the token in the flow.
     seed: (data) => fs.writeFileSync(path.join(data, 'beleidskompas-state.json'), JSON.stringify({ draft: flow, live: flow, versions: [{ id: 'v1', snapshot: flow }], live_version_id: 'v1' })),
   });

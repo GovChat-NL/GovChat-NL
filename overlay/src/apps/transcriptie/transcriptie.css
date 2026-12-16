@@ -245,7 +245,8 @@ label .muted { font-weight:400; }
 .h-snippet mark { background:#fde68a; color:#1f2937; border-radius:3px; padding:0 2px; }
 select.translate { border:1px solid var(--line); border-radius:10px; padding:8px 10px; background:var(--surface); color:inherit; font:inherit; font-weight:600; font-size:13.5px; }
 .menu-note { font-size:12.5px; color:var(--muted); padding:6px 12px 4px; margin:0; }
-#chat-btn { white-space:nowrap; }
+#further-btn { white-space:nowrap; }
+.continue-icon { display:inline-block; width:20px; margin-right:8px; text-align:center; }
 @media (max-width: 860px) {
   .head-actions { flex-wrap:wrap; flex-shrink:1; min-width:0; }
   .title-row { flex-wrap:wrap; }
@@ -264,7 +265,7 @@ select.translate { border:1px solid var(--line); border-radius:10px; padding:8px
 .people-results small, .people-chosen small { color:var(--muted); margin-left:6px; }
 .people-chosen li { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 10px; border-radius:10px; background:var(--soft); }
 .small-head { font-size:14px; margin:14px 0 2px; }
-body.viewer #chat-btn { display:inline-flex; }
+body.viewer #further-btn { display:inline-flex; }
 .transcript-tools > div { display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:flex-end; }
 .seg.marker > span { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .seg.marker .marker-note { flex:1 1 220px; }

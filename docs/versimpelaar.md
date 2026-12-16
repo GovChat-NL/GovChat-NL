@@ -11,6 +11,7 @@ Versimpelaar is een eigen toepassing naast de chat. Open **Start → Versimpelaa
 5. **Kies Vereenvoudigen.** De tekst wordt in delen herschreven en gecontroleerd; standaard worden vier delen tegelijk verwerkt, of meer als de beheerder de modellimieten heeft ingesteld. Je ziet hoeveel delen succesvol zijn afgerond. De procentuele voortgang is géén tijdsvoorspelling. Een deel kan enkele minuten duren; de teller kan dus lang stil blijven staan. Je krijgt pas uitvoer als het hele document is afgerond.
 6. **Vergelijk en beoordeel zelf.** Lees de oorspronkelijke en vereenvoudigde tekst naast elkaar (op mobiel onder elkaar). Controleer feiten, bedragen, datums, voorwaarden, termen en wetsverwijzingen. Lees de *Aandachtspunten* onder het resultaat en open *Wat heeft de AI aangepast?*. **Niet vereenvoudigd** betekent dat de tekst ongewijzigd is gebleven, niet dat een herschrijving succesvol is uitgevoerd.
 7. **Kopieer het resultaat.** Kopiëren levert alleen platte tekst. HTML en modelopmaak worden nooit uitgevoerd. Als de browser kopiëren weigert, kun je de uitvoer selecteren en zelf kopiëren. De app heeft geen downloadknop.
+8. **Werk verder in een andere app.** Met **Verder in…** neem je het resultaat mee naar de chat of de Vertaler. Zie [verder-in-apps.md](verder-in-apps.md).
 
 ## Bewust en verantwoord gebruiken
 
@@ -47,7 +48,7 @@ Verwijder uploads en verwerkingen **apart**:
 - Een upload verwijderen wist je huidige werktekst in het geopende browservenster niet. Kies **Nieuwe tekst** om die werkruimte leeg te maken.
 - Een verwerking verwijderen wist haar bron/resultaat van de actieve serveropslag en annuleert actieve verwerking. Hostback-ups, n8n-/modelaanbiederlogs kunnen andere bewaartermijnen hebben; dit moet de beheerder afzonderlijk regelen.
 
-Documentinhoud, aangepaste termen, resultaten en geschiedenis worden niet in lokale browseropslag bewaard. Alleen drie voorkeuren kunnen worden opgeslagen: licht of donker, het standaard taalniveau en of de zijbalk is ingeklapt; de app volgt ook de bestaande LibreChat-themavoorkeur. Er is geen offline documentarchief. De werkruimte is tijdelijk; wat onder Mijn teksten staat, blijft beschikbaar na herladen zolang de bewaartermijn niet is verstreken.
+Documentinhoud, aangepaste termen, resultaten en geschiedenis worden niet in lokale browseropslag bewaard. Eén uitzondering: kiest de gebruiker **Verder in…**, dan staat het resultaat hooguit 2 minuten in `sessionStorage` van het eigen tabblad, tot de andere app het heeft opgehaald (zie [verder-in-apps.md](verder-in-apps.md)). Verder kunnen alleen drie voorkeuren worden opgeslagen: licht of donker, het standaard taalniveau en of de zijbalk is ingeklapt; de app volgt ook de bestaande LibreChat-themavoorkeur. Er is geen offline documentarchief. De werkruimte is tijdelijk; wat onder Mijn teksten staat, blijft beschikbaar na herladen zolang de bewaartermijn niet is verstreken.
 
 ## Instellingen voor beheerders
 

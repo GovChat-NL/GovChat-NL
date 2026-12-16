@@ -7430,7 +7430,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/transcriptie/page.js",
-      "sha256": "72963c9454e7dae3433a391f5aafb27f64b9180eccbae884bee6211a0ac0f534",
+      "sha256": "3d0975c10fe26c8046f5eb499518f86161bd96ab9351867872fa2c041eb866c6",
       "entries": [
         {
           "code": "NO_DISPLAY_AUDIO",
@@ -7579,7 +7579,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/versimpelaar/page.js",
-      "sha256": "70afa5ffeddd4762f0a993783be6f590827e0f6a3d7c9d6824949c9e73591973",
+      "sha256": "2dec962fc159f6a2f4805413de575169bf40292ee3c9b2dcea7eebf0c98542fa",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7613,7 +7613,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/vertaler/page.js",
-      "sha256": "c13e34591bced9d48d7cd9a538939fd80c013a9603295eb3985132c51052d238",
+      "sha256": "9127357ce0eefd2d3c44ba1cc0b3f5fbd2760ff215377ad39b4119e4318f0b4c",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -8373,7 +8373,7 @@
     {
       "origin": "repo",
       "path": "scripts/n8n-project-context.js",
-      "sha256": "5f44f49811e5fc67a8721524ca51af1162d3dd46c71364d23802e6be56905c02",
+      "sha256": "99daa421a19bdc9f6fabf40c797c3c88473484835d7ab6dc0dc955d6830bb9f6",
       "entries": [
         {
           "code": "PROJECT_CONTEXT_NOT_CONFIGURED",
@@ -12268,7 +12268,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/versimpelaar-service.js",
-      "sha256": "7e468ed75e471be9c7a8f98f92eaf0539aa5f7b4165353609b948d4d3a530799",
+      "sha256": "da97ea09a0d857ab1eda2150fe0a6357cfe329cc8c6e6c19a63310b07f816250",
       "entries": [
         {
           "code": "Invalid ${key}",
@@ -13238,12 +13238,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "f0147e1808ceb8bc007f88e10f57a8a1c259d554ae21b133fd5dc4f622f01f01",
+      "sha256": "013730246739c1d1ea42616769ca346fe3315dafea6ef74ccb16ca2cc6356af8",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 347,
+          "line": 346,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13253,7 +13253,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 347,
+          "line": 346,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13263,7 +13263,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 361,
+          "line": 360,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13273,7 +13273,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 376,
+          "line": 375,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13283,7 +13283,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 446,
+          "line": 445,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13293,7 +13293,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 446,
+          "line": 445,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13303,7 +13303,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 446,
+          "line": 445,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13313,7 +13313,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1010,
+          "line": 1009,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13323,7 +13323,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1138,
+          "line": 1137,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13333,7 +13333,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 1146,
+          "line": 1145,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13343,7 +13343,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2343,
+          "line": 2341,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13353,7 +13353,7 @@
         {
           "code": "<p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 2859,
+          "line": 2857,
           "article": "err--p-class--error--te-veel-mislukte-pogingen--probeer-het-over-een-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13363,7 +13363,7 @@
         {
           "code": "<p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>",
           "message": "<p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>",
-          "line": 2867,
+          "line": 2865,
           "article": "err--p-class--error--aanmelden-staat-uit--stel-eerst-een-eigen-wachtw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13373,7 +13373,7 @@
         {
           "code": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
           "message": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
-          "line": 2883,
+          "line": 2881,
           "article": "err--p-class--error--onjuist-wachtwoord--probeer-het-opnieuw---p-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13383,7 +13383,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 3620,
+          "line": 3617,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",

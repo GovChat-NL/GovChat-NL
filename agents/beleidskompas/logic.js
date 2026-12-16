@@ -572,7 +572,7 @@ async function runStep1(ctx) {
   const headers = raw.headers || {};
 
   const suppliedToken = extractSuppliedToken(headers);
-  const expectedToken = String((env && (env.BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN || env.N8N_WEBHOOK_TOKEN)) || '').trim();
+  const expectedToken = String((env && env.N8N_WEBHOOK_TOKEN) || '').trim();
   if (expectedToken && suppliedToken !== expectedToken) {
     // Returned (not thrown): some n8n versions turn a thrown Code-node error into
     // a bare empty 200 response for a webhook in `responseNode` mode instead of a
