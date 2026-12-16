@@ -9,19 +9,20 @@ const net = require("node:net");
 const cp = require("node:child_process");
 const { setTimeout: delay } = require("node:timers/promises");
 
-async function startServer(t, { token = "utility-test-token", legacy = { image_data_url_max_chars: 700000, image_max_resolution_px: 2048 } } = {}) {
+async function startServer(t, { token = "utility-test-token", legacy = { image_data_url_max_chars: 700000, image_max_resolution_px: 2048 }, seed = () => {}, env = {} } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "govchat-utility-server-"));
   const data = path.join(root, "data");
   const publish = path.join(root, "publish");
   fs.mkdirSync(data);
   fs.writeFileSync(path.join(data, "orchestrator-config.json"), JSON.stringify(legacy));
+  seed(data);
   const socket = net.createServer();
   await new Promise((resolve) => socket.listen(0, "127.0.0.1", resolve));
   const port = socket.address().port;
   await new Promise((resolve) => socket.close(resolve));
   const serverPath = path.resolve(__dirname, "../../services/admin-overlay/admin/server.js");
   const child = cp.spawn(process.execPath, ["-e", `globalThis.fetch=async()=>{throw new Error('TEST: unexpected outbound request')}; require(${JSON.stringify(serverPath)});`], {
-    env: { ...process.env, PORT: String(port), ADMIN_PASSWORD: "test-password", DATA_DIR: data, PUBLISH_DIR: publish, CRAWLER_INTERNAL_TOKEN: token, N8N_WEBHOOK_TOKEN: "", N8N_ORCHESTRATOR_ENABLE_NOS_NEWS: "false", N8N_ORCHESTRATOR_DEFAULT_TIMEZONE: "Europe/Amsterdam", IMAGE_JOBS_ENABLED: "false" },
+    env: { ...process.env, PORT: String(port), ADMIN_PASSWORD: "test-password", DATA_DIR: data, PUBLISH_DIR: publish, CRAWLER_INTERNAL_TOKEN: token, N8N_WEBHOOK_TOKEN: "", N8N_ORCHESTRATOR_ENABLE_NOS_NEWS: "false", N8N_ORCHESTRATOR_DEFAULT_TIMEZONE: "Europe/Amsterdam", IMAGE_JOBS_ENABLED: "false", ...env },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let logs = "";
@@ -37,7 +38,9 @@ async function startServer(t, { token = "utility-test-token", legacy = { image_d
   });
   const base = `http://127.0.0.1:${port}`;
   let ready = false;
-  for (let i = 0; i < 100; i++) {
+  // A busy CI runner can need more than a few seconds to start the server;
+  // wait up to 30 seconds, and stop at once when the server has exited.
+  for (let i = 0; i < 1000; i++) {
     if (child.exitCode !== null) assert.fail(`Server exited: ${logs}`);
     try { await fetch(base + "/login"); ready = true; break; } catch { await delay(30); }
   }
@@ -206,4 +209,31 @@ test("startup with corrupt stored config invalidates an obsolete published polic
     assert.equal(result.signal, null);
     assert.equal(fs.existsSync(path.join(publish, "orchestrator-config.json")), false);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('published Beleidskompas configuration holds page texts only, never a token', async (t) => {
+  const secret = 'beleidskompas-webhook-token-must-stay-private';
+  const stored = 'token-saved-by-an-earlier-version';
+  const flow = {
+    title: 'Beleidskompas', webhook_token: stored, orchestrator_workflow_id: 'private-workflow', orchestrator_webhook_path: 'private-path',
+    steps: [{ id: 'stap1', title: 'Eerste stap', description: 'Korte uitleg', prompt: 'Infotekst', workflow_id: 'private-step', webhook_path: 'private-step-path', doc_tags: ['intern'], substeps: [{ id: '1.1', title: 'Vraag', description: 'Verdieping' }] }],
+  };
+  const server = await startServer(t, {
+    env: { BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN: secret },
+    // State written by a version that still kept the token in the flow.
+    seed: (data) => fs.writeFileSync(path.join(data, 'beleidskompas-state.json'), JSON.stringify({ draft: flow, live: flow, versions: [{ id: 'v1', snapshot: flow }], live_version_id: 'v1' })),
+  });
+  await delay(15100);
+  const file = path.join(server.publish, 'beleidskompas-config.json');
+  const published = fs.readFileSync(file, 'utf8');
+  for (const forbidden of [secret, stored, 'webhook_token', 'private-workflow', 'private-path', 'private-step', 'doc_tags', 'rag']) {
+    assert.equal(published.includes(forbidden), false, `Published configuration contains ${forbidden}`);
+  }
+  assert.deepEqual(JSON.parse(published).steps, [{ id: 'stap1', title: 'Eerste stap', description: 'Korte uitleg', prompt: 'Infotekst', substeps: [{ id: '1.1', title: 'Vraag', description: 'Verdieping' }] }]);
+  // Publishing from the admin panel uses the same projection, and the admin API no longer returns a token.
+  const headers = { cookie: server.cookie };
+  assert.equal((await server.request('/api/beleidskompas/publish', { note: 'test' }, headers)).status, 200);
+  assert.equal(fs.readFileSync(file, 'utf8').includes('token'), false);
+  const state = await (await fetch(server.base + '/api/beleidskompas/state', { headers })).text();
+  for (const forbidden of [secret, stored, 'webhook_token"']) assert.equal(state.includes(forbidden), false);
 });
