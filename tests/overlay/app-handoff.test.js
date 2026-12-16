@@ -33,7 +33,7 @@ test('a text arrives once, only in the app it was sent to', () => {
   assert.equal(api.takeHandoff('versimpelaar', store, 2000), null, 'another app does not take it');
   assert.equal(api.takeHandoff('chat', store, 2000), null);
   assert.ok(store.items.has(api.HANDOFF_KEY), 'it stays for the app it was sent to');
-  assert.deepEqual(plain(api.takeHandoff('vertaler', store, 3000)), { from: 'versimpelaar', text: 'Uw aanvraag is ontvangen.' });
+  assert.deepEqual(plain(api.takeHandoff('vertaler', store, 3000)), { from: 'versimpelaar', text: 'Uw aanvraag is ontvangen.', back: '/versimpelaar/' });
   assert.equal(store.items.size, 0, 'removed on arrival');
   assert.equal(api.takeHandoff('vertaler', store, 3000), null, 'a reload does not bring it back');
 });
@@ -109,6 +109,17 @@ test('the list of apps comes from the apps configuration; without it only the ch
   assert.deepEqual(plain(await api.loadHandoffTargets('versimpelaar', async () => { throw new Error('offline'); })).map(t => t.id), ['chat']);
 });
 
+test('an app limited to groups the user is not in is not offered', async () => {
+  const api = load();
+  const apps = async () => ({ ok: true, json: async () => ({ apps: [{ id: 'vertaler' }, { id: 'versimpelaar' }] }) });
+  const access = { canUse: id => id !== 'vertaler' };
+  assert.deepEqual(plain(api.handoffTargets({ apps: [{ id: 'vertaler' }, { id: 'versimpelaar' }] }, 'transcriptie', access.canUse)).map(t => t.id), ['chat', 'versimpelaar']);
+  assert.deepEqual(plain(await api.loadHandoffTargets('transcriptie', apps, Promise.resolve(access))).map(t => t.id), ['chat', 'versimpelaar']);
+  assert.deepEqual(plain(await api.loadHandoffTargets('transcriptie', apps, Promise.reject(new Error('geen antwoord')))).map(t => t.id), ['chat'], 'without an answer only the chat');
+  assert.deepEqual(plain(await api.loadHandoffTargets('transcriptie', apps, Promise.resolve({}))).map(t => t.id), ['chat']);
+  assert.deepEqual(plain(api.handoffTargets({ apps: [] }, 'vertaler', () => false)).map(t => t.id), ['chat'], 'the chat is never limited');
+});
+
 test('every app offers the menu and the receiving apps take the text after their configuration', () => {
   const pages = ['versimpelaar', 'vertaler', 'transcriptie'].map(app => [app, read(`overlay/src/apps/${app}/index.html`), read(`overlay/src/apps/${app}/page.js`)]);
   for (const [app, html, script] of pages) {
@@ -116,7 +127,7 @@ test('every app offers the menu and the receiving apps take the text after their
     assert.match(html, /<div id="(continue|further)-menu"[^>]*role="menu"[^>]*hidden>/, app);
     const ids = html.match(/\sid="[^"]+"/g);
     assert.equal(new Set(ids).size, ids.length, `${app}: every id is unique`);
-    assert.match(script, new RegExp(`loadHandoffTargets\\("${app}"\\)`), app);
+    assert.match(script, new RegExp(`loadHandoffTargets\\("${app}", undefined, loadAppAccess\\(\\)\\)`), `${app} only offers apps the user may use`);
     assert.match(script, /chatMaterial\(/, `${app} fences text for the chat`);
   }
   for (const [app, html, script] of pages.slice(0, 2)) {
@@ -128,4 +139,41 @@ test('every app offers the menu and the receiving apps take the text after their
   const overlay = read('overlay/src/overlay.js');
   assert.match(overlay, /deliverChatHandoff\(\);/);
   assert.equal(fs.existsSync(path.join(root, 'overlay/src/shared/transcript-handoff.js')), false);
+});
+
+test('an answer from the chat goes back to its own conversation, and nowhere else', () => {
+  const api = load();
+  const back = input => { const store = storage(); api.storeHandoff({ to: 'vertaler', from: 'chat', text: 'Antwoord', ...input }, store, 0); return api.takeHandoff('vertaler', store, 1).back; };
+  assert.equal(back({ back: '/c/11111111-1111-4111-8111-111111111111' }), '/c/11111111-1111-4111-8111-111111111111');
+  for (const bad of [undefined, '', '/c/new?prompt=x', '//elders.example/c/1', 'https://elders.example/c/1', 'javascript:alert(1)', '/c/1/../../admin', '/admin', 42]) {
+    assert.equal(back({ back: bad }), '/c/new', String(bad));
+  }
+  // Only the chat may name a return address, also when storage was tampered with.
+  const store = storage();
+  api.storeHandoff({ to: 'vertaler', from: 'versimpelaar', text: 'x', back: '/c/abc' }, store, 0);
+  assert.equal(api.takeHandoff('vertaler', store, 1).back, '/versimpelaar/');
+  const forged = storage({ [api.HANDOFF_KEY]: JSON.stringify({ to: 'vertaler', from: 'chat', text: 'x', at: 0, back: 'https://elders.example/' }) });
+  assert.equal(api.takeHandoff('vertaler', forged, 1).back, '/c/new');
+});
+
+test('the chat offers the apps, never itself, and no button when no app is listed', () => {
+  const api = load();
+  assert.deepEqual(plain(api.handoffTargets({ apps: [{ id: 'chat' }, { id: 'versimpelaar' }, { id: 'vertaler' }] }, 'chat')).map(t => t.id), ['versimpelaar', 'vertaler']);
+  assert.deepEqual(plain(api.handoffTargets({ enabled: false, apps: [{ id: 'vertaler' }] }, 'chat')), []);
+  const chat = read('overlay/src/shared/chat-continue.js');
+  assert.match(chat, /targets = await loadHandoffTargets\("chat", undefined, loadAppAccess\(\)\);\n  if \(!targets\.length\) return;/, 'only apps the user may use; no button without any');
+  assert.match(chat, /message\?\.querySelector\("\.agent-turn"\)/, 'only under an answer of the assistant');
+  assert.match(chat, /back: window\.location\.pathname/);
+  assert.doesNotMatch(chat, /innerHTML|insertAdjacentHTML/);
+  const overlay = read('overlay/src/overlay.js');
+  assert.match(overlay, /if \(launcherOnly\) \{[^}]*return; \}[\s\S]{0,200}void initializeChatContinue\(\);/, 'not on the pages of the apps themselves');
+});
+
+test('the text of an answer is what the user reads, without nested parts twice', () => {
+  const chatSource = read('overlay/src/shared/chat-continue.js').replace(/^import .*;$/gm, '').replace(/^export /gm, '');
+  const context = vm.createContext({ document: {}, window: {}, URL });
+  vm.runInContext(chatSource + '\nglobalThis.answerText = answerText;', context);
+  const part = (innerText, nested = false) => ({ innerText, parentElement: { closest: () => nested ? {} : null } });
+  const turn = { querySelectorAll: () => [part(' Eerste deel\n\nmet twee alinea\'s '), part('genest', true), part(''), part('Tweede deel')] };
+  assert.equal(context.answerText(turn), 'Eerste deel\n\nmet twee alinea\'s\n\nTweede deel');
 });
