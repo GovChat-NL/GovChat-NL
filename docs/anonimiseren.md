@@ -17,6 +17,9 @@ Drie uitgangspunten:
 3. **Beoordeel elk voorstel.** Rechts staat de lijst, links het document. Kies per voorstel *Lakken* of *Niet lakken* en zo nodig een andere weigergrond. Een klik op een gemarkeerd vlak in het document wisselt ook. Met *Ook de andere … keer* geldt je beslissing voor dezelfde naam op alle plaatsen. Met de toetsen **L** en **N** beslis je over de gekozen passage en ga je door naar de volgende.
 4. **Lak zelf wat de app niet zag.** Sleep met de muis een vlak over de pagina, bijvoorbeeld over een handtekening of een foto. Of typ een naam of woord bij *Zelf lakken* en kies *Lak overal*: de app lakt het op elke plaats in het document.
    Meer hulpmiddelen in het beoordeelscherm: met *Hele pagina lakken* boven een pagina lak je die pagina in één keer; met de knoppen − en + boven de pagina's zoom je uit en in tot 200 procent; en met het vinkje *Beslis open voorstellen met dezelfde tekst in één keer* geldt je keuze voor een naam of nummer meteen voor alle open plekken met precies dezelfde tekst in dit document. De app meldt hoeveel plekken dat waren; zet het vinkje uit als je elke plek apart wilt beoordelen.
+   **Zoeken met een patroon.** Kies bij *Zoek op* een *Eigen patroon* voor gegevens die steeds anders zijn maar dezelfde vorm hebben, zoals zaaknummers. `#` staat voor een cijfer, `@` voor een letter en `*` voor een stuk van een woord; de rest typ je zoals het er staat. `Z-####-######` vindt elk zaaknummer van die vorm, `factuur ######` elk factuurnummer van zes cijfers. Er zijn ook kant-en-klare zoekopdrachten voor bedragen in euro's, datums en getallen van zes of meer cijfers. Wat een patroon vindt, komt als open voorstel in de lijst en wordt dus niet vanzelf gelakt: een patroon vindt soms meer dan je bedoelt.
+   **Ongedaan maken.** Met *Ongedaan maken* of Ctrl+Z neem je je laatste stap terug: een beslissing, een beslissing over veel passages tegelijk, een zoekactie of een getekend vlak. De app onthoudt de laatste vijftig stappen zolang je het document open hebt.
+   **Legenda.** Rechts staat welke weigergronden je hebt gebruikt en hoe vaak. Dezelfde legenda komt als laatste pagina in de gelakte PDF, zodat de lezer de codes in de vlakken kan thuisbrengen. Een beheerder kan die pagina uitzetten.
 5. **Download de gelakte PDF.** De app controleert het bestand eerst zelf (zie [De eindcontrole na elke export](#de-eindcontrole-na-elke-export)); vindt ze een gelakte naam die elders nog leesbaar is, dan staat die plek als nieuw voorstel in de lijst. Met *Controlerapport* bewaar je de uitslag bij het dossier. Lees het bestand daarna zelf na voordat je het openbaar maakt.
 6. **Download de inventarislijst.** *Verantwoording (CSV)* geeft per pagina de gebruikte weigergronden van dit document. *Inventarislijst downloaden* in de zijbalk geeft één regel per document, voor bij het besluit.
 7. **Verwijder het document** als je klaar bent.
@@ -95,6 +98,7 @@ De app kiest een grond als voorstel. Of een grond terecht is en of het belang zw
 - Een gelakte pagina met alleen getypte tekst in zwart-wit wordt opgeslagen in zestien grijstinten. Voor het oog is dat gelijk aan het origineel en het bestand wordt er ongeveer veertig procent kleiner van. Een scan, een pagina met een foto of tekening en een pagina in kleur houden al hun tinten.
 - De tekst die niet gelakt is, komt als onzichtbare tekstlaag terug. De pagina blijft daardoor doorzoekbaar en leesbaar voor een schermlezer.
 - Pagina's zonder lakwerk blijven standaard ongewijzigd en scherp. Opmerkingen, formuliervelden en miniaturen op die pagina's worden verwijderd. Met de instelling *Alle pagina's als afbeelding* wordt elke pagina opnieuw opgebouwd.
+- Is er iets gelakt, dan krijgt het bestand een slotpagina met de legenda: per gebruikte weigergrond de code, de omschrijving met het wetsartikel en het aantal gelakte passages. De pagina bevat geen tekst uit het document.
 - Het nieuwe bestand is een nieuw document. Auteur, titel, bewerkingsgeschiedenis, bladwijzers en bijlagen van het origineel komen niet mee.
 - Na het maken leest de service het resultaat terug en doet de eindcontrole die hieronder staat. Slaagt die niet, dan krijgt de gebruiker geen bestand.
 
@@ -173,6 +177,7 @@ Elke instelling heeft een omgevingsvariabele als standaard. Wat een beheerder op
 | Scherpte van gelakte pagina's (dpi) | `ANONIMISEREN_OUTPUT_DPI` | `200` | 100 tot 300 |
 | Uiterlijk van de balk | `ANONIMISEREN_BAR_STYLE` | `zwart` | `zwart` of `wit` (witte balk met rand) |
 | Zet de weigergrond in de balk | `ANONIMISEREN_SHOW_GROUND` | `true` | `true` of `false` |
+| Voeg een legenda toe als laatste pagina | `ANONIMISEREN_LEGEND_PAGE` | `true` | `true` of `false` |
 | Eindcontrole: aantal pagina's dat ook als beeld wordt teruggelezen | `ANONIMISEREN_FINAL_CHECK_OCR_PAGES` | `20` | 0 tot 1000; 0 slaat alleen dit onderdeel over |
 | Maximale bestandsgrootte (bytes) | `ANONIMISEREN_MAX_UPLOAD_BYTES` | `26214400` (25 MB) | 1024 tot 52428800 |
 | Maximaal aantal pagina's per document | `ANONIMISEREN_MAX_PAGES` | `200` | 1 tot 1000 |

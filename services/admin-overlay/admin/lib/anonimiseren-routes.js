@@ -62,6 +62,7 @@ function registerAnonimiserenRoutes(app, { service, requireUser, publicBaseUrl }
   router.post('/documents/:id/decisions', ...json, route((req, res) => res.json({ ok: true, document: service.decide(user(req), req.params.id, req.body?.updates) })));
   router.post('/documents/:id/findings', ...json, route((req, res) => res.status(201).json({ ok: true, ...service.addManual(user(req), req.params.id, req.body) })));
   router.post('/documents/:id/search', ...json, route(async (req, res) => res.json({ ok: true, ...await service.addSearch(user(req), req.params.id, req.body) })));
+  router.post('/documents/:id/findings/remove', ...json, route((req, res) => res.json({ ok: true, document: service.removeFinding(user(req), req.params.id, Array.isArray(req.body?.ids) ? req.body.ids : null) })));
   router.delete('/documents/:id/findings/:finding', route((req, res) => res.json({ ok: true, document: service.removeFinding(user(req), req.params.id, req.params.finding) })));
   router.get('/documents/:id/export.pdf', route(async (req, res) => {
     const file = await service.exportPdf(user(req), req.params.id);

@@ -285,8 +285,18 @@ function renderReview(record) {
   show("doc-notice", notices.length > 0);
   // Each notice keeps its own heading, so that two of them do not read as one.
   $("doc-notice").replaceChildren(...notices.flatMap(([title, detail]) => [el("strong", "", title), el("p", "", detail)]));
-  renderFinalCheck(record);
+  renderFinalCheck(record); renderLegend(record);
+  $("undo").disabled = !canUndo() || Boolean(state.busy);
   renderBoxes(record); renderFindings(record);
+}
+// Which legal grounds are in use, with the number of passages: the same list closes the redacted PDF.
+function renderLegend(record) {
+  const counts = new Map();
+  for (const finding of record.findings) if (finding.status === "lakken") counts.set(finding.ground, (counts.get(finding.ground) || 0) + 1);
+  const rows = state.config.grounds.filter(ground => counts.has(ground.code)).sort((a, b) => counts.get(b.code) - counts.get(a.code));
+  show("legend", rows.length > 0);
+  $("legend-list").replaceChildren(...rows.map(ground => { const item = el("li"); item.append(el("span", "legend-code", ground.code), el("span", "legend-label", ground.label), el("span", "legend-count", `${number(counts.get(ground.code))}×`)); return item; }));
+  text("legend-note", state.config.legendPage ? "Deze legenda komt als laatste pagina in de gelakte PDF." : "");
 }
 // What the final check after the last export found, check by check.
 function renderFinalCheck(record) {
@@ -382,6 +392,8 @@ async function boot() {
   text("retention", `Documenten worden ${number(config.retentionDays)} dagen bewaard en daarna verwijderd. Je kunt ze ook zelf verwijderen.`);
   text("help-privacy", `Het ongelakte document en je beslissingen worden voor je account op de server bewaard en na ${number(config.retentionDays)} dagen verwijderd. ${config.modelCheck ? "De tekst van het document gaat per pagina naar het taalmodel dat je organisatie heeft ingesteld." : "De herkenning draait in de eigen omgeving van je organisatie; de tekst gaat niet naar een taalmodel."}`);
   $("draw-ground").replaceChildren(...groundSelect("5.1.2.e", "").children); $("draw-ground").value = "5.1.2.e";
+  $("search-kind").replaceChildren(...[["tekst", "Naam of woord"], ["patroon", "Eigen patroon"], ...(config.presets || []).map(preset => [preset.id, preset.label])].map(([value, label]) => { const option = el("option", "", label); option.value = value; return option; }));
+  renderSearchKind();
   await refreshList(); render(); schedulePoll();
 }
 
@@ -465,10 +477,35 @@ function setZoom(value) {
   text("zoom-value", `${zoom}%`); $("zoom-out").disabled = zoom === ZOOM_STEPS[0]; $("zoom-in").disabled = zoom === ZOOM_STEPS.at(-1);
 }
 const ownLabel = finding => finding.text || (finding.rects.length === 1 && finding.rects[0][2] >= 0.98 && finding.rects[0][3] >= 0.98 ? "Hele pagina" : "Zelf gelakt vlak");
-function decide(updates, message) {
+// What the reviewer did last, newest at the end; each entry knows how to take itself back.
+const UNDO_LIMIT = 50;
+let undoStack = [], undoFor = "";
+function remember(record, label, back) {
+  if (undoFor !== record.id) { undoStack = []; undoFor = record.id; }
+  undoStack.push({ label, back }); if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+}
+const canUndo = () => Boolean(state.current) && undoFor === state.current.id && undoStack.length > 0;
+async function undo() {
+  const record = state.current; if (!record || !canUndo() || state.busy) return;
+  const step = undoStack.pop();
+  await saving;
+  try { await step.back(record); if (state.current?.id === record.id) { render(); announce(`Ongedaan gemaakt: ${step.label}.`); } } catch (error) { fail(error); }
+}
+// Take back what a search or a drawn box added: remove the new passages, reopen the changed ones.
+const takeBack = (added, reopened) => async record => {
+  let latest;
+  if (reopened.length) latest = (await api.decide(record.id, reopened, events.signal)).document;
+  if (added.length) latest = (await api.removeFindings(record.id, added, events.signal)).document;
+  if (latest && state.current?.id === record.id) { state.current = latest; void refreshList().then(renderList); }
+};
+function decide(updates, message, { undoable = true } = {}) {
   const record = state.current; if (!record || !updates.length) return;
   const before = structuredClone(record.findings);
   const byId = new Map(record.findings.map(finding => [finding.id, finding]));
+  if (undoable) {
+    const previous = updates.map(update => { const finding = byId.get(update.id); return { id: update.id, ...(update.status ? { status: finding.status } : {}), ...(update.ground ? { ground: finding.ground } : {}) }; });
+    remember(record, updates.length === 1 ? "je laatste beslissing" : `je beslissing over ${number(updates.length)} passages`, async () => { decide(previous, "", { undoable: false }); await saving; });
+  }
   for (const update of updates) Object.assign(byId.get(update.id), update);
   state.error = ""; render(); if (message) announce(message);
   saving = saving.then(async () => {
@@ -529,16 +566,23 @@ on($("accept-all"), "click", () => void decideAll("lakken"));
 on($("reject-all"), "click", () => void decideAll("niet"));
 on($("search-form"), "submit", async event => {
   event.preventDefault();
-  const record = state.current, value = $("search-text").value.trim();
+  const record = state.current, value = $("search-text").value.trim(), kind = $("search-kind").value;
   if (!record || state.busy) return;
-  if (value.length < 2) { text("search-result", "Typ minstens twee tekens."); return; }
+  const preset = state.config.presets?.find(item => item.id === kind);
+  if (!preset && value.length < 2) { text("search-result", "Typ minstens twee tekens."); return; }
   state.busy = "search"; text("search-result", "Zoeken…"); render();
   try {
-    const result = await api.search(record.id, { text: value, ground: $("draw-ground").value }, events.signal);
+    const before = new Map(record.findings.map(finding => [finding.id, finding.status]));
+    const result = await api.search(record.id, { ...(preset ? { preset: preset.id } : kind === "patroon" ? { pattern: value } : { text: value }), ground: $("draw-ground").value }, events.signal);
     if (state.current?.id === record.id) state.current = result.document;
-    const changed = result.added.length + result.changed.length;
-    text("search-result", !result.matches ? `“${value}” komt niet voor in de tekst van dit document. Staat het in een scan of afbeelding, lak het dan met de hand.` : changed ? `${number(changed)} keer gelakt.` : `Alle ${number(result.matches)} plaatsen waren al gelakt.`);
-    if (changed) { $("search-text").value = ""; state.currentFinding = result.added[0] || result.changed[0]; }
+    const changed = result.added.length + result.changed.length, what = preset ? preset.label : `“${value}”`;
+    if (kind === "tekst") text("search-result", !result.matches ? `${what} komt niet voor in de tekst van dit document. Staat het in een scan of afbeelding, lak het dan met de hand.` : changed ? `${number(changed)} keer gelakt.` : `Alle ${number(result.matches)} plaatsen waren al gelakt.`);
+    else text("search-result", !result.matches ? `${what}: niets gevonden in de tekst van dit document.` : changed ? `${number(changed)} ${changed === 1 ? "plek staat" : "plekken staan"} als open voorstel in de lijst. Beoordeel ze: een patroon vindt soms meer dan je bedoelt.` : `Alle ${number(result.matches)} gevonden plekken stonden al in de lijst.`);
+    if (changed) {
+      $("search-text").value = ""; state.currentFinding = result.added[0] || result.changed[0];
+      if (kind !== "tekst") state.filter = "voorstel";
+      remember(record, `het zoeken op ${what}`, takeBack(result.added, result.changed.map(id => ({ id, status: before.get(id) }))));
+    }
   } catch (error) { text("search-result", ""); fail(error); }
   state.busy = ""; render(); void refreshList().then(renderList);
   if (state.currentFinding) focusFinding(state.currentFinding);
@@ -551,6 +595,26 @@ function step(direction) {
   const next = visible[Math.min(visible.length - 1, Math.max(0, index < 0 ? 0 : index + direction))];
   focusFinding(next.id);
 }
+on(document, "keydown", event => {
+  if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "z" && state.current?.status === "ready" && !document.querySelector("dialog[open]") && !event.target.closest("input, select, textarea")) { event.preventDefault(); void undo(); }
+});
+on($("undo"), "click", () => void undo());
+// The search field follows the kind of search: a word, a pattern of the reviewer or a ready-made one.
+function renderSearchKind() {
+  const kind = $("search-kind").value, ready = kind !== "tekst" && kind !== "patroon";
+  $("search-text").hidden = ready; $("search-text").placeholder = kind === "patroon" ? "Bijvoorbeeld Z-####-######" : "Naam of woord";
+  text("search-run", kind === "tekst" ? "Lak overal" : "Zoek overal");
+  show("search-hint", kind !== "tekst");
+  text("search-hint", kind === "patroon" ? "# is een cijfer, @ een letter en * een stuk van een woord. De rest typ je zoals het er staat. Wat gevonden wordt, komt als open voorstel in de lijst." : ready ? "Wat gevonden wordt, komt als open voorstel in de lijst, met de weigergrond die hieronder staat." : "");
+}
+let groundBeforePreset = null;
+on($("search-kind"), "change", () => {
+  // A ready-made search brings its usual legal ground; the reviewer can still choose another.
+  const preset = state.config?.presets?.find(item => item.id === $("search-kind").value);
+  if (preset) { groundBeforePreset ??= $("draw-ground").value; $("draw-ground").value = preset.ground; }
+  else if (groundBeforePreset) { $("draw-ground").value = groundBeforePreset; groundBeforePreset = null; }
+  text("search-result", ""); renderSearchKind();
+});
 on(document, "keydown", event => {
   const record = state.current;
   if (record?.status !== "ready" || event.ctrlKey || event.metaKey || event.altKey || document.querySelector("dialog[open]") || event.target.closest("input, select, textarea")) return;
@@ -600,6 +664,7 @@ async function endDrag(event, cancelled) {
   if (!rect || !record) return;
   try {
     const result = await api.addManual(record.id, { page: Number(sheet.dataset.page), rect, ground: $("draw-ground").value }, events.signal);
+    remember(record, "het getekende vlak", takeBack(result.added, []));
     if (state.current?.id === record.id) { state.current = result.document; state.currentFinding = result.added[0]; render(); announce("Vlak gelakt."); void refreshList().then(renderList); }
   } catch (error) { fail(error); }
 }
@@ -640,6 +705,7 @@ on($("pages"), "click", async event => {
   if (!await ask(`Pagina ${page + 1} helemaal lakken?`, `De hele pagina wordt één gelakt vlak met de weigergrond die bij "Zelf lakken" is gekozen (${$("draw-ground").value}). Je kunt dit in de lijst weer verwijderen.`, "Hele pagina lakken")) return;
   try {
     const result = await api.addManual(record.id, { page, rect: [0, 0, 1, 1], ground: $("draw-ground").value }, events.signal);
+    remember(record, `het lakken van pagina ${page + 1}`, takeBack(result.added, []));
     if (state.current?.id === record.id) { state.current = result.document; state.currentFinding = result.added[0]; render(); announce(`Pagina ${page + 1} wordt helemaal gelakt.`); void refreshList().then(renderList); }
   } catch (error) { fail(error); }
 });

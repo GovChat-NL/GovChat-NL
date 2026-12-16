@@ -196,15 +196,28 @@ def create_app() -> FastAPI:
             _fail(400, "INVALID_INPUT")
         pages = _pages(await _read(file), MAX_PAGES, language=_language(options))
         matches = []
-        for number, item in enumerate(items):
-            text = item.get("text") if isinstance(item, dict) else None
-            if not isinstance(text, str) or not 2 <= len(text.strip()) <= 2000:
+        searches = []
+        for item in items:
+            # A fragment of text, a pattern (# digit, @ letter, * piece of a word) or a ready-made search.
+            if not isinstance(item, dict) or sum(key in item for key in ("text", "pattern", "preset")) != 1:
                 _fail(400, "INVALID_INPUT")
+            if "preset" in item:
+                regex = pdfwork.PRESETS.get(item["preset"]) if isinstance(item["preset"], str) else None
+            elif "pattern" in item:
+                regex = pdfwork.pattern_regex(item["pattern"]) if isinstance(item["pattern"], str) and len(item["pattern"]) <= 200 else None
+            else:
+                regex = False
+                if not isinstance(item["text"], str) or not 2 <= len(item["text"].strip()) <= 2000:
+                    _fail(400, "INVALID_INPUT")
+            if regex is None:
+                _fail(400, "INVALID_PATTERN")
+            searches.append(regex)
+        for number, item in enumerate(items):
             only = item.get("page")
             for index, page in enumerate(pages):
                 if only is not None and only != index:
                     continue
-                for start, end in pdfwork.find_text(page, text.strip()):
+                for start, end in (pdfwork.find_regex(page, searches[number]) if searches[number] else pdfwork.find_text(page, item["text"].strip())):
                     rects = pdfwork.span_rects(page, start, end)
                     if rects:
                         matches.append({"item": number, "page": index, "text": " ".join(page.text[start:end].split()), "rects": rects})
@@ -284,6 +297,19 @@ def create_app() -> FastAPI:
                 _fail(400, "INVALID_INPUT")
             allowed.setdefault(item["page"], []).extend(_rects(item.get("rects")))
         # The final check reads finished pages with OCR too, also when the document itself had text.
+        # The legal grounds that were used, for a closing page that explains the codes.
+        legend = options.get("legend", [])
+        if not isinstance(legend, list) or len(legend) > 40:
+            _fail(400, "INVALID_INPUT")
+        for row in legend:
+            if (not isinstance(row, dict) or set(row) != {"code", "text", "count"} or not isinstance(row["code"], str) or not 1 <= len(row["code"]) <= 24
+                    or not isinstance(row["text"], str) or not 1 <= len(row["text"]) <= 200 or not row["text"].isprintable()
+                    or not all(ch.isalnum() or ch in " .-" for ch in row["code"]) or not isinstance(row["count"], int) or isinstance(row["count"], bool) or not 0 <= row["count"] <= 100000):
+                _fail(400, "INVALID_INPUT")
+            try:
+                row["text"].encode("cp1252")
+            except UnicodeEncodeError:
+                _fail(400, "INVALID_INPUT")
         ocr_pages, audit_ocr = options.get("auditOcrPages", 0), options.get("auditOcr", "")
         if not isinstance(ocr_pages, int) or isinstance(ocr_pages, bool) or not 0 <= ocr_pages <= 5000 or not isinstance(audit_ocr, str) or len(audit_ocr) > 60:
             _fail(400, "INVALID_INPUT")
@@ -301,7 +327,10 @@ def create_app() -> FastAPI:
         reader = (lambda index, page, content: _with_ocr(document_key, index, language, page, content)[0]) if language else None
         labels = options.get("labels", True) is not False
         found = audit.Values()
-        result, built = pdfwork.redact(data, by_page, mode=mode, dpi=dpi, style=style, labels=labels, max_pages=MAX_PAGES, reader=reader, watch=found.page)
+        result, built = pdfwork.redact(data, by_page, mode=mode, dpi=dpi, style=style, labels=labels, max_pages=MAX_PAGES, reader=reader, watch=found.page, legend=legend)
+        if legend:
+            # The legend is text of the app itself; a redacted word may occur in it.
+            allowed.setdefault(count, []).append([0.0, 0.0, 1.0, 1.0])
         # The finished file is read back as a stranger would read it.
         report = audit.run(data, result, by_page, allowed=allowed, style=style, labels=labels, max_pages=MAX_PAGES, reader=reader, language=audit_language, ocr_pages=ocr_pages, found=found)
         report["hiddenWords"] = built["hiddenWords"]

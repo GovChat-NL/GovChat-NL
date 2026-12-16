@@ -371,3 +371,86 @@ def test_packed_parts_are_unpacked_before_searching():
     assert audit.in_bytes(packed, {"sanneverbeek": NAME}) == {"sanneverbeek"}
     picture = b"1 0 obj\n<< /Subtype /Image /Length 9 >>\nstream\n" + b"sanne verbeek" + b"\nendstream\nendobj\n"
     assert audit.in_bytes(picture, {"sanneverbeek": NAME}) == set(), "pixel data is checked as a picture, not as text"
+
+
+# --- Searching with patterns, and the legend page --------------------------------
+
+def found(text: str, regex) -> list[str]:
+    page = pdfwork.PageText(595, 842, text, [(0, 0, 0.01, 0.01) if not char.isspace() else None for char in text])
+    return [text[start:end] for start, end in pdfwork.find_regex(page, regex)]
+
+
+@pytest.mark.parametrize("pattern,text,expected", [
+    ("Z-####-######", "Zaak Z-2026-004512 en z-2025-000001, niet Z-26-1 of XZ-2026-004512.", ["Z-2026-004512", "z-2025-000001"]),
+    ("@@-###-@", "Kentekens GH-123-K en AB-12-CD.", ["GH-123-K"]),
+    ("dhr. *", "Gesproken met dhr. Jansen en dhr.  De Wit.", ["dhr. Jansen", "dhr.  De"]),
+    ("#### @@", "Postcode 5911 AB, 6211AB en 12345 AB.", ["5911 AB"]),
+    ("factuur ######", "Factuur 204511 en factuur 20451.", ["Factuur 204511"]),
+])
+def test_a_pattern_of_the_reviewer_finds_what_fits_and_nothing_else(pattern, text, expected):
+    assert found(text, pdfwork.pattern_regex(pattern)) == expected
+
+
+@pytest.mark.parametrize("pattern", ["*", "**", "#", "a", "Jansen", "* *", "x" * 81, ""])
+def test_a_pattern_that_says_too_little_is_refused(pattern):
+    assert pdfwork.pattern_regex(pattern) is None
+
+
+def test_a_pattern_is_text_not_a_regular_expression():
+    assert found("prijs (ab+)+$ en aab", pdfwork.pattern_regex("(@@+)+$")) == ["(ab+)+$"]
+    assert found("a.b axb", pdfwork.pattern_regex("@.@")) == ["a.b"]
+
+
+@pytest.mark.parametrize("preset,text,expected", [
+    ("bedrag", "Kosten € 1.250,00, €58 en 12 procent; 3.500 euro en 99,95 EUR. Artikel 12.", ["€ 1.250,00", "€58", "3.500 euro", "99,95 EUR"]),
+    ("datum", "Op 12 maart 2026 en 03-04-2026, ook 1/2/26. Niet 2026 of 12 procent.", ["12 maart 2026", "03-04-2026", "1/2/26"]),
+    ("nummer", "Dossier 20451177, tel 06 1234 5678, jaar 2026, bedrag 1.250,00.", ["20451177", "06 1234 5678"]),
+])
+def test_the_ready_made_searches(preset, text, expected):
+    assert found(text, pdfwork.PRESETS[preset]) == expected
+
+
+def test_the_service_searches_with_a_pattern_or_a_ready_made_search():
+    client = TestClient(service.create_app())
+    document = pdf([(72, 760, "Zaak Z-2026-004512, kosten € 1.250,00, besluit van 12 maart 2026."), (72, 740, "Ook zaak Z-2025-000001.")])
+    post = lambda items: client.post("/find", files={"file": ("document.pdf", document, "application/pdf")}, data={"spec": json.dumps({"items": items})})  # noqa: E731
+    matches = post([{"pattern": "Z-####-######"}, {"preset": "bedrag"}, {"preset": "datum"}, {"text": "kosten"}]).json()["matches"]
+    assert [(match["item"], match["text"]) for match in matches] == [(0, "Z-2026-004512"), (0, "Z-2025-000001"), (1, "€ 1.250,00"), (2, "12 maart 2026"), (3, "kosten")]
+    assert all(match["rects"] for match in matches)
+    for bad in ([{"pattern": "*"}], [{"preset": "alles"}], [{"pattern": 5}]):
+        response = post(bad)
+        assert response.status_code == 400 and response.json() == {"code": "INVALID_PATTERN"}
+    for bad in ([{"text": "kosten", "pattern": "Z-##"}], [{}]):
+        assert post(bad).json() == {"code": "INVALID_INPUT"}
+
+
+LEGEND = [{"code": "5.1.2.e", "text": "Eerbiediging van de persoonlijke levenssfeer (art. 5.1 lid 2 onder e Woo)", "count": 1}]
+
+
+def test_the_legend_is_a_closing_page_and_passes_the_final_check(source, bars):
+    client = TestClient(service.create_app())
+    spec = {"redactions": [{"page": 0, "rects": bars[0][0]["rects"], "label": "5.1.2.e", "text": NAME}], "legend": LEGEND}
+    response = client.post("/redact", files={"file": ("document.pdf", source, "application/pdf")}, data={"spec": json.dumps(spec)})
+    report = json.loads(response.headers["x-anonimiseren-report"])
+    assert response.status_code == 200 and report["ok"] is True and report["pages"] == 3
+    pages = PdfReader(io.BytesIO(response.content)).pages
+    last = pages[2].extract_text()
+    assert "Legenda bij de gelakte passages" in last and "5.1.2.e" in last and "persoonlijke levenssfeer" in last
+    assert pages[2].mediabox == pages[1].mediabox and "Bijlage: tekening" in pages[1].extract_text()
+
+
+def test_a_redacted_word_that_also_stands_in_the_legend_does_not_block_the_export():
+    document = pdf([(72, 760, "Het gaat om de persoonlijke levenssfeer van de aanvrager.")])
+    place = places(document, "persoonlijke levenssfeer")
+    spec = {"redactions": [{"page": 0, "rects": place[0][0]["rects"], "label": "5.1.2.e", "text": "persoonlijke levenssfeer"}], "legend": LEGEND}
+    client = TestClient(service.create_app())
+    response = client.post("/redact", files={"file": ("document.pdf", document, "application/pdf")}, data={"spec": json.dumps(spec)})
+    report = json.loads(response.headers["x-anonimiseren-report"])
+    assert response.status_code == 200 and check(report, "tekst")["allowed"] == 1
+
+
+@pytest.mark.parametrize("legend", ["alles", [{"code": "5.1.2.e", "text": "x"}], [{"code": "<b>", "text": "x", "count": 1}], [{"code": "5.1.2.e", "text": "regel\nregel", "count": 1}], [{"code": "5.1.2.e", "text": "x", "count": -1}]])
+def test_the_service_validates_the_legend(source, legend):
+    client = TestClient(service.create_app())
+    response = client.post("/redact", files={"file": ("document.pdf", source, "application/pdf")}, data={"spec": json.dumps({"redactions": [], "legend": legend})})
+    assert response.status_code == 400 and response.json() == {"code": "INVALID_INPUT"}
