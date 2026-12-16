@@ -27,6 +27,7 @@ const { createManualStore } = require("./lib/manual-store");
 const { createManualContext } = require("./lib/manual-context");
 const { registerManualRoutes } = require("./lib/manual-routes");
 const { ADMIN_SESSION_TTL_MS, isAdminSessionValid } = require("./lib/admin-session");
+const { createAdminAudit, sessionCode } = require("./lib/admin-audit");
 const { adminPasswordUsable, escapeHtml, passwordMatches, sameOriginWrite, securityHeaders, seedJSON } = require("./lib/admin-security");
 const { createVersimpelaarService } = require("./lib/versimpelaar-service");
 const { registerVersimpelaarRoutes } = require("./lib/versimpelaar-routes");
@@ -49,11 +50,20 @@ const app = express();
 app.disable("x-powered-by");
 app.use(securityHeaders);
 app.use(canonicalizeAdminPage);
+// Wijzigingslogboek: legt elke wijziging met een beheerderssessie vast,
+// vóór alle routes, zodat geen beheerroute erbuiten valt.
+const adminAudit = createAdminAudit({ dataDir: process.env.DATA_DIR || "/data" });
+const auditCookies = cookieParser();
+app.use((req, res, next) => auditCookies(req, res, () => adminAudit.middleware({
+  isAdmin: (r) => isAuthenticated(r),
+  sessionOf: (r) => r.cookies?.session,
+})(req, res, next)));
 const PORT = process.env.PORT || 3002;
 // No built-in password: without a usable ADMIN_PASSWORD nobody can log in.
 const ADMIN_PASSWORD = String(process.env.ADMIN_PASSWORD || "");
 const ADMIN_LOGIN_ENABLED = adminPasswordUsable(ADMIN_PASSWORD);
-const CORS_ORIGIN = process.env.CORS_ORIGIN || "*";
+// Leeg betekent: geen CORS-header. Een andere herkomst mag de configuratie dan niet lezen.
+const CORS_ORIGIN = String(process.env.CORS_ORIGIN || "").trim();
 const PUBLIC_BASE_URL = String(process.env.PUBLIC_BASE_URL || "").trim();
 const DATA_DIR = process.env.DATA_DIR || "/data";
 const PUBLISH_DIR = process.env.PUBLISH_DIR || "/publish";
@@ -317,19 +327,15 @@ app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-// CORS for public, read-only configuration endpoints
+// CORS for the public, read-only configuration endpoints, and only for the one
+// configured origin. Empty means no CORS header at all.
 app.use("/api/config", (req, res, next) => {
-  res.set("Access-Control-Allow-Origin", CORS_ORIGIN);
-  res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.set("Access-Control-Allow-Headers", "Content-Type");
-  if (req.method === "OPTIONS") return res.sendStatus(204);
-  next();
-});
-
-app.use("/api/beleidskompas-feedback", (req, res, next) => {
-  res.set("Access-Control-Allow-Origin", CORS_ORIGIN);
-  res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.set("Access-Control-Allow-Headers", "Content-Type");
+  if (CORS_ORIGIN) {
+    res.set("Access-Control-Allow-Origin", CORS_ORIGIN);
+    res.set("Access-Control-Allow-Methods", "GET, OPTIONS");
+    res.set("Access-Control-Allow-Headers", "Content-Type");
+    if (CORS_ORIGIN !== "*") res.vary("Origin");
+  }
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
@@ -2648,6 +2654,7 @@ app.post("/login", loginLimit, (req, res) => {
   }
   if (passwordMatches(req.body?.password, ADMIN_PASSWORD)) {
     const sid = createSession();
+    adminAudit.record({ event: "aanmelding", method: "POST", route: "/login", status: 302, session: sessionCode(sid), ip: req.ip });
     res.cookie("session", sid, {
       httpOnly: true,
       sameSite: "strict",
@@ -2658,12 +2665,16 @@ app.post("/login", loginLimit, (req, res) => {
     return res.redirect(adminRedirectPath(req.path, "/dashboard"));
   }
   res.status(401);
+  adminAudit.record({ event: "mislukte aanmelding", method: "POST", route: "/login", status: 401, ip: req.ip });
   sendView(res, "login.html", {
     error: '<p class="error">Onjuist wachtwoord. Probeer het opnieuw.</p>',
   });
 });
 
 app.get("/logout", (req, res) => {
+  if (isAuthenticated(req)) {
+    adminAudit.record({ event: "afmelding", method: "GET", route: "/logout", status: 302, session: sessionCode(req.cookies.session), ip: req.ip });
+  }
   const sid = req.cookies?.session;
   if (sid) sessions.delete(sid);
   res.clearCookie("session");
@@ -2671,6 +2682,12 @@ app.get("/logout", (req, res) => {
 });
 
 // ── Admin pages (auth required) ────────────────────────────────────
+app.get("/audit", requireAuth, (req, res) => sendView(res, "audit.html", {}));
+app.get("/api/admin/audit", (req, res) => {
+  if (!isAuthenticated(req)) return res.status(401).json({ error: "Niet ingelogd" });
+  res.set("Cache-Control", "no-store");
+  res.json({ entries: adminAudit.list(req.query.limit) });
+});
 registerIngestHistoryRoutes(app, { requireAuth });
 app.get("/", (req, res) => {
   if (isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, "/dashboard"));
@@ -2816,7 +2833,32 @@ function readBeleidskompasFeedback() {
   return items;
 }
 
-app.post("/api/beleidskompas-feedback", (req, res) => {
+// Feedback comes from a signed-in user on the Beleidskompas page. The user id is
+// only used to limit how often one person can send; it is never stored.
+const BELEIDSKOMPAS_FEEDBACK_PER_HOUR = 30;
+const beleidskompasFeedbackSenders = new Map();
+function requireBeleidskompasFeedbackUser(req, res, next) {
+  const user = resolveUserFromVerifiedRefreshToken(req);
+  if (!user || !/^[A-Za-z0-9_-]{1,128}$/.test(user.id)) {
+    return res.status(401).json({ error: "Niet ingelogd" });
+  }
+  if (!sameOriginWrite(req)) {
+    return res.status(403).json({ error: "Cross-origin verzoek geweigerd" });
+  }
+  const now = Date.now();
+  for (const [id, times] of beleidskompasFeedbackSenders) {
+    if (!times.some((time) => now - time < 3600000)) beleidskompasFeedbackSenders.delete(id);
+  }
+  const recent = (beleidskompasFeedbackSenders.get(user.id) || []).filter((time) => now - time < 3600000);
+  if (recent.length >= BELEIDSKOMPAS_FEEDBACK_PER_HOUR) {
+    return res.status(429).json({ error: "Te veel reacties in korte tijd. Probeer het later opnieuw." });
+  }
+  recent.push(now);
+  beleidskompasFeedbackSenders.set(user.id, recent);
+  return next();
+}
+
+app.post("/api/beleidskompas-feedback", requireBeleidskompasFeedbackUser, (req, res) => {
   const rating = String(req.body?.rating || "").trim().toLowerCase();
   if (rating !== "up" && rating !== "down") {
     return res.status(400).json({ error: 'Veld "rating" moet "up" of "down" zijn' });
