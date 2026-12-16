@@ -7289,7 +7289,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/beleidskompas/panels/chat.js",
-      "sha256": "e17e9f61fc871e4ac47ca62463c36b36400e7b37c1c749a132c9498c3ffec5d1",
+      "sha256": "23ae5e8b7dadae82241aa1ea3e30efcad17bb99e7be90620b950e92c28438990",
       "entries": [
         {
           "code": "<span class=\"gc-bk-feedback-label\" data-govchat-manual-error=\"feedback\" data-govchat-error-message=\"${escapeAttr(message.feedbackError)}\">Versturen mislukt (${escapeHTML(message.feedbackError)}), probeer opnieuw.<span data-govchat-manual-error-actions></span></span>",
@@ -7319,7 +7319,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/beleidskompas/panels/step-card.js",
-      "sha256": "6f4716a878e2bbcdaf7c0aa54515b17364da295a7ff06da933525345fed86eee",
+      "sha256": "0af2b36af3dad5e82afffb41f3f60b89ea3516bde15a93d2bec95ebb0c3b7a86",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7340,7 +7340,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/beleidskompas/store.js",
-      "sha256": "bd2520345d48fb0bb26ee8157338d3519c97a4f1f2d0610ffc7dcbfc19d15169",
+      "sha256": "568eabec950bdebf7e9142f45baa1d09e29a89404a951496d5f4bf7dec152b57",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7368,7 +7368,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/beleidskompas/tests/store.test.js",
-      "sha256": "1be590c38cafe753b09767317d7cfd972d2f8c24356451b153d07f9030e256c2",
+      "sha256": "09c02febe2f02c444b2dca3c5824ef39d04f8ada76c3f79115804063f928a313",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7430,7 +7430,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/transcriptie/page.js",
-      "sha256": "d2ce8c692e5ca8d04d1b7e9adf9c115a74b0803ce6533bc60ba19ae31b5649a8",
+      "sha256": "72963c9454e7dae3433a391f5aafb27f64b9180eccbae884bee6211a0ac0f534",
       "entries": [
         {
           "code": "NO_DISPLAY_AUDIO",
@@ -7518,7 +7518,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/versimpelaar/api.js",
-      "sha256": "b1d872ad3dd3953787c5280cd8c188cea006c255df68f3909488cd8d237506dc",
+      "sha256": "3eb7fa942a43440946a1715b0abac4d8f266875bf061150339cdac60528bfb4e",
       "entries": [
         {
           "code": "Request failed",
@@ -7579,7 +7579,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/versimpelaar/page.js",
-      "sha256": "4e1078e63e7448a895ad05b4459a97f7345691b96bd30c34da3258a44e37fb7b",
+      "sha256": "70afa5ffeddd4762f0a993783be6f590827e0f6a3d7c9d6824949c9e73591973",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -8679,6 +8679,13 @@
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/admin-session.js",
       "sha256": "31b9cfe296edc074658ab86632e3e51a06efb98676382adab29ffe8091ab8a9d",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/apps-defaults.js",
+      "sha256": "46573d54fac6c66da212400d1ced246afc32acb21acb37f395d64778fb77b12b",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -10493,7 +10500,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-excel.js",
-      "sha256": "e8fb02982115347cf88bc8e5a302b3372eec6ddbe75bbb8fe78675e8c6832c6a",
+      "sha256": "a0f465f08dc11e1e134998e6eb14eb7aa0d13f59b9da26e40728b1fe213289e8",
       "entries": [
         {
           "code": "NO_TABLE",
@@ -10510,7 +10517,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-markdown.js",
-      "sha256": "d3624dabd9383625a831596cbf322ad9eb4828283a56d6bc6eeb5e9b72442783",
+      "sha256": "59f9146176900cd915f2827ec4f02bd2599cb9f9f076574a9c51edb6d15d355d",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -10538,7 +10545,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-preview.js",
-      "sha256": "d0eb5cba341c960eae1a85fa202420afa9e3135ee458c5d73f6737305788b969",
+      "sha256": "1d66c2dcbd412edc7fbc502942ac8c1a52798cd3181d32ace0b12699f0d30aad",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -10666,7 +10673,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-word.js",
-      "sha256": "09209e75d380f00bcc97710710e70f18d66940c49125c84b28d800b2197949d7",
+      "sha256": "4c5a768ecedc6c204907e677dccf40dee3cb6bd479739468fcd854dc540e26c6",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -12027,7 +12034,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/versimpelaar-routes.js",
-      "sha256": "f233c39f3fc104852ec17e14f8e4f653fa519926d3532a7ca951869e798c68ee",
+      "sha256": "49bacc404564299cca4532e8309f2852ff801130a926f242188167cdb1e5b632",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
@@ -12084,7 +12091,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/versimpelaar-service.js",
-      "sha256": "f0058f87fd6b30a79e399ae7e488866074d37c4b5f00e6a6cdbb8e4ff1b03f7d",
+      "sha256": "bbf9233483c08d5b02cb30167464d6cd307c3298fdf70d549933b04915d6b161",
       "entries": [
         {
           "code": "Invalid ${key}",
@@ -13054,12 +13061,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "da4407b80fd7c7659c91800d3594041a6c08602a38e038577a58cf315d7e7ede",
+      "sha256": "ea5bbf804cf455c2d16ceef26719b5d5fb706ce263287135fe8b93507ef7a7d2",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 337,
+          "line": 339,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13069,7 +13076,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 337,
+          "line": 339,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13079,7 +13086,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 346,
+          "line": 348,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13089,7 +13096,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 360,
+          "line": 362,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13099,7 +13106,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 430,
+          "line": 432,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13109,7 +13116,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 430,
+          "line": 432,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13119,7 +13126,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 430,
+          "line": 432,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13129,7 +13136,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 998,
+          "line": 997,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13139,7 +13146,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1126,
+          "line": 1125,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13149,7 +13156,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 1134,
+          "line": 1133,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13159,7 +13166,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2323,
+          "line": 2322,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13169,7 +13176,7 @@
         {
           "code": "<p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 2829,
+          "line": 2828,
           "article": "err--p-class--error--te-veel-mislukte-pogingen--probeer-het-over-een-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13179,7 +13186,7 @@
         {
           "code": "<p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>",
           "message": "<p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>",
-          "line": 2837,
+          "line": 2836,
           "article": "err--p-class--error--aanmelden-staat-uit--stel-eerst-een-eigen-wachtw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13189,7 +13196,7 @@
         {
           "code": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
           "message": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
-          "line": 2853,
+          "line": 2852,
           "article": "err--p-class--error--onjuist-wachtwoord--probeer-het-opnieuw---p-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13199,7 +13206,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 3542,
+          "line": 3558,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",

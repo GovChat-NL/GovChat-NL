@@ -1042,7 +1042,7 @@ body[data-theme="light"] #gc-launcher-btn {
 }
 
 .gc-img-status[data-kind="error"] {
-  color: #dc2626;
+  color: #b91c1c;
 }
 
 .gc-img-status[data-kind="success"] {

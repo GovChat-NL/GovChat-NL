@@ -115,7 +115,7 @@ getest; proxytests bewijzen die providerstappen niet.
 
 `GOVCHAT_MINIMAL_UI=false` is de standaard: de bestaande LibreChat-configuratie,
 modelselectie en Agents blijven beschikbaar, met de modulaire GovChat-overlay
-en het configureerbare startscherm op `/start/`.
+en het configureerbare startscherm op `/start/` (zie [Apps in het menu en op het startscherm](apps-en-startscherm.md)).
 Zet `GOVCHAT_MINIMAL_UI=true` in je eigen `.env` voor één vaste
 `govchat-orchestrator`-backend, zonder model-/parameterkeuze, Agents, extra tools,
 spraakbediening of launcher/helpmodal. Chatgeschiedenis, accounttoegang,

@@ -35,7 +35,7 @@ const server = http.createServer(async(req,res)=>{
       if(req.headers.authorization) assert.match(req.headers.authorization,/^Bearer synthetic-/);
       const part=name.slice('/govchat-api/versimpelaar'.length);
       requests.push({part,method:req.method});
-      if(part==='/config') { configRequests++;if(configFailure){send(res,{ok:false,error:{code:configFailure===404?'DISABLED':'UNKNOWN'}},configFailure);return;}if(configRequests===1){send(res,{ok:false,error:{code:'UNAUTHORIZED'}},401);return;}send(res,{ok:true,levels:['B1','B2'],defaultLevel:'B1',maxCharacters:100000,maxUploadBytes:10485760,chunkCharacters:4000,formats:['pdf','docx','doc','txt','rtf'],retentionDays:30,historyLimit:50,uploadRetentionHours:24,maxUploads:10,maxActiveJobs:2});return; }
+      if(part==='/config') { configRequests++;if(configFailure){send(res,{ok:false,error:{code:configFailure===404?'DISABLED':'UNKNOWN'}},configFailure);return;}if(configRequests===1){send(res,{ok:false,error:{code:'UNAUTHORIZED'}},401);return;}send(res,{ok:true,levels:['B1','B2'],defaultLevel:'B1',maxCharacters:100000,maxUploadBytes:10485760,chunkCharacters:4000,formats:['pdf','docx','doc','odt','txt','rtf'],retentionDays:30,historyLimit:50,uploadRetentionHours:24,maxUploads:10,maxActiveJobs:2});return; }
       if(part==='/history' && req.method==='GET'){send(res,{ok:true,history:[...jobs.values()].filter(j=>j.status==='completed').reverse().map(metadata)});return;}
       if(part==='/jobs' && req.method==='GET'){send(res,{ok:true,jobs:[...jobs.values()].reverse().map(metadata)});return;}
       if(part==='/uploads' && req.method==='GET'){send(res,{ok:true,uploads:[...uploads.values()].map(metadata)});return;}
@@ -137,7 +137,7 @@ const server = http.createServer(async(req,res)=>{
     assert.equal(await page.locator('.text-item.selected [data-action="open"][data-id="previous"]').count(),1);
     await page.locator(`[data-action="delete"][data-id="${completed.id}"]`).click();await confirm();await page.waitForFunction(id=>!document.querySelector(`[data-action="open"][data-id="${id}"]`),completed.id);assert.equal(jobs.has(completed.id),false);
     await page.keyboard.press('Escape');await fresh();
-    const types={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',doc:'application/msword',txt:'text/plain',rtf:'application/rtf'};
+    const types={pdf:'application/pdf',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',doc:'application/msword',odt:'application/vnd.oasis.opendocument.text',txt:'text/plain',rtf:'application/rtf'};
     for(const [ext,mimeType] of Object.entries(types)){
       await page.locator('#file').setInputFiles({name:'Document ü.'+ext,mimeType,buffer:Buffer.from('synthetic bytes '+ext)});
       if(await page.locator('#confirm-dialog').isVisible())await confirm();

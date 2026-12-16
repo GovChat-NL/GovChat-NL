@@ -91,7 +91,7 @@ De kwaliteit verschilt per taal en per model. Voor kleinere talen, zoals Tigriny
 1. Neem de appbestanden en de proxyconfiguratie mee en herstart nginx.
 2. Bouw het image van de adminservice opnieuw en herstart die service. `docker-compose.yml` geeft de `VERTALER_*`-variabelen door.
 3. Controleer of het model uit `VERTALER_MODEL` in LiteLLM bestaat.
-4. Nieuwe installaties tonen de app in de launcher en op de startpagina. Heeft de organisatie de launcher al eens zelf opgeslagen, voeg de app dan toe via **GovChat Admin → Apps** (adres `/vertaler/`, openen op dezelfde pagina).
+4. Nieuwe installaties tonen de app in de launcher en op de startpagina. Heeft de organisatie de launcher al eens zelf opgeslagen, dan voegt de adminservice een app die nieuw is in een versie één keer toe. Ontbreekt de app toch, voeg hem dan toe via **GovChat Admin → Apps** (adres `/vertaler/`, openen op dezelfde pagina). Zie [Apps in het menu en op het startscherm](apps-en-startscherm.md).
 
 Terugdraaien kan door `VERTALER_ENABLED=false` te zetten of de app uit de launcher te halen. Opgeslagen vertalingen staan in `vertaler-state.json` in de datamap van de adminservice.
 

@@ -36,6 +36,7 @@ const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
 const { createSourceLinkStore, createSourceOriginalStore } = require("./lib/document-library-links");
 const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require("./lib/document-library-routes");
 const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
+const { syncAppsDefaults, markAppsCustomized, clearAppsCustomized } = require("./lib/apps-defaults");
 
 const app = express();
 app.disable("x-powered-by");
@@ -49,6 +50,7 @@ const CORS_ORIGIN = process.env.CORS_ORIGIN || "*";
 const PUBLIC_BASE_URL = String(process.env.PUBLIC_BASE_URL || "").trim();
 const DATA_DIR = process.env.DATA_DIR || "/data";
 const PUBLISH_DIR = process.env.PUBLISH_DIR || "/publish";
+const APPS_DEFAULTS_FILE = path.join(__dirname, "defaults", "apps.json");
 const SESSION_SECRET = crypto.randomBytes(32).toString("hex");
 const IMAGE_JOBS_ENABLED = String(process.env.IMAGE_JOBS_ENABLED || "false").toLowerCase() === "true";
 const IMAGE_JOBS_WEBHOOK_URL = String(
@@ -490,14 +492,11 @@ function initDefaults() {
     }
   }
 
-  // Keep apps.json synced with repository defaults to avoid stale webhook URL/token
-  // from older volumes when n8n integration is enabled.
-  const appsSource = path.join(__dirname, "defaults", "apps.json");
-  const appsTarget = path.join(DATA_DIR, "apps.json");
-  if (fs.existsSync(appsSource)) {
-    fs.copyFileSync(appsSource, appsTarget);
-    console.log(`[init] Synced runtime config apps.json to ${DATA_DIR}`);
-  }
+  // apps.json follows the repository defaults (no stale webhook URL/token from
+  // older volumes) until an administrator saves the Apps editor; from then on
+  // the saved file is kept and only apps new in a release are appended.
+  const appsSync = syncAppsDefaults({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE });
+  console.log(`[init] apps.json: ${appsSync}`);
 
   const crawlerRunsPath = path.join(DATA_DIR, "crawler-runs.json");
   if (!fs.existsSync(crawlerRunsPath)) {
@@ -2961,7 +2960,24 @@ app.post("/api/config/help-content", requireAuth, (req, res) => {
 app.post("/api/config/apps", requireAuth, (req, res) => {
   try {
     writeJSON("apps.json", req.body);
+    markAppsCustomized({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, stored: req.body });
     res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Back to the apps that ship with the release; later starts follow the
+// defaults again until the editor is saved once more.
+app.post("/api/config/apps/reset", requireAuth, (req, res) => {
+  try {
+    clearAppsCustomized({ dataDir: DATA_DIR });
+    if (syncAppsDefaults({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE }) !== "defaults") {
+      return res.status(500).json({ error: "De standaard-apps ontbreken in deze installatie." });
+    }
+    const data = readJSON("apps.json");
+    publishFile("apps.json", data);
+    res.json({ ok: true, data });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
