@@ -537,7 +537,43 @@ function importVerifyAndPublish(workflows, {
   console.log('[bootstrap] Workflow import/publish geverifieerd');
 }
 
+// The admin panel's choice wins over N8N_DISABLED_WORKFLOWS. Without a reachable
+// admin panel (or without a token) the environment value stays in force.
+async function applyAdminDisabledWorkflows(env = process.env, fetchImpl = globalThis.fetch) {
+  const url = String(env.CRAWLER_ADMIN_BASE_URL || '').trim().replace(/\/+$/, '');
+  const token = String(env.CRAWLER_INTERNAL_TOKEN || '').trim();
+  if (!url || !token || typeof fetchImpl !== 'function') {
+    console.log('[bootstrap] Bewust uitgezette workflows: alleen N8N_DISABLED_WORKFLOWS (beheerpaneel niet ingesteld)');
+    return 'environment';
+  }
+  let response;
+  try {
+    response = await fetchImpl(`${url}/api/internal/n8n/disabled-workflows`, {
+      headers: { Authorization: `Bearer ${token}` }, redirect: 'error', signal: AbortSignal.timeout(5000),
+    });
+  } catch {
+    console.log('[bootstrap] Beheerpaneel onbereikbaar; N8N_DISABLED_WORKFLOWS blijft gelden');
+    return 'environment';
+  }
+  if (response.status === 404) {
+    console.log('[bootstrap] Beheerpaneel kent deze instelling nog niet; N8N_DISABLED_WORKFLOWS blijft gelden');
+    return 'environment';
+  }
+  // A configured but broken admin list must not silently re-enable workflows.
+  if (!response.ok) throw new Error(`Beheerpaneel gaf HTTP ${response.status} voor de uitgezette workflows; herstel de lijst in GovChat Admin`);
+  const body = await response.json().catch(() => null);
+  if (!body || !Array.isArray(body.ids) || !['admin', 'environment', 'none'].includes(body.source)) {
+    throw new Error('Onverwacht antwoord van het beheerpaneel voor de uitgezette workflows');
+  }
+  if (body.source !== 'admin') return 'environment';
+  env.N8N_DISABLED_WORKFLOWS = body.ids.join(',');
+  disabledWorkflowIds(env);
+  console.log('[bootstrap] Bewust uitgezette workflows komen uit het beheerpaneel');
+  return 'admin';
+}
+
 async function main() {
+  await applyAdminDisabledWorkflows();
   const workflows = discoverWorkflows();
   console.log(`[bootstrap] Ontdekte workflows: ${workflows.map((workflow) => workflow.file).join(', ')}`);
   console.log('[bootstrap] Controleer n8n owner setup...');
@@ -572,6 +608,7 @@ async function main() {
 }
 
 module.exports = {
+  applyAdminDisabledWorkflows,
   assertCredentialCompatibility,
   buildMcpCredentialProfiles,
   buildBridgeCredential,

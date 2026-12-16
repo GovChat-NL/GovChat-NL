@@ -120,7 +120,7 @@ docker compose … wait n8n-bootstrap
 docker compose … restart n8n
 ```
 
-Wil je alleen de gewijzigde workflows laden, of staan op deze server workflows bewust uit, lees dan [Workflows gericht laden en bewust uitzetten](workflows-gericht-laden.md).
+Wil je alleen de gewijzigde workflows laden, of staan op deze server workflows bewust uit (in `.env` of in GovChat Admin → Orchestrator), lees dan [Workflows gericht laden en bewust uitzetten](workflows-gericht-laden.md).
 
 Heb je de kennisbank in gebruik, lees dan eerst de [beheerhandleiding van de kennisbank](document-library.md): die schrijft een gerichte import voor in plaats van deze brede.
 

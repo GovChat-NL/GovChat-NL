@@ -843,6 +843,9 @@ services:
       AGENTS_BOOTSTRAP_FORCE: ${AGENTS_BOOTSTRAP_FORCE:-false}
       AGENTS_IMPORT_FILES: ${AGENTS_IMPORT_FILES:-}
       N8N_DISABLED_WORKFLOWS: ${N8N_DISABLED_WORKFLOWS:-}
+      # De keuze in GovChat Admin wint; zonder beheerpaneel geldt N8N_DISABLED_WORKFLOWS.
+      CRAWLER_ADMIN_BASE_URL: ${CRAWLER_ADMIN_BASE_URL:-http://govchat-overlay-admin:3002}
+      CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-}
     volumes:
       - n8n-data:/home/node/.n8n
       - ./agents:/workspace/agents:ro

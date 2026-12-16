@@ -47,11 +47,17 @@ Een onbekend pad stopt de bootstrap met een melding. Een gerichte herlaad wijzig
 
 ## Instellen in het beheerpaneel
 
-Deze twee instellingen staan alleen in `.env`, net als `AGENTS_BOOTSTRAP_FORCE`. Ze bepalen wat de bootstrap doet bij het laden van workflows. Het beheerpaneel laadt zelf geen workflows en kan een workflow in n8n niet aan- of uitzetten. Een schakelaar in het beheerpaneel zou pas bij de volgende herlaad effect hebben, en dat is verwarrend.
+De lijst met workflows die uit blijven, stel je ook in via **GovChat Admin → Orchestrator → Workflows die uit blijven**. Zet één workflow-id per regel en kies Opslaan.
 
-Voor het dagelijks aan- en uitzetten gebruik je de schakelaars die het beheerpaneel wel heeft. Die werken direct:
+- **Voorrang:** een opgeslagen lijst in het beheerpaneel wint van `N8N_DISABLED_WORKFLOWS`. Ook een lege opgeslagen lijst telt: dan blijft er niets uit. Met "Override verwijderen" geldt `.env` weer.
+- **Wanneer het werkt:** pas bij de volgende herlaad van de workflows. Het beheerpaneel laadt zelf geen workflows en zet in n8n niets direct aan of uit. Bij de herlaad vraagt `n8n-bootstrap` de lijst op bij het beheerpaneel, met het interne token (`CRAWLER_INTERNAL_TOKEN`).
+- **Beheerpaneel onbereikbaar:** draait het beheerpaneel niet, dan geldt `N8N_DISABLED_WORKFLOWS`. Is de opgeslagen lijst kapot, dan stopt de herlaad met een melding, zodat er niets onbedoeld aangaat.
+
+`AGENTS_IMPORT_FILES` staat alleen in `.env` of op de opdrachtregel. Het is een keuze voor één herlaad, geen instelling van de server.
+
+Voor direct aan- of uitzetten gebruik je de schakelaars die meteen werken:
 
 - **Apps** (GovChat Admin → Apps): verbergt een app in het app-menu.
 - **Utility-tools** (GovChat Admin → Orchestrator): zet hulpmiddelen van de assistent aan of uit, zoals grafieken en procesdiagrammen.
 
-`N8N_DISABLED_WORKFLOWS` is voor workflows die op een server structureel uit blijven, bijvoorbeeld omdat de dienst erachter daar niet draait.
+De lijst met workflows die uit blijven is voor workflows die op een server structureel uit blijven, bijvoorbeeld omdat de dienst erachter daar niet draait.
