@@ -72,8 +72,8 @@ test('an upload becomes proposals; nothing is decided for the user and no text g
   assert.match(record.findings[2].note, /leesbaar blijven/);
   assert.deepEqual(record.counts, { voorstel: 4, lakken: 0, niet: 1 });
   assert.ok(!('owner' in record) && !('nextId' in record));
-  assert.deepEqual(calls.map(call => call.to), ['analyze']);
-  assert.equal(calls[0].spec.texts, false, 'page text is not even requested');
+  assert.deepEqual(calls.map(call => call.to), ['convert', 'analyze']);
+  assert.equal(calls[1].spec.texts, false, 'page text is not even requested');
   assert.ok(calls[0].bytes.equals(PDF));
   // Stored privately, one folder per document.
   const [folder] = files(dataDir);
@@ -295,7 +295,7 @@ test('scans and pictures are read by OCR in small batches, and later calls read 
 test('with OCR switched off a scan is analysed in one call and stays an unread scan', async t => {
   const { service, calls, add } = make(t);
   const record = await add();
-  assert.deepEqual(calls.map(call => call.to), ['analyze']);
+  assert.deepEqual(calls.map(call => call.to), ['convert', 'analyze']);
   assert.equal(record.pages[1].ocr, undefined);
   assert.equal(service.documents('alice')[0].scannedPages, 1);
   assert.equal(service.publicConfig().ocr, false);
@@ -393,4 +393,13 @@ test('a saved e-mail is converted like a picture; other text files are refused',
   const outlook = Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.from('verzonnen Outlook-bericht')]);
   assert.equal((await done('alice', service.upload('alice', outlook, 'Bericht.MSG').id)).mail, true);
   assert.throws(() => service.upload('alice', outlook, 'bericht.eml'), { status: 415, code: 'UNSUPPORTED_FORMAT' });
+});
+
+test('a PDF with filled-in form fields is stored with the fields made part of the page', async t => {
+  const flattened = Buffer.from('%PDF-1.7\n% velden op de pagina\n');
+  const { add, calls } = make(t, { convert: () => new Response(flattened, { headers: { 'content-type': 'application/pdf', 'x-flattened-pages': '2' } }) });
+  const document = await add();
+  assert.equal(document.formPages, 2);
+  assert.deepEqual(calls.map(call => call.to), ['convert', 'analyze']);
+  assert.deepEqual(calls[1].bytes, flattened, 'the analysis reads the document with the fields on the page');
 });

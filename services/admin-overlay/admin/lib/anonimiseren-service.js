@@ -218,15 +218,23 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     try {
       const useModel = config().llmEnabled && Boolean(litellmKey);
       // A picture, Word document or e-mail becomes a PDF first; from here on the stored document is that
-      // PDF. After a restart halfway the check on the content decides.
-      if (!isPdf(fs.readFileSync(sourceFile(record)).subarray(0, 5))) {
-        record.progress = { step: 'omzetten', donePages: 0, totalPages: 0 }; persist();
-        const pdf = Buffer.from(await (await call('convert', record, { spec: { maxPages: config().maxPages } }, controller.signal)).arrayBuffer());
+      // PDF. In a PDF the service makes filled-in form fields and visible notes part of the page, so that
+      // they are read, shown and redacted like the rest. After a restart halfway the content and the flag decide.
+      const stored = isPdf(fs.readFileSync(sourceFile(record)).subarray(0, 5));
+      if (!stored || !record.prepared) {
+        if (!stored) { record.progress = { step: 'omzetten', donePages: 0, totalPages: 0 }; persist(); }
+        const converted = await call('convert', record, { spec: { maxPages: config().maxPages } }, controller.signal);
+        const pdf = Buffer.from(await converted.arrayBuffer());
         if (!live()) return;
         if (!isPdf(pdf)) throw coded('SERVICE_UNAVAILABLE');
-        const temporary = `${sourceFile(record)}.tmp`;
-        fs.writeFileSync(temporary, pdf, { mode: 0o600 });
-        fs.renameSync(temporary, sourceFile(record));
+        const flattened = Number(converted.headers.get('x-flattened-pages'));
+        if (!stored || flattened > 0) {
+          const temporary = `${sourceFile(record)}.tmp`;
+          fs.writeFileSync(temporary, pdf, { mode: 0o600 });
+          fs.renameSync(temporary, sourceFile(record));
+        }
+        if (flattened > 0) record.formPages = flattened;
+        record.prepared = true; persist();
       }
       const response = await call('analyze', record, { spec: { texts: useModel, maxPages: config().maxPages } }, controller.signal);
       const analysis = await response.json();

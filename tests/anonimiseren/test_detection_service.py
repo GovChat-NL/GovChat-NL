@@ -891,3 +891,46 @@ def test_a_damaged_outlook_message_is_refused(client):
     scrambled = data[:512] + b"\xff" * 512 + data[1024:]
     response = convert_file(client, scrambled)
     assert (response.status_code, response.json()) == (422, {"code": "UNREADABLE_DOCUMENT"})
+
+
+def form_pdf(fields=True, link=False) -> bytes:
+    buffer = io.BytesIO()
+    sheet = canvas.Canvas(buffer, pagesize=A4)
+    sheet.setFont("Helvetica", 11)
+    sheet.drawString(72, 780, "Aanvraagformulier (voorbeeld)")
+    if fields:
+        sheet.acroForm.textfield(name="naam", value="Hakan Yilmaz", x=72, y=700, width=250, height=20, forceBorder=True)
+        sheet.acroForm.textfield(name="bsn", value="BSN 111222333", x=72, y=660, width=250, height=20, forceBorder=True)
+    if link:
+        sheet.linkURL("https://voorbeeld.example/", (72, 600, 200, 615))
+    sheet.showPage()
+    sheet.drawString(72, 780, "Tweede pagina zonder velden.")
+    sheet.save()
+    return buffer.getvalue()
+
+
+def test_filled_in_form_fields_become_page_content_that_is_found_and_redacted(client):
+    source = form_pdf()
+    # What is typed in a field is not page text: without this step it is neither proposed nor in the result.
+    assert "Yilmaz" not in page_texts(source)[0]
+    response = convert_file(client, source)
+    assert (response.status_code, response.headers["x-flattened-pages"]) == (200, "1")
+    prepared = response.content
+    assert "Hakan Yilmaz" in page_texts(prepared)[0] and len(page_texts(prepared)) == 2
+    found = {(hit["kind"], hit["text"]): hit for hit in post(client, "/analyze", prepared).json()["findings"]}
+    assert {("naam", "Hakan Yilmaz"), ("bsn", "111222333")} <= set(found)
+    redactions = [{"page": hit["page"], "rects": hit["rects"], "label": "5.1.2.e"} for hit in found.values()]
+    result = post(client, "/redact", prepared, {"redactions": redactions})
+    assert result.status_code == 200
+    text = " ".join(page.extract_text() or "" for page in PdfReader(io.BytesIO(result.content)).pages)
+    assert "Yilmaz" not in text and "111222333" not in text and "Aanvraagformulier" in text
+    assert "/AcroForm" not in PdfReader(io.BytesIO(result.content)).trailer["/Root"]
+    # Preparing twice changes nothing more.
+    again = convert_file(client, prepared)
+    assert again.headers["x-flattened-pages"] == "0" and again.content == prepared
+
+
+def test_a_pdf_with_only_links_is_left_as_it_is(client):
+    source = form_pdf(fields=False, link=True)
+    response = convert_file(client, source)
+    assert response.headers["x-flattened-pages"] == "0" and response.content == source
