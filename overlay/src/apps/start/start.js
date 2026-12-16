@@ -6,6 +6,7 @@ import { escapeHTML, escapeAttr } from "../../shared/html.js";
 import { getLibreChatAuthToken } from "../../shared/librechat-api.js";
 import { initializeManual, openHelpModal, scheduleManualAuto } from "../../shared/help.js?v=20261209-tools-wrench";
 import { applyLibreChatTheme } from "../../shared/theme.js";
+import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
 import "../../shared/announcement.js?v=20261216-1";
 
 const APPS_URL = "/govchat-overlay/apps.json";
@@ -32,7 +33,8 @@ async function start() {
     return;
   }
   const cfg = (apps && apps.landing) || {};
-  const all = Array.isArray(apps?.apps) ? apps.apps : [];
+  // Apps limited to groups this user is not in get no tile.
+  const all = (await loadAppAccess()).filter(apps?.apps);
   const ids = Array.isArray(cfg.apps) ? cfg.apps : [];
   // The apps on the start page, in the order of "landing".apps. Only links
   // to pages; the small apps that open as a window belong in the launcher.
