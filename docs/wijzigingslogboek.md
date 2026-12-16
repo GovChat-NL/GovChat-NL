@@ -7,6 +7,7 @@ GovChat Admin houdt bij wie er wanneer heeft aangemeld en welke instellingen zij
 Elke regel heeft:
 
 - het tijdstip;
+- de beheerder: de naam uit de identiteitsprovider, of *Gedeeld wachtwoord*;
 - de gebeurtenis: aanmelding, mislukte aanmelding, afmelding of wijziging;
 - de route, bijvoorbeeld `POST /api/config/apps` (zonder de parameters na `?`);
 - de uitkomst: de statuscode, zodat je ook geweigerde of mislukte wijzigingen ziet;
@@ -19,12 +20,14 @@ Alleen wijzigingen (alles behalve lezen) met een beheerderssessie komen erin. Aa
 
 De inhoud van een wijziging wordt niet bewaard: geen prompts, teksten, instellingen, wachtwoorden of cookies. De sessiecode is een afgeleide van de sessiecookie, waarmee je niet kunt aanmelden.
 
-## Beperking: één gedeeld wachtwoord
+## Wie het was
 
-Alle beheerders melden aan met hetzelfde wachtwoord (`GOVCHAT_ADMIN_PASSWORD`). Het logboek laat daarom zien welke wijzigingen bij één aanmelding horen, maar niet welke persoon het was. Wil je dat per persoon weten, zet het beheerpaneel dan achter aanmelding via de identiteitsprovider van je organisatie (bijvoorbeeld een reverse proxy met SSO voor de beheeringang) en bewaar de logboeken van die proxy naast dit logboek.
+Melden beheerders aan met hun eigen account (zie [beheerders en rollen](beheerders-en-rollen.md)), dan staat bij elke regel hun naam. Ook een wijziging die hun rol niet toestaat komt erin, met uitkomst 403. Een aanmelding van iemand zonder rol staat erin als mislukte aanmelding, met naam.
+
+Wie met het gedeelde wachtwoord (`GOVCHAT_ADMIN_PASSWORD`) aanmeldt, staat erin als *Gedeeld wachtwoord*. Dan laat alleen de sessiecode zien welke wijzigingen bij één aanmelding horen, niet welke persoon het was. Zet het gedeelde wachtwoord daarom uit zodra eigen accounts werken.
 
 ## Opslag en bewaartermijn
 
 Het logboek staat in `admin-audit.jsonl` in de datamap van het beheerpaneel, alleen leesbaar voor de dienst zelf. Groeit het bestand boven 2 MB, dan blijft de nieuwste helft bewaard. Dat zijn ruwweg tienduizend regels. Wil je langer bewaren, neem het bestand dan mee in je back-up of verzamel het met je logvoorziening.
 
-Het adres in het logboek is een persoonsgegeven van de beheerder. Neem het logboek op in je verwerkingsregister en verwijder oude back-ups volgens je eigen bewaartermijn.
+Het adres en de naam in het logboek zijn persoonsgegevens van de beheerder. Neem het logboek op in je verwerkingsregister en verwijder oude back-ups volgens je eigen bewaartermijn.

@@ -172,6 +172,9 @@ def checked_text(text, cap, settings=None):
     return text
 
 
+TIKA_SERVER_PREFIX = 'Apache Tika 3.'
+
+
 def tika_text(result, cap, pages=None, settings=None):
     if not isinstance(result, list) or not result or len(result) > 256:
         raise HTTPException(422, 'invalid_tika_result')
@@ -222,7 +225,8 @@ class ParserClient:
 
     async def ready(self):
         t = await self.client.get(self.s.tika_url + '/version')
-        return t.status_code == 200 and t.text.strip().startswith('Apache Tika 3.2.3')
+        # The request and response contract below is Tika 3.x; any 3.x patch or minor fits.
+        return t.status_code == 200 and t.text.strip().startswith(TIKA_SERVER_PREFIX)
 
     async def convert(self, path, ext, parser, pages, deadline):
         async def attempt(ocr_only=False):

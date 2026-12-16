@@ -107,6 +107,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Leeraanbod over AI](leeraanbod-ai.md) | Links naar cursussen over AI na de rondleiding en in de handleiding, met een voorbeeldlijst |
 | [Toegang tot apps](toegang-tot-apps.md) | Per app bepalen welke groepen of gebruikers hem mogen gebruiken |
 | [Statuspagina](statuspagina.md) | Zien of de onderdelen bereikbaar zijn |
+| [Beheerders en rollen](beheerders-en-rollen.md) | Beheerders met hun eigen account laten aanmelden, met een rol per groep |
 | [Wijzigingslogboek](wijzigingslogboek.md) | Aanmeldingen en wijzigingen in het beheerpaneel |
 
 ## Ik wil bijdragen of iets bouwen
