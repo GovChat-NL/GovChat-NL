@@ -1,3 +1,12 @@
+# Migraties als script (december 2026)
+
+Handelingen bij het bijwerken komen voortaan als script in `migraties/`, in
+plaats van als stappenlijst hieronder. Draai bij elke update
+`make migraties FASE=voor-start` vóór `docker compose up -d`, en
+`make migraties FASE=na-start` na het laden van de workflows. Een migratie die
+al gedaan is, wordt overgeslagen. De migratie voor de eigen tokens per functie
+staat er al in. Zie [docs/migraties.md](docs/migraties.md).
+
 # Oude live-transcriptie verwijderd (december 2026)
 
 Het ingebouwde venster "Live transcriptie", de spraakbrug en de oude sessieroute

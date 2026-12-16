@@ -73,6 +73,14 @@ docker compose … config --quiet
 
 Dit commando controleert alleen de opbouw van de bestanden. Het merkt niet of een geheim leeg is.
 
+Draai daarna de migraties die vóór het starten moeten gebeuren, zoals een nieuwe variabele die een waarde moet krijgen:
+
+```sh
+make migraties FASE=voor-start
+```
+
+Zie [Migraties](migraties.md). Wil je eerst zien wat er gaat gebeuren, gebruik dan `make migraties-controleren`.
+
 ## Stap 5: werk de containers bij
 
 ```sh
@@ -111,6 +119,12 @@ docker compose … restart n8n
 ```
 
 Heb je de kennisbank in gebruik, lees dan eerst de [beheerhandleiding van de kennisbank](document-library.md): die schrijft een gerichte import voor in plaats van deze brede.
+
+Draai daarna de migraties die een draaiende stack nodig hebben:
+
+```sh
+make migraties FASE=na-start
+```
 
 ## Stap 7: controleer
 

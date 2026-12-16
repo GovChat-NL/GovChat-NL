@@ -3,7 +3,7 @@
 
 COMPOSE := docker compose
 
-.PHONY: help env up up-n8n down logs reload-workflows check-projects rebuild-admin check lint eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1
+.PHONY: help env up up-n8n down logs reload-workflows check-projects migraties migraties-controleren rebuild-admin check lint eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
@@ -30,6 +30,12 @@ reload-workflows: ## Re-import and publish the workflows from agents/n8n/workflo
 
 check-projects: ## Read-only check that LibreChat v0.8.9 projects reach n8n in the running stack
 	COMPOSE="$(COMPOSE)" scripts/check-project-context.sh
+
+migraties: ## Run pending deployment migrations from migraties/ in order (optional: FASE=voor-start or FASE=na-start)
+	python3 scripts/migraties.py uitvoeren $(if $(FASE),--fase $(FASE))
+
+migraties-controleren: ## Read-only: show which deployment migrations are still pending (exit 1 if any)
+	python3 scripts/migraties.py controleren $(if $(FASE),--fase $(FASE))
 
 rebuild-admin: ## Rebuild and restart the overlay admin
 	$(COMPOSE) up -d --build govchat-overlay-admin
