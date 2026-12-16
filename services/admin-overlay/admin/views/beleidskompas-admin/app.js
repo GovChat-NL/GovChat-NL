@@ -100,7 +100,10 @@ async function saveVersion() {
     const { version } = await api.saveVersion(tpl.id, store.flow, note);
     store.versionId = version.id;
     await reload();
-    toast(`Opgeslagen als ${versionLabel(template(), version.id)}. Live zetten doe je via Deploy live.`, "success");
+    // Same rules as deployVersion on the server; saving is still allowed.
+    const steps = version.snapshot.steps || [];
+    const problem = !steps.length ? "deze versie heeft geen stappen en kan nog niet live" : steps.some((s) => !s.substeps?.length) ? "deze versie heeft een stap zonder deelstappen en kan nog niet live" : steps.some((s) => s.substeps.some((sub) => !String(sub.prompt || "").trim())) ? "er zijn deelstappen zonder instructies; deze versie kan nog niet live" : "";
+    toast(`Opgeslagen als ${versionLabel(template(), version.id)}. ${problem ? `Let op: ${problem}.` : "Live zetten doe je via Deploy live."}`, problem ? "warning" : "success");
     render();
   } catch (err) {
     toast(`Opslaan mislukt: ${err.message}`, "error");
