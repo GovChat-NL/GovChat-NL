@@ -22,7 +22,7 @@ GovChat-NL neemt geen besluiten over burgers of medewerkers. De medewerker beoor
 | App-gegevens | Medewerkers, en personen in de teksten | Teksten in de Versimpelaar en de Vertaler, documenten in Anonimiseren | GovChat Admin |
 | Opnames en transcripten | Deelnemers aan een vergadering | Stemopnames (tijdelijk), transcripten, notulen en actielijsten, namen van deelnemers | GovChat Admin |
 | Gebruiksgegevens | Medewerkers | Sessies, verbruik per model, toolaanroepen, rondleidingvoortgang | MongoDB, Redis (`redis`), LiteLLM-database (`litellm-postgres`), GovChat Admin |
-| Technische logboeken | Medewerkers en beheerders | IP-adres van beheerders, sessiecodes, foutmeldingen, mislukte workflow-uitvoeringen | Wijzigingslogboek van GovChat Admin, n8n (`n8n-postgres`), containerlogboeken |
+| Technische logboeken | Medewerkers en beheerders | IP-adres van beheerders, sessiecodes, foutmeldingen, mislukte workflow-uitvoeringen | Wijzigingslogboek en foutregister ([referentiecodes](../referentiecodes.md)) van GovChat Admin, n8n (`n8n-postgres`), containerlogboeken |
 
 Bijzondere en strafrechtelijke persoonsgegevens worden niet bewust verwerkt, maar kunnen in vrije tekst, documenten en opnames voorkomen. Zie vraag 11.
 
@@ -92,6 +92,7 @@ Standaardwaarden van GovChat-NL. Een beheerder kan ze aanpassen in `.env` of in 
 | Transcriptie | 30 dagen, de medewerker kiest zelf tot het maximum van 365 dagen. Audio wordt na het uitschrijven verwijderd | `TRANSCRIPTIE_RETENTION_DAYS`, `TRANSCRIPTIE_RETENTION_DAYS_MAX` |
 | Mislukte workflow-uitvoeringen in n8n | 718 uur | `N8N_EXECUTION_RETENTION_HOURS` |
 | Logbestanden van n8n | 30 dagen | `N8N_LOG_RETENTION_DAYS` |
+| Foutregister met referentiecodes (zonder gebruikers-id of inhoud) | 14 dagen | `GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS` |
 | Wijzigingslogboek van GovChat Admin | Tot 2 MB, daarna de nieuwste helft | Vast |
 | Verbruiksregistratie in LiteLLM | Geen automatische opruiming | *[invullen: eigen termijn]* |
 | Back-ups | Buiten GovChat-NL | *[invullen]* |
