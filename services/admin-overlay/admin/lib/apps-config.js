@@ -4,6 +4,7 @@
 // nothing secret may ever be in it. Settings whose name says they hold a
 // secret are dropped, whatever an older version or a hand-edited file put there.
 const SECRET_KEY = /token|secret|password|passwd|api[_-]?key|credential|authorization/i;
+const UNSAFE_KEY = new Set(["__proto__", "constructor", "prototype"]);
 
 // The built-in live transcription view was removed; the Transcriptie app at
 // /transcriptie/ replaces it. A tile saved with the old target becomes a link.
@@ -14,12 +15,11 @@ function withoutSecrets(value, depth = 0) {
   if (Array.isArray(value)) return depth > 8 ? [] : value.map((item) => withoutSecrets(item, depth + 1));
   if (!value || typeof value !== "object") return value;
   if (depth > 8) return {};
-  const out = {};
-  for (const [key, entry] of Object.entries(value)) {
-    if (SECRET_KEY.test(key)) continue;
-    out[key] = withoutSecrets(entry, depth + 1);
-  }
-  return out;
+  // Built with Object.fromEntries: a key such as "__proto__" stays a plain
+  // property and can never change the prototype of the result.
+  return Object.fromEntries(Object.entries(value)
+    .filter(([key]) => !SECRET_KEY.test(key) && !UNSAFE_KEY.has(key))
+    .map(([key, entry]) => [key, withoutSecrets(entry, depth + 1)]));
 }
 
 function sanitizeApp(app) {

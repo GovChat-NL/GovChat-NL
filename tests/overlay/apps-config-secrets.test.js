@@ -79,3 +79,11 @@ test('the old transcription webhooks are exported inactive, so the bootstrap unp
     assert.equal(workflow.id, `govchat-${name}`);
   }
 });
+
+test('prototype keys in an app configuration are dropped and never change an object', () => {
+  const input = JSON.parse('{"apps":[{"id":"x","target":"navigate","config":{"__proto__":{"polluted":true},"constructor":{"prototype":{"polluted":true}},"chunk_ms":5000}}]}');
+  const out = sanitizeAppsConfig(input);
+  assert.deepEqual(Object.keys(out.apps[0].config), ['chunk_ms']);
+  assert.equal(({}).polluted, undefined);
+  assert.equal(Object.getPrototypeOf(out.apps[0].config), Object.prototype);
+});
