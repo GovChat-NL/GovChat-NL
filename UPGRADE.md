@@ -1,3 +1,12 @@
+# Migraties als script (december 2026)
+
+Handelingen bij het bijwerken komen voortaan als script in `migraties/`, in
+plaats van als stappenlijst hieronder. Draai bij elke update
+`make migraties FASE=voor-start` vóór `docker compose up -d`, en
+`make migraties FASE=na-start` na het laden van de workflows. Een migratie die
+al gedaan is, wordt overgeslagen. De migratie voor de eigen tokens per functie
+staat er al in. Zie [docs/migraties.md](docs/migraties.md).
+
 # Credentials in n8n volgen .env (december 2026)
 
 De bootstrap van n8n zet de credentials die hij zelf beheert nu bij elke run

@@ -41,6 +41,7 @@ Meld in de PR welke tests al faalden op `dev` vóór je wijziging. Zet nooit een
 - Documentatie is in het **Nederlands**, in gewone zinnen, voor beheerders van een overheidsorganisatie.
 - Nieuwe functionaliteit of configuratievariabele: werk het relevante document in `docs/` bij en, als het een omgevingsvariabele is, `.env.example` (met een veilige of lege standaardwaarde).
 - Eén onderwerp per document; link vanuit `README.md` of het bestaande overzichtsdocument in plaats van te dupliceren.
+- Vraagt je wijziging een handeling bij het bijwerken van een server (een `.env`-waarde vullen, data omzetten), lever dan een migratiescript in [`migraties/`](migraties/README.md) in plaats van een stappenlijst. `UPGRADE.md` beschrijft wat er verandert, niet wat je moet typen. Zie [docs/migraties.md](docs/migraties.md).
 - Geen tijdelijke werkdocumenten (merge-notities, statusverslagen van één PR) in `docs/`. Die horen in de PR-beschrijving.
 
 ## Beveiliging en privacy
