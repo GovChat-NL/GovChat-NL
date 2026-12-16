@@ -9377,12 +9377,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/anonimiseren-settings.js",
-      "sha256": "0c5a546866dff4cada06d70e2160248166c6947f0e1e04b602d9ca735d941072",
+      "sha256": "17a523d30228fa1e82676a7dd90d7add29ed01f9c183344e2d68950084355a1a",
       "entries": [
         {
           "code": "ENOENT",
           "message": "",
-          "line": 106,
+          "line": 107,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -11381,6 +11381,13 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/orchestrator-app-hints.js",
+      "sha256": "949df7c415589313508d39c1bccc8eb168eba226e08f9a289fbc129f398eda1e",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/orchestrator-config.js",
       "sha256": "cc561b995ece0de93594429021f2f721927f175b3d5179bf1da36e47b838d446",
       "entries": [
@@ -11505,12 +11512,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/orchestrator-prompt-routes.js",
-      "sha256": "3f882afc3fb9333ae56861592577743c253cfe97ce37af07d577a62e67052d59",
+      "sha256": "b261ad9eea8b444abf6d7d86fabb73481bb3a6abc91878dc4ea8a25bc3dc5923",
       "entries": [
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 43,
+          "line": 44,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13756,7 +13763,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "dff1d2784c43768af373ff3a8462ef105905493596471ccb04f4b6bc680fc472",
+      "sha256": "ca02f40f4efc1723a026362b9e596fd56c365cc3ea31af88ac85f2f365324e72",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
@@ -13881,7 +13888,7 @@
         {
           "code": "<p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel mislukte pogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 2827,
+          "line": 2828,
           "article": "err--p-class--error--te-veel-mislukte-pogingen--probeer-het-over-een-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13891,7 +13898,7 @@
         {
           "code": "<p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>",
           "message": "<p class=\"error\">Aanmelden staat uit: stel eerst een eigen wachtwoord in met GOVCHAT_ADMIN_PASSWORD en herstart het beheerpaneel.</p>",
-          "line": 2835,
+          "line": 2836,
           "article": "err--p-class--error--aanmelden-staat-uit--stel-eerst-een-eigen-wachtw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13901,7 +13908,7 @@
         {
           "code": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
           "message": "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>",
-          "line": 2851,
+          "line": 2852,
           "article": "err--p-class--error--onjuist-wachtwoord--probeer-het-opnieuw---p-",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13911,7 +13918,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 3540,
+          "line": 3541,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",

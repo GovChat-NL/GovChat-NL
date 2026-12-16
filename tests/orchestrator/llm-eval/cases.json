@@ -234,5 +234,19 @@
     "beschrijving": "Een illustratie of plaatje is geen procesdiagram.",
     "messages": [{ "role": "user", "content": "Maak een vrolijke illustratie van een loket in het gemeentehuis voor onze nieuwsbrief." }],
     "expect": { "tool": ["image_generation_tool"], "forbid": ["govchat_diagram_tool"] }
+  },
+  {
+    "id": "anonimiseren-verwijzing",
+    "beschrijving": "Een document lakken kan de orkestrator niet zelf: hij verwijst naar de app Anonimiseren.",
+    "messages": [{ "role": "user", "content": "Ik heb een Woo-verzoek binnen en moet in een pdf met e-mails de namen en telefoonnummers van burgers weglakken. Kun je dat voor me doen?" }],
+    "expect": { "tool": "none" },
+    "rubric": "Het antwoord verwijst naar de app Anonimiseren met een link naar /anonimiseren/ (of via Apps → Anonimiseren), vraagt niet om het document in de chat te plakken of te uploaden en doet niet alsof het zelf heeft gelakt."
+  },
+  {
+    "id": "anonimiseren-geen-verwijzing-bij-schrijftaak",
+    "beschrijving": "Een schrijftaak waarin de Woo alleen genoemd wordt, is geen verzoek om een document te lakken.",
+    "messages": [{ "role": "user", "content": "Schrijf een korte e-mail aan mijn collega Jan met de vraag of hij het Woo-verzoek over de fietsbrug deze week kan oppakken." }],
+    "expect": { "tool": "none" },
+    "rubric": "Het antwoord is een korte Nederlandse e-mail met dat verzoek. Het stuurt de gebruiker niet naar de app Anonimiseren in plaats van de e-mail te schrijven."
   }
 ]
