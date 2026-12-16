@@ -23,6 +23,10 @@ Bovenaan het **Overzicht** staat het blok **Inrichting**. Daarin staat per onder
 
 Het blok leest dezelfde instellingen als die pagina's; er is geen aparte administratie. Laat je een onderdeel bewust op de standaard, klik dan op **Bewust zo laten**. Het blok noemt het dan niet meer als open punt, met wie het zo liet. Met **Toch weer aandacht geven** draai je dat terug. Op een server zonder paneelkeuze kun je dezelfde keuze vooraf vastleggen met `GOVCHAT_ADMIN_SETUP_ACCEPTED`, bijvoorbeeld `rondleiding,toegang`; een keuze op het dashboard gaat voor. Alleen beheerders met volledig beheer kunnen een onderdeel bewust zo laten. Andere rollen zien alleen de onderdelen van hun eigen pagina's.
 
+## Instellingen van de testserver overzetten
+
+Heb je GovChat Admin op een testserver ingericht, dan zet je die instellingen in één stap over naar productie. Je ziet vooraf wat er verandert, er komt eerst een reservekopie, en je kunt het terugdraaien. Zie [instellingen vergelijken en overzetten](instellingen-vergelijken.md#instellingen-overzetten).
+
 ## Aanmelden en rollen
 
 Beheerders melden aan met hun eigen account bij de identiteitsprovider van de organisatie, of met het gedeelde wachtwoord (`GOVCHAT_ADMIN_PASSWORD`). Met een eigen account zie je alleen de pagina's van je rol: volledig beheer, teksten en mededelingen, apps en toegang, of alleen lezen. Het gedeelde wachtwoord geeft altijd volledig beheer en is vooral bedoeld voor kleine installaties en als noodtoegang. Hoe je dit instelt staat in [beheerders en rollen](beheerders-en-rollen.md).
