@@ -209,3 +209,13 @@ body.admin-login { min-height: 100vh; display: grid; place-items: center; paddin
   .inline > *, .inline-row > * { min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Aangemelde beheerder onderaan de zijbalk. */
+.admin-nav-account { margin: 0 .6rem .55rem; display: flex; flex-direction: column; gap: .1rem; font-size: .78rem; color: #e2e8f0; line-height: 1.35; }
+.admin-nav-account-name { font-weight: 600; overflow-wrap: anywhere; }
+.admin-nav-account-roles { font-size: .72rem; color: #a9bbd1; }
+.admin-readonly { margin: 0 0 1rem; }
+.login-card .login-sso { display: block; text-align: center; text-decoration: none; }
+.login-card .login-or { text-align: center; color: var(--muted); font-size: .8rem; margin: 1.1rem 0 .2rem; }
+/* Onderdelen die de rol van de beheerder niet mag wijzigen, blijven uit beeld. */
+body.admin:not(.mag-beheer) [data-edit="beheer"], body.admin:not(.mag-teksten) [data-edit="teksten"], body.admin:not(.mag-apps) [data-edit="apps"] { display: none; }

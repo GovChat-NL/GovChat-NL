@@ -6,7 +6,8 @@ const path = require("node:path");
 const { NAV_MARKER, NAV_GROUPS, renderAdminNav, applyAdminShell, registerAdminAssetRoutes } = require("../../services/admin-overlay/admin/lib/admin-shell");
 
 const views = path.resolve(__dirname, "../../services/admin-overlay/admin/views");
-const pages = fs.readdirSync(views).filter(name => name.endsWith(".html") && name !== "login.html");
+// geen-toegang.html is de melding bij een pagina buiten de eigen rol, geen pagina in het menu.
+const pages = fs.readdirSync(views).filter(name => name.endsWith(".html") && name !== "login.html" && name !== "geen-toegang.html");
 const navPages = NAV_GROUPS.flatMap(group => group.items.map(item => item.page));
 
 test("every admin page uses the shared stylesheet and exactly one navigation marker", () => {

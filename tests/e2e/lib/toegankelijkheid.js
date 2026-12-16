@@ -291,9 +291,17 @@ async function runAccessibility({ chromium, baseUrl, userLogin, adminUrl, adminP
     const userContext = await newContext(browser, { baseUrl, variant: variants[0] });
     const page = await userContext.newPage();
     let ready = true;
+    // Na het aanmelden ververst de eerste pagina het token. Wie dan meteen weg navigeert, breekt dat
+    // verzoek af: de server heeft het verversingstoken dan al vervangen, de browser niet. Wacht dus tot
+    // de pagina na het aanmelden tot rust is gekomen.
+    const login = async () => {
+      await userLogin(page);
+      await page.waitForLoadState('networkidle', { timeout: 20000 }).catch(() => {});
+      await page.waitForTimeout(1000);
+    };
     if (userLogin) {
       try {
-        await userLogin(page);
+        await login();
       } catch (error) {
         fail('aanmelden als medewerker voor de toegankelijkheidstoets', error);
         ready = false;
@@ -304,7 +312,16 @@ async function runAccessibility({ chromium, baseUrl, userLogin, adminUrl, adminP
       for (const item of userPages) {
         try {
           await page.goto(item.path, { waitUntil: 'domcontentloaded' });
-          await page.locator(item.ready).first().waitFor({ state: 'visible', timeout: 30000 });
+          const ready = page.locator(item.ready).first();
+          const shown = await ready.waitFor({ state: 'visible', timeout: 30000 }).then(() => true, () => false);
+          if (!shown && userLogin && new URL(page.url()).pathname.startsWith('/login')) {
+            // De sessie is toch verlopen: één keer opnieuw aanmelden en het scherm opnieuw openen.
+            await login();
+            await page.goto(item.path, { waitUntil: 'domcontentloaded' });
+            await ready.waitFor({ state: 'visible', timeout: 30000 });
+          } else if (!shown) {
+            await ready.waitFor({ state: 'visible', timeout: 1000 });
+          }
           await examine(page, { id: item.id, label: item.id, variant, help: item.help });
         } catch (error) {
           await shot(page, `${item.id}-${variant.id}-mislukt`);
