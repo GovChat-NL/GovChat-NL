@@ -1,4 +1,4 @@
-FROM apache/tika:3.2.3.0-full@sha256:21d8052de04e491ccf66e8680ade4da6f3d453a56d59f740b4167e54167219b7
+FROM apache/tika:3.4.0.0-full@sha256:33d96e4c936b4bc716e9ca310a2e8d93f609be55571e9f777ae247e85462306f
 # --chmod: the base image runs as user 35002; keep the files readable also when the
 # checkout was made with a strict umask (files 600, owned by root).
 # Standard tessdata_fast, immutable upstream revision; no runtime downloads.

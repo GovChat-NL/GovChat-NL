@@ -32,7 +32,7 @@ templatevariabelen worden vervangen; Nginx-variabelen blijven intact.
 | `GOVCHAT_NETWORK_NAME` | `librechat-net` |
 | `GOVCHAT_NETWORK_EXTERNAL` | `false`; `true` gebruikt een reeds bestaand netwerk |
 | `MONGO_IMAGE` | `mongo:8.0.20`; compatibiliteitskeuze zonder verplichte upgrade |
-| `N8N_OPENAI_BRIDGE_BUILD_CONTEXT` | `../n8n-openai-bridge-main`; lokale buildcheckout |
+| `N8N_OPENAI_BRIDGE_BUILD_CONTEXT` | leeg: bouwt de bridge uit de vaste commit in `docker-compose.yml` (zie [releases.md](releases.md#vastgepinde-images)); alleen invullen voor een eigen checkout |
 | `LC_BIND_IP`, `LC_PORT` | Alle interfaces, poort 3080; kies loopback/ingress-interface achter een hostproxy |
 | `PUBLIC_BASE_URL` | Bestaande publieke URL voor LibreChat en standaard ingress-hostnaam |
 | `GOVCHAT_SERVER_NAMES` | Leeg: host uit publieke URL plus `localhost` en `librechat-proxy`; anders expliciete spatiegescheiden hostnamen |

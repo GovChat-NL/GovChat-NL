@@ -22,6 +22,7 @@ env:
   RUFF_VERSION: 0.16.9
   SHELLCHECK_PY_VERSION: 0.11.0.1
   REUSE_VERSION: 6.3.0
+  PUBLICCODE_PARSER_VERSION: v5.4.3
 
 jobs:
   syntax:
@@ -79,6 +80,14 @@ jobs:
           pip install --quiet "reuse==${REUSE_VERSION}"
           reuse lint
 
+      - name: publiccode.yml is geldig (publiccode-parser)
+        # De Go-checksumdatabase controleert de vastgezette versie. Zonder netwerkchecks,
+        # zodat een tijdelijk onbereikbare website de PR niet blokkeert; bestanden
+        # (logo en schermafbeeldingen) worden wel gecontroleerd.
+        run: |
+          go install "github.com/italia/publiccode-parser-go/v5/publiccode-parser@${PUBLICCODE_PARSER_VERSION}"
+          "$(go env GOPATH)/bin/publiccode-parser" -no-network publiccode.yml
+
       - name: Orchestrator LLM-eval (statisch + offline tests)
         run: |
           node tests/orchestrator/llm-eval/run.js --static
@@ -89,6 +98,11 @@ jobs:
 
       - name: Documentatie-overzicht en links
         run: python scripts/check-docs-index.py --github
+
+      - name: Versie, wijzigingsoverzicht en vastgepinde images
+        run: |
+          python scripts/release.py check
+          python -m unittest tests.test_image_pins tests.test_release -v
 
   anonimiseren:
     name: Anonimiseren detectieservice

@@ -35,6 +35,7 @@ FILES.update({"docker-compose.document-library.yml", "docker-compose.document-li
               "docs/deployment-configuration.md", "docs/document-library-validation.md",
               "docs/kennisbank-bronnen-in-chat.md"})
 FILES.add(".env.settings-visibility.example")
+FILES.update({"VERSION", "CHANGELOG.md"})
 FILES.add("docker-compose.librechat-v0.8.9.yml")
 FILES.update({"docker-compose.projects-rag.yml", ".env.projects.example",
               "docs/projects-rag-production-runbook.md"})

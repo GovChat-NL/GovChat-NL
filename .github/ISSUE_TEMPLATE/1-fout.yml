@@ -1,0 +1,78 @@
+name: Een fout melden
+description: Iets werkt niet zoals het hoort.
+title: "Fout: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bedankt dat je een fout meldt. Een kwetsbaarheid meld je **niet** hier, maar via een [privé beveiligingsmelding](https://github.com/govchat-nl/govchat-nl/security/advisories/new).
+
+        **Zet geen persoonsgegevens, echte gesprekken, interne documenten, wachtwoorden, sleutels of interne adressen in dit formulier.** Een issue is openbaar. Vervang ze door verzonnen voorbeelden.
+  - type: textarea
+    id: wat
+    attributes:
+      label: Wat gaat er mis?
+      description: Beschrijf wat je ziet, in gewone zinnen.
+    validations:
+      required: true
+  - type: textarea
+    id: stappen
+    attributes:
+      label: Hoe kunnen we het nadoen?
+      description: De stappen waarmee de fout optreedt.
+      placeholder: |
+        1. Open de app Vertaler.
+        2. Upload een Word-document met een tabel.
+        3. Klik op Vertalen.
+    validations:
+      required: true
+  - type: textarea
+    id: verwacht
+    attributes:
+      label: Wat had je verwacht?
+    validations:
+      required: true
+  - type: dropdown
+    id: onderdeel
+    attributes:
+      label: Welk onderdeel?
+      options:
+        - De chat en de assistent
+        - Een app (Versimpelaar, Vertaler, Anonimiseren, Transcriptie, Beleidskompas of een andere)
+        - Beheerpaneel (GovChat Admin)
+        - Installatie, upgrade of migratie
+        - Kennisbank en documenten
+        - Aanmelden (SSO)
+        - Documentatie of website
+        - Weet ik niet
+    validations:
+      required: true
+  - type: input
+    id: versie
+    attributes:
+      label: Welke versie of commit?
+      description: Een versie, een commit (`git rev-parse --short HEAD`) of de branch (`main` of `dev`).
+      placeholder: "main, commit e9a574b"
+    validations:
+      required: true
+  - type: textarea
+    id: omgeving
+    attributes:
+      label: Omgeving
+      description: Bijvoorbeeld het besturingssysteem van de server, de Docker-versie, de browser en de modelaanbieder. Geen interne hostnamen of sleutels.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Foutmeldingen of logs
+      description: Haal er persoonsgegevens, gespreksinhoud, tokens en interne adressen uit voordat je ze plakt.
+      render: text
+  - type: checkboxes
+    id: controle
+    attributes:
+      label: Controle
+      options:
+        - label: Ik heb gezocht of deze fout al gemeld is.
+          required: true
+        - label: Er staan geen persoonsgegevens, geheimen of interne gegevens in deze melding.
+          required: true

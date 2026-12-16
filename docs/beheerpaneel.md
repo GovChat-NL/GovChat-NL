@@ -4,7 +4,7 @@ GovChat Admin is de beheeromgeving van GovChat-NL. Beheerders stellen hier in ho
 
 ## Indeling
 
-Elke pagina heeft dezelfde zijbalk. Op een smal scherm staat de navigatie achter de knop **Menu**.
+Elke pagina heeft dezelfde zijbalk. Op een smal scherm staat de navigatie achter de knop **Menu**. Onderaan de zijbalk, onder **Uitloggen**, staat de versie van GovChat-NL die de server draait (zie [Versies en releases](releases.md#waar-je-de-versie-ziet)).
 
 | Groep | Pagina | Wat stel je er in |
 |---|---|---|

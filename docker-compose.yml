@@ -461,7 +461,8 @@ services:
   #  Secrets/keys komen direct uit .env
   # ---------------------------------------------------------------------------
   litellm:
-    image: docker.litellm.ai/berriai/litellm-database:main-stable
+    # Vast op een versie en digest; zie docs/releases.md onder "Vastgepinde images".
+    image: ghcr.io/berriai/litellm-database:1.110.4@sha256:d8cd8c5b8bde7e3959b22f5adbd5492d5a12be143173ebb1c7a4f30d07028005
     container_name: librechat-litellm
     restart: unless-stopped
     depends_on:
@@ -867,11 +868,12 @@ services:
       - librechat-net
 
   n8n-openai-bridge:
-    # Build the clean GovChat-NL main-branch checkout kept beside this repository.
-    # It emits the sideband used by the LibreChat and n8n runtime overlays.
-    image: ${N8N_OPENAI_BRIDGE_IMAGE:-govchat-nl/n8n-openai-bridge:main}
+    # Bouwt de GovChat-bridge uit een vaste commit van GovChat-NL/n8n-openai-bridge.
+    # Die levert de sideband voor de LibreChat- en n8n-overlays. Een eigen checkout
+    # of image kan via N8N_OPENAI_BRIDGE_BUILD_CONTEXT en N8N_OPENAI_BRIDGE_IMAGE.
+    image: ${N8N_OPENAI_BRIDGE_IMAGE:-govchat-nl/n8n-openai-bridge:fb7c17f8}
     build:
-      context: ${N8N_OPENAI_BRIDGE_BUILD_CONTEXT:-../n8n-openai-bridge-main}
+      context: ${N8N_OPENAI_BRIDGE_BUILD_CONTEXT:-https://github.com/GovChat-NL/n8n-openai-bridge.git#fb7c17f855839b531d214eaaa3bb24c4422b3c08}
       dockerfile: docker/Dockerfile.build
     container_name: n8n-openai-bridge
     restart: unless-stopped
@@ -1108,7 +1110,7 @@ services:
   #  Registry: registry.librechat.ai (officieel)
   # ---------------------------------------------------------------------------
   rag-api:
-    image: registry.librechat.ai/danny-avila/librechat-rag-api-dev-lite:latest
+    image: registry.librechat.ai/danny-avila/librechat-rag-api-dev-lite:v0.9.2@sha256:d26428698ca3cf06e51b9d35fabe3742def3d01fb1a7b0f101589053cf31b141
     container_name: librechat-rag-api
     restart: unless-stopped
     depends_on:
@@ -1148,7 +1150,8 @@ services:
   #  VITE_API_BASE_URL moet de publieke URL zijn (browser moet het bereiken)
   # ---------------------------------------------------------------------------
   admin-panel:
-    image: ${ADMIN_PANEL_IMAGE:-ghcr.io/clickhouse/librechat-admin-panel:latest}
+    # Dezelfde commit als docker-compose.admin-panel-build.yml.
+    image: ${ADMIN_PANEL_IMAGE:-ghcr.io/clickhouse/librechat-admin-panel:fce9596f823e78f991c7ef60bb97d0ce15d72934@sha256:a395465d1daa3c11495810a8c224df86675985d50de42e98e36eeedbd8aecb94}
     container_name: librechat-admin-panel
     restart: unless-stopped
     ports:
@@ -1380,6 +1383,8 @@ services:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/publish:/publish
       - ./overlay/defaults:/app/defaults:ro
       - ./agents/n8n/workflows/algemeen/orchestrator-litellm.json:/app/configured-orchestrator.json:ro
+      # De versie van deze checkout, voor de statuspagina en de zijbalk (docs/releases.md).
+      - ./VERSION:/app/VERSION:ro
     profiles:
       - admin-overlay
     networks:
@@ -1390,7 +1395,7 @@ services:
   #  Optioneel: start met  docker compose --profile admin up -d
   # ---------------------------------------------------------------------------
   pgadmin:
-    image: dpage/pgadmin4:latest
+    image: dpage/pgadmin4:9.20.0@sha256:be5b963a2c81bef2aef121e88d0258842b9594f096d83eb95ab6b11f071e1077
     container_name: librechat-pgadmin
     restart: unless-stopped
     ports:

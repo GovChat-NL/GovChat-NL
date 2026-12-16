@@ -6,7 +6,7 @@ De stappen zijn afgeleid uit `docker-compose.yml` en de `Makefile`. Oefen een up
 
 ## Wat je vooraf moet weten
 
-- **Versies.** De branch `main` bevat de uitgebrachte versie. `dev` is de ontwikkelversie en kan halverwege een wijziging zitten. Gebruik `dev` niet in productie.
+- **Versies.** De branch `main` bevat de uitgebrachte versie. `dev` is de ontwikkelversie en kan halverwege een wijziging zitten. Gebruik `dev` niet in productie. Een uitgebrachte versie heeft een nummer zoals `2027.1.0`; welke versie een server draait, zie je in GovChat Admin onder **Status**. Zie [Versies en releases](releases.md).
 - **Dezelfde Compose-bestanden.** Gebruik bij elk commando dezelfde `-f`-bestanden, profielen en hetzelfde `.env`-bestand als bij de installatie. In deze handleiding staat daarvoor `docker compose …`. Zodra je `-f` gebruikt, voegt Compose `docker-compose.override.yml` niet meer vanzelf toe; noem het dan zelf. Zie [deploymentconfiguratie](deployment-configuration.md). Het eenvoudigst is de lijst vast te leggen met `COMPOSE_FILE` in `.env`; zie [serverspecifieke instellingen](serverspecifieke-instellingen.md). Draai voor en na de update `make check-compose-files`.
 - **Instellingen blijven staan.** Wat je in GovChat Admin hebt opgeslagen, staat in de datamap en blijft bij een upgrade bewaard. Het gaat vóór nieuwe standaardwaarden uit `.env`.
 - **Workflows worden overschreven.** Stap 6 zet de workflows uit de repository terug in n8n. Wijzigingen die je rechtstreeks in n8n hebt gemaakt, gaan daarbij verloren. Exporteer ze eerst.
@@ -14,7 +14,7 @@ De stappen zijn afgeleid uit `docker-compose.yml` en de `Makefile`. Oefen een up
 
 ## Stap 1: lees wat er verandert
 
-Lees de beschrijving van de release of van de samengevoegde pull requests, en de [uitrolnotities](../UPGRADE.md). Let op nieuwe omgevingsvariabelen, nieuwe containers of profielen, en wijzigingen waarvoor een migratie wordt genoemd.
+Lees de releasenotes van de versie op GitHub of de sectie in het [wijzigingsoverzicht](../CHANGELOG.md), en de [uitrolnotities](../UPGRADE.md). Let op nieuwe omgevingsvariabelen, nieuwe containers of profielen, en wijzigingen waarvoor een migratie wordt genoemd.
 
 ## Stap 2: maak een back-up
 
@@ -53,7 +53,7 @@ git checkout main
 git pull --ff-only origin main
 ```
 
-De GovChat-bridge staat in een eigen map naast de repository (standaard `../n8n-openai-bridge-main`). Werk die op dezelfde manier bij als de release daarom vraagt.
+De GovChat-bridge bouwt Compose uit een vaste commit van de bridge-repository; die commit staat in `docker-compose.yml` en gaat dus vanzelf mee met de nieuwe code. Gebruik je een eigen checkout via `N8N_OPENAI_BRIDGE_BUILD_CONTEXT`, werk die dan zelf bij.
 
 ## Stap 4: vergelijk de configuratie
 

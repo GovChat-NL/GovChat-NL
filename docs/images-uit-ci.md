@@ -23,7 +23,7 @@ De workflow **Build and push Docker images** (`.github/workflows/build.yml`) dra
 
 Elk image krijgt drie labels: de volledige commit, de branch (`dev` of `main`) en op `main` ook `latest`. Gebruik op een server nooit een label, maar altijd de **digest**: een label kan later naar een ander image wijzen, een digest niet.
 
-De bridge (`n8n-openai-bridge`) wordt in zijn eigen repository gebouwd en valt hier buiten. Daarvoor is er al `N8N_OPENAI_BRIDGE_IMAGE`.
+De bridge (`n8n-openai-bridge`) staat in een eigen repository en valt hier buiten. Compose bouwt hem uit een vaste commit (zie [releases.md](releases.md#vastgepinde-images)); een eigen image zet je met `N8N_OPENAI_BRIDGE_IMAGE`.
 
 ## De digests van een commit
 

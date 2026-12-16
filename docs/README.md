@@ -19,6 +19,7 @@ Een deel van de documenten is in het Engels geschreven. Dat staat er dan bij. Ni
 | [LibreChat bijwerken](librechat-upgrades.md) (Engels) | Een nieuwe versie van LibreChat gecontroleerd uitrollen |
 | [Uitrolnotities](../UPGRADE.md) | Aandachtspunten bij eerdere uitrolstappen |
 | [Bijwerken](bijwerken.md) | Een nieuwe versie uitrollen in zeven stappen, met terugdraaien en veelvoorkomende problemen |
+| [Versies en releases](releases.md) | Het versieschema, het ritme, waar je de versie ziet, vastgepinde images en hoe een release wordt gemaakt |
 | [Migraties bij het bijwerken](migraties.md) | Scripts voor handelingen bij een nieuwe versie |
 | [Images uit CI](images-uit-ci.md) | Kant-en-klare images gebruiken in plaats van op de server bouwen |
 | [Interne tokens](interne-tokens.md) | Eén token per interne functie |

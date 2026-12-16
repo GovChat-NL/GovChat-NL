@@ -73,8 +73,15 @@ function link(item, activePage) {
   return `<a href="${item.page}"${current}>${icon(item.icon)}<span>${item.label}</span></a>`;
 }
 
-/** Zijbalk voor de pagina die bij `viewName` hoort (bijv. "dashboard.html"). */
-function renderAdminNav(viewName = "") {
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+}
+
+/**
+ * Zijbalk voor de pagina die bij `viewName` hoort (bijv. "dashboard.html").
+ * `version` is de tekst uit lib/version.js; zonder versie blijft de regel weg.
+ */
+function renderAdminNav(viewName = "", { version = "" } = {}) {
   const activePage = String(viewName).replace(/\.html$/, "");
   const groups = NAV_GROUPS.map(group => {
     const heading = group.label ? `<p class="admin-nav-heading">${group.label}</p>` : "";
@@ -87,15 +94,17 @@ function renderAdminNav(viewName = "") {
     '<input type="checkbox" id="admin-menu-toggle" class="admin-menu-toggle" aria-label="Menu tonen of verbergen">',
     '<label for="admin-menu-toggle" class="admin-menu-button" aria-hidden="true">Menu</label>',
     `<nav class="admin-nav" aria-label="Beheer">${groups}`,
-    `<div class="admin-nav-group admin-nav-end"><a href="logout">${icon("logout")}<span>Uitloggen</span></a></div>`,
+    `<div class="admin-nav-group admin-nav-end"><a href="logout">${icon("logout")}<span>Uitloggen</span></a>`,
+    version ? `<p class="admin-nav-version">Versie ${escapeHtml(version)}</p>` : "",
+    "</div>",
     "</nav>",
     "</aside>",
   ].join("");
 }
 
 /** Vervangt de markering in een view; views zonder markering blijven ongewijzigd. */
-function applyAdminShell(html, viewName) {
-  return html.includes(NAV_MARKER) ? html.replace(NAV_MARKER, () => renderAdminNav(viewName)) : html;
+function applyAdminShell(html, viewName, options = {}) {
+  return html.includes(NAV_MARKER) ? html.replace(NAV_MARKER, () => renderAdminNav(viewName, options)) : html;
 }
 
 /** Alleen het vaste, niet-gevoelige stijlbestand van het paneel; ook nodig op de inlogpagina. */
