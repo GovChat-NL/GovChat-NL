@@ -3,11 +3,20 @@
 const crypto = require("node:crypto");
 const rateLimit = require("express-rate-limit");
 const { resolveModel, SLOTS } = require("./orchestrator-models");
+const { checkModels, describeMissing } = require("./litellm-model-catalog");
 
 // Admin: GET/POST/DELETE /api/orchestrator/models (admin session, same-origin writes).
 // Runtime (n8n): GET /api/internal/orchestrator/models?model=<slot> (bearer token) →
 // only the LiteLLM model for that request, never the full private configuration.
-function registerModelRoutes(app, { store, isAuthenticated, token, extractToken }) {
+// With a LiteLLM catalog, saving a model LiteLLM does not serve is refused and the
+// admin view reports missing models. Without a catalog (or when LiteLLM is down)
+// nothing is blocked; the check then reports "unavailable".
+function registerModelRoutes(app, { store, isAuthenticated, token, extractToken, catalog, log = console }) {
+  async function modelCheck(config, fresh = false) {
+    if (!catalog) return checkModels(config, null);
+    try { return checkModels(config, await catalog.list({ fresh })); }
+    catch { return checkModels(config, null); }
+  }
   const adminPath = "/api/orchestrator/models";
   const runtimePath = "/api/internal/orchestrator/models";
   function noStore(req, res, next) {
@@ -49,28 +58,58 @@ function registerModelRoutes(app, { store, isAuthenticated, token, extractToken 
   const runtimeLimit = rateLimit({ ...limits, windowMs: 60_000, limit: 1200 });
   app.use(adminPath, adminLimit, noStore, adminAuth);
   app.use(runtimePath, runtimeLimit, noStore, runtimeAuth);
-  app.get(adminPath, (req, res) => {
-    try { res.json(store.read()); }
-    catch { res.status(503).json({ error: "Modelkeuze ongeldig of onbereikbaar; herstel of reset vereist" }); }
+  app.get(adminPath, async (req, res) => {
+    let config;
+    try { config = store.read(); }
+    catch { return res.status(503).json({ error: "Modelkeuze ongeldig of onbereikbaar; herstel of reset vereist" }); }
+    res.json({ ...config, modelCheck: await modelCheck(config) });
   });
   app.get(runtimePath, (req, res) => {
     const requested = typeof req.query.model === "string" ? req.query.model.slice(0, 32) : "";
     try { res.json(resolveModel(store.read(), requested)); }
     catch { res.status(503).json({ error: "Modelkeuze ongeldig of onbereikbaar" }); }
   });
-  app.post(adminPath, (req, res) => {
+  app.post(adminPath, async (req, res) => {
     const { validateConfig } = require("./orchestrator-models");
-    try { validateConfig(req.body); }
+    let config;
+    try { config = validateConfig(req.body); }
     catch (error) { return res.status(400).json({ error: error.message }); }
-    try { res.json(store.save(req.body)); }
-    catch { res.status(503).json({ error: "Modelkeuze kon niet veilig worden opgeslagen of gepubliceerd" }); }
+    const check = await modelCheck(config, true);
+    if (check.status === "missing") {
+      return res.status(400).json({ error: `LiteLLM kent deze modellen niet: ${describeMissing(check.missing)}. ` +
+        `Kies een model uit de lijst van LiteLLM.`, modelCheck: check });
+    }
+    let saved;
+    try { saved = store.save(req.body); }
+    catch { return res.status(503).json({ error: "Modelkeuze kon niet veilig worden opgeslagen of gepubliceerd" }); }
+    res.json({ ...saved, modelCheck: check });
   });
-  app.delete(adminPath, (req, res) => {
-    try { res.json(store.reset()); }
-    catch { res.status(503).json({ error: "Reset mislukt; controleer opslag en omgeving" }); }
+  app.delete(adminPath, async (req, res) => {
+    let config;
+    try { config = store.reset(); }
+    catch { return res.status(503).json({ error: "Reset mislukt; controleer opslag en omgeving" }); }
+    res.json({ ...config, modelCheck: await modelCheck(config, true) });
   });
   // Publish the effective environment/default metadata before accepting traffic.
-  try { store.read(); } catch (error) { console.error(`[models] ${error.message}`); }
+  let startup;
+  try { startup = store.read(); } catch (error) { log.error(`[models] ${error.message}`); }
+  // Startup check: say loudly when a chosen model does not exist in LiteLLM,
+  // instead of letting every chat fail with an empty reply.
+  if (startup && catalog) {
+    return modelCheck(startup, true).then(check => {
+      if (check.status === "missing") {
+        log.error(`[models] LiteLLM kent deze gekozen modellen niet: ${describeMissing(check.missing)}. ` +
+          `Chats met deze keuze mislukken. Beschikbaar in LiteLLM: ${check.available.join(", ") || "(geen)"}. ` +
+          "Pas N8N_ORCHESTRATOR_MODEL_* in .env of de modelkeuze in GovChat Admin aan.");
+      } else if (check.status === "unavailable") {
+        log.warn(`[models] Modelnamen niet gecontroleerd: ${check.reason}`);
+      } else {
+        log.log("[models] Alle gekozen modellen bestaan in LiteLLM");
+      }
+      return check;
+    });
+  }
+  return Promise.resolve(null);
 }
 
 module.exports = { registerModelRoutes, SLOTS };
