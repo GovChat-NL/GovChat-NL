@@ -63,7 +63,7 @@ export function setupStepCard(store, { specialistTeam }) {
     const advice = hasReport ? parseAdvice(data.report_text) : null;
     if (advice) reportBodyEl.innerHTML = adviceHTML(advice, specialistTeam);
     else if (hasReport) reportBodyEl.innerHTML = formatRichText(data.report_text);
-    else reportBodyEl.textContent = "Begin met het invoeren van een casus en start het proces. De uitwerking van deze stap verschijnt hier.";
+    else reportBodyEl.textContent = "Beschrijf eerst je casus in het gesprek. De uitwerking van deze stap verschijnt daarna hier.";
     reportBodyEl.classList.toggle("is-placeholder", !hasReport);
 
     const trace = data.retrieval_trace || null;

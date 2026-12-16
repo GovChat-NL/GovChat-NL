@@ -5,7 +5,7 @@ Versimpelaar is een eigen toepassing naast de chat. Open **Start → Versimpelaa
 ## Aan de slag
 
 1. **Kies B1 of B2.** B1 richt zich op korte zinnen en alledaagse woorden. B2 houdt meer ruimte voor nuance en uitgebreidere uitleg. Het gekozen niveau is een schrijfdoel, geen officieel taalcertificaat. B1 is niet voor iedere lezer eenvoudig genoeg.
-2. **Plak tekst of upload één document.** PDF, DOCX, DOC, TXT en RTF worden ondersteund. Gebruik **Kies bestand** of sleep een bestand naar het uploadvak. De app toont de werkelijke serverlimieten voor bestandsgrootte en tekstlengte.
+2. **Plak tekst of upload één document.** PDF, DOCX, DOC, ODT, TXT en RTF worden ondersteund. Gebruik **Kies bestand** of sleep een bestand naar het uploadvak. De app toont de werkelijke serverlimieten voor bestandsgrootte en tekstlengte.
 3. **Controleer de uitgelezen tekst.** Uploads gebruiken dezelfde beveiligde tekstextractie als GovChat-documentuploads. Opmaak, tabellen, scans, beschadigde of beveiligde documenten kunnen problemen geven. Je mag de uitgelezen tekst aanpassen: je bewerkte werktekst wordt verwerkt, niet een oudere uploadversie.
 4. **Behoud belangrijke termen.** Open *Woorden die niet veranderen* (onder het taalniveau). Typ een woord en druk op Enter of **+ Toevoegen**, klik op een suggestie onder *Uit je tekst*, of plak een hele lijst via **Lijst plakken of bewerken**. Groene labels staan in je tekst; grijze komen er niet in voor. Maximaal 100 termen van 120 tekens. Termen die in de bron staan, moeten letterlijk en even vaak terugkomen. Termen die niet in de bron staan, worden niet ingevoegd. De beheerder kan een standaardlijst instellen; **Standaardlijst herstellen** herstelt die lijst. Je kunt iedere term verwijderen of de hele lijst leegmaken. Termen worden alleen voor deze werkruimte onthouden, niet in browseropslag.
 5. **Kies Vereenvoudigen.** De tekst wordt in delen herschreven en gecontroleerd; standaard worden vier delen tegelijk verwerkt. Je ziet hoeveel delen succesvol zijn afgerond. De procentuele voortgang is géén tijdsvoorspelling. Een deel kan enkele minuten duren; de teller kan dus lang stil blijven staan. Je krijgt pas uitvoer als het hele document is afgerond.
@@ -46,7 +46,34 @@ Verwijder uploads en verwerkingen **apart**:
 - Een upload verwijderen wist je huidige werktekst in het geopende browservenster niet. Kies **Nieuwe tekst** om die werkruimte leeg te maken.
 - Een verwerking verwijderen wist haar bron/resultaat van de actieve serveropslag en annuleert actieve verwerking. Hostback-ups, n8n-/modelaanbiederlogs kunnen andere bewaartermijnen hebben; dit moet de beheerder afzonderlijk regelen.
 
-Documentinhoud, aangepaste termen, resultaten en geschiedenis worden niet in lokale browseropslag bewaard. Alleen de licht/donker-keuze kan worden opgeslagen; de app volgt ook de bestaande LibreChat-themavoorkeur. Er is geen offline documentarchief. De werkruimte is tijdelijk; servergeschiedenis blijft beschikbaar na herladen zolang de bewaartermijn niet is verstreken.
+Documentinhoud, aangepaste termen, resultaten en geschiedenis worden niet in lokale browseropslag bewaard. Alleen de licht/donker-keuze kan worden opgeslagen; de app volgt ook de bestaande LibreChat-themavoorkeur. Er is geen offline documentarchief. De werkruimte is tijdelijk; wat onder Mijn teksten staat, blijft beschikbaar na herladen zolang de bewaartermijn niet is verstreken.
+
+## Instellingen voor beheerders
+
+De Versimpelaar heeft geen eigen pagina in GovChat Admin. Je stelt hem in met omgevingsvariabelen in `.env`; daarna herstart je de dienst `admin-overlay` (en n8n als je het model of de controle wijzigt). Alleen de lijst met termen die niet vereenvoudigd mogen worden kan een gebruiker in de app zelf aanpassen. Alle waarden met hun standaard staan ook in [.env.example](../.env.example).
+
+| Variabele | Wat het regelt | Standaard |
+|---|---|---|
+| `VERSIMPELAAR_ENABLED` | zet de app aan of uit | `true` |
+| `VERSIMPELAAR_DEFAULT_PRESERVED_WORDS` | termen die standaard blijven staan, als JSON-lijst; `[]` zet de standaardlijst uit | lijst met bestuurlijke termen |
+| `VERSIMPELAAR_MODEL` | modelnaam in LiteLLM | `govchat-versimpelaar` |
+| `VERSIMPELAAR_UNVERIFIED_POLICY` | wat er gebeurt als de controle twijfelt: `review` levert het concept met aandachtspunten, `original` laat dat tekstdeel ongewijzigd | `review` |
+| `VERSIMPELAAR_MAX_CHARS` | maximale lengte van een tekst in tekens (100 tot 100.000) | `100000` |
+| `VERSIMPELAAR_MAX_UPLOAD_BYTES` | maximale grootte van een bestand (hoogstens 12 MB) | `10485760` (10 MB) |
+| `VERSIMPELAAR_RETENTION_DAYS` | aantal dagen dat teksten bewaard blijven (1 tot 365) | `30` |
+| `VERSIMPELAAR_HISTORY_LIMIT` | aantal teksten dat per gebruiker bewaard blijft (1 tot 100) | `50` |
+| `VERSIMPELAAR_CONCURRENCY` | aantal documenten dat tegelijk verwerkt wordt (1 tot 8) | `2` |
+| `VERSIMPELAAR_CHUNK_CHARS` | grootte van de delen waarin een tekst wordt opgeknipt (500 tot 4000) | `4000` |
+| `VERSIMPELAAR_CHUNK_CONCURRENCY` | delen van één document die tegelijk naar het model gaan (1 tot 8) | `4` |
+| `VERSIMPELAAR_MAX_PARALLEL` | bovengrens voor gelijktijdige delen als het model een limiet heeft (1 tot 64) | `16` |
+| `VERSIMPELAAR_TPM`, `VERSIMPELAAR_RPM` | limiet in tokens en verzoeken per minuut; leeg betekent dat de limiet uit LiteLLM wordt gelezen | leeg |
+| `VERSIMPELAAR_WEBHOOK_URL` | adres van de n8n-workflow | de n8n-dienst in de stack, pad `/webhook/versimpelaar` |
+| `VERSIMPELAAR_WEBHOOK_TOKEN` | token voor die workflow; leeg betekent `N8N_WEBHOOK_TOKEN` | leeg |
+| `VERSIMPELAAR_EXTRACTOR_URL` | adres van de dienst die tekst uit bestanden haalt | de uitleesdienst in de stack, pad `/text` |
+| `VERSIMPELAAR_WEBHOOK_TIMEOUT_MS` | hoe lang op de workflow wordt gewacht, in milliseconden | `570000` |
+| `VERSIMPELAAR_EXTRACTION_TIMEOUT_MS` | hoe lang op het uitlezen van een bestand wordt gewacht, in milliseconden | `280000` |
+
+Bij een waarde buiten het genoemde bereik start de dienst niet en staat in het logboek `Invalid` met de naam van de variabele. Bestanden uploaden werkt alleen als de uitleesdienst draait (`docker-compose.tika-upload.yml`).
 
 ## Frontendintegratie voor beheerders en reviewers
 

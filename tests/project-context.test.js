@@ -134,7 +134,12 @@ test("private listener requires the internal token and a matching grant", async 
   const grant = lib.createGrant({ userId: USER, projectId: PROJECT, secret: SECRET });
   assert.equal((await call({ grant, userId: USER }, "wrong")).status, 401);
   assert.equal((await call({ grant, userId: OTHER })).status, 403);
-  assert.equal((await call({ grant: grant.slice(0, -2) + "AA", userId: USER })).status, 403);
+  // Change the first character of the signature. Overwriting its end is not
+  // reliable: the last base64url character carries only four bits, so the
+  // "forged" signature sometimes decodes to the real one.
+  const dot = grant.indexOf(".") + 1;
+  const forged = grant.slice(0, dot) + (grant[dot] === "A" ? "B" : "A") + grant.slice(dot + 1);
+  assert.equal((await call({ grant: forged, userId: USER })).status, 403);
   assert.equal((await call({ grant, userId: USER, projectId: FOREIGN_PROJECT })).status, 400);
   const ok = await call({ grant, userId: USER, query: "woningbouw" });
   assert.equal(ok.status, 200);
