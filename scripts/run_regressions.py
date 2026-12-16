@@ -102,6 +102,16 @@ FILES.update({"GOVERNANCE.md", "MAINTAINERS.md", "AGENTS.md", "CODE_OF_CONDUCT.m
 DIRECTORIES.add("security")
 # Manifests van de functionaliteiten (docs/functionaliteiten.md).
 DIRECTORIES.add("functionaliteiten")
+# Checked by tests/test_compliance_docs.py: the compliance pack, the overview that lists it
+# and every file the pack links to, so its links stay checkable without opening all of docs/.
+COMPLIANCE_DIR = ROOT / "docs" / "compliance"
+FILES.add("docs/README.md")
+for _doc in sorted(COMPLIANCE_DIR.glob("*.md")):
+    FILES.add(_doc.relative_to(ROOT).as_posix())
+    for _target in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", _doc.read_text(encoding="utf-8")):
+        _resolved = (_doc.parent / _target).resolve()
+        if not re.match(r"[a-z]+:", _target) and _resolved.is_relative_to(ROOT.resolve()):
+            FILES.add(_resolved.relative_to(ROOT.resolve()).as_posix())
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",

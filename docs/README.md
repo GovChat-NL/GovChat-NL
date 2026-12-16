@@ -47,6 +47,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | Document | Waarvoor |
 | --- | --- |
 | [Het beheerpaneel](beheerpaneel.md) | De indeling van GovChat Admin en hoe je er een pagina aan toevoegt |
+| [Compliancepakket](compliance/README.md) | Sjablonen voor DPIA, verwerkingsregister, Algoritmeregister en BIO2, met de feiten van GovChat-NL al ingevuld |
 | [Instellingen per scherm](beheerpaneel-instellingen.json) | Per scherm van GovChat Admin de omgevingsvariabelen, het opslagbestand en hoe je teruggaat naar `.env`; de website leest dit bestand |
 
 ### De assistent
@@ -122,6 +123,12 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Beheerders en rollen](beheerders-en-rollen.md) | Beheerders met hun eigen account laten aanmelden, met een rol per groep |
 | [Wijzigingslogboek](wijzigingslogboek.md) | Aanmeldingen en wijzigingen in het beheerpaneel |
 | [AVG-verzoeken](avg-verzoeken.md) | Inzage en verwijdering van alle gegevens van één medewerker, en waar GovChat die gegevens bewaart |
+
+### Inzicht en ondersteuning
+
+| Document | Waarvoor |
+| --- | --- |
+| [Referentiecodes bij foutmeldingen](referentiecodes.md) | Een fout terugvinden met de code die een gebruiker bij een melding noemt |
 
 ## Ik wil bijdragen of iets bouwen
 

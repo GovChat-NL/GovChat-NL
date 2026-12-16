@@ -63,9 +63,16 @@ const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-naviga
 const { applyAdminShell, registerAdminAssetRoutes, NAV_GROUPS } = require("./lib/admin-shell");
 const { readVersion, versionLabel } = require("./lib/version");
 const { syncAppsDefaults, markAppsCustomized, clearAppsCustomized, normalizeLanding } = require("./lib/apps-defaults");
+const { createErrorReferences, prefixConsole } = require("./lib/error-references");
+const { registerErrorReferenceRoutes } = require("./lib/error-reference-routes");
 
 const app = express();
 app.disable("x-powered-by");
+// Referentiecode per verzoek (X-Request-Id van de proxy): in elke logregel, en
+// fouten komen in het register dat de helpdesk doorzoekt (Foutmeldingen).
+prefixConsole(console);
+const errorReferences = createErrorReferences({ dataDir: process.env.DATA_DIR || "/data", publishDir: process.env.PUBLISH_DIR || "/publish" });
+app.use(errorReferences.middleware);
 // Express 5 leaves req.body undefined when no parser ran. The routes expect an
 // empty object then, as under Express 4, so a request without a body gets a 400
 // from the validation instead of a 500 from a TypeError.
@@ -304,7 +311,7 @@ async function requireLiveLibreChatUser(req, res, next) {
   req.librechatUser = user;
   next();
 }
-const versimpelaarService = createVersimpelaarService({ dataDir: DATA_DIR });
+const versimpelaarService = createVersimpelaarService({ dataDir: DATA_DIR, onFailure: errorReferences.recordTaskFailure });
 registerVersimpelaarRoutes(app, {
   service: versimpelaarService,
   requireUser: requireLiveLibreChatUser,
@@ -314,7 +321,7 @@ registerVersimpelaarRoutes(app, {
 // panel win over the environment and apply without a restart.
 const vertalerSettings = createVertalerSettings({ dataDir: DATA_DIR });
 const announcementSettings = createAnnouncementSettings({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
-const vertalerService = createVertalerService({ dataDir: DATA_DIR, settings: vertalerSettings });
+const vertalerService = createVertalerService({ dataDir: DATA_DIR, settings: vertalerSettings, onFailure: errorReferences.recordTaskFailure });
 registerVertalerRoutes(app, {
   service: vertalerService,
   requireUser: requireLiveLibreChatUser,
@@ -332,7 +339,7 @@ function readLauncherApps() {
   const state = functionaliteitenStore.current();
   return filterApps(apps, functionaliteitenStore.manifests, state ? state.aan : []);
 }
-const anonimiserenService = createAnonimiserenService({ dataDir: DATA_DIR, settings: anonimiserenSettings });
+const anonimiserenService = createAnonimiserenService({ dataDir: DATA_DIR, settings: anonimiserenSettings, onFailure: errorReferences.recordTaskFailure });
 registerAnonimiserenRoutes(app, {
   service: anonimiserenService,
   requireUser: requireLiveLibreChatUser,
@@ -3065,6 +3072,7 @@ registerPrivacyRoutes(app, {
 });
 registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR, version: readVersion }), requireAdmin: requireAuth, isAuthenticated, sendView });
 registerAnnouncementRoutes(app, { settings: announcementSettings, requireAdmin: requireAuth, isAuthenticated, sendView });
+registerErrorReferenceRoutes(app, { references: errorReferences, requireAdmin: requireAuth, isAuthenticated, requireUser: requireLiveLibreChatUser, sendView });
 
 app.get("/beleidskompas-editor", requireAuth, (req, res) => {
   sendView(res, "beleidskompas-editor.html", {
@@ -3608,6 +3616,8 @@ publishOrchestratorConfig();
 publishAnnouncement();
 // Een mededeling met een eindtijd verdwijnt ook uit het gepubliceerde bestand als niemand iets opslaat.
 setInterval(publishAnnouncement, 60 * 1000).unref();
+try { errorReferences.publish(); errorReferences.prune(); } catch (error) { console.error(`[referentiecodes] Publicatie mislukt: ${error.code || error.message}`); }
+setInterval(() => { try { errorReferences.prune(); } catch { /* volgende keer opnieuw */ } }, 60 * 60 * 1000).unref();
 loadPersistedImageJobs();
 setInterval(cleanupImageJobs, 10 * 60 * 1000);
 setImmediate(pumpImageJobs);
