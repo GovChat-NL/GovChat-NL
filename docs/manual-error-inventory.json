@@ -7897,7 +7897,7 @@
     {
       "origin": "repo",
       "path": "scripts/librechat-tool-event-overlay.js",
-      "sha256": "ff3b8b85410959c64ea09e2cfb54b40762c23bb19d3d77f86a8bbcc857919de5",
+      "sha256": "3b81fb7299d01de3d30c63d1f801b7e790b8495a41b16ef20deb0453fc09f883",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7912,6 +7912,13 @@
       "origin": "repo",
       "path": "scripts/librechat-tool-event-protocol.js",
       "sha256": "c34365b4d565642fbd5f80ea2858cc5a7120a6f99edf474ec7296d382f15df7e",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
+      "path": "scripts/librechat-tool-labels.js",
+      "sha256": "ed3937e33f56b86b7f2d303a140dbde6d973aa35d4de49a48abfbc74903bcade",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
