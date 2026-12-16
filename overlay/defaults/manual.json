@@ -1330,6 +1330,29 @@
           "aliases": [],
           "codes": [],
           "messages": []
+        },
+        {
+          "id": "meer-leren-over-ai",
+          "title": "Meer leren over AI",
+          "content": "<p>Werken met AI leer je vooral door het te doen, maar een korte cursus helpt om de kansen en de risico's beter te zien. Je organisatie heeft hieronder leeraanbod over AI op een rij gezet. Het gaat om e-learnings, webinars of cursussen van andere aanbieders, bijvoorbeeld de RijksAcademie voor Digitalisering en Informatisering Overheid (RADIO), of om een interne cursus.</p><p>Een link opent in een nieuw tabblad. {{APP_NAME}} stuurt geen gegevens over jou mee en houdt niet bij welke cursus je volgt. Moet je je aanmelden, dan doe je dat bij de aanbieder zelf.</p><p>Je ziet dezelfde lijst ook aan het einde van de rondleiding.</p>",
+          "requires": [
+            "learning"
+          ],
+          "rights": [],
+          "related": [
+            "rondleiding"
+          ],
+          "items": [],
+          "aliases": [
+            "cursus",
+            "e-learning",
+            "training",
+            "AI-geletterdheid",
+            "leeraanbod",
+            "opleiding"
+          ],
+          "codes": [],
+          "messages": []
         }
       ],
       "aliases": [],
@@ -12279,6 +12302,25 @@
           ],
           "messages": [
             "].some(k => verification[k] !== true) || verification.discrepancies.length) fail("
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err---throw-new-error-",
+          "title": "Historische bronvermelding, geen foutdiagnose: ) throw new Error(",
+          "content": "<p>Herkenbare melding/code: ) throw new Error(</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            ") throw new Error("
+          ],
+          "messages": [
+            ") throw new Error("
           ],
           "requires": [],
           "rights": [],
