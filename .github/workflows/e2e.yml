@@ -42,10 +42,17 @@ jobs:
       - run: node --test tests/e2e/e2e-unit.test.js
 
   keten:
-    name: Keten met nepmodel
+    name: Keten met nepmodel (LibreChat ${{ matrix.librechat }})
     needs: unit
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        # standaard: de versie uit docker-compose.yml; v0.8.9: met docker-compose.librechat-v0.8.9.yml.
+        librechat: [standaard, v0.8.9]
+    env:
+      E2E_LIBRECHAT: ${{ matrix.librechat }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,22 +60,44 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
+      # Wat een server met umask 077 krijgt bij git clone of git pull (bestanden 600,
+      # mappen 700), gevolgd door de migratie die docs/bijwerken.md voorschrijft.
+      # Zonder die migratie geeft de proxy een 403 op de overlay; de rooktest vangt dat.
+      - name: Strenge umask nabootsen en leesrechten herstellen zoals bij bijwerken
+        run: |
+          chmod -R go-rwx .
+          migraties/20261216-leesrechten-repository.sh --check && exit 1 || true
+          migraties/20261216-leesrechten-repository.sh
+          migraties/20261216-leesrechten-repository.sh --check
+      - name: Playwright installeren
+        run: |
+          npm ci --prefix tests/e2e --ignore-scripts --no-audit --no-fund
+          npx --prefix tests/e2e playwright install --with-deps chromium
       - name: Stack starten
         run: node tests/e2e/run.js up
+      - name: Rooktest (containers, overlaybestanden, rechtenfouten)
+        run: node tests/e2e/run.js rook
       - name: Scenario's draaien
+        if: success() || failure()
         run: node tests/e2e/run.js test
+      - name: Browsertest (inloggen, startscherm, rondleiding, bestandskaart)
+        if: success() || failure()
+        run: node tests/e2e/run.js browser
       - name: Samenvatting
         if: always()
         run: |
-          if [ -f "$RUNNER_TEMP/govchat-e2e/rapport/rapport.md" ]; then
-            cat "$RUNNER_TEMP/govchat-e2e/rapport/rapport.md" >> "$GITHUB_STEP_SUMMARY"
-          else
+          rapport="$RUNNER_TEMP/govchat-e2e/rapport"
+          found=false
+          for name in rook.md rapport.md browser.md; do
+            if [ -f "$rapport/$name" ]; then cat "$rapport/$name" >> "$GITHUB_STEP_SUMMARY"; found=true; fi
+          done
+          if [ "$found" = false ]; then
             echo "End-to-end tests: geen rapport; de stack is niet gestart of de run is afgebroken." >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: e2e-rapport-nepmodel
+          name: e2e-rapport-nepmodel-${{ matrix.librechat }}
           path: ${{ runner.temp }}/govchat-e2e/rapport
           if-no-files-found: ignore
           retention-days: 14

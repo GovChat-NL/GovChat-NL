@@ -33,3 +33,6 @@
 /tests/manual/evidence/*
 !/tests/manual/evidence/README.md
 .validation/
+
+# Afhankelijkheden van de browsertest.
+/tests/e2e/node_modules/

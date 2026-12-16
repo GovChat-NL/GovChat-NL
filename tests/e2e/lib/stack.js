@@ -14,7 +14,9 @@ const PROJECT = 'govchat-e2e';
 const BRIDGE_REVISION = 'fb7c17f855839b531d214eaaa3bb24c4422b3c08';
 const BRIDGE_CONTEXT = `https://github.com/GovChat-NL/n8n-openai-bridge.git#${BRIDGE_REVISION}`;
 const SERVICES = ['librechat', 'librechat-proxy', 'librechat-seed-admin', 'n8n-bootstrap',
-  'n8n-openai-bridge', 'govchat-overlay-admin', 'e2e-model-stub'];
+  'n8n-openai-bridge', 'govchat-overlay-admin', 'anonimiseren', 'e2e-model-stub'];
+// LibreChat-versie van de teststack: de standaard uit docker-compose.yml, of v0.8.9 met zijn eigen overlay.
+const LIBRECHAT_OVERLAYS = { standaard: [], 'v0.8.9': ['docker-compose.librechat-v0.8.9.yml'] };
 const STUB_URL = `http://127.0.0.1:${process.env.E2E_STUB_PORT || '18080'}`;
 const LITELLM_URL = 'http://127.0.0.1:4000';
 const BASE_URL = 'http://localhost:3080';
@@ -57,10 +59,17 @@ function docker(args, { scrub, timeoutMs = 600000, quiet = false } = {}) {
   return { status: result.status === null ? 1 : result.status, output };
 }
 
+function librechatVersion() {
+  const version = process.env.E2E_LIBRECHAT || 'standaard';
+  if (!LIBRECHAT_OVERLAYS[version]) throw new Error(`E2E_LIBRECHAT moet een van ${Object.keys(LIBRECHAT_OVERLAYS).join(', ')} zijn`);
+  return version;
+}
+
 function composeArgs(envFile) {
+  const files = ['docker-compose.yml', 'docker-compose.override.yml', ...LIBRECHAT_OVERLAYS[librechatVersion()],
+    'docker-compose.anonimiseren.yml', 'tests/e2e/docker-compose.e2e.yml'];
   return ['compose', '-p', PROJECT, '--env-file', '.env.example', '--env-file', envFile,
-    '-f', 'docker-compose.yml', '-f', 'docker-compose.override.yml', '-f', 'tests/e2e/docker-compose.e2e.yml',
-    '--profile', 'admin-overlay'];
+    ...files.flatMap((file) => ['-f', file]), '--profile', 'admin-overlay'];
 }
 
 function inspect(container, format) {
@@ -98,7 +107,16 @@ function assertNoForeignStack() {
 
 async function up({ envFile, scrub, env, budgetUsd }) {
   assertNoForeignStack();
-  console.log('Stack starten (images bouwen en ophalen kan enkele minuten duren)...');
+  // Een registry die even niet antwoordt, mag de run niet laten mislukken: ophalen gaat tot drie keer.
+  console.log('Images ophalen...');
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const pulled = docker([...composeArgs(envFile), 'pull', '--quiet', '--ignore-buildable', '--include-deps', ...SERVICES], { scrub, timeoutMs: 900000 });
+    if (pulled.status === 0) break;
+    if (attempt === 3) throw new Error('images ophalen is drie keer mislukt');
+    console.log(`Ophalen mislukt (poging ${attempt}); over ${attempt * 20} seconden opnieuw.`);
+    await sleep(attempt * 20000);
+  }
+  console.log('Stack starten (images bouwen kan enkele minuten duren)...');
   const started = docker([...composeArgs(envFile), 'up', '-d', '--quiet-pull', ...SERVICES], { scrub, timeoutMs: 1500000 });
   if (started.status !== 0) throw new Error('docker compose up is mislukt');
 
@@ -134,10 +152,34 @@ function down({ envFile, workDir, scrub }) {
   }
 }
 
+/** Service, toestand en aantal herstarts van elke container van de teststack. */
+function containers() {
+  const ids = docker(['ps', '-a', '-q', '--filter', `label=com.docker.compose.project=${PROJECT}`], { quiet: true }).output.split(/\s+/).filter(Boolean);
+  if (!ids.length) return [];
+  const result = docker(['inspect', ...ids], { quiet: true });
+  if (result.status !== 0) throw new Error('docker inspect is mislukt');
+  return JSON.parse(result.output).map((item) => ({
+    service: item.Config.Labels['com.docker.compose.service'],
+    state: item.State,
+    restarts: item.RestartCount,
+    policy: (item.HostConfig && item.HostConfig.RestartPolicy && item.HostConfig.RestartPolicy.Name) || 'no',
+  }));
+}
+
+/** Wacht tot geen container meer met een healthcheck aan het opstarten is. */
+async function waitHealthy(timeoutMs = 240000) {
+  await waitFor('gezonde containers', () => !containers().some((item) => item.state.Health && item.state.Health.Status === 'starting'),
+    { timeoutMs }).catch(() => { /* de rooktest meldt welke container niet gezond werd */ });
+}
+
+function serviceLogs(envFile, service) {
+  return docker([...composeArgs(envFile), 'logs', '--no-color', '--tail', '2000', service], { quiet: true, timeoutMs: 60000 }).output;
+}
+
 /** Containerlogboeken, gefilterd. Alleen bedoeld voor runs met het nepmodel. */
 function collectLogs({ envFile, scrub, targetDir }) {
   privateDir(targetDir);
-  for (const service of ['librechat', 'n8n-openai-bridge', 'litellm', 'n8n-bootstrap', 'e2e-model-stub', 'govchat-overlay-admin']) {
+  for (const service of ['librechat', 'librechat-proxy', 'n8n-openai-bridge', 'litellm', 'n8n-bootstrap', 'e2e-model-stub', 'govchat-overlay-admin', 'anonimiseren']) {
     const result = docker([...composeArgs(envFile), 'logs', '--no-color', '--tail', '400', service], { quiet: true, timeoutMs: 60000 });
     fs.writeFileSync(path.join(targetDir, `${service}.log`), scrub(result.output));
   }
@@ -152,4 +194,4 @@ function privateDir(dir) {
 }
 
 module.exports = { BASE_URL, privateDir, BRIDGE_REVISION, LITELLM_URL, PROJECT, REPO_ROOT, SERVICES, STUB_URL,
-  collectLogs, composeArgs, down, httpJson, paths, readEnvFile, up, waitFor };
+  collectLogs, composeArgs, containers, down, httpJson, librechatVersion, paths, readEnvFile, serviceLogs, up, waitFor, waitHealthy };

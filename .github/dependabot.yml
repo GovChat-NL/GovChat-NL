@@ -42,6 +42,18 @@ updates:
         applies-to: security-updates
         patterns: ["*"]
 
+  - package-ecosystem: npm
+    directory: /tests/e2e
+    target-branch: dev
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    labels: [dependencies, tests]
+    groups:
+      e2e-minor-patch:
+        update-types: [minor, patch]
+
   - package-ecosystem: pip
     directories:
       - /services/document-extractor

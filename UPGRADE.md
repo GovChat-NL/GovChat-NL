@@ -1,3 +1,12 @@
+# Inlogpagina van LibreChat v0.8.9 bleef leeg (december 2026)
+
+LibreChat v0.8.9 vraagt bij de eerste paginaweergave ruim honderd bestanden
+tegelijk op. De proxy beantwoordde een deel daarvan met 429, waardoor de
+inlogpagina leeg bleef. De bestanden onder `/assets/` hebben nu een eigen,
+ruimere grens. Er is niets om te doen behalve de proxy opnieuw te starten, wat
+bij `docker compose … up -d` vanzelf gebeurt als de configuratie is veranderd.
+Zie [docs/nginx-security.md](docs/nginx-security.md).
+
 # Versienummer, wijzigingsoverzicht en vastgepinde images (december 2026)
 
 GovChat-NL krijgt een versienummer in de vorm `JJJJ.M.patch`. Het staat in het

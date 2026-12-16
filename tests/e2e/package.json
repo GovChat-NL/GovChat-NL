@@ -1,0 +1,9 @@
+{
+  "name": "govchat-e2e",
+  "private": true,
+  "description": "Browsertest van de end-to-end tests (zie README.md). Alleen nodig voor node run.js browser.",
+  "license": "EUPL-1.2",
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}
