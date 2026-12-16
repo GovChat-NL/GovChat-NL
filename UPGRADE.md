@@ -1,3 +1,15 @@
+# Kern en profielen (december 2026)
+
+GovChat-NL start zonder profiel nu alleen de kern: LibreChat, de database, de
+proxy, het opruimen van oude gesprekken en LiteLLM. n8n, de bridge, Tika,
+Qdrant, de statistiekdienst en het beheerpaneel van LibreChat horen bij een
+profiel. Een bestaande installatie merkt daar niets van: de migratie
+`20261216-compose-profielen.sh` zet `COMPOSE_PROFILES='volledig'` in `.env`, en
+dat start precies wat er tot nu toe draaide. Wie de stack met `--profile
+admin-overlay` (of een andere bestaande profielnaam) start, krijgt ook zonder
+migratie de volledige stack. Compose 2.20 of nieuwer is nodig. Zie
+[docs/kern-en-profielen.md](docs/kern-en-profielen.md).
+
 # pypdf 7.4 in de OpenBesluitvorming-ingest (december 2026)
 
 De ingest gebruikt pypdf 7.4.0 in plaats van 7.2.0. Staat de paginagewijze

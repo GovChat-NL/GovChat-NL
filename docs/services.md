@@ -1,8 +1,8 @@
 # Containers in de GovChat-NL-installatie
 
-De hoofdconfiguratie staat in [`docker-compose.yml`](../docker-compose.yml). Zonder profiel start Compose de hoofdtoepassing en de containers die nodig zijn voor chat, agents, modelkoppeling, gegevensopslag en beheer.
+De hoofdconfiguratie staat in [`docker-compose.yml`](../docker-compose.yml). Met `COMPOSE_PROFILES='volledig'` (de standaard in `.env.example`) start Compose de containers hieronder. Zonder profiel start alleen de kern; welke containers dat zijn en welke profielen er zijn, staat in [Kern en profielen](kern-en-profielen.md).
 
-## Standaard gestart
+## Standaard gestart (profiel `volledig`)
 
 | Container | Functie |
 | --- | --- |

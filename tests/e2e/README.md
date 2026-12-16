@@ -46,6 +46,14 @@ node tests/e2e/run.js test    # zo vaak als je wilt
 node tests/e2e/run.js down    # stack en gegevens verwijderen
 ```
 
+### Alleen de kern
+
+```sh
+node tests/e2e/run.js kern    # kern starten, vraag stellen, controleren, verwijderen
+```
+
+Dit start de stack zoals een beheerder de [kern](../../docs/kern-en-profielen.md) instelt: zonder profiel en met `librechat.kern.yaml`. De test stelt een vraag en controleert dat het antwoord rechtstreeks via LiteLLM van het model komt, niet via n8n. Daarna controleert hij dat er voor n8n, de bridge, Tika, Qdrant, de statistiekdienst, de beheerpanelen en Anonimiseren geen container bestaat, en dat de kernonderdelen draaien zonder te herstarten. Het verslag staat in `kern.md`. In CI is dit de job *Kern zonder n8n en bridge*.
+
 Het rapport staat daarna in de werkmap (standaard `~/.cache/govchat-e2e/rapport`; op een GitHub-runner in de tijdelijke map van de runner): `rapport.md` en `rapport.json`, en bij een mislukte run met het nepmodel ook de gefilterde logboeken van de containers.
 
 | Variabele | Standaard | Betekenis |
@@ -56,6 +64,7 @@ Het rapport staat daarna in de werkmap (standaard `~/.cache/govchat-e2e/rapport`
 | `E2E_RUN_BUDGET_USD` | `1.5` | Maximale modelkosten van één run in dollars. LiteLLM weigert verzoeken boven dit bedrag. |
 | `E2E_KEEP_STACK` | `false` | Met `true` laat `run.js all` de stack staan. |
 | `E2E_STUB_PORT` | `18080` | Lokale poort van het nepmodel. |
+| `E2E_STACK` | `volledig` | `kern` start alleen de kern; `run.js kern` zet dit zelf. |
 | `E2E_LIBRECHAT` | `standaard` | `v0.8.9` start LibreChat met `docker-compose.librechat-v0.8.9.yml`. |
 | `E2E_ANTHROPIC_API_KEY`, `E2E_MODEL` | leeg | Alleen voor de run met een echt model; zie hieronder. |
 

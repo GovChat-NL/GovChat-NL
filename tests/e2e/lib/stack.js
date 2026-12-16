@@ -17,6 +17,12 @@ const SERVICES = ['librechat', 'librechat-proxy', 'librechat-seed-admin', 'n8n-b
   'n8n-openai-bridge', 'govchat-overlay-admin', 'anonimiseren', 'e2e-model-stub'];
 // LibreChat-versie van de teststack: de standaard uit docker-compose.yml, of v0.8.9 met zijn eigen overlay.
 const LIBRECHAT_OVERLAYS = { standaard: [], 'v0.8.9': ['docker-compose.librechat-v0.8.9.yml'] };
+// De kern (E2E_STACK=kern): zonder profiel, met librechat.kern.yaml. Zie docs/kern-en-profielen.md.
+const KERN_CONFIG = './librechat.kern.yaml';
+const KERN_MODEL = 'govchat-default';
+// Onderdelen die in de kern niet mogen draaien, ook niet als gestopte container.
+const NOT_IN_KERN = ['n8n', 'n8n-postgres', 'n8n-runners', 'n8n-bootstrap', 'n8n-log-pruner', 'n8n-openai-bridge',
+  'tika', 'qdrant', 'openbesluitvorming-statistics', 'admin-panel', 'govchat-overlay-admin', 'anonimiseren'];
 const STUB_URL = `http://127.0.0.1:${process.env.E2E_STUB_PORT || '18080'}`;
 const LITELLM_URL = 'http://127.0.0.1:4000';
 const BASE_URL = 'http://localhost:3080';
@@ -45,8 +51,19 @@ function readEnvFile(file) {
 }
 
 /** Omgeving voor Docker: het echte modelgeheim gaat alleen via het proces mee, nooit via een bestand. */
+function isKern() {
+  const value = process.env.E2E_STACK || 'volledig';
+  if (!['volledig', 'kern'].includes(value)) throw new Error('E2E_STACK moet volledig of kern zijn');
+  return value === 'kern';
+}
+
 function composeEnv() {
   const env = { ...process.env };
+  if (isKern()) {
+    // Zoals een beheerder de kern instelt: geen profielen en de kernconfiguratie.
+    env.COMPOSE_PROFILES = '';
+    env.LIBRECHAT_CONFIG_PATH = KERN_CONFIG;
+  }
   if (process.env.E2E_ANTHROPIC_API_KEY) env.E2E_UPSTREAM_API_KEY = process.env.E2E_ANTHROPIC_API_KEY;
   if (!env.N8N_OPENAI_BRIDGE_BUILD_CONTEXT) env.N8N_OPENAI_BRIDGE_BUILD_CONTEXT = BRIDGE_CONTEXT;
   return env;
@@ -66,6 +83,12 @@ function librechatVersion() {
 }
 
 function composeArgs(envFile) {
+  if (isKern()) {
+    const files = ['docker-compose.yml', 'docker-compose.override.yml', ...LIBRECHAT_OVERLAYS[librechatVersion()],
+      'tests/e2e/docker-compose.e2e.yml'];
+    return ['compose', '-p', PROJECT, '--env-file', '.env.example', '--env-file', envFile,
+      ...files.flatMap((file) => ['-f', file])];
+  }
   const files = ['docker-compose.yml', 'docker-compose.override.yml', ...LIBRECHAT_OVERLAYS[librechatVersion()],
     'docker-compose.anonimiseren.yml', 'tests/e2e/docker-compose.e2e.yml'];
   return ['compose', '-p', PROJECT, '--env-file', '.env.example', '--env-file', envFile,
@@ -105,8 +128,52 @@ function assertNoForeignStack() {
   }
 }
 
+/** De services die de kern volgens Compose start; zonder profiel, dus zonder namen op de opdrachtregel. */
+function kernServices(envFile) {
+  const result = docker([...composeArgs(envFile), 'config', '--services'], { quiet: true });
+  if (result.status !== 0) throw new Error('docker compose config is mislukt');
+  return result.output.split(/\s+/).filter(Boolean);
+}
+
+async function createRunKey(env, budgetUsd, models) {
+  console.log('Run-sleutel met budget aanmaken in LiteLLM...');
+  const key = await httpJson(`${LITELLM_URL}/key/generate`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${env.LITELLM_MASTER_KEY}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ key: env.LITELLM_API_KEY, max_budget: budgetUsd, models, key_alias: 'e2e-run' }),
+  });
+  const exists = key.status === 400 && JSON.stringify(key.body || '').includes('already exists');
+  if (key.status !== 200 && !exists) throw new Error(`LiteLLM-sleutel aanmaken mislukt (status ${key.status})`);
+}
+
+async function waitForLibreChat() {
+  console.log('Wachten op LibreChat...');
+  await waitFor('LibreChat', async () => {
+    try { return (await fetch(`${BASE_URL}/api/config`, { headers: { 'user-agent': 'Mozilla/5.0 e2e' } })).status === 200; } catch { return false; }
+  }, { timeoutMs: 300000 });
+  await waitFor('het testaccount', () => inspect('librechat-seed-admin', '{{.State.Status}}') === 'exited', { timeoutMs: 180000 });
+}
+
+/** Start alleen de kern, precies zoals `docker compose up -d` met COMPOSE_PROFILES leeg. */
+async function upKern({ envFile, scrub, env, budgetUsd }) {
+  console.log('Images van de kern ophalen...');
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const pulled = docker([...composeArgs(envFile), 'pull', '--quiet', '--ignore-buildable'], { scrub, timeoutMs: 900000 });
+    if (pulled.status === 0) break;
+    if (attempt === 3) throw new Error('images ophalen is drie keer mislukt');
+    console.log(`Ophalen mislukt (poging ${attempt}); over ${attempt * 20} seconden opnieuw.`);
+    await sleep(attempt * 20000);
+  }
+  console.log('Kern starten...');
+  const started = docker([...composeArgs(envFile), 'up', '-d', '--quiet-pull'], { scrub, timeoutMs: 1500000 });
+  if (started.status !== 0) throw new Error('docker compose up is mislukt');
+  await createRunKey(env, budgetUsd, [KERN_MODEL]);
+  await waitForLibreChat();
+}
+
 async function up({ envFile, scrub, env, budgetUsd }) {
   assertNoForeignStack();
+  if (isKern()) return upKern({ envFile, scrub, env, budgetUsd });
   // Een registry die even niet antwoordt, mag de run niet laten mislukken: ophalen gaat tot drie keer.
   console.log('Images ophalen...');
   for (let attempt = 1; attempt <= 3; attempt += 1) {
@@ -128,20 +195,8 @@ async function up({ envFile, scrub, env, budgetUsd }) {
   if (docker([...composeArgs(envFile), 'restart', 'n8n', 'n8n-runners'], { scrub }).status !== 0) throw new Error('n8n herstarten is mislukt');
   await waitFor('n8n', () => inspect('librechat-n8n', '{{.State.Health.Status}}') === 'healthy', { timeoutMs: 300000 });
 
-  console.log('Run-sleutel met budget aanmaken in LiteLLM...');
-  const key = await httpJson(`${LITELLM_URL}/key/generate`, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${env.LITELLM_MASTER_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({ key: env.LITELLM_API_KEY, max_budget: budgetUsd, models: ['e2e-orchestrator'], key_alias: 'e2e-run' }),
-  });
-  const exists = key.status === 400 && JSON.stringify(key.body || '').includes('already exists');
-  if (key.status !== 200 && !exists) throw new Error(`LiteLLM-sleutel aanmaken mislukt (status ${key.status})`);
-
-  console.log('Wachten op LibreChat...');
-  await waitFor('LibreChat', async () => {
-    try { return (await fetch(`${BASE_URL}/api/config`, { headers: { 'user-agent': 'Mozilla/5.0 e2e' } })).status === 200; } catch { return false; }
-  }, { timeoutMs: 300000 });
-  await waitFor('het testaccount', () => inspect('librechat-seed-admin', '{{.State.Status}}') === 'exited', { timeoutMs: 180000 });
+  await createRunKey(env, budgetUsd, ['e2e-orchestrator']);
+  await waitForLibreChat();
 }
 
 function down({ envFile, workDir, scrub }) {
@@ -179,7 +234,8 @@ function serviceLogs(envFile, service) {
 /** Containerlogboeken, gefilterd. Alleen bedoeld voor runs met het nepmodel. */
 function collectLogs({ envFile, scrub, targetDir }) {
   privateDir(targetDir);
-  for (const service of ['librechat', 'librechat-proxy', 'n8n-openai-bridge', 'litellm', 'n8n-bootstrap', 'e2e-model-stub', 'govchat-overlay-admin', 'anonimiseren']) {
+  const services = isKern() ? ['librechat', 'librechat-proxy', 'litellm', 'e2e-model-stub'] : ['librechat', 'librechat-proxy', 'n8n-openai-bridge', 'litellm', 'n8n-bootstrap', 'e2e-model-stub', 'govchat-overlay-admin', 'anonimiseren'];
+  for (const service of services) {
     const result = docker([...composeArgs(envFile), 'logs', '--no-color', '--tail', '400', service], { quiet: true, timeoutMs: 60000 });
     fs.writeFileSync(path.join(targetDir, `${service}.log`), scrub(result.output));
   }
@@ -193,5 +249,5 @@ function privateDir(dir) {
   return dir;
 }
 
-module.exports = { BASE_URL, privateDir, BRIDGE_REVISION, LITELLM_URL, PROJECT, REPO_ROOT, SERVICES, STUB_URL,
+module.exports = { BASE_URL, KERN_MODEL, NOT_IN_KERN, isKern, kernServices, privateDir, BRIDGE_REVISION, LITELLM_URL, PROJECT, REPO_ROOT, SERVICES, STUB_URL,
   collectLogs, composeArgs, containers, down, httpJson, librechatVersion, paths, readEnvFile, serviceLogs, up, waitFor, waitHealthy };

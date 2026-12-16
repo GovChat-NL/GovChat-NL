@@ -1,3 +1,23 @@
+# ---------------------------------------------------------------------------
+#  Kern en profielen (zie docs/kern-en-profielen.md)
+#
+#  Zonder profiel start alleen de kern: LibreChat, MongoDB, Redis, Meilisearch,
+#  de proxy, het opruimen van oude gesprekken en LiteLLM als verbinding met
+#  een taalmodel. Al het andere hoort bij een profiel. COMPOSE_PROFILES in .env
+#  bepaalt welke profielen aan staan; 'volledig' start alles wat vroeger altijd
+#  draaide.
+#
+#  De oude profielnamen (admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test)
+#  starten de volledige stack mee. Zo werkt `docker compose --profile admin-overlay up -d`
+#  precies als voorheen: een --profile op de opdrachtregel vervangt COMPOSE_PROFILES.
+# ---------------------------------------------------------------------------
+x-profielen:
+  orkestrator: &profiel-orkestrator [volledig, orkestrator, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
+  tika: &profiel-tika [volledig, tika, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
+  qdrant: &profiel-qdrant [volledig, qdrant, openbesluitvorming, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
+  openbesluitvorming: &profiel-openbesluitvorming [volledig, openbesluitvorming, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
+  librechat-beheer: &profiel-librechat-beheer [volledig, librechat-beheer, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
+
 services:
 
   # ---------------------------------------------------------------------------
@@ -24,8 +44,10 @@ services:
         condition: service_started
       litellm:
         condition: service_healthy
+      # Hoort bij het profiel orkestrator; de kern start zonder.
       n8n-openai-bridge:
         condition: service_started
+        required: false
       redis:
         condition: service_healthy
     extra_hosts:
@@ -521,6 +543,7 @@ services:
   n8n-postgres:
     image: postgres:16-alpine
     container_name: librechat-n8n-postgres
+    profiles: *profiel-orkestrator
     restart: unless-stopped
     environment:
       POSTGRES_DB: n8n
@@ -544,6 +567,7 @@ services:
   n8n:
     image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-2.25.7}
     container_name: librechat-n8n
+    profiles: *profiel-orkestrator
     restart: unless-stopped
     depends_on:
       librechat-permissions:
@@ -552,8 +576,10 @@ services:
         condition: service_healthy
       litellm:
         condition: service_healthy
+      # Hoort bij het profiel openbesluitvorming; n8n start ook zonder.
       openbesluitvorming-statistics:
         condition: service_healthy
+        required: false
     expose:
       - "5678"
       - "5679"
@@ -702,6 +728,7 @@ services:
       dockerfile: Dockerfile
     image: ${GOVCHAT_N8N_LOG_PRUNER_IMAGE:-govchat-n8n-log-pruner:local}
     container_name: govchat-n8n-log-pruner
+    profiles: *profiel-orkestrator
     restart: unless-stopped
     depends_on:
       n8n:
@@ -720,6 +747,7 @@ services:
   n8n-runners:
     image: n8nio/runners:${N8N_VERSION:-2.25.7}
     container_name: librechat-n8n-runners
+    profiles: *profiel-orkestrator
     restart: unless-stopped
     depends_on:
       n8n:
@@ -804,6 +832,7 @@ services:
   n8n-bootstrap:
     image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-2.25.7}
     container_name: librechat-n8n-bootstrap
+    profiles: *profiel-orkestrator
     restart: "no"
     depends_on:
       n8n:
@@ -876,6 +905,7 @@ services:
       context: ${N8N_OPENAI_BRIDGE_BUILD_CONTEXT:-https://github.com/GovChat-NL/n8n-openai-bridge.git#fb7c17f855839b531d214eaaa3bb24c4422b3c08}
       dockerfile: docker/Dockerfile.build
     container_name: n8n-openai-bridge
+    profiles: *profiel-orkestrator
     restart: unless-stopped
     depends_on:
       n8n:
@@ -928,6 +958,7 @@ services:
   tika:
     image: apache/tika:${TIKA_VERSION:-3.2.3.0-full}
     container_name: librechat-tika
+    profiles: *profiel-tika
     restart: unless-stopped
     expose:
       - "9998"
@@ -941,6 +972,7 @@ services:
   qdrant:
     image: qdrant/qdrant:v1.16.2
     container_name: librechat-qdrant
+    profiles: *profiel-qdrant
     restart: unless-stopped
     expose:
       - "6333"
@@ -988,6 +1020,7 @@ services:
       context: ./services/openbesluitvorming-statistics
     image: ${GOVCHAT_OBV_STATISTICS_IMAGE:-govchat-openbesluitvorming-statistics:local}
     restart: unless-stopped
+    profiles: *profiel-openbesluitvorming
     user: "10001:10001"
     read_only: true
     tmpfs:
@@ -1153,6 +1186,7 @@ services:
     # Dezelfde commit als docker-compose.admin-panel-build.yml.
     image: ${ADMIN_PANEL_IMAGE:-ghcr.io/clickhouse/librechat-admin-panel:fce9596f823e78f991c7ef60bb97d0ce15d72934@sha256:a395465d1daa3c11495810a8c224df86675985d50de42e98e36eeedbd8aecb94}
     container_name: librechat-admin-panel
+    profiles: *profiel-librechat-beheer
     restart: unless-stopped
     ports:
       - "127.0.0.1:${ADMIN_PANEL_PORT:-3100}:3000"
