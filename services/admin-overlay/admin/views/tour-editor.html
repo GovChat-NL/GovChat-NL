@@ -63,6 +63,21 @@
     <button class="btn btn-primary" id="save" type="submit" form="form" disabled>Opslaan</button>
     <button class="btn btn-secondary" id="reset" type="button" disabled>Standaardteksten terugzetten</button>
   </div>
+
+  <section class="card" id="learning" aria-labelledby="learning-title" style="margin-top:1.5rem">
+    <h2 id="learning-title">Meer leren over AI</h2>
+    <p class="muted">Links naar leeraanbod over AI, zoals een e-learning van de RijksAcademie voor Digitalisering en Informatisering Overheid (RADIO) of een interne cursus. Gebruikers zien de lijst aan het einde van de rondleiding en in de handleiding bij <em>Meer leren over AI</em>. Zonder links verschijnt er niets. Een link opent in een nieuw tabblad, zonder gegevens over de gebruiker. Zet hier geen vertrouwelijke adressen: de lijst staat in een publiek leesbaar bestand van de installatie.</p>
+    <div class="meta"><span class="badge default" id="learning-source">Laden…</span></div>
+    <p class="notice" id="learning-state" hidden></p>
+    <div id="learning-links"></div>
+    <div class="actions">
+      <button class="btn btn-secondary" id="learning-add" type="button">Link toevoegen</button>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" id="learning-save" type="button" disabled>Links opslaan</button>
+      <button class="btn btn-secondary" id="learning-reset" type="button" disabled>Terug naar serverinstellingen</button>
+    </div>
+  </section>
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -213,6 +228,100 @@
   $("reset").addEventListener("click", async () => {
     if (!window.confirm("De eigen teksten en vragen worden verwijderd en de standaardteksten van GovChat gelden weer. Doorgaan?")) return;
     if (await request("DELETE")) toast("De standaardteksten gelden weer.", true);
+  });
+  request("GET");
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  // "Meer leren over AI": a list of links. What is saved here wins over GOVCHAT_LEARNING_LINKS.
+  const $ = id => document.getElementById(id);
+  const API = "api/learning-links";
+  const SOURCES = { admin: ["admin", "Ingesteld in beheer"], environment: ["environment", "Uit de serverinstellingen"], default: ["default", "Geen links (standaard)"] };
+  let links = [];
+  let limits = { links: 12, title: 100, description: 300, url: 500 };
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 6000); }
+  function el(tag, attrs, text) { const e = document.createElement(tag); Object.assign(e, attrs || {}); if (text !== undefined) e.textContent = text; return e; }
+  function input(label, value, max, id, type = "text") {
+    const wrap = el("div", { className: "field" });
+    const field = el("input", { type, value: value || "", maxLength: max, id, autocomplete: "off" });
+    wrap.append(el("label", { htmlFor: id }, label), field);
+    return { wrap, field };
+  }
+  function read() {
+    links = [...document.querySelectorAll("#learning-links .question")].map(box => ({
+      title: box.querySelector("[data-key=title]").value.trim(),
+      description: box.querySelector("[data-key=description]").value.trim(),
+      url: box.querySelector("[data-key=url]").value.trim(),
+    }));
+  }
+  function render() {
+    const host = $("learning-links");
+    host.replaceChildren();
+    if (!links.length) host.append(el("p", { className: "muted", style: "margin-top:1rem" }, "Er staan geen links in de lijst. Gebruikers zien dan niets over leeraanbod."));
+    links.forEach((link, index) => {
+      const box = el("div", { className: "question" });
+      const head = el("div", { className: "question-head" });
+      head.append(el("h3", {}, `Link ${index + 1}`));
+      const tools = el("div", { className: "meta" });
+      const up = el("button", { type: "button", className: "btn btn-secondary btn-small", disabled: index === 0 }, "Omhoog");
+      const down = el("button", { type: "button", className: "btn btn-secondary btn-small", disabled: index === links.length - 1 }, "Omlaag");
+      const remove = el("button", { type: "button", className: "btn btn-secondary btn-small" }, "Verwijderen");
+      up.setAttribute("aria-label", `Link ${index + 1} omhoog`); down.setAttribute("aria-label", `Link ${index + 1} omlaag`); remove.setAttribute("aria-label", `Link ${index + 1} verwijderen`);
+      up.addEventListener("click", () => { read(); links.splice(index - 1, 0, links.splice(index, 1)[0]); render(); });
+      down.addEventListener("click", () => { read(); links.splice(index + 1, 0, links.splice(index, 1)[0]); render(); });
+      remove.addEventListener("click", () => { read(); links.splice(index, 1); render(); });
+      tools.append(up, down, remove);
+      head.append(tools);
+      const title = input("Titel", link.title, limits.title, `learning-title-${index}`);
+      const url = input("Adres (https://…)", link.url, limits.url, `learning-url-${index}`, "url");
+      const description = input("Korte omschrijving (optioneel)", link.description, limits.description, `learning-description-${index}`);
+      title.field.dataset.key = "title"; url.field.dataset.key = "url"; description.field.dataset.key = "description";
+      const row = el("div", { className: "row" });
+      row.append(title.wrap, url.wrap);
+      box.append(head, row, description.wrap);
+      host.append(box);
+    });
+    $("learning-add").disabled = links.length >= limits.links;
+  }
+  function show(data) {
+    links = data.links.map(link => ({ ...link }));
+    limits = data.limits || limits;
+    const [kind, text] = SOURCES[data.source] || SOURCES.default;
+    const badge = $("learning-source");
+    badge.className = `badge ${kind}`;
+    badge.textContent = `${text} · ${data.links.length} ${data.links.length === 1 ? "link" : "links"}`;
+    const state = $("learning-state");
+    state.hidden = !data.environment?.error;
+    if (data.environment?.error) state.textContent = `GOVCHAT_LEARNING_LINKS wordt niet gebruikt: ${data.environment.error}`;
+    render();
+  }
+  async function request(method, body) {
+    $("learning-save").disabled = true; $("learning-reset").disabled = true;
+    try {
+      const response = await fetch(API, { method, credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "De links konden niet worden geladen");
+      show(data);
+      return true;
+    } catch (error) {
+      if (method === "GET") { const state = $("learning-state"); state.textContent = error.message; state.hidden = false; }
+      else toast(error.message, false);
+      return false;
+    } finally { $("learning-save").disabled = false; $("learning-reset").disabled = false; }
+  }
+  $("learning-add").addEventListener("click", () => {
+    read(); links.push({ title: "", description: "", url: "" }); render();
+    document.getElementById(`learning-title-${links.length - 1}`).focus();
+  });
+  $("learning-save").addEventListener("click", async () => {
+    read();
+    if (await request("POST", { links })) toast("Links opgeslagen. Gebruikers zien ze na het herladen van de chat.", true);
+  });
+  $("learning-reset").addEventListener("click", async () => {
+    if (!window.confirm("De links uit het beheerpaneel worden verwijderd en GOVCHAT_LEARNING_LINKS geldt weer. Doorgaan?")) return;
+    if (await request("DELETE")) toast("De serverinstellingen gelden weer.", true);
   });
   request("GET");
 })();

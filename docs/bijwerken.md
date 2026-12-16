@@ -18,7 +18,13 @@ Lees de releasenotes van de versie op GitHub of de sectie in het [wijzigingsover
 
 ## Stap 2: maak een back-up
 
-Maak een back-up van alles wat je nodig hebt om terug te kunnen:
+```sh
+make backup
+```
+
+Dat stelt alle databases, bestanden en `.env` in één keer veilig, terwijl de stack draait. Zie [back-up en herstel](back-up-en-herstel.md). Noteer de naam van het bestand.
+
+Gebruik je liever je eigen back-upvoorziening, zorg dan dat die dit allemaal bevat:
 
 - **De datamap** (`GOVCHAT_DATA_ROOT`, standaard `/opt/librechat`). Hierin staan de database van LibreChat, de database van LiteLLM, uploads, afbeeldingen en de gegevens van GovChat Admin en de apps.
 - **De Docker-volumes** `n8n-postgres-data`, `n8n-data`, `qdrant-storage` en `openbesluitvorming-ingest-state`. Compose zet de projectnaam ervoor; `docker volume ls` toont de volledige namen.
@@ -152,8 +158,8 @@ Werkt de nieuwe versie niet, ga dan terug:
 
 1. Stop de stack: `docker compose … down`.
 2. Zet de code terug op de versie uit stap 3: `git checkout <commit>`.
-3. Zet de back-up van de datamap en de volumes terug, als de nieuwe versie gegevens heeft gewijzigd. Bij twijfel: terugzetten.
-4. Start opnieuw met `docker compose … up -d --build` en laad de workflows zoals in stap 6.
+3. Zet de back-up uit stap 2 terug, als de nieuwe versie gegevens heeft gewijzigd: `make restore BACKUP=<bestand>`. Bij twijfel: terugzetten. Dat start de stack ook weer.
+4. Start anders opnieuw met `docker compose … up -d --build`, en laad in beide gevallen de workflows zoals in stap 6.
 
 Alleen de code terugzetten is niet altijd genoeg: een nieuwere versie kan gegevens in een vorm hebben opgeslagen die de oudere niet leest.
 

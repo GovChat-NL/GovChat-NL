@@ -13,7 +13,7 @@ Dit document beschrijft welke automatische controles er op deze repository draai
 | **End-to-end tests** (`e2e.yml`) | Iedere PR naar `dev`/`main`, elke nacht, handmatig | Start de hele stack op de runner, met LibreChat in de standaardversie en in v0.8.9, vanuit een checkout met de rechten van een strenge umask. Daarna een rooktest (alle containers draaien en zijn gezond, elk overlaybestand en elke app-pagina geeft 200, geen rechtenfouten in de logboeken), de verzonnen gesprekken door LibreChat, de bridge, n8n, LiteLLM en de tools met een scriptbaar nepmodel, en een browsertest met Playwright: inloggen, startscherm, rondleiding uit het accountmenu en de bestandskaart van een gemaakt Word-document. Optioneel ook met een echt model, zie hieronder | Ja (nepmodel) |
 | **LibreChat public regression** (`librechat-regression.yml`) | Iedere PR, push naar `dev`/`main` | De regressiesuite (`scripts/run_regressions.py`): Node- en Python-tests in geïsoleerde containers en op de host, zie hieronder | Ja |
 | MCP runtime regression | Bestaand | MCP-registry en expressieparser | Ja |
-| **Images bouwen** (`images.yml`) | Iedere PR naar `dev`/`main` | Bouwt elk eigen image zonder te pushen, vanuit een checkout met de rechten van een strenge umask, en controleert of de containergebruiker de eigen bestanden kan lezen (`tests/images/leesbaar.sh`) en of de SBOM geldig is en klein genoeg om te ondertekenen. `tests/test_images_workflow.py` bewaakt dat elk Dockerfile erin staat | Ja |
+| **Images bouwen** (`images.yml`) | Iedere PR naar `dev`/`main` | Bouwt elk eigen image zonder te pushen, vanuit een checkout met de rechten van een strenge umask, en controleert of de containergebruiker de eigen bestanden kan lezen (`tests/images/leesbaar.sh`) en of de SBOM geldig is en klein genoeg om te ondertekenen. De twee Tika-images krijgen een rooktest (`tests/images/tika-rooktest.py`): tekst uit PDF en Word, OCR op een afbeelding en op een gescande PDF, en de aanroepen zoals de diensten ze doen. `tests/test_images_workflow.py` bewaakt dat elk Dockerfile erin staat | Ja |
 | **Build and push Docker images** (`build.yml`) | Push naar `dev`/`main`, handmatig | Bouwt alle eigen images, zet ze in de GitHub Container Registry, ondertekent ze met cosign, zet er een ondertekende herkomstverklaring en SBOM bij, scant ze op bekende kwetsbaarheden (Security-tabblad) en verzamelt de digests in een artifact; zie [Images uit CI](images-uit-ci.md) | Nee |
 | **Images scannen** (`images-scannen.yml`) | Elke maandag, handmatig | Scant de images van `main` opnieuw op bekende kwetsbaarheden, zodat het Security-tabblad ook zonder nieuwe build actueel blijft | Nee |
 
@@ -35,6 +35,12 @@ De LibreChat-image valt erbuiten: die volgt het eigen releaseproces (`scripts/li
 - **`NOT_IN_SUITE` is geen quarantaine.** De lijst maakt zichtbaar welke tests CI nog niet dekt en waarom (een andere workflow draait ze, of ze hebben een harnas nodig dat de suite nog niet biedt). Een falende test repareer je; je parkeert hem daar niet om groen te krijgen.
 
 De suite haalt de images tegelijk op en draait de onafhankelijke testgroepen (per image) naast elkaar, zodat een PR sneller uitsluitsel krijgt. De uitvoer van een opdracht verschijnt dan in één blok zodra die klaar is, met de duur erachter. Met `python3 scripts/run_regressions.py --jobs 1` draait alles na elkaar met directe uitvoer; dat leest makkelijker bij het zoeken naar een fout.
+
+## Docker Hub in CI: anoniem ophalen
+
+De runners van GitHub hebben zelf inloggegevens voor Docker Hub in `~/.docker/config.json`. Die zijn niet van dit project en we beheren ze niet. Weigert Docker Hub ze, dan faalt elke build en elke pull: eerst met `401 incorrect username or password`, en na een paar pogingen met `429 too many failed login attempts`. Een anonieme pull werkt dan nog wel.
+
+Daarom begint elke job die images ophaalt of bouwt met de stap **Docker Hub anoniem**. Die zet `DOCKER_CONFIG` op een eigen, lege map, zodat Docker Hub-pulls anoniem gaan. `scripts/run_regressions.py` doet hetzelfde. Het inloggen bij `ghcr.io` (`docker/login-action`) komt daarna in die eigen map terecht. `tests/test_build_workflow.py` controleert dat die stap vóór het inloggen staat.
 
 ## Lokaal draaien
 
