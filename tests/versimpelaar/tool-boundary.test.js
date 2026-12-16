@@ -12,15 +12,15 @@ const valid = () => ({ ok: true, text: request.text, level: 'B1', status: 'uncha
 
 test('inline tool keeps credentials out of node output and disables execution persistence', () => {
   const prepare = new Function('$json', '$env', workflow.nodes.find(n => n.id === 'prepare').parameters.jsCode);
-  const result = prepare({ request: JSON.stringify(request) }, { N8N_WEBHOOK_TOKEN: 'synthetic-token' });
+  const result = prepare({ request: JSON.stringify(request) }, { VERSIMPELAAR_WEBHOOK_TOKEN: 'synthetic-token' });
   assert.deepEqual(result, [{ json: { request } }]);
   assert.ok(!JSON.stringify(result).includes('synthetic-token'));
-  assert.equal(workflow.nodes.find(n => n.id === 'http').parameters.headerParameters.parameters[0].value, '={{ $env.N8N_WEBHOOK_TOKEN }}');
+  assert.equal(workflow.nodes.find(n => n.id === 'http').parameters.headerParameters.parameters[0].value, '={{ $env.VERSIMPELAAR_WEBHOOK_TOKEN }}');
   assert.equal(workflow.settings.saveDataErrorExecution, 'none');
   assert.equal(workflow.settings.saveDataSuccessExecution, 'none');
   assert.equal(workflow.settings.saveManualExecutions, false);
   assert.equal(workflow.settings.saveExecutionProgress, false);
-  assert.throws(() => prepare({ request: '{"text":"Kop","unexpected":true}' }, { N8N_WEBHOOK_TOKEN: 'synthetic-token' }));
+  assert.throws(() => prepare({ request: '{"text":"Kop","unexpected":true}' }, { VERSIMPELAAR_WEBHOOK_TOKEN: 'synthetic-token' }));
 });
 
 test('inline tool rejects malformed, empty, numerically changed and unchecked successes', () => {

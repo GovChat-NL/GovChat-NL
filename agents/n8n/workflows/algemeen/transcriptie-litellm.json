@@ -5,7 +5,7 @@
     "id": "govchat-transcriptie-litellm",
     "name": "GovChat Live Transcriptie (LiteLLM)",
     "description": "Chunk-based speech-to-text via LiteLLM /v1/audio/transcriptions",
-    "active": true,
+    "active": false,
     "isArchived": false,
     "nodes": [
       {

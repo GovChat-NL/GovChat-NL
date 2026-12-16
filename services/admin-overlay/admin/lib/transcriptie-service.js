@@ -96,6 +96,7 @@ function pickJob(queue, running, { uploadSlots = Infinity } = {}) {
   return best < 0 ? null : queue.splice(best, 1)[0];
 }
 
+const LIVE_PREVIEW = new Set(['off', 'local']);
 const CHUNK_MIN_RANGE = [2000, 20000];
 const CHUNK_PAUSE_RANGE = [150, 2000];
 const DOC_COUNT_RANGE = [1, 20];
@@ -123,6 +124,10 @@ function createTranscriptieService(options = {}) {
     chunkPauseMs: clampInt(options.chunkPauseMs, CHUNK_PAUSE_RANGE[0], CHUNK_PAUSE_RANGE[1], 350),
     // Shown with everything the AI made: "Gemaakt door <aiLabel>".
     aiLabel: cleanText(options.aiLabel, 80) || cleanText(options.appTitle, 60) || 'GovChat-NL',
+    // Live preview from the browser's own speech recognition, while the
+    // server transcribes: 'off', or 'local' (only on-device recognition,
+    // never a cloud service of the browser maker).
+    livePreview: LIVE_PREVIEW.has(String(options.livePreview || '').trim()) ? String(options.livePreview).trim() : 'off',
     // Audio is never kept: it is deleted as soon as a chunk is transcribed.
     // Audio of a chunk that failed is kept this long so it can be retried.
     failedAudioHours: clampInt(options.failedAudioHours, 1, 24 * 7, 24),
@@ -254,6 +259,8 @@ function createTranscriptieService(options = {}) {
       chunkPauseMs: clampInt(stored.chunkPauseMs, CHUNK_PAUSE_RANGE[0], CHUNK_PAUSE_RANGE[1], config.chunkPauseMs),
       aiLabel: cleanText(stored.aiLabel, 80) || config.aiLabel,
       aiLabelDefault: config.aiLabel,
+      livePreview: LIVE_PREVIEW.has(stored.livePreview) ? stored.livePreview : config.livePreview,
+      livePreviewDefault: config.livePreview,
       documentsEnabled: typeof stored.documentsEnabled === 'boolean' ? stored.documentsEnabled : config.documentsEnabled,
       documentsMaxCount: clampInt(stored.documentsMaxCount, DOC_COUNT_RANGE[0], DOC_COUNT_RANGE[1], config.documentsMaxCount),
       documentsMaxBytes: clampInt(stored.documentsMaxBytes, DOC_BYTES_RANGE[0], DOC_BYTES_RANGE[1], config.documentsMaxBytes),
@@ -276,6 +283,8 @@ function createTranscriptieService(options = {}) {
       chunkPauseMs: clampInt(body.chunkPauseMs, CHUNK_PAUSE_RANGE[0], CHUNK_PAUSE_RANGE[1], current.chunkPauseMs),
       // Empty, or the same as the .env default, follows the .env value.
       aiLabel: body.aiLabel === undefined ? (current.aiLabel === config.aiLabel ? '' : current.aiLabel) : (cleanText(body.aiLabel, 80) === config.aiLabel ? '' : cleanText(body.aiLabel, 80)),
+      // Equal to the .env default follows the .env value.
+      livePreview: LIVE_PREVIEW.has(body.livePreview) ? (body.livePreview === config.livePreview ? '' : body.livePreview) : (current.livePreview === config.livePreview ? '' : current.livePreview),
       documentsEnabled: typeof body.documentsEnabled === 'boolean' ? body.documentsEnabled : current.documentsEnabled,
       documentsMaxCount: clampInt(body.documentsMaxCount, DOC_COUNT_RANGE[0], DOC_COUNT_RANGE[1], current.documentsMaxCount),
       documentsMaxBytes: clampInt(body.documentsMaxBytes, DOC_BYTES_RANGE[0], DOC_BYTES_RANGE[1], current.documentsMaxBytes),
@@ -1117,8 +1126,9 @@ function createTranscriptieService(options = {}) {
     if (usage(user).outputs >= config.dailyOutputs) throw new ApiError(403, 'DAILY_QUOTA', 'Je hebt vandaag het maximum aantal uitwerkingen bereikt. Morgen kan het weer.');
     if (template.translate && template.translate.source !== 'transcript' && !(s.outputs[template.translate.source]?.status === 'done' && s.outputs[template.translate.source].text)) {
       throw new ApiError(409, 'NO_SOURCE', 'Maak eerst de uitwerking die je wilt vertalen');
-    addUsage(user, 'outputs', 1);
     }
+    // Counted only once the request is accepted, so a refused one is free.
+    addUsage(user, 'outputs', 1);
     s.outputs[kind] = { status: 'queued', text: current?.text || '', label: template.label, instruction: template.instruction, question, translate: template.translate || null, requestedAt: now(), error: '' };
     persist(user, s, { immediate: true });
     llmQueue.push({ user, id, kind });
