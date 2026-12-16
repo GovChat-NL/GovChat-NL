@@ -13,7 +13,7 @@ Drie uitgangspunten:
 ## Aan de slag
 
 1. **Upload een of meer bestanden.** Sleep ze naar het vlak of kies ze. Dat kan een PDF zijn of een afbeelding (PNG, JPG, TIFF, BMP of WebP), bijvoorbeeld een scan, een foto van een brief of een schermafbeelding van een chatgesprek. Een afbeelding wordt eerst een PDF, met één pagina per afbeelding; een TIFF met meer pagina's blijft compleet. Een Word-document (docx, doc, odt of rtf) wordt ook eerst een PDF; lees daarover *Word-documenten* hieronder. Een opgeslagen e-mail (`.eml`, of `.msg` uit Outlook) wordt een PDF met de kopregels, de tekst en daarachter de bijlagen; lees daarover *E-mails* hieronder.
-2. **Wacht op de voorstellen.** De app zoekt namen, adressen en postcodes, telefoonnummers, e-mailadressen, BSN's, rekeningnummers, kentekens en geboortedatums. Je mag de pagina sluiten; het document staat onder *Mijn documenten*.
+2. **Wacht op de voorstellen.** De app zoekt namen, adressen en postcodes, telefoonnummers, e-mailadressen, BSN's, rekeningnummers, kentekens, geboortedatums en persoonlijke nummers zoals een paspoortnummer. Je mag de pagina sluiten; het document staat onder *Mijn documenten*.
 3. **Beoordeel elk voorstel.** Rechts staat de lijst, links het document. Kies per voorstel *Lakken* of *Niet lakken* en zo nodig een andere weigergrond. Een klik op een gemarkeerd vlak in het document wisselt ook. Met *Ook de andere … keer* geldt je beslissing voor dezelfde naam op alle plaatsen. Met de toetsen **L** en **N** beslis je over de gekozen passage en ga je door naar de volgende.
 4. **Lak zelf wat de app niet zag.** Sleep met de muis een vlak over de pagina, bijvoorbeeld over een handtekening of een foto. Of typ een naam of woord bij *Zelf lakken* en kies *Lak overal*: de app lakt het op elke plaats in het document.
 5. **Download de gelakte PDF.** Lees het bestand na voordat je het openbaar maakt.
@@ -34,13 +34,14 @@ Op een telefoon of tablet kun je voorstellen beoordelen en zoeken. Een vlak slep
 | Rekeningnummer (IBAN, met controlegetal) | 5.1.2.e | detectieservice |
 | Kenteken | 5.1.2.e | detectieservice |
 | Geboortedatum (na "geboren op" of "geboortedatum") | 5.1.2.e | detectieservice |
+| Persoonlijk nummer, als de tekst zegt wat het is: paspoort-, rijbewijs-, identiteitskaart-, V-, personeels-, patiënt-, cliënt-, klant-, relatie-, polis-, leerling- of studentnummer | 5.1.2.e | detectieservice |
 | Bijzonder persoonsgegeven, zoals gezondheid | 5.1.1.d | alleen met het taalmodel |
 | Vertrouwelijk bedrijfsgegeven | 5.1.1.c | alleen met het taalmodel |
 | Persoonlijke beleidsopvatting | 5.2.1 | alleen met het taalmodel |
 
 De herkenning is een hulpmiddel en is nooit volledig. Reken op het volgende:
 
-- **Gemist:** namen in een handtekening, stempel, foto of andere afbeelding; ongebruikelijke namen en bijnamen; een functie of omschrijving waaraan iemand te herkennen is; handschrift en slecht leesbare scans.
+- **Gemist:** namen in een handtekening, stempel, foto of andere afbeelding; ongebruikelijke namen en bijnamen; een functie of omschrijving waaraan iemand te herkennen is; handschrift en slecht leesbare scans. Ook een geboorteplaats, een IP-adres, een accountnaam op sociale media, een kadastraal perceel en een nummer waar niet bij staat wat het is, stelt de app niet voor.
 - **Te veel:** een bedrijfsnaam met een achternaam erin, of een naam die doorloopt in de woorden erna. Wijs zo'n voorstel af en lak de naam zelf met *Lak overal*.
 - **Verborgen tekst** (wit op wit, onder een zwart vlak of buiten de pagina) ziet een lezer niet, maar is wel te kopiëren. De app meldt zulke pagina's, doet er gewoon voorstellen voor en neemt de verborgen tekst niet over in de gelakte PDF: zo'n pagina wordt altijd opnieuw opgebouwd uit een afbeelding. Tekst die onder een foto of andere afbeelding ligt, herkent de app niet als verborgen; kies bij twijfel de uitvoer *alle pagina's als afbeelding*.
 - **Gescande pagina's en afbeeldingen** leest de app met tekstherkenning (OCR, Tesseract), in de detectieservice zelf. Dat geldt voor een pagina zonder tekst en voor afbeeldingen op een pagina met tekst, zoals een ingeplakte schermafdruk. Een scan die een kwartslag gedraaid of op zijn kop staat, wordt ook gelezen. De app meldt bij het document en bij de pagina dat er tekstherkenning is gebruikt. Reken op fouten bij handschrift, stempels, vage kopieën en kleine letters: lees zulke pagina's zelf na en lak met de hand wat ontbreekt. In de gelakte PDF blijven de herkende, niet-gelakte woorden van een gelakte scanpagina doorzoekbaar. Een lange scan kost tijd: reken op één tot enkele seconden per pagina. Staat tekstherkenning uit of is Tesseract niet geïnstalleerd, dan doet de app op scans geen voorstellen en meldt hij dat.
@@ -118,7 +119,7 @@ Elke instelling heeft een omgevingsvariabele als standaard. Wat een beheerder op
 | Instelling in het paneel | Omgevingsvariabele | Standaard | Toegestaan |
 |---|---|---|---|
 | Anonimiseren is beschikbaar voor gebruikers | `ANONIMISEREN_ENABLED` | `false` | `true` of `false` |
-| Gegevens waarvoor de app voorstellen doet | `ANONIMISEREN_DETECT_KINDS` | `naam,adres,telefoon,email,bsn,iban,kenteken,geboortedatum` | minstens één van deze soorten |
+| Gegevens waarvoor de app voorstellen doet | `ANONIMISEREN_DETECT_KINDS` | `naam,adres,telefoon,email,bsn,iban,kenteken,geboortedatum,nummer` | minstens één van deze soorten |
 | Namen en woorden die standaard leesbaar blijven | `ANONIMISEREN_KEEP_TERMS` | `[]` | JSON-lijst, hooguit 500 namen of woorden |
 | Lees gescande pagina's en tekst in afbeeldingen (tekstherkenning) | `ANONIMISEREN_OCR_ENABLED` | `true` | `true` of `false` |
 | Talen voor tekstherkenning | `ANONIMISEREN_OCR_LANGUAGES` | `nld+eng` | Tesseract-codes met een plus ertussen, bijvoorbeeld `nld+eng+deu` |

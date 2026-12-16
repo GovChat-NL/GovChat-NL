@@ -17,7 +17,7 @@ test('safe defaults: the app is off and no text goes to a language model', t => 
   const values = settings.current();
   assert.equal(values.enabled, false);
   assert.equal(values.llmEnabled, false);
-  assert.deepEqual(values.detectKinds, ['naam', 'adres', 'telefoon', 'email', 'bsn', 'iban', 'kenteken', 'geboortedatum']);
+  assert.deepEqual(values.detectKinds, ['naam', 'adres', 'telefoon', 'email', 'bsn', 'iban', 'kenteken', 'geboortedatum', 'nummer']);
   assert.deepEqual(values.keepTerms, []);
   assert.equal(values.outputMode, 'hybride'); assert.equal(values.barStyle, 'zwart'); assert.equal(values.showGround, true);
   assert.equal(values.retentionDays, 14);

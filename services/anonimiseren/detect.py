@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 import threading
 
-KINDS = ("naam", "adres", "telefoon", "email", "bsn", "iban", "kenteken", "geboortedatum")
+KINDS = ("naam", "adres", "telefoon", "email", "bsn", "iban", "kenteken", "geboortedatum", "nummer")
 _DEDUCE_KINDS = {"persoon": "naam", "locatie": "adres", "telefoonnummer": "telefoon", "emailadres": "email", "bsn": "bsn"}
 # Medical and noisy annotators of Deduce that do not fit government documents.
 _DISABLED = {"dates", "ages", "institutions", "urls", "placename", "patient_name", "eponymous_disease", "identifier"}
@@ -39,6 +39,24 @@ _BSN = re.compile(r"(?:bsn|burgerservicenummer|sofinummer|sofi-nummer)(?:[- ]?nu
 # A licence plate without dashes, when the text says what it is.
 _PLATE_PLAIN = re.compile(r"kenteken\s*:?\s*([A-Za-z0-9]{6})(?![A-Za-z0-9-])", re.IGNORECASE)
 _PLATE_SHAPE = re.compile(r"(?=.*\d)(?=.*[A-Za-z])[A-Za-z0-9]{6}")
+# A number that belongs to one person, when the text says what it is: a passport, a driving licence, a staff number.
+# "Documentnummer" alone is usually the number of a file, so it only counts next to the kind of identity document.
+_NUMBER_OWNER = (
+    r"paspoort|rijbewijs|identiteitskaart|identiteitsbewijs|id-?kaart|id-?bewijs|vreemdelingen|personeels|pati[eë]nt(?:en)?|cli[eë]nt(?:en)?"
+    r"|klant(?:en)?|relatie|polis|leerling(?:en)?|student(?:en)?|verzekerden?|lidmaatschaps|v-"
+)
+_NUMBER = re.compile(
+    r"(?<![^\W\d_])(?:(?:" + _NUMBER_OWNER + r")[- ]?(?:nummer|nr\.?)"
+    r"|documentnummer\s+(?:van\s+(?:het|de|een)\s+)?(?:paspoort|rijbewijs|identiteitskaart|identiteitsbewijs|id-?kaart|id-?bewijs))"
+    r"(?:[ ]+[^\W\d_]+){0,2}?\s*(?:is|:)?\s*((?=[A-Za-z0-9.-]*\d)[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)",
+    re.IGNORECASE,
+)
+# "Dorpsstraat 14-II", "Kade 3 hs": the part of a house number that Deduce leaves out.
+_HOUSE_SUFFIX = re.compile(r"(?:-(?:[IVX]{1,4}|hs|bis|[A-Za-z]|\d{1,4})|[ ](?:hs|bis|[IVX]{2,4}))(?![\w-])")
+# "Waterschap Limburg", "Stichting Janssen", "Nota van Antwoord": what starts with such a word is an organisation or a document.
+_ORGANISATION = re.compile(r"(?:\w*schap|\w*programma|\w*bedrijf|stichting|vereniging|co[oö]peratie|ministerie|gemeente|nota)\s", re.IGNORECASE)
+# "provincie Limburg" is not somebody called Limburg, "mevrouw Limburg" is.
+_ADDRESSED = re.compile(r"(?:heer|dhr\.?|meneer|mevrouw|mevr\.?|mw\.?|familie|fam\.?)\s+$", re.IGNORECASE)
 # "Provinciale Staten van Limburg", "wonende te Venlo": a place, not a family name.
 _PROVINCES = {"drenthe", "flevoland", "friesland", "fryslân", "gelderland", "groningen", "limburg", "noord-brabant", "brabant", "noord-holland", "overijssel", "utrecht", "zeeland", "zuid-holland", "nederland"}
 _PLACE_PHRASE = re.compile(r"^(?:te|in|uit|naar|bij)\s+\S+$|^van\s+(\S+)$")
@@ -134,7 +152,9 @@ def _deduce_hits(text: str) -> list[tuple[int, int, str]]:
             tail = _LOWER_TAIL.search(text[start:end])
             if tail and tail.start() > 0:
                 end = start + tail.start()
-            if _place_phrase(text, start, end):
+            if _place_phrase(text, start, end) or _ORGANISATION.match(text, start, end):
+                continue
+            if text[start:end].lower() in _PROVINCES and not title and not _ADDRESSED.search(text[:start]) and not _INITIALS.search(text[:start]):
                 continue
             # Deduce leaves out "O'" and initials that stand before a first name in brackets.
             prefix = _NAME_PREFIX.search(text[:start])
@@ -143,6 +163,10 @@ def _deduce_hits(text: str) -> list[tuple[int, int, str]]:
             initials = _INITIALS_BEFORE.search(text[:start])
             if initials:
                 hits.append((initials.start(1), initials.end(1), kind))
+        if kind == "adres" and text[end - 1:end].isdigit():
+            suffix = _HOUSE_SUFFIX.match(text, end)
+            if suffix:
+                end = suffix.end()
         hits.append((start, end, kind))
     return hits
 
@@ -176,6 +200,7 @@ def _hits(text: str) -> list[tuple[int, int, str]]:
     hits += [(m.start(1), m.end(1), "geboortedatum") for m in _BIRTH.finditer(text)]
     hits += [(m.start(), m.end(), "telefoon") for m in _PHONE.finditer(text) if _phone_length(m.group())]
     hits += [(m.start(1), m.end(1), "bsn") for m in _BSN.finditer(text) if _eleven(m.group(1))]
+    hits += [(m.start(1), m.end(1), "nummer") for m in _NUMBER.finditer(text) if 4 <= len(m.group(1)) <= 16]
     hits += [(m.start(1), m.end(1), "kenteken") for m in _PLATE_PLAIN.finditer(text) if _PLATE_SHAPE.fullmatch(m.group(1))]
     return hits
 
@@ -238,6 +263,9 @@ def detect(text: str) -> list[dict]:
             initials = _INITIALS.search(text[:start])
             if initials and initials.group().strip(". ") not in _ABBREVIATIONS:
                 hits[index] = (initials.start(), end, kind)
+    # "GH-123-K" above "Klantnummer": a name cannot begin halfway a plate or a number.
+    fixed = [(start, end) for start, end, kind in hits if kind not in ("naam", "adres")]
+    hits = [hit for hit in hits if not (hit[2] == "naam" and any(start < hit[0] < end < hit[1] for start, end in fixed))]
     result, taken = [], []
     # Longest first, so a pattern inside a longer hit does not split it.
     for start, end, kind in sorted(hits, key=lambda hit: (hit[0] - hit[1], hit[0])):

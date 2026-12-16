@@ -57,6 +57,18 @@ CASES = [
  ("De leges zijn terugbetaald op rekening\nNLO1 ABNA 0417 1643 00, BSN 111222333.", [("NLO1 ABNA 0417 1643 00","iban"),("111222333","bsn")], []),
  ("en de heer PJ. van der Linden.", [("PJ. van der Linden","naam")], []),
  ("mailto:info@gemeente.example; www.voorbeeld.example/contact", [("info@gemeente.example","email")], []),
+ ("Paspoortnummer: NPF4K2R81, rijbewijsnummer 4912345678.", [("NPF4K2R81","nummer"),("4912345678","nummer")], []),
+ ("Documentnummer identiteitskaart: IRD8K53L7", [("IRD8K53L7","nummer")], []),
+ ("V-nummer 2345678901, personeelsnr. 104523 en patiëntnummer: 7654321", [("2345678901","nummer"),("104523","nummer"),("7654321","nummer")], []),
+ ("Relatienummer zorgverzekering 123456789", [("123456789","nummer")], ["zorgverzekering"]),
+ ("Het klantnummer staat op pagina 3 van documentnummer DOC-00012345.", [], ["3", "DOC-00012345", "pagina"]),
+ ("Zaaknummer 2024-12345, KvK-nummer 12345678.", [], ["2024-12345", "12345678"]),
+ ("Woonadres: Burgemeester Ceulenstraat 14-II, Maastricht", [("Burgemeester Ceulenstraat 14-II","adres")], []),
+ ("Provincie Limburg, Limburglaan 10, 6229 GA Maastricht", [("Limburglaan 10","adres")], ["Provincie Limburg"]),
+ ("Kenteken: GH-123-K\nKlantnummer 60451277", [("GH-123-K","kenteken"),("60451277","nummer")], ["Klantnummer"]),
+ ("Het Waterschap Limburg, het Deltaprogramma Maas en Aannemersbedrijf Janssen zijn geraadpleegd over de Nota van Antwoord.", [], ["Waterschap", "Deltaprogramma", "Janssen", "Nota"]),
+ ("Stichting Verbeek steunt het plan; mevrouw Schaap ook.", [("Schaap","naam")], ["Stichting", "Verbeek"]),
+ ("Mevrouw Limburg heeft gebeld.", [("Limburg","naam")], []),
 ]
 
 
