@@ -83,6 +83,11 @@ class SecurityHardeningTests(unittest.TestCase):
         for name in ("docker-compose.yml", "docker-compose.document-library.yml"):
             self.assertIsNone(fallback.search((ROOT / name).read_text(encoding="utf-8")), name)
 
+    def test_retired_beleidskompas_token_is_not_offered_as_a_setting(self):
+        # Alleen de upgradenotities noemen hem nog, als vervallen.
+        for name in (".env.example", "docker-compose.yml", "docs/beleidskompas.md", "services/admin-overlay/admin/server.js"):
+            self.assertNotIn("BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN", (ROOT / name).read_text(encoding="utf-8"), name)
+
     def test_admin_panel_never_receives_the_shared_webhook_token(self):
         start = self.compose.index("\n  govchat-overlay-admin:\n")
         end = self.compose.index("\n  pgadmin:\n", start)
