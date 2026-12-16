@@ -85,7 +85,7 @@ De volledige lijst met uitleg staat in [`.env.example`](../../.env.example). De 
 | Variabele | Omschrijving | Voorbeeld |
 |---|---|---|
 | `GOVCHAT_ADMIN_PASSWORD` | Wachtwoord voor het admin panel (verplicht; leeg of een voorbeeldwaarde zet aanmelden uit) | een lange, unieke waarde |
-| `GOVCHAT_OVERLAY_CORS_ORIGIN` | Toegestane herkomst voor aanroepen van de service | `https://chat.organisatie.example` |
+| `GOVCHAT_OVERLAY_CORS_ORIGIN` | Eén herkomst die de leesroutes onder `/api/config` via CORS mag opvragen. Leeg betekent: geen CORS-header | leeg |
 | `PUBLIC_BASE_URL` | Het adres waarop gebruikers GovChat-NL openen; nodig voor de apps | `https://chat.organisatie.example` |
 | `GOVCHAT_OVERLAY_ADMIN_PORT` | Poort van het paneel op de server (leeg = `3002`) | `3002` |
 | `APP_TITLE` | Naam van de applicatie (leeg = `GovChat-NL`) | `GovChat-NL` |
