@@ -102,3 +102,20 @@ test('pagina en API zijn alleen voor een beheerderssessie', async t => {
   await get('/api/admin/status?vers=1', true);
   assert.deepEqual(fresh, [false, true]);
 });
+
+test('de back-up verschijnt pas als make backup een status heeft geschreven', async t => {
+  const { backupCheck } = require('../../services/admin-overlay/admin/lib/system-status');
+  const dir = tempDir(t);
+  const now = Date.parse('2027-01-10T12:00:00Z');
+  assert.equal(backupCheck(dir, now), null, 'zonder statusbestand geen regel');
+  const write = body => fs.writeFileSync(path.join(dir, 'backup-status.json'), typeof body === 'string' ? body : JSON.stringify(body));
+  write({ laatste: '2027-01-10T09:30:00+00:00', versleuteld: true });
+  assert.deepEqual([backupCheck(dir, now).state, backupCheck(dir, now).detail], ['ok', 'Laatste back-up 2 uur geleden (versleuteld)']);
+  write({ laatste: '2027-01-07T12:00:00+00:00', versleuteld: false });
+  const old = backupCheck(dir, now);
+  assert.equal(old.state, 'storing'); assert.match(old.detail, /3 dagen geleden/);
+  write('{kapot');
+  assert.equal(backupCheck(dir, now).state, 'onbekend');
+  const result = await createSystemStatus({ env: {}, dataDir: dir, now: () => now, fetchImpl: async () => new Response('ok') }).check();
+  assert.deepEqual(result.components.map(item => item.id).slice(-2), ['opslag', 'backup']);
+});
