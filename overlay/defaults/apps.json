@@ -4,7 +4,20 @@
   "landing": {
     "enabled": true,
     "title": "Welkom bij GovChat-NL",
-    "subtitle": "Kies waarmee je wilt werken.",
+    "subtitle": "Stel je vraag of kies een app.",
+    "prompt": true,
+    "suggestions": [
+      "Schrijf een e-mail over",
+      "Leg in gewone taal uit:",
+      "Geef drie ideeën voor",
+      "Vat deze tekst samen:"
+    ],
+    "savedPrompts": false,
+    "documents": false,
+    "topics": false,
+    "actionLists": false,
+    "topicsPrompt": "",
+    "recent": true,
     "apps": [
       "chat",
       "versimpelaar",

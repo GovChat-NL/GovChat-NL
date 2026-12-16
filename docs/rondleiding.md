@@ -28,8 +28,13 @@ het lichte en het donkere thema en op een telefoon. Tijdens de rondleiding kan d
 ongeluk worden bediend.
 
 De rondleiding verschijnt één keer vanzelf, ook op een ander apparaat of in een andere browser niet opnieuw.
-Daarna start een gebruiker haar zo vaak als hij wil opnieuw via het accountmenu (linksonder) →
-**Rondleiding**. Afronden en overslaan tellen allebei als "gezien".
+Daarna start een gebruiker haar zo vaak als hij wil opnieuw, op drie plekken:
+
+- het accountmenu (linksonder) → **Rondleiding**, onder **Instellingen**;
+- de knop **Rondleiding** bovenaan de handleiding (niet in het smalle venster op een telefoon);
+- de knop **Rondleiding starten** bij het onderwerp *Rondleiding opnieuw bekijken* in de handleiding.
+
+Staat de rondleiding uit, dan verschijnt geen van deze knoppen. Afronden en overslaan tellen allebei als "gezien".
 
 ## Nieuwe functies en functies die aan of uit staan
 
@@ -161,7 +166,14 @@ Schrijf in de teksten geen vertrouwelijke informatie: ze staan in een publiek le
   en wijzigt LibreChat niet. Ze herkent de knoppen aan vaste kenmerken van LibreChat, zoals
   `data-testid="model-selector-button"`. Controleer bij een LibreChat-upgrade of alle stappen nog verschijnen;
   een knop die niet meer wordt gevonden, valt stil weg uit de rondleiding.
-- De keuze **Rondleiding** wordt aan het accountmenu van LibreChat toegevoegd, onder **Instellingen**.
+- De keuze **Rondleiding** wordt aan het accountmenu van LibreChat toegevoegd, onder **Instellingen**. De
+  rondleiding vindt dat menu via de keuze Instellingen (`data-testid="nav-settings"`), zodat dit werkt in
+  LibreChat v0.8.8 en v0.8.9. In v0.8.9 heeft het accountmenu geen eigen klasse meer; daardoor ontbrak de
+  keuze daar eerst.
+- De handleiding start de rondleiding met het signaal `govchat:tour-start` en ziet aan het kenmerk
+  `data-gc-tour` op de pagina of de rondleiding voor deze gebruiker beschikbaar is.
+- In v0.8.9 is de invoerbalk vernieuwd. De stappen herkennen daar de plusknop
+  (`data-testid="composer-palette-button"`) en de microfoonknop (aan zijn label).
 
 ## Een stap toevoegen (voor ontwikkelaars)
 

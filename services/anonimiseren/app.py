@@ -287,4 +287,29 @@ def create_app() -> FastAPI:
             _fail(500, "VERIFICATION_FAILED")
         return Response(result, media_type="application/pdf", headers={"Cache-Control": "no-store", "X-Anonimiseren-Report": json.dumps(report)})
 
+    @app.post("/review")
+    async def review(file: UploadFile = File(...), spec: str = Form(...), authorization: str | None = Header(None)):
+        """The document with every decision marked and nothing removed, for a second reader."""
+        _authorise(authorization)
+        options = _spec(spec)
+        dpi, items = options.get("dpi", 130), options.get("marks")
+        if not isinstance(dpi, int) or isinstance(dpi, bool) or not 100 <= dpi <= 300 or not isinstance(items, list) or len(items) > 20000:
+            _fail(400, "INVALID_INPUT")
+        by_page: dict[int, list[dict]] = {}
+        for item in items:
+            if not isinstance(item, dict) or not isinstance(item.get("page"), int) or isinstance(item.get("page"), bool) or item["page"] < 0:
+                _fail(400, "INVALID_INPUT")
+            label, state = item.get("label", ""), item.get("state")
+            if state not in ("lakken", "niet", "open") or not isinstance(label, str) or len(label) > 24 or not all(ch.isalnum() or ch in " .-" for ch in label):
+                _fail(400, "INVALID_INPUT")
+            by_page.setdefault(item["page"], []).append({"rects": _rects(item.get("rects")), "label": label, "state": state})
+        data = await _read(file)
+        with pdfwork.LOCK:
+            document = pdfwork.open_document(data, MAX_PAGES)
+            count = len(document)
+            document.close()
+        if any(index >= count for index in by_page):
+            _fail(400, "INVALID_INPUT")
+        return Response(pdfwork.review_copy(data, by_page, dpi=dpi, max_pages=MAX_PAGES), media_type="application/pdf", headers={"Cache-Control": "no-store"})
+
     return app

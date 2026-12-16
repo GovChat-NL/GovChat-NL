@@ -265,7 +265,8 @@ function renderReview(record) {
   text("count-alle", number(total)); for (const key of ["voorstel", "lakken", "niet"]) text(`count-${key}`, number(tally[key]));
   for (const button of document.querySelectorAll("[data-filter]")) button.setAttribute("aria-pressed", String(button.dataset.filter === state.filter));
   for (const id of ["next-open", "accept-all", "reject-all"]) $(id).disabled = !tally.voorstel || Boolean(state.busy);
-  $("download").disabled = Boolean(state.busy); $("download-list").disabled = Boolean(state.busy);
+  $("download").disabled = Boolean(state.busy); $("download-list").disabled = Boolean(state.busy); $("download-review").disabled = Boolean(state.busy);
+  text("download-review", state.busy === "review" ? "Wordt gemaakt…" : "Controle-exemplaar");
   text("download", state.busy === "export" ? "PDF wordt gemaakt…" : "Download gelakte PDF");
   const scans = record.pages.filter(page => !page.hasText && !page.ocr).length;
   const recognised = record.pages.filter(page => page.ocr).length;
@@ -365,6 +366,7 @@ async function boot() {
 }
 
 // ---- Actions -------------------------------------------------------------------
+const QUEUE_WAIT = 2500, QUEUE_PATIENCE = 15 * 60 * 1000;
 async function uploadFiles(files) {
   if (!state.config || state.uploading) return;
   state.error = ""; state.refused = [];
@@ -375,8 +377,19 @@ async function uploadFiles(files) {
     const problem = validateFile(file, state.config);
     if (problem) { problems.push(`${file.name}: ${problem}`); continue; }
     state.uploading = `${file.name} wordt geüpload (${done + 1} van ${all.length})…`; render();
-    try { last = (await api.upload(file, events.signal)).document; done++; }
-    catch (error) { problems.push(`${file.name}: ${errorMessage(error)}`); if ([401, 429].includes(error.status)) { problems.push(...all.slice(index + 1).map(rest => `${rest.name}: niet geüpload, probeer het daarna opnieuw.`)); break; } }
+    // A package of many documents: when the queue is full the page waits for its turn instead of giving up.
+    let error = null;
+    for (let waited = 0; ; waited += QUEUE_WAIT) {
+      try { last = (await api.upload(file, events.signal)).document; done++; error = null; break; }
+      catch (failure) {
+        error = failure;
+        if (failure.code !== "QUEUE_FULL" || waited >= QUEUE_PATIENCE || events.signal.aborted) break;
+        state.uploading = `${done} van ${all.length} geüpload. De volgende wacht tot er een document klaar is…`; render();
+        await new Promise(resolve => setTimeout(resolve, QUEUE_WAIT));
+        void refreshList().then(render).catch(() => {});
+      }
+    }
+    if (error) { problems.push(`${file.name}: ${errorMessage(error)}`); if ([401, 429].includes(error.status)) { problems.push(...all.slice(index + 1).map(rest => `${rest.name}: niet geüpload, probeer het daarna opnieuw.`)); break; } }
   }
   state.uploading = ""; state.refused = problems.length ? [`${problems.length === 1 ? "1 bestand is" : `${problems.length} bestanden zijn`} niet toegevoegd:`, ...problems] : [];
   await refreshList();
@@ -573,6 +586,17 @@ on($("download"), "click", async () => {
   try {
     save(await api.exportPdf(record.id, events.signal), `${fileName(record.title)} (gelakt).pdf`);
     announce("De gelakte PDF is gedownload. Lees het bestand na voordat je het openbaar maakt.");
+  } catch (error) { state.error = errorMessage(error); }
+  state.busy = ""; render();
+});
+on($("download-review"), "click", async () => {
+  const record = state.current; if (!record || state.busy) return;
+  if (!await ask("Controle-exemplaar voor een tweede beoordelaar", "In dit bestand is niets weggelakt. Wat je gaat lakken is geel gemarkeerd met de weigergrond erbij, wat je niet lakt heeft een groene rand en open voorstellen een rode. Het is bedoeld om een collega te laten meelezen en bevat alle persoonsgegevens: deel het alleen intern en maak het niet openbaar.", "Downloaden")) return;
+  await saving;
+  state.busy = "review"; state.error = ""; render();
+  try {
+    save(await api.reviewCopy(record.id, events.signal), `${fileName(record.title)} (controle-exemplaar, niet openbaar).pdf`);
+    announce("Het controle-exemplaar is gedownload. Het bevat ongelakte gegevens.");
   } catch (error) { state.error = errorMessage(error); }
   state.busy = ""; render();
 });

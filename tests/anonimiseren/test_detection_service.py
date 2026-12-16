@@ -934,3 +934,20 @@ def test_a_pdf_with_only_links_is_left_as_it_is(client):
     source = form_pdf(fields=False, link=True)
     response = convert_file(client, source)
     assert response.headers["x-flattened-pages"] == "0" and response.content == source
+
+
+def test_the_copy_for_a_second_reader_keeps_all_text_and_says_what_it_is(client, sample):
+    found = post(client, "/analyze", sample).json()["findings"]
+    marks = [{"page": hit["page"], "rects": hit["rects"], "label": "5.1.2.e" if index % 2 else "open", "state": "lakken" if index % 2 else "open"} for index, hit in enumerate(found)]
+    response = post(client, "/review", sample, {"marks": marks})
+    assert response.status_code == 200
+    reader = PdfReader(io.BytesIO(response.content))
+    assert len(reader.pages) == len(page_texts(sample))
+    # Nothing is removed: the marked passages are still there to read and to search.
+    text = " ".join(page.extract_text() or "" for page in reader.pages)
+    assert all(hit["text"].split()[0] in text for hit in found[:6])
+    assert reader.metadata["/Title"] == pdfwork.REVIEW_NOTICE and "/Author" not in reader.metadata
+    # Every page is an image with the warning painted in, not the original page.
+    assert all("/XObject" in page["/Resources"] for page in reader.pages)
+    for spec in ({"marks": [{"page": 0, "rects": [[0.1, 0.1, 0.2, 0.02]], "state": "weg"}]}, {"marks": [{"page": 99, "rects": [[0.1, 0.1, 0.2, 0.02]], "state": "open"}]}, {"marks": "geen lijst"}, {"marks": [], "dpi": 50}):
+        assert post(client, "/review", sample, spec).status_code == 400

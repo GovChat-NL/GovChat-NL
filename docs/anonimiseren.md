@@ -22,6 +22,17 @@ Drie uitgangspunten:
 
 Op een telefoon of tablet kun je voorstellen beoordelen en zoeken. Een vlak slepen kan alleen met een muis.
 
+## Een tweede beoordelaar laten meelezen
+
+Bij een Woo-besluit kijkt vaak een tweede persoon mee voordat stukken openbaar worden. Documenten in de app zijn alleen zichtbaar voor de gebruiker die ze heeft geüpload; een collega kan er niet in. Voor het meelezen is er daarom het **controle-exemplaar**: een PDF van het hele document waarin niets is weggelakt, maar elke beslissing zichtbaar is.
+
+- Wat gelakt gaat worden is geel gemarkeerd, met de weigergrond erboven.
+- Wat de gebruiker bewust niet lakt, heeft een groene rand met *niet lakken*.
+- Voorstellen die nog open staan, hebben een rode rand met *open*.
+- Boven elke pagina staat in een rode balk dat het een controle-exemplaar is dat niet openbaar gemaakt mag worden.
+
+De gebruiker downloadt het met de knop *Controle-exemplaar*, ook als nog niet alles is beoordeeld, en deelt het intern op de manier die de organisatie voor vertrouwelijke stukken gebruikt. De tweede beoordelaar geeft opmerkingen terug; de eerste verwerkt ze in de app en downloadt daarna de gelakte PDF. Het controle-exemplaar bevat alle persoonsgegevens en is dus net zo vertrouwelijk als het origineel. De app legt niet vast wie het tweede paar ogen was; noteer dat waar je organisatie het besluit vastlegt.
+
 ## Wat de app wel en niet herkent
 
 | Soort gegeven | Standaard weigergrond | Herkend door |
@@ -41,7 +52,7 @@ Op een telefoon of tablet kun je voorstellen beoordelen en zoeken. Een vlak slep
 
 De herkenning is een hulpmiddel en is nooit volledig. Reken op het volgende:
 
-- **Gemist:** namen in een handtekening, stempel, foto of andere afbeelding; ongebruikelijke namen en bijnamen; een functie of omschrijving waaraan iemand te herkennen is; handschrift en slecht leesbare scans. Ook een geboorteplaats, een IP-adres, een accountnaam op sociale media, een kadastraal perceel en een nummer waar niet bij staat wat het is, stelt de app niet voor.
+- **Gemist:** namen in een handtekening, stempel, foto of andere afbeelding; ongebruikelijke namen en bijnamen; een functie of omschrijving waaraan iemand te herkennen is; handschrift en slecht leesbare scans; een naam die helemaal in kleine letters is geschreven; een e-mailadres dat in woorden is uitgeschreven ("jan punt jansen at ..."). Ook een geboorteplaats, een IP-adres, een accountnaam op sociale media, een kadastraal perceel en een nummer waar niet bij staat wat het is, stelt de app niet voor.
 - **Te veel:** een bedrijfsnaam met een achternaam erin, of een naam die doorloopt in de woorden erna. Wijs zo'n voorstel af en lak de naam zelf met *Lak overal*.
 - **Verborgen tekst** (wit op wit, onder een zwart vlak of buiten de pagina) ziet een lezer niet, maar is wel te kopiëren. De app meldt zulke pagina's, doet er gewoon voorstellen voor en neemt de verborgen tekst niet over in de gelakte PDF: zo'n pagina wordt altijd opnieuw opgebouwd uit een afbeelding. Tekst die onder een foto of andere afbeelding ligt, herkent de app niet als verborgen; kies bij twijfel de uitvoer *alle pagina's als afbeelding*.
 - **Formulieren en aantekeningen in een PDF.** Wat in een invulveld van een PDF-formulier is getypt, en een stempel, tekstvak of markering die iemand op de pagina heeft gezet, maakt de app bij het inlezen onderdeel van de pagina. Je ziet het daardoor in de voorvertoning, de app doet er voorstellen voor en het staat (gelakt of niet) in het resultaat. De gebruiker krijgt daar een melding over. De tekst van een opmerking die pas verschijnt als je op het pictogram klikt, koppelingen, bijlagen, bladwijzers, scripts en de documenteigenschappen (auteur, titel) komen nooit in de gelakte PDF.
@@ -137,6 +148,8 @@ Elke instelling heeft een omgevingsvariabele als standaard. Wat een beheerder op
 | Wachttijd per aanroep (milliseconden) | `ANONIMISEREN_TIMEOUT_MS` | `120000` | 5000 tot 600000 |
 | Bewaartermijn van documenten (dagen) | `ANONIMISEREN_RETENTION_DAYS` | `14` | 1 tot 365 |
 | Maximaal aantal bewaarde documenten per gebruiker | `ANONIMISEREN_HISTORY_LIMIT` | `25` | 1 tot 200 |
+
+**Een pakket van veel documenten.** Een gebruiker kan veel bestanden tegelijk kiezen of slepen. Per gebruiker staan er hooguit vijf documenten tegelijk in de wachtrij; de pagina uploadt de rest vanzelf zodra er een klaar is, zolang de pagina open blijft. Het *maximaal aantal bewaarde documenten per gebruiker* begrenst hoe groot een pakket kan zijn: zet het hoger (tot 200) als je organisatie grotere Woo-verzoeken behandelt. Ter indicatie, gemeten op een ontwikkelmachine zonder taalmodel: 50 documenten met samen 343 pagina's zijn in ongeveer 20 seconden doorzocht, één document van 520 pagina's in ongeveer 25 seconden. Het maken van de gelakte PDF van dat document duurde twee minuten en gaf een bestand van 170 MB, omdat elke gelakte pagina een afbeelding wordt; een lagere *scherpte van gelakte pagina's* maakt het bestand kleiner.
 
 Bij een ongeldige waarde in een omgevingsvariabele start de adminservice niet en noemt het logboek de variabele. Een lege waarde betekent de ingebouwde standaard. De keuzes uit het paneel staan in `private/anonimiseren-settings.json` in de datamap van de adminservice.
 

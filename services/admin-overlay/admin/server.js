@@ -51,6 +51,7 @@ const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
 const { createSourceLinkStore, createSourceOriginalStore } = require("./lib/document-library-links");
 const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require("./lib/document-library-routes");
 const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
+const { applyAdminShell, registerAdminAssetRoutes } = require("./lib/admin-shell");
 const { syncAppsDefaults, markAppsCustomized, clearAppsCustomized, normalizeLanding } = require("./lib/apps-defaults");
 
 const app = express();
@@ -2480,7 +2481,7 @@ function requireAuth(req, res, next) {
 // ── View helper ────────────────────────────────────────────────────
 function sendView(res, name, vars = {}) {
   const filepath = path.join(__dirname, "views", name);
-  let html = fs.readFileSync(filepath, "utf-8");
+  let html = applyAdminShell(fs.readFileSync(filepath, "utf-8"), name);
   for (const [key, value] of Object.entries(vars)) {
     // A function, so "$&" and friends in a value are never read as a pattern.
     html = html.replaceAll(`{{${key}}}`, () => value);
@@ -2680,6 +2681,7 @@ app.get("/api/image-jobs/:jobId", requireImageJobsAuth, (req, res) => {
 });
 
 // ── Login ──────────────────────────────────────────────────────────
+registerAdminAssetRoutes(app, { directory: path.join(__dirname, "views", "admin-assets") });
 app.get("/login", (req, res) => {
   if (isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, "/dashboard"));
   sendView(res, "login.html", { error: "" });
@@ -2739,7 +2741,7 @@ app.get("/api/admin/audit", (req, res) => {
   res.set("Cache-Control", "no-store");
   res.json({ entries: adminAudit.list(req.query.limit) });
 });
-registerIngestHistoryRoutes(app, { requireAuth });
+registerIngestHistoryRoutes(app, { requireAuth, sendView });
 app.get("/", (req, res) => {
   if (isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, "/dashboard"));
   res.redirect(adminRedirectPath(req.path, "/login"));

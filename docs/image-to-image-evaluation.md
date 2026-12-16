@@ -16,22 +16,22 @@ Keep backups private: LIVE exports may contain integrations or sensitive data.
 Apply builders to clones; if a builder rejects an unknown layout, discard those
 clones and review the difference rather than falling back to a full generator.
 
-- [`applyImageEvaluationWorkflows(orchestrator, image)`](../scripts/enable-image-to-image.js:9)
+- [`applyImageEvaluationWorkflows(orchestrator, image)`](../scripts/enable-image-to-image.js)
   applies all four scoped builders below and returns the same two objects.
-- [`applyImageTriggerInputs(image)`](../scripts/orchestrator-image-workflow.js:41)
+- [`applyImageTriggerInputs(image)`](../scripts/orchestrator-image-workflow.js)
   updates only **When Executed by Another Workflow**: trigger version 1.1,
   explicitly named prompt, size, quality, userId, operation and sourceImage inputs.
-- [`applyImageEditWorkflow(image)`](../scripts/image-edit-workflow.js:80)
+- [`applyImageEditWorkflow(image)`](../scripts/image-edit-workflow.js)
   requires the hardened **Prepare Image Request** guard and existing generation
   and response nodes. It adds source/operation passthrough to prepare, preserves
   its authentication and budget code, and adds a storage-directory symlink check
   to **Build Image Response** without replacing its output checks or modes.
-- [`applyImageToolInputs(orchestrator)`](../scripts/orchestrator-image-workflow.js:19)
+- [`applyImageToolInputs(orchestrator)`](../scripts/orchestrator-image-workflow.js)
   updates only **image_generation_tool** inputs. Owner comes from the original
   authenticated **Webhook Orchestrator**; operation, source and edit prompt come
   from **Detect Image Messages**. Only prompt, size and quality remain in the AI
   schema. Generation prompt remains model-provided; edit prompt is fixed.
-- [`applyOrchestratorImageEdits(orchestrator)`](../scripts/orchestrator-image-edit-workflow.js:36)
+- [`applyOrchestratorImageEdits(orchestrator)`](../scripts/orchestrator-image-edit-workflow.js)
   injects contextual classification into the current **Detect Image Messages**
   code, wraps the current **AI Agent Orchestrator** text/system expressions, and
   updates the image tool description. It does not rebuild the detector or replace
