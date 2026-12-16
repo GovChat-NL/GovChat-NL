@@ -41,8 +41,6 @@ om terug te vallen op env. Corrupt/onleesbaar naambestand veroorzaakt een config
 Bij envwijziging: hercreëer alleen **govchat-overlay-admin** en **librechat** via de echte Compose-entrypoint met
 admin-overlayprofiel, zonder build of afhankelijke services. Herstart n8n niet en importeer geen workflows.
 Bewaar private backups van actuele omgeving, Compose en lokale patchkandidaten; deze kunnen secrets bevatten.
-Bij multi-worktrees: merge de kleine server/editor-aanpassingen in een nieuwe live kandidaat en behoud bestaande auth/disclaimerpatches.
-Verwijder eventuele oude startup-labelrendering: die mag niet concurreren met de request-time naam.
 
 ## Tests en rollback
 

@@ -60,7 +60,7 @@ Per gebruiker, zodat één account de server niet kan vullen of de kosten opdrij
 | Stukken per vergadering | 5, elk hooguit 10 MB (instelbaar) |
 | Stukken per dag | 50; daarna 403 `DAILY_QUOTA` |
 | Stukken tegelijk uitlezen | één per gebruiker, twee op de hele server; daarna 429 `EXTRACTOR_BUSY` |
-| Fragmenten per sessie | 4.000, en nooit meer audio dan de maximale opnameduur |
+| Fragmenten per sessie | 10.000, en nooit meer audio dan de maximale opnameduur |
 | ffmpeg-processen (hele server) | 2 tegelijk, één thread, maximaal 20 minuten |
 | Vrije schijfruimte | een upload wordt geweigerd (507) bij minder dan 2 GB plus twee keer de bestandsgrootte |
 
