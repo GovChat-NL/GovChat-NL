@@ -25,7 +25,7 @@ Na wijzigen van de omgeving moet **govchat-overlay-admin opnieuw worden aangemaa
 De override staat uitsluitend in `DATA_DIR/private/orchestrator-prompt.json`: directory 0700, atomisch vervangen bestand 0600. Geen prompt in `/publish`, openbare `/api/config/orchestrator`, publieke proxyconfiguratie of applicatielogs. Backups bevatten mogelijk vertrouwelijke tekst: private directory 0700, bestanden 0600 en geen commits/publicatie.
 
 - `GET/POST/DELETE /api/orchestrator/prompt`: geauthenticeerde beheerderssessie; mutaties weigeren cross-site verzoeken.
-- `GET /api/internal/orchestrator/prompt`: uitsluitend intern Bearer-token `CRAWLER_INTERNAL_TOKEN` (bestaande fallback `N8N_WEBHOOK_TOKEN`). Niet aan browserclients geven.
+- `GET /api/internal/orchestrator/prompt`: uitsluitend intern Bearer-token `CRAWLER_INTERNAL_TOKEN` (geen terugval op `N8N_WEBHOOK_TOKEN`). Niet aan browserclients geven.
 - Beide API's gebruiken `Cache-Control: no-store`, ook bij authenticatie- en configuratiefouten. De editor haalt de prompt apart op en gebruikt uitsluitend tekst/textarea, geen HTML-rendering of evaluatie van promptinhoud.
 - De verwijzing naar de app Anonimiseren wordt per verzoek achter de masterprompt gezet als die app aan staat (zie [anonimiseren.md](anonimiseren.md#verwijzing-vanuit-de-chat)); ze staat niet in de opgeslagen prompt en niet in de editor.
 - FINAL_ANSWER, gebruikerscontext/privacy, gevalideerde streaming UUID en utility-toolregels worden onafhankelijk toegevoegd. De bestaande TOPdesk-bootstrap voegt bij enabled de TOPdesk-instructies en toolverbinding toe; promptwijzigingen wijzigen dit niet.
@@ -47,4 +47,4 @@ Rollback: herstel de geback-upte admin-image/mounts en private Compose/configura
 
 ## Tests
 
-De nieuwe tests staan in `tests/orchestrator/prompt-management.test.js`, `tests/orchestrator/prompt-routes.test.js` en `tests/orchestrator/prompt-editor.test.js`. Draai deze samen met de chronology-, TOPdesk- en utility-regressietests. De route-tests gebruiken de bestaande admin-afhankelijkheden en een geïsoleerde tijdelijke opslag; ze benaderen geen live beheerconfiguratie.
+De tests staan in `tests/orchestrator/prompt-management.test.js`, `tests/orchestrator/prompt-routes.test.js` en `tests/orchestrator/prompt-editor.test.js`. Draai deze samen met de chronology-, TOPdesk- en utility-regressietests. De route-tests gebruiken de bestaande admin-afhankelijkheden en een geïsoleerde tijdelijke opslag; ze benaderen geen live beheerconfiguratie.

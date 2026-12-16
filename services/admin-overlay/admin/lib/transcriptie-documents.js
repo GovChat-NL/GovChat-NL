@@ -38,6 +38,33 @@ function normalizeText(text) {
     .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+// Text files come from many editors. UTF-8 is the rule; Notepad's "Unicode"
+// (UTF-16 with a byte order mark) and the older Windows default
+// (Windows-1252) are read as well, so that é, ë and € do not turn into
+// replacement characters without anyone noticing.
+function decodePlain(bytes) {
+  const utf16 = bytes[0] === 0xff && bytes[1] === 0xfe ? 'utf-16le' : bytes[0] === 0xfe && bytes[1] === 0xff ? 'utf-16be' : '';
+  if (utf16) {
+    const body = Buffer.from(bytes.subarray(2));
+    if (body.length % 2) fail(415, 'UNSUPPORTED_DOCUMENT', 'Dit is geen tekstbestand.');
+    const text = (utf16 === 'utf-16be' ? body.swap16() : body).toString('utf16le');
+    // Unpaired surrogates or NUL mean this is not text after all.
+    if (!text.isWellFormed() || text.includes('\u0000')) fail(415, 'UNSUPPORTED_DOCUMENT', 'Dit is geen tekstbestand.');
+    return text;
+  }
+  if (bytes.includes(0)) fail(415, 'UNSUPPORTED_DOCUMENT', 'Dit is geen tekstbestand.');
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch { return windows1252(bytes); }
+}
+
+// Windows-1252 is Latin-1 except for 0x80-0x9f (euro sign, curly quotes,
+// dashes). Decoded here with its own table: some Node versions read the
+// label "windows-1252" as plain Latin-1 and would lose exactly those.
+const WINDOWS_1252_HIGH = '\u20ac\u0081\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u008d\u017d\u008f\u0090\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u009d\u017e\u0178';
+function windows1252(bytes) {
+  return Buffer.from(bytes).toString('latin1').replace(/[\u0080-\u009f]/g, c => WINDOWS_1252_HIGH[c.charCodeAt(0) - 0x80]);
+}
+
 // Known reasons the extractor gives; parser messages never reach the user.
 const REASONS = {
   encrypted_document: [422, 'ENCRYPTED_DOCUMENT', 'Het document is beveiligd. Voeg een kopie zonder wachtwoord toe.'],
@@ -86,8 +113,7 @@ function createDocumentReader(options = {}) {
   async function read(user, bytes, filename) {
     const ext = extensionOf(filename);
     if (PLAIN.has(ext)) {
-      if (bytes.includes(0)) fail(415, 'UNSUPPORTED_DOCUMENT', 'Dit is geen tekstbestand.');
-      const text = normalizeText(new TextDecoder('utf-8').decode(bytes).replace(/^﻿/, ''));
+      const text = normalizeText(decodePlain(bytes));
       if (!text) fail(422, 'EMPTY_DOCUMENT', 'Er staat geen leesbare tekst in dit document.');
       return text;
     }

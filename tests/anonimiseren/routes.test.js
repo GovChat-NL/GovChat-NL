@@ -9,13 +9,13 @@ const { createDemo } = require('./ux-demo-server.cjs');
 const PDF = Buffer.from('%PDF-1.4\nverzonnen inhoud\n');
 
 // The real routes on the real service, with the stand-in detection service of the demo.
-async function setup(t, overrides = {}) {
+async function setup(t, overrides = {}, onChange) {
   const demo = createDemo({ origin: 'https://govchat.test', delay: 0, overrides });
   const app = express();
   registerAnonimiserenRoutes(app, { service: demo.service, publicBaseUrl: 'https://govchat.test', requireUser: (req, res, next) => { const id = req.cookies.user || req.headers.authorization?.replace('Bearer ', ''); if (!['alice', 'bob'].includes(id)) return res.status(401).json({ ok: false }); req.librechatUser = { id }; next(); } });
   app.use(express.json({ limit: '2mb' })); app.use(cookieParser());
   const isAuthenticated = req => req.cookies?.admin === 'yes';
-  registerAnonimiserenAdminRoutes(app, { settings: demo.settings, service: demo.service, isAuthenticated, requireAdmin: (req, res, next) => isAuthenticated(req) ? next() : res.redirect('/login'), sendView: (res, name) => res.type('html').send(name) });
+  registerAnonimiserenAdminRoutes(app, { settings: demo.settings, service: demo.service, isAuthenticated, requireAdmin: (req, res, next) => isAuthenticated(req) ? next() : res.redirect('/login'), sendView: (res, name) => res.type('html').send(name), onChange });
   const server = app.listen(0, '127.0.0.1'); await new Promise(r => server.once('listening', r));
   t.after(() => { demo.close(); server.closeAllConnections(); server.close(); });
   const origin = `http://127.0.0.1:${server.address().port}`;
@@ -99,7 +99,9 @@ test('a disabled app answers 404 before anything else', async t => {
 });
 
 test('the admin panel needs an admin session, refuses cross-site writes and applies at once', async t => {
-  const { request, raw, host, settings } = await setup(t, { ANONIMISEREN_ENABLED: 'false' });
+  // The server republishes the launcher apps after every change, so the tile follows the switch.
+  const published = [];
+  const { request, raw, host, settings } = await setup(t, { ANONIMISEREN_ENABLED: 'false' }, () => published.push(settings.current().enabled));
   const api = '/api/admin/anonimiseren/settings';
   await request(api, {}, 401);
   await request(api, { headers: { cookie: 'user=alice' } }, 401);
@@ -114,6 +116,7 @@ test('the admin panel needs an admin session, refuses cross-site writes and appl
   await request(api, { method: 'PUT', headers: { ...admin, origin: `http://${host}`, 'sec-fetch-site': 'cross-site' }, body: '{}' }, 403);
   await request(api, { method: 'PUT', headers: { cookie: 'admin=yes', 'content-type': 'text/plain' }, body: '{}' }, 415);
   assert.match((await request(api, { method: 'PUT', headers: admin, body: JSON.stringify({ overrides: { retentionDays: 0 } }) }, 400)).error.message, /Bewaartermijn/);
+  assert.deepEqual(published, [], 'refused changes publish nothing');
   const saved = await request(api, { method: 'PUT', headers: { ...admin, origin: `http://${host}` }, body: JSON.stringify({ overrides: { enabled: true, keepTerms: ['Provinciale Staten'] } }) });
   assert.equal(saved.settings.find(row => row.key === 'enabled').source, 'admin');
   // Without a restart the user routes work now.
@@ -122,4 +125,5 @@ test('the admin panel needs an admin session, refuses cross-site writes and appl
   const reset = await request(api, { method: 'DELETE', headers: admin });
   assert.equal(reset.settings.find(row => row.key === 'enabled').value, false);
   await raw(base + '/config', { headers }, 404);
+  assert.deepEqual(published, [true, false]);
 });

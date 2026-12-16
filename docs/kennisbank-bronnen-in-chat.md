@@ -72,7 +72,7 @@ De instellingen bepalen alleen de weergave. Wie documenten mag raadplegen regel 
 ## Uitrol
 
 De wijziging raakt de overlay-bestanden, `govchat-overlay-admin`, de bibliotheekdienst en twee
-n8n-workflows (`orchestrator-litellm` en `govchat-document-library`). Bouw `govchat-overlay-admin` en
+n8n-workflows (`govchat-orchestrator-litellm` en `govchat-document-library`). Bouw `govchat-overlay-admin` en
 `document-library` opnieuw en importeer de workflows met de gebruikelijke bootstrapprocedure.
 Workflow-id's en webhookpaden zijn niet gewijzigd. Gebruikers laden de chatpagina opnieuw om de
 bijgewerkte overlay te krijgen.

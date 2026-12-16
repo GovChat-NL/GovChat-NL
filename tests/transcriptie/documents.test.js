@@ -89,6 +89,24 @@ test('text files are read without the extractor; office files need it', async t 
   await assert.rejects(svc.addDocument('u1', s.id, Buffer.from([65, 0, 66]), { filename: 'binair.txt' }), e => e.status === 415);
 });
 
+test('text files in UTF-8, UTF-16 and Windows-1252 keep their accents and euro sign', async () => {
+  const reader = documents.createDocumentReader({});
+  const text = 'Geïnformeerd café: € 5, één keer.';
+  const windows = Buffer.from([...text].map(c => c === '€' ? 0x80 : c.charCodeAt(0)));
+  const utf16 = Buffer.from(text, 'utf16le');
+  for (const bytes of [
+    Buffer.from(text),
+    Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(text)]),
+    windows,
+    Buffer.concat([Buffer.from([0xff, 0xfe]), utf16]),
+    Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(utf16).swap16()]),
+  ]) assert.equal(await reader.read('u', bytes, 'notitie.txt'), text);
+  // Curly quotes and a dash, as Word and Outlook write them in Windows-1252.
+  assert.equal(await reader.read('u', Buffer.from([0x93, 0x6a, 0x61, 0x94, 0x20, 0x96, 0x20, 0x92, 0x73]), 'notitie.txt'), '\u201cja\u201d \u2013 \u2019s');
+  // A binary file with a text extension is still refused.
+  await assert.rejects(reader.read('u', Buffer.from([65, 0, 66, 0]), 'notitie.txt'), { code: 'UNSUPPORTED_DOCUMENT' });
+  await assert.rejects(reader.read('u', Buffer.from([0xff, 0xfe, 0x00, 0xd8]), 'notitie.txt'), { code: 'UNSUPPORTED_DOCUMENT' });
+});
 test('limits: type, size, count per meeting, per day, and one extraction per user at a time', async t => {
   let release; const gate = new Promise(r => { release = r; });
   const { svc, cleanup } = setup({ service: { documentsMaxCount: 2, documentsMaxBytes: 64 * 1024, dailyDocuments: 5 }, extract: async file => { if (file.name === 'traag.pdf') await gate; return Response.json({ text: 'tekst' }); } });
