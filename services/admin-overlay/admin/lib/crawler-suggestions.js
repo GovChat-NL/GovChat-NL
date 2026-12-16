@@ -8,6 +8,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const rateLimit = require("express-rate-limit");
+const { sameOriginWrite } = require("./admin-security");
 
 const ENV = "GOVCHAT_CRAWLER_SUGGESTIONS";
 const FILENAME = "crawler-suggestions.json";
@@ -181,18 +183,31 @@ function createCrawlerSuggestionsStore({ dataDir, env = process.env, defaultsFil
   return { read, save, reset, filename };
 }
 
-function registerCrawlerSuggestionsRoutes(app, { store, requireAuth }) {
+function registerCrawlerSuggestionsRoutes(app, { store, isAuthenticated }) {
   const base = "/api/crawler/suggestions";
-  const respond = (res, value) => res.set("Cache-Control", "no-store").json({ ...value, sources: value.suggestions.map(toSource), limits: LIMITS });
-  app.get(base, requireAuth, (req, res) => {
+  const limit = rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: "draft-7", legacyHeaders: false,
+    validate: { xForwardedForHeader: false }, message: { error: "Te veel verzoeken; probeer het zo opnieuw" } });
+  const respond = (res, value) => res.json({ ...value, sources: value.suggestions.map(toSource), limits: LIMITS });
+  // One guard for every method: a session is required, and a change must come
+  // from the panel itself, so another site cannot use the administrator's browser.
+  app.use(base, limit, (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    if (!isAuthenticated(req)) return res.status(401).json({ error: "Beheerderssessie vereist" });
+    if (req.method !== "GET") {
+      if (!sameOriginWrite(req)) return res.status(403).json({ error: "Cross-site verzoek geweigerd" });
+      if (req.method === "POST" && !req.is("application/json")) return res.status(415).json({ error: "JSON vereist" });
+    }
+    next();
+  });
+  app.get(base, (req, res) => {
     try { respond(res, store.read()); } catch (error) { res.status(503).json({ error: error.message }); }
   });
-  app.post(base, requireAuth, (req, res) => {
+  app.post(base, (req, res) => {
     const suggestions = req.body?.suggestions;
     try { validateSuggestions(suggestions); } catch (error) { return res.status(400).json({ error: error.message }); }
     try { respond(res, store.save(suggestions)); } catch { res.status(503).json({ error: "De voorgestelde bronnen konden niet worden opgeslagen" }); }
   });
-  app.delete(base, requireAuth, (req, res) => {
+  app.delete(base, (req, res) => {
     try { respond(res, store.reset()); } catch (error) { res.status(503).json({ error: error.message }); }
   });
 }

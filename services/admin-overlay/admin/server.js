@@ -3249,7 +3249,7 @@ app.post("/api/beleidskompas/rag/query", requireAuth, (req, res) => {
   }
 });
 
-registerCrawlerSuggestionsRoutes(app, { store: createCrawlerSuggestionsStore({ dataDir: DATA_DIR }), requireAuth });
+registerCrawlerSuggestionsRoutes(app, { store: createCrawlerSuggestionsStore({ dataDir: DATA_DIR }), isAuthenticated });
 
 app.get("/api/crawler/config", requireAuth, (req, res) => {
   res.json(readCrawlerConfig());

@@ -79,7 +79,7 @@ test("routes need an admin session and validate what is saved", async t => {
   let authenticated = false;
   const app = express();
   app.use(express.json());
-  registerCrawlerSuggestionsRoutes(app, { store, requireAuth: (req, res, next) => (authenticated ? next() : res.status(401).json({ error: "login" })) });
+  registerCrawlerSuggestionsRoutes(app, { store, isAuthenticated: () => authenticated });
   const server = app.listen(0);
   t.after(() => server.close());
   const base = `http://127.0.0.1:${server.address().port}/api/crawler/suggestions`;
@@ -94,6 +94,12 @@ test("routes need an admin session and validate what is saved", async t => {
   const refused = await post({ suggestions: [{ ...OWN, license: "" }] });
   assert.equal(refused.status, 400);
   assert.match((await refused.json()).error, /licentie/);
+  const crossSite = await fetch(base, { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://elders.example" }, body: JSON.stringify({ suggestions: [OWN] }) });
+  assert.equal(crossSite.status, 403);
+  assert.equal((await fetch(base, { method: "DELETE", headers: { "Sec-Fetch-Site": "cross-site" } })).status, 403);
+  const form = await fetch(base, { method: "POST", headers: { "Content-Type": "text/plain" }, body: "suggestions" });
+  assert.equal(form.status, 415);
+  assert.equal((await fetch(base)).headers.get("cache-control"), "no-store");
   assert.equal((await (await post({ suggestions: [OWN] })).json()).source, "admin");
   assert.equal((await (await fetch(base, { method: "DELETE" })).json()).source, "default");
 });
