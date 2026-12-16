@@ -700,7 +700,6 @@ function defaultBeleidskompasFlow() {
     title: "Beleidskompas",
     orchestrator_workflow_id: "govchat-beleidskompas-hoofdagent",
     orchestrator_webhook_path: BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT,
-    webhook_token: String(BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN || "").trim(),
     disclaimer:
       "Deze toepassing is een ondersteunend hulpmiddel en vervangt geen menselijke besluitvorming.",
     specialist_team:
@@ -842,7 +841,6 @@ function normalizeBeleidskompasFlow(input) {
     orchestrator_webhook_path:
       String(src.orchestrator_webhook_path || fallback.orchestrator_webhook_path || BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT).trim() ||
       BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT,
-    webhook_token: String(src.webhook_token || fallback.webhook_token || "").trim(),
     disclaimer: String(src.disclaimer || fallback.disclaimer).trim() || fallback.disclaimer,
     specialist_team: String(src.specialist_team || fallback.specialist_team).trim() || fallback.specialist_team,
     sources: normalizeTags(src.sources || fallback.sources),
@@ -928,9 +926,28 @@ function writeBeleidskompasState(state) {
   return normalized;
 }
 
-function publishBeleidskompasLiveConfig(flow) {
+// The published file is readable by every visitor of the chat. It therefore
+// holds only what the Beleidskompas page shows (the step prompt is its info
+// text). Tokens, workflow ids, webhook paths and retrieval settings stay private.
+function publicBeleidskompasFlow(flow) {
   const normalized = normalizeBeleidskompasFlow(flow);
-  writeJSON(BELEIDSKOMPAS_LIVE_FILE, normalized);
+  return {
+    title: normalized.title,
+    disclaimer: normalized.disclaimer,
+    specialist_team: normalized.specialist_team,
+    sources: normalized.sources,
+    steps: normalized.steps.map((step) => ({
+      id: step.id,
+      title: step.title,
+      description: step.description,
+      prompt: step.prompt,
+      substeps: step.substeps,
+    })),
+  };
+}
+
+function publishBeleidskompasLiveConfig(flow) {
+  writeJSON(BELEIDSKOMPAS_LIVE_FILE, publicBeleidskompasFlow(flow));
 }
 
 function ensureBeleidskompasWorkflowsDir() {
@@ -1318,6 +1335,12 @@ function pickOutputFormat(mime) {
   if (m.includes("webp")) return { format: "webp", mime: "image/webp" };
   if (m.includes("gif")) return { format: "png", mime: "image/png" };
   return { format: "jpeg", mime: "image/jpeg" };
+}
+
+// Returns the requested value when it is a positive integer below the limit, otherwise the limit.
+function cappedPositiveInt(requested, limit) {
+  const value = Number.parseInt(String(requested ?? ""), 10);
+  return Number.isInteger(value) && value > 0 ? Math.min(value, limit) : limit;
 }
 
 async function normalizeImageDataUrl(dataUrl, options = {}) {
@@ -2687,8 +2710,9 @@ app.post("/api/config/orchestrator/normalize-image", async (req, res) => {
 
     const cfg = readOrchestratorConfig();
     const normalized = await normalizeImageDataUrl(imageDataUrl, {
-      max_resolution_px: req.body?.max_resolution_px || cfg.image_max_resolution_px,
-      max_chars: req.body?.max_chars || cfg.image_data_url_max_chars,
+      // A caller may ask for less than the configured limits, never for more.
+      max_resolution_px: cappedPositiveInt(req.body?.max_resolution_px, cfg.image_max_resolution_px),
+      max_chars: cappedPositiveInt(req.body?.max_chars, cfg.image_data_url_max_chars),
     });
 
     return res.json({ ok: true, ...normalized });
