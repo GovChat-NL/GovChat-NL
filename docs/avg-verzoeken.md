@@ -1,6 +1,6 @@
 # AVG-verzoeken: inzage en verwijdering per medewerker
 
-Een medewerker heeft onder de AVG recht op inzage in de eigen gegevens en op verwijdering ervan. In GovChat Admin handel je zo'n verzoek af op de pagina **AVG-verzoeken** (groep *Toegang en controle*), zonder zelf in databases te zoeken. Je zoekt de medewerker op, ziet wat GovChat-NL van die persoon bewaart en maakt een export of verwijdert alles.
+Een medewerker heeft onder de AVG recht op inzage in de eigen gegevens en op verwijdering ervan. In GovChat Admin handel je zo'n verzoek af op de pagina **AVG-verzoeken** (groep *Toegang en controle*), zonder zelf in databases te zoeken. Je zoekt de medewerker op, ziet wat GovChat-NL van die persoon bewaart en maakt een export of verwijdert alles. Alleen een beheerder met de rol *Volledig beheer* (of het gedeelde wachtwoord) kan dit; andere rollen, ook *Alleen lezen*, zien geen gegevens van medewerkers. Zie [beheerders en rollen](beheerders-en-rollen.md). Het [wijzigingslogboek](wijzigingslogboek.md) noemt bij elke export en verwijdering de beheerder.
 
 ## Zo werkt het
 
