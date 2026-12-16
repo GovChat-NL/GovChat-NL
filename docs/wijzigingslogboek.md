@@ -8,11 +8,13 @@ Elke regel heeft:
 
 - het tijdstip;
 - de beheerder: de naam uit de identiteitsprovider, of *Gedeeld wachtwoord*;
-- de gebeurtenis: aanmelding, mislukte aanmelding, afmelding of wijziging;
+- de gebeurtenis: aanmelding, mislukte aanmelding, afmelding, wijziging, AVG-inzage of AVG-verwijdering;
 - de route, bijvoorbeeld `POST /api/config/apps` (zonder de parameters na `?`);
 - de uitkomst: de statuscode, zodat je ook geweigerde of mislukte wijzigingen ziet;
 - een korte sessiecode van acht tekens: alle wijzigingen met dezelfde code horen bij één aanmelding;
 - het adres waarvandaan het verzoek kwam, zoals het beheerpaneel het ziet.
+
+Bij *AVG-inzage* (een gedownloade export) en *AVG-verwijdering* staat in plaats van de route een korte code voor de medewerker, en bij verwijdering of de controle achteraf *volledig* was. Naam en e-mailadres komen er niet in; zie [AVG-verzoeken](avg-verzoeken.md).
 
 Alleen wijzigingen (alles behalve lezen) met een beheerderssessie komen erin. Aanroepen van interne diensten met een token en verzoeken van chatgebruikers niet.
 
