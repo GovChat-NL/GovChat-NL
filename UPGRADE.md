@@ -6,6 +6,18 @@ is gelaten. Er is niets om te doen. De nieuwe variabele
 `GOVCHAT_ADMIN_SETUP_ACCEPTED` is optioneel. Zie
 [docs/beheerpaneel.md](docs/beheerpaneel.md#eerste-stap-na-de-installatie-inrichting).
 
+# Kern en profielen (december 2026)
+
+GovChat-NL start zonder profiel nu alleen de kern: LibreChat, de database, de
+proxy, het opruimen van oude gesprekken en LiteLLM. n8n, de bridge, Tika,
+Qdrant, de statistiekdienst en het beheerpaneel van LibreChat horen bij een
+profiel. Een bestaande installatie merkt daar niets van: de migratie
+`20261216-compose-profielen.sh` zet `COMPOSE_PROFILES='volledig'` in `.env`, en
+dat start precies wat er tot nu toe draaide. Wie de stack met `--profile
+admin-overlay` (of een andere bestaande profielnaam) start, krijgt ook zonder
+migratie de volledige stack. Compose 2.20 of nieuwer is nodig. Zie
+[docs/kern-en-profielen.md](docs/kern-en-profielen.md).
+
 # AVG-verzoeken in GovChat Admin (december 2026)
 
 GovChat Admin heeft een pagina **AVG-verzoeken**: alle gegevens van één
