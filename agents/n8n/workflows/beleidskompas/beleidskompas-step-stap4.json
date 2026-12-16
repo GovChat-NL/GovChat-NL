@@ -24,7 +24,7 @@
       },
       {
         "parameters": {
-          "jsCode": "const raw = $json || {};\nconst body = raw.body || {};\nconst q = String(body.question || '').trim();\nconst f = body.step_fields && typeof body.step_fields === 'object' ? body.step_fields : {};\nconst parts = [];\nparts.push('Stap 4 advies (Governance-inrichting).');\nif (f.problem) parts.push('Probleem: ' + String(f.problem));\nif (f.perspectives) parts.push('Ontbrekend perspectief: ' + String(f.perspectives));\nif (f.references) parts.push('Bronnen: ' + String(f.references));\nif (q) parts.push('Vraag: ' + q);\nparts.push('Werk sturing, toezicht, beheersing en verantwoording uit met KPIs en escalatieregels.');\nparts.push('Neem kwaliteitspoorten op voor menselijke validatie.');\nreturn [{ json: { answer: parts.join(' ') } }];"
+          "jsCode": "function extractSuppliedToken(headers) {\n  const h = headers && typeof headers === 'object' ? headers : {};\n  const direct = String(h['x-govchat-token'] || h['X-Govchat-Token'] || '').trim();\n  if (direct) return direct;\n  // The n8n-openai-bridge (LibreChat's real custom-endpoint pipeline) sends the\n  // shared webhook secret as a standard Authorization bearer token instead of\n  // the x-govchat-token header used by direct/manual webhook calls.\n  const authHeader = String(h['authorization'] || h['Authorization'] || '').trim();\n  if (/^Bearer\\s/i.test(authHeader)) {\n    return authHeader.slice(authHeader.indexOf(' ') + 1).trim();\n  }\n  return '';\n}\n\nfunction webhookTokenMatches(supplied, expected) {\n  const given = String(supplied || '');\n  const wanted = String(expected || '').trim();\n  if (!wanted || given.length !== wanted.length) return false;\n  let diff = 0;\n  for (let i = 0; i < wanted.length; i++) diff |= given.charCodeAt(i) ^ wanted.charCodeAt(i);\n  return diff === 0;\n}\n\nfunction runAdviceStep(ctx) {\n  const { input, env, stepId } = ctx;\n  const STEPS = {\n    stap2: {\n      title: 'Stap 2 advies (Rolbepaling).',\n      fields: [['problem', 'Probleemcontext: '], ['causes', 'Oorzaken: '], ['perspectives', 'Ontbrekend perspectief: ']],\n      closing: ['Weeg regulerend, regisserend, stimulerend en faciliterend op effectiviteit, legitimiteit en uitvoerbaarheid.'],\n    },\n    stap3: {\n      title: 'Stap 3 advies (Instrumentkeuze).',\n      fields: [['problem', 'Probleem: '], ['causes', 'Oorzaken: '], ['symptoms', 'Symptomen: ']],\n      closing: [\n        'Vergelijk minimaal drie instrumentopties op effectiviteit, juridische robuustheid, financiën en uitvoerbaarheid.',\n        'Benoem voorkeursoptie en twee alternatieven met risico-afweging.',\n      ],\n    },\n    stap4: {\n      title: 'Stap 4 advies (Governance-inrichting).',\n      fields: [['problem', 'Probleem: '], ['perspectives', 'Ontbrekend perspectief: '], ['references', 'Bronnen: ']],\n      closing: [\n        'Werk sturing, toezicht, beheersing en verantwoording uit met KPIs en escalatieregels.',\n        'Neem kwaliteitspoorten op voor menselijke validatie.',\n      ],\n    },\n  };\n  const step = STEPS[stepId];\n  if (!step) throw new Error('Onbekende stap: ' + stepId);\n  const raw = input || {};\n  const expectedToken = String((env && env.N8N_WEBHOOK_TOKEN) || '').trim();\n  if (!webhookTokenMatches(extractSuppliedToken(raw.headers || {}), expectedToken)) {\n    return { ok: false, step_id: stepId, error: 'Unauthorized webhook token', answer: '' };\n  }\n  const body = raw.body || {};\n  const q = String(body.question || '').trim();\n  const f = body.step_fields && typeof body.step_fields === 'object' ? body.step_fields : {};\n  const parts = [step.title];\n  for (const [key, label] of step.fields) {\n    if (f[key]) parts.push(label + String(f[key]));\n  }\n  if (q) parts.push('Vraag: ' + q);\n  parts.push(...step.closing);\n  return { ok: true, step_id: stepId, answer: parts.join(' ') };\n}\n\nreturn [{ json: runAdviceStep({ input: $json, env: { N8N_WEBHOOK_TOKEN: $env.N8N_WEBHOOK_TOKEN }, stepId: \"stap4\" }) }];"
         },
         "id": "BuildStep4Answer",
         "name": "Build Step 4 Answer",
@@ -38,7 +38,7 @@
       {
         "parameters": {
           "respondWith": "json",
-          "responseBody": "={{ JSON.stringify({ ok: true, step_id: 'stap4', answer: $json.answer }) }}",
+          "responseBody": "={{ JSON.stringify($json) }}",
           "options": {}
         },
         "id": "RespondStep4",
@@ -53,10 +53,26 @@
     ],
     "connections": {
       "Webhook Step 4": {
-        "main": [[{ "node": "Build Step 4 Answer", "type": "main", "index": 0 }]]
+        "main": [
+          [
+            {
+              "node": "Build Step 4 Answer",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
       },
       "Build Step 4 Answer": {
-        "main": [[{ "node": "Respond Step 4", "type": "main", "index": 0 }]]
+        "main": [
+          [
+            {
+              "node": "Respond Step 4",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
       }
     },
     "settings": {
