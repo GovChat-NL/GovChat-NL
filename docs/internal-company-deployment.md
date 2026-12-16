@@ -101,8 +101,9 @@ or bridge restart. Do not expose private port 3334 via host ports or ingress.
    Broad generic secret provisioning is deliberately not added.
 7. An empty profile setting retains only explicit legacy routing to credential
    ending in 777. This enables no server. Optional all-or-none JEMS header settings
-   can create that legacy credential on a new deployment. Existing compatible
-   credentials are retained, not rotated or overwritten. A colliding name/type
+   create that legacy credential and keep it equal to the environment on every
+   bootstrap run (see [Credentials in n8n](interne-tokens.md#credentials-in-n8n)).
+   Leave them empty to manage it in n8n yourself. A colliding name/type
    aborts import. TOPdesk remains credential 222 and private bridge auth remains 444.
 8. TOPdesk retrieval separately requires the search flag and correctly configured
    credentials/index. The independent retrieval guard runs before embeddings and

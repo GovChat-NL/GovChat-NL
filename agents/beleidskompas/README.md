@@ -4,7 +4,9 @@ Deze map bevat de broncode van de Beleidskompas-workflow voor stap 1.
 
 ## Gegenereerde workflow
 
-Het script `generate-workflow.js` stelt uit `logic.js` en de bestanden in `fixtures/` de workflow samen die n8n inlaadt. Deze workflow staat niet in deze map, maar bij de overige workflows: [`n8n/workflows/beleidskompas/beleidskompas-step-stap1.json`](../n8n/workflows/beleidskompas/beleidskompas-step-stap1.json).
+Het script `generate-workflow.js` stelt uit `logic.js` en de bestanden in `fixtures/` de workflows van stap 1 tot en met 4 samen die n8n inlaadt. Ze staan niet in deze map, maar bij de overige workflows: [`n8n/workflows/beleidskompas/`](../n8n/workflows/beleidskompas/). Pas ze niet met de hand aan; een test controleert dat ze gelijk zijn aan de uitvoer van het script.
+
+Elke stap controleert eerst het webhooktoken (`N8N_WEBHOOK_TOKEN`, als `x-govchat-token` of `Authorization: Bearer`). Zonder ingesteld token of met een verkeerd token antwoordt de stap met `ok: false` en geen inhoud.
 
 Wijzig dat bestand niet handmatig. Het script maakt het bij elke uitvoering volledig opnieuw aan, waardoor handmatige wijzigingen verloren gaan. Wijzigingen worden altijd in `logic.js` of `fixtures/` aangebracht.
 

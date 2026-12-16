@@ -10,7 +10,7 @@ const html = fs.readFileSync(path.join(root, 'overlay/src/shared/html.js'), 'utf
 const source = fs.readFileSync(path.join(root, 'overlay/src/apps/start/start.js'), 'utf8')
   .replace(/^import .*;\s*$/gm, '').replace('\nstart();', '\nglobalThis.ready = start();');
 
-async function page({ loggedIn = true, apps = null, search = '', manualEnabled = false } = {}) {
+async function page({ loggedIn = true, apps = null, search = '', manualEnabled = false, hidden = [] } = {}) {
   const redirects = [];
   const manualCalls = [];
   const document = {
@@ -21,6 +21,7 @@ async function page({ loggedIn = true, apps = null, search = '', manualEnabled =
     document, URL, URLSearchParams,
     window: { location: { origin: 'https://govchat.example', search, replace: url => redirects.push(url) } },
     getLibreChatAuthToken: async () => { if (!loggedIn) throw new Error('Unauthenticated'); return 'synthetic-token'; },
+    loadAppAccess: async () => ({ filter: list => (Array.isArray(list) ? list.filter(app => app && !hidden.includes(app.id)) : []) }),
     fetch: async url => ({ ok: true, json: async () => url === '/api/config' ? { appTitle: 'GovChat-NL' } : apps }),
     initializeManual: async options => { manualCalls.push(options); return { enabled: manualEnabled }; },
     scheduleManualAuto() { manualCalls.push('schedule'); }, openHelpModal() {}, applyLibreChatTheme() {},
@@ -81,4 +82,15 @@ test('landing help is gated and shares post-login manual initialization without 
     assert.equal(result.manualCalls[0].auto, false); assert.equal(result.manualCalls[1], 'schedule');
   }
   assert.doesNotMatch(source, /help-content\.json|govchat_help_dont_show/);
+});
+
+test('an app the user may not use gets no tile', async () => {
+  const apps = { landing: { enabled: true, apps: ['chat', 'transcriptie'] }, apps: [
+    { id: 'chat', name: 'Chat', target: 'navigate', url: '/c/new' },
+    { id: 'transcriptie', name: 'Transcriptie', target: 'navigate', url: '/transcriptie/' },
+  ] };
+  assert.match((await page({ apps })).html, /data-id="transcriptie"/);
+  const limited = await page({ apps, hidden: ['transcriptie'] });
+  assert.doesNotMatch(limited.html, /transcriptie/);
+  assert.match(limited.html, /data-id="chat"/);
 });
