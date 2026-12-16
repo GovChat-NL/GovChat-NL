@@ -1,3 +1,12 @@
+# Inlogpagina van LibreChat v0.8.9 bleef leeg (december 2026)
+
+LibreChat v0.8.9 vraagt bij de eerste paginaweergave ruim honderd bestanden
+tegelijk op. De proxy beantwoordde een deel daarvan met 429, waardoor de
+inlogpagina leeg bleef. De bestanden onder `/assets/` hebben nu een eigen,
+ruimere grens. Er is niets om te doen behalve de proxy opnieuw te starten, wat
+bij `docker compose … up -d` vanzelf gebeurt als de configuratie is veranderd.
+Zie [docs/nginx-security.md](docs/nginx-security.md).
+
 # Leesrechten na een update met strenge umask (december 2026)
 
 Op een server met een strenge `umask` (zoals `077`) maakte `git pull` bestanden
