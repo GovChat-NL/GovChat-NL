@@ -1656,6 +1656,36 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
       name: {{ include "govchat.secretName" $ }}
       key: GOVCHAT_ADMIN_PASSWORD
       optional: true
+- name: GOVCHAT_ADMIN_PASSWORD_LOGIN
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ADMIN_PASSWORD_LOGIN" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ADMIN_OIDC_ISSUER
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ADMIN_OIDC_ISSUER" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ADMIN_OIDC_CLIENT_ID
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ADMIN_OIDC_CLIENT_ID" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ADMIN_OIDC_CLIENT_SECRET
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: GOVCHAT_ADMIN_OIDC_CLIENT_SECRET
+      optional: true
+- name: GOVCHAT_ADMIN_OIDC_REDIRECT_URI
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ADMIN_OIDC_REDIRECT_URI" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ADMIN_OIDC_SCOPE
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ADMIN_OIDC_SCOPE" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ADMIN_OIDC_GROUPS_CLAIM
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ADMIN_OIDC_GROUPS_CLAIM" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ADMIN_OIDC_NAME_CLAIM
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ADMIN_OIDC_NAME_CLAIM" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ADMIN_OIDC_BUTTON_LABEL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ADMIN_OIDC_BUTTON_LABEL" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ADMIN_GROUPS_BEHEER
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ADMIN_GROUPS_BEHEER" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ADMIN_GROUPS_TEKSTEN
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ADMIN_GROUPS_TEKSTEN" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ADMIN_GROUPS_APPS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ADMIN_GROUPS_APPS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ADMIN_GROUPS_LEZEN
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ADMIN_GROUPS_LEZEN" "op" ":-" "default" "")) | quote }}
 - name: CORS_ORIGIN
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OVERLAY_CORS_ORIGIN" "op" ":-" "default" "")) | quote }}
 - name: PUBLIC_BASE_URL
@@ -2137,6 +2167,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "CRAWLER_N8N_WEBHOOK_TOKEN"
 - "CREDS_IV"
 - "CREDS_KEY"
+- "GOVCHAT_ADMIN_OIDC_CLIENT_SECRET"
 - "GOVCHAT_ADMIN_PASSWORD"
 - "IMAGE_JOBS_WEBHOOK_TOKEN"
 - "JEMS_MCP_API_KEY"

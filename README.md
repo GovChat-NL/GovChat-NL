@@ -197,7 +197,7 @@ De [`Makefile`](Makefile) bundelt de gebruikelijke commando's; `make help` toont
 
 | Ingang | Standaardadres | Waarvoor |
 | --- | --- | --- |
-| GovChat Admin | `http://127.0.0.1:3002` (`GOVCHAT_OVERLAY_ADMIN_PORT`) | De assistent, de apps, de kennisbank en de bewaartermijnen. Inloggen met alleen het wachtwoord uit `GOVCHAT_ADMIN_PASSWORD`. Draait alleen met het profiel `admin-overlay`. |
+| GovChat Admin | `http://127.0.0.1:3002` (`GOVCHAT_OVERLAY_ADMIN_PORT`) | De assistent, de apps, de kennisbank en de bewaartermijnen. Inloggen met het wachtwoord uit `GOVCHAT_ADMIN_PASSWORD`, of met een eigen account en rol via de identiteitsprovider (zie [beheerders en rollen](docs/beheerders-en-rollen.md)). Draait alleen met het profiel `admin-overlay`. |
 | Beheerpaneel van LibreChat | `http://127.0.0.1:3100` (`ADMIN_PANEL_PORT`) | Gebruikers en instellingen van LibreChat zelf. Inloggen met een LibreChat-account met beheerrechten; de eerste gebruiker die wordt aangemaakt krijgt die. |
 | LiteLLM | `http://127.0.0.1:4000` (`LITELLM_PORT`) | Modellen, sleutels en verbruik. Inloggen met `LITELLM_UI_USERNAME` en `LITELLM_UI_PASSWORD`. |
 | n8n | standaard geen adres; met het optionele [`docker-compose.management.yml`](docker-compose.management.yml) op `http://127.0.0.1:5678` (`N8N_MANAGEMENT_PORT`) | Workflows en agents bekijken en aanpassen. Inloggen met `N8N_OWNER_EMAIL` en `N8N_OWNER_PASSWORD`. |
@@ -224,6 +224,7 @@ De Provincie Limburg deelt haar Data Protection Impact Assessment (DPIA) als voo
 
 - **Meepraten.** Een stuurgroep van overheidsorganisaties bepaalt de koers; elke organisatie heeft één stem. Hoe dat werkt en hoe je aansluit, staat bij [governance](https://govchat-nl.github.io/docs/visie/governance). Wie maintainer is, hoe besluiten vallen, hoe een grote wijziging wordt besproken en hoe het roadmapoverleg werkt, staat in [GOVERNANCE.md](GOVERNANCE.md) en [MAINTAINERS.md](MAINTAINERS.md).
 - **Zien wat er komt.** De [roadmap](https://govchat-nl.github.io/docs/visie/roadmap) laat zien waar de community aan werkt.
+- **Elkaar vinden.** Op de website staat [wie GovChat-NL gebruikt](https://govchat-nl.github.io/docs/community/wie-gebruikt-govchat-nl), verschijnt bij elke versie een [releasebericht](https://govchat-nl.github.io/nieuws) en staan de [community-bijeenkomsten](https://govchat-nl.github.io/docs/community/bijeenkomsten) met een demo en het roadmapoverleg, elk kwartaal.
 - **Bijdragen.** Maak een branch vanaf `dev` en open een pull request naar `dev`. Lees eerst [bijdragen](CONTRIBUTING.md) en de [werkregels](AGENTS.md), en voor een nieuw hulpmiddel of een nieuwe koppeling [bijdragen aan agents en workflows](agents/CONTRIBUTING.md).
 - **Vragen en meldingen.** Stel een vraag in [Discussions](https://github.com/govchat-nl/govchat-nl/discussions) en meld een fout of wens met [een issueformulier](https://github.com/govchat-nl/govchat-nl/issues/new/choose). Iedereen die meedoet, houdt zich aan de [gedragscode](CODE_OF_CONDUCT.md).
 - **Een kwetsbaarheid melden.** Doe dat volgens [SECURITY.md](SECURITY.md), niet in een openbaar issue.

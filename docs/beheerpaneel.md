@@ -4,7 +4,11 @@ GovChat Admin is de beheeromgeving van GovChat-NL. Beheerders stellen hier in ho
 
 ## Indeling
 
-Elke pagina heeft dezelfde zijbalk. Op een smal scherm staat de navigatie achter de knop **Menu**. Onderaan de zijbalk, onder **Uitloggen**, staat de versie van GovChat-NL die de server draait (zie [Versies en releases](releases.md#waar-je-de-versie-ziet)).
+Elke pagina heeft dezelfde zijbalk. Op een smal scherm staat de navigatie achter de knop **Menu**. Onderaan de zijbalk staan je naam en rol, **Uitloggen** en de versie van GovChat-NL die de server draait (zie [Versies en releases](releases.md#waar-je-de-versie-ziet)).
+
+## Aanmelden en rollen
+
+Beheerders melden aan met hun eigen account bij de identiteitsprovider van de organisatie, of met het gedeelde wachtwoord (`GOVCHAT_ADMIN_PASSWORD`). Met een eigen account zie je alleen de pagina's van je rol: volledig beheer, teksten en mededelingen, apps en toegang, of alleen lezen. Het gedeelde wachtwoord geeft altijd volledig beheer en is vooral bedoeld voor kleine installaties en als noodtoegang. Hoe je dit instelt staat in [beheerders en rollen](beheerders-en-rollen.md); doe dat als eerste stap na de installatie.
 
 | Groep | Pagina | Wat stel je er in |
 |---|---|---|
@@ -24,11 +28,12 @@ Elke pagina heeft dezelfde zijbalk. Op een smal scherm staat de navigatie achter
 | Toepassingen | Anonimiseren | De app aanzetten, welke gegevens worden voorgesteld en de bewaartermijn |
 | Toepassingen | Office-documenten | Word, PowerPoint en Excel laten maken, met sjablonen en een watermerk zoals *Concept* |
 | Toegang en controle | Toegang tot apps | Welke groepen welke apps mogen gebruiken |
+| Toegang en controle | Beheerders en rollen | Wie mag aanmelden en wat elke rol mag wijzigen; zie [beheerders en rollen](beheerders-en-rollen.md) |
 | Toegang en controle | Wijzigingslogboek | Aanmeldingen en wijzigingen in het paneel, zonder inhoud van prompts of teksten |
 
 Voor instellingen geldt overal dezelfde voorrang: wat een beheerder in het paneel opslaat gaat voor de omgevingsvariabele, en die gaat voor de GovChat-standaard. De details per onderdeel staan in het document van dat onderdeel, bijvoorbeeld [modelkeuze](orchestrator-model-choice.md), [masterprompt](orchestrator-prompt-management.md), [transcriptie](transcriptie.md), [vertaler](vertaler.md) en [Office-documenten](office-documenten.md).
 
-Het paneel heeft geen eigen instellingen voor de vormgeving. Er zijn dus geen omgevingsvariabelen bijgekomen.
+Het paneel heeft geen eigen instellingen voor de vormgeving. De omgevingsvariabelen voor aanmelden en rollen (`GOVCHAT_ADMIN_OIDC_*`, `GOVCHAT_ADMIN_GROUPS_*` en `GOVCHAT_ADMIN_PASSWORD_LOGIN`) staan in [beheerders en rollen](beheerders-en-rollen.md).
 
 ## Voor ontwikkelaars: een pagina toevoegen of aanpassen
 
@@ -36,6 +41,7 @@ De pagina's staan in `services/admin-overlay/admin/views/`. Ze delen één stijl
 
 - **Stijl.** `views/admin-assets/admin.css` bevat de kleuren, knoppen, formuliervelden, kaarten, tabellen en meldingen. Laad het op elke pagina met `<link rel="stylesheet" href="admin-assets/admin.css">` en gebruik de bestaande klassen (`card`, `btn btn-primary`, `btn-secondary`, `btn-danger`, `row`, `group`, `muted`, `badge`, `notice`, `actions`). Zet alleen stijl in de pagina zelf als die echt bij die ene pagina hoort.
 - **Navigatie.** Zet `<body class="admin">` en direct daarna de markering `<!--admin-nav-->`. De server vervangt die door de zijbalk en markeert de huidige pagina. De indeling staat op één plek: `NAV_GROUPS` in `lib/admin-shell.js`. Voeg een nieuwe pagina daar toe, en ook als tegel op het overzicht.
+- **Rollen.** Een nieuwe pagina en elke nieuwe wijzigende route vallen onder volledig beheer. Hoort de pagina bij een beperktere rol, deel hem dan in in `PAGE_AREAS` en `WRITE_AREAS` in `lib/admin-accounts.js`. Menu en tegels op het overzicht volgen vanzelf.
 - **Inhoud.** Zet de inhoud in `<main class="container" id="inhoud">` en begin met `<header class="page-head">` met een `h1` en één zin uitleg.
 - **Relatieve links.** Gebruik alleen relatieve adressen (`href="dashboard"`, `fetch("api/…")`). Het paneel draait vaak achter een proxy met een padvoorvoegsel.
 - **Geen externe bronnen.** Het stijlbestand laadt geen lettertypen, afbeeldingen of scripts van buiten. Sommige pagina's hebben een strikte Content-Security-Policy; de navigatie werkt daarom zonder script.
