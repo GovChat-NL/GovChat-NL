@@ -1,0 +1,36 @@
+name: Hersteltest
+
+# Maakt met make backup een back-up van een kleine wegwerpinstallatie met
+# verzonnen gegevens, gooit alles weg, zet de back-up terug en controleert dat
+# elke database, collectie en map terug is. Zie docs/back-up-en-herstel.md.
+
+on:
+  pull_request:
+    branches: [dev, main]
+  schedule:
+    - cron: '41 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: herstel-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  herstel:
+    name: Back-up maken en terugzetten
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Unittests van het back-upscript
+        run: python3 -m unittest tests.test_backup -v
+      - name: Hersteltest met een echte stack
+        run: python3 tests/herstel/hersteltest.py

@@ -1296,6 +1296,7 @@ services:
       # Rondleiding voor nieuwe gebruikers in de chat; GovChat Admin gaat voor.
       - GOVCHAT_TOUR_MODE=${GOVCHAT_TOUR_MODE:-}
       - GOVCHAT_TOUR_QUIZ=${GOVCHAT_TOUR_QUIZ:-}
+      - GOVCHAT_LEARNING_LINKS=${GOVCHAT_LEARNING_LINKS:-}
       # Office documents made by the assistant; GovChat Admin overrides these defaults.
       - GOVCHAT_OFFICE_WORD_ENABLED=${GOVCHAT_OFFICE_WORD_ENABLED:-}
       - GOVCHAT_OFFICE_WORD_TEMPLATE_MODE=${GOVCHAT_OFFICE_WORD_TEMPLATE_MODE:-}
@@ -1304,6 +1305,8 @@ services:
       - GOVCHAT_OFFICE_EXCEL_ENABLED=${GOVCHAT_OFFICE_EXCEL_ENABLED:-}
       - GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE=${GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE:-}
       - GOVCHAT_OFFICE_FILE_TTL_HOURS=${GOVCHAT_OFFICE_FILE_TTL_HOURS:-}
+      - GOVCHAT_OFFICE_WATERMARK_DEFAULT=${GOVCHAT_OFFICE_WATERMARK_DEFAULT:-}
+      - GOVCHAT_OFFICE_WATERMARK_TEXT=${GOVCHAT_OFFICE_WATERMARK_TEXT:-}
       - CRAWLER_RUNS_LIMIT=${CRAWLER_RUNS_LIMIT:-200}
       - CRAWLER_EMBEDDING_MODEL=${CRAWLER_EMBEDDING_MODEL:-govchat-embedding}
       # Transcription app (/transcriptie/): audio is kept only until it is transcribed; text is kept.

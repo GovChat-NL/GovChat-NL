@@ -1,0 +1,54 @@
+name: Een grote wijziging voorstellen (RFC)
+description: Een wijziging die de architectuur, het bijwerken, de beveiliging, de licentie of de werkwijze raakt. Eerst bespreken, dan bouwen.
+title: "RFC: "
+labels: ["rfc"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Een RFC is nodig bij een nieuw onderdeel in de stack, een wijziging waarvoor beheerders iets moeten doen bij het bijwerken, een wijziging in hoe gegevens, aanmelden, logging of geheimen werken, een andere licentie of een wijziging in de werkwijze. Zie [het RFC-proces in GOVERNANCE.md](https://github.com/govchat-nl/govchat-nl/blob/dev/GOVERNANCE.md#grote-wijzigingen-het-rfc-proces).
+
+        Het voorstel staat minstens twee weken open. Daarna besluiten de maintainers, of de stuurgroep als het de architectuur of de kernwaarden raakt.
+
+        **Zet geen persoonsgegevens, echte gesprekken, interne documenten of geheimen in dit formulier.** Een issue is openbaar.
+  - type: textarea
+    id: probleem
+    attributes:
+      label: Welk probleem lost dit op?
+      description: Voor wie is het een probleem, en hoe merk je dat nu?
+    validations:
+      required: true
+  - type: textarea
+    id: voorstel
+    attributes:
+      label: Wat stel je voor?
+      description: Beschrijf de wijziging zo dat iemand zonder voorkennis haar kan beoordelen. Een schets of schema mag.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatieven
+    attributes:
+      label: Welke alternatieven heb je overwogen, en waarom niet?
+    validations:
+      required: true
+  - type: textarea
+    id: gevolgen
+    attributes:
+      label: Wat betekent het voor organisaties die GovChat-NL al draaien?
+      description: Moet een beheerder iets doen bij het bijwerken? Verandert er iets aan privacy, beveiliging, kosten of licenties?
+    validations:
+      required: true
+  - type: textarea
+    id: werk
+    attributes:
+      label: Wie bouwt het, en in welke stappen?
+      description: Optioneel. Noem de organisatie, niet de namen van medewerkers.
+  - type: checkboxes
+    id: controle
+    attributes:
+      label: Controle
+      options:
+        - label: Ik heb gezocht of er al een RFC of issue over dit onderwerp is.
+          required: true
+        - label: Er staan geen persoonsgegevens, geheimen of interne gegevens in dit voorstel.
+          required: true
