@@ -38,6 +38,10 @@ const { registerTranscriptieRoutes, registerTranscriptieAdminRoutes } = require(
 const { createVertalerSettings } = require("./lib/vertaler-settings");
 const { createVertalerService } = require("./lib/vertaler-service");
 const { registerVertalerRoutes, registerVertalerAdminRoutes } = require("./lib/vertaler-routes");
+const { createAnonimiserenSettings } = require("./lib/anonimiseren-settings");
+const { withTile: withAnonimiserenTile } = require("./lib/anonimiseren-core");
+const { createAnonimiserenService } = require("./lib/anonimiseren-service");
+const { registerAnonimiserenRoutes, registerAnonimiserenAdminRoutes } = require("./lib/anonimiseren-routes");
 const { createSystemStatus, registerSystemStatusRoutes } = require("./lib/system-status");
 const { createAnnouncementSettings } = require("./lib/announcement-settings");
 const { registerAnnouncementRoutes } = require("./lib/announcement-routes");
@@ -113,7 +117,7 @@ const manualStore = createManualStore({ dataDir: DATA_DIR, publishDir: PUBLISH_D
   hardDisabled: MANUAL_HARD_DISABLED === "true", configFile: String(process.env.GOVCHAT_MANUAL_CONFIG_FILE || ""),
   appTitle: process.env.APP_TITLE || "" });
 const manualContext = createManualContext({ baseUrl: LIBRECHAT_INTERNAL_URL,
-  minimal: process.env.GOVCHAT_MINIMAL_UI === "true", readTools: () => readOrchestratorConfig(), readApps: () => readAppsConfig(),
+  minimal: process.env.GOVCHAT_MINIMAL_UI === "true", readTools: () => readOrchestratorConfig(), readApps: () => readLauncherApps(),
   authorityUrl: process.env.GOVCHAT_MANUAL_USER_CONTEXT === "true" ? "http://librechat:3091" : undefined, authorityToken: CRAWLER_INTERNAL_TOKEN,
   readFeatures: () => require("./lib/manual-features").configuredFeatures({ filename: process.env.GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE || "/app/configured-orchestrator.json",
     policy: readOrchestratorConfig(),
@@ -252,6 +256,20 @@ const announcementSettings = createAnnouncementSettings({ dataDir: DATA_DIR, pub
 const vertalerService = createVertalerService({ dataDir: DATA_DIR, settings: vertalerSettings });
 registerVertalerRoutes(app, {
   service: vertalerService,
+  requireUser: requireLiveLibreChatUser,
+  publicBaseUrl: PUBLIC_BASE_URL,
+});
+// Anonimiseren app: documents are redacted through the internal detection
+// service. Off until an administrator enables it; settings saved in the admin
+// panel win over the environment and apply without a restart.
+const anonimiserenSettings = createAnonimiserenSettings({ dataDir: DATA_DIR });
+// Launcher tiles as users see them: the Anonimiseren tile follows its app switch.
+function readLauncherApps() {
+  return withAnonimiserenTile(readAppsConfig(), anonimiserenSettings.current().enabled === true);
+}
+const anonimiserenService = createAnonimiserenService({ dataDir: DATA_DIR, settings: anonimiserenSettings });
+registerAnonimiserenRoutes(app, {
+  service: anonimiserenService,
   requireUser: requireLiveLibreChatUser,
   publicBaseUrl: PUBLIC_BASE_URL,
 });
@@ -1152,7 +1170,7 @@ function publishAll() {
   // This shared policy must always be complete and replaced atomically, never copied raw.
   publishOrchestratorConfig();
   publishAnnouncement();
-  const apps = readAppsConfig();
+  const apps = readLauncherApps();
   if (apps) publishFile("apps.json", apps);
   const bkState = readBeleidskompasState();
   try { manualStore.init(); } catch (error) { console.error(`[manual] Startup blocked: ${error.code || "MANUAL_UNAVAILABLE"}`); }
@@ -2498,7 +2516,7 @@ registerManualRoutes(app, { store: manualStore, context: manualContext, isAuthen
 app.get("/api/config/help-content", (req, res) => res.status(410).json({ error: "Gebruik de geauthenticeerde handleiding-API" }));
 
 app.get("/api/config/apps", (req, res) => {
-  const data = readAppsConfig();
+  const data = readLauncherApps();
   if (!data) return res.status(404).json({ error: "Not found" });
   res.json(data);
 });
@@ -2776,6 +2794,9 @@ app.get("/apps-editor", requireAuth, (req, res) => {
 
 registerTranscriptieAdminRoutes(app, { service: transcriptieService, requireAdmin: requireAuth, sendView });
 registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertalerService, requireAdmin: requireAuth, isAuthenticated, sendView });
+registerAnonimiserenAdminRoutes(app, { settings: anonimiserenSettings, service: anonimiserenService, requireAdmin: requireAuth, isAuthenticated, sendView,
+  // The launcher reads the published apps.json: the tile follows the app switch at once.
+  onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
 registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR }), requireAdmin: requireAuth, isAuthenticated, sendView });
 registerAnnouncementRoutes(app, { settings: announcementSettings, requireAdmin: requireAuth, isAuthenticated, sendView });
 
@@ -2809,7 +2830,7 @@ app.post("/api/config/apps/reset", requireAuth, (req, res) => {
     if (syncAppsDefaults({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, env: process.env }) !== "defaults") {
       return res.status(500).json({ error: "De standaard-apps ontbreken in deze installatie." });
     }
-    const data = readAppsConfig();
+    const data = readLauncherApps();
     publishFile("apps.json", data);
     res.json({ ok: true, data });
   } catch (err) {

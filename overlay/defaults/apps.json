@@ -82,6 +82,14 @@
       "description": "Vertaal een tekst of document naar een andere taal",
       "url": "/vertaler/",
       "target": "navigate"
+    },
+    {
+      "id": "anonimiseren",
+      "name": "Anonimiseren",
+      "icon": "⬛",
+      "description": "Lak persoonsgegevens en andere Woo-weigergronden in een document en exporteer de gelakte PDF met inventarislijst",
+      "url": "/anonimiseren/",
+      "target": "navigate"
     }
   ]
 }

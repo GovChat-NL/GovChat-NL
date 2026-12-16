@@ -26,6 +26,7 @@ const APP_API_PATHS = {
   transcriptie: ["/api/transcriptie", "/api/transcript-sessions"],
   "afbeelding-generator": ["/api/image-jobs"],
   beleidskompas: ["/api/beleidskompas-feedback"],
+  anonimiseren: ["/api/anonimiseren"],
 };
 const MAX_APPS = 100, MAX_GROUPS = 200, MAX_GROUPS_PER_APP = 50, MAX_USERS_PER_APP = 500, MAX_CLAIMS = 5;
 const APP_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
