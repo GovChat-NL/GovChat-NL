@@ -36,7 +36,9 @@ test('the admin service filters the apps configuration wherever it is read, save
   // The only raw reads left are the filter itself and the dashboard's app count.
   assert.equal(server.match(/readJSON\("apps\.json"\)/g).length, 2);
   assert.match(server, /function readAppsConfig\(\) \{\s+return sanitizeAppsConfig\(readJSON\("apps\.json"\)\);/);
-  assert.match(server, /const apps = readAppsConfig\(\);\s+if \(apps\) publishFile\("apps\.json", apps\);/);
+  // Published as the launcher shows it: the filtered configuration plus the Anonimiseren tile when that app is on.
+  assert.match(server, /function readLauncherApps\(\) \{\s+return withAnonimiserenTile\(readAppsConfig\(\), /);
+  assert.match(server, /const apps = readLauncherApps\(\);\s+if \(apps\) publishFile\("apps\.json", apps\);/);
 });
 
 test('the built-in live transcription view, its token field, sessions route and speech bridge are gone', () => {
