@@ -27,7 +27,8 @@ Er is geen aparte instelling. Het menu volgt de lijst met apps uit **GovChat Adm
 
 - De chat staat er altijd in.
 - De Versimpelaar en de Vertaler staan er alleen in als ze in die lijst staan. Haalt de beheerder een app uit de lijst, of staat het app-menu uit, dan verdwijnt hij ook hier.
-- Staat geen van beide apps in de lijst, dan toont de chat de knop niet.
+- Heeft de beheerder een app beperkt tot bepaalde groepen (**Toegang tot apps**), dan ziet alleen wie in zo'n groep zit die app in het menu. Kan de app niet nagaan of iemand toegang heeft, dan biedt het menu alleen de chat aan.
+- Staat geen van beide apps in de lijst, of mag de gebruiker ze geen van beide gebruiken, dan toont de chat de knop niet.
 - De naam en het pictogram komen uit die lijst. Het adres niet: een tekst gaat alleen naar de vaste adressen `/c/new`, `/versimpelaar/` en `/vertaler/` van de eigen installatie.
 
 ## Privacy en opslag

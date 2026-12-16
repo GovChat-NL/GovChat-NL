@@ -3,6 +3,7 @@ import { librechatFetch } from "../../shared/librechat-api.js";
 import { createApi, errorMessage, parseTerms, validateFile } from "./api.js";
 import { createController, isActive } from "./controller.js";
 import { HANDOFF_APPS, chatMaterial, loadHandoffTargets, setupContinueMenu, takeHandoff } from "../../shared/app-handoff.js?v=20261216-2";
+import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
 import { diffStats, diffWords, locate, readability, suggestTerms, warningKind } from "./insights.js";
 
 const $ = id => document.getElementById(id);
@@ -609,7 +610,7 @@ on(document, "keydown", event => {
 // text that another app sent here. The text travels in the session storage of this tab for at
 // most two minutes and is removed on arrival (see shared/app-handoff.js).
 let continueTargets = [];
-void loadHandoffTargets("versimpelaar").then(targets => { continueTargets = targets; });
+void loadHandoffTargets("versimpelaar", undefined, loadAppAccess()).then(targets => { continueTargets = targets; });
 setupContinueMenu({
   button: $("continue"), menu: $("continue-menu"), signal: events.signal,
   targets: () => continueTargets,

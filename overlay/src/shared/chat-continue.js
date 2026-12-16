@@ -4,6 +4,7 @@
 // least one receiving app. LibreChat's own buttons and state are never
 // touched.
 import { loadHandoffTargets, setupContinueMenu } from "./app-handoff.js?v=20261216-2";
+import { loadAppAccess } from "./app-access.js?v=20261216-1";
 
 const COPY = '[data-testid="copy-response-button"]';
 const LABEL = "Verder in een app";
@@ -88,7 +89,7 @@ function addButtons() {
 export async function initializeChatContinue() {
   if (window.__govchatChatContinueInitialized) return;
   window.__govchatChatContinueInitialized = true;
-  targets = await loadHandoffTargets("chat");
+  targets = await loadHandoffTargets("chat", undefined, loadAppAccess());
   if (!targets.length) return;
   const schedule = () => { if (!scheduled) { scheduled = true; requestAnimationFrame(addButtons); } };
   new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });
