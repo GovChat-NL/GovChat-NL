@@ -43,6 +43,10 @@ De inhoud van geslaagde workflows wordt dus niet als uitvoering bewaard. Mislukt
 - Prompts die extern in Langfuse staan, worden niet door GovChat verwijderd. De eigenaar past daar een eigen bewaartermijn toe.
 - De installatie heeft meer opslag: een eigen PostgreSQL-database van LiteLLM (`DATABASE_URL` is ingesteld), PostgreSQL van n8n, Redis, Meilisearch, Qdrant en pgvector. Dit beleid schakelt de registratie van verzoeken en verbruik in LiteLLM **niet** uit en ruimt die niet op. Zolang niet is nagegaan of die database inhoud van vragen en antwoorden bevat en er geen beleid op is toegepast, kun je niet stellen dat na 30 dagen alle kopieën van een gesprek weg zijn. Ook sessies en cache in Redis, zoek- en vectorindexen, logboeken bij leveranciers en back-ups vragen een eigen controle en bewaartermijn.
 
+## Verzoeken van één medewerker
+
+Wil een medewerker de eigen gegevens inzien of laten verwijderen vóór de bewaartermijn verloopt, gebruik dan de pagina **AVG-verzoeken** in GovChat Admin. Zie [AVG-verzoeken](avg-verzoeken.md).
+
 ## Beheer
 
 Vergelijk de waarden in je eigen `.env` met [`.env.example`](../.env.example) en maak daarna `govchat-retention` opnieuw aan om een gewijzigde bewaartermijn toe te passen. Maak `librechat` alleen opnieuw aan als je het gedrag van tijdelijke gesprekken of een andere instelling van de toepassing wijzigt. De Compose-configuratie controleer je zo:

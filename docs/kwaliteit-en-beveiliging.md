@@ -6,7 +6,7 @@ Dit document beschrijft welke automatische controles er op deze repository draai
 
 | Workflow | Wanneer | Wat | Blokkerend |
 |---|---|---|---|
-| **Kwaliteitschecks** (`kwaliteit.yml`) | Iedere PR, push naar `dev`/`main` | `node --check` op alle JS, Python-compilatie, geldige JSON, Compose-config, Ruff (alleen echte fouten), ShellCheck (foutniveau), licentie per bestand (REUSE), statische LLM-eval, n8n-workflowvalidatie, `publiccode.yml` (publiccode-parser), actionlint en zizmor | Ja |
+| **Kwaliteitschecks** (`kwaliteit.yml`) | Iedere PR, push naar `dev`/`main` | `node --check` op alle JS, Python-compilatie, geldige JSON, Compose-config, Ruff (alleen echte fouten), ShellCheck (foutniveau), licentie per bestand (REUSE), statische LLM-eval, n8n-workflowvalidatie, `publiccode.yml` (publiccode-parser), actionlint en zizmor, de tests van de detectieservice voor Anonimiseren en van de documentextractor (contract met Tika, Excel met macro's, uitrol) | Ja |
 | **Beveiliging** (`beveiliging.yml`) | Iedere PR, push, wekelijks | Dependency review (nieuwe afhankelijkheden met kwetsbaarheid *high* of hoger), gitleaks op nieuwe commits, CodeQL voor JavaScript, Python en Actions | Ja |
 | **Orchestrator LLM-eval** (`orchestrator-llm-eval.yml`) | PR's die de orkestrator, standaardprompt of cases raken; wekelijks; handmatig | Laat een klein model (Azure OpenAI of LiteLLM, via secrets) de vaste testvragen beantwoorden en controleert de toolkeuze | Nee, rapporterend |
 | **OpenSSF Scorecard** (`scorecard.yml`) | Push naar `main`, wekelijks | Score voor supply-chain-hygiëne | Nee |
@@ -35,6 +35,12 @@ De LibreChat-image valt erbuiten: die volgt het eigen releaseproces (`scripts/li
 - **`NOT_IN_SUITE` is geen quarantaine.** De lijst maakt zichtbaar welke tests CI nog niet dekt en waarom (een andere workflow draait ze, of ze hebben een harnas nodig dat de suite nog niet biedt). Een falende test repareer je; je parkeert hem daar niet om groen te krijgen.
 
 De suite haalt de images tegelijk op en draait de onafhankelijke testgroepen (per image) naast elkaar, zodat een PR sneller uitsluitsel krijgt. De uitvoer van een opdracht verschijnt dan in één blok zodra die klaar is, met de duur erachter. Met `python3 scripts/run_regressions.py --jobs 1` draait alles na elkaar met directe uitvoer; dat leest makkelijker bij het zoeken naar een fout.
+
+## Docker Hub in CI: anoniem ophalen
+
+De runners van GitHub hebben zelf inloggegevens voor Docker Hub in `~/.docker/config.json`. Die zijn niet van dit project en we beheren ze niet. Weigert Docker Hub ze, dan faalt elke build en elke pull: eerst met `401 incorrect username or password`, en na een paar pogingen met `429 too many failed login attempts`. Een anonieme pull werkt dan nog wel.
+
+Daarom begint elke job die images ophaalt of bouwt met de stap **Docker Hub anoniem**. Die zet `DOCKER_CONFIG` op een eigen, lege map, zodat Docker Hub-pulls anoniem gaan. `scripts/run_regressions.py` doet hetzelfde. Het inloggen bij `ghcr.io` (`docker/login-action`) komt daarna in die eigen map terecht. `tests/test_build_workflow.py` controleert dat die stap vóór het inloggen staat.
 
 ## Lokaal draaien
 

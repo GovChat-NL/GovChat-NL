@@ -110,7 +110,22 @@ function createTourProgressStore({ dataDir, now = () => new Date() }) {
 
   function count() { return load().size; }
 
-  return { read, add, count, filename };
+  // AVG-verzoeken (docs/avg-verzoeken.md).
+  function privacyCount(userId) { return load().has(userKey(userId)) ? 1 : 0; }
+  function privacyExport(userId) {
+    return privacyCount(userId) ? [{ name: "voortgang.json", data: JSON.stringify(read(userId), null, 2) }] : [];
+  }
+  function privacyRemove(userId) {
+    const all = load();
+    const key = userKey(userId);
+    const previous = all.get(key);
+    if (!previous) return 0;
+    all.delete(key);
+    try { persist(); } catch (error) { all.set(key, previous); throw error; }
+    return 1;
+  }
+
+  return { read, add, count, filename, privacyCount, privacyExport, privacyRemove };
 }
 
 module.exports = { FILENAME, MAX_STEPS, validateProgress, userKey, createTourProgressStore };

@@ -549,3 +549,17 @@ test('the legend: grounds in use, most used first; off by setting and absent whe
   const core = require('../../services/admin-overlay/admin/lib/anonimiseren-core');
   assert.deepEqual(core.legend([{ status: 'lakken', ground: '5.2.1' }, { status: 'lakken', ground: '5.1.2.e' }, { status: 'lakken', ground: '5.1.2.e' }, { status: 'niet', ground: '5.1.1.e' }]).map(row => [row.code, row.count]), [['5.1.2.e', 2], ['5.2.1', 1]]);
 });
+
+test('AVG-verzoek: count, export and remove cover only the documents of that user', async t => {
+  const { service, add } = make(t);
+  const mine = await add('alice');
+  await add('bob');
+  assert.equal(service.privacyCount('alice'), 1);
+  const entries = service.privacyExport('alice');
+  assert.ok(entries.some(entry => entry.name === `${mine.id}/document.json`));
+  assert.ok(entries.some(entry => entry.name === `${mine.id}/source.pdf` && Buffer.isBuffer(entry.data)));
+  assert.ok(entries.every(entry => entry.name.startsWith(`${mine.id}/`)));
+  service.privacyRemove('alice');
+  assert.equal(service.privacyCount('alice'), 0);
+  assert.equal(service.privacyCount('bob'), 1);
+});

@@ -8,8 +8,9 @@
  *   node tests/e2e/run.js rook    rooktest: containers, overlaybestanden, rechtenfouten
  *   node tests/e2e/run.js test    scenario's draaien en rapport schrijven
  *   node tests/e2e/run.js browser browsertest: inloggen, startscherm, rondleiding, bestandskaart
+ *   node tests/e2e/run.js avg     AVG-verzoek: export en verwijdering van een testgebruiker
  *   node tests/e2e/run.js down    stack en gegevens verwijderen
- *   node tests/e2e/run.js all     up, rook, test, browser en down achter elkaar
+ *   node tests/e2e/run.js all     up, rook, test, browser, avg en down achter elkaar
  *
  * Zie tests/e2e/README.md.
  */
@@ -18,6 +19,7 @@ const { randomUUID } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const { runAvg } = require('./lib/avg');
 const { runBrowser } = require('./lib/browser');
 const { evaluateTurn, validateScenario } = require('./lib/checks');
 const { createClient } = require('./lib/librechat');
@@ -242,14 +244,23 @@ async function browserTest(p, env) {
   return checksReport(p, env, 'browser', `Browsertest (LibreChat ${stack.librechatVersion()})`, checks);
 }
 
+async function avgTest(p, env) {
+  if (mode() !== 'stub') {
+    console.log('AVG-test overgeslagen: die draait alleen met het nepmodel.');
+    return 0;
+  }
+  const checks = await runAvg({ baseUrl: stack.BASE_URL, adminUrl: stack.ADMIN_URL, env, stub });
+  return checksReport(p, env, 'avg', `AVG-verzoek: export en verwijdering (LibreChat ${stack.librechatVersion()})`, checks);
+}
+
 async function main(command) {
   const p = stack.paths();
   if (command === 'down') {
     stack.down({ envFile: p.envFile, workDir: p.workDir, scrub: String });
     return 0;
   }
-  if (!['up', 'rook', 'test', 'browser', 'all'].includes(command)) {
-    console.error('Gebruik: node tests/e2e/run.js <up|rook|test|browser|down|all>');
+  if (!['up', 'rook', 'test', 'browser', 'avg', 'all'].includes(command)) {
+    console.error('Gebruik: node tests/e2e/run.js <up|rook|test|browser|avg|down|all>');
     return 2;
   }
   const env = ensureEnv(p);
@@ -260,6 +271,7 @@ async function main(command) {
     if (command === 'rook' || command === 'all') code = Math.max(code, await smoke(p, env));
     if (command === 'test' || command === 'all') code = Math.max(code, await test(p, env));
     if (command === 'browser' || command === 'all') code = Math.max(code, await browserTest(p, env));
+    if (command === 'avg' || command === 'all') code = Math.max(code, await avgTest(p, env));
   } catch (error) {
     console.error(scrub(`Fout: ${error.message}`));
     code = 1;

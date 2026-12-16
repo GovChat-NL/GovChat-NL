@@ -1,6 +1,7 @@
 const path = require('node:path');
 const { createRequire } = require('node:module');
 const { startGovChatRetentionPolicy } = require('./govchat-retention-policy');
+const { createUserDataProcessor } = require('./govchat-user-data');
 
 const DEFAULT_API_ROOT = '/app/api';
 
@@ -24,18 +25,57 @@ function loadLibreChatRuntime(apiRoot = process.env.GOVCHAT_LIBRECHAT_API_ROOT |
     throw new Error('LibreChat file deletion services are unavailable; refusing to run retention');
   }
 
-  return { connectDb, db, fileServices, getAppConfig, initializeFileStorage, logger, mongoose, runAsSystem };
+  // Optional: reading files from S3, Azure or Firebase for an AVG export.
+  let getStrategyFunctions = null;
+  try {
+    ({ getStrategyFunctions } = apiRequire(path.join(resolvedApiRoot, 'server/services/Files/strategies')));
+  } catch {
+    getStrategyFunctions = null;
+  }
+
+  return { connectDb, db, fileServices, getAppConfig, getStrategyFunctions, initializeFileStorage, logger, mongoose, runAsSystem };
+}
+
+/** Starts the AVG queue when the shared folder is configured (GOVCHAT_PRIVACY_DIR). */
+function startUserDataRequests({ runtime, appConfig, env = process.env, createProcessor = createUserDataProcessor }) {
+  const dir = String(env.GOVCHAT_PRIVACY_DIR || '').trim();
+  if (!dir) return async () => {};
+  const { db, fileServices, getAppConfig, getStrategyFunctions, logger, mongoose, runAsSystem } = runtime;
+  const readStream = typeof getStrategyFunctions === 'function'
+    ? async ({ file, userId, appConfig: config }) => {
+      const { getDownloadStream } = getStrategyFunctions(file.source) || {};
+      if (typeof getDownloadStream !== 'function') return null;
+      return getDownloadStream({ user: { id: String(userId) }, config }, file.filepath);
+    }
+    : undefined;
+  const processor = createProcessor({
+    dir,
+    mongoose,
+    db,
+    runAsSystem,
+    loadAppConfig: async () => (await getAppConfig({ baseOnly: true })) ?? appConfig,
+    processDeleteRequest: fileServices.processDeleteRequest,
+    readStream,
+    storage: {
+      uploadsDir: env.GOVCHAT_UPLOADS_DIR || '/app/uploads',
+      imagesDir: env.GOVCHAT_GENERATED_IMAGES_DIR || '/app/client/public/images',
+    },
+    logger,
+  });
+  return processor.start();
 }
 
 async function startRetentionWorker({
   runtime,
   loadRuntime = loadLibreChatRuntime,
   startPolicy = startGovChatRetentionPolicy,
+  startRequests = startUserDataRequests,
   processRef = process,
 } = {}) {
   const initializedRuntime = runtime ?? loadRuntime();
   const { connectDb, db, getAppConfig, initializeFileStorage, logger, mongoose, runAsSystem } = initializedRuntime;
   let stopPolicy;
+  let stopRequests = async () => {};
   try {
     await connectDb();
     const appConfig = await getAppConfig({ baseOnly: true });
@@ -50,6 +90,7 @@ async function startRetentionWorker({
       loadAppConfig: getAppConfig,
       logger,
     });
+    stopRequests = startRequests({ runtime: initializedRuntime, appConfig });
   } catch (error) {
     await mongoose.disconnect().catch((disconnectError) => {
       logger.error('[govchat-retention] Could not close MongoDB after startup failure', disconnectError);
@@ -64,7 +105,7 @@ async function startRetentionWorker({
       processRef.removeListener('SIGTERM', onSigterm);
       processRef.removeListener('SIGINT', onSigint);
       try {
-        await stopPolicy();
+        await Promise.all([stopPolicy(), stopRequests()]);
       } finally {
         await mongoose.disconnect();
       }
@@ -99,4 +140,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { DEFAULT_API_ROOT, loadLibreChatRuntime, startRetentionWorker };
+module.exports = { DEFAULT_API_ROOT, loadLibreChatRuntime, startRetentionWorker, startUserDataRequests };
