@@ -75,6 +75,8 @@ NEW_FILES.update({"scripts/settings-catalog.v0.8.9.json", "scripts/settings-rele
 FILES.update({"docs/settings-visibility-catalog.md", "docs/settings-visibility-catalog-v0.8.9.md"})
 # The transfer tests check the server runbook that the utility ships in a bundle.
 FILES.add("docs/openbesluitvorming-transfer.md")
+# Checked by tests/overlay/app-registration.test.cjs.
+FILES.update({"CONTRIBUTING.md", "docs/apps/aansluiten.md", "docs/transcriptie.md"})
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",
@@ -370,7 +372,7 @@ def execute_suite(source, offline=False, jobs=1):
         admin_bridge_lane = [
             step(run, ["docker", "build", "--tag", admin_image, "--file", "-", "services/admin-overlay/admin"], source,
                  input_text=admin_recipe + "\nUSER root\nRUN apk add --no-cache python3\nUSER node\n"),
-            step(run, container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/model*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/office/*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js", "tests/vertaler/*.test.js"], exclude=native_manual_tests[3:])), source),
+            step(run, container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/model*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/office/*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js", "tests/vertaler/*.test.js", "tests/status/*.test.js", "tests/announcement/*.test.js"], exclude=native_manual_tests[3:])), source),
             step(run, container_args(source, admin_image, node_tests(source, ["tests/transcriptie/*.test.js"])), source),
             step(run, container_args(source, admin_image, node_tests(source, LIBRARY_ADMIN_TEST_PATTERNS)), source),
             step(run, ["docker", "build", "--tag", bridge_image, "--file", "-", BRIDGE_CONTEXT], source,

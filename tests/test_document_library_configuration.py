@@ -281,8 +281,9 @@ class DocumentLibraryDocumentationTests(unittest.TestCase):
 
     def test_user_guide_does_not_invent_pages_or_download_rights(self):
         guide = " ".join(self.text("docs/document-library-user-guide.md").split())
-        for phrase in ("all authenticated users", "not page numbers", "not a user/tool capability",
-                       "old active version", "tombstone", "without an open Admin page", "not silently updated"):
+        for phrase in ("alle ingelogde gebruikers", "geen paginanummers", "krijgt nooit het originele bestand",
+                       "oude actieve versie", "verwijdermarkering", "zonder dat de beheerpagina open staat",
+                       "niet stilzwijgend bijgewerkt"):
             self.assertIn(phrase, guide)
         for extension in ("PDF", "UTF-8 TXT", "DOCX", "PPTX", "XLSX", "ODT"):
             self.assertIn(extension, guide)

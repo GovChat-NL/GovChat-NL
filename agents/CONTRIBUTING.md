@@ -32,7 +32,8 @@ De workflowbron staat in `agents/` van de GovChat-NL-hoofdrepository. Dien workf
   - wanneer de orchestrator deze tool hoort te gebruiken;
   - welke grenzen/timeouts gelden;
   - welk fallback-gedrag geldt als de tool niet beschikbaar is.
-- Documenteer nieuwe tool-contracten in de PR-beschrijving en update waar nodig [`README.md`](README.md).
+- Beschrijf het toolcontract in een eigen document in [`docs/`](../docs/), met een link vanuit de hoofd-README, en vat het samen in de PR-beschrijving.
+- Voeg je een utility-tool toe die via de overlay-admin loopt (zoals nieuws, feestdagen of grafieken), volg dan [Een tool toevoegen: stap voor stap](../docs/tool-toevoegen.md).
 
 ## Checklist voor workflow-wijzigingen
 
@@ -52,9 +53,9 @@ Workflow-`id` is de unieke technische sleutel van een n8n-workflow.
 
 ## Bestandslocatie
 
-- Plaats workflow-exports in een submap per functie van `n8n/workflows/`, bijvoorbeeld `algemeen/` of `beleidskompas/`. Bootstrap scant deze map en de submappen automatisch; ieder gevonden `.json`-bestand wordt geïmporteerd en gepubliceerd, dus zet er geen andere JSON-bestanden neer.
+- Plaats workflow-exports in een submap per functie van `agents/n8n/workflows/`, bijvoorbeeld `algemeen/` of `beleidskompas/`. De gegenereerde utility- en Office-subworkflows staan op vaste paden direct in `agents/n8n/workflows/`; verplaats die niet. Bootstrap scant deze map en de submappen automatisch; ieder gevonden `.json`-bestand wordt geïmporteerd en gepubliceerd, dus zet er geen andere JSON-bestanden neer.
 - Gebruik beschrijvende bestandsnamen in kleine letters met streepjes, zonder spaties, bijvoorbeeld `orchestrator-litellm.json`.
-- `beleidskompas/beleidskompas-step-stap1.json` wordt gegenereerd vanuit [`../beleidskompas/`](../beleidskompas/README.md). Pas dat bestand niet met de hand aan.
+- `beleidskompas/beleidskompas-step-stap1.json` wordt gegenereerd vanuit [`beleidskompas/`](beleidskompas/README.md). Pas dat bestand niet met de hand aan.
 
 ## Versiebeheer-richtlijn
 

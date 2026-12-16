@@ -36,13 +36,15 @@ De suite haalt de images tegelijk op en draait de onafhankelijke testgroepen (pe
 ## Lokaal draaien
 
 ```sh
-make lint               # zelfde statische checks als CI (ontbrekende tools worden overgeslagen)
-make check              # Compose en n8n-workflowexports
+make lint               # statische checks uit CI (ontbrekende tools worden overgeslagen)
+make check              # Compose en n8n-workflowexports; samen met make lint dekt dit de Kwaliteitschecks, op de JSON-controle na
 make eval-static        # eval-cases tegen de workflow, zonder model
 EVAL_BASE_URL=http://localhost:4000/v1 EVAL_API_KEY=$LITELLM_API_KEY make eval-orchestrator   # toolkeuze via de lokale LiteLLM
 python3 scripts/run_regressions.py                     # volledige publieke regressiesuite
 make e2e                # hele stack starten en gesprekken afspelen met het nepmodel (Docker nodig, ongeveer een kwartier)
 ```
+
+De regressiesuite kopieert alleen bestanden die git kent. Doe dus eerst `git add` voor nieuwe bestanden; committen hoeft niet. Tests van het beheerpaneel die je los met `node --test` draait, hebben de afhankelijkheden van het paneel nodig: draai eenmalig `npm ci` in `services/admin-overlay/admin` en zet `NODE_PATH` op de map `node_modules` daar.
 
 Optionele tools: `pip install ruff shellcheck-py zizmor` en [actionlint](https://github.com/rhysd/actionlint).
 
