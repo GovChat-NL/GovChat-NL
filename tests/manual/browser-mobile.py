@@ -120,7 +120,7 @@ def run(browser_name, executable_path=None):
                 expect(page.locator('[data-manual-passage="intro"]')).to_be_visible()
                 settle_sidebar(page)
                 expect(page.locator('#gc-manual-modal')).to_have_attribute('data-manual-layout', '20261216-tour')
-                assert page.locator('#gc-manual-style').get_attribute('href').endswith('manual.css?v=20261216-tour')
+                assert page.locator('#gc-manual-style').get_attribute('href').endswith('manual.css?v=20261216-leren')
                 expect(page.locator('.gc-manual-nav-toggle')).to_be_visible()
                 if compact(page):
                     expect(page.locator('#gc-manual-nav')).to_be_hidden()

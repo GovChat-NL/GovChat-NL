@@ -28,6 +28,7 @@ De [beheerdocumentatie op de website](https://govchat-nl.github.io/docs/beheer/h
 | [Intern bedrijfsbeleid en MCP](internal-company-deployment.md) (Engels) | Wie de interne agent en interne hulpmiddelen krijgt, en een lokaal MCP-register |
 | [LibreChat bijwerken](librechat-upgrades.md) (Engels) | Een nieuwe versie van LibreChat gecontroleerd uitrollen |
 | [Uitrolnotities](../UPGRADE.md) | Aandachtspunten bij eerdere uitrolstappen |
+| [Back-up en herstel](back-up-en-herstel.md) | Met `make backup` alles veiligstellen en met `make restore` een complete installatie terugzetten, inplannen en versleutelen |
 | [Bijwerken](bijwerken.md) | Een nieuwe versie uitrollen in zeven stappen, met terugdraaien en veelvoorkomende problemen |
 | [Versies en releases](releases.md) | Het versieschema, het ritme, waar je de versie ziet, vastgepinde images en hoe een release wordt gemaakt |
 | [Migraties bij het bijwerken](migraties.md) | Scripts voor handelingen bij een nieuwe versie |
@@ -113,6 +114,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Zichtbaarheid op v0.8.9](settings-visibility-v0.8.9.md) | Hetzelfde voor LibreChat v0.8.9; de [volledige lijst](settings-visibility-catalog-v0.8.9.md) (Engels) |
 | [Mededelingen](mededelingen.md) | Een korte mededeling boven de chat en de apps |
 | [Rondleiding](rondleiding.md) | De rondleiding voor nieuwe gebruikers en de controlevragen |
+| [Leeraanbod over AI](leeraanbod-ai.md) | Links naar cursussen over AI na de rondleiding en in de handleiding, met een voorbeeldlijst |
 | [Toegang tot apps](toegang-tot-apps.md) | Per app bepalen welke groepen of gebruikers hem mogen gebruiken |
 | [Statuspagina](statuspagina.md) | Zien of de onderdelen bereikbaar zijn |
 | [Wijzigingslogboek](wijzigingslogboek.md) | Aanmeldingen en wijzigingen in het beheerpaneel |

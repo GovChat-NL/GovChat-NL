@@ -99,7 +99,7 @@ function registerOfficeRoutes(app, { store, token, extractToken, isAuthenticated
 
   // ── The user's own files ───────────────────────────────────────────
   const fileUser = (req) => { if (req.officeUser === undefined) req.officeUser = resolveUser(req) || null; return req.officeUser; };
-  app.get("/api/office/files/:id/:name?", limiter(120, (req) => { const user = fileUser(req); return user ? `user:${user.id}` : ""; }), (req, res) => {
+  app.get("/api/office/files/:id{/:name}", limiter(120, (req) => { const user = fileUser(req); return user ? `user:${user.id}` : ""; }), (req, res) => {
     const user = fileUser(req);
     // ?view=preview gives the read-only HTML view the chat shows before downloading.
     const preview = req.query.view === "preview";

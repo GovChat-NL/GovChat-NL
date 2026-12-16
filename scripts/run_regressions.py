@@ -92,6 +92,12 @@ FILES.update(document for screen in json.loads((ROOT / "docs/beheerpaneel-instel
 FILES.update({"docs/voorbeelden/uitrolrepository/" + name for name in (
     "README.md", "govchat-versie", "instellingen.env", "docker-compose.local.yml", "toepassen.py",
     ".github/CODEOWNERS", ".github/pull_request_template.md", "toetsen/README.md")})
+# Checked by tests/test_governance.py: the governance documents, the files they link
+# to and the paths that MAINTAINERS.md assigns to maintainers.
+FILES.update({"GOVERNANCE.md", "MAINTAINERS.md", "AGENTS.md", "CODE_OF_CONDUCT.md", "SECURITY.md", "LICENSE",
+              "REUSE.toml", "docs/releases.md", "docs/OVERRIDES.md", "docs/TRANSLATIONS.md",
+              ".github/CODEOWNERS", ".github/ISSUE_TEMPLATE/4-rfc.yml"})
+DIRECTORIES.add("security")
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",

@@ -11,6 +11,7 @@ Iedereen die meedoet, houdt zich aan de [gedragscode](CODE_OF_CONDUCT.md).
 | Een vraag stellen of een idee bespreken | [Discussions](https://github.com/govchat-nl/govchat-nl/discussions) |
 | Een fout melden | [Een issue met het formulier *Een fout melden*](https://github.com/govchat-nl/govchat-nl/issues/new/choose) |
 | Een verbetering of nieuwe functionaliteit voorstellen | [Een issue met het formulier voor een wens of een nieuwe functionaliteit](https://github.com/govchat-nl/govchat-nl/issues/new/choose) |
+| Een grote wijziging voorstellen (architectuur, bijwerken, beveiliging, licentie, werkwijze) | [Een issue met het formulier *Een grote wijziging voorstellen (RFC)*](https://github.com/govchat-nl/govchat-nl/issues/new/choose), zie [GOVERNANCE.md](GOVERNANCE.md#grote-wijzigingen-het-rfc-proces) |
 | Een kwetsbaarheid melden | [Een privé beveiligingsmelding](https://github.com/govchat-nl/govchat-nl/security/advisories/new), zie [SECURITY.md](SECURITY.md) |
 
 Issues zijn voor afgesproken werk. Zet nooit persoonsgegevens, echte gesprekken, interne documenten of geheimen in een issue of discussie: die zijn openbaar.
@@ -43,6 +44,10 @@ Een functionaliteit, bestaand of nieuw, wordt opgenomen als ze aan deze punten v
 12. **Wijzigingen zichtbaar.** Elke wijziging staat in [`CHANGELOG.md`](CHANGELOG.md). Zodra functionaliteiten een eigen versienummer hebben, zegt een functionaliteit ook met welke versies van de kern ze werkt, en gaat een nieuwe MINOR- of MAJOR-versie opnieuw langs de toets.
 
 Een bestaande functionaliteit die nog niet aan alle punten voldoet, blijft werken. Een wijziging eraan brengt haar een stap dichterbij, niet verder weg.
+
+## Wie beslist
+
+Maintainers beoordelen en mergen pull requests; welke onderdelen ze onderhouden, staat in [MAINTAINERS.md](MAINTAINERS.md). Een grote wijziging, zoals een nieuw onderdeel in de stack of iets waarvoor beheerders bij het bijwerken iets moeten doen, bespreken we eerst in een RFC. Hoe dat gaat, hoe je maintainer wordt en hoe de roadmap tot stand komt, staat in [GOVERNANCE.md](GOVERNANCE.md).
 
 ## Werkwijze in het kort
 

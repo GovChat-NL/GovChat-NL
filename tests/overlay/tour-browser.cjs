@@ -10,7 +10,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '../..');
 const ORIGIN = 'http://127.0.0.1:30098';
-const FILES = ['tour.js', 'tour.css', 'tour-content.js', 'librechat-api.js'];
+const FILES = ['tour.js', 'tour.css', 'tour-content.js', 'librechat-api.js', 'learning-links.js'];
 const HTML = `<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voorbeeldchat</title>
 <style>
   html,body{margin:0;height:100%;font-family:system-ui,sans-serif}.app{display:flex;height:100%}
@@ -61,6 +61,7 @@ function fulfill(route, options, requests) {
     return route.fulfill({ contentType: name.endsWith('.css') ? 'text/css' : 'text/javascript', body: fs.readFileSync(path.join(root, 'overlay/src/shared', name), 'utf8') });
   }
   if (url.pathname === '/govchat-overlay/tour.json') return options.config ? json(200, options.config) : json(404, {});
+  if (url.pathname === '/govchat-overlay/learning-links.json') return options.learning ? json(200, { version: 1, links: options.learning, source: 'admin' }) : json(404, {});
   if (url.pathname === '/api/auth/refresh') return json(200, { token: 'synthetic-session' });
   if (url.pathname === '/api/user') return json(200, { id: options.user || 'user-1', name: 'Test Gebruiker', email: 'test@example.org' });
   // The admin service, when options.server is given: remembers progress per user and only adds to it.
@@ -121,6 +122,8 @@ async function main() {
     for (const right of [2, 0, 1]) { await page.locator('.gc-tour-answer').nth(right).click(); await next(page); }
     assert.equal(await title(page), 'Je bent er klaar voor');
     assert.match(await page.locator('.gc-tour-score').textContent(), /3 van de 4 vragen in één keer goed/);
+    // Without learning links nothing is said about courses.
+    assert.equal(await page.locator('.gc-tour-learning').count(), 0);
     // Going back shows the earlier answer again.
     await page.getByRole('button', { name: 'Vorige' }).click();
     assert.equal(await page.locator('.gc-tour-answer input:checked').count(), 1);
@@ -138,7 +141,7 @@ async function main() {
     // The server remembers the same for this user.
     for (let tries = 0; tries < 20 && !server['user-1']?.done; tries++) await page.waitForTimeout(50);
     assert.deepEqual(server['user-1'], had);
-    assert.deepEqual(requests.filter(item => !item.startsWith('GET /govchat-overlay/src/')).sort(), ['GET /api/user', 'GET /c/new', 'GET /govchat-api/tour-progress', 'GET /govchat-overlay/tour.json', 'POST /api/auth/refresh', 'POST /govchat-api/tour-progress']);
+    assert.deepEqual(requests.filter(item => !item.startsWith('GET /govchat-overlay/src/')).sort(), ['GET /api/user', 'GET /c/new', 'GET /govchat-api/tour-progress', 'GET /govchat-overlay/learning-links.json', 'GET /govchat-overlay/tour.json', 'POST /api/auth/refresh', 'POST /govchat-api/tour-progress']);
     // It does not come back by itself, but the account menu starts it again.
     await page.reload();
     await page.waitForFunction(() => window.__ready === true);
@@ -211,6 +214,27 @@ async function main() {
     await page.getByRole('button', { name: 'Overslaan' }).click();
     for (let tries = 0; tries < 20 && !partly['user-1'].seen.includes('handleiding'); tries++) await page.waitForTimeout(50);
     assert.deepEqual(partly['user-1'].seen, ['account', 'bijlage', 'gesprekken', 'handleiding', 'invoer', 'klaar', 'model', 'nieuw', 'welkom']);
+    assert.deepEqual(errors, []);
+    await context.close();
+
+    // Learning links chosen by the organisation follow the questions on the closing page. They open in a
+    // new tab without a referrer; an address that is not http(s) is left out.
+    ({ context, page, errors } = await open({ config: config('on-request', false), learning: [
+      { title: 'Leerplatform voor de overheid', description: 'Gratis e-learnings over AI en data.', url: 'https://leren.example.org/ai' },
+      { title: 'Niet toegestaan', url: 'javascript:alert(1)' },
+    ] }));
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('govchat:tour-start')));
+    await page.locator('#gc-tour-dialog').waitFor();
+    while ((await page.locator('.gc-tour-primary').textContent()) !== 'Afronden') await next(page);
+    assert.equal(await page.locator('#gc-tour-learning-title').textContent(), 'Meer leren over AI');
+    const learningLinks = page.locator('.gc-tour-learning-list a');
+    assert.equal(await learningLinks.count(), 1);
+    assert.equal(await learningLinks.getAttribute('href'), 'https://leren.example.org/ai');
+    assert.equal(await learningLinks.getAttribute('target'), '_blank');
+    assert.equal(await learningLinks.getAttribute('rel'), 'noopener noreferrer');
+    assert.match(await learningLinks.textContent(), /opent in een nieuw tabblad/);
+    assert.equal(await page.locator('.gc-tour-learning-description').textContent(), 'Gratis e-learnings over AI en data.');
+    if (process.env.TOUR_SCREENSHOT) await page.screenshot({ path: process.env.TOUR_SCREENSHOT });
     assert.deepEqual(errors, []);
     await context.close();
 
