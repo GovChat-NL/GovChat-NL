@@ -31,7 +31,7 @@
 <main class="container" id="inhoud">
   <header class="page-head"><div><h1>Wijzigingslogboek</h1><p>Aanmeldingen en wijzigingen in dit beheerpaneel.</p></div></header>
   <div class="card">
-    <p class="muted">Elke aanmelding, mislukte aanmelding, afmelding en elke wijziging in het beheerpaneel komt hier te staan, met het tijdstip, de route, de uitkomst, een korte sessiecode en het adres. Wat er precies is ingevuld (prompts, teksten, wachtwoorden) wordt niet bewaard. Alle beheerders delen één wachtwoord; de sessiecode laat zien welke wijzigingen bij dezelfde aanmelding horen.</p>
+    <p class="muted">Elke aanmelding, mislukte aanmelding, afmelding en elke wijziging in het beheerpaneel komt hier te staan, met het tijdstip, de beheerder, de route, de uitkomst, een korte sessiecode en het adres. Wat er precies is ingevuld (prompts, teksten, wachtwoorden) wordt niet bewaard. Wie aanmeldt via de identiteitsprovider staat met naam in het logboek. Bij het gedeelde wachtwoord staat er <em>Gedeeld wachtwoord</em>; de sessiecode laat dan zien welke wijzigingen bij dezelfde aanmelding horen.</p>
     <div class="filters">
       <label for="filter" class="muted">Toon</label>
       <select id="filter">
@@ -46,8 +46,8 @@
   </div>
   <div class="card">
     <table>
-      <thead><tr><th>Tijdstip</th><th>Gebeurtenis</th><th>Route</th><th>Uitkomst</th><th>Sessie</th><th class="ms">Adres</th></tr></thead>
-      <tbody id="rows"><tr><td colspan="6" class="muted empty">Laden…</td></tr></tbody>
+      <thead><tr><th>Tijdstip</th><th>Beheerder</th><th>Gebeurtenis</th><th>Route</th><th>Uitkomst</th><th>Sessie</th><th class="ms">Adres</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="7" class="muted empty">Laden…</td></tr></tbody>
     </table>
   </div>
 </main>
@@ -68,12 +68,13 @@
     rows.replaceChildren();
     if (!shown.length) {
       const tr = document.createElement('tr');
-      const td = cell('Nog niets vastgelegd.', 'muted empty'); td.colSpan = 6; tr.append(td); rows.append(tr);
+      const td = cell('Nog niets vastgelegd.', 'muted empty'); td.colSpan = 7; tr.append(td); rows.append(tr);
     }
     for (const e of shown) {
       const tr = document.createElement('tr');
       tr.append(
         cell(fmt.format(new Date(e.at)), 'ms'),
+        cell(e.actor || '–'),
         cell(e.event, 'ev' + (e.event === 'mislukte aanmelding' || e.status >= 400 ? ' fail' : '')),
         cell(`${e.method} ${e.route}`, 'route'),
         cell(e.status >= 400 ? `geweigerd of mislukt (${e.status})` : `gelukt (${e.status})`),
@@ -92,7 +93,7 @@
       render();
     } catch {
       rows.replaceChildren();
-      const tr = document.createElement('tr'); const td = cell('Het logboek kon niet worden geladen.', 'muted empty'); td.colSpan = 6; tr.append(td); rows.append(tr);
+      const tr = document.createElement('tr'); const td = cell('Het logboek kon niet worden geladen.', 'muted empty'); td.colSpan = 7; tr.append(td); rows.append(tr);
     }
   }
   filter.addEventListener('change', render);
