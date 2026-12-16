@@ -34,6 +34,8 @@ const { registerTranscriptieRoutes, registerTranscriptieAdminRoutes } = require(
 const { createVertalerSettings } = require("./lib/vertaler-settings");
 const { createVertalerService } = require("./lib/vertaler-service");
 const { registerVertalerRoutes, registerVertalerAdminRoutes } = require("./lib/vertaler-routes");
+const { createAnnouncementSettings } = require("./lib/announcement-settings");
+const { registerAnnouncementRoutes } = require("./lib/announcement-routes");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
 const { createSourceLinkStore, createSourceOriginalStore } = require("./lib/document-library-links");
 const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require("./lib/document-library-routes");
@@ -356,6 +358,7 @@ registerVersimpelaarRoutes(app, {
 // Vertaler app: same pattern as the Versimpelaar. Settings saved in the admin
 // panel win over the environment and apply without a restart.
 const vertalerSettings = createVertalerSettings({ dataDir: DATA_DIR });
+const announcementSettings = createAnnouncementSettings({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
 const vertalerService = createVertalerService({ dataDir: DATA_DIR, settings: vertalerSettings });
 registerVertalerRoutes(app, {
   service: vertalerService,
@@ -1269,9 +1272,17 @@ function publishOrchestratorConfig() {
   }
 }
 
+// Mededeling aan gebruikers (zie docs/mededelingen.md). Een fout mag het beheerpaneel niet tegenhouden;
+// de store publiceert dan zelf een lege mededeling.
+function publishAnnouncement() {
+  try { announcementSettings.publish(); }
+  catch (error) { console.error(`[announcement] Publicatie mislukt: ${error.message}`); }
+}
+
 function publishAll() {
   // This shared policy must always be complete and replaced atomically, never copied raw.
   publishOrchestratorConfig();
+  publishAnnouncement();
   const jsonFiles = ["apps.json"];
   for (const file of jsonFiles) {
     const data = readJSON(file);
@@ -2954,6 +2965,7 @@ app.get("/apps-editor", requireAuth, (req, res) => {
 
 registerTranscriptieAdminRoutes(app, { service: transcriptieService, requireAdmin: requireAuth, sendView });
 registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertalerService, requireAdmin: requireAuth, isAuthenticated, sendView });
+registerAnnouncementRoutes(app, { settings: announcementSettings, requireAdmin: requireAuth, isAuthenticated, sendView });
 
 app.get("/beleidskompas-editor", requireAuth, (req, res) => {
   sendView(res, "beleidskompas-editor.html", {
@@ -3745,6 +3757,9 @@ initDefaults();
 try { manualStore.init(); } catch (error) { console.error(`[manual] Startup blocked: ${error.code || "MANUAL_UNAVAILABLE"}`); }
 // Publish policy before accepting requests (publishAll refreshes it again after startup).
 publishOrchestratorConfig();
+publishAnnouncement();
+// Een mededeling met een eindtijd verdwijnt ook uit het gepubliceerde bestand als niemand iets opslaat.
+setInterval(publishAnnouncement, 60 * 1000).unref();
 loadPersistedImageJobs();
 setInterval(cleanupImageJobs, 10 * 60 * 1000);
 setImmediate(pumpImageJobs);

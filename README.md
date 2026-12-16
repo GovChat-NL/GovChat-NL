@@ -186,6 +186,13 @@ huisstijl toe en bepalen per bestandstype of een sjabloon optioneel of verplicht
 `GOVCHAT_OFFICE_FILE_TTL_HOURS`; GovChat Admin → Office-documenten gaat voor.
 Zie [Office-documenten laten maken](docs/office-documenten.md).
 
+# Mededeling aan gebruikers
+
+Beheerders tonen een korte mededeling boven de chat, het startscherm en de apps, bijvoorbeeld bij gepland onderhoud of
+een storing. Er zijn drie soorten (informatie, waarschuwing, storing), een optionele link en een begin- en eindtijd.
+Standaardwaarden via `GOVCHAT_ANNOUNCEMENT_*` in [`.env.example`](.env.example); GovChat Admin → Mededeling gaat voor en
+werkt zonder herstart. Zie [mededelingen aan gebruikers](docs/mededelingen.md).
+
 # Spraak-naar-tekst
 
 De microfoonknop in de chat herkent standaard **Nederlands** (`nl-NL`). Kies een andere standaardtaal via

@@ -14,6 +14,8 @@ import { initializeSourceLinks } from "./shared/source-links.js?v=20261215-1";
 import { initializeTour, scheduleTourAuto, suspendTour } from "./shared/tour.js?v=20261216-3";
 // Procesdiagramblokken in chatberichten; start zichzelf en doet niets als de diagramtool uit staat.
 import "./shared/diagrams.js?v=20261215-1";
+// Mededeling van de beheerder boven de pagina; start zichzelf en doet niets zonder mededeling.
+import "./shared/announcement.js?v=20261216-1";
 
 // Files made by the assistant open in a preview panel; independent of the launcher and its state.
 initializeFilePreview();
