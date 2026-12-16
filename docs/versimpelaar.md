@@ -5,11 +5,11 @@ Versimpelaar is een eigen toepassing naast de chat. Open **Start → Versimpelaa
 ## Aan de slag
 
 1. **Kies B1 of B2.** B1 richt zich op korte zinnen en alledaagse woorden. B2 houdt meer ruimte voor nuance en uitgebreidere uitleg. Het gekozen niveau is een schrijfdoel, geen officieel taalcertificaat. B1 is niet voor iedere lezer eenvoudig genoeg.
-2. **Plak tekst of upload één document.** PDF, DOCX, DOC, ODT, TXT en RTF worden ondersteund. Gebruik **Kies bestand** of sleep een bestand naar het uploadvak. De app toont de werkelijke serverlimieten voor bestandsgrootte en tekstlengte.
+2. **Plak tekst of upload één document.** PDF, DOCX, DOC, ODT, TXT en RTF worden ondersteund. Gebruik **Upload bestand** of sleep een bestand naar het uploadvak. De app toont de werkelijke serverlimieten voor bestandsgrootte en tekstlengte.
 3. **Controleer de uitgelezen tekst.** Uploads gebruiken dezelfde beveiligde tekstextractie als GovChat-documentuploads. Opmaak, tabellen, scans, beschadigde of beveiligde documenten kunnen problemen geven. Je mag de uitgelezen tekst aanpassen: je bewerkte werktekst wordt verwerkt, niet een oudere uploadversie.
 4. **Behoud belangrijke termen.** Open *Woorden die niet veranderen* (onder het taalniveau). Typ een woord en druk op Enter of **+ Toevoegen**, klik op een suggestie onder *Uit je tekst*, of plak een hele lijst via **Lijst plakken of bewerken**. Groene labels staan in je tekst; grijze komen er niet in voor. Maximaal 100 termen van 120 tekens. Termen die in de bron staan, moeten letterlijk en even vaak terugkomen. Termen die niet in de bron staan, worden niet ingevoegd. De beheerder kan een standaardlijst instellen; **Standaardlijst herstellen** herstelt die lijst. Je kunt iedere term verwijderen of de hele lijst leegmaken. Termen worden alleen voor deze werkruimte onthouden, niet in browseropslag.
-5. **Kies Vereenvoudigen.** De tekst wordt in delen herschreven en gecontroleerd; standaard worden vier delen tegelijk verwerkt. Je ziet hoeveel delen succesvol zijn afgerond. De procentuele voortgang is géén tijdsvoorspelling. Een deel kan enkele minuten duren; de teller kan dus lang stil blijven staan. Je krijgt pas uitvoer als het hele document is afgerond.
-6. **Vergelijk en beoordeel zelf.** Lees de oorspronkelijke en vereenvoudigde tekst naast elkaar (op mobiel onder elkaar). Controleer feiten, bedragen, datums, voorwaarden, termen en wetsverwijzingen. Open *Wijzigingen en aandachtspunten*. **Niet vereenvoudigd** betekent dat de tekst ongewijzigd is gebleven, niet dat een herschrijving succesvol is uitgevoerd.
+5. **Kies Vereenvoudigen.** De tekst wordt in delen herschreven en gecontroleerd; standaard worden vier delen tegelijk verwerkt, of meer als de beheerder de modellimieten heeft ingesteld. Je ziet hoeveel delen succesvol zijn afgerond. De procentuele voortgang is géén tijdsvoorspelling. Een deel kan enkele minuten duren; de teller kan dus lang stil blijven staan. Je krijgt pas uitvoer als het hele document is afgerond.
+6. **Vergelijk en beoordeel zelf.** Lees de oorspronkelijke en vereenvoudigde tekst naast elkaar (op mobiel onder elkaar). Controleer feiten, bedragen, datums, voorwaarden, termen en wetsverwijzingen. Lees de *Aandachtspunten* onder het resultaat en open *Wat heeft de AI aangepast?*. **Niet vereenvoudigd** betekent dat de tekst ongewijzigd is gebleven, niet dat een herschrijving succesvol is uitgevoerd.
 7. **Kopieer het resultaat.** Kopiëren levert alleen platte tekst. HTML en modelopmaak worden nooit uitgevoerd. Als de browser kopiëren weigert, kun je de uitvoer selecteren en zelf kopiëren. De app heeft geen downloadknop.
 
 ## Bewust en verantwoord gebruiken
@@ -21,7 +21,7 @@ Een vereenvoudigde term kan minder precies zijn dan het origineel. Behoud waar n
 ## Verwerking, annuleren en fouten
 
 - **In de wachtrij / Wordt verwerkt:** geen gedeeltelijke uitvoer; de teller geeft alleen afgeronde én gecontroleerde tekstdelen aan.
-- **Status niet bereikbaar:** de server kan nog bezig zijn. Kies **Status opnieuw ophalen**. De app start niet automatisch een tweede verwerking. Controleer bij een onzeker startantwoord eerst **Mijn teksten → Verwerkingen** en vernieuw de lijst.
+- **Status niet bereikbaar:** de server kan nog bezig zijn. Kies **Status opnieuw ophalen**. De app start niet automatisch een tweede verwerking. Controleer bij een onzeker startantwoord eerst **Mijn teksten** en vernieuw de lijst.
 - **Verwerking annuleren:** vraagt eerst bevestiging. De server voorkomt dat deze verwerking later een resultaat opslaat. Externe n8n-/modeluitvoering stopt niet gegarandeerd meteen.
 - **Altijd een resultaat:** ieder tekstdeel krijgt tot drie pogingen. Een nieuwe poging krijgt de concrete fout van de vorige mee (bijvoorbeeld een veranderd getal of een twijfel van de controle).
 - **Vereenvoudigd · controleer aandachtspunten:** de getallen, termen en wetsverwijzingen kloppen, maar de onafhankelijke AI-controle twijfelt over een of meer zinnen. Je krijgt de herschrijving met een gele melding boven het resultaat en per twijfel een aandachtspunt. Beheerders kunnen dit uitzetten met `VERSIMPELAAR_UNVERIFIED_POLICY=original`; dan blijft zo'n deel ongewijzigd.
@@ -31,6 +31,7 @@ Een vereenvoudigde term kan minder precies zijn dan het origineel. Behoud waar n
 - **Opnieuw proberen:** vraagt bevestiging en start een nieuwe verwerking. Het oude mislukte/geannuleerde item blijft in de serverlijst tot je het verwijdert of het verloopt.
 - **Sessieverloop:** volg **Opnieuw inloggen**. Je keert via de chat terug naar de app. Niet-opgeslagen bewerkingen overleven herladen niet.
 - **Uploadfout:** je bestaande werktekst blijft staan. Controleer formaat, grootte, leesbaarheid en documentbeveiliging. Bij een verbindingsfout kan de server een upload al hebben opgeslagen: vernieuw eerst **Mijn uploads**.
+- **Tekstbestand niet als UTF-8 opgeslagen:** een tekstbestand uit een ouder programma gebruikt soms een andere tekencodering. Sla het opnieuw op als UTF-8 (in Kladblok: Opslaan als, Codering UTF-8) of plak de tekst.
 - **App sluiten:** stopt browserpolling, niet een serververwerking. Open een lopende verwerking later opnieuw vanuit de serverlijst. Een waarschuwing bij verlaten beschermt niet-opgeslagen bewerkingen waar de browser dat ondersteunt.
 
 ## Mijn teksten en privacy
@@ -46,7 +47,7 @@ Verwijder uploads en verwerkingen **apart**:
 - Een upload verwijderen wist je huidige werktekst in het geopende browservenster niet. Kies **Nieuwe tekst** om die werkruimte leeg te maken.
 - Een verwerking verwijderen wist haar bron/resultaat van de actieve serveropslag en annuleert actieve verwerking. Hostback-ups, n8n-/modelaanbiederlogs kunnen andere bewaartermijnen hebben; dit moet de beheerder afzonderlijk regelen.
 
-Documentinhoud, aangepaste termen, resultaten en geschiedenis worden niet in lokale browseropslag bewaard. Alleen de licht/donker-keuze kan worden opgeslagen; de app volgt ook de bestaande LibreChat-themavoorkeur. Er is geen offline documentarchief. De werkruimte is tijdelijk; wat onder Mijn teksten staat, blijft beschikbaar na herladen zolang de bewaartermijn niet is verstreken.
+Documentinhoud, aangepaste termen, resultaten en geschiedenis worden niet in lokale browseropslag bewaard. Alleen drie voorkeuren kunnen worden opgeslagen: licht of donker, het standaard taalniveau en of de zijbalk is ingeklapt; de app volgt ook de bestaande LibreChat-themavoorkeur. Er is geen offline documentarchief. De werkruimte is tijdelijk; wat onder Mijn teksten staat, blijft beschikbaar na herladen zolang de bewaartermijn niet is verstreken.
 
 ## Instellingen voor beheerders
 

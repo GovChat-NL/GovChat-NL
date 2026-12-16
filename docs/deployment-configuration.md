@@ -67,8 +67,9 @@ docker compose --env-file .env \
   -f docker-compose.sso-only.yml config --quiet
 ```
 
-Gebruik dezelfde bestandsselectie voor `up -d`. Het brandingbestand is optioneel.
-Zodra `-f` wordt gebruikt, wordt de normale override niet automatisch toegevoegd.
+Gebruik dezelfde bestandsselectie voor `up -d`. Neem `docker-compose.override.yml` altijd op: het regelt de
+huisstijl, de Nederlandse vertalingen, de minimale interface en de zichtbaarheid van instellingen.
+Zodra `-f` wordt gebruikt, voegt Compose dit bestand niet meer automatisch toe.
 
 Deze policy schakelt lokale registratie, e-maillogin, password reset en de
 dev-seeder uit; social login/registratie blijven aan. De proxy blokkeert lokale
@@ -117,8 +118,9 @@ getest; proxytests bewijzen die providerstappen niet.
 modelselectie en Agents blijven beschikbaar, met de modulaire GovChat-overlay
 en het configureerbare startscherm op `/start/` (zie [Apps in het menu en op het startscherm](apps-en-startscherm.md)).
 Zet `GOVCHAT_MINIMAL_UI=true` in je eigen `.env` voor één vaste
-`govchat-orchestrator`-backend, zonder model-/parameterkeuze, Agents, extra tools,
-spraakbediening of launcher/helpmodal. Chatgeschiedenis, accounttoegang,
+`govchat-orchestrator`-backend, zonder keuze van een ander endpoint, modelparameters, Agents, extra tools,
+spraakbediening of launcher/helpmodal. De keuze tussen de orkestratormodellen (standaard Luna, Terra en Sol)
+blijft bestaan. Chatgeschiedenis, accounttoegang,
 promptbibliotheek, uploads en bestandsbeheer blijven beschikbaar.
 
 Gebruik altijd zowel `docker-compose.yml` als `docker-compose.override.yml`;
