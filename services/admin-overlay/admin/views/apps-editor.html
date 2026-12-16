@@ -30,13 +30,23 @@
   .config-section { background: #fff; border: 1.5px solid #e2e8f0; border-radius: 8px; padding: 0.75rem; margin-top: 0.75rem; }
   .config-label { font-size: 0.6875rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.375rem; }
   .config-label svg { width: 14px; height: 14px; color: #94a3b8; }
+  .landing-check { display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; font-weight: 500; color: #334155; cursor: pointer; text-transform: none; letter-spacing: 0; }
+  .landing-check input { width: 1rem; height: 1rem; }
+  .landing-tiles { border: 1.5px solid #e2e8f0; border-radius: 10px; padding: 0.75rem 1rem; margin: 0.5rem 0 0; }
+  .landing-tiles legend { font-size: 0.75rem; font-weight: 600; color: #475569; padding: 0 0.375rem; }
+  #landing-tiles { list-style: none; margin: 0.25rem 0 0; padding: 0; }
+  #landing-tiles li { display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0; border-top: 1px solid #f1f5f9; }
+  #landing-tiles li:first-child { border-top: none; }
+  #landing-tiles .landing-check { flex: 1; }
+  #landing-tiles .btn { padding: 0.25rem 0.5rem; }
+  #landing-tiles .btn:disabled { opacity: 0.4; cursor: default; }
+  #landing-tiles .landing-empty { color: #64748b; font-size: 0.8rem; }
   .toggle-text { font-size: 0.8125rem; font-weight: 600; color: #334155; white-space: nowrap; }
   .target-badge { font-size: 0.6875rem; padding: 0.125rem 0.5rem; border-radius: 4px; font-weight: 600; }
   .target-navigate { background: #dbeafe; color: #1e40af; }
   .target-blank { background: #f0fdf4; color: #166534; }
   .target-iframe { background: #fef3c7; color: #92400e; }
   .target-versimpelaar { background: #fce7f3; color: #9d174d; }
-  .target-transcriptie { background: #ede9fe; color: #5b21b6; }
 </style>
 </head>
 <body class="admin">
@@ -66,6 +76,31 @@
     </div>
   </div>
 
+  <div class="card" id="landing-card">
+    <div class="top-bar">
+      <h2>Startscherm</h2>
+    </div>
+    <p style="font-size:0.8rem; color:#475569; margin:0 0 0.75rem;">Het scherm dat gebruikers na het inloggen zien, met een tegel per app. Staat het uit of is er geen tegel gekozen, dan gaan gebruikers direct naar de chat.</p>
+    <div class="form-group">
+      <label class="landing-check"><input type="checkbox" id="landing-enabled" onchange="landingState().enabled = this.checked"> Startscherm tonen na het inloggen</label>
+    </div>
+    <div class="inline-row">
+      <div class="form-group">
+        <label for="landing-title">Titel</label>
+        <input type="text" id="landing-title" maxlength="80" placeholder="Welkom" oninput="landingState().title = this.value">
+      </div>
+      <div class="form-group">
+        <label for="landing-subtitle">Ondertitel</label>
+        <input type="text" id="landing-subtitle" maxlength="160" placeholder="Kies waarmee je wilt werken." oninput="landingState().subtitle = this.value">
+      </div>
+    </div>
+    <fieldset class="landing-tiles">
+      <legend>Tegels en volgorde</legend>
+      <p id="landing-tiles-help" style="font-size:0.75rem; color:#475569; margin:0;">Alleen apps die als eigen pagina openen kunnen een tegel zijn. De tekst op de tegel is de naam en de beschrijving van de app hieronder.</p>
+      <ul id="landing-tiles" aria-describedby="landing-tiles-help"></ul>
+    </fieldset>
+  </div>
+
   <div class="card">
     <div class="top-bar">
       <h2>Apps</h2>
@@ -77,7 +112,8 @@
     <div id="apps-list"></div>
   </div>
 
-  <div style="text-align: right; margin-bottom: 2rem;">
+  <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; margin-bottom: 2rem;">
+    <button class="btn btn-secondary" id="apps-reset" onclick="resetApps()" title="Zet de apps terug naar de standaard van deze versie">Standaard herstellen</button>
     <button class="btn btn-primary" onclick="save()">
       <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
       Opslaan
@@ -167,7 +203,6 @@ const TARGET_TYPES = [
   { value: "blank", label: "Nieuw tabblad" },
   { value: "iframe", label: "Iframe viewer" },
   { value: "versimpelaar", label: "Versimpelaar" },
-  { value: "transcriptie", label: "Live transcriptie" },
 ];
 
 const TARGET_BADGES = {
@@ -175,13 +210,74 @@ const TARGET_BADGES = {
   blank: "target-blank",
   iframe: "target-iframe",
   versimpelaar: "target-versimpelaar",
-  transcriptie: "target-transcriptie",
 };
 
 function render() {
   document.getElementById("apps-title").value = data.title || "";
   document.getElementById("apps-enabled").checked = data.enabled !== false;
   renderApps();
+}
+
+// ── Start page ───────────────────────────────────────────────────────
+function landingState() {
+  if (!data.landing || typeof data.landing !== "object") data.landing = { enabled: false, title: "", subtitle: "", apps: [] };
+  if (!Array.isArray(data.landing.apps)) data.landing.apps = [];
+  return data.landing;
+}
+
+// Apps that can be a tile: pages of their own, not the start page itself.
+function landingCandidates() {
+  return (data.apps || []).filter(app => app && app.id && app.id !== "start" && app.target === "navigate" && app.url);
+}
+
+function renderLanding() {
+  const landing = landingState();
+  const candidates = landingCandidates();
+  const known = new Set(candidates.map(app => app.id));
+  landing.apps = [...new Set(landing.apps.filter(id => known.has(id)))];
+  document.getElementById("landing-enabled").checked = landing.enabled !== false && Boolean(data.landing);
+  document.getElementById("landing-title").value = landing.title || "";
+  document.getElementById("landing-subtitle").value = landing.subtitle || "";
+  const list = document.getElementById("landing-tiles");
+  list.innerHTML = "";
+  if (!candidates.length) {
+    list.innerHTML = '<li class="landing-empty">Er zijn nog geen apps die als eigen pagina openen.</li>';
+    return;
+  }
+  const byId = new Map(candidates.map(app => [app.id, app]));
+  const rows = [...landing.apps.map(id => byId.get(id)), ...candidates.filter(app => !landing.apps.includes(app.id))];
+  rows.forEach(app => {
+    const position = landing.apps.indexOf(app.id);
+    const shown = position !== -1;
+    const item = document.createElement("li");
+    const name = app.name || app.id;
+    item.innerHTML = `
+      <label class="landing-check"><input type="checkbox" data-landing-id="${escAttr(app.id)}" ${shown ? "checked" : ""}> <span>${escHTML((app.icon ? app.icon + " " : "") + name)}</span></label>
+      <button type="button" class="btn btn-secondary" data-landing-move="-1" aria-label="${escAttr(name)} eerder tonen" ${shown && position > 0 ? "" : "disabled"}>↑</button>
+      <button type="button" class="btn btn-secondary" data-landing-move="1" aria-label="${escAttr(name)} later tonen" ${shown && position < landing.apps.length - 1 ? "" : "disabled"}>↓</button>`;
+    item.querySelector("input").addEventListener("change", event => {
+      if (event.target.checked) landing.apps.push(app.id);
+      else landing.apps = landing.apps.filter(id => id !== app.id);
+      renderLanding();
+      document.querySelector(`[data-landing-id="${CSS.escape(app.id)}"]`)?.focus();
+    });
+    item.querySelectorAll("[data-landing-move]").forEach(button => button.addEventListener("click", () => {
+      const step = Number(button.dataset.landingMove), from = landing.apps.indexOf(app.id), to = from + step;
+      if (from === -1 || to < 0 || to >= landing.apps.length) return;
+      landing.apps.splice(to, 0, landing.apps.splice(from, 1)[0]);
+      renderLanding();
+      const again = document.querySelector(`[data-landing-id="${CSS.escape(app.id)}"]`)?.closest("li")?.querySelector(`[data-landing-move="${step}"]`);
+      (again && !again.disabled ? again : document.querySelector(`[data-landing-id="${CSS.escape(app.id)}"]`))?.focus();
+    }));
+    list.appendChild(item);
+  });
+}
+
+function readLanding() {
+  const landing = landingState();
+  landing.enabled = document.getElementById("landing-enabled").checked;
+  landing.title = document.getElementById("landing-title").value.trim();
+  landing.subtitle = document.getElementById("landing-subtitle").value.trim();
 }
 
 function renderApps() {
@@ -232,110 +328,6 @@ function renderApps() {
             </div>
           </div>
         </div>`;
-    } else if (app.target === "transcriptie") {
-      const cfg = app.config || {};
-      const webhookToken = cfg.webhook_token || "";
-      const chunkMs = Number(cfg.chunk_ms || 5000);
-      const chunkMinMs = Number(cfg.chunk_min_ms || 2200);
-      const chunkMaxMs = Number(cfg.chunk_max_ms || 12000);
-      const vadSilenceMs = Number(cfg.vad_silence_ms || 900);
-      const vadThreshold = Number(cfg.vad_threshold || 0.012);
-      const silenceThreshold = Number(cfg.silence_threshold ?? cfg.vad_threshold ?? 0.012);
-      const overlapMs = Number(cfg.overlap_ms || 650);
-      const contextPrompt = cfg.context_prompt || "Nederlands gesprek, maak een complete en nette transcriptie.";
-      const maxDuration = Number(cfg.max_duration_minutes || 120);
-      const model = cfg.litellm_model || "gpt-4o-transcribe";
-      const language = cfg.language || "nl";
-      const enableSpeakerLabels = cfg.enable_speaker_labels !== false;
-      const includeTimestamps = cfg.include_timestamps !== false;
-      configHTML = `
-        <div class="config-section">
-          <div class="config-label">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 0 0 5.878-4.788M12 18.75a6 6 0 0 1-5.878-4.788M12 18.75V21m-7.5-9.75h15m-15 0a7.5 7.5 0 0 1 15 0m-15 0a7.5 7.5 0 0 0 15 0m-15 0V9a7.5 7.5 0 0 1 15 0v2.25"/></svg>
-            Transcriptie instellingen
-          </div>
-          <div class="form-group">
-            <label>Webhook token</label>
-            <input type="text" value="${escAttr(webhookToken)}" onchange="updateConfig(${ai}, 'webhook_token', this.value)">
-            <div class="help-text"><strong>Doel:</strong> Beveiliging op de webhook.<br><strong>Waarde:</strong> vrije tekst/token.<br><strong>Advies:</strong> altijd invullen in productie.<br><strong>Voordeel hoog/ingevuld:</strong> veiliger endpoint.<br><strong>Nadeel:</strong> fout token = geen transcriptie.</div>
-          </div>
-          <div class="inline-row">
-            <div class="form-group">
-              <label>LiteLLM model</label>
-              <input type="text" value="${escAttr(model)}" onchange="updateConfig(${ai}, 'litellm_model', this.value)">
-              <div class="help-text"><strong>Doel:</strong> model-alias in LiteLLM (bijv. <code>gpt-4o-transcribe</code>).<br><strong>Waarde:</strong> tekst/aliasnaam.<br><strong>Advies:</strong> gebruik alleen een alias die in LiteLLM bestaat.<br><strong>Nadeel fout alias:</strong> 4xx/5xx modelfout.</div>
-            </div>
-            <div class="form-group" style="flex:0 0 120px;">
-              <label>Taal</label>
-              <input type="text" value="${escAttr(language)}" onchange="updateConfig(${ai}, 'language', this.value)">
-              <div class="help-text"><strong>Doel:</strong> taalhint voor transcriptie (ISO-code, bijv. <code>nl</code>).<br><strong>Voordeel juiste taal:</strong> betere herkenning.<br><strong>Nadeel verkeerde taal:</strong> meer fouten bij snelle spraak.</div>
-            </div>
-          </div>
-          <div class="inline-row">
-            <div class="form-group" style="flex:0 0 170px;">
-              <label>Chunk interval (ms)</label>
-              <input type="text" value="${escAttr(String(chunkMs))}" onchange="updateConfig(${ai}, 'chunk_ms', this.value)">
-              <div class="help-text"><strong>Doel:</strong> fallback vaste chunking (legacy).<br><strong>Range:</strong> 2000–15000 ms.<br><strong>Lager:</strong> sneller resultaat, meer requests, kans op contextverlies.<br><strong>Hoger:</strong> minder requests, stabieler context, maar meer vertraging.</div>
-            </div>
-            <div class="form-group" style="flex:0 0 170px;">
-              <label>Max duur (min)</label>
-              <input type="text" value="${escAttr(String(maxDuration))}" onchange="updateConfig(${ai}, 'max_duration_minutes', this.value)">
-              <div class="help-text"><strong>Doel:</strong> veiligheidslimiet van een sessie.<br><strong>Range:</strong> 5–360 min.<br><strong>Lager:</strong> minder risico op runaway sessies.<br><strong>Hoger:</strong> langere vergaderingen mogelijk.</div>
-            </div>
-          </div>
-          <div class="inline-row">
-            <div class="form-group" style="flex:0 0 170px;">
-              <label>Chunk min (ms)</label>
-              <input type="text" value="${escAttr(String(chunkMinMs))}" onchange="updateConfig(${ai}, 'chunk_min_ms', this.value)">
-              <div class="help-text"><strong>Doel:</strong> minimale chunkduur vóór een knip mag plaatsvinden.<br><strong>Range:</strong> 1200–10000 ms.<br><strong>Lager:</strong> sneller reageren op korte pauzes; meer fragmentatie.<br><strong>Hoger:</strong> natuurlijkere zinnen; iets meer latency.</div>
-            </div>
-            <div class="form-group" style="flex:0 0 170px;">
-              <label>Chunk max (ms)</label>
-              <input type="text" value="${escAttr(String(chunkMaxMs))}" onchange="updateConfig(${ai}, 'chunk_max_ms', this.value)">
-              <div class="help-text"><strong>Doel:</strong> harde knip als er geen stilte valt.<br><strong>Range:</strong> min+800 tot 30000 ms.<br><strong>Lager:</strong> sneller updates; meer kans op midden-in-zin knip.<br><strong>Hoger:</strong> betere volledigheid bij snel spreken; tragere updates.</div>
-            </div>
-          </div>
-          <div class="inline-row">
-            <div class="form-group" style="flex:0 0 170px;">
-              <label>VAD stilte (ms)</label>
-              <input type="text" value="${escAttr(String(vadSilenceMs))}" onchange="updateConfig(${ai}, 'vad_silence_ms', this.value)">
-              <div class="help-text"><strong>Doel:</strong> hoe lang stilte moet duren voor knip.<br><strong>Range:</strong> 350–3000 ms.<br><strong>Lager:</strong> snelle knip na korte pauzes; risico op te vaak knippen.<br><strong>Hoger:</strong> stabielere zinsblokken; meer vertraging.</div>
-            </div>
-            <div class="form-group" style="flex:0 0 170px;">
-              <label>VAD drempel</label>
-              <input type="text" value="${escAttr(String(vadThreshold))}" onchange="updateConfig(${ai}, 'vad_threshold', this.value)">
-              <div class="help-text"><strong>Doel:</strong> compatibiliteitsdrempel voor VAD (oude sleutel).<br><strong>Range:</strong> 0.002–0.08 (unitless RMS).<br><strong>Lager:</strong> gevoeliger (pakt zachte spraak), meer ruisgevoelig.<br><strong>Hoger:</strong> minder ruis, maar kan zachte spraak missen.</div>
-            </div>
-            <div class="form-group" style="flex:0 0 170px;">
-              <label>Silence threshold (RMS, unitless)</label>
-              <input type="text" value="${escAttr(String(silenceThreshold))}" onchange="updateConfig(${ai}, 'silence_threshold', this.value)">
-              <div class="help-text">Eenheid: RMS-amplitude zonder unit (0–1). Praktisch bereik: 0.002–0.08. Lager = gevoeliger (sneller spraak), hoger = strenger (meer stilte nodig).</div>
-            </div>
-            <div class="form-group" style="flex:0 0 170px;">
-              <label>Overlap (ms)</label>
-              <input type="text" value="${escAttr(String(overlapMs))}" onchange="updateConfig(${ai}, 'overlap_ms', this.value)">
-              <div class="help-text"><strong>Doel:</strong> configuratie voor overlapstrategie in de client.<br><strong>Range:</strong> 0–2500 ms.<br><strong>Lager:</strong> minder duplicaatkans, maar minder contextbuffer.<br><strong>Hoger:</strong> potentieel betere continuïteit, maar ook meer overlap/duplicatie-risico.</div>
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Context prompt</label>
-            <input type="text" value="${escAttr(contextPrompt)}" onchange="updateConfig(${ai}, 'context_prompt', this.value)">
-            <div class="help-text"><strong>Doel:</strong> extra instructie/context die per chunk wordt meegestuurd.<br><strong>Advies:</strong> kort en taakgericht (taal, stijl, domeinwoorden).<br><strong>Te lang:</strong> meer promptruis en mogelijk minder stabiele output.</div>
-          </div>
-          <div class="inline-row" style="gap:1rem; align-items:flex-end;">
-            <label class="toggle-label" style="margin-bottom:0.25rem;">
-              <input type="checkbox" ${enableSpeakerLabels ? "checked" : ""} onchange="updateConfigBool(${ai}, 'enable_speaker_labels', this.checked)">
-              <span class="toggle-switch"></span>
-              <span class="toggle-text">Sprekerlabels aan</span>
-            </label>
-            <label class="toggle-label" style="margin-bottom:0.25rem;">
-              <input type="checkbox" ${includeTimestamps ? "checked" : ""} onchange="updateConfigBool(${ai}, 'include_timestamps', this.checked)">
-              <span class="toggle-switch"></span>
-              <span class="toggle-text">Timestamps tonen</span>
-            </label>
-          </div>
-          <div class="help-text" style="margin-top:0.25rem;"><strong>Sprekerlabels:</strong> momenteel niet gebruikt in de vereenvoudigde transcript-UI. Uit laten voor consistente output.<br><strong>Timestamps:</strong> aan = beter terugzoeken in transcript; uit = rustiger tekstbeeld.</div>
-        </div>`;
     }
 
     div.innerHTML = `
@@ -381,35 +373,22 @@ function renderApps() {
       ${configHTML}`;
     container.appendChild(div);
   });
+  renderLanding();
 }
 
 function updateApp(ai, key, value) {
+  const previousId = data.apps[ai].id;
   data.apps[ai][key] = value;
+  // A renamed id keeps its tile on the start page.
+  if (key === "id" && data.landing && Array.isArray(data.landing.apps)) data.landing.apps = data.landing.apps.map(id => id === previousId ? value : id);
   if (key === "name" || key === "icon") renderApps();
+  else renderLanding();
 }
 
 function updateTarget(ai, value) {
   data.apps[ai].target = value;
   if (value === "versimpelaar" && !data.apps[ai].config) {
     data.apps[ai].config = { language_levels: ["B1", "B2"], default_level: "B1" };
-  }
-  if (value === "transcriptie" && !data.apps[ai].config) {
-    data.apps[ai].config = {
-      webhook_token: "",
-      chunk_ms: 5000,
-      chunk_min_ms: 2200,
-      chunk_max_ms: 12000,
-      vad_silence_ms: 900,
-      vad_threshold: 0.012,
-      silence_threshold: 0.012,
-      overlap_ms: 650,
-      context_prompt: "Nederlands gesprek, maak een complete en nette transcriptie.",
-      max_duration_minutes: 120,
-      litellm_model: "gpt-4o-transcribe",
-      language: "nl",
-      enable_speaker_labels: false,
-      include_timestamps: true,
-    };
   }
   renderApps();
 }
@@ -461,6 +440,7 @@ function removeApp(ai) {
 async function save() {
   data.title = document.getElementById("apps-title").value;
   data.enabled = document.getElementById("apps-enabled").checked;
+  readLanding();
   try {
     const resp = await fetch("api/config/apps", {
       method: "POST",
@@ -468,12 +448,31 @@ async function save() {
       body: JSON.stringify(data),
     });
     if (resp.ok) {
+      const body = await resp.json().catch(() => ({}));
+      if (body.data) { data = body.data; render(); }
       showToast("Apps configuratie opgeslagen!", "success");
     } else {
       showToast("Fout bij opslaan: " + resp.statusText, "error");
     }
   } catch (err) {
     showToast("Fout bij opslaan: " + err.message, "error");
+  }
+}
+
+async function resetApps() {
+  if (!window.confirm("Alle apps en hun instellingen terugzetten naar de standaard van deze versie? Je eigen aanpassingen op deze pagina gaan verloren.")) return;
+  try {
+    const resp = await fetch("api/config/apps/reset", { method: "POST" });
+    const body = await resp.json().catch(() => ({}));
+    if (resp.ok && body.data) {
+      data = body.data;
+      render();
+      showToast("De standaard-apps zijn teruggezet.", "success");
+    } else {
+      showToast("Terugzetten is niet gelukt: " + (body.error || resp.statusText), "error");
+    }
+  } catch (err) {
+    showToast("Terugzetten is niet gelukt: " + err.message, "error");
   }
 }
 

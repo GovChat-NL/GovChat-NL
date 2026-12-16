@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wijzigingslogboek - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  .summary { display: flex; gap: .75rem; align-items: center; margin-top: 1rem; padding: .8rem 1rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; font-weight: 600; }
+  .summary.ok { background: #f0fdf4; border-color: #86efac; color: #14532d; }
+  .summary.storing { background: #fef2f2; border-color: #fca5a5; color: #7f1d1d; }
+  .summary.onbekend { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
+  .summary .when { margin-left: auto; font-weight: 400; font-size: .8rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; padding: 0 .75rem .5rem 0; }
+  td { padding: .7rem .75rem .7rem 0; border-top: 1px solid #e2e8f0; vertical-align: top; }
+  td.name { font-weight: 600; color: #1a365d; } td .muted { display: block; font-weight: 400; margin-top: .15rem; }
+  td.ms { white-space: nowrap; color: #475569; }
+  .pill { display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+  .pill.ok { background: #dcfce7; color: #166534; } .pill.storing { background: #fee2e2; color: #991b1b; } .pill.onbekend { background: #fef3c7; color: #78350f; }
+  .actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
+  @media (max-width: 640px) { th.ms, td.ms { display: none; } }
+  .ev { font-weight: 600; } .ev.fail { color: #991b1b; } .route { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem; word-break: break-all; }
+  .filters { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
+  select { padding: .45rem .6rem; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: .8rem; background: #fff; }
+  .empty { padding: 1rem 0; }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Wijzigingslogboek</h1><p>Aanmeldingen en wijzigingen in dit beheerpaneel.</p></div></header>
+  <div class="card">
+    <p class="muted">Elke aanmelding, mislukte aanmelding, afmelding en elke wijziging in het beheerpaneel komt hier te staan, met het tijdstip, de route, de uitkomst, een korte sessiecode en het adres. Wat er precies is ingevuld (prompts, teksten, wachtwoorden) wordt niet bewaard. Alle beheerders delen één wachtwoord; de sessiecode laat zien welke wijzigingen bij dezelfde aanmelding horen.</p>
+    <div class="filters">
+      <label for="filter" class="muted">Toon</label>
+      <select id="filter">
+        <option value="">alles</option>
+        <option value="wijziging">wijzigingen</option>
+        <option value="aanmelding">aanmeldingen</option>
+        <option value="mislukte aanmelding">mislukte aanmeldingen</option>
+      </select>
+      <button class="btn" id="refresh" type="button">Vernieuwen</button>
+      <span class="muted" id="count" role="status" aria-live="polite"></span>
+    </div>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr><th>Tijdstip</th><th>Gebeurtenis</th><th>Route</th><th>Uitkomst</th><th>Sessie</th><th class="ms">Adres</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="6" class="muted empty">Laden…</td></tr></tbody>
+    </table>
+  </div>
+</main>
+<script>
+  const rows = document.getElementById('rows');
+  const count = document.getElementById('count');
+  const filter = document.getElementById('filter');
+  let entries = [];
+  const fmt = new Intl.DateTimeFormat('nl-NL', { dateStyle: 'medium', timeStyle: 'medium' });
+  function cell(text, className) {
+    const td = document.createElement('td');
+    if (className) td.className = className;
+    td.textContent = text;
+    return td;
+  }
+  function render() {
+    const shown = entries.filter((e) => !filter.value || e.event === filter.value);
+    rows.replaceChildren();
+    if (!shown.length) {
+      const tr = document.createElement('tr');
+      const td = cell('Nog niets vastgelegd.', 'muted empty'); td.colSpan = 6; tr.append(td); rows.append(tr);
+    }
+    for (const e of shown) {
+      const tr = document.createElement('tr');
+      tr.append(
+        cell(fmt.format(new Date(e.at)), 'ms'),
+        cell(e.event, 'ev' + (e.event === 'mislukte aanmelding' || e.status >= 400 ? ' fail' : '')),
+        cell(`${e.method} ${e.route}`, 'route'),
+        cell(e.status >= 400 ? `geweigerd of mislukt (${e.status})` : `gelukt (${e.status})`),
+        cell(e.session || '–'),
+        cell(e.ip || '–', 'ms'),
+      );
+      rows.append(tr);
+    }
+    count.textContent = `${shown.length} van de laatste ${entries.length} regels`;
+  }
+  async function load() {
+    try {
+      const resp = await fetch('api/admin/audit?limit=500', { cache: 'no-store' });
+      if (!resp.ok) throw new Error(resp.status);
+      entries = (await resp.json()).entries || [];
+      render();
+    } catch {
+      rows.replaceChildren();
+      const tr = document.createElement('tr'); const td = cell('Het logboek kon niet worden geladen.', 'muted empty'); td.colSpan = 6; tr.append(td); rows.append(tr);
+    }
+  }
+  filter.addEventListener('change', render);
+  document.getElementById('refresh').addEventListener('click', load);
+  load();
+</script>
+</body>
+</html>

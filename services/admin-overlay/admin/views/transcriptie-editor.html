@@ -32,6 +32,12 @@
       <div><label for="chunk-min">Minimale lengte van een stukje (seconden)</label><input id="chunk-min" type="number" min="2" max="20" step="0.5"></div>
       <div><label for="chunk-pause">Stilte die telt als pauze (milliseconden)</label><input id="chunk-pause" type="number" min="150" max="2000" step="50"></div>
     </div>
+    <h3 style="margin-top:1.25rem">Voorlopige tekst tijdens het opnemen</h3>
+    <p class="muted">De browser kan zelf meeluisteren en direct voorlopige tekst tonen, tot de server het stukje heeft uitgeschreven. Alleen spraakherkenning op het apparaat zelf wordt gebruikt (nu Chrome en Edge vanaf versie 139, met een eenmalig taalpakket van ongeveer 60 MB). Gaat de herkenning via de cloud van Google, Microsoft of Apple, dan blijft dit uit. De definitieve tekst komt altijd van de server.</p>
+    <div class="row">
+      <div><label for="live-preview">Voorlopige tekst</label><select id="live-preview"><option value="off">Uit</option><option value="local">Aan, alleen op het apparaat zelf</option></select></div>
+      <div><label>Standaard uit de serverinstellingen</label><p class="muted" id="live-preview-default" style="margin:.5rem 0 0"></p></div>
+    </div>
     <h3 style="margin-top:1.25rem">Vermelding bij AI-uitwerkingen</h3>
     <p class="muted">Onder notulen, uitwerkingen en exports staat "Gemaakt door …". Laat leeg voor de standaard uit de serverinstellingen.</p>
     <div class="row">
@@ -72,6 +78,8 @@
     $("chunk-pause").value = settings.chunkPauseMs;
     $("ai-label").value = settings.aiLabel === settings.aiLabelDefault ? "" : settings.aiLabel;
     $("ai-label").placeholder = settings.aiLabelDefault;
+    $("live-preview").value = settings.livePreview === "local" ? "local" : "off";
+    $("live-preview-default").textContent = settings.livePreviewDefault === "local" ? "Aan, alleen op het apparaat zelf" : "Uit";
     $("docs-enabled").checked = settings.documentsEnabled !== false;
     $("docs-count").value = settings.documentsMaxCount;
     $("docs-mb").value = Math.floor(settings.documentsMaxBytes / 1048576) || 1;
@@ -113,6 +121,7 @@
       retentionDaysDefault: Number($("ret-default").value), retentionDaysMax: Number($("ret-max").value), defaultLanguage: $("lang").value,
       chunkMinMs: Math.round(Number($("chunk-min").value) * 1000), chunkPauseMs: Number($("chunk-pause").value),
       aiLabel: $("ai-label").value.trim(),
+      livePreview: $("live-preview").value,
       documentsEnabled: $("docs-enabled").checked, documentsMaxCount: Number($("docs-count").value),
       documentsMaxBytes: Math.round(Number($("docs-mb").value) * 1048576), documentsMaxChars: Number($("docs-chars").value),
       templates: settings.templates.filter(t => !t.reset && (!t.builtin || t.adminChanged || t.edited || t.enabled === false || true)).filter(t => !t.reset).map(t => ({ id: t.id, label: t.label, instruction: t.instruction, enabled: t.enabled !== false })),

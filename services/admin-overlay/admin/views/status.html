@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Status - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  .summary { display: flex; gap: .75rem; align-items: center; margin-top: 1rem; padding: .8rem 1rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; font-weight: 600; }
+  .summary.ok { background: #f0fdf4; border-color: #86efac; color: #14532d; }
+  .summary.storing { background: #fef2f2; border-color: #fca5a5; color: #7f1d1d; }
+  .summary.onbekend { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
+  .summary .when { margin-left: auto; font-weight: 400; font-size: .8rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; padding: 0 .75rem .5rem 0; }
+  td { padding: .7rem .75rem .7rem 0; border-top: 1px solid #e2e8f0; vertical-align: top; }
+  td.name { font-weight: 600; color: #1a365d; } td .muted { display: block; font-weight: 400; margin-top: .15rem; }
+  td.ms { white-space: nowrap; color: #475569; }
+  .pill { display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+  .pill.ok { background: #dcfce7; color: #166534; } .pill.storing { background: #fee2e2; color: #991b1b; } .pill.onbekend { background: #fef3c7; color: #78350f; }
+  .actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
+  @media (max-width: 640px) { th.ms, td.ms { display: none; } }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Status van de onderdelen</h1><p>Of de onderdelen van GovChat-NL bereikbaar zijn.</p></div></header>
+  <div class="card">
+    <p class="muted">Hier zie je of de onderdelen waar GovChat-NL op draait bereikbaar zijn. Meldt een gebruiker dat iets niet werkt, kijk dan eerst hier. De controle zegt alleen of een onderdeel antwoordt, niet of elk model of elke bron goed werkt. De pagina ververst zichzelf elke minuut.</p>
+    <div class="summary" id="summary" role="status" aria-live="polite">Bezig met controleren…</div>
+    <div class="actions">
+      <button class="btn" id="refresh" type="button">Nu opnieuw controleren</button>
+    </div>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr><th scope="col">Onderdeel</th><th scope="col">Status</th><th scope="col">Toelichting</th><th scope="col" class="ms">Reactietijd</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const STATES = { ok: "In orde", storing: "Storing", onbekend: "Onbekend" };
+  const el = (tag, cls, text) => { const node = document.createElement(tag); if (cls) node.className = cls; if (text != null) node.textContent = text; return node; };
+  function render(data) {
+    const summary = $("summary");
+    summary.className = "summary " + data.summary.state;
+    summary.replaceChildren(el("span", "", data.summary.text), el("span", "when", "Gecontroleerd om " + new Date(data.checkedAt).toLocaleTimeString("nl-NL")));
+    $("rows").replaceChildren(...data.components.map(item => {
+      const row = el("tr");
+      const name = el("td", "name", item.name);
+      if (item.state !== "ok") name.append(el("span", "muted", item.needed));
+      const state = el("td"); state.append(el("span", "pill " + item.state, STATES[item.state] || item.state));
+      row.append(name, state, el("td", "", item.detail), el("td", "ms", item.ms == null ? "" : item.ms + " ms"));
+      return row;
+    }));
+  }
+  async function load(fresh) {
+    $("refresh").disabled = true;
+    try {
+      const response = await fetch("api/admin/status" + (fresh ? "?vers=1" : ""), { cache: "no-store", credentials: "same-origin" });
+      if (response.status === 401) { location.href = "login"; return; }
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error("status");
+      render(data);
+    } catch {
+      $("summary").className = "summary onbekend";
+      $("summary").textContent = "De status kon niet worden opgehaald. Probeer het opnieuw.";
+    } finally { $("refresh").disabled = false; }
+  }
+  $("refresh").addEventListener("click", () => load(true));
+  load(false);
+  setInterval(() => { if (!document.hidden) load(false); }, 60000);
+})();
+</script>
+</body>
+</html>

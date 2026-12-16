@@ -42,10 +42,6 @@
       <div class="group"><label>Hoofdagent webhook pad</label><input id="flow-orchestrator-path" type="text"></div>
     </div>
     <div class="row">
-      <div class="group"><label>Webhook token (x-govchat-token)</label><input id="flow-webhook-token" type="text"></div>
-      <div class="group"><label class="muted">Tip</label><div class="muted">Gebruik dezelfde token als N8N_WEBHOOK_TOKEN/BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN.</div></div>
-    </div>
-    <div class="row">
       <div class="group"><label>Titel</label><input id="flow-title" type="text"></div>
       <div class="group"><label>Specialistenteam</label><input id="flow-specialist" type="text"></div>
     </div>
@@ -213,7 +209,6 @@ function renderFlow() {
   const flow = state.draft;
   document.getElementById('flow-orchestrator-id').value = String(flow.orchestrator_workflow_id || 'govchat-beleidskompas-hoofdagent');
   document.getElementById('flow-orchestrator-path').value = String(flow.orchestrator_webhook_path || 'beleidskompas-hoofdagent');
-  document.getElementById('flow-webhook-token').value = String(flow.webhook_token || '');
   document.getElementById('flow-title').value = flow.title || '';
   document.getElementById('flow-disclaimer').value = flow.disclaimer || '';
   document.getElementById('flow-specialist').value = flow.specialist_team || '';
@@ -342,7 +337,6 @@ function renderAll() {
 function collectFlowFromForm() {
   state.draft.orchestrator_workflow_id = String(document.getElementById('flow-orchestrator-id').value || '').trim() || 'govchat-beleidskompas-hoofdagent';
   state.draft.orchestrator_webhook_path = String(document.getElementById('flow-orchestrator-path').value || '').trim() || 'beleidskompas-hoofdagent';
-  state.draft.webhook_token = String(document.getElementById('flow-webhook-token').value || '').trim();
   state.draft.title = String(document.getElementById('flow-title').value || '').trim();
   state.draft.disclaimer = String(document.getElementById('flow-disclaimer').value || '').trim();
   state.draft.specialist_team = String(document.getElementById('flow-specialist').value || '').trim();
@@ -368,8 +362,7 @@ async function refreshState() {
     const m = payload.workflow_manifest;
     const expected = Array.isArray(state?.draft?.steps) ? state.draft.steps.length : 0;
     const mapped = Array.isArray(m?.steps) ? m.steps.length : 0;
-    const hasToken = Boolean(m?.webhook_token_configured);
-    document.getElementById('workflow-status').textContent = `Orchestrator: ${m?.orchestrator?.workflow_id || '-'} | stappen: ${mapped}/${expected} | token: ${hasToken ? 'OK' : 'ontbreekt'}`;
+    document.getElementById('workflow-status').textContent = `Orchestrator: ${m?.orchestrator?.workflow_id || '-'} | stappen: ${mapped}/${expected}`;
   }
   renderAll();
 }

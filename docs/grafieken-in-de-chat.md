@@ -3,6 +3,7 @@
 De assistent kan cijfers in beeld brengen: als staaf-, balk-, lijn-, vlak-, cirkel- of ringdiagram, of als
 een blok met kerncijfers. De grafiek verschijnt in het antwoord. Onder de grafiek kan de gebruiker de
 cijfers als tabel bekijken en de grafiek downloaden als afbeelding (PNG) of als cijferbestand (CSV).
+Een blok met kerncijfers heeft alleen de download als cijferbestand.
 
 Procesdiagrammen, stroomschema's en beslisbomen vallen hier niet onder; zie daarvoor [procesdiagrammen in de chat](procesdiagrammen-in-de-chat.md).
 Illustraties en foto's lopen via de afbeeldingstool.
@@ -85,8 +86,8 @@ Optionele velden: `ondertitel`, `eenheid` (zoals `€`, `%` of `inwoners`), `x_a
 Getallen worden op de Nederlandse manier getoond (1.234,5). De grafiek volgt het lichte of donkere thema van
 de chat; de PNG-download is altijd licht, met titel, legenda en bron erin, zodat hij in een document past.
 
-Toegankelijkheid: elke grafiek heeft een tekstbeschrijving voor schermlezers en een tabelweergave met dezelfde
-cijfers. Reeksen zijn te onderscheiden via de legenda en de tabel, niet alleen via kleur. De kleurvolgorde is
+Toegankelijkheid: elke grafiek heeft een tekstbeschrijving voor schermlezers en, behalve bij kerncijfers,
+een tabelweergave met dezelfde cijfers. Reeksen zijn te onderscheiden via de legenda en de tabel, niet alleen via kleur. De kleurvolgorde is
 gekozen op onderscheid bij kleurenblindheid.
 
 ## Uitrol

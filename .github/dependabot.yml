@@ -46,6 +46,7 @@ updates:
     directories:
       - /services/document-extractor
       - /services/tika-decoder
+      - /services/anonimiseren
     target-branch: dev
     schedule:
       interval: monthly

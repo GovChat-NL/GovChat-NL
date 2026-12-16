@@ -2,9 +2,9 @@
 // Legacy signatures are intentional: passed raw helpData/URLs are NEVER rendered.
 import { manualRequest, manualAuthBootstrap, ManualFailure, parseManualHref, failureText } from './manual-client.js';
 import { preferenceScope, createManualPreferences } from './manual-preferences.js';
-import { node, articleNode, manualButtonIcon, loadManualStyles } from './manual-render.js?v=20261209-tools-wrench';
+import { node, articleNode, manualButtonIcon, loadManualStyles } from './manual-render.js?v=20261216-tour';
 import { syncManualEntrypoints, cleanupManualEntrypoints } from './manual-entrypoints.js?v=20261209-header-controls';
-import { installManualResize } from './manual-resize.js?v=20261209-tools-wrench';
+import { installManualResize } from './manual-resize.js?v=20261216-tour';
 import { captureManualComposer, prepareManualHandoff } from './manual-handoff.js';
 import { projectManualTools } from './manual-tools.js';
 
@@ -244,7 +244,7 @@ function ensureDialog({ focusReturn = document.activeElement, focusHost = null, 
   if (dialog) return;
   const overflow = document.body.style.overflow;
   const backdrop = node('div', null, { id: 'gc-manual-backdrop', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'gc-manual-title' });
-  const modal = node('section', null, { id: 'gc-manual-modal', tabindex: '-1', 'data-manual-layout': '20261209-tools-wrench' });
+  const modal = node('section', null, { id: 'gc-manual-modal', tabindex: '-1', 'data-manual-layout': '20261216-tour' });
   const header = node('header', null, { class: 'gc-manual-header' });
   const title = node('h1', 'Handleiding', { id: 'gc-manual-title' });
   const actions = node('div', null, { class: 'gc-manual-actions' });
@@ -254,10 +254,11 @@ function ensureDialog({ focusReturn = document.activeElement, focusHost = null, 
   const print = node('button', 'Print / PDF', { type: 'button', class: 'gc-manual-print-toggle' });
   full.replaceChildren(manualButtonIcon('expand'), node('span', 'Volledig scherm'));
   print.replaceChildren(manualButtonIcon('print'), node('span', 'Print / PDF'));
+  const tour = tourButton('gc-manual-tour-toggle');
   const close = node('button', '×', { type: 'button', class: 'gc-manual-close', 'aria-label': 'Handleiding sluiten', title: 'Handleiding sluiten' });
   const leading = node('div', null, { class: 'gc-manual-header-leading' });
   leading.append(navToggle, title);
-  actions.append(full, print, tools, close); header.append(leading, actions);
+  actions.append(full, print, tour, tools, close); header.append(leading, actions);
   const intro = node('p', null, { class: 'gc-manual-intro' });
   const introText = node('span', 'Je kunt ook je vraag aan de chatbot stellen. Antwoorden op basis van deze handleiding zijn alleen beschikbaar als de handleidingfunctie voor de chatbot is ingeschakeld.');
   const dismissIntro = node('button', '×', { type: 'button', class: 'gc-manual-intro-dismiss', 'aria-label': 'Melding over de chatbot verbergen', title: 'Melding verbergen' });
@@ -631,9 +632,32 @@ function renderPassage(passage, revision, expand = true, focus = true) {
       const target = userPassages(toc).find(p => p.id === ref.id);
       if (target) related.append(passageButton(target, revision));
     }
-    dialog.article.replaceChildren(dialog.intro, article, questionAction(passage, revision), related); dialog.article.scrollTop = 0;
+    dialog.article.replaceChildren(...[dialog.intro, article, tourAction(passage), questionAction(passage, revision), related].filter(Boolean)); dialog.article.scrollTop = 0;
     renderNav();
     if (focus) showReader(); status(`Geopend: ${passage.title}`);
+}
+
+// The tour lives in its own module (tour.js). It marks <html> when it is available for this user
+// and starts on an event, so the manual can offer it without loading a second copy of it.
+function tourAvailable() { return document.documentElement.getAttribute('data-gc-tour') === 'available'; }
+
+function tourButton(className, label = 'Rondleiding') {
+  const button = node('button', label, { type: 'button', class: className });
+  button.replaceChildren(manualButtonIcon('tour'), node('span', label));
+  button.hidden = !tourAvailable();
+  button.addEventListener('click', () => {
+    if (!tourAvailable()) return;
+    closeHelpModal();
+    window.dispatchEvent(new CustomEvent('govchat:tour-start'));
+  });
+  return button;
+}
+
+function tourAction(passage) {
+  if (passage.id !== 'rondleiding' || !tourAvailable()) return null;
+  const panel = node('section', null, { class: 'gc-manual-tour', 'aria-label': 'Rondleiding' });
+  panel.append(tourButton('gc-manual-tour-start', 'Rondleiding starten'));
+  return panel;
 }
 
 function questionAction(passage, revision) {

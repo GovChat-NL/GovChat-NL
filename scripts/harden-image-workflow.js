@@ -33,7 +33,7 @@ function safeEqual(a, b) {
 }
 
 if (isWebhook) {
-  const expected = String($env.IMAGE_JOBS_WEBHOOK_TOKEN || $env.N8N_WEBHOOK_TOKEN || '').trim();
+  const expected = String($env.IMAGE_JOBS_WEBHOOK_TOKEN || '').trim();
   const headerToken = String(headers['x-govchat-token'] || headers['X-Govchat-Token'] || '').trim();
   const auth = String(headers.authorization || headers.Authorization || '').trim();
   const bearer = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : '';
