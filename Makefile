@@ -81,6 +81,7 @@ lint: ## Static checks without a stack, as in the Kwaliteitschecks CI workflow (
 	node tests/orchestrator/llm-eval/run.js --static
 	node --test tests/orchestrator/llm-eval/llm-eval.test.js
 	python3 scripts/check-docs-index.py
+	python3 scripts/check-instellingen.py
 	python3 scripts/release.py check
 	python3 -m unittest tests.test_image_pins
 	@$(MAKE) --no-print-directory publiccode
