@@ -50,7 +50,7 @@ async function startServer(t, env = {}) {
   });
   const base = `http://127.0.0.1:${port}`;
   let ready = false;
-  // Up to 15 seconds: on a busy CI runner the admin needs more than 3 seconds to start listening.
+  // Up to about 15 seconds: a busy CI runner can need more than 3 to start.
   for (let i = 0; i < 500 && !ready; i++) {
     if (child.exitCode !== null) assert.fail(`Server exited: ${logs}`);
     try { await fetch(base + "/login"); ready = true; } catch { await delay(30); }

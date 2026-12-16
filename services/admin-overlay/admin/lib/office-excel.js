@@ -41,7 +41,9 @@ class NoTableError extends Error {
 function number(text) {
   // Dutch and English notation; a value with a leading zero (a phone number, a code) stays text.
   let digits = text;
-  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(digits)) digits = digits.replace(/\./g, "").replace(",", ".");
+  // 0,125 and 0.125 are decimals: a group of thousands never starts with a lone zero.
+  if (/^-?0[.,]\d+$/.test(digits)) digits = digits.replace(",", ".");
+  else if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(digits)) digits = digits.replace(/\./g, "").replace(",", ".");
   else if (/^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(digits)) digits = digits.replace(/,/g, "");
   else if (/^-?\d+,\d+$/.test(digits)) digits = digits.replace(",", ".");
   else if (!/^-?\d+(\.\d+)?$/.test(digits)) return null;

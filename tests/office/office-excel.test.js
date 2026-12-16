@@ -43,6 +43,12 @@ test("cells become numbers, amounts, percentages and dates; codes and unknown no
   assert.deepEqual(value("1.031"), ["number", 1031, "integer"]);
   assert.deepEqual(value("1.234.567,89"), ["number", 1234567.89, "decimal"]);
   assert.deepEqual(value("1,234.5"), ["number", 1234.5, "decimal"]);
+  // Three decimals after a zero are a decimal number, not a group of thousands and not text.
+  assert.deepEqual(value("0,125"), ["number", 0.125, "general"]);
+  assert.deepEqual(value("-0.125"), ["number", -0.125, "general"]);
+  assert.deepEqual(value("0,125 %"), ["number", 0.00125, "percent2"]);
+  assert.deepEqual(value("€ 0,125"), ["number", 0.125, "euro"]);
+  assert.deepEqual(value("0,5"), ["number", 0.5, "general"]);
   assert.deepEqual(value("2027"), ["number", 2027, "general"]);
   assert.deepEqual(value("€ 120.000"), ["number", 120000, "euro0"]);
   assert.deepEqual(value("€220.000,50"), ["number", 220000.5, "euro"]);

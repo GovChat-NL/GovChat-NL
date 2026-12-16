@@ -9,7 +9,9 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({ "&": "&
 
 function inlineHtml(parts) {
   return (parts || []).map((part) => {
+    if (part.break) return "<br>";
     let html = escape(part.text);
+    if (part.strike) html = `<s>${html}</s>`;
     if (part.code) html = `<code>${html}</code>`;
     if (part.bold) html = `<strong>${html}</strong>`;
     if (part.italic) html = `<em>${html}</em>`;

@@ -31,10 +31,13 @@ const { registerTranscriptieRoutes, registerTranscriptieAdminRoutes } = require(
 const { createVertalerSettings } = require("./lib/vertaler-settings");
 const { createVertalerService } = require("./lib/vertaler-service");
 const { registerVertalerRoutes, registerVertalerAdminRoutes } = require("./lib/vertaler-routes");
+const { createAnnouncementSettings } = require("./lib/announcement-settings");
+const { registerAnnouncementRoutes } = require("./lib/announcement-routes");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
 const { createSourceLinkStore, createSourceOriginalStore } = require("./lib/document-library-links");
 const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require("./lib/document-library-routes");
 const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
+const { syncAppsDefaults, markAppsCustomized, clearAppsCustomized, normalizeLanding } = require("./lib/apps-defaults");
 
 const app = express();
 app.disable("x-powered-by");
@@ -48,6 +51,7 @@ const CORS_ORIGIN = process.env.CORS_ORIGIN || "*";
 const PUBLIC_BASE_URL = String(process.env.PUBLIC_BASE_URL || "").trim();
 const DATA_DIR = process.env.DATA_DIR || "/data";
 const PUBLISH_DIR = process.env.PUBLISH_DIR || "/publish";
+const APPS_DEFAULTS_FILE = path.join(__dirname, "defaults", "apps.json");
 const SESSION_SECRET = crypto.randomBytes(32).toString("hex");
 const IMAGE_JOBS_ENABLED = String(process.env.IMAGE_JOBS_ENABLED || "false").toLowerCase() === "true";
 const IMAGE_JOBS_WEBHOOK_URL = String(
@@ -351,6 +355,7 @@ registerVersimpelaarRoutes(app, {
 // Vertaler app: same pattern as the Versimpelaar. Settings saved in the admin
 // panel win over the environment and apply without a restart.
 const vertalerSettings = createVertalerSettings({ dataDir: DATA_DIR });
+const announcementSettings = createAnnouncementSettings({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
 const vertalerService = createVertalerService({ dataDir: DATA_DIR, settings: vertalerSettings });
 registerVertalerRoutes(app, {
   service: vertalerService,
@@ -489,14 +494,11 @@ function initDefaults() {
     }
   }
 
-  // Keep apps.json synced with repository defaults to avoid stale webhook URL/token
-  // from older volumes when n8n integration is enabled.
-  const appsSource = path.join(__dirname, "defaults", "apps.json");
-  const appsTarget = path.join(DATA_DIR, "apps.json");
-  if (fs.existsSync(appsSource)) {
-    fs.copyFileSync(appsSource, appsTarget);
-    console.log(`[init] Synced runtime config apps.json to ${DATA_DIR}`);
-  }
+  // apps.json follows the repository defaults (no stale webhook URL/token from
+  // older volumes) until an administrator saves the Apps editor; from then on
+  // the saved file is kept and only apps new in a release are appended.
+  const appsSync = syncAppsDefaults({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, env: process.env });
+  console.log(`[init] apps.json: ${appsSync}`);
 
   const crawlerRunsPath = path.join(DATA_DIR, "crawler-runs.json");
   if (!fs.existsSync(crawlerRunsPath)) {
@@ -697,7 +699,6 @@ function defaultBeleidskompasFlow() {
     title: "Beleidskompas",
     orchestrator_workflow_id: "govchat-beleidskompas-hoofdagent",
     orchestrator_webhook_path: BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT,
-    webhook_token: String(BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN || "").trim(),
     disclaimer:
       "Deze toepassing is een ondersteunend hulpmiddel en vervangt geen menselijke besluitvorming.",
     specialist_team:
@@ -839,7 +840,6 @@ function normalizeBeleidskompasFlow(input) {
     orchestrator_webhook_path:
       String(src.orchestrator_webhook_path || fallback.orchestrator_webhook_path || BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT).trim() ||
       BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT,
-    webhook_token: String(src.webhook_token || fallback.webhook_token || "").trim(),
     disclaimer: String(src.disclaimer || fallback.disclaimer).trim() || fallback.disclaimer,
     specialist_team: String(src.specialist_team || fallback.specialist_team).trim() || fallback.specialist_team,
     sources: normalizeTags(src.sources || fallback.sources),
@@ -925,9 +925,28 @@ function writeBeleidskompasState(state) {
   return normalized;
 }
 
-function publishBeleidskompasLiveConfig(flow) {
+// The published file is readable by every visitor of the chat. It therefore
+// holds only what the Beleidskompas page shows (the step prompt is its info
+// text). Tokens, workflow ids, webhook paths and retrieval settings stay private.
+function publicBeleidskompasFlow(flow) {
   const normalized = normalizeBeleidskompasFlow(flow);
-  writeJSON(BELEIDSKOMPAS_LIVE_FILE, normalized);
+  return {
+    title: normalized.title,
+    disclaimer: normalized.disclaimer,
+    specialist_team: normalized.specialist_team,
+    sources: normalized.sources,
+    steps: normalized.steps.map((step) => ({
+      id: step.id,
+      title: step.title,
+      description: step.description,
+      prompt: step.prompt,
+      substeps: step.substeps,
+    })),
+  };
+}
+
+function publishBeleidskompasLiveConfig(flow) {
+  writeJSON(BELEIDSKOMPAS_LIVE_FILE, publicBeleidskompasFlow(flow));
 }
 
 function ensureBeleidskompasWorkflowsDir() {
@@ -1250,9 +1269,17 @@ function publishOrchestratorConfig() {
   }
 }
 
+// Mededeling aan gebruikers (zie docs/mededelingen.md). Een fout mag het beheerpaneel niet tegenhouden;
+// de store publiceert dan zelf een lege mededeling.
+function publishAnnouncement() {
+  try { announcementSettings.publish(); }
+  catch (error) { console.error(`[announcement] Publicatie mislukt: ${error.message}`); }
+}
+
 function publishAll() {
   // This shared policy must always be complete and replaced atomically, never copied raw.
   publishOrchestratorConfig();
+  publishAnnouncement();
   const jsonFiles = ["apps.json"];
   for (const file of jsonFiles) {
     const data = readJSON(file);
@@ -1315,6 +1342,12 @@ function pickOutputFormat(mime) {
   if (m.includes("webp")) return { format: "webp", mime: "image/webp" };
   if (m.includes("gif")) return { format: "png", mime: "image/png" };
   return { format: "jpeg", mime: "image/jpeg" };
+}
+
+// Returns the requested value when it is a positive integer below the limit, otherwise the limit.
+function cappedPositiveInt(requested, limit) {
+  const value = Number.parseInt(String(requested ?? ""), 10);
+  return Number.isInteger(value) && value > 0 ? Math.min(value, limit) : limit;
 }
 
 async function normalizeImageDataUrl(dataUrl, options = {}) {
@@ -2676,8 +2709,9 @@ app.post("/api/config/orchestrator/normalize-image", async (req, res) => {
 
     const cfg = readOrchestratorConfig();
     const normalized = await normalizeImageDataUrl(imageDataUrl, {
-      max_resolution_px: req.body?.max_resolution_px || cfg.image_max_resolution_px,
-      max_chars: req.body?.max_chars || cfg.image_data_url_max_chars,
+      // A caller may ask for less than the configured limits, never for more.
+      max_resolution_px: cappedPositiveInt(req.body?.max_resolution_px, cfg.image_max_resolution_px),
+      max_chars: cappedPositiveInt(req.body?.max_chars, cfg.image_data_url_max_chars),
     });
 
     return res.json({ ok: true, ...normalized });
@@ -2920,6 +2954,7 @@ app.get("/apps-editor", requireAuth, (req, res) => {
 
 registerTranscriptieAdminRoutes(app, { service: transcriptieService, requireAdmin: requireAuth, sendView });
 registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertalerService, requireAdmin: requireAuth, isAuthenticated, sendView });
+registerAnnouncementRoutes(app, { settings: announcementSettings, requireAdmin: requireAuth, isAuthenticated, sendView });
 
 app.get("/beleidskompas-editor", requireAuth, (req, res) => {
   sendView(res, "beleidskompas-editor.html", {
@@ -2934,8 +2969,26 @@ app.post("/api/config/help-content", requireAuth, (req, res) => {
 
 app.post("/api/config/apps", requireAuth, (req, res) => {
   try {
-    writeJSON("apps.json", req.body);
-    res.json({ ok: true });
+    const stored = normalizeLanding(req.body);
+    writeJSON("apps.json", stored);
+    markAppsCustomized({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, stored });
+    res.json({ ok: true, data: stored });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Back to the apps that ship with the release; later starts follow the
+// defaults again until the editor is saved once more.
+app.post("/api/config/apps/reset", requireAuth, (req, res) => {
+  try {
+    clearAppsCustomized({ dataDir: DATA_DIR });
+    if (syncAppsDefaults({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, env: process.env }) !== "defaults") {
+      return res.status(500).json({ error: "De standaard-apps ontbreken in deze installatie." });
+    }
+    const data = readJSON("apps.json");
+    publishFile("apps.json", data);
+    res.json({ ok: true, data });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -3693,6 +3746,9 @@ initDefaults();
 try { manualStore.init(); } catch (error) { console.error(`[manual] Startup blocked: ${error.code || "MANUAL_UNAVAILABLE"}`); }
 // Publish policy before accepting requests (publishAll refreshes it again after startup).
 publishOrchestratorConfig();
+publishAnnouncement();
+// Een mededeling met een eindtijd verdwijnt ook uit het gepubliceerde bestand als niemand iets opslaat.
+setInterval(publishAnnouncement, 60 * 1000).unref();
 loadPersistedImageJobs();
 setInterval(cleanupImageJobs, 10 * 60 * 1000);
 setImmediate(pumpImageJobs);

@@ -22,12 +22,17 @@ werkmap de werkbladen met rij- en kolomaanduiding. De koptekst, de achtergrond, 
 sjabloon zie je in het bestand zelf, in Word, PowerPoint of Excel. Dat
 staat ook boven het voorbeeld.
 
+In een Word-document blijven regeleinden binnen een alinea staan, bijvoorbeeld in een kopje met "Aan", "Van" en
+"Datum" onder elkaar of een regeleinde in een tabelcel, en wordt doorgehaalde tekst doorgehaald getoond. In een presentatie of werkmap komt die
+tekst op één regel en zonder doorhaling.
+
 ### Hoe een presentatie wordt opgebouwd
 
 - De eerste dia is de titeldia, met de titel, de ondertitel en de datum.
 - Elke kop in de tekst van de assistent begint een nieuwe dia met die kop als titel.
 - Een lange lijst gaat verder op een volgende dia met "(vervolg)" achter de titel, zodat tekst niet van de dia
   loopt. Een tabel krijgt een eigen dia; een lange tabel wordt verdeeld en de kopregel wordt herhaald.
+  Een tabel op een dia heeft maximaal 8 kolommen; verdere kolommen vervallen. Gebruik voor een brede tabel Excel.
 - Een presentatie heeft maximaal 150 dia's. Is de inhoud groter, dan maakt de assistent geen bestand en meldt hij dat.
 
 Een gebruiker kan in de chat zelf een sjabloon bij naam noemen ("gebruik het sjabloon Memo").
@@ -41,7 +46,8 @@ Een gebruiker kan in de chat zelf een sjabloon bij naam noemen ("gebruik het sja
   een voorloopnul, zoals een telefoonnummer of code, blijft tekst.
 - Tekst buiten tabellen komt op het werkblad **Toelichting**. Bij een werkmap zonder sjabloon staan daar ook de
   titel, de datum en de AI-vermelding.
-- Een werkmap heeft minstens één tabel nodig, en maximaal 50 werkbladen en 20.000 rijen.
+- Een werkmap heeft minstens één tabel nodig, en maximaal 50 werkbladen en 20.000 rijen in de hele werkmap
+  (alle werkbladen samen).
 
 **Formules.** Een cel die met `=` begint, wordt alleen een formule als hij uitsluitend bestaat uit celverwijzingen
 binnen hetzelfde werkblad, getallen, rekentekens en de functies SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, MEDIAN, ROUND,
@@ -128,8 +134,8 @@ gemaakt.
   een bestand dat niet bestaat.
 - **Bestanden worden tijdelijk bewaard.** Na de bewaartermijn (standaard 24 uur) wordt het bestand verwijderd en
   werkt de kaart in het gesprek niet meer. Per gebruiker worden maximaal 50 bestanden en samen 250 MB bewaard;
-  daarboven vervalt het oudste bestand. Per gebruiker kunnen er maximaal 30 bestanden per uur per bestandstype
-  worden gemaakt of aangepast.
+  daarboven vervalt het oudste bestand. Per gebruiker kunnen er maximaal 30 bestanden per uur worden gemaakt
+  of aangepast, voor Word, PowerPoint en Excel samen.
 - **Er wordt geen documentinhoud gelogd.** De n8n-subworkflow bewaart geen uitvoeringsgegevens.
 - De sjabloonnaam en -beschrijving gaan als gegevens naar het taalmodel. Zet daar geen vertrouwelijke informatie in.
 

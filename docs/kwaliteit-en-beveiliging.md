@@ -35,12 +35,14 @@ De suite haalt de images tegelijk op en draait de onafhankelijke testgroepen (pe
 ## Lokaal draaien
 
 ```sh
-make lint               # zelfde statische checks als CI (ontbrekende tools worden overgeslagen)
-make check              # Compose en n8n-workflowexports
+make lint               # statische checks uit CI (ontbrekende tools worden overgeslagen)
+make check              # Compose en n8n-workflowexports; samen met make lint dekt dit de Kwaliteitschecks, op de JSON-controle na
 make eval-static        # eval-cases tegen de workflow, zonder model
 EVAL_BASE_URL=http://localhost:4000/v1 EVAL_API_KEY=$LITELLM_API_KEY make eval-orchestrator   # toolkeuze via de lokale LiteLLM
 python3 scripts/run_regressions.py                     # volledige publieke regressiesuite
 ```
+
+De regressiesuite kopieert alleen bestanden die git kent. Doe dus eerst `git add` voor nieuwe bestanden; committen hoeft niet. Tests van het beheerpaneel die je los met `node --test` draait, hebben de afhankelijkheden van het paneel nodig: draai eenmalig `npm ci` in `services/admin-overlay/admin` en zet `NODE_PATH` op de map `node_modules` daar.
 
 Optionele tools: `pip install ruff shellcheck-py zizmor` en [actionlint](https://github.com/rhysd/actionlint).
 
@@ -82,7 +84,6 @@ gh api -X PATCH repos/govchat-nl/govchat-nl \
 
 ## Bekende problemen (gevonden bij het opzetten)
 
-- **`test_openbesluitvorming_transfer.py` faalt op `dev`** (34 van de 45 tests). `scripts/openbesluitvorming-transfer.py` kent de kolom `documents.resumable_claim` niet, die de ingest later heeft gekregen, en weigert daardoor de huidige ingest-database met `sqlite_columns_mismatch`. De test staat daarom met die reden in `NOT_IN_SUITE`. Werk het overdrachtsscript bij en haal de regel dan weg.
 - **Een deel van de tests draait nog niet in CI**, omdat ze een eigen harnas nodig hebben: de document-extractor (`tests/document-processing/`), de tika-decoder (`services/tika-decoder/test_decoder.py`), de Entra- en TOPdesk-identiteitstests tegen de bridge (`tests/librechat-entra.test.cjs`, `tests/topdesk-company-graph.test.cjs`, `tests/topdesk-bridge-runtime.test.cjs`). De volledige lijst met redenen staat in `NOT_IN_SUITE`.
 - **Er is geen test die de hele stack start** en geen browsertest in CI. De smoketests in `tests/overlay/`, `tests/manual/` en `tests/settings/` draai je met de hand tegen een draaiende omgeving.
 - **Ongepinde images in `docker-compose.yml`**: onder meer `librechat-rag-api-dev-lite:latest`, `librechat-admin-panel:latest`, `pgadmin4:latest`, `litellm-database:main-stable` en de bridge op `:main`. Een herstart kan daardoor ongemerkt een andere versie ophalen. Pin ze op een versie (en liefst een digest).
