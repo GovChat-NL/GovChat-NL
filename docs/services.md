@@ -22,7 +22,7 @@ De hoofdconfiguratie staat in [`docker-compose.yml`](../docker-compose.yml). Met
 | `qdrant` | Interne vectoropslag voor de daarvoor ingerichte workflows. De container heeft geen gepubliceerde hostpoort. |
 | `tika` | Interne Apache Tika-service die tekst haalt uit bijlagen in de chat (zoals PDF en Office-bestanden) en uit TOPdesk-kennisitembijlagen. De container heeft geen gepubliceerde hostpoort; zie [`chat-document-context.md`](chat-document-context.md) en [`topdesk-knowledge-items.md`](topdesk-knowledge-items.md). |
 | `openbesluitvorming-statistics` | Interne, alleen-lezen dienst die aantallen uit de OpenBesluitvorming-collectie levert voor de chat. Start nooit een ingest. Stel de collectie in met `OBV_STATS_*` in `.env`; zie [`openbesluitvorming-statistics-integration.md`](openbesluitvorming-statistics-integration.md). |
-| `govchat-retention` | Ruimt gegevens op volgens het ingestelde bewaarbeleid; zie [`retention-policy.md`](retention-policy.md). |
+| `govchat-retention` | Ruimt gegevens op volgens het ingestelde bewaarbeleid; zie [`retention-policy.md`](retention-policy.md). Voert ook AVG-verzoeken uit het beheerpaneel uit; zie [`avg-verzoeken.md`](avg-verzoeken.md). |
 | `n8n-log-pruner` | Beperkt de bewaartermijn en omvang van n8n-logbestanden. |
 | `librechat-permissions` | Eenmalige voorbereiding van de rechten op gegevensmappen. |
 | `librechat-seed-admin` | Hulpprogramma voor de eerste beheerder in een lokale testomgeving; alleen actief wanneer de ontwikkelinstelling is ingeschakeld. |

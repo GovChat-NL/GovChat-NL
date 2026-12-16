@@ -141,9 +141,9 @@ NOT_IN_SUITE = {
         "draait in kwaliteit.yml (job anonimiseren); vereist de Python-pakketten van services/anonimiseren",
     "tests/e2e/e2e-unit.test.js": "draait in e2e.yml",
     # Need a harness with mounts, services or images that this suite does not provide yet.
-    "tests/document-processing/test_adapter.py": "vereist de document-extractor-image (tests/document-processing/Dockerfile)",
-    "tests/document-processing/test_macro_excel.py": "vereist de document-extractor-image (tests/document-processing/Dockerfile)",
-    "tests/document-processing/test_deployment.py": "pytest-suite van de document-extractor-harness",
+    "tests/document-processing/test_adapter.py": "draait in kwaliteit.yml (job documentextractor)",
+    "tests/document-processing/test_macro_excel.py": "draait in kwaliteit.yml (job documentextractor)",
+    "tests/document-processing/test_deployment.py": "draait in kwaliteit.yml (job documentextractor)",
     "tests/document-processing/client-extraction.test.cjs": "vereist de Tika-uploadstack (tests/document-processing/compose.yml)",
     "tests/document-processing/fallback-quality.test.cjs": "vereist gemounte before/candidate-configuratie in de LibreChat-image",
     "tests/document-processing/live-config.test.cjs": "vereist gemounte before/candidate-configuratie in de LibreChat-image",

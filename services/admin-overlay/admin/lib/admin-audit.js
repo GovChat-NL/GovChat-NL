@@ -7,12 +7,19 @@ const path = require("node:path");
 
 // Wijzigingslogboek van het beheerpaneel. Elke wijziging die met een
 // beheerderssessie wordt gedaan, en elke aan- en afmelding, krijgt een regel:
-// tijdstip, wat er gebeurde, de route, de uitkomst, een korte sessiecode en
-// het adres. Inhoud (prompts, teksten, wachtwoorden) komt er nooit in.
+// tijdstip, wat er gebeurde, de route, de uitkomst, een korte sessiecode, de
+// naam van de beheerder (bij aanmelden via de identiteitsprovider) en het
+// adres. Inhoud (prompts, teksten, wachtwoorden) komt er nooit in.
 // Het bestand groeit tot maxBytes; daarna blijft de nieuwste helft bewaard.
 
-const EVENTS = new Set(["wijziging", "aanmelding", "mislukte aanmelding", "afmelding"]);
+// AVG-inzage en AVG-verwijdering: een afgehandeld verzoek, met alleen een korte code voor de gebruiker.
+const EVENTS = new Set(["wijziging", "aanmelding", "mislukte aanmelding", "afmelding", "AVG-inzage", "AVG-verwijdering"]);
 const MAX_PATH = 200;
+const MAX_ACTOR = 120;
+
+function cleanActor(value) {
+  return String(value || "").replace(/[\x00-\x1f\x7f]/g, "").trim().slice(0, MAX_ACTOR);
+}
 
 function sessionCode(sid) {
   const value = String(sid || "");
@@ -46,7 +53,7 @@ function createAdminAudit({ dataDir, fileName = "admin-audit.jsonl", maxBytes = 
     fs.renameSync(tmp, file);
   }
 
-  function record({ event, method = "", route = "", status = 0, session = "", ip = "" }) {
+  function record({ event, method = "", route = "", status = 0, session = "", actor = "", ip = "", detail = "" }) {
     if (!EVENTS.has(event)) throw new TypeError(`Onbekende gebeurtenis: ${event}`);
     const entry = {
       at: now().toISOString(),
@@ -55,7 +62,9 @@ function createAdminAudit({ dataDir, fileName = "admin-audit.jsonl", maxBytes = 
       route: cleanPath(route),
       status: Number.isInteger(status) ? status : 0,
       session: String(session || "").slice(0, 8),
+      actor: cleanActor(actor),
       ip: net.isIP(String(ip || "")) ? String(ip) : "",
+      ...(detail ? { detail: String(detail).replace(/[\x00-\x1f\x7f]/g, "").slice(0, MAX_PATH) } : {}),
     };
     try {
       fs.mkdirSync(dataDir, { recursive: true });
@@ -84,7 +93,7 @@ function createAdminAudit({ dataDir, fileName = "admin-audit.jsonl", maxBytes = 
   // Legt elke wijzigende aanvraag met een beheerderssessie vast, na afloop,
   // met de echte statuscode. Lezen (GET, HEAD) en verzoeken zonder
   // beheerderssessie (interne diensten, chatgebruikers) worden niet gelogd.
-  function middleware({ isAdmin, sessionOf }) {
+  function middleware({ isAdmin, sessionOf, actorOf = () => "" }) {
     return (req, res, next) => {
       if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
       const route = req.originalUrl || req.url;
@@ -93,8 +102,10 @@ function createAdminAudit({ dataDir, fileName = "admin-audit.jsonl", maxBytes = 
       try { admin = Boolean(isAdmin(req)); } catch { admin = false; }
       if (!admin) return next();
       const session = sessionCode(sessionOf(req));
+      let actor = "";
+      try { actor = actorOf(req); } catch { actor = ""; }
       res.on("finish", () => {
-        record({ event: "wijziging", method: req.method, route, status: res.statusCode, session, ip: req.ip });
+        record({ event: "wijziging", method: req.method, route, status: res.statusCode, session, actor, ip: req.ip });
       });
       return next();
     };

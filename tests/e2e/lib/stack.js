@@ -14,7 +14,7 @@ const PROJECT = 'govchat-e2e';
 const BRIDGE_REVISION = 'fb7c17f855839b531d214eaaa3bb24c4422b3c08';
 const BRIDGE_CONTEXT = `https://github.com/GovChat-NL/n8n-openai-bridge.git#${BRIDGE_REVISION}`;
 const SERVICES = ['librechat', 'librechat-proxy', 'librechat-seed-admin', 'n8n-bootstrap',
-  'n8n-openai-bridge', 'govchat-overlay-admin', 'anonimiseren', 'e2e-model-stub'];
+  'n8n-openai-bridge', 'govchat-overlay-admin', 'govchat-retention', 'anonimiseren', 'e2e-model-stub'];
 // LibreChat-versie van de teststack: de standaard uit docker-compose.yml, of v0.8.9 met zijn eigen overlay.
 const LIBRECHAT_OVERLAYS = { standaard: [], 'v0.8.9': ['docker-compose.librechat-v0.8.9.yml'] };
 // De kern (E2E_STACK=kern): zonder profiel, met librechat.kern.yaml. Zie docs/kern-en-profielen.md.
@@ -26,6 +26,8 @@ const NOT_IN_KERN = ['n8n', 'n8n-postgres', 'n8n-runners', 'n8n-bootstrap', 'n8n
 const STUB_URL = `http://127.0.0.1:${process.env.E2E_STUB_PORT || '18080'}`;
 const LITELLM_URL = 'http://127.0.0.1:4000';
 const BASE_URL = 'http://localhost:3080';
+// Het beheerpaneel luistert alleen lokaal; de AVG-test gebruikt het rechtstreeks.
+const ADMIN_URL = `http://127.0.0.1:${process.env.GOVCHAT_OVERLAY_ADMIN_PORT || '3002'}`;
 
 function paths() {
   // Niet in de gedeelde tijdelijke map: daar kan een andere gebruiker van de
@@ -234,7 +236,7 @@ function serviceLogs(envFile, service) {
 /** Containerlogboeken, gefilterd. Alleen bedoeld voor runs met het nepmodel. */
 function collectLogs({ envFile, scrub, targetDir }) {
   privateDir(targetDir);
-  const services = isKern() ? ['librechat', 'librechat-proxy', 'litellm', 'e2e-model-stub'] : ['librechat', 'librechat-proxy', 'n8n-openai-bridge', 'litellm', 'n8n-bootstrap', 'e2e-model-stub', 'govchat-overlay-admin', 'anonimiseren'];
+  const services = isKern() ? ['librechat', 'librechat-proxy', 'litellm', 'govchat-retention', 'e2e-model-stub'] : ['librechat', 'librechat-proxy', 'n8n-openai-bridge', 'litellm', 'n8n-bootstrap', 'e2e-model-stub', 'govchat-overlay-admin', 'govchat-retention', 'anonimiseren'];
   for (const service of services) {
     const result = docker([...composeArgs(envFile), 'logs', '--no-color', '--tail', '400', service], { quiet: true, timeoutMs: 60000 });
     fs.writeFileSync(path.join(targetDir, `${service}.log`), scrub(result.output));
@@ -249,5 +251,5 @@ function privateDir(dir) {
   return dir;
 }
 
-module.exports = { BASE_URL, KERN_MODEL, NOT_IN_KERN, isKern, kernServices, privateDir, BRIDGE_REVISION, LITELLM_URL, PROJECT, REPO_ROOT, SERVICES, STUB_URL,
+module.exports = { ADMIN_URL, BASE_URL, KERN_MODEL, NOT_IN_KERN, isKern, kernServices, privateDir, BRIDGE_REVISION, LITELLM_URL, PROJECT, REPO_ROOT, SERVICES, STUB_URL,
   collectLogs, composeArgs, containers, down, httpJson, librechatVersion, paths, readEnvFile, serviceLogs, up, waitFor, waitHealthy };
