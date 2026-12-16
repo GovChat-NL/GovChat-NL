@@ -175,6 +175,9 @@ test('actual prepare retains timing-safe webhook auth, rolling budget and exclus
   const env={N8N_ENABLE_IMAGE_TOOL:'true',N8N_LITELLM_IMAGE_API_KEY:'synthetic',N8N_WEBHOOK_TOKEN:'synthetic-token'};
   try {
     assert.throws(()=>run({body:{user_id:owner,prompt:'test'},headers:{authorization:'Bearer wrong'}},env,require,Buffer),/Unauthorized/);
+    // Het gedeelde webhooktoken opent de afbeeldingswebhook niet; alleen het eigen token doet dat.
+    assert.throws(()=>run({body:{user_id:owner,prompt:'test'},headers:{authorization:'Bearer synthetic-token'}},env,require,Buffer),/Unauthorized/);
+    assert.throws(()=>run({body:{user_id:owner,prompt:'test'},headers:{authorization:'Bearer wrong'}},{...env,IMAGE_JOBS_WEBHOOK_TOKEN:'synthetic-image-token'},require,Buffer),/Unauthorized/);
     assert.equal(fs.readdirSync(folder).length,0);
     const raw={userId:owner,prompt:'test',operation:'edit',sourceImage:inline};
     const first=run(raw,env,require,Buffer)[0].json; assert.equal(first.operation,'edit'); assert.equal(first.userId,owner);
@@ -226,5 +229,9 @@ test('image and vision environment reaches main and runner without removing docu
   assert.ok(runner['allowed-env'].includes('PUBLIC_BASE_URL'));
   assert.match(runnerService, /N8N_WEBHOOK_TOKEN: \$\{N8N_WEBHOOK_TOKEN\}/);
   assert.ok(runner['allowed-env'].includes('N8N_WEBHOOK_TOKEN'));
+  for (const name of ['VERSIMPELAAR_WEBHOOK_TOKEN','IMAGE_JOBS_WEBHOOK_TOKEN','CRAWLER_N8N_WEBHOOK_TOKEN']) {
+    assert.ok(runner['allowed-env'].includes(name), name);
+    assert.ok(runnerService.includes(`${name}: \${${name}:-}`), name);
+  }
   assert.equal(runner['env-overrides'].NODE_FUNCTION_ALLOW_BUILTIN,'fs,path,crypto,url,http,https');
 });

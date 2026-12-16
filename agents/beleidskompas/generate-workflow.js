@@ -76,7 +76,6 @@ function buildJsCode() {
     '  input: $json,',
     '  env: {',
     '    N8N_WEBHOOK_TOKEN: $env.N8N_WEBHOOK_TOKEN,',
-    '    BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN: $env.BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN,',
     '    LITELLM_URL: $env.LITELLM_URL,',
     '    LITELLM_API_KEY: $env.LITELLM_API_KEY,',
     '    OPENAI_API_KEY: $env.OPENAI_API_KEY,',

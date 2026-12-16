@@ -73,6 +73,11 @@ function buildEnv({ dataRoot, upstream = {} }) {
     N8N_OPENAI_BRIDGE_BEARER_TOKEN: hex(32),
     N8N_SECURE_COOKIE: 'false',
     OBV_STATS_TOKEN: hex(32),
+    // Elke functie heeft een eigen token; geen enkele valt terug op N8N_WEBHOOK_TOKEN.
+    CRAWLER_INTERNAL_TOKEN: hex(32),
+    VERSIMPELAAR_WEBHOOK_TOKEN: hex(32),
+    IMAGE_JOBS_WEBHOOK_TOKEN: hex(32),
+    CRAWLER_N8N_WEBHOOK_TOKEN: hex(32),
     OBV_STATS_REQUIRE_CATALOG: 'false',
 
     // Overlay-admin
