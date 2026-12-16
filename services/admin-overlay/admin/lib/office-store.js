@@ -8,6 +8,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { atomicWriteJSON } = require("./orchestrator-config");
 const { cleanText } = require("./office-markdown");
+const { MAX_LENGTH: WATERMARK_MAX, DEFAULT_TEXT: WATERMARK_TEXT, cleanWatermark } = require("./office-watermark");
 
 // One entry per document type.
 const TYPES = Object.freeze({
@@ -29,9 +30,26 @@ class OfficeError extends Error {
   constructor(code, message, status = 400, details) { super(message); this.code = code; this.status = status; this.details = details; }
 }
 
+function watermarkText(value, label, fail) {
+  let text;
+  try { text = cleanWatermark(value); } catch { throw fail(`${label} mag hooguit ${WATERMARK_MAX} tekens zijn`); }
+  if (!text) throw fail(`${label} mag niet leeg zijn`);
+  return text;
+}
+
 function environmentDefaults(env = process.env) {
-  const result = { file_ttl_hours: TTL_HOURS.default };
-  const sources = { file_ttl_hours: "default" };
+  const result = { file_ttl_hours: TTL_HOURS.default, watermark_default: false, watermark_text: WATERMARK_TEXT };
+  const sources = { file_ttl_hours: "default", watermark_default: "default", watermark_text: "default" };
+  const watermark = env.GOVCHAT_OFFICE_WATERMARK_DEFAULT;
+  if (watermark !== undefined && watermark !== "") {
+    if (watermark !== "true" && watermark !== "false") throw new Error("GOVCHAT_OFFICE_WATERMARK_DEFAULT moet true of false zijn");
+    result.watermark_default = watermark === "true";
+    sources.watermark_default = "env";
+  }
+  if (env.GOVCHAT_OFFICE_WATERMARK_TEXT !== undefined && env.GOVCHAT_OFFICE_WATERMARK_TEXT !== "") {
+    result.watermark_text = watermarkText(env.GOVCHAT_OFFICE_WATERMARK_TEXT, "GOVCHAT_OFFICE_WATERMARK_TEXT", (message) => new Error(message));
+    sources.watermark_text = "env";
+  }
   const ttl = env.GOVCHAT_OFFICE_FILE_TTL_HOURS;
   if (ttl !== undefined && ttl !== "") {
     if (!/^\d{1,4}$/.test(ttl) || Number(ttl) < TTL_HOURS.min || Number(ttl) > TTL_HOURS.max) {
@@ -70,6 +88,12 @@ function validateOverride(input) {
         throw new OfficeError("INVALID_INPUT", `Bewaartermijn moet een geheel aantal uren van ${TTL_HOURS.min} tot ${TTL_HOURS.max} zijn`);
       }
       result.file_ttl_hours = value;
+    } else if (key === "watermark_default") {
+      if (typeof value !== "boolean") throw new OfficeError("INVALID_INPUT", "Watermerk standaard aan moet waar of onwaar zijn");
+      result.watermark_default = value;
+    } else if (key === "watermark_text") {
+      if (typeof value !== "string") throw new OfficeError("INVALID_INPUT", "De tekst van het watermerk moet tekst zijn");
+      result.watermark_text = watermarkText(value, "De tekst van het watermerk", (message) => new OfficeError("INVALID_INPUT", message));
     } else if (Object.hasOwn(TYPES, key)) {
       plainObject(value, key);
       const type = {};
@@ -100,8 +124,12 @@ function createOfficeStore({ dataDir, publishDir, env = process.env, now = () =>
   function settings() {
     const defaults = environmentDefaults(env);
     const override = readOverride();
-    const values = { file_ttl_hours: override.file_ttl_hours ?? defaults.values.file_ttl_hours };
-    const sources = { file_ttl_hours: override.file_ttl_hours === undefined ? defaults.sources.file_ttl_hours : "admin" };
+    const values = {};
+    const sources = {};
+    for (const key of ["file_ttl_hours", "watermark_default", "watermark_text"]) {
+      values[key] = override[key] ?? defaults.values[key];
+      sources[key] = override[key] === undefined ? defaults.sources[key] : "admin";
+    }
     for (const type of Object.keys(TYPES)) {
       values[type] = { ...defaults.values[type], ...(override[type] || {}) };
       sources[type] = Object.fromEntries(Object.keys(values[type]).map((field) =>

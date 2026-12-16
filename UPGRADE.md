@@ -9,6 +9,15 @@ geen nieuwe instellingen. Maak `govchat-retention` en het beheerpaneel opnieuw
 aan; dat gebeurt vanzelf bij `up -d` omdat hun configuratie is veranderd. Zie
 [docs/avg-verzoeken.md](docs/avg-verzoeken.md).
 
+# pypdf 7.4 in de OpenBesluitvorming-ingest (december 2026)
+
+De ingest gebruikt pypdf 7.4.0 in plaats van 7.2.0. Staat de paginagewijze
+PDF-extractie aan (`OBV_PDF_PAGEWISE=1`), dan worden gecachte pagina's na deze
+update niet meer hergebruikt; een PDF die opnieuw geleverd wordt, wordt opnieuw
+gelezen. Ongewijzigde documenten blijven ongemoeid. Staat de paginagewijze
+extractie uit (de standaard), dan merk je niets. Zie
+[docs/pagewise-pdf-extraction.md](docs/pagewise-pdf-extraction.md).
+
 # Beheerpaneel op Node 24 (december 2026)
 
 GovChat Admin draaide op Node 20, dat sinds april 2026 geen beveiligingsupdates
