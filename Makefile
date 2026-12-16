@@ -3,7 +3,7 @@
 
 COMPOSE := docker compose
 
-.PHONY: help env up up-n8n down logs referentie reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende images-controleren backup restore backup-controleren hersteltest
+.PHONY: help env up up-kern opruimen-uitgezet up-n8n down logs referentie reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende images-controleren backup restore backup-controleren hersteltest
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
@@ -13,6 +13,12 @@ env: ## Create .env from .env.example if it doesn't exist yet
 
 up: env ## Start the full stack
 	$(COMPOSE) up -d
+
+up-kern: env ## Start alleen de kern: chat via LiteLLM, zonder n8n en bridge (zie docs/kern-en-profielen.md)
+	COMPOSE_PROFILES= LIBRECHAT_CONFIG_PATH=./librechat.kern.yaml $(COMPOSE) up -d
+
+opruimen-uitgezet: ## Toon containers van uitgezette profielen; met UITVOEREN=ja stoppen en verwijderen
+	UITVOEREN="$(UITVOEREN)" scripts/opruimen-uitgezet.sh "$(COMPOSE)"
 
 up-n8n: env ## Start only n8n and LiteLLM (to test workflows without the full UI)
 	$(COMPOSE) up -d n8n-postgres litellm-postgres litellm n8n n8n-runners
