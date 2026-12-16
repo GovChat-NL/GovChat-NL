@@ -9,7 +9,7 @@ import { initializeManual, openHelpModal, scheduleManualAuto } from "../../share
 import { applyLibreChatTheme } from "../../shared/theme.js";
 import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
 import "../../shared/announcement.js?v=20261216-1";
-import { storeTranscriptHandoff } from "../../shared/transcript-handoff.js?v=20261215-1";
+import { storeHandoff } from "../../shared/app-handoff.js?v=20261216-3";
 import { chatDocumentText, storeDocumentHandoff } from "../../shared/document-handoff.js?v=20261215-1";
 
 const APPS_URL = "/govchat-overlay/apps.json";
@@ -180,7 +180,7 @@ async function sendDocument(target, file) {
   const upload = await readDocument(target.api, file);
   const filename = upload.filename || file.name;
   if (target.id === "chat") {
-    storeTranscriptHandoff(chatDocumentText(filename, upload.text));
+    storeHandoff({ to: "chat", from: "start", text: chatDocumentText(filename, upload.text) });
     await forgetDocument(target.api, upload.id);
     return CHAT_URL;
   }

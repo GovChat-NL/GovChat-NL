@@ -4,7 +4,7 @@ import { librechatFetch } from "../../shared/librechat-api.js";
 import { createController, isActive } from "../versimpelaar/controller.js";
 import { suggestTerms } from "../versimpelaar/insights.js";
 import { createApi, errorMessage, parseTerms, validateFile, warningKind } from "./api.js";
-import { HANDOFF_APPS, chatMaterial, loadHandoffTargets, setupContinueMenu, takeHandoff } from "../../shared/app-handoff.js?v=20261216-2";
+import { HANDOFF_APPS, chatMaterial, loadHandoffTargets, setupContinueMenu, takeHandoff } from "../../shared/app-handoff.js?v=20261216-3";
 import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
 
 // The Vertaler follows the Versimpelaar: one workspace, a sidebar with your
@@ -573,5 +573,5 @@ function openFromStartPage() {
   $("source").value = handed.text; filename = handed.filename; dirty = true;
   render(controller.state); $("source").focus(); $("source").setSelectionRange(0, 0); $("source").scrollTop = 0; announce("Bestand uitgelezen. Controleer de tekst voordat je begint.");
 }
-void controller.boot().then(() => { receiveHandoff(); return openFromLink(); }).then(openFromStartPage);
+void controller.boot().then(openFromLink).then(openFromStartPage).then(receiveHandoff);
 on(window, "hashchange", () => { void openFromLink(); });

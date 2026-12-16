@@ -3,7 +3,7 @@ import { takeDocumentHandoff } from "../../shared/document-handoff.js?v=20261215
 import { librechatFetch } from "../../shared/librechat-api.js";
 import { createApi, errorMessage, parseTerms, validateFile } from "./api.js";
 import { createController, isActive } from "./controller.js";
-import { HANDOFF_APPS, chatMaterial, loadHandoffTargets, setupContinueMenu, takeHandoff } from "../../shared/app-handoff.js?v=20261216-2";
+import { HANDOFF_APPS, chatMaterial, loadHandoffTargets, setupContinueMenu, takeHandoff } from "../../shared/app-handoff.js?v=20261216-3";
 import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
 import { diffStats, diffWords, locate, readability, suggestTerms, warningKind } from "./insights.js";
 

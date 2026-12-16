@@ -5,7 +5,7 @@ import { Outbox } from "./outbox.js";
 import { Recorder, listMicrophones, meetingCaptureSupported, wakeLockSupported } from "./recorder.js?v=20261216-3";
 import { renderMarkdown, escapeHtml } from "./markdown.js";
 import { LivePreview, localStatus, installLocal, speechLang, coverage } from "./preview.js?v=20261216-3";
-import { chatMaterial, loadHandoffTargets, setupContinueMenu } from "../../shared/app-handoff.js?v=20261216-2";
+import { chatMaterial, loadHandoffTargets, setupContinueMenu } from "../../shared/app-handoff.js?v=20261216-3";
 import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
 
 const $ = id => document.getElementById(id);

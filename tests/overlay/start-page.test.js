@@ -24,7 +24,7 @@ async function page({ loggedIn = true, apps = null, search = '', manualEnabled =
   const context = vm.createContext({
     document, URL, URLSearchParams,
     sessionStorage: { getItem: key => stored.has(key) ? stored.get(key) : null, setItem: (key, value) => stored.set(key, String(value)), removeItem: key => stored.delete(key) },
-    storeTranscriptHandoff: text => handedToChat.push(text),
+    storeHandoff: ({ to, from, text }) => { assert.equal(to, 'chat'); assert.equal(from, 'start'); handedToChat.push(text); },
     localStorage: { getItem: key => local.has(key) ? local.get(key) : null, setItem: (key, value) => local.set(key, String(value)) },
     window: { location: { origin: 'https://govchat.example', search, replace: url => redirects.push(url) } },
     getLibreChatAuthToken: async () => { if (!loggedIn) throw new Error('Unauthenticated'); return 'synthetic-token'; },

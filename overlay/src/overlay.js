@@ -6,7 +6,7 @@
 import { escapeHTML, escapeAttr } from "./shared/html.js";
 import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manualRouteCheck, scheduleManualAuto, suspendManual } from "./shared/help.js?v=20261216-tour";
 import "./launcher.js?v=20261209-header-controls";
-import { deliverChatHandoff } from "./shared/app-handoff.js?v=20261216-2";
+import { deliverChatHandoff } from "./shared/app-handoff.js?v=20261216-3";
 import { initializeChatContinue } from "./shared/chat-continue.js?v=20261216-2";
 // Grafiekblokken in chatberichten; start zichzelf en doet niets als de grafiektool uit staat.
 import "./shared/charts.js?v=20261215-1";

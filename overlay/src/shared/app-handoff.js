@@ -15,6 +15,8 @@ export const HANDOFF_APPS = Object.freeze({
   versimpelaar: Object.freeze({ name: "Versimpelaar", article: "de Versimpelaar", url: "/versimpelaar/", icon: "🔤", receives: true }),
   vertaler: Object.freeze({ name: "Vertaler", article: "de Vertaler", url: "/vertaler/", icon: "🌐", receives: true }),
   transcriptie: Object.freeze({ name: "Transcriptie", article: "Transcriptie", url: "/transcriptie/", icon: "🎙️", receives: false }),
+  // A document chosen on the start page; the start page only sends.
+  start: Object.freeze({ name: "Startscherm", article: "het startscherm", url: "/start/", icon: "🏠", receives: false }),
 });
 
 function sessionStore() { return window.sessionStorage; }

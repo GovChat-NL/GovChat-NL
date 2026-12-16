@@ -49,7 +49,8 @@ test('the built-in live transcription view, its token field, sessions route and 
   assert.match(overlay, /target === "transcriptie"\) \{[^}]*"\/transcriptie\/"/s);
 
   const editor = read('services/admin-overlay/admin/views/apps-editor.html');
-  assert.doesNotMatch(editor, /webhook_token|Webhook token|transcriptie/i);
+  // The start-page help text names the Transcriptie app; only its old target and token must be gone.
+  assert.doesNotMatch(editor, /webhook_token|Webhook token|value="transcriptie"|target-transcriptie/i);
 
   const server = read('services/admin-overlay/admin/server.js');
   assert.doesNotMatch(server, /realtime|transcript-sessions|WebSocketServer|require\("ws"\)/i);
