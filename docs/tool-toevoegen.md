@@ -55,6 +55,10 @@ make check
 
 Dit script werkt alleen de koppelingen van de utility-tools in de orkestratorexport en de utility-subworkflows bij. Gebruik hiervoor niet `scripts/update-orchestrator-workflow.js`: dat schrijft ook alle andere onderdelen van de orkestrator opnieuw en kan een grote wijziging geven die niets met jouw tool te maken heeft. Bekijk altijd met `git diff --stat` of alleen `algemeen/orchestrator-litellm.json` en je nieuwe `govchat-utility-voorbeeld.json` zijn gewijzigd.
 
+### Statusregel in de chat
+
+Terwijl een tool werkt, ziet de gebruiker een regel boven het antwoord. Geef je tool daar een gewone zin in `scripts/librechat-tool-labels.js`: een lopende vorm en een voltooide vorm, bijvoorbeeld *Voorbeeld opzoeken* en *Voorbeeld opgezocht*. Voeg een regel toe aan `LABELS` en een geval aan `tests/librechat-tool-labels.test.js`. Zonder regel toont de chat *Hulpmiddel gebruiken*, nooit de technische naam.
+
 ## 5. De schakelaar in het beheerpaneel
 
 Voeg in `services/admin-overlay/admin/views/orchestrator-editor.html` een selectievakje `tool-voorbeeld` toe en zet de naam in de twee lijsten met toolnamen verderop in dat bestand (laden en opslaan).
@@ -123,6 +127,7 @@ Een paar tests in `tests/orchestrator/` en `tests/manual/` hebben een n8n-image 
 - [ ] Module, `TOOLS` en `TOOL_NAMES`
 - [ ] `TOOL_KEYS` én `OPTIONAL_KEYS`
 - [ ] Definitie, `node scripts/update-utility-tools.js`, alleen gerelateerde exports gewijzigd
+- [ ] Statusregel in `scripts/librechat-tool-labels.js`
 - [ ] Schakelaar in het beheerpaneel (drie plekken in `orchestrator-editor.html`)
 - [ ] `docker-compose.yml` en `.env.example`
 - [ ] Handleiding, inventaris en beide controles

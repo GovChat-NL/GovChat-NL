@@ -54,11 +54,14 @@ Na het inloggen komt de gebruiker op een startscherm, met een tegel voor de chat
 
 | App | Wat de gebruiker ermee doet | Meer informatie |
 | --- | --- | --- |
-| **Versimpelaar** | Een tekst herschrijven naar taalniveau B1 of B2, met bron en resultaat naast elkaar | [docs/versimpelaar.md](docs/versimpelaar.md) |
+| **Versimpelaar** | Een tekst herschrijven naar taalniveau B1 of B2, met bron en resultaat naast elkaar | [docs/versimpelaar.md](docs/versimpelaar.md), [via MCP](docs/versimpelaar-mcp.md) |
 | **Vertaler** | Een tekst of document vertalen, met controle op getallen en beschermde woorden | [docs/vertaler.md](docs/vertaler.md) |
+| **Anonimiseren** | Persoonsgegevens en andere Woo-weigergronden in een PDF, Word-document, e-mail of afbeelding laten voorstellen, beoordelen en een gelakte PDF met inventarislijst maken. Staat standaard uit | [docs/anonimiseren.md](docs/anonimiseren.md) |
 | **Transcriptie** | Een vergadering opnemen, uitschrijven en er notulen, een actielijst of een samenvatting van maken | [docs/transcriptie.md](docs/transcriptie.md) |
 | **Beleidskompas** | Een beleidsafweging maken in vier stappen (SiS 4.0). Stap 1 is uitgewerkt, de andere stappen zijn in ontwikkeling | |
 | **Afbeeldingen maken** | Een illustratie laten maken. Staat standaard uit | |
+
+Een resultaat uit de Versimpelaar, de Vertaler of Transcriptie, of een antwoord in de chat, neemt de gebruiker met één klik mee naar de chat of een andere app. Zie [verder in een andere app](docs/verder-in-apps.md).
 
 <p>
   <img alt="De Versimpelaar met bron en resultaat naast elkaar" src="docs/img/readme/versimpelaar.png" width="49%" />
@@ -81,6 +84,9 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 - **Huisstijl en teksten**: [branding](docs/BRANDING.md), [linkpreviews](docs/LINK_PREVIEWS.md), de [waarschuwing onder de chatinvoer](docs/chat-disclaimer.md), de [handleiding voor gebruikers](docs/configurable-manual.md) en de [Nederlandse vertalingen](docs/TRANSLATIONS.md).
 - **Wat gebruikers zien**: [zichtbaarheid van instellingen](docs/settings-visibility.md).
 - **Bewaartermijnen**: [bewaarbeleid](docs/retention-policy.md).
+- **Gebruikers informeren**: een [mededeling](docs/mededelingen.md) boven de chat en de apps, en de [rondleiding voor nieuwe gebruikers](docs/rondleiding.md).
+- **Toegang en controle**: [toegang tot apps](docs/toegang-tot-apps.md) per groep of gebruiker, de [statuspagina](docs/statuspagina.md) en het [wijzigingslogboek](docs/wijzigingslogboek.md).
+- **Op de server**: [interne tokens](docs/interne-tokens.md), [serverspecifieke instellingen](docs/serverspecifieke-instellingen.md), [workflows gericht laden](docs/workflows-gericht-laden.md) en [instellingen vergelijken tussen servers](docs/instellingen-vergelijken.md).
 
 ## Hoe zit het in elkaar?
 
@@ -169,6 +175,8 @@ Je hebt een Linux-server of werkstation nodig met Docker Engine en de Compose-pl
 
    **Sluit een taalmodel aan.** De meegeleverde [`litellm/config.yaml`](litellm/config.yaml) gaat uit van Azure OpenAI: vul `AZURE_OPENAI_API_BASE` en `AZURE_OPENAI_API_KEY` in. Heet je deployment anders dan in dat bestand of gebruik je een andere aanbieder, pas dan de regels `model:` aan. Laat de namen onder `model_name` staan (zoals `govchat-default` en `govchat-versimpelaar`), want de chat en de apps verwijzen ernaar.
 
+   Draai daarna `scripts/migrate-function-tokens.sh`. Dat geeft elke interne functie een eigen token; zie [interne tokens](docs/interne-tokens.md).
+
    Bewaar `N8N_ENCRYPTION_KEY` en `CREDS_KEY` op een veilige plek: zonder die sleutels zijn opgeslagen inloggegevens na een herstel niet meer te lezen.
 
 4. **Regel hoe de eerste gebruiker inlogt.** Standaard staan registreren en inloggen met e-mail en wachtwoord uit. Zonder SSO kan dan niemand inloggen. Kies één van deze twee:
@@ -208,7 +216,7 @@ De beheeringangen luisteren alleen op de server zelf (`127.0.0.1`). Bereik ze vi
 - **Aanmelden.** Gebruik SSO en zet de testgebruiker uit (`DEV_SEED_ADMIN_ENABLED='false'`).
 - **Back-ups.** Maak back-ups van de datamap (`GOVCHAT_DATA_ROOT`), van de Docker-volumes `n8n-postgres-data`, `n8n-data`, `qdrant-storage` en `openbesluitvorming-ingest-state`, en van `.env` met daarin `N8N_ENCRYPTION_KEY` en `CREDS_KEY`. Test of je ze kunt terugzetten.
 - **Bewaartermijnen en privacy.** Stel het [bewaarbeleid](docs/retention-policy.md) in en leg met de modelaanbieder vast wat die bewaart en logt.
-- **Bijwerken.** Volg de [handleiding voor bijwerken](docs/bijwerken.md). Lees ook [LibreChat bijwerken](docs/librechat-upgrades.md) en de [uitrolnotities](UPGRADE.md) voordat je een nieuwe versie uitrolt.
+- **Bijwerken.** Volg de [handleiding voor bijwerken](docs/bijwerken.md) en de [migraties](docs/migraties.md). Met [images uit CI](docs/images-uit-ci.md) hoef je op de server niet te bouwen. Lees ook [LibreChat bijwerken](docs/librechat-upgrades.md) en de [uitrolnotities](UPGRADE.md) voordat je een nieuwe versie uitrolt.
 - **Aanpassen zonder de broncode te wijzigen.** Hostnamen, bindadres, datamap, netwerk, SSO en beheerpaden zijn instelbaar. Zie [deploymentconfiguratie](docs/deployment-configuration.md).
 
 ## In de praktijk
@@ -238,3 +246,15 @@ De oude OpenWebUI-installatie staat in [GovChat-NL-legacy](https://github.com/Go
 
 GovChat-NL is beschikbaar onder de [European Union Public Licence v. 1.2](LICENSE) (EUPL-1.2).
 Onderdelen van derden, zoals LibreChat en n8n, houden hun eigen licentie.
+
+Per bestand staat vast welke licentie geldt, volgens de [REUSE-standaard](https://reuse.software). De uitzonderingen
+op de EUPL-1.2 staan in [`REUSE.toml`](REUSE.toml) en de licentieteksten in [`LICENSES/`](LICENSES/):
+
+- `agents/` valt onder Apache-2.0, omdat die map uit een eigen repository met die licentie komt.
+- Het Nederlandse OCR-taalmodel in `services/tika/` valt onder Apache-2.0 (tesseract-ocr/tessdata).
+- De patches in `overlay/native/` passen LibreChat aan en vallen onder de MIT-licentie van LibreChat.
+- De bestanden `scripts/n8n-*.patched.js` zijn aangepaste n8n-bestanden en vallen onder de
+  Sustainable Use License van n8n. Die staat gebruik binnen de eigen organisatie toe, maar beperkt commercieel aanbieden.
+
+Voeg je een bestand toe dat niet onder de EUPL-1.2 valt, zet het dan in `REUSE.toml`. De Kwaliteitschecks controleren
+dit met `reuse lint`.

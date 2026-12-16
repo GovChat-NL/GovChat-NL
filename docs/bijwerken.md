@@ -7,7 +7,7 @@ De stappen zijn afgeleid uit `docker-compose.yml` en de `Makefile`. Oefen een up
 ## Wat je vooraf moet weten
 
 - **Versies.** De branch `main` bevat de uitgebrachte versie. `dev` is de ontwikkelversie en kan halverwege een wijziging zitten. Gebruik `dev` niet in productie.
-- **Dezelfde Compose-bestanden.** Gebruik bij elk commando dezelfde `-f`-bestanden, profielen en hetzelfde `.env`-bestand als bij de installatie. In deze handleiding staat daarvoor `docker compose …`. Zodra je `-f` gebruikt, voegt Compose `docker-compose.override.yml` niet meer vanzelf toe; noem het dan zelf. Zie [deploymentconfiguratie](deployment-configuration.md).
+- **Dezelfde Compose-bestanden.** Gebruik bij elk commando dezelfde `-f`-bestanden, profielen en hetzelfde `.env`-bestand als bij de installatie. In deze handleiding staat daarvoor `docker compose …`. Zodra je `-f` gebruikt, voegt Compose `docker-compose.override.yml` niet meer vanzelf toe; noem het dan zelf. Zie [deploymentconfiguratie](deployment-configuration.md). Het eenvoudigst is de lijst vast te leggen met `COMPOSE_FILE` in `.env`; zie [serverspecifieke instellingen](serverspecifieke-instellingen.md). Draai voor en na de update `make check-compose-files`.
 - **Instellingen blijven staan.** Wat je in GovChat Admin hebt opgeslagen, staat in de datamap en blijft bij een upgrade bewaard. Het gaat vóór nieuwe standaardwaarden uit `.env`.
 - **Workflows worden overschreven.** Stap 6 zet de workflows uit de repository terug in n8n. Wijzigingen die je rechtstreeks in n8n hebt gemaakt, gaan daarbij verloren. Exporteer ze eerst.
 - **Onderdelen met een eigen procedure.** De kennisbank rol je apart uit; zie de [beheerhandleiding van de kennisbank](document-library.md). Voor een nieuwe versie van LibreChat zelf, zie [LibreChat bijwerken](librechat-upgrades.md).
@@ -73,6 +73,14 @@ docker compose … config --quiet
 
 Dit commando controleert alleen de opbouw van de bestanden. Het merkt niet of een geheim leeg is.
 
+Draai daarna de migraties die vóór het starten moeten gebeuren, zoals een nieuwe variabele die een waarde moet krijgen:
+
+```sh
+make migraties FASE=voor-start
+```
+
+Zie [Migraties](migraties.md). Wil je eerst zien wat er gaat gebeuren, gebruik dan `make migraties-controleren`.
+
 ## Stap 5: werk de containers bij
 
 ```sh
@@ -80,6 +88,8 @@ docker compose … up -d --build
 ```
 
 Compose bouwt de images die bij de repository horen opnieuw (onder meer GovChat Admin en de bridge) en maakt de containers opnieuw aan waarvan de configuratie is veranderd. Gebruikers merken een korte onderbreking.
+
+Gebruik je de images die CI heeft gebouwd, zet dan eerst de digests van de nieuwe versie in `.env` en gebruik `pull` en `up -d --no-build`. Zie [Images uit CI](images-uit-ci.md).
 
 Kijk of alles draait:
 
@@ -110,7 +120,15 @@ docker compose … wait n8n-bootstrap
 docker compose … restart n8n
 ```
 
+Wil je alleen de gewijzigde workflows laden, of staan op deze server workflows bewust uit (in `.env` of in GovChat Admin → Orchestrator), lees dan [Workflows gericht laden en bewust uitzetten](workflows-gericht-laden.md).
+
 Heb je de kennisbank in gebruik, lees dan eerst de [beheerhandleiding van de kennisbank](document-library.md): die schrijft een gerichte import voor in plaats van deze brede.
+
+Draai daarna de migraties die een draaiende stack nodig hebben:
+
+```sh
+make migraties FASE=na-start
+```
 
 ## Stap 7: controleer
 

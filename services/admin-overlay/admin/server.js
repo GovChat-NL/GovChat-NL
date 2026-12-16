@@ -5,16 +5,22 @@ const fs = require("fs");
 const http = require("http");
 const path = require("path");
 const sharp = require("sharp");
-const { WebSocket, WebSocketServer } = require("ws");
 const { environmentDefaults, normalizeConfig, mergeConfig, atomicWriteJSON } = require("./lib/orchestrator-config");
 const { createPromptStore } = require("./lib/orchestrator-prompt");
 const { registerPromptRoutes } = require("./lib/orchestrator-prompt-routes");
 const { createNameStore } = require("./lib/orchestrator-name");
 const { registerNameRoutes } = require("./lib/orchestrator-name-routes");
+const { createAppAccess, createAppAccessStore, createTokenVerifier } = require("./lib/app-access");
+const { registerAppAccessGuards, registerAppAccessRoutes } = require("./lib/app-access-routes");
 const { createModelStore } = require("./lib/orchestrator-models");
 const { registerModelRoutes } = require("./lib/orchestrator-model-routes");
+const { createDisabledWorkflowsStore, registerDisabledWorkflowRoutes } = require("./lib/disabled-workflows");
+const { createLitellmModelCatalog } = require("./lib/litellm-model-catalog");
 const { createSpeechLanguageStore } = require("./lib/speech-language");
 const { registerSpeechLanguageRoutes } = require("./lib/speech-language-routes");
+const { createTourStore } = require("./lib/tour");
+const { registerTourRoutes, registerTourProgressRoutes } = require("./lib/tour-routes");
+const { createTourProgressStore } = require("./lib/tour-progress");
 const rateLimit = require("express-rate-limit");
 const { createUtilityHandler, safeTokenEqual } = require("./lib/utility-tools");
 const { createOfficeStore } = require("./lib/office-store");
@@ -23,29 +29,48 @@ const { createManualStore } = require("./lib/manual-store");
 const { createManualContext } = require("./lib/manual-context");
 const { registerManualRoutes } = require("./lib/manual-routes");
 const { ADMIN_SESSION_TTL_MS, isAdminSessionValid } = require("./lib/admin-session");
+const { createLiveUserCheck } = require("./lib/live-user");
+const { createAdminAudit, sessionCode } = require("./lib/admin-audit");
 const { adminPasswordUsable, escapeHtml, passwordMatches, sameOriginWrite, securityHeaders, seedJSON } = require("./lib/admin-security");
 const { createVersimpelaarService } = require("./lib/versimpelaar-service");
 const { registerVersimpelaarRoutes } = require("./lib/versimpelaar-routes");
+const { sanitizeAppsConfig } = require("./lib/apps-config");
 const { createTranscriptieService } = require("./lib/transcriptie-service");
 const { registerTranscriptieRoutes, registerTranscriptieAdminRoutes } = require("./lib/transcriptie-routes");
 const { createVertalerSettings } = require("./lib/vertaler-settings");
 const { createVertalerService } = require("./lib/vertaler-service");
 const { registerVertalerRoutes, registerVertalerAdminRoutes } = require("./lib/vertaler-routes");
+const { createAnonimiserenSettings } = require("./lib/anonimiseren-settings");
+const { withTile: withAnonimiserenTile } = require("./lib/anonimiseren-core");
+const { createAnonimiserenService } = require("./lib/anonimiseren-service");
+const { registerAnonimiserenRoutes, registerAnonimiserenAdminRoutes } = require("./lib/anonimiseren-routes");
+const { createSystemStatus, registerSystemStatusRoutes } = require("./lib/system-status");
+const { createAnnouncementSettings } = require("./lib/announcement-settings");
+const { registerAnnouncementRoutes } = require("./lib/announcement-routes");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
 const { createSourceLinkStore, createSourceOriginalStore } = require("./lib/document-library-links");
 const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require("./lib/document-library-routes");
 const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
-const { syncAppsDefaults, markAppsCustomized, clearAppsCustomized } = require("./lib/apps-defaults");
+const { syncAppsDefaults, markAppsCustomized, clearAppsCustomized, normalizeLanding } = require("./lib/apps-defaults");
 
 const app = express();
 app.disable("x-powered-by");
 app.use(securityHeaders);
 app.use(canonicalizeAdminPage);
+// Wijzigingslogboek: legt elke wijziging met een beheerderssessie vast,
+// vóór alle routes, zodat geen beheerroute erbuiten valt.
+const adminAudit = createAdminAudit({ dataDir: process.env.DATA_DIR || "/data" });
+const auditCookies = cookieParser();
+app.use((req, res, next) => auditCookies(req, res, () => adminAudit.middleware({
+  isAdmin: (r) => isAuthenticated(r),
+  sessionOf: (r) => r.cookies?.session,
+})(req, res, next)));
 const PORT = process.env.PORT || 3002;
 // No built-in password: without a usable ADMIN_PASSWORD nobody can log in.
 const ADMIN_PASSWORD = String(process.env.ADMIN_PASSWORD || "");
 const ADMIN_LOGIN_ENABLED = adminPasswordUsable(ADMIN_PASSWORD);
-const CORS_ORIGIN = process.env.CORS_ORIGIN || "*";
+// Leeg betekent: geen CORS-header. Een andere herkomst mag de configuratie dan niet lezen.
+const CORS_ORIGIN = String(process.env.CORS_ORIGIN || "").trim();
 const PUBLIC_BASE_URL = String(process.env.PUBLIC_BASE_URL || "").trim();
 const DATA_DIR = process.env.DATA_DIR || "/data";
 const PUBLISH_DIR = process.env.PUBLISH_DIR || "/publish";
@@ -56,7 +81,7 @@ const IMAGE_JOBS_WEBHOOK_URL = String(
   process.env.IMAGE_JOBS_WEBHOOK_URL || "http://n8n:5678/webhook/image-generator",
 ).trim();
 const IMAGE_JOBS_WEBHOOK_TOKEN = String(
-  process.env.IMAGE_JOBS_WEBHOOK_TOKEN || process.env.N8N_WEBHOOK_TOKEN || "",
+  process.env.IMAGE_JOBS_WEBHOOK_TOKEN || "",
 ).trim();
 const IMAGE_JOBS_CONCURRENCY = Math.max(
   1,
@@ -70,28 +95,15 @@ const CRAWLER_N8N_WEBHOOK_URL = String(
   process.env.CRAWLER_N8N_WEBHOOK_URL || "http://n8n:5678/webhook/govcrawler-run",
 ).trim();
 const CRAWLER_N8N_WEBHOOK_TOKEN = String(
-  process.env.CRAWLER_N8N_WEBHOOK_TOKEN || process.env.N8N_WEBHOOK_TOKEN || "",
+  process.env.CRAWLER_N8N_WEBHOOK_TOKEN || "",
 ).trim();
 const CRAWLER_INTERNAL_TOKEN = String(
-  process.env.CRAWLER_INTERNAL_TOKEN || process.env.N8N_WEBHOOK_TOKEN || "",
+  process.env.CRAWLER_INTERNAL_TOKEN || "",
 ).trim();
 const CRAWLER_RUNS_LIMIT = Math.max(
   10,
   Number.parseInt(String(process.env.CRAWLER_RUNS_LIMIT || "200"), 10) || 200,
 );
-const REALTIME_STT_TOKEN = String(
-  process.env.REALTIME_STT_TOKEN || process.env.N8N_WEBHOOK_TOKEN || "",
-).trim();
-const REALTIME_STT_PROVIDER_DEFAULT = String(process.env.REALTIME_STT_PROVIDER || "litellm").trim().toLowerCase() || "litellm";
-const LITELLM_REALTIME_URL = String(
-  process.env.LITELLM_REALTIME_URL || `${String(process.env.LITELLM_URL || "http://litellm:4000").replace(/\/$/, "")}/v1/realtime`,
-).trim();
-const LITELLM_REALTIME_MODEL_DEFAULT = String(process.env.LITELLM_REALTIME_MODEL || "gpt-4o-realtime-preview").trim();
-const LITELLM_REALTIME_API_KEY = String(process.env.LITELLM_REALTIME_API_KEY || process.env.LITELLM_API_KEY || "").trim();
-const AZURE_OPENAI_REALTIME_API_BASE = String(process.env.AZURE_OPENAI_REALTIME_API_BASE || "").trim();
-const AZURE_OPENAI_REALTIME_API_VERSION = String(process.env.AZURE_OPENAI_REALTIME_API_VERSION || "").trim();
-const AZURE_OPENAI_REALTIME_API_KEY = String(process.env.AZURE_OPENAI_REALTIME_API_KEY || "").trim();
-const AZURE_OPENAI_REALTIME_MODEL = String(process.env.AZURE_OPENAI_REALTIME_MODEL || "").trim();
 const ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS_DEFAULT = Math.max(
   50000,
   Number.parseInt(String(process.env.N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS || "450000"), 10) || 450000,
@@ -107,7 +119,7 @@ const manualStore = createManualStore({ dataDir: DATA_DIR, publishDir: PUBLISH_D
   hardDisabled: MANUAL_HARD_DISABLED === "true", configFile: String(process.env.GOVCHAT_MANUAL_CONFIG_FILE || ""),
   appTitle: process.env.APP_TITLE || "" });
 const manualContext = createManualContext({ baseUrl: LIBRECHAT_INTERNAL_URL,
-  minimal: process.env.GOVCHAT_MINIMAL_UI === "true", readTools: () => readOrchestratorConfig(), readApps: () => readJSON("apps.json"),
+  minimal: process.env.GOVCHAT_MINIMAL_UI === "true", readTools: () => readOrchestratorConfig(), readApps: () => readLauncherApps(),
   authorityUrl: process.env.GOVCHAT_MANUAL_USER_CONTEXT === "true" ? "http://librechat:3091" : undefined, authorityToken: CRAWLER_INTERNAL_TOKEN,
   readFeatures: () => require("./lib/manual-features").configuredFeatures({ filename: process.env.GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE || "/app/configured-orchestrator.json",
     policy: readOrchestratorConfig(),
@@ -116,7 +128,6 @@ const manualContext = createManualContext({ baseUrl: LIBRECHAT_INTERNAL_URL,
     topdesk: process.env.N8N_ENABLE_TOPDESK_SEARCH === "true" ? true : process.env.N8N_ENABLE_TOPDESK_SEARCH === "false" ? false : undefined,
     // The transcription app has its own backend in this service.
     transcript: process.env.TRANSCRIPTIE_ENABLED !== "false" }) });
-const TRANSCRIPT_SESSIONS_FILE = "transcript-sessions.json";
 const BELEIDSKOMPAS_STATE_FILE = "beleidskompas-state.json";
 const BELEIDSKOMPAS_LIVE_FILE = "beleidskompas-config.json";
 const BELEIDSKOMPAS_FEEDBACK_FILE = "beleidskompas-feedback.json";
@@ -124,7 +135,6 @@ const BELEIDSKOMPAS_FEEDBACK_MAX = 500;
 const BELEIDSKOMPAS_WORKFLOWS_DIR_NAME = "beleidskompas-workflows";
 const BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT = "beleidskompas-hoofdagent";
 const BELEIDSKOMPAS_N8N_BASE_URL = String(process.env.BELEIDSKOMPAS_N8N_BASE_URL || "http://n8n:5678").replace(/\/$/, "");
-const BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN = String(process.env.BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN || process.env.N8N_WEBHOOK_TOKEN || "").trim();
 const TRANSCRIPT_AUTH_DEBUG = String(process.env.TRANSCRIPT_AUTH_DEBUG || "false").toLowerCase() === "true";
 const LIBRECHAT_JWT_REFRESH_SECRET = String(process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET || "").trim();
 
@@ -133,41 +143,6 @@ const sessions = new Map();
 const imageJobs = new Map();
 const imageJobQueue = [];
 let imageWorkersActive = 0;
-// Audio arrives in small base64 chunks; anything larger is not a recording.
-const realtimeWss = new WebSocketServer({ noServer: true, maxPayload: 2 * 1024 * 1024 });
-
-function sendWs(ws, payload) {
-  if (!ws || ws.readyState !== WebSocket.OPEN) return;
-  try {
-    ws.send(JSON.stringify(payload));
-  } catch {
-    // no-op
-  }
-}
-
-function parseJsonMaybe(raw) {
-  try {
-    return JSON.parse(String(raw || ""));
-  } catch {
-    return null;
-  }
-}
-
-function withQuery(urlString, key, value) {
-  const out = new URL(urlString);
-  if (value !== undefined && value !== null && String(value).trim()) {
-    out.searchParams.set(key, String(value).trim());
-  }
-  return out;
-}
-
-function toWebSocketUrl(rawUrl) {
-  const parsed = new URL(rawUrl);
-  if (parsed.protocol === "http:") parsed.protocol = "ws:";
-  if (parsed.protocol === "https:") parsed.protocol = "wss:";
-  return parsed.toString();
-}
-
 function decodeBase64Url(input) {
   const raw = String(input || "").replace(/-/g, "+").replace(/_/g, "/");
   const padLen = (4 - (raw.length % 4)) % 4;
@@ -227,89 +202,6 @@ function resolveUserFromVerifiedRefreshToken(req) {
   };
 }
 
-function resolveRealtimeTarget({ provider, model, language }) {
-  const selectedProvider = String(provider || REALTIME_STT_PROVIDER_DEFAULT || "litellm").trim().toLowerCase();
-
-  if (selectedProvider === "azure" || selectedProvider === "azure_direct") {
-    if (!AZURE_OPENAI_REALTIME_API_BASE) {
-      throw new Error("AZURE_OPENAI_REALTIME_API_BASE ontbreekt");
-    }
-    if (!AZURE_OPENAI_REALTIME_API_KEY) {
-      throw new Error("AZURE_OPENAI_REALTIME_API_KEY ontbreekt");
-    }
-
-    const effectiveModel = String(model || AZURE_OPENAI_REALTIME_MODEL || "").trim();
-    if (!effectiveModel) {
-      throw new Error("Realtime model ontbreekt voor Azure");
-    }
-
-    const realtimeBase = toWebSocketUrl(AZURE_OPENAI_REALTIME_API_BASE);
-    let targetUrl = withQuery(realtimeBase, "model", effectiveModel);
-    if (AZURE_OPENAI_REALTIME_API_VERSION) {
-      targetUrl = withQuery(targetUrl.toString(), "api-version", AZURE_OPENAI_REALTIME_API_VERSION);
-    }
-
-    return {
-      provider: "azure_direct",
-      model: effectiveModel,
-      language: String(language || "").trim() || undefined,
-      url: targetUrl.toString(),
-      headers: {
-        "api-key": AZURE_OPENAI_REALTIME_API_KEY,
-      },
-    };
-  }
-
-  if (!LITELLM_REALTIME_API_KEY) {
-    throw new Error("LITELLM_REALTIME_API_KEY/LITELLM_API_KEY ontbreekt");
-  }
-
-  const effectiveModel = String(model || LITELLM_REALTIME_MODEL_DEFAULT || "").trim();
-  if (!effectiveModel) {
-    throw new Error("Realtime model ontbreekt voor LiteLLM");
-  }
-
-  const realtimeBase = toWebSocketUrl(LITELLM_REALTIME_URL);
-  const targetUrl = withQuery(realtimeBase, "model", effectiveModel);
-
-  return {
-    provider: "litellm",
-    model: effectiveModel,
-    language: String(language || "").trim() || undefined,
-    url: targetUrl.toString(),
-    headers: {
-      Authorization: `Bearer ${LITELLM_REALTIME_API_KEY}`,
-    },
-  };
-}
-
-function extractTranscriptFromRealtimeEvent(evt) {
-  if (!evt || typeof evt !== "object") return null;
-
-  if (evt.type === "response.audio_transcript.delta") {
-    const t = String(evt.delta || "");
-    return t ? { kind: "delta", text: t } : null;
-  }
-  if (evt.type === "response.audio_transcript.done") {
-    const t = String(evt.transcript || "").trim();
-    return t ? { kind: "final", text: t } : null;
-  }
-  if (evt.type === "conversation.item.input_audio_transcription.completed") {
-    const t = String(evt.transcript || evt.text || "").trim();
-    return t ? { kind: "final", text: t } : null;
-  }
-  if (evt.type === "response.output_text.delta") {
-    const t = String(evt.delta || "");
-    return t ? { kind: "delta", text: t } : null;
-  }
-  if (evt.type === "response.output_text.done") {
-    const t = String(evt.text || "").trim();
-    return t ? { kind: "final", text: t } : null;
-  }
-
-  return null;
-}
-
 // ── Middleware ──────────────────────────────────────────────────────
 registerDocumentLibraryRoutes(app, {
   isAuthenticated,
@@ -337,31 +229,50 @@ app.use(["/api/manual", "/api/admin/manual", "/api/internal/manual"], (err, req,
   res.set("Cache-Control", "private, no-store");
   return res.status(err.status === 413 ? 413 : 400).json({ ok: false, error: { code: err.status === 413 ? "INPUT_TOO_LARGE" : "INVALID_JSON", message: "Ongeldige of te grote handleidinginvoer" } });
 });
+// Access per group: before the routes of the apps, so a restricted app
+// refuses a user without one of its groups before anything else happens.
+const appAccessStore = createAppAccessStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
+const appAccess = createAppAccess({ store: appAccessStore, verify: createTokenVerifier({ baseUrl: LIBRECHAT_INTERNAL_URL }) });
+registerAppAccessGuards(app, { access: appAccess });
 // Register before the legacy global body parser: uploads remain bounded binary
 // requests, and authentication/CSRF checks happen before reading their bodies.
+// Versimpelaar and Vertaler hold the user's own texts and documents: LibreChat
+// confirms the access token, so a logout or ban counts within a minute.
+const liveLibreChatUser = createLiveUserCheck({ resolveUser: (req) => resolveLibreChatUserByBearer(req) });
+async function requireLiveLibreChatUser(req, res, next) {
+  const user = await liveLibreChatUser(req);
+  if (!user) return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Niet ingelogd" } });
+  req.librechatUser = user;
+  next();
+}
 const versimpelaarService = createVersimpelaarService({ dataDir: DATA_DIR });
 registerVersimpelaarRoutes(app, {
   service: versimpelaarService,
-  requireUser: async (req, res, next) => {
-    const user = await resolveLibreChatUserFromRequest(req);
-    if (!user) return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Niet ingelogd" } });
-    req.librechatUser = user;
-    next();
-  },
+  requireUser: requireLiveLibreChatUser,
   publicBaseUrl: PUBLIC_BASE_URL,
 });
 // Vertaler app: same pattern as the Versimpelaar. Settings saved in the admin
 // panel win over the environment and apply without a restart.
 const vertalerSettings = createVertalerSettings({ dataDir: DATA_DIR });
+const announcementSettings = createAnnouncementSettings({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
 const vertalerService = createVertalerService({ dataDir: DATA_DIR, settings: vertalerSettings });
 registerVertalerRoutes(app, {
   service: vertalerService,
-  requireUser: async (req, res, next) => {
-    const user = await resolveLibreChatUserFromRequest(req);
-    if (!user) return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Niet ingelogd" } });
-    req.librechatUser = user;
-    next();
-  },
+  requireUser: requireLiveLibreChatUser,
+  publicBaseUrl: PUBLIC_BASE_URL,
+});
+// Anonimiseren app: documents are redacted through the internal detection
+// service. Off until an administrator enables it; settings saved in the admin
+// panel win over the environment and apply without a restart.
+const anonimiserenSettings = createAnonimiserenSettings({ dataDir: DATA_DIR });
+// Launcher tiles as users see them: the Anonimiseren tile follows its app switch.
+function readLauncherApps() {
+  return withAnonimiserenTile(readAppsConfig(), anonimiserenSettings.current().enabled === true);
+}
+const anonimiserenService = createAnonimiserenService({ dataDir: DATA_DIR, settings: anonimiserenSettings });
+registerAnonimiserenRoutes(app, {
+  service: anonimiserenService,
+  requireUser: requireLiveLibreChatUser,
   publicBaseUrl: PUBLIC_BASE_URL,
 });
 // Transcription app: also before the global body parser, because uploads
@@ -384,6 +295,7 @@ const transcriptieService = createTranscriptieService({
   chunkPauseMs: process.env.TRANSCRIPTIE_CHUNK_PAUSE_MS,
   appTitle: process.env.APP_TITLE,
   aiLabel: process.env.TRANSCRIPTIE_AI_LABEL,
+  livePreview: process.env.TRANSCRIPTIE_LIVE_PREVIEW,
   documentsEnabled: process.env.TRANSCRIPTIE_DOCUMENTS_ENABLED !== "false",
   documentsMaxCount: process.env.TRANSCRIPTIE_DOCUMENTS_MAX_COUNT,
   documentsMaxBytes: process.env.TRANSCRIPTIE_DOCUMENTS_MAX_BYTES,
@@ -436,38 +348,17 @@ app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
-// CORS for public, read-only configuration endpoints
+// CORS for the public, read-only configuration endpoints, and only for the one
+// configured origin. Empty means no CORS header at all.
 app.use("/api/config", (req, res, next) => {
-  res.set("Access-Control-Allow-Origin", CORS_ORIGIN);
-  res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.set("Access-Control-Allow-Headers", "Content-Type");
+  if (CORS_ORIGIN) {
+    res.set("Access-Control-Allow-Origin", CORS_ORIGIN);
+    res.set("Access-Control-Allow-Methods", "GET, OPTIONS");
+    res.set("Access-Control-Allow-Headers", "Content-Type");
+    if (CORS_ORIGIN !== "*") res.vary("Origin");
+  }
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
-});
-
-app.use("/api/transcript-sessions", (req, res, next) => {
-  res.set("Access-Control-Allow-Origin", CORS_ORIGIN);
-  res.set("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
-  res.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
-  if (req.method === "OPTIONS") return res.sendStatus(204);
-  next();
-});
-
-app.use("/api/beleidskompas-feedback", (req, res, next) => {
-  res.set("Access-Control-Allow-Origin", CORS_ORIGIN);
-  res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.set("Access-Control-Allow-Headers", "Content-Type");
-  if (req.method === "OPTIONS") return res.sendStatus(204);
-  next();
-});
-
-app.get("/api/realtime-stt", (req, res) => {
-  return res.json({
-    ok: true,
-    transport: "websocket",
-    ws_path: "/api/realtime-stt",
-    provider_default: REALTIME_STT_PROVIDER_DEFAULT,
-  });
 });
 
 // ── Data helpers ───────────────────────────────────────────────────
@@ -494,7 +385,7 @@ function initDefaults() {
   // apps.json follows the repository defaults (no stale webhook URL/token from
   // older volumes) until an administrator saves the Apps editor; from then on
   // the saved file is kept and only apps new in a release are appended.
-  const appsSync = syncAppsDefaults({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE });
+  const appsSync = syncAppsDefaults({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, env: process.env });
   console.log(`[init] apps.json: ${appsSync}`);
 
   const crawlerRunsPath = path.join(DATA_DIR, "crawler-runs.json");
@@ -518,6 +409,11 @@ function readJSON(filename) {
   const filepath = path.join(DATA_DIR, filename);
   if (!fs.existsSync(filepath)) return null;
   return JSON.parse(fs.readFileSync(filepath, "utf-8"));
+}
+
+// The apps configuration is public; it is never returned or published unfiltered.
+function readAppsConfig() {
+  return sanitizeAppsConfig(readJSON("apps.json"));
 }
 
 function readPrivateJSON(filename) {
@@ -992,7 +888,7 @@ function buildBeleidskompasStepWorkflow(flow, step, idx, documentsInput = []) {
             `const body = raw.body || {};\n` +
             `const headers = raw.headers || {};\n` +
             `const suppliedToken = String(headers['x-govchat-token'] || headers['X-Govchat-Token'] || '').trim();\n` +
-            `const expectedToken = String($env.BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN || $env.N8N_WEBHOOK_TOKEN || '').trim();\n` +
+            `const expectedToken = String($env.N8N_WEBHOOK_TOKEN || '').trim();\n` +
             `if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\n` +
             `const question = String(body.question || '').trim();\n` +
             `const fields = body.step_fields && typeof body.step_fields === 'object' ? body.step_fields : {};\n` +
@@ -1120,7 +1016,7 @@ function buildBeleidskompasHoofdagentWorkflow(flow) {
             `const body = raw.body || {};\n` +
             `const headers = raw.headers || {};\n` +
             `const suppliedToken = String(headers['x-govchat-token'] || headers['X-Govchat-Token'] || '').trim();\n` +
-            `const expectedToken = String($env.BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN || $env.N8N_WEBHOOK_TOKEN || '').trim();\n` +
+            `const expectedToken = String($env.N8N_WEBHOOK_TOKEN || '').trim();\n` +
             `if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\n` +
             `const steps = ${JSON.stringify(steps.map((s, idx) => {
               const m = buildStepWorkflowMeta(s, idx);
@@ -1148,7 +1044,7 @@ function buildBeleidskompasHoofdagentWorkflow(flow) {
               { name: "Content-Type", value: "application/json" },
               {
                 name: "x-govchat-token",
-                value: "={{ String($env.BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN || $env.N8N_WEBHOOK_TOKEN || '') }}",
+                value: "={{ String($env.N8N_WEBHOOK_TOKEN || '') }}",
               },
             ],
           },
@@ -1219,7 +1115,6 @@ function syncBeleidskompasWorkflowFiles(flowInput) {
   const manifest = {
     generated_at: new Date().toISOString(),
     n8n_base_url: BELEIDSKOMPAS_N8N_BASE_URL,
-    webhook_token_configured: Boolean(BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN),
     orchestrator: {
       workflow_id: String(flow.orchestrator_workflow_id || hoofd.id || "govchat-beleidskompas-hoofdagent"),
       webhook_path: String(flow.orchestrator_webhook_path || BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT),
@@ -1266,14 +1161,19 @@ function publishOrchestratorConfig() {
   }
 }
 
+// Mededeling aan gebruikers (zie docs/mededelingen.md). Een fout mag het beheerpaneel niet tegenhouden;
+// de store publiceert dan zelf een lege mededeling.
+function publishAnnouncement() {
+  try { announcementSettings.publish(); }
+  catch (error) { console.error(`[announcement] Publicatie mislukt: ${error.message}`); }
+}
+
 function publishAll() {
   // This shared policy must always be complete and replaced atomically, never copied raw.
   publishOrchestratorConfig();
-  const jsonFiles = ["apps.json"];
-  for (const file of jsonFiles) {
-    const data = readJSON(file);
-    if (data) publishFile(file, data);
-  }
+  publishAnnouncement();
+  const apps = readLauncherApps();
+  if (apps) publishFile("apps.json", apps);
   const bkState = readBeleidskompasState();
   try { manualStore.init(); } catch (error) { console.error(`[manual] Startup blocked: ${error.code || "MANUAL_UNAVAILABLE"}`); }
   publishBeleidskompasLiveConfig(bkState.live || bkState.draft || defaultBeleidskompasFlow());
@@ -1923,78 +1823,6 @@ function extractToken(req) {
     return auth.slice(7).trim();
   }
   return String(req.headers["x-govchat-token"] || "").trim();
-}
-
-function normalizeTranscriptSessionInput(input = {}, fallbackId = "") {
-  const text = String(input.text || "").trim();
-  const segments = Array.isArray(input.segments) ? input.segments : [];
-  const now = Date.now();
-  const rawId = String(input.id || fallbackId || `trs-${now}-${crypto.randomBytes(4).toString("hex")}`).trim();
-  const id = rawId || `trs-${now}-${crypto.randomBytes(4).toString("hex")}`;
-  const createdAt = Number(input.createdAt || now);
-  const updatedAt = Number(input.updatedAt || now);
-  const durationMs = Math.max(0, Number(input.durationMs || 0));
-  const wordCount = Math.max(0, Number(input.wordCount || 0));
-  const title = String(input.title || "").trim() || "Transcriptie sessie";
-  const inputSource = String(input.inputSource || "").trim() || "Onbekend";
-  const inputDevice = String(input.inputDevice || "").trim() || "Onbekend";
-  const language = String(input.language || "").trim() || "nl";
-  return {
-    id,
-    title,
-    createdAt: Number.isFinite(createdAt) ? createdAt : now,
-    updatedAt: Number.isFinite(updatedAt) ? updatedAt : now,
-    durationMs,
-    inputSource,
-    inputDevice,
-    wordCount,
-    language,
-    text,
-    segments,
-  };
-}
-
-function readTranscriptSessionsStore() {
-  const raw = readPrivateJSON(TRANSCRIPT_SESSIONS_FILE);
-  if (!raw || typeof raw !== "object") return { users: {} };
-  if (!raw.users || typeof raw.users !== "object") return { users: {} };
-  return raw;
-}
-
-// The user id is used as a key in the store. Names that exist on every
-// object are refused, so a crafted id can never reach the prototype.
-function transcriptUserId(req) {
-  const userId = String(req.librechatUser?.id || "").trim();
-  return ["__proto__", "constructor", "prototype"].includes(userId) ? "" : userId;
-}
-
-function writeTranscriptSessionsStore(store) {
-  const normalized = store && typeof store === "object" ? store : { users: {} };
-  if (!normalized.users || typeof normalized.users !== "object") {
-    normalized.users = {};
-  }
-  writePrivateJSON(TRANSCRIPT_SESSIONS_FILE, normalized);
-}
-
-function sortTranscriptSessions(items, sort = "newest") {
-  const arr = [...(Array.isArray(items) ? items : [])];
-  const mode = String(sort || "newest").trim().toLowerCase();
-  if (mode === "oldest") {
-    return arr.sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
-  }
-  if (mode === "updated") {
-    return arr.sort((a, b) => Number(b.updatedAt || b.createdAt || 0) - Number(a.updatedAt || a.createdAt || 0));
-  }
-  if (mode === "duration") {
-    return arr.sort((a, b) => Number(b.durationMs || 0) - Number(a.durationMs || 0));
-  }
-  if (mode === "words") {
-    return arr.sort((a, b) => Number(b.wordCount || 0) - Number(a.wordCount || 0));
-  }
-  if (mode === "title") {
-    return arr.sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "nl"));
-  }
-  return arr.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
 }
 
 // Asks LibreChat who owns the bearer token; no cookies, no refresh.
@@ -2647,9 +2475,19 @@ registerNameRoutes(app, {
   store: createNameStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   isAuthenticated,
 });
+registerAppAccessRoutes(app, { store: appAccessStore, access: appAccess, isAuthenticated, requireAdminPage: requireAuth, sendView,
+  readApps: () => readAppsConfig() });
 registerSpeechLanguageRoutes(app, {
   store: createSpeechLanguageStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   isAuthenticated,
+});
+registerTourRoutes(app, {
+  store: createTourStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
+  isAuthenticated, requireAdmin: requireAuth, sendView,
+});
+registerTourProgressRoutes(app, {
+  store: createTourProgressStore({ dataDir: DATA_DIR }),
+  requireUser: requireLibreChatUser,
 });
 registerOfficeRoutes(app, {
   store: createOfficeStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
@@ -2667,11 +2505,19 @@ registerPromptRoutes(app, {
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
 });
+app.use("/api/n8n/disabled-workflows", express.json({ limit: "8kb", strict: true }));
+registerDisabledWorkflowRoutes(app, {
+  store: createDisabledWorkflowsStore({ dataDir: DATA_DIR }),
+  isAuthenticated,
+  token: CRAWLER_INTERNAL_TOKEN,
+  extractToken,
+});
 registerModelRoutes(app, {
   store: createModelStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   isAuthenticated,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
+  catalog: createLitellmModelCatalog({ url: process.env.LITELLM_URL || "http://litellm:4000", key: process.env.LITELLM_API_KEY }),
 });
 
 registerManualRoutes(app, { store: manualStore, context: manualContext, isAuthenticated,
@@ -2680,7 +2526,7 @@ registerManualRoutes(app, { store: manualStore, context: manualContext, isAuthen
 app.get("/api/config/help-content", (req, res) => res.status(410).json({ error: "Gebruik de geauthenticeerde handleiding-API" }));
 
 app.get("/api/config/apps", (req, res) => {
-  const data = readJSON("apps.json");
+  const data = readLauncherApps();
   if (!data) return res.status(404).json({ error: "Not found" });
   res.json(data);
 });
@@ -2837,6 +2683,7 @@ app.post("/login", loginLimit, (req, res) => {
   }
   if (passwordMatches(req.body?.password, ADMIN_PASSWORD)) {
     const sid = createSession();
+    adminAudit.record({ event: "aanmelding", method: "POST", route: "/login", status: 302, session: sessionCode(sid), ip: req.ip });
     res.cookie("session", sid, {
       httpOnly: true,
       sameSite: "strict",
@@ -2847,12 +2694,16 @@ app.post("/login", loginLimit, (req, res) => {
     return res.redirect(adminRedirectPath(req.path, "/dashboard"));
   }
   res.status(401);
+  adminAudit.record({ event: "mislukte aanmelding", method: "POST", route: "/login", status: 401, ip: req.ip });
   sendView(res, "login.html", {
     error: '<p class="error">Onjuist wachtwoord. Probeer het opnieuw.</p>',
   });
 });
 
 app.get("/logout", (req, res) => {
+  if (isAuthenticated(req)) {
+    adminAudit.record({ event: "afmelding", method: "GET", route: "/logout", status: 302, session: sessionCode(req.cookies.session), ip: req.ip });
+  }
   const sid = req.cookies?.session;
   if (sid) sessions.delete(sid);
   res.clearCookie("session");
@@ -2860,6 +2711,12 @@ app.get("/logout", (req, res) => {
 });
 
 // ── Admin pages (auth required) ────────────────────────────────────
+app.get("/audit", requireAuth, (req, res) => sendView(res, "audit.html", {}));
+app.get("/api/admin/audit", (req, res) => {
+  if (!isAuthenticated(req)) return res.status(401).json({ error: "Niet ingelogd" });
+  res.set("Cache-Control", "no-store");
+  res.json({ entries: adminAudit.list(req.query.limit) });
+});
 registerIngestHistoryRoutes(app, { requireAuth });
 app.get("/", (req, res) => {
   if (isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, "/dashboard"));
@@ -2891,6 +2748,10 @@ app.get("/dashboard", requireAuth, (req, res) => {
     orchestratorImageCap: String(orchestratorConfig?.image_data_url_max_chars || ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS_DEFAULT),
     helpTitle: escapeHtml(helpData?.title || "(niet ingesteld)"),
     appsTitle: escapeHtml(appsData?.title || "(niet ingesteld)"),
+    appAccessSummary: (() => {
+      try { const n = appAccessStore.read().restricted.length; return n ? `${n} ${n === 1 ? "app" : "apps"} afgeschermd` : "Alle apps voor iedereen"; }
+      catch { return "Instellingen ongeldig"; }
+    })(),
     beleidskompasVersionCount: String(beleidskompasVersionCount),
     beleidskompasStepCount: String(beleidskompasStepCount),
     beleidskompasDocCount: String(beleidskompasDocCount),
@@ -2935,7 +2796,7 @@ app.get("/help-editor-assets/:asset", requireAuth, (req, res) => {
 });
 
 app.get("/apps-editor", requireAuth, (req, res) => {
-  const data = readJSON("apps.json") || { title: "App Launcher", apps: [] };
+  const data = readAppsConfig() || { title: "App Launcher", apps: [] };
   sendView(res, "apps-editor.html", {
     jsonData: seedJSON(data),
   });
@@ -2943,6 +2804,11 @@ app.get("/apps-editor", requireAuth, (req, res) => {
 
 registerTranscriptieAdminRoutes(app, { service: transcriptieService, requireAdmin: requireAuth, sendView });
 registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertalerService, requireAdmin: requireAuth, isAuthenticated, sendView });
+registerAnonimiserenAdminRoutes(app, { settings: anonimiserenSettings, service: anonimiserenService, requireAdmin: requireAuth, isAuthenticated, sendView,
+  // The launcher reads the published apps.json: the tile follows the app switch at once.
+  onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
+registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR }), requireAdmin: requireAuth, isAuthenticated, sendView });
+registerAnnouncementRoutes(app, { settings: announcementSettings, requireAdmin: requireAuth, isAuthenticated, sendView });
 
 app.get("/beleidskompas-editor", requireAuth, (req, res) => {
   sendView(res, "beleidskompas-editor.html", {
@@ -2957,9 +2823,10 @@ app.post("/api/config/help-content", requireAuth, (req, res) => {
 
 app.post("/api/config/apps", requireAuth, (req, res) => {
   try {
-    writeJSON("apps.json", req.body);
-    markAppsCustomized({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, stored: req.body });
-    res.json({ ok: true });
+    const stored = normalizeLanding(sanitizeAppsConfig(req.body));
+    writeJSON("apps.json", stored);
+    markAppsCustomized({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, stored });
+    res.json({ ok: true, data: stored });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -2970,10 +2837,10 @@ app.post("/api/config/apps", requireAuth, (req, res) => {
 app.post("/api/config/apps/reset", requireAuth, (req, res) => {
   try {
     clearAppsCustomized({ dataDir: DATA_DIR });
-    if (syncAppsDefaults({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE }) !== "defaults") {
+    if (syncAppsDefaults({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, env: process.env }) !== "defaults") {
       return res.status(500).json({ error: "De standaard-apps ontbreken in deze installatie." });
     }
-    const data = readJSON("apps.json");
+    const data = readLauncherApps();
     publishFile("apps.json", data);
     res.json({ ok: true, data });
   } catch (err) {
@@ -2998,7 +2865,32 @@ function readBeleidskompasFeedback() {
   return items;
 }
 
-app.post("/api/beleidskompas-feedback", (req, res) => {
+// Feedback comes from a signed-in user on the Beleidskompas page. The user id is
+// only used to limit how often one person can send; it is never stored.
+const BELEIDSKOMPAS_FEEDBACK_PER_HOUR = 30;
+const beleidskompasFeedbackSenders = new Map();
+function requireBeleidskompasFeedbackUser(req, res, next) {
+  const user = resolveUserFromVerifiedRefreshToken(req);
+  if (!user || !/^[A-Za-z0-9_-]{1,128}$/.test(user.id)) {
+    return res.status(401).json({ error: "Niet ingelogd" });
+  }
+  if (!sameOriginWrite(req)) {
+    return res.status(403).json({ error: "Cross-origin verzoek geweigerd" });
+  }
+  const now = Date.now();
+  for (const [id, times] of beleidskompasFeedbackSenders) {
+    if (!times.some((time) => now - time < 3600000)) beleidskompasFeedbackSenders.delete(id);
+  }
+  const recent = (beleidskompasFeedbackSenders.get(user.id) || []).filter((time) => now - time < 3600000);
+  if (recent.length >= BELEIDSKOMPAS_FEEDBACK_PER_HOUR) {
+    return res.status(429).json({ error: "Te veel reacties in korte tijd. Probeer het later opnieuw." });
+  }
+  recent.push(now);
+  beleidskompasFeedbackSenders.set(user.id, recent);
+  return next();
+}
+
+app.post("/api/beleidskompas-feedback", requireBeleidskompasFeedbackUser, (req, res) => {
   const rating = String(req.body?.rating || "").trim().toLowerCase();
   if (rating !== "up" && rating !== "down") {
     return res.status(400).json({ error: 'Veld "rating" moet "up" of "down" zijn' });
@@ -3158,7 +3050,6 @@ app.get("/api/beleidskompas/workflows/status", requireAuth, (req, res) => {
   return res.json({
     ok: true,
     n8n_base_url: BELEIDSKOMPAS_N8N_BASE_URL,
-    token_configured: Boolean(BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN),
     step_count_expected: expectedStepCount,
     step_count_mapped: mappedStepCount,
     step_mismatch: stepMismatch,
@@ -3324,97 +3215,6 @@ app.post("/api/beleidskompas/rag/query", requireAuth, (req, res) => {
   }
 });
 
-app.get("/api/transcript-sessions", requireLibreChatUser, (req, res) => {
-  const userId = transcriptUserId(req);
-  if (!userId) return res.status(401).json({ error: "Gebruiker niet gevonden" });
-  const sort = String(req.query.sort || "newest").trim().toLowerCase();
-  const store = readTranscriptSessionsStore();
-  const sessionsForUser = Array.isArray(store.users?.[userId]) ? store.users[userId] : [];
-  return res.json({
-    ok: true,
-    user: req.librechatUser,
-    sessions: sortTranscriptSessions(sessionsForUser, sort),
-  });
-});
-
-app.post("/api/transcript-sessions", requireLibreChatUser, (req, res) => {
-  const userId = transcriptUserId(req);
-  if (!userId) return res.status(401).json({ error: "Gebruiker niet gevonden" });
-  const incoming = normalizeTranscriptSessionInput(req.body || {});
-  const store = readTranscriptSessionsStore();
-  if (!Array.isArray(store.users[userId])) store.users[userId] = [];
-  const list = store.users[userId];
-  const existingIndex = list.findIndex((s) => String(s.id || "") === String(incoming.id || ""));
-  if (existingIndex >= 0) {
-    list[existingIndex] = {
-      ...list[existingIndex],
-      ...incoming,
-      updatedAt: Date.now(),
-    };
-  } else {
-    list.unshift(incoming);
-  }
-  store.users[userId] = sortTranscriptSessions(list, "newest").slice(0, 500);
-  writeTranscriptSessionsStore(store);
-  return res.json({ ok: true, session: incoming });
-});
-
-app.patch("/api/transcript-sessions/:sessionId", requireLibreChatUser, (req, res) => {
-  const userId = transcriptUserId(req);
-  if (!userId) return res.status(401).json({ error: "Gebruiker niet gevonden" });
-  const sessionId = String(req.params.sessionId || "").trim();
-  if (!sessionId) return res.status(400).json({ error: "sessionId ontbreekt" });
-
-  const store = readTranscriptSessionsStore();
-  if (!Array.isArray(store.users[userId])) store.users[userId] = [];
-  const idx = store.users[userId].findIndex((s) => String(s.id || "") === sessionId);
-  if (idx < 0) return res.status(404).json({ error: "Sessie niet gevonden" });
-
-  const current = store.users[userId][idx] || {};
-  const body = req.body && typeof req.body === "object" ? req.body : {};
-  const hasTitlePatch = Object.prototype.hasOwnProperty.call(body, "title");
-  const nextTitle = hasTitlePatch ? String(body.title || "").trim() : String(current.title || "").trim();
-  if (hasTitlePatch && !nextTitle) return res.status(400).json({ error: "Titel mag niet leeg zijn" });
-
-  const rawCreatedAt = Number(body.createdAt);
-  const rawDurationMs = Number(body.durationMs);
-  const rawWordCount = Number(body.wordCount);
-  const rawUpdatedAt = Number(body.updatedAt);
-
-  store.users[userId][idx] = {
-    ...current,
-    title: nextTitle,
-    createdAt: Number.isFinite(rawCreatedAt) ? rawCreatedAt : Number(current.createdAt || Date.now()),
-    durationMs: Number.isFinite(rawDurationMs) ? Math.max(0, rawDurationMs) : Math.max(0, Number(current.durationMs || 0)),
-    inputSource: String(body.inputSource || "").trim() || String(current.inputSource || "Onbekend"),
-    inputDevice: String(body.inputDevice || "").trim() || String(current.inputDevice || "Onbekend"),
-    wordCount: Number.isFinite(rawWordCount) ? Math.max(0, rawWordCount) : Math.max(0, Number(current.wordCount || 0)),
-    language: String(body.language || "").trim() || String(current.language || "nl"),
-    text: typeof body.text === "string" ? body.text : String(current.text || ""),
-    segments: Array.isArray(body.segments) ? body.segments : Array.isArray(current.segments) ? current.segments : [],
-    updatedAt: Number.isFinite(rawUpdatedAt) ? rawUpdatedAt : Date.now(),
-  };
-  writeTranscriptSessionsStore(store);
-  return res.json({ ok: true, session: store.users[userId][idx] });
-});
-
-app.delete("/api/transcript-sessions/:sessionId", requireLibreChatUser, (req, res) => {
-  const userId = transcriptUserId(req);
-  if (!userId) return res.status(401).json({ error: "Gebruiker niet gevonden" });
-  const sessionId = String(req.params.sessionId || "").trim();
-  if (!sessionId) return res.status(400).json({ error: "sessionId ontbreekt" });
-
-  const store = readTranscriptSessionsStore();
-  if (!Array.isArray(store.users[userId])) store.users[userId] = [];
-  const before = store.users[userId].length;
-  store.users[userId] = store.users[userId].filter((s) => String(s.id || "") !== sessionId);
-  if (store.users[userId].length === before) {
-    return res.status(404).json({ error: "Sessie niet gevonden" });
-  }
-  writeTranscriptSessionsStore(store);
-  return res.json({ ok: true, removed: sessionId });
-});
-
 app.get("/api/crawler/config", requireAuth, (req, res) => {
   res.json(readCrawlerConfig());
 });
@@ -3544,195 +3344,14 @@ app.post("/api/crawler/run/:runId/cancel", requireAuth, (req, res) => {
   return res.json({ ok: true, run: result.run });
 });
 
-realtimeWss.on("connection", (clientWs, req) => {
-  const reqUrl = new URL(req.url || "/api/realtime-stt", "http://localhost");
-  const suppliedToken = String(
-    reqUrl.searchParams.get("token") || req.headers["x-govchat-token"] || req.headers.authorization || "",
-  )
-    .replace(/^Bearer\s+/i, "")
-    .trim();
-  // Without a configured token the bridge stays closed: it spends model budget.
-  if (!safeTokenEqual(suppliedToken, REALTIME_STT_TOKEN)) {
-    sendWs(clientWs, { type: "error", error: "Unauthorized" });
-    clientWs.close(4401, "Unauthorized");
-    return;
-  }
-
-  let upstreamWs = null;
-  let upstreamReady = false;
-  let streamStartedAt = Date.now();
-  let requestedLanguage = "";
-
-  function closeUpstream() {
-    if (upstreamWs) {
-      try {
-        upstreamWs.close();
-      } catch {
-        // no-op
-      }
-    }
-    upstreamWs = null;
-    upstreamReady = false;
-  }
-
-  function ensureUpstream(startPayload = {}) {
-    if (upstreamWs) return;
-    let target;
-    try {
-      target = resolveRealtimeTarget({
-        provider: startPayload.provider || reqUrl.searchParams.get("provider") || undefined,
-        model: startPayload.model || reqUrl.searchParams.get("model") || undefined,
-        language: startPayload.language || reqUrl.searchParams.get("language") || undefined,
-      });
-    } catch (err) {
-      sendWs(clientWs, { type: "error", error: String(err?.message || err) });
-      return;
-    }
-
-    requestedLanguage = String(target.language || "").trim();
-    streamStartedAt = Date.now();
-
-    upstreamWs = new WebSocket(target.url, { headers: target.headers });
-
-    upstreamWs.on("open", () => {
-      upstreamReady = true;
-      sendWs(clientWs, {
-        type: "ready",
-        provider: target.provider,
-        model: target.model,
-        language: requestedLanguage || null,
-      });
-
-      const sessionUpdate = {
-        type: "session.update",
-        session: {
-          input_audio_format: "pcm16",
-          turn_detection: { type: "none" },
-        },
-      };
-      if (requestedLanguage) {
-        sessionUpdate.session.input_audio_transcription = {
-          model: target.model,
-          language: requestedLanguage,
-        };
-      } else {
-        sessionUpdate.session.input_audio_transcription = {
-          model: target.model,
-        };
-      }
-      sendWs(upstreamWs, sessionUpdate);
-    });
-
-    upstreamWs.on("message", (raw) => {
-      const evt = parseJsonMaybe(raw);
-      if (!evt) return;
-
-      const transcript = extractTranscriptFromRealtimeEvent(evt);
-      if (transcript?.kind === "delta") {
-        sendWs(clientWs, { type: "transcript.delta", text: transcript.text });
-        return;
-      }
-      if (transcript?.kind === "final") {
-        const sec = Math.max(0, (Date.now() - streamStartedAt) / 1000);
-        sendWs(clientWs, {
-          type: "transcript.final",
-          segment: {
-            id: crypto.randomUUID(),
-            start: Math.max(0, sec - 1),
-            end: sec,
-            speaker: "spreker-1",
-            text: transcript.text,
-          },
-        });
-        return;
-      }
-
-      if (evt.type === "error") {
-        sendWs(clientWs, {
-          type: "error",
-          error: String(evt.error?.message || evt.message || "Realtime upstream fout"),
-          upstream: evt,
-        });
-      }
-    });
-
-    upstreamWs.on("close", (code, reason) => {
-      upstreamReady = false;
-      sendWs(clientWs, {
-        type: "upstream.closed",
-        code,
-        reason: String(reason || ""),
-      });
-    });
-
-    upstreamWs.on("error", (err) => {
-      sendWs(clientWs, { type: "error", error: String(err?.message || err || "Upstream websocket fout") });
-    });
-  }
-
-  clientWs.on("message", (raw) => {
-    const msg = parseJsonMaybe(raw);
-    if (!msg || typeof msg !== "object") return;
-    const type = String(msg.type || "").trim();
-
-    if (type === "start") {
-      ensureUpstream(msg);
-      return;
-    }
-
-    if (type === "audio.append") {
-      ensureUpstream(msg);
-      if (upstreamWs && upstreamReady) {
-        sendWs(upstreamWs, {
-          type: "input_audio_buffer.append",
-          audio: String(msg.audio || ""),
-        });
-      }
-      return;
-    }
-
-    if (type === "audio.commit") {
-      if (upstreamWs && upstreamReady) {
-        sendWs(upstreamWs, { type: "input_audio_buffer.commit" });
-        sendWs(upstreamWs, {
-          type: "response.create",
-          response: { modalities: ["text"] },
-        });
-      }
-      return;
-    }
-
-    if (type === "stop") {
-      if (upstreamWs && upstreamReady) {
-        sendWs(upstreamWs, { type: "input_audio_buffer.commit" });
-        sendWs(upstreamWs, {
-          type: "response.create",
-          response: { modalities: ["text"] },
-        });
-      }
-      setTimeout(closeUpstream, 200);
-      return;
-    }
-
-    if (upstreamWs && upstreamReady && type) {
-      sendWs(upstreamWs, msg);
-    }
-  });
-
-  clientWs.on("close", () => {
-    closeUpstream();
-  });
-
-  clientWs.on("error", () => {
-    closeUpstream();
-  });
-});
-
 // ── Start ──────────────────────────────────────────────────────────
 initDefaults();
 try { manualStore.init(); } catch (error) { console.error(`[manual] Startup blocked: ${error.code || "MANUAL_UNAVAILABLE"}`); }
 // Publish policy before accepting requests (publishAll refreshes it again after startup).
 publishOrchestratorConfig();
+publishAnnouncement();
+// Een mededeling met een eindtijd verdwijnt ook uit het gepubliceerde bestand als niemand iets opslaat.
+setInterval(publishAnnouncement, 60 * 1000).unref();
 loadPersistedImageJobs();
 setInterval(cleanupImageJobs, 10 * 60 * 1000);
 setImmediate(pumpImageJobs);
@@ -3744,25 +3363,6 @@ setTimeout(() => {
 }, 15000);
 
 const server = http.createServer(app);
-
-server.on("upgrade", (req, socket, head) => {
-  let pathname = "";
-  try {
-    const parsed = new URL(req.url || "", `http://${req.headers.host || "localhost"}`);
-    pathname = parsed.pathname;
-  } catch {
-    pathname = "";
-  }
-
-  if (pathname !== "/api/realtime-stt") {
-    socket.destroy();
-    return;
-  }
-
-  realtimeWss.handleUpgrade(req, socket, head, (ws) => {
-    realtimeWss.emit("connection", ws, req);
-  });
-});
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`[govchat-admin] Running on http://0.0.0.0:${PORT}`);
@@ -3779,7 +3379,16 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log(
     `[govchat-admin] Crawler webhook: ${CRAWLER_N8N_WEBHOOK_URL} (internal token configured=${Boolean(CRAWLER_INTERNAL_TOKEN)})`,
   );
-  console.log(
-    `[govchat-admin] Realtime STT bridge: /api/realtime-stt (provider=${REALTIME_STT_PROVIDER_DEFAULT})`,
-  );
+  // Elke interne functie heeft een eigen token; er is geen terugval op een gedeeld token.
+  const missingTokens = [
+    ["CRAWLER_INTERNAL_TOKEN", CRAWLER_INTERNAL_TOKEN],
+    ["CRAWLER_N8N_WEBHOOK_TOKEN", CRAWLER_N8N_WEBHOOK_TOKEN],
+    ["VERSIMPELAAR_WEBHOOK_TOKEN", String(process.env.VERSIMPELAAR_WEBHOOK_TOKEN || "").trim()],
+    ...(IMAGE_JOBS_ENABLED ? [["IMAGE_JOBS_WEBHOOK_TOKEN", IMAGE_JOBS_WEBHOOK_TOKEN]] : []),
+  ].filter(([, value]) => !value).map(([name]) => name);
+  if (missingTokens.length) {
+    console.warn(
+      `[govchat-admin] Niet ingesteld: ${missingTokens.join(", ")}. De bijbehorende functies weigeren tot elk een eigen token heeft (scripts/migrate-function-tokens.sh).`,
+    );
+  }
 });

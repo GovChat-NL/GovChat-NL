@@ -21,6 +21,7 @@ env:
   ZIZMOR_VERSION: 1.33.1
   RUFF_VERSION: 0.16.9
   SHELLCHECK_PY_VERSION: 0.11.0.1
+  REUSE_VERSION: 6.3.0
 
 jobs:
   syntax:
@@ -73,6 +74,11 @@ jobs:
           pip install --quiet "shellcheck-py==${SHELLCHECK_PY_VERSION}"
           git ls-files -z '*.sh' | xargs -0 shellcheck --severity=error --format=gcc
 
+      - name: Licenties per bestand (REUSE)
+        run: |
+          pip install --quiet "reuse==${REUSE_VERSION}"
+          reuse lint
+
       - name: Orchestrator LLM-eval (statisch + offline tests)
         run: |
           node tests/orchestrator/llm-eval/run.js --static
@@ -83,6 +89,33 @@ jobs:
 
       - name: Documentatie-overzicht en links
         run: python scripts/check-docs-index.py --github
+
+  anonimiseren:
+    name: Anonimiseren detectieservice
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Vastgezette pakketten installeren
+        run: pip install --quiet -r services/anonimiseren/requirements-test.txt
+      - name: Tesseract voor tekstherkenning en LibreOffice voor Word-documenten
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-nld tesseract-ocr-eng libreoffice-writer fonts-liberation2 fonts-dejavu-core
+      - name: Docker Compose-configuratie met de detectieservice
+        run: docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.anonimiseren.yml config --quiet
+      - name: Detectie, lakken en controle (pytest)
+        run: python -m pytest tests/anonimiseren -q
+        env:
+          # Without Tesseract the OCR tests fail here instead of being skipped.
+          ANONIMISEREN_REQUIRE_OCR: '1'
+          # The same for LibreOffice and the tests with Word documents.
+          ANONIMISEREN_REQUIRE_OFFICE: '1'
 
   workflows:
     name: GitHub Actions lint en beveiliging

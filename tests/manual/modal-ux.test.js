@@ -143,10 +143,10 @@ test('manual UI upgrades an older stylesheet in place and uses the same version 
   h.document.head.append(link); h.productionLoadStyles(); h.productionLoadStyles();
   assert.equal(h.document.getElementById('gc-manual-style'), link);
   assert.equal(h.document.head.children.filter(element => element.id === 'gc-manual-style').length, 1);
-  assert.equal(link.getAttribute('href'), 'https://fixture.invalid/manual.css?v=20261209-tools-wrench');
+  assert.equal(link.getAttribute('href'), 'https://fixture.invalid/manual.css?v=20261216-tour');
   for (const file of ['../overlay.js', 'apps/start/start.js', 'apps/beleidskompas/page.js', 'apps/beleidskompas/panels/chat.js']) {
     const source = fs.readFileSync(path.join(shared, file.startsWith('../') ? file : '../' + file), 'utf8');
-    assert.match(source, /help\.js\?v=20261209-tools-wrench/);
+    assert.match(source, /help\.js\?v=20261216-tour/);
   }
 });
 test('toolbar icons retain labels, are decorative to assistive technology and update in fullscreen', async t => {
@@ -360,9 +360,12 @@ test('header groups left navigation with the title and keeps window actions sepa
   assert.equal(leading.children[0], h.document.querySelector('.gc-manual-nav-toggle'));
   assert.equal(leading.children[1], h.document.getElementById('gc-manual-title'));
   assert.equal(actions.contains(h.document.querySelector('.gc-manual-nav-toggle')), false);
-  assert.equal(actions.children.length, 4);
-  assert.equal(actions.children[2], h.document.querySelector('.gc-manual-tools'));
-  assert.equal(actions.children[3], h.document.querySelector('.gc-manual-close'));
+  assert.equal(actions.children.length, 5);
+  // The tour button sits with the window actions and stays hidden while the tour is not available.
+  assert.equal(actions.children[2], h.document.querySelector('.gc-manual-tour-toggle'));
+  assert.equal(actions.children[2].hidden, true);
+  assert.equal(actions.children[3], h.document.querySelector('.gc-manual-tools'));
+  assert.equal(actions.children[4], h.document.querySelector('.gc-manual-close'));
   assert.equal(h.document.querySelector('.gc-manual-close').textContent, '×');
   assert.equal(h.document.querySelector('.gc-manual-close').getAttribute('aria-label'), 'Handleiding sluiten');
   assert.equal(actions.contains(h.document.querySelector('.gc-manual-tools')), true);

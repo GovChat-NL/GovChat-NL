@@ -1,3 +1,51 @@
+# Migraties als script (december 2026)
+
+Handelingen bij het bijwerken komen voortaan als script in `migraties/`, in
+plaats van als stappenlijst hieronder. Draai bij elke update
+`make migraties FASE=voor-start` vóór `docker compose up -d`, en
+`make migraties FASE=na-start` na het laden van de workflows. Een migratie die
+al gedaan is, wordt overgeslagen. De migratie voor de eigen tokens per functie
+staat er al in. Zie [docs/migraties.md](docs/migraties.md).
+
+# Credentials in n8n volgen .env (december 2026)
+
+De bootstrap van n8n zet de credentials die hij zelf beheert nu bij elke run
+gelijk aan `.env`: de bridge (`N8N_WEBHOOK_TOKEN`), LiteLLM, de embeddings en,
+als de variabelen gezet zijn, TOPdesk en JEMS. Eerder bleef een bestaande
+credential staan, waardoor een vervangen token in n8n op de oude waarde bleef
+(403 op de orkestrator en lege antwoorden). Er is niets om te doen bij het
+bijwerken. Heb je een van deze credentials met de hand in n8n gewijzigd, zet die
+waarde dan in `.env`, anders wordt hij bij de volgende run overschreven. Zie
+[Credentials in n8n](docs/interne-tokens.md#credentials-in-n8n).
+
+# Oude live-transcriptie verwijderd (december 2026)
+
+Het ingebouwde venster "Live transcriptie", de spraakbrug en de oude sessieroute
+zijn verwijderd; de Transcriptie-app op `/transcriptie/` vervangt ze. Bouw het
+beheerpaneel opnieuw, herlaad de proxy en draai `make reload-workflows`, zodat de
+twee oude transcriptiewebhooks in n8n worden uitgezet. Stond er in de apps-editor
+ooit een webhooktoken bij de app "Live transcriptie", vervang dat token dan: het
+was zonder inlog leesbaar. Zie [docs/transcriptie.md](docs/transcriptie.md) voor
+de variabelen die uit `.env` kunnen en het bestand met oude sessies.
+
+# Eigen token per functie (december 2026)
+
+De interne tokens vallen niet meer terug op `N8N_WEBHOOK_TOKEN`. Elke functie heeft
+een eigen token nodig, anders weigert hij. Doe dit bij het bijwerken, vóór je de
+stack opnieuw start:
+
+1. Maak een back-up van `.env`.
+2. Draai `scripts/migrate-function-tokens.sh`. Het vult ontbrekende tokens met een
+   nieuwe willekeurige waarde en laat bestaande eigen waarden staan.
+3. Maak n8n, de runners, het beheerpaneel, de bridge, LibreChat en de
+   statistiekdienst opnieuw aan en draai `make reload-workflows`. De workflows
+   moeten opnieuw worden geladen, omdat de tokencontrole in de workflows zelf zit.
+
+Zonder stap 2 start de statistiekdienst niet en geven de Versimpelaar, de
+utility- en Office-tools, de kennisbanktool en de crawler een fout.
+`BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN` is vervallen. Alle details staan in
+[Interne tokens](docs/interne-tokens.md).
+
 # PR #13 bovenop dev installeren
 
 > De algemene stappen voor een upgrade staan in [GovChat-NL bijwerken](docs/bijwerken.md). Dit document bevat de aanvullende notities bij één eerdere wijziging.

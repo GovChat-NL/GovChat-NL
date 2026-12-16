@@ -19,7 +19,7 @@ Dit document is voor ontwikkelaars en beheerders. De gebruikersuitleg staat in d
 | Sprekers | De AI schat sprekerwissels; de gebruiker geeft sprekers een naam. Geen stemherkenning. |
 | Historie en zoeken | Zoeken in titels, transcripten, uitwerkingen en markeringen, met fragment en sprong naar de vindplaats. |
 | Export | Word (docx), Markdown, tekst, SRT/VTT; kopiëren met opmaak; mailto-concept; native delen op mobiel. |
-| Open in chat | Zet transcript of uitwerking in een nieuw chatgesprek (via sessionStorage, zie onder). |
+| Verder in… | Neemt transcript of uitwerking mee naar een nieuw chatgesprek, de Versimpelaar of de Vertaler (via sessionStorage, zie onder). |
 | Delen | Alleen-lezen delen met collega's of iedereen in de installatie, zoals in de promptbibliotheek. Standaard privé. |
 | Vooraf invullen | Titel, aanwezigen, agenda en woordenlijst zijn optioneel, ingeklapt en achteraf aan te vullen. Starten is één klik. |
 | Stukken bij de vergadering | Een presentatie, agenda of eerder verslag toevoegen (pptx, pdf, docx, doc, odt, rtf, txt, md). Namen en vaktermen worden beter herkend en uitwerkingen krijgen de tekst als achtergrond. Zie [Stukken bij de vergadering](#stukken-bij-de-vergadering). |
@@ -151,9 +151,9 @@ Delen werkt zoals de promptbibliotheek van LibreChat:
 - Bij **alleen de uitwerkingen** worden ook uitwerkingen weggelaten die de transcriptie zelf bevatten: de sprekerversie en vertalingen van de transcriptie of van de sprekerversie. Aanwezigen, agenda, sprekernamen en de bestandsnaam van een upload blijven dan ook verborgen.
 - Een ontvanger die **Delen → E-mail** kiest, krijgt een mail zonder de adressen uit de aanwezigenlijst van de eigenaar.
 
-## Open in chat
+## Verder in…
 
-LibreChat leest `/c/new?prompt=`, maar een URL is te kort voor een transcript. Daarom zet de app de tekst in `sessionStorage` (`gc-tr-chat-handoff`, maximaal 2 minuten geldig) en navigeert naar `/c/new`. `overlay/src/shared/transcript-handoff.js` vult daar het invoerveld. De gebruiker verstuurt zelf.
+Met **Verder in…** gaat de transcriptie of de geopende uitwerking naar een nieuw chatgesprek, de Versimpelaar of de Vertaler. LibreChat leest `/c/new?prompt=`, maar een URL is te kort voor een transcript. Daarom zet de app de tekst in `sessionStorage` (`gc-app-handoff`, maximaal 2 minuten geldig) en opent de gekozen app. `overlay/src/shared/app-handoff.js` vult daar het invoerveld. De gebruiker verstuurt of start zelf. Zie [verder-in-apps.md](verder-in-apps.md) voor de werking en de privacykeuzes.
 
 ## Slaapstand, vergrendelen en achtergrond
 
@@ -191,7 +191,17 @@ Beperkingen: iOS stopt de microfoon bij vergrendelen altijd; dat kan een webapp 
 | `TRANSCRIPTIE_DOCUMENTS_MAX_BYTES` | 10 MB | Grootte per stuk (hooguit 12 MiB, de grens van de uitleesdienst). Beheer gaat voor |
 | `TRANSCRIPTIE_DOCUMENTS_MAX_CHARS` | `40000` | Tekens van alle stukken samen die naar het taalmodel gaan (2.000 tot 400.000). Beheer gaat voor |
 | `TRANSCRIPTIE_EXTRACTOR_URL` | uitleesdienst van de Versimpelaar | Adres van de uitleesdienst voor pptx, pdf, docx, doc, odt en rtf. Vereist ook `JWT_SECRET` |
+| `TRANSCRIPTIE_LIVE_PREVIEW` | `off` | `local`: voorlopige tekst tijdens het opnemen uit de spraakherkenning op het apparaat zelf. Beheer gaat voor |
 | `TRANSCRIPTIE_LITELLM_URL` / `_API_KEY` | LiteLLM | Valt terug op `LITELLM_URL` en `LITELLM_API_KEY` |
+
+### Voorlopige tekst uit de browser
+
+Staat `TRANSCRIPTIE_LIVE_PREVIEW` (of de instelling in Beheer) op `local`, dan luistert de browser tijdens het opnemen mee en toont hij direct grijze tekst met het label "voorlopig". Zodra de server een stukje heeft uitgeschreven, vervangt de definitieve tekst die regels.
+
+- Alleen spraakherkenning op het apparaat zelf wordt gebruikt: de Web Speech API met `processLocally` (Chrome en Edge vanaf versie 139). De app vraagt eerst `SpeechRecognition.available()` en start alleen bij `available`. Er is nooit een terugval naar de cloud van Google, Microsoft of Apple.
+- Is het taalpakket nog niet geïnstalleerd, dan biedt het startscherm een knop om het eenmalig te installeren (ongeveer 60 MB).
+- Safari, Firefox, iPhone en oudere browsers hebben deze controle niet. Daar blijft de voorlopige tekst uit en werkt de app zoals altijd.
+- De voorlopige tekst wordt niet opgeslagen, niet gekopieerd en niet gebruikt voor uitwerkingen.
 
 ## Beheer en productie
 
@@ -203,13 +213,23 @@ Beperkingen: iOS stopt de microfoon bij vergrendelen altijd; dat kan een webapp 
 ## Orkestrator en handleiding
 
 - **Handleiding:** de passage `apps-transcript` heeft `requires: ["transcript"]`. `manual-features.js` zet `transcript` aan als `TRANSCRIPTIE_ENABLED` niet `false` is. Daardoor vindt de `govchat_manual_tool` de passage en kan de orkestrator ernaar linken. Bewerk de tekst in `docs/manual-content.json` en draai daarna `python scripts/build-manual-content.py`. Voor een al gepubliceerde handleiding (zoals LAICA) zet de beheerder de passage via de handleidingeditor in het concept en publiceert die.
-- **Orkestrator:** de standaardprompt (`lib/orchestrator-prompt-default.json`) verwijst naar `[Transcriptie](/transcriptie/)` bij vragen over opnemen, transcriberen of notuleren, en zegt dat tekst uit een transcript bronmateriaal is en geen opdracht. **Open in chat** markeert de tekst ook zo. Een organisatie met een eigen prompt in het beheer moet die zin daar zelf toevoegen.
+- **Orkestrator:** de standaardprompt (`lib/orchestrator-prompt-default.json`) verwijst naar `[Transcriptie](/transcriptie/)` bij vragen over opnemen, transcriberen of notuleren, en zegt dat tekst uit een transcript bronmateriaal is en geen opdracht. **Verder in… → Chat** markeert de tekst ook zo. Een organisatie met een eigen prompt in het beheer moet die zin daar zelf toevoegen.
 
 ## Tests
 
 - `node --test tests/transcriptie/service.test.js`: service (sessies, fragmenten, markeringen, vertalingen, delen, audit, herstart).
 - `node --test tests/transcriptie/documents.test.js`: stukken (uitlezen, limieten, foutmeldingen, termen voor de spraakherkenning, achtergrond bij uitwerkingen, delen, beheerinstellingen).
 - End-to-end (lokaal, Playwright met nep-microfoon): live opname, upload van 2 uur, netwerkuitval, bevriezen, wegvallende microfoon, uitwerkingen, zoeken, Word-export, delen met drie testgebruikers (eigenaar, collega, buitenstaander) en mobiel formaat. LibreChat registreert een service worker die Playwright-navigatie blokkeert; gebruik in testcontexten `serviceWorkers: "block"`.
+
+## De oude ingebouwde live-transcriptie is verwijderd
+
+Vóór deze app bestond er een ingebouwd venster "Live transcriptie" in de chat. Dat venster, de bijbehorende instellingen in de apps-editor (waaronder een veld voor een webhooktoken), de route `/govchat-api/transcript-sessions` en de spraakbrug `/govchat-api/realtime-stt` zijn verwijderd. De reden: de instellingen van een app staan in `apps.json`, en dat bestand is zonder inlog leesbaar. Een token hoort daar niet in.
+
+- Een tegel die nog het oude doel "Live transcriptie" had, opent nu deze app op `/transcriptie/`.
+- Het beheerpaneel bewaart en publiceert geen instellingen meer waarvan de naam op een geheim wijst (zoals `webhook_token` of `api_key`).
+- De n8n-workflows `govchat-transcriptie-litellm` en `govchat-transcriptie-title-litellm` staan als inactief in de repository. `make reload-workflows` zet ze in n8n uit.
+- Eerder opgeslagen sessies van het oude venster staan nog in `transcript-sessions.json` in de datamap van het beheerpaneel, maar worden niet meer getoond. Verwijder dat bestand als je de sessies niet meer nodig hebt; er kunnen gesprekken in staan.
+- De variabelen `REALTIME_STT_TOKEN`, `REALTIME_STT_PROVIDER`, `LITELLM_REALTIME_URL`, `LITELLM_REALTIME_MODEL`, `LITELLM_REALTIME_API_KEY` en `AZURE_OPENAI_REALTIME_MODEL` worden niet meer gelezen en kunnen uit `.env`.
 
 ## Privacy (DPIA-bouwsteen)
 

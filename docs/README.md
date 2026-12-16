@@ -19,6 +19,12 @@ Een deel van de documenten is in het Engels geschreven. Dat staat er dan bij. Ni
 | [LibreChat bijwerken](librechat-upgrades.md) (Engels) | Een nieuwe versie van LibreChat gecontroleerd uitrollen |
 | [Uitrolnotities](../UPGRADE.md) | Aandachtspunten bij eerdere uitrolstappen |
 | [Bijwerken](bijwerken.md) | Een nieuwe versie uitrollen in zeven stappen, met terugdraaien en veelvoorkomende problemen |
+| [Migraties bij het bijwerken](migraties.md) | Scripts voor handelingen bij een nieuwe versie |
+| [Images uit CI](images-uit-ci.md) | Kant-en-klare images gebruiken in plaats van op de server bouwen |
+| [Interne tokens](interne-tokens.md) | Eén token per interne functie |
+| [Serverspecifieke instellingen](serverspecifieke-instellingen.md) | Eén vaste plek voor wat per server verschilt |
+| [Workflows gericht laden](workflows-gericht-laden.md) | Workflows laden en bewust uit laten |
+| [Instellingen vergelijken](instellingen-vergelijken.md) | Instellingen van GovChat Admin tussen servers vergelijken |
 
 ## Ik beheer een installatie
 
@@ -58,6 +64,9 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Versimpelaar: API](versimpelaar-api.md) (Engels) | De backend en de koppeling met n8n |
 | [Vertaler](vertaler.md) | Gebruik, controles, privacy en instellingen |
 | [Transcriptie](transcriptie.md) | Functies, architectuur, limieten en instellingen |
+| [Anonimiseren](anonimiseren.md) | Documenten lakken voor Woo-openbaarmaking |
+| [Versimpelaar via MCP](versimpelaar-mcp.md) | De Versimpelaar gebruiken vanuit andere agents en chats |
+| [Verder in een andere app](verder-in-apps.md) | Een resultaat meenemen naar de chat of een andere app |
 
 ### Kennisbank en bronnen
 
@@ -86,12 +95,20 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Nederlandse vertalingen](TRANSLATIONS.md) | De vertaling van de LibreChat-interface |
 | [Zichtbaarheid van instellingen](settings-visibility.md) | Welke instellingen gebruikers zien; de [volledige lijst](settings-visibility-catalog.md) (Engels) |
 | [Zichtbaarheid op v0.8.9](settings-visibility-v0.8.9.md) | Hetzelfde voor LibreChat v0.8.9; de [volledige lijst](settings-visibility-catalog-v0.8.9.md) (Engels) |
+| [Mededelingen](mededelingen.md) | Een korte mededeling boven de chat en de apps |
+| [Rondleiding](rondleiding.md) | De rondleiding voor nieuwe gebruikers en de controlevragen |
+| [Toegang tot apps](toegang-tot-apps.md) | Per app bepalen welke groepen of gebruikers hem mogen gebruiken |
+| [Statuspagina](statuspagina.md) | Zien of de onderdelen bereikbaar zijn |
+| [Wijzigingslogboek](wijzigingslogboek.md) | Aanmeldingen en wijzigingen in het beheerpaneel |
 
 ## Ik wil bijdragen of iets bouwen
 
 | Document | Waarvoor |
 | --- | --- |
 | [Werkregels](../AGENTS.md) | Branches, PR's, tests en documentatie, voor mensen en AI-assistenten |
+| [Bijdragen](../CONTRIBUTING.md) | Hoe je bijdraagt aan GovChat-NL |
+| [Een app aansluiten](apps/aansluiten.md) | Een eigen app op GovChat aansluiten |
+| [End-to-end tests](../tests/e2e/README.md) | De hele keten testen |
 | [Bijdragen aan agents en workflows](../agents/CONTRIBUTING.md) | Een hulpmiddel of workflow toevoegen |
 | [Een tool toevoegen](tool-toevoegen.md) | Stappengids voor een nieuwe utility-tool |
 | [Agent-workflows](../agents/README.md) | Wat er in `agents/` staat |

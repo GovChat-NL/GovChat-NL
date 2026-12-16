@@ -19,6 +19,9 @@
 .gc-manual-actions { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; flex-shrink:0; }
 #gc-manual-modal .gc-manual-close { width:44px; min-height:44px; padding:0; font-size:1.5rem; line-height:1; flex-shrink:0; }
 #gc-manual-modal .gc-manual-full-toggle, #gc-manual-modal .gc-manual-print-toggle { display:inline-flex; align-items:center; justify-content:center; gap:7px; }
+#gc-manual-modal .gc-manual-tour-toggle, #gc-manual-modal .gc-manual-tour-start { display:inline-flex; align-items:center; justify-content:center; gap:7px; }
+#gc-manual-modal .gc-manual-tour-toggle[hidden], #gc-manual-modal .gc-manual-tour-start[hidden] { display:none; }
+.gc-manual-tour { width:100%; max-width:var(--manual-content-width); margin:0 auto 20px; }
 .gc-manual-button-icon { display:block; width:18px; height:18px; flex-shrink:0; }
 .gc-manual-intro { width:100%; max-width:var(--manual-content-width); margin:0 auto 20px; padding:12px 16px; border-radius:8px; background:var(--manual-muted); font-size:.9rem; overflow-wrap:anywhere; display:flex; align-items:flex-start; gap:8px; }
 .gc-manual-intro[hidden] { display:none; }
@@ -123,6 +126,7 @@
   .gc-manual-header-leading { gap:12px; }
   .gc-manual-actions { gap:5px; }
   #gc-manual-modal .gc-manual-full-toggle, #gc-manual-modal .gc-manual-print-toggle { display:none; }
+  #gc-manual-modal .gc-manual-tour-toggle { display:none; }
   .gc-manual-tools-header { position:sticky; top:-8px; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--manual-menu); padding:4px 0 8px; }
   .gc-manual-status { margin-left:16px; margin-right:16px; }
   .gc-manual-resize { display:none; }
@@ -143,6 +147,7 @@
   #gc-manual-title { grid-area:title; font-size:1.1rem; }
   .gc-manual-tools { grid-area:tools; justify-self:end; }
   #gc-manual-modal .gc-manual-full-toggle, #gc-manual-modal .gc-manual-print-toggle { display:none; }
+  #gc-manual-modal .gc-manual-tour-toggle { display:none; }
   .gc-manual-tools-header { position:sticky; top:-8px; z-index:1; display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--manual-menu); padding:4px 0 8px; }
   .gc-manual-header-leading { gap:12px; }
   .gc-manual-body, .gc-manual-show-nav .gc-manual-body { display:flex; flex-direction:column; }

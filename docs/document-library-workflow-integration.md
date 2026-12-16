@@ -40,7 +40,7 @@ The model sees only a bounded JSON request string; it cannot select identity,
 credentials, endpoints, URLs, management operations or original-file downloads.
 The same-owner subworkflow posts only to `/api/document-library/tools` with the
 existing utility Bearer header. Optional `API_PROXY_TOKEN` takes precedence over
-`CRAWLER_INTERNAL_TOKEN`, then `N8N_WEBHOOK_TOKEN`; Compose forwards the same alias
+`CRAWLER_INTERNAL_TOKEN` (there is no `N8N_WEBHOOK_TOKEN` fallback); Compose forwards the same alias
 to Admin, n8n and runners. No document-library management or backend TOOL token is
 passed to n8n/runners. Existing utility, manual-description override and MCP
 authorization behavior is unchanged.
