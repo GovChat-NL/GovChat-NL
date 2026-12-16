@@ -27,13 +27,14 @@ class EnvFileTest(TempDir):
     def test_leest_waarden_zoals_compose(self):
         env = self.dir / ".env"
         env.write_text("# uitleg\nGOVCHAT_BACKUP_DIR='/srv/backups'\nGOVCHAT_BACKUP_KEEP=3 # drie\n"
-                       "export GOVCHAT_DATA_ROOT=\"/data\"\nLEEG=\nKAPOT\n", encoding="utf-8")
+                       "export GOVCHAT_DATA_ROOT=\"/data\"\nLEEG=\nKAPOT\nMET_UITLEG=''   # standaard 7\n", encoding="utf-8")
         values = backup.read_env_file(env)
         self.assertEqual(values["GOVCHAT_BACKUP_DIR"], "/srv/backups")
         self.assertEqual(values["GOVCHAT_BACKUP_KEEP"], "3")
         self.assertEqual(values["GOVCHAT_DATA_ROOT"], "/data")
         self.assertEqual(values["LEEG"], "")
         self.assertNotIn("KAPOT", values)
+        self.assertEqual(values["MET_UITLEG"], "")
 
     def test_omgeving_wint_en_standaarden(self):
         env = self.dir / ".env"

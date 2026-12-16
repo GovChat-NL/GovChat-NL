@@ -109,8 +109,9 @@ def read_env_file(path: Path) -> dict[str, str]:
         key, value = line.split("=", 1)
         key = key.strip().removeprefix("export ").strip()
         value = value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
-            value = value[1:-1]
+        if value[:1] in ("'", '"') and value.find(value[0], 1) > 0:
+            # Tussen aanhalingstekens; wat na het sluitende teken komt is commentaar.
+            value = value[1:value.find(value[0], 1)]
         elif " #" in value:
             value = value.split(" #", 1)[0].rstrip()
         values[key] = value
