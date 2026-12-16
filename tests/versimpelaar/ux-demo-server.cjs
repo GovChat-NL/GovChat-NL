@@ -61,7 +61,7 @@ async function fetchImpl(url, init) {
   catch (e) { return Response.json({ ok: false, error: { code: e.code || 'MODEL_UNAVAILABLE', message: 'x' } }, { status: 502 }); }
 }
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'versimpelaar-demo-'));
-const service = createVersimpelaarService({ dataDir, fetchImpl, env: { N8N_WEBHOOK_TOKEN: 'demo', JWT_SECRET: 'd'.repeat(32), VERSIMPELAAR_EXTRACTOR_URL: 'http://demo/extract' } });
+const service = createVersimpelaarService({ dataDir, fetchImpl, env: { VERSIMPELAAR_WEBHOOK_TOKEN: 'demo', JWT_SECRET: 'd'.repeat(32), VERSIMPELAAR_EXTRACTOR_URL: 'http://demo/extract' } });
 const api = express();
 registerVersimpelaarRoutes(api, { service, publicBaseUrl: origin, requireUser: (req, res, next) => { req.librechatUser = { id: 'demo-user' }; next(); } });
 const app = express();

@@ -6,7 +6,7 @@
 import { escapeHTML, escapeAttr } from "./shared/html.js";
 import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manualRouteCheck, scheduleManualAuto, suspendManual } from "./shared/help.js?v=20261209-tools-wrench";
 import "./launcher.js?v=20261209-header-controls";
-import { deliverTranscriptHandoff } from "./shared/transcript-handoff.js?v=20261210-1";
+import { deliverChatHandoff } from "./shared/app-handoff.js?v=20261216-1";
 // Grafiekblokken in chatberichten; start zichzelf en doet niets als de grafiektool uit staat.
 import "./shared/charts.js?v=20261215-1";
 import { initializeFilePreview } from "./shared/file-preview.js?v=20261215-1";
@@ -81,7 +81,7 @@ initializeFilePreview();
     if (launcherOnly) { observeRouteChanges(); refreshOverlayState(); return; }
     rememberRequestedScreen();
     if (forwardToStartPage()) return;
-    deliverTranscriptHandoff();
+    deliverChatHandoff();
     observeRouteChanges();
     refreshOverlayState();
   }
