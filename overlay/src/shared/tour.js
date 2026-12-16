@@ -5,12 +5,18 @@
 // de rondleiding niet terugkomt op een ander apparaat en een nieuwe stap later los getoond kan
 // worden. Antwoorden op de controlevragen worden niet bewaard.
 import { librechatFetch } from './librechat-api.js';
-import { TOUR_STEPS, parseTourConfig, parseProgress, mergeProgress, unseenSteps, seenAfterTour, shouldAutoStart, shouldShowNew, fillText, placePopover } from './tour-content.js?v=20261216-4';
+import { TOUR_STEPS, parseTourConfig, parseProgress, mergeProgress, unseenSteps, seenAfterTour, shouldAutoStart, shouldShowNew, fillText, placePopover } from './tour-content.js?v=20261216-5';
 
 const CONFIG_URL = '/govchat-overlay/tour.json';
 const PROGRESS_URL = '/govchat-api/tour-progress';
 const STYLE_ID = 'gc-tour-style';
-const MENU_SELECTOR = '.account-settings-popover[role="menu"]';
+// The account menu is the native menu that holds Settings. LibreChat v0.8.8 marks it with the
+// class account-settings-popover; v0.8.9 no longer does, so the menu is found through that entry.
+const SETTINGS_SELECTOR = '[role="menu"] [data-testid="nav-settings"]';
+// Other parts of the overlay, such as the manual, start the tour with this event. The attribute
+// on <html> tells them whether the tour is available for this user.
+const START_EVENT = 'govchat:tour-start';
+const AVAILABLE_ATTRIBUTE = 'data-gc-tour';
 const COMPETING = '[role="dialog"]:not(#gc-tour-dialog),[role="alertdialog"],dialog[open],#gc-app-backdrop,#gc-iframe,#gc-vs,#gc-img,#gc-tr';
 const AUTO_RETRY_MS = 1000, AUTO_RETRY_LIMIT = 300, NEW_RETRY_LIMIT = 20;
 const SPOT_PADDING = 6;
@@ -32,7 +38,7 @@ function loadStyles() {
   if (document.getElementById(STYLE_ID)) return;
   const link = element('link');
   link.id = STYLE_ID; link.rel = 'stylesheet';
-  link.href = new URL('./tour.css?v=20261216-4', import.meta.url).href;
+  link.href = new URL('./tour.css?v=20261216-5', import.meta.url).href;
   document.head.append(link);
 }
 
@@ -99,9 +105,10 @@ export function initializeTour({ auto = true } = {}) {
       const [nextConfig, nextState] = await Promise.all([loadConfig(), userState()]);
       if (generation !== lifecycle) return false;
       config = nextConfig; state = nextState;
-      if (config.mode === 'off') { removeMenuEntry(); return false; }
+      if (config.mode === 'off') { removeMenuEntry(); setAvailable(false); return false; }
       loadStyles();
       watchAccountMenu();
+      setAvailable(true);
       if (auto && shouldShowNew(config, state)) scheduleNewSteps();
       return auto && shouldAutoStart(config, state);
     })();
@@ -149,7 +156,22 @@ export function suspendTour() {
   closeTour({ finished: false });
   menuObserver?.disconnect(); menuObserver = null;
   removeMenuEntry();
+  setAvailable(false);
   config = parseTourConfig(null); state = null;
+}
+
+function onStartRequest() {
+  if (config.mode !== 'off' && !active) setTimeout(() => startTour({ automatic: false }), 150);
+}
+
+function setAvailable(available) {
+  if (available) {
+    document.documentElement.setAttribute(AVAILABLE_ATTRIBUTE, 'available');
+    window.addEventListener(START_EVENT, onStartRequest);
+  } else {
+    document.documentElement.removeAttribute(AVAILABLE_ATTRIBUTE);
+    window.removeEventListener(START_EVENT, onStartRequest);
+  }
 }
 
 // ── Account menu entry ───────────────────────────────────────────────────────
@@ -157,11 +179,10 @@ export function suspendTour() {
 function removeMenuEntry() { document.getElementById('gc-tour-menu-item')?.remove(); }
 
 function syncMenuEntry() {
-  const menu = document.querySelector(MENU_SELECTOR);
-  if (!menu || config.mode === 'off') return;
-  if (menu.querySelector('#gc-tour-menu-item')) return;
-  const settings = menu.querySelector('[data-testid="nav-settings"]');
-  if (!settings) return;
+  if (config.mode === 'off') return;
+  const settings = document.querySelector(SETTINGS_SELECTOR);
+  const menu = settings?.closest('[role="menu"]');
+  if (!menu || menu.querySelector('#gc-tour-menu-item')) return;
   const item = element('div', settings.className || 'select-item text-sm');
   item.id = 'gc-tour-menu-item';
   item.setAttribute('role', 'menuitem');
