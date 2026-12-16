@@ -11926,12 +11926,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/tour-routes.js",
-      "sha256": "e326bacd6f0762a5af0cde36e0b0190535e5a55a0c4c2ebd2aa9283a9f4947f2",
+      "sha256": "94f8c7f24357d9d9ef696d84429010b5965e9e6b46f34d1c78e72fe57fe7eac4",
       "entries": [
         {
           "code": "POST",
           "message": "",
-          "line": 65,
+          "line": 66,
           "article": "err-post",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
