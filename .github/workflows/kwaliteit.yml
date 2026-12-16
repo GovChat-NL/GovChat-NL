@@ -21,6 +21,7 @@ env:
   ZIZMOR_VERSION: 1.33.1
   RUFF_VERSION: 0.16.9
   SHELLCHECK_PY_VERSION: 0.11.0.1
+  REUSE_VERSION: 6.3.0
 
 jobs:
   syntax:
@@ -72,6 +73,11 @@ jobs:
         run: |
           pip install --quiet "shellcheck-py==${SHELLCHECK_PY_VERSION}"
           git ls-files -z '*.sh' | xargs -0 shellcheck --severity=error --format=gcc
+
+      - name: Licenties per bestand (REUSE)
+        run: |
+          pip install --quiet "reuse==${REUSE_VERSION}"
+          reuse lint
 
       - name: Orchestrator LLM-eval (statisch + offline tests)
         run: |

@@ -50,7 +50,8 @@ async function startServer(t, env = {}) {
   });
   const base = `http://127.0.0.1:${port}`;
   let ready = false;
-  for (let i = 0; i < 100 && !ready; i++) {
+  // Up to about 15 seconds: a busy CI runner can need more than 3 to start.
+  for (let i = 0; i < 500 && !ready; i++) {
     if (child.exitCode !== null) assert.fail(`Server exited: ${logs}`);
     try { await fetch(base + "/login"); ready = true; } catch { await delay(30); }
   }
