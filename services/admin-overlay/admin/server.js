@@ -11,6 +11,8 @@ const { createPromptStore } = require("./lib/orchestrator-prompt");
 const { registerPromptRoutes } = require("./lib/orchestrator-prompt-routes");
 const { createNameStore } = require("./lib/orchestrator-name");
 const { registerNameRoutes } = require("./lib/orchestrator-name-routes");
+const { createAppAccess, createAppAccessStore, createTokenVerifier } = require("./lib/app-access");
+const { registerAppAccessGuards, registerAppAccessRoutes } = require("./lib/app-access-routes");
 const { createModelStore } = require("./lib/orchestrator-models");
 const { registerModelRoutes } = require("./lib/orchestrator-model-routes");
 const { createSpeechLanguageStore } = require("./lib/speech-language");
@@ -342,6 +344,11 @@ app.use(["/api/manual", "/api/admin/manual", "/api/internal/manual"], (err, req,
   res.set("Cache-Control", "private, no-store");
   return res.status(err.status === 413 ? 413 : 400).json({ ok: false, error: { code: err.status === 413 ? "INPUT_TOO_LARGE" : "INVALID_JSON", message: "Ongeldige of te grote handleidinginvoer" } });
 });
+// Access per group: before the routes of the apps, so a restricted app
+// refuses a user without one of its groups before anything else happens.
+const appAccessStore = createAppAccessStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
+const appAccess = createAppAccess({ store: appAccessStore, verify: createTokenVerifier({ baseUrl: LIBRECHAT_INTERNAL_URL }) });
+registerAppAccessGuards(app, { access: appAccess });
 // Register before the legacy global body parser: uploads remain bounded binary
 // requests, and authentication/CSRF checks happen before reading their bodies.
 const versimpelaarService = createVersimpelaarService({ dataDir: DATA_DIR });
@@ -2660,6 +2667,8 @@ registerNameRoutes(app, {
   store: createNameStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   isAuthenticated,
 });
+registerAppAccessRoutes(app, { store: appAccessStore, access: appAccess, isAuthenticated, requireAdminPage: requireAuth, sendView,
+  readApps: () => readJSON("apps.json") });
 registerSpeechLanguageRoutes(app, {
   store: createSpeechLanguageStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   isAuthenticated,
@@ -2912,6 +2921,10 @@ app.get("/dashboard", requireAuth, (req, res) => {
     orchestratorImageCap: String(orchestratorConfig?.image_data_url_max_chars || ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS_DEFAULT),
     helpTitle: escapeHtml(helpData?.title || "(niet ingesteld)"),
     appsTitle: escapeHtml(appsData?.title || "(niet ingesteld)"),
+    appAccessSummary: (() => {
+      try { const n = appAccessStore.read().restricted.length; return n ? `${n} ${n === 1 ? "app" : "apps"} afgeschermd` : "Alle apps voor iedereen"; }
+      catch { return "Instellingen ongeldig"; }
+    })(),
     beleidskompasVersionCount: String(beleidskompasVersionCount),
     beleidskompasStepCount: String(beleidskompasStepCount),
     beleidskompasDocCount: String(beleidskompasDocCount),

@@ -11,6 +11,7 @@ import { deliverTranscriptHandoff } from "./shared/transcript-handoff.js?v=20261
 import "./shared/charts.js?v=20261215-1";
 import { initializeFilePreview } from "./shared/file-preview.js?v=20261215-1";
 import { initializeSourceLinks } from "./shared/source-links.js?v=20261215-1";
+import { loadAppAccess, createAccess } from "./shared/app-access.js?v=20261216-1";
 import { initializeTour, scheduleTourAuto, suspendTour } from "./shared/tour.js?v=20261216-3";
 // Procesdiagramblokken in chatberichten; start zichzelf en doet niets als de diagramtool uit staat.
 import "./shared/diagrams.js?v=20261215-1";
@@ -58,6 +59,8 @@ initializeFilePreview();
   }
 
   let appsData = null;
+  // Until the answer is in, nothing counts as limited; loadAppsConfig replaces this.
+  let appAccess = createAccess([], []);
   let overlayActive = false;
   // App id that the URL asked for, until the overlay is active and can
   // open it.
@@ -363,6 +366,11 @@ initializeFilePreview();
       appsData = { title: "App Launcher", enabled: false, apps: [] };
     }
 
+    // Apps the administrator has limited to groups this user is not in are
+    // left out everywhere: the menu, the start page link and ?app=<id>.
+    appAccess = await loadAppAccess();
+    appsData.apps = appAccess.filter(appsData.apps);
+
     if (appsData.enabled === false) {
       const btn = document.getElementById("gc-launcher-btn");
       if (btn) btn.hidden = true;
@@ -661,6 +669,7 @@ initializeFilePreview();
         try {
           const resp = await fetch(`${apiBase}/${encodeURIComponent(jobId)}`, {
             method: "GET",
+            headers: await appAccess.headers("afbeelding-generator"),
             credentials: "same-origin",
             cache: "no-store",
           });
@@ -735,7 +744,7 @@ initializeFilePreview();
       try {
         const resp = await fetch(apiBase, {
           method: "POST",
-          headers: getAuthHeaders(),
+          headers: { ...getAuthHeaders(), ...(await appAccess.headers("afbeelding-generator")) },
           credentials: "same-origin",
           body: JSON.stringify({
             prompt,
@@ -1043,7 +1052,7 @@ initializeFilePreview();
       const res = await fetch(url.toString(), {
         method: "GET",
         credentials: "include",
-        headers: { Accept: "application/json" },
+        headers: { Accept: "application/json", ...(await appAccess.headers("transcriptie")) },
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -1059,6 +1068,7 @@ initializeFilePreview();
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
+          ...(await appAccess.headers("transcriptie")),
         },
         body: JSON.stringify(entry),
       });
@@ -1076,6 +1086,7 @@ initializeFilePreview();
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
+          ...(await appAccess.headers("transcriptie")),
         },
         body: JSON.stringify(payload || {}),
       });
@@ -1090,7 +1101,7 @@ initializeFilePreview();
       const res = await fetch(`${sessionsApiBase}/${encodeURIComponent(id)}`, {
         method: "DELETE",
         credentials: "include",
-        headers: { Accept: "application/json" },
+        headers: { Accept: "application/json", ...(await appAccess.headers("transcriptie")) },
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
