@@ -137,11 +137,8 @@ const READ_ONLY_NOTICE = '<p class="notice admin-readonly" role="note">Je kunt d
  */
 function applyAdminShell(html, viewName, options = {}) {
   if (!html.includes(NAV_MARKER)) return html;
-<<<<<<< HEAD
   const script = `<script src="admin-assets/${FORM_LABELS_SCRIPT}" defer></script>`;
-  return html.replace(NAV_MARKER, () => renderAdminNav(viewName, options) + script);
-=======
-  let out = html.replace(NAV_MARKER, () => renderAdminNav(viewName, options));
+  let out = html.replace(NAV_MARKER, () => renderAdminNav(viewName, options) + script);
   if (options.readOnly) {
     out = out.replace(/(<main\b[^>]*\bid="inhoud"[^>]*>)/, (match) => match + READ_ONLY_NOTICE);
   }
@@ -151,7 +148,6 @@ function applyAdminShell(html, viewName, options = {}) {
   out = out.replace(/<body class="admin"/, () => `<body class="${classes.join(" ")}"`);
   if (options.visible) out = hideOverviewTiles(out, options.visible);
   return out;
->>>>>>> origin/dev
 }
 
 /** Alleen de vaste, niet-gevoelige bestanden van het paneel: het stijlbestand (ook nodig op de inlogpagina) en het labelscript. */

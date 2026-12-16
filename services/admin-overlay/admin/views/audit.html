@@ -75,12 +75,8 @@
     for (const e of shown) {
       const tr = document.createElement('tr');
       tr.append(
-<<<<<<< HEAD
         cell(fmt.format(new Date(e.at)), 'tijd'),
-=======
-        cell(fmt.format(new Date(e.at)), 'ms'),
         cell(e.actor || '–'),
->>>>>>> origin/dev
         cell(e.event, 'ev' + (e.event === 'mislukte aanmelding' || e.status >= 400 ? ' fail' : '')),
         cell(`${e.method} ${e.route}`, 'route'),
         cell(e.status >= 400 ? `geweigerd of mislukt (${e.status})` : `gelukt (${e.status})`),
