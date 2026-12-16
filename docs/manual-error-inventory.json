@@ -8,7 +8,7 @@
     {
       "origin": "repo",
       "path": "nginx/librechat-overlay.conf",
-      "sha256": "26b7c181e4fe06f0a30098deb9fe960d750f578e31b02ff79cf5482b3799d5f9",
+      "sha256": "dbc4718ec837c37cdbdd55ca6175fef002bf9d8029861c94f345db02f70b3151",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
