@@ -8,7 +8,7 @@
     {
       "origin": "repo",
       "path": "nginx/librechat-overlay.conf",
-      "sha256": "0b34d3b0d263b081112a223f9d44bb7c3d1b0a58dc2daa1905a45241844e67fe",
+      "sha256": "60d89077b02ea4a41ca0e01e7a687ff8ad916d3ffc81b721c00b11630dfd9c3e",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7254,24 +7254,14 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/anonimiseren/api.js",
-      "sha256": "d697577fc6a680dcd44df9edec56a3d70aeb87d4524211b9ef62aae598cfcb90",
-      "entries": [
-        {
-          "code": "Request failed",
-          "message": "Request failed",
-          "line": 5,
-          "article": "err-request-failed",
-          "disposition": "appendix",
-          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        }
-      ]
+      "sha256": "e5bad3cc294e223ef2b06a856dbe3f3e460df7343e175aba5f69fead6af1bc11",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "overlay/src/apps/anonimiseren/page.js",
-      "sha256": "82802cde5ff1e1dec742e022dd4ee0f910eb136d1cac1f5ff7207c27f2ef048f",
+      "sha256": "80a496b4bce71ad7dbb3109c0ad9a43dab120e27c37147bc7459bb3a8c1099f6",
       "entries": [
         {
           "code": ", current: null, error: ",
@@ -7315,7 +7305,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/beleidskompas/beleidskompas-api.js",
-      "sha256": "d175e2452321f2e7654a3a904192b3a8587471ae9e0f67c6740eb43912fed35f",
+      "sha256": "00153a36b41e336da91a4809eb69789b6dd7597f084fa147ddba93bc44d51bce",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7443,22 +7433,12 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/transcriptie/api.js",
-      "sha256": "e8959d89a26d96259a2add05bdfe9b10c96a230681d547e842e09fbc20f17cb7",
+      "sha256": "1b3ddc6d65f7e32d8019e7edfad8bc52e7b72cbb0968b3acd4905a2947d06ee9",
       "entries": [
-        {
-          "code": "Request failed",
-          "message": "Request failed",
-          "line": 6,
-          "article": "err-request-failed",
-          "disposition": "appendix",
-          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
         {
           "code": "NETWORK",
           "message": "",
-          "line": 105,
+          "line": 107,
           "article": "err-network",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -7593,22 +7573,12 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/versimpelaar/api.js",
-      "sha256": "ceda06fe35f37e78393dbb48603d4887826b3c1e16e7a1c52b8159dd6f844b91",
+      "sha256": "25e50d45f59622c7c8db7f84a6e073b6eae86f776a7e0fbfd0abfd8caa3f9767",
       "entries": [
-        {
-          "code": "Request failed",
-          "message": "Request failed",
-          "line": 5,
-          "article": "err-request-failed",
-          "disposition": "appendix",
-          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
         {
           "code": "Invalid resource",
           "message": "Invalid resource",
-          "line": 85,
+          "line": 87,
           "article": "err-invalid-resource",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -7661,22 +7631,12 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/vertaler/api.js",
-      "sha256": "7693a852663369785a9346db0ea8e7ec9681a905eed6ffad17c767aa21b08c9e",
+      "sha256": "d60b25b942f290d6db532ea4ba7fb9c5ec0c54e605fc814eb940666e673eaa3f",
       "entries": [
-        {
-          "code": "Request failed",
-          "message": "Request failed",
-          "line": 5,
-          "article": "err-request-failed",
-          "disposition": "appendix",
-          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
         {
           "code": "Invalid resource",
           "message": "Invalid resource",
-          "line": 84,
+          "line": 86,
           "article": "err-invalid-resource",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -8746,7 +8706,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/admin-accounts.js",
-      "sha256": "e48c66e2800c3800366355ecb6d4e5ce2f66dcd855e793dc1840111124cd22f0",
+      "sha256": "b5894a5199cfee9f0ea3f612e68bbfe4df432ffc5563bd529c47fc15ac801f2c",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -8760,7 +8720,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/admin-navigation.js",
-      "sha256": "c52488f7827810b75f95aec5370a6b9d7308b796a1c4532571c1fb6f8cf4f4d5",
+      "sha256": "cc3ba9384141dfb674c51135feca24f0f10f60f4b3172bd1a9ee5f7c62f5b636",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -8788,7 +8748,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/admin-shell.js",
-      "sha256": "480e977cb21ab9cf62444968cac86f9a7b78fded5edb840767b700a48be37418",
+      "sha256": "e7105d8ec0f89d36d18ae82a5808473ee236c419f1f9e28ae5a614a62bc68006",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -8963,7 +8923,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/anonimiseren-service.js",
-      "sha256": "9fdf8c659f7d67b6eb251b58d4ef01ed856b4bdbcbff69854b37425e1d98b144",
+      "sha256": "200f0513331e8a85a13eb0f81bc3607228252f59411501d5b035b0dd8137c0a1",
       "entries": [
         {
           "code": "Invalid Anonimiseren store",
@@ -9098,7 +9058,7 @@
         {
           "code": "DISABLED",
           "message": "",
-          "line": 302,
+          "line": 305,
           "article": "err-disabled",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -9108,7 +9068,7 @@
         {
           "code": "UPLOAD_TOO_LARGE",
           "message": "",
-          "line": 306,
+          "line": 309,
           "article": "err-upload_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9118,7 +9078,7 @@
         {
           "code": "); } catch { error(400, ",
           "message": "); } catch { error(400, ",
-          "line": 308,
+          "line": 311,
           "article": "err------catch---error-400--",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -9128,7 +9088,7 @@
         {
           "code": "INVALID_FILENAME",
           "message": "",
-          "line": 309,
+          "line": 312,
           "article": "err-invalid_filename",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9138,7 +9098,7 @@
         {
           "code": "UNSUPPORTED_FORMAT",
           "message": "",
-          "line": 314,
+          "line": 317,
           "article": "err-unsupported_format",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -9148,7 +9108,7 @@
         {
           "code": "HISTORY_FULL",
           "message": "",
-          "line": 316,
+          "line": 319,
           "article": "err-history_full",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -9158,7 +9118,7 @@
         {
           "code": "QUEUE_FULL",
           "message": "",
-          "line": 317,
+          "line": 320,
           "article": "err-queue_full",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -9168,7 +9128,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 337,
+          "line": 340,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -9178,7 +9138,7 @@
         {
           "code": "NOT_FAILED",
           "message": "",
-          "line": 337,
+          "line": 340,
           "article": "err-not_failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -9188,7 +9148,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 346,
+          "line": 349,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9198,7 +9158,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 348,
+          "line": 351,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9208,7 +9168,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 350,
+          "line": 353,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -9218,30 +9178,10 @@
         {
           "code": "INVALID_GROUND",
           "message": "",
-          "line": 361,
+          "line": 364,
           "article": "err-invalid_ground",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
-        {
-          "code": "INVALID_INPUT",
-          "message": "",
-          "line": 367,
-          "article": "err-invalid_input",
-          "disposition": "error",
-          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
-        {
-          "code": "INVALID_INPUT",
-          "message": "",
-          "line": 368,
-          "article": "err-invalid_input",
-          "disposition": "error",
-          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
           "reachableAt": [],
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
@@ -9266,9 +9206,29 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
         {
-          "code": "TOO_MANY_FINDINGS",
+          "code": "INVALID_INPUT",
           "message": "",
           "line": 373,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_INPUT",
+          "message": "",
+          "line": 374,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "TOO_MANY_FINDINGS",
+          "message": "",
+          "line": 376,
           "article": "err-too_many_findings",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -9278,7 +9238,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 380,
+          "line": 383,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9287,41 +9247,21 @@
         },
         {
           "code": "INVALID_INPUT",
-          "message": "",
-          "line": 381,
-          "article": "err-invalid_input",
-          "disposition": "error",
-          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
-        {
-          "code": "INVALID_PATTERN",
           "message": "",
           "line": 384,
-          "article": "err-invalid_pattern",
-          "disposition": "appendix",
-          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
           "reachableAt": [],
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
         {
           "code": "INVALID_PATTERN",
           "message": "",
-          "line": 388,
+          "line": 387,
           "article": "err-invalid_pattern",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
-        {
-          "code": "INVALID_INPUT",
-          "message": "",
-          "line": 389,
-          "article": "err-invalid_input",
-          "disposition": "error",
-          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
           "reachableAt": [],
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
@@ -9336,9 +9276,29 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
         {
+          "code": "INVALID_INPUT",
+          "message": "",
+          "line": 392,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_PATTERN",
+          "message": "",
+          "line": 394,
+          "article": "err-invalid_pattern",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 399,
+          "line": 402,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -9348,7 +9308,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 421,
+          "line": 424,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9358,7 +9318,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 423,
+          "line": 426,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -9368,7 +9328,7 @@
         {
           "code": "NOT_REMOVABLE",
           "message": "",
-          "line": 426,
+          "line": 429,
           "article": "err-not_removable",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -9378,7 +9338,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 437,
+          "line": 440,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -9388,7 +9348,7 @@
         {
           "code": "OPEN_PROPOSALS",
           "message": "",
-          "line": 460,
+          "line": 463,
           "article": "err-open_proposals",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -9398,7 +9358,7 @@
         {
           "code": "VERIFICATION_FAILED",
           "message": "",
-          "line": 469,
+          "line": 472,
           "article": "err-verification_failed",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9408,7 +9368,7 @@
         {
           "code": "SERVICE_UNAVAILABLE",
           "message": "",
-          "line": 473,
+          "line": 476,
           "article": "err-service_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -9418,7 +9378,7 @@
         {
           "code": "VERIFICATION_FAILED",
           "message": "",
-          "line": 484,
+          "line": 487,
           "article": "err-verification_failed",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -9428,7 +9388,7 @@
         {
           "code": "STILL_READABLE",
           "message": "",
-          "line": 508,
+          "line": 511,
           "article": "err-still_readable",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -9438,7 +9398,7 @@
         {
           "code": "NO_FINAL_CHECK",
           "message": "",
-          "line": 513,
+          "line": 516,
           "article": "err-no_final_check",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -9448,7 +9408,7 @@
         {
           "code": "SERVICE_UNAVAILABLE",
           "message": "",
-          "line": 527,
+          "line": 530,
           "article": "err-service_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -10894,6 +10854,70 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/error-reference-routes.js",
+      "sha256": "93640544b05327e47de4bbb001b4a4fe5f064f8254f12c25d4840b1c1989784f",
+      "entries": [
+        {
+          "code": "PUT",
+          "message": "",
+          "line": 22,
+          "article": "err-put",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "CROSS_SITE",
+          "message": "",
+          "line": 58,
+          "article": "err-cross_site",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "JSON_REQUIRED",
+          "message": "",
+          "line": 59,
+          "article": "err-json_required",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "INVALID_REPORT",
+          "message": "",
+          "line": 67,
+          "article": "err-invalid_report",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/error-references.js",
+      "sha256": "621346c6b9b8a9526eb83e02acb999b487b4ededf1d1d02dc03606eb0c0a3215",
+      "entries": [
+        {
+          "code": "ENOENT",
+          "message": "",
+          "line": 130,
+          "article": "err-enoent",
+          "disposition": "appendix",
+          "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/ingest-history.js",
       "sha256": "3e862356a7fafe9fbdd94bce8504293180fe762cbb29e75da84d4c568a590a66",
       "entries": [
@@ -11868,12 +11892,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/settings-export.js",
-      "sha256": "d7f373ca2088f2d8e61c396b89a241951cb4c024a1d90abf9cd501fe47f72e0b",
+      "sha256": "c835b361edc0a4ef5f6afd67a73509c08567a41d66655a4c17b61b20bd900a17",
       "entries": [
         {
           "code": "ENOENT",
           "message": "",
-          "line": 84,
+          "line": 85,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -11883,7 +11907,7 @@
         {
           "code": "ELOOP",
           "message": "",
-          "line": 85,
+          "line": 86,
           "article": "err-eloop",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -11893,7 +11917,7 @@
         {
           "code": "EACCES",
           "message": "",
-          "line": 85,
+          "line": 86,
           "article": "err-eacces",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -11903,7 +11927,7 @@
         {
           "code": "EISDIR",
           "message": "",
-          "line": 85,
+          "line": 86,
           "article": "err-eisdir",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -13329,7 +13353,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/versimpelaar-service.js",
-      "sha256": "4eb4d0537762bb8e605d602b9b18c367fc26fc9372fc5eead8b5e9b5befc6540",
+      "sha256": "81cd3a03f260c02e0fb031f4e1be703023200609875302d97694192469c4afda",
       "entries": [
         {
           "code": "Invalid ${key}",
@@ -13542,17 +13566,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 262,
-          "article": "err-invalid_input",
-          "disposition": "error",
-          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
-        {
-          "code": "INVALID_INPUT",
-          "message": "",
-          "line": 263,
+          "line": 265,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13570,9 +13584,19 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
         {
+          "code": "INVALID_INPUT",
+          "message": "",
+          "line": 269,
+          "article": "err-invalid_input",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
           "code": "QUEUE_FULL",
           "message": "",
-          "line": 273,
+          "line": 276,
           "article": "err-queue_full",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -13582,7 +13606,7 @@
         {
           "code": "WORKFLOW_NOT_CONFIGURED",
           "message": "",
-          "line": 274,
+          "line": 277,
           "article": "err-workflow_not_configured",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -13592,7 +13616,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 290,
+          "line": 293,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13602,7 +13626,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 294,
+          "line": 297,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13612,7 +13636,7 @@
         {
           "code": "INVALID_RESULT",
           "message": "",
-          "line": 296,
+          "line": 299,
           "article": "err-invalid_result",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -13622,7 +13646,7 @@
         {
           "code": "NOT_COMPLETED",
           "message": "",
-          "line": 320,
+          "line": 323,
           "article": "err-not_completed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -13632,7 +13656,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 321,
+          "line": 324,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13642,7 +13666,7 @@
         {
           "code": "REVISE_TOO_LONG",
           "message": "",
-          "line": 322,
+          "line": 325,
           "article": "err-revise_too_long",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13652,7 +13676,7 @@
         {
           "code": "WORKFLOW_NOT_CONFIGURED",
           "message": "",
-          "line": 323,
+          "line": 326,
           "article": "err-workflow_not_configured",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -13662,7 +13686,7 @@
         {
           "code": "UPLOAD_TOO_LARGE",
           "message": "",
-          "line": 341,
+          "line": 344,
           "article": "err-upload_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13672,7 +13696,7 @@
         {
           "code": "); } catch { error(400, ",
           "message": "); } catch { error(400, ",
-          "line": 343,
+          "line": 346,
           "article": "err------catch---error-400--",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -13682,7 +13706,7 @@
         {
           "code": "INVALID_FILENAME",
           "message": "",
-          "line": 344,
+          "line": 347,
           "article": "err-invalid_filename",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13692,7 +13716,7 @@
         {
           "code": "UNSUPPORTED_FORMAT",
           "message": "",
-          "line": 347,
+          "line": 350,
           "article": "err-unsupported_format",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13702,7 +13726,7 @@
         {
           "code": ")[0].toLowerCase())) error(415, ",
           "message": ")[0].toLowerCase())) error(415, ",
-          "line": 349,
+          "line": 352,
           "article": "err---0--tolowercase-----error-415--",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -13712,7 +13736,7 @@
         {
           "code": "EXTRACTION_NOT_CONFIGURED",
           "message": "",
-          "line": 350,
+          "line": 353,
           "article": "err-extraction_not_configured",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13722,7 +13746,7 @@
         {
           "code": "UPLOAD_LIMIT",
           "message": "",
-          "line": 351,
+          "line": 354,
           "article": "err-upload_limit",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13732,7 +13756,7 @@
         {
           "code": "EXTRACTOR_BUSY",
           "message": "",
-          "line": 352,
+          "line": 355,
           "article": "err-extractor_busy",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13742,7 +13766,7 @@
         {
           "code": "EXTRACTION_FAILED",
           "message": "",
-          "line": 382,
+          "line": 385,
           "article": "err-extraction_failed",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13752,7 +13776,7 @@
         {
           "code": "EMPTY_EXTRACTION",
           "message": "",
-          "line": 384,
+          "line": 387,
           "article": "err-empty_extraction",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13762,7 +13786,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 388,
+          "line": 391,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13772,7 +13796,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 394,
+          "line": 397,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13782,7 +13806,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 395,
+          "line": 398,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13792,7 +13816,7 @@
         {
           "code": "INVALID_EXTRACTION",
           "message": "",
-          "line": 395,
+          "line": 398,
           "article": "err-invalid_extraction",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13802,7 +13826,7 @@
         {
           "code": "TimeoutError",
           "message": "",
-          "line": 396,
+          "line": 399,
           "article": "err-timeouterror",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13812,7 +13836,7 @@
         {
           "code": "EXTRACTION_TIMEOUT",
           "message": "",
-          "line": 396,
+          "line": 399,
           "article": "err-extraction_timeout",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13822,7 +13846,7 @@
         {
           "code": "EXTRACTION_UNAVAILABLE",
           "message": "",
-          "line": 397,
+          "line": 400,
           "article": "err-extraction_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13832,7 +13856,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 405,
+          "line": 408,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -14092,7 +14116,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/vertaler-service.js",
-      "sha256": "39a2ba55cedd6c98b411142ec7f2c556648e6f6612a49dfe2ce3b37cb8cb5eeb",
+      "sha256": "34295aac1665a5122bdb5cb6e80e55c3416a83cccff76ead17a044e1480ac060",
       "entries": [
         {
           "code": "Invalid Vertaler history store",
@@ -14197,7 +14221,7 @@
         {
           "code": "DISABLED",
           "message": "",
-          "line": 176,
+          "line": 179,
           "article": "err-disabled",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14207,7 +14231,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 179,
+          "line": 182,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14217,7 +14241,7 @@
         {
           "code": "QUEUE_FULL",
           "message": "",
-          "line": 191,
+          "line": 194,
           "article": "err-queue_full",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -14227,7 +14251,7 @@
         {
           "code": "MODEL_NOT_CONFIGURED",
           "message": "",
-          "line": 192,
+          "line": 195,
           "article": "err-model_not_configured",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -14237,7 +14261,7 @@
         {
           "code": "UPLOAD_TOO_LARGE",
           "message": "",
-          "line": 217,
+          "line": 220,
           "article": "err-upload_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14247,7 +14271,7 @@
         {
           "code": "); } catch { error(400, ",
           "message": "); } catch { error(400, ",
-          "line": 219,
+          "line": 222,
           "article": "err------catch---error-400--",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -14257,7 +14281,7 @@
         {
           "code": "INVALID_FILENAME",
           "message": "",
-          "line": 220,
+          "line": 223,
           "article": "err-invalid_filename",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14267,7 +14291,7 @@
         {
           "code": "UNSUPPORTED_FORMAT",
           "message": "",
-          "line": 221,
+          "line": 224,
           "article": "err-unsupported_format",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14277,7 +14301,7 @@
         {
           "code": "UPLOAD_LIMIT",
           "message": "",
-          "line": 222,
+          "line": 225,
           "article": "err-upload_limit",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14287,7 +14311,7 @@
         {
           "code": "EXTRACTOR_BUSY",
           "message": "",
-          "line": 223,
+          "line": 226,
           "article": "err-extractor_busy",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14297,7 +14321,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 230,
+          "line": 233,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14307,7 +14331,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 251,
+          "line": 254,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -14346,12 +14370,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "83a604902495c8cdbff795793df55829be52aafc4c03c86c089e4fb2953ad8c4",
+      "sha256": "df5306ad8f5c76a99e66650860b15d7cea945ff9e8957b18eba124b1f3969aeb",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 276,
+          "line": 283,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14361,7 +14385,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 276,
+          "line": 283,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14371,7 +14395,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 290,
+          "line": 297,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14381,7 +14405,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 389,
+          "line": 396,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14391,7 +14415,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 389,
+          "line": 396,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14401,7 +14425,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 389,
+          "line": 396,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14411,7 +14435,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 938,
+          "line": 945,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14421,7 +14445,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1066,
+          "line": 1073,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14431,7 +14455,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 1074,
+          "line": 1081,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14441,7 +14465,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2195,
+          "line": 2202,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14451,7 +14475,7 @@
         {
           "code": "ROL",
           "message": "",
-          "line": 2517,
+          "line": 2524,
           "article": "err-rol",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -14461,7 +14485,7 @@
         {
           "code": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 2815,
+          "line": 2822,
           "article": "err--p-class--error--te-veel-aanmeldpogingen--probeer-het-over-een-kw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14473,7 +14497,7 @@
     {
       "origin": "repo",
       "path": "services/document-extractor/app.py",
-      "sha256": "365bf4e600e8257b74e37c6ad41906853e340c45ade33048a8df974612cf5d22",
+      "sha256": "d7adcf5379a37c3b5b721d8ae5da53bda1553a1cdcf146f28d06e7059489f66d",
       "entries": [
         {
           "code": "invalid_extraction_token",
@@ -14948,7 +14972,7 @@
         {
           "code": "unreadable_or_unsupported_document",
           "message": "",
-          "line": 268,
+          "line": 273,
           "article": "err-unreadable_or_unsupported_document",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14958,7 +14982,7 @@
         {
           "code": "parser_work_termination_unproven",
           "message": "",
-          "line": 270,
+          "line": 275,
           "article": "err-parser_work_termination_unproven",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14968,7 +14992,7 @@
         {
           "code": "worker_cpu_limit",
           "message": "",
-          "line": 283,
+          "line": 288,
           "article": "err-worker_cpu_limit",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14978,7 +15002,7 @@
         {
           "code": "worker_resource_limit",
           "message": "",
-          "line": 285,
+          "line": 290,
           "article": "err-worker_resource_limit",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14988,7 +15012,7 @@
         {
           "code": "invalid_or_unsupported_document",
           "message": "",
-          "line": 287,
+          "line": 292,
           "article": "err-invalid_or_unsupported_document",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14998,7 +15022,7 @@
         {
           "code": "invalid_or_unsupported_document",
           "message": "",
-          "line": 291,
+          "line": 296,
           "article": "err-invalid_or_unsupported_document",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15008,7 +15032,7 @@
         {
           "code": "invalid_or_unsupported_document",
           "message": "",
-          "line": 317,
+          "line": 322,
           "article": "err-invalid_or_unsupported_document",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15018,7 +15042,7 @@
         {
           "code": "upload_limit",
           "message": "",
-          "line": 338,
+          "line": 343,
           "article": "err-upload_limit-74ebe834",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15028,7 +15052,7 @@
         {
           "code": "fault",
           "message": "",
-          "line": 344,
+          "line": 349,
           "article": "err-fault",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -15038,7 +15062,7 @@
         {
           "code": "extractor_busy",
           "message": "",
-          "line": 346,
+          "line": 351,
           "article": "err-extractor_busy-3b0ac5c9",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15048,7 +15072,7 @@
         {
           "code": "content_length_required",
           "message": "",
-          "line": 349,
+          "line": 354,
           "article": "err-content_length_required",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15058,7 +15082,7 @@
         {
           "code": "upload_limit",
           "message": "",
-          "line": 351,
+          "line": 356,
           "article": "err-upload_limit-74ebe834",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15068,7 +15092,7 @@
         {
           "code": "fault",
           "message": "",
-          "line": 365,
+          "line": 370,
           "article": "err-fault",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -15078,7 +15102,7 @@
         {
           "code": "upload_disconnected",
           "message": "",
-          "line": 372,
+          "line": 377,
           "article": "err-upload_disconnected",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15088,7 +15112,7 @@
         {
           "code": "fault",
           "message": "",
-          "line": 387,
+          "line": 392,
           "article": "err-fault",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -15098,7 +15122,7 @@
         {
           "code": "extraction_deadline_exhausted",
           "message": "",
-          "line": 387,
+          "line": 392,
           "article": "err-extraction_deadline_exhausted",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15108,7 +15132,7 @@
         {
           "code": "fault",
           "message": "",
-          "line": 432,
+          "line": 437,
           "article": "err-fault",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -15118,7 +15142,7 @@
         {
           "code": "parsers_not_ready",
           "message": "",
-          "line": 437,
+          "line": 442,
           "article": "err-parsers_not_ready",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15128,7 +15152,7 @@
         {
           "code": "query_options_unsupported",
           "message": "",
-          "line": 446,
+          "line": 451,
           "article": "err-query_options_unsupported",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15138,7 +15162,7 @@
         {
           "code": "invalid_multipart_contract",
           "message": "",
-          "line": 449,
+          "line": 454,
           "article": "err-invalid_multipart_contract",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15148,7 +15172,7 @@
         {
           "code": "invalid_file_id",
           "message": "",
-          "line": 453,
+          "line": 458,
           "article": "err-invalid_file_id",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15158,7 +15182,7 @@
         {
           "code": "upload_limit",
           "message": "",
-          "line": 457,
+          "line": 462,
           "article": "err-upload_limit-74ebe834",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15168,7 +15192,7 @@
         {
           "code": "invalid_text_encoding",
           "message": "",
-          "line": 467,
+          "line": 472,
           "article": "err-invalid_text_encoding",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15178,7 +15202,7 @@
         {
           "code": "binary_text_mismatch",
           "message": "",
-          "line": 469,
+          "line": 474,
           "article": "err-binary_text_mismatch",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15188,7 +15212,7 @@
         {
           "code": "fault",
           "message": "",
-          "line": 485,
+          "line": 490,
           "article": "err-fault",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -15198,7 +15222,7 @@
         {
           "code": "invalid_multipart_contract",
           "message": "",
-          "line": 490,
+          "line": 495,
           "article": "err-invalid_multipart_contract",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15208,7 +15232,7 @@
         {
           "code": "invalid_document_request",
           "message": "",
-          "line": 492,
+          "line": 497,
           "article": "err-invalid_document_request",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15528,7 +15552,7 @@
     {
       "origin": "repo",
       "path": "services/openbesluitvorming-ingest/pdf_pages.py",
-      "sha256": "7b392728df4d116ae7cdd11947e817a3df8713c39d7bc16667eb13e82067b4b2",
+      "sha256": "82b00fae0ccc9d96b3eea23f5faa8a982758a207cfce0c047bb70685ffc04f45",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -19090,6 +19114,10 @@
     },
     {
       "id": "err-invalid_filename-78bce993",
+      "reason": "Niet meer door actuele extractie aangetroffen; stabiel ID behouden in verborgen historische bijlage."
+    },
+    {
+      "id": "err-request-failed",
       "reason": "Niet meer door actuele extractie aangetroffen; stabiel ID behouden in verborgen historische bijlage."
     },
     {
@@ -34994,6 +35022,23 @@
           ]
         },
         {
+          "id": "err-invalid_report",
+          "title": "Naslag: de gevraagde productactie: INVALID_REPORT",
+          "content": "<p>Herkenbare melding/code: INVALID_REPORT</p><h3>Betekenis</h3><p>De bron bevat “INVALID_REPORT”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID_REPORT"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid_response",
           "title": "Ingesthistorie niet beschikbaar: invalid_response",
           "content": "<p>Herkenbare melding/code: invalid_response</p><h3>Betekenis</h3><p>De alleen-lezen historieaanvraag heeft geen betrouwbaar resultaat. Dit bewijst niet dat ingest is mislukt of dat er geen documenten zijn. Onbekende of oudere metingen zijn geen nul. Een afgeronde sessie is geen bewijs van een volledig corpus; uitgeschakelde bijlagen vallen buiten de gemeten scope.</p><h3>Wat kun je doen?</h3><p>Vernieuw één keer als dat nodig is en meld aanhoudende onbeschikbaarheid met tijdstip en code. Start ingest niet opnieuw om alleen de historie te herstellen. Deel geen broninhoud, identifiers, hashes of toegangstokens.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de vaste historieverbindingsroute, de afzonderlijke alleen-lezen credential en de compatibiliteit van controller, worker en viewer. Beoordeel vastgelegde stage/reason-codes, retry- en dead-letterwachtrijen en onafgeronde pogingen via bevoegd beheer. Transport-, paginatie-, extractie-, embedding- of schrijffouten kunnen naast behouden bevestigde writes bestaan. write_unconfirmed is geen bevestigde write; missing_retained is geen bevestigde bronverwijdering. Een budgetgrens of incomplete status is geen volledige bronscan. Herhaal writes niet blind en verlaag geen validatie, authenticatie of limieten.</p>",
@@ -35502,8 +35547,8 @@
         },
         {
           "id": "err-request-failed",
-          "title": "Naslag: de gevraagde productactie: Request failed",
-          "content": "<p>Herkenbare melding/code: Request failed</p><h3>Betekenis</h3><p>De bron bevat “Request failed”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "title": "Historische bronvermelding, geen foutdiagnose: Request failed",
+          "content": "<p>Herkenbare melding/code: Request failed</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
           "items": [],
           "aliases": [],
           "codes": [

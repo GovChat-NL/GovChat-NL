@@ -17,7 +17,7 @@ import tempfile
 import threading
 import time
 
-VERSION = 'pypdf-7.4.0/pagewise-v2-verified-metadata'
+VERSION = 'pypdf-7.4.0/pagewise-v3-tika4-metadata'
 PROGRESS = {'pdf_pages_total', 'pdf_pages_completed', 'pdf_pages_reused',
             'pdf_page_attempts', 'pdf_page_failures', 'pdf_incomplete'}
 PROGRESS.add('pdf_non_text_pages')
@@ -489,16 +489,17 @@ def extract_child(directory, policy):
     if not isinstance(metadata, list) or len(metadata) != 1 or not isinstance(metadata[0], dict):
         raise PdfError('pdf_invalid_metadata_response')
     item = metadata[0]
-    if any(str(k).startswith('X-TIKA:Exception') and v for k, v in item.items()):
+    # Tika 4 metadata keys (tk:*, kebab-case). Exceptions and limits are tk:exception:*.
+    if any(str(k).lower().startswith('tk:exception') and v for k, v in item.items()):
         raise PdfError('pdf_parser_exception')
-    if str(item.get('xmpTPg:NPages')) != '1' or str(item.get('access_permission:extract_content', 'true')).lower() != 'true':
+    if str(item.get('xmpTPg:NPages')) != '1' or str(item.get('access-permission:extract-content', 'true')).lower() != 'true':
         raise PdfError('pdf_metadata_completeness')
-    parsed = item.get('X-TIKA:Parsed-By-Full-Set', item.get('X-TIKA:Parsed-By', []))
+    parsed = item.get('tk:parsed-by-full-set', item.get('tk:parsed-by', []))
     if isinstance(parsed, str):
         parsed = [parsed]
     if not isinstance(parsed, list) or 'org.apache.tika.parser.pdf.PDFParser' not in parsed:
         raise PdfError('pdf_metadata_parser_missing')
-    text = item.get('X-TIKA:content', '')
+    text = item.get('tk:content', '')
     if not isinstance(text, str) or len(text.strip()) > policy['max_chars']:
         raise PdfError('pdf_response_size_limit')
     text = text.strip()

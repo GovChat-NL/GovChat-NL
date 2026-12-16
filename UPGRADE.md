@@ -1,3 +1,14 @@
+# Referentiecodes bij foutmeldingen (december 2026)
+
+Elke foutmelding in de chat en in de apps toont nu een referentiecode van tien
+tekens. De helpdesk zoekt die op in GovChat Admin onder **Inzicht →
+Foutmeldingen**, of op de server met `make referentie CODE=…`. De toegangslog
+van de proxy krijgt daarvoor een eigen indeling: met de code (`ref=…`) en het
+pad zonder querystring, en zonder verwijzer en browsergegevens. Leest een
+logverwerker die regels, pas dan het patroon aan. Er is niets in te vullen; de
+proxy en het beheerpaneel nemen de wijziging over bij de volgende
+`docker compose … up -d`. Zie [docs/referentiecodes.md](docs/referentiecodes.md).
+
 # Kern en profielen (december 2026)
 
 GovChat-NL start zonder profiel nu alleen de kern: LibreChat, de database, de
@@ -31,6 +42,29 @@ zonder de nieuwe `GOVCHAT_ADMIN_OIDC_*`-variabelen werkt aanmelden met het
 gedeelde wachtwoord precies als voorheen, met volledig beheer. Het logboek
 heeft een nieuwe kolom *Beheerder*; oude regels laten die leeg. Zie
 [docs/beheerders-en-rollen.md](docs/beheerders-en-rollen.md).
+
+# Tika 4 (december 2026)
+
+Apache Tika 3 krijgt tot maart 2027 updates. Alle Tika-containers draaien nu op
+Tika 4.3.0, vastgepind met digest: de gedeelde `tika` in `docker-compose.yml`,
+de upload-Tika voor de documentextractor en de decoder-image. De configuratie is
+`services/tika/tika-config.json` (Tika 4 leest geen XML meer).
+
+Wat je merkt:
+
+- Tekst die n8n, TOPdesk, OpenBesluitvorming en de documentbibliotheek via
+  `/tika` ophalen, komt nu als Markdown: koppen, vet en tabellen blijven
+  herkenbaar. Wat al in een kennisbank staat, blijft staan; nieuwe en gewijzigde
+  documenten komen als Markdown binnen.
+- De documentextractor en de paginagewijze PDF-extractie lezen de nieuwe
+  metadata van Tika 4. Ze werken niet meer met Tika 3.
+- De migratie `20261216-tika-4` maakt `TIKA_VERSION` en
+  `GOVCHAT_UPLOAD_TIKA_IMAGE` leeg als ze nog op een oude Tika 3-waarde staan.
+  Een eigen waarde blijft staan; die moet dan een Tika 4-image zijn.
+- Bouw de upload-Tika opnieuw (`docker compose … up -d --build`) of haal hem uit
+  CI. De lokale tag is nu `govchat-tika-nl:4.3.0`.
+
+Zie [docs/tika-upload-processing.md](docs/tika-upload-processing.md).
 
 # pypdf 7.4 in de OpenBesluitvorming-ingest (december 2026)
 
