@@ -110,6 +110,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Wijzigingslogboek](wijzigingslogboek.md) | Aanmeldingen en wijzigingen in het beheerpaneel |
 | [Toegankelijkheid](toegankelijkheid.md) | Hoe GovChat-NL op WCAG wordt getoetst, wat het onderzoek opleverde en wat je zelf nog toetst |
 | [Voorbeeld-toegankelijkheidsverklaring](toegankelijkheidsverklaring.md) | Een verklaring om over te nemen voor je eigen installatie |
+| [AVG-verzoeken](avg-verzoeken.md) | Inzage en verwijdering van alle gegevens van één medewerker, en waar GovChat die gegevens bewaart |
 
 ## Ik wil bijdragen of iets bouwen
 

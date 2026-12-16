@@ -104,7 +104,11 @@ test("routes need a signed-in user, take the user from the session and block cro
   // Another user does not see or change this progress.
   user = "user-b";
   assert.deepEqual(await (await fetch(base)).json(), { version: 1, done: false, seen: [] });
-  await post({ seen: ["apps"] });
+  // Only "seen" (a step without finishing the tour) is how the chat reports most steps.
+  const onlySeen = await post({ seen: ["apps"] });
+  assert.equal(onlySeen.status, 200);
+  assert.deepEqual(await onlySeen.json(), { version: 1, done: false, seen: ["apps"] });
+  assert.deepEqual(await (await fetch(base)).json(), { version: 1, done: false, seen: ["apps"] });
   user = "user-a";
   assert.deepEqual(await (await fetch(base)).json(), { version: 1, done: true, seen: ["welkom"] });
   // There is no way to delete or reset through this route.

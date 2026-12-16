@@ -12,7 +12,8 @@ const path = require("node:path");
 // adres. Inhoud (prompts, teksten, wachtwoorden) komt er nooit in.
 // Het bestand groeit tot maxBytes; daarna blijft de nieuwste helft bewaard.
 
-const EVENTS = new Set(["wijziging", "aanmelding", "mislukte aanmelding", "afmelding"]);
+// AVG-inzage en AVG-verwijdering: een afgehandeld verzoek, met alleen een korte code voor de gebruiker.
+const EVENTS = new Set(["wijziging", "aanmelding", "mislukte aanmelding", "afmelding", "AVG-inzage", "AVG-verwijdering"]);
 const MAX_PATH = 200;
 const MAX_ACTOR = 120;
 
@@ -52,7 +53,7 @@ function createAdminAudit({ dataDir, fileName = "admin-audit.jsonl", maxBytes = 
     fs.renameSync(tmp, file);
   }
 
-  function record({ event, method = "", route = "", status = 0, session = "", actor = "", ip = "" }) {
+  function record({ event, method = "", route = "", status = 0, session = "", actor = "", ip = "", detail = "" }) {
     if (!EVENTS.has(event)) throw new TypeError(`Onbekende gebeurtenis: ${event}`);
     const entry = {
       at: now().toISOString(),
@@ -63,6 +64,7 @@ function createAdminAudit({ dataDir, fileName = "admin-audit.jsonl", maxBytes = 
       session: String(session || "").slice(0, 8),
       actor: cleanActor(actor),
       ip: net.isIP(String(ip || "")) ? String(ip) : "",
+      ...(detail ? { detail: String(detail).replace(/[\x00-\x1f\x7f]/g, "").slice(0, MAX_PATH) } : {}),
     };
     try {
       fs.mkdirSync(dataDir, { recursive: true });
