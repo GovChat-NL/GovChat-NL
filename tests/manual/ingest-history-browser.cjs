@@ -30,7 +30,7 @@ const jobs = require('./ingest-history-fixture.json');
         await page.waitForURL(base + '/dashboard');
         const cookie = (await context.cookies()).find(c => c.name === 'session');
         assert(cookie && cookie.httpOnly && cookie.sameSite === 'Strict');
-        await page.getByRole('link', { name: 'Ingesthistorie', exact: true }).click();
+        await page.getByRole('navigation', { name: 'Beheer' }).getByRole('link', { name: 'Ingesthistorie', exact: true }).click();
         await page.waitForURL(base + '/ingest-history');
         await page.locator('#message').filter({ hasText: /Sessiehistorie/ }).waitFor();
         const rows = page.locator('#rows tr');
@@ -73,7 +73,7 @@ const jobs = require('./ingest-history-fixture.json');
         const zero = await rows.nth(6).locator('td').nth(5).innerText();
         for (const text of ['Bevestigde writes: 0', 'Logische taakpogingen: 1', 'Voltooide taakpogingen: 1', 'Mislukte taakpogingen: 0', 'Onafgeronde taakpogingen: 0', 'Delivery-retries (geen werkpogingen): 0'])
           assert.ok(zero.includes(text), 'measured zero is not unknown: ' + text);
-        assert.match(await page.locator('body > p').nth(1).innerText(), /herhaalde eventleveringen, geen nieuwe werkpogingen/);
+        assert.match(await page.locator('details.explain p').nth(0).textContent(), /herhaalde eventleveringen, geen nieuwe werkpogingen/);
         for (const index of [1, 2, 3]) await rows.nth(index).locator('summary').click();
         assert.match(await rows.nth(1).innerText(), /rate_limited/);
         assert.match(await rows.nth(3).innerText(), /attachment_extract/);
