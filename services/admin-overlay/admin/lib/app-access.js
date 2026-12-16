@@ -34,8 +34,11 @@ const CLAIM = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 const EMAIL = /^[^\s@<>"',;:\\()[\]\p{Cc}\p{Cf}]{1,64}@[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?$/u;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-class AccessConfigError extends Error {}
-const fail = message => { throw new AccessConfigError(message); };
+// status 400: refused input. status 503: what is stored or set on the server cannot be used.
+class AccessConfigError extends Error {
+  constructor(message, status = 400) { super(message); this.status = status; }
+}
+const fail = (message, status) => { throw new AccessConfigError(message, status); };
 const object = value => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 // Entra ID writes group ids as GUIDs, where case carries no meaning. Role names stay exact.
 const canonical = id => (UUID.test(id) ? id.toLowerCase() : id);
@@ -121,10 +124,12 @@ function environmentSettings(env) {
   const rawRules = String(env.GOVCHAT_APP_ACCESS_RULES || "").trim();
   const rawClaims = String(env.GOVCHAT_APP_ACCESS_CLAIMS || "").trim();
   const rawUsers = String(env.GOVCHAT_APP_ACCESS_USERS || "").trim();
-  const json = (name, raw) => { try { return JSON.parse(raw); } catch { return fail(`${name} is geen geldige JSON`); } };
-  const rules = rawRules ? validateRules(json("GOVCHAT_APP_ACCESS_RULES", rawRules)) : {};
-  const users = rawUsers ? validateUsers(json("GOVCHAT_APP_ACCESS_USERS", rawUsers)) : {};
-  const claims = rawClaims ? validateClaims(rawClaims.split(",").map(part => part.trim()).filter(Boolean)) : [...DEFAULT_CLAIMS];
+  const json = (name, raw) => { try { return JSON.parse(raw); } catch { return fail(`${name} is geen geldige JSON`, 503); } };
+  // A wrong value on the server is not the administrator's input in the panel.
+  const fromServer = (name, action) => { try { return action(); } catch (error) { return fail(`${name}: ${error.message}`, 503); } };
+  const rules = rawRules ? fromServer("GOVCHAT_APP_ACCESS_RULES", () => validateRules(json("GOVCHAT_APP_ACCESS_RULES", rawRules))) : {};
+  const users = rawUsers ? fromServer("GOVCHAT_APP_ACCESS_USERS", () => validateUsers(json("GOVCHAT_APP_ACCESS_USERS", rawUsers))) : {};
+  const claims = rawClaims ? fromServer("GOVCHAT_APP_ACCESS_CLAIMS", () => validateClaims(rawClaims.split(",").map(part => part.trim()).filter(Boolean))) : [...DEFAULT_CLAIMS];
   return { claims, groups: [], rules, users, source: rawRules || rawUsers || rawClaims ? "environment" : "default" };
 }
 
@@ -169,7 +174,7 @@ function createAppAccessStore({ dataDir, publishDir, env = process.env }) {
       const { version, ...rest } = stored;
       settings = { ...validateSettings(rest), source: "admin" };
     } catch (error) {
-      if (error.code !== "ENOENT") throw new AccessConfigError("Opgeslagen toegangsinstellingen zijn ongeldig of onleesbaar; herstel of reset vereist");
+      if (error.code !== "ENOENT") throw new AccessConfigError("Opgeslagen toegangsinstellingen zijn ongeldig of onleesbaar; herstel of reset vereist", 503);
       settings = environmentSettings(env);
     }
     publish(settings);
@@ -271,21 +276,21 @@ function createAppAccess({ store, verify }) {
     Boolean(member.user.email) && (settings.users[app] || []).includes(member.user.email);
   async function check(req, app) {
     let settings;
-    try { settings = store.read(); } catch { return { allowed: false, status: 503, code: "APP_ACCESS_UNAVAILABLE" }; }
+    try { settings = store.read(); } catch { return { allowed: false, status: 503, errorCode: "APP_CONFIG_UNAVAILABLE" }; }
     if (!settings.restricted.includes(app)) return { allowed: true, restricted: false };
     const member = await membership(req, settings);
-    if (!member) return { allowed: false, status: 401, code: "UNAUTHORIZED" };
+    if (!member) return { allowed: false, status: 401, errorCode: "UNAUTHORIZED" };
     if (permits(settings, app, member)) return { allowed: true, restricted: true };
-    return { allowed: false, status: 403, code: "APP_ACCESS_DENIED", overage: member.overage };
+    return { allowed: false, status: 403, errorCode: "APP_ACCESS_DENIED", overage: member.overage };
   }
   // For the launcher and the start page: which restricted apps this user may open.
   async function overview(req) {
     let settings;
-    try { settings = store.read(); } catch { return { status: 503, code: "APP_ACCESS_UNAVAILABLE" }; }
+    try { settings = store.read(); } catch { return { status: 503, errorCode: "APP_CONFIG_UNAVAILABLE" }; }
     const { restricted } = settings;
     if (!restricted.length) return { status: 200, restricted, allowed: [] };
     const member = await membership(req, settings);
-    if (!member) return { status: 401, code: "UNAUTHORIZED" };
+    if (!member) return { status: 401, errorCode: "UNAUTHORIZED" };
     return { status: 200, restricted, allowed: restricted.filter(app => permits(settings, app, member)) };
   }
   return { check, overview };

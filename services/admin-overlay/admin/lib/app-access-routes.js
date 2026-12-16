@@ -7,7 +7,7 @@ const { sameOriginWrite } = require("./admin-security");
 const MESSAGES = {
   UNAUTHORIZED: "Niet ingelogd",
   APP_ACCESS_DENIED: "Je hebt geen toegang tot deze app. Vraag je beheerder om toegang.",
-  APP_ACCESS_UNAVAILABLE: "De toegangsinstellingen zijn ongeldig of onbereikbaar. Neem contact op met je beheerder.",
+  APP_CONFIG_UNAVAILABLE: "De toegangsinstellingen zijn ongeldig of onbereikbaar. Neem contact op met je beheerder.",
 };
 // Older routes answer with a plain error text; their pages read it that way.
 const PLAIN_ERROR_PATHS = new Set(["/api/image-jobs", "/api/transcript-sessions", "/api/beleidskompas-feedback"]);
@@ -22,8 +22,8 @@ function registerAppAccessGuards(app, { access, paths = APP_API_PATHS, log = con
         if (result.allowed) return next();
         res.set("Cache-Control", "no-store");
         if (result.overage) log.warn(`[app-access] ${id}: token bevat geen groepenlijst (te veel groepen); toegang geweigerd`);
-        const message = MESSAGES[result.code];
-        return res.status(result.status).json(PLAIN_ERROR_PATHS.has(mount) ? { error: message, code: result.code } : { ok: false, error: { code: result.code, message } });
+        const message = MESSAGES[result.errorCode];
+        return res.status(result.status).json(PLAIN_ERROR_PATHS.has(mount) ? { error: message, code: result.errorCode } : { ok: false, error: { code: result.errorCode, message } });
       });
     }
   }
@@ -39,7 +39,7 @@ function registerAppAccessRoutes(app, { store, access, isAuthenticated, requireA
   // The signed-in user's own answer: which restricted apps they may open.
   app.get("/api/apps/access", limiter(600), noStore, async (req, res) => {
     const result = await access.overview(req);
-    if (result.status !== 200) return res.status(result.status).json({ ok: false, error: { code: result.code, message: MESSAGES[result.code] } });
+    if (result.status !== 200) return res.status(result.status).json({ ok: false, error: { code: result.errorCode, message: MESSAGES[result.errorCode] } });
     res.json({ ok: true, restricted: result.restricted, allowed: result.allowed });
   });
 
@@ -48,7 +48,8 @@ function registerAppAccessRoutes(app, { store, access, isAuthenticated, requireA
     if (!isAuthenticated(req)) return res.status(401).json({ error: "Beheerderssessie vereist" });
     if (req.method !== "GET") {
       if (!sameOriginWrite(req)) return res.status(403).json({ error: "Cross-site verzoek geweigerd" });
-      if (req.method === "PUT" && !req.is("application/json")) return res.status(415).json({ error: "JSON vereist" });
+      const needsJson = req.method === "PUT" && !req.is("application/json");
+      if (needsJson) return res.status(415).json({ error: "JSON vereist" });
     }
     next();
   });
@@ -62,7 +63,7 @@ function registerAppAccessRoutes(app, { store, access, isAuthenticated, requireA
   const answer = (res, action) => {
     try { res.json({ ...action(), ...describe() }); }
     catch (error) {
-      if (error instanceof AccessConfigError) return res.status(error.message.includes("reset vereist") || error.message.startsWith("GOVCHAT_") ? 503 : 400).json({ error: error.message, ...describe() });
+      if (error instanceof AccessConfigError) return res.status(error.status).json({ error: error.message, ...describe() });
       res.status(503).json({ error: "Toegangsinstellingen konden niet veilig worden gelezen of opgeslagen" });
     }
   };

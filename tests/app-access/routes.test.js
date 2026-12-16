@@ -109,7 +109,7 @@ test('admin page needs an administrator session', async t => {
 test('a broken environment value closes the guarded apps and shows the reason to the administrator', async t => {
   const original = console.error; console.error = () => {}; t.after(() => { console.error = original; });
   const { request } = await setup(t, { GOVCHAT_APP_ACCESS_RULES: '{broken' });
-  assert.equal((await request('/api/vertaler/history', { headers: { authorization: member } }, 503)).error.code, 'APP_ACCESS_UNAVAILABLE');
+  assert.equal((await request('/api/vertaler/history', { headers: { authorization: member } }, 503)).error.code, 'APP_CONFIG_UNAVAILABLE');
   await request('/api/apps/access', {}, 503);
   const answer = await request(API, { headers: admin }, 503);
   assert.match(answer.error, /GOVCHAT_APP_ACCESS_RULES/);

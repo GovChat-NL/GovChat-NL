@@ -117,7 +117,7 @@ test('decision: open app passes without login; restricted app needs a member', a
   assert.equal((await access.check(request({}), 'transcriptie')).status, 401);
   assert.deepEqual(await access.check(request({ authorization: `Bearer ${jwt({ groups: [GROUP] })}` }), 'transcriptie'), { allowed: true, restricted: true });
   const denied = await access.check(request({ authorization: `Bearer ${jwt({ groups: [OTHER] })}` }), 'transcriptie');
-  assert.equal(denied.status, 403); assert.equal(denied.code, 'APP_ACCESS_DENIED');
+  assert.equal(denied.status, 403); assert.equal(denied.errorCode, 'APP_ACCESS_DENIED');
   assert.equal((await access.check(request({ authorization: `Bearer ${jwt({ hasgroups: true })}` }), 'transcriptie')).overage, true);
   assert.deepEqual(await access.overview(request({ authorization: `Bearer ${jwt({ groups: [GROUP] })}` })), { status: 200, restricted: ['transcriptie'], allowed: ['transcriptie'] });
   assert.deepEqual(await access.overview(request({ authorization: `Bearer ${jwt({ groups: [] })}` })), { status: 200, restricted: ['transcriptie'], allowed: [] });
