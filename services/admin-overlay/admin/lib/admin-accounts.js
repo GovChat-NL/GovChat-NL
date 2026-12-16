@@ -65,7 +65,7 @@ const NOT_ADMIN_WRITES = Object.freeze([
   "/login", "/logout", "/auth",
   "/api/internal", "/api/crawler/internal", "/api/image-jobs", "/api/tour-progress",
   "/api/beleidskompas-feedback", "/api/transcriptie", "/api/vertaler", "/api/anonimiseren",
-  "/api/versimpelaar", "/api/office/tools", "/api/document-library",
+  "/api/versimpelaar", "/api/office/tools", "/api/document-library", "/api/error-references",
 ]);
 
 function underPrefix(route, prefix) {
