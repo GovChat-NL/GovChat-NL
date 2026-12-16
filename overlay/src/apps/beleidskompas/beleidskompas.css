@@ -1314,6 +1314,11 @@
   color: #15803d;
 }
 
+/* A substep with a report that is not at Uitstekend yet. */
+.gc-bk-step-link.is-substep.is-ongoing {
+  color: #b45309;
+}
+
 /* A substep with a report the user did not open yet or has to work out again, and the step it is in. */
 .gc-bk-step-group.is-todo .gc-bk-step-group-head,
 .gc-bk-step-link.is-substep.is-new,
@@ -2091,6 +2096,10 @@
 
 .dark .gc-bk-step-link.is-substep.is-done {
   color: #4ade80;
+}
+
+.dark .gc-bk-step-link.is-substep.is-ongoing {
+  color: #fbbf24;
 }
 
 .dark .gc-bk-step-group.is-todo .gc-bk-step-group-head,

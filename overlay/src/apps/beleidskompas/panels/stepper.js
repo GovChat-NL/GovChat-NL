@@ -1,7 +1,8 @@
 // The stepper on the left: one collapsible group per step with its title
 // and its substeps. The active step is open and its active substep is
 // marked; substeps with a report are marked done, and a step once all its
-// substeps are; a step with a blue substep is blue. A substep with a report the user did not open yet is blue
+// substeps are; a step with a blue substep is blue. A substep whose
+// progress is below Uitstekend is orange, without a checkmark. A substep with a report the user did not open yet is blue
 // with a dot, and one to work out again is blue with an arrow, so the list
 // shows where to look. A substep whose report is being written shows a spinner.
 // Redraws itself when the active substep or a report
@@ -9,25 +10,32 @@
 
 import { escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
+import { parseAdvice } from "../format/advice.js";
+import { progressLevel } from "../format/progress.js";
 import { openStepInfo } from "../popups.js";
 
 const CHEVRON_DOWN_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>';
 
 // The sign after the name of a substep, by its state.
-const SIGNS = { new: " ●", behind: " ↻", done: " ✓", "": "" };
+const SIGNS = { new: " ●", behind: " ↻", done: " ✓", ongoing: "", "": "" };
 
 export function setupStepper(store) {
   const { steps, substeps } = store;
   const stepGroupsEl = requireElement("gc-bk-step-groups");
 
   /** The state of a substep: "new" with a report the user did not open
-   *  yet, "behind" with one to work out again, "done" with any other
-   *  report, "" without one. The open substep is on the screen, so its
-   *  report is not new. */
+   *  yet, "behind" with one to work out again, "ongoing" with one whose
+   *  progress is below Uitstekend, "done" with any other report, ""
+   *  without one. The open substep is on the screen, so its report is not
+   *  new. */
   function substepState(substep) {
     const result = store.substepResult(substep.id);
-    return result.isNew && substep.id !== store.activeSubstep().id ? "new" : result.behind ? "behind" : store.substepDone(substep.id) ? "done" : "";
+    if (result.isNew && substep.id !== store.activeSubstep().id) return "new";
+    if (result.behind) return "behind";
+    if (!store.substepDone(substep.id)) return "";
+    const level = progressLevel(parseAdvice(result.report_text)?.progress ?? "");
+    return level && level.id !== "excellent" ? "ongoing" : "done";
   }
 
   function substepHTML(substep) {
