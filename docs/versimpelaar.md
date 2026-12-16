@@ -48,6 +48,33 @@ Verwijder uploads en verwerkingen **apart**:
 
 Documentinhoud, aangepaste termen, resultaten en geschiedenis worden niet in lokale browseropslag bewaard. Alleen de licht/donker-keuze kan worden opgeslagen; de app volgt ook de bestaande LibreChat-themavoorkeur. Er is geen offline documentarchief. De werkruimte is tijdelijk; wat onder Mijn teksten staat, blijft beschikbaar na herladen zolang de bewaartermijn niet is verstreken.
 
+## Instellingen voor beheerders
+
+De Versimpelaar heeft geen eigen pagina in GovChat Admin. Je stelt hem in met omgevingsvariabelen in `.env`; daarna herstart je de dienst `admin-overlay` (en n8n als je het model of de controle wijzigt). Alleen de lijst met termen die niet vereenvoudigd mogen worden kan een gebruiker in de app zelf aanpassen. Alle waarden met hun standaard staan ook in [.env.example](../.env.example).
+
+| Variabele | Wat het regelt | Standaard |
+|---|---|---|
+| `VERSIMPELAAR_ENABLED` | zet de app aan of uit | `true` |
+| `VERSIMPELAAR_DEFAULT_PRESERVED_WORDS` | termen die standaard blijven staan, als JSON-lijst; `[]` zet de standaardlijst uit | lijst met bestuurlijke termen |
+| `VERSIMPELAAR_MODEL` | modelnaam in LiteLLM | `govchat-versimpelaar` |
+| `VERSIMPELAAR_UNVERIFIED_POLICY` | wat er gebeurt als de controle twijfelt: `review` levert het concept met aandachtspunten, `original` laat dat tekstdeel ongewijzigd | `review` |
+| `VERSIMPELAAR_MAX_CHARS` | maximale lengte van een tekst in tekens (100 tot 100.000) | `100000` |
+| `VERSIMPELAAR_MAX_UPLOAD_BYTES` | maximale grootte van een bestand (hoogstens 12 MB) | `10485760` (10 MB) |
+| `VERSIMPELAAR_RETENTION_DAYS` | aantal dagen dat teksten bewaard blijven (1 tot 365) | `30` |
+| `VERSIMPELAAR_HISTORY_LIMIT` | aantal teksten dat per gebruiker bewaard blijft (1 tot 100) | `50` |
+| `VERSIMPELAAR_CONCURRENCY` | aantal documenten dat tegelijk verwerkt wordt (1 tot 8) | `2` |
+| `VERSIMPELAAR_CHUNK_CHARS` | grootte van de delen waarin een tekst wordt opgeknipt (500 tot 4000) | `4000` |
+| `VERSIMPELAAR_CHUNK_CONCURRENCY` | delen van één document die tegelijk naar het model gaan (1 tot 8) | `4` |
+| `VERSIMPELAAR_MAX_PARALLEL` | bovengrens voor gelijktijdige delen als het model een limiet heeft (1 tot 64) | `16` |
+| `VERSIMPELAAR_TPM`, `VERSIMPELAAR_RPM` | limiet in tokens en verzoeken per minuut; leeg betekent dat de limiet uit LiteLLM wordt gelezen | leeg |
+| `VERSIMPELAAR_WEBHOOK_URL` | adres van de n8n-workflow | de n8n-dienst in de stack, pad `/webhook/versimpelaar` |
+| `VERSIMPELAAR_WEBHOOK_TOKEN` | token voor die workflow; leeg betekent `N8N_WEBHOOK_TOKEN` | leeg |
+| `VERSIMPELAAR_EXTRACTOR_URL` | adres van de dienst die tekst uit bestanden haalt | de uitleesdienst in de stack, pad `/text` |
+| `VERSIMPELAAR_WEBHOOK_TIMEOUT_MS` | hoe lang op de workflow wordt gewacht, in milliseconden | `570000` |
+| `VERSIMPELAAR_EXTRACTION_TIMEOUT_MS` | hoe lang op het uitlezen van een bestand wordt gewacht, in milliseconden | `280000` |
+
+Bij een waarde buiten het genoemde bereik start de dienst niet en staat in het logboek `Invalid` met de naam van de variabele. Bestanden uploaden werkt alleen als de uitleesdienst draait (`docker-compose.tika-upload.yml`).
+
 ## Frontendintegratie voor beheerders en reviewers
 
 - De pagina en modules staan in [de appmap](../overlay/src/apps/versimpelaar/). De nieuwe exacte paginaroutes **/versimpelaar** en **/versimpelaar/** staan in [de bestaande proxyconfiguratie](../nginx/librechat-overlay.conf). De bestaande read-only mount van de volledige overlaybronmap dekt alle nieuwe bestanden: geen bundler, dependency, extra Docker-mount of frontendbuild nodig.
