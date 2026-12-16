@@ -76,13 +76,17 @@ test("opslag: keuze in het paneel wint, reset gaat terug naar .env, kapotte opsl
   assert.equal(store.read().source, "environment");
   assert.deepEqual(store.save(["versimpelaar"]).aan, ["versimpelaar"]);
   assert.equal(store.read().source, "admin");
-  const fd = fs.openSync(store.filename, "r");
-  try { assert.equal(fs.fstatSync(fd).mode & 0o777, 0o600); } finally { fs.closeSync(fd); }
   // Een lege opgeslagen keuze is ook een keuze: alles uit.
   assert.deepEqual(store.save([]).aan, []);
   assert.equal(store.reset().source, "environment");
   store.save(["vertaler"]);
-  fs.writeFileSync(store.filename, "{kapot");
+  // Alleen de eigenaar mag de keuze lezen. Daarna maken we hetzelfde bestand kapot.
+  const fd = fs.openSync(store.filename, "r+");
+  try {
+    assert.equal(fs.fstatSync(fd).mode & 0o777, 0o600);
+    fs.ftruncateSync(fd, 0);
+    fs.writeSync(fd, "{kapot", 0);
+  } finally { fs.closeSync(fd); }
   assert.throws(() => store.read(), /herstel of reset/);
   assert.equal(store.current(), null);
   // Liever een knop te weinig dan iets onbedoeld aan.
