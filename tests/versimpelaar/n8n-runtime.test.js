@@ -17,7 +17,7 @@ test('pinned n8n evaluator rejects nested outer expression but preserves fixed c
   const serialized = expression.resolveSimpleParameterValue(JSON.stringify(child), {});
   assert.deepEqual(JSON.parse(serialized), child);
   const http = JSON.parse(serialized).nodes.find(n => n.id === 'http');
-  assert.equal(http.parameters.headerParameters.parameters[0].value, '={{ $env.N8N_WEBHOOK_TOKEN }}');
+  assert.equal(http.parameters.headerParameters.parameters[0].value, '={{ $env.VERSIMPELAAR_WEBHOOK_TOKEN }}');
   assert.equal(expression.resolveSimpleParameterValue(http.parameters.jsonBody, { $json: { request: { text: '15 december 2026: 250 euro', level: 'B2' } } }), JSON.stringify({ text: '15 december 2026: 250 euro', level: 'B2' }));
 });
 test('pinned n8n Code sandbox validates inline tool output against its prepared request', { skip: !installed }, async () => {

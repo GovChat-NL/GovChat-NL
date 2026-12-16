@@ -8,7 +8,7 @@ const { createVersimpelaarService } = require('../../services/admin-overlay/admi
 const { registerVersimpelaarRoutes } = require('../../services/admin-overlay/admin/lib/versimpelaar-routes');
 test('HTTP auth, CSRF, input validation, raw upload contract and user-isolated history', async t => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'versimpelaar-http-'));
-  const service = createVersimpelaarService({ dataDir, env: { N8N_WEBHOOK_TOKEN: 'secret', JWT_SECRET: 'a'.repeat(32), VERSIMPELAAR_MAX_UPLOAD_BYTES: '1024' }, fetchImpl: async (url, init) => {
+  const service = createVersimpelaarService({ dataDir, env: { VERSIMPELAAR_WEBHOOK_TOKEN: 'secret', JWT_SECRET: 'a'.repeat(32), VERSIMPELAAR_MAX_UPLOAD_BYTES: '1024' }, fetchImpl: async (url, init) => {
     if (url.includes('/text')) return Response.json({ text: 'Documenttekst' });
     const input = JSON.parse(init.body); return Response.json({ ok: true, text: input.text, level: input.level, status: 'unchanged', changes: [], warnings: [], checks: { numbers: true, terminology: true, legal_references: true, factual_equivalence: true } });
   } });

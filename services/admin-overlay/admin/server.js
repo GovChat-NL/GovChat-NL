@@ -64,7 +64,7 @@ const IMAGE_JOBS_WEBHOOK_URL = String(
   process.env.IMAGE_JOBS_WEBHOOK_URL || "http://n8n:5678/webhook/image-generator",
 ).trim();
 const IMAGE_JOBS_WEBHOOK_TOKEN = String(
-  process.env.IMAGE_JOBS_WEBHOOK_TOKEN || process.env.N8N_WEBHOOK_TOKEN || "",
+  process.env.IMAGE_JOBS_WEBHOOK_TOKEN || "",
 ).trim();
 const IMAGE_JOBS_CONCURRENCY = Math.max(
   1,
@@ -78,17 +78,17 @@ const CRAWLER_N8N_WEBHOOK_URL = String(
   process.env.CRAWLER_N8N_WEBHOOK_URL || "http://n8n:5678/webhook/govcrawler-run",
 ).trim();
 const CRAWLER_N8N_WEBHOOK_TOKEN = String(
-  process.env.CRAWLER_N8N_WEBHOOK_TOKEN || process.env.N8N_WEBHOOK_TOKEN || "",
+  process.env.CRAWLER_N8N_WEBHOOK_TOKEN || "",
 ).trim();
 const CRAWLER_INTERNAL_TOKEN = String(
-  process.env.CRAWLER_INTERNAL_TOKEN || process.env.N8N_WEBHOOK_TOKEN || "",
+  process.env.CRAWLER_INTERNAL_TOKEN || "",
 ).trim();
 const CRAWLER_RUNS_LIMIT = Math.max(
   10,
   Number.parseInt(String(process.env.CRAWLER_RUNS_LIMIT || "200"), 10) || 200,
 );
 const REALTIME_STT_TOKEN = String(
-  process.env.REALTIME_STT_TOKEN || process.env.N8N_WEBHOOK_TOKEN || "",
+  process.env.REALTIME_STT_TOKEN || "",
 ).trim();
 const REALTIME_STT_PROVIDER_DEFAULT = String(process.env.REALTIME_STT_PROVIDER || "litellm").trim().toLowerCase() || "litellm";
 const LITELLM_REALTIME_URL = String(
@@ -132,7 +132,6 @@ const BELEIDSKOMPAS_FEEDBACK_MAX = 500;
 const BELEIDSKOMPAS_WORKFLOWS_DIR_NAME = "beleidskompas-workflows";
 const BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT = "beleidskompas-hoofdagent";
 const BELEIDSKOMPAS_N8N_BASE_URL = String(process.env.BELEIDSKOMPAS_N8N_BASE_URL || "http://n8n:5678").replace(/\/$/, "");
-const BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN = String(process.env.BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN || process.env.N8N_WEBHOOK_TOKEN || "").trim();
 const TRANSCRIPT_AUTH_DEBUG = String(process.env.TRANSCRIPT_AUTH_DEBUG || "false").toLowerCase() === "true";
 const LIBRECHAT_JWT_REFRESH_SECRET = String(process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET || "").trim();
 
@@ -1006,7 +1005,7 @@ function buildBeleidskompasStepWorkflow(flow, step, idx, documentsInput = []) {
             `const body = raw.body || {};\n` +
             `const headers = raw.headers || {};\n` +
             `const suppliedToken = String(headers['x-govchat-token'] || headers['X-Govchat-Token'] || '').trim();\n` +
-            `const expectedToken = String($env.BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN || $env.N8N_WEBHOOK_TOKEN || '').trim();\n` +
+            `const expectedToken = String($env.N8N_WEBHOOK_TOKEN || '').trim();\n` +
             `if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\n` +
             `const question = String(body.question || '').trim();\n` +
             `const fields = body.step_fields && typeof body.step_fields === 'object' ? body.step_fields : {};\n` +
@@ -1134,7 +1133,7 @@ function buildBeleidskompasHoofdagentWorkflow(flow) {
             `const body = raw.body || {};\n` +
             `const headers = raw.headers || {};\n` +
             `const suppliedToken = String(headers['x-govchat-token'] || headers['X-Govchat-Token'] || '').trim();\n` +
-            `const expectedToken = String($env.BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN || $env.N8N_WEBHOOK_TOKEN || '').trim();\n` +
+            `const expectedToken = String($env.N8N_WEBHOOK_TOKEN || '').trim();\n` +
             `if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\n` +
             `const steps = ${JSON.stringify(steps.map((s, idx) => {
               const m = buildStepWorkflowMeta(s, idx);
@@ -1162,7 +1161,7 @@ function buildBeleidskompasHoofdagentWorkflow(flow) {
               { name: "Content-Type", value: "application/json" },
               {
                 name: "x-govchat-token",
-                value: "={{ String($env.BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN || $env.N8N_WEBHOOK_TOKEN || '') }}",
+                value: "={{ String($env.N8N_WEBHOOK_TOKEN || '') }}",
               },
             ],
           },
@@ -1233,7 +1232,6 @@ function syncBeleidskompasWorkflowFiles(flowInput) {
   const manifest = {
     generated_at: new Date().toISOString(),
     n8n_base_url: BELEIDSKOMPAS_N8N_BASE_URL,
-    webhook_token_configured: Boolean(BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN),
     orchestrator: {
       workflow_id: String(flow.orchestrator_workflow_id || hoofd.id || "govchat-beleidskompas-hoofdagent"),
       webhook_path: String(flow.orchestrator_webhook_path || BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT),
@@ -3197,7 +3195,6 @@ app.get("/api/beleidskompas/workflows/status", requireAuth, (req, res) => {
   return res.json({
     ok: true,
     n8n_base_url: BELEIDSKOMPAS_N8N_BASE_URL,
-    token_configured: Boolean(BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN),
     step_count_expected: expectedStepCount,
     step_count_mapped: mappedStepCount,
     step_mismatch: stepMismatch,
@@ -3821,6 +3818,18 @@ server.listen(PORT, "0.0.0.0", () => {
   console.log(
     `[govchat-admin] Crawler webhook: ${CRAWLER_N8N_WEBHOOK_URL} (internal token configured=${Boolean(CRAWLER_INTERNAL_TOKEN)})`,
   );
+  // Elke interne functie heeft een eigen token; er is geen terugval op een gedeeld token.
+  const missingTokens = [
+    ["CRAWLER_INTERNAL_TOKEN", CRAWLER_INTERNAL_TOKEN],
+    ["CRAWLER_N8N_WEBHOOK_TOKEN", CRAWLER_N8N_WEBHOOK_TOKEN],
+    ["VERSIMPELAAR_WEBHOOK_TOKEN", String(process.env.VERSIMPELAAR_WEBHOOK_TOKEN || "").trim()],
+    ...(IMAGE_JOBS_ENABLED ? [["IMAGE_JOBS_WEBHOOK_TOKEN", IMAGE_JOBS_WEBHOOK_TOKEN]] : []),
+  ].filter(([, value]) => !value).map(([name]) => name);
+  if (missingTokens.length) {
+    console.warn(
+      `[govchat-admin] Niet ingesteld: ${missingTokens.join(", ")}. De bijbehorende functies weigeren tot elk een eigen token heeft (scripts/migrate-function-tokens.sh).`,
+    );
+  }
   console.log(
     `[govchat-admin] Realtime STT bridge: /api/realtime-stt (provider=${REALTIME_STT_PROVIDER_DEFAULT})`,
   );
