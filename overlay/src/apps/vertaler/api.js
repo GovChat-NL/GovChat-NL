@@ -51,12 +51,14 @@ export function createApi(fetcher = globalThis.fetch, tokenProvider = force => g
     let response;
     const init = { credentials: "include", cache: "no-store", ...options };
     try {
-      // The backend verifies same-origin identity cookies and enforces CSRF.
-      // Only an explicit authentication rejection is retried, never an uncertain write.
-      response = await fetcher(BASE + path, init);
+      // Every request carries the shared, cached LibreChat access token; the
+      // server checks it at LibreChat, so logging out or blocking an account
+      // takes effect within a minute. Only an explicit authentication
+      // rejection gets one fresh token and one retry, never an uncertain write.
+      const withToken = async force => ({ ...init, headers: { ...init.headers, Authorization: `Bearer ${await tokenProvider(force)}` } });
+      response = await fetcher(BASE + path, await withToken(false));
       if (response.status === 401 && !options.signal?.aborted) {
-        const token = await tokenProvider(true);
-        response = await fetcher(BASE + path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
+        response = await fetcher(BASE + path, await withToken(true));
       }
     } catch (error) {
       if (/sessie|sessietoken|Log opnieuw in/i.test(error?.message || "")) throw new ApiError(401, "UNAUTHORIZED");

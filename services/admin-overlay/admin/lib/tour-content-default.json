@@ -1,0 +1,131 @@
+{
+  "steps": {
+    "welkom": {
+      "title": "Welkom bij {{APP_NAME}}",
+      "text": "In een paar stappen zie je waar je alles vindt. Je kunt de rondleiding op elk moment overslaan en later opnieuw starten via het accountmenu."
+    },
+    "invoer": {
+      "title": "Stel hier je vraag",
+      "text": "Typ je vraag of opdracht in gewone taal en druk op Enter. Hoe duidelijker je zegt wat je wilt en voor wie het is, hoe beter het antwoord. Met Shift+Enter begin je een nieuwe regel."
+    },
+    "bijlage": {
+      "title": "Bestanden toevoegen",
+      "text": "Voeg een document of afbeelding toe en stel er vragen over. Vraag bijvoorbeeld om een samenvatting of om de belangrijkste punten."
+    },
+    "microfoon": {
+      "title": "Inspreken",
+      "text": "Liever praten dan typen? Klik op de microfoon en spreek je vraag in."
+    },
+    "model": {
+      "title": "Model kiezen",
+      "text": "Hier kies je welk model je vraag beantwoordt. Een snel model is prima voor dagelijkse vragen; een sterker model helpt bij lastige vragen."
+    },
+    "nieuw": {
+      "title": "Nieuw gesprek",
+      "text": "Begin voor elk nieuw onderwerp een nieuw gesprek. De assistent kijkt alleen naar wat in het huidige gesprek staat."
+    },
+    "gesprekken": {
+      "title": "Eerdere gesprekken",
+      "text": "Je gesprekken blijven hier staan. Klik op een gesprek om verder te gaan, of geef het een andere naam."
+    },
+    "apps": {
+      "title": "Apps",
+      "text": "Achter deze knop staan apps voor een vaste taak. Welke apps je ziet, bepaalt je organisatie."
+    },
+    "handleiding": {
+      "title": "Handleiding",
+      "text": "Meer weten? In de handleiding staat uitleg per onderwerp en hulp bij foutmeldingen."
+    },
+    "account": {
+      "title": "Account en instellingen",
+      "text": "Hier pas je instellingen aan, zoals het thema, en log je uit. Je start hier ook deze rondleiding opnieuw."
+    }
+  },
+  "quizIntro": "Aan het einde volgen een paar korte vragen over werken met AI.",
+  "questions": [
+    {
+      "question": "Hoe komt de assistent aan een antwoord?",
+      "answers": [
+        {
+          "text": "Hij zoekt het op in een databank met gecontroleerde feiten.",
+          "correct": false,
+          "why": "Nee. Een taalmodel zoekt niet standaard in een databank met feiten. Het maakt tekst die waarschijnlijk past bij je vraag."
+        },
+        {
+          "text": "Hij voorspelt welke tekst waarschijnlijk past bij je vraag.",
+          "correct": true,
+          "why": "Klopt. Een taalmodel voorspelt tekst. Dat klinkt vaak overtuigend, maar het is niet vanzelf waar."
+        },
+        {
+          "text": "Een medewerker leest mee en schrijft het antwoord.",
+          "correct": false,
+          "why": "Nee. Het antwoord komt van een taalmodel, niet van een mens."
+        }
+      ]
+    },
+    {
+      "question": "De assistent geeft een stellig antwoord met een bron erbij. Wat doe je?",
+      "answers": [
+        {
+          "text": "Ik neem het over. Met een bron erbij klopt het.",
+          "correct": false,
+          "why": "Nee. Ook een stellig antwoord kan fout zijn. Een bron kan verkeerd zijn weergegeven of zelfs niet bestaan."
+        },
+        {
+          "text": "Ik stel de vraag nog een keer. Is het antwoord hetzelfde, dan klopt het.",
+          "correct": false,
+          "why": "Nee. De assistent kan dezelfde fout herhalen. Twee keer hetzelfde antwoord is geen bewijs."
+        },
+        {
+          "text": "Ik controleer het antwoord en de bron voordat ik het gebruik.",
+          "correct": true,
+          "why": "Klopt. Controleer feiten, cijfers en bronnen altijd zelf, zeker als je er iets mee besluit of verstuurt."
+        }
+      ]
+    },
+    {
+      "question": "Je wilt hulp bij een brief waarin persoonsgegevens van een inwoner staan. Wat is verstandig?",
+      "answers": [
+        {
+          "text": "Ik ga eerst na wat in mijn organisatie is afgesproken en deel alleen wat nodig is.",
+          "correct": true,
+          "why": "Klopt. Volg de afspraken van je organisatie over vertrouwelijke gegevens en persoonsgegevens, en deel niet meer dan nodig. Twijfel je? Vraag het na."
+        },
+        {
+          "text": "Ik plak alles erin. Het is een toepassing van mijn eigen organisatie.",
+          "correct": false,
+          "why": "Nee. Ook hier gelden de afspraken van je organisatie over vertrouwelijke gegevens en persoonsgegevens. Deel alleen wat nodig is."
+        },
+        {
+          "text": "Ik vraag de assistent of het mag. Die kent de regels.",
+          "correct": false,
+          "why": "Nee. De assistent kent de afspraken van je organisatie niet vanzelf en kan er stellig naast zitten. Kijk in de afspraken zelf of vraag het na."
+        }
+      ]
+    },
+    {
+      "question": "Je verstuurt een tekst die je met de assistent hebt gemaakt. Wie is verantwoordelijk voor de inhoud?",
+      "answers": [
+        {
+          "text": "De assistent.",
+          "correct": false,
+          "why": "Nee. De assistent is een hulpmiddel en draagt geen verantwoordelijkheid."
+        },
+        {
+          "text": "Ikzelf.",
+          "correct": true,
+          "why": "Klopt. Jij beslist wat je gebruikt en verstuurt. Lees daarom alles na en pas het aan waar nodig."
+        },
+        {
+          "text": "De leverancier van het AI-model.",
+          "correct": false,
+          "why": "Nee. Wat je namens je organisatie verstuurt, blijft jouw verantwoordelijkheid."
+        }
+      ]
+    }
+  ],
+  "done": {
+    "title": "Je bent er klaar voor",
+    "text": "Veel succes met {{APP_NAME}}. Wil je de rondleiding nog eens zien? Open het accountmenu en kies Rondleiding."
+  }
+}

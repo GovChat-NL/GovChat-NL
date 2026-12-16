@@ -21,7 +21,7 @@ else:
     from librechat_release import ROOT, ReleaseError, read_pins, service_block
 
 # Only public, tracked source is copied. No ignored/untracked integration assets.
-DIRECTORIES = {"agents", "branding", "custom-branding", "overlay", "scripts", "tests",
+DIRECTORIES = {"agents", "branding", "custom-branding", "overlay", "scripts", "tests", "migraties",
                "services", "nginx", "litellm", "n8n", "bridge", "cron", "n8n-openai-bridge"}
 FILES = {"docker-compose.ingest-history.yml", ".env.example", ".gitignore", ".gitattributes", "librechat.yaml", "docker-compose.yml",
          "docker-compose.override.yml", "docker-compose.sso-only.yml", "docker-compose.management.yml",
@@ -39,6 +39,7 @@ FILES.add("docker-compose.librechat-v0.8.9.yml")
 FILES.update({"docker-compose.projects-rag.yml", ".env.projects.example",
               "docs/projects-rag-production-runbook.md"})
 FILES.add(".github/workflows/librechat-regression.yml")
+FILES.update({".github/workflows/build.yml", "docker-compose.tika-upload.yml"})
 # Permit this change set before the maintainer's first commit, not arbitrary untracked files.
 NEW_FILES = {"scripts/librechat_release.py", "scripts/librechat-release-pin.js", "scripts/run_regressions.py",
              "tests/test_librechat_release.py", "tests/test_regression_runner.py", "tests/librechat-release-pin.test.js",
@@ -74,6 +75,10 @@ NEW_FILES.update({"scripts/settings-catalog.v0.8.9.json", "scripts/settings-rele
                   "tests/manual/v0.8.9/native-submit-harness.cjs", "tests/manual/v0.8.9/native-autosave-harness.cjs"})
 FILES.update({"docs/settings-visibility-catalog.md", "docs/settings-visibility-catalog-v0.8.9.md"})
 FILES.update({"docs/anonimiseren.md", "docker-compose.anonimiseren.yml"})
+# The transfer tests check the server runbook that the utility ships in a bundle.
+FILES.add("docs/openbesluitvorming-transfer.md")
+# Checked by tests/overlay/app-registration.test.cjs.
+FILES.update({"CONTRIBUTING.md", "docs/apps/aansluiten.md", "docs/transcriptie.md"})
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",
@@ -106,7 +111,7 @@ AGENT_PYTHON_TESTS = ["test_ingest_history.py", "test_openbesluitvorming_ingest.
                       "test_openbesluitvorming_observation.py", "test_openbesluitvorming_preview_links.py",
                       "test_openbesluitvorming_qdrant_auth.py", "test_openbesluitvorming_refresh.py",
                       "test_openbesluitvorming_statistics.py", "test_openbesluitvorming_statistics_live.py",
-                      "test_openbesluitvorming_verify_counts.py", "test_topdesk_controller.py"]
+                      "test_openbesluitvorming_transfer.py", "test_openbesluitvorming_verify_counts.py", "test_topdesk_controller.py"]
 # Every test file must either run in this suite or be listed here with the reason.
 # tests/test_regression_runner.py fails on a test file that is in neither, so a
 # new test directory cannot silently stay outside CI. Do not park a failing test
@@ -121,9 +126,7 @@ NOT_IN_SUITE = {
         "draait in kwaliteit.yml (job anonimiseren); vereist de Python-pakketten van services/anonimiseren",
     "tests/anonimiseren/test_detection_corpus.py":
         "draait in kwaliteit.yml (job anonimiseren); vereist de Python-pakketten van services/anonimiseren",
-    # Known failure on dev, found when this inventory was introduced.
-    "tests/agents/test_openbesluitvorming_transfer.py":
-        "faalt op dev: scripts/openbesluitvorming-transfer.py kent de kolom documents.resumable_claim niet",
+    "tests/e2e/e2e-unit.test.js": "draait in e2e.yml",
     # Need a harness with mounts, services or images that this suite does not provide yet.
     "tests/document-processing/test_adapter.py": "vereist de document-extractor-image (tests/document-processing/Dockerfile)",
     "tests/document-processing/test_macro_excel.py": "vereist de document-extractor-image (tests/document-processing/Dockerfile)",
@@ -375,7 +378,7 @@ def execute_suite(source, offline=False, jobs=1):
         admin_bridge_lane = [
             step(run, ["docker", "build", "--tag", admin_image, "--file", "-", "services/admin-overlay/admin"], source,
                  input_text=admin_recipe + "\nUSER root\nRUN apk add --no-cache python3\nUSER node\n"),
-            step(run, container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/model*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/office/*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js", "tests/vertaler/*.test.js", "tests/anonimiseren/*.test.js"], exclude=native_manual_tests[3:])), source),
+            step(run, container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/model*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/office/*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js", "tests/vertaler/*.test.js", "tests/status/*.test.js", "tests/announcement/*.test.js", "tests/app-access/*.test.js", "tests/admin/*.test.js", "tests/anonimiseren/*.test.js"], exclude=native_manual_tests[3:])), source),
             step(run, container_args(source, admin_image, node_tests(source, ["tests/transcriptie/*.test.js"])), source),
             step(run, container_args(source, admin_image, node_tests(source, LIBRARY_ADMIN_TEST_PATTERNS)), source),
             step(run, ["docker", "build", "--tag", bridge_image, "--file", "-", BRIDGE_CONTEXT], source,
