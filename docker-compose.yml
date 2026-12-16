@@ -205,6 +205,9 @@ services:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/images:/app/client/public/images
       - ./scripts/govchat-retention-policy.js:/app/govchat-overlay/govchat-retention-policy.js:ro
       - ./scripts/govchat-retention-worker.js:/app/govchat-overlay/govchat-retention-worker.js:ro
+      - ./scripts/govchat-user-data.js:/app/govchat-overlay/govchat-user-data.js:ro
+      # Wachtrij voor AVG-verzoeken uit het beheerpaneel (docs/avg-verzoeken.md).
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/privacy:/app/govchat-privacy
     environment:
       NODE_ENV: production
       # The standalone worker uses process-local caches; CI disables LibreChat's
@@ -222,6 +225,8 @@ services:
       GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS: ${GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS:-30}
       GOVCHAT_GENERATED_IMAGES_DIR: /app/client/public/images
       GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES: ${GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES:-60}
+      GOVCHAT_PRIVACY_DIR: /app/govchat-privacy
+      GOVCHAT_UPLOADS_DIR: /app/uploads
     networks:
       - librechat-net
 
@@ -236,12 +241,14 @@ services:
     restart: "no"
     command: >
       sh -lc "
-        mkdir -p /app/uploads/temp /app/images /app/n8n-logs &&
-        chown -R 1000:1000 /app/uploads /app/images /app/n8n-logs &&
-        chmod -R u+rwX,g+rwX /app/uploads /app/images /app/n8n-logs
+        mkdir -p /app/uploads/temp /app/images /app/n8n-logs /app/privacy/requests /app/privacy/results &&
+        chown -R 1000:1000 /app/uploads /app/images /app/n8n-logs /app/privacy &&
+        chmod -R u+rwX,g+rwX /app/uploads /app/images /app/n8n-logs &&
+        chmod -R u+rwX,go-rwx /app/privacy
       "
     volumes:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/logs/n8n:/app/n8n-logs
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/privacy:/app/privacy
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/uploads:/app/uploads
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/images:/app/images
     networks:
@@ -1204,6 +1211,7 @@ services:
       - PUBLIC_BASE_URL=${PUBLIC_BASE_URL}
       - DATA_DIR=/data
       - PUBLISH_DIR=/publish
+      - GOVCHAT_PRIVACY_DIR=/privacy
       - APP_TITLE=${APP_TITLE:-GovChat-NL}
       - GOVCHAT_MANUAL_HARD_DISABLED=${GOVCHAT_MANUAL_HARD_DISABLED:-false}
       - GOVCHAT_MANUAL_USER_CONTEXT=${GOVCHAT_MANUAL_USER_CONTEXT:-true}
@@ -1401,6 +1409,8 @@ services:
     volumes:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/data:/data
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/publish:/publish
+      # Gedeeld met govchat-retention voor AVG-verzoeken (docs/avg-verzoeken.md).
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/privacy:/privacy
       - ./overlay/defaults:/app/defaults:ro
       - ./agents/n8n/workflows/algemeen/orchestrator-litellm.json:/app/configured-orchestrator.json:ro
       # De versie van deze checkout, voor de statuspagina en de zijbalk (docs/releases.md).

@@ -29,6 +29,7 @@ Beheerders melden aan met hun eigen account bij de identiteitsprovider van de or
 | Toepassingen | Office-documenten | Word, PowerPoint en Excel laten maken, met sjablonen en een watermerk zoals *Concept* |
 | Inzicht | Foutmeldingen | Een fout opzoeken met de referentiecode uit een melding, de laatste fouten en de bewaartermijn; zie [referentiecodes](referentiecodes.md) |
 | Toegang en controle | Toegang tot apps | Welke groepen welke apps mogen gebruiken |
+| Toegang en controle | AVG-verzoeken | Alle gegevens van één medewerker exporteren of verwijderen; zie [AVG-verzoeken](avg-verzoeken.md) |
 | Toegang en controle | Beheerders en rollen | Wie mag aanmelden en wat elke rol mag wijzigen; zie [beheerders en rollen](beheerders-en-rollen.md) |
 | Toegang en controle | Wijzigingslogboek | Aanmeldingen en wijzigingen in het paneel, zonder inhoud van prompts of teksten |
 
