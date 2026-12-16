@@ -7,21 +7,31 @@ const os = require("node:os");
 const path = require("node:path");
 const net = require("node:net");
 const cp = require("node:child_process");
+const crypto = require("node:crypto");
 const { setTimeout: delay } = require("node:timers/promises");
 
-async function startServer(t, { token = "utility-test-token", legacy = { image_data_url_max_chars: 700000, image_max_resolution_px: 2048 } } = {}) {
+// Synthetic LibreChat refresh cookie, signed with a test-only secret.
+const REFRESH_SECRET = "synthetic-refresh-secret";
+function userCookie(id, secret = REFRESH_SECRET) {
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const unsigned = `${encode({ alg: "HS256", typ: "JWT" })}.${encode({ id, exp: Math.floor(Date.now() / 1000) + 300 })}`;
+  return "refreshToken=" + unsigned + "." + crypto.createHmac("sha256", secret).update(unsigned).digest("base64url");
+}
+
+async function startServer(t, { token = "utility-test-token", legacy = { image_data_url_max_chars: 700000, image_max_resolution_px: 2048 }, seed = () => {}, env = {} } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "govchat-utility-server-"));
   const data = path.join(root, "data");
   const publish = path.join(root, "publish");
   fs.mkdirSync(data);
   fs.writeFileSync(path.join(data, "orchestrator-config.json"), JSON.stringify(legacy));
+  seed(data);
   const socket = net.createServer();
   await new Promise((resolve) => socket.listen(0, "127.0.0.1", resolve));
   const port = socket.address().port;
   await new Promise((resolve) => socket.close(resolve));
   const serverPath = path.resolve(__dirname, "../../services/admin-overlay/admin/server.js");
   const child = cp.spawn(process.execPath, ["-e", `globalThis.fetch=async()=>{throw new Error('TEST: unexpected outbound request')}; require(${JSON.stringify(serverPath)});`], {
-    env: { ...process.env, PORT: String(port), ADMIN_PASSWORD: "test-password", DATA_DIR: data, PUBLISH_DIR: publish, CRAWLER_INTERNAL_TOKEN: token, N8N_WEBHOOK_TOKEN: "", N8N_ORCHESTRATOR_ENABLE_NOS_NEWS: "false", N8N_ORCHESTRATOR_DEFAULT_TIMEZONE: "Europe/Amsterdam", IMAGE_JOBS_ENABLED: "false" },
+    env: { ...process.env, PORT: String(port), ADMIN_PASSWORD: "test-password", DATA_DIR: data, PUBLISH_DIR: publish, CRAWLER_INTERNAL_TOKEN: token, N8N_WEBHOOK_TOKEN: "", N8N_ORCHESTRATOR_ENABLE_NOS_NEWS: "false", N8N_ORCHESTRATOR_DEFAULT_TIMEZONE: "Europe/Amsterdam", IMAGE_JOBS_ENABLED: "false", JWT_REFRESH_SECRET: REFRESH_SECRET, ...env },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let logs = "";
@@ -37,7 +47,9 @@ async function startServer(t, { token = "utility-test-token", legacy = { image_d
   });
   const base = `http://127.0.0.1:${port}`;
   let ready = false;
-  for (let i = 0; i < 100; i++) {
+  // A busy CI runner can need more than a few seconds to start the server;
+  // wait up to 30 seconds, and stop at once when the server has exited.
+  for (let i = 0; i < 1000; i++) {
     if (child.exitCode !== null) assert.fail(`Server exited: ${logs}`);
     try { await fetch(base + "/login"); ready = true; break; } catch { await delay(30); }
   }
@@ -68,10 +80,13 @@ test('PR13 publication keeps policy and app config but never publishes code or p
   for (const file of ['loader.js', 'custom.css', 'help-content.json', 'beleidskompas-feedback.json']) {
     assert.equal(fs.existsSync(path.join(server.publish, file)), false);
   }
-  assert.equal((await server.request('/api/beleidskompas-feedback', { rating: 'invalid' })).status, 400);
-  assert.equal((await server.request('/api/beleidskompas-feedback', {
-    rating: 'up', comment: 'Test feedback', step_id: 'stap1', user_id: 'must-not-be-stored', conversation_id: 'private',
-  })).status, 201);
+  const feedback = { rating: 'up', comment: 'Test feedback', step_id: 'stap1', user_id: 'must-not-be-stored', conversation_id: 'private' };
+  // Feedback needs a signed-in chat user; anonymous, forged or cross-site requests are refused.
+  assert.equal((await server.request('/api/beleidskompas-feedback', feedback)).status, 401);
+  assert.equal((await server.request('/api/beleidskompas-feedback', feedback, { cookie: userCookie('alice', 'wrong-secret') })).status, 401);
+  assert.equal((await server.request('/api/beleidskompas-feedback', feedback, { cookie: userCookie('alice'), origin: 'https://elders.example' })).status, 403);
+  assert.equal((await server.request('/api/beleidskompas-feedback', { rating: 'invalid' }, { cookie: userCookie('alice') })).status, 400);
+  assert.equal((await server.request('/api/beleidskompas-feedback', feedback, { cookie: userCookie('alice') })).status, 201);
   const stored = JSON.parse(fs.readFileSync(path.join(server.data, 'beleidskompas-feedback.json')));
   assert.deepEqual(Object.keys(stored.items[0]).sort(), ['comment', 'created_at', 'id', 'rating', 'step_id']);
   const unauthorized = await fetch(server.base + '/api/beleidskompas-feedback', { redirect: 'manual' });
@@ -206,4 +221,76 @@ test("startup with corrupt stored config invalidates an obsolete published polic
     assert.equal(result.signal, null);
     assert.equal(fs.existsSync(path.join(publish, "orchestrator-config.json")), false);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('image normalization never exceeds the configured limits, whatever the caller asks', async (t) => {
+  const server = await startServer(t, { legacy: { image_data_url_max_chars: 700000, image_max_resolution_px: 600 } });
+  // Locally the admin's own node_modules are used; in the regression image sharp comes from NODE_PATH.
+  const local = path.resolve(__dirname, '../../services/admin-overlay/admin/node_modules/sharp');
+  const sharp = require(fs.existsSync(local) ? local : 'sharp');
+  const png = await sharp({ create: { width: 1600, height: 800, channels: 3, background: { r: 20, g: 90, b: 160 } } }).png().toBuffer();
+  const image_data_url = `data:image/png;base64,${png.toString('base64')}`;
+  const size = async (body) => {
+    const result = await server.request('/api/config/orchestrator/normalize-image', { image_data_url, ...body });
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    const meta = await sharp(Buffer.from(result.body.image_data_url.split(',')[1], 'base64')).metadata();
+    return Math.max(meta.width, meta.height);
+  };
+  assert.equal(await size({}), 600);
+  assert.equal(await size({ max_resolution_px: 100000, max_chars: 99999999 }), 600);
+  assert.equal(await size({ max_resolution_px: 'veel' }), 600);
+  assert.equal(await size({ max_resolution_px: 512 }), 512);
+});
+
+test('published Beleidskompas configuration holds page texts only, never a token', async (t) => {
+  const secret = 'beleidskompas-webhook-token-must-stay-private';
+  const stored = 'token-saved-by-an-earlier-version';
+  const flow = {
+    title: 'Beleidskompas', webhook_token: stored, orchestrator_workflow_id: 'private-workflow', orchestrator_webhook_path: 'private-path',
+    steps: [{ id: 'stap1', title: 'Eerste stap', description: 'Korte uitleg', prompt: 'Infotekst', workflow_id: 'private-step', webhook_path: 'private-step-path', doc_tags: ['intern'], substeps: [{ id: '1.1', title: 'Vraag', description: 'Verdieping' }] }],
+  };
+  const server = await startServer(t, {
+    env: { N8N_WEBHOOK_TOKEN: secret },
+    // State written by a version that still kept the token in the flow.
+    seed: (data) => fs.writeFileSync(path.join(data, 'beleidskompas-state.json'), JSON.stringify({ draft: flow, live: flow, versions: [{ id: 'v1', snapshot: flow }], live_version_id: 'v1' })),
+  });
+  await delay(15100);
+  const file = path.join(server.publish, 'beleidskompas-config.json');
+  const published = fs.readFileSync(file, 'utf8');
+  for (const forbidden of [secret, stored, 'webhook_token', 'private-workflow', 'private-path', 'private-step', 'doc_tags', 'rag']) {
+    assert.equal(published.includes(forbidden), false, `Published configuration contains ${forbidden}`);
+  }
+  assert.deepEqual(JSON.parse(published).steps, [{ id: 'stap1', title: 'Eerste stap', description: 'Korte uitleg', prompt: 'Infotekst', substeps: [{ id: '1.1', title: 'Vraag', description: 'Verdieping' }] }]);
+  // Publishing from the admin panel uses the same projection, and the admin API no longer returns a token.
+  const headers = { cookie: server.cookie };
+  assert.equal((await server.request('/api/beleidskompas/publish', { note: 'test' }, headers)).status, 200);
+  assert.equal(fs.readFileSync(file, 'utf8').includes('token'), false);
+  const state = await (await fetch(server.base + '/api/beleidskompas/state', { headers })).text();
+  for (const forbidden of [secret, stored, 'webhook_token"']) assert.equal(state.includes(forbidden), false);
+});
+
+test("configuration API sends no CORS header unless one origin is configured, and never for feedback", async (t) => {
+  const closed = await startServer(t);
+  const plain = await fetch(closed.base + "/api/config/orchestrator");
+  assert.equal(plain.status, 200);
+  assert.equal(plain.headers.get("access-control-allow-origin"), null);
+  const feedback = await fetch(closed.base + "/api/beleidskompas-feedback", { method: "OPTIONS", headers: { origin: "https://elders.example" } });
+  assert.equal(feedback.headers.get("access-control-allow-origin"), null);
+
+  const open = await startServer(t, { env: { CORS_ORIGIN: "https://chat.example" } });
+  const allowed = await fetch(open.base + "/api/config/orchestrator", { headers: { origin: "https://chat.example" } });
+  assert.equal(allowed.headers.get("access-control-allow-origin"), "https://chat.example");
+  assert.doesNotMatch(allowed.headers.get("access-control-allow-methods"), /POST/);
+  const openFeedback = await fetch(open.base + "/api/beleidskompas-feedback", { method: "OPTIONS", headers: { origin: "https://chat.example" } });
+  assert.equal(openFeedback.headers.get("access-control-allow-origin"), null);
+});
+
+test("one signed-in user can send a limited number of feedback ratings per hour", async (t) => {
+  const server = await startServer(t);
+  const body = { rating: "down", step_id: "stap1" };
+  for (let i = 0; i < 30; i++) {
+    assert.equal((await server.request("/api/beleidskompas-feedback", body, { cookie: userCookie("bob") })).status, 201);
+  }
+  assert.equal((await server.request("/api/beleidskompas-feedback", body, { cookie: userCookie("bob") })).status, 429);
+  assert.equal((await server.request("/api/beleidskompas-feedback", body, { cookie: userCookie("carol") })).status, 201);
 });
