@@ -25,6 +25,26 @@ const SEMVER = /^\d+\.\d+\.\d+$/;
 const ORCHESTRATOR_ID = "govchat-orchestrator-litellm";
 const ALLE = "alle";
 const MANIFEST = "functionaliteit.json";
+// Versie van de afspraken over functionaliteit.json. Een manifest met een andere
+// versie wordt geweigerd, zodat een oudere kern geen nieuwer pakket half begrijpt.
+const CONTRACT = 1;
+const RANGE_PART = /^(>=|<=|>|<|=)?(\d+\.\d+\.\d+)$/;
+
+/** Klopt versie met een bereik als ">=1.0.0 <2.0.0"? Alleen deze eenvoudige vorm. */
+function satisfies(version, range) {
+  const parse = (value) => value.split(".").map(Number);
+  const compare = (a, b) => { for (let i = 0; i < 3; i += 1) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
+  return range.trim().split(/\s+/).every((part) => {
+    const match = RANGE_PART.exec(part);
+    if (!match) return false;
+    const diff = compare(parse(version), parse(match[2]));
+    return { ">=": diff >= 0, "<=": diff <= 0, ">": diff > 0, "<": diff < 0, "=": diff === 0 }[match[1] || "="];
+  });
+}
+
+function validRange(value) {
+  return typeof value === "string" && value.trim() !== "" && value.trim().split(/\s+/).every((part) => RANGE_PART.test(part));
+}
 
 function stringList(value, field, pattern) {
   if (value === undefined) return [];
@@ -41,18 +61,26 @@ function validateManifest(raw, where = MANIFEST) {
   for (const field of ["naam", "beschrijving"]) {
     if (typeof raw[field] !== "string" || !raw[field].trim()) throw new Error(`${where}: ${field} ontbreekt`);
   }
+  if (raw.contract !== CONTRACT) throw new Error(`${where}: contract moet ${CONTRACT} zijn`);
   if (!SEMVER.test(raw.versie || "")) throw new Error(`${where}: versie moet MAJOR.MINOR.PATCH zijn`);
   if (typeof raw.kern !== "string" || !raw.kern.trim()) throw new Error(`${where}: kern (werkt met welke versies) ontbreekt`);
   if (raw.standaard !== "uit") throw new Error(`${where}: standaard moet "uit" zijn`);
   const workflows = stringList(raw.workflows, `${where}: workflows`, WORKFLOW_ID);
   if (workflows.includes(ORCHESTRATOR_ID)) throw new Error(`${where}: de orkestrator is geen functionaliteit`);
+  const vereist = raw.vereist === undefined ? {} : raw.vereist;
+  if (!vereist || typeof vereist !== "object" || Array.isArray(vereist)
+    || Object.entries(vereist).some(([id, range]) => !ID.test(id) || id === raw.id || !validRange(range))) {
+    throw new Error(`${where}: vereist moet een object zijn met andere functionaliteiten en een versiebereik, zoals {"versimpelaar": ">=1.0.0 <2.0.0"}`);
+  }
   return {
     id: raw.id,
     naam: raw.naam.trim(),
     beschrijving: raw.beschrijving.trim(),
     versie: raw.versie,
     kern: raw.kern.trim(),
+    contract: CONTRACT,
     standaard: "uit",
+    vereist: { ...vereist },
     workflows,
     apps: stringList(raw.apps, `${where}: apps`, ID),
     profielen: stringList(raw.profielen, `${where}: profielen`, ID),
@@ -74,7 +102,31 @@ function loadManifests(dir) {
     if (manifest.id !== entry.name) throw new Error(`${entry.name}/${MANIFEST}: id moet gelijk zijn aan de mapnaam`);
     manifests.push(manifest);
   }
+  checkDependencies(manifests);
   return manifests;
+}
+
+/** Elke vereiste functionaliteit bestaat, heeft een passende versie, en er is geen kring. */
+function checkDependencies(manifests) {
+  const byId = new Map(manifests.map((item) => [item.id, item]));
+  for (const item of manifests) {
+    for (const [id, range] of Object.entries(item.vereist)) {
+      const other = byId.get(id);
+      if (!other) throw new Error(`${item.id}: vereist ${id}, maar die functionaliteit bestaat niet`);
+      if (!satisfies(other.versie, range)) throw new Error(`${item.id}: vereist ${id} ${range}, maar die heeft versie ${other.versie}`);
+    }
+  }
+  const visiting = new Set();
+  const done = new Set();
+  const visit = (id, trail) => {
+    if (done.has(id)) return;
+    if (visiting.has(id)) throw new Error(`Functionaliteiten vereisen elkaar in een kring: ${[...trail, id].join(" -> ")}`);
+    visiting.add(id);
+    for (const next of Object.keys(byId.get(id).vereist)) visit(next, [...trail, id]);
+    visiting.delete(id);
+    done.add(id);
+  };
+  for (const item of manifests) visit(item.id, []);
 }
 
 /**
@@ -93,7 +145,12 @@ function parseSelection(value, manifests, field = "GOVCHAT_FUNCTIONALITEITEN") {
   for (const id of ids) {
     if (!known.includes(id)) throw new Error(`${field} noemt een onbekende functionaliteit: ${id.slice(0, 40)}`);
   }
-  return known.filter((id) => ids.includes(id));
+  const chosen = known.filter((id) => ids.includes(id));
+  for (const id of chosen) {
+    const missing = Object.keys(manifests.find((item) => item.id === id).vereist || {}).filter((other) => !chosen.includes(other));
+    if (missing.length) throw new Error(`${field}: ${id} kan alleen aan als ook ${missing.join(", ")} aan staat`);
+  }
+  return chosen;
 }
 
 /** Workflows van functionaliteiten die uit staan, behalve als een functionaliteit die aan staat ze ook gebruikt. */
@@ -274,6 +331,8 @@ function registerFunctionaliteitenRoutes(app, { store, isAuthenticated, token, e
 }
 
 module.exports = {
+  CONTRACT,
+  satisfies,
   ALLE, MANIFEST, blockDisabledApi, blockedApiPaths, createFunctionaliteitenStore, disabledWorkflows, filterApps, hiddenApps, loadManifests,
   parseSelection, registerFunctionaliteitenRoutes, requiredProfiles, validateManifest,
 };

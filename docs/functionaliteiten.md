@@ -53,7 +53,7 @@ Een functionaliteit, bestaand of nieuw, wordt pas opgenomen als hij aan deze toe
 6. **Alleen wat nodig is.** `profielen` noemt alleen de Compose-profielen die de functionaliteit echt gebruikt.
 7. **Duidelijk waar data heen gaat.** `data.taalmodel` in het manifest en de paragraaf *Waar gaat de data heen* in `README.md`.
 8. **Korte check op privacy, beveiliging en de AI Act**, met de antwoorden erbij, in `README.md`.
-9. **Geen geheimen in de code.** Sleutels en adressen komen uit `.env`.
+9. **Geen geheimen in de code.** Sleutels en adressen komen uit `.env`. De map van een functionaliteit bevat geen code.
 10. **Vaste versies.** Geen `latest` of `main` voor images; zie de image-pins in `docker-compose.yml`.
 11. **Beschrijving voor de beheerders.** Wat de functioneel en de technisch beheerder moeten doen, in `README.md`.
 12. **Eigen versienummer.** `versie` (MAJOR.MINOR.PATCH), `kern` (met welke versies van GovChat-NL hij werkt) en een `CHANGELOG.md`. Een nieuwe MINOR- of MAJOR-versie gaat opnieuw langs de toets.
@@ -67,9 +67,11 @@ Maak een map `functionaliteiten/<id>/` met:
   "id": "voorbeeld",
   "naam": "Voorbeeld",
   "beschrijving": "Eén zin over wat het doet.",
+  "contract": 1,
   "versie": "1.0.0",
   "kern": ">=2027.1.0",
   "standaard": "uit",
+  "vereist": {},
   "workflows": ["govchat-voorbeeld"],
   "apps": ["voorbeeld"],
   "profielen": ["govchat-admin"],
@@ -80,4 +82,7 @@ Maak een map `functionaliteiten/<id>/` met:
 }
 ```
 
-Daarnaast horen er een `README.md`, een `CHANGELOG.md` en een map `testgegevens/` in. Kijk voor de opbouw naar een bestaande functionaliteit. Voor een app met een eigen scherm volg je ook [een app aansluiten](apps/aansluiten.md).
+- `contract` is de versie van deze afspraken. GovChat-NL weigert een manifest met een andere waarde, zodat een oudere installatie een nieuwer pakket niet half begrijpt.
+- `vereist` noemt andere functionaliteiten die aan moeten staan, met een versiebereik, bijvoorbeeld `{"versimpelaar": ">=1.0.0 <2.0.0"}`. Zet een beheerder deze functionaliteit aan zonder de vereiste, dan weigeren het beheerpaneel en de start de keuze met een melding. Een ontbrekend pakket, een versie buiten het bereik of een kring wordt bij het laden geweigerd.
+
+Daarnaast horen er een `README.md`, een `CHANGELOG.md` en een map `testgegevens/` in. Een functionaliteit bevat alleen `.json`, `.md`, `.txt` en `.csv`: beschrijving en testgegevens. Code hoort in de gewone mappen van de repository, waar hij review en tests krijgt. Kijk voor de opbouw naar een bestaande functionaliteit. Voor een app met een eigen scherm volg je ook [een app aansluiten](apps/aansluiten.md).

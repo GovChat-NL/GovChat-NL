@@ -2,9 +2,11 @@
   "id": "beeldgeneratie",
   "naam": "Afbeeldingen maken",
   "beschrijving": "Maakt een afbeelding van een beschrijving in gewone taal, in de chat en in een eigen venster.",
+  "contract": 1,
   "versie": "1.0.0",
   "kern": ">=2027.1.0",
   "standaard": "uit",
+  "vereist": {},
   "workflows": [
     "govchat-image-generator-litellm"
   ],

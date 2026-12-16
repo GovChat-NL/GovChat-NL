@@ -72,9 +72,11 @@ for (const manifest of MANIFESTS) {
     for (const prefix of manifest.api) assert.ok(sources.includes(`'${prefix}`) || sources.includes(`"${prefix}`), `API ${prefix} bestaat niet`);
     // 7: waar de data heen gaat.
     assert.ok(typeof manifest.data.taalmodel === 'string' && manifest.data.taalmodel, 'data.taalmodel ontbreekt');
-    // 9: geen geheimen.
+    // 9: geen geheimen, en geen code: een pakket bevat alleen beschrijving en
+    // testgegevens. Code hoort in de gewone mappen, met review en tests.
     for (const name of fs.readdirSync(dir, { recursive: true })) {
       const file = path.join(dir, String(name));
+      if (fs.statSync(file).isFile()) assert.match(String(name), /\.(json|md|txt|csv)$/, `${name}: alleen .json, .md, .txt en .csv horen in een functionaliteit`);
       if (fs.statSync(file).isFile()) assert.doesNotMatch(fs.readFileSync(file, 'utf8'), SECRET, `${name} lijkt een geheim te bevatten`);
     }
     // 12: eigen versie en changelog.

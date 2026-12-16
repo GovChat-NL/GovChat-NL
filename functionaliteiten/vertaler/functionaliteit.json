@@ -2,9 +2,11 @@
   "id": "vertaler",
   "naam": "Vertaler",
   "beschrijving": "Vertaalt teksten en documenten, met beschermde woorden en een automatische controle per tekstdeel.",
+  "contract": 1,
   "versie": "1.0.0",
   "kern": ">=2027.1.0",
   "standaard": "uit",
+  "vereist": {},
   "workflows": [],
   "apps": [
     "vertaler"

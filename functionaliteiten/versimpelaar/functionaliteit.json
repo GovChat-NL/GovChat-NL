@@ -2,9 +2,11 @@
   "id": "versimpelaar",
   "naam": "Versimpelaar",
   "beschrijving": "Herschrijft een tekst of document naar taalniveau B1 of B2, met behoud van betekenis en vaste termen.",
+  "contract": 1,
   "versie": "1.0.0",
   "kern": ">=2027.1.0",
   "standaard": "uit",
+  "vereist": {},
   "workflows": [
     "govchat-versimpelaar-b1-litellm"
   ],

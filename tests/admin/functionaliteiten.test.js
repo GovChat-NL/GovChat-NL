@@ -144,3 +144,49 @@ test("zonder map met functionaliteiten verandert er niets", (t) => {
   assert.equal(blocked(store, "/api/vertaler"), 200);
   assert.deepEqual(lib.filterApps(APPS, manifests, []), APPS);
 });
+
+function writeManifests(t, items) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "functionaliteiten-vereist-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  for (const item of items) {
+    fs.mkdirSync(path.join(root, item.id));
+    fs.writeFileSync(path.join(root, item.id, lib.MANIFEST), JSON.stringify({
+      contract: lib.CONTRACT, naam: item.id, beschrijving: "Verzonnen testpakket.", versie: "1.0.0",
+      kern: ">=2027.1.0", standaard: "uit", ...item,
+    }));
+  }
+  return root;
+}
+
+test("vereist: een functionaliteit gaat alleen aan samen met wat ze nodig heeft", (t) => {
+  const manifests = lib.loadManifests(writeManifests(t, [
+    { id: "basis", versie: "1.2.0" },
+    { id: "bovenop", vereist: { basis: ">=1.0.0 <2.0.0" } },
+  ]));
+  assert.deepEqual(lib.parseSelection("basis,bovenop", manifests), ["basis", "bovenop"]);
+  assert.deepEqual(lib.parseSelection("basis", manifests), ["basis"]);
+  assert.throws(() => lib.parseSelection("bovenop", manifests), /bovenop kan alleen aan als ook basis aan staat/);
+});
+
+test("vereist: ontbrekend pakket, verkeerde versie en een kring worden geweigerd", (t) => {
+  assert.throws(() => lib.loadManifests(writeManifests(t, [{ id: "bovenop", vereist: { basis: ">=1.0.0" } }])), /bestaat niet/);
+  assert.throws(() => lib.loadManifests(writeManifests(t, [
+    { id: "basis", versie: "2.0.0" }, { id: "bovenop", vereist: { basis: ">=1.0.0 <2.0.0" } },
+  ])), /heeft versie 2\.0\.0/);
+  assert.throws(() => lib.loadManifests(writeManifests(t, [
+    { id: "een", vereist: { twee: ">=1.0.0" } }, { id: "twee", vereist: { een: ">=1.0.0" } },
+  ])), /kring/);
+  assert.throws(() => lib.loadManifests(writeManifests(t, [{ id: "basis", vereist: { basis: ">=1.0.0" } }])), /vereist moet/);
+  assert.throws(() => lib.loadManifests(writeManifests(t, [{ id: "basis", vereist: { andere: "^1.0.0" } }])), /vereist moet/);
+});
+
+test("contract: een manifest met een andere contractversie wordt geweigerd", (t) => {
+  assert.throws(() => lib.loadManifests(writeManifests(t, [{ id: "basis", contract: 2 }])), /contract moet 1 zijn/);
+});
+
+test("versiebereik: eenvoudige vergelijkingen", () => {
+  assert.ok(lib.satisfies("1.4.0", ">=1.0.0 <2.0.0"));
+  assert.ok(!lib.satisfies("2.0.0", ">=1.0.0 <2.0.0"));
+  assert.ok(lib.satisfies("1.0.0", "1.0.0"));
+  assert.ok(!lib.satisfies("1.10.0", "<1.9.0"));
+});
