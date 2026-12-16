@@ -293,6 +293,9 @@
     "GOVCHAT_TOUR_QUIZ": {
       "soort": "tekst"
     },
+    "GOVCHAT_LEARNING_LINKS": {
+      "soort": "json"
+    },
     "GOVCHAT_OFFICE_WORD_ENABLED": {
       "soort": "janee"
     },
