@@ -3,7 +3,7 @@
 // to the native copy button and is only added when the administrator lists at
 // least one receiving app. LibreChat's own buttons and state are never
 // touched.
-import { loadHandoffTargets, setupContinueMenu } from "./app-handoff.js?v=20261216-2";
+import { loadHandoffTargets, setupContinueMenu } from "./app-handoff.js?v=20261216-3";
 import { loadAppAccess } from "./app-access.js?v=20261216-1";
 
 const COPY = '[data-testid="copy-response-button"]';
