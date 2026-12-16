@@ -819,6 +819,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ "true" | quote }}
 - name: N8N_DIAGNOSTICS_ENABLED
   value: {{ "false" | quote }}
+- name: N8N_METRICS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_METRICS" "op" ":-" "default" "false")) | quote }}
 - name: N8N_PERSONALIZATION_ENABLED
   value: {{ "false" | quote }}
 - name: N8N_VERSION_NOTIFICATIONS_ENABLED
@@ -2049,6 +2051,14 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
       name: {{ include "govchat.secretName" $ }}
       key: GOVCHAT_USAGE_LITELLM_KEY
       optional: true
+- name: GOVCHAT_METRICS_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_METRICS_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_METRICS_TOKEN
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: GOVCHAT_METRICS_TOKEN
+      optional: true
 - name: GOVCHAT_APP_ACCESS_RULES
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_APP_ACCESS_RULES" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_APP_ACCESS_USERS
@@ -2236,6 +2246,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "GOVCHAT_ADMIN_OIDC_CLIENT_SECRET"
 - "GOVCHAT_ADMIN_PASSWORD"
 - "GOVCHAT_INSIGHTS_MONGO_URI"
+- "GOVCHAT_METRICS_TOKEN"
 - "GOVCHAT_USAGE_LITELLM_KEY"
 - "IMAGE_JOBS_WEBHOOK_TOKEN"
 - "JEMS_MCP_API_KEY"

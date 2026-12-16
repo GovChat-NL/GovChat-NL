@@ -609,6 +609,8 @@ services:
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
       N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
       N8N_DIAGNOSTICS_ENABLED: "false"
+      # Prometheus-metrics van n8n op :5678/metrics, alleen op het Docker-netwerk (docs/monitoring.md).
+      N8N_METRICS: ${N8N_METRICS:-false}
       N8N_PERSONALIZATION_ENABLED: "false"
       N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
       N8N_TEMPLATES_ENABLED: "false"
@@ -1408,6 +1410,8 @@ services:
       - GOVCHAT_USAGE_INSIGHTS_ENABLED=${GOVCHAT_USAGE_INSIGHTS_ENABLED:-}
       - GOVCHAT_USAGE_INSIGHTS_MONTHS=${GOVCHAT_USAGE_INSIGHTS_MONTHS:-}
       - GOVCHAT_USAGE_LITELLM_KEY=${GOVCHAT_USAGE_LITELLM_KEY:-}
+      - GOVCHAT_METRICS_ENABLED=${GOVCHAT_METRICS_ENABLED:-}
+      - GOVCHAT_METRICS_TOKEN=${GOVCHAT_METRICS_TOKEN:-}
       # Vertaler app (/vertaler/). Empty means the built-in default; a value saved in
       # the admin panel (Vertaler) wins over these. See docs/vertaler.md.
       - GOVCHAT_APP_ACCESS_RULES=${GOVCHAT_APP_ACCESS_RULES:-}

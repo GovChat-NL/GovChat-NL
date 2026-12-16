@@ -114,7 +114,7 @@ function cleanEntry(input, now) {
   return { at: new Date(now()).toISOString(), reference, source, part, method, route, status, code, durationMs };
 }
 
-function createErrorReferences({ dataDir, publishDir, env = process.env, now = Date.now, logger = console, maxEntries = MAX_ENTRIES }) {
+function createErrorReferences({ dataDir, publishDir, env = process.env, now = Date.now, logger = console, maxEntries = MAX_ENTRIES, onRecord = () => {} }) {
   const directory = path.resolve(dataDir, 'private');
   const settingsFile = path.join(directory, SETTINGS_FILE);
   const registerFile = path.join(directory, REGISTER_FILE);
@@ -186,6 +186,7 @@ function createErrorReferences({ dataDir, publishDir, env = process.env, now = D
       fs.appendFileSync(registerFile, `${JSON.stringify(entry)}\n`, { encoding: 'utf8', mode: 0o600 });
       if (list.length > maxEntries * 1.1) { entries = list.slice(-maxEntries); rewrite(); }
     } catch (error) { logger.error(`[referentiecodes] Kon fout niet vastleggen: ${error.code || error.message}`); }
+    try { onRecord(entry); } catch { /* tellen mag het vastleggen nooit breken */ }
     return entry;
   }
   function find(reference) {

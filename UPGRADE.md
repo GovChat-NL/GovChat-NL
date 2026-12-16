@@ -1,3 +1,14 @@
+# Metrics voor de eigen monitoring (december 2026)
+
+GovChat Admin kan cijfers in het Prometheus-formaat aanbieden op `/metrics`:
+verzoeken, antwoordtijden en fouten per onderdeel, zonder gespreksinhoud of
+persoonsgegevens. Dit staat standaard uit en verandert niets totdat je het
+aanzet met `GOVCHAT_METRICS_ENABLED` of onder **Status** in het beheerpaneel;
+opvragen kan alleen met de sleutel uit `GOVCHAT_METRICS_TOKEN`. n8n kan zijn
+eigen metrics aanbieden met `N8N_METRICS=true` (standaard uit); de beheeringang
+van n8n geeft op `/metrics` voortaan altijd 404. Zie
+[docs/monitoring.md](docs/monitoring.md).
+
 # Overzicht van gebruik en kosten in GovChat Admin (december 2026)
 
 GovChat Admin heeft een nieuwe pagina **Inzicht → Gebruik**: per maand het aantal

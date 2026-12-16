@@ -18,11 +18,18 @@
       "pagina": "status",
       "naam": "Status",
       "groep": "",
-      "wat": "Of de chat, de taalmodellen, de workflows, de documentverwerking en de kennisbank bereikbaar zijn, en welke versie van GovChat-NL draait.",
-      "documenten": ["docs/statuspagina.md"],
-      "bestanden": [],
-      "omgevingsvariabelen": [],
-      "alleenLezen": "Deze pagina toont alleen de toestand. De adressen die ze controleert, komen uit de omgevingsvariabelen van de onderdelen zelf."
+      "wat": "Of de chat, de taalmodellen, de workflows, de documentverwerking en de kennisbank bereikbaar zijn, en welke versie van GovChat-NL draait. Onder Eigen monitoring zet je de metrics voor Prometheus aan of uit.",
+      "documenten": ["docs/statuspagina.md", "docs/monitoring.md"],
+      "bestanden": ["private/metrics-settings.json"],
+      "omgevingsvariabelen": ["GOVCHAT_METRICS_ENABLED"],
+      "alleenEnv": [
+        {
+          "variabelen": ["GOVCHAT_METRICS_TOKEN"],
+          "reden": "De sleutel waarmee de monitoring /metrics opvraagt, is een geheim; die hoort niet in de datamap."
+        }
+      ],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Direct na opslaan."
     },
     {
       "pagina": "orchestrator-editor",

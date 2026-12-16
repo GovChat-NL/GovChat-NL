@@ -100,6 +100,8 @@ De volledige lijst met uitleg staat in [`.env.example`](../../.env.example). De 
 | `GOVCHAT_STT_DEFAULT_LANGUAGE` | Standaardtaal spraak-naar-tekst in de chat (leeg = `nl-NL`, `auto` = browser kiest) | `nl-NL` |
 | `GOVCHAT_TOUR_MODE` | Rondleiding voor nieuwe gebruikers: `first-use`, `on-request` of `off` (leeg = `first-use`) | `first-use` |
 | `GOVCHAT_TOUR_QUIZ` | Controlevragen over werken met AI aan het einde van de rondleiding (leeg = `true`) | `true` |
+| `GOVCHAT_METRICS_ENABLED` | Metrics in het Prometheus-formaat op `/metrics` (alleen met `GOVCHAT_METRICS_TOKEN` als Bearer-sleutel); in het paneel te wijzigen onder Status. Zie [docs/monitoring.md](../../docs/monitoring.md) | `false` |
+| `GOVCHAT_METRICS_TOKEN` | Sleutel voor `/metrics`; alleen via de omgeving | leeg |
 | `GOVCHAT_LEARNING_LINKS` | Leeraanbod over AI als JSON-lijst met `title`, `description` en `url`; na de rondleiding en in de handleiding (leeg = geen links) | leeg |
 | `DOCUMENT_LIBRARY_SOURCE_LINKS` | Klikbare bronnen uit de kennisbank in de chat (leeg = `true`) | `true` |
 | `DOCUMENT_LIBRARY_SOURCE_ORIGINALS` | Origineel bestand (echte PDF) tonen in het leespaneel (leeg = `true`) | `true` |
