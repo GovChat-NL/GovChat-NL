@@ -2,6 +2,19 @@
 
 Fijn dat je wilt bijdragen. Dit document wijst je de weg; de werkregels zelf staan in [AGENTS.md](AGENTS.md) en gelden voor mensen en AI-codeerassistenten.
 
+Iedereen die meedoet, houdt zich aan de [gedragscode](CODE_OF_CONDUCT.md).
+
+## Vragen, fouten en wensen
+
+| Je wilt | Gebruik |
+|---|---|
+| Een vraag stellen of een idee bespreken | [Discussions](https://github.com/govchat-nl/govchat-nl/discussions) |
+| Een fout melden | [Een issue met het formulier *Een fout melden*](https://github.com/govchat-nl/govchat-nl/issues/new/choose) |
+| Een verbetering of nieuwe functionaliteit voorstellen | [Een issue met het formulier voor een wens of een nieuwe functionaliteit](https://github.com/govchat-nl/govchat-nl/issues/new/choose) |
+| Een kwetsbaarheid melden | [Een privé beveiligingsmelding](https://github.com/govchat-nl/govchat-nl/security/advisories/new), zie [SECURITY.md](SECURITY.md) |
+
+Issues zijn voor afgesproken werk. Zet nooit persoonsgegevens, echte gesprekken, interne documenten of geheimen in een issue of discussie: die zijn openbaar.
+
 ## Kies wat je bouwt
 
 | Je bouwt | Volg |

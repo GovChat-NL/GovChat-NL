@@ -6,7 +6,7 @@ Dit document beschrijft welke automatische controles er op deze repository draai
 
 | Workflow | Wanneer | Wat | Blokkerend |
 |---|---|---|---|
-| **Kwaliteitschecks** (`kwaliteit.yml`) | Iedere PR, push naar `dev`/`main` | `node --check` op alle JS, Python-compilatie, geldige JSON, Compose-config, Ruff (alleen echte fouten), ShellCheck (foutniveau), licentie per bestand (REUSE), statische LLM-eval, n8n-workflowvalidatie, actionlint en zizmor | Ja |
+| **Kwaliteitschecks** (`kwaliteit.yml`) | Iedere PR, push naar `dev`/`main` | `node --check` op alle JS, Python-compilatie, geldige JSON, Compose-config, Ruff (alleen echte fouten), ShellCheck (foutniveau), licentie per bestand (REUSE), statische LLM-eval, n8n-workflowvalidatie, `publiccode.yml` (publiccode-parser), actionlint en zizmor | Ja |
 | **Beveiliging** (`beveiliging.yml`) | Iedere PR, push, wekelijks | Dependency review (nieuwe afhankelijkheden met kwetsbaarheid *high* of hoger), gitleaks op nieuwe commits, CodeQL voor JavaScript, Python en Actions | Ja |
 | **Orchestrator LLM-eval** (`orchestrator-llm-eval.yml`) | PR's die de orkestrator, standaardprompt of cases raken; wekelijks; handmatig | Laat een klein model (Azure OpenAI of LiteLLM, via secrets) de vaste testvragen beantwoorden en controleert de toolkeuze | Nee, rapporterend |
 | **OpenSSF Scorecard** (`scorecard.yml`) | Push naar `main`, wekelijks | Score voor supply-chain-hygiëne | Nee |
@@ -40,6 +40,7 @@ De suite haalt de images tegelijk op en draait de onafhankelijke testgroepen (pe
 make lint               # statische checks uit CI (ontbrekende tools worden overgeslagen)
 make check              # Compose en n8n-workflowexports; samen met make lint dekt dit de Kwaliteitschecks, op de JSON-controle na
 make eval-static        # eval-cases tegen de workflow, zonder model
+make publiccode         # publiccode.yml valideren (ook onderdeel van make lint)
 EVAL_BASE_URL=http://localhost:4000/v1 EVAL_API_KEY=$LITELLM_API_KEY make eval-orchestrator   # toolkeuze via de lokale LiteLLM
 python3 scripts/run_regressions.py                     # volledige publieke regressiesuite
 make e2e                # hele stack starten en gesprekken afspelen met het nepmodel (Docker nodig, ongeveer een kwartier)
@@ -47,7 +48,7 @@ make e2e                # hele stack starten en gesprekken afspelen met het nepm
 
 De regressiesuite kopieert alleen bestanden die git kent. Doe dus eerst `git add` voor nieuwe bestanden; committen hoeft niet. Tests van het beheerpaneel die je los met `node --test` draait, hebben de afhankelijkheden van het paneel nodig: draai eenmalig `npm ci` in `services/admin-overlay/admin` en zet `NODE_PATH` op de map `node_modules` daar.
 
-Optionele tools: `pip install ruff shellcheck-py zizmor reuse` en [actionlint](https://github.com/rhysd/actionlint).
+Optionele tools: `pip install ruff shellcheck-py zizmor reuse`, [actionlint](https://github.com/rhysd/actionlint) en, met Go, `go install github.com/italia/publiccode-parser-go/v5/publiccode-parser@v5.4.3`.
 
 ## De LLM-eval van de orkestrator
 
@@ -85,6 +86,22 @@ Deze instellingen staan nu **uit** en kunnen niet vanuit de code worden aangezet
    - *Require status checks to pass*: `Syntax en structuur`, `GitHub Actions lint en beveiliging`, `Geheimen (gitleaks)`, `Nieuwe afhankelijkheden controleren`, `CodeQL (javascript-typescript)`, `CodeQL (python)`, `CodeQL (actions)` en `regression`.
    - *Block force pushes* en *Restrict deletions*.
 3. **Settings → Actions → General**: *Workflow permissions* op *Read repository contents* (de workflows vragen zelf om meer waar nodig) en *Allow GitHub Actions to create and approve pull requests* uit.
+4. **Settings → General**:
+   - *Features → Discussions*: aan. De issuesjablonen en [CONTRIBUTING.md](../CONTRIBUTING.md) sturen vragen en losse ideeën daarheen; issues blijven voor afgesproken werk.
+   - Beschrijving, website en onderwerpen (het tandwiel bij *About* op de voorpagina). Die maken de repository vindbaar; de waarden staan in het commando hieronder.
+
+Met de GitHub CLI kan het vierde blok zo (als beheerder):
+
+```sh
+gh api -X PATCH repos/govchat-nl/govchat-nl \
+  -F has_discussions=true \
+  -f homepage='https://govchat-nl.github.io/' \
+  -f description='Open-source AI-platform voor en door Nederlandse overheidsorganisaties: een assistent in de chat en apps voor vaste taken, in eigen beheer. Gebouwd op LibreChat, n8n en LiteLLM.'
+gh api -X PUT repos/govchat-nl/govchat-nl/topics \
+  -f 'names[]=overheid' -f 'names[]=government' -f 'names[]=netherlands' -f 'names[]=ai' \
+  -f 'names[]=generative-ai' -f 'names[]=llm' -f 'names[]=chatbot' -f 'names[]=librechat' \
+  -f 'names[]=n8n' -f 'names[]=litellm' -f 'names[]=publiccode' -f 'names[]=eupl' -f 'names[]=open-source'
+```
 
 Met de GitHub CLI kan het eerste blok zo (als beheerder):
 

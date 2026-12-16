@@ -3,7 +3,7 @@
 
 COMPOSE := docker compose
 
-.PHONY: help env up up-n8n down logs reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende
+.PHONY: help env up up-n8n down logs reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
@@ -69,6 +69,10 @@ lint: ## Static checks without a stack, as in the Kwaliteitschecks CI workflow (
 	python3 scripts/check-docs-index.py
 	python3 scripts/release.py check
 	python3 -m unittest tests.test_image_pins
+	@$(MAKE) --no-print-directory publiccode
+
+publiccode: ## Validate publiccode.yml with publiccode-parser (go install github.com/italia/publiccode-parser-go/v5/publiccode-parser@v5.4.3)
+	@if command -v publiccode-parser >/dev/null; then publiccode-parser -no-network publiccode.yml && echo "publiccode.yml is geldig"; else echo "publiccode-parser ontbreekt: go install github.com/italia/publiccode-parser-go/v5/publiccode-parser@v5.4.3"; fi
 
 changelog: ## Rewrite the "Nog niet uitgebracht" section of CHANGELOG.md from the commits since the last release
 	python3 scripts/release.py changelog --write
