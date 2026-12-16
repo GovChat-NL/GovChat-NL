@@ -541,7 +541,7 @@ initializeFilePreview();
       <div class="gc-img-head">
         <div class="gc-mini-head-left">
           <button id="gc-img-back" class="gc-mini-nav-btn" type="button">← Overzicht</button>
-          <strong>Afbeelding generator</strong>
+          <strong>Afbeeldingen maken</strong>
         </div>
         <button id="gc-img-close">✕</button>
       </div>
