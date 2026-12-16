@@ -50,7 +50,7 @@ export function setupCases(store, { showError }) {
   function setConversationTitle(title) {
     const clean = String(title || "").trim();
     convoTitleEl.textContent = clean || "Nieuw gesprek";
-    convoTitleEl.title = clean;
+    convoTitleEl.dataset.tip = clean;
   }
 
   // The user gives the open case a name of their own by typing in the
@@ -90,7 +90,7 @@ export function setupCases(store, { showError }) {
       recentCasesListEl.innerHTML = cases
         .map((c) => {
           const isActive = c.conversationId === state.conversationId;
-          return `<button type="button" class="gc-bk-recent-case-link ${isActive ? "is-active" : ""}" data-conversation-id="${escapeAttr(c.conversationId)}" title="${escapeAttr(c.title)}">${escapeHTML(formatRelativeCaseDate(c.updatedAt))} · ${escapeHTML(c.title.slice(0, 60))}</button>`;
+          return `<button type="button" class="gc-bk-recent-case-link ${isActive ? "is-active" : ""}" data-conversation-id="${escapeAttr(c.conversationId)}" data-tip="${escapeAttr(c.title)}">${escapeHTML(formatRelativeCaseDate(c.updatedAt))} · ${escapeHTML(c.title.slice(0, 60))}</button>`;
         })
         .join("");
     } catch (err) {

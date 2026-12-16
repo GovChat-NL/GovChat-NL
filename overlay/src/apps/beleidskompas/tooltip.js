@@ -1,0 +1,43 @@
+// The one tooltip of the page: a card that shows at an element while the
+// pointer or the keyboard focus is on it. An element says what its tooltip
+// is in `data-tip`; a panel that makes the content itself calls showTip.
+
+import { escapeHTML } from "../../shared/html.js";
+
+const EDGE = 8;
+let cardEl = null;
+
+/** Shows `html` in the card at `el`: above it, or under it when there is
+ *  no room above, and within the window. The point of the card stands at
+ *  the middle of `el`. */
+export function showTip(el, html) {
+  if (!cardEl) {
+    cardEl = document.createElement("div");
+    cardEl.className = "gc-bk-ref-card";
+    document.body.append(cardEl);
+  }
+  cardEl.innerHTML = html;
+  cardEl.hidden = false;
+  const at = el.getBoundingClientRect();
+  const left = at.left + at.width / 2 - cardEl.offsetWidth / 2;
+  const above = at.top - cardEl.offsetHeight - EDGE;
+  const cardLeft = Math.max(EDGE, Math.min(left, window.innerWidth - cardEl.offsetWidth - EDGE));
+  cardEl.style.left = `${cardLeft}px`;
+  cardEl.style.top = `${above >= EDGE ? above : at.bottom + EDGE}px`;
+  cardEl.style.setProperty("--point", `${at.left + at.width / 2 - cardLeft}px`);
+  cardEl.dataset.side = above >= EDGE ? "above" : "under";
+}
+
+export function hideTip() {
+  if (cardEl) cardEl.hidden = true;
+}
+
+/** Shows the tooltip of every element with `data-tip`. */
+export function setupTooltips() {
+  const show = (e) => {
+    const el = e.target.closest("[data-tip]");
+    if (el && el.dataset.tip) showTip(el, escapeHTML(el.dataset.tip));
+  };
+  for (const event of ["mouseover", "focusin"]) document.addEventListener(event, show);
+  for (const event of ["mouseout", "focusout"]) document.addEventListener(event, hideTip);
+}

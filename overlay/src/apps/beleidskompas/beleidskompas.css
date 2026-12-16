@@ -966,12 +966,12 @@
 }
 
 #gc-bk-redo:hover:not(:disabled),
-#gc-bk-request-report:hover:not(:disabled) {
+#gc-bk-request-report:hover:not([aria-disabled="true"]) {
   background: #cbd5e1;
 }
 
 #gc-bk-redo:disabled,
-#gc-bk-request-report:disabled {
+#gc-bk-request-report[aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -988,12 +988,12 @@
 }
 
 .gc-bk-step-buttons[data-lead="redo"] > #gc-bk-redo:hover:not(:disabled),
-.gc-bk-step-buttons[data-lead="next"] > #gc-bk-request-report:hover:not(:disabled) {
+.gc-bk-step-buttons[data-lead="next"] > #gc-bk-request-report:hover:not([aria-disabled="true"]) {
   background: #166534;
 }
 
 .gc-bk-step-buttons > #gc-bk-redo.is-working:disabled,
-.gc-bk-step-buttons > #gc-bk-request-report.is-working:disabled {
+.gc-bk-step-buttons > #gc-bk-request-report.is-working[aria-disabled="true"] {
   opacity: 1;
   cursor: progress;
 }
@@ -1560,6 +1560,30 @@
   pointer-events: none;
 }
 
+/* The point of the card, towards the element the card is about. */
+.gc-bk-ref-card::after {
+  content: "";
+  position: absolute;
+  left: var(--point);
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border: inherit;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.gc-bk-ref-card[data-side="above"]::after {
+  bottom: -6px;
+  border-top: none;
+  border-left: none;
+}
+
+.gc-bk-ref-card[data-side="under"]::after {
+  top: -6px;
+  border-right: none;
+  border-bottom: none;
+}
+
 /* The word "casus" in a start message: its card shows while the pointer or
    the keyboard focus is on it, and a click opens the manual. */
 .gc-bk-term {
@@ -1570,29 +1594,6 @@
   border: none;
   border-bottom: 1px dotted currentColor;
   cursor: pointer;
-}
-
-/* Under the message, from its left edge, so the card stays inside the chat. */
-.gc-bk-msg-text:has(.gc-bk-term) {
-  position: relative;
-}
-
-.gc-bk-term .gc-bk-ref-card {
-  display: none;
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  text-align: left;
-}
-
-.gc-bk-term .gc-bk-ref-card-source {
-  display: block;
-  margin-top: 6px;
-}
-
-.gc-bk-term:hover .gc-bk-ref-card,
-.gc-bk-term:focus-visible .gc-bk-ref-card {
-  display: block;
 }
 
 .dark .gc-bk-term {
@@ -1868,7 +1869,7 @@
 }
 
 .dark #gc-bk-redo:hover:not(:disabled),
-.dark #gc-bk-request-report:hover:not(:disabled) {
+.dark #gc-bk-request-report:hover:not([aria-disabled="true"]) {
   background: #4b5563;
 }
 

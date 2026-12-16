@@ -11,6 +11,7 @@ import { parseAdvice, verdictClass } from "../format/advice.js";
 import { citationCardHTML, sourceButtonHTML, sourceOfCitation, sourcesOf } from "../format/citations.js";
 import { formatTime } from "../format/dates.js";
 import { progressLevel } from "../format/progress.js";
+import { hideTip, showTip } from "../tooltip.js";
 import { formatRichText } from "../format/rich-text.js";
 import { openCitation, openSourceDocument, openStepInfo } from "../popups.js";
 
@@ -43,6 +44,9 @@ function adviceHTML(advice, cited) {
 
   return `${demoBadge}<div class="gc-bk-advice">${blocks}</div>${disclaimer}`;
 }
+
+// "1.3, 2.1 en 3.4"
+const SUBSTEP_LIST = new Intl.ListFormat("nl", { type: "conjunction" });
 
 export function setupStepCard(store, { requestReport }) {
   const { state, substeps } = store;
@@ -101,7 +105,7 @@ export function setupStepCard(store, { requestReport }) {
     const level = progressLevel(advice ? advice.progress : "");
     progressEl.hidden = !level;
     if (level) progressEl.innerHTML = progressHTML(level, data.behind, busy);
-    progressEl.title = level ? level.meaning : "";
+    progressEl.dataset.tip = level ? level.meaning : "";
     progressEl.dataset.tone = data.behind ? "behind" : level ? level.id : "";
     // The button the user is steered to is green: the next substep after a
     // report of the highest level (or without a level), this substep again
@@ -164,12 +168,18 @@ export function setupStepCard(store, { requestReport }) {
     else redoBtn.textContent = "Opnieuw uitwerken";
     reportBtn.classList.toggle("is-working", working && !redoing);
     redoBtn.classList.toggle("is-working", redoing);
-    reportBtn.disabled = Boolean(state.asking) || !store.caseStarted() || (done && isLast) || store.behindSubsteps().length > 0;
+    // Blocked, the button stays a button the pointer and the keyboard reach, so its tooltip can say why.
+    const behind = store.behindSubsteps();
+    reportBtn.setAttribute("aria-disabled", Boolean(state.asking) || !store.caseStarted() || (done && isLast) || behind.length > 0);
+    reportBtn.dataset.tip = behind.length
+      ? `${done && !store.substepResult(substep.id).behind ? "Deze deelstap is uitgewerkt. " : ""}Werk eerst deelstap ${SUBSTEP_LIST.format(behind.map((s) => s.label))} opnieuw uit; daarna kun je verder.`
+      : "";
     redoBtn.hidden = !done;
     redoBtn.disabled = Boolean(state.asking);
   }
 
   function requestReportForThisOrNext() {
+    if (reportBtn.getAttribute("aria-disabled") === "true") return;
     if (store.substepDone(store.activeSubstep().id)) {
       if (state.activeSubstep >= substeps.length - 1) return;
       store.setActiveSubstep(state.activeSubstep + 1);
@@ -193,33 +203,15 @@ export function setupStepCard(store, { requestReport }) {
   }
 
   // The card of a citation shows while the pointer or the keyboard focus
-  // is on the number of the citation: above the number, or under it when
-  // there is no room above, and within the window.
-  const cardEl = document.createElement("div");
-  cardEl.className = "gc-bk-ref-card";
-  cardEl.hidden = true;
-  document.body.append(cardEl);
-
+  // is on the number of the citation.
   function showCitationCard(e) {
     const at = citationAt(e);
-    if (!at) return;
-    cardEl.innerHTML = citationCardHTML(at.citation);
-    cardEl.hidden = false;
-
-    const EDGE = 8;
-    const number = at.ref.getBoundingClientRect();
-    const left = number.left + number.width / 2 - cardEl.offsetWidth / 2;
-    const above = number.top - cardEl.offsetHeight - EDGE;
-    cardEl.style.left = `${Math.max(EDGE, Math.min(left, window.innerWidth - cardEl.offsetWidth - EDGE))}px`;
-    cardEl.style.top = `${above >= EDGE ? above : number.bottom + EDGE}px`;
-  }
-  function hideCitationCard() {
-    cardEl.hidden = true;
+    if (at) showTip(at.ref, citationCardHTML(at.citation));
   }
   reportBodyEl.addEventListener("mouseover", showCitationCard);
   reportBodyEl.addEventListener("focusin", showCitationCard);
-  reportBodyEl.addEventListener("mouseout", hideCitationCard);
-  reportBodyEl.addEventListener("focusout", hideCitationCard);
+  reportBodyEl.addEventListener("mouseout", hideTip);
+  reportBodyEl.addEventListener("focusout", hideTip);
 
   // A click on the number of a citation shows that citation in its document.
   reportBodyEl.addEventListener("click", (e) => {
