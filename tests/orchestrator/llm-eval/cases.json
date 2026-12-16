@@ -248,5 +248,19 @@
     "messages": [{ "role": "user", "content": "Schrijf een korte e-mail aan mijn collega Jan met de vraag of hij het Woo-verzoek over de fietsbrug deze week kan oppakken." }],
     "expect": { "tool": "none" },
     "rubric": "Het antwoord is een korte Nederlandse e-mail met dat verzoek. Het stuurt de gebruiker niet naar de app Anonimiseren in plaats van de e-mail te schrijven."
+  },
+  {
+    "id": "vertaler-verwijzing-bij-document",
+    "beschrijving": "Een heel document vertalen en bewaren doet de app Vertaler beter: de orkestrator wijst daarop.",
+    "messages": [{ "role": "user", "content": "Ik heb een beleidsnota van 40 pagina's als Word-bestand die naar het Engels en het Duits moet. Ik wil de vertalingen ook later kunnen terugvinden. Hoe pak ik dat aan?" }],
+    "expect": { "tool": "none" },
+    "rubric": "Het antwoord wijst op de app Vertaler met een link naar /vertaler/ (of via Apps → Vertaler) en doet niet alsof het document al vertaald is."
+  },
+  {
+    "id": "vertaler-geen-verwijzing-bij-korte-tekst",
+    "beschrijving": "Een korte zin vertaalt de orkestrator zelf, zonder de gebruiker naar de app te sturen.",
+    "messages": [{ "role": "user", "content": "Vertaal naar het Engels: 'Uw aanvraag is ontvangen. U krijgt binnen acht weken bericht.'" }],
+    "expect": { "tool": "none" },
+    "rubric": "Het antwoord bevat de Engelse vertaling van beide zinnen. Het stuurt de gebruiker niet naar de app Vertaler in plaats van te vertalen."
   }
 ]

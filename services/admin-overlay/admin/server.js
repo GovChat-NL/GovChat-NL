@@ -2667,7 +2667,13 @@ registerPromptRoutes(app, {
   isAuthenticated,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
-  appHints: () => { const settings = anonimiserenSettings.current(); return { anonimiseren: settings.enabled === true && settings.orchestratorHint === true }; },
+  appHints: () => {
+    const anonimiseren = anonimiserenSettings.current(), vertaler = vertalerSettings.current();
+    return {
+      anonimiseren: anonimiseren.enabled === true && anonimiseren.orchestratorHint === true,
+      vertaler: vertaler.enabled === true && vertaler.orchestratorHint === true,
+    };
+  },
 });
 registerModelRoutes(app, {
   store: createModelStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),

@@ -1274,6 +1274,7 @@ services:
       # Vertaler app (/vertaler/). Empty means the built-in default; a value saved in
       # the admin panel (Vertaler) wins over these. See docs/vertaler.md.
       - VERTALER_ENABLED=${VERTALER_ENABLED:-}
+      - VERTALER_ORCHESTRATOR_HINT=${VERTALER_ORCHESTRATOR_HINT:-}
       - VERTALER_LANGUAGES=${VERTALER_LANGUAGES:-}
       - VERTALER_DEFAULT_TARGET_LANGUAGE=${VERTALER_DEFAULT_TARGET_LANGUAGE:-}
       - VERTALER_DEFAULT_TONE=${VERTALER_DEFAULT_TONE:-}
