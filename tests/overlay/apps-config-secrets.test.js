@@ -32,7 +32,7 @@ test('apps configuration never keeps a secret and turns the old transcription ti
 
 test('the admin service filters the apps configuration wherever it is read, saved or published', () => {
   const server = read('services/admin-overlay/admin/server.js');
-  assert.match(server, /writeJSON\("apps\.json", sanitizeAppsConfig\(req\.body\)\)/);
+  assert.match(server, /const stored = normalizeLanding\(sanitizeAppsConfig\(req\.body\)\);\s*writeJSON\("apps\.json", stored\);/);
   // The only raw reads left are the filter itself and the dashboard's app count.
   assert.equal(server.match(/readJSON\("apps\.json"\)/g).length, 2);
   assert.match(server, /function readAppsConfig\(\) \{\s+return sanitizeAppsConfig\(readJSON\("apps\.json"\)\);/);

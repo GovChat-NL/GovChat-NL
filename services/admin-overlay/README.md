@@ -1,119 +1,71 @@
-# GovChat-NL Overlay voor Open WebUI
+# GovChat Admin: het beheerpaneel van GovChat-NL
 
-> [!IMPORTANT]
-> **Monorepo-integratie:** de GovChat-NL LibreChat deployment bouwt uitsluitend [`admin/`](admin/) uit deze component (`services/admin-overlay/admin`). De servicecode, beheerschermen en API-functies worden gebruikt door de LibreChat-stack. De Open WebUI-gerichte root-level loader/assets/configuratie en [`admin/defaults/`](admin/defaults/) zijn historische/standalone Open WebUI-defaults en worden niet gemount door de LibreChat Compose-service. LibreChat-defaults zijn eigendom van [`../../overlay/defaults/`](../../overlay/defaults/). Gebruik de Open WebUI Compose quickstart hieronder niet om de LibreChat-stack te starten.
+Deze component levert het beheerpaneel **GovChat Admin** en de serverkant van de apps. Hij draait als de container `govchat-overlay-admin` naast LibreChat.
 
-> [!WARNING]
-> **Status: niet productierijp / niet gegarandeerd werkend.**
-> Deze repository wordt gedeeld als **inspiratie en referentie-implementatie** voor leveranciers en mede-overheden.
-> Gebruik dit niet als kant-en-klare productieoplossing zonder eigen validatie, security review, hardening en acceptatietesten.
+Wat hij doet:
 
-## Doel van publicatie
+- **Beheerpaneel.** Een webinterface waarin de beheerder de assistent, de apps, de handleiding en de kennisbank instelt, zonder een image opnieuw te bouwen.
+- **Serverkant van de apps.** De Versimpelaar, de Vertaler en Transcriptie halen hier hun gegevens op en slaan hier het werk van gebruikers op.
+- **Hulpmiddelen van de assistent.** Grafieken, procesdiagrammen, Office-documenten, nieuws, feestdagen en datum en tijd lopen via deze service. De assistent haalt hier ook zijn instellingen op, zoals de naam, de vaste instructie en de modelkeuze.
+- **Publiceren.** Wat de beheerder opslaat, zet de service als bestand klaar voor de chat en de apps. Een herstart is meestal niet nodig.
 
-- Inspiratie bieden voor leveranciersselectie en doorontwikkeling binnen overheidscontext.
-- Transparant delen van architectuurkeuzes en implementatie-ideeën.
-- Niet bedoeld als “direct deploybaar” standaardproduct.
+Zonder deze container werkt de assistent in de chat niet, en de apps ook niet. Start hem dus mee bij een normale installatie.
 
-Een configureerbare overlay die **help-button**, **app launcher** en **admin panel** toevoegt aan een standaard [Open WebUI](https://github.com/open-webui/open-webui) deployment — zonder fork, zonder codewijzigingen.
+> [!NOTE]
+> GovChat-NL is een referentie-implementatie. Je richt zelf de beveiliging, de back-ups en de toegang in voordat je het in productie neemt. Zie de [README in de hoofdmap](../../README.md).
 
-Ontwikkeld als onderdeel van [GovChat-NL](https://github.com/GovChat-NL/GovChat-NL), het open-source AI-platform met LibreChat als standaard front-end. Zie de [GovChat-NL-documentatie](https://govchat-nl.github.io/) voor actuele informatie.
+## Starten
 
-## Wat zit erin?
+Je start GovChat Admin met de `docker-compose.yml` in de hoofdmap van de repository, met het profiel `admin-overlay`:
 
-| Component | Omschrijving |
-|---|---|
-| **Help-button** | Floating "?" button rechtsonder met een complete handleiding-modal |
-| **App Launcher** | Grid met apps rechtsboven in de navbar (Versimpelaar, externe tools, etc.) |
-| **Admin Panel** | Webinterface om handleiding en apps te beheren — zonder herbouw van het Docker image |
-| **Versimpelaar** | Ingebouwde tekstvereenvoudiger (B1/B2 taalniveau) via n8n webhook |
-
-## Architectuur
-
-Elke gemeente draait twee containers:
-
-1. **`ghcr.io/open-webui/open-webui:<versie>`** — het officiële Open WebUI image, versie naar keuze
-2. **`ghcr.io/.../govchat-overlay-admin:latest`** — publiceert alle overlay-bestanden
-
-Communicatie verloopt via een **shared Docker volume**:
-
-```
-┌─────────────────────┐                        ┌──────────────────┐
-│   Open WebUI         │  ← shared volume ──   │  govchat-admin   │
-│   (officieel image)  │   /app/backend/static  │  (Node.js/Express)│
-│                      │                        │                  │
-│   Serveert:          │                        │  Publiceert:     │
-│   loader.js          │                        │  loader.js       │
-│   custom.css         │                        │  custom.css      │
-│   help-content.json  │                        │  help-content.json│
-│   apps.json          │                        │  apps.json       │
-└─────────────────────┘                        └──────────────────┘
-                                                       │
-                                                ┌──────┴──────┐
-                                                │  Beheerder   │
-                                                │  :3002       │
-                                                │  Admin UI    │
-                                                └─────────────┘
+```sh
+docker compose --env-file .env --profile admin-overlay up -d
 ```
 
-**Startup-volgorde:**
-1. Open WebUI start → kopieert eigen defaults naar STATIC_DIR
-2. Admin container start → publiceert overlay-bestanden naar hetzelfde volume (overschrijft defaults)
-3. Browsers laden de overlay via `/static/loader.js`
+Het paneel staat daarna op `http://127.0.0.1:3002` (poort instelbaar met `GOVCHAT_OVERLAY_ADMIN_PORT`). Het luistert alleen op de server zelf. Bereik het via een SSH-tunnel of via een beheeringang met eigen authenticatie; zie [toegang via een proxy](admin/PROXY-ACCESS.md).
 
-**Er is geen custom Docker image meer nodig.** Gemeentes kiezen zelf hun Open WebUI versie.
+De installatiestappen voor de hele stack staan in de [README in de hoofdmap](../../README.md).
 
-## Snel starten
+## Wat staat waar?
 
-```bash
-# Clone de repository
-git clone https://github.com/MarjoleinVerP/open-webui-govchat-overlay.git
-cd open-webui-govchat-overlay
+| Pad | Wat het is |
+| --- | --- |
+| [`admin/`](admin/) | De service: `server.js`, de logica in `lib/` en de pagina's van het paneel in `views/`. Alleen deze map wordt gebouwd. |
+| [`../../overlay/`](../../overlay/) | De schermen van de apps en de aanvullingen op de chat, en de standaardinhoud in `overlay/defaults/`. |
+| Bestanden in deze map (`loader.js`, `custom.css`, `apps.json`, `help-content.json`, `docker-compose.govchat.yaml`, `sync-config.sh`) en [`admin/defaults/`](admin/defaults/) | Horen bij de eerdere variant voor Open WebUI. De huidige stack gebruikt ze niet. |
 
-# Start met docker compose (productie-voorbeeld met alle services)
-GOVCHAT_ADMIN_PASSWORD='<lang-uniek-wachtwoord>' docker compose -f docker-compose.govchat.yaml up -d
-```
+De service bewaart zijn gegevens in twee mappen onder de datamap (`GOVCHAT_DATA_ROOT`): `overlay/data` voor instellingen en het werk van gebruikers, en `overlay/publish` voor wat de chat en de apps mogen lezen. Neem beide mee in de back-up.
 
-Open daarna:
-- **Open WebUI**: http://localhost:3000
-- **Admin Panel**: http://localhost:3002
+## Pagina's van het paneel
 
-## Bestanden
+| Pagina | Wat stel je er in |
+| --- | --- |
+| Dashboard | Overzicht, en de standaardtaal voor spraak-naar-tekst |
+| Handleiding | De ingebouwde handleiding voor gebruikers |
+| Documenten | De kennisbank en de bronnen in de chat |
+| Apps | De apps in het appmenu en op het startscherm |
+| Crawler | Welke overheidswebsites automatisch worden ingelezen |
+| Ingesthistorie | Overzicht van wat er aan bronnen is verwerkt |
+| Orchestrator | De assistent: naam, vaste instructie, modelkeuze, hulpmiddelen en limieten voor bijlagen |
+| Beleidskompas | Stappen, documenten en versies van het Beleidskompas |
+| Transcriptie | Bewaartermijn, standaardtaal, sjablonen en stukken bij een vergadering. Zie [docs/transcriptie.md](../../docs/transcriptie.md) |
+| Vertaler | Talen, standaardkeuzes, limieten en bewaartermijn. Zie [docs/vertaler.md](../../docs/vertaler.md) |
+| Office-documenten | Word, PowerPoint en Excel, met sjablonen. Zie [docs/office-documenten.md](../../docs/office-documenten.md) |
 
-```
-open-webui-help-overlay/
-├── loader.js                     # Injecteert help-button, app launcher, versimpelaar
-├── custom.css                    # Alle styling (dark mode, responsive)
-├── help-content.json             # Standaard handleiding (fallback)
-├── apps.json                     # Standaard apps config (fallback)
-├── docker-compose.yaml           # Basis compose (ontwikkeling)
-├── docker-compose.govchat.yaml   # Productie config (volledig voorbeeld)
-└── admin/
-    ├── Dockerfile                # Admin panel image (node:20-alpine)
-    ├── package.json
-    ├── server.js                 # Express server met API + admin UI
-    ├── views/
-    │   ├── login.html            # Login pagina
-    │   ├── dashboard.html        # Overzicht met snelkoppelingen
-    │   ├── help-editor.html      # WYSIWYG handleiding-editor
-    │   └── apps-editor.html      # Apps configuratie
-    └── defaults/
-        ├── help-content.json     # Standaard handleiding
-        ├── apps.json             # Standaard apps config
-        ├── loader.js             # Standaard overlay loader
-        └── custom.css            # Standaard overlay styling
-```
+De Versimpelaar heeft geen eigen pagina. Die stel je in met `VERSIMPELAAR_*` in `.env`; zie [docs/versimpelaar.md](../../docs/versimpelaar.md).
 
-## Admin Panel
+Bijna elke instelling heeft een omgevingsvariabele als standaard. Wat je in het paneel opslaat, gaat voor. Let op: sommige pagina's slaan een heel blok in één keer op. Daarna gelden voor dat hele blok de waarden uit het paneel, ook voor velden die je niet hebt aangepast.
 
-Het admin panel draait als aparte container en biedt:
+## Meer over enkele instellingen
 
 - **Handleiding bewerken** — WYSIWYG editor met rich text toolbar, emoji picker, secties en subsecties toevoegen/verwijderen
 - **Apps configureren** — Apps toevoegen, verwijderen, herschikken met emoji picker en target type (navigate/iframe/blank/versimpelaar)
 - **App Launcher aan/uit** — Toggle om de app launcher knop te verbergen
 - **Spraak-naar-tekst** — Standaardtaal voor de microfoonknop in de chat (Dashboard). Standaard Nederlands; gaat vóór `GOVCHAT_STT_DEFAULT_LANGUAGE`. Zie [docs/speech-to-text-language.md](../../docs/speech-to-text-language.md)
+- **Rondleiding** — Rondleiding voor nieuwe gebruikers in de chat, met controlevragen over werken met AI aan het einde (Dashboard). Kies of ze vanzelf start bij het eerste bezoek, alleen op verzoek beschikbaar is of uit staat, en of de vragen erbij horen. De service onthoudt per gebruiker welke stappen hij heeft gehad (`overlay/data/private/tour-progress.json`, zonder naam of e-mailadres), zodat de rondleiding niet terugkomt op een ander apparaat en een nieuwe functie alleen een korte uitleg krijgt. Gaat vóór `GOVCHAT_TOUR_MODE` en `GOVCHAT_TOUR_QUIZ`. Zie [docs/rondleiding.md](../../docs/rondleiding.md)
 - **Bronnen in de chat** — Bronnen uit de kennisbank als klikbaar kaartje met leespaneel, en het echte bestand (PDF) in dat paneel (Documenten). Beide standaard ingeschakeld; gaan vóór `DOCUMENT_LIBRARY_SOURCE_LINKS` en `DOCUMENT_LIBRARY_SOURCE_ORIGINALS`. Zie [docs/kennisbank-bronnen-in-chat.md](../../docs/kennisbank-bronnen-in-chat.md).
 - **Vertaler** — Talen, standaard doeltaal en aanspreekvorm, beschermde woorden, model, limieten en bewaartermijn van de Vertaler-app. Elke instelling heeft een `VERTALER_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont per instelling waar de waarde vandaan komt. Zie [docs/vertaler.md](../../docs/vertaler.md)
-- **Direct publishing** — Wijzigingen worden direct naar Open WebUI gepubliceerd via een shared Docker volume
+- **Direct gepubliceerd** — Wijzigingen staan direct klaar voor de chat en de apps, via een gedeelde map
 
 Beveiligd met een wachtwoord via de `GOVCHAT_ADMIN_PASSWORD` environment variable.
 
@@ -125,27 +77,20 @@ Beveiligd met een wachtwoord via de `GOVCHAT_ADMIN_PASSWORD` environment variabl
 - Wijzigingen worden alleen geaccepteerd vanaf het beheerpaneel zelf. Een andere website, ook op een verwant domein, kan de browser van een beheerder dus niet namens hem laten opslaan. Laat een proxy vóór het paneel daarom de oorspronkelijke `Host`-header doorgeven.
 - Het paneel hoort niet aan internet. De Compose-configuratie bindt de poort aan `127.0.0.1`; gebruik een SSH-tunnel of een beheeringang met eigen authenticatie.
 
-## Features
+## Omgevingsvariabelen
 
-- Floating "?" help-button rechtsonder
-- Modal met sidebar-navigatie en collapsible secties
-- App launcher knop rechtsboven in de navbar
-- Versimpelaar voor tekstvereenvoudiging (B1/B2)
-- Dark mode support (volgt Open WebUI theme)
-- Print-functie en fullscreen toggle
-- "Niet meer automatisch tonen" checkbox
-- `{{APP_NAME}}` placeholder-support
-- Configureerbaar via admin panel (geen herbouw nodig)
+De volledige lijst met uitleg staat in [`.env.example`](../../.env.example). De belangrijkste voor deze service:
 
-## Configuratie via environment variables
-
-| Variable | Omschrijving | Voorbeeld |
+| Variabele | Omschrijving | Voorbeeld |
 |---|---|---|
 | `GOVCHAT_ADMIN_PASSWORD` | Wachtwoord voor het admin panel (verplicht; leeg of een voorbeeldwaarde zet aanmelden uit) | een lange, unieke waarde |
-| `STATIC_DIR` | Open WebUI static directory (belangrijk!) | `/app/backend/static` |
-| `CORS_ALLOW_ORIGIN` | Toegestane origin voor API calls | `https://chat.organisatie.nl` |
-| `WEBUI_NAME` | Naam van de applicatie | `GovChat` |
+| `GOVCHAT_OVERLAY_CORS_ORIGIN` | Toegestane herkomst voor aanroepen van de service | `https://chat.organisatie.example` |
+| `PUBLIC_BASE_URL` | Het adres waarop gebruikers GovChat-NL openen; nodig voor de apps | `https://chat.organisatie.example` |
+| `GOVCHAT_OVERLAY_ADMIN_PORT` | Poort van het paneel op de server (leeg = `3002`) | `3002` |
+| `APP_TITLE` | Naam van de applicatie (leeg = `GovChat-NL`) | `GovChat-NL` |
 | `GOVCHAT_STT_DEFAULT_LANGUAGE` | Standaardtaal spraak-naar-tekst in de chat (leeg = `nl-NL`, `auto` = browser kiest) | `nl-NL` |
+| `GOVCHAT_TOUR_MODE` | Rondleiding voor nieuwe gebruikers: `first-use`, `on-request` of `off` (leeg = `first-use`) | `first-use` |
+| `GOVCHAT_TOUR_QUIZ` | Controlevragen over werken met AI aan het einde van de rondleiding (leeg = `true`) | `true` |
 | `DOCUMENT_LIBRARY_SOURCE_LINKS` | Klikbare bronnen uit de kennisbank in de chat (leeg = `true`) | `true` |
 | `DOCUMENT_LIBRARY_SOURCE_ORIGINALS` | Origineel bestand (echte PDF) tonen in het leespaneel (leeg = `true`) | `true` |
 | `VERTALER_ENABLED` | Vertaler aan of uit (leeg = `true`) | `true` |
@@ -166,46 +111,12 @@ Beveiligd met een wachtwoord via de `GOVCHAT_ADMIN_PASSWORD` environment variabl
 
 De `VERTALER_*`-instellingen (behalve de laatste rij) zijn ook in het admin panel te wijzigen; het paneel gaat voor. Zie [docs/vertaler.md](../../docs/vertaler.md).
 
-**Let op**: `STATIC_DIR=/app/backend/static` is vereist in de Open WebUI container zodat de overlay-bestanden correct worden geserveerd.
+## Privacy
 
-## Updaten naar nieuwe Open WebUI versie
+De service draait op de infrastructuur van de organisatie. Tekst en audio uit de apps gaan naar de taal- en spraakmodellen die de organisatie zelf in LiteLLM instelt; de organisatie bepaalt daarmee welke aanbieder en regio de gegevens verwerken. Het werk van gebruikers staat onversleuteld op het volume van deze service. Andere gebruikers zien het niet en het paneel toont het niet, maar wie de server of de back-ups beheert, kan erbij.
 
-Pas de image tag aan in je `docker-compose.govchat.yaml`:
+## Meer lezen
 
-```yaml
-open-webui:
-  image: ghcr.io/open-webui/open-webui:v0.9.0   # nieuwe versie
-```
-
-Herstart:
-
-```bash
-docker compose -f docker-compose.govchat.yaml up -d
-```
-
-De overlay-bestanden worden automatisch opnieuw gepubliceerd door de admin container. Er hoeft geen image herbouwd te worden.
-
----
-
-## GovChat-NL
-
-Dit project is onderdeel van **[GovChat-NL](https://github.com/GovChat-NL/GovChat-NL)** — een initiatief dat AI-chattools toegankelijk en veilig maakt voor de Nederlandse overheid.
-
-### Wat is GovChat-NL?
-
-GovChat-NL is een open-source AI-chatplatform specifiek ontwikkeld voor Nederlandse overheidsorganisaties. Het biedt een veilige, privacy-vriendelijke omgeving waarin ambtenaren kunnen werken met grote taalmodellen (LLMs), zonder dat gevoelige gegevens naar externe partijen gaan.
-
-### Wie werken eraan?
-
-GovChat-NL is een samenwerkingsverband van Nederlandse overheidsorganisaties — gemeenten, provincies en andere publieke instellingen — die samen werken aan veilige en toegankelijke AI-tools.
-
-### Meedoen of interesse?
-
-GovChat-NL is open source en staat open voor deelname van alle Nederlandse overheidsorganisaties.
-
-- **Documentatie**: [govchat-nl.github.io](https://govchat-nl.github.io/)
-- **Contact**: Neem contact op via de website voor meer informatie over deelname
-- **GitHub**: Bekijk de broncode, dien issues in of draag bij via pull requests
-- **Licentie**: Open source — vrij te gebruiken en aan te passen
-
-Of je nu een gemeente, provincie, waterschap of andere overheidsorganisatie bent: je bent welkom om GovChat-NL te gebruiken, te testen en mee te ontwikkelen.
+- [README in de hoofdmap](../../README.md): installeren, de beheeringangen en wat je regelt voor productie
+- [Documentatie per onderwerp](../../docs/)
+- [Website van GovChat-NL](https://govchat-nl.github.io/)

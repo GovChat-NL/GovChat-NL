@@ -104,6 +104,7 @@ De installatie bevat onder andere workflows voor:
 
 - **Versimpelaar** — eigen app voor B1/B2, documentupload, bron/resultaatvergelijking en persoonlijke servergeschiedenis. Zie [gebruik, privacy en frontendintegratie](docs/versimpelaar.md).
 - **Vertaler** — eigen app die tekst en documenten vertaalt, met controle op getallen en beschermde woorden en een persoonlijke geschiedenis. Talen, model, limieten en bewaartermijn zijn instelbaar via `VERTALER_*` in [`.env.example`](.env.example) en via GovChat Admin → Vertaler; het paneel gaat voor. Zie [docs/vertaler.md](docs/vertaler.md).
+- **Statuspagina** — beheerders zien in GovChat Admin → Status of de chat, de taalmodellen, de workflows, de documentverwerking en de kennisbank bereikbaar zijn. Geen eigen instellingen; de pagina volgt de adressen die de stack al kent. Zie [docs/statuspagina.md](docs/statuspagina.md).
 - **Live transcriptie** — zet audio om naar tekst via de geconfigureerde spraak- en modeldiensten. Gebruikers kunnen de presentatie of agenda toevoegen, zodat namen en vaktermen beter worden herkend en notulen de opbouw volgen. Zie [docs/transcriptie.md](docs/transcriptie.md).
 - **Afbeeldingsgeneratie** — optioneel in te schakelen.
 - **OpenBesluitvorming** — workflows voor zoeken en werken met besluitvormingsinformatie; de organisatie configureert zelf de gegevensbron en toegang.
@@ -159,6 +160,8 @@ defaults, migratie van lokale overrides en de bijbehorende tests.
 - [Een bestaande installatie bijwerken](UPGRADE.md)
 - [LibreChat-overrides](docs/OVERRIDES.md)
 - [Nederlandse LibreChat-vertalingen](docs/TRANSLATIONS.md)
+- [Bijdragen aan GovChat-NL](CONTRIBUTING.md)
+- [Een app aansluiten op GovChat](docs/apps/aansluiten.md)
 - [Bijdragen aan agents en workflows](agents/CONTRIBUTING.md)
 - [Werkregels voor bijdragers en AI-assistenten](AGENTS.md)
 - [Kwaliteit en beveiliging van de repository](docs/kwaliteit-en-beveiliging.md)
@@ -186,12 +189,28 @@ huisstijl toe en bepalen per bestandstype of een sjabloon optioneel of verplicht
 `GOVCHAT_OFFICE_FILE_TTL_HOURS`; GovChat Admin → Office-documenten gaat voor.
 Zie [Office-documenten laten maken](docs/office-documenten.md).
 
+# Mededeling aan gebruikers
+
+Beheerders tonen een korte mededeling boven de chat, het startscherm en de apps, bijvoorbeeld bij gepland onderhoud of
+een storing. Er zijn drie soorten (informatie, waarschuwing, storing), een optionele link en een begin- en eindtijd.
+Standaardwaarden via `GOVCHAT_ANNOUNCEMENT_*` in [`.env.example`](.env.example); GovChat Admin → Mededeling gaat voor en
+werkt zonder herstart. Zie [mededelingen aan gebruikers](docs/mededelingen.md).
+
 # Spraak-naar-tekst
 
 De microfoonknop in de chat herkent standaard **Nederlands** (`nl-NL`). Kies een andere standaardtaal via
 `GOVCHAT_STT_DEFAULT_LANGUAGE` of GovChat Admin → Dashboard → Spraak-naar-tekst; het adminpaneel gaat voor.
 Een taal die een gebruiker zelf kiest in de spraakinstellingen blijft gelden.
 Zie [standaardtaal voor spraak-naar-tekst](docs/speech-to-text-language.md).
+
+# Rondleiding voor nieuwe gebruikers
+
+Bij het eerste bezoek licht een **rondleiding** de belangrijkste knoppen van de chat één voor één uit, met uitleg en
+een knop om over te slaan. Ze sluit af met een paar controlevragen over werken met AI. Gebruikers starten haar opnieuw
+via het accountmenu. De rondleiding onthoudt per gebruiker welke stappen hij heeft gehad: ze komt niet terug op een
+ander apparaat, en een functie die later bij komt of voor iemand aan gaat, krijgt alleen een korte uitleg met het label
+Nieuw. Stel dit in via `GOVCHAT_TOUR_MODE` en `GOVCHAT_TOUR_QUIZ` of GovChat Admin → Dashboard →
+Rondleiding; het adminpaneel gaat voor. Zie [rondleiding voor nieuwe gebruikers](docs/rondleiding.md).
 
 ## Licentie
 
