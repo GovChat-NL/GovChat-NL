@@ -5,6 +5,7 @@
 // de rondleiding niet terugkomt op een ander apparaat en een nieuwe stap later los getoond kan
 // worden. Antwoorden op de controlevragen worden niet bewaard.
 import { librechatFetch } from './librechat-api.js';
+import { loadLearningLinks, learningListNode } from './learning-links.js?v=20261216-1';
 import { TOUR_STEPS, parseTourConfig, parseProgress, mergeProgress, unseenSteps, seenAfterTour, shouldAutoStart, shouldShowNew, fillText, placePopover } from './tour-content.js?v=20261216-5';
 
 const CONFIG_URL = '/govchat-overlay/tour.json';
@@ -22,6 +23,7 @@ const AUTO_RETRY_MS = 1000, AUTO_RETRY_LIMIT = 300, NEW_RETRY_LIMIT = 20;
 const SPOT_PADDING = 6;
 
 let config = parseTourConfig(null);
+let learning = [];         // links "Meer leren over AI" for the closing page
 let state = null;          // { available, done, seen, record() } for the signed-in user
 let booting = null, lifecycle = 0;
 let active = null;         // the running tour
@@ -38,7 +40,7 @@ function loadStyles() {
   if (document.getElementById(STYLE_ID)) return;
   const link = element('link');
   link.id = STYLE_ID; link.rel = 'stylesheet';
-  link.href = new URL('./tour.css?v=20261216-5', import.meta.url).href;
+  link.href = new URL('./tour.css?v=20261216-6', import.meta.url).href;
   document.head.append(link);
 }
 
@@ -102,9 +104,9 @@ export function initializeTour({ auto = true } = {}) {
   if (!booting) {
     const generation = lifecycle;
     booting = (async () => {
-      const [nextConfig, nextState] = await Promise.all([loadConfig(), userState()]);
+      const [nextConfig, nextState, nextLearning] = await Promise.all([loadConfig(), userState(), loadLearningLinks()]);
       if (generation !== lifecycle) return false;
-      config = nextConfig; state = nextState;
+      config = nextConfig; state = nextState; learning = nextLearning;
       if (config.mode === 'off') { removeMenuEntry(); setAvailable(false); return false; }
       loadStyles();
       watchAccountMenu();
@@ -400,6 +402,15 @@ function render() {
     body.append(element('p', null, fillText(page.step.text, appName())));
     if (page.last && config.quiz && !tour.update) {
       body.append(element('p', 'gc-tour-score', `Je had ${tour.firstTry} van de ${config.content.questions.length} vragen in één keer goed. Onthoud vooral: controleer wat de assistent schrijft, en jij blijft verantwoordelijk voor wat je ermee doet.`));
+    }
+    // Where to learn more, chosen by the organisation. Only in the full tour, not for a single new step.
+    if (page.last && !tour.update && learning.length) {
+      const section = element('section', 'gc-tour-learning');
+      const heading = element('h3', 'gc-tour-learning-title', 'Meer leren over AI');
+      heading.id = 'gc-tour-learning-title';
+      section.setAttribute('aria-labelledby', heading.id);
+      section.append(heading, learningListNode(learning, 'gc-tour-learning'));
+      body.append(section);
     }
     tour.target = firstTarget(page.step);
   }

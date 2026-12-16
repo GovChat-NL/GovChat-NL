@@ -57,7 +57,7 @@ export function manualButtonIcon(kind) {
 }
 
 export function loadManualStyles() {
-  const href = new URL('./manual.css?v=20261216-tour', import.meta.url).href;
+  const href = new URL('./manual.css?v=20261216-leren', import.meta.url).href;
   const existing = document.getElementById('gc-manual-style');
   if (existing) {
     if (existing.getAttribute('href') !== href) existing.setAttribute('href', href);

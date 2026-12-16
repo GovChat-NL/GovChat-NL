@@ -84,7 +84,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 - **Huisstijl en teksten**: [branding](docs/BRANDING.md), [linkpreviews](docs/LINK_PREVIEWS.md), de [waarschuwing onder de chatinvoer](docs/chat-disclaimer.md), de [handleiding voor gebruikers](docs/configurable-manual.md) en de [Nederlandse vertalingen](docs/TRANSLATIONS.md).
 - **Wat gebruikers zien**: [zichtbaarheid van instellingen](docs/settings-visibility.md).
 - **Bewaartermijnen**: [bewaarbeleid](docs/retention-policy.md).
-- **Gebruikers informeren**: een [mededeling](docs/mededelingen.md) boven de chat en de apps, en de [rondleiding voor nieuwe gebruikers](docs/rondleiding.md).
+- **Gebruikers informeren**: een [mededeling](docs/mededelingen.md) boven de chat en de apps, de [rondleiding voor nieuwe gebruikers](docs/rondleiding.md) en links naar [leeraanbod over AI](docs/leeraanbod-ai.md).
 - **Toegang en controle**: [toegang tot apps](docs/toegang-tot-apps.md) per groep of gebruiker, de [statuspagina](docs/statuspagina.md) en het [wijzigingslogboek](docs/wijzigingslogboek.md).
 - **Op de server**: [interne tokens](docs/interne-tokens.md), [serverspecifieke instellingen](docs/serverspecifieke-instellingen.md), [workflows gericht laden](docs/workflows-gericht-laden.md) en [instellingen vergelijken tussen servers](docs/instellingen-vergelijken.md).
 

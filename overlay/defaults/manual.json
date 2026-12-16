@@ -1330,6 +1330,29 @@
           "aliases": [],
           "codes": [],
           "messages": []
+        },
+        {
+          "id": "meer-leren-over-ai",
+          "title": "Meer leren over AI",
+          "content": "<p>Werken met AI leer je vooral door het te doen, maar een korte cursus helpt om de kansen en de risico's beter te zien. Je organisatie heeft hieronder leeraanbod over AI op een rij gezet. Het gaat om e-learnings, webinars of cursussen van andere aanbieders, bijvoorbeeld de RijksAcademie voor Digitalisering en Informatisering Overheid (RADIO), of om een interne cursus.</p><p>Een link opent in een nieuw tabblad. {{APP_NAME}} stuurt geen gegevens over jou mee en houdt niet bij welke cursus je volgt. Moet je je aanmelden, dan doe je dat bij de aanbieder zelf.</p><p>Je ziet dezelfde lijst ook aan het einde van de rondleiding.</p>",
+          "requires": [
+            "learning"
+          ],
+          "rights": [],
+          "related": [
+            "rondleiding"
+          ],
+          "items": [],
+          "aliases": [
+            "cursus",
+            "e-learning",
+            "training",
+            "AI-geletterdheid",
+            "leeraanbod",
+            "opleiding"
+          ],
+          "codes": [],
+          "messages": []
         }
       ],
       "aliases": [],
