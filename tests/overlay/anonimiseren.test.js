@@ -140,20 +140,20 @@ test('review helpers: a dragged area becomes page fractions, a click does not', 
 test('the page offers and accepts exactly the file types the server reads', async () => {
   const { validateFile, extensions } = await import(pathToFileURL(path.join(root, 'overlay/src/apps/anonimiseren/api.js')));
   const core = require(path.join(root, 'services/admin-overlay/admin/lib/anonimiseren-core.js'));
-  const plain = { maxUploadBytes: 1000, formats: ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp'] };
+  const plain = { maxUploadBytes: 1000, formats: ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp', 'eml'] };
   const word = { maxUploadBytes: 1000, formats: [...plain.formats, 'docx', 'doc', 'odt', 'rtf'] };
-  assert.deepEqual(extensions(plain), ['pdf', 'png', 'jpg', 'jpeg', 'tif', 'tiff', 'bmp', 'webp']);
+  assert.deepEqual(extensions(plain), ['pdf', 'png', 'jpg', 'jpeg', 'tif', 'tiff', 'bmp', 'webp', 'eml']);
   // Before the configuration is known the page only offers what always works.
   const accept = read('overlay/src/apps/anonimiseren/index.html').match(/<input id="file"[^>]*accept="([^"]+)"/)[1].split(',');
   assert.deepEqual(accept, extensions(plain).map(extension => `.${extension}`));
   for (const extension of extensions(word)) {
     assert.equal(validateFile({ name: `Brief.${extension.toUpperCase()}`, size: 10 }, word), '');
-    assert.equal(extension === 'pdf' || core.PICTURE_NAME.test(`brief.${extension}`) || core.OFFICE_NAME.test(`brief.${extension}`), true);
+    assert.equal(extension === 'pdf' || core.PICTURE_NAME.test(`brief.${extension}`) || core.OFFICE_NAME.test(`brief.${extension}`) || core.MAIL_NAME.test(`brief.${extension}`), true);
   }
-  for (const name of ['brief.docx', 'brief.doc', 'brief.odt', 'brief.rtf']) assert.match(validateFile({ name, size: 10 }, plain), /Sla een Word-document of e-mail eerst op als PDF/);
-  for (const name of ['mail.msg', 'mail.eml', 'tabel.xlsx', 'foto.heic', 'plaatje.gif', 'tekening.svg', 'brief.pdf.exe', 'png', 'docx']) {
-    assert.match(validateFile({ name, size: 10 }, word), /Kies een PDF, een afbeelding .* of een Word-document/);
-    assert.equal(core.PICTURE_NAME.test(name) || core.OFFICE_NAME.test(name), false);
+  for (const name of ['brief.docx', 'brief.doc', 'brief.odt', 'brief.rtf']) assert.match(validateFile({ name, size: 10 }, plain), /Sla een Word-document of Outlook-bericht \(.msg\) eerst op als PDF/);
+  for (const name of ['mail.msg', 'mail.mbox', 'tabel.xlsx', 'foto.heic', 'plaatje.gif', 'tekening.svg', 'brief.pdf.exe', 'png', 'docx']) {
+    assert.match(validateFile({ name, size: 10 }, word), /Kies een PDF, een afbeelding .*, een Word-document of een e-mail/);
+    assert.equal(core.PICTURE_NAME.test(name) || core.OFFICE_NAME.test(name) || core.MAIL_NAME.test(name), false);
   }
   assert.match(validateFile({ name: 'foto.jpg', size: 0 }, word), /leeg/);
   assert.match(validateFile({ name: 'foto.jpg', size: 1001 }, word), /te groot/);

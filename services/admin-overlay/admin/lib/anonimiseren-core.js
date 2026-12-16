@@ -222,8 +222,20 @@ function isOffice(bytes) {
   return head.startsWith('PK\x03\x04') || head === '\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1' || head.toLowerCase().startsWith('{\\rtf');
 }
 
+// A saved e-mail (.eml): header lines up to the first empty line, with at
+// least two of the usual headers. The detection service reads the rest.
+const MAIL_NAME = /\.eml$/i;
+function isMail(bytes) {
+  if (!Buffer.isBuffer(bytes)) return false;
+  const block = bytes.subarray(0, 16384).toString('latin1').replace(/^\xef\xbb\xbf/, '').replace(/^\s+/, '').replace(/^from [^\n]*\n/i, '').split(/\r?\n\r?\n/)[0];
+  const lines = block.split(/\r?\n/).filter(line => line && !/^[ \t]/.test(line));
+  if (lines.length < 2 || !lines.every(line => /^[!-9;-~]+:/.test(line))) return false;
+  const known = new Set(lines.map(line => line.split(':')[0].toLowerCase()).filter(name => /^(from|to|date|subject|received|mime-version|return-path|message-id|content-type|delivered-to|x-[a-z0-9-]+)$/.test(name)));
+  return known.size >= 2;
+}
+
 module.exports = {
-  TILE, withTile, PICTURE_NAME, isPicture, OFFICE_NAME, isOffice,
+  TILE, withTile, PICTURE_NAME, isPicture, OFFICE_NAME, isOffice, MAIL_NAME, isMail,
   GROUNDS, GROUND_CODES, KINDS, KIND_IDS, LOCAL_KINDS, STATUSES, SOURCES, kind, ground, rect, rects, samePlace, kept, decision,
   modelMessages, parseModelAnswer, inventory, justification, assessment, usedGrounds, csv,
 };

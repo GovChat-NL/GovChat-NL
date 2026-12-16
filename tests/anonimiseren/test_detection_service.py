@@ -17,6 +17,7 @@ from reportlab.pdfgen import canvas
 import app as service
 import convert
 import detect
+import mail
 import office
 import pdfwork
 from make_sample_pdf import build
@@ -704,3 +705,104 @@ def test_rich_text_converts_and_a_conversion_that_takes_too_long_is_stopped(clie
     monkeypatch.setattr(office, "TIMEOUT", 0.001)
     response = convert_file(client, letter_docx())
     assert (response.status_code, response.json()) == (422, {"code": "CONVERSION_FAILED"})
+
+
+# ---- E-mail ---------------------------------------------------------------------
+def message(text="Beste Maarten,\n\nIk heb mevrouw Verbeek gebeld op 06-12345678.\nZij woont aan de Molenweg 14, 6211 AB Maastricht.\n\nGroet,\nFatima El Amrani\n", **headers):
+    """An invented e-mail."""
+    from email.message import EmailMessage
+    mail_message = EmailMessage()
+    fields = {"From": "Fatima El Amrani <f.elamrani@voorbeeldstad.example>", "To": "Maarten de Wit <m.dewit@voorbeeld.example>", "Cc": "Pieter de Groot <p.degroot@voorbeeld.example>",
+              "Date": "Mon, 12 May 2025 14:03:22 +0200", "Subject": "RE: Bezwaar Molenweg 14 – terugbelverzoek", **headers}
+    for name, content in fields.items():
+        if content:
+            mail_message[name] = content
+    mail_message.set_content(text)
+    return mail_message
+
+
+def test_a_saved_e_mail_is_recognised_on_its_header_lines():
+    assert mail.recognise(message().as_bytes())
+    assert mail.recognise(b"From a@voorbeeld.example Mon May 12 14:03:22 2025\nFrom: a@voorbeeld.example\nSubject: x\n\ntekst")
+    assert mail.recognise(b"\xef\xbb\xbfReceived: from x\r\n by y\r\nMIME-Version: 1.0\r\n\r\n")
+    for other in (b"Gewone tekst.\n\nFrom: a\nSubject: b", b"From: alleen een regel\n\ntekst", b"Naam: Jan\nAdres: Molenweg 14\n\n", b"<html>From: a\nSubject: b</html>", b"", b"%PDF-1.7"):
+        assert not mail.recognise(other)
+
+
+def test_an_e_mail_becomes_a_pdf_with_its_header_lines_and_text(client):
+    response = convert_file(client, message().as_bytes())
+    assert response.status_code == 200 and response.content.startswith(b"%PDF-")
+    text = " ".join(page_texts(response.content)[0].split())
+    for visible in ("RE: Bezwaar Molenweg 14 – terugbelverzoek", "Van: Fatima El Amrani <f.elamrani@voorbeeldstad.example>", "Aan: Maarten de Wit <m.dewit@voorbeeld.example>",
+                    "Cc: Pieter de Groot <p.degroot@voorbeeld.example>", "Datum: 12-05-2025 14:03 (+02:00)", "Ik heb mevrouw Verbeek gebeld op 06-12345678.", "Fatima El Amrani"):
+        assert visible in text
+    assert "Bijlagen" not in text
+    # The rest of the app treats it as any PDF: proposals with positions, also in the header lines.
+    found = {finding["text"] for finding in post(client, "/analyze", response.content).json()["findings"]}
+    assert {"f.elamrani@voorbeeldstad.example", "m.dewit@voorbeeld.example", "06-12345678", "Molenweg 14", "Fatima El Amrani"} <= found
+
+
+def test_readable_attachments_follow_the_message_and_the_others_are_named(client, sample):
+    inner = message("Geachte gemeente,\n\nIk maak bezwaar. Bel mij op 06-87654321.\n\nSanne Verbeek\n", From="Sanne Verbeek <s.verbeek@voorbeeld.example>", To="info@voorbeeldstad.example", Cc="", Subject="Mijn bezwaar")
+    outer = message()
+    outer.add_attachment(sample, maintype="application", subtype="pdf", filename="Dossier Molenweg.pdf")
+    outer.add_attachment(saved(picture((800, 600)), "PNG"), maintype="image", subtype="png", filename="foto briefje.png")
+    outer.add_attachment(saved(Image.new("RGB", (1, 1)), "PNG"), maintype="image", subtype="png", filename="pixel.png")
+    outer.add_attachment(b"PK\x03\x04 verzonnen rekenblad", maintype="application", subtype="octet-stream", filename="begroting.xlsx")
+    outer.add_attachment(b"", maintype="application", subtype="octet-stream", filename="leeg.bin")
+    outer.add_attachment(inner, filename="Mijn bezwaar.eml")
+    response = convert_file(client, outer.as_bytes())
+    assert response.status_code == 200
+    pages = [" ".join(text.split()) for text in page_texts(response.content)]
+    sample_pages = len(page_texts(sample))
+    assert len(pages) == 1 + (1 + sample_pages) + (1 + 1) + (1 + 1)
+    for line in ("Dossier Molenweg.pdf (opgenomen als bijlage 1)", "foto briefje.png (opgenomen als bijlage 2)", "begroting.xlsx (niet opgenomen: dit bestandstype leest de app niet)",
+                 "leeg.bin (niet opgenomen: leeg)", "Mijn bezwaar.eml (opgenomen als bijlage 3)"):
+        assert line in pages[0]
+    assert "pixel.png" not in pages[0]
+    assert pages[1] == "Bijlage 1 van 3: Dossier Molenweg.pdf"
+    assert pages[2 + sample_pages] == "Bijlage 2 van 3: foto briefje.png"
+    assert pages[-2] == "Bijlage 3 van 3: Mijn bezwaar.eml"
+    assert "Van: Sanne Verbeek <s.verbeek@voorbeeld.example>" in pages[-1] and "06-87654321" in pages[-1]
+    # The page limit counts the attachments too.
+    limited = convert_file(client, outer.as_bytes(), {"maxPages": 3})
+    assert (limited.status_code, limited.json()) == (413, {"code": "TOO_MANY_PAGES"})
+
+
+def test_an_html_message_keeps_its_text_and_link_addresses_and_fetches_nothing(client):
+    from email.message import EmailMessage
+    source = EmailMessage()
+    source["From"] = "nieuwsbrief@voorbeeld.example"
+    source["Subject"] = "Alleen HTML: één tèst Łódź"
+    source.set_content(
+        "<html><head><style>p{color:red}</style><title>verborgen titel</title></head><body><h1>Hallo Jan Jansen</h1>"
+        "<p>Klik <a href='https://voorbeeld.example/afmelden?klant=4711'>hier</a> of mail <a href='mailto:Karin.Smit@voorbeeld.example?subject=x'>Karin Smit</a>.</p>"
+        "<table><tr><td>Ahmed Yilmaz</td><td>06-11223344</td></tr></table><script>verborgen script</script>"
+        "<img src='https://tracker.voorbeeld.example/p.gif' alt='logo'>&copy; 2025 &amp; verder</body></html>", subtype="html")
+    pdf = convert_file(client, source.as_bytes()).content
+    text = " ".join(page_texts(pdf)[0].split())
+    for visible in ("Alleen HTML: één tèst Łódź", "Hallo Jan Jansen", "Klik hier (https://voorbeeld.example/afmelden?klant=4711)", "Karin Smit (Karin.Smit@voorbeeld.example)", "Ahmed Yilmaz 06-11223344", "[afbeelding: logo]", "© 2025 & verder"):
+        assert visible in text
+    for hidden in ("verborgen", "color:red", "tracker", "<p>"):
+        assert hidden not in text
+    assert all(len(page.images) == 0 for page in PdfReader(io.BytesIO(pdf)).pages)
+
+
+def test_long_and_awkward_messages_still_convert(client):
+    long = message(("Een regel over Sanne Verbeek die doorloopt tot voorbij de kantlijn van de pagina, en nog verder.\n" * 300 + "\n") * 2 + "Z" * 4000 + "\n")
+    assert len(page_texts(convert_file(client, long.as_bytes()).content)) > 5
+    empty = convert_file(client, b"From: a@voorbeeld.example\r\nSubject: Leeg\r\n\r\n")
+    assert "(Dit bericht heeft geen tekst.)" in page_texts(empty.content)[0]
+    odd = message("Tekst met <haakjes> & tekens\x00\x07 en\ttabs", Subject="")
+    # A date the mail program wrote in its own way is shown as it was written.
+    text = page_texts(convert_file(client, odd.as_bytes().replace(b"Mon, 12 May 2025 14:03:22 +0200", b"geen datum")).content)[0]
+    assert "(geen onderwerp)" in text and "<haakjes> & tekens en" in text and "geen datum" in text
+    # A third e-mail inside an e-mail inside an e-mail is named, not unpacked.
+    deepest = message("Diepste bericht van Joris Bakker.", Subject="Niveau 4")
+    for level in (3, 2, 1):
+        wrapper = message(f"Bericht op niveau {level}.", Subject=f"Niveau {level}")
+        wrapper.add_attachment(deepest, filename=f"niveau-{level + 1}.eml")
+        deepest = wrapper
+    texts = " ".join(" ".join(page_texts(convert_file(client, deepest.as_bytes()).content)).split())
+    assert "Bericht op niveau 3." in texts and "Diepste bericht" not in texts
+    assert "niveau-4.eml (niet opgenomen: e-mail in een e-mail in een e-mail: sla die apart op)" in texts

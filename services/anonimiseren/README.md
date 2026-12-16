@@ -1,7 +1,7 @@
 # Detectieservice van Anonimiseren
 
 Interne service achter de app Anonimiseren. De service leest een PDF, maakt van een
-afbeelding of Word-document eerst een PDF, stelt voor
+afbeelding, Word-document of e-mail eerst een PDF, stelt voor
 welke gegevens gelakt kunnen worden, levert de pagina's als afbeelding en bouwt
 de gelakte PDF. De service bewaart niets, heeft geen uitgaande verbindingen nodig
 en is alleen bereikbaar voor de beheercontainer. Uitleg voor beheerders staat in

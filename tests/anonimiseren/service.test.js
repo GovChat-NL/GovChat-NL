@@ -318,7 +318,7 @@ test('a picture becomes a PDF before it is analysed, and only that PDF is kept',
   assert.deepEqual(fs.readFileSync(path.join(folder, 'source.pdf')), PDF);
   assert.equal(fs.statSync(path.join(folder, 'source.pdf')).mode & 0o777, 0o600);
   assert.equal((await service.exportPdf('alice', record.id).catch(e => e)).code, 'OPEN_PROPOSALS');
-  assert.deepEqual(service.publicConfig().formats, ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp', 'docx', 'doc', 'odt', 'rtf']);
+  assert.deepEqual(service.publicConfig().formats, ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp', 'eml', 'docx', 'doc', 'odt', 'rtf']);
 });
 
 test('pictures are accepted on name and content together; a failed conversion is reported', async t => {
@@ -360,7 +360,7 @@ test('a Word document is converted like a picture, only when the setting allows 
 
   const off = make(t, { env: { ANONIMISEREN_OFFICE_ENABLED: 'false' } });
   assert.throws(() => off.service.upload('alice', docx, 'brief.docx'), { status: 415, code: 'UNSUPPORTED_FORMAT' });
-  assert.deepEqual(off.service.publicConfig().formats, ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp']);
+  assert.deepEqual(off.service.publicConfig().formats, ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp', 'eml']);
 
   for (const [code, status] of [['CONVERTER_MISSING', 501], ['CONVERSION_FAILED', 422], ['ENCRYPTED_DOCUMENT', 422]]) {
     const failing = make(t, { convert: () => Response.json({ code }, { status }) });
@@ -371,4 +371,22 @@ test('a Word document is converted like a picture, only when the setting allows 
 test('the state tells the administrator whether the service can convert Word documents', async t => {
   assert.equal((await make(t).service.state()).officeAvailable, false);
   assert.equal((await make(t, { serviceDown: true }).service.state()).officeAvailable, false);
+});
+
+test('a saved e-mail is converted like a picture; other text files are refused', async t => {
+  const eml = Buffer.from('From: Verzonnen Afzender <a@voorbeeld.example>\r\nTo: b@voorbeeld.example\r\nSubject: Verzonnen onderwerp\r\nDate: Mon, 12 May 2025 14:03:22 +0200\r\n\r\nVerzonnen tekst.\r\n');
+  const { service, calls, done } = make(t);
+  const record = await done('alice', service.upload('alice', eml, encodeURIComponent('RE Bezwaar.eml')).id);
+  assert.equal(record.status, 'ready');
+  assert.equal(record.title, 'RE Bezwaar');
+  assert.equal(record.mail, true);
+  assert.deepEqual(calls.map(call => call.to).slice(0, 2), ['convert', 'analyze']);
+  assert.deepEqual(calls[0].bytes, eml);
+  const core = require('../../services/admin-overlay/admin/lib/anonimiseren-core');
+  for (const text of ['From a@voorbeeld.example Mon May 12 2025\nFrom: a@voorbeeld.example\nSubject: x\n\ntekst', '\ufeffReceived: from x\r\nMIME-Version: 1.0\r\n continued\r\nX-Verzonnen: 1\r\n\r\n']) assert.equal(core.isMail(Buffer.from(text)), true);
+  for (const text of ['Gewone tekst zonder kopregels.\n\nFrom: a\nSubject: b', 'From: alleen een regel\n\ntekst', 'Naam: Jan\nAdres: Molenweg 14\n\n', '<html><body>From: a\nSubject: b</body></html>', '']) {
+    assert.equal(core.isMail(Buffer.from(text)), false);
+    assert.throws(() => service.upload('alice', Buffer.from(text || ' '), 'bericht.eml'), { status: 415, code: 'UNSUPPORTED_FORMAT' });
+  }
+  for (const name of ['bericht.msg', 'bericht.txt', 'bericht.pdf']) assert.throws(() => service.upload('alice', eml, name), { status: 415, code: 'UNSUPPORTED_FORMAT' });
 });

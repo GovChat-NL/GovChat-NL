@@ -217,7 +217,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     const live = () => records.includes(record) && record.status === 'running';
     try {
       const useModel = config().llmEnabled && Boolean(litellmKey);
-      // A picture or Word document becomes a PDF first; from here on the stored document is that
+      // A picture, Word document or e-mail becomes a PDF first; from here on the stored document is that
       // PDF. After a restart halfway the check on the content decides.
       if (!isPdf(fs.readFileSync(sourceFile(record)).subarray(0, 5))) {
         record.progress = { step: 'omzetten', donePages: 0, totalPages: 0 }; persist();
@@ -298,12 +298,13 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     // Checked on content as well as on the name.
     const picture = core.isPicture(bytes);
     const office = config().officeEnabled && core.OFFICE_NAME.test(uploadName) && core.isOffice(bytes);
-    if (!(/\.pdf$/i.test(uploadName) && isPdf(bytes)) && !(core.PICTURE_NAME.test(uploadName) && picture) && !office) error(415, 'UNSUPPORTED_FORMAT', 'Dit bestandstype wordt niet ondersteund');
+    const mail = core.MAIL_NAME.test(uploadName) && core.isMail(bytes);
+    if (!(/\.pdf$/i.test(uploadName) && isPdf(bytes)) && !(core.PICTURE_NAME.test(uploadName) && picture) && !office && !mail) error(415, 'UNSUPPORTED_FORMAT', 'Dit bestandstype wordt niet ondersteund');
     const mine = list(user);
     if (mine.length >= config().historyLimit) error(429, 'HISTORY_FULL', 'Verwijder eerst een document');
     if (mine.filter(r => ['queued', 'running'].includes(r.status)).length >= 5 || records.filter(r => ['queued', 'running'].includes(r.status)).length >= 100) error(429, 'QUEUE_FULL', 'Er staan te veel documenten in de wachtrij');
     const record = {
-      id: crypto.randomUUID(), owner: owner(user), title: uploadName.replace(/\.[a-z]{3,4}$/i, '').slice(0, 160) || 'Document', filename: uploadName, bytes: bytes.length, ...(picture && !office ? { picture: true } : {}), ...(office ? { office: true } : {}),
+      id: crypto.randomUUID(), owner: owner(user), title: uploadName.replace(/\.[a-z]{3,4}$/i, '').slice(0, 160) || 'Document', filename: uploadName, bytes: bytes.length, ...(picture && !office ? { picture: true } : {}), ...(office ? { office: true } : {}), ...(mail ? { mail: true } : {}),
       createdAt: now(), updatedAt: now(), expiresAt: now() + config().retentionDays * 86400000,
       status: 'queued', pages: [], findings: [], nextId: 1,
     };
@@ -459,7 +460,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     const c = config();
     return {
       grounds: core.GROUNDS, kinds: core.KINDS.map(({ id, label, ground }) => ({ id, label, ground })),
-      maxUploadBytes: c.maxUploadBytes, maxPages: c.maxPages, formats: ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp', ...(c.officeEnabled ? ['docx', 'doc', 'odt', 'rtf'] : [])], retentionDays: c.retentionDays, historyLimit: c.historyLimit,
+      maxUploadBytes: c.maxUploadBytes, maxPages: c.maxPages, formats: ['pdf', 'png', 'jpg', 'tif', 'bmp', 'webp', 'eml', ...(c.officeEnabled ? ['docx', 'doc', 'odt', 'rtf'] : [])], retentionDays: c.retentionDays, historyLimit: c.historyLimit,
       modelCheck: c.llmEnabled && Boolean(litellmKey), ocr: c.ocrEnabled, showGround: c.showGround, barStyle: c.barStyle, outputMode: c.outputMode,
     };
   }
