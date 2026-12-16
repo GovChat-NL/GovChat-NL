@@ -8,8 +8,10 @@
  *   node tests/e2e/run.js rook    rooktest: containers, overlaybestanden, rechtenfouten
  *   node tests/e2e/run.js test    scenario's draaien en rapport schrijven
  *   node tests/e2e/run.js browser browsertest: inloggen, startscherm, rondleiding, bestandskaart
+ *   node tests/e2e/run.js toegankelijkheid
+ *                                 axe, toetsenbord en herschikken op startscherm, chat, apps en beheerpaneel
  *   node tests/e2e/run.js down    stack en gegevens verwijderen
- *   node tests/e2e/run.js all     up, rook, test, browser en down achter elkaar
+ *   node tests/e2e/run.js all     up, rook, test, browser, toegankelijkheid en down achter elkaar
  *
  * Zie tests/e2e/README.md.
  */
@@ -18,11 +20,12 @@ const { randomUUID } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { runBrowser } = require('./lib/browser');
+const { loadPlaywright, runBrowser } = require('./lib/browser');
 const { evaluateTurn, validateScenario } = require('./lib/checks');
 const { createClient } = require('./lib/librechat');
 const { runSmoke } = require('./lib/rook');
 const { createScrubber, findLeaks } = require('./lib/scrub');
+const { runAccessibility } = require('./lib/toegankelijkheid');
 const stack = require('./lib/stack');
 const { secretNames } = require('./make-env');
 
@@ -242,14 +245,38 @@ async function browserTest(p, env) {
   return checksReport(p, env, 'browser', `Browsertest (LibreChat ${stack.librechatVersion()})`, checks);
 }
 
+/** Toegankelijkheidstoets op de draaiende stack; zie lib/toegankelijkheid.js en docs/toegankelijkheid.md. */
+async function accessibilityTest(p, env) {
+  if (mode() !== 'stub') {
+    console.log('Toegankelijkheidstoets overgeslagen: die draait alleen met het nepmodel.');
+    return 0;
+  }
+  const { chromium } = loadPlaywright();
+  const checks = await runAccessibility({
+    chromium,
+    baseUrl: stack.BASE_URL,
+    userLogin: async (page) => {
+      await page.goto('/login', { waitUntil: 'domcontentloaded' });
+      await page.locator('input[name="email"], #email').first().fill(env.DEV_SEED_ADMIN_EMAIL);
+      await page.locator('input[name="password"], #password').first().fill(env.DEV_SEED_ADMIN_PASSWORD);
+      await page.locator('button[type="submit"]').first().click();
+      await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 30000 });
+    },
+    adminUrl: `http://127.0.0.1:${env.GOVCHAT_OVERLAY_ADMIN_PORT || '3002'}`,
+    adminPassword: env.GOVCHAT_ADMIN_PASSWORD,
+    outputDir: p.outputDir,
+  });
+  return checksReport(p, env, 'toegankelijkheid', `Toegankelijkheid (LibreChat ${stack.librechatVersion()})`, checks);
+}
+
 async function main(command) {
   const p = stack.paths();
   if (command === 'down') {
     stack.down({ envFile: p.envFile, workDir: p.workDir, scrub: String });
     return 0;
   }
-  if (!['up', 'rook', 'test', 'browser', 'all'].includes(command)) {
-    console.error('Gebruik: node tests/e2e/run.js <up|rook|test|browser|down|all>');
+  if (!['up', 'rook', 'test', 'browser', 'toegankelijkheid', 'all'].includes(command)) {
+    console.error('Gebruik: node tests/e2e/run.js <up|rook|test|browser|toegankelijkheid|down|all>');
     return 2;
   }
   const env = ensureEnv(p);
@@ -260,6 +287,7 @@ async function main(command) {
     if (command === 'rook' || command === 'all') code = Math.max(code, await smoke(p, env));
     if (command === 'test' || command === 'all') code = Math.max(code, await test(p, env));
     if (command === 'browser' || command === 'all') code = Math.max(code, await browserTest(p, env));
+    if (command === 'toegankelijkheid' || command === 'all') code = Math.max(code, await accessibilityTest(p, env));
   } catch (error) {
     console.error(scrub(`Fout: ${error.message}`));
     code = 1;

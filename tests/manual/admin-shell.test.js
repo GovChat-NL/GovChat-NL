@@ -40,10 +40,10 @@ test("rendering replaces only the marker and leaves pages without one untouched"
   for (const name of pages) assert.match(fs.readFileSync(path.join(views, name), "utf8"), /id="inhoud"/, name);
 });
 
-test("only the fixed stylesheet is served as a panel asset, from a fixed path", () => {
+test("only the fixed stylesheet and label script are served as panel assets, from fixed paths", () => {
   const routes = new Map();
   registerAdminAssetRoutes({ get: (route, handler) => routes.set(route, handler) }, { directory: path.join(views, "admin-assets") });
-  assert.deepEqual([...routes.keys()], ["/admin-assets/admin.css"]);
+  assert.deepEqual([...routes.keys()], ["/admin-assets/admin.css", "/admin-assets/form-labels.js"]);
   const result = { headers: {} };
   const res = { set: (key, value) => { result.headers[key] = value; return res; }, type: value => { result.type = value; return res; },
     sendFile: file => { result.file = file; } };
@@ -54,4 +54,15 @@ test("only the fixed stylesheet is served as a panel asset, from a fixed path", 
   assert.equal(result.headers["X-Content-Type-Options"], "nosniff");
   const css = fs.readFileSync(path.join(views, "admin-assets", "admin.css"), "utf8");
   assert.doesNotMatch(css, /url\(|@import|https?:/);
+  routes.get("/admin-assets/form-labels.js")({ path: "/admin-assets/../server.js" }, res);
+  assert.equal(result.file, path.join(views, "admin-assets", "form-labels.js"));
+  assert.equal(result.type, "text/javascript; charset=utf-8");
+});
+
+test("every page with the navigation loads the label script once, after the navigation", () => {
+  const html = applyAdminShell(`<body>${NAV_MARKER}<main></main></body>`, "apps-editor.html");
+  assert.equal(html.split('<script src="admin-assets/form-labels.js" defer></script>').length - 1, 1);
+  assert.ok(html.indexOf("</aside>") < html.indexOf("form-labels.js"));
+  const script = fs.readFileSync(path.join(views, "admin-assets", "form-labels.js"), "utf8");
+  assert.doesNotMatch(script, /fetch\(|XMLHttpRequest|innerHTML|https?:/);
 });
