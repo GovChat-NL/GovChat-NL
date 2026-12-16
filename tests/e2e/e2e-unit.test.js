@@ -216,3 +216,70 @@ test('teststack: eigen LiteLLM-configuratie zonder vaste endpoints of sleutels',
   const compose = fs.readFileSync(path.join(__dirname, 'docker-compose.e2e.yml'), 'utf8');
   assert.match(compose, /127\.0\.0\.1:\$\{E2E_STUB_PORT:-18080\}:8080/, 'het nepmodel is alleen lokaal bereikbaar');
 });
+
+test('rooktest: containertoestand, rechtenfouten en overlaybestanden', async () => {
+  const { judgeContainers, overlayAssets, permissionLines, runSmoke } = require('./lib/rook');
+  const healthy = { Status: 'running', Health: { Status: 'healthy' } };
+  assert.deepEqual(judgeContainers([
+    { service: 'librechat', state: { Status: 'running' }, restarts: 0 },
+    { service: 'anonimiseren', state: healthy, restarts: 0 },
+    { service: 'n8n-bootstrap', state: { Status: 'exited', ExitCode: 0 }, restarts: 0 },
+    { service: 'librechat-seed-admin', state: { Status: 'exited', ExitCode: 1 }, restarts: 0 },
+  ]), []);
+  const problems = judgeContainers([
+    { service: 'anonimiseren', state: { Status: 'restarting', ExitCode: 1 }, restarts: 3 },
+    { service: 'govchat-overlay-admin', state: { Status: 'running', Health: { Status: 'unhealthy' } }, restarts: 0 },
+    { service: 'n8n-bootstrap', state: { Status: 'exited', ExitCode: 2 }, restarts: 0 },
+  ]);
+  assert.equal(problems.length, 4);
+  assert.ok(problems.some((line) => line.includes('anonimiseren: 3 keer herstart')));
+
+  assert.deepEqual(permissionLines('ok\nPermissionError: [Errno 13] Permission denied: \'/app/app.py\'\nok').length, 1);
+  assert.equal(permissionLines('open() "/opt/librechat/overlay/src/overlay.js" failed (13: Permission denied)').length, 1);
+  assert.equal(permissionLines('alles in orde').length, 0);
+
+  const assets = overlayAssets(ROOT);
+  assert.ok(assets.includes('/govchat-overlay/src/overlay.js'));
+  assert.ok(assets.includes('/govchat-overlay/src/shared/tour.js'));
+  assert.ok(assets.includes('/govchat-overlay/src/apps/start/index.html'));
+
+  // Een proxy die één bestand weigert, zoals bij onleesbare bestanden.
+  const server = http.createServer((req, res) => {
+    res.statusCode = req.url === '/govchat-overlay/src/overlay.js' ? 403 : 200;
+    res.end('x');
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const checks = await runSmoke({
+      baseUrl: `http://127.0.0.1:${server.address().port}`, repoRoot: ROOT,
+      containers: async () => [{ service: 'librechat', state: { Status: 'running' }, restarts: 0 }],
+      logs: async (service) => (service === 'anonimiseren' ? 'PermissionError: /app/app.py' : ''),
+    });
+    assert.equal(checks.length, 3);
+    assert.ok(checks[0].ok);
+    assert.ok(!checks[1].ok);
+    assert.match(checks[1].detail, /overlay\.js → 403/);
+    assert.ok(!checks[2].ok);
+    assert.match(checks[2].detail, /^anonimiseren:/);
+  } finally {
+    server.close();
+  }
+});
+
+test('teststack: kiest de LibreChat-versie en start de detectieservice van Anonimiseren', () => {
+  const stack = require('./lib/stack');
+  const previous = process.env.E2E_LIBRECHAT;
+  try {
+    delete process.env.E2E_LIBRECHAT;
+    const base = stack.composeArgs('/tmp/e2e.env');
+    assert.ok(base.includes('docker-compose.anonimiseren.yml'));
+    assert.ok(!base.includes('docker-compose.librechat-v0.8.9.yml'));
+    process.env.E2E_LIBRECHAT = 'v0.8.9';
+    assert.ok(stack.composeArgs('/tmp/e2e.env').includes('docker-compose.librechat-v0.8.9.yml'));
+    process.env.E2E_LIBRECHAT = 'v9';
+    assert.throws(() => stack.composeArgs('/tmp/e2e.env'), /E2E_LIBRECHAT/);
+  } finally {
+    if (previous === undefined) delete process.env.E2E_LIBRECHAT; else process.env.E2E_LIBRECHAT = previous;
+  }
+  assert.ok(stack.SERVICES.includes('anonimiseren'));
+});

@@ -1,0 +1,115 @@
+name: Images bouwen
+
+# Bouwt op elke PR elk image dat deze repository zelf maakt, zonder te pushen,
+# vanuit een checkout met de rechten van een strenge umask (bestanden 600,
+# mappen 700). Daarna controleert tests/images/leesbaar.sh in elk image of de
+# gebruiker waarmee de container draait zijn eigen bestanden kan lezen. Zo vangt
+# CI een kapotte Dockerfile of een COPY zonder --chmod vóór de merge, in plaats
+# van pas bij "Build and push Docker images" na de merge of op de server.
+# tests/test_images_workflow.py controleert dat elk Dockerfile hieronder staat.
+
+on:
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Image ${{ matrix.image.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          # user: de gebruiker waarmee Compose de container start; leeg is die uit het image.
+          # paths: de bestanden die het image uit de repository meekrijgt.
+          - name: admin
+            context: ./services/admin-overlay/admin
+            file: ./services/admin-overlay/admin/Dockerfile
+            user: ''
+            paths: /app/server.js /app/lib /app/views /app/defaults
+          - name: n8n-log-pruner
+            context: ./services/n8n-log-retention
+            file: ./services/n8n-log-retention/Dockerfile
+            user: ''
+            paths: /usr/local/bin/prune_logs.py
+          - name: openbesluitvorming-statistics
+            context: ./services/openbesluitvorming-statistics
+            file: ./services/openbesluitvorming-statistics/Dockerfile
+            user: '10001:10001'
+            paths: /app
+          - name: openbesluitvorming-ingest
+            context: ./services
+            file: ./services/openbesluitvorming-ingest/Dockerfile
+            user: ''
+            paths: /app
+          - name: document-library
+            context: ./services/document-library
+            file: ./services/document-library/Dockerfile
+            user: '10001:10001'
+            paths: /app
+          - name: document-extractor
+            context: ./services/document-extractor
+            file: ./services/document-extractor/Dockerfile
+            user: ''
+            paths: /app
+          - name: tika-nl
+            context: ./services/tika
+            file: ./services/tika/Dockerfile
+            user: ''
+            paths: /tika-config.xml /usr/share/tesseract-ocr/5/tessdata/nld.traineddata
+          - name: tika-decoder
+            context: ./services/tika
+            file: ./services/tika-decoder/Dockerfile
+            user: ''
+            paths: /tika-config.xml /usr/share/tesseract-ocr/5/tessdata/nld.traineddata
+          - name: anonimiseren
+            context: ./services/anonimiseren
+            file: ./services/anonimiseren/Dockerfile
+            user: ''
+            paths: /app
+          - name: librechat-native-v0.8.9
+            context: .
+            file: ./scripts/manual-native.Dockerfile
+            build-args: LIBRECHAT_NATIVE_RELEASE=v0.8.9
+            user: ''
+            paths: /app/client/dist /app/api
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Wat een server met umask 077 krijgt bij git clone of git pull.
+      - name: Rechten van een strenge umask nabootsen
+        run: |
+          chmod -R go-rwx .
+          stat -c '%a %n' services/anonimiseren/app.py
+
+      - name: Bouwen
+        env:
+          CONTEXT: ${{ matrix.image.context }}
+          FILE: ${{ matrix.image.file }}
+          BUILD_ARGS: ${{ matrix.image.build-args }}
+          NAME: ${{ matrix.image.name }}
+        run: |
+          args=()
+          if [ -n "$BUILD_ARGS" ]; then args+=(--build-arg "$BUILD_ARGS"); fi
+          docker build "${args[@]}" -f "$FILE" -t "govchat-ci/$NAME:pr" "$CONTEXT"
+
+      - name: Eigen bestanden leesbaar voor de containergebruiker
+        env:
+          NAME: ${{ matrix.image.name }}
+          RUN_AS: ${{ matrix.image.user }}
+          PATHS: ${{ matrix.image.paths }}
+        run: |
+          # shellcheck disable=SC2086 # PATHS is bewust een lijst met spaties
+          sh tests/images/leesbaar.sh "govchat-ci/$NAME:pr" "$RUN_AS" $PATHS

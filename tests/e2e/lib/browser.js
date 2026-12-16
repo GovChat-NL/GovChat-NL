@@ -1,0 +1,132 @@
+'use strict';
+/**
+ * Browsertest op de draaiende teststack, met Playwright en Chromium: wat een
+ * gebruiker na het inloggen ziet. Controleert het inloggen via het formulier,
+ * het startscherm, de rondleiding vanuit het accountmenu en de bestandskaart
+ * van een Word-document dat de assistent (het nepmodel) heeft gemaakt.
+ * Elke stap levert een schermafbeelding op in de rapportmap.
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+
+// Adressen waarvan elk antwoord 200 of 304 moet zijn: de overlay, de app-pagina's en de bestanden.
+const WATCHED = /^\/(?:govchat-overlay\/|start\/|anonimiseren\/|vertaler\/|versimpelaar\/|transcriptie\/|beleidskompas\/|govchat-api\/office\/files\/)/;
+
+function loadPlaywright() {
+  try {
+    return require('playwright');
+  } catch {
+    throw new Error('Playwright ontbreekt. Draai eerst: npm ci --prefix tests/e2e && npx --prefix tests/e2e playwright install chromium');
+  }
+}
+
+async function runBrowser({ baseUrl, email, password, outputDir, officeConversation }) {
+  const { chromium } = loadPlaywright();
+  const shots = path.join(outputDir, 'browser');
+  fs.mkdirSync(shots, { recursive: true, mode: 0o700 });
+  const checks = [];
+  const failedResponses = [];
+  const pageErrors = [];
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ baseURL: baseUrl, viewport: { width: 1280, height: 800 }, locale: 'nl-NL' });
+  const page = await context.newPage();
+  page.on('response', (response) => {
+    const url = new URL(response.url());
+    if (url.origin === new URL(baseUrl).origin && WATCHED.test(url.pathname) && ![200, 204, 206, 304].includes(response.status())) {
+      failedResponses.push(`${url.pathname} → ${response.status()}`);
+    }
+  });
+  page.on('pageerror', (error) => pageErrors.push(String(error.message).slice(0, 200)));
+
+  let shotIndex = 0;
+  const shot = async (name) => {
+    shotIndex += 1;
+    await page.screenshot({ path: path.join(shots, `${String(shotIndex).padStart(2, '0')}-${name}.png`) }).catch(() => {});
+  };
+  const step = async (name, fn) => {
+    try {
+      const detail = await fn();
+      checks.push({ check: name, ok: true, detail: detail || '' });
+      return true;
+    } catch (error) {
+      checks.push({ check: name, ok: false, detail: String(error.message).split('\n')[0].slice(0, 300) });
+      await shot(`mislukt-${name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}`);
+      return false;
+    }
+  };
+
+  try {
+    const loggedIn = await step('inloggen via het formulier', async () => {
+      await page.goto('/login', { waitUntil: 'domcontentloaded' });
+      await page.locator('input[name="email"], #email').first().fill(email);
+      await page.locator('input[name="password"], #password').first().fill(password);
+      await shot('inlogscherm');
+      await page.locator('button[type="submit"]').first().click();
+      await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 30000 });
+    });
+
+    if (loggedIn) {
+      await step('startscherm na het inloggen', async () => {
+        await page.waitForURL((url) => url.pathname === '/start/', { timeout: 30000 });
+        await page.locator('#gc-landing-title').waitFor({ state: 'visible', timeout: 30000 });
+        await shot('startscherm');
+        return await page.locator('#gc-landing-title').innerText();
+      });
+
+      await step('overlay actief in de chat', async () => {
+        await page.goto('/c/new', { waitUntil: 'domcontentloaded' });
+        await page.locator('[data-testid="nav-user"]').waitFor({ state: 'visible', timeout: 60000 });
+        await page.waitForFunction(() => window.__govchatOverlayInitialized === true, null, { timeout: 30000 });
+        await shot('chat');
+      });
+
+      await step('rondleiding vanuit het accountmenu', async () => {
+        // Bij de eerste keer start de rondleiding vanzelf; sluit die eerst.
+        const automatic = page.locator('#gc-tour-dialog');
+        if (await automatic.isVisible().catch(() => false)) {
+          await shot('rondleiding-automatisch');
+          await page.keyboard.press('Escape');
+          await automatic.waitFor({ state: 'detached', timeout: 10000 });
+        }
+        await page.locator('[data-testid="nav-user"]').click();
+        const item = page.locator('#gc-tour-menu-item');
+        await item.waitFor({ state: 'visible', timeout: 15000 });
+        await shot('accountmenu');
+        await item.click();
+        await page.locator('#gc-tour-dialog').waitFor({ state: 'visible', timeout: 15000 });
+        await shot('rondleiding');
+        const title = await page.locator('#gc-tour-title').innerText();
+        await page.keyboard.press('Escape');
+        return title;
+      });
+
+      if (officeConversation) {
+        await step('bestandskaart van een gemaakt Word-document', async () => {
+          await page.goto(`/c/${officeConversation}`, { waitUntil: 'domcontentloaded' });
+          const link = page.locator('a[href^="/govchat-api/office/files/"]').first();
+          await link.waitFor({ state: 'visible', timeout: 60000 });
+          await shot('bestandskaart');
+          const href = await link.getAttribute('href');
+          const download = await page.request.get(href);
+          if (download.status() !== 200) throw new Error(`downloaden gaf ${download.status()}`);
+          const bytes = await download.body();
+          if (bytes.subarray(0, 2).toString() !== 'PK') throw new Error('download is geen Office-bestand');
+          await link.click();
+          await page.locator('#gc-file-preview').waitFor({ state: 'visible', timeout: 15000 });
+          const preview = await page.request.get(`${href.split('?')[0]}?view=preview`);
+          if (preview.status() !== 200) throw new Error(`voorbeeld gaf ${preview.status()}`);
+          await page.waitForTimeout(1500);
+          await shot('voorbeeld');
+          return `${bytes.length} bytes`;
+        });
+      }
+    }
+  } finally {
+    checks.push({ check: 'overlay, app-pagina\'s en bestanden zonder foutstatus', ok: !failedResponses.length, detail: [...new Set(failedResponses)].slice(0, 15).join('; ') });
+    checks.push({ check: 'geen JavaScript-fouten op de pagina (ter informatie)', ok: true, detail: [...new Set(pageErrors)].slice(0, 5).join('; ') });
+    await browser.close();
+  }
+  return checks;
+}
+
+module.exports = { WATCHED, runBrowser };
