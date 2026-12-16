@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/govchat-overlay/src/apps/versimpelaar/versimpelaar.css?v=20261216-1">
   <link rel="stylesheet" href="/govchat-overlay/src/launcher.css?v=20261216-1">
   <script type="module" src="/govchat-overlay/src/overlay.js?minimal=1&amp;mount=versimpelaar&amp;v=20261216-1"></script>
+  <script type="module" src="/govchat-overlay/src/shared/app-access-guard.js?app=versimpelaar&amp;v=20261216-1"></script>
   <script type="module" src="/govchat-overlay/src/apps/versimpelaar/page.js?v=20261216-1"></script>
 </head>
 <body>
@@ -52,7 +53,7 @@
       <section id="workspace" class="workspace" aria-label="Tekst vereenvoudigen">
         <form id="form">
 
-          <div class="actionbar"><fieldset id="levels" disabled><legend>Taalniveau</legend><div class="level-options"><label class="level"><input type="radio" name="level" value="B1" checked><span class="level-text"><strong>B1 <em class="tag">aanbevolen</em></strong><span>Voor inwoners: korte zinnen, alledaagse woorden</span></span></label><label class="level"><input type="radio" name="level" value="B2"><span class="level-text"><strong>B2</strong><span>Voor professionals: meer nuance, vaktaal met uitleg</span></span></label></div></fieldset><div class="run-wrap"><button id="run" class="primary" type="submit" disabled>Vereenvoudigen</button><span class="kbd-hint" aria-hidden="true">of Ctrl + Enter</span></div><p id="action-hint" class="sr-only">Je resultaat wordt automatisch in je servergeschiedenis bewaard.</p></div>
+          <div class="actionbar"><fieldset id="levels" disabled><legend>Taalniveau</legend><div class="level-options"><label class="level"><input type="radio" name="level" value="B1" checked><span class="level-text"><strong>B1 <em class="tag">aanbevolen</em></strong><span>Voor inwoners: korte zinnen, alledaagse woorden</span></span></label><label class="level"><input type="radio" name="level" value="B2"><span class="level-text"><strong>B2</strong><span>Voor professionals: meer nuance, vaktaal met uitleg</span></span></label></div></fieldset><div class="run-wrap"><button id="run" class="primary" type="submit" disabled>Vereenvoudigen</button><span class="kbd-hint" aria-hidden="true">of Ctrl + Enter</span></div><p id="action-hint" class="sr-only">Je resultaat wordt automatisch bewaard onder Mijn teksten.</p></div>
           <div class="settings"><details class="terms"><summary>Woorden die niet veranderen <span id="term-count">0</span></summary>
             <p class="terms-intro">Namen en vaktermen die letterlijk moeten blijven staan. Getallen, datums en wetsartikelen bewaakt de Versimpelaar al automatisch.</p>
             <ul id="term-chips" class="term-chips" aria-label="Woorden die niet veranderen"></ul>
@@ -65,7 +66,7 @@
           <div class="comparison">
             <section class="text-panel source-panel" aria-labelledby="source-title">
               <div class="panel-head"><h3 id="source-title">Oorspronkelijke tekst</h3><span id="source-count" class="count">0 tekens</span></div>
-              <div id="dropzone" class="dropzone"><button id="choose" class="secondary" type="button" disabled>Upload bestand</button><div><span id="formats">PDF, DOCX, DOC, TXT of RTF</span></div><input id="file" type="file" accept=".pdf,.docx,.doc,.txt,.rtf" hidden></div>
+              <div id="dropzone" class="dropzone"><button id="choose" class="secondary" type="button" disabled>Upload bestand</button><div><span id="formats">PDF, DOCX, DOC, ODT, TXT of RTF</span></div><input id="file" type="file" accept=".pdf,.docx,.doc,.odt,.txt,.rtf" hidden></div>
               <div id="upload-status" class="upload-status" role="status" hidden></div>
               <label class="sr-only" for="source">Oorspronkelijke tekst, ook na upload te bewerken</label><textarea id="source" placeholder="Plak of typ je tekst…" aria-describedby="source-hint" spellcheck="true" disabled></textarea>
               <p id="source-hint" class="panel-foot">Je kunt de uitgelezen tekst aanpassen voordat je begint.</p>

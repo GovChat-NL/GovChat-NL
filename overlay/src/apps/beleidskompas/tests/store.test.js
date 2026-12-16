@@ -97,3 +97,15 @@ test("startNewSession forgets the case and starts again at the first step", () =
     assert.equal(store.state.messages[0].role, "assistant");
   });
 });
+
+test("the welcome is a notice from the page, an answer is not", () => {
+  withSessionStorage(() => {
+    const store = createStore(STEPS);
+    assert.equal(store.state.messages[0].notice, true);
+    assert.match(store.state.messages[0].text, /Beschrijf hieronder je casus/);
+    const answer = store.addMessage("assistant", "Een antwoord op de casus.");
+    assert.equal(answer.notice, undefined);
+    store.startNewSession();
+    assert.equal(store.state.messages[0].notice, true);
+  });
+});

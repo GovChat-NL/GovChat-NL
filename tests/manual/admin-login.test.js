@@ -107,16 +107,16 @@ test("changes with the session cookie must come from the panel itself", async (t
   const host = new URL(server.base).host;
   const save = (headers) => fetch(server.base + "/api/config/apps", {
     method: "POST", redirect: "manual", headers: { "content-type": "application/json", cookie, ...headers },
-    body: JSON.stringify({ title: "Apps", enabled: true, apps: [] }),
+    body: JSON.stringify({ title: "Opgeslagen door de test", enabled: true, apps: [] }),
   });
   assert.equal((await save({ origin: "https://evil.invalid", "sec-fetch-site": "cross-site" })).status, 403);
   assert.equal((await save({ origin: "https://evil.invalid" })).status, 403);
   // A sibling host name counts as the same site for SameSite cookies, not for this check.
   assert.equal((await save({ origin: `http://${host}`, "sec-fetch-site": "same-site" })).status, 403);
   assert.equal((await save({ origin: "null" })).status, 403);
-  assert.equal(fs.existsSync(path.join(server.data, "apps.json")) && JSON.parse(fs.readFileSync(path.join(server.data, "apps.json"))).title === "Apps", false);
+  assert.equal(fs.existsSync(path.join(server.data, "apps.json")) && JSON.parse(fs.readFileSync(path.join(server.data, "apps.json"))).title === "Opgeslagen door de test", false);
   assert.equal((await save({ origin: `http://${host}`, "sec-fetch-site": "same-origin" })).status, 200);
-  assert.equal(JSON.parse(fs.readFileSync(path.join(server.data, "apps.json"))).title, "Apps");
+  assert.equal(JSON.parse(fs.readFileSync(path.join(server.data, "apps.json"))).title, "Opgeslagen door de test");
   // Reading stays possible; without a session nothing changes either way.
   assert.equal((await fetch(server.base + "/api/crawler/config", { headers: { cookie, "sec-fetch-site": "cross-site" } })).status, 200);
   assert.equal((await fetch(server.base + "/api/config/apps", { method: "POST", redirect: "manual", headers: { "content-type": "application/json" }, body: "{}" })).status, 302);
