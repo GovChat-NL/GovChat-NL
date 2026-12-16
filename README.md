@@ -108,6 +108,7 @@ De installatie bevat onder andere workflows voor:
 - **Statuspagina** — beheerders zien in GovChat Admin → Status of de chat, de taalmodellen, de workflows, de documentverwerking en de kennisbank bereikbaar zijn. Geen eigen instellingen; de pagina volgt de adressen die de stack al kent. Zie [docs/statuspagina.md](docs/statuspagina.md).
 - **Wijzigingslogboek** — GovChat Admin → Logboek toont aanmeldingen, mislukte aanmeldingen en elke wijziging in het beheerpaneel, met tijdstip, route, uitkomst, sessiecode en adres, zonder de inhoud. Geen eigen instellingen. Zie [docs/wijzigingslogboek.md](docs/wijzigingslogboek.md).
 - **Live transcriptie** — zet audio om naar tekst via de geconfigureerde spraak- en modeldiensten. Gebruikers kunnen de presentatie of agenda toevoegen, zodat namen en vaktermen beter worden herkend en notulen de opbouw volgen. Zie [docs/transcriptie.md](docs/transcriptie.md).
+- **Verder in een andere app** — bij een resultaat in de Versimpelaar, de Vertaler of Transcriptie neemt de gebruiker de tekst met één klik mee naar de chat of een andere app. Het menu volgt de apps uit GovChat Admin → Apps. Zie [docs/verder-in-apps.md](docs/verder-in-apps.md).
 - **Afbeeldingsgeneratie** — optioneel in te schakelen.
 - **OpenBesluitvorming** — workflows voor zoeken en werken met besluitvormingsinformatie; de organisatie configureert zelf de gegevensbron en toegang.
 - **TOPdesk Knowledge Base** — optionele workflows voor ingest en semantisch zoeken van kennisitems. De zoekflag koppelt de tool aan de orchestrator; toegang vereist daarnaast de optionele Graph/OBO-service en een verse exacte bedrijfscontrole (standaard Provincie Limburg). Zonder controleservice weigert TOPdesk retrieval; ingest wordt niet automatisch geactiveerd. Zie [TOPdesk-kennisitems instellen](docs/topdesk-knowledge-items.md) en [bedrijfsautorisatie activeren](docs/topdesk-company-graph-security.md).
@@ -118,7 +119,7 @@ Na het inloggen komt de gebruiker op een startscherm, met een tegel voor de chat
 ## Snel starten
 
 1. Installeer Docker Engine met de Compose-plugin.
-2. Maak een lokale `.env` op basis van [`.env.example`](.env.example) en vul sterke, unieke wachtwoorden, tokens en providergegevens in. Deel of commit dit bestand niet.
+2. Maak een lokale `.env` op basis van [`.env.example`](.env.example) en vul sterke, unieke wachtwoorden, tokens en providergegevens in. Deel of commit dit bestand niet. Draai daarna `scripts/migrate-function-tokens.sh`: dat geeft elke interne functie een eigen token (zie [Interne tokens](docs/interne-tokens.md)).
 3. Haal de GovChat-bridge op naast deze repository:
 
    ```sh
@@ -167,6 +168,7 @@ defaults, migratie van lokale overrides en de bijbehorende tests.
 - [Bijdragen aan agents en workflows](agents/CONTRIBUTING.md)
 - [Werkregels voor bijdragers en AI-assistenten](AGENTS.md)
 - [Kwaliteit en beveiliging van de repository](docs/kwaliteit-en-beveiliging.md)
+- [Interne tokens: één token per functie](docs/interne-tokens.md)
 - [End-to-end tests van de hele keten](tests/e2e/README.md)
 - [Een kwetsbaarheid melden](SECURITY.md)
 - [Bridge voor n8n](https://github.com/GovChat-NL/n8n-openai-bridge)
