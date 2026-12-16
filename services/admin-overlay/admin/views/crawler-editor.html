@@ -8,6 +8,7 @@
 <style>
   .row { align-items: flex-end; }
   .row .toggle-label { padding-bottom: .45rem; white-space: nowrap; }
+  @media (max-width: 600px) { .row .toggle-label { white-space: normal; } }
   th { position: sticky; top: 0; z-index: 1; }
   textarea { min-height: 90px; resize: vertical; }
   .source { background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:10px; padding:1rem; margin-bottom:.75rem; }
@@ -62,14 +63,14 @@
           <span class="toggle-switch"></span>
         </label>
       </div>
-      <div class="group"><label>Tijdzone</label><input id="timezone" type="text"></div>
-      <div class="group"><label>Interval (min)</label><input id="interval" type="number" min="15"></div>
-      <div class="group"><label>Max pagina's/run</label><input id="maxPages" type="number" min="10"></div>
+      <div class="group"><label for="timezone">Tijdzone</label><input id="timezone" type="text"></div>
+      <div class="group"><label for="interval">Interval (min)</label><input id="interval" type="number" min="15"></div>
+      <div class="group"><label for="maxPages">Max pagina's/run</label><input id="maxPages" type="number" min="10"></div>
     </div>
     <div class="row">
-      <div class="group"><label>Max diepte</label><input id="maxDepth" type="number" min="1"></div>
-      <div class="group"><label>Timeout per request (ms)</label><input id="timeout" type="number" min="3000"></div>
-      <div class="group"><label>User-Agent</label><input id="userAgent" type="text"></div>
+      <div class="group"><label for="maxDepth">Max diepte</label><input id="maxDepth" type="number" min="1"></div>
+      <div class="group"><label for="timeout">Timeout per request (ms)</label><input id="timeout" type="number" min="3000"></div>
+      <div class="group"><label for="userAgent">User-Agent</label><input id="userAgent" type="text"></div>
     </div>
     <div class="row" style="align-items:flex-end;">
       <div class="group" style="flex:0 0 auto;">
@@ -79,7 +80,7 @@
           <span class="toggle-switch"></span>
         </label>
       </div>
-      <div class="group"><label>Bestandstypen (komma gescheiden)</label><input id="types" type="text"></div>
+      <div class="group"><label for="types">Bestandstypen (komma gescheiden)</label><input id="types" type="text"></div>
     </div>
     <div class="row" style="align-items:flex-end;">
       <div class="group" style="flex:0 0 auto;">
@@ -96,8 +97,8 @@
           <span class="toggle-switch"></span>
         </label>
       </div>
-      <div class="group"><label>Embedding model alias</label><input id="embeddingModel" type="text"></div>
-      <div class="group"><label>Max chars voor embedding</label><input id="embeddingMaxChars" type="number" min="1000"></div>
+      <div class="group"><label for="embeddingModel">Embedding model alias</label><input id="embeddingModel" type="text"></div>
+      <div class="group"><label for="embeddingMaxChars">Max chars voor embedding</label><input id="embeddingMaxChars" type="number" min="1000"></div>
     </div>
   </div>
 

@@ -9,6 +9,8 @@
 
 const NAV_MARKER = "<!--admin-nav-->";
 const STYLESHEET = "admin.css";
+// Koppelt labels aan invoervelden die de editors zonder for/id opbouwen (zie het bestand zelf).
+const FORM_LABELS_SCRIPT = "form-labels.js";
 
 const ICONS = {
   home: "m2.25 12 8.954-8.955a1.126 1.126 0 0 1 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75",
@@ -104,10 +106,12 @@ function renderAdminNav(viewName = "", { version = "" } = {}) {
 
 /** Vervangt de markering in een view; views zonder markering blijven ongewijzigd. */
 function applyAdminShell(html, viewName, options = {}) {
-  return html.includes(NAV_MARKER) ? html.replace(NAV_MARKER, () => renderAdminNav(viewName, options)) : html;
+  if (!html.includes(NAV_MARKER)) return html;
+  const script = `<script src="admin-assets/${FORM_LABELS_SCRIPT}" defer></script>`;
+  return html.replace(NAV_MARKER, () => renderAdminNav(viewName, options) + script);
 }
 
-/** Alleen het vaste, niet-gevoelige stijlbestand van het paneel; ook nodig op de inlogpagina. */
+/** Alleen de vaste, niet-gevoelige bestanden van het paneel: het stijlbestand (ook nodig op de inlogpagina) en het labelscript. */
 function registerAdminAssetRoutes(app, { directory }) {
   const path = require("node:path");
   const stylesheet = path.join(directory, STYLESHEET);
@@ -116,6 +120,12 @@ function registerAdminAssetRoutes(app, { directory }) {
     res.set("X-Content-Type-Options", "nosniff");
     res.type("text/css; charset=utf-8").sendFile(stylesheet);
   });
+  const formLabels = path.join(directory, FORM_LABELS_SCRIPT);
+  app.get(`/admin-assets/${FORM_LABELS_SCRIPT}`, (req, res) => {
+    res.set("Cache-Control", "no-cache");
+    res.set("X-Content-Type-Options", "nosniff");
+    res.type("text/javascript; charset=utf-8").sendFile(formLabels);
+  });
 }
 
-module.exports = { NAV_MARKER, NAV_GROUPS, renderAdminNav, applyAdminShell, registerAdminAssetRoutes };
+module.exports = { FORM_LABELS_SCRIPT, NAV_MARKER, NAV_GROUPS, renderAdminNav, applyAdminShell, registerAdminAssetRoutes };

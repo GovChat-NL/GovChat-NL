@@ -107,12 +107,12 @@
     <p class="muted">Limieten voor afbeeldingen die gebruikers meesturen. Opslaan doe je onderaan de pagina, samen met documentbijlagen en hulpmiddelen.</p>
     <div class="row">
       <div class="group">
-        <label>Max tekens voor image data-url</label>
+        <label for="orchestratorImageDataUrlMaxChars">Max tekens voor image data-url</label>
         <input id="orchestratorImageDataUrlMaxChars" type="number" min="50000" step="1000">
         <div class="muted">Dit is een tekenlimiet voor afbeeldingspayload, niet een model max-tokens instelling.</div>
       </div>
       <div class="group">
-        <label>Max afbeeldingsresolutie (langste zijde in px)</label>
+        <label for="orchestratorImageMaxResolutionPx">Max afbeeldingsresolutie (langste zijde in px)</label>
         <input id="orchestratorImageMaxResolutionPx" type="number" min="512" step="64">
         <div class="muted">Afbeeldingen boven deze limiet worden verkleind vóór de vision-call.</div>
       </div>

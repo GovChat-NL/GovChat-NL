@@ -307,7 +307,7 @@ dialog::backdrop { background:#0b172c80; backdrop-filter:blur(4px); }
   .scrim[hidden] { display:none!important; }
   .text-item .record-buttons { opacity:1; }
 }
-@media(max-width:600px) { .topbar nav { width:auto; } .topbar { flex-wrap:nowrap; } .help-button span { display:none; } .help-button { width:36px; padding:0!important; } .brand-divider,.brand-chat .brand-name { display:none; } }
+@media(max-width:600px) { .topbar nav { width:auto; } .topbar { flex-wrap:nowrap; } .help-button span { display:none; } .help-button { width:36px; padding:0!important; } .brand-divider { display:none; } .brand-chat .brand-name { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; } }
 
 /* Header actions match the GovChat launcher button: 36px, thin border, rounded */
 .topbar .header-action { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:36px; min-width:36px; padding:0; margin:0; border:1px solid var(--line); border-radius:.75rem; background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:background .15s ease; }
