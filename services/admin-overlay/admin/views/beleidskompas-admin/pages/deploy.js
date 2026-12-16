@@ -31,11 +31,11 @@ export function renderDeploy({ store, render, reload }) {
   const describe = (t, v) => (v ? `${t.name} ${versionLabel(t, v.id)} · opgeslagen ${formatDate(v.published_at)}${v.note ? ` · ${v.note}` : ""}` : "—");
   const isLive = version.id === tpl.live_version_id;
   // The deleted documents of the chosen version, per step; such a version cannot go live.
+  const steps = version.snapshot.steps || [];
   const docsById = new Map(store.documents.map((d) => [d.id, d]));
-  const missing = (version.snapshot.steps || []).flatMap((s) =>
+  const missing = steps.flatMap((s) =>
     [...api.stepDocumentIds(s)].map((id) => docsById.get(id)).filter((d) => d && !d.available).map((d) => `${s.title}: ${d.filename}`));
   // The chosen steps against the live ones: a new step is marked, a dropped one struck through.
-  const steps = version.snapshot.steps || [];
   const liveSteps = live?.snapshot.steps || [];
   const stepItems = [
     ...steps.map((s) => h("li", {}, s.title, live && !liveSteps.some((l) => l.id === s.id) ? [" ", h("span", { class: "badge badge-waiting" }, "Nieuw")] : null)),

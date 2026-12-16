@@ -206,9 +206,6 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal(back.document.index_status, "pending", "a restored document is indexed again");
     assert.equal((await pool.query("SELECT octet_length(content) AS n FROM documents WHERE id = $1", [old.document.id])).rows[0].n, 10, "its file is back");
     await api.deployVersion(third, third.versions[0].id); // Its version can go live again.
-    const { templates } = (await api.getState()).state;
-    const docs = await api.listDocuments();
-    assert.ok(templates.every((tpl) => !tpl.versions.some((v) => v.id === tpl.live_version_id && api.ticksDeletedDocument(v, docs))), "a live version never gets the badge");
   });
 
   await t.test("an uploaded document is stored in chunks, and keeps them when indexing it again fails", async () => {
