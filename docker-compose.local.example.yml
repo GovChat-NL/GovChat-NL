@@ -1,0 +1,11 @@
+# Voorbeeld van de serverspecifieke overlay. Kopieer naar docker-compose.local.yml
+# (genegeerd door Git) en zet in .env:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml:docker-compose.local.yml
+# Zet hier alleen wat per server verschilt en niet via een variabele in .env kan.
+# Geen geheimen: die staan in .env. Zie docs/serverspecifieke-instellingen.md.
+services:
+  n8n:
+    deploy:
+      resources:
+        limits:
+          memory: 4g

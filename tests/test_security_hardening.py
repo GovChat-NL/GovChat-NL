@@ -47,6 +47,12 @@ class SecurityHardeningTests(unittest.TestCase):
         self.assertIn("ownsLock = true", prepare)
         self.assertIn("if (ownsLock)", prepare)
 
+    def test_no_n8n_path_is_public(self):
+        self.assertIn("location ^~ /n8n/ {\n    return 404;", self.nginx)
+        self.assertEqual(self.nginx.count("/n8n/"), 1)
+        self.assertNotRegex(self.nginx, r"proxy_pass\s+http://n8n")
+        self.assertNotIn("webhook_per_ip", self.nginx)
+
     def test_n8n_editor_is_not_host_published_and_admin_is_loopback_only(self):
         n8n_match = re.search(r"(?ms)^  n8n:\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)", self.compose)
         self.assertIsNotNone(n8n_match)
@@ -56,6 +62,70 @@ class SecurityHardeningTests(unittest.TestCase):
         self.assertIn('"127.0.0.1:${GOVCHAT_OVERLAY_ADMIN_PORT:-3002}:3002"', admin_match.group(1))
         self.assertIn('"127.0.0.1:${LITELLM_PORT:-4000}:4000"', self.compose)
         self.assertIn('"127.0.0.1:${ADMIN_PANEL_PORT:-3100}:3000"', self.compose)
+
+
+    def test_config_api_is_internal_and_cors_is_opt_in(self):
+        # n8n calls /api/config on the Docker network; browsers read /govchat-overlay/.
+        self.assertIn("location ^~ /govchat-api/config/ { return 404; }", self.nginx)
+        self.assertNotIn("normalize-image", self.nginx)
+        server = (ROOT / "services/admin-overlay/admin/server.js").read_text(encoding="utf-8")
+        self.assertIn('const CORS_ORIGIN = String(process.env.CORS_ORIGIN || "").trim();', server)
+        self.assertNotIn('app.use("/api/beleidskompas-feedback"', server)
+        self.assertIn('app.post("/api/beleidskompas-feedback", requireBeleidskompasFeedbackUser,', server)
+        env_example = (ROOT / ".env.example").read_text(encoding="utf-8")
+        self.assertIn("GOVCHAT_OVERLAY_CORS_ORIGIN=''", env_example)
+
+    def test_function_tokens_never_fall_back_to_the_shared_webhook_token(self):
+        fallback = re.compile(
+            r":-\$\{N8N_WEBHOOK_TOKEN\}"
+            r"|\|\|\s*\(?\s*(?:\$env|env|process\.env)\.N8N_WEBHOOK_TOKEN"
+            r"|or\s+os\.environ\.get\(\s*[\"']N8N_WEBHOOK_TOKEN"
+        )
+        checked = 0
+        for folder in ("agents", "scripts", "services", "n8n"):
+            for path in (ROOT / folder).rglob("*"):
+                if not path.is_file() or "node_modules" in path.parts or path.suffix not in {".js", ".cjs", ".json", ".py", ".html", ".sh"}:
+                    continue
+                if path.name.startswith("manual"):
+                    continue
+                checked += 1
+                self.assertIsNone(fallback.search(path.read_text(encoding="utf-8", errors="replace")), str(path.relative_to(ROOT)))
+        self.assertGreater(checked, 100)
+        for name in ("docker-compose.yml", "docker-compose.document-library.yml"):
+            self.assertIsNone(fallback.search((ROOT / name).read_text(encoding="utf-8")), name)
+
+    def test_retired_beleidskompas_token_is_not_offered_as_a_setting(self):
+        # Alleen de upgradenotities noemen hem nog, als vervallen.
+        for name in (".env.example", "docker-compose.yml", "services/admin-overlay/admin/server.js"):
+            self.assertNotIn("BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN", (ROOT / name).read_text(encoding="utf-8"), name)
+
+    def test_admin_panel_never_receives_the_shared_webhook_token(self):
+        start = self.compose.index("\n  govchat-overlay-admin:\n")
+        end = self.compose.index("\n  pgadmin:\n", start)
+        shared = re.compile(r"(?<![A-Z_])N8N_WEBHOOK_TOKEN")
+        self.assertIsNone(shared.search(self.compose[start:end]))
+        # De door het beheerpaneel gegenereerde Beleidskompas-workflows lezen het token in n8n ($env), niet hier.
+        self.assertIsNone(shared.search(self.admin.replace("$env.N8N_WEBHOOK_TOKEN", "")))
+
+    def test_webhooks_called_by_the_admin_panel_check_their_own_token(self):
+        def code(relative, node_name):
+            document = json.loads((ROOT / "agents/n8n/workflows" / relative).read_text(encoding="utf-8"))
+            workflow = document[0] if isinstance(document, list) else document
+            return next(node for node in workflow["nodes"] if node["name"] == node_name)["parameters"]["jsCode"]
+
+        expected = {
+            ("algemeen/versimpelaar-litellm.json", "Authenticate Webhook"): "VERSIMPELAAR_WEBHOOK_TOKEN",
+            ("algemeen/image-generator-litellm.json", "Prepare Image Request"): "IMAGE_JOBS_WEBHOOK_TOKEN",
+            ("algemeen/govcrawler-run.json", "Prepare Crawler Run"): "CRAWLER_N8N_WEBHOOK_TOKEN",
+        }
+        for (relative, node_name), token in expected.items():
+            source = code(relative, node_name)
+            self.assertIn(f"$env.{token}", source, relative)
+            self.assertIsNone(re.search(r"(?<![A-Z_])N8N_WEBHOOK_TOKEN", source), relative)
+        runners = json.loads((ROOT / "n8n/task-runners.json").read_text(encoding="utf-8"))["task-runners"][0]["allowed-env"]
+        for token in expected.values():
+            self.assertIn(token, runners)
+            self.assertEqual(self.compose.count(f"{token}: ${{{token}:-}}"), 2, token)
 
 
 if __name__ == "__main__":

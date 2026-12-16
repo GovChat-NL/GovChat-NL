@@ -43,7 +43,7 @@ try { request = JSON.parse(raw); } catch { throw new Error('request bevat ongeld
 if (!request || typeof request !== 'object' || Array.isArray(request)) throw new Error('request moet een JSON-object bevatten');
 const userId = typeof input.userId === 'string' ? input.userId.trim() : '';
 if (!/^[A-Za-z0-9_-]{8,64}$/.test(userId)) throw new Error('Authenticated user context is missing');
-const token = String($env.CRAWLER_INTERNAL_TOKEN || $env.N8N_WEBHOOK_TOKEN || '').trim();
+const token = String($env.CRAWLER_INTERNAL_TOKEN || '').trim();
 if (!token) throw new Error('Interne authenticatie voor de documenttool ontbreekt');
 const base = String($env.CRAWLER_ADMIN_BASE_URL || 'http://govchat-overlay-admin:3002').replace(/\\/$/, '');
 return [{json:{body:{userId,request},token,url:base + '/api/office/tools/${definition.type}'}}];`;
