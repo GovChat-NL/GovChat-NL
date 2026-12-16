@@ -276,6 +276,7 @@ const transcriptieService = createTranscriptieService({
   chunkPauseMs: process.env.TRANSCRIPTIE_CHUNK_PAUSE_MS,
   appTitle: process.env.APP_TITLE,
   aiLabel: process.env.TRANSCRIPTIE_AI_LABEL,
+  livePreview: process.env.TRANSCRIPTIE_LIVE_PREVIEW,
   documentsEnabled: process.env.TRANSCRIPTIE_DOCUMENTS_ENABLED !== "false",
   documentsMaxCount: process.env.TRANSCRIPTIE_DOCUMENTS_MAX_COUNT,
   documentsMaxBytes: process.env.TRANSCRIPTIE_DOCUMENTS_MAX_BYTES,

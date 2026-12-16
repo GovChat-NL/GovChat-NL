@@ -2,8 +2,9 @@ import { applyLibreChatTheme } from "../../shared/theme.js";
 import { librechatFetch } from "../../shared/librechat-api.js";
 import { api, errorMessage } from "./api.js";
 import { Outbox } from "./outbox.js";
-import { Recorder, listMicrophones, meetingCaptureSupported, wakeLockSupported } from "./recorder.js";
+import { Recorder, listMicrophones, meetingCaptureSupported, wakeLockSupported } from "./recorder.js?v=20261216-3";
 import { renderMarkdown, escapeHtml } from "./markdown.js";
+import { LivePreview, localStatus, installLocal, speechLang, coverage } from "./preview.js?v=20261216-3";
 import { chatMaterial, loadHandoffTargets, setupContinueMenu } from "../../shared/app-handoff.js?v=20261216-2";
 import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
 
@@ -23,7 +24,7 @@ const state = {
   config: null, settings: null, sessions: [], current: null, currentId: "", tab: "transcript",
   rec: null, recSessionId: "", localGaps: [], localMarkers: [], pendingChunks: new Map(), editingOutput: "", follow: true, search: "",
   newestFirst: localStorage.getItem(ORDER_KEY) !== "oud",
-  pendingDocs: [], docUploads: [], docQueue: null,
+  pendingDocs: [], docUploads: [], docQueue: null, preview: null,
 };
 const outbox = new Outbox();
 
@@ -150,6 +151,7 @@ async function boot() {
   }
   fillDevices();
   setupDocs();
+  renderPreviewHint();
   await refreshHistory();
   route();
   // A recording that was cut off by a crash or closed tab: chunks still in
@@ -346,7 +348,9 @@ function attachRecorder(rec, session) {
     api.patch(session.id, { gaps: [...known.filter(g => !state.localGaps.some(x => x.atMs === g.atMs)), ...state.localGaps] }).catch(() => {});
     toast(`Opname was ${fmtDuration(detail.durationMs)} onderbroken (${detail.reason}). Gaat weer verder.`, 6000);
   });
+  startPreview(rec, session);
   rec.addEventListener("state", ({ detail }) => {
+    if (state.preview) { if (detail.state === "recording") state.preview.start(); else state.preview.stop(); }
     renderRecorder();
     if (detail.state === "stopped" && detail.reason === "share-ended") finishRecording();
   });
@@ -355,12 +359,53 @@ function attachRecorder(rec, session) {
   rec.addEventListener("error", renderRecorder);
 }
 
+// ── preliminary text from the browser (on-device only) ─────────────
+function previewEnabled() { return state.config?.livePreview === "local"; }
+let previewRenderTimer = 0;
+async function startPreview(rec, session) {
+  if (!previewEnabled()) return;
+  const lang = speechLang(session.language || $("f-language").value);
+  if (await localStatus(lang) !== "available" || state.rec !== rec) return;
+  const p = new LivePreview({ lang, track: rec.previewTrack, timeline: () => rec.elapsedMs });
+  p.addEventListener("change", () => {
+    if (state.currentId !== session.id || state.tab !== "transcript" || previewRenderTimer) return;
+    previewRenderTimer = setTimeout(() => { previewRenderTimer = 0; if (state.currentId === session.id && state.tab === "transcript") renderTab(); }, 400);
+  });
+  p.addEventListener("unavailable", () => { if (state.preview === p) state.preview = null; });
+  state.preview = p;
+  if (rec.state === "recording") p.start();
+}
+async function renderPreviewHint() {
+  const box = $("preview-hint");
+  if (!previewEnabled()) { box.hidden = true; return; }
+  const lang = speechLang($("f-language").value);
+  const status = await localStatus(lang);
+  const name = $("f-language").selectedOptions[0]?.textContent || "Nederlands";
+  if (status === "downloadable") {
+    box.innerHTML = `Wil je tijdens het opnemen direct voorlopige tekst zien? Installeer dan eenmalig de spraakherkenning voor ${escapeHtml(name)} op deze computer (ongeveer 60 MB). De audio blijft daarbij op je computer. <button type="button" class="link" id="preview-install">Installeren</button>`;
+    box.hidden = false;
+  } else if (status === "downloading") {
+    box.textContent = `De spraakherkenning voor ${name} wordt op deze computer geïnstalleerd.`; box.hidden = false;
+  } else if (status === "available") {
+    box.textContent = "Tijdens het opnemen zie je direct voorlopige tekst. Die komt van de spraakherkenning op deze computer en wordt vervangen door de definitieve tekst."; box.hidden = false;
+  } else box.hidden = true;
+}
+$("preview-hint").addEventListener("click", async e => {
+  if (e.target.id !== "preview-install") return;
+  e.target.disabled = true; e.target.textContent = "Bezig met installeren…";
+  const ok = await installLocal(speechLang($("f-language").value));
+  if (!ok) toast("Installeren is niet gelukt. Opnemen werkt gewoon, alleen zonder voorlopige tekst.", 6000);
+  renderPreviewHint();
+});
+$("f-language").addEventListener("change", renderPreviewHint);
+
 async function finishRecording() {
   const rec = state.rec; const sid = state.recSessionId;
   if (!rec) return;
   $("stop-btn").disabled = true;
   if (rec.state !== "stopped") await rec.stop();
   const duration = rec.elapsedMs;
+  state.preview?.stop(); state.preview = null;
   state.rec = null; state.recSessionId = "";
   localStorage.removeItem(ACTIVE_KEY);
   stopMeter(); renderRecorder();
@@ -765,6 +810,11 @@ function renderTranscript() {
   const pending = [...s.chunkList.filter(c => c.status !== "done").map(c => ({ idx: c.idx, startMs: c.startMs, failed: c.status === "failed", error: c.error })),
     ...[...state.pendingChunks.values()].filter(c => !done.has(c.index) && !s.chunkList.some(x => x.idx === c.index)).map(c => ({ idx: c.index, startMs: c.startMs }))];
   for (const p of pending) items.push({ t: p.startMs + 0.1, html: `<div class="seg pending"><time>${fmtTime(p.startMs)}</time><span class="txt">${p.failed ? `⚠ Dit stukje kon niet worden uitgeschreven${p.error ? ` (${escapeHtml(p.error)})` : ""}.` : "Wordt uitgeschreven…"}</span></div>` });
+  if (state.preview && state.recSessionId === s.id) {
+    state.preview.lines.prune(coverage([...s.chunkList.map(c => ({ startMs: c.startMs, durationMs: c.durationMs || 0, done: c.status === "done" })),
+      ...[...state.pendingChunks.values()].filter(c => !s.chunkList.some(x => x.idx === c.index)).map(c => ({ startMs: c.startMs, durationMs: c.durationMs || 0, done: false }))]));
+    for (const l of state.preview.lines.lines()) items.push({ t: l.atMs + 0.2, html: `<div class="seg preview${l.interim ? " interim" : ""}"><time>${fmtTime(l.atMs)}</time><span class="txt">${escapeHtml(l.text)} <span class="tag">voorlopig</span></span></div>` });
+  }
   items.sort((a, b) => state.newestFirst ? b.t - a.t : a.t - b.t);
   const tools = `<div class="transcript-tools">
     <input id="tr-search" type="search" placeholder="Zoek in transcriptie…" value="${escapeHtml(state.search)}" aria-label="Zoek in transcriptie">

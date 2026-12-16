@@ -191,7 +191,17 @@ Beperkingen: iOS stopt de microfoon bij vergrendelen altijd; dat kan een webapp 
 | `TRANSCRIPTIE_DOCUMENTS_MAX_BYTES` | 10 MB | Grootte per stuk (hooguit 12 MiB, de grens van de uitleesdienst). Beheer gaat voor |
 | `TRANSCRIPTIE_DOCUMENTS_MAX_CHARS` | `40000` | Tekens van alle stukken samen die naar het taalmodel gaan (2.000 tot 400.000). Beheer gaat voor |
 | `TRANSCRIPTIE_EXTRACTOR_URL` | uitleesdienst van de Versimpelaar | Adres van de uitleesdienst voor pptx, pdf, docx, doc, odt en rtf. Vereist ook `JWT_SECRET` |
+| `TRANSCRIPTIE_LIVE_PREVIEW` | `off` | `local`: voorlopige tekst tijdens het opnemen uit de spraakherkenning op het apparaat zelf. Beheer gaat voor |
 | `TRANSCRIPTIE_LITELLM_URL` / `_API_KEY` | LiteLLM | Valt terug op `LITELLM_URL` en `LITELLM_API_KEY` |
+
+### Voorlopige tekst uit de browser
+
+Staat `TRANSCRIPTIE_LIVE_PREVIEW` (of de instelling in Beheer) op `local`, dan luistert de browser tijdens het opnemen mee en toont hij direct grijze tekst met het label "voorlopig". Zodra de server een stukje heeft uitgeschreven, vervangt de definitieve tekst die regels.
+
+- Alleen spraakherkenning op het apparaat zelf wordt gebruikt: de Web Speech API met `processLocally` (Chrome en Edge vanaf versie 139). De app vraagt eerst `SpeechRecognition.available()` en start alleen bij `available`. Er is nooit een terugval naar de cloud van Google, Microsoft of Apple.
+- Is het taalpakket nog niet geïnstalleerd, dan biedt het startscherm een knop om het eenmalig te installeren (ongeveer 60 MB).
+- Safari, Firefox, iPhone en oudere browsers hebben deze controle niet. Daar blijft de voorlopige tekst uit en werkt de app zoals altijd.
+- De voorlopige tekst wordt niet opgeslagen, niet gekopieerd en niet gebruikt voor uitwerkingen.
 
 ## Beheer en productie
 
