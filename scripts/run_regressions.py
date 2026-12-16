@@ -33,7 +33,7 @@ FILES.update({"docker-compose.document-library.yml", "docker-compose.document-li
               "docs/document-library-user-guide.md", "docs/document-library-workflow-integration.md",
               "services/document-library/README.md", "UPGRADE.md", "docs/configurable-manual.md",
               "docs/deployment-configuration.md", "docs/document-library-validation.md",
-              "docs/kennisbank-bronnen-in-chat.md"})
+              "docs/kennisbank-bronnen-in-chat.md", "docs/overheidscrawler-bronnen.md"})
 FILES.add(".env.settings-visibility.example")
 FILES.update({"VERSION", "CHANGELOG.md"})
 FILES.add("docker-compose.librechat-v0.8.9.yml")
