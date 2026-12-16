@@ -2,7 +2,7 @@
 
 // Scoped migration: retain all deployed tools, connections, credentials and integrations.
 const runtimeLoader = `
-const promptToken = String($env.CRAWLER_INTERNAL_TOKEN || $env.N8N_WEBHOOK_TOKEN || '').trim();
+const promptToken = String($env.CRAWLER_INTERNAL_TOKEN || '').trim();
 if (!promptToken) throw new Error('Masterpromptconfiguratie: interne authenticatie ontbreekt');
 let orchestratorPrompt;
 try {

@@ -20,7 +20,8 @@ De hoofdconfiguratie staat in [`docker-compose.yml`](../docker-compose.yml). Zon
 | `redis` | Levert sessie- en cacheopslag voor LibreChat. |
 | `meilisearch` | Ondersteunt het zoeken binnen LibreChat. |
 | `qdrant` | Interne vectoropslag voor de daarvoor ingerichte workflows. De container heeft geen gepubliceerde hostpoort. |
-| `tika` | Interne Apache Tika-service voor tekstextractie uit TOPdesk-kennisitembijlagen. De container heeft geen gepubliceerde hostpoort; zie [`topdesk-knowledge-items.md`](topdesk-knowledge-items.md). |
+| `tika` | Interne Apache Tika-service die tekst haalt uit bijlagen in de chat (zoals PDF en Office-bestanden) en uit TOPdesk-kennisitembijlagen. De container heeft geen gepubliceerde hostpoort; zie [`chat-document-context.md`](chat-document-context.md) en [`topdesk-knowledge-items.md`](topdesk-knowledge-items.md). |
+| `openbesluitvorming-statistics` | Interne, alleen-lezen dienst die aantallen uit de OpenBesluitvorming-collectie levert voor de chat. Start nooit een ingest. Stel de collectie in met `OBV_STATS_*` in `.env`; zie [`openbesluitvorming-statistics-integration.md`](openbesluitvorming-statistics-integration.md). |
 | `govchat-retention` | Ruimt gegevens op volgens het ingestelde bewaarbeleid; zie [`retention-policy.md`](retention-policy.md). |
 | `n8n-log-pruner` | Beperkt de bewaartermijn en omvang van n8n-logbestanden. |
 | `librechat-permissions` | Eenmalige voorbereiding van de rechten op gegevensmappen. |
@@ -32,7 +33,9 @@ De hoofdconfiguratie staat in [`docker-compose.yml`](../docker-compose.yml). Zon
 | --- | --- | --- |
 | `rag` | `pgvector`, `rag-api` | Optionele documentzoekfunctie. |
 | `admin` | `pgvector`, `pgadmin` | Beheer van de optionele RAG-database. |
-| `admin-overlay` | `govchat-overlay-admin` | Experimentele GovChat-beheerinterface; standaard uitgeschakeld. |
+| `admin-overlay` | `govchat-overlay-admin` | GovChat Admin: beheer van de orkestrator, de apps en de Office-documenten, en de backend van de apps Versimpelaar, Vertaler en Transcriptie. Nodig zodra je die apps of de utility-tools van de assistent gebruikt. De poort (`GOVCHAT_OVERLAY_ADMIN_PORT`, standaard 3002) is alleen op `127.0.0.1` bereikbaar. |
+| `openbesluitvorming-ingest` | `openbesluitvorming-ingest` | Eenmalige of geplande ingest van raadsinformatie; zie [`openbesluitvorming-ingestion.md`](openbesluitvorming-ingestion.md). |
+| `openbesluitvorming-test` | `openbesluitvorming-test-restore` | Zet lokale testdata terug; alleen voor een testomgeving. |
 
 Een profiel start je alleen wanneer de bijbehorende functie is ingericht. Bijvoorbeeld:
 

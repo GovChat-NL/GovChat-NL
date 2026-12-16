@@ -1,21 +1,66 @@
 name: Build and push Docker images
 
+# Builds every image this repository makes itself and pushes it to the GitHub
+# Container Registry, on every push to dev and main. A server can then pull the
+# exact image (by digest) that CI built, instead of building it on the server.
+# The digests of one commit are collected in the artifact image-digests-<sha>.
+# Runs only on pushes and by hand, never on pull requests, so untrusted code
+# never runs with packages: write.
+
 on:
   push:
-    branches: [main]
+    branches: [dev, main]
   workflow_dispatch:
 
 permissions: {}
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   REGISTRY: ghcr.io
 
 jobs:
-  build-admin:
+  build:
+    name: Build ${{ matrix.image.name }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - name: admin
+            context: ./services/admin-overlay/admin
+            file: ./services/admin-overlay/admin/Dockerfile
+          - name: n8n-log-pruner
+            context: ./services/n8n-log-retention
+            file: ./services/n8n-log-retention/Dockerfile
+          - name: openbesluitvorming-statistics
+            context: ./services/openbesluitvorming-statistics
+            file: ./services/openbesluitvorming-statistics/Dockerfile
+          - name: openbesluitvorming-ingest
+            context: ./services
+            file: ./services/openbesluitvorming-ingest/Dockerfile
+          - name: document-library
+            context: ./services/document-library
+            file: ./services/document-library/Dockerfile
+          - name: document-extractor
+            context: ./services/document-extractor
+            file: ./services/document-extractor/Dockerfile
+          - name: tika-nl
+            context: ./services/tika
+            file: ./services/tika/Dockerfile
+          - name: librechat-native-v0.8.8
+            context: .
+            file: ./scripts/manual-native.Dockerfile
+            build-args: LIBRECHAT_NATIVE_RELEASE=v0.8.8
+          - name: librechat-native-v0.8.9
+            context: .
+            file: ./scripts/manual-native.Dockerfile
+            build-args: LIBRECHAT_NATIVE_RELEASE=v0.8.9
 
     steps:
       - name: Checkout
@@ -23,8 +68,23 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Lowercase image name
-        run: echo "IMAGE_NAME=${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - name: Image name and tags
+        id: meta
+        env:
+          IMAGE_SUFFIX: ${{ matrix.image.name }}
+          REPOSITORY: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          image="${REGISTRY}/${REPOSITORY,,}-${IMAGE_SUFFIX}"
+          {
+            echo "image=${image}"
+            echo "tags<<EOF"
+            echo "${image}:${SHA}"
+            echo "${image}:${REF_NAME}"
+            if [ "${REF_NAME}" = "main" ]; then echo "${image}:latest"; fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -33,11 +93,55 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push admin image
+      - name: Build and push
+        id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: ./services/admin-overlay/admin
+          context: ${{ matrix.image.context }}
+          file: ${{ matrix.image.file }}
+          build-args: ${{ matrix.image.build-args }}
           push: true
-          tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-admin:latest
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-admin:${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Record digest
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: echo "| \`${IMAGE}\` | \`${DIGEST}\` |" >> "$GITHUB_STEP_SUMMARY"
+
+  digests:
+    name: Collect image digests
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Write image-digests.json
+        env:
+          REPOSITORY: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: python3 scripts/collect-image-digests.py --registry "$REGISTRY" --repository "$REPOSITORY" --commit "$SHA" --ref "$REF_NAME" --output image-digests.json
+
+      - name: Upload image-digests.json
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-digests-${{ github.sha }}
+          path: image-digests.json
+          retention-days: 90
