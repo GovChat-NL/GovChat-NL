@@ -1,6 +1,23 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.processEventStream = processEventStream;
+exports.modelErrorNotice = modelErrorNotice;
+// Only fixed Dutch texts reach the chat: no model names, URLs or provider details.
+function modelErrorNotice(error) {
+    const text = [error?.message, error?.description, error?.error?.message, error?.cause?.message]
+        .filter((part) => typeof part === 'string').join(' ');
+    const status = Number(error?.status ?? error?.httpCode ?? error?.response?.status);
+    if (/invalid model name|model[^.]{0,40}(not found|does not exist|niet gevonden)|no such model|unknown model/i.test(text)) {
+        return 'Er ging iets mis: het ingestelde taalmodel bestaat niet. Meld dit aan de beheerder van GovChat; die kan de modelkeuze controleren in GovChat Admin.';
+    }
+    if (status === 401 || status === 403) {
+        return 'Er ging iets mis: de assistent mag het taalmodel niet gebruiken. Meld dit aan de beheerder van GovChat.';
+    }
+    if (status === 429) {
+        return 'Het taalmodel is op dit moment te druk. Probeer het over een minuut opnieuw.';
+    }
+    return 'Er ging iets mis bij het taalmodel, waardoor er geen antwoord kwam. Probeer het opnieuw. Blijft dit gebeuren, meld het dan aan de beheerder van GovChat.';
+}
 async function processEventStream(ctx, eventStream, itemIndex) {
     const agentResult = {
         output: '',
@@ -96,6 +113,11 @@ async function processEventStream(ctx, eventStream, itemIndex) {
             }));
         }
         activeToolCalls.clear();
+        // GovChat: give the user a readable reply instead of an empty answer. The
+        // execution still fails, so beheerders see the real error in n8n and LiteLLM.
+        const notice = modelErrorNotice(streamError);
+        ctx.sendChunk('item', itemIndex, (agentResult.output ? '\n\n' : '') + notice);
+        ctx.sendChunk('end', itemIndex);
         throw streamError;
     }
     ctx.sendChunk('end', itemIndex);
