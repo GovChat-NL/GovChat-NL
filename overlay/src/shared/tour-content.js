@@ -16,7 +16,7 @@ export const TOUR_MODES = ['first-use', 'on-request', 'off'];
 // schermindeling ontbreken (zijbalk dicht, telefoon); die komen later niet apart terug.
 export const TOUR_STEPS = [
   { id: 'welkom', title: 'Welkom bij {{APP_NAME}}',
-    text: 'In een paar stappen zie je waar je alles vindt. {{QUIZ_INTRO}}Je kunt de rondleiding op elk moment overslaan en later opnieuw starten via het accountmenu.' },
+    text: 'In een paar stappen zie je waar je alles vindt. Je kunt de rondleiding op elk moment overslaan en later opnieuw starten via het accountmenu.' },
   { id: 'invoer', title: 'Stel hier je vraag', targets: ['#prompt-textarea', 'textarea[data-testid="text-input"]'], closest: 'form',
     text: 'Typ je vraag of opdracht in gewone taal en druk op Enter. Hoe duidelijker je zegt wat je wilt en voor wie het is, hoe beter het antwoord. Met Shift+Enter begin je een nieuwe regel.' },
   { id: 'bijlage', title: 'Bestanden toevoegen', targets: ['#attach-file-button', '#attach-file-menu-button'],
@@ -37,10 +37,12 @@ export const TOUR_STEPS = [
     text: 'Hier pas je instellingen aan, zoals het thema, en log je uit. Je start hier ook deze rondleiding opnieuw.' },
 ];
 
-export const QUIZ_INTRO = 'Aan het einde volgen een paar korte vragen over werken met AI. ';
+// Staat achter de welkomsttekst als de controlevragen aan staan.
+export const QUIZ_INTRO = 'Aan het einde volgen een paar korte vragen over werken met AI.';
 
 // Controlevragen over werken met AI. Precies één antwoord per vraag is goed; elk antwoord heeft
 // uitleg, zodat een fout antwoord ook iets oplevert. De antwoorden worden nergens bewaard of verstuurd.
+// Dit zijn de standaardteksten; een beheerder kan in GovChat Admin eigen teksten en vragen opslaan.
 export const QUIZ_QUESTIONS = [
   { id: 'voorspellen', question: 'Hoe komt de assistent aan een antwoord?', answers: [
     { text: 'Hij zoekt het op in een databank met gecontroleerde feiten.', correct: false,
@@ -83,7 +85,7 @@ export const TOUR_DONE = { id: 'klaar', title: 'Je bent er klaar voor',
 export function parseTourConfig(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value) || value.version !== 1) return { mode: 'off', quiz: false };
   if (!TOUR_MODES.includes(value.mode) || typeof value.quiz !== 'boolean') return { mode: 'off', quiz: false };
-  return { mode: value.mode, quiz: value.quiz };
+  return { mode: value.mode, quiz: value.quiz, content: resolveContent(value.content) };
 }
 
 const STEP_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -127,9 +129,51 @@ export function shouldShowNew(config, state) {
   return config?.mode === 'first-use' && !!state && state.available === true && state.done === true;
 }
 
-export function fillText(text, appName, quiz) {
+export function fillText(text, appName) {
   const name = String(appName || '').trim().slice(0, 100) || 'de chat';
-  return String(text).replaceAll('{{APP_NAME}}', name).replaceAll('{{QUIZ_INTRO}}', quiz ? QUIZ_INTRO : '');
+  return String(text).replaceAll('{{APP_NAME}}', name);
+}
+
+// Grenzen voor teksten die een beheerder zelf heeft geschreven; gelijk aan die in het beheerpaneel.
+export const CONTENT_LIMITS = { title: 80, text: 400, question: 200, answer: 200, why: 400, questions: 8, minAnswers: 2, maxAnswers: 4 };
+
+export function defaultContent() {
+  return {
+    steps: Object.fromEntries(TOUR_STEPS.map(step => [step.id, { title: step.title, text: step.text }])),
+    quizIntro: QUIZ_INTRO,
+    questions: QUIZ_QUESTIONS.map(item => ({ question: item.question, answers: item.answers.map(answer => ({ text: answer.text, correct: answer.correct, why: answer.why })) })),
+    done: { title: TOUR_DONE.title, text: TOUR_DONE.text },
+  };
+}
+
+function plainText(value, limit) {
+  // Geen stuurtekens; de tekst wordt altijd als tekst getoond, nooit als HTML.
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= limit && !/[\u0000-\u001f\u007f\u2028\u2029]/.test(value);
+}
+
+// Teksten uit het beheerpaneel gelden alleen als ze volledig en geldig zijn; anders gelden de standaardteksten.
+export function resolveContent(published) {
+  const fallback = defaultContent();
+  const value = published;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return fallback;
+  const pair = item => item && typeof item === 'object' && plainText(item.title, CONTENT_LIMITS.title) && plainText(item.text, CONTENT_LIMITS.text);
+  // Een stap die later is toegevoegd, ontbreekt in eerder opgeslagen teksten: die stap krijgt zijn
+  // standaardtekst en de rest van de eigen teksten blijft gelden.
+  if (!value.steps || typeof value.steps !== 'object' || !TOUR_STEPS.every(step => !(step.id in value.steps) || pair(value.steps[step.id])) || !pair(value.done)) return fallback;
+  if (!plainText(value.quizIntro, CONTENT_LIMITS.text)) return fallback;
+  if (!Array.isArray(value.questions) || value.questions.length < 1 || value.questions.length > CONTENT_LIMITS.questions) return fallback;
+  for (const item of value.questions) {
+    if (!item || !plainText(item.question, CONTENT_LIMITS.question) || !Array.isArray(item.answers)) return fallback;
+    if (item.answers.length < CONTENT_LIMITS.minAnswers || item.answers.length > CONTENT_LIMITS.maxAnswers) return fallback;
+    if (!item.answers.every(answer => answer && plainText(answer.text, CONTENT_LIMITS.answer) && plainText(answer.why, CONTENT_LIMITS.why) && typeof answer.correct === 'boolean')) return fallback;
+    if (item.answers.filter(answer => answer.correct).length !== 1) return fallback;
+  }
+  return {
+    steps: Object.fromEntries(TOUR_STEPS.map(step => [step.id, step.id in value.steps ? { title: value.steps[step.id].title, text: value.steps[step.id].text } : fallback.steps[step.id]])),
+    quizIntro: value.quizIntro,
+    questions: value.questions.map(item => ({ question: item.question, answers: item.answers.map(answer => ({ text: answer.text, correct: answer.correct, why: answer.why })) })),
+    done: { title: value.done.title, text: value.done.text },
+  };
 }
 
 // Kiest de plek van het uitlegvenster bij een doel: eronder, erboven, rechts of links, in die

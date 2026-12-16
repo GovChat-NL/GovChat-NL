@@ -8,11 +8,15 @@
 // The private file holds only the overrides an administrator saved; the public
 // file holds the effective values and where each comes from. Neither contains
 // user data: which steps someone has had is kept by tour-progress.js.
+// Own texts and questions (see tour-content.js) are kept in a second private
+// file and published as `content`; without them the chat uses its defaults.
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { DEFAULT_CONTENT, validateContent } = require("./tour-content");
 
 const PUBLIC_FILENAME = "tour.json";
+const CONTENT_FILENAME = "tour-content.json";
 const MODE_ENV = "GOVCHAT_TOUR_MODE";
 const QUIZ_ENV = "GOVCHAT_TOUR_QUIZ";
 const DEFAULT_MODE = "first-use";
@@ -47,12 +51,15 @@ function settingsFromEnv(env = process.env) {
 }
 
 function validateMetadata(value) {
-  if (!value || Array.isArray(value) || Object.keys(value).sort().join(",") !== "mode,quiz,sources,version" || value.version !== 1 ||
+  const keys = value && !Array.isArray(value) ? Object.keys(value).filter(key => key !== "content").sort().join(",") : "";
+  if (keys !== "mode,quiz,sources,version" || value.version !== 1 ||
       !value.sources || Object.keys(value.sources).sort().join(",") !== "mode,quiz" ||
       !SOURCES.includes(value.sources.mode) || !SOURCES.includes(value.sources.quiz)) {
     throw new Error("Ongeldige publieke rondleidingmetadata");
   }
-  return { version: 1, mode: validateMode(value.mode), quiz: validateQuiz(value.quiz), sources: { mode: value.sources.mode, quiz: value.sources.quiz } };
+  const metadata = { version: 1, mode: validateMode(value.mode), quiz: validateQuiz(value.quiz), sources: { mode: value.sources.mode, quiz: value.sources.quiz } };
+  if ("content" in value) metadata.content = validateContent(value.content);
+  return metadata;
 }
 
 // An override may set one or both settings; a missing one keeps following the environment.
@@ -72,8 +79,9 @@ function createTourStore({ dataDir, publishDir, env = process.env }) {
   if (directory === publicDirectory || directory.startsWith(publicDirectory + path.sep)) throw new Error("Overrideopslag mag niet publiek zijn");
   const filename = path.join(directory, PUBLIC_FILENAME);
   const publicFilename = path.join(publicDirectory, PUBLIC_FILENAME);
+  const contentFilename = path.join(directory, CONTENT_FILENAME);
   function rejectSymlinks() {
-    for (const target of [directory, filename, publicDirectory, publicFilename]) {
+    for (const target of [directory, filename, contentFilename, publicDirectory, publicFilename]) {
       try { if (fs.lstatSync(target).isSymbolicLink()) throw new Error("Rondleidingopslag mag geen symlink zijn"); }
       catch (error) { if (error.code !== "ENOENT") throw error; }
     }
@@ -98,12 +106,27 @@ function createTourStore({ dataDir, publishDir, env = process.env }) {
       return validateOverride(rest);
     } catch { throw new Error("Rondleidingoverride ongeldig of onleesbaar; herstel of reset vereist"); }
   }
+  // Own texts, or null when the defaults apply.
+  function readOwnContent() {
+    let stored;
+    try { stored = JSON.parse(fs.readFileSync(contentFilename, "utf8")); }
+    catch (error) {
+      if (error.code === "ENOENT") return null;
+      throw new Error("Eigen teksten van de rondleiding ongeldig of onleesbaar; herstel of reset vereist");
+    }
+    try {
+      const complete = stored && stored.version === 1 && Object.keys(stored).length === 2 && "content" in stored;
+      if (!complete) throw new Error("versie");
+      return validateContent(stored.content);
+    } catch { throw new Error("Eigen teksten van de rondleiding ongeldig of onleesbaar; herstel of reset vereist"); }
+  }
   function read() {
     rejectSymlinks();
     const override = readOverride();
+    const content = readOwnContent();
     const value = settingsFromEnv(env);
     for (const key of Object.keys(override)) { value[key] = override[key]; value.sources[key] = "admin"; }
-    const metadata = validateMetadata({ version: 1, ...value });
+    const metadata = validateMetadata(content ? { version: 1, ...value, content } : { version: 1, ...value });
     fs.mkdirSync(publicDirectory, { recursive: true });
     const serialized = JSON.stringify(metadata);
     let previous;
@@ -127,10 +150,30 @@ function createTourStore({ dataDir, publishDir, env = process.env }) {
     fs.rmSync(filename, { force: true });
     return read();
   }
-  return { read, save, reset, filename, publicFilename };
+  function readContent() {
+    rejectSymlinks();
+    const content = readOwnContent();
+    return { content: content || validateContent(DEFAULT_CONTENT), source: content ? "admin" : "default" };
+  }
+  function saveContent(value) {
+    const content = validateContent(value);
+    rejectSymlinks();
+    fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
+    fs.chmodSync(directory, 0o700);
+    atomicWrite(contentFilename, { version: 1, content }, 0o600);
+    read();
+    return readContent();
+  }
+  function resetContent() {
+    rejectSymlinks();
+    fs.rmSync(contentFilename, { force: true });
+    read();
+    return readContent();
+  }
+  return { read, save, reset, readContent, saveContent, resetContent, filename, contentFilename, publicFilename };
 }
 
 module.exports = {
-  DEFAULT_MODE, MODE_ENV, QUIZ_ENV, MODE_CHOICES, PUBLIC_FILENAME,
+  DEFAULT_MODE, MODE_ENV, QUIZ_ENV, MODE_CHOICES, PUBLIC_FILENAME, CONTENT_FILENAME,
   validateMode, validateQuiz, validateOverride, validateMetadata, settingsFromEnv, createTourStore,
 };

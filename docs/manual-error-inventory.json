@@ -7897,7 +7897,7 @@
     {
       "origin": "repo",
       "path": "scripts/librechat-tool-event-overlay.js",
-      "sha256": "ff3b8b85410959c64ea09e2cfb54b40762c23bb19d3d77f86a8bbcc857919de5",
+      "sha256": "3b81fb7299d01de3d30c63d1f801b7e790b8495a41b16ef20deb0453fc09f883",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7912,6 +7912,13 @@
       "origin": "repo",
       "path": "scripts/librechat-tool-event-protocol.js",
       "sha256": "c34365b4d565642fbd5f80ea2858cc5a7120a6f99edf474ec7296d382f15df7e",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
+      "path": "scripts/librechat-tool-labels.js",
+      "sha256": "dc8fbf9e109a2908a91fc5ec9c565cc64e01931341f1b8d5dca267d8a20defcb",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -8671,7 +8678,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/admin-navigation.js",
-      "sha256": "3bca0f11e0b109bc076ae6142b111db67c9ddda4aadc4b7b654b85b7d2891470",
+      "sha256": "f306946960bf0b34b3678271f12d26d5a46805adb90597a3c69d249f1bc9d4a4",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -11017,6 +11024,13 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/tour-content.js",
+      "sha256": "836016bd58e2ac967b7b198cd8cc573ebae05940206fd7ed0b2fd7e9dd74cc1b",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/tour-progress.js",
       "sha256": "c20c88b3fc479b20c42b99e35194fb4cf3657d0917bb7c384b8b3f0485539897",
       "entries": [
@@ -11035,12 +11049,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/tour-routes.js",
-      "sha256": "22228244c0dcaf430c94a3c51102ede0861bd304fa25d9544074b835727e633b",
+      "sha256": "e326bacd6f0762a5af0cde36e0b0190535e5a55a0c4c2ebd2aa9283a9f4947f2",
       "entries": [
         {
           "code": "POST",
           "message": "",
-          "line": 63,
+          "line": 65,
           "article": "err-post",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -11052,12 +11066,22 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/tour.js",
-      "sha256": "a7a991ad3a5c9007633e7c660ed0b4169cd4b85f6298a50e71f2801af72db614",
+      "sha256": "37a1e77c5d8d8c36198af4fc2d2b564c9410bdb4584a8305f6549e1cdf62b41b",
       "entries": [
         {
           "code": "ENOENT",
           "message": "",
-          "line": 92,
+          "line": 100,
+          "article": "err-enoent",
+          "disposition": "appendix",
+          "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "ENOENT",
+          "message": "",
+          "line": 114,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -13364,7 +13388,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "7a534b5a4c3fd38192f89da70844c693df9e9c9cd718b90ffa0222fb1918040f",
+      "sha256": "2066a053f7b6a388885844d5941cb7c517c1f769818d2048fdfe1b633e0a3c69",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",

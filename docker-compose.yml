@@ -37,6 +37,7 @@ services:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/images:/app/client/public/images
       - ./scripts/librechat-tool-event-overlay.js:/app/govchat-overlay/librechat-tool-event-overlay.js:ro
       - ./scripts/librechat-tool-event-protocol.js:/app/govchat-overlay/librechat-tool-event-protocol.js:ro
+      - ./scripts/librechat-tool-labels.js:/app/govchat-overlay/librechat-tool-labels.js:ro
       - ./scripts/librechat-tool-event-preload.js:/app/govchat-overlay/librechat-tool-event-preload.js:ro
       - ./scripts/librechat-tika-upload-preload.js:/app/govchat-overlay/librechat-tika-upload-preload.js:ro
       - ./services/document-extractor/routes.json:/app/govchat-overlay/document-extractor-routes.json:ro
@@ -698,7 +699,7 @@ services:
     build:
       context: ./services/n8n-log-retention
       dockerfile: Dockerfile
-    image: govchat-n8n-log-pruner:local
+    image: ${GOVCHAT_N8N_LOG_PRUNER_IMAGE:-govchat-n8n-log-pruner:local}
     container_name: govchat-n8n-log-pruner
     restart: unless-stopped
     depends_on:
@@ -978,7 +979,7 @@ services:
   openbesluitvorming-statistics:
     build:
       context: ./services/openbesluitvorming-statistics
-    image: govchat-openbesluitvorming-statistics:local
+    image: ${GOVCHAT_OBV_STATISTICS_IMAGE:-govchat-openbesluitvorming-statistics:local}
     restart: unless-stopped
     user: "10001:10001"
     read_only: true
@@ -1026,7 +1027,7 @@ services:
     build:
       context: ./services
       dockerfile: openbesluitvorming-ingest/Dockerfile
-    image: govchat-openbesluitvorming-ingest:local
+    image: ${GOVCHAT_OBV_INGEST_IMAGE:-govchat-openbesluitvorming-ingest:local}
     profiles:
       - openbesluitvorming-ingest
     restart: "no"
@@ -1170,7 +1171,7 @@ services:
     build:
       context: ./services/admin-overlay/admin
       dockerfile: Dockerfile
-    image: govchat-overlay-admin:local
+    image: ${GOVCHAT_OVERLAY_ADMIN_IMAGE:-govchat-overlay-admin:local}
     container_name: govchat-overlay-admin
     restart: unless-stopped
     ports:
