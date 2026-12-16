@@ -8,7 +8,10 @@
  * toolkaart een `intent` als statusregel wanneer dat het eerste veld van de
  * argumenten is. Deze module zet daar een gewone Nederlandse zin neer:
  * tijdens het werk "Zoeken in TOPdesk naar …", na afloop "Gezocht in TOPdesk
- * naar …". De tool zelf draait al in n8n; deze argumenten zijn alleen weergave.
+ * naar …". Dezelfde zin komt in `name`, omdat LibreChat de toolnaam gebruikt in
+ * de samenvattingsregel boven een groep aanroepen ("2 acties uitgevoerd · …").
+ * De tool zelf draait al in n8n; naam en argumenten zijn hier alleen weergave,
+ * en de orkestrator leest uit eerdere berichten alleen de tekst.
  *
  * Alle tekst uit argumenten is modeluitvoer en wordt als platte tekst
  * behandeld: één regel, ingekort, zonder controletekens.
@@ -159,9 +162,17 @@ function describeToolCall(name, args, phase = 'running') {
   return plain(phase === 'done' ? labels.done : labels.running, MAX_LABEL_CHARS);
 }
 
-/** Zelfde herkenning als LibreChat: een foutuitvoer houdt de lopende vorm ("Mislukt: Zoeken …"). */
+/**
+ * Dezelfde herkenning als LibreChat v0.8.8 (`isError` in de toolkaart). Alleen
+ * dan toont LibreChat "Mislukt: …" en houden we de lopende vorm aan; anders
+ * toont LibreChat de aanroep als voltooid en past de voltooide vorm.
+ */
 function isErrorOutput(output) {
-  return typeof output === 'string' && /^\s*error\b/i.test(output);
+  return typeof output === 'string' && (
+    /^Error:\s*(?:\[[^\]]*\]\s*)*tool call failed:\s*/i.test(output) ||
+    output.startsWith('Error processing tool') ||
+    /^Error:[\s\S]*\n Please fix your mistakes\.$/i.test(output)
+  );
 }
 
 /** Zet `intent` vooraan in de argumenten, in hetzelfde type (object of string). */
@@ -202,7 +213,8 @@ function createToolLabeler() {
   function labelStart(call) {
     if (!call || typeof call !== 'object' || typeof call.name !== 'string' || !call.name) return call;
     remember(call);
-    return { ...call, args: withIntent(call.args ?? {}, describeToolCall(call.name, call.args, 'running')) };
+    const label = describeToolCall(call.name, call.args, 'running');
+    return { ...call, name: label, args: withIntent(call.args ?? {}, label) };
   }
 
   function labelDone(call) {
@@ -213,7 +225,8 @@ function createToolLabeler() {
     const args = call.args ?? known.args ?? {};
     const phase = isErrorOutput(call.output) ? 'running' : 'done';
     calls.delete(call.id);
-    return { ...call, args: withIntent(args, describeToolCall(name, args, phase)) };
+    const label = describeToolCall(name, args, phase);
+    return { ...call, name: label, args: withIntent(args, label) };
   }
 
   return function labelToolEvent(eventName, data) {

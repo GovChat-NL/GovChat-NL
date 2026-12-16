@@ -49,11 +49,14 @@ test('labeler zet de lopende zin bij de start en de voltooide zin bij de afrondi
   const call = { id: 'call-1', name: 'topdesk_knowledge_search_tool', args: { question: 'wachtwoord' } };
   const started = label('on_run_step', { id: 'step-1', stepDetails: { type: 'tool_calls', tool_calls: [call] } });
   assert.deepEqual(started.stepDetails.tool_calls[0].args, { intent: 'Zoeken in TOPdesk naar “wachtwoord”', question: 'wachtwoord' });
+  assert.equal(started.stepDetails.tool_calls[0].name, 'Zoeken in TOPdesk naar “wachtwoord”', 'de groepskop toont geen technische naam');
+  assert.equal(started.stepDetails.tool_calls[0].id, 'call-1');
   assert.deepEqual(call.args, { question: 'wachtwoord' }, 'het origineel wordt niet aangepast');
 
   // Afronding zonder naam en argumenten: de labeler onthoudt ze van de start.
   const done = label('on_run_step_completed', { result: { id: 'step-1', tool_call: { id: 'call-1', output: 'resultaat' } } });
   assert.equal(done.result.tool_call.args.intent, 'Gezocht in TOPdesk naar “wachtwoord”');
+  assert.equal(done.result.tool_call.name, 'Gezocht in TOPdesk naar “wachtwoord”');
   assert.equal(done.result.tool_call.output, 'resultaat');
 });
 
@@ -61,8 +64,12 @@ test('een mislukte aanroep houdt de lopende vorm, zodat LibreChat "Mislukt: …"
   const label = createToolLabeler();
   const call = { id: 'call-2', name: 'openbesluitvorming_search_tool', args: { query: 'Chemelot' } };
   label('on_run_step', { stepDetails: { type: 'tool_calls', tool_calls: [call] } });
-  const failed = label('on_run_step_completed', { result: { tool_call: { ...call, output: 'Error: upstream_timeout' } } });
+  const failed = label('on_run_step_completed', { result: { tool_call: { ...call, output: 'Error: tool call failed: upstream_timeout' } } });
   assert.equal(failed.result.tool_call.args.intent, 'Zoeken in OpenBesluitvorming naar “Chemelot”');
+  assert.equal(failed.result.tool_call.name, 'Zoeken in OpenBesluitvorming naar “Chemelot”');
+  label('on_run_step', { stepDetails: { type: 'tool_calls', tool_calls: [{ ...call, id: 'call-3' }] } });
+  const processing = label('on_run_step_completed', { result: { tool_call: { ...call, id: 'call-3', output: 'Error processing tool openbesluitvorming_search_tool' } } });
+  assert.match(processing.result.tool_call.name, /^Zoeken/);
 });
 
 test('andere gebeurtenissen en berichtstappen blijven ongewijzigd', () => {
