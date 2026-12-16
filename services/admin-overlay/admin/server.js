@@ -35,7 +35,7 @@ const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
 const { createSourceLinkStore, createSourceOriginalStore } = require("./lib/document-library-links");
 const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require("./lib/document-library-routes");
 const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
-const { syncAppsDefaults, markAppsCustomized, clearAppsCustomized } = require("./lib/apps-defaults");
+const { syncAppsDefaults, markAppsCustomized, clearAppsCustomized, normalizeLanding } = require("./lib/apps-defaults");
 
 const app = express();
 app.disable("x-powered-by");
@@ -494,7 +494,7 @@ function initDefaults() {
   // apps.json follows the repository defaults (no stale webhook URL/token from
   // older volumes) until an administrator saves the Apps editor; from then on
   // the saved file is kept and only apps new in a release are appended.
-  const appsSync = syncAppsDefaults({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE });
+  const appsSync = syncAppsDefaults({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, env: process.env });
   console.log(`[init] apps.json: ${appsSync}`);
 
   const crawlerRunsPath = path.join(DATA_DIR, "crawler-runs.json");
@@ -2957,9 +2957,10 @@ app.post("/api/config/help-content", requireAuth, (req, res) => {
 
 app.post("/api/config/apps", requireAuth, (req, res) => {
   try {
-    writeJSON("apps.json", req.body);
-    markAppsCustomized({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, stored: req.body });
-    res.json({ ok: true });
+    const stored = normalizeLanding(req.body);
+    writeJSON("apps.json", stored);
+    markAppsCustomized({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, stored });
+    res.json({ ok: true, data: stored });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -2970,7 +2971,7 @@ app.post("/api/config/apps", requireAuth, (req, res) => {
 app.post("/api/config/apps/reset", requireAuth, (req, res) => {
   try {
     clearAppsCustomized({ dataDir: DATA_DIR });
-    if (syncAppsDefaults({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE }) !== "defaults") {
+    if (syncAppsDefaults({ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, env: process.env }) !== "defaults") {
       return res.status(500).json({ error: "De standaard-apps ontbreken in deze installatie." });
     }
     const data = readJSON("apps.json");
