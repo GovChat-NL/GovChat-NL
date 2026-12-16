@@ -365,6 +365,7 @@ async function boot() {
 }
 
 // ---- Actions -------------------------------------------------------------------
+const QUEUE_WAIT = 2500, QUEUE_PATIENCE = 15 * 60 * 1000;
 async function uploadFiles(files) {
   if (!state.config || state.uploading) return;
   state.error = ""; state.refused = [];
@@ -375,8 +376,19 @@ async function uploadFiles(files) {
     const problem = validateFile(file, state.config);
     if (problem) { problems.push(`${file.name}: ${problem}`); continue; }
     state.uploading = `${file.name} wordt geüpload (${done + 1} van ${all.length})…`; render();
-    try { last = (await api.upload(file, events.signal)).document; done++; }
-    catch (error) { problems.push(`${file.name}: ${errorMessage(error)}`); if ([401, 429].includes(error.status)) { problems.push(...all.slice(index + 1).map(rest => `${rest.name}: niet geüpload, probeer het daarna opnieuw.`)); break; } }
+    // A package of many documents: when the queue is full the page waits for its turn instead of giving up.
+    let error = null;
+    for (let waited = 0; ; waited += QUEUE_WAIT) {
+      try { last = (await api.upload(file, events.signal)).document; done++; error = null; break; }
+      catch (failure) {
+        error = failure;
+        if (failure.code !== "QUEUE_FULL" || waited >= QUEUE_PATIENCE || events.signal.aborted) break;
+        state.uploading = `${done} van ${all.length} geüpload. De volgende wacht tot er een document klaar is…`; render();
+        await new Promise(resolve => setTimeout(resolve, QUEUE_WAIT));
+        void refreshList().then(render).catch(() => {});
+      }
+    }
+    if (error) { problems.push(`${file.name}: ${errorMessage(error)}`); if ([401, 429].includes(error.status)) { problems.push(...all.slice(index + 1).map(rest => `${rest.name}: niet geüpload, probeer het daarna opnieuw.`)); break; } }
   }
   state.uploading = ""; state.refused = problems.length ? [`${problems.length === 1 ? "1 bestand is" : `${problems.length} bestanden zijn`} niet toegevoegd:`, ...problems] : [];
   await refreshList();
