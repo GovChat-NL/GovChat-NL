@@ -112,6 +112,7 @@ Het admin panel draait als aparte container en biedt:
 - **App Launcher aan/uit** — Toggle om de app launcher knop te verbergen
 - **Spraak-naar-tekst** — Standaardtaal voor de microfoonknop in de chat (Dashboard). Standaard Nederlands; gaat vóór `GOVCHAT_STT_DEFAULT_LANGUAGE`. Zie [docs/speech-to-text-language.md](../../docs/speech-to-text-language.md)
 - **Bronnen in de chat** — Bronnen uit de kennisbank als klikbaar kaartje met leespaneel, en het echte bestand (PDF) in dat paneel (Documenten). Beide standaard ingeschakeld; gaan vóór `DOCUMENT_LIBRARY_SOURCE_LINKS` en `DOCUMENT_LIBRARY_SOURCE_ORIGINALS`. Zie [docs/kennisbank-bronnen-in-chat.md](../../docs/kennisbank-bronnen-in-chat.md).
+- **Toegang** — Bepaal per app welke groepen (bijvoorbeeld uit Entra ID) en losse gebruikers hem mogen gebruiken. Standaard mag iedereen die is ingelogd alles. De `GOVCHAT_APP_ACCESS_*`-variabelen zijn de standaard; wat je hier opslaat gaat voor en werkt zonder herstart. Zie [docs/toegang-tot-apps.md](../../docs/toegang-tot-apps.md)
 - **Vertaler** — Talen, standaard doeltaal en aanspreekvorm, beschermde woorden, model, limieten en bewaartermijn van de Vertaler-app. Elke instelling heeft een `VERTALER_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont per instelling waar de waarde vandaan komt. Zie [docs/vertaler.md](../../docs/vertaler.md)
 - **Direct publishing** — Wijzigingen worden direct naar Open WebUI gepubliceerd via een shared Docker volume
 
@@ -148,6 +149,9 @@ Beveiligd met een wachtwoord via de `GOVCHAT_ADMIN_PASSWORD` environment variabl
 | `GOVCHAT_STT_DEFAULT_LANGUAGE` | Standaardtaal spraak-naar-tekst in de chat (leeg = `nl-NL`, `auto` = browser kiest) | `nl-NL` |
 | `DOCUMENT_LIBRARY_SOURCE_LINKS` | Klikbare bronnen uit de kennisbank in de chat (leeg = `true`) | `true` |
 | `DOCUMENT_LIBRARY_SOURCE_ORIGINALS` | Origineel bestand (echte PDF) tonen in het leespaneel (leeg = `true`) | `true` |
+| `GOVCHAT_APP_ACCESS_RULES` | JSON: per app-id de groeps-id's of app-rollen die de app mogen gebruiken (leeg = iedereen) | `{"transcriptie":["00000000-0000-0000-0000-000000000000"]}` |
+| `GOVCHAT_APP_ACCESS_USERS` | JSON: per app-id de e-mailadressen van losse gebruikers | `{"transcriptie":["voornaam.achternaam@organisatie.example"]}` |
+| `GOVCHAT_APP_ACCESS_CLAIMS` | Claims in het inlogtoken met groepen en rollen (leeg = `groups,roles`) | `groups` |
 | `VERTALER_ENABLED` | Vertaler aan of uit (leeg = `true`) | `true` |
 | `VERTALER_LANGUAGES` | Talen die gebruikers kunnen kiezen, minstens twee | `nl,en,de,fr` |
 | `VERTALER_DEFAULT_TARGET_LANGUAGE` | Doeltaal die klaarstaat (leeg = `en`) | `en` |

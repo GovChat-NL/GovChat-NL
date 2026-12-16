@@ -1273,6 +1273,9 @@ services:
       - TRANSCRIPTIE_EXTRACTOR_URL=${TRANSCRIPTIE_EXTRACTOR_URL:-${VERSIMPELAAR_EXTRACTOR_URL:-http://govchat-upload-extractor:8000/text}}
       # Vertaler app (/vertaler/). Empty means the built-in default; a value saved in
       # the admin panel (Vertaler) wins over these. See docs/vertaler.md.
+      - GOVCHAT_APP_ACCESS_RULES=${GOVCHAT_APP_ACCESS_RULES:-}
+      - GOVCHAT_APP_ACCESS_USERS=${GOVCHAT_APP_ACCESS_USERS:-}
+      - GOVCHAT_APP_ACCESS_CLAIMS=${GOVCHAT_APP_ACCESS_CLAIMS:-}
       - VERTALER_ENABLED=${VERTALER_ENABLED:-}
       - VERTALER_LANGUAGES=${VERTALER_LANGUAGES:-}
       - VERTALER_DEFAULT_TARGET_LANGUAGE=${VERTALER_DEFAULT_TARGET_LANGUAGE:-}

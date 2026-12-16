@@ -104,6 +104,7 @@ De installatie bevat onder andere workflows voor:
 
 - **Versimpelaar** — eigen app voor B1/B2, documentupload, bron/resultaatvergelijking en persoonlijke servergeschiedenis. Zie [gebruik, privacy en frontendintegratie](docs/versimpelaar.md).
 - **Vertaler** — eigen app die tekst en documenten vertaalt, met controle op getallen en beschermde woorden en een persoonlijke geschiedenis. Talen, model, limieten en bewaartermijn zijn instelbaar via `VERTALER_*` in [`.env.example`](.env.example) en via GovChat Admin → Vertaler; het paneel gaat voor. Zie [docs/vertaler.md](docs/vertaler.md).
+- **Toegang per groep of gebruiker** — bepaal per app wie hem mag gebruiken, bijvoorbeeld met groepen of app-rollen uit Entra ID of met losse e-mailadressen. Instelbaar via `GOVCHAT_APP_ACCESS_*` in [`.env.example`](.env.example) en via GovChat Admin → Toegang; het paneel gaat voor. Zie [docs/toegang-tot-apps.md](docs/toegang-tot-apps.md).
 - **Live transcriptie** — zet audio om naar tekst via de geconfigureerde spraak- en modeldiensten. Gebruikers kunnen de presentatie of agenda toevoegen, zodat namen en vaktermen beter worden herkend en notulen de opbouw volgen. Zie [docs/transcriptie.md](docs/transcriptie.md).
 - **Afbeeldingsgeneratie** — optioneel in te schakelen.
 - **OpenBesluitvorming** — workflows voor zoeken en werken met besluitvormingsinformatie; de organisatie configureert zelf de gegevensbron en toegang.

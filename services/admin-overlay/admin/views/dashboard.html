@@ -66,6 +66,7 @@
     <a href="help-editor">Handleiding</a>
     <a href="document-library">Documenten</a>
     <a href="apps-editor">Apps</a>
+    <a href="app-access-editor">Toegang</a>
     <a href="crawler-editor">Crawler</a>
     <a href="ingest-history">Ingesthistorie</a>
     <a href="orchestrator-editor">Orchestrator</a>
@@ -116,6 +117,17 @@
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z"/></svg>
         Bewerken
       </a>
+    </div>
+    <div class="card">
+      <div class="card-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/>
+        </svg>
+      </div>
+      <h3>Toegang tot apps</h3>
+      <p>Bepaal per app welke groepen hem mogen gebruiken, bijvoorbeeld met groepen uit Entra ID.</p>
+      <div class="stat"><span class="stat-dot"></span> {{appAccessSummary}}</div>
+      <a href="app-access-editor" class="btn">Beheren</a>
     </div>
     <div class="card">
       <div class="card-icon">
