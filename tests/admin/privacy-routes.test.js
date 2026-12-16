@@ -73,6 +73,8 @@ async function start(t, { complete = true } = {}) {
     sendView: (res, name) => res.send(name),
     audit: entry => audits.push(entry),
     sessionOf: () => "abcd1234",
+    actorOf: () => "Testbeheerder",
+    mayUse: req => req.get("x-test-role") !== "lezen",
   });
   const server = await new Promise(resolve => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -97,6 +99,9 @@ async function start(t, { complete = true } = {}) {
 test("only an administrator session can use the routes, and writes must come from the same site", async (t) => {
   const { base, call } = await start(t);
   assert.equal((await fetch(`${base}/api/admin/privacy/status`)).status, 401);
+  // Een rol zonder volledig beheer (ook alleen lezen) ziet en doet niets met persoonsgegevens.
+  assert.equal((await call("/api/admin/privacy/status", undefined, { "x-test-role": "lezen" })).status, 403);
+  assert.equal((await call("/api/admin/privacy/search", { query: "anna" }, { "x-test-role": "lezen" })).status, 403);
   assert.equal((await call("/api/admin/privacy/search", { query: "anna" }, { "sec-fetch-site": "cross-site" })).status, 403);
   const status = await (await call("/api/admin/privacy/status")).json();
   assert.equal(status.worker.active, true);
@@ -166,6 +171,7 @@ test("a delete that leaves something behind is reported as not complete", async 
   assert.equal(done.complete, false);
   assert.deepEqual(done.chat.remaining.map(r => r.label), ["Geüploade bestanden"]);
   assert.match(audits[0].detail, /niet volledig/);
+  assert.equal(audits[0].actor, "Testbeheerder");
 });
 
 test("without a running worker nothing is deleted", async (t) => {

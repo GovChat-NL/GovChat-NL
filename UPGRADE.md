@@ -9,6 +9,17 @@ geen nieuwe instellingen. Maak `govchat-retention` en het beheerpaneel opnieuw
 aan; dat gebeurt vanzelf bij `up -d` omdat hun configuratie is veranderd. Zie
 [docs/avg-verzoeken.md](docs/avg-verzoeken.md).
 
+# Beheerders met een eigen account en een rol (december 2026)
+
+GovChat Admin kan beheerders laten aanmelden met hun eigen account bij de
+identiteitsprovider van de organisatie, met een rol per groep: volledig beheer,
+teksten en mededelingen, apps en toegang, of alleen lezen. Het
+wijzigingslogboek toont dan wie wat heeft gewijzigd. Dit staat standaard uit;
+zonder de nieuwe `GOVCHAT_ADMIN_OIDC_*`-variabelen werkt aanmelden met het
+gedeelde wachtwoord precies als voorheen, met volledig beheer. Het logboek
+heeft een nieuwe kolom *Beheerder*; oude regels laten die leeg. Zie
+[docs/beheerders-en-rollen.md](docs/beheerders-en-rollen.md).
+
 # pypdf 7.4 in de OpenBesluitvorming-ingest (december 2026)
 
 De ingest gebruikt pypdf 7.4.0 in plaats van 7.2.0. Staat de paginagewijze

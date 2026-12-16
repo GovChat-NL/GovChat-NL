@@ -197,7 +197,7 @@ De [`Makefile`](Makefile) bundelt de gebruikelijke commando's; `make help` toont
 
 | Ingang | Standaardadres | Waarvoor |
 | --- | --- | --- |
-| GovChat Admin | `http://127.0.0.1:3002` (`GOVCHAT_OVERLAY_ADMIN_PORT`) | De assistent, de apps, de kennisbank en de bewaartermijnen. Inloggen met alleen het wachtwoord uit `GOVCHAT_ADMIN_PASSWORD`. Draait alleen met het profiel `admin-overlay`. |
+| GovChat Admin | `http://127.0.0.1:3002` (`GOVCHAT_OVERLAY_ADMIN_PORT`) | De assistent, de apps, de kennisbank en de bewaartermijnen. Inloggen met het wachtwoord uit `GOVCHAT_ADMIN_PASSWORD`, of met een eigen account en rol via de identiteitsprovider (zie [beheerders en rollen](docs/beheerders-en-rollen.md)). Draait alleen met het profiel `admin-overlay`. |
 | Beheerpaneel van LibreChat | `http://127.0.0.1:3100` (`ADMIN_PANEL_PORT`) | Gebruikers en instellingen van LibreChat zelf. Inloggen met een LibreChat-account met beheerrechten; de eerste gebruiker die wordt aangemaakt krijgt die. |
 | LiteLLM | `http://127.0.0.1:4000` (`LITELLM_PORT`) | Modellen, sleutels en verbruik. Inloggen met `LITELLM_UI_USERNAME` en `LITELLM_UI_PASSWORD`. |
 | n8n | standaard geen adres; met het optionele [`docker-compose.management.yml`](docker-compose.management.yml) op `http://127.0.0.1:5678` (`N8N_MANAGEMENT_PORT`) | Workflows en agents bekijken en aanpassen. Inloggen met `N8N_OWNER_EMAIL` en `N8N_OWNER_PASSWORD`. |

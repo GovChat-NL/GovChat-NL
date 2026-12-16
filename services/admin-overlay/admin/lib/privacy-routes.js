@@ -93,7 +93,7 @@ function readme({ user, exportedAt, outside }) {
   ].join("\n");
 }
 
-function registerPrivacyRoutes(app, { queue, sources, isAuthenticated, requireAdminPage, sendView, audit = () => {}, sessionOf = () => "", now = () => Date.now() }) {
+function registerPrivacyRoutes(app, { queue, sources, isAuthenticated, requireAdminPage, sendView, audit = () => {}, sessionOf = () => "", actorOf = () => "", mayUse = () => true, now = () => Date.now() }) {
   const base = "/api/admin/privacy";
   const jobs = new Map();
   const limiter = rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: "draft-7", legacyHeaders: false,
@@ -103,6 +103,8 @@ function registerPrivacyRoutes(app, { queue, sources, isAuthenticated, requireAd
   app.use(base, limiter, (req, res, next) => {
     res.set("Cache-Control", "no-store");
     if (!isAuthenticated(req)) return res.status(401).json({ error: "Beheerderssessie vereist" });
+    // Inzage en verwijdering raken persoonsgegevens: alleen volledig beheer, ook voor lezen.
+    if (!mayUse(req)) return res.status(403).json({ error: "Alleen een beheerder met volledig beheer kan AVG-verzoeken afhandelen" });
     if (req.method !== "GET" && !sameOriginWrite(req)) return res.status(403).json({ error: "Cross-site verzoek geweigerd" });
     next();
   }, express.json({ limit: "4kb", strict: true }));
@@ -178,7 +180,7 @@ function registerPrivacyRoutes(app, { queue, sources, isAuthenticated, requireAd
         return res.status(400).json({ error: "Typ ter bevestiging het e-mailadres van de gebruiker over.", code: "CONFIRM_MISMATCH" });
       }
       // Eerst de chat, dan de apps: zo stopt een mislukte start van de werker alles.
-      const job = newJob({ kind: "delete", userId, workerId: queue.submit("delete", { userId }), session: sessionOf(req), ip: req.ip });
+      const job = newJob({ kind: "delete", userId, workerId: queue.submit("delete", { userId }), session: sessionOf(req), actor: actorOf(req), ip: req.ip });
       job.apps = await sources.removeAll(userId);
       res.status(202).json({ job: job.id });
     } catch (error) { fail(res, error); }
@@ -199,7 +201,7 @@ function registerPrivacyRoutes(app, { queue, sources, isAuthenticated, requireAd
     const complete = Boolean(result.complete) && appsOk;
     if (!job.audited) {
       job.audited = true;
-      audit({ event: "AVG-verwijdering", detail: `gebruiker ${subjectCode(job.userId)}, ${complete ? "volledig" : "niet volledig"}`, status: complete ? 200 : 500, session: job.session, ip: job.ip });
+      audit({ event: "AVG-verwijdering", detail: `gebruiker ${subjectCode(job.userId)}, ${complete ? "volledig" : "niet volledig"}`, status: complete ? 200 : 500, session: job.session, actor: job.actor, ip: job.ip });
     }
     res.json({
       id: job.id, kind: job.kind, status: "klaar", complete,
@@ -257,7 +259,7 @@ function registerPrivacyRoutes(app, { queue, sources, isAuthenticated, requireAd
       res.destroy(error);
     }
     if (!failed) {
-      audit({ event: "AVG-inzage", detail: `gebruiker ${subjectCode(job.userId)}, export gedownload`, status: 200, session: sessionOf(req), ip: req.ip });
+      audit({ event: "AVG-inzage", detail: `gebruiker ${subjectCode(job.userId)}, export gedownload`, status: 200, session: sessionOf(req), actor: actorOf(req), ip: req.ip });
       queue.discard(job.workerId);
       jobs.delete(job.id);
     }
