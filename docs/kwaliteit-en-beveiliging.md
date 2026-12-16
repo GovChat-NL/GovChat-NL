@@ -36,6 +36,12 @@ De LibreChat-image valt erbuiten: die volgt het eigen releaseproces (`scripts/li
 
 De suite haalt de images tegelijk op en draait de onafhankelijke testgroepen (per image) naast elkaar, zodat een PR sneller uitsluitsel krijgt. De uitvoer van een opdracht verschijnt dan in één blok zodra die klaar is, met de duur erachter. Met `python3 scripts/run_regressions.py --jobs 1` draait alles na elkaar met directe uitvoer; dat leest makkelijker bij het zoeken naar een fout.
 
+## Docker Hub in CI: anoniem ophalen
+
+De runners van GitHub hebben zelf inloggegevens voor Docker Hub in `~/.docker/config.json`. Die zijn niet van dit project en we beheren ze niet. Weigert Docker Hub ze, dan faalt elke build en elke pull: eerst met `401 incorrect username or password`, en na een paar pogingen met `429 too many failed login attempts`. Een anonieme pull werkt dan nog wel.
+
+Daarom begint elke job die images ophaalt of bouwt met de stap **Docker Hub anoniem**. Die zet `DOCKER_CONFIG` op een eigen, lege map, zodat Docker Hub-pulls anoniem gaan. `scripts/run_regressions.py` doet hetzelfde. Het inloggen bij `ghcr.io` (`docker/login-action`) komt daarna in die eigen map terecht. `tests/test_build_workflow.py` controleert dat die stap vóór het inloggen staat.
+
 ## Lokaal draaien
 
 ```sh
