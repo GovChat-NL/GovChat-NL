@@ -48,6 +48,7 @@ Bij de eerste run vond de toets de volgende problemen. Ze zijn alle opgelost.
 | Beheerpaneel: rondleiding | Knoppen waarvan de naam niet met de zichtbare tekst begon | 2.5.3 | De zichtbare tekst staat voorop in de naam |
 | Beheerpaneel: elk scherm | De menuknop kreeg op een breed scherm de focus, maar was onzichtbaar | 2.4.7 | De knop bestaat alleen nog op een smal scherm |
 | Beheerpaneel: ingesthistorie, status, wijzigingslogboek | Een brede tabel liet de hele pagina horizontaal scrollen, of het scrollgebied was niet met het toetsenbord te bereiken | 1.4.10, 2.1.1 | De tabel staat in een eigen scrollgebied met een naam, dat de focus kan krijgen |
+| Beheerpaneel: wijzigingslogboek | Op een smal scherm verdween de kolom met het tijdstip, maar de kop bleef staan: elke waarde stond onder de verkeerde kop. Gevonden bij het maken van schermafbeeldingen, niet door de toets. | 1.3.1 | Het tijdstip blijft zichtbaar; alleen het adres valt weg |
 | Beheerpaneel: crawler, rondleiding, documenten | Op 320 pixels liepen schakelaars, knoppen of lange woorden buiten het scherm | 1.4.10 | Teksten breken af en rijen stapelen op een smal scherm |
 
 Kleurcontrast, paginataal, titels en de namen van knoppen gaven op de toegetoetste schermen geen bevindingen.

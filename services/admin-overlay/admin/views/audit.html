@@ -15,7 +15,7 @@
   th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; padding: 0 .75rem .5rem 0; }
   td { padding: .7rem .75rem .7rem 0; border-top: 1px solid #e2e8f0; vertical-align: top; }
   td.name { font-weight: 600; color: #1a365d; } td .muted { display: block; font-weight: 400; margin-top: .15rem; }
-  td.ms { white-space: nowrap; color: #475569; }
+  td.ms, td.tijd { white-space: nowrap; color: #475569; }
   .pill { display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
   .pill.ok { background: #dcfce7; color: #166534; } .pill.storing { background: #fee2e2; color: #991b1b; } .pill.onbekend { background: #fef3c7; color: #78350f; }
   .actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
@@ -75,7 +75,7 @@
     for (const e of shown) {
       const tr = document.createElement('tr');
       tr.append(
-        cell(fmt.format(new Date(e.at)), 'ms'),
+        cell(fmt.format(new Date(e.at)), 'tijd'),
         cell(e.event, 'ev' + (e.event === 'mislukte aanmelding' || e.status >= 400 ? ' fail' : '')),
         cell(`${e.method} ${e.route}`, 'route'),
         cell(e.status >= 400 ? `geweigerd of mislukt (${e.status})` : `gelukt (${e.status})`),
