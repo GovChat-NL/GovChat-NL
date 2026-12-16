@@ -37,7 +37,7 @@ export function errorMessage(error) {
     403: "Dit verzoek is niet toegestaan. Open Versimpelaar via dezelfde GovChat-omgeving.",
     404: "Dit item bestaat niet meer, is verlopen of is niet beschikbaar voor jouw account.",
     413: "De tekst of het bestand is te groot. Maak de invoer kleiner en probeer opnieuw.",
-    415: "Dit bestandsformaat wordt niet ondersteund. Gebruik PDF, DOCX, DOC, TXT of RTF.",
+    415: "Dit bestandsformaat wordt niet ondersteund. Gebruik PDF, DOCX, DOC, ODT, TXT of RTF.",
     422: "Er kon geen bruikbare tekst worden gelezen. Controleer of het document leesbaar en niet beveiligd is.",
     429: "Er zijn te veel verzoeken of opgeslagen bestanden. Wacht even of verwijder een oud bestand voordat je opnieuw probeert.",
     502: "De verwerking kon niet veilig worden afgerond. Er is geen goedgekeurd resultaat. Probeer later opnieuw.",
@@ -92,7 +92,7 @@ export function createApi(fetcher = globalThis.fetch, tokenProvider = force => g
 }
 export function validateFile(file, config) {
   const extension = String(file?.name || "").split(".").pop().toLowerCase();
-  if (!config?.formats?.includes(extension)) return "Kies een PDF-, DOCX-, DOC-, TXT- of RTF-bestand.";
+  if (!config?.formats?.includes(extension)) return "Kies een PDF-, DOCX-, DOC-, ODT-, TXT- of RTF-bestand.";
   if (!file.size) return "Dit bestand is leeg. Kies een bestand met tekst.";
   if (file.size > config.maxUploadBytes) return `Het bestand is te groot. Maximaal ${Math.round(config.maxUploadBytes / 1024 / 1024 * 10) / 10} MB.`;
   return "";
