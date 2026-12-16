@@ -3,7 +3,7 @@
 
 COMPOSE := docker compose
 
-.PHONY: help env up up-n8n down logs reload-workflows check-projects rebuild-admin check lint eval-static eval-orchestrator test-beleidskompas generate-stap1
+.PHONY: help env up up-n8n down logs reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
@@ -28,8 +28,23 @@ reload-workflows: ## Re-import and publish the workflows from agents/n8n/workflo
 	$(COMPOSE) wait n8n-bootstrap
 	$(COMPOSE) restart n8n
 
+reload-workflows-gericht: ## Alleen BESTANDEN="map/a.json map/b.json" plus de orchestrator opnieuw laden
+	@test -n "$(BESTANDEN)" || { echo 'Geef BESTANDEN="..." mee (paden binnen agents/n8n/workflows)'; exit 2; }
+	AGENTS_IMPORT_FILES="$(BESTANDEN)" $(COMPOSE) up -d --force-recreate n8n-bootstrap
+	$(COMPOSE) wait n8n-bootstrap
+	$(COMPOSE) restart n8n
+
 check-projects: ## Read-only check that LibreChat v0.8.9 projects reach n8n in the running stack
 	COMPOSE="$(COMPOSE)" scripts/check-project-context.sh
+
+check-compose-files: ## Read-only check that this server uses one fixed list of Compose files and has no local changes in tracked files
+	python3 scripts/check-compose-files.py
+
+migraties: ## Run pending deployment migrations from migraties/ in order (optional: FASE=voor-start or FASE=na-start)
+	python3 scripts/migraties.py uitvoeren $(if $(FASE),--fase $(FASE))
+
+migraties-controleren: ## Read-only: show which deployment migrations are still pending (exit 1 if any)
+	python3 scripts/migraties.py controleren $(if $(FASE),--fase $(FASE))
 
 rebuild-admin: ## Rebuild and restart the overlay admin
 	$(COMPOSE) up -d --build govchat-overlay-admin
@@ -46,6 +61,7 @@ lint: ## Static checks without a stack, as in the Kwaliteitschecks CI workflow (
 	$(COMPOSE) --env-file .env.example config --quiet
 	@if command -v ruff >/dev/null; then git ls-files -z '*.py' | xargs -0 ruff check --select E9,F63,F7,F82; else echo "ruff ontbreekt: pip install ruff"; fi
 	@if command -v shellcheck >/dev/null; then git ls-files -z '*.sh' | xargs -0 shellcheck --severity=error; else echo "shellcheck ontbreekt: pip install shellcheck-py"; fi
+	@if command -v reuse >/dev/null; then reuse lint --quiet && echo "REUSE: alle bestanden hebben een licentie"; else echo "reuse ontbreekt: pip install reuse"; fi
 	@if command -v actionlint >/dev/null; then actionlint; else echo "actionlint ontbreekt: zie https://github.com/rhysd/actionlint"; fi
 	@if command -v zizmor >/dev/null; then zizmor --offline .github/workflows/; else echo "zizmor ontbreekt: pip install zizmor"; fi
 	node tests/orchestrator/llm-eval/run.js --static
@@ -57,9 +73,15 @@ eval-static: ## Validate the orchestrator LLM-eval cases against the workflow (n
 eval-orchestrator: ## Run the orchestrator LLM-eval against a model; set EVAL_API_KEY (and EVAL_BASE_URL/EVAL_MODEL for LiteLLM)
 	node tests/orchestrator/llm-eval/run.js --judge $(EVAL_ARGS)
 
+e2e: ## Start a throwaway stack, replay the end-to-end scenarios with the model stub and remove the stack (needs Docker; see tests/e2e/README.md)
+	node tests/e2e/run.js all
+
+e2e-unit: ## Run the unit tests of the end-to-end harness, including the secret-leak test (no Docker needed)
+	node --test tests/e2e/e2e-unit.test.js
+
 test-beleidskompas: ## Run the Beleidskompas unit tests: step 1 logic and the page (no Docker needed)
 	cd agents/beleidskompas && node --test
 	cd overlay/src/apps/beleidskompas && node --test
 
-generate-stap1: ## Regenerate beleidskompas-step-stap1.json from agents/beleidskompas
+generate-stap1: ## Regenerate the Beleidskompas step workflows (stap1 to stap4) from agents/beleidskompas
 	cd agents/beleidskompas && node generate-workflow.js

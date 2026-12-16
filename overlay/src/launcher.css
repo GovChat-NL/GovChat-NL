@@ -78,3 +78,12 @@ html.dark a[href^="/govchat-api/office/files/"]:not(.gc-file-preview-download) {
 #gc-file-preview iframe { flex:1; width:100%; min-height:0; border:0; background:#e9edf2; }
 html.dark #gc-file-preview { --gc-file-bg:33 33 33; --gc-file-ink:236 236 236; --gc-file-border:66 66 66; }
 @media(max-width:560px) { #gc-file-preview { width:100vw; height:100dvh; border:0; border-radius:0; } }
+/* "Verder in…" under an answer in the chat (shared/chat-continue.js). */
+.gc-continue-menu { --gc-menu-bg:255 255 255; --gc-menu-ink:33 33 33; --gc-menu-line:227 227 227; --gc-menu-hover:240 240 240; position:fixed; z-index:140; box-sizing:border-box; min-width:210px; max-width:calc(100vw - 16px); padding:6px; display:flex; flex-direction:column; border:1px solid rgb(var(--gc-menu-line)); border-radius:12px; background:rgb(var(--gc-menu-bg)); color:rgb(var(--gc-menu-ink)); box-shadow:0 12px 40px rgb(0 0 0 / .16); font-size:14px; }
+html.dark .gc-continue-menu { --gc-menu-bg:33 33 33; --gc-menu-ink:236 236 236; --gc-menu-line:66 66 66; --gc-menu-hover:52 52 52; }
+.gc-continue-menu[hidden] { display:none; }
+.gc-continue-menu .menu-note { margin:0; padding:6px 10px 4px; font-size:12px; opacity:.75; }
+.gc-continue-menu [role=menuitem] { display:flex; align-items:center; gap:10px; width:100%; min-height:38px; padding:8px 10px; border:0; border-radius:8px; background:transparent; color:inherit; font:inherit; font-weight:500; text-align:left; cursor:pointer; }
+.gc-continue-menu [role=menuitem]:hover,.gc-continue-menu [role=menuitem]:focus-visible { background:rgb(var(--gc-menu-hover)); outline:none; }
+.gc-continue-menu .continue-icon { width:20px; text-align:center; flex:none; }
+.gc-continue-notice { position:fixed; left:50%; bottom:96px; transform:translateX(-50%); z-index:150; max-width:min(480px,calc(100vw - 32px)); padding:10px 14px; border-radius:10px; background:rgb(33 33 33); color:#fff; font-size:14px; box-shadow:0 8px 30px rgb(0 0 0 / .3); }

@@ -222,7 +222,7 @@ test('action lists are off by default and switched on by the editor or GOVCHAT_S
 
 test('the admin server validates the start page on save and passes the environment on', () => {
   const server = fs.readFileSync(path.join(root, 'services/admin-overlay/admin/server.js'), 'utf8');
-  assert.match(server, /const stored = normalizeLanding\(req\.body\);\s*writeJSON\("apps\.json", stored\);/);
+  assert.match(server, /const stored = normalizeLanding\(sanitizeAppsConfig\(req\.body\)\);\s*writeJSON\("apps\.json", stored\);/);
   assert.equal(server.match(/syncAppsDefaults\(\{ dataDir: DATA_DIR, defaultsFile: APPS_DEFAULTS_FILE, env: process\.env \}\)/g).length, 2);
   const compose = fs.readFileSync(path.join(root, 'docker-compose.yml'), 'utf8');
   const example = fs.readFileSync(path.join(root, '.env.example'), 'utf8');

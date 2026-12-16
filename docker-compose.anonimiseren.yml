@@ -1,0 +1,36 @@
+# Opt-in overlay: docker compose -f docker-compose.yml -f docker-compose.anonimiseren.yml
+# Detection service of the Anonimiseren app. It keeps no state, publishes no
+# port and sits on an internal network without a route to the outside: document
+# content cannot leave through this container. See docs/anonimiseren.md.
+services:
+  govchat-overlay-admin:
+    networks:
+      - anonimiseren
+  anonimiseren:
+    build: ./services/anonimiseren
+    image: govchat-anonimiseren:local
+    container_name: govchat-anonimiseren
+    environment:
+      # Optional shared secret; when set, requests without it are refused.
+      ANONIMISEREN_SERVICE_TOKEN: ${ANONIMISEREN_SERVICE_TOKEN:-}
+    networks:
+      anonimiseren:
+        aliases: [govchat-anonimiseren]
+    read_only: true
+    tmpfs: ["/scratch:rw,noexec,nosuid,size=268435456,uid=10001,gid=10001,mode=700"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    cpus: 2
+    pids_limit: 128
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=20)"]
+      interval: 30s
+      timeout: 25s
+      retries: 3
+      start_period: 60s
+networks:
+  anonimiseren:
+    internal: true

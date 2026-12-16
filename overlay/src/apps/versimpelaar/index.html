@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="same-origin">
   <title>Versimpelaar · GovChat-NL</title>
-  <link rel="stylesheet" href="/govchat-overlay/src/apps/versimpelaar/versimpelaar.css?v=20261130-3">
-  <link rel="stylesheet" href="/govchat-overlay/src/launcher.css?v=20261130-3">
-  <script type="module" src="/govchat-overlay/src/overlay.js?minimal=1&amp;mount=versimpelaar&amp;v=20261130-3"></script>
-  <script type="module" src="/govchat-overlay/src/apps/versimpelaar/page.js?v=20261215-1"></script>
+  <link rel="stylesheet" href="/govchat-overlay/src/apps/versimpelaar/versimpelaar.css?v=20261216-2">
+  <link rel="stylesheet" href="/govchat-overlay/src/launcher.css?v=20261216-2">
+  <script type="module" src="/govchat-overlay/src/overlay.js?minimal=1&amp;mount=versimpelaar&amp;v=20261216-2"></script>
+  <script type="module" src="/govchat-overlay/src/shared/app-access-guard.js?app=versimpelaar&amp;v=20261216-2"></script>
+  <script type="module" src="/govchat-overlay/src/apps/versimpelaar/page.js?v=20261216-3"></script>
 </head>
 <body>
   <a class="skip" href="#source">Direct naar de tekst</a>
@@ -45,13 +46,14 @@
   <main class="app">
     <section class="intro" aria-labelledby="title"><div><h1 id="title">Versimpelaar</h1><p class="intro-text">Maak je tekst duidelijker op B1- of B2-niveau.</p></div></section>
     <div id="error" class="notice error" role="alert" hidden></div>
+    <div id="handoff" class="notice handoff" role="status" hidden><p><span id="handoff-text"></span> <a id="handoff-back" href="/c/new"></a></p><button id="handoff-close" class="icon-button" type="button" aria-label="Melding sluiten">✕</button></div>
     <a id="login" href="/login?redirect_to=%2Fc%2Fnew%3Fapp%3Dversimpelaar" hidden>Opnieuw inloggen →</a>
     <button id="boot-retry" type="button" hidden>Verbinding opnieuw proberen</button>
     <div class="layout">
       <section id="workspace" class="workspace" aria-label="Tekst vereenvoudigen">
         <form id="form">
 
-          <div class="actionbar"><fieldset id="levels" disabled><legend>Taalniveau</legend><div class="level-options"><label class="level"><input type="radio" name="level" value="B1" checked><span class="level-text"><strong>B1 <em class="tag">aanbevolen</em></strong><span>Voor inwoners: korte zinnen, alledaagse woorden</span></span></label><label class="level"><input type="radio" name="level" value="B2"><span class="level-text"><strong>B2</strong><span>Voor professionals: meer nuance, vaktaal met uitleg</span></span></label></div></fieldset><div class="run-wrap"><button id="run" class="primary" type="submit" disabled>Vereenvoudigen</button><span class="kbd-hint" aria-hidden="true">of Ctrl + Enter</span></div><p id="action-hint" class="sr-only">Je resultaat wordt automatisch in je servergeschiedenis bewaard.</p></div>
+          <div class="actionbar"><fieldset id="levels" disabled><legend>Taalniveau</legend><div class="level-options"><label class="level"><input type="radio" name="level" value="B1" checked><span class="level-text"><strong>B1 <em class="tag">aanbevolen</em></strong><span>Voor inwoners: korte zinnen, alledaagse woorden</span></span></label><label class="level"><input type="radio" name="level" value="B2"><span class="level-text"><strong>B2</strong><span>Voor professionals: meer nuance, vaktaal met uitleg</span></span></label></div></fieldset><div class="run-wrap"><button id="run" class="primary" type="submit" disabled>Vereenvoudigen</button><span class="kbd-hint" aria-hidden="true">of Ctrl + Enter</span></div><p id="action-hint" class="sr-only">Je resultaat wordt automatisch bewaard onder Mijn teksten.</p></div>
           <div class="settings"><details class="terms"><summary>Woorden die niet veranderen <span id="term-count">0</span></summary>
             <p class="terms-intro">Namen en vaktermen die letterlijk moeten blijven staan. Getallen, datums en wetsartikelen bewaakt de Versimpelaar al automatisch.</p>
             <ul id="term-chips" class="term-chips" aria-label="Woorden die niet veranderen"></ul>
@@ -64,13 +66,13 @@
           <div class="comparison">
             <section class="text-panel source-panel" aria-labelledby="source-title">
               <div class="panel-head"><h3 id="source-title">Oorspronkelijke tekst</h3><span id="source-count" class="count">0 tekens</span></div>
-              <div id="dropzone" class="dropzone"><button id="choose" class="secondary" type="button" disabled>Upload bestand</button><div><span id="formats">PDF, DOCX, DOC, TXT of RTF</span></div><input id="file" type="file" accept=".pdf,.docx,.doc,.txt,.rtf" hidden></div>
+              <div id="dropzone" class="dropzone"><button id="choose" class="secondary" type="button" disabled>Upload bestand</button><div><span id="formats">PDF, DOCX, DOC, ODT, TXT of RTF</span></div><input id="file" type="file" accept=".pdf,.docx,.doc,.odt,.txt,.rtf" hidden></div>
               <div id="upload-status" class="upload-status" role="status" hidden></div>
               <label class="sr-only" for="source">Oorspronkelijke tekst, ook na upload te bewerken</label><textarea id="source" placeholder="Plak of typ je tekst…" aria-describedby="source-hint" spellcheck="true" disabled></textarea>
               <p id="source-hint" class="panel-foot">Je kunt de uitgelezen tekst aanpassen voordat je begint.</p>
             </section>
             <section class="text-panel output-panel" aria-labelledby="output-title">
-              <div class="panel-head"><h3 id="output-title">Resultaat <span id="result-level" class="badge" hidden></span></h3><div id="result-tools" class="result-tools" hidden><div class="view-toggle" role="group" aria-label="Weergave"><button id="view-text" type="button" aria-pressed="true">Tekst</button><button id="view-diff" type="button" aria-pressed="false">Wijzigingen</button></div><button id="copy" class="copy-button" type="button">Kopieer tekst</button></div></div>
+              <div class="panel-head"><h3 id="output-title">Resultaat <span id="result-level" class="badge" hidden></span></h3><div id="result-tools" class="result-tools" hidden><div class="view-toggle" role="group" aria-label="Weergave"><button id="view-text" type="button" aria-pressed="true">Tekst</button><button id="view-diff" type="button" aria-pressed="false">Wijzigingen</button></div><button id="copy" class="copy-button" type="button">Kopieer tekst</button><div class="continue"><button id="continue" class="continue-button" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="continue-menu">Verder in… <span aria-hidden="true">▾</span></button><div id="continue-menu" class="continue-menu" role="menu" aria-label="Tekst meenemen naar een andere app" hidden></div></div></div></div>
               <div id="empty" class="empty"><p>Je vereenvoudigde tekst verschijnt hier.</p></div>
               <div id="progress" class="progress-box" role="status" hidden><span class="pulse" aria-hidden="true"></span><h4 id="progress-title">Even geduld, je tekst wordt vereenvoudigd</h4><p id="progress-detail"></p><progress id="progress-bar" max="100" value="0" aria-label="Succesvol verwerkte tekstdelen"></progress><p class="hint">Iedere alinea wordt herschreven én gecontroleerd. Lange teksten kunnen enkele minuten duren; je mag deze pagina open laten staan of later terugkomen via Geschiedenis.</p><button id="cancel" class="secondary" type="button">Verwerking annuleren</button><button id="resume" class="secondary" type="button" hidden>Status opnieuw ophalen</button></div>
               <div id="terminal" class="terminal" role="status" hidden><h4 id="terminal-title"></h4><p id="terminal-detail"></p><button id="retry" class="secondary" type="button">Opnieuw proberen</button></div>

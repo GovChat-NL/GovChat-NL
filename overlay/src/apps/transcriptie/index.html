@@ -7,10 +7,11 @@
   <meta name="theme-color" content="#176252">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Transcriptie · GovChat-NL</title>
-  <link rel="stylesheet" href="/govchat-overlay/src/apps/transcriptie/transcriptie.css?v=20261215-1">
+  <link rel="stylesheet" href="/govchat-overlay/src/apps/transcriptie/transcriptie.css?v=20261216-3">
   <link rel="stylesheet" href="/govchat-overlay/src/launcher.css?v=20261130-3">
-  <script type="module" src="/govchat-overlay/src/overlay.js?minimal=1&amp;mount=transcriptie&amp;v=20261210-1"></script>
-  <script type="module" src="/govchat-overlay/src/apps/transcriptie/page.js?v=20261215-2"></script>
+  <script type="module" src="/govchat-overlay/src/overlay.js?minimal=1&amp;mount=transcriptie&amp;v=20261216-2"></script>
+  <script type="module" src="/govchat-overlay/src/shared/app-access-guard.js?app=transcriptie&amp;v=20261216-2"></script>
+  <script type="module" src="/govchat-overlay/src/apps/transcriptie/page.js?v=20261216-4"></script>
 </head>
 <body>
   <a class="skip" href="#main">Direct naar de inhoud</a>
@@ -97,6 +98,7 @@
           <div id="meeting-hint" class="hint" hidden>
             <strong>Zo neem je een Teams-vergadering op:</strong> klik op Starten, kies in het deelvenster het <em>tabblad</em> met Teams (in de browser) of <em>Volledig scherm</em> (Teams-app), en zet <em>Ook geluid delen</em> aan. Kies je een los venster, dan komt er meestal geen geluid mee.
           </div>
+          <p id="preview-hint" class="hint" hidden></p>
           <div class="consent">
             <span aria-hidden="true">ℹ</span>
             <p>Vertel de deelnemers dat je opneemt en transcribeert. <strong>Audio wordt niet bewaard</strong>: alleen de tekst, en die kun je altijd verwijderen. AI kan fouten maken: controleer het resultaat voordat je het deelt.</p>
@@ -146,12 +148,15 @@
                   <label class="menu-check"><input id="export-ts" type="checkbox" checked> Tijden in transcriptie</label>
                 </div>
               </div>
- <button id="chat-btn" class="secondary" type="button" title="Open in een nieuw chatgesprek om er verder mee te werken">💬 Open in chat</button>
+              <div class="menu">
+                <button id="further-btn" class="secondary" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="further-menu" title="Neem de tekst mee naar de chat of een andere app">Verder in… <span aria-hidden="true">▾</span></button>
+                <div id="further-menu" class="menu-list" role="menu" aria-label="Tekst meenemen naar een andere app" hidden></div>
+              </div>
               <div class="menu">
                 <button id="share-btn" class="secondary" type="button" aria-haspopup="true" aria-expanded="false"><svg class="btn-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg> Delen</button>
                 <div id="share-menu" class="menu-list" hidden>
                   <p id="share-what" class="menu-note"></p>
-                  <button type="button" data-share="people" id="share-people">Delen met collega's in LAICA…</button>
+                  <button type="button" data-share="people" id="share-people">Delen met collega's…</button>
                   <button type="button" data-share="mail">E-mail opstellen</button>
                   <button type="button" data-share="copy">Kopiëren (met opmaak)</button>
                   <button type="button" data-share="native" id="share-native" hidden>Delen via…</button>
@@ -246,7 +251,7 @@
     <form method="dialog" class="dialog-body" id="people-form">
       <h2 id="people-title">Delen met collega's</h2>
       <p class="muted small">Gedeeld is alleen-lezen: collega's zien de tekst, maar kunnen niets wijzigen of verwijderen. Je vragen bij "Vraag het" worden nooit gedeeld. Je kunt delen altijd weer intrekken.</p>
-      <label class="check-row"><input id="people-public" type="checkbox"> Iedereen in LAICA mag dit bekijken</label>
+      <label class="check-row"><input id="people-public" type="checkbox"> Iedereen in deze omgeving mag dit bekijken</label>
       <label>Wat deel je?
         <select id="people-scope">
           <option value="all">Transcriptie en uitwerkingen</option>

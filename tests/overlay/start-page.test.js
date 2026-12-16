@@ -11,7 +11,7 @@ const handoff = fs.readFileSync(path.join(root, 'overlay/src/shared/document-han
 const source = fs.readFileSync(path.join(root, 'overlay/src/apps/start/start.js'), 'utf8')
   .replace(/^import .*;\s*$/gm, '').replace('\nstart();', '\nglobalThis.ready = start();');
 
-async function page({ loggedIn = true, apps = null, search = '', manualEnabled = false, responses = {}, local = new Map() } = {}) {
+async function page({ loggedIn = true, apps = null, search = '', manualEnabled = false, hidden = [], responses = {}, local = new Map() } = {}) {
   const redirects = [];
   const fetched = [];
   const manualCalls = [];
@@ -28,6 +28,7 @@ async function page({ loggedIn = true, apps = null, search = '', manualEnabled =
     localStorage: { getItem: key => local.has(key) ? local.get(key) : null, setItem: (key, value) => local.set(key, String(value)) },
     window: { location: { origin: 'https://govchat.example', search, replace: url => redirects.push(url) } },
     getLibreChatAuthToken: async () => { if (!loggedIn) throw new Error('Unauthenticated'); return 'synthetic-token'; },
+    loadAppAccess: async () => ({ filter: list => (Array.isArray(list) ? list.filter(app => app && !hidden.includes(app.id)) : []) }),
     fetch: async (url, options) => {
       fetched.push({ url, authorization: options?.headers?.Authorization, method: options?.method, headers: options?.headers });
       if (typeof responses[url] === 'function') return responses[url](options);
@@ -96,6 +97,17 @@ test('landing help is gated and shares post-login manual initialization without 
     assert.equal(result.manualCalls[0].auto, false); assert.equal(result.manualCalls[1], 'schedule');
   }
   assert.doesNotMatch(source, /help-content\.json|govchat_help_dont_show/);
+});
+
+test('an app the user may not use gets no tile', async () => {
+  const apps = { landing: { enabled: true, apps: ['chat', 'transcriptie'] }, apps: [
+    { id: 'chat', name: 'Chat', target: 'navigate', url: '/c/new' },
+    { id: 'transcriptie', name: 'Transcriptie', target: 'navigate', url: '/transcriptie/' },
+  ] };
+  assert.match((await page({ apps })).html, /data-id="transcriptie"/);
+  const limited = await page({ apps, hidden: ['transcriptie'] });
+  assert.doesNotMatch(limited.html, /transcriptie/);
+  assert.match(limited.html, /data-id="chat"/);
 });
 
 const chat = { id: 'chat', name: 'Chat', icon: '💬', target: 'navigate', url: '/c/new' };

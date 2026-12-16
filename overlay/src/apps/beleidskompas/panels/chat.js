@@ -6,7 +6,7 @@ import { requireElement } from "../../../shared/dom.js";
 import { composePrompt, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
 import { formatRichText, formatTime, normalizeCitations, parseAdvice, verdictClass } from "../format.js";
 import { citationButtonHTML, openCitationFromClick } from "../popups.js";
-import { manualRouteCheck } from "../../../shared/help.js?v=20261209-tools-wrench";
+import { manualRouteCheck } from "../../../shared/help.js?v=20261216-tour";
 
 /** Reveals `fullText` progressively over ~`durationMs`, calling
  *  `onTick(partialText)` each frame - a client-side typewriter effect,
@@ -103,7 +103,7 @@ function messageHTML(m, idx) {
           ${Array.isArray(m.citations) && m.citations.length
             ? `<div class="gc-bk-citations">${m.citations.map(citationButtonHTML).join("")}</div>`
             : ""}
-          ${!isUser && !m.pending && m.text ? feedbackHTML(m, idx) : ""}
+          ${!isUser && !m.pending && !m.notice && m.text ? feedbackHTML(m, idx) : ""}
         </div>
         <div class="gc-bk-msg-time">${escapeHTML(formatTime(m.ts))}</div>
       </div>
