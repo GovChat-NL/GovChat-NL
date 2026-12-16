@@ -2,8 +2,9 @@
 // Legacy signatures are intentional: passed raw helpData/URLs are NEVER rendered.
 import { manualRequest, manualAuthBootstrap, ManualFailure, parseManualHref, failureText } from './manual-client.js';
 import { preferenceScope, createManualPreferences } from './manual-preferences.js';
-import { node, articleNode, manualButtonIcon, loadManualStyles } from './manual-render.js?v=20261216-tour';
+import { node, articleNode, manualButtonIcon, loadManualStyles } from './manual-render.js?v=20261216-leren';
 import { syncManualEntrypoints, cleanupManualEntrypoints } from './manual-entrypoints.js?v=20261209-header-controls';
+import { loadLearningLinks, learningListNode } from './learning-links.js?v=20261216-1';
 import { installManualResize } from './manual-resize.js?v=20261216-tour';
 import { captureManualComposer, prepareManualHandoff } from './manual-handoff.js';
 import { projectManualTools } from './manual-tools.js';
@@ -632,7 +633,7 @@ function renderPassage(passage, revision, expand = true, focus = true) {
       const target = userPassages(toc).find(p => p.id === ref.id);
       if (target) related.append(passageButton(target, revision));
     }
-    dialog.article.replaceChildren(...[dialog.intro, article, tourAction(passage), questionAction(passage, revision), related].filter(Boolean)); dialog.article.scrollTop = 0;
+    dialog.article.replaceChildren(...[dialog.intro, article, tourAction(passage), learningAction(passage), questionAction(passage, revision), related].filter(Boolean)); dialog.article.scrollTop = 0;
     renderNav();
     if (focus) showReader(); status(`Geopend: ${passage.title}`);
 }
@@ -657,6 +658,21 @@ function tourAction(passage) {
   if (passage.id !== 'rondleiding' || !tourAvailable()) return null;
   const panel = node('section', null, { class: 'gc-manual-tour', 'aria-label': 'Rondleiding' });
   panel.append(tourButton('gc-manual-tour-start', 'Rondleiding starten'));
+  return panel;
+}
+
+// "Meer leren over AI": the links the organisation chose, loaded when the topic opens. The topic
+// itself only exists when there are links; an empty or unreadable list shows nothing here.
+function learningAction(passage) {
+  if (passage.id !== 'meer-leren-over-ai') return null;
+  const panel = node('section', null, { class: 'gc-manual-learning', 'aria-label': 'Leeraanbod over AI' });
+  panel.hidden = true;
+  const owner = dialog;
+  loadLearningLinks().then(links => {
+    if (!links.length || owner !== dialog || active !== passage.id) return;
+    panel.replaceChildren(learningListNode(links, 'gc-manual-learning'));
+    panel.hidden = false;
+  });
   return panel;
 }
 

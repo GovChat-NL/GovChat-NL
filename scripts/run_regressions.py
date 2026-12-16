@@ -82,6 +82,12 @@ FILES.update({"docs/anonimiseren.md", "docker-compose.anonimiseren.yml"})
 FILES.add("docs/openbesluitvorming-transfer.md")
 # Checked by tests/overlay/app-registration.test.cjs.
 FILES.update({"CONTRIBUTING.md", "docs/apps/aansluiten.md", "docs/transcriptie.md"})
+# Checked by tests/test_governance.py: the governance documents, the files they link
+# to and the paths that MAINTAINERS.md assigns to maintainers.
+FILES.update({"GOVERNANCE.md", "MAINTAINERS.md", "AGENTS.md", "CODE_OF_CONDUCT.md", "SECURITY.md", "LICENSE",
+              "REUSE.toml", "docs/releases.md", "docs/OVERRIDES.md", "docs/TRANSLATIONS.md",
+              ".github/CODEOWNERS", ".github/ISSUE_TEMPLATE/4-rfc.yml"})
+DIRECTORIES.add("security")
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",
