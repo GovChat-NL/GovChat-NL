@@ -18,6 +18,7 @@ const CAUSES = {
   key: "de n8n-sleutel wordt geweigerd",
   refused: "n8n weigert de workflow",
   generator: "de workflow-generator kan niet worden geladen",
+  nokey: "n8n-bootstrap heeft geen API-sleutel gemaakt (staan N8N_OWNER_EMAIL en N8N_OWNER_PASSWORD in .env?)",
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -179,13 +180,10 @@ function createWorkflowSync(deps = {}) {
   /** At start: makes n8n follow the live version, retrying while n8n starts.
    *  Never throws and never changes what is live. Giving up sets the problem. */
   async function syncInBackground(getLiveFlow, { attempts = 5, delayMs = 30000 } = {}) {
-    if (disabledReason()) {
-      log.warn(`[workflow-sync] Off: ${disabledReason()}. A deploy does not change the workflows in n8n.`);
-      return;
-    }
     let last;
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
       try {
+        if (disabledReason()) throw Object.assign(new Error(disabledReason()), { reason: "nokey" }); // n8n-bootstrap may still be running.
         const flow = await serial(async () => {
           const live = await getLiveFlow(); // Read in the queue, so a deploy that went first wins.
           if (live) await applyNow(live);

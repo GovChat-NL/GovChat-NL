@@ -62,17 +62,16 @@ const bootstrapped = (calls = ["stap1", "stap2", "stap3", "stap4"]) => [
 ];
 const toolIds = (n8n) => n8n.store.get(ORCHESTRATOR_ID).nodes.filter((n) => n.type?.endsWith("toolWorkflow")).map((n) => n.parameters.workflowId.value);
 
-test("without a key the sync is off: a deploy does not call n8n, and the start says so once; a key file written later turns it on", async () => {
+test("without a key the sync is off: a deploy does not call n8n, and the start waits for it, then shows a notice; a key file written later turns it on", async () => {
   const n8n = fakeN8n(bootstrapped());
   const log = quiet();
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "sync-key-")), "key");
   const sync = createWorkflowSync({ fetch: n8n.fetch, env: { N8N_API_KEY_FILE: file }, log });
   await (await sync.apply({ steps: steps("stap1") }))();
   await sync.deleteRemoved();
-  await sync.syncInBackground(async () => ({ steps: steps("stap1") }));
+  await sync.syncInBackground(async () => ({ steps: steps("stap1") }), { attempts: 2, delayMs: 0 });
   assert.deepEqual(n8n.calls, []);
-  assert.equal(log.lines.length, 1);
-  assert.match(log.lines[0], /Off: no key from n8n-bootstrap/);
+  assert.match(sync.problem(), /n8n-bootstrap heeft geen API-sleutel gemaakt/);
   fs.writeFileSync(file, "sleutel\n");
   await (await sync.apply({ steps: steps("stap1") }))();
   assert.ok(n8n.calls.length > 0);

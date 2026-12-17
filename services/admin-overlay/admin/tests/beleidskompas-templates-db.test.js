@@ -123,6 +123,8 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
 
   await t.test("deploy validates ownership and leaves exactly one global live version", async () => {
     await assert.rejects(api.deployVersion(second, saved.id), /niet gevonden voor dit template/);
+    await assert.rejects(api.saveVersion(first.id, { steps: [] }, "Empty"), /minstens één stap/);
+    await pool.query(`UPDATE template_versions SET snapshot = jsonb_set(snapshot, '{steps}', '[]') WHERE id = $1`, [first.versions[0].id]); // as saved before a step was required
     await assert.rejects(api.deployVersion(first, first.versions[0].id), /geen stappen/);
     const bare = (await api.saveVersion(first.id, { steps: [{ id: "one", substeps: [{ id: "s" }] }, { id: "two", substeps: [] }] }, "No substeps")).version; // saving is allowed at this stage, deployment is not
     await assert.rejects(api.deployVersion(first, bare.id), /zonder deelstappen/);

@@ -192,7 +192,10 @@ async function ensureSyncKey() {
   if (!email || !password) return;
   if (fs.existsSync(SYNC_KEY_FILE)) {
     const key = fs.readFileSync(SYNC_KEY_FILE, 'utf8').trim();
-    if ((await fetch(`${N8N_URL}/api/v1/workflows?limit=1`, { headers: { 'X-N8N-API-KEY': key } })).ok) return;
+    if ((await fetch(`${N8N_URL}/api/v1/workflows?limit=1`, { headers: { 'X-N8N-API-KEY': key } })).ok) {
+      console.log('[bootstrap] API-sleutel voor de workflow-sync werkt');
+      return;
+    }
   }
   const login = await fetch(`${N8N_URL}/rest/login`, {
     method: 'POST',
