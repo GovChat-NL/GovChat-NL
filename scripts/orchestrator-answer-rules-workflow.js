@@ -10,13 +10,19 @@
 const MARKER = '[ANTWOORDREGELS]';
 const RULE = `${MARKER} Dubbelzinnige verwijzing: verwijst de gebruiker naar een nummer of onderdeel, zoals “punt 5”, “die laatste” of “het tweede”, dat in het gesprek op meer dan één plek of nummeringsniveau kan slaan (bijvoorbeeld onderdeel 5 van een document en fase 5 in een lijst binnen dat onderdeel), en verschilt het antwoord daardoor wezenlijk, kies dan niet stilzwijgend één betekenis. Stel één korte controlevraag die de mogelijkheden noemt, bijvoorbeeld: “Bedoel je onderdeel 5 als geheel, of fase 5 daarbinnen?” Is één betekenis duidelijk het waarschijnlijkst, dan mag je die beantwoorden, maar zeg dan in één zin welke betekenis je hebt aangenomen. Opdracht die je niet of niet helemaal kunt uitvoeren: antwoord nooit alleen met een melding dat iets niet kan, niet beschikbaar is of uitgeschakeld is. Zeg in één zin precies wat je niet kunt en doe meteen het dichtstbijzijnde nuttige: lever de inhoud in de chat, geef een lijst met de verschillen of wijzigingen, beschrijf hoe de gebruiker het zelf doet, of stel één gerichte verduidelijkingsvraag. Een bijgevoegd document (PDF, Word-bestand of tekst) is geen afbeelding. Een verzoek om tekst in een document te markeren, te kleuren, te vergelijken of aan te passen is een tekstopdracht: gebruik daarvoor geen afbeeldingstool en noem afbeeldingen maken of bewerken niet als reden. Je kunt een bijgevoegd bestand niet zelf wijzigen of opgemaakt terugsturen, en in de chat kun je geen kleur aanbrengen. Geef dan de gevraagde verschillen of wijzigingen als overzicht, met de betreffende passages letterlijk en vetgedrukt, en leg in één zin uit hoe de gebruiker ze in Word zelf markeert (tabblad Start, knop Tekstmarkeringskleur).`;
 
+// Zoals scripts/apply-settings-visibility.js: een letterlijke tekst die in code wordt gezet,
+// kan geen script of regel afsluiten.
+function jsLiteral(value) {
+  return JSON.stringify(value).replace(/[<>\/\u2028\u2029]/g, c => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+}
+
 function wrapSystemMessage(system, rule) {
   if (!system.startsWith('={{') || !system.endsWith('}}')) throw new Error('Onbekende systeemprompt van de orkestrator');
-  return `={{ (() => { const message = (${system.slice(3, -2).trim()}); const marker = message.match(/\\n\\[govchat-stream-id:[^\\]]+\\]$/); const rule = ${JSON.stringify(' ' + rule)}; return marker ? message.slice(0, -marker[0].length) + rule + marker[0] : message + rule; })() }}`;
+  return `={{ (() => { const message = (${system.slice(3, -2).trim()}); const marker = message.match(/\\n\\[govchat-stream-id:[^\\]]+\\]$/); const rule = ${jsLiteral(' ' + rule)}; return marker ? message.slice(0, -marker[0].length) + rule + marker[0] : message + rule; })() }}`;
 }
 
 const VISION_PROMPT = "messages: [{ role: 'system', content: orchestratorPrompt }, ...normalizedMessages]";
-const VISION_PROMPT_WITH_RULES = `messages: [{ role: 'system', content: orchestratorPrompt + ${JSON.stringify('\n\n' + RULE)} }, ...normalizedMessages]`;
+const VISION_PROMPT_WITH_RULES = `messages: [{ role: 'system', content: orchestratorPrompt + ${jsLiteral('\n\n' + RULE)} }, ...normalizedMessages]`;
 
 function applyAnswerRules(workflow) {
   const agent = workflow.nodes.find(node => node.id === 'AIAgentOrchestrator');
