@@ -4,6 +4,10 @@
 // The overlay sends users here after they log in.
 
 import { escapeHTML, escapeAttr } from "../../shared/html.js";
+import { appIconHTML } from "./app-icons.js?v=20261217-1";
+import { ASSISTANT_TOOLS, availableTools, toolIconHTML } from "./assistant-tools.js?v=20261217-1";
+import { loadTourFeatures } from "../../shared/tour-features.js?v=20261217-1";
+import { WHATS_NEW, parseTourConfig, parseProgress, whatsNewAvailable, whatsNewId } from "../../shared/tour-content.js?v=20261217-1";
 import { getLibreChatAuthToken } from "../../shared/librechat-api.js";
 import { initializeManual, openHelpModal, scheduleManualAuto } from "../../shared/help.js?v=20261216-leren";
 import { applyLibreChatTheme } from "../../shared/theme.js";
@@ -51,6 +55,15 @@ const BELEIDSKOMPAS_ENDPOINT = "govchat-beleidskompas";
 const LOGIN_URL = "/login?redirect_to=" + encodeURIComponent("/c/new?app=start");
 // The app the overlay opens after login (see rememberRequestedScreen there).
 const REQUESTED_SCREEN_KEY = "gc_requested_screen";
+// The logo of the installation: LibreChat serves the one that BRANDING_MODE
+// chose (GovChat-NL's own, the organisation's or LibreChat's).
+const LOGO_URL = "/assets/logo.svg";
+// "Wat is er nieuw" comes from the tour: the same items, texts and switch.
+const TOUR_URL = "/govchat-overlay/tour.json";
+const TOUR_PROGRESS_URL = "/govchat-api/tour-progress";
+// Apps shown before "Alle apps": two rows of five, on a phone two rows of
+// four (the stylesheet hides the rest until the button is pressed).
+const APPS_FOLDED_FROM = 9;
 
 applyLibreChatTheme();
 start();
@@ -95,6 +108,12 @@ async function start() {
   const targets = cfg.documents === true ? documentTargets(all) : [];
   render(cfg, tiles, chatUrl, helpData.enabled ? helpData : null, chatApp ? chatApp.id : "", targets);
   scheduleManualAuto();
+  loadUser().then((user) => showUser(user, cfg.greeting !== false), () => {
+    // Without the account the page still works: no name, initials "?".
+  });
+  loadAssistantInfo(cfg, all).then(renderAssistantInfo, () => {
+    // Tools and news are extras, like recent work.
+  });
   if (cfg.topics === true && chatApp) bindTopics(cfg.topicsPrompt, chatApp.id);
   // Saved prompts fill the question field, so they need it.
   if (cfg.savedPrompts === true && cfg.prompt !== false) {
@@ -112,6 +131,211 @@ async function start() {
       // Recent work is an extra; without it the rest of the page still works.
     });
   }
+}
+
+// "Goedemorgen", "Goedemiddag" or "Goedenavond", by the user's own clock.
+function greetingFor(now = new Date()) {
+  const hour = now.getHours();
+  if (hour >= 5 && hour < 12) return "Goedemorgen";
+  if (hour >= 12 && hour < 18) return "Goedemiddag";
+  return "Goedenavond";
+}
+
+// The name to greet the user with: the first word of their name in
+// LibreChat, or the whole name when that word is an initial ("J.M. de Vries").
+// No name, or one that is an e-mail address, gives "".
+function firstNameOf(user) {
+  const name = String(user?.name || "").replace(/\s+/g, " ").trim();
+  if (!name || name.includes("@")) return "";
+  const first = name.split(" ")[0];
+  const pick = first.length < 2 || first.includes(".") ? name : first;
+  return pick.slice(0, 40);
+}
+
+// The signed-in user from LibreChat, read with their own session.
+async function loadUser() {
+  const user = await ownJson("/api/user");
+  return user && typeof user === "object" ? user : null;
+}
+
+function initialsOf(name) {
+  return String(name || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?";
+}
+
+// Only a picture on https or on this site; anything else gets the initials.
+function avatarUrl(user) {
+  const url = String(user?.avatar || "");
+  return /^(https:\/\/|\/(?!\/))/.test(url) ? url : "";
+}
+
+function showUser(user, greet) {
+  const first = firstNameOf(user);
+  const greeting = document.getElementById("gc-landing-greeting");
+  if (greet && greeting && first) greeting.textContent = `${greetingFor()}, ${first}`;
+  const name = String(user?.name || user?.username || "").trim().slice(0, 80);
+  const email = String(user?.email || "").trim().slice(0, 120);
+  const nameNode = document.getElementById("gc-landing-account-name");
+  const emailNode = document.getElementById("gc-landing-account-email");
+  if (nameNode) nameNode.textContent = name || "Mijn account";
+  if (emailNode) emailNode.textContent = email;
+  const avatar = document.getElementById("gc-landing-avatar");
+  if (!avatar) return;
+  // The initials are drawn by CSS, so they are no visible text that the
+  // button's accessible name would have to contain (WCAG 2.5.3).
+  avatar.dataset.initials = initialsOf(name || email);
+  avatar.replaceChildren();
+  const url = avatarUrl(user);
+  if (url) {
+    const img = document.createElement("img");
+    img.alt = "";
+    img.referrerPolicy = "no-referrer";
+    img.addEventListener("error", () => avatar.replaceChildren(), { once: true });
+    img.src = url;
+    avatar.replaceChildren(img);
+  }
+}
+
+// What the assistant can do and what is new, both for this user only: the
+// tools that are on, and the tour's "Wat is er nieuw" items whose function is
+// on and visible to them. Whether the user already saw an item comes from
+// the tour's progress; the start page only reads it.
+async function loadAssistantInfo(cfg, all) {
+  const [features, tourData] = await Promise.all([
+    loadTourFeatures().catch(() => null),
+    fetchJson(TOUR_URL),
+  ]);
+  const tour = parseTourConfig(tourData);
+  const tools = cfg.tools !== false ? availableTools(features) : [];
+  let news = [];
+  if (tour.whatsNew === true && tour.content) {
+    const seen = new Set(parseProgress(await ownJson(TOUR_PROGRESS_URL)).seen);
+    const apps = all.filter((a) => a && a.target === "navigate" && a.url);
+    news = WHATS_NEW.filter((item) => whatsNewAvailable(item, features)).map((item) => {
+      const text = tour.content.whatsNew?.items?.[item.id] || item;
+      const app = item.requires?.app ? apps.find((a) => a.id === item.requires.app) : null;
+      return { id: item.id, title: text.title, text: text.text, prompt: text.prompt || "", requires: item.requires || {}, app, unseen: !seen.has(whatsNewId(item)) };
+    });
+  }
+  return { tools, news };
+}
+
+function assistantItemHTML(item, icon, canAsk) {
+  const action = item.prompt && canAsk
+    ? `<p class="gc-landing-example">“${escapeHTML(item.prompt)}”</p>
+          <button type="button" class="gc-landing-try" data-example="${escapeAttr(item.prompt)}">Zet in het vraagveld</button>`
+    : item.app ? `<a class="gc-landing-try" href="${escapeAttr(item.app.url)}">Open ${escapeHTML(item.app.name || "de app")}</a>` : "";
+  return `
+      <li class="gc-landing-info-item">
+        ${icon}
+        <div class="gc-landing-info-text">
+          <p class="gc-landing-info-title">${escapeHTML(item.title)}${item.unseen ? ' <span class="gc-landing-badge">Nieuw</span>' : ""}</p>
+          <p class="gc-landing-info-desc">${escapeHTML(item.text)}</p>
+          ${action}
+        </div>
+      </li>`;
+}
+
+// The icon of a news item is that of what it is about: the app, or the tool
+// the assistant got. That ties the changelog to what the user sees elsewhere.
+function newsIconHTML(item) {
+  if (item.app) return appIconHTML(item.app, "gc-landing-cl-icon");
+  const need = item.requires || {};
+  const tool = ASSISTANT_TOOLS.find((entry) => (need.tool && entry.requires.tool === need.tool) || (need.office && entry.requires.office === need.office));
+  return toolIconHTML(tool || { icon: "document" }).replace('class="gc-landing-tool-icon"', 'class="gc-landing-tool-icon gc-landing-cl-icon"');
+}
+
+// One entry of the changelog: what changed, in one or two sentences, and
+// one quiet way to try it. Like the "What's New" sheet of a phone.
+function changelogItemHTML(item, canAsk) {
+  const action = item.app
+    ? `<a class="gc-landing-try" href="${escapeAttr(item.app.url)}">Open ${escapeHTML(item.app.name || "de app")}</a>`
+    : item.prompt && canAsk ? `<button type="button" class="gc-landing-try" data-example="${escapeAttr(item.prompt)}">Probeer het</button>` : "";
+  return `
+          <li class="gc-landing-cl-item">
+            ${newsIconHTML(item)}
+            <div class="gc-landing-cl-text">
+              <h4 class="gc-landing-cl-title">${escapeHTML(item.title)}</h4>
+              <p class="gc-landing-cl-desc">${escapeHTML(item.text)}</p>
+              ${action}
+            </div>
+          </li>`;
+}
+
+function changelogHTML(news, canAsk) {
+  const unseen = news.filter((item) => item.unseen);
+  const earlier = news.filter((item) => !item.unseen);
+  const group = (title, items) => items.length ? `
+        <section class="gc-landing-cl-group">
+          ${title ? `<h3 class="gc-landing-cl-heading">${title}</h3>` : ""}
+          <ul class="gc-landing-cl-list">${items.map((item) => changelogItemHTML(item, canAsk)).join("")}
+          </ul>
+        </section>` : "";
+  const split = unseen.length && earlier.length;
+  return group(split ? "Nieuw voor jou" : "", unseen) + group(split ? "Eerder verschenen" : "", earlier);
+}
+
+// "Wetten en regelingen, Word-documenten en 8 meer": a taste of
+// what a closed panel holds, so it is clear whether opening it is worth it.
+function previewOf(titles, shown = 2) {
+  const list = titles.filter(Boolean);
+  if (list.length <= shown) return list.length > 1 ? `${list.slice(0, -1).join(", ")} en ${list[list.length - 1]}` : list.join("");
+  return `${list.slice(0, shown).join(", ")} en ${list.length - shown} meer`;
+}
+
+function renderAssistantInfo(info) {
+  const canAsk = Boolean(document.getElementById("gc-landing-prompt"));
+  const tools = document.getElementById("gc-landing-tools");
+  if (tools && info.tools.length) {
+    document.getElementById("gc-landing-tools-list").innerHTML = info.tools.map((tool) => assistantItemHTML(tool, toolIconHTML(tool), canAsk)).join("");
+    document.getElementById("gc-landing-tools-count").textContent = previewOf(info.tools.map((tool) => tool.title));
+    tools.hidden = false;
+  }
+  const news = document.getElementById("gc-landing-news");
+  if (news && info.news.length) {
+    const ordered = [...info.news.filter((item) => item.unseen), ...info.news.filter((item) => !item.unseen)];
+    const sheet = document.getElementById("gc-landing-whatsnew");
+    document.getElementById("gc-landing-whatsnew-body").innerHTML = changelogHTML(ordered, canAsk);
+    const unseen = info.news.filter((item) => item.unseen).length;
+    const preview = previewOf(ordered.map((item) => item.title));
+    document.getElementById("gc-landing-news-count").innerHTML = unseen
+      ? `<span class="gc-landing-news-unseen">${unseen} nieuw voor jou</span> · ${escapeHTML(preview)}`
+      : escapeHTML(preview);
+    news.hidden = false;
+    const openSheet = (opener) => {
+      if (typeof sheet.showModal === "function") sheet.showModal();
+      else sheet.setAttribute("open", "");
+      sheet.addEventListener("close", () => opener.focus({ preventScroll: true }), { once: true });
+    };
+    news.addEventListener("click", () => openSheet(news));
+    sheet.querySelector(".gc-landing-sheet-close")?.addEventListener("click", () => sheet.close());
+    // A click on the dimmed background closes the sheet, as on a phone.
+    sheet.addEventListener("click", (event) => {
+      if (event.target === sheet) sheet.close();
+    });
+    // Something the user has not seen yet gets a quiet pointer at the top.
+    const pill = document.getElementById("gc-landing-news-pill");
+    if (pill && unseen) {
+      pill.querySelector("span").textContent = unseen === 1 ? `Nieuw: ${ordered[0].title}` : `${unseen} nieuwe functies`;
+      pill.hidden = false;
+      pill.addEventListener("click", () => openSheet(pill));
+    }
+  }
+  document.querySelectorAll("[data-example]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const prompt = document.getElementById("gc-landing-prompt");
+      if (!prompt) return;
+      button.closest("dialog")?.close();
+      prompt.value = button.getAttribute("data-example");
+      prompt.dispatchEvent(new Event("input", { bubbles: true }));
+      prompt.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
+      prompt.focus({ preventScroll: true });
+      prompt.setSelectionRange(prompt.value.length, prompt.value.length);
+    });
+  });
+}
+
+function reducedMotion() {
+  return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 // The address that opens a new chat with this question, or null when the
@@ -431,7 +655,7 @@ function renderActionLists(items) {
   const section = document.getElementById("gc-landing-actions");
   const list = document.getElementById("gc-landing-actions-list");
   if (!section || !list || !Array.isArray(items) || items.length === 0) return;
-  list.innerHTML = recentHTML(items.map((item) => ({ ...item, app: { ...item.app, icon: "☑️", name: "Actielijst" } })));
+  list.innerHTML = recentHTML(items.map((item) => ({ ...item, app: { ...item.app, id: "actielijst", icon: "☑️", name: "Actielijst" } })));
   section.hidden = false;
 }
 
@@ -458,7 +682,7 @@ async function loadRecent(all) {
 function recentHTML(items, now = new Date()) {
   return items.map((item) => `
       <li><a class="gc-landing-recent-item" href="${escapeAttr(item.href)}">
-        <span class="gc-landing-recent-icon" aria-hidden="true">${escapeHTML(item.app.icon || "📦")}</span>
+        ${appIconHTML(item.app, "gc-landing-recent-icon")}
         <span class="gc-landing-recent-title">${escapeHTML(String(item.title || "").trim() || "Zonder titel")}</span>
         <span class="gc-landing-recent-meta">${escapeHTML(item.app.name || "App")} · ${escapeHTML(dayLabel(item.when, now))}</span>
       </a></li>`).join("");
@@ -481,6 +705,14 @@ function isChatUrl(url) {
   }
 }
 
+// Columns of the small tiles on a wide screen: all in one row up to five,
+// otherwise rows that are as full as possible (six as 3 + 3).
+function columnsFor(count) {
+  if (count <= 5) return Math.max(count, 1);
+  if (count === 6) return 3;
+  return count <= 8 ? 4 : 5;
+}
+
 function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) {
   const ask = cfg.prompt !== false;
   const suggestions = ask ? suggestionsOf(cfg) : [];
@@ -489,7 +721,7 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) 
       const href = isChatUrl(app.url) ? chatUrl : app.url;
       return `
       <a class="gc-landing-card" data-id="${escapeAttr(app.id)}" href="${escapeAttr(href)}">
-        <span class="gc-landing-icon" aria-hidden="true">${escapeHTML(app.icon || "📦")}</span>
+        ${appIconHTML(app, "gc-landing-icon")}
         <span class="gc-landing-text">
           <span class="gc-landing-name">${escapeHTML(app.name || "App")}</span>
           <span class="gc-landing-desc">${escapeHTML(app.description || "")}</span>
@@ -501,15 +733,46 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) 
   document.body.innerHTML = `
     <main id="gc-landing">
       <div class="gc-landing-inner">
-        <h1 id="gc-landing-title">${escapeHTML(cfg.title || "Welkom")}</h1>
-        ${cfg.subtitle ? `<p class="gc-landing-subtitle">${escapeHTML(cfg.subtitle)}</p>` : ""}
+        <div class="gc-landing-topbar">
+          <div class="gc-landing-account">
+            <button type="button" id="gc-landing-account" aria-haspopup="menu" aria-expanded="false" aria-controls="gc-landing-account-menu" aria-label="Mijn account en instellingen"><span id="gc-landing-avatar" class="gc-landing-avatar" data-initials="?" aria-hidden="true"></span></button>
+            <div id="gc-landing-account-menu" class="gc-landing-account-menu" role="menu" aria-labelledby="gc-landing-account" hidden>
+              <div class="gc-landing-account-who"><span id="gc-landing-account-name">Mijn account</span><span id="gc-landing-account-email"></span></div>
+              <button type="button" role="menuitem" data-account="settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Instellingen</button>
+              ${helpData ? `<button type="button" role="menuitem" data-account="help"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6"/><path d="M12 17h.01"/></svg>Handleiding</button>` : ""}
+              <a role="menuitem" data-account="chat" href="${escapeAttr(chatUrl)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Naar de chat</a>
+              <hr>
+              <button type="button" role="menuitem" data-account="logout"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Uitloggen</button>
+            </div>
+          </div>
+        </div>
+        <dialog id="gc-landing-settings" aria-labelledby="gc-landing-settings-title">
+          <form method="dialog">
+            <h2 id="gc-landing-settings-title">Instellingen</h2>
+            <fieldset>
+              <legend>Thema</legend>
+              <label><input type="radio" name="gc-landing-theme" value="system"> Zoals mijn computer</label>
+              <label><input type="radio" name="gc-landing-theme" value="light"> Licht</label>
+              <label><input type="radio" name="gc-landing-theme" value="dark"> Donker</label>
+            </fieldset>
+            <p class="gc-landing-settings-note">Het thema geldt ook in de chat en de apps. Andere instellingen, zoals taal en spraak, vind je in de chat onder je naam.</p>
+            <div class="gc-landing-settings-actions"><button type="submit">Klaar</button></div>
+          </form>
+        </dialog>
+        <header class="gc-landing-hero">
+          <span class="gc-landing-logo"><img src="${LOGO_URL}" alt="" width="60" height="60" decoding="async"></span>
+          ${cfg.greeting !== false ? `<p class="gc-landing-greeting" id="gc-landing-greeting">${greetingFor()}</p>` : ""}
+          <h1 id="gc-landing-title">${escapeHTML(cfg.title || "Welkom")}</h1>
+          ${cfg.subtitle ? `<p class="gc-landing-subtitle">${escapeHTML(cfg.subtitle)}</p>` : ""}
+          <button type="button" id="gc-landing-news-pill" class="gc-landing-news-pill" hidden><span></span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></button>
+        </header>
         ${ask ? `
         <form id="gc-landing-ask" action="${CHAT_URL}" method="get">
           <label class="gc-landing-sr" for="gc-landing-prompt">Je vraag voor de chat</label>
-          <textarea id="gc-landing-prompt" name="prompt" rows="2" placeholder="Stel een vraag of beschrijf wat je wilt doen…" aria-describedby="gc-landing-ask-hint"></textarea>
+          <textarea id="gc-landing-prompt" name="prompt" rows="2" placeholder="Stel een vraag of geef een opdracht…" aria-describedby="gc-landing-ask-hint"></textarea>
           <input type="hidden" name="submit" value="true">
           <div class="gc-landing-ask-row">
-            <span id="gc-landing-ask-hint">Enter om te versturen, Shift+Enter voor een nieuwe regel</span>
+            <span id="gc-landing-ask-hint">Enter verstuurt, Shift+Enter geeft een nieuwe regel</span>
             <button type="submit" id="gc-landing-send" aria-label="Versturen naar de chat">
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>
             </button>
@@ -537,8 +800,17 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) 
           </div>
           <p id="gc-landing-doc-status" role="status" aria-live="polite" hidden></p>
         </section>` : ""}
-        ${ask ? `<h2 class="gc-landing-heading">Of kies een app</h2>` : ""}
-        <div class="gc-landing-grid${ask ? " gc-landing-grid-compact" : ""}">${cards}</div>
+        ${ask || tiles.length > 10 ? `
+        <div class="gc-landing-apps-head">
+          ${ask ? `<h2 class="gc-landing-heading" id="gc-landing-apps-heading">Apps</h2>` : ""}
+          ${tiles.length > 10 ? `<label class="gc-landing-sr" for="gc-landing-apps-search">Zoek een app</label><input type="search" id="gc-landing-apps-search" placeholder="Zoek een app" autocomplete="off" aria-controls="gc-landing-apps">` : ""}
+        </div>` : ""}
+        <div id="gc-landing-apps" class="gc-landing-grid${ask ? ` gc-landing-grid-compact gc-landing-cols-${columnsFor(tiles.length)}` : ""}${tiles.length >= APPS_FOLDED_FROM ? " gc-landing-grid-folded" : ""}${tiles.length > 10 ? " gc-landing-grid-many" : ""}">${cards}</div>
+        ${tiles.length >= APPS_FOLDED_FROM ? `
+        <div class="gc-landing-apps-more${tiles.length > 10 ? " gc-landing-apps-more-always" : ""}">
+          <button type="button" id="gc-landing-apps-all" aria-expanded="false" aria-controls="gc-landing-apps">Alle apps tonen (${tiles.length})</button>
+        </div>` : ""}
+        <p id="gc-landing-apps-none" class="gc-landing-apps-none" role="status" hidden></p>
         ${ask && cfg.savedPrompts === true ? `
         <section id="gc-landing-saved" aria-labelledby="gc-landing-saved-heading" hidden>
           <h2 class="gc-landing-heading" id="gc-landing-saved-heading">Je opgeslagen opdrachten</h2>
@@ -565,6 +837,22 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) 
           <h2 class="gc-landing-heading" id="gc-landing-recent-heading">Verder waar je was</h2>
           <ul id="gc-landing-recent-list"></ul>
         </section>
+        <div class="gc-landing-panels">
+          <button type="button" id="gc-landing-news" class="gc-landing-panel gc-landing-panel-button" aria-haspopup="dialog" hidden><span class="gc-landing-panel-text"><span class="gc-landing-panel-title">Wat is er nieuw</span><span class="gc-landing-panel-count" id="gc-landing-news-count"></span></span><svg class="gc-landing-panel-chevron gc-landing-panel-chevron-side" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></button>
+          <details id="gc-landing-tools" class="gc-landing-panel" hidden>
+            <summary><span class="gc-landing-panel-text"><span class="gc-landing-panel-title">Wat de assistent kan</span><span class="gc-landing-panel-count" id="gc-landing-tools-count"></span></span><svg class="gc-landing-panel-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <p class="gc-landing-panel-hint">Je hoeft niets te kiezen: stel je vraag in de chat en de assistent gebruikt het hulpmiddel dat past.${ask ? " Een voorbeeld zet je met één klik in het vraagveld." : ""}</p>
+            <ul id="gc-landing-tools-list" class="gc-landing-info-list"></ul>
+          </details>
+        </div>
+        <dialog id="gc-landing-whatsnew" class="gc-landing-sheet" aria-labelledby="gc-landing-whatsnew-title">
+          <div class="gc-landing-sheet-head">
+            <h2 id="gc-landing-whatsnew-title">Wat is er nieuw</h2>
+            <button type="button" class="gc-landing-sheet-close" aria-label="Sluiten"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <div class="gc-landing-sheet-body" id="gc-landing-whatsnew-body"></div>
+          <form method="dialog" class="gc-landing-sheet-foot"><button type="submit">Doorgaan</button></form>
+        </dialog>
         ${helpData ? `<p class="gc-landing-help">Twijfel je wat je nodig hebt? <button type="button" id="gc-landing-help-btn" data-gc-manual-entry>Bekijk de handleiding</button></p>` : ""}
       </div>
     </main>`;
@@ -583,9 +871,44 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) 
     });
   });
 
+  // Without a logo (LibreChat serves none, or it fails to load) the page
+  // starts with the greeting.
+  const logo = document.querySelector(".gc-landing-logo");
+  logo?.querySelector("img")?.addEventListener("error", () => { logo.hidden = true; });
+
   document.getElementById("gc-landing-help-btn")?.addEventListener("click", () => {
     openHelpModal();
   });
+
+  // "Alle apps": the folded apps appear in place, focus stays on the button.
+  const allApps = document.getElementById("gc-landing-apps-all");
+  allApps?.addEventListener("click", () => {
+    const grid = document.getElementById("gc-landing-apps");
+    const open = !grid.classList.contains("gc-landing-grid-open");
+    grid.classList.toggle("gc-landing-grid-open", open);
+    allApps.setAttribute("aria-expanded", String(open));
+    allApps.textContent = open ? "Minder apps tonen" : `Alle apps tonen (${tiles.length})`;
+  });
+
+  // With many apps: type to find one. A search shows every app that fits.
+  const search = document.getElementById("gc-landing-apps-search");
+  search?.addEventListener("input", () => {
+    const grid = document.getElementById("gc-landing-apps");
+    const none = document.getElementById("gc-landing-apps-none");
+    const query = search.value.trim().toLowerCase();
+    let shown = 0;
+    grid.querySelectorAll(".gc-landing-card").forEach((card) => {
+      const fits = !query || card.textContent.toLowerCase().includes(query);
+      card.classList.toggle("gc-landing-card-filtered", !fits);
+      if (fits) shown += 1;
+    });
+    grid.classList.toggle("gc-landing-grid-searching", Boolean(query));
+    document.querySelector(".gc-landing-apps-more")?.classList.toggle("gc-landing-apps-more-searching", Boolean(query));
+    none.textContent = query && shown === 0 ? `Geen app gevonden voor "${search.value.trim()}".` : "";
+    none.hidden = !(query && shown === 0);
+  });
+
+  bindAccount(chatAppId);
 
   const rememberChat = () => {
     if (!chatAppId) return;
@@ -652,6 +975,88 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) 
   const keyboard = typeof window.matchMedia === "function" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   const first = prompt ? (keyboard ? prompt : null) : document.querySelector(".gc-landing-card");
   if (first) first.focus();
+}
+
+// The account corner, like in the chat and the apps: the user's picture or
+// initials, with settings (the theme), the manual, the chat and sign out.
+function bindAccount(chatAppId) {
+  const button = document.getElementById("gc-landing-account");
+  const menu = document.getElementById("gc-landing-account-menu");
+  const dialog = document.getElementById("gc-landing-settings");
+  if (!button || !menu) return;
+  const items = () => [...menu.querySelectorAll("[role=menuitem]")];
+  const setOpen = (open, focusButton = false) => {
+    menu.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+    if (open) items()[0]?.focus();
+    else if (focusButton) button.focus();
+  };
+  button.addEventListener("click", () => setOpen(menu.hidden));
+  document.addEventListener("click", (event) => {
+    if (!menu.hidden && !event.target.closest(".gc-landing-account")) setOpen(false);
+  });
+  menu.addEventListener("keydown", (event) => {
+    const list = items();
+    const index = list.indexOf(document.activeElement);
+    if (event.key === "Escape") {
+      event.stopPropagation();
+      setOpen(false, true);
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      list[(index + (event.key === "ArrowDown" ? 1 : list.length - 1)) % list.length].focus();
+    } else if (event.key === "Tab") {
+      setOpen(false);
+    }
+  });
+  menu.addEventListener("click", async (event) => {
+    const item = event.target.closest("[data-account]");
+    if (!item) return;
+    const action = item.getAttribute("data-account");
+    if (action === "chat") {
+      if (chatAppId) {
+        try {
+          sessionStorage.setItem(REQUESTED_SCREEN_KEY, chatAppId);
+        } catch {
+          // Without storage the user simply sees the start page once more.
+        }
+      }
+      return;
+    }
+    setOpen(false);
+    if (action === "help") openHelpModal();
+    if (action === "settings" && dialog) {
+      const theme = storedTheme();
+      dialog.querySelectorAll('[name="gc-landing-theme"]').forEach((radio) => { radio.checked = radio.value === theme; });
+      dialog.showModal();
+    }
+    if (action === "logout") {
+      try {
+        const token = await getLibreChatAuthToken(false);
+        await fetch("/api/auth/logout", { method: "POST", cache: "no-store", credentials: "include", headers: { Authorization: `Bearer ${token}` } });
+      } catch {
+        // Go to the login page anyway.
+      }
+      window.location.assign("/login");
+    }
+  });
+  dialog?.addEventListener("change", (event) => {
+    if (event.target.name !== "gc-landing-theme") return;
+    try {
+      localStorage.setItem("color-theme", event.target.value);
+    } catch {
+      // The choice then holds for this page only.
+    }
+    applyLibreChatTheme();
+  });
+}
+
+// LibreChat's own key for the theme, so the chat and the apps follow.
+function storedTheme() {
+  try {
+    return localStorage.getItem("color-theme") || "system";
+  } catch {
+    return "system";
+  }
 }
 
 // The document block: choose or drop a file, then pick what to do with it.

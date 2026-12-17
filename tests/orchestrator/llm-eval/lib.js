@@ -15,6 +15,7 @@ const vm = require('vm');
 
 const ROOT = path.resolve(__dirname, '../../..');
 const DEFAULT_WORKFLOW = path.join(ROOT, 'agents/n8n/workflows/algemeen/orchestrator-litellm.json');
+const { withAppHints } = require('../../../services/admin-overlay/admin/lib/orchestrator-app-hints');
 const DEFAULT_PROMPT = path.join(ROOT, 'services/admin-overlay/admin/lib/orchestrator-prompt-default.json');
 const AGENTS = { external: 'AI Agent External', internal: 'AI Agent Internal' };
 // n8n's built-in calculator tool has no description in the export.
@@ -31,6 +32,8 @@ function loadDefaultPrompt(file = DEFAULT_PROMPT) {
   const value = JSON.parse(fs.readFileSync(file, 'utf8'));
   const prompt = typeof value === 'string' ? value : value && value.prompt;
   if (typeof prompt !== 'string' || !prompt.trim()) throw new Error(`Geen masterprompt in ${file}`);
+  // As with the tools, every app counts as switched on: the model sees its pointer.
+  if (file === DEFAULT_PROMPT) return withAppHints(prompt, { anonimiseren: true });
   return prompt;
 }
 
