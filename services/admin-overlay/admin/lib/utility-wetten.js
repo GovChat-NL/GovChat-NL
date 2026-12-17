@@ -226,11 +226,25 @@ function lawSummary(law, date) {
   return { bwb_id: law.bwb_id, title: law.title, type: law.type, maintainer: law.maintainer, valid_from: law.valid_from, link: lawLink(law.bwb_id, law.valid_from || date) };
 }
 
-async function wettenTool(body, config, client, { now = () => Date.now() } = {}) {
+const DISCOVER_NOTICE = "Kandidaten uit de wettenindex. De index wijst alleen aan: haal elk artikel dat je wilt noemen eerst op met action article en citeer alleen die opgehaalde tekst, met link en datum. Past geen kandidaat bij de vraag, zeg dan dat je geen passende bepaling hebt gevonden.";
+
+async function wettenTool(body, config, client, { now = () => Date.now(), index = null } = {}) {
   const action = body.action ?? "search";
-  if (!["search", "article", "find"].includes(action)) invalid("Unsupported action; use search, article or find");
+  if (!["search", "article", "find", "discover"].includes(action)) invalid("Unsupported action; use search, article, find or discover");
   const date = validDate(body.date) || today(config, now);
   const base = { ok: true, tool: "wetten", action, valid_on: date, source: "Basiswettenbestand (KOOP), wetten.overheid.nl", notice: NOTICE };
+  if (action === "discover") {
+    if (config?.wetten_index !== true || !index) throw new ToolError("INDEX_DISABLED", "Searching the law index is switched off; use search to find the law, then find or article", 403);
+    const query = text(body.query, "query", 300);
+    const limit = body.limit ?? 5;
+    if (!Number.isInteger(limit) || limit < 1 || limit > 10) invalid("limit must be an integer from 1 to 10");
+    const found = await index.discover(query, { limit });
+    return {
+      ...base, valid_on: today(config, now), notice: `${DISCOVER_NOTICE} ${NOTICE}`, query, mode: found.mode,
+      index_note: body.date && body.date !== today(config, now) ? "The index holds the law that is valid today; use article with date for an earlier or later text." : undefined,
+      total: found.articles.length, articles: found.articles,
+    };
+  }
   if (action === "search") {
     const query = text(body.query, "query", 200);
     const limit = body.limit ?? 5;

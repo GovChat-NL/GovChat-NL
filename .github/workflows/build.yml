@@ -49,6 +49,9 @@ jobs:
           - name: n8n-log-pruner
             context: ./services/n8n-log-retention
             file: ./services/n8n-log-retention/Dockerfile
+          - name: wetten-index
+            context: ./services/wetten-index
+            file: ./services/wetten-index/Dockerfile
           - name: openbesluitvorming-statistics
             context: ./services/openbesluitvorming-statistics
             file: ./services/openbesluitvorming-statistics/Dockerfile

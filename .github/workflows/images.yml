@@ -43,6 +43,11 @@ jobs:
             file: ./services/n8n-log-retention/Dockerfile
             user: ''
             paths: /usr/local/bin/prune_logs.py
+          - name: wetten-index
+            context: ./services/wetten-index
+            file: ./services/wetten-index/Dockerfile
+            user: ''
+            paths: /app/wetten_index.py
           - name: openbesluitvorming-statistics
             context: ./services/openbesluitvorming-statistics
             file: ./services/openbesluitvorming-statistics/Dockerfile

@@ -59,10 +59,14 @@ function environmentDefaults(env = process.env) {
     if (raw !== undefined && raw !== "true" && raw !== "false") throw new Error(`Invalid boolean default for ${tool}`);
     tools[tool] = raw === undefined ? !TOOLS_DEFAULT_OFF.includes(tool) : raw === "true";
   }
+  const index = env.N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX;
+  if (index !== undefined && index !== "true" && index !== "false") throw new Error("Invalid boolean default for wetten_index");
   return {
     image_data_url_max_chars: Math.max(50000, parseInt(env.N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS, 10) || 450000),
     image_max_resolution_px: Math.max(512, parseInt(env.N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX, 10) || 1568),
     tools,
+    // Zoeken op betekenis in de wettenindex (actie discover van de wettentool); staat standaard uit.
+    wetten_index: index === "true",
     features: { ...FEATURE_DEFAULTS },
     default_timezone: validateTimezone(env.N8N_ORCHESTRATOR_DEFAULT_TIMEZONE ?? "Europe/Amsterdam"),
     documents: validateDocumentLimits(Object.fromEntries(Object.entries(DOCUMENT_LIMITS).map(([key, spec]) =>
@@ -88,12 +92,16 @@ function normalizeConfig(stored = {}, defaults = environmentDefaults()) {
     }
   }
   if (stored.default_timezone !== undefined) result.default_timezone = validateTimezone(stored.default_timezone);
+  if (stored.wetten_index !== undefined) {
+    if (typeof stored.wetten_index !== "boolean") throw new Error("wetten_index must be boolean");
+    result.wetten_index = stored.wetten_index;
+  }
   return result;
 }
 
 function mergeConfig(input, current, defaults = environmentDefaults()) {
   object(input, "Config");
-  const allowed = ["tools", "features", "default_timezone", "image_data_url_max_chars", "image_max_resolution_px", "documents"];
+  const allowed = ["tools", "features", "default_timezone", "image_data_url_max_chars", "image_max_resolution_px", "documents", "wetten_index"];
   for (const key of Object.keys(input)) if (!allowed.includes(key)) throw new Error(`Unknown config field: ${key}`);
   const base = normalizeConfig(current, defaults);
   if (input.tools !== undefined) object(input.tools, "Tools");
