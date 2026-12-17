@@ -101,12 +101,12 @@ publiccode: ## Validate publiccode.yml with publiccode-parser (go install github
 changelog: ## Rewrite the "Nog niet uitgebracht" section of CHANGELOG.md from the commits since the last release
 	python3 scripts/release.py changelog --write
 
-release-voorbereiden: ## Prepare a release on dev: make release-voorbereiden VERSIE=2027.1.0 (sets VERSION and the CHANGELOG.md section)
-	@test -n "$(VERSIE)" || { echo "Gebruik: make release-voorbereiden VERSIE=2027.1.0"; exit 2; }
+release-voorbereiden: ## Prepare a release on dev: make release-voorbereiden VERSIE=27.03.0 (sets VERSION and the CHANGELOG.md section)
+	@test -n "$(VERSIE)" || { echo "Gebruik: make release-voorbereiden VERSIE=27.03.0"; exit 2; }
 	python3 scripts/release.py prepare "$(VERSIE)"
 
-release-volgende: ## After a release, on dev: make release-volgende VERSIE=2027.4.0 (VERSION becomes 2027.4.0-dev)
-	@test -n "$(VERSIE)" || { echo "Gebruik: make release-volgende VERSIE=2027.4.0"; exit 2; }
+release-volgende: ## After a release, on dev: make release-volgende VERSIE=27.06.0 (VERSION becomes 27.06.0-dev)
+	@test -n "$(VERSIE)" || { echo "Gebruik: make release-volgende VERSIE=27.06.0"; exit 2; }
 	python3 scripts/release.py next-dev "$(VERSIE)"
 
 images-controleren: ## Check signature, provenance and SBOM of CI-built images: make images-controleren DIGESTS=image-digests.json (needs cosign and gh)

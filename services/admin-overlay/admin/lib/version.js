@@ -6,8 +6,8 @@ const fs = require("fs");
 const path = require("path");
 
 const DEFAULT_FILE = path.join(__dirname, "..", "VERSION");
-// Kalenderversie JJJJ.M.patch, met -dev op de ontwikkelbranch. Andere inhoud tonen we niet.
-const PATTERN = /^\d{4}\.(?:[1-9]|1[0-2])\.(?:0|[1-9]\d*)(?:-dev)?$/;
+// Kalenderversie JJ.MM.patch (zoals Ubuntu), met -dev op de ontwikkelbranch. Andere inhoud tonen we niet.
+const PATTERN = /^\d{2}\.(?:0[1-9]|1[0-2])\.(?:0|[1-9]\d*)(?:-dev)?$/;
 
 function parseVersion(text) {
   const value = String(text || "").trim();
@@ -23,7 +23,7 @@ function readVersion(file = DEFAULT_FILE) {
   }
 }
 
-/** Korte tekst voor beheerders: "2026.10.0", "2027.1.0-dev (ontwikkelversie)" of "onbekend". */
+/** Korte tekst voor beheerders: "26.12.0", "27.03.0-dev (ontwikkelversie)" of "onbekend". */
 function versionLabel(info) {
   if (!info) return "onbekend";
   return info.development ? `${info.version} (ontwikkelversie)` : info.version;

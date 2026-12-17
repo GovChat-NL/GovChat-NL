@@ -9,7 +9,7 @@ Wat het doet:
 1. Controleert dat instellingen.env geen geheimen bevat en alleen variabelen
    die GovChat-NL kent (uit de .env*.example-bestanden van de checkout).
 2. Zet de checkout op de versie uit govchat-versie (een tag, bijvoorbeeld
-   v2026.10.0). Weigert als de checkout lokale wijzigingen heeft.
+   v26.12.0). Weigert als de checkout lokale wijzigingen heeft.
 3. Werkt .env op de server bij met de regels uit instellingen.env. Andere regels,
    zoals wachtwoorden en sleutels, blijven staan. Er komt eerst een kopie
    .env.voor-uitrol-<tijdstip> naast.
@@ -33,7 +33,7 @@ LINE = re.compile(r"^\s*([A-Z_][A-Z0-9_]*)\s*=(.*)$")
 EXAMPLE_VAR = re.compile(r"^#?\s?([A-Z_][A-Z0-9_]*)=", re.MULTILINE)
 # Namen die op een geheim of een sleutel wijzen horen niet in een repository.
 SECRET = re.compile(r"(PASSWORD|PASS|SECRET|TOKEN|API_KEY|_KEY$|CREDENTIAL|PRIVATE)")
-VERSION = re.compile(r"^v\d{4}\.\d{1,2}\.\d+$")
+VERSION = re.compile(r"^v\d{2}\.\d{2}\.\d+$")
 
 
 def read_settings(path):
@@ -92,7 +92,7 @@ def main(argv):
 
     version = (HERE / "govchat-versie").read_text(encoding="utf-8").strip()
     if not VERSION.match(version):
-        raise SystemExit(f"govchat-versie moet een releasetag zijn, zoals v2026.10.0, niet {version!r}")
+        raise SystemExit(f"govchat-versie moet een releasetag zijn, zoals v26.12.0, niet {version!r}")
     settings = read_settings(HERE / "instellingen.env")
     known = set()
     for example in checkout.glob(".env*.example"):

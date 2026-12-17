@@ -69,7 +69,7 @@ class PruneTest(TempDir):
         self.assertEqual(backup.prune(self.dir, 0), [])
 
 
-def make_archive(directory: Path, version: str = "2027.1.0", tamper: bool = False) -> Path:
+def make_archive(directory: Path, version: str = "27.03.0", tamper: bool = False) -> Path:
     work = directory / "werk"
     work.mkdir()
     (work / "uploads.tar.gz").write_bytes(b"verzonnen inhoud")
@@ -93,7 +93,7 @@ class ArchiveTest(TempDir):
         out = self.dir / "uit"
         out.mkdir()
         manifest = backup.unpack(archive, out)
-        self.assertEqual(manifest["govchat_versie"], "2027.1.0")
+        self.assertEqual(manifest["govchat_versie"], "27.03.0")
         self.assertEqual((Path(manifest["_map"]) / "uploads.tar.gz").read_bytes(), b"verzonnen inhoud")
 
     def test_beschadigd_onderdeel_wordt_geweigerd(self):
@@ -171,11 +171,11 @@ class SettingsRestoreTest(TempDir):
 
 class RestoreGuardTest(TempDir):
     def test_andere_versie_wordt_geweigerd_voordat_er_iets_wijzigt(self):
-        archive = make_archive(self.dir, version="2026.1.0")
+        archive = make_archive(self.dir, version="26.12.0")
         args = mock.Mock(bestand=str(archive), werkmap=str(self.dir / "werk"), andere_versie=False)
-        with mock.patch.object(backup, "version", return_value="2027.1.0"), \
+        with mock.patch.object(backup, "version", return_value="27.03.0"), \
                 mock.patch.object(backup, "Stack", side_effect=AssertionError("mag niet aan Docker komen")):
-            with self.assertRaisesRegex(backup.Fout, "versie 2026.1.0"):
+            with self.assertRaisesRegex(backup.Fout, "versie 26.12.0"):
                 backup.restore(args)
 
 

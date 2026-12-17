@@ -2,7 +2,7 @@
 
 Vertaalt teksten en documenten, met beschermde woorden en een automatische controle per tekstdeel.
 
-Versie 1.0.1, werkt met GovChat-NL >=2026.10.0. Wijzigingen staan in [CHANGELOG.md](CHANGELOG.md). Hoe je een functionaliteit aan- en uitzet, staat in [docs/functionaliteiten.md](../../docs/functionaliteiten.md).
+Versie 1.0.1, werkt met GovChat-NL >=26.12.0. Wijzigingen staan in [CHANGELOG.md](CHANGELOG.md). Hoe je een functionaliteit aan- en uitzet, staat in [docs/functionaliteiten.md](../../docs/functionaliteiten.md).
 
 ## Use case
 

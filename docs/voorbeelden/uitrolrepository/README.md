@@ -6,7 +6,7 @@ Deze repository zegt welke versie van [GovChat-NL](https://github.com/GovChat-NL
 
 | Bestand | Wat erin staat | Wie keurt een wijziging goed |
 |---|---|---|
-| `govchat-versie` | De releasetag van GovChat-NL, bijvoorbeeld `v2026.10.0` | Functioneel en technisch beheerder |
+| `govchat-versie` | De releasetag van GovChat-NL, bijvoorbeeld `v26.12.0` | Functioneel en technisch beheerder |
 | `instellingen.env` | Welke functionaliteiten aan staan, en andere keuzes zonder geheimen | Functioneel beheerder |
 | `docker-compose.local.yml` | Wat per server verschilt en niet via een variabele kan | Technisch beheerder |
 | `toetsen/` | Het besluit van FG, CISO en AI-officer per functionaliteit en versie | Functioneel beheerder |
