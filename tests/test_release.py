@@ -37,14 +37,14 @@ class Repo:
 
 class VersionTest(unittest.TestCase):
     def test_calendar_versions(self):
-        for good in ["2027.1.0", "2027.12.3", "2027.4.0-dev", "2030.10.12"]:
+        for good in ["27.03.0", "27.12.3", "27.06.0-dev", "30.10.12"]:
             self.assertTrue(release.VERSION_RE.match(good), good)
-        for bad in ["v2027.1.0", "2027.01.0", "2027.13.0", "2027.0.1", "2027.1", "2027.1.01", "27.1.0", "2027.1.0-rc1", "latest"]:
+        for bad in ["v27.03.0", "2027.03.0", "27.3.0", "27.13.0", "27.00.1", "27.03", "27.03.01", "2027.1.0", "27.03.0-rc1", "latest"]:
             self.assertIsNone(release.VERSION_RE.match(bad), bad)
 
     def test_dataset_tag_is_not_a_release(self):
-        self.assertIsNone(release.TAG_RE.match("v2026.10.08"))
-        self.assertTrue(release.TAG_RE.match("v2027.1.0"))
+        self.assertIsNone(release.TAG_RE.match("v26.12.08"))
+        self.assertTrue(release.TAG_RE.match("v27.03.0"))
 
     def test_repository_files_pass_the_check(self):
         problems = release.check((ROOT / "VERSION").read_text(encoding="utf-8"),
@@ -85,56 +85,56 @@ class ChangelogTest(unittest.TestCase):
         self.repo.commit(subject)
 
     def test_only_commits_after_the_last_release_preparation(self):
-        self.write_version("2027.1.0-dev", "chore: versiebestand")
+        self.write_version("27.03.0-dev", "chore: versiebestand")
         self.repo.commit("feat: oud")
-        self.write_version("2027.1.0", "chore(release): 2027.1.0")
-        self.repo.git("tag", "v2026.10.08")  # tags tellen niet mee
-        self.write_version("2027.4.0-dev", "chore(release): volgende versie")
+        self.write_version("27.03.0", "chore(release): 27.03.0")
+        self.repo.git("tag", "v26.12.08")  # tags tellen niet mee
+        self.write_version("27.06.0-dev", "chore(release): volgende versie")
         self.repo.commit("fix: nieuw")
         text = release.build_unreleased(self.repo.path)
-        self.assertIn("Sinds versie 2027.1.0.", text)
+        self.assertIn("Sinds versie 27.03.0.", text)
         self.assertIn("- nieuw", text)
         self.assertNotIn("- oud", text)
-        self.assertEqual(release.last_release(self.repo.path)[0], "2027.1.0")
+        self.assertEqual(release.last_release(self.repo.path)[0], "27.03.0")
 
     def test_without_a_release_everything_counts(self):
-        self.write_version("2027.1.0-dev", "chore: versiebestand")
+        self.write_version("27.03.0-dev", "chore: versiebestand")
         self.assertEqual(release.last_release(self.repo.path), (None, None))
 
     def test_prepare_turns_unreleased_into_a_version_and_keeps_history(self):
         self.repo.commit("feat: iets nieuws (#1)")
-        old = release.HEADER + release.UNRELEASED + "\n\noud\n\n## [2027.1.0] - 2027-01-10\n\nEerder.\n"
-        self.write_version("2027.1.0", "chore(release): 2027.1.0")
+        old = release.HEADER + release.UNRELEASED + "\n\noud\n\n## [27.03.0] - 2027-01-10\n\nEerder.\n"
+        self.write_version("27.03.0", "chore(release): 27.03.0")
         self.repo.commit("fix: patch (#2)")
-        text = release.prepare(old, "2027.1.1", "2027-01-20", cwd=self.repo.path)
-        self.assertIn("## Nog niet uitgebracht\n\nNog geen wijzigingen sinds de vorige versie.\n\n## [2027.1.1] - 2027-01-20", text)
-        self.assertIn("## [2027.1.0] - 2027-01-10\n\nEerder.", text)
-        notes = release.release_section(text, "2027.1.1")
+        text = release.prepare(old, "27.03.1", "2027-01-20", cwd=self.repo.path)
+        self.assertIn("## Nog niet uitgebracht\n\nNog geen wijzigingen sinds de vorige versie.\n\n## [27.03.1] - 2027-01-20", text)
+        self.assertIn("## [27.03.0] - 2027-01-10\n\nEerder.", text)
+        notes = release.release_section(text, "27.03.1")
         self.assertIn("- patch ([#2]", notes)
         self.assertNotIn("iets nieuws", notes)
         self.assertIn(release.SUMMARY_PLACEHOLDER, notes)
         with self.assertRaises(release.ReleaseError):
-            release.prepare(text, "2027.1.1", "2027-01-21", cwd=self.repo.path)
+            release.prepare(text, "27.03.1", "2027-01-21", cwd=self.repo.path)
         with self.assertRaises(release.ReleaseError):
-            release.prepare(text, "2027.4.0-dev", "2027-01-21", cwd=self.repo.path)
+            release.prepare(text, "27.06.0-dev", "2027-01-21", cwd=self.repo.path)
 
     def test_regenerate_replaces_only_the_unreleased_section(self):
         self.repo.commit("feat: nieuw")
-        old = release.HEADER + release.UNRELEASED + "\n\nverouderd\n\n## [2027.1.0] - 2027-01-10\n\nMet de hand.\n"
+        old = release.HEADER + release.UNRELEASED + "\n\nverouderd\n\n## [27.03.0] - 2027-01-10\n\nMet de hand.\n"
         text = release.regenerate(old, cwd=self.repo.path)
         self.assertNotIn("verouderd", text)
         self.assertIn("- nieuw", text)
-        self.assertTrue(text.endswith("## [2027.1.0] - 2027-01-10\n\nMet de hand.\n"))
+        self.assertTrue(text.endswith("## [27.03.0] - 2027-01-10\n\nMet de hand.\n"))
 
     def test_regenerate_skips_lines_already_released(self):
         self.repo.commit("feat: nieuw")
-        self.repo.commit("docs(changelog): volledige lijst voor 2027.1.0")
+        self.repo.commit("docs(changelog): volledige lijst voor 27.03.0")
         self.repo.commit("fix(admin): al uitgebracht (#12)")
         self.repo.commit("fix(admin): al uitgebracht")
-        old = (release.HEADER + release.UNRELEASED + "\n\nverouderd\n\n## [2027.1.0] - 2027-01-10\n\n"
+        old = (release.HEADER + release.UNRELEASED + "\n\nverouderd\n\n## [27.03.0] - 2027-01-10\n\n"
                "### Opgelost\n\n- **admin**: al uitgebracht ([#12](https://example.invalid/pull/12))\n")
         text = release.regenerate(old, cwd=self.repo.path)
-        unreleased = text.split("## [2027.1.0]")[0]
+        unreleased = text.split("## [27.03.0]")[0]
         self.assertIn("- nieuw", unreleased)
         self.assertNotIn("al uitgebracht", unreleased)
         self.assertNotIn("volledige lijst", unreleased)
@@ -143,37 +143,37 @@ class ChangelogTest(unittest.TestCase):
 class ReleaseCheckTest(unittest.TestCase):
     def changelog(self, summary="Deze versie brengt de Vertaler."):
         return (release.HEADER + release.UNRELEASED + "\n\nNog geen wijzigingen.\n\n"
-                f"## [2027.1.0] - 2027-01-15\n\n{summary}\n\n### Nieuw\n\n- iets\n")
+                f"## [27.03.0] - 2027-01-15\n\n{summary}\n\n### Nieuw\n\n- iets\n")
 
     def test_ready_release(self):
-        self.assertEqual(release.check("2027.1.0\n", self.changelog(), release=True, tags=["v2026.10.08"]), [])
+        self.assertEqual(release.check("27.03.0\n", self.changelog(), release=True, tags=["v26.12.08"]), [])
 
     def test_blocks_a_release_that_is_not_ready(self):
-        self.assertIn("een release heeft geen -dev", " ".join(release.check("2027.1.0-dev", self.changelog(), release=True)))
-        self.assertIn("geen sectie voor 2027.4.0", " ".join(release.check("2027.4.0", self.changelog(), release=True)))
-        self.assertIn("samenvatting", " ".join(release.check("2027.1.0", self.changelog(release.SUMMARY_PLACEHOLDER), release=True)))
-        self.assertIn("bestaat al", " ".join(release.check("2027.1.0", self.changelog(), release=True, tags=["v2027.1.0"])))
+        self.assertIn("een release heeft geen -dev", " ".join(release.check("27.03.0-dev", self.changelog(), release=True)))
+        self.assertIn("geen sectie voor 27.06.0", " ".join(release.check("27.06.0", self.changelog(), release=True)))
+        self.assertIn("samenvatting", " ".join(release.check("27.03.0", self.changelog(release.SUMMARY_PLACEHOLDER), release=True)))
+        self.assertIn("bestaat al", " ".join(release.check("27.03.0", self.changelog(), release=True, tags=["v27.03.0"])))
 
     def test_release_requires_reviewed_compliance_pack(self):
-        reviewed = "# Compliance\n\nNagelopen voor versie: 2027.1.0\n"
-        self.assertEqual(release.check("2027.1.0", self.changelog(), release=True, compliance=reviewed), [])
-        old = reviewed.replace("2027.1.0", "2026.10.0")
-        self.assertIn("niet nagelopen", " ".join(release.check("2027.1.0", self.changelog(), release=True, compliance=old)))
-        self.assertIn("niet nagelopen", " ".join(release.check("2027.1.0", self.changelog(), release=True, compliance="")))
-        self.assertIn("niet nagelopen", " ".join(release.check("2027.1.0", self.changelog(), release=True, compliance=reviewed.replace("2027.1.0", "2027.1.00"))))
+        reviewed = "# Compliance\n\nNagelopen voor versie: 27.03.0\n"
+        self.assertEqual(release.check("27.03.0", self.changelog(), release=True, compliance=reviewed), [])
+        old = reviewed.replace("27.03.0", "26.12.0")
+        self.assertIn("niet nagelopen", " ".join(release.check("27.03.0", self.changelog(), release=True, compliance=old)))
+        self.assertIn("niet nagelopen", " ".join(release.check("27.03.0", self.changelog(), release=True, compliance="")))
+        self.assertIn("niet nagelopen", " ".join(release.check("27.03.0", self.changelog(), release=True, compliance=reviewed.replace("27.03.0", "27.03.00"))))
         # Buiten een release telt het pakket niet mee.
-        self.assertEqual(release.check("2027.1.0-dev", self.changelog(), compliance=old), [])
+        self.assertEqual(release.check("27.03.0-dev", self.changelog(), compliance=old), [])
 
     def test_compliance_pack_has_review_line(self):
         text = (ROOT / release.COMPLIANCE_FILE).read_text(encoding="utf-8")
-        self.assertRegex(text, r"(?m)^Nagelopen voor versie: \d{4}\.\d+\.\d+\s*$")
+        self.assertRegex(text, r"(?m)^Nagelopen voor versie: \d{2}\.\d{2}\.\d+\s*$")
 
     def test_structure_problems(self):
         self.assertTrue(release.check("latest", self.changelog())[0].startswith("VERSION:"))
-        self.assertTrue(release.check("2027.1.0", "# Iets anders\n"))
-        twice = self.changelog() + "\n## [2027.1.0] - 2027-01-16\n"
-        self.assertIn("twee keer", " ".join(release.check("2027.1.0", twice)))
-        self.assertIn("geen geldige", " ".join(release.check("2027.1.0", self.changelog() + "\n## [2027.1.0-dev] - x\n")))
+        self.assertTrue(release.check("27.03.0", "# Iets anders\n"))
+        twice = self.changelog() + "\n## [27.03.0] - 2027-01-16\n"
+        self.assertIn("twee keer", " ".join(release.check("27.03.0", twice)))
+        self.assertIn("geen geldige", " ".join(release.check("27.03.0", self.changelog() + "\n## [27.03.0-dev] - x\n")))
 
 
 if __name__ == "__main__":
@@ -187,10 +187,10 @@ class PrepareGuardTest(unittest.TestCase):
             (root / "scripts").mkdir()
             script = root / "scripts" / "release.py"
             script.write_text((ROOT / "scripts" / "release.py").read_text(encoding="utf-8"), encoding="utf-8")
-            (root / "VERSION").write_text("2027.1.0\n", encoding="utf-8")
+            (root / "VERSION").write_text("27.03.0\n", encoding="utf-8")
             (root / "CHANGELOG.md").write_text(release.HEADER + release.UNRELEASED + "\n\nx\n", encoding="utf-8")
             Repo(folder).commit("chore: start")
-            result = subprocess.run(["python3", str(script), "prepare", "2027.4.0"], cwd=folder, capture_output=True, text=True)
+            result = subprocess.run(["python3", str(script), "prepare", "27.06.0"], cwd=folder, capture_output=True, text=True)
             self.assertEqual(result.returncode, 1)
             self.assertIn("alleen vanaf een -dev-versie", result.stderr)
-            self.assertEqual((root / "VERSION").read_text(encoding="utf-8"), "2027.1.0\n")
+            self.assertEqual((root / "VERSION").read_text(encoding="utf-8"), "27.03.0\n")

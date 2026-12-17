@@ -33,7 +33,7 @@ Een functionaliteit, bestaand of nieuw, wordt opgenomen als ze aan deze punten v
 1. **Use case.** Er is beschreven voor wie ze is, wat ze doet, de stappen, en wanneer ze goed werkt.
 2. **Testgegevens.** Verzonnen en als zodanig herkenbaar. Nooit echte persoonsgegevens.
 3. **Automatische test.** Een test laat zien dat ze werkt, en ook dat er niets van draait als ze uit staat.
-4. **Standaard uit.** Na installatie staat ze uit. Aanzetten is een bewuste keuze.
+4. **Standaard uit.** Na installatie staat ze uit. Aanzetten is een bewuste keuze. Uitzondering: een verbetering van een bestaande functie die geen nieuwe soort gegevens naar een nieuwe partij stuurt, en geen nieuwe sleutel of dienst vraagt, mag standaard aan staan. Bijvoorbeeld afbeeldingen in een geüploade PDF laten beschrijven door het model dat de tekst van dat document al krijgt. Ze is dan wel uit te zetten, en [UPGRADE.md](UPGRADE.md) meldt dat ze aan gaat.
 5. **Los aan en uit te zetten.** Uitzetten laat niets anders omvallen.
 6. **Alleen wat nodig is.** Geen extra onderdelen die de functionaliteit niet echt gebruikt. Gebruik n8n alleen voor werk dat echt meerdere stappen achter elkaar uitvoert.
 7. **Duidelijk waar data heen gaat.** Gebruikt ze een externe dienst of een ander taalmodel, dan staat dat in de beschrijving.

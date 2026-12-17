@@ -2385,6 +2385,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "DOCUMENT_FIGURES_MAX_PAGES" "op" ":-" "default" "")) | quote }}
 - name: DOCUMENT_FIGURES_TIMEOUT_MS
   value: {{ (include "govchat.var" (dict "root" $ "name" "DOCUMENT_FIGURES_TIMEOUT_MS" "op" ":-" "default" "")) | quote }}
+- name: N8N_ORCHESTRATOR_VISION_MODEL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_VISION_MODEL" "op" ":-" "default" "gpt-5.4")) | quote }}
 - name: DOCUMENT_OCR_CONFIG_DIR
   value: {{ "/document-ocr" | quote }}
 - name: JWT_REFRESH_SECRET
