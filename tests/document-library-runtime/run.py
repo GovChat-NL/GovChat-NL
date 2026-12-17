@@ -60,13 +60,13 @@ def main():
         library = {'DOCUMENT_LIBRARY_ADMIN_TOKEN': 'a' * 40, 'DOCUMENT_LIBRARY_TOOL_TOKEN': 't' * 40,
                    'DOCUMENT_LIBRARY_FULL_READ_MAX_CHARS': '8000'}
         services = {}
-        tika = services['tika'] = service('apache/tika:3.2.3.0-full', '768m', '10001:10001')
-        tika['environment'] = {'JAVA_TOOL_OPTIONS': '-Xms64m -Xmx384m -XX:ActiveProcessorCount=1'}
+        tika = services['tika'] = service('apache/tika:4.3.0-full', '768m', '10001:10001')
+        tika['environment'] = {'JAVA_TOOL_OPTIONS': '-Xms64m -Xmx384m -XX:ActiveProcessorCount=1 -Djdk.xml.entityExpansionLimit=64000 -Djdk.xml.elementAttributeLimit=10000 -Djdk.xml.maxGeneralEntitySizeLimit=0 -Djdk.xml.totalEntitySizeLimit=50000000 -Djdk.xml.maxElementDepth=0 -Djdk.xml.entityReplacementLimit=3000000 -Djdk.xml.maxParameterEntitySizeLimit=1000000'}
         qdrant = services['qdrant'] = service('qdrant/qdrant:v1.16.2', '384m')
         qdrant['volumes'] = ['qdrant:/qdrant/storage']
         qdrant['environment'] = {'QDRANT__STORAGE__SNAPSHOTS_PATH': '/tmp/snapshots',
                                 'QDRANT__TELEMETRY_DISABLED': 'true', 'QDRANT__SERVICE__MAX_WORKERS': '1'}
-        backend = services['backend'] = service('python:3.14.4-slim', '512m', '10001:10001')
+        backend = services['backend'] = service('python:3.14.11-slim', '512m', '10001:10001')
         backend.update({'volumes': [mount, 'data:/data', 'watch:/watch:ro'], 'working_dir': '/source/services/document-library',
                         'command': ['python', '-B', '-m', 'document_library'], 'environment': {**library,
                           'DOCUMENT_LIBRARY_DATA_DIR': '/data', 'DOCUMENT_LIBRARY_WATCH_DIR': '/watch',

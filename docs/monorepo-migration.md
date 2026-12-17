@@ -22,19 +22,16 @@ The imported Admin Overlay project also contains standalone Open WebUI deploymen
 - [`n8n/bootstrap.js`](../n8n/bootstrap.js) is mounted into the n8n image and run as the one-shot bootstrap. It scans sorted `*.json` exports from `./agents/n8n/workflows` and its subfolders and derives workflow IDs from each export; a per-file environment list and external workflow source are not needed.
 - Admin build context is `./services/admin-overlay/admin`; LibreChat runtime defaults stay at `./overlay/defaults`.
 - Bridge config moved from a directory whose name resembled the external bridge checkout to `bridge/models.json`.
-- Clone the bridge repository beside this checkout on `main`, then start the standard stack:
+- Start the standard stack; Compose builds the bridge from its fixed commit if the image is not present locally, so no separate clone or Compose override is needed:
 
   ```sh
-  git clone --depth 1 --branch main https://github.com/GovChat-NL/n8n-openai-bridge.git ../n8n-openai-bridge-main
   docker compose --env-file .env up -d
   ```
-
-  The standard [`docker-compose.yml`](../docker-compose.yml) builds from that local sibling clone if the image is not present locally; no extra Compose override is needed. Rebuild after bridge source changes with `docker compose --env-file .env build n8n-openai-bridge`.
 - The request flow remains LibreChat → bridge → n8n webhook; n8n calls LiteLLM directly; the stream and tool-lifecycle events return through the bridge to LibreChat's native tool cards.
 
 ## Bridge source and compatibility record
 
-The standard Compose configuration builds from `../n8n-openai-bridge-main` and tags the resulting local image `govchat-nl/n8n-openai-bridge:main`. Clone that checkout from GovChat-NL's `main` branch; it includes the bridge sideband events used for native tool cards. The older upstream integration digest is historical only and is no longer used by Compose.
+The standard Compose configuration now builds the bridge from a fixed commit of GovChat-NL/n8n-openai-bridge and tags the image with that commit; see [releases.md](releases.md#vastgepinde-images). A local checkout such as `../n8n-openai-bridge-main` is only used when `N8N_OPENAI_BRIDGE_BUILD_CONTEXT` points to it. The older upstream integration digest is historical only and is no longer used by Compose.
 
 The GovChat-NL bridge `main` branch contains the promotion of the live tool-calling protocol. Compose now builds that maintained source branch rather than consuming the legacy upstream `pr-72` artifact; the exact source revision follows the local clone's checked-out commit rather than a pinned digest.
 
@@ -63,7 +60,7 @@ node --check n8n/bootstrap.js
 node --check services/admin-overlay/admin/server.js
 ```
 
-The existing orchestrator and transcript validation scripts require a running stack and provider credentials. After startup, run `node tests/orchestrator/run-validation.js` (or `--only-text`) and `node tests/transcript/run-validation.js`. The imported Admin project defines no standalone test script; syntax/build and service-route checks are required. A real deployment also requires environment-specific host paths under `/opt/librechat` and secrets copied into the ignored `.env` from `.env.example`.
+The existing orchestrator and transcript validation scripts require a running stack and provider credentials. After startup, run `node tests/orchestrator/run-validation.js` (or `--only-text`). The imported Admin project defines no standalone test script; syntax/build and service-route checks are required. A real deployment also requires environment-specific host paths under `/opt/librechat` and secrets copied into the ignored `.env` from `.env.example`.
 
 ### Results from this migration session
 

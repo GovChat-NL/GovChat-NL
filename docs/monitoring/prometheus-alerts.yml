@@ -1,0 +1,44 @@
+# Voorbeeld: meldingsregels voor Prometheus/Alertmanager. Zie docs/monitoring.md.
+# Pas de drempels aan op het gebruik in je eigen organisatie.
+groups:
+  - name: govchat
+    rules:
+      - alert: GovChatAdminOnbereikbaar
+        expr: up{job="govchat-admin"} == 0
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "GovChat Admin geeft al 5 minuten geen metrics"
+          description: "Controleer of de container govchat-overlay-admin draait en of GOVCHAT_METRICS_TOKEN klopt."
+
+      - alert: GovChatVeelServerfouten
+        expr: |
+          sum by (part) (rate(govchat_http_requests_total{status="5xx"}[10m]))
+            / clamp_min(sum by (part) (rate(govchat_http_requests_total[10m])), 0.001) > 0.05
+          and sum by (part) (rate(govchat_http_requests_total[10m])) > 0.01
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Meer dan 5% serverfouten bij {{ $labels.part }}"
+          description: "Zoek de referentiecodes op onder Inzicht → Foutmeldingen in GovChat Admin."
+
+      - alert: GovChatTakenMislukken
+        expr: sum by (part, code) (increase(govchat_task_failures_total[30m])) >= 5
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.part }}: {{ $value }} mislukte taken in 30 minuten ({{ $labels.code }})"
+          description: "Vaak een probleem bij de modelleverancier of een verlopen sleutel. Zie de handleiding bij deze foutcode."
+
+      - alert: GovChatTraag
+        expr: |
+          histogram_quantile(0.95, sum by (part, le) (rate(govchat_http_request_duration_seconds_bucket{part!="transcriptie"}[10m]))) > 30
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.part }} antwoordt traag (p95 boven 30 seconden)"
+
+      - alert: GovChatChatfoutenInBrowser
+        expr: sum(increase(govchat_errors_total{source="browser", part="chat"}[15m])) >= 10
+        labels: { severity: warning }
+        annotations:
+          summary: "Gebruikers zien veel fouten in de chat ({{ $value }} in 15 minuten)"

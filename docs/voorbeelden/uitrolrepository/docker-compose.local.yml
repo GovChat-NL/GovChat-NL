@@ -1,0 +1,6 @@
+# Serverspecifieke overlay: alleen wat niet via een variabele kan.
+# Geen geheimen; die staan in .env op de server.
+# Zie docs/serverspecifieke-instellingen.md van GovChat-NL.
+services:
+  librechat:
+    mem_limit: 4g

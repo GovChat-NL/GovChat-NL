@@ -22,17 +22,17 @@ If an operator chooses JEMS:
    no capabilities. A group alone does not bypass company policy or grant project
    rights in the upstream service account.
 3. Provision a least-privilege encrypted native multiple-header credential. For
-   legacy compatibility only, [bootstrap](../n8n/bootstrap.js:299) accepts all three
+   legacy compatibility only, [bootstrap](../n8n/bootstrap.js) accepts all three
    optional JEMS secret settings and uses credential ID ending in 777, distinct from
    TOPdesk 222 and private bridge auth 444. The header names are retained by the
-   [legacy credential builder](../n8n/bootstrap.js:299), never registry metadata.
+   [legacy credential builder](../n8n/bootstrap.js), never registry metadata.
    Existing credentials are preserved; name/type collisions fail instead of replacing
    another credential. Generic profiles may reference other operator-provisioned IDs.
 4. Empty registry configuration advertises no capabilities. An unavailable service,
    expired/swapped handle, changed company, disallowed tool/schema or MCP error fails
    closed without disclosing raw credential or identity metadata.
 
-The [native executor](../scripts/internal-orchestrator-workflow.js:131) uses only the
+The [native executor](../scripts/internal-orchestrator-workflow.js) uses only the
 server-owned endpoint, transport and credential route. The model supplies registered
 server/tool names and schema-valid arguments, not identity, endpoint or credentials.
 The External agent never receives MCP/TOPdesk tools; the Internal agent sees only

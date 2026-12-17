@@ -1,12 +1,16 @@
 import { applyLibreChatTheme } from "../../shared/theme.js";
+import { takeDocumentHandoff } from "../../shared/document-handoff.js?v=20261215-1";
 import { librechatFetch } from "../../shared/librechat-api.js";
 import { createController, isActive } from "../versimpelaar/controller.js";
 import { suggestTerms } from "../versimpelaar/insights.js";
 import { createApi, errorMessage, parseTerms, validateFile, warningKind } from "./api.js";
+import { HANDOFF_APPS, chatMaterial, loadHandoffTargets, setupContinueMenu, takeHandoff } from "../../shared/app-handoff.js?v=20261216-3";
+import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
 
 // The Vertaler follows the Versimpelaar: one workspace, a sidebar with your
 // own history, server-side jobs that survive closing the page. Texts and
-// custom terms are never kept in browser storage.
+// custom terms are never kept in browser storage, except a result on its
+// short way to another app ("Verder in…").
 const $ = id => document.getElementById(id);
 const events = new AbortController();
 const on = (element, event, fn) => element.addEventListener(event, fn, { signal: events.signal });
@@ -411,7 +415,7 @@ async function canReplace(message) {
 }
 on($("new"), "click", async () => {
   if (!await canReplace("Je niet-opgeslagen bewerkingen verdwijnen. Een lopende vertaling blijft op de server doorgaan; open die opnieuw via Mijn vertalingen of annuleer eerst.")) return;
-  controller.reset(); $("source").value = ""; filename = ""; dirty = false; localError = "";
+  controller.reset(); $("source").value = ""; filename = ""; dirty = false; localError = ""; show("handoff", false);
   $("terms").value = defaultTerms.join("\n"); render(controller.state); $("source").focus();
 });
 on($("form"), "submit", async event => {
@@ -519,6 +523,31 @@ for (const id of ["history", "uploads"]) on($(id), "click", async event => {
 on(document, "keydown", event => {
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !$("run").disabled && !document.querySelector("dialog[open]")) { event.preventDefault(); $("form").requestSubmit(); }
 });
+// "Verder in…": take the result to the chat or another app, and receive a
+// text that another app sent here. The text travels in the session storage of this tab for at
+// most two minutes and is removed on arrival (see shared/app-handoff.js).
+let continueTargets = [];
+void loadHandoffTargets("vertaler", undefined, loadAppAccess()).then(targets => { continueTargets = targets; });
+setupContinueMenu({
+  button: $("continue"), menu: $("continue-menu"), signal: events.signal,
+  targets: () => continueTargets.filter(target => target.id !== "versimpelaar" || controller.state.job?.result?.target_language === "nl"),
+  pick: target => {
+    const output = controller.state.job?.result?.text; if (!output) return null;
+    return { from: "vertaler", text: target.id === "chat" ? chatMaterial("een vertaling uit de Vertaler", output) : output };
+  },
+  fail: message => { localError = message; render(controller.state); },
+});
+function receiveHandoff() {
+  if (!controller.state.config) return;
+  const handoff = takeHandoff("vertaler"); if (!handoff) return;
+  const origin = HANDOFF_APPS[handoff.from];
+  controller.reset(); $("source").value = handoff.text; filename = ""; dirty = true; localError = "";
+  text("handoff-text", `Deze tekst komt uit ${origin.article}. Controleer de tekst en klik daarna op Vertalen.`);
+  text("handoff-back", `Terug naar ${origin.article}`); $("handoff-back").href = handoff.back;
+  show("handoff", true); render(controller.state); $("source").focus(); $("source").setSelectionRange(0, 0); $("source").scrollTop = 0;
+  announce(`Tekst overgenomen uit ${origin.article}.`);
+}
+on($("handoff-close"), "click", () => show("handoff", false));
 on($("copy"), "click", async () => {
   const output = controller.state.job?.result?.text; if (!output) return;
   try { await navigator.clipboard.writeText(output); announce("Vertaling gekopieerd."); text("copy", "Gekopieerd ✓"); }
@@ -529,4 +558,20 @@ on(window, "beforeunload", event => { if (dirty) { event.preventDefault(); event
 // than reviving a disposed watcher with stale private document text.
 on(window, "pagehide", () => { controller.dispose(); events.abort(); resolveDialog?.(false); });
 window.addEventListener("pageshow", event => { if (event.persisted) window.location.reload(); });
-void controller.boot();
+// A link from the start page (#open=<id>) opens that translation directly.
+async function openFromLink() {
+  const match = /^#open=([0-9a-f-]{36})$/.exec(window.location.hash);
+  if (!match || !controller.state.config) return;
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  if (!await openRecord(match[1], true)) { localError = "Deze vertaling is niet (meer) beschikbaar. Ze is misschien verwijderd of verlopen."; render(controller.state); }
+}
+// A document chosen on the start page arrives with its text already read.
+function openFromStartPage() {
+  if (!controller.state.config) return;
+  const handed = takeDocumentHandoff("vertaler");
+  if (!handed) return;
+  $("source").value = handed.text; filename = handed.filename; dirty = true;
+  render(controller.state); $("source").focus(); $("source").setSelectionRange(0, 0); $("source").scrollTop = 0; announce("Bestand uitgelezen. Controleer de tekst voordat je begint.");
+}
+void controller.boot().then(openFromLink).then(openFromStartPage).then(receiveHandoff);
+on(window, "hashchange", () => { void openFromLink(); });

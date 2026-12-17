@@ -38,7 +38,7 @@ deployment, secrets, private checkout access, commit, or push.
   It cannot imply clocks, writes, inventory counts or coverage. Known evidence
   belonging to the other source is discarded rather than relabelled.
 - The existing controller exports TOPdesk through its own fixed
-  [journal summary](../services/openbesluitvorming-nightly/topdesk_journal.py:223),
+  [journal summary](../services/openbesluitvorming-nightly/topdesk_journal.py),
   not the Python history sanitizer. This integration deliberately does not change
   that controller path. The API regression checks its exact exported keys against
   the independent history schema; the admin proxy sanitizes that response again.
@@ -113,7 +113,7 @@ reviews remain separate from this history/UI change.
 
 ## TOPdesk attempt reliability follow-up
 
-The [versioned reliability contract](topdesk-controller-contract.md:1) adds committed
+The [versioned reliability contract](topdesk-controller-contract.md) adds committed
 logical starts, failed/succeeded terminals, unique failed tasks and logical retries.
 Both history allowlists preserve these version-2 numeric fields and safe reason
 enums while keeping legacy attempt counts unknown. Delivery retries do not count
@@ -121,7 +121,7 @@ as processing retries. Internal client and infrastructure retry totals remain un
 
 Focused acceptance: 66 Python tests passed (controller 30, history 6, nightly 30)
 and 27 JavaScript tests passed (producer 18, admin history 8, native harness 1).
-The [pinned native harness](../tests/agents/topdesk-ingest-native.test.cjs:1) covers
+The [pinned native harness](../tests/agents/topdesk-ingest-native.test.cjs) covers
 ten synthetic scenarios, including repeated-page rejection, interleaved multi-parent pagination and mixed
 successful/failed writes. Actual emitted envelopes are replayed twice through the
 real SQL journal without count inflation. Syntax and whitespace checks passed;

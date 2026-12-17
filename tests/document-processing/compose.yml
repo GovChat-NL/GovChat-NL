@@ -2,9 +2,11 @@
 name: govchat-tika-validation
 services:
   tika:
-    image: govchat-tika-nl:3.2.3
+    image: govchat-tika-nl:4.3.0
     environment:
-      JAVA_TOOL_OPTIONS: -Xms32m -Xmx512m -XX:ActiveProcessorCount=1
+      # Tika 4 zet XML-grenzen in JAVA_TOOL_OPTIONS van het image; deze waarde vervangt
+      # die, dus de grenzen staan hier ook.
+      JAVA_TOOL_OPTIONS: -Xms32m -Xmx512m -XX:ActiveProcessorCount=1 -Djdk.xml.entityExpansionLimit=64000 -Djdk.xml.elementAttributeLimit=10000 -Djdk.xml.maxGeneralEntitySizeLimit=0 -Djdk.xml.totalEntitySizeLimit=50000000 -Djdk.xml.maxElementDepth=0 -Djdk.xml.entityReplacementLimit=3000000 -Djdk.xml.maxParameterEntitySizeLimit=1000000
       OMP_THREAD_LIMIT: "1"
     networks:
       parser:

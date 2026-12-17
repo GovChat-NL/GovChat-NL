@@ -31,7 +31,7 @@ const { startFixture } = require("./admin-navigation-fixture.cjs");
         await page.waitForURL(base + "/dashboard");
         const cookie = (await context.cookies()).find(cookie => cookie.name === "session");
         assert(cookie && cookie.httpOnly && cookie.sameSite === "Strict");
-        await page.getByRole("link", { name: "Ingesthistorie", exact: true }).click();
+        await page.getByRole("navigation", { name: "Beheer" }).getByRole("link", { name: "Ingesthistorie", exact: true }).click();
         await page.waitForURL(base + "/ingest-history");
         await page.locator("#message").filter({ hasText: /Sessiehistorie/ }).waitFor();
         assert.equal(await page.locator("#rows tr").count(), 2);

@@ -160,7 +160,8 @@ Technisch is dit een korte instructie die per verzoek achter de masterprompt wor
 2. Open **GovChat Admin → Anonimiseren**. Bovenaan staat of de detectieservice bereikbaar is.
 3. Vul de lijst *Namen en woorden die standaard leesbaar blijven* en zet *Anonimiseren is beschikbaar voor gebruikers* aan. Of zet `ANONIMISEREN_ENABLED=true` in `.env`.
 4. Zodra de app aanstaat, verschijnt de tegel **Anonimiseren** vanzelf in het appmenu. Zet je de app uit, dan verdwijnt de tegel weer. De app is ook direct te openen op **/anonimiseren/**.
-5. Test met een document zonder echte gegevens. Het script `tests/anonimiseren/make_sample_pdf.py` maakt een voorbeeld met verzonnen gegevens.
+5. Wil je de app alleen voor bijvoorbeeld de Woo-coördinatoren openzetten, kies dan in **GovChat Admin → Toegang** de groepen of gebruikers bij `anonimiseren`. Anderen zien de tegel dan niet en krijgen geen toegang tot de pagina en de API. Zie [Toegang tot apps](toegang-tot-apps.md).
+6. Test met een document zonder echte gegevens. Het script `tests/anonimiseren/make_sample_pdf.py` maakt een voorbeeld met verzonnen gegevens.
 
 De reverse proxy laat uploads tot 50 MB door op `/govchat-api/anonimiseren/documents`. De ingestelde limiet in de app is standaard 25 MB.
 

@@ -1,0 +1,25 @@
+# LiteLLM-configuratie voor de end-to-end tests (tests/e2e/README.md).
+#
+# Eén model, e2e-orchestrator, en voor de kern dezelfde bestemming als govchat-default. Waar het naartoe wijst, bepaalt de omgeving:
+# standaard de stub in de teststack, met een modelsleutel het echte model.
+# Er staat hier bewust geen adres, sleutel of modelnaam.
+
+model_list:
+  - model_name: e2e-orchestrator
+    litellm_params:
+      model: os.environ/E2E_UPSTREAM_MODEL
+      api_base: os.environ/E2E_UPSTREAM_API_BASE
+      api_key: os.environ/E2E_UPSTREAM_API_KEY
+  # De kern (librechat.kern.yaml) praat rechtstreeks met dit model; zelfde bestemming.
+  - model_name: govchat-default
+    litellm_params:
+      model: os.environ/E2E_UPSTREAM_MODEL
+      api_base: os.environ/E2E_UPSTREAM_API_BASE
+      api_key: os.environ/E2E_UPSTREAM_API_KEY
+
+litellm_settings:
+  # De workflows sturen instellingen mee die niet elk model kent (zoals een
+  # temperatuur). LiteLLM laat die weg in plaats van het verzoek te weigeren.
+  drop_params: true
+  # Geen inhoud van verzoeken of antwoorden in de log.
+  turn_off_message_logging: true

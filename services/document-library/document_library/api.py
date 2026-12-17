@@ -10,6 +10,10 @@ from urllib.parse import parse_qs, quote, urlsplit
 from .config import LibraryError
 from .retrieval import identifier
 
+# Bounds for the lingering close in Server.shutdown_request.
+LINGER_SECONDS = 1.0
+LINGER_BYTES = 65536
+
 
 def strict_object(pairs):
     result = {}
@@ -165,7 +169,7 @@ class Server(ThreadingHTTPServer):
 
     def process_request(self, request, client_address):
         if not self.slots.acquire(blocking=False):
-            self.shutdown_request(request)
+            super().shutdown_request(request)
             return
         try:
             super().process_request(request, client_address)
@@ -178,6 +182,27 @@ class Server(ThreadingHTTPServer):
             super().process_request_thread(request, client_address)
         finally:
             self.slots.release()
+
+    def shutdown_request(self, request):
+        # Lingering close. An error response can be sent before the request body is read
+        # (duplicate headers, too large, unauthenticated). Closing a socket with unread
+        # input makes the kernel send a reset, and the client can then lose the response
+        # it has not read yet. Half-close first, then discard a bounded amount of input.
+        try:
+            request.shutdown(socket.SHUT_WR)
+            deadline, drained = time.monotonic() + LINGER_SECONDS, 0
+            while drained < LINGER_BYTES:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                request.settimeout(remaining)
+                data = request.recv(min(16384, LINGER_BYTES - drained))
+                if not data:
+                    break
+                drained += len(data)
+        except OSError:
+            pass
+        self.close_request(request)
 
     def handle_error(self, request, client_address):
         pass  # Do not emit exceptions containing request headers, document text or tokens.

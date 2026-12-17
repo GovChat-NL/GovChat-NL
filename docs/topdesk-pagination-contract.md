@@ -1,41 +1,13 @@
-# Knowledge-base pagination contract
+# Paginering van de TOPdesk-kennisbank
 
-The knowledge-item collection is not the incident API. Its offset parameter is
-`start`, its page bound is `page_size`, and its response is an object with an
-`item` array and optional `prev`/`next` continuation links. A `page_start` offset
-does not implement this operation's contract.
+De verzameling kennisitems is niet de incidenten-API. De offsetparameter heet `start`, de paginagrootte `page_size`, en het antwoord is een object met een lijst `item` en optionele vervolglinks `prev` en `next`. Een offset met de naam `page_start` hoort niet bij deze operatie.
 
-The source specification is the official
-[Knowledge Base explorer](https://developers.topdesk.com/explorer/?page=knowledge-base#/Knowledge%20Items/getKnowledgeItems)
-and its [published operation schema](https://developers.topdesk.com/swagger/knowledge-base_after_explorer_migration.json).
-The schema retrieved for review has SHA-256
-`575797b3f3512fe9128440f7ab8134b73624350a6fbc91497b17acfc3ce2ec46`.
-Both published migration schemas agree on these request/response conventions.
+De bron voor deze afspraken is de officiële [Knowledge Base explorer](https://developers.topdesk.com/explorer/?page=knowledge-base#/Knowledge%20Items/getKnowledgeItems) met het [gepubliceerde schema van de operatie](https://developers.topdesk.com/swagger/knowledge-base_after_explorer_migration.json). Het schema dat voor de beoordeling is opgehaald heeft SHA-256 `575797b3f3512fe9128440f7ab8134b73624350a6fbc91497b17acfc3ce2ec46`. Beide gepubliceerde migratieschema's zijn het over deze afspraken voor verzoek en antwoord eens.
 
-The producer derives requests from its configured, trusted origin and scope. It
-validates continuation offsets, page-size/scope fields and raw identity progress;
-it never follows an arbitrary URL from a source response. Repeated pages,
-overlaps, malformed continuation, scope changes and exhausted page bounds fail
-closed before inventory records are admitted to writes. The official operation
-uses the same list envelope for HTTP 200 and 206; status alone is not proof of
-completeness. The validated optional next link determines continuation.
-Final-page length alone is not used as an exhaustion signal.
+De ophaler stelt verzoeken samen op basis van het geconfigureerde, vertrouwde adres en bereik. Hij controleert de vervolgoffsets, de velden voor paginagrootte en bereik, en of er per pagina echt nieuwe items bijkomen. Hij volgt nooit een willekeurige URL uit een antwoord van de bron. Bij herhaalde pagina's, overlap, een ongeldige vervolglink, een gewijzigd bereik of het bereiken van de paginalimiet stopt de run voordat er records worden weggeschreven. De officiële operatie gebruikt dezelfde lijstvorm voor HTTP 200 en 206. De statuscode alleen bewijst dus niet dat alles is opgehaald. De gecontroleerde, optionele `next`-link bepaalt of er een vervolg is. De lengte van de laatste pagina wordt niet gebruikt als teken dat de bron is uitgeput.
 
-The attachment operation for one knowledge item is different: it returns one
-complete JSON array with HTTP 200 and does not declare collection pagination
-parameters. The producer makes one bounded list request per parent, retains
-parent lineage and rejects errors, unexpected envelopes and oversized lists.
-Empty successful attachment arrays are valid evidence for that known parent;
-failed enumeration is not an empty success.
+De operatie voor bijlagen van één kennisitem werkt anders. Die geeft met HTTP 200 één volledige JSON-lijst terug en kent geen pagineringsparameters. De ophaler doet per kennisitem één begrensd verzoek, onthoudt bij welk item de bijlagen horen en weigert fouten, onverwachte antwoordvormen en te grote lijsten. Een geslaagd verzoek met een lege lijst is geldig bewijs dat dat item geen bijlagen heeft. Een mislukt verzoek telt niet als lege lijst.
 
-These rules prove processing coverage only within the configured source and
-permission scope. They do not establish an independent whole-corpus snapshot,
-historical insert/update/delete classifications, or transactional consistency
-between a remote write and the local evidence journal.
+Deze regels bewijzen alleen dat alles binnen de geconfigureerde bron en de toegekende rechten is verwerkt. Ze leveren geen onafhankelijke momentopname van de hele kennisbank, geen historische indeling in toegevoegd, gewijzigd en verwijderd, en geen transactionele samenhang tussen een schrijfactie op afstand en het lokale bewijslogboek.
 
-An operator may explicitly request a bounded subset with the boolean
-`allow_partial_inventory` input. It is disabled by default and is not enabled by
-the nightly wrapper. Only valid, progressing pages at the declared page bound
-are admitted; malformed or repeated pages still fail closed. Subset inventory
-emits unknown coverage, never complete coverage. This supports limited live
-validation without disguising a page-budget stop as a complete source scan.
+Een beheerder kan met de booleaanse invoer `allow_partial_inventory` bewust om een begrensde deelverzameling vragen. Die staat standaard uit en wordt niet aangezet door de nachtelijke run. Alleen geldige pagina's die voortgang laten zien en binnen de opgegeven paginalimiet vallen, worden toegelaten. Ongeldige of herhaalde pagina's stoppen de run nog steeds. Een deelinventaris meldt altijd een onbekende dekking, nooit een volledige. Zo kun je beperkt op de echte bron valideren zonder dat een stop op het paginabudget wordt gepresenteerd als een volledige scan.
