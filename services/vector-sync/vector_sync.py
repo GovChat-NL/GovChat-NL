@@ -472,7 +472,7 @@ def state_lock(directory, exclusive, wait_seconds=0):
     if path.is_symlink():
         raise SyncError('worker.lock mag geen symlink zijn')
     if exclusive and not path.exists():
-        path.touch(mode=0o644)
+        path.touch(mode=0o600)
     if not path.exists():
         yield False
         return
@@ -612,7 +612,7 @@ class Syncer:
     def update_status(self, **changes):
         status = self.status()
         status.update(changes)
-        write_json(self.status_file, status, 0o644)
+        write_json(self.status_file, status)
         return status
 
     @contextlib.contextmanager
@@ -699,7 +699,7 @@ class Syncer:
             manifest = {'format': FORMAT, 'format_version': FORMAT_VERSION, 'tag': tag, 'created_at': iso(now),
                         'qdrant_version': qdrant_version, 'collections': entries, 'state': state,
                         'embedding_model': (config.env.get('VECTOR_SYNC_EMBEDDING_LABEL') or '').strip()[:100]}
-            write_json(work / MANIFEST, manifest, 0o644)
+            write_json(work / MANIFEST, manifest)
             total = sum(entry['snapshot']['bytes'] for entry in entries)
             body = ('Gemaakt door GovChat-NL vector-sync. Niet met de hand aanpassen.\n\n' +
                     '\n'.join(f'- {e["name"]}: {e["points_count"]} punten, {len(e["snapshot"]["parts"])} delen'
@@ -970,9 +970,9 @@ class Syncer:
                     for suffix in ('-wal', '-shm'):
                         with contextlib.suppress(FileNotFoundError):
                             (root / (item['name'] + suffix)).unlink()
-                    os.chmod(staging / item['name'], 0o644)
+                    os.chmod(staging / item['name'], 0o600)
                     os.replace(staging / item['name'], root / item['name'])
-                write_json(marker, {'tag': tag, 'installed_at': iso(self.clock())}, 0o644)
+                write_json(marker, {'tag': tag, 'installed_at': iso(self.clock())})
         finally:
             shutil.rmtree(staging, ignore_errors=True)
 
