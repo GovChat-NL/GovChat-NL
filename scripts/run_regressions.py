@@ -82,6 +82,8 @@ NEW_FILES.update({"scripts/settings-catalog.v0.8.9.json", "scripts/settings-rele
                   "tests/native-policy-fixture.cjs", "overlay/native/ChatForm.manual-composer.v0.8.9.patch",
                   "tests/manual/v0.8.9/native-submit-harness.cjs", "tests/manual/v0.8.9/native-autosave-harness.cjs"})
 FILES.update({"docs/settings-visibility-catalog.md", "docs/settings-visibility-catalog-v0.8.9.md"})
+# tests/orchestrator/utility-tool-chaining.test.js checks that the setting is documented.
+FILES.update({"docs/orchestrator-tools-combineren.md", "docs/orchestrator-utility-tools.md"})
 FILES.update({"docs/anonimiseren.md", "docker-compose.anonimiseren.yml"})
 # The transfer tests check the server runbook that the utility ships in a bundle.
 FILES.add("docs/openbesluitvorming-transfer.md")

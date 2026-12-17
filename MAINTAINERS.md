@@ -4,30 +4,32 @@ Wie welk onderdeel van GovChat-NL onderhoudt, en voor welke organisatie. Wat een
 
 Een wijziging in deze lijst gaat via een gewone pull request, die ook `CODEOWNERS` bijwerkt.
 
-## Onderdelen
-
-| Onderdeel | Paden | Organisatie van de maintainers |
-|---|---|---|
-| Chat en overlay op LibreChat | `overlay/`, `librechat.yaml`, `docs/OVERRIDES.md`, `docs/TRANSLATIONS.md` | Provincie Limburg |
-| Beheerpaneel GovChat Admin | `services/admin-overlay/` | Provincie Limburg |
-| Orkestrator, agents en n8n-workflows | `agents/`, `n8n/`, `bridge/`, `n8n-openai-bridge/` | Provincie Limburg |
-| Apps (Versimpelaar, Vertaler, Transcriptie, Anonimiseren, Beleidskompas) | `services/anonimiseren/`, `agents/beleidskompas/` en de bijbehorende delen van `overlay/` | Provincie Limburg |
-| Kennisbank en documentverwerking | `services/document-library/`, `services/document-extractor/`, `services/tika*/`, `services/projects-rag-router/` | Provincie Limburg |
-| OpenBesluitvorming | `services/openbesluitvorming-*/` | Provincie Limburg |
-| Modellen en LiteLLM | `litellm/` | Provincie Limburg |
-| Deployment, Compose en migraties | `docker-compose*.yml`, `nginx/`, `migraties/`, `scripts/` | Provincie Limburg |
-| CI, beveiliging en werkregels | `.github/`, `security/`, `AGENTS.md`, `SECURITY.md`, `GOVERNANCE.md`, `MAINTAINERS.md` | Provincie Limburg |
-| Documentatie | `docs/`, `README.md` | Provincie Limburg |
-
-Voor de [website](https://github.com/GovChat-NL/GovChat-NL.github.io) gelden dezelfde maintainers als voor de documentatie.
-
 ## Maintainers
 
-| Organisatie | Aantal maintainers | Onderdelen |
-|---|---|---|
-| Provincie Limburg | 1 | Alle onderdelen |
+| Naam | GitHub | Organisatie | Onderdelen |
+|---|---|---|---|
+| Jeannot Damoiseaux | [@jeannotdamoiseaux](https://github.com/jeannotdamoiseaux) | Provincie Limburg | Alle onderdelen |
+| Kevin van Dinther | [@kvand137](https://github.com/kvand137) | Provincie Limburg | Alle onderdelen |
+| Marjolein van Erp | [@marjoleinverp](https://github.com/marjoleinverp) | Gemeente Meierijstad | Alle onderdelen |
 
-Elk onderdeel heeft nu één maintainer, van één organisatie. Volgens [GOVERNANCE.md](GOVERNANCE.md#samenwerken-tussen-organisaties) streven we naar minstens twee maintainers per onderdeel, van verschillende organisaties. Wil je maintainer worden van een onderdeel, lees dan [Maintainer worden](GOVERNANCE.md#maintainer-worden).
+Elk onderdeel heeft zo minstens twee maintainers, van twee organisaties. Wil je maintainer worden van een onderdeel, lees dan [Maintainer worden](GOVERNANCE.md#maintainer-worden).
+
+## Onderdelen
+
+| Onderdeel | Paden |
+|---|---|
+| Chat en overlay op LibreChat | `overlay/`, `librechat.yaml`, `docs/OVERRIDES.md`, `docs/TRANSLATIONS.md` |
+| Beheerpaneel GovChat Admin | `services/admin-overlay/` |
+| Orkestrator, agents en n8n-workflows | `agents/`, `n8n/`, `bridge/`, `n8n-openai-bridge/` |
+| Apps (Versimpelaar, Vertaler, Transcriptie, Anonimiseren, Beleidskompas) | `services/anonimiseren/`, `agents/beleidskompas/` en de bijbehorende delen van `overlay/` |
+| Kennisbank en documentverwerking | `services/document-library/`, `services/document-extractor/`, `services/tika*/`, `services/projects-rag-router/` |
+| OpenBesluitvorming | `services/openbesluitvorming-*/` |
+| Modellen en LiteLLM | `litellm/` |
+| Deployment, Compose en migraties | `docker-compose*.yml`, `nginx/`, `migraties/`, `scripts/` |
+| CI, beveiliging en werkregels | `.github/`, `security/`, `AGENTS.md`, `SECURITY.md`, `GOVERNANCE.md`, `MAINTAINERS.md` |
+| Documentatie | `docs/`, `README.md` |
+
+Voor de [website](https://github.com/GovChat-NL/GovChat-NL.github.io) gelden dezelfde maintainers als voor de documentatie. Krijgt een onderdeel eigen maintainers, dan komt hier een kolom bij en een regel in `CODEOWNERS`.
 
 ## Oud-maintainers
 

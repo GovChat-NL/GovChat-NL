@@ -675,6 +675,8 @@ services:
       N8N_ORCHESTRATOR_MODEL_SOL: ${N8N_ORCHESTRATOR_MODEL_SOL:-govchat-sol}
       N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS: ${N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS:-450000}
       N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX: ${N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX:-1568}
+      # Terugval als GovChat Admin onbereikbaar is; normaal bepaalt de admin-overlay het stappenmaximum.
+      N8N_ORCHESTRATOR_MAX_STEPS: ${N8N_ORCHESTRATOR_MAX_STEPS:-12}
       N8N_WEBHOOK_TOKEN: ${N8N_WEBHOOK_TOKEN}
       OBV_STATS_TOKEN: ${OBV_STATS_TOKEN:-}
       # Elke webhook die het beheerpaneel aanroept controleert zijn eigen token.
@@ -823,6 +825,8 @@ services:
       N8N_ORCHESTRATOR_MODEL_SOL: ${N8N_ORCHESTRATOR_MODEL_SOL:-govchat-sol}
       N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS: ${N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS:-450000}
       N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX: ${N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX:-1568}
+      # Terugval als GovChat Admin onbereikbaar is; normaal bepaalt de admin-overlay het stappenmaximum.
+      N8N_ORCHESTRATOR_MAX_STEPS: ${N8N_ORCHESTRATOR_MAX_STEPS:-12}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
       N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT: "30"
       N8N_RUNNERS_TASK_TIMEOUT: ${N8N_RUNNERS_TASK_TIMEOUT:-600}
@@ -910,6 +914,7 @@ services:
       - ./services/admin-overlay/admin/lib/functionaliteiten.js:/services/admin-overlay/admin/lib/functionaliteiten.js:ro
       - ./functionaliteiten:/workspace/functionaliteiten:ro
       - ./scripts/orchestrator-project-workflow.js:/scripts/orchestrator-project-workflow.js:ro
+      - ./scripts/orchestrator-chain-workflow.js:/scripts/orchestrator-chain-workflow.js:ro
       - ./scripts/n8n-project-context.js:/scripts/n8n-project-context.js:ro
     entrypoint: ["node", "/bootstrap/bootstrap.js"]
     networks:
@@ -1445,6 +1450,7 @@ services:
       - WETTEN_INDEX_QDRANT_API_KEY=${WETTEN_INDEX_QDRANT_API_KEY:-${OBV_QDRANT_API_KEY:-}}
       - WETTEN_INDEX_EMBEDDING_MODEL=${WETTEN_INDEX_EMBEDDING_MODEL-govchat-embedding}
       - N8N_ORCHESTRATOR_DEFAULT_TIMEZONE=${N8N_ORCHESTRATOR_DEFAULT_TIMEZONE:-Europe/Amsterdam}
+      - N8N_ORCHESTRATOR_MAX_STEPS=${N8N_ORCHESTRATOR_MAX_STEPS:-12}
       - N8N_DOCUMENT_MAX_BYTES=${N8N_DOCUMENT_MAX_BYTES:-10485760}
       - N8N_DOCUMENT_MAX_CHARS=${N8N_DOCUMENT_MAX_CHARS:-1000000}
       - N8N_DOCUMENT_MAX_COUNT=${N8N_DOCUMENT_MAX_COUNT:-10}
@@ -1541,6 +1547,7 @@ services:
       - GOVCHAT_APP_ACCESS_USERS=${GOVCHAT_APP_ACCESS_USERS:-}
       - GOVCHAT_APP_ACCESS_CLAIMS=${GOVCHAT_APP_ACCESS_CLAIMS:-}
       - VERTALER_ENABLED=${VERTALER_ENABLED:-}
+      - VERTALER_ORCHESTRATOR_HINT=${VERTALER_ORCHESTRATOR_HINT:-}
       - VERTALER_LANGUAGES=${VERTALER_LANGUAGES:-}
       - VERTALER_DEFAULT_TARGET_LANGUAGE=${VERTALER_DEFAULT_TARGET_LANGUAGE:-}
       - VERTALER_DEFAULT_TONE=${VERTALER_DEFAULT_TONE:-}
