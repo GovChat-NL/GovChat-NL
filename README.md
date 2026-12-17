@@ -227,7 +227,7 @@ De beheeringangen luisteren alleen op de server zelf (`127.0.0.1`). Bereik ze vi
 
 GovChat-NL is begonnen bij de Provincie Limburg en wordt nu door meerdere provincies en gemeenten samen ontwikkeld. Op de website staan praktijkverhalen van de [Provincie Limburg](https://govchat-nl.github.io/docs/implementaties/provincie-limburg), de [Gemeente Meierijstad](https://govchat-nl.github.io/docs/implementaties/gemeente-meierijstad) en de [Gemeente Nijmegen](https://govchat-nl.github.io/docs/implementaties/gemeente-nijmegen). Die verhalen gaan grotendeels over de vorige versie, die op OpenWebUI draaide.
 
-De Provincie Limburg deelt haar Data Protection Impact Assessment (DPIA) als voorbeeld op de [pagina over haar implementatie](https://govchat-nl.github.io/docs/implementaties/provincie-limburg). Die DPIA gaat over de vorige versie en vervangt geen eigen beoordeling: elke organisatie blijft zelf verantwoordelijk voor de eigen naleving van de AVG.
+De Provincie Limburg draait sinds 7 december 2026 de nieuwe stack met LibreChat en n8n. Ze deelt de geanonimiseerde [Data Protection Impact Assessment (DPIA)](docs/dpia.md) voor die versie als voorbeeld. Die DPIA vervangt geen eigen beoordeling: elke organisatie blijft zelf verantwoordelijk voor de eigen naleving van de AVG.
 
 ## Meedoen
 
