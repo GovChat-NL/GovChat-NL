@@ -21,6 +21,8 @@ const {
 const { createLitellmModelCatalog } = require("./lib/litellm-model-catalog");
 const { createSpeechLanguageStore } = require("./lib/speech-language");
 const { registerSpeechLanguageRoutes } = require("./lib/speech-language-routes");
+const { createLinkPreviewStore } = require("./lib/link-preview");
+const { registerLinkPreviewRoutes, createImageRenderer } = require("./lib/link-preview-routes");
 const { createTourStore } = require("./lib/tour");
 const { createLearningLinksStore, registerLearningLinksRoutes } = require("./lib/learning-links");
 const { createCrawlerSuggestionsStore, registerCrawlerSuggestionsRoutes } = require("./lib/crawler-suggestions");
@@ -537,6 +539,7 @@ app.use(["/api/orchestrator/prompt", "/api/internal/orchestrator/prompt"], (err,
   return res.status(err.status === 413 ? 413 : 400).json({ error: "Ongeldige of te grote JSON-invoer" });
 });
 app.use("/api/orchestrator/models", express.json({ limit: "8kb", strict: false }));
+app.use("/api/link-preview", express.json({ limit: "4kb", strict: true }));
 app.use("/api/orchestrator/models", (err, req, res, next) => {
   if (!err) return next();
   res.set("Cache-Control", "no-store");
@@ -2776,6 +2779,14 @@ registerSpeechLanguageRoutes(app, {
   store: createSpeechLanguageStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   isAuthenticated,
 });
+{
+  // Link previews: description, colour and image for shared links (WhatsApp, Teams, ...).
+  const renderer = createImageRenderer({ librechatURL: LIBRECHAT_INTERNAL_URL });
+  registerLinkPreviewRoutes(app, {
+    store: createLinkPreviewStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR, renderImage: settings => renderer.render(settings) }),
+    renderer, isAuthenticated,
+  });
+}
 const tourStore = createTourStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
 registerTourRoutes(app, {
   store: tourStore,

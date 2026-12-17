@@ -179,6 +179,12 @@
     "APP_IMAGE_URL": {
       "soort": "tekst"
     },
+    "APP_PREVIEW_IMAGE": {
+      "soort": "tekst"
+    },
+    "APP_PREVIEW_COLOR": {
+      "soort": "tekst"
+    },
     "PUBLIC_BASE_URL": {
       "soort": "url",
       "verplicht": true

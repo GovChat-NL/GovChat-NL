@@ -33,9 +33,9 @@ Beheerders melden aan met hun eigen account bij de identiteitsprovider van de or
 
 | Groep | Pagina | Wat stel je er in |
 |---|---|---|
-| | Overzicht | Startpagina met het inrichtingsoverzicht, een tegel per onderdeel en snelle instellingen voor de spraaktaal en de rondleiding |
+| | Overzicht | Startpagina met het inrichtingsoverzicht, een tegel per onderdeel en snelle instellingen voor de spraaktaal, [gedeelde links](LINK_PREVIEWS.md) en de rondleiding |
 | | Status | Of de chat, de taalmodellen, de workflows en de documentverwerking bereikbaar zijn, en wanneer de laatste back-up is gemaakt; onder *Eigen monitoring* zet je de [metrics](monitoring.md) aan |
-| Assistent | Assistent en modellen | Naam in de chat, modelkeuze, masterprompt, limieten voor afbeeldingen en documentbijlagen, [tekstherkenning in documentuploads](tekstherkenning.md), hulpmiddelen in de chat (zoals [wetten opzoeken](wetten-opzoeken.md)) |
+| Assistent | Assistent en modellen | Naam in de chat, modelkeuze, masterprompt, limieten voor afbeeldingen en documentbijlagen, [tekstherkenning en beschrijving van afbeeldingen in documentuploads](tekstherkenning.md), hulpmiddelen in de chat (zoals [wetten opzoeken](wetten-opzoeken.md)) |
 | Assistent | Apps | De apps in het app-menu en het startscherm |
 | Voor gebruikers | Handleiding | De handleiding en transparantieverklaring voor gebruikers |
 | Voor gebruikers | Rondleiding | Teksten en controlevragen van de rondleiding voor nieuwe gebruikers, teksten en voorbeeldvragen van Wat is er nieuw, en links naar leeraanbod over AI |
