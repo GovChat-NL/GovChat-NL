@@ -2137,6 +2137,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "VERTALER_EXTRACTOR_URL" "op" ":-" "default" (include "govchat.var" (dict "root" $ "name" "VERSIMPELAAR_EXTRACTOR_URL" "op" ":-" "default" "http://govchat-upload-extractor:8000/text")))) | quote }}
 - name: ANONIMISEREN_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "ANONIMISEREN_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: ANONIMISEREN_ORCHESTRATOR_HINT
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ANONIMISEREN_ORCHESTRATOR_HINT" "op" ":-" "default" "")) | quote }}
 - name: ANONIMISEREN_DETECT_KINDS
   value: {{ (include "govchat.var" (dict "root" $ "name" "ANONIMISEREN_DETECT_KINDS" "op" ":-" "default" "")) | quote }}
 - name: ANONIMISEREN_KEEP_TERMS
