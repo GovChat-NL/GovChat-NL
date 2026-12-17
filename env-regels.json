@@ -1145,6 +1145,18 @@
     "DOCUMENT_OCR_LITELLM_API_KEY": {
       "soort": "geheim"
     },
+    "DOCUMENT_FIGURES_ENABLED": {
+      "soort": "janee"
+    },
+    "DOCUMENT_FIGURES_MODEL": {
+      "soort": "tekst"
+    },
+    "DOCUMENT_FIGURES_MAX_PAGES": {
+      "soort": "getal"
+    },
+    "DOCUMENT_FIGURES_TIMEOUT_MS": {
+      "soort": "getal"
+    },
     "CRAWLER_ADMIN_BASE_URL": {
       "soort": "url"
     },
