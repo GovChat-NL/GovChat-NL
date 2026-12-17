@@ -51,7 +51,7 @@ Hoe de gebruiker een hulpmiddel ziet starten en klaar zijn, staat in [live aanro
 
 ### Apps
 
-Na het inloggen komt de gebruiker op een startscherm. Daar typt de gebruiker direct een vraag die in een nieuwe chat opent, kiest een app of gaat verder met recent werk. Via het app-menu rechtsboven (ook met Ctrl+K) wissel je tussen de apps. De beheerder bepaalt welke apps en blokken er staan, zoals opgeslagen opdrachten, beginnen met een document, onderwerpen volgen en actielijsten uit vergaderingen (die vier standaard uit). Dat kan via `GOVCHAT_START_*` in [`.env.example`](.env.example) en via GovChat Admin → Apps; het paneel gaat voor. Zie [apps in het menu en op het startscherm](docs/apps-en-startscherm.md).
+Na het inloggen komt de gebruiker op een startscherm. Bovenaan staan het logo en een persoonlijke begroeting; daaronder typt de gebruiker direct een vraag die in een nieuwe chat opent, kiest een app of gaat verder met recent werk. Via het app-menu rechtsboven (ook met Ctrl+K) wissel je tussen de apps. De beheerder bepaalt welke apps en blokken er staan, zoals opgeslagen opdrachten, beginnen met een document, onderwerpen volgen en actielijsten uit vergaderingen (die vier standaard uit). Dat kan via `GOVCHAT_START_*` in [`.env.example`](.env.example) en via GovChat Admin → Apps; het paneel gaat voor. Zie [apps in het menu en op het startscherm](docs/apps-en-startscherm.md).
 
 | App | Wat de gebruiker ermee doet | Meer informatie |
 | --- | --- | --- |

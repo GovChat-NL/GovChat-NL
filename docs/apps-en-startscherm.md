@@ -16,9 +16,10 @@ Open **GovChat Admin → Apps**. Daar pas je namen, beschrijvingen, iconen en de
 
 Het startscherm is de plek waar een gebruiker direct kan beginnen. Van boven naar beneden staat er:
 
+- **Het logo en een begroeting.** Bovenaan staat het logo van de installatie als app-icoon. Het is hetzelfde logo als in de chat en volgt `BRANDING_MODE`: het GovChat-NL-logo, je eigen logo uit `custom-branding/` of dat van LibreChat. Laadt het logo niet, dan begint de pagina met de begroeting. Daaronder staat "Goedemorgen", "Goedemiddag" of "Goedenavond", volgens de klok van de gebruiker, met de voornaam uit zijn account. Het startscherm vraagt die naam op met de sessie van de gebruiker zelf en slaat hem niet op. Is er geen naam, of is de naam een e-mailadres, dan staat er alleen de groet. De begroeting kun je uitzetten.
 - **Een vraagveld.** Wat de gebruiker typt, opent als eerste bericht in een nieuwe chat. Enter verstuurt, Shift+Enter begint een nieuwe regel. Met de toets `/` springt de cursor naar het vraagveld. Een bestand toevoegen kan hier niet; dat doet de gebruiker in de chat zelf.
 - **Voorbeeldvragen.** Een klik zet het voorbeeld in het vraagveld, zodat de gebruiker het zelf afmaakt en verstuurt.
-- **De apps**, als tegels met naam en beschrijving.
+- **De apps**, als tegels met een icoon, de naam en de beschrijving. Op een breed scherm staan ze naast elkaar, met hooguit drie regels beschrijving; houd beschrijvingen daarom kort. Op een telefoon staan ze als iconen met de naam eronder, vier op een rij, zoals op het beginscherm van een telefoon; de beschrijving is daar alleen voor schermlezers. De apps die met GovChat-NL meekomen hebben een eigen getekend icoon in de huisstijl, dat er op elke computer hetzelfde uitziet. Kies je in het beheerpaneel een ander icoon voor zo'n app, of voeg je een eigen app toe, dan toont het startscherm dat emoji-icoon.
 - **Begin met een document** (standaard uit). De gebruiker kiest een bestand of sleept het naar de pagina (PDF, Word, TXT of RTF) en kiest daarna wat hij ermee wil doen: er een vraag over stellen in de chat, het versimpelen of het vertalen. De Versimpelaar of de Vertaler leest de tekst uit het bestand; daarna opent de gekozen app met die tekst erin. Er wordt nog niets verstuurd of verwerkt: de gebruiker controleert de tekst en start zelf. Kiest hij voor de chat, dan staat de tekst in het chatvak met ruimte voor zijn vraag, en wordt de uitgelezen tekst direct weer bij de app verwijderd. Kiest hij voor de Versimpelaar of de Vertaler, dan blijft de upload daar staan zoals bij een upload in de app zelf (24 uur, zichtbaar onder Uploads). Alleen de apps die je aanbiedt verschijnen als keuze. Zonder Versimpelaar en Vertaler kan niets het bestand uitlezen en blijft het blok weg. De grenzen voor bestandsgrootte en tekstlengte zijn die van de app die het bestand uitleest.
 - **Je opgeslagen opdrachten** (standaard uit). Hooguit zes prompts uit de promptbibliotheek van de gebruiker: eerst de eigen prompts, dan de prompts die met iedereen zijn gedeeld, de meest gebruikte voorop. Een klik zet de prompt in het vraagveld. Staat er een variabele in, zoals `{{onderwerp}}`, dan is die geselecteerd zodat de gebruiker er direct overheen typt. Het blok verschijnt alleen als de gebruiker prompts heeft.
 - **Onderwerpen die je volgt** (standaard uit). De gebruiker houdt zelf een lijst bij van hooguit acht onderwerpen, zoals "woningbouw" of "stikstof". Een klik op een onderwerp opent een nieuwe chat met de vraag wat er nieuw is over dat onderwerp; de assistent zoekt dat uit met de hulpmiddelen die hij heeft, zoals het nieuws en de raadsstukken. De lijst staat alleen in de browser van de gebruiker (`localStorage`), niet op de server: op een ander apparaat of in een andere browser begint de gebruiker met een lege lijst. Er komen geen meldingen en het startscherm haalt zelf niets op; er gebeurt pas iets als de gebruiker klikt. De vraag staat, net als bij het vraagveld, in het adres van de nieuwe chat. Het blok verschijnt alleen als je de chat aanbiedt.
@@ -36,6 +37,7 @@ Het blok "Verder waar je was" vraagt de gegevens op met de sessie van de gebruik
 Op dezelfde pagina staat het blok **Startscherm**. Daar bepaal je:
 
 - of gebruikers na het inloggen het startscherm zien of direct naar de chat gaan;
+- of de gebruiker boven de titel wordt begroet met zijn voornaam;
 - de titel en de ondertitel (hooguit 80 en 160 tekens);
 - of het vraagveld wordt getoond, en welke voorbeeldvragen eronder staan (één per regel, hooguit zes van elk hooguit 80 tekens);
 - of het blok "Je opgeslagen opdrachten" wordt getoond (alleen met het vraagveld aan);
@@ -52,8 +54,9 @@ Wil je de standaard voor een installatie vastleggen zonder het beheerpaneel, geb
 | Variabele | Betekenis | Standaard |
 |---|---|---|
 | `GOVCHAT_START_ENABLED` | `true` of `false`: startscherm tonen na het inloggen | leeg (de standaardlijst bepaalt het: aan) |
-| `GOVCHAT_START_TITLE` | Titel van het startscherm | leeg (`Welkom bij GovChat-NL`) |
-| `GOVCHAT_START_SUBTITLE` | Ondertitel | leeg (`Stel je vraag of kies een app.`) |
+| `GOVCHAT_START_TITLE` | Titel van het startscherm | leeg (`Waarmee kan ik je helpen?`) |
+| `GOVCHAT_START_SUBTITLE` | Ondertitel | leeg (geen ondertitel) |
+| `GOVCHAT_START_GREETING_ENABLED` | `true` of `false`: begroeting met de voornaam boven de titel | leeg (aan) |
 | `GOVCHAT_START_PROMPT_ENABLED` | `true` of `false`: vraagveld tonen | leeg (aan) |
 | `GOVCHAT_START_SUGGESTIONS` | Voorbeeldvragen, gescheiden door een verticale streep, bijvoorbeeld `Schrijf een e-mail over\|Vat deze tekst samen:` | leeg (de vier voorbeelden uit de standaardlijst) |
 | `GOVCHAT_START_SAVED_PROMPTS_ENABLED` | `true` of `false`: blok "Je opgeslagen opdrachten" tonen | leeg (uit) |

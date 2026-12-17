@@ -4,6 +4,7 @@
 // The overlay sends users here after they log in.
 
 import { escapeHTML, escapeAttr } from "../../shared/html.js";
+import { appIconHTML } from "./app-icons.js?v=20261217-1";
 import { getLibreChatAuthToken } from "../../shared/librechat-api.js";
 import { initializeManual, openHelpModal, scheduleManualAuto } from "../../shared/help.js?v=20261216-leren";
 import { applyLibreChatTheme } from "../../shared/theme.js";
@@ -51,6 +52,9 @@ const BELEIDSKOMPAS_ENDPOINT = "govchat-beleidskompas";
 const LOGIN_URL = "/login?redirect_to=" + encodeURIComponent("/c/new?app=start");
 // The app the overlay opens after login (see rememberRequestedScreen there).
 const REQUESTED_SCREEN_KEY = "gc_requested_screen";
+// The logo of the installation: LibreChat serves the one that BRANDING_MODE
+// chose (GovChat-NL's own, the organisation's or LibreChat's).
+const LOGO_URL = "/assets/logo.svg";
 
 applyLibreChatTheme();
 start();
@@ -95,6 +99,11 @@ async function start() {
   const targets = cfg.documents === true ? documentTargets(all) : [];
   render(cfg, tiles, chatUrl, helpData.enabled ? helpData : null, chatApp ? chatApp.id : "", targets);
   scheduleManualAuto();
+  if (cfg.greeting !== false) {
+    loadFirstName().then(showGreetingName, () => {
+      // The greeting without a name is fine too.
+    });
+  }
   if (cfg.topics === true && chatApp) bindTopics(cfg.topicsPrompt, chatApp.id);
   // Saved prompts fill the question field, so they need it.
   if (cfg.savedPrompts === true && cfg.prompt !== false) {
@@ -112,6 +121,35 @@ async function start() {
       // Recent work is an extra; without it the rest of the page still works.
     });
   }
+}
+
+// "Goedemorgen", "Goedemiddag" or "Goedenavond", by the user's own clock.
+function greetingFor(now = new Date()) {
+  const hour = now.getHours();
+  if (hour >= 5 && hour < 12) return "Goedemorgen";
+  if (hour >= 12 && hour < 18) return "Goedemiddag";
+  return "Goedenavond";
+}
+
+// The name to greet the user with: the first word of their name in
+// LibreChat, or the whole name when that word is an initial ("J.M. de Vries").
+// No name, or one that is an e-mail address, gives "".
+function firstNameOf(user) {
+  const name = String(user?.name || "").replace(/\s+/g, " ").trim();
+  if (!name || name.includes("@")) return "";
+  const first = name.split(" ")[0];
+  const pick = first.length < 2 || first.includes(".") ? name : first;
+  return pick.slice(0, 40);
+}
+
+async function loadFirstName() {
+  return firstNameOf(await ownJson("/api/user"));
+}
+
+function showGreetingName(name) {
+  const greeting = document.getElementById("gc-landing-greeting");
+  if (!greeting || !name) return;
+  greeting.textContent = `${greetingFor()}, ${name}`;
 }
 
 // The address that opens a new chat with this question, or null when the
@@ -431,7 +469,7 @@ function renderActionLists(items) {
   const section = document.getElementById("gc-landing-actions");
   const list = document.getElementById("gc-landing-actions-list");
   if (!section || !list || !Array.isArray(items) || items.length === 0) return;
-  list.innerHTML = recentHTML(items.map((item) => ({ ...item, app: { ...item.app, icon: "☑️", name: "Actielijst" } })));
+  list.innerHTML = recentHTML(items.map((item) => ({ ...item, app: { ...item.app, id: "actielijst", icon: "☑️", name: "Actielijst" } })));
   section.hidden = false;
 }
 
@@ -458,7 +496,7 @@ async function loadRecent(all) {
 function recentHTML(items, now = new Date()) {
   return items.map((item) => `
       <li><a class="gc-landing-recent-item" href="${escapeAttr(item.href)}">
-        <span class="gc-landing-recent-icon" aria-hidden="true">${escapeHTML(item.app.icon || "📦")}</span>
+        ${appIconHTML(item.app, "gc-landing-recent-icon")}
         <span class="gc-landing-recent-title">${escapeHTML(String(item.title || "").trim() || "Zonder titel")}</span>
         <span class="gc-landing-recent-meta">${escapeHTML(item.app.name || "App")} · ${escapeHTML(dayLabel(item.when, now))}</span>
       </a></li>`).join("");
@@ -481,6 +519,13 @@ function isChatUrl(url) {
   }
 }
 
+// Columns of the small tiles on a wide screen: all in one row up to five,
+// otherwise rows that are as full as possible (six as 3 + 3).
+function columnsFor(count) {
+  if (count <= 5) return Math.max(count, 1);
+  return count === 6 || count === 9 ? 3 : 4;
+}
+
 function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) {
   const ask = cfg.prompt !== false;
   const suggestions = ask ? suggestionsOf(cfg) : [];
@@ -489,7 +534,7 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) 
       const href = isChatUrl(app.url) ? chatUrl : app.url;
       return `
       <a class="gc-landing-card" data-id="${escapeAttr(app.id)}" href="${escapeAttr(href)}">
-        <span class="gc-landing-icon" aria-hidden="true">${escapeHTML(app.icon || "📦")}</span>
+        ${appIconHTML(app, "gc-landing-icon")}
         <span class="gc-landing-text">
           <span class="gc-landing-name">${escapeHTML(app.name || "App")}</span>
           <span class="gc-landing-desc">${escapeHTML(app.description || "")}</span>
@@ -501,15 +546,19 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) 
   document.body.innerHTML = `
     <main id="gc-landing">
       <div class="gc-landing-inner">
-        <h1 id="gc-landing-title">${escapeHTML(cfg.title || "Welkom")}</h1>
-        ${cfg.subtitle ? `<p class="gc-landing-subtitle">${escapeHTML(cfg.subtitle)}</p>` : ""}
+        <header class="gc-landing-hero">
+          <img class="gc-landing-logo" src="${LOGO_URL}" alt="" width="72" height="72" decoding="async">
+          ${cfg.greeting !== false ? `<p class="gc-landing-greeting" id="gc-landing-greeting">${greetingFor()}</p>` : ""}
+          <h1 id="gc-landing-title">${escapeHTML(cfg.title || "Welkom")}</h1>
+          ${cfg.subtitle ? `<p class="gc-landing-subtitle">${escapeHTML(cfg.subtitle)}</p>` : ""}
+        </header>
         ${ask ? `
         <form id="gc-landing-ask" action="${CHAT_URL}" method="get">
           <label class="gc-landing-sr" for="gc-landing-prompt">Je vraag voor de chat</label>
           <textarea id="gc-landing-prompt" name="prompt" rows="2" placeholder="Stel een vraag of beschrijf wat je wilt doen…" aria-describedby="gc-landing-ask-hint"></textarea>
           <input type="hidden" name="submit" value="true">
           <div class="gc-landing-ask-row">
-            <span id="gc-landing-ask-hint">Enter om te versturen, Shift+Enter voor een nieuwe regel</span>
+            <span id="gc-landing-ask-hint">Enter verstuurt, Shift+Enter geeft een nieuwe regel</span>
             <button type="submit" id="gc-landing-send" aria-label="Versturen naar de chat">
               <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>
             </button>
@@ -537,8 +586,8 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) 
           </div>
           <p id="gc-landing-doc-status" role="status" aria-live="polite" hidden></p>
         </section>` : ""}
-        ${ask ? `<h2 class="gc-landing-heading">Of kies een app</h2>` : ""}
-        <div class="gc-landing-grid${ask ? " gc-landing-grid-compact" : ""}">${cards}</div>
+        ${ask ? `<h2 class="gc-landing-heading">Apps</h2>` : ""}
+        <div class="gc-landing-grid${ask ? ` gc-landing-grid-compact gc-landing-cols-${columnsFor(tiles.length)}` : ""}">${cards}</div>
         ${ask && cfg.savedPrompts === true ? `
         <section id="gc-landing-saved" aria-labelledby="gc-landing-saved-heading" hidden>
           <h2 class="gc-landing-heading" id="gc-landing-saved-heading">Je opgeslagen opdrachten</h2>
@@ -582,6 +631,11 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) 
       }
     });
   });
+
+  // Without a logo (LibreChat serves none, or it fails to load) the page
+  // starts with the greeting.
+  const logo = document.querySelector(".gc-landing-logo");
+  logo?.addEventListener("error", () => { logo.hidden = true; });
 
   document.getElementById("gc-landing-help-btn")?.addEventListener("click", () => {
     openHelpModal();

@@ -8,6 +8,7 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '../..');
 const html = fs.readFileSync(path.join(root, 'overlay/src/shared/html.js'), 'utf8').replace(/^export /gm, '');
 const handoff = fs.readFileSync(path.join(root, 'overlay/src/shared/document-handoff.js'), 'utf8').replace(/^export /gm, '');
+const icons = fs.readFileSync(path.join(root, 'overlay/src/apps/start/app-icons.js'), 'utf8').replace(/^import .*;\s*$/gm, '').replace(/^export /gm, '');
 const source = fs.readFileSync(path.join(root, 'overlay/src/apps/start/start.js'), 'utf8')
   .replace(/^import .*;\s*$/gm, '').replace('\nstart();', '\nglobalThis.ready = start();');
 
@@ -41,7 +42,7 @@ async function page({ loggedIn = true, apps = null, search = '', manualEnabled =
     initializeManual: async options => { manualCalls.push(options); return { enabled: manualEnabled }; },
     scheduleManualAuto() { manualCalls.push('schedule'); }, openHelpModal() {}, applyLibreChatTheme() {},
   });
-  vm.runInContext(html + '\n' + handoff + '\n' + source, context);
+  vm.runInContext(html + '\n' + handoff + '\n' + icons + '\n' + source, context);
   await context.ready;
   return { redirects, html: document.body.innerHTML, manualCalls, fetched, context, stored, handedToChat };
 }
@@ -139,7 +140,7 @@ test('example questions are escaped, limited to six and only shown with the ques
   assert.equal((result.html.match(/data-suggestion=/g) || []).length, 6);
   assert.match(result.html, /data-suggestion="Vat samen:">Vat samen…</, 'the label drops the colon, the field gets the full text');
   assert.match(result.html, /&lt;img src=x onerror=1&gt;/);
-  assert.doesNotMatch(result.html, /<img/);
+  assert.doesNotMatch(result.html, /<img src=x/);
   assert.doesNotMatch((await page({ apps: { landing: { enabled: true, apps: ['chat'] }, apps: [chat] } })).html, /gc-landing-suggestions/);
 });
 
@@ -430,4 +431,41 @@ test('apps the user may not use offer no document action, action list or recent 
   const result = await page({ apps: { landing, apps: all }, responses, hidden: ['vertaler', 'transcriptie'] });
   assert.deepEqual(Array.from(result.html.matchAll(/data-doc-target="([^"]+)"/g), match => match[1]), ['chat', 'versimpelaar']);
   assert.deepEqual(result.fetched.filter(call => call.url === sessionsUrl || call.url === '/govchat-api/vertaler/history'), [], 'nothing is asked of a hidden app');
+});
+
+test('the page greets the user by first name and shows the installation\'s logo', async () => {
+  const chatApp = { id: 'chat', name: 'Chat', url: '/c/new', target: 'navigate' };
+  const on = await page({ apps: { landing: { enabled: true, apps: ['chat'] }, apps: [chatApp] } });
+  assert.match(on.html, /<img class="gc-landing-logo" src="\/assets\/logo.svg" alt=""/, 'the logo is decoration: the title names the page');
+  assert.match(on.html, /<p class="gc-landing-greeting" id="gc-landing-greeting">Goede(morgen|middag|navond)<\/p>/);
+  assert.ok(on.fetched.some(call => call.url === '/api/user' && call.authorization === 'Bearer synthetic-token'), 'the name comes from the user\'s own session');
+  const off = await page({ apps: { landing: { enabled: true, greeting: false, apps: ['chat'] }, apps: [chatApp] } });
+  assert.doesNotMatch(off.html, /gc-landing-greeting/);
+  assert.ok(!off.fetched.some(call => call.url === '/api/user'), 'without a greeting the name is not asked for');
+
+  const { greetingFor, firstNameOf } = on.context;
+  assert.equal(greetingFor(new Date(2026, 0, 1, 8)), 'Goedemorgen');
+  assert.equal(greetingFor(new Date(2026, 0, 1, 13)), 'Goedemiddag');
+  assert.equal(greetingFor(new Date(2026, 0, 1, 20)), 'Goedenavond');
+  assert.equal(greetingFor(new Date(2026, 0, 1, 2)), 'Goedenavond');
+  assert.equal(firstNameOf({ name: '  Sanne   de Vries ' }), 'Sanne');
+  assert.equal(firstNameOf({ name: 'J.M. de Vries' }), 'J.M. de Vries', 'an initial is no first name');
+  assert.equal(firstNameOf({ name: 'sanne@example.test' }), '', 'an e-mail address is no name');
+  assert.equal(firstNameOf(null), '');
+});
+
+test('apps that come with GovChat-NL get a drawn icon, an administrator\'s own emoji stays', async () => {
+  const result = await page({ apps: { landing: { enabled: true, apps: ['chat', 'vertaler', 'eigen'] }, apps: [
+    { id: 'chat', name: 'Chat', icon: '💬', url: '/c/new', target: 'navigate' },
+    { id: 'vertaler', name: 'Vertaler', icon: '🇬🇧', url: '/vertaler/', target: 'navigate' },
+    { id: 'eigen', name: 'Eigen', icon: '<b>x</b>', url: '/eigen/', target: 'navigate' },
+  ] } });
+  assert.match(result.html, /gc-landing-icon gc-app-icon-drawn gc-app-icon-chat" aria-hidden="true"><svg/);
+  assert.match(result.html, /gc-landing-icon gc-app-icon-emoji" aria-hidden="true">🇬🇧</, 'a changed icon of a known app is kept');
+  assert.match(result.html, /gc-app-icon-emoji" aria-hidden="true">&lt;b&gt;x&lt;\/b&gt;</, 'an own icon is escaped');
+  const { appIconHTML, columnsFor } = result.context;
+  assert.match(appIconHTML({ id: 'transcriptie', icon: '🎙️' }), /gc-app-icon-transcriptie/, 'with or without the variation selector');
+  assert.match(appIconHTML({ id: 'transcriptie', icon: '🎤' }), /gc-app-icon-transcriptie/);
+  assert.match(appIconHTML({ id: 'constructor' }), /gc-app-icon-emoji/, 'only own keys of the icon list count');
+  assert.deepEqual([1, 3, 5, 6, 7, 8, 9].map(columnsFor), [1, 3, 5, 3, 4, 4, 3]);
 });
