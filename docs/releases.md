@@ -6,11 +6,11 @@ GovChat-NL heeft een versienummer, een wijzigingsoverzicht en releases op GitHub
 
 Een versie heet `JJJJ.M.patch`, bijvoorbeeld `2027.1.0`:
 
-- `JJJJ.M` is het jaar en de eerste maand van het kwartaal waar de release bij hoort: 1, 4, 7 of 10, zonder voorloopnul (`2027.4`, niet `2027.04`). Een release kan een paar weken eerder uitkomen; de eerste versie, `2027.1.0`, kwam in december 2026.
+- `JJJJ.M` is het jaar en de eerste maand van het kwartaal waarin de release uitkomt: 1, 4, 7 of 10, zonder voorloopnul (`2027.4`, niet `2027.04`). De eerste versie, `2026.10.0`, kwam in december 2026 uit, in het vierde kwartaal; de volgende heet `2027.1.0`.
 - `patch` begint bij `0` en telt op bij een tussentijdse release met alleen fixes, bijvoorbeeld `2027.1.1` voor een beveiligingsfix.
 - Op de ontwikkelbranch `dev` staat `-dev` achter de versie waar naartoe wordt gewerkt, bijvoorbeeld `2027.4.0-dev`. Dat is geen release.
 
-De tag op GitHub is de versie met een `v` ervoor: `v2027.1.0`. De oudere tag `v2026.10.08` hoort bij een dataset van OpenBesluitvorming en telt niet als productversie.
+De tag op GitHub is de versie met een `v` ervoor: `v2026.10.0`. De oudere tag `v2026.10.08` hoort bij een dataset van OpenBesluitvorming en telt niet als productversie.
 
 Waarom een kalenderversie: GovChat-NL bestaat uit veel onderdelen die elk hun eigen versie hebben (LibreChat, n8n, LiteLLM). Een kalenderversie zegt in één oogopslag hoe oud een installatie is, en past bij een vast ritme. Over wat er in een versie verandert, gaat het wijzigingsoverzicht; een sprong in het nummer belooft daar niets over.
 

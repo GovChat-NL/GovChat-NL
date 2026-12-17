@@ -4,7 +4,7 @@
   "beschrijving": "Herschrijft een tekst of document naar taalniveau B1 of B2, met behoud van betekenis en vaste termen.",
   "contract": 1,
   "versie": "1.0.1",
-  "kern": ">=2027.1.0",
+  "kern": ">=2026.10.0",
   "standaard": "uit",
   "vereist": {},
   "workflows": [
