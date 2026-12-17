@@ -76,7 +76,7 @@ class ComplianceDocsTest(unittest.TestCase):
         self.assertEqual(missing, [], "deel deze apps in bij de AI-verordening in docs/compliance/algoritmeregister.md")
 
     def test_review_line_matches_version_scheme(self):
-        self.assertRegex(read(COMPLIANCE / "README.md"), r"(?m)^Nagelopen voor versie: \d{4}\.\d+\.\d+\s*$")
+        self.assertRegex(read(COMPLIANCE / "README.md"), r"(?m)^Nagelopen voor versie: \d{2}\.\d{2}\.\d+\s*$")
 
 
 if __name__ == "__main__":
