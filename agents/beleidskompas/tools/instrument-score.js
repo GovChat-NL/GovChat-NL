@@ -61,9 +61,16 @@ function scoresAsText(output) {
   const best = output.instruments.slice(0, 10);
   const others = output.instruments.length - best.length;
 
+  // Two instruments can have the same name. Each of them then gets its
+  // category behind the name.
+  const nameOf = (instrument) => {
+    const sharesName = output.instruments.some((other) => other !== instrument && other.instrument === instrument.instrument);
+    return sharesName && instrument.category ? `${instrument.instrument} (${instrument.category})` : instrument.instrument;
+  };
+
   lines.push('De instrumenten met de hoogste score, en tussen haakjes de punten per antwoord:');
   best.forEach((instrument, index) => {
-    lines.push(`${index + 1}. ${instrument.instrument} ${instrument.score} (${perAnswer((answer) => instrument.points[answer.name])})`);
+    lines.push(`${index + 1}. ${nameOf(instrument)} ${instrument.score} (${perAnswer((answer) => instrument.points[answer.name])})`);
   });
   if (others) lines.push(`De gebruiker kan in de chat ook de andere ${others} instrumenten met hun score zien.`);
 

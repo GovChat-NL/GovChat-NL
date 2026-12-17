@@ -89,6 +89,13 @@ function pointsHTML(answer, instrument, { answers, assumedAnswers, weights }) {
     </div>`;
 }
 
+/** The name of an instrument on the card. Two instruments can have the
+ *  same name, and each of them then gets its category behind the name. */
+function nameOnCard(instrument, instruments) {
+  const sharesName = instruments.some((other) => other !== instrument && other.instrument === instrument.instrument);
+  return sharesName && instrument.category ? `${instrument.instrument} (${instrument.category})` : instrument.instrument;
+}
+
 /** One instrument: its place in the order, its name and its score, and
  *  behind a click how well it fits each answer. `index` is the place of the
  *  instrument in the list, starting at 0. */
@@ -102,7 +109,7 @@ function instrumentHTML(instrument, index, scores) {
       <details class="gc-bk-score">
         <summary>
           <span class="gc-bk-score-place">${index + 1}</span>
-          <span class="gc-bk-score-name">${escapeHTML(instrument.instrument)}</span>
+          <span class="gc-bk-score-name">${escapeHTML(nameOnCard(instrument, scores.instruments))}</span>
           <progress class="gc-bk-score-bar" max="100" value="${instrument.score}" aria-hidden="true"></progress>
           <span class="gc-bk-score-value">${instrument.score}</span>
         </summary>

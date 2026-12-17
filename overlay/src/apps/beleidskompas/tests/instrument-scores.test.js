@@ -51,6 +51,18 @@ test("the card shows the first five instruments, and a button that shows the nex
   assert.ok(!cardWith(5).includes("Toon nog"));
 });
 
+test("instruments with the same name get their category behind the name", () => {
+  const card = cardOf([
+    { ...instrument("Projectbesluit", 70), category: "Omgevingswet" },
+    { ...instrument("Projectbesluit", 64), category: "Grond & Vastgoed" },
+    { ...instrument("Subsidies", 60), category: "Financieel" },
+  ]);
+
+  assert.ok(card.includes(">Projectbesluit (Omgevingswet)<"));
+  assert.ok(card.includes(">Projectbesluit (Grond &amp; Vastgoed)<"));
+  assert.ok(card.includes(">Subsidies<"));
+});
+
 test("the name of an instrument is shown as text, not as HTML", () => {
   const card = cardOf([instrument("<b>Subsidies</b>", 89)]);
 
