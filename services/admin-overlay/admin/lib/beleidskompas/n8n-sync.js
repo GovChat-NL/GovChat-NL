@@ -1,13 +1,8 @@
 "use strict";
 
 /**
- * The workflow-sync: brings the Beleidskompas workflows in n8n in line with a
- * template version, one agent workflow per step plus the orchestrator.
- *
- * The workflows are built by agents/beleidskompas/generate-workflow.js and
- * loaded through the n8n public API. The agent of step N is found by its
- * name ("Beleidskompas - Agent stap N"), because n8n gives a new workflow
- * an id of its own. Without N8N_API_KEY the sync is off and does nothing.
+ * Loads the Beleidskompas workflows of a template version into n8n through its
+ * public API; the agent of step N is found by name. Off without N8N_API_KEY.
  */
 
 const path = require("node:path");

@@ -582,8 +582,6 @@ function newInformationToolNode(position) {
   });
 }
 
-/** `agentIds`: the n8n id of the agent of a step, by step id; a step without
- *  one gets the id of the committed workflow file. */
 function buildOrchestratorWorkflow(steps, agentIds = {}) {
   const workflowId = 'govchat-beleidskompas-orchestrator';
   const agentName = 'AI Agent Orchestrator';
