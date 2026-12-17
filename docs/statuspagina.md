@@ -17,7 +17,7 @@ Op de pagina **Status** in GovChat Admin zie je in één oogopslag of de onderde
 
 Per onderdeel zie je **In orde**, **Storing** of **Onbekend**, een korte toelichting en de reactietijd. Bovenaan staat een samenvatting en het tijdstip van de laatste controle.
 
-Daaronder staat de versie van GovChat-NL die de server draait, bijvoorbeeld `2027.1.0` of `2027.4.0-dev (ontwikkelversie)`. Noem die versie als je een storing of fout meldt. De versie staat ook onderaan de zijbalk van elke pagina. Waar ze vandaan komt, staat in [Versies en releases](releases.md#waar-je-de-versie-ziet). De pagina ververst zichzelf elke minuut; met **Nu opnieuw controleren** vraag je direct een nieuwe controle aan.
+Daaronder staat de versie van GovChat-NL die de server draait, bijvoorbeeld `2026.10.0` of `2027.1.0-dev (ontwikkelversie)`. Noem die versie als je een storing of fout meldt. De versie staat ook onderaan de zijbalk van elke pagina. Waar ze vandaan komt, staat in [Versies en releases](releases.md#waar-je-de-versie-ziet). De pagina ververst zichzelf elke minuut; met **Nu opnieuw controleren** vraag je direct een nieuwe controle aan.
 
 ## Wat de pagina niet controleert
 

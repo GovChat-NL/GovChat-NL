@@ -9,7 +9,7 @@ Wat het doet:
 1. Controleert dat instellingen.env geen geheimen bevat en alleen variabelen
    die GovChat-NL kent (uit de .env*.example-bestanden van de checkout).
 2. Zet de checkout op de versie uit govchat-versie (een tag, bijvoorbeeld
-   v2027.1.0). Weigert als de checkout lokale wijzigingen heeft.
+   v2026.10.0). Weigert als de checkout lokale wijzigingen heeft.
 3. Werkt .env op de server bij met de regels uit instellingen.env. Andere regels,
    zoals wachtwoorden en sleutels, blijven staan. Er komt eerst een kopie
    .env.voor-uitrol-<tijdstip> naast.
@@ -92,7 +92,7 @@ def main(argv):
 
     version = (HERE / "govchat-versie").read_text(encoding="utf-8").strip()
     if not VERSION.match(version):
-        raise SystemExit(f"govchat-versie moet een releasetag zijn, zoals v2027.1.0, niet {version!r}")
+        raise SystemExit(f"govchat-versie moet een releasetag zijn, zoals v2026.10.0, niet {version!r}")
     settings = read_settings(HERE / "instellingen.env")
     known = set()
     for example in checkout.glob(".env*.example"):
