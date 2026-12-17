@@ -22,6 +22,10 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "APP_DESCRIPTION" "op" ":-" "default" "")) | quote }}
 - name: APP_IMAGE_URL
   value: {{ (include "govchat.var" (dict "root" $ "name" "APP_IMAGE_URL" "op" ":-" "default" "")) | quote }}
+- name: APP_PREVIEW_IMAGE
+  value: {{ (include "govchat.var" (dict "root" $ "name" "APP_PREVIEW_IMAGE" "op" ":-" "default" "")) | quote }}
+- name: APP_PREVIEW_COLOR
+  value: {{ (include "govchat.var" (dict "root" $ "name" "APP_PREVIEW_COLOR" "op" ":-" "default" "")) | quote }}
 - name: PUBLIC_BASE_URL
   value: {{ (include "govchat.var" (dict "root" $ "name" "PUBLIC_BASE_URL" "op" ":-" "default" "")) | quote }}
 - name: CUSTOM_FOOTER
@@ -33,7 +37,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - name: NODE_ENV
   value: {{ "production" | quote }}
 - name: NODE_OPTIONS
-  value: {{ "--require=/app/govchat-overlay/librechat-tool-event-preload.js --require=/app/govchat-overlay/librechat-orchestrator-name-preload.js --require=/app/govchat-overlay/librechat-speech-language-preload.js --require=/app/govchat-overlay/librechat-tika-upload-preload.js --require=/app/govchat-overlay/librechat-manual-context-preload.js --require=/app/govchat-overlay/librechat-project-context-preload.js" | quote }}
+  value: {{ "--require=/app/govchat-overlay/librechat-tool-event-preload.js --require=/app/govchat-overlay/librechat-orchestrator-name-preload.js --require=/app/govchat-overlay/librechat-speech-language-preload.js --require=/app/govchat-overlay/librechat-link-preview-preload.js --require=/app/govchat-overlay/librechat-tika-upload-preload.js --require=/app/govchat-overlay/librechat-manual-context-preload.js --require=/app/govchat-overlay/librechat-project-context-preload.js" | quote }}
 - name: GOVCHAT_MANUAL_USER_CONTEXT
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_MANUAL_USER_CONTEXT" "op" ":-" "default" "true")) | quote }}
 - name: GOVCHAT_MANUAL_HARD_DISABLED
@@ -261,6 +265,22 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - name: bestanden
   mountPath: /app/govchat-overlay/librechat-speech-language-preload.js
   subPath: scripts/librechat-speech-language-preload.js
+  readOnly: true
+- name: bestanden
+  mountPath: /app/govchat-overlay/librechat-link-preview.js
+  subPath: scripts/librechat-link-preview.js
+  readOnly: true
+- name: bestanden
+  mountPath: /app/govchat-overlay/librechat-link-preview-preload.js
+  subPath: scripts/librechat-link-preview-preload.js
+  readOnly: true
+- name: bestanden
+  mountPath: /app/govchat-overlay/link-preview.js
+  subPath: services/admin-overlay/admin/lib/link-preview.js
+  readOnly: true
+- name: bestanden
+  mountPath: /app/govchat-overlay/fonts
+  subPath: services/admin-overlay/admin/fonts
   readOnly: true
 - name: bestanden
   mountPath: /app/govchat-overlay/librechat-manual-context-preload.js
@@ -1739,6 +1759,16 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ "/privacy" | quote }}
 - name: APP_TITLE
   value: {{ (include "govchat.var" (dict "root" $ "name" "APP_TITLE" "op" ":-" "default" "GovChat-NL")) | quote }}
+- name: APP_DESCRIPTION
+  value: {{ (include "govchat.var" (dict "root" $ "name" "APP_DESCRIPTION" "op" ":-" "default" "")) | quote }}
+- name: APP_IMAGE_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "APP_IMAGE_URL" "op" ":-" "default" "")) | quote }}
+- name: APP_PREVIEW_IMAGE
+  value: {{ (include "govchat.var" (dict "root" $ "name" "APP_PREVIEW_IMAGE" "op" ":-" "default" "")) | quote }}
+- name: APP_PREVIEW_COLOR
+  value: {{ (include "govchat.var" (dict "root" $ "name" "APP_PREVIEW_COLOR" "op" ":-" "default" "")) | quote }}
+- name: BRANDING_MODE
+  value: {{ (include "govchat.var" (dict "root" $ "name" "BRANDING_MODE" "op" ":-" "default" "govchat")) | quote }}
 - name: GOVCHAT_MANUAL_HARD_DISABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_MANUAL_HARD_DISABLED" "op" ":-" "default" "false")) | quote }}
 - name: GOVCHAT_MANUAL_USER_CONTEXT
@@ -2492,6 +2522,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "scripts/govchat-retention-worker.js"
 - "scripts/govchat-user-data.js"
 - "scripts/internal-orchestrator-workflow.js"
+- "scripts/librechat-link-preview-preload.js"
+- "scripts/librechat-link-preview.js"
 - "scripts/librechat-manual-context-preload.js"
 - "scripts/librechat-manual-lifecycle.js"
 - "scripts/librechat-orchestrator-name-preload.js"
@@ -2523,8 +2555,10 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "scripts/render-proxy-config.sh"
 - "scripts/topdesk-workflow-security.js"
 - "scripts/workflow-function-source.js"
+- "services/admin-overlay/admin/fonts"
 - "services/admin-overlay/admin/lib/document-library.js"
 - "services/admin-overlay/admin/lib/functionaliteiten.js"
+- "services/admin-overlay/admin/lib/link-preview.js"
 - "services/admin-overlay/admin/lib/manual-context.js"
 - "services/admin-overlay/admin/lib/manual-features.js"
 - "services/admin-overlay/admin/lib/manual-tools.js"
