@@ -48,7 +48,7 @@
   .spark { display: block; margin-top: .35rem; width: 100%; max-width: 240px; height: 28px; }
   .spark rect { fill: #94a3b8; } .spark rect.hit { fill: #b91c1c; } .spark line.base { stroke: #e2e8f0; }
   .parts { font-size: .78rem; color: #56657a; margin-top: .25rem; }
-  .channel { display: grid; grid-template-columns: 7.5rem 1fr; gap: .25rem .75rem; padding: .6rem 0; border-top: 1px solid #e2e8f0; font-size: .86rem; }
+  .channel { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .25rem .75rem; padding: .6rem 0; border-top: 1px solid #e2e8f0; font-size: .86rem; overflow-wrap: anywhere; }
   .channel:first-of-type { border-top: 0; }
   .channel .name { font-weight: 700; color: #0f2238; }
   .delivered { font-size: .78rem; color: #56657a; }
