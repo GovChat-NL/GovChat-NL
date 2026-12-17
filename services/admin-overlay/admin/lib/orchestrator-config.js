@@ -3,9 +3,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "cbs_statline"]);
+const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "pdok", "cbs_statline"]);
 // Nieuwe functionaliteiten staan na installatie uit (CONTRIBUTING.md, eis 4); aanzetten is een bewuste keuze.
-const TOOLS_DEFAULT_OFF = Object.freeze(["wetten", "cbs_statline"]);
+const TOOLS_DEFAULT_OFF = Object.freeze(["wetten", "pdok", "cbs_statline"]);
 const CBS_STATLINE_LANGUAGES = Object.freeze(["nl", "en"]);
 const CBS_STATLINE_MAX_ROWS = Object.freeze({ min: 10, max: 1000, default: 200 });
 

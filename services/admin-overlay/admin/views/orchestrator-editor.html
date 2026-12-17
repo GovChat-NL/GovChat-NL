@@ -173,6 +173,8 @@
         <div class="muted">Wetten: de assistent zoekt in het Basiswettenbestand van KOOP en citeert de geldende tekst met link en datum. Alleen de naam van de wet, het artikelnummer of het zoekwoord gaat naar de openbare zoekdienst van de overheid, nooit het gesprek. Geen juridisch advies.</div>
         <label class="check tool"><input id="wetten-index" type="checkbox"> Wetten: ook zoeken op betekenis in de wettenindex</label>
         <div class="muted">Alleen met de wettentool aan en een draaiende wettenindex (profiel <code>wetten-index</code>). De assistent vindt dan ook de juiste wet en het juiste artikel als de gebruiker de wet niet noemt. De index wijst alleen aan; het citaat komt altijd live van wetten.overheid.nl. Zoeken gebeurt in Qdrant op de eigen server; alleen de zoekzin gaat via LiteLLM naar het gekozen embeddingmodel, niet het gesprek. Zie docs/wettenindex.md.</div>
+        <label class="check tool"><input id="tool-pdok" type="checkbox"> Adressen en gebieden opzoeken (PDOK)</label>
+        <div class="muted">PDOK: de assistent zoekt adressen, postcodes, gemeenten, wijken, buurten en percelen op in de Locatieserver van PDOK (Kadaster). Alleen de zoekterm of het coördinaat gaat naar <code>api.pdok.nl</code>; er is geen sleutel nodig. Staat standaard uit. Uit: de assistent biedt deze tool niet aan.</div>
         <label class="check tool"><input id="tool-cbs_statline" type="checkbox"> CBS StatLine: officiële statistieken opvragen</label>
         <div class="muted">CBS StatLine: de assistent zoekt een tabel in een lokale kopie van de CBS-catalogus en haalt de cijfers daarna rechtstreeks bij CBS op. Dit vraagt uitgaand verkeer naar opendata.cbs.nl. Uit: geen StatLine-tool en geen nachtelijke sync. Zie de instellingen onder CBS StatLine.</div>
       </div>
@@ -441,7 +443,7 @@ try {
 function render() {
   document.getElementById('orchestratorImageDataUrlMaxChars').value = Number(orchestratorData.image_data_url_max_chars || 450000);
   document.getElementById('orchestratorImageMaxResolutionPx').value = Number(orchestratorData.image_max_resolution_px || 1568);
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'cbs_statline']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'cbs_statline']) {
     document.getElementById('tool-' + tool).checked = orchestratorData.tools?.[tool] === true;
   }
   document.getElementById('wetten-index').checked = orchestratorData.wetten_index === true;
@@ -464,7 +466,7 @@ function readForm() {
   orchestratorData.image_data_url_max_chars = Number(document.getElementById('orchestratorImageDataUrlMaxChars').value || 450000);
   orchestratorData.image_max_resolution_px = Number(document.getElementById('orchestratorImageMaxResolutionPx').value || 1568);
   orchestratorData.tools = {};
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'cbs_statline']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'cbs_statline']) {
     orchestratorData.tools[tool] = document.getElementById('tool-' + tool).checked;
   }
   orchestratorData.wetten_index = document.getElementById('wetten-index').checked;
