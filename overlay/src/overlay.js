@@ -4,15 +4,21 @@
  * /govchat-overlay/src/overlay.js.
  */
 import { escapeHTML, escapeAttr } from "./shared/html.js";
-import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manualRouteCheck, scheduleManualAuto, suspendManual } from "./shared/help.js?v=20261209-tools-wrench";
+import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manualRouteCheck, scheduleManualAuto, suspendManual } from "./shared/help.js?v=20261216-leren";
 import "./launcher.js?v=20261209-header-controls";
-import { deliverTranscriptHandoff } from "./shared/transcript-handoff.js?v=20261210-1";
+import { deliverChatHandoff } from "./shared/app-handoff.js?v=20261216-3";
+import { initializeChatContinue } from "./shared/chat-continue.js?v=20261216-2";
 // Grafiekblokken in chatberichten; start zichzelf en doet niets als de grafiektool uit staat.
 import "./shared/charts.js?v=20261215-1";
 import { initializeFilePreview } from "./shared/file-preview.js?v=20261215-1";
 import { initializeSourceLinks } from "./shared/source-links.js?v=20261215-1";
+import { loadAppAccess, createAccess } from "./shared/app-access.js?v=20261216-1";
+import { initializeTour, scheduleTourAuto, suspendTour } from "./shared/tour.js?v=20261217-1";
 // Procesdiagramblokken in chatberichten; start zichzelf en doet niets als de diagramtool uit staat.
 import "./shared/diagrams.js?v=20261215-1";
+// Mededeling van de beheerder boven de pagina; start zichzelf en doet niets zonder mededeling.
+import "./shared/announcement.js?v=20261216-1";
+import { initializeChatErrorReferences } from "./shared/chat-error-reference.js?v=20261216-1";
 
 // Files made by the assistant open in a preview panel; independent of the launcher and its state.
 initializeFilePreview();
@@ -26,7 +32,9 @@ initializeFilePreview();
   const launcherOnly = new URL(import.meta.url).searchParams.get("minimal") === "1";
   // Dedicated pages next to LibreChat that host the launcher themselves.
   const launcherMount = new URL(import.meta.url).searchParams.get("mount");
-  const dedicatedLauncher = launcherOnly && ["versimpelaar", "transcriptie", "vertaler"].includes(launcherMount);
+  // Referentiecode onder een foutmelding in de chat; niet op de eigen pagina's van de apps.
+  if (!launcherMount) initializeChatErrorReferences();
+  const dedicatedLauncher = launcherOnly && ["versimpelaar", "transcriptie", "vertaler", "anonimiseren"].includes(launcherMount);
 
   const CONFIG = {
     appsUrl: "/govchat-overlay/apps.json",
@@ -55,7 +63,10 @@ initializeFilePreview();
   }
 
   let appsData = null;
+  // Until the answer is in, nothing counts as limited; loadAppsConfig replaces this.
+  let appAccess = createAccess([], []);
   let overlayActive = false;
+  let launcherShortcutBound = false;
   // App id that the URL asked for, until the overlay is active and can
   // open it.
   let requestedScreenId = null;
@@ -75,7 +86,8 @@ initializeFilePreview();
     if (launcherOnly) { observeRouteChanges(); refreshOverlayState(); return; }
     rememberRequestedScreen();
     if (forwardToStartPage()) return;
-    deliverTranscriptHandoff();
+    deliverChatHandoff();
+    void initializeChatContinue();
     observeRouteChanges();
     refreshOverlayState();
   }
@@ -203,6 +215,7 @@ initializeFilePreview();
     if (!shouldBeActive && overlayActive) {
       overlayActive = false;
       suspendManual();
+      suspendTour();
       removeButtonsAndModals();
     }
   }
@@ -335,12 +348,20 @@ initializeFilePreview();
       launcherBtn.addEventListener("click", openAppLauncher);
       document.body.appendChild(launcherBtn);
     }
+    if (!launcherShortcutBound) {
+      launcherShortcutBound = true;
+      document.addEventListener("keydown", onLauncherShortcut);
+    }
     window.GovChatLauncher.placeButton(document.getElementById("gc-launcher-btn"));
     if (appsData?.enabled === false) document.getElementById("gc-launcher-btn").hidden = true;
   }
 
+  // The tour for new users goes first: while it is about to start, the manual does not open by
+  // itself as well. It starts after the header buttons it points at are in place.
   async function loadHelpContent() {
-    await initializeManual({ auto: !requestedScreenId, nativeEntrypoints: true });
+    const tourStarts = launcherOnly ? false : await initializeTour({ auto: !requestedScreenId }).catch(() => false);
+    await initializeManual({ auto: !requestedScreenId && !tourStarts, nativeEntrypoints: true });
+    if (tourStarts && overlayActive) scheduleTourAuto();
   }
 
   function scheduleHelpModal() {
@@ -355,6 +376,11 @@ initializeFilePreview();
       appsData = { title: "App Launcher", enabled: false, apps: [] };
     }
 
+    // Apps the administrator has limited to groups this user is not in are
+    // left out everywhere: the menu, the start page link and ?app=<id>.
+    appAccess = await loadAppAccess();
+    appsData.apps = appAccess.filter(appsData.apps);
+
     if (appsData.enabled === false) {
       const btn = document.getElementById("gc-launcher-btn");
       if (btn) btn.hidden = true;
@@ -367,23 +393,75 @@ initializeFilePreview();
     return showHelpModal();
   }
 
+  // Ctrl+K (Cmd+K on a Mac) opens and closes the app menu from the keyboard.
+  const IS_MAC = /mac|iphone|ipad/i.test(navigator.userAgentData?.platform || navigator.platform || "");
+  const LAUNCHER_SHORTCUT = IS_MAC ? "⌘K" : "Ctrl+K";
+
+  function onLauncherShortcut(event) {
+    if (event.key?.toLowerCase() !== "k" || event.altKey || event.shiftKey) return;
+    if (IS_MAC ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey) return;
+    const button = document.getElementById("gc-launcher-btn");
+    if (!overlayActive || !button || button.hidden || appsData?.enabled === false) return;
+    const open = document.getElementById("gc-app-backdrop");
+    // Another open window (the manual, a file preview) keeps the keyboard.
+    if (!open && document.querySelector("dialog[open]")) return;
+    event.preventDefault();
+    if (open) closeAppLauncher();
+    else openAppLauncher();
+  }
+
+  // The menu hangs under its button; on a narrow screen it spans the width.
+  function placeAppLauncher(menu) {
+    const button = document.getElementById("gc-launcher-btn");
+    const rect = button?.getBoundingClientRect();
+    const anchored = rect && rect.width > 0 && window.innerWidth > 520;
+    menu.classList.toggle("gc-app-anchored", Boolean(anchored));
+    if (!anchored) return;
+    menu.style.setProperty("--gc-app-top", `${Math.round(rect.bottom + 8)}px`);
+    menu.style.setProperty("--gc-app-right", `${Math.max(8, Math.round(window.innerWidth - rect.right))}px`);
+  }
+
+  // Arrow keys, Home and End move through the apps; a letter jumps to the
+  // next app whose name starts with it.
+  function onAppLauncherKey(event, menu) {
+    const cards = [...menu.querySelectorAll(".gc-app-card")];
+    const at = cards.indexOf(document.activeElement);
+    if (cards.length === 0 || event.ctrlKey || event.metaKey || event.altKey) return;
+    const columns = cards.filter((card) => card.offsetTop === cards[0].offsetTop).length || 1;
+    const steps = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns };
+    let next = -1;
+    if (event.key in steps) next = at === -1 ? 0 : at + steps[event.key];
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = cards.length - 1;
+    else if (event.key.length === 1 && /\S/.test(event.key)) {
+      const letter = event.key.toLowerCase();
+      const order = [...cards.slice(at + 1), ...cards.slice(0, at + 1)];
+      next = cards.indexOf(order.find((card) => (card.dataset.name || "").toLowerCase().startsWith(letter)));
+      if (next === -1) return;
+    } else return;
+    event.preventDefault();
+    if (next >= 0 && next < cards.length) cards[next].focus();
+  }
+
   function openAppLauncher() {
     if (!overlayActive || !appsData || appsData.enabled === false || !appsData.apps || document.getElementById("gc-app-backdrop")) return;
 
     const cards = appsData.apps
       .filter((app) => app.id !== START_PAGE_ID || startPageEnabled())
-      .map(
-        (app) => `
-      <button class="gc-app-card" data-id="${escapeAttr(app.id)}" data-url="${escapeAttr(app.url)}" data-target="${escapeAttr(app.target || "blank")}">
-        <span class="gc-app-icon">${escapeHTML(app.icon || "📦")}</span>
+      .map((app) => {
+        const here = (app.target || "blank") === "navigate" && alreadyThere(webUrl(app.url));
+        return `
+      <button class="gc-app-card" type="button" data-id="${escapeAttr(app.id)}" data-url="${escapeAttr(app.url)}" data-target="${escapeAttr(app.target || "blank")}" data-name="${escapeAttr(app.name || "App")}" data-desc="${escapeAttr(app.description || "")}"${here ? ' aria-current="page"' : ""}>
+        <span class="gc-app-icon" aria-hidden="true">${escapeHTML(app.icon || "📦")}</span>
         <span class="gc-app-meta">
           <span class="gc-app-name">${escapeHTML(app.name || "App")}</span>
           <span class="gc-app-desc">${escapeHTML(app.description || "")}</span>
         </span>
-      </button>`
-      )
+      </button>`;
+      })
       .join("");
 
+    const hint = `Kies een app. Sneltoets: ${LAUNCHER_SHORTCUT}`;
     const backdrop = document.createElement("dialog");
     backdrop.id = "gc-app-backdrop";
     backdrop.setAttribute("aria-labelledby", "gc-app-title");
@@ -394,24 +472,39 @@ initializeFilePreview();
           <button id="gc-app-close" type="button" aria-label="Apps sluiten">✕</button>
         </div>
         <div class="gc-app-grid">${cards}</div>
+        <p id="gc-app-hint" aria-hidden="true">${escapeHTML(hint)}</p>
       </div>`;
 
     backdrop.addEventListener("click", (e) => {
       if (e.target === backdrop) closeAppLauncher();
     });
+    backdrop.addEventListener("keydown", (e) => onAppLauncherKey(e, backdrop));
     document.body.appendChild(backdrop);
+    const reposition = () => placeAppLauncher(backdrop);
+    window.addEventListener("resize", reposition);
     backdrop.addEventListener("close", () => {
+      window.removeEventListener("resize", reposition);
       backdrop.remove();
       document.getElementById("gc-launcher-btn")?.setAttribute("aria-expanded", "false");
       document.getElementById("gc-launcher-btn")?.focus();
     });
     document.getElementById("gc-launcher-btn")?.setAttribute("aria-expanded", "true");
+    placeAppLauncher(backdrop);
     backdrop.showModal();
 
     const closeBtn = document.getElementById("gc-app-close");
     if (closeBtn) closeBtn.addEventListener("click", closeAppLauncher);
 
+    // The line under the apps tells what the app under the pointer or the
+    // keyboard focus is for, so the tiles themselves can stay small.
+    const hintLine = document.getElementById("gc-app-hint");
+    const describe = (card) => {
+      if (hintLine) hintLine.textContent = (card && card.dataset.desc) || hint;
+    };
     backdrop.querySelectorAll(".gc-app-card").forEach((card) => {
+      card.addEventListener("pointerenter", () => describe(card));
+      card.addEventListener("pointerleave", () => describe(backdrop.querySelector(".gc-app-card:focus")));
+      card.addEventListener("focus", () => describe(card));
       card.addEventListener("click", () => {
         const id = card.getAttribute("data-id");
         const url = card.getAttribute("data-url");
@@ -421,6 +514,8 @@ initializeFilePreview();
         openApp(app);
       });
     });
+    // Start on the first app rather than on the close button.
+    (backdrop.querySelector('.gc-app-card:not([aria-current="page"])') || backdrop.querySelector(".gc-app-card"))?.focus();
   }
 
   // fromUrl is true when the app was opened because the page's address
@@ -437,7 +532,10 @@ initializeFilePreview();
     } else if (target === "imagegen") {
       openImageGenerator(app);
     } else if (target === "transcriptie") {
-      openTranscription(app);
+      // The built-in live transcription view is gone. A tile saved with this
+      // old target opens the Transcriptie app instead.
+      if (fromUrl) window.location.replace("/transcriptie/");
+      else window.location.href = "/transcriptie/";
     } else if (target === "navigate") {
       if (fromUrl) {
         // Requested in the URL rather than chosen in the App Launcher. If the
@@ -541,46 +639,46 @@ initializeFilePreview();
       <div class="gc-img-head">
         <div class="gc-mini-head-left">
           <button id="gc-img-back" class="gc-mini-nav-btn" type="button">← Overzicht</button>
-          <strong>Afbeelding generator</strong>
+          <strong>Afbeeldingen maken</strong>
         </div>
-        <button id="gc-img-close">✕</button>
+        <button id="gc-img-close" type="button" aria-label="Sluiten">✕</button>
       </div>
       <div class="gc-img-intro">
-        Start een generatie-opdracht. Je ziet live statusupdates tijdens het genereren.
+        Beschrijf wat je wilt zien. Het maken kan even duren. Hieronder zie je hoe ver het is.
       </div>
       <div class="gc-img-form-row">
-        <label for="gc-img-prompt">Prompt</label>
-        <textarea id="gc-img-prompt" placeholder="Beschrijf de gewenste afbeelding zo concreet mogelijk."></textarea>
+        <label for="gc-img-prompt">Beschrijving</label>
+        <textarea id="gc-img-prompt" placeholder="Bijvoorbeeld: een fietspad langs een rivier bij zonsopgang, als aquarel."></textarea>
       </div>
       <div class="gc-img-grid">
         <label for="gc-img-size">Formaat
           <select id="gc-img-size">
-            <option value="1024x1024" selected>1024x1024</option>
-            <option value="1536x1024">1536x1024</option>
-            <option value="1024x1536">1024x1536</option>
+            <option value="1024x1024" selected>Vierkant (1024 × 1024)</option>
+            <option value="1536x1024">Liggend (1536 × 1024)</option>
+            <option value="1024x1536">Staand (1024 × 1536)</option>
           </select>
         </label>
         <label for="gc-img-quality">Kwaliteit
           <select id="gc-img-quality">
-            <option value="standard" selected>standard</option>
-            <option value="hd">hd</option>
+            <option value="standard" selected>Standaard</option>
+            <option value="hd">Hoog (duurt langer)</option>
           </select>
         </label>
       </div>
       <div class="gc-img-actions">
-        <button id="gc-img-run" type="button">Genereer afbeelding</button>
+        <button id="gc-img-run" type="button">Afbeelding maken</button>
       </div>
-      <div id="gc-img-status" class="gc-img-status" data-kind="idle">
+      <div id="gc-img-status" class="gc-img-status" data-kind="idle" role="status" aria-live="polite">
         <span class="gc-spinner" aria-hidden="true" style="display:none"></span>
-        <span class="gc-img-status-text">Klaar om een afbeelding te starten.</span>
+        <span class="gc-img-status-text">Nog geen afbeelding gemaakt.</span>
       </div>
       <div id="gc-img-result" class="gc-img-result" hidden>
         <div class="gc-img-preview-wrap">
-          <img id="gc-img-preview" alt="Gegenereerde afbeelding" />
+          <img id="gc-img-preview" alt="Gemaakte afbeelding" />
         </div>
         <div class="gc-img-links">
           <a id="gc-img-open" href="#" target="_blank" rel="noopener noreferrer">Open afbeelding in nieuw tabblad</a>
-          <button id="gc-img-copy-md" type="button">Kopieer markdown</button>
+          <button id="gc-img-copy-md" type="button">Kopieer als Markdown</button>
         </div>
       </div>`;
 
@@ -653,6 +751,7 @@ initializeFilePreview();
         try {
           const resp = await fetch(`${apiBase}/${encodeURIComponent(jobId)}`, {
             method: "GET",
+            headers: await appAccess.headers("afbeelding-generator"),
             credentials: "same-origin",
             cache: "no-store",
           });
@@ -665,7 +764,7 @@ initializeFilePreview();
           const errorMessage = String(job.error || "").trim();
 
           if (status === "failed") {
-            setStatus(errorMessage || message || "Afbeelding genereren is mislukt.", "error");
+            setStatus(errorMessage || message || "Het maken van de afbeelding is mislukt. Probeer het opnieuw of pas je beschrijving aan.", "error");
             runBtn.disabled = false;
             clearPolling();
             return;
@@ -679,13 +778,13 @@ initializeFilePreview();
             return;
           }
 
-          setStatus(message || "Afbeelding wordt verwerkt...", "info");
+          setStatus(message || "Je afbeelding wordt gemaakt...", "info");
           const nextDelay = Number(job.poll_after_ms) > 0 ? Number(job.poll_after_ms) : 1200;
           if (!isTerminalStatus(status)) {
             pollJob(jobId, nextDelay);
           }
         } catch (err) {
-          setStatus(`Status ophalen mislukt: ${err.message}`, "error");
+          setStatus(`De voortgang kon niet worden opgehaald: ${err.message}`, "error");
           runBtn.disabled = false;
           clearPolling();
         }
@@ -697,12 +796,12 @@ initializeFilePreview();
 
     copyMdBtn?.addEventListener("click", async () => {
       if (!lastMarkdown) {
-        setStatus("Er is nog geen markdown om te kopiëren.", "info");
+        setStatus("Er is nog geen afbeelding om te kopiëren.", "info");
         return;
       }
       try {
         await navigator.clipboard.writeText(lastMarkdown);
-        setStatus("Markdown gekopieerd.", "success");
+        setStatus("Gekopieerd. Plak de tekst in een chatbericht of document.", "success");
       } catch {
         setStatus("Kopiëren mislukt in deze browser.", "error");
       }
@@ -711,23 +810,23 @@ initializeFilePreview();
     runBtn?.addEventListener("click", async () => {
       const prompt = String(promptEl?.value || "").trim();
       if (!prompt) {
-        setStatus("Voer eerst een prompt in.", "error");
+        setStatus("Beschrijf eerst welke afbeelding je wilt.", "error");
         return;
       }
 
       if (!apiBase) {
-        setStatus("Image-jobs API ontbreekt. Stel deze in bij de app-configuratie.", "error");
+        setStatus("Afbeeldingen maken is nog niet ingesteld. Vraag je beheerder om de app in te stellen.", "error");
         return;
       }
 
       runBtn.disabled = true;
       if (resultEl) resultEl.hidden = true;
-      setStatus("Aanvraag wordt gestart...", "info");
+      setStatus("Je aanvraag wordt verstuurd...", "info");
 
       try {
         const resp = await fetch(apiBase, {
           method: "POST",
-          headers: getAuthHeaders(),
+          headers: { ...getAuthHeaders(), ...(await appAccess.headers("afbeelding-generator")) },
           credentials: "same-origin",
           body: JSON.stringify({
             prompt,
@@ -743,13 +842,20 @@ initializeFilePreview();
         } catch {
           body = { error: rawBody };
         }
+        if (resp.status === 404) {
+          // The image jobs endpoint answers 404 while the feature is switched off.
+          throw Object.assign(new Error("Afbeeldingen maken staat in deze omgeving niet aan. Vraag je beheerder om het aan te zetten."), { complete: true });
+        }
+        if (resp.status === 401) {
+          throw Object.assign(new Error("Je bent niet meer ingelogd. Vernieuw de pagina en probeer het opnieuw."), { complete: true });
+        }
         if (!resp.ok) {
           const msg = String(body?.error || body?.message || `HTTP ${resp.status}`).trim();
           throw new Error(msg || `HTTP ${resp.status}`);
         }
 
         const jobId = String(body.job_id || "").trim();
-        if (!jobId) throw new Error("Geen job-id ontvangen.");
+        if (!jobId) throw new Error("De server gaf geen geldig antwoord.");
 
         const firstMessage = String(body.message || "").trim() || "Je afbeelding staat in de wachtrij.";
         setStatus(firstMessage, "info");
@@ -757,1562 +863,9 @@ initializeFilePreview();
         const firstDelay = Number(body.poll_after_ms) > 0 ? Number(body.poll_after_ms) : 1200;
         pollJob(jobId, firstDelay);
       } catch (err) {
-        setStatus(`Starten mislukt: ${err.message}`, "error");
+        setStatus(err.complete ? err.message : `Het starten is mislukt: ${err.message}`, "error");
         runBtn.disabled = false;
       }
     });
-  }
-
-  function openTranscription(app) {
-    if (document.getElementById("gc-tr")) return;
-
-    const webhook = String(app.url || "").trim();
-    const cfg = app.config || {};
-    const webhookToken = String(cfg.webhook_token || "").trim();
-    const model = String(cfg.litellm_model || "gpt-4o-transcribe").trim() || "gpt-4o-transcribe";
-    const defaultLanguage = String(cfg.language || "nl").trim() || "nl";
-    const realtimeEnabled = false;
-    const realtimeUrl = String(cfg.realtime_url || "/govchat-api/realtime-stt").trim() || "/govchat-api/realtime-stt";
-    const realtimeProvider = String(cfg.realtime_provider || "litellm").trim() || "litellm";
-    const realtimeModel = String(cfg.realtime_model || model || "gpt-4o-realtime-preview").trim();
-    const realtimeCommitMs = Math.max(500, Math.min(5000, Number(cfg.realtime_commit_ms) || 1200));
-    const languageOptions = [
-      { code: "nl", label: "Nederlands" },
-      { code: "en", label: "Engels" },
-      { code: "fr", label: "Frans" },
-      { code: "de", label: "Duits" },
-      { code: "nl-BE", label: "Vlaams" },
-      { code: "it", label: "Italiaans" },
-      { code: "es", label: "Spaans" },
-      { code: "pt", label: "Portugees" },
-      { code: "pl", label: "Pools" },
-      { code: "tr", label: "Turks" },
-      { code: "ar", label: "Arabisch" },
-    ];
-    const normalizedDefaultLanguage = defaultLanguage.toLowerCase();
-    const hasDefaultLanguageOption = languageOptions.some((opt) => opt.code.toLowerCase() === normalizedDefaultLanguage);
-    const languageOptionsHtml = [
-      ...languageOptions,
-      ...(hasDefaultLanguageOption ? [] : [{ code: defaultLanguage, label: `Aangepast (${defaultLanguage})` }]),
-    ]
-      .map((opt) => {
-        const selected = String(opt.code).toLowerCase() === normalizedDefaultLanguage ? ' selected' : '';
-        return `<option value="${escapeAttr(opt.code)}"${selected}>${escapeHTML(opt.label)} (${escapeHTML(opt.code)})</option>`;
-      })
-      .join("");
-    const chunkMs = Math.max(2000, Math.min(15000, Number(cfg.chunk_ms) || 5000));
-    const chunkMinMs = Math.max(1200, Math.min(10000, Number(cfg.chunk_min_ms) || 2200));
-    const chunkMaxMs = Math.max(chunkMinMs + 800, Math.min(30000, Number(cfg.chunk_max_ms) || 20000));
-    const vadSilenceMs = Math.max(350, Math.min(3000, Number(cfg.vad_silence_ms) || 900));
-    const vadThresholdRaw = Number(cfg.silence_threshold ?? cfg.vad_threshold);
-    const vadThreshold = Math.max(0.002, Math.min(0.08, Number.isFinite(vadThresholdRaw) ? vadThresholdRaw : 0.012));
-    const overlapMs = Math.max(0, Math.min(2500, Number(cfg.overlap_ms) || 650));
-    const contextPrefix = String(cfg.context_prompt || "Nederlands gesprek, maak een complete en nette transcriptie.").trim();
-    const maxDurationMinutes = Math.max(5, Math.min(360, Number(cfg.max_duration_minutes) || 120));
-    const includeTimestamps = cfg.include_timestamps !== false;
-    const sessionsApiBase = String(cfg.transcript_sessions_api || "/govchat-api/transcript-sessions").trim() || "/govchat-api/transcript-sessions";
-    const titleWebhook = String(cfg.title_webhook || "").trim();
-    const titleWebhookToken = String(cfg.title_webhook_token || cfg.webhook_token || "").trim();
-    const titleModel = String(cfg.title_model || "gpt-4o-mini").trim() || "gpt-4o-mini";
-    const titleMaxChars = Math.max(32, Math.min(140, Number(cfg.title_max_chars) || 72));
-    const titleTimeoutMs = Math.max(1000, Math.min(15000, Number(cfg.title_timeout_ms) || 6000));
-
-    const container = document.createElement("div");
-    container.id = "gc-tr";
-    container.innerHTML = `
-      <div class="gc-tr-head">
-        <div class="gc-mini-head-left">
-          <button id="gc-tr-back" class="gc-mini-nav-btn" type="button">← Overzicht</button>
-          <strong>Live transcriptie</strong>
-        </div>
-        <button id="gc-tr-close">✕</button>
-      </div>
-
-      <div class="gc-tr-layout">
-        <section class="gc-tr-main">
-          <div class="gc-tr-controls">
-            <div class="gc-tr-control-inputs">
-              <label id="gc-tr-source-wrap">Bron
-                <select id="gc-tr-source">
-                  <option value="mic" selected>Microfoon</option>
-                  <option value="system">Systeemgeluid (tab/scherm)</option>
-                </select>
-              </label>
-              <label>Microfoon
-                <select id="gc-tr-device"></select>
-              </label>
-              <label>Taal
-                <select id="gc-tr-language">${languageOptionsHtml}</select>
-              </label>
-            </div>
-            <div class="gc-tr-control-actions">
-              <div class="gc-tr-btn-group gc-tr-btn-group-primary">
-                <button id="gc-tr-start" type="button" title="Start transcriptie met de gekozen bron">Start</button>
-                <button id="gc-tr-stop" type="button" disabled title="Stop transcriptie en sluit opname af">Stop</button>
-              </div>
-              <div class="gc-tr-btn-group gc-tr-btn-group-secondary">
-                <button id="gc-tr-refresh" type="button" title="Ververs microfoonlijst">Ververs</button>
-                <button id="gc-tr-copy" type="button" title="Kopieer volledige transcriptie">Kopieer</button>
-                <button id="gc-tr-clear" type="button" title="Start een nieuwe sessie in dit venster">Nieuwe sessie</button>
-                <button id="gc-tr-info-btn" class="gc-tr-icon-info" type="button" aria-label="Toon uitleg" aria-expanded="false" aria-controls="gc-tr-smart-info" title="Uitleg over alle opties">ⓘ</button>
-              </div>
-              <label class="gc-tr-toggle" title="Toon of verberg timestamps in de transcriptie">
-                <input id="gc-tr-show-ts" type="checkbox" ${includeTimestamps ? "checked" : ""}>
-                <span>Timestamps tonen</span>
-              </label>
-            </div>
-          </div>
-
-          <div id="gc-tr-smart-info" class="gc-tr-smart-info" hidden>
-            <h4>Uitleg transcriptie</h4>
-            <div class="gc-tr-smart-grid">
-              <section>
-                <strong>Kies wat je wilt uitschrijven</strong>
-                <ul>
-                  <li><strong>Microfoon:</strong> neem je eigen stem op.</li>
-                  <li><strong>Systeemgeluid:</strong> neem geluid van een tabblad of vergadering op (bijvoorbeeld Teams in de browser).</li>
-                </ul>
-              </section>
-              <section>
-                <strong>Waarom moet je een tab of scherm kiezen?</strong>
-                <ul>
-                  <li>Je browser laat systeemgeluid alleen toe via “delen”.</li>
-                  <li>Deze app gebruikt alleen het geluid voor transcriptie.</li>
-                  <li>Met <em>Stop</em> stop je direct de opname.</li>
-                </ul>
-              </section>
-              <section>
-                <strong>Teams-overleg uitschrijven (stappen)</strong>
-                <ol>
-                  <li>Kies bron <em>Systeemgeluid</em> en klik <em>Start</em>.</li>
-                  <li>Gebruik je de <strong>Teams desktop-app</strong>? Kies in het deelvenster <strong>Volledig scherm → Volledig scherm</strong> en zet <strong>Ook systeemaudio delen</strong> aan.</li>
-                  <li>Kies je <strong>Venster</strong> (in plaats van Volledig scherm), dan komt er meestal <strong>geen audio</strong> mee en werkt transcriptie niet goed.</li>
-                  <li>Wil je alleen het vergaderingstabblad delen? Gebruik Teams in de browser en kies het juiste tabblad met audio aan.</li>
-                </ol>
-              </section>
-              <section>
-                <strong>Veelgemaakte fouten voorkomen</strong>
-                <ul>
-                  <li>Geen tekst? Controleer of audio-delen echt aan staat in het deelvenster.</li>
-                  <li>Verkeerde bron gekozen? Zet op <em>Systeemgeluid</em> voor vergaderaudio.</li>
-                  <li>Microfoonlijst leeg? Klik <em>Ververs</em> of herstart browser-permissies.</li>
-                </ul>
-              </section>
-              <section>
-                <strong>Wat doen de knoppen?</strong>
-                <ul>
-                  <li><strong>Start / Stop:</strong> transcriptie starten of stoppen.</li>
-                  <li><strong>Ververs:</strong> vernieuwt de lijst met microfoons.</li>
-                  <li><strong>Kopieer:</strong> kopieert de volledige tekst.</li>
-                  <li><strong>Nieuwe sessie:</strong> start in dit venster met een lege transcriptie.</li>
-                  <li><strong>Timestamps tonen:</strong> tijd erbij tonen (aan/uit).</li>
-                </ul>
-              </section>
-              <section>
-                <strong>Automatische verwerking</strong>
-                <p>De app verstuurt stukjes audio automatisch op logische pauzes. Je hoeft hier niets voor in te stellen tijdens gebruik.</p>
-              </section>
-            </div>
-          </div>
-
-          <div class="gc-tr-wave-wrap">
-            <canvas id="gc-tr-wave" width="1200" height="160" aria-label="Audio visualisatie"></canvas>
-          </div>
-
-          <div class="gc-tr-meta">
-            <span id="gc-tr-timer">00:00</span>
-            <span id="gc-tr-count">0 segmenten</span>
-            <span id="gc-tr-hint">Model: ${escapeHTML(model)} · Taal: ${escapeHTML(defaultLanguage)} · Slim chunken (VAD + overlap)</span>
-          </div>
-
-          <div id="gc-tr-status" class="gc-tr-status">Klaar om te starten.</div>
-          <div id="gc-tr-list" class="gc-tr-list" aria-live="polite"></div>
-        </section>
-
-        <aside class="gc-tr-side">
-          <div class="gc-tr-card">
-            <h4>Sessiehistorie</h4>
-            <div class="gc-tr-session-toolbar">
-              <label>Sorteer
-                <select id="gc-tr-session-sort">
-                  <option value="newest" selected>Nieuw → oud</option>
-                  <option value="oldest">Oud → nieuw</option>
-                  <option value="duration">Langste duur</option>
-                  <option value="words">Meeste woorden</option>
-                  <option value="title">Titel (A-Z)</option>
-                </select>
-              </label>
-            </div>
-            <div id="gc-tr-session-list" class="gc-tr-session-list"></div>
-          </div>
-        </aside>
-      </div>`;
-
-    document.body.appendChild(container);
-
-    const closeBtn = document.getElementById("gc-tr-close");
-    const backBtn = document.getElementById("gc-tr-back");
-    const refreshBtn = document.getElementById("gc-tr-refresh");
-    const startBtn = document.getElementById("gc-tr-start");
-    const stopBtn = document.getElementById("gc-tr-stop");
-    const copyBtn = document.getElementById("gc-tr-copy");
-    const clearBtn = document.getElementById("gc-tr-clear");
-    const deviceSelect = document.getElementById("gc-tr-device");
-    const sourceSelect = document.getElementById("gc-tr-source");
-    const sourceWrap = document.getElementById("gc-tr-source-wrap");
-    const deviceWrap = deviceSelect?.closest("label") || null;
-    const languageInput = document.getElementById("gc-tr-language");
-    const infoBtn = document.getElementById("gc-tr-info-btn");
-    const smartInfoEl = document.getElementById("gc-tr-smart-info");
-    const showTsInput = document.getElementById("gc-tr-show-ts");
-    const statusEl = document.getElementById("gc-tr-status");
-    const timerEl = document.getElementById("gc-tr-timer");
-    const countEl = document.getElementById("gc-tr-count");
-    const listEl = document.getElementById("gc-tr-list");
-    const waveCanvas = document.getElementById("gc-tr-wave");
-    const hintEl = document.getElementById("gc-tr-hint");
-    const sessionSortEl = document.getElementById("gc-tr-session-sort");
-    const sessionListEl = document.getElementById("gc-tr-session-list");
-
-    let mediaStream = null;
-    let captureStream = null;
-    let mediaRecorder = null;
-    let chunkTimer = null;
-    let running = false;
-    let selectedLanguage = defaultLanguage;
-    let sessionId = `tr-${Date.now()}-${randomSuffix()}`;
-    let chunkIndex = 0;
-    let startedAt = 0;
-    let timerInterval = null;
-
-    let audioCtx = null;
-    let analyser = null;
-    let waveAnim = 0;
-    let realtimeWs = null;
-    let realtimeCommitTimer = null;
-    let realtimeBufferedSinceCommit = false;
-    let processorNode = null;
-    let mediaSourceNode = null;
-    let vadTimer = null;
-    let chunkStartedAtMs = 0;
-    let lastVoiceAtMs = 0;
-    let voiceSeenInChunk = false;
-    let chunkStopping = false;
-    let uploadQueue = Promise.resolve();
-    let showTimestamps = includeTimestamps;
-    let promptMemory = "";
-    let timelineCursorSec = 0;
-    let lastMergedText = "";
-    let currentHistorySort = "newest";
-    let recordingStartSegmentIndex = 0;
-    let recordingSource = "mic";
-    let recordingDeviceLabel = "";
-    let recordingLanguage = defaultLanguage;
-    let historyApiReady = false;
-    const pendingTitleSessionIds = new Set();
-    const activeSessionPlaceholder = "Huidige sessie";
-    const pendingTitleLabel = "Titel wordt achteraf gegenereerd";
-    const pendingRetitleLabel = "Titel wordt opnieuw gegenereerd";
-    const pendingTitleModeBySessionId = new Map();
-    const generatedTitleSessionIds = new Set();
-    let activeHistorySessionId = "";
-    let focusedHistorySessionId = "";
-
-    let segments = [];
-
-    let sessionHistory = [];
-
-    async function fetchTranscriptSessions(sort = currentHistorySort) {
-      const url = new URL(sessionsApiBase, window.location.origin);
-      url.searchParams.set("sort", String(sort || "newest"));
-      const res = await fetch(url.toString(), {
-        method: "GET",
-        credentials: "include",
-        headers: { Accept: "application/json" },
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(String(body?.error || `HTTP ${res.status}`));
-      }
-      return body;
-    }
-
-    async function createTranscriptSession(entry) {
-      const res = await fetch(sessionsApiBase, {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify(entry),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(String(body?.error || `HTTP ${res.status}`));
-      }
-      return body;
-    }
-
-    async function patchTranscriptSession(id, payload) {
-      const res = await fetch(`${sessionsApiBase}/${encodeURIComponent(id)}`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify(payload || {}),
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(String(body?.error || `HTTP ${res.status}`));
-      }
-      return body;
-    }
-
-    async function removeTranscriptSession(id) {
-      const res = await fetch(`${sessionsApiBase}/${encodeURIComponent(id)}`, {
-        method: "DELETE",
-        credentials: "include",
-        headers: { Accept: "application/json" },
-      });
-      const body = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(String(body?.error || `HTTP ${res.status}`));
-      }
-      return body;
-    }
-
-    function countWords(text) {
-      return String(text || "")
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean).length;
-    }
-
-    function sessionTitleFromText(text) {
-      const words = String(text || "")
-        .replace(/[\n\r\t]+/g, " ")
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 10);
-      return words.length ? words.join(" ") : "Transcriptie sessie";
-    }
-
-    function normalizeSessionTitle(title, fallbackText) {
-      const cleaned = String(title || "")
-        .replace(/[\n\r\t]+/g, " ")
-        .replace(/\s+/g, " ")
-        .replace(/^\s*["'`]+|["'`]+\s*$/g, "")
-        .trim();
-      const clipped = cleaned.length > titleMaxChars ? cleaned.slice(0, titleMaxChars).trim() : cleaned;
-      return clipped || sessionTitleFromText(fallbackText);
-    }
-
-    async function generateSessionTitleWithLlm({ text, language }) {
-      const fallback = sessionTitleFromText(text);
-      if (!titleWebhook) {
-        return {
-          title: fallback,
-          generated: false,
-          reason: "Titel-webhook ontbreekt",
-        };
-      }
-
-      const controller = typeof AbortController === "function" ? new AbortController() : null;
-      const timeoutId = controller ? setTimeout(() => controller.abort(), titleTimeoutMs) : null;
-
-      try {
-        const resp = await fetch(titleWebhook, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(titleWebhookToken ? { "x-govchat-token": titleWebhookToken } : {}),
-          },
-          body: JSON.stringify({
-            text,
-            language: String(language || selectedLanguage || defaultLanguage || "nl").trim() || "nl",
-            model: titleModel,
-            max_chars: titleMaxChars,
-          }),
-          signal: controller ? controller.signal : undefined,
-        });
-
-        const rawBody = await resp.text();
-        let payload;
-        try {
-          payload = rawBody ? JSON.parse(rawBody) : {};
-        } catch {
-          payload = { title: rawBody };
-        }
-        if (!resp.ok) {
-          throw new Error(String(payload?.error || payload?.message || `HTTP ${resp.status}`));
-        }
-        return {
-          title: normalizeSessionTitle(payload?.title || payload?.response || payload?.text, text),
-          generated: true,
-          reason: "",
-        };
-      } catch (err) {
-        return {
-          title: fallback,
-          generated: false,
-          reason: String(err?.message || err || "Titelgeneratie mislukt"),
-        };
-      } finally {
-        if (timeoutId) clearTimeout(timeoutId);
-      }
-    }
-
-    function formatDuration(ms) {
-      const sec = Math.max(0, Math.round(Number(ms || 0) / 1000));
-      const mm = Math.floor(sec / 60);
-      const ss = sec % 60;
-      if (mm >= 60) return fmtTimer(ms);
-      return `${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
-    }
-
-    function sortSessionHistory(items) {
-      const arr = [...(Array.isArray(items) ? items : [])];
-      if (currentHistorySort === "oldest") {
-        return arr.sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
-      }
-      if (currentHistorySort === "duration") {
-        return arr.sort((a, b) => Number(b.durationMs || 0) - Number(a.durationMs || 0));
-      }
-      if (currentHistorySort === "words") {
-        return arr.sort((a, b) => Number(b.wordCount || 0) - Number(a.wordCount || 0));
-      }
-      if (currentHistorySort === "title") {
-        return arr.sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "nl"));
-      }
-      return arr.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
-    }
-
-    function renderSessionHistory() {
-      if (!sessionListEl) return;
-      const items = sortSessionHistory(sessionHistory);
-      if (!items.length) {
-        sessionListEl.innerHTML = '<div class="gc-tr-empty">Nog geen opgeslagen sessies.</div>';
-        return;
-      }
-
-      sessionListEl.innerHTML = items
-        .map((s) => {
-          const sessionRowId = String(s.id || "").trim();
-          const isPendingTitle = pendingTitleSessionIds.has(String(s.id || "").trim());
-          const isFocusedSession = Boolean(focusedHistorySessionId && sessionRowId === focusedHistorySessionId);
-          const isActiveRecording = Boolean(running && activeHistorySessionId && sessionRowId === activeHistorySessionId);
-          const when = new Date(Number(s.createdAt || Date.now())).toLocaleString("nl-NL");
-          const meta = `${formatDuration(s.durationMs)} · ${Number(s.wordCount || 0)} woorden · ${escapeHTML(String(s.inputSource || "bron onbekend"))}`;
-          const rawTitle = String(s.title || "").trim();
-          const isSyntheticPendingTitle =
-            rawTitle === pendingTitleLabel ||
-            rawTitle === pendingRetitleLabel ||
-            rawTitle === `${pendingTitleLabel}…` ||
-            rawTitle === `${pendingRetitleLabel}…`;
-          const titleText = isSyntheticPendingTitle
-            ? activeSessionPlaceholder
-            : rawTitle || "Transcriptie sessie";
-          const pendingMode = String(pendingTitleModeBySessionId.get(sessionRowId) || "auto");
-          const pendingText = pendingMode === "retitle" ? pendingRetitleLabel : pendingTitleLabel;
-          const pendingMeta = isPendingTitle ? `<div class="gc-tr-session-pending">${escapeHTML(pendingText)}…</div>` : "";
-          const activeMeta = isActiveRecording ? '<div class="gc-tr-session-active">Opname bezig…</div>' : "";
-          const focusedMeta = !isActiveRecording && isFocusedSession ? '<div class="gc-tr-session-active">Opname gestopt</div>' : "";
-          return `
-            <div class="gc-tr-session-item${isPendingTitle ? " is-pending-title" : ""}${isActiveRecording ? " is-active-recording" : ""}${isFocusedSession ? " is-focused-session" : ""}" data-session-id="${escapeAttr(s.id)}">
-              <div class="gc-tr-session-title">${escapeHTML(titleText)}</div>
-              ${activeMeta}
-              ${focusedMeta}
-              ${pendingMeta}
-              <div class="gc-tr-session-meta">${escapeHTML(meta)}</div>
-              <div class="gc-tr-session-meta">${escapeHTML(when)}</div>
-              <div class="gc-tr-session-actions">
-                <button type="button" data-session-action="open">Open</button>
-                <button type="button" data-session-action="rename">Hernoem</button>
-                <button type="button" data-session-action="retitle">Genereer titel opnieuw</button>
-                <button type="button" data-session-action="delete">Verwijder</button>
-              </div>
-            </div>`;
-        })
-        .join("");
-    }
-
-    async function refreshSessionHistoryFromServer() {
-      try {
-        const payload = await fetchTranscriptSessions(currentHistorySort);
-        sessionHistory = Array.isArray(payload?.sessions) ? payload.sessions : [];
-        historyApiReady = true;
-        renderSessionHistory();
-      } catch (err) {
-        historyApiReady = false;
-        sessionHistory = [];
-        renderSessionHistory();
-        setStatus(`Sessiehistorie niet beschikbaar: ${String(err?.message || err)}`, "error");
-      }
-    }
-
-    function currentRecordingText() {
-      const savedSegments = segments.slice(recordingStartSegmentIndex);
-      return savedSegments.map((s) => String(s.text || "").trim()).filter(Boolean).join(" ").trim();
-    }
-
-    function updateActiveSessionPreview() {
-      if (!activeHistorySessionId) return;
-      const idx = sessionHistory.findIndex((s) => String(s.id || "").trim() === activeHistorySessionId);
-      if (idx < 0) return;
-      const now = Date.now();
-      const text = currentRecordingText();
-      const savedSegments = segments.slice(recordingStartSegmentIndex);
-      sessionHistory[idx] = {
-        ...sessionHistory[idx],
-        updatedAt: now,
-        durationMs: Math.max(0, now - Number(startedAt || now)),
-        wordCount: countWords(text),
-        language: recordingLanguage || selectedLanguage,
-        text,
-        segments: savedSegments,
-      };
-      renderSessionHistory();
-    }
-
-    async function saveSessionSnapshot() {
-      if (uploadQueue && typeof uploadQueue.then === "function") {
-        try {
-          await uploadQueue;
-        } catch {
-          // no-op: snapshot should still proceed with available transcript state
-        }
-      }
-
-      const savedSegments = segments.slice(recordingStartSegmentIndex);
-      const text = currentRecordingText();
-
-      const now = Date.now();
-      const sessionIdForSave = activeHistorySessionId || `trs-${now}-${randomSuffix()}`;
-      const entry = {
-        id: sessionIdForSave,
-        title: activeSessionPlaceholder,
-        createdAt: Number(startedAt || now),
-        updatedAt: now,
-        durationMs: Math.max(0, now - Number(startedAt || now)),
-        inputSource: recordingSource === "system" ? "Systeemgeluid" : "Microfoon",
-        inputDevice: recordingDeviceLabel || (recordingSource === "system" ? "Systeemgeluid" : "Onbekend"),
-        wordCount: countWords(text),
-        language: recordingLanguage || selectedLanguage,
-        text,
-        segments: savedSegments,
-      };
-      try {
-        if (activeHistorySessionId) {
-          await patchTranscriptSession(activeHistorySessionId, {
-            updatedAt: now,
-            durationMs: entry.durationMs,
-            inputSource: entry.inputSource,
-            inputDevice: entry.inputDevice,
-            wordCount: entry.wordCount,
-            language: entry.language,
-            text: entry.text,
-            segments: entry.segments,
-          });
-        } else {
-          await createTranscriptSession(entry);
-          activeHistorySessionId = entry.id;
-        }
-        await refreshSessionHistoryFromServer();
-        updateActiveSessionPreview();
-
-        if (!text) {
-          pendingTitleSessionIds.delete(entry.id);
-          await patchTranscriptSession(entry.id, { title: activeSessionPlaceholder });
-          await refreshSessionHistoryFromServer();
-          setStatus("Sessie gestopt zonder transcriptietekst. Titel blijft op ‘Huidige sessie’.", "info");
-          renderSessionHistory();
-          return;
-        }
-
-        pendingTitleSessionIds.add(entry.id);
-        pendingTitleModeBySessionId.set(entry.id, "auto");
-        renderSessionHistory();
-        setStatus("Sessie gestopt. Titel wordt gegenereerd…", "info");
-
-        (async () => {
-          const titleResult = await generateSessionTitleWithLlm({
-            text,
-            language: recordingLanguage || selectedLanguage,
-          });
-
-          if (!pendingTitleSessionIds.has(entry.id)) return;
-
-          const latest = sessionHistory.find((s) => s.id === entry.id);
-          if (latest) {
-            const latestTitle = String(latest.title || "").trim();
-            if (latestTitle && latestTitle !== pendingTitleLabel && latestTitle !== activeSessionPlaceholder) {
-              pendingTitleSessionIds.delete(entry.id);
-              pendingTitleModeBySessionId.delete(entry.id);
-              renderSessionHistory();
-              return;
-            }
-          }
-
-          try {
-            await patchTranscriptSession(entry.id, { title: titleResult.title });
-            await refreshSessionHistoryFromServer();
-            generatedTitleSessionIds.add(entry.id);
-            if (titleResult.generated) {
-              setStatus(`Titel automatisch gegenereerd: ${titleResult.title}`, "success");
-            } else {
-              setStatus(`Automatische titelgeneratie niet gelukt (${titleResult.reason}); terugvaltitel gebruikt.`, "info");
-            }
-          } catch {
-            // no-op: fallback/pending title remains available
-          } finally {
-            pendingTitleSessionIds.delete(entry.id);
-            pendingTitleModeBySessionId.delete(entry.id);
-            renderSessionHistory();
-          }
-        })();
-      } catch (err) {
-        pendingTitleSessionIds.delete(entry.id);
-        pendingTitleModeBySessionId.delete(entry.id);
-        setStatus(`Opslaan sessie mislukt: ${String(err?.message || err)}`, "error");
-      }
-    }
-
-    function openHistorySession(id) {
-      const hit = sessionHistory.find((s) => s.id === id);
-      if (!hit) return;
-      focusedHistorySessionId = id;
-      segments = Array.isArray(hit.segments) ? hit.segments.map((s) => ({ ...s })) : [];
-      timelineCursorSec = Number(segments[segments.length - 1]?.end || 0);
-      promptMemory = "";
-      lastMergedText = "";
-      renderSegments();
-      renderSessionHistory();
-      timerEl.textContent = formatDuration(hit.durationMs);
-      setStatus(`Sessie geladen: ${hit.title}`, "info");
-    }
-
-    async function regenerateHistorySessionTitle(id) {
-      const hit = sessionHistory.find((s) => s.id === id);
-      if (!hit) return;
-      const text = String(hit.text || "").trim();
-      if (!text) {
-        setStatus("Geen transcriptietekst beschikbaar om een titel te genereren.", "info");
-        return;
-      }
-
-      pendingTitleSessionIds.add(id);
-      pendingTitleModeBySessionId.set(id, "retitle");
-      try {
-        renderSessionHistory();
-        setStatus("Titel opnieuw genereren gestart…", "info");
-
-        const titleResult = await generateSessionTitleWithLlm({
-          text,
-          language: String(hit.language || selectedLanguage || defaultLanguage || "nl").trim() || "nl",
-        });
-
-        await patchTranscriptSession(id, { title: titleResult.title });
-        await refreshSessionHistoryFromServer();
-        generatedTitleSessionIds.add(id);
-        if (titleResult.generated) {
-          setStatus(`Titel opnieuw gegenereerd: ${titleResult.title}`, "success");
-        } else {
-          setStatus(`Titel opnieuw genereren viel terug op standaard (${titleResult.reason}).`, "info");
-        }
-      } catch (err) {
-        setStatus(`Titel opnieuw genereren mislukt: ${String(err?.message || err)}`, "error");
-      } finally {
-        pendingTitleSessionIds.delete(id);
-        pendingTitleModeBySessionId.delete(id);
-        renderSessionHistory();
-      }
-    }
-
-    async function renameHistorySession(id) {
-      const hit = sessionHistory.find((s) => s.id === id);
-      if (!hit) return;
-      const next = String(window.prompt("Nieuwe sessienaam", hit.title || "Transcriptie sessie") || "").trim();
-      if (!next) return;
-      pendingTitleSessionIds.delete(id);
-      pendingTitleModeBySessionId.delete(id);
-      generatedTitleSessionIds.add(id);
-      try {
-        await patchTranscriptSession(id, { title: next });
-        await refreshSessionHistoryFromServer();
-      } catch (err) {
-        setStatus(`Hernoemen mislukt: ${String(err?.message || err)}`, "error");
-      }
-    }
-
-    async function deleteHistorySession(id) {
-      const hit = sessionHistory.find((s) => s.id === id);
-      if (!hit) return;
-      const ok = window.confirm(`Sessie verwijderen?\n\n${hit.title || "Transcriptie sessie"}`);
-      if (!ok) return;
-      pendingTitleSessionIds.delete(id);
-      pendingTitleModeBySessionId.delete(id);
-      generatedTitleSessionIds.delete(id);
-      try {
-        await removeTranscriptSession(id);
-        await refreshSessionHistoryFromServer();
-      } catch (err) {
-        setStatus(`Verwijderen mislukt: ${String(err?.message || err)}`, "error");
-      }
-    }
-
-    function closeModal() {
-      stopRecording();
-      container.remove();
-    }
-
-    function setStatus(text, kind) {
-      if (!statusEl) return;
-      statusEl.textContent = text || "";
-      statusEl.dataset.kind = kind || "info";
-    }
-
-    function updateHint() {
-      if (!hintEl) return;
-      if (realtimeEnabled) {
-        hintEl.textContent = `Realtime: actief · Provider: ${realtimeProvider} · Model: ${realtimeModel} · Taal: ${selectedLanguage}`;
-        return;
-      }
-      hintEl.textContent = `Model: ${model} · Taal: ${selectedLanguage} · VAD stilte: ${vadSilenceMs}ms · Chunk: ${chunkMinMs}-${chunkMaxMs}ms · Overlap: ${overlapMs}ms`;
-    }
-
-    function sourceMode() {
-      return String(sourceSelect?.value || "mic").trim() || "mic";
-    }
-
-    function updateSourceUi() {
-      const mode = sourceMode();
-      if (deviceWrap) {
-        deviceWrap.style.display = mode === "system" ? "none" : "inline-flex";
-      }
-      if (mode === "system") {
-        setStatus("Systeemgeluid gebruikt scherm/tab-capture. Kies in de browser-share dialoog een tab met audio.", "info");
-      }
-    }
-
-    function fmtTs(sec) {
-      const n = Number(sec);
-      if (!Number.isFinite(n) || n < 0) return "00:00";
-      const mm = String(Math.floor(n / 60)).padStart(2, "0");
-      const ss = String(Math.floor(n % 60)).padStart(2, "0");
-      return `${mm}:${ss}`;
-    }
-
-    function fmtTimer(ms) {
-      const total = Math.max(0, Math.floor(ms / 1000));
-      const hh = Math.floor(total / 3600);
-      const mm = Math.floor((total % 3600) / 60);
-      const ss = total % 60;
-      if (hh > 0) return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
-      return `${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
-    }
-
-    function normalizeWords(s) {
-      return String(s || "")
-        .toLowerCase()
-        .replace(/[\n\r\t]+/g, " ")
-        .replace(/[.,!?;:()[\]{}\"'`]+/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-    }
-
-    function mergeChunkText(previousText, incomingText) {
-      const prev = String(previousText || "").trim();
-      const next = String(incomingText || "").trim();
-      if (!next) return prev;
-      if (!prev) return next;
-
-      const prevNorm = normalizeWords(prev);
-      const nextNorm = normalizeWords(next);
-      if (!nextNorm) return prev;
-      if (prevNorm.includes(nextNorm)) return prev;
-
-      const prevWords = prev.split(/\s+/).filter(Boolean);
-      const nextWords = next.split(/\s+/).filter(Boolean);
-      const prevNormWords = normalizeWords(prev).split(/\s+/).filter(Boolean);
-      const nextNormWords = normalizeWords(next).split(/\s+/).filter(Boolean);
-
-      const maxK = Math.min(20, prevNormWords.length, nextNormWords.length);
-      let overlap = 0;
-      for (let k = maxK; k >= 2; k -= 1) {
-        const a = prevNormWords.slice(prevNormWords.length - k).join(" ");
-        const b = nextNormWords.slice(0, k).join(" ");
-        if (a && b && a === b) {
-          overlap = k;
-          break;
-        }
-      }
-
-      if (overlap > 0) {
-        return `${prev} ${nextWords.slice(overlap).join(" ")}`.trim();
-      }
-
-      return `${prev} ${next}`.trim();
-    }
-
-    function updatePromptMemory(text) {
-      const merged = mergeChunkText(promptMemory, text);
-      const words = merged.split(/\s+/).filter(Boolean);
-      promptMemory = words.slice(-60).join(" ");
-    }
-
-    function buildPromptForChunk() {
-      return [contextPrefix, promptMemory].filter(Boolean).join("\n").trim();
-    }
-
-    function renderSegments() {
-      if (!listEl) return;
-      listEl.innerHTML = segments
-        .map((s) => {
-          const ts = showTimestamps ? `<span class="gc-tr-ts">${escapeHTML(fmtTs(s.start))}–${escapeHTML(fmtTs(s.end))}</span>` : "";
-          return `
-            <div class="gc-tr-segment" data-segment-id="${escapeAttr(s.id)}">
-              <div class="gc-tr-segment-head">
-                ${ts}
-              </div>
-              <div class="gc-tr-text">${escapeHTML(s.text || "")}</div>
-            </div>`;
-        })
-        .join("");
-
-      countEl.textContent = `${segments.length} segmenten`;
-      listEl.scrollTop = listEl.scrollHeight;
-    }
-
-    function buildCopyText() {
-      return segments
-        .map((s) => {
-          const ts = showTimestamps ? `[${fmtTs(s.start)}-${fmtTs(s.end)}] ` : "";
-          return `${ts}${s.text}`;
-        })
-        .join("\n");
-    }
-
-    async function blobToBase64(blob) {
-      const buf = await blob.arrayBuffer();
-      const bytes = new Uint8Array(buf);
-      let binary = "";
-      const chunk = 0x8000;
-      for (let i = 0; i < bytes.length; i += chunk) {
-        binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-      }
-      return btoa(binary);
-    }
-
-    function encodeWavFromAudioBuffer(audioBuffer) {
-      const numChannels = audioBuffer.numberOfChannels;
-      const sampleRate = audioBuffer.sampleRate;
-      const numFrames = audioBuffer.length;
-      const bytesPerSample = 2;
-      const blockAlign = numChannels * bytesPerSample;
-      const byteRate = sampleRate * blockAlign;
-      const dataSize = numFrames * blockAlign;
-      const buffer = new ArrayBuffer(44 + dataSize);
-      const view = new DataView(buffer);
-
-      let offset = 0;
-      const writeString = (s) => {
-        for (let i = 0; i < s.length; i++) view.setUint8(offset++, s.charCodeAt(i));
-      };
-      const writeUint32 = (v) => {
-        view.setUint32(offset, v, true);
-        offset += 4;
-      };
-      const writeUint16 = (v) => {
-        view.setUint16(offset, v, true);
-        offset += 2;
-      };
-
-      writeString("RIFF");
-      writeUint32(36 + dataSize);
-      writeString("WAVE");
-      writeString("fmt ");
-      writeUint32(16);
-      writeUint16(1);
-      writeUint16(numChannels);
-      writeUint32(sampleRate);
-      writeUint32(byteRate);
-      writeUint16(blockAlign);
-      writeUint16(16);
-      writeString("data");
-      writeUint32(dataSize);
-
-      const channels = [];
-      for (let c = 0; c < numChannels; c++) channels.push(audioBuffer.getChannelData(c));
-
-      let pcmOffset = 44;
-      for (let i = 0; i < numFrames; i++) {
-        for (let c = 0; c < numChannels; c++) {
-          const sample = Math.max(-1, Math.min(1, channels[c][i] || 0));
-          view.setInt16(pcmOffset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
-          pcmOffset += 2;
-        }
-      }
-
-      return new Blob([buffer], { type: "audio/wav" });
-    }
-
-    async function normalizeAudioBlobForTranscription(blob) {
-      const srcType = String(blob?.type || "").toLowerCase();
-      if (!blob || !srcType.startsWith("audio/")) return blob;
-      if (srcType.includes("wav")) return blob;
-
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return blob;
-
-      let ctx = null;
-      try {
-        const arr = await blob.arrayBuffer();
-        ctx = new AudioCtx();
-        const audioBuffer = await ctx.decodeAudioData(arr.slice(0));
-        return encodeWavFromAudioBuffer(audioBuffer);
-      } catch {
-        return blob;
-      } finally {
-        try {
-          await ctx?.close();
-        } catch {
-          // no-op
-        }
-      }
-    }
-
-    function float32ToBase64Pcm16(samples) {
-      const input = samples || new Float32Array(0);
-      const bytes = new Uint8Array(input.length * 2);
-      let o = 0;
-      for (let i = 0; i < input.length; i += 1) {
-        const s = Math.max(-1, Math.min(1, input[i] || 0));
-        const v = s < 0 ? Math.round(s * 0x8000) : Math.round(s * 0x7fff);
-        bytes[o++] = v & 0xff;
-        bytes[o++] = (v >> 8) & 0xff;
-      }
-
-      let binary = "";
-      const chunk = 0x8000;
-      for (let i = 0; i < bytes.length; i += chunk) {
-        binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-      }
-      return btoa(binary);
-    }
-
-    function buildRealtimeWsUrl() {
-      const base = new URL(realtimeUrl, window.location.origin);
-      if (base.protocol === "http:") base.protocol = "ws:";
-      if (base.protocol === "https:") base.protocol = "wss:";
-      if (webhookToken) {
-        base.searchParams.set("token", webhookToken);
-      }
-      return base.toString();
-    }
-
-    function scheduleRealtimeCommit() {
-      if (!running || !realtimeEnabled || !realtimeWs || realtimeWs.readyState !== WebSocket.OPEN) return;
-      if (realtimeCommitTimer) clearTimeout(realtimeCommitTimer);
-      realtimeCommitTimer = setTimeout(() => {
-        if (!running || !realtimeWs || realtimeWs.readyState !== WebSocket.OPEN) return;
-        if (!realtimeBufferedSinceCommit) return;
-        realtimeBufferedSinceCommit = false;
-        realtimeWs.send(JSON.stringify({ type: "audio.commit" }));
-      }, realtimeCommitMs);
-    }
-
-    function attachRealtimeWs() {
-      const ws = new WebSocket(buildRealtimeWsUrl());
-      realtimeWs = ws;
-
-      ws.addEventListener("open", () => {
-        ws.send(
-          JSON.stringify({
-            type: "start",
-            provider: realtimeProvider,
-            model: realtimeModel,
-            language: selectedLanguage,
-            ...(webhookToken ? { token: webhookToken } : {}),
-          }),
-        );
-      });
-
-      ws.addEventListener("message", (ev) => {
-        let payload = null;
-        try {
-          payload = JSON.parse(String(ev?.data || ""));
-        } catch {
-          payload = null;
-        }
-        if (!payload || typeof payload !== "object") return;
-
-        if (payload.type === "ready") {
-          setStatus("Realtime transcriptie verbonden.", "success");
-          return;
-        }
-
-        if (payload.type === "transcript.final") {
-          const seg = payload.segment || {};
-          const text = String(seg.text || "").trim();
-          if (!text) return;
-          const next = {
-            id: String(seg.id || `${sessionId}-rt-${Date.now()}`),
-            start: Number(seg.start || 0),
-            end: Number(seg.end || seg.start || 0),
-            text,
-            speaker: String(seg.speaker || "spreker-1").trim() || "spreker-1",
-          };
-          segments.push(next);
-          renderSegments();
-          setStatus("Live transcriptie bijgewerkt.", "success");
-          return;
-        }
-
-        if (payload.type === "error") {
-          setStatus(`Realtime fout: ${String(payload.error || "Onbekende fout")}`, "error");
-        }
-      });
-
-      ws.addEventListener("close", () => {
-        if (running) {
-          setStatus("Realtime verbinding gesloten.", "error");
-        }
-      });
-
-      ws.addEventListener("error", () => {
-        setStatus("Realtime verbinding mislukt.", "error");
-      });
-    }
-
-    async function sendChunk(blob, index) {
-      if (!webhook) {
-        setStatus("Webhook ontbreekt. Stel een geldige transcriptie-webhook in bij de app-configuratie.", "error");
-        return;
-      }
-
-      if (!blob || blob.size < 800) return;
-
-      try {
-        const normalizedBlob = await normalizeAudioBlobForTranscription(blob);
-        const audioBase64 = await blobToBase64(normalizedBlob);
-        const resp = await fetch(webhook, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(webhookToken ? { "x-govchat-token": webhookToken } : {}),
-          },
-          body: JSON.stringify({
-            audio_base64: audioBase64,
-            mime_type: normalizedBlob?.type || blob.type || "audio/webm",
-            chunk_index: index,
-            session_id: sessionId,
-            model,
-            language: selectedLanguage,
-            prompt: buildPromptForChunk(),
-          }),
-        });
-
-        const rawBody = await resp.text();
-        let payload;
-        try {
-          payload = rawBody ? JSON.parse(rawBody) : {};
-        } catch {
-          payload = { text: rawBody };
-        }
-        if (!resp.ok) {
-          throw new Error(String(payload?.error || payload?.message || `HTTP ${resp.status}`));
-        }
-
-        const fallbackText = String(payload?.text || payload?.transcript || "").trim();
-        const incoming = Array.isArray(payload?.segments) ? payload.segments : [];
-        const normalized = incoming.length
-          ? incoming
-              .map((seg, i) => ({
-                id: `${sessionId}-${index}-${i}`,
-                start: Number(seg.start || seg.start_sec || 0),
-                end: Number(seg.end || seg.end_sec || seg.start || 0),
-                text: String(seg.text || "").trim(),
-              }))
-              .filter((s) => s.text)
-          : fallbackText
-          ? [
-              {
-                id: `${sessionId}-${index}-0`,
-                start: timelineCursorSec,
-                end: timelineCursorSec + Math.max(0.3, chunkMaxMs / 1000),
-                text: fallbackText,
-              },
-            ]
-          : [];
-
-        if (normalized.length) {
-          const chunkText = normalized.map((s) => String(s.text || "").trim()).filter(Boolean).join(" ").trim();
-          if (!chunkText) return;
-          const mergedText = mergeChunkText(lastMergedText, chunkText);
-          const appended = mergedText.slice(lastMergedText.length).trim();
-          lastMergedText = mergedText;
-          updatePromptMemory(mergedText);
-          if (!appended) return;
-          const start = timelineCursorSec;
-          const end = Math.max(start + 0.2, start + Math.max(0.2, blob.size / 32000));
-          timelineCursorSec = end;
-          segments.push({
-            id: `${sessionId}-${index}-merged`,
-            start,
-            end,
-            text: appended,
-          });
-          renderSegments();
-          updateActiveSessionPreview();
-          setStatus("Live transcriptie bijgewerkt.", "success");
-        }
-      } catch (err) {
-        setStatus(`Chunk ${index} mislukt: ${err.message}`, "error");
-      }
-    }
-
-    function stopWave() {
-      if (waveAnim) cancelAnimationFrame(waveAnim);
-      waveAnim = 0;
-    }
-
-    function drawWave() {
-      if (!analyser || !waveCanvas) return;
-      const ctx = waveCanvas.getContext("2d");
-      if (!ctx) return;
-      const w = waveCanvas.width;
-      const h = waveCanvas.height;
-      const data = new Uint8Array(analyser.frequencyBinCount);
-
-      const loop = () => {
-        analyser.getByteFrequencyData(data);
-        ctx.clearRect(0, 0, w, h);
-        ctx.fillStyle = "rgba(37,99,235,.10)";
-        ctx.fillRect(0, 0, w, h);
-
-        const bars = 96;
-        const step = Math.floor(data.length / bars) || 1;
-        const barW = w / bars;
-
-        for (let i = 0; i < bars; i++) {
-          const v = data[i * step] / 255;
-          const bh = Math.max(4, v * (h - 10));
-          const x = i * barW;
-          const y = (h - bh) / 2;
-          ctx.fillStyle = `rgba(${25 + Math.floor(180 * v)}, ${99 + Math.floor(80 * v)}, 235, 0.95)`;
-          ctx.fillRect(x + 1, y, Math.max(2, barW - 2), bh);
-        }
-        waveAnim = requestAnimationFrame(loop);
-      };
-
-      loop();
-    }
-
-    async function refreshDevices() {
-      if (!deviceSelect) return;
-      try {
-        const devices = await navigator.mediaDevices.enumerateDevices();
-        const inputs = devices.filter((d) => d.kind === "audioinput");
-        if (!inputs.length) {
-          deviceSelect.innerHTML = '<option value="">Geen microfoon gevonden</option>';
-          setStatus("Geen microfoon gevonden. Controleer apparaat, browser-permissies of kies Systeemgeluid.", "info");
-          return;
-        }
-        deviceSelect.innerHTML = inputs
-          .map((d, i) => `<option value="${escapeAttr(d.deviceId)}">${escapeHTML(d.label || `Microfoon ${i + 1}`)}</option>`)
-          .join("");
-      } catch {
-        deviceSelect.innerHTML = '<option value="">Microfoonlijst niet beschikbaar</option>';
-      }
-    }
-
-    async function startRecording() {
-      if (running) return;
-      if (!realtimeEnabled && !webhook) {
-        setStatus("Transcriptie-webhook ontbreekt in appconfiguratie.", "error");
-        return;
-      }
-
-      try {
-        const mode = sourceMode();
-        if (mode === "system") {
-          captureStream = await navigator.mediaDevices.getDisplayMedia({
-            video: true,
-            audio: true,
-          });
-          const audioTracks = captureStream.getAudioTracks();
-          if (!audioTracks.length) {
-            throw new Error("Geen systeem-audio ontvangen. Kies bij delen een tab/scherm met audio.");
-          }
-          mediaStream = new MediaStream(audioTracks);
-        } else {
-          const constraints = {
-            audio: deviceSelect?.value ? { deviceId: { exact: deviceSelect.value } } : true,
-          };
-          mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
-          captureStream = null;
-        }
-
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const source = audioCtx.createMediaStreamSource(mediaStream);
-        mediaSourceNode = source;
-        analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 1024;
-        source.connect(analyser);
-        drawWave();
-
-        const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-          ? "audio/webm;codecs=opus"
-          : MediaRecorder.isTypeSupported("audio/ogg;codecs=opus")
-          ? "audio/ogg;codecs=opus"
-          : "audio/webm";
-
-        running = true;
-        startedAt = Date.now();
-        sessionId = `tr-${Date.now()}-${randomSuffix()}`;
-        activeHistorySessionId = `trs-${startedAt}-${randomSuffix()}`;
-        chunkIndex = 0;
-        recordingStartSegmentIndex = segments.length;
-        recordingSource = mode;
-        recordingLanguage = selectedLanguage;
-        recordingDeviceLabel =
-          mode === "system"
-            ? "Systeemgeluid"
-            : String(deviceSelect?.selectedOptions?.[0]?.textContent || "Microfoon").trim() || "Microfoon";
-
-        const draftEntry = {
-          id: activeHistorySessionId,
-          title: activeSessionPlaceholder,
-          createdAt: Number(startedAt || Date.now()),
-          updatedAt: Number(startedAt || Date.now()),
-          durationMs: 0,
-          inputSource: recordingSource === "system" ? "Systeemgeluid" : "Microfoon",
-          inputDevice: recordingDeviceLabel || (recordingSource === "system" ? "Systeemgeluid" : "Onbekend"),
-          wordCount: 0,
-          language: recordingLanguage || selectedLanguage,
-          text: "",
-          segments: [],
-        };
-        try {
-          await createTranscriptSession(draftEntry);
-          historyApiReady = true;
-          pendingTitleSessionIds.add(draftEntry.id);
-          focusedHistorySessionId = draftEntry.id;
-          await refreshSessionHistoryFromServer();
-          setStatus("Opname gestart. Sessie is direct opgeslagen; titel volgt automatisch.", "success");
-        } catch (err) {
-          setStatus(`Opname gestart, maar concept-sessie opslaan mislukte: ${String(err?.message || err)}`, "error");
-        }
-
-        if (realtimeEnabled) {
-          attachRealtimeWs();
-
-          const bufferSize = 4096;
-          processorNode = audioCtx.createScriptProcessor(bufferSize, 1, 1);
-          source.connect(processorNode);
-          processorNode.connect(audioCtx.destination);
-          processorNode.onaudioprocess = (ev) => {
-            if (!running || !realtimeWs || realtimeWs.readyState !== WebSocket.OPEN) return;
-            const channel = ev.inputBuffer.getChannelData(0);
-            if (!channel || !channel.length) return;
-            const audio = float32ToBase64Pcm16(channel);
-            if (!audio) return;
-            realtimeBufferedSinceCommit = true;
-            realtimeWs.send(JSON.stringify({ type: "audio.append", audio }));
-            scheduleRealtimeCommit();
-          };
-        }
-
-        const startChunkRecorder = () => {
-          if (!mediaStream) return;
-          const rec = new MediaRecorder(mediaStream, { mimeType });
-          mediaRecorder = rec;
-          const parts = [];
-
-          rec.addEventListener("dataavailable", (ev) => {
-            if (ev.data && ev.data.size > 0) parts.push(ev.data);
-          });
-
-          rec.addEventListener("stop", async () => {
-            const nextChunkStart = Date.now();
-            const hasAudio = parts.length > 0;
-            const blob = hasAudio ? new Blob(parts, { type: mimeType }) : null;
-            const idx = hasAudio ? chunkIndex++ : -1;
-
-            chunkStopping = false;
-            if (running) {
-              chunkStartedAtMs = nextChunkStart;
-              lastVoiceAtMs = nextChunkStart;
-              voiceSeenInChunk = false;
-              startChunkRecorder();
-            }
-
-            if (blob) {
-              uploadQueue = uploadQueue
-                .then(() => sendChunk(blob, idx))
-                .catch((err) => {
-                  setStatus(`Chunk ${idx} mislukt: ${err?.message || String(err)}`, "error");
-                });
-            }
-          });
-
-          rec.start();
-        };
-
-        const requestChunkFlush = ({ force = false } = {}) => {
-          if (chunkStopping) return;
-          const rec = mediaRecorder;
-          if (!rec || rec.state !== "recording") return;
-          if (!force && !voiceSeenInChunk) return;
-          chunkStopping = true;
-          try {
-            rec.stop();
-          } catch {
-            chunkStopping = false;
-          }
-        };
-
-        chunkStartedAtMs = Date.now();
-        lastVoiceAtMs = Date.now();
-        voiceSeenInChunk = false;
-
-        const waveData = new Uint8Array(analyser.fftSize);
-        vadTimer = setInterval(() => {
-          if (!running || !analyser) return;
-          analyser.getByteTimeDomainData(waveData);
-          let sum = 0;
-          for (let i = 0; i < waveData.length; i += 1) {
-            const v = (waveData[i] - 128) / 128;
-            sum += v * v;
-          }
-          const rms = Math.sqrt(sum / waveData.length);
-          const now = Date.now();
-          if (rms >= vadThreshold) {
-            voiceSeenInChunk = true;
-            lastVoiceAtMs = now;
-          }
-
-          const elapsed = now - chunkStartedAtMs;
-          const silence = now - lastVoiceAtMs;
-          if (elapsed >= chunkMaxMs) {
-            requestChunkFlush({ force: true });
-            return;
-          }
-          if (voiceSeenInChunk && elapsed >= chunkMinMs && silence >= vadSilenceMs) {
-            requestChunkFlush({ force: true });
-          }
-        }, 120);
-
-        startChunkRecorder();
-
-        timerInterval = setInterval(() => {
-          const elapsed = Date.now() - startedAt;
-          timerEl.textContent = fmtTimer(elapsed);
-          updateActiveSessionPreview();
-          if (elapsed > maxDurationMinutes * 60 * 1000) {
-            setStatus("Maximale opnameduur bereikt. Opname is gestopt.", "info");
-            stopRecording();
-          }
-        }, 300);
-
-        startBtn.disabled = true;
-        stopBtn.disabled = false;
-        setStatus(
-          "Opname gestart. Slimme chunking (VAD + overlap) is actief...",
-          "info",
-        );
-      } catch (err) {
-        setStatus(`Starten mislukt: ${err.message}`, "error");
-      }
-    }
-
-    function stopRecording() {
-      if (!running) return;
-      running = false;
-      const recorderToStop = mediaRecorder;
-      let recorderStoppedPromise = Promise.resolve();
-      if (recorderToStop && recorderToStop.state === "recording") {
-        recorderStoppedPromise = new Promise((resolve) => {
-          let settled = false;
-          const done = () => {
-            if (settled) return;
-            settled = true;
-            resolve();
-          };
-          try {
-            recorderToStop.addEventListener("stop", done, { once: true });
-          } catch {
-            // no-op
-          }
-          setTimeout(done, 1500);
-        });
-      }
-      if (chunkTimer) clearTimeout(chunkTimer);
-      chunkTimer = null;
-      if (vadTimer) clearInterval(vadTimer);
-      vadTimer = null;
-      if (realtimeCommitTimer) clearTimeout(realtimeCommitTimer);
-      realtimeCommitTimer = null;
-      realtimeBufferedSinceCommit = false;
-      try {
-        recorderToStop?.stop();
-      } catch {
-        // no-op
-      }
-      mediaRecorder = null;
-
-      if (realtimeWs) {
-        try {
-          if (realtimeWs.readyState === WebSocket.OPEN) {
-            realtimeWs.send(JSON.stringify({ type: "stop" }));
-          }
-          realtimeWs.close();
-        } catch {
-          // no-op
-        }
-      }
-      realtimeWs = null;
-
-      if (processorNode) {
-        try {
-          processorNode.disconnect();
-        } catch {
-          // no-op
-        }
-      }
-      processorNode = null;
-
-      if (mediaSourceNode) {
-        try {
-          mediaSourceNode.disconnect();
-        } catch {
-          // no-op
-        }
-      }
-      mediaSourceNode = null;
-
-      if (mediaStream) {
-        mediaStream.getTracks().forEach((t) => t.stop());
-      }
-      mediaStream = null;
-
-      if (captureStream) {
-        captureStream.getTracks().forEach((t) => t.stop());
-      }
-      captureStream = null;
-
-      if (audioCtx) {
-        audioCtx.close().catch(() => undefined);
-      }
-      audioCtx = null;
-      analyser = null;
-      stopWave();
-
-      if (timerInterval) clearInterval(timerInterval);
-      timerInterval = null;
-
-      startBtn.disabled = false;
-      stopBtn.disabled = true;
-      if (activeHistorySessionId) {
-        focusedHistorySessionId = activeHistorySessionId;
-      }
-      renderSessionHistory();
-      setStatus("Opname gestopt.", "info");
-      recorderStoppedPromise.finally(() => {
-        saveSessionSnapshot();
-      });
-    }
-
-    copyBtn?.addEventListener("click", async () => {
-      const text = buildCopyText();
-      if (!text.trim()) {
-        setStatus("Nog geen transcriptie om te kopiëren.", "info");
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(text);
-        setStatus("Transcriptie gekopieerd.", "success");
-      } catch {
-        setStatus("Kopiëren mislukt in deze browser.", "error");
-      }
-    });
-
-    clearBtn?.addEventListener("click", () => {
-      if (running) {
-        setStatus("Stop eerst de opname voordat je een nieuwe sessie start.", "info");
-        return;
-      }
-      segments = [];
-      promptMemory = "";
-      lastMergedText = "";
-      timelineCursorSec = 0;
-      activeHistorySessionId = "";
-      focusedHistorySessionId = "";
-      recordingStartSegmentIndex = 0;
-      renderSegments();
-      renderSessionHistory();
-      timerEl.textContent = "00:00";
-      setStatus("Nieuwe sessie gestart. Klaar om op te nemen.", "info");
-    });
-
-    refreshBtn?.addEventListener("click", refreshDevices);
-    sourceSelect?.addEventListener("change", updateSourceUi);
-    languageInput?.addEventListener("change", () => {
-      selectedLanguage = String(languageInput.value || "").trim() || defaultLanguage;
-      updateHint();
-    });
-    showTsInput?.addEventListener("change", () => {
-      showTimestamps = Boolean(showTsInput.checked);
-      renderSegments();
-    });
-    infoBtn?.addEventListener("click", () => {
-      if (!smartInfoEl) return;
-      const open = smartInfoEl.hidden;
-      smartInfoEl.hidden = !open;
-      infoBtn.setAttribute("aria-expanded", open ? "true" : "false");
-    });
-    sessionSortEl?.addEventListener("change", () => {
-      currentHistorySort = String(sessionSortEl.value || "newest");
-      refreshSessionHistoryFromServer();
-    });
-    sessionListEl?.addEventListener("click", (ev) => {
-      const btn = ev.target?.closest?.("button[data-session-action]");
-      if (!btn) return;
-      const row = btn.closest("[data-session-id]");
-      const id = String(row?.getAttribute("data-session-id") || "").trim();
-      if (!id) return;
-      focusedHistorySessionId = id;
-      renderSessionHistory();
-      const action = String(btn.getAttribute("data-session-action") || "").trim();
-      if (action === "open") {
-        openHistorySession(id);
-        return;
-      }
-      if (action === "rename") {
-        renameHistorySession(id);
-        return;
-      }
-      if (action === "retitle") {
-        regenerateHistorySessionTitle(id);
-        return;
-      }
-      if (action === "delete") {
-        deleteHistorySession(id);
-      }
-    });
-    startBtn?.addEventListener("click", startRecording);
-    stopBtn?.addEventListener("click", stopRecording);
-    closeBtn?.addEventListener("click", closeModal);
-    backBtn?.addEventListener("click", () => openAppOverviewFromMiniApp(container));
-
-    refreshDevices();
-    updateSourceUi();
-    updateHint();
-    renderSessionHistory();
-    refreshSessionHistoryFromServer();
-    renderSegments();
   }
 })();

@@ -132,3 +132,19 @@ test('worker disconnects and propagates initialization failures', async () => {
   );
   assert.deepEqual(events, ['connect', 'config', 'storage', 'disconnect']);
 });
+
+test('the AVG queue starts only when its folder is configured, with LibreChat file deletion', async () => {
+  const { startUserDataRequests } = require('../scripts/govchat-retention-worker');
+  const runtime = { ...makeRuntime([]), fileServices: { processDeleteRequest: () => {} }, getStrategyFunctions: () => ({}) };
+  let options;
+  const createProcessor = (value) => { options = value; return { start: () => async () => 'stopped' }; };
+  const off = startUserDataRequests({ runtime, appConfig: {}, env: {}, createProcessor });
+  assert.equal(options, undefined);
+  assert.equal(await off(), undefined);
+  const stop = startUserDataRequests({ runtime, appConfig: {}, env: { GOVCHAT_PRIVACY_DIR: '/app/govchat-privacy' }, createProcessor });
+  assert.equal(options.dir, '/app/govchat-privacy');
+  assert.equal(options.processDeleteRequest, runtime.fileServices.processDeleteRequest);
+  assert.deepEqual(options.storage, { uploadsDir: '/app/uploads', imagesDir: '/app/client/public/images' });
+  assert.equal(typeof options.readStream, 'function');
+  assert.equal(await stop(), 'stopped');
+});

@@ -3,9 +3,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram", "cbs_statline"]);
-// Tools die een externe bron bevragen en een nachtelijke sync starten staan uit tot een beheerder ze aanzet.
-const TOOLS_DEFAULT_OFF = Object.freeze(["cbs_statline"]);
+const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "cbs_statline"]);
+// Nieuwe functionaliteiten staan na installatie uit (CONTRIBUTING.md, eis 4); aanzetten is een bewuste keuze.
+const TOOLS_DEFAULT_OFF = Object.freeze(["wetten", "cbs_statline"]);
 const CBS_STATLINE_LANGUAGES = Object.freeze(["nl", "en"]);
 const CBS_STATLINE_MAX_ROWS = Object.freeze({ min: 10, max: 1000, default: 200 });
 
@@ -66,6 +66,17 @@ const DOCUMENT_LIMITS = Object.freeze({
   timeout_ms: { env: "N8N_DOCUMENT_TIMEOUT_MS", default: 60000, max: 120000 },
 });
 
+// Maximum aantal modelrondes van de orkestrator per chatbericht (n8n AI Agent maxIterations).
+// De laatste ronde is het eindantwoord; er blijven dus max_steps - 1 toolrondes over.
+const MAX_STEPS = Object.freeze({ env: "N8N_ORCHESTRATOR_MAX_STEPS", default: 12, min: 2, max: 30 });
+
+function validateMaxSteps(value) {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < MAX_STEPS.min || value > MAX_STEPS.max) {
+    throw new Error(`max_steps must be an integer from ${MAX_STEPS.min} to ${MAX_STEPS.max}`);
+  }
+  return value;
+}
+
 function validateDocumentLimits(input = {}, defaults) {
   object(input, "Document limits");
   const result = {};
@@ -101,12 +112,18 @@ function environmentDefaults(env = process.env) {
     if (raw !== undefined && raw !== "true" && raw !== "false") throw new Error(`Invalid boolean default for ${tool}`);
     tools[tool] = raw === undefined ? !TOOLS_DEFAULT_OFF.includes(tool) : raw === "true";
   }
+  const index = env.N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX;
+  if (index !== undefined && index !== "true" && index !== "false") throw new Error("Invalid boolean default for wetten_index");
   return {
     image_data_url_max_chars: Math.max(50000, parseInt(env.N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS, 10) || 450000),
     image_max_resolution_px: Math.max(512, parseInt(env.N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX, 10) || 1568),
     tools,
+    // Zoeken op betekenis in de wettenindex (actie discover van de wettentool); staat standaard uit.
+    wetten_index: index === "true",
     features: { ...FEATURE_DEFAULTS },
     default_timezone: validateTimezone(env.N8N_ORCHESTRATOR_DEFAULT_TIMEZONE ?? "Europe/Amsterdam"),
+    max_steps: validateMaxSteps(env[MAX_STEPS.env] === undefined || String(env[MAX_STEPS.env]).trim() === ""
+      ? MAX_STEPS.default : Number(String(env[MAX_STEPS.env]).trim())),
     cbs_statline: cbsStatlineEnvironment(env),
     documents: validateDocumentLimits(Object.fromEntries(Object.entries(DOCUMENT_LIMITS).map(([key, spec]) =>
       [key, env[spec.env] === undefined || env[spec.env] === "" ? spec.default : Number(env[spec.env])]))),
@@ -132,12 +149,17 @@ function normalizeConfig(stored = {}, defaults = environmentDefaults()) {
     }
   }
   if (stored.default_timezone !== undefined) result.default_timezone = validateTimezone(stored.default_timezone);
+  if (stored.max_steps !== undefined) result.max_steps = validateMaxSteps(stored.max_steps);
+  if (stored.wetten_index !== undefined) {
+    if (typeof stored.wetten_index !== "boolean") throw new Error("wetten_index must be boolean");
+    result.wetten_index = stored.wetten_index;
+  }
   return result;
 }
 
 function mergeConfig(input, current, defaults = environmentDefaults()) {
   object(input, "Config");
-  const allowed = ["tools", "features", "default_timezone", "image_data_url_max_chars", "image_max_resolution_px", "documents", "cbs_statline"];
+  const allowed = ["tools", "features", "default_timezone", "image_data_url_max_chars", "image_max_resolution_px", "documents", "max_steps", "wetten_index", "cbs_statline"];
   for (const key of Object.keys(input)) if (!allowed.includes(key)) throw new Error(`Unknown config field: ${key}`);
   const base = normalizeConfig(current, defaults);
   if (input.tools !== undefined) object(input.tools, "Tools");
@@ -162,4 +184,4 @@ function atomicWriteJSON(directory, filename, value) {
   }
 }
 
-module.exports = { TOOL_NAMES, TOOLS_DEFAULT_OFF, CBS_STATLINE_MAX_ROWS, validateCbsStatline, DOCUMENT_LIMITS, validateDocumentLimits, validateTimezone, environmentDefaults, normalizeConfig, mergeConfig, atomicWriteJSON };
+module.exports = { TOOL_NAMES, TOOLS_DEFAULT_OFF, CBS_STATLINE_MAX_ROWS, validateCbsStatline, DOCUMENT_LIMITS, MAX_STEPS, validateMaxSteps, validateDocumentLimits, validateTimezone, environmentDefaults, normalizeConfig, mergeConfig, atomicWriteJSON };

@@ -83,7 +83,7 @@ function statisticsWorkflow() {
     nodes:[
       {id:'StatisticsTrigger',name:'Statistics Input',type:'n8n-nodes-base.executeWorkflowTrigger',typeVersion:1.1,position:[0,0],parameters:triggerInputs(statisticsFields)},
       {id:'NormalizeStatistics',name:'Normalize Statistics Query',type:'n8n-nodes-base.code',typeVersion:2,position:[240,0],parameters:{jsCode:`const normalizeQuery = ${workflowFunctionSource(normalizeQuery)};\nreturn [{json: normalizeQuery($json)}];`}},
-      {id:'StatisticsHTTP',name:'Read Exact Statistics',type:'n8n-nodes-base.httpRequest',typeVersion:4.2,position:[480,0],parameters:{method:'POST',url:'http://openbesluitvorming-statistics:8092/query',sendHeaders:true,headerParameters:{parameters:[{name:'Authorization',value:"={{ 'Bearer ' + ($env.OBV_STATS_TOKEN || $env.N8N_WEBHOOK_TOKEN) }}"}]},sendBody:true,specifyBody:'json',jsonBody:'={{ $json }}',options:{timeout:240000,response:{response:{neverError:true,responseFormat:'json'}}}}},
+      {id:'StatisticsHTTP',name:'Read Exact Statistics',type:'n8n-nodes-base.httpRequest',typeVersion:4.2,position:[480,0],parameters:{method:'POST',url:'http://openbesluitvorming-statistics:8092/query',sendHeaders:true,headerParameters:{parameters:[{name:'Authorization',value:"={{ 'Bearer ' + ($env.OBV_STATS_TOKEN || '') }}"}]},sendBody:true,specifyBody:'json',jsonBody:'={{ $json }}',options:{timeout:240000,response:{response:{neverError:true,responseFormat:'json'}}}}},
     ],
     connections:{'Statistics Input':{main:[[{node:'Normalize Statistics Query',type:'main',index:0}]]},'Normalize Statistics Query':{main:[[{node:'Read Exact Statistics',type:'main',index:0}]]}},
     settings:{executionOrder:'v1',executionTimeout:300,saveDataSuccessExecution:'none',saveDataErrorExecution:'none',saveManualExecutions:false,saveExecutionProgress:false},
@@ -119,7 +119,10 @@ function applyStatisticsTool(wf) {
     if (!system.startsWith('={{') || !system.endsWith('}}')) throw new Error('Unexpected system prompt wrapper');
     currentAgent.parameters.options.systemMessage = `={{ (() => { const message = (${system.slice(3,-2)}); const marker = message.match(/\\n\\[govchat-stream-id:[^\\]]+\\]$/); const rule = ${JSON.stringify('\n'+rules)}; return marker ? message.slice(0, -marker[0].length) + rule + marker[0] : message + rule; })() }}`;
   }
-  currentAgent.parameters.options.maxIterations = Math.max(currentAgent.parameters.options.maxIterations || 0,8);
+  // Een expressie komt van scripts/orchestrator-chain-workflow.js (instelbaar stappenmaximum); laat die staan.
+  if (typeof currentAgent.parameters.options.maxIterations !== 'string') {
+    currentAgent.parameters.options.maxIterations = Math.max(currentAgent.parameters.options.maxIterations || 0,8);
+  }
   }
   return require('./internal-orchestrator-workflow').syncAgents(wf);
 }

@@ -100,7 +100,7 @@ test('generated n8n code executes with LiteLLM env and rejects token bypass, mod
   const workflow = builder.workflow();
   const auth = workflow.nodes.find(n => n.id === 'Authenticate').parameters.jsCode;
   for (const token of ['', 'wrong', 'secret']) {
-    const answer = vm.runInNewContext(`(function(){${auth}})()`, { $env: { N8N_WEBHOOK_TOKEN: 'secret' }, $json: { headers: { 'x-govchat-token': token }, body: { text: 'Kop' } } });
+    const answer = vm.runInNewContext(`(function(){${auth}})()`, { $env: { VERSIMPELAAR_WEBHOOK_TOKEN: 'secret' }, $json: { headers: { 'x-govchat-token': token }, body: { text: 'Kop' } } });
     assert.equal(answer[0].json.authorized, token === 'secret');
   }
   const code = builder.executionCode(); let calls = 0;

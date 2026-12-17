@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AVG-verzoeken - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  .search { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: .75rem; }
+  .search input { flex: 1 1 18rem; }
+  input[type=text], input[type=search] { padding: .55rem .7rem; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: .9rem; }
+  .users { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: .5rem; }
+  .users button { width: 100%; text-align: left; padding: .7rem .9rem; border: 1.5px solid #cbd5e1; border-radius: 8px; background: #fff; cursor: pointer; font: inherit; }
+  .users button:hover, .users button:focus-visible { border-color: #1a365d; }
+  .users button[aria-pressed=true] { border-color: #1a365d; background: #f1f5f9; }
+  .users .who { font-weight: 600; color: #1a365d; } .users .muted { display: block; font-size: .8rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; padding: 0 .75rem .4rem 0; }
+  td { padding: .5rem .75rem .5rem 0; border-top: 1px solid #e2e8f0; vertical-align: top; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .grid2 { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
+  .result { margin-top: 1rem; padding: .8rem 1rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; }
+  .result.ok { background: #f0fdf4; border-color: #86efac; color: #14532d; }
+  .result.fail { background: #fef2f2; border-color: #fca5a5; color: #7f1d1d; }
+  .danger-zone { border: 1.5px solid #fca5a5; }
+  .outside li { margin: .25rem 0; }
+  #worker { margin-top: .75rem; }
+  .grid2 h3 { margin: 1rem 0 .4rem; }
+  #extraNote { margin-top: .75rem; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>AVG-verzoeken</h1><p>Exporteer of verwijder alles wat GovChat van één medewerker bewaart.</p></div></header>
+
+  <div class="card">
+    <p class="muted">Een medewerker heeft recht op inzage in en verwijdering van de eigen gegevens. Zoek de medewerker op, bekijk wat er bewaard is en maak een export of verwijder alles. Gesprekken, uploads, prompts en het account staan in de chat; de gegevens van de apps (zoals Transcriptie, Vertaler en Versimpelaar) staan in dit beheerpaneel. Beide worden meegenomen. Elke export en verwijdering komt in het <a href="audit">wijzigingslogboek</a>, met een korte code in plaats van de naam.</p>
+    <p id="worker" class="muted" role="status"></p>
+    <form class="search" id="searchForm">
+      <label class="sr-only" for="query">E-mailadres of naam</label>
+      <input type="search" id="query" autocomplete="off" placeholder="E-mailadres, naam of gebruikers-id" required minlength="2" maxlength="200">
+      <button class="btn btn-primary" type="submit">Zoeken</button>
+    </form>
+    <p id="searchStatus" class="muted" role="status" aria-live="polite"></p>
+    <ul class="users" id="users"></ul>
+  </div>
+
+  <section id="details" hidden>
+    <div class="card">
+      <h2 id="userTitle">Gegevens</h2>
+      <p class="muted" id="userMeta"></p>
+      <div class="grid2">
+        <div>
+          <h3>In de chat</h3>
+          <table><thead><tr><th>Onderdeel</th><th class="num">Aantal</th></tr></thead><tbody id="chatRows"></tbody></table>
+        </div>
+        <div>
+          <h3>In de apps</h3>
+          <table><thead><tr><th>App</th><th class="num">Aantal</th></tr></thead><tbody id="appRows"></tbody></table>
+        </div>
+      </div>
+      <p class="muted" id="extraNote"></p>
+    </div>
+
+    <div class="card">
+      <h2>Inzage: export maken</h2>
+      <p class="muted">Een ZIP-bestand met alle gegevens als JSON, elk gesprek als leesbare tekst en de geüploade bestanden. De export wordt niet bewaard: na het downloaden is hij weg uit GovChat.</p>
+      <div class="actions"><button class="btn btn-primary" type="button" id="exportBtn">Export maken</button></div>
+      <div id="exportResult" class="result" hidden role="status" aria-live="polite"></div>
+    </div>
+
+    <div class="card danger-zone">
+      <h2>Verwijderen</h2>
+      <p class="muted">Verwijdert het account en alles wat erbij hoort, in de chat en in de apps. Dit kan niet ongedaan worden gemaakt. Meldt de medewerker zich daarna opnieuw aan via de organisatie (SSO), dan ontstaat een nieuw, leeg account.</p>
+      <label for="confirm">Typ ter bevestiging het e-mailadres <strong id="confirmHint"></strong></label>
+      <div class="search">
+        <input type="text" id="confirm" autocomplete="off">
+        <button class="btn btn-danger" type="button" id="deleteBtn" disabled>Alles verwijderen</button>
+      </div>
+      <div id="deleteResult" class="result" hidden role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <div class="card">
+    <h2>Niet automatisch meegenomen</h2>
+    <p class="muted">Deze plekken kunnen gegevens van een medewerker bevatten, maar zijn niet per persoon te exporteren of te verwijderen. Neem ze mee in je antwoord op het verzoek. Zie de documentatie over AVG-verzoeken.</p>
+    <ul class="outside" id="outside"></ul>
+  </div>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fmt = new Intl.DateTimeFormat('nl-NL', { dateStyle: 'medium' });
+  let selected = null;
+
+  async function api(path, body) {
+    const resp = await fetch(`api/admin/privacy/${path}`, body === undefined ? { cache: 'no-store' } : {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.error || `Fout ${resp.status}`);
+    return data;
+  }
+  function el(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function rows(target, items, empty) {
+    target.replaceChildren();
+    if (!items.length) { const tr = el('tr'); const td = el('td', empty, 'muted'); td.colSpan = 2; tr.append(td); target.append(tr); return; }
+    for (const item of items) { const tr = el('tr'); tr.append(el('td', item.label), el('td', item.count === null ? 'onbekend' : String(item.count), 'num')); target.append(tr); }
+  }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function waitJob(id) {
+    for (;;) {
+      const job = await api(`jobs/${id}`);
+      if (job.status !== 'bezig') return job;
+      await sleep(1500);
+    }
+  }
+
+  async function loadStatus() {
+    try {
+      const status = await api('status');
+      const w = status.worker;
+      $('worker').textContent = !w.configured ? 'De map voor AVG-verzoeken is niet ingesteld (GOVCHAT_PRIVACY_DIR). Zoeken, exporteren en verwijderen werken pas als die is ingesteld.'
+        : w.active ? 'De werker voor de chatgegevens (govchat-retention) is actief.'
+        : 'De werker voor de chatgegevens (govchat-retention) reageert niet. Controleer of die container draait.';
+      $('outside').replaceChildren(...status.outside.map((item) => { const li = el('li'); li.append(el('strong', `${item.label}. `), document.createTextNode(item.description)); return li; }));
+    } catch (error) { $('worker').textContent = error.message; }
+  }
+
+  $('searchForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    $('searchStatus').textContent = 'Zoeken…';
+    $('users').replaceChildren();
+    try {
+      const { users } = await api('search', { query: $('query').value });
+      $('searchStatus').textContent = users.length ? `${users.length} gevonden${users.length === 10 ? ' (de eerste tien)' : ''}.` : 'Niemand gevonden.';
+      for (const user of users) {
+        const li = el('li'); const button = el('button'); button.type = 'button'; button.setAttribute('aria-pressed', 'false');
+        button.append(el('span', user.name || user.username || user.email, 'who'), el('span', `${user.email} · ${user.provider || 'onbekend'} · sinds ${user.createdAt ? fmt.format(new Date(user.createdAt)) : 'onbekend'}`, 'muted'));
+        button.addEventListener('click', () => { document.querySelectorAll('.users button').forEach((b) => b.setAttribute('aria-pressed', String(b === button))); select(user); });
+        li.append(button); $('users').append(li);
+      }
+    } catch (error) { $('searchStatus').textContent = error.message; }
+  });
+
+  async function select(user) {
+    selected = user;
+    $('details').hidden = false;
+    $('exportResult').hidden = true; $('deleteResult').hidden = true;
+    $('confirm').value = ''; $('deleteBtn').disabled = true;
+    $('userTitle').textContent = user.name || user.email;
+    $('confirmHint').textContent = user.email || user.id;
+    $('userMeta').textContent = 'Gegevens tellen…';
+    try {
+      const data = await api('overview', { userId: user.id });
+      $('userMeta').textContent = `${data.user?.email || ''} · gebruikers-id ${user.id}`;
+      rows($('chatRows'), data.chat, 'Niets gevonden.');
+      rows($('appRows'), data.apps.filter((item) => item.count !== 0), 'Niets gevonden.');
+      const notes = [];
+      const stored = data.storage.reduce((n, s) => n + s.files, 0);
+      if (stored) notes.push(stored === 1 ? 'In de bestandsopslag staat 1 bestand.' : `In de bestandsopslag staan ${stored} bestanden.`);
+      if (data.memberships.length) notes.push('De medewerker is lid van een of meer groepen; bij verwijderen wordt de medewerker daaruit gehaald.');
+      if (data.references.length) notes.push('Sommige beheerinstellingen vermelden deze medewerker als maker. Die instellingen blijven staan.');
+      $('extraNote').textContent = notes.join(' ');
+    } catch (error) { $('userMeta').textContent = error.message; }
+  }
+
+  $('confirm').addEventListener('input', () => {
+    $('deleteBtn').disabled = !selected || $('confirm').value.trim().toLowerCase() !== String(selected.email || selected.id).toLowerCase();
+  });
+
+  $('exportBtn').addEventListener('click', async () => {
+    const box = $('exportResult'); box.hidden = false; box.className = 'result'; box.textContent = 'Export wordt gemaakt…';
+    $('exportBtn').disabled = true;
+    try {
+      const { job } = await api('export', { userId: selected.id });
+      const done = await waitJob(job);
+      if (done.status !== 'klaar') throw new Error(done.error || 'De export is mislukt');
+      box.className = 'result ok';
+      box.replaceChildren(document.createTextNode(`De export is klaar (${done.collections} onderdelen uit de chat, ${done.files} bestanden). `));
+      const link = el('a', 'Download het ZIP-bestand'); link.href = `api/admin/privacy/jobs/${job}/download`; link.className = 'btn btn-primary';
+      link.addEventListener('click', () => setTimeout(() => { box.textContent = 'Gedownload. De export is niet meer in GovChat aanwezig.'; }, 1500));
+      box.append(link);
+    } catch (error) { box.className = 'result fail'; box.textContent = error.message; }
+    $('exportBtn').disabled = false;
+  });
+
+  $('deleteBtn').addEventListener('click', async () => {
+    const box = $('deleteResult'); box.hidden = false; box.className = 'result'; box.textContent = 'Bezig met verwijderen…';
+    $('deleteBtn').disabled = true;
+    try {
+      const { job } = await api('delete', { userId: selected.id, confirm: $('confirm').value });
+      const done = await waitJob(job);
+      if (done.status !== 'klaar') throw new Error(done.error || 'Het verwijderen is mislukt');
+      box.replaceChildren();
+      if (done.complete) {
+        box.className = 'result ok';
+        box.append(el('p', 'Alles is verwijderd. De controle achteraf vond niets meer van deze medewerker in de chat en in de apps.'));
+      } else {
+        box.className = 'result fail';
+        box.append(el('p', 'Niet alles is verwijderd. Probeer het opnieuw; blijft dit zo, bekijk dan het logboek van govchat-retention.'));
+        const left = [...done.chat.remaining.map((r) => `${r.label}: ${r.count}`), ...done.chat.storage.map((s) => `bestandsopslag: ${s.files}`),
+          ...done.appsLeft.map((a) => `${a.label}: ${a.count ?? 'onbekend'}`), ...done.chat.steps.filter((s) => !s.ok).map((s) => `${s.step}: ${s.error}`),
+          ...done.apps.filter((a) => !a.ok).map((a) => `${a.label}: ${a.error}`)];
+        const ul = el('ul'); left.forEach((line) => ul.append(el('li', line))); box.append(ul);
+      }
+      box.append(el('p', 'Vergeet de plekken onderaan deze pagina niet, zoals back-ups.', 'muted'));
+      selected = null;
+    } catch (error) { box.className = 'result fail'; box.textContent = error.message; $('deleteBtn').disabled = false; }
+  });
+
+  loadStatus();
+</script>
+</body>
+</html>

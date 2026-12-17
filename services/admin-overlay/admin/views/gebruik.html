@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gebruik - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  h2 { font-size: 1rem; color: #1a365d; margin-bottom: .35rem; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; margin-top: 1rem; }
+  .kpi { border: 1px solid #dde3ea; border-radius: 8px; padding: .75rem 1rem; background: #fff; }
+  .kpi .value { font-size: 1.6rem; font-weight: 700; color: #0f2238; font-variant-numeric: tabular-nums; }
+  .kpi .label { font-size: .78rem; color: #56657a; }
+  .kpi .delta { font-size: .8rem; font-weight: 600; }
+  .up { color: #15803d; } .down { color: #b91c1c; } .flat { color: #56657a; }
+  .chart { width: 100%; height: auto; display: block; margin-top: .5rem; }
+  .chart text { font: 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; fill: #56657a; }
+  .chart .grid { stroke: #e2e8f0; } .chart .line { fill: none; stroke: #1a365d; stroke-width: 2.25; }
+  .chart .dot { fill: #1a365d; } .chart .marker { stroke: #e65100; stroke-dasharray: 4 3; } .chart text.marker-label { fill: #b84100; font-weight: 600; }
+  .chart .bar { fill: #cbd5e1; }
+  .legend { display: flex; gap: 1.25rem; flex-wrap: wrap; font-size: .8rem; color: #56657a; margin-top: .4rem; }
+  .legend span::before { content: ""; display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: .4rem; background: #1a365d; }
+  .legend .l-bar::before { height: 10px; background: #cbd5e1; } .legend .l-marker::before { background: none; border-top: 2px dashed #e65100; }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; margin-top: .5rem; }
+  th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; padding: 0 .75rem .5rem 0; }
+  td { padding: .55rem .75rem .55rem 0; border-top: 1px solid #e2e8f0; font-variant-numeric: tabular-nums; }
+  td.num, th.num { text-align: right; }
+  .muted-cell { color: #5b6778; font-style: italic; }
+  .tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .5rem; }
+  .tabs button { border: 1.5px solid #cbd5e1; background: #fff; border-radius: 999px; padding: .3rem .85rem; font-size: .8rem; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: #1a365d; border-color: #1a365d; color: #fff; }
+  .state { margin-top: 1rem; padding: .8rem 1rem; border-radius: 8px; border: 1px dashed #cbd5e1; background: #f8fafc; color: #334155; }
+  .field { margin-top: 1rem; } .field > label { display: block; font-size: .82rem; font-weight: 600; color: #334155; }
+  .field input[type="number"] { margin-top: .3rem; width: 8rem; padding: .45rem .6rem; border: 1.5px solid #cbd5e1; border-radius: 8px; }
+  .check { display: flex; gap: .6rem; align-items: center; font-size: .86rem; font-weight: 600; color: #334155; }
+  .badge { display: inline-block; margin-top: .35rem; padding: .12rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 700; }
+  .badge.admin { background: #dcfce7; color: #166534; } .badge.environment { background: #e0f2fe; color: #075985; } .badge.default { background: #f1f5f9; color: #475569; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display: none; }
+  .toast.ok { background: #15803d; display: block; } .toast.err { background: #b91c1c; display: block; }
+  .toolbar { display: flex; gap: .75rem; align-items: end; flex-wrap: wrap; margin-top: 1rem; }
+  .toolbar label { font-size: .82rem; font-weight: 600; color: #334155; display: block; }
+  .toolbar select { margin-top: .3rem; padding: .45rem .6rem; border: 1.5px solid #cbd5e1; border-radius: 8px; background: #fff; font-size: .86rem; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; }
+  tr.current td { background: #f1f5f9; font-weight: 600; }
+  .table-wrap { overflow-x: auto; max-width: 100%; }
+  .note { font-size: .8rem; color: #56657a; margin-top: .5rem; }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Gebruik</h1><p>Hoeveel medewerkers GovChat-NL gebruiken, waarvoor, en wat dat kost. Per maand.</p></div></header>
+  <section class="card">
+    <p class="muted">Alleen totalen: geen vragen, antwoorden of namen. Een maand, app of hulpmiddel met minder dan <strong id="min-group">5</strong> verschillende gebruikers tonen we niet. De kosten zijn een schatting van LiteLLM op basis van de prijzen per model, in Amerikaanse dollars.</p>
+    <div id="state" class="state" hidden></div>
+    <div class="toolbar" id="toolbar" hidden>
+      <div><label for="month">Maand</label><select id="month"></select></div>
+      <a class="btn btn-secondary" id="csv-month" href="#" download>Deze maand als CSV</a>
+      <a class="btn btn-secondary" id="csv-all" href="#" download>Alle maanden als CSV</a>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </section>
+  <section class="card" id="months-card" hidden>
+    <h2>Per maand</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Tabel"><table><thead><tr><th>Maand</th><th class="num">Actieve gebruikers</th><th class="num">Gesprekken</th><th class="num">Vragen</th><th class="num">Geschatte kosten</th></tr></thead><tbody id="months"></tbody></table></div>
+  </section>
+  <div class="grid2" id="split" hidden>
+    <section class="card"><h2>Per app</h2><p class="muted" id="app-month"></p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabel"><table><thead><tr><th>App</th><th class="num">Gebruikers</th><th class="num">Gesprekken</th><th class="num">Vragen</th></tr></thead><tbody id="apps"></tbody></table></div></section>
+    <section class="card"><h2>Per hulpmiddel</h2><p class="muted" id="tool-month"></p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Tabel"><table><thead><tr><th>Hulpmiddel</th><th class="num">Gebruikers</th><th class="num">Keer gebruikt</th></tr></thead><tbody id="tools"></tbody></table></div></section>
+  </div>
+  <section class="card" id="models-card" hidden>
+    <h2>Per model</h2><p class="muted" id="model-month"></p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Tabel"><table><thead><tr><th>Model</th><th class="num">Verzoeken</th><th class="num">Invoertokens</th><th class="num">Uitvoertokens</th><th class="num">Geschatte kosten</th></tr></thead><tbody id="models"></tbody></table></div>
+    <p class="note" id="costs-note"></p>
+  </section>
+  <form id="settings" class="card" novalidate><h2>Instellingen</h2><p class="muted">Wat je hier opslaat, gaat voor de waarde uit de serverinstellingen (<code>.env</code>).</p><div id="fields"></div>
+    <div class="actions"><button class="btn btn-primary" type="submit">Opslaan</button><button class="btn btn-secondary" id="reset" type="button">Terug naar de serverinstellingen</button></div>
+  </form>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const API = "api/admin/insights/usage";
+  const ORIGIN = { admin: "Opgeslagen in dit paneel", environment: "Uit de serverinstellingen", default: "Standaardwaarde" };
+  const monthFmt = new Intl.DateTimeFormat("nl-NL", { month: "long", year: "numeric", timeZone: "UTC" });
+  const num = new Intl.NumberFormat("nl-NL"), money = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "USD" });
+  let data = null, settings = null, month = "";
+  function el(tag, props, text) { const e = document.createElement(tag); Object.assign(e, props || {}); if (text !== undefined) e.textContent = text; return e; }
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 5000); }
+  const monthLabel = m => monthFmt.format(new Date(m + "-15T00:00:00Z"));
+  const small = () => el("td", { className: "num muted-cell", title: "Te weinig gebruikers om te tonen" }, "te klein");
+  const td = v => el("td", { className: "num" }, v === undefined || v === null ? "–" : num.format(v));
+  const costOf = m => { if (data.costs !== "ok") return null; return data.models.reduce((sum, model) => sum + (model.months[m]?.cost || 0), 0); };
+  function delta(now, before) {
+    if (now === null || before === null || before === 0) return null;
+    const p = Math.round((now - before) / before * 100);
+    return el("span", { className: "delta " + (p > 0 ? "up" : p < 0 ? "down" : "flat") }, (p > 0 ? "▲ +" : p < 0 ? "▼ " : "") + p + "% t.o.v. vorige maand");
+  }
+  function kpis() {
+    const box = $("kpis"); box.textContent = "";
+    const index = data.months.findIndex(r => r.month === month), row = data.months[index], prev = data.months[index - 1];
+    const add = (value, label, extra) => { const k = el("div", { className: "kpi" }); k.append(el("div", { className: "value" }, value), el("div", { className: "label" }, label)); if (extra) k.append(extra); box.append(k); };
+    // De lopende maand is nog niet compleet; vergelijken met een hele maand zou misleiden.
+    const running = index === data.months.length - 1;
+    const v = key => (row.hidden ? null : row[key]), p = key => (running || !prev || prev.hidden ? null : prev[key]);
+    const runningNote = () => (running ? el("span", { className: "delta flat" }, "lopende maand, tot en met vandaag") : null);
+    add(v("users") === null ? "te klein" : num.format(v("users")), "actieve gebruikers", delta(v("users"), p("users")));
+    add(v("conversations") === null ? "te klein" : num.format(v("conversations")), "gesprekken", delta(v("conversations"), p("conversations")));
+    add(v("questions") === null ? "te klein" : num.format(v("questions")), "vragen gesteld", runningNote());
+    const cost = costOf(month);
+    add(cost === null ? "–" : money.format(cost), "geschatte kosten", cost === null ? null : delta(cost, prev && !running ? costOf(prev.month) : null));
+  }
+  function months() {
+    const body = $("months"); body.textContent = "";
+    for (const row of [...data.months].reverse()) {
+      const tr = el("tr", { className: row.month === month ? "current" : "" });
+      tr.append(el("td", {}, monthLabel(row.month) + (row === data.months[data.months.length - 1] ? " (lopend)" : "")));
+      if (row.hidden) tr.append(small(), small(), small()); else tr.append(td(row.users), td(row.conversations), td(row.questions));
+      const cost = costOf(row.month); tr.append(el("td", { className: "num" }, cost === null ? "–" : money.format(cost)));
+      body.append(tr);
+    }
+  }
+  function split(dimension, target, columns, empty) {
+    const body = $(target); body.textContent = "";
+    const rows = (data.groups[dimension] || []).filter(entry => entry.months[month]);
+    if (!rows.length) { const tr = el("tr"); tr.append(el("td", { colSpan: columns.length + 1, className: "muted-cell" }, empty)); body.append(tr); return; }
+    for (const entry of rows) {
+      const cell = entry.months[month], tr = el("tr"); tr.append(el("td", {}, entry.label));
+      if (cell.hidden) tr.append(...columns.map(small)); else tr.append(...columns.map(key => td(cell[key])));
+      body.append(tr);
+    }
+  }
+  function models() {
+    const body = $("models"); body.textContent = "";
+    const note = $("costs-note");
+    note.textContent = data.costs === "not_configured" ? "Kosten zijn nog niet gekoppeld. Draai op de server `make migraties`; de migratie 20261218-gebruik-kostensleutel maakt een sleutel aan die alleen mag lezen en vult GOVCHAT_USAGE_LITELLM_KEY."
+      : data.costs === "unavailable" ? "LiteLLM gaf nu geen kosten terug. Probeer het later opnieuw." : "Tokens en kosten komen uit LiteLLM en tellen alle verzoeken mee, ook die van apps en achtergrondtaken.";
+    const rows = data.models.filter(model => model.months[month]);
+    if (!rows.length) { const tr = el("tr"); tr.append(el("td", { colSpan: 5, className: "muted-cell" }, data.costs === "ok" ? "Geen verzoeken in deze maand." : "Geen gegevens.")); body.append(tr); return; }
+    for (const model of rows) {
+      const c = model.months[month], tr = el("tr");
+      tr.append(el("td", {}, model.model), td(c.requests), td(c.promptTokens), td(c.completionTokens), el("td", { className: "num" }, money.format(c.cost)));
+      body.append(tr);
+    }
+  }
+  function render() {
+    for (const id of ["app-month", "tool-month", "model-month"]) $(id).textContent = monthLabel(month);
+    const csvMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : "";
+    $("csv-month").href = API + "/export.csv?month=" + encodeURIComponent(csvMonth); $("csv-all").href = API + "/export.csv";
+    kpis(); months();
+    split("app", "apps", ["users", "conversations", "questions"], "Geen gebruik in deze maand.");
+    split("tool", "tools", ["users", "calls"], "Geen hulpmiddelen gebruikt in deze maand.");
+    models();
+  }
+  async function load() {
+    const state = $("state");
+    const response = await fetch(API, { cache: "no-store" }).catch(() => null);
+    const body = response ? await response.json().catch(() => null) : null;
+    if (!response || !response.ok) { state.hidden = false; state.textContent = body?.error?.message || "Het overzicht kon niet worden geladen."; return; }
+    data = body; state.hidden = true; $("min-group").textContent = data.minGroup;
+    const select = $("month"); select.textContent = "";
+    for (const row of [...data.months].reverse()) select.append(el("option", { value: row.month }, monthLabel(row.month)));
+    if (!data.months.some(r => r.month === month)) month = data.months[data.months.length - 1].month;
+    select.value = month;
+    for (const id of ["toolbar", "months-card", "split", "models-card"]) $(id).hidden = false;
+    render();
+  }
+  $("month").addEventListener("change", event => { month = event.target.value; render(); });
+  function renderSettings() {
+    const box = $("fields"); box.textContent = "";
+    if (!settings.configured) box.append(el("p", { className: "state" }, "Inzicht is nog niet gekoppeld aan de gesprekkendatabase. Draai op de server `make migraties`; de migratie 20261217-inzicht-leesaccount maakt een account aan dat alleen mag lezen en vult GOVCHAT_INSIGHTS_MONGO_URI."));
+    for (const row of settings.settings) {
+      const field = el("div", { className: "field" }), id = "f-" + row.key;
+      if (row.type === "boolean") { const label = el("label", { className: "check", htmlFor: id }); label.append(el("input", { type: "checkbox", id, checked: row.value === true }), document.createTextNode(row.label)); field.append(label); }
+      else field.append(el("label", { htmlFor: id }, row.label), el("input", { type: "number", id, value: row.value, min: row.min, max: row.max, step: 1 }));
+      if (row.hint) field.append(el("p", { className: "muted" }, row.hint));
+      field.append(el("span", { className: "badge " + row.source }, ORIGIN[row.source] || row.source)); box.append(field);
+    }
+  }
+  async function loadSettings() {
+    const response = await fetch(API + "/settings", { cache: "no-store" }); settings = await response.json();
+    if (response.ok) renderSettings(); else $("fields").textContent = settings?.error?.message || "Instellingen niet beschikbaar.";
+  }
+  $("settings").addEventListener("submit", async event => {
+    event.preventDefault();
+    const overrides = {}; for (const row of settings.settings) { const input = $("f-" + row.key); overrides[row.key] = row.type === "boolean" ? input.checked : Number(input.value); }
+    const response = await fetch(API + "/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ overrides }) });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) { toast(body?.error?.message || "Opslaan is niet gelukt.", false); return; }
+    settings = body; renderSettings(); toast("Opgeslagen.", true); load();
+  });
+  $("reset").addEventListener("click", async () => {
+    const response = await fetch(API + "/settings", { method: "DELETE" }); const body = await response.json().catch(() => null);
+    if (!response.ok) { toast(body?.error?.message || "Terugzetten is niet gelukt.", false); return; }
+    settings = body; renderSettings(); toast("De serverinstellingen gelden weer.", true); load();
+  });
+  load(); loadSettings();
+})();
+</script>
+</body>
+</html>

@@ -21,6 +21,8 @@ env:
   ZIZMOR_VERSION: 1.33.1
   RUFF_VERSION: 0.16.9
   SHELLCHECK_PY_VERSION: 0.11.0.1
+  REUSE_VERSION: 6.3.0
+  PUBLICCODE_PARSER_VERSION: v5.4.3
 
 jobs:
   syntax:
@@ -73,6 +75,19 @@ jobs:
           pip install --quiet "shellcheck-py==${SHELLCHECK_PY_VERSION}"
           git ls-files -z '*.sh' | xargs -0 shellcheck --severity=error --format=gcc
 
+      - name: Licenties per bestand (REUSE)
+        run: |
+          pip install --quiet "reuse==${REUSE_VERSION}"
+          reuse lint
+
+      - name: publiccode.yml is geldig (publiccode-parser)
+        # De Go-checksumdatabase controleert de vastgezette versie. Zonder netwerkchecks,
+        # zodat een tijdelijk onbereikbare website de PR niet blokkeert; bestanden
+        # (logo en schermafbeeldingen) worden wel gecontroleerd.
+        run: |
+          go install "github.com/italia/publiccode-parser-go/v5/publiccode-parser@${PUBLICCODE_PARSER_VERSION}"
+          "$(go env GOPATH)/bin/publiccode-parser" -no-network publiccode.yml
+
       - name: Orchestrator LLM-eval (statisch + offline tests)
         run: |
           node tests/orchestrator/llm-eval/run.js --static
@@ -80,6 +95,64 @@ jobs:
 
       - name: n8n-workflowvalidatie (make check)
         run: node tests/agents/validate-workflows.js
+
+      - name: Documentatie-overzicht en links
+        run: python scripts/check-docs-index.py --github
+
+      - name: Instellingen gedocumenteerd (.env-voorbeelden en beheerpaneel)
+        run: |
+          python scripts/check-instellingen.py --github
+          python -m unittest tests.test_check_instellingen tests.test_uitrolrepository_voorbeeld -v
+
+      - name: Versie, wijzigingsoverzicht en vastgepinde images
+        run: |
+          python scripts/release.py check
+          python -m unittest tests.test_image_pins tests.test_release -v
+
+  anonimiseren:
+    name: Anonimiseren detectieservice
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Vastgezette pakketten installeren
+        run: pip install --quiet -r services/anonimiseren/requirements-test.txt
+      - name: Tesseract voor tekstherkenning en LibreOffice voor Word-documenten
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-nld tesseract-ocr-eng libreoffice-writer fonts-liberation2 fonts-dejavu-core
+      - name: Docker Compose-configuratie met de detectieservice
+        run: docker compose --env-file .env.example -f docker-compose.yml -f docker-compose.anonimiseren.yml config --quiet
+      - name: Detectie, lakken en controle (pytest)
+        run: python -m pytest tests/anonimiseren -q
+        env:
+          # Without Tesseract the OCR tests fail here instead of being skipped.
+          ANONIMISEREN_REQUIRE_OCR: '1'
+          # The same for LibreOffice and the tests with Word documents.
+          ANONIMISEREN_REQUIRE_OFFICE: '1'
+
+  documentextractor:
+    name: Documentextractor (uploads)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          # Gelijk aan services/document-extractor/Dockerfile.
+          python-version: '3.14'
+      - name: Vastgezette pakketten installeren
+        run: pip install --quiet -r services/document-extractor/requirements-test.txt
+      - name: Contract met Tika, Excel met macro's en uitrol (pytest)
+        working-directory: tests/document-processing
+        run: python -m pytest -q test_adapter.py test_macro_excel.py test_deployment.py
 
   workflows:
     name: GitHub Actions lint en beveiliging

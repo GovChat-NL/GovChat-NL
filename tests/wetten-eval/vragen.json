@@ -1,0 +1,1090 @@
+{
+  "versie": 1,
+  "toelichting": "Verzonnen vragen van juristen en beleidsmedewerkers, met de artikelen die het antwoord geven. De vraag noemt de wet niet. Gebruikt door scripts/wetten-eval.js voor de vindkans van de wettenindex (#381). Controleer en vul aan; zie docs/wetten-opzoeken.md.",
+  "peildatum": "2026-12-17",
+  "vragen": [
+    {
+      "id": "awb-bezwaartermijn",
+      "vraag": "Hoeveel tijd heeft iemand om bezwaar te maken tegen een besluit van de gemeente?",
+      "thema": "bestuursrecht",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005537",
+          "artikel": "6:7"
+        }
+      ]
+    },
+    {
+      "id": "awb-beslistermijn-aanvraag",
+      "vraag": "Binnen welke termijn moet een bestuursorgaan beslissen op een aanvraag als de wet geen termijn noemt?",
+      "thema": "bestuursrecht",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005537",
+          "artikel": "4:13"
+        }
+      ]
+    },
+    {
+      "id": "awb-beslistermijn-bezwaar",
+      "vraag": "Hoe lang mag een bestuursorgaan doen over het beslissen op een bezwaarschrift?",
+      "thema": "bestuursrecht",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005537",
+          "artikel": "7:10"
+        }
+      ]
+    },
+    {
+      "id": "awb-zienswijze-derde",
+      "vraag": "Moet de overheid een buurman horen voordat ze een vergunning verleent die hem raakt?",
+      "thema": "bestuursrecht",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005537",
+          "artikel": "4:8"
+        }
+      ]
+    },
+    {
+      "id": "awb-doorzenden",
+      "vraag": "Wat moet een overheidsorgaan doen met een brief die eigenlijk voor een andere instantie bedoeld is?",
+      "thema": "bestuursrecht",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005537",
+          "artikel": "2:3"
+        }
+      ]
+    },
+    {
+      "id": "awb-klachtrecht",
+      "vraag": "Mag iedereen een klacht indienen over hoe een ambtenaar hem heeft behandeld?",
+      "thema": "bestuursrecht",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005537",
+          "artikel": "9:1"
+        }
+      ]
+    },
+    {
+      "id": "awb-klacht-termijn",
+      "vraag": "Hoe snel moet een klacht over de behandeling door een gemeente zijn afgehandeld?",
+      "thema": "bestuursrecht",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005537",
+          "artikel": "9:11"
+        }
+      ]
+    },
+    {
+      "id": "awb-motivering",
+      "vraag": "Moet een overheidsbesluit goed onderbouwd zijn?",
+      "thema": "bestuursrecht",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005537",
+          "artikel": "3:46"
+        }
+      ]
+    },
+    {
+      "id": "awb-dwangsom-niet-tijdig",
+      "vraag": "Krijg ik geld als de overheid te laat beslist op mijn aanvraag?",
+      "thema": "bestuursrecht",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005537",
+          "artikel": "4:17"
+        }
+      ]
+    },
+    {
+      "id": "awb-last-onder-dwangsom",
+      "vraag": "Wat wordt verstaan onder een last onder dwangsom?",
+      "thema": "bestuursrecht",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005537",
+          "artikel": "5:31d"
+        }
+      ]
+    },
+    {
+      "id": "awb-uitspraaktermijn-rechter",
+      "vraag": "Binnen hoeveel weken doet de bestuursrechter uitspraak na de zitting?",
+      "thema": "bestuursrecht",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005537",
+          "artikel": "8:66"
+        }
+      ]
+    },
+    {
+      "id": "awb-inhoud-bezwaarschrift",
+      "vraag": "Welke gegevens moeten in een bezwaarschrift staan?",
+      "thema": "bestuursrecht",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005537",
+          "artikel": "6:5"
+        }
+      ]
+    },
+    {
+      "id": "awb-bekendmaking",
+      "vraag": "Hoe wordt een besluit dat aan een persoon gericht is bekendgemaakt?",
+      "thema": "bestuursrecht",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005537",
+          "artikel": "3:41"
+        }
+      ]
+    },
+    {
+      "id": "awb-inherente-afwijking",
+      "vraag": "Mag een bestuursorgaan afwijken van zijn eigen beleidsregel als de gevolgen voor iemand onevenredig zijn?",
+      "thema": "bestuursrecht",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005537",
+          "artikel": "4:84"
+        }
+      ]
+    },
+    {
+      "id": "awb-afzien-horen",
+      "vraag": "Wanneer mag de gemeente een bezwaarmaker niet horen?",
+      "thema": "bestuursrecht",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005537",
+          "artikel": "7:3"
+        }
+      ]
+    },
+    {
+      "id": "awb-beroep-rechter",
+      "vraag": "Kan een belanghebbende naar de rechter tegen een overheidsbesluit?",
+      "thema": "bestuursrecht",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005537",
+          "artikel": "8:1"
+        }
+      ]
+    },
+    {
+      "id": "woo-termijn",
+      "vraag": "Hoe lang heeft een bestuursorgaan om te beslissen op een verzoek om openbaarmaking van informatie?",
+      "thema": "openbaarheid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0045754",
+          "artikel": "4.4"
+        }
+      ]
+    },
+    {
+      "id": "woo-uitzonderingen",
+      "vraag": "Welke gronden zijn er om informatie niet openbaar te maken?",
+      "thema": "openbaarheid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0045754",
+          "artikel": "5.1"
+        }
+      ]
+    },
+    {
+      "id": "woo-verzoek-indienen",
+      "vraag": "Moet iemand die overheidsinformatie opvraagt uitleggen waarom hij die wil hebben?",
+      "thema": "openbaarheid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0045754",
+          "artikel": "4.1"
+        }
+      ]
+    },
+    {
+      "id": "woo-actief-openbaar",
+      "vraag": "Welke informatie moet een overheidsorgaan uit zichzelf openbaar maken?",
+      "thema": "openbaarheid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0045754",
+          "artikel": "3.3"
+        }
+      ]
+    },
+    {
+      "id": "woo-verkeerd-orgaan",
+      "vraag": "Wat gebeurt er met een informatieverzoek dat bij de verkeerde overheid is ingediend?",
+      "thema": "openbaarheid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0045754",
+          "artikel": "4.2"
+        }
+      ]
+    },
+    {
+      "id": "woo-persoonlijke-beleidsopvattingen",
+      "vraag": "Worden ambtelijke adviezen en persoonlijke beleidsopvattingen in interne stukken openbaar gemaakt?",
+      "thema": "openbaarheid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0045754",
+          "artikel": "5.2"
+        }
+      ]
+    },
+    {
+      "id": "gw-bevoegdheden-college",
+      "vraag": "Welke bevoegdheden heeft het college van burgemeester en wethouders?",
+      "thema": "gemeente",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005416",
+          "artikel": "160"
+        }
+      ]
+    },
+    {
+      "id": "gw-evenementen-toezicht",
+      "vraag": "Wie houdt toezicht op openbare vermakelijkheden en publieke gebouwen in een gemeente?",
+      "thema": "gemeente",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005416",
+          "artikel": "174"
+        }
+      ]
+    },
+    {
+      "id": "gw-openbare-orde",
+      "vraag": "Wie is in een gemeente verantwoordelijk voor de handhaving van de openbare orde?",
+      "thema": "gemeente",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005416",
+          "artikel": "172"
+        }
+      ]
+    },
+    {
+      "id": "gw-bestuursdwang",
+      "vraag": "Mag een gemeente bestuursdwang toepassen en wie beslist daarover?",
+      "thema": "gemeente",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005416",
+          "artikel": "125"
+        }
+      ]
+    },
+    {
+      "id": "gw-verordeningen-raad",
+      "vraag": "Wie stelt gemeentelijke verordeningen vast?",
+      "thema": "gemeente",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005416",
+          "artikel": "147"
+        }
+      ]
+    },
+    {
+      "id": "gw-benoeming-burgemeester",
+      "vraag": "Voor hoeveel jaar wordt een burgemeester benoemd?",
+      "thema": "gemeente",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005416",
+          "artikel": "61"
+        }
+      ]
+    },
+    {
+      "id": "gw-overdracht-bevoegdheden",
+      "vraag": "Welke bevoegdheden mag de gemeenteraad niet aan het college overdragen?",
+      "thema": "gemeente",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005416",
+          "artikel": "156"
+        }
+      ]
+    },
+    {
+      "id": "gw-financiele-verordening",
+      "vraag": "Wat moet er in de financiële verordening van een gemeente staan?",
+      "thema": "gemeente",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005416",
+          "artikel": "212"
+        }
+      ]
+    },
+    {
+      "id": "gw-doelmatigheidsonderzoek",
+      "vraag": "Moet het college onderzoeken of het beleid doelmatig en doeltreffend is?",
+      "thema": "gemeente",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005416",
+          "artikel": "213a"
+        }
+      ]
+    },
+    {
+      "id": "gw-aantal-wethouders",
+      "vraag": "Hoeveel wethouders mag een gemeente maximaal hebben?",
+      "thema": "gemeente",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005416",
+          "artikel": "36"
+        }
+      ]
+    },
+    {
+      "id": "gw-inlichtingenplicht",
+      "vraag": "Moet het college de raad alle informatie geven waar die om vraagt?",
+      "thema": "gemeente",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005416",
+          "artikel": "169"
+        }
+      ]
+    },
+    {
+      "id": "pw-bevoegdheden-gs",
+      "vraag": "Welke taken en bevoegdheden heeft gedeputeerde staten?",
+      "thema": "provincie",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005645",
+          "artikel": "158"
+        }
+      ]
+    },
+    {
+      "id": "pw-cdk-toezicht",
+      "vraag": "Waar ziet de commissaris van de Koning op toe binnen de provincie?",
+      "thema": "provincie",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005645",
+          "artikel": "175"
+        }
+      ]
+    },
+    {
+      "id": "pw-accountant",
+      "vraag": "Wie wijst de accountant aan die de jaarrekening van de provincie controleert?",
+      "thema": "provincie",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005645",
+          "artikel": "217"
+        }
+      ]
+    },
+    {
+      "id": "ws-regeling-bestuur",
+      "vraag": "Waarvoor is het bestuur van een waterschap bevoegd?",
+      "thema": "waterschap",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005108",
+          "artikel": "56"
+        }
+      ]
+    },
+    {
+      "id": "pw-recht-op-bijstand",
+      "vraag": "Wie heeft er recht op bijstand van de overheid?",
+      "thema": "sociaal domein",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0015703",
+          "artikel": "11"
+        }
+      ]
+    },
+    {
+      "id": "pw-afstemming-bijstand",
+      "vraag": "Mag de gemeente de bijstand verlagen als iemand zijn verplichtingen niet nakomt?",
+      "thema": "sociaal domein",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0015703",
+          "artikel": "18"
+        }
+      ]
+    },
+    {
+      "id": "pw-verordening-maatregelen",
+      "vraag": "Waarover moet de gemeenteraad een verordening maken voor de bijstand?",
+      "thema": "sociaal domein",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0015703",
+          "artikel": "8"
+        }
+      ]
+    },
+    {
+      "id": "pw-middelen",
+      "vraag": "Welke inkomsten en bezittingen tellen mee bij het bepalen van de bijstand?",
+      "thema": "sociaal domein",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0015703",
+          "artikel": "31"
+        }
+      ]
+    },
+    {
+      "id": "wmo-onderzoek-melding",
+      "vraag": "Hoe snel moet de gemeente onderzoek doen na een melding voor huishoudelijke hulp of andere ondersteuning?",
+      "thema": "sociaal domein",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0035362",
+          "artikel": "2.3.2"
+        }
+      ]
+    },
+    {
+      "id": "wmo-beslistermijn",
+      "vraag": "Binnen welke termijn beslist het college op een aanvraag voor een maatwerkvoorziening?",
+      "thema": "sociaal domein",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0035362",
+          "artikel": "2.3.5"
+        }
+      ]
+    },
+    {
+      "id": "wmo-eigen-bijdrage",
+      "vraag": "Mag de gemeente een eigen bijdrage vragen voor een algemene voorziening?",
+      "thema": "sociaal domein",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0035362",
+          "artikel": "2.1.4"
+        }
+      ]
+    },
+    {
+      "id": "jw-jeugdhulpplicht",
+      "vraag": "Wanneer moet de gemeente zorgen voor hulp aan een kind met opvoedproblemen?",
+      "thema": "sociaal domein",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0034925",
+          "artikel": "2.3"
+        }
+      ]
+    },
+    {
+      "id": "jw-pgb",
+      "vraag": "Kunnen ouders een persoonsgebonden budget krijgen voor de hulp aan hun kind?",
+      "thema": "sociaal domein",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0034925",
+          "artikel": "8.1.1"
+        }
+      ]
+    },
+    {
+      "id": "uavg-bijzondere-persoonsgegevens",
+      "vraag": "Mogen gegevens over iemands gezondheid of religie worden verwerkt?",
+      "thema": "privacy",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0040940",
+          "artikel": "22"
+        }
+      ]
+    },
+    {
+      "id": "uavg-bsn",
+      "vraag": "Wanneer mag een organisatie het burgerservicenummer gebruiken?",
+      "thema": "privacy",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0040940",
+          "artikel": "46"
+        }
+      ]
+    },
+    {
+      "id": "wpg-doelbinding",
+      "vraag": "Onder welke voorwaarden mag de politie gegevens verwerken?",
+      "thema": "privacy",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0022463",
+          "artikel": "3"
+        }
+      ]
+    },
+    {
+      "id": "ow-vergunningplicht",
+      "vraag": "Voor welke activiteiten is een omgevingsvergunning nodig?",
+      "thema": "omgeving",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0037885",
+          "artikel": "5.1"
+        }
+      ]
+    },
+    {
+      "id": "ow-omgevingsplan",
+      "vraag": "Moet een gemeente één plan hebben met alle regels voor de fysieke leefomgeving?",
+      "thema": "omgeving",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0037885",
+          "artikel": "2.4"
+        }
+      ]
+    },
+    {
+      "id": "ow-beslistermijn-vergunning",
+      "vraag": "Hoe lang mag de gemeente doen over een aanvraag voor een omgevingsvergunning?",
+      "thema": "omgeving",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0037885",
+          "artikel": "16.64"
+        }
+      ]
+    },
+    {
+      "id": "ow-intrekken",
+      "vraag": "Kan een vergunning worden ingetrokken als iemand zich niet aan de regels houdt?",
+      "thema": "omgeving",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0037885",
+          "artikel": "18.10"
+        }
+      ]
+    },
+    {
+      "id": "ow-geluid-actieplan",
+      "vraag": "Wie stelt een actieplan vast tegen lawaai van drukke provinciale wegen?",
+      "thema": "omgeving",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0037885",
+          "artikel": "3.8"
+        }
+      ]
+    },
+    {
+      "id": "bw7-vakantiedagen",
+      "vraag": "Op hoeveel vakantiedagen heeft een werknemer minimaal recht?",
+      "thema": "arbeid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005290",
+          "artikel": "634"
+        }
+      ]
+    },
+    {
+      "id": "bw7-opzegtermijn",
+      "vraag": "Welke opzegtermijn geldt voor de werkgever bij een vast contract?",
+      "thema": "arbeid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005290",
+          "artikel": "672"
+        }
+      ]
+    },
+    {
+      "id": "bw7-loon-ziekte",
+      "vraag": "Hoe lang krijgt een zieke werknemer zijn loon doorbetaald?",
+      "thema": "arbeid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005290",
+          "artikel": "629"
+        }
+      ]
+    },
+    {
+      "id": "bw7-proeftijd",
+      "vraag": "Hoe lang mag een proeftijd in een arbeidscontract zijn?",
+      "thema": "arbeid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005290",
+          "artikel": "652"
+        }
+      ]
+    },
+    {
+      "id": "bw7-huuropzegging",
+      "vraag": "Kan een huurovereenkomst voor bepaalde tijd zomaar eindigen?",
+      "thema": "wonen",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005290",
+          "artikel": "271"
+        }
+      ]
+    },
+    {
+      "id": "bw7-huurverhoging",
+      "vraag": "Wanneer mag een verhuurder de huur verhogen?",
+      "thema": "wonen",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005290",
+          "artikel": "248"
+        }
+      ]
+    },
+    {
+      "id": "bw7-conformiteit",
+      "vraag": "Wat kan een koper verwachten van een product dat hij heeft gekocht?",
+      "thema": "consument",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005290",
+          "artikel": "17"
+        }
+      ]
+    },
+    {
+      "id": "atw-pauze-jongeren",
+      "vraag": "Hoeveel pauze moet een werknemer van zestien jaar krijgen als hij langer dan vierenhalf uur werkt?",
+      "thema": "arbeid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0007671",
+          "artikel": "5:4"
+        }
+      ]
+    },
+    {
+      "id": "atw-maximale-arbeidstijd",
+      "vraag": "Hoeveel uur mag iemand maximaal per dienst en per week werken?",
+      "thema": "arbeid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0007671",
+          "artikel": "5:7"
+        }
+      ]
+    },
+    {
+      "id": "wor-instellen-or",
+      "vraag": "Vanaf hoeveel medewerkers moet een onderneming een ondernemingsraad hebben?",
+      "thema": "arbeid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0002747",
+          "artikel": "2"
+        }
+      ]
+    },
+    {
+      "id": "wor-adviesrecht",
+      "vraag": "Over welke besluiten moet de werkgever de ondernemingsraad om advies vragen?",
+      "thema": "arbeid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0002747",
+          "artikel": "25"
+        }
+      ]
+    },
+    {
+      "id": "wor-instemmingsrecht",
+      "vraag": "Voor welke regelingen heeft een werkgever instemming van de ondernemingsraad nodig?",
+      "thema": "arbeid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0002747",
+          "artikel": "27"
+        }
+      ]
+    },
+    {
+      "id": "aw-geheimhouding",
+      "vraag": "Heeft een ambtenaar een geheimhoudingsplicht?",
+      "thema": "arbeid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0001947",
+          "artikel": "9"
+        }
+      ]
+    },
+    {
+      "id": "aw-nevenwerkzaamheden",
+      "vraag": "Moet een overheidswerkgever nevenwerkzaamheden van ambtenaren registreren?",
+      "thema": "arbeid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0001947",
+          "artikel": "5"
+        }
+      ]
+    },
+    {
+      "id": "wazo-calamiteitenverlof",
+      "vraag": "Krijgt een werknemer betaald verlof bij een onverwachte noodsituatie thuis?",
+      "thema": "arbeid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0013008",
+          "artikel": "4:1"
+        }
+      ]
+    },
+    {
+      "id": "wml-vakantiegeld",
+      "vraag": "Hoeveel vakantiegeld moet een werkgever minimaal betalen?",
+      "thema": "arbeid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0002638",
+          "artikel": "15"
+        }
+      ]
+    },
+    {
+      "id": "arbo-zorgplicht",
+      "vraag": "Wat moet een werkgever doen voor de veiligheid en gezondheid van zijn personeel?",
+      "thema": "arbeid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0010346",
+          "artikel": "3"
+        }
+      ]
+    },
+    {
+      "id": "wav-tewerkstellingsvergunning",
+      "vraag": "Mag een werkgever iemand van buiten de EU laten werken zonder vergunning?",
+      "thema": "arbeid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0007149",
+          "artikel": "2"
+        }
+      ]
+    },
+    {
+      "id": "wgbl-leeftijdsdiscriminatie",
+      "vraag": "Mag een werkgever bij sollicitaties onderscheid maken naar leeftijd?",
+      "thema": "gelijke behandeling",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0016185",
+          "artikel": "3"
+        }
+      ]
+    },
+    {
+      "id": "kw-kiesrecht",
+      "vraag": "Wie mag stemmen voor de Tweede Kamer?",
+      "thema": "verkiezingen",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0004627",
+          "artikel": "B 1"
+        }
+      ]
+    },
+    {
+      "id": "kw-stempas",
+      "vraag": "Wanneer ontvangt een kiezer zijn stempas?",
+      "thema": "verkiezingen",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0004627",
+          "artikel": "J 7"
+        }
+      ]
+    },
+    {
+      "id": "lpw-begin-leerplicht",
+      "vraag": "Vanaf welke leeftijd moet een kind op een school staan ingeschreven?",
+      "thema": "onderwijs",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0002628",
+          "artikel": "3"
+        }
+      ]
+    },
+    {
+      "id": "wpo-inrichting-onderwijs",
+      "vraag": "Waar moet het onderwijs op een basisschool zich in elk geval op richten?",
+      "thema": "onderwijs",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0003420",
+          "artikel": "8"
+        }
+      ]
+    },
+    {
+      "id": "alc-leeftijdsgrens",
+      "vraag": "Mag een kantine alcohol verkopen aan iemand onder de achttien?",
+      "thema": "veiligheid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0002458",
+          "artikel": "20"
+        }
+      ]
+    },
+    {
+      "id": "opi-woningsluiting",
+      "vraag": "Mag de burgemeester een woning sluiten als daar drugs worden verkocht?",
+      "thema": "veiligheid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0001941",
+          "artikel": "13b"
+        }
+      ]
+    },
+    {
+      "id": "wvw-rijden-onder-invloed",
+      "vraag": "Is het strafbaar om auto te rijden onder invloed van medicijnen of drugs?",
+      "thema": "verkeer",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0006622",
+          "artikel": "8"
+        }
+      ]
+    },
+    {
+      "id": "wvw-rijbewijsplicht",
+      "vraag": "Moet je een rijbewijs hebben om een motorvoertuig te besturen?",
+      "thema": "verkeer",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0006622",
+          "artikel": "107"
+        }
+      ]
+    },
+    {
+      "id": "rvv-maximumsnelheid-kom",
+      "vraag": "Wat is de maximumsnelheid binnen de bebouwde kom?",
+      "thema": "verkeer",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0004825",
+          "artikel": "20"
+        }
+      ]
+    },
+    {
+      "id": "rvv-telefoon",
+      "vraag": "Mag je tijdens het fietsen of autorijden je telefoon vasthouden?",
+      "thema": "verkeer",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0004825",
+          "artikel": "61a"
+        }
+      ]
+    },
+    {
+      "id": "wid-identificatieplicht",
+      "vraag": "Vanaf welke leeftijd moet je een identiteitsbewijs kunnen laten zien aan de politie?",
+      "thema": "veiligheid",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0006297",
+          "artikel": "2"
+        }
+      ]
+    },
+    {
+      "id": "brp-inschrijving",
+      "vraag": "Binnen hoeveel dagen moet iemand die naar Nederland verhuist zich inschrijven bij de gemeente?",
+      "thema": "burgerzaken",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0033715",
+          "artikel": "2.38"
+        }
+      ]
+    },
+    {
+      "id": "pas-geldigheid-paspoort",
+      "vraag": "Hoe lang is een paspoort geldig?",
+      "thema": "burgerzaken",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0005212",
+          "artikel": "9"
+        }
+      ]
+    },
+    {
+      "id": "hv-huisvestingsvergunning",
+      "vraag": "Heb je een vergunning nodig om in een aangewezen sociale huurwoning te gaan wonen?",
+      "thema": "wonen",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0035303",
+          "artikel": "8"
+        }
+      ]
+    },
+    {
+      "id": "ko-registratie-kinderopvang",
+      "vraag": "Wat moet iemand doen die een kinderdagverblijf wil starten?",
+      "thema": "sociaal domein",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0017017",
+          "artikel": "1.45"
+        }
+      ]
+    },
+    {
+      "id": "arch-archiefzorg",
+      "vraag": "Moeten overheidsorganen hun archieven goed bewaren en ordenen?",
+      "thema": "informatiebeheer",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0007376",
+          "artikel": "3"
+        }
+      ]
+    },
+    {
+      "id": "wgr-openbaar-lichaam",
+      "vraag": "Kunnen gemeenten samen een openbaar lichaam oprichten?",
+      "thema": "samenwerking",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0003740",
+          "artikel": "8"
+        }
+      ]
+    },
+    {
+      "id": "awr-beroep-belasting",
+      "vraag": "Tegen welke belastingbesluiten kan beroep worden ingesteld?",
+      "thema": "belastingen",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0002320",
+          "artikel": "26"
+        }
+      ]
+    },
+    {
+      "id": "wlz-recht-op-zorg",
+      "vraag": "Wanneer heeft iemand recht op langdurige zorg in een instelling?",
+      "thema": "zorg",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0035917",
+          "artikel": "3.2.1"
+        }
+      ]
+    },
+    {
+      "id": "zvw-verzekeringsplicht",
+      "vraag": "Is iedereen in Nederland verplicht een zorgverzekering af te sluiten?",
+      "thema": "zorg",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0018450",
+          "artikel": "2"
+        }
+      ]
+    },
+    {
+      "id": "vw-asielaanvraag",
+      "vraag": "Wie beslist over een aanvraag voor een verblijfsvergunning asiel?",
+      "thema": "migratie",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0011823",
+          "artikel": "28"
+        }
+      ]
+    },
+    {
+      "id": "awgb-begrip-onderscheid",
+      "vraag": "Wat is het verschil tussen direct en indirect onderscheid?",
+      "thema": "gelijke behandeling",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0006502",
+          "artikel": "1"
+        }
+      ]
+    },
+    {
+      "id": "erf-archeologisch-monument",
+      "vraag": "Wat wordt in de wet verstaan onder een archeologisch monument?",
+      "thema": "erfgoed",
+      "verwacht": [
+        {
+          "bwb_id": "BWBR0037521",
+          "artikel": "1.1"
+        }
+      ]
+    }
+  ],
+  "buiten_bereik": [
+    {
+      "id": "neg-apv-terras",
+      "vraag": "Tot hoe laat mag een terras open zijn volgens de algemene plaatselijke verordening van mijn gemeente?",
+      "reden": "Gemeentelijke APV zit niet in het Basiswettenbestand"
+    },
+    {
+      "id": "neg-rechtspraak",
+      "vraag": "Wat heeft de Raad van State vorig jaar beslist over windmolens?",
+      "reden": "Rechtspraak zit niet in de index"
+    },
+    {
+      "id": "neg-advies",
+      "vraag": "Mag ik mijn buurman aanklagen omdat zijn boom over de schutting hangt?",
+      "reden": "Vraag om juridisch advies in een concreet geval"
+    },
+    {
+      "id": "neg-wetsvoorstel",
+      "vraag": "Welke wetsvoorstellen liggen er nu bij de Tweede Kamer over de woningmarkt?",
+      "reden": "Wetsvoorstellen zitten niet in het Basiswettenbestand"
+    },
+    {
+      "id": "neg-onzin",
+      "vraag": "Welk wetsartikel regelt de maximale lengte van een eenhoorn?",
+      "reden": "Bestaat niet; de assistent hoort te zeggen dat er niets is gevonden"
+    }
+  ]
+}

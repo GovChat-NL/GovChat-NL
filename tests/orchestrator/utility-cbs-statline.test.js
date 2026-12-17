@@ -389,7 +389,7 @@ test("handler: uitgeschakeld is 403 zonder bronaanvraag, ingeschakeld roept de t
 
 test("instellingen: standaard uit, omgeving geeft de standaard, het beheerpaneel wint en ongeldige waarden worden geweigerd", () => {
   const defaults = environmentDefaults({});
-  assert.deepEqual(TOOLS_DEFAULT_OFF, ["cbs_statline"]);
+  assert.ok(TOOLS_DEFAULT_OFF.includes("cbs_statline"));
   assert.equal(defaults.tools.cbs_statline, false);
   assert.deepEqual(defaults.cbs_statline, { default_region: "", languages: ["nl"], sync_time: "03:00", max_rows: 200, semantic_search: true });
   const env = environmentDefaults({ N8N_ORCHESTRATOR_ENABLE_CBS_STATLINE: "true", CBS_STATLINE_DEFAULT_REGION: "pv31", CBS_STATLINE_LANGUAGES: "en, nl",
@@ -455,7 +455,7 @@ test("beheerpaneel, compose en env-voorbeeld dragen alle instellingen", () => {
   const html = fs.readFileSync(path.join(root, "services/admin-overlay/admin/views/orchestrator-editor.html"), "utf8");
   assert.match(html, /id="tool-cbs_statline" type="checkbox"/);
   for (const id of ["cbsDefaultRegion", "cbsSyncTime", "cbsMaxRows", "cbsLanguageEn", "cbsSemanticSearch", "cbsStatus", "cbsSyncNow"]) assert.ok(html.includes(`id="${id}"`), id);
-  assert.equal(html.match(/'diagram', 'cbs_statline'\]/g).length, 2);
+  assert.equal(html.match(/, 'cbs_statline'\]\) \{/g).length, 2, "lezen en opslaan van de schakelaar");
   // Statusteksten gaan als tekst het scherm op, nooit als HTML.
   assert.doesNotMatch(html.split("function renderCbsStatus")[1].split("async function loadCbsStatus")[0], /innerHTML/);
   const compose = fs.readFileSync(path.join(root, "docker-compose.yml"), "utf8").split("  govchat-overlay-admin:")[1].split("  pgadmin:")[0];

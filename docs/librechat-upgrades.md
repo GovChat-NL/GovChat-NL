@@ -4,7 +4,7 @@ The current pin remains **v0.8.8**. LibreChat v0.8.9 with chat projects through 
 orchestrator is available as an opt-in overlay; see [librechat-v0.8.9-projects.md](librechat-v0.8.9-projects.md). Follow upstream releases promptly, but change
 the pin in a reviewed maintainer commit, never by automatic deployment or merge.
 Both the app and retention worker must use the same exact official registry image
-in [`docker-compose.yml`](../docker-compose.yml:13). Exact `vX.Y.Z` tag shape is a
+in [`docker-compose.yml`](../docker-compose.yml). Exact `vX.Y.Z` tag shape is a
 pinning constraint, **not** proof that GitHub considers a release stable.
 
 ## Release discovery and verification

@@ -74,6 +74,25 @@
   }
 }
 
+/* On a phone the three cards no longer share one screen height: the page
+   scrolls, and the chat and the elaboration each keep a usable height. */
+@media (max-width: 768px) {
+  .gc-bk-grid {
+    grid-auto-rows: max-content;
+    align-content: start;
+    overflow-y: auto;
+  }
+
+  .gc-bk-grid > .gc-bk-chat {
+    height: min(70vh, 520px);
+    min-height: 320px;
+  }
+
+  .gc-bk-grid > .gc-bk-step {
+    min-height: 320px;
+  }
+}
+
 /* --- Overview of the four steps ----------------------------------------- */
 
 .gc-bk-overview {
@@ -1294,8 +1313,25 @@
   color: #e5e7eb;
 }
 
+/* Grey helper text needs a lighter shade on the dark background to stay
+   readable (contrast of at least 4.5 to 1). */
+.dark .gc-bk-overview-nr,
+.dark .gc-bk-msg-time,
+.dark .gc-bk-step-status,
+.dark .gc-bk-step-text.is-placeholder,
+.dark .gc-bk-step-meta,
+.dark .gc-bk-recent-cases h4,
+.dark .gc-bk-recent-cases-empty,
+.dark .gc-bk-advice-block > summary::after,
+.dark .gc-bk-advice-disclaimer {
+  color: #9ca3af;
+}
+
 @media (max-width: 768px) {
   .gc-bk-grid {
     grid-template-columns: 1fr;
   }
 }
+
+/* De paginatitel is een h1 voor schermlezers, maar ziet eruit als de vette titel ernaast. */
+.gc-bk-page-title { margin: 0; font-size: inherit; font-weight: 700; line-height: inherit; }

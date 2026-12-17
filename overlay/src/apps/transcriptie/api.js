@@ -1,9 +1,10 @@
 import { getLibreChatAuthToken, librechatFetch } from "../../shared/librechat-api.js";
+import { referenceFrom, withReference } from "../../shared/error-reference.js";
 
 export const BASE = "/govchat-api/transcriptie";
 
 export class ApiError extends Error {
-  constructor(status, code, message) { super(message || code || "Request failed"); this.status = status; this.code = code; }
+  constructor(status, code, message, reference = "") { super(message || code || "Request failed"); this.status = status; this.code = code; this.reference = reference; }
 }
 
 const MESSAGES = {
@@ -29,8 +30,9 @@ const SERVER_MESSAGE = new Set(["UNSUPPORTED_DOCUMENT", "DOCUMENT_TOO_LARGE", "T
   "EXTRACTOR_BUSY", "EXTRACTION_TIMEOUT", "EXTRACTION_FAILED", "EXTRACTION_UNAVAILABLE", "EXTRACTION_NOT_CONFIGURED", "DOCUMENTS_DISABLED", "DAILY_QUOTA"]);
 export function errorMessage(e) {
   if (!e) return "Er ging iets mis.";
-  if (SERVER_MESSAGE.has(e.code) && e.message && e.message !== e.code) return e.message;
-  return MESSAGES[e.code] || (e.status && STATUS[e.status]) || (e.status ? e.message : "Geen verbinding met de server. We proberen het opnieuw.");
+  if (SERVER_MESSAGE.has(e.code) && e.message && e.message !== e.code) return withReference(e.message, e);
+  // Bij een fout van de server: de referentiecode voor een melding bij de helpdesk.
+  return withReference(MESSAGES[e.code] || (e.status && STATUS[e.status]) || (e.status ? e.message : "Geen verbinding met de server. We proberen het opnieuw."), e);
 }
 
 // Every request carries a short-lived LibreChat access token; the server
@@ -51,7 +53,7 @@ export async function request(path, options = {}, { raw = false } = {}) {
   if (response.status === 401) response = await send(path, init, true);
   if (raw && response.ok) return response;
   const data = await response.json().catch(() => null);
-  if (!response.ok || !data || data.ok !== true) throw new ApiError(response.status, data?.error?.code, data?.error?.message);
+  if (!response.ok || !data || data.ok !== true) throw new ApiError(response.status, data?.error?.code, data?.error?.message, referenceFrom(response));
   return data;
 }
 const json = (method, body) => ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
@@ -100,7 +102,7 @@ export const api = {
       xhr.onload = () => {
         let data = null; try { data = JSON.parse(xhr.responseText); } catch { /* not json */ }
         if (xhr.status >= 200 && xhr.status < 300 && data?.ok) resolve(data);
-        else reject(new ApiError(xhr.status, data?.error?.code, data?.error?.message));
+        else reject(new ApiError(xhr.status, data?.error?.code, data?.error?.message, String(xhr.getResponseHeader("X-Request-Id") || "").toLowerCase()));
       };
       xhr.onerror = () => reject(new ApiError(0, "NETWORK"));
       xhr.send(file);
