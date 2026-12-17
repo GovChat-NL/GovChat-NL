@@ -6,17 +6,21 @@ De lijsten komen uit de onderwerpregels van de commits (Conventional Commits) en
 
 ## Nog niet uitgebracht
 
-Sinds versie 2027.1.0.
+Sinds versie 2026.10.0.
 
 ### Nieuw
 
+- **config**: configuratiecheck vóór het starten ([#357](https://github.com/govchat-nl/govchat-nl/pull/357))
+- **orchestrator**: CBS StatLine-tool met hybride zoeken en uitvoer voor grafiek en Office ([#193](https://github.com/govchat-nl/govchat-nl/pull/193))
+- **orchestrator**: omgevingsdocumenten opzoeken in het Omgevingsloket (DSO) ([#201](https://github.com/govchat-nl/govchat-nl/pull/201))
+- **orchestrator**: officiële bekendmakingen live zoeken via de SRU-dienst van KOOP ([#197](https://github.com/govchat-nl/govchat-nl/pull/197))
 - **office**: geüploade Word-, Excel- en PowerPoint-bestanden laten aanpassen ([#270](https://github.com/govchat-nl/govchat-nl/pull/270))
 - **document-extractor**: tekstherkenning via OCR-model in LiteLLM, met Tesseract als terugval ([#392](https://github.com/govchat-nl/govchat-nl/pull/392))
 - **orchestrator**: adressen en gebieden opzoeken bij PDOK ([#198](https://github.com/govchat-nl/govchat-nl/pull/198))
 - **vector-sync**: deel gevulde Qdrant-collecties van prod met dev via GitHub-releases ([#393](https://github.com/govchat-nl/govchat-nl/pull/393))
 - **orchestrator**: datasets doorgeven aan grafiek en Excel via dataset_id ([#211](https://github.com/govchat-nl/govchat-nl/pull/211))
 
-Daarnaast 2 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
+Daarnaast 3 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
 
 ## [2026.10.0] - 2026-12-17
 
