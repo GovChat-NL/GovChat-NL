@@ -19,9 +19,14 @@ Beheer: [orchestrator-editor](../services/admin-overlay/admin/views/orchestrator
 
 ## Configuratie en defaults
 
-De CBS StatLine-tool (`cbs_statline`) gebruikt dezelfde configuratie, policy en interne route. Hij staat als enige
+De CBS StatLine-tool (`cbs_statline`) gebruikt dezelfde configuratie, policy en interne route. Hij staat
 standaard uit en heeft eigen instellingen onder `cbs_statline`. Zie [CBS StatLine in de chat](cbs-statline.md)
 voor werking, instellingen, privacy en uitrol.
+
+De Omgevingslokettool (`omgevingsloket`) gebruikt dezelfde configuratie, policy en interne route. Hij staat
+standaard uit, vraagt een API-sleutel van het DSO in de omgeving en heeft eigen instellingen onder
+`omgevingsloket`. Zie [Omgevingsloket (DSO) in de chat](omgevingsloket.md) voor werking, instellingen,
+privacy en uitrol.
 
 De later toegevoegde grafiektool (`chart`) gebruikt dezelfde configuratie, policy en interne route, maar doet
 geen bronaanvragen. Zie [grafieken in de chat](grafieken-in-de-chat.md) voor werking, veiligheid en uitrol.
@@ -59,10 +64,17 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
     "wetten": false,
     "pdok": false,
     "bekendmakingen": false,
+    "omgevingsloket": false,
     "cbs_statline": false
   },
   "wetten_index": false,
   "default_timezone": "Europe/Amsterdam",
+  "omgevingsloket": {
+    "default_authority": "",
+    "max_results": 15,
+    "include_legacy_plans": true,
+    "address_lookup": true
+  },
   "cbs_statline": {
     "default_region": "",
     "languages": ["nl"],
@@ -89,6 +101,7 @@ Omgevingsdefaults op de **govchat-overlay-admin** service:
 | N8N_ORCHESTRATOR_ENABLE_PDOK | false |
 | N8N_ORCHESTRATOR_ENABLE_CBS_STATLINE | false |
 | N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN | false |
+| N8N_ORCHESTRATOR_ENABLE_OMGEVINGSLOKET | false |
 | N8N_ORCHESTRATOR_DEFAULT_TIMEZONE | Europe/Amsterdam |
 | N8N_ORCHESTRATOR_MAX_STEPS | 12 |
 

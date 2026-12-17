@@ -28,6 +28,7 @@ const { registerTourRoutes, registerTourProgressRoutes } = require("./lib/tour-r
 const { createTourProgressStore } = require("./lib/tour-progress");
 const rateLimit = require("express-rate-limit");
 const { createUtilityHandler, safeTokenEqual } = require("./lib/utility-tools");
+const { createOmgevingsloketService } = require("./lib/utility-omgevingsloket");
 const { createCbsStatlineService } = require("./lib/cbs-statline-service");
 const { createOfficeStore } = require("./lib/office-store");
 const { registerOfficeParsers, registerOfficeRoutes } = require("./lib/office-routes");
@@ -3625,6 +3626,19 @@ app.get("/api/orchestrator/config", requireAuth, (req, res) => {
   res.json(readOrchestratorConfig());
 });
 
+// Omgevingsloket (DSO): de API-sleutel komt alleen uit de omgeving en verlaat deze service niet.
+const omgevingsloket = createOmgevingsloketService();
+// Beheerroutes: is er een sleutel ingesteld, en werkt de verbinding met de bron.
+app.get("/api/orchestrator/omgevingsloket/status", requireAuth, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, status: omgevingsloket.status() });
+});
+app.post("/api/orchestrator/omgevingsloket/test", requireAuth, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  // requireAuth weigert schrijfacties vanaf een andere site, dus die kan geen verzoek aan de bron laten doen.
+  const check = await omgevingsloket.test();
+  return res.json({ ok: true, check, status: omgevingsloket.status() });
+});
 // CBS StatLine: metadata lokaal, cijfers altijd live. De sync draait alleen als de tool aan staat.
 const cbsStatline = createCbsStatlineService({
   dataDir: DATA_DIR,
@@ -3650,6 +3664,7 @@ app.post("/api/orchestrator/tools/:tool", createUtilityHandler({
   readConfig: readOrchestratorConfig,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
+  omgevingsloket,
   cbsStatline,
 }));
 

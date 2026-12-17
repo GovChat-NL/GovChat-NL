@@ -14,11 +14,12 @@ const TOOL_KEYS = Object.freeze({
   govchat_wetten_tool: "wetten",
   govchat_pdok_tool: "pdok",
   govchat_bekendmakingen_tool: "bekendmakingen",
+  govchat_omgevingsloket_tool: "omgevingsloket",
   govchat_cbs_statline_tool: "cbs_statline",
 });
 // Later toegevoegde tools: een oudere gepubliceerde policy zonder dit veld blijft geldig
 // voor de andere tools; de ontbrekende tool zelf staat dan uit.
-const OPTIONAL_KEYS = Object.freeze(["chart", "diagram", "wetten", "pdok", "bekendmakingen", "cbs_statline"]);
+const OPTIONAL_KEYS = Object.freeze(["chart", "diagram", "wetten", "pdok", "bekendmakingen", "omgevingsloket", "cbs_statline"]);
 // Office document tools have their own published policy, so an older orchestrator
 // policy file without them stays valid.
 const OFFICE_TOOL_TYPES = Object.freeze({
