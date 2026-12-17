@@ -80,6 +80,7 @@ Een resultaat uit de Versimpelaar, de Vertaler of Transcriptie, of een antwoord 
 | **Kennisbank** | Zoeken en lezen in documenten die de beheerder heeft gepubliceerd. Bronnen staan als klikbaar kaartje in de chat en openen in een leespaneel. Staat standaard uit | [beheerhandleiding](docs/document-library.md), [gebruikershandleiding](docs/document-library-user-guide.md), [klikbare bronnen](docs/kennisbank-bronnen-in-chat.md) |
 | **OpenBesluitvorming** | Raads- en Statenstukken doorzoeken, met een aparte dienst voor tellingen | [ingest](docs/openbesluitvorming-ingestion.md), [statistieken](docs/openbesluitvorming-statistics-integration.md), [delen tussen omgevingen](docs/vectordatabases-synchroniseren.md) |
 | **TOPdesk** | Kennisitems bevragen, met een controle op toegang. Optioneel | [TOPdesk-kennisitems](docs/topdesk-knowledge-items.md), [bedrijfsautorisatie](docs/topdesk-company-graph-security.md) |
+| **Officiële bekendmakingen** | Vergunningen, verkeersbesluiten, verordeningen en Kamerstukken live zoeken, tellen en lezen via de open zoekdienst van KOOP. Er wordt niets bewaard. Staat standaard uit; instellingen via `N8N_BEKENDMAKINGEN_*` of GovChat Admin | [officiële bekendmakingen zoeken](docs/officiele-bekendmakingen.md) |
 
 ### Beheer
 

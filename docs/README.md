@@ -71,6 +71,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Procesdiagrammen en beslisbomen](procesdiagrammen-in-de-chat.md) | Een proces laten tekenen |
 | [Wetten en regelingen opzoeken](wetten-opzoeken.md) | De geldende tekst van een wetsartikel, met link en datum |
 | [Wettenindex](wettenindex.md) | Wetsartikelen vinden zonder de wet te kennen: de nachtelijke index, kosten, toets en meting |
+| [Officiële bekendmakingen zoeken](officiele-bekendmakingen.md) | Vergunningen, verkeersbesluiten, verordeningen en Kamerstukken live zoeken, tellen en lezen bij KOOP |
 | [Office-documenten](office-documenten.md) | Word, PowerPoint en Excel laten maken, met sjablonen |
 | [Datasets](datasets.md) | Cijfers tijdelijk bewaren en zonder overtypen in een grafiek of Excel-werkmap zetten |
 | [Documentbijlagen](chat-document-context.md) | Hoe een bijlage tekst wordt voor de assistent |

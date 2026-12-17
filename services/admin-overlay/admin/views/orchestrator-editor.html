@@ -214,11 +214,51 @@
         <div class="muted">Alleen met de wettentool aan en een draaiende wettenindex (profiel <code>wetten-index</code>). De assistent vindt dan ook de juiste wet en het juiste artikel als de gebruiker de wet niet noemt. De index wijst alleen aan; het citaat komt altijd live van wetten.overheid.nl. Zoeken gebeurt in Qdrant op de eigen server; alleen de zoekzin gaat via LiteLLM naar het gekozen embeddingmodel, niet het gesprek. Zie docs/wettenindex.md.</div>
         <label class="check tool"><input id="tool-pdok" type="checkbox"> Adressen en gebieden opzoeken (PDOK)</label>
         <div class="muted">PDOK: de assistent zoekt adressen, postcodes, gemeenten, wijken, buurten en percelen op in de Locatieserver van PDOK (Kadaster). Alleen de zoekterm of het coördinaat gaat naar <code>api.pdok.nl</code>; er is geen sleutel nodig. Staat standaard uit. Uit: de assistent biedt deze tool niet aan.</div>
+        <label class="check tool"><input id="tool-bekendmakingen" type="checkbox"> Officiële bekendmakingen zoeken</label>
+        <div class="muted">Officiële bekendmakingen: de assistent zoekt rechtstreeks in de openbare zoekdienst van de overheid (repository.overheid.nl) en bewaart niets. De server moet dat adres uitgaand kunnen bereiken. Staat na installatie uit; zet hem aan na de toets in docs/officiele-bekendmakingen.md. Uit: de tool wordt niet aangeboden.</div>
       </div>
       <div class="group">
         <label for="orchestratorDefaultTimezone">Standaardtijdzone (IANA)</label>
         <input id="orchestratorDefaultTimezone" type="text" maxlength="100" placeholder="Europe/Amsterdam">
         <div class="muted">Wordt gebruikt voor de huidige datum, het standaardjaar en lokale tijdstippen. Feestdagen geven niet automatisch recht op verlof.</div>
+      </div>
+    </div>
+    <h2>Officiële bekendmakingen</h2>
+    <div class="muted">Deze instellingen gelden als de tool hierboven aan staat. Een waarde die je hier opslaat, gaat voor de omgevingsvariabele.</div>
+    <div class="row">
+      <div class="group">
+        <label for="bekendmakingenOwnOrganisations">Eigen organisatie (één per regel)</label>
+        <textarea id="bekendmakingenOwnOrganisations" rows="3" maxlength="4000" placeholder="provincie:Naam"></textarea>
+        <div class="muted">Wordt gebruikt als een gebruiker “bij ons” of “onze organisatie” zegt. Schrijf de naam zoals op officielebekendmakingen.nl, zonder het woord gemeente of provincie. Zet het type ervoor als de naam zowel een gemeente als een provincie is, bijvoorbeeld <code>provincie:Utrecht</code>. Leeg: de assistent vraagt welke overheid bedoeld wordt. Zonder deze instelling wordt altijd landelijk gezocht, met de filters uit de vraag.</div>
+      </div>
+      <div class="group">
+        <label for="bekendmakingenExcludedTypes">Soorten bekendmaking die worden weggelaten (één per regel)</label>
+        <textarea id="bekendmakingenExcludedTypes" rows="3" maxlength="4000"></textarea>
+        <div class="muted">Standaard de soorten die over personen gaan en die de bron bewust tijdelijk openbaar houdt. Leeg: er wordt niets weggelaten.</div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="group">
+        <label for="bekendmakingenDefaultMonths">Standaardperiode (maanden)</label>
+        <input id="bekendmakingenDefaultMonths" type="number" min="1" max="600" step="1">
+        <div class="muted">Geldt als de gebruiker geen periode noemt. Standaard 12.</div>
+      </div>
+      <div class="group">
+        <label for="bekendmakingenMaxResults">Maximaal aantal resultaten per zoekvraag</label>
+        <input id="bekendmakingenMaxResults" type="number" min="1" max="50" step="1">
+        <div class="muted">Standaard 10; maximaal 50.</div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="group">
+        <label for="bekendmakingenMaxReadChars">Maximale tekstlengte bij lezen (tekens)</label>
+        <input id="bekendmakingenMaxReadChars" type="number" min="1000" max="100000" step="1">
+        <div class="muted">Langere bekendmakingen worden afgekapt; de assistent meldt dat. Standaard 20.000.</div>
+      </div>
+      <div class="group">
+        <label for="bekendmakingenCacheSeconds">Cache (seconden)</label>
+        <input id="bekendmakingenCacheSeconds" type="number" min="0" max="3600" step="1">
+        <div class="muted">Zo lang wordt een identieke zoekvraag niet opnieuw bij de bron gesteld. Standaard 300; 0 zet de cache uit.</div>
       </div>
     </div>
   </div>
@@ -443,7 +483,7 @@ try {
 function render() {
   document.getElementById('orchestratorImageDataUrlMaxChars').value = Number(orchestratorData.image_data_url_max_chars || 450000);
   document.getElementById('orchestratorImageMaxResolutionPx').value = Number(orchestratorData.image_max_resolution_px || 1568);
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen']) {
     document.getElementById('tool-' + tool).checked = orchestratorData.tools?.[tool] === true;
   }
   document.getElementById('wetten-index').checked = orchestratorData.wetten_index === true;
@@ -454,13 +494,22 @@ function render() {
     ['documentMaxCount', 'max_count', 10], ['documentTimeoutMs', 'timeout_ms', 60000]]) {
     document.getElementById(id).value = documents[key] ?? fallback;
   }
+  const publications = orchestratorData.bekendmakingen || {};
+  document.getElementById('bekendmakingenOwnOrganisations').value = (publications.own_organisations || []).join('\n');
+  document.getElementById('bekendmakingenExcludedTypes').value = (publications.excluded_types || []).join('\n');
+  for (const [id, key, fallback] of PUBLICATION_NUMBERS) document.getElementById(id).value = publications[key] ?? fallback;
+}
+const PUBLICATION_NUMBERS = [['bekendmakingenDefaultMonths', 'default_months', 12], ['bekendmakingenMaxResults', 'max_results', 10],
+  ['bekendmakingenMaxReadChars', 'max_read_chars', 20000], ['bekendmakingenCacheSeconds', 'cache_seconds', 300]];
+function lines(id) {
+  return document.getElementById(id).value.split('\n').map((line) => line.trim()).filter(Boolean);
 }
 
 function readForm() {
   orchestratorData.image_data_url_max_chars = Number(document.getElementById('orchestratorImageDataUrlMaxChars').value || 450000);
   orchestratorData.image_max_resolution_px = Number(document.getElementById('orchestratorImageMaxResolutionPx').value || 1568);
   orchestratorData.tools = {};
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen']) {
     orchestratorData.tools[tool] = document.getElementById('tool-' + tool).checked;
   }
   orchestratorData.wetten_index = document.getElementById('wetten-index').checked;
@@ -474,6 +523,14 @@ function readForm() {
     const input = document.getElementById(id);
     if (!input.checkValidity() || !input.value.trim()) throw new Error('Vul geldige documentlimieten in');
     orchestratorData.documents[key] = Number(input.value);
+  }
+  orchestratorData.bekendmakingen = {
+    own_organisations: lines('bekendmakingenOwnOrganisations'), excluded_types: lines('bekendmakingenExcludedTypes'),
+  };
+  for (const [id, key] of PUBLICATION_NUMBERS) {
+    const input = document.getElementById(id);
+    if (!input.checkValidity() || !input.value.trim()) throw new Error('Vul geldige instellingen voor officiële bekendmakingen in');
+    orchestratorData.bekendmakingen[key] = Number(input.value);
   }
 }
 

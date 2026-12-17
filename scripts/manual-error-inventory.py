@@ -83,6 +83,8 @@ def article(key, message, source):
     if cat == 'prompt-errors': requires, rights = ['prompts'], ['prompts.use']
     if 'holidays' in source: requires = ['holidays']
     if 'utility-time' in source: requires = ['time']
+    # Gedeelde codes zoals SOURCE_INVALID_RESPONSE blijven zichtbaar als alleen deze tool uit staat.
+    if 'utility-bekendmakingen' in source and re.search(r'SRU|^OWN_ORGANISATION_NOT_CONFIGURED$|^SOURCE_REJECTED_QUERY$', key): requires = ['bekendmakingen']
     if re.search(r'image_gen|image-generator|image-workflow', key + ' ' + source, re.I): requires = ['image']
     if re.search(r'transcript', key + ' ' + source, re.I): requires = ['transcript']
     title = message if source.endswith('translation.json') else heading + ': ' + key

@@ -3,10 +3,11 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "pdok"]);
+const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "pdok", "bekendmakingen"]);
 // Nieuwe functionaliteiten staan na installatie uit (CONTRIBUTING.md, eis 4); aanzetten is een bewuste keuze.
-const TOOLS_DEFAULT_OFF = Object.freeze(["wetten", "pdok"]);
+const TOOLS_DEFAULT_OFF = Object.freeze(["wetten", "pdok", "bekendmakingen"]);
 const { FEATURE_DEFAULTS } = require("./manual-features");
+const { validateBekendmakingen, bekendmakingenDefaults } = require("./utility-bekendmakingen");
 function validateFeatures(input = {}) {
   object(input, "Features");
   const result = { ...FEATURE_DEFAULTS };
@@ -84,6 +85,7 @@ function environmentDefaults(env = process.env) {
       ? MAX_STEPS.default : Number(String(env[MAX_STEPS.env]).trim())),
     documents: validateDocumentLimits(Object.fromEntries(Object.entries(DOCUMENT_LIMITS).map(([key, spec]) =>
       [key, env[spec.env] === undefined || env[spec.env] === "" ? spec.default : Number(env[spec.env])]))),
+    bekendmakingen: bekendmakingenDefaults(env),
   };
 }
 
@@ -92,7 +94,9 @@ function normalizeConfig(stored = {}, defaults = environmentDefaults()) {
   object(stored, "Config");
   const result = { ...defaults, tools: { ...defaults.tools },
     features: validateFeatures(stored.features === undefined ? {} : stored.features),
-    documents: validateDocumentLimits(stored.documents === undefined ? {} : stored.documents, defaults.documents) };
+    documents: validateDocumentLimits(stored.documents === undefined ? {} : stored.documents, defaults.documents),
+    // Ontbrekende velden erven de omgevingsstandaard; een opgeslagen waarde uit het beheerpaneel wint.
+    bekendmakingen: validateBekendmakingen(stored.bekendmakingen === undefined ? {} : stored.bekendmakingen, defaults.bekendmakingen) };
   for (const [key, minimum] of [["image_data_url_max_chars", 50000], ["image_max_resolution_px", 512]]) {
     if (stored[key] !== undefined) result[key] = Math.max(minimum, parseInt(String(stored[key]), 10) || defaults[key]);
   }
@@ -115,15 +119,17 @@ function normalizeConfig(stored = {}, defaults = environmentDefaults()) {
 
 function mergeConfig(input, current, defaults = environmentDefaults()) {
   object(input, "Config");
-  const allowed = ["tools", "features", "default_timezone", "image_data_url_max_chars", "image_max_resolution_px", "documents", "max_steps", "wetten_index"];
+  const allowed = ["tools", "features", "default_timezone", "image_data_url_max_chars", "image_max_resolution_px", "documents", "max_steps", "wetten_index", "bekendmakingen"];
   for (const key of Object.keys(input)) if (!allowed.includes(key)) throw new Error(`Unknown config field: ${key}`);
   const base = normalizeConfig(current, defaults);
   if (input.tools !== undefined) object(input.tools, "Tools");
   if (input.documents !== undefined) object(input.documents, "Document limits");
   if (input.features !== undefined) object(input.features, "Features");
+  if (input.bekendmakingen !== undefined) object(input.bekendmakingen, "Bekendmakingen settings");
   return normalizeConfig({ ...base, ...input, tools: { ...base.tools, ...(input.tools || {}) },
     features: { ...base.features, ...(input.features || {}) },
-    documents: { ...base.documents, ...(input.documents || {}) } }, defaults);
+    documents: { ...base.documents, ...(input.documents || {}) },
+    bekendmakingen: { ...base.bekendmakingen, ...(input.bekendmakingen || {}) } }, defaults);
 }
 
 function atomicWriteJSON(directory, filename, value) {
