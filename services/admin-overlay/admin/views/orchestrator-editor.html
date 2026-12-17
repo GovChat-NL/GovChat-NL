@@ -162,7 +162,7 @@
         <label class="check tool"><input id="tool-wetten" type="checkbox"> Geldende wetten en regelingen (wetten.overheid.nl)</label>
         <div class="muted">Wetten: de assistent zoekt in het Basiswettenbestand van KOOP en citeert de geldende tekst met link en datum. Alleen de naam van de wet, het artikelnummer of het zoekwoord gaat naar de openbare zoekdienst van de overheid, nooit het gesprek. Geen juridisch advies.</div>
         <label class="check tool"><input id="wetten-index" type="checkbox"> Wetten: ook zoeken op betekenis in de wettenindex</label>
-        <div class="muted">Alleen met de wettentool aan en een draaiende wettenindex (profiel <code>wetten-index</code>). De assistent vindt dan ook de juiste wet en het juiste artikel als de gebruiker de wet niet noemt. De index wijst alleen aan; het citaat komt altijd live van wetten.overheid.nl. Zoeken gebeurt intern in Qdrant en via LiteLLM, er gaat niets naar buiten. Zie docs/wetten-opzoeken.md.</div>
+        <div class="muted">Alleen met de wettentool aan en een draaiende wettenindex (profiel <code>wetten-index</code>). De assistent vindt dan ook de juiste wet en het juiste artikel als de gebruiker de wet niet noemt. De index wijst alleen aan; het citaat komt altijd live van wetten.overheid.nl. Zoeken gebeurt in Qdrant op de eigen server; alleen de zoekzin gaat via LiteLLM naar het gekozen embeddingmodel, niet het gesprek. Zie docs/wettenindex.md.</div>
       </div>
       <div class="group">
         <label for="orchestratorDefaultTimezone">Standaardtijdzone (IANA)</label>
