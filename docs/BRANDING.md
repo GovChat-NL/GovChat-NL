@@ -14,8 +14,9 @@ webapp in en staat los van de logo's en favicons. De modus bepaalt de afbeelding
 afzonderlijk instellen als je bijvoorbeeld de oorspronkelijke LibreChat-logo's
 met een andere applicatietitel wilt gebruiken.
 
-De beschrijving en optionele afbeelding voor gedeelde links zijn ook instelbaar
-via env-variabelen, onafhankelijk van de logo-modus. Zie
+Gedeelde links krijgen standaard een voorbeeldafbeelding met het actieve logo,
+de applicatienaam en jullie kleur. De omschrijving, kleur en een eventuele eigen
+afbeelding stel je in via env-variabelen of in het beheerpaneel. Zie
 [Linkpreviews configureren](LINK_PREVIEWS.md) voor defaults, voorbeelden,
 veiligheid en het verversen van externe previewcaches.
 

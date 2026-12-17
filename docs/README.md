@@ -118,7 +118,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | Document | Waarvoor |
 | --- | --- |
 | [Branding](BRANDING.md) | Huisstijlopties en eigen logo's |
-| [Linkpreviews](LINK_PREVIEWS.md) | Titel, beschrijving en afbeelding bij gedeelde links |
+| [Linkpreviews](LINK_PREVIEWS.md) | Voorbeeldkaart met eigen logo, naam en kleur bij gedeelde links |
 | [Apps in het menu en op het startscherm](apps-en-startscherm.md) | Waar de lijst met apps vandaan komt en hoe je haar aanpast |
 | [Waarschuwing onder de chat](chat-disclaimer.md) | De tekst onder het invoerveld |
 | [Handleiding voor gebruikers](configurable-manual.md) (Engels) | De ingebouwde handleiding aanpassen en publiceren |

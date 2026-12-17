@@ -7675,6 +7675,30 @@
     },
     {
       "origin": "repo",
+      "path": "scripts/librechat-link-preview-preload.js",
+      "sha256": "2d32c28835d963e8eac690756148d341100708db9a63e171b2775ccbfdb5535d",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
+      "path": "scripts/librechat-link-preview.js",
+      "sha256": "e2e3c292e1bfb9574308e06f08ac0293d40f599aaaaf2eadf8be3fd1e6af7b17",
+      "entries": [
+        {
+          "code": "ENOENT",
+          "message": "",
+          "line": 31,
+          "article": "err-enoent",
+          "disposition": "appendix",
+          "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
       "path": "scripts/librechat-manual-context-preload.js",
       "sha256": "18576fbab7cad5c8db6c70c1cd4305ecfcf8a8b479330864faf00b2d4800cac4",
       "entries": [
@@ -11381,6 +11405,50 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/link-preview-routes.js",
+      "sha256": "21b453045b0566ac872b9a8cf46743d1fb450e84062f07e1a53e3ae280b3aa2a",
+      "entries": [
+        {
+          "code": "POST",
+          "message": "",
+          "line": 76,
+          "article": "err-post",
+          "disposition": "appendix",
+          "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/link-preview.js",
+      "sha256": "fa0295e8e232982f30b5670cdaa714483b9c92ac6f0761653ceb43d1cb4dad3f",
+      "entries": [
+        {
+          "code": "ENOENT",
+          "message": "",
+          "line": 268,
+          "article": "err-enoent",
+          "disposition": "appendix",
+          "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "ENOENT",
+          "message": "",
+          "line": 325,
+          "article": "err-enoent",
+          "disposition": "appendix",
+          "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/litellm-model-catalog.js",
       "sha256": "70dd173781184436b2087b6e814961fb00029d817e4bcc9622fec55c03560ded",
       "entries": [],
@@ -12489,12 +12557,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/settings-export.js",
-      "sha256": "fac68e6e1bb9c599747a4fccff752ba6fc32c4fb05d21f8e83ced128284b2d12",
+      "sha256": "09bb4da80e761df8fd4c18f0b971a00c8ea97dcb6162a71ce8bbcb666f888dcf",
       "entries": [
         {
           "code": "ENOENT",
           "message": "",
-          "line": 92,
+          "line": 93,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -12504,7 +12572,7 @@
         {
           "code": "ELOOP",
           "message": "",
-          "line": 93,
+          "line": 94,
           "article": "err-eloop",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -12514,7 +12582,7 @@
         {
           "code": "EACCES",
           "message": "",
-          "line": 93,
+          "line": 94,
           "article": "err-eacces",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -12524,7 +12592,7 @@
         {
           "code": "EISDIR",
           "message": "",
-          "line": 93,
+          "line": 94,
           "article": "err-eisdir",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -15595,12 +15663,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "fa03dca1cdf4f39e25151ede75915a5661f7f2d7774bbeae5336ff021cb77c39",
+      "sha256": "df83aafa72fe1c23bff52180e16c17ed36899fc2303878a6bfdba4579f6b9d33",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 315,
+          "line": 317,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15610,7 +15678,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 315,
+          "line": 317,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15620,7 +15688,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 329,
+          "line": 331,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15630,7 +15698,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 436,
+          "line": 439,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15640,7 +15708,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 436,
+          "line": 439,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15650,7 +15718,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 436,
+          "line": 439,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15660,7 +15728,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 995,
+          "line": 998,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -15670,7 +15738,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1123,
+          "line": 1126,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -15680,7 +15748,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 1131,
+          "line": 1134,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -15690,7 +15758,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2252,
+          "line": 2255,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15700,7 +15768,7 @@
         {
           "code": "ROL",
           "message": "",
-          "line": 2574,
+          "line": 2577,
           "article": "err-rol",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -15710,7 +15778,7 @@
         {
           "code": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 2898,
+          "line": 2909,
           "article": "err--p-class--error--te-veel-aanmeldpogingen--probeer-het-over-een-kw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
