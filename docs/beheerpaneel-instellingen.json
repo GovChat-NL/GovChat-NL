@@ -7,10 +7,10 @@
       "pagina": "dashboard",
       "naam": "Overzicht",
       "groep": "",
-      "wat": "Startpagina met het inrichtingsoverzicht (per onderdeel ingesteld, nog standaard of bewust standaard gelaten), een tegel per onderdeel, en twee snelle instellingen: de standaardtaal van de microfoonknop en of de rondleiding en de controlevragen aan staan.",
+      "wat": "Startpagina met het inrichtingsoverzicht (per onderdeel ingesteld, nog standaard of bewust standaard gelaten), een tegel per onderdeel, en twee snelle instellingen: de standaardtaal van de microfoonknop en of de rondleiding, de controlevragen en Wat is er nieuw aan staan.",
       "documenten": ["docs/beheerpaneel.md", "docs/speech-to-text-language.md", "docs/rondleiding.md"],
       "bestanden": ["admin-setup.json", "private/speech-language.json", "private/tour.json"],
-      "omgevingsvariabelen": ["GOVCHAT_ADMIN_SETUP_ACCEPTED", "GOVCHAT_STT_DEFAULT_LANGUAGE", "GOVCHAT_TOUR_MODE", "GOVCHAT_TOUR_QUIZ"],
+      "omgevingsvariabelen": ["GOVCHAT_ADMIN_SETUP_ACCEPTED", "GOVCHAT_STT_DEFAULT_LANGUAGE", "GOVCHAT_TOUR_MODE", "GOVCHAT_TOUR_QUIZ", "GOVCHAT_TOUR_WHATS_NEW"],
       "terug": "Terug naar standaard",
       "direct": "Na het herladen van de chatpagina."
     },
@@ -116,11 +116,11 @@
       "pagina": "tour-editor",
       "naam": "Rondleiding",
       "groep": "Voor gebruikers",
-      "wat": "De teksten van de rondleiding voor nieuwe gebruikers en de controlevragen over werken met AI.",
+      "wat": "De teksten van de rondleiding voor nieuwe gebruikers, de controlevragen over werken met AI en de teksten en voorbeeldvragen van Wat is er nieuw.",
       "documenten": ["docs/rondleiding.md"],
       "bestanden": ["private/tour-content.json"],
       "omgevingsvariabelen": [],
-      "alleenPaneel": "De teksten zijn te lang voor een omgevingsvariabele; de standaardteksten komen uit de repository. Of de rondleiding aan staat, stel je in op het Overzicht of met GOVCHAT_TOUR_MODE en GOVCHAT_TOUR_QUIZ.",
+      "alleenPaneel": "De teksten zijn te lang voor een omgevingsvariabele; de standaardteksten komen uit de repository. Of de rondleiding aan staat, stel je in op het Overzicht of met GOVCHAT_TOUR_MODE, GOVCHAT_TOUR_QUIZ en GOVCHAT_TOUR_WHATS_NEW.",
       "direct": "Na het herladen van de chatpagina."
     },
     {

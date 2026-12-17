@@ -65,6 +65,50 @@ Opent bij het eerste bezoek ook de handleiding vanzelf (zie [configureerbare han
 dan gaat de rondleiding voor. De handleiding opent bij dat bezoek niet ook nog. Staat er al een ander venster
 open, zoals de gebruiksvoorwaarden voor een nieuw account, dan wacht de rondleiding tot dat dicht is.
 
+## Wat is er nieuw
+
+Een nieuw hulpmiddel van de assistent, zoals wetten opzoeken of een Word-document met een watermerk, heeft
+geen eigen knop. De stappen hierboven kunnen het dus niet aanwijzen, en gebruikers ontdekken het dan meestal
+niet. Daarom toont de rondleiding na een update ook **Wat is er nieuw**: per nieuwe functie een korte uitleg
+in gewone taal.
+
+- **Alleen wat voor deze gebruiker aan staat.** Een item verschijnt alleen als de functie op deze installatie
+  aan staat en de gebruiker haar kan gebruiken:
+
+  | Item | Verschijnt als |
+  |---|---|
+  | Wetten en regelingen opzoeken | het hulpmiddel Wetten opzoeken aan staat (Orkestrator) |
+  | Grafieken in de chat | het hulpmiddel Grafieken aan staat |
+  | Procesdiagrammen en beslisbomen | het hulpmiddel Procesdiagrammen aan staat |
+  | Word-documenten laten maken | Word-documenten maken aan staat (Office-documenten) |
+  | Documenten lakken voor de Woo | de gebruiker de app Anonimiseren in het app-menu ziet |
+  | Teksten en documenten vertalen | de gebruiker de app Vertaler in het app-menu ziet |
+
+  Bij een app telt ook [toegang tot apps](toegang-tot-apps.md): wie de app niet mag openen, krijgt het item
+  niet. Een [functionaliteit](functionaliteiten.md) die uit staat, haalt de app uit het menu en dus ook het
+  item.
+- **Een voorbeeldvraag om te proberen.** Bij een nieuw hulpmiddel staat een voorbeeldvraag, zoals
+  *Wat zegt artikel 5.1 van de Woo?*. Met **Zet in het invoerveld** komt die vraag in het invoerveld en sluit
+  de rondleiding. De gebruiker kan de vraag aanpassen en verstuurt hem zelf; er wordt nooit iets vanzelf
+  verstuurd. Items die hij daardoor nog niet zag, komen bij het volgende bezoek.
+- **Eén keer.** Wie een item heeft gezien, of de ronde heeft overgeslagen, krijgt het niet opnieuw. Gaat een
+  functie later aan voor iemand, dan krijgt die het item alsnog bij zijn volgende bezoek.
+- **Samen met nieuwe stappen.** Zijn er ook nieuwe stappen (zie hierboven), dan komen die eerst, in dezelfde
+  korte ronde met het label **Nieuw**. Bij meer dan één item opent de ronde met het scherm
+  *Wat is er nieuw in …*.
+- **Nieuwe gebruikers** krijgen de gewone rondleiding. Wat na die rondleiding voor hen aan staat, telt als
+  gezien; wat uit staat, komt later als het aangaat.
+
+Wat is er nieuw verschijnt net als de losse nieuwe stappen alleen in de stand `first-use`. In de stand
+`on-request` start niets vanzelf.
+
+Bij de eerste uitrol hebben ook bestaande gebruikers deze items nog niet gezien. Wie de rondleiding al had,
+krijgt bij zijn eerstvolgende bezoek dus één keer alle items die voor hem aan staan. Wil je dat niet, zet
+Wat is er nieuw dan eerst uit.
+
+Een hulpmiddel werkt alleen als de gebruiker in het gesprek met de assistent (de orkestrator) werkt. Kiest hij
+een ander model, dan gebruikt dat model het hulpmiddel niet.
+
 ## Controlevragen over werken met AI
 
 Na de laatste knop volgen vier meerkeuzevragen:
@@ -86,19 +130,20 @@ kunnen de teksten en de vragen aanpassen aan hun eigen organisatie; zie [Teksten
 
 ## Instellen
 
-Er zijn twee instellingen. Voor allebei geldt: instelling in het adminpaneel → omgevingsvariabele → standaard.
+Er zijn drie instellingen. Voor alle drie geldt: instelling in het adminpaneel → omgevingsvariabele → standaard.
 
 | Instelling | Omgevingsvariabele | Waarden | Standaard |
 |---|---|---|---|
 | Rondleiding tonen | `GOVCHAT_TOUR_MODE` | `first-use`: vanzelf bij het eerste bezoek, daarna op verzoek. `on-request`: alleen via het accountmenu. `off`: geen rondleiding en geen keuze in het accountmenu. | `first-use` |
 | Controlevragen | `GOVCHAT_TOUR_QUIZ` | `true` of `false` | `true` |
+| Wat is er nieuw na een update | `GOVCHAT_TOUR_WHATS_NEW` | `true` of `false` | `true` |
 
 **Omgevingsvariabelen.** Zet de waarden in `.env`. Compose geeft ze door aan `govchat-overlay-admin`.
 Hercreëer die container na een wijziging. Een lege waarde betekent de standaard. Een ongeldige waarde
 (bijvoorbeeld `altijd`) wordt niet stil vervangen: het adminpaneel meldt een fout en de rondleiding blijft
 uit tot de waarde is hersteld.
 
-**Adminpaneel.** In **GovChat Admin → Dashboard → Rondleiding** kies je beide instellingen en klik je op
+**Adminpaneel.** In **GovChat Admin → Dashboard → Rondleiding** kies je de instellingen en klik je op
 **Opslaan**. **Terug naar standaard** verwijdert de keuzes uit het adminpaneel; dan gelden weer de
 omgevingsvariabelen of de standaard. De statusregel laat per instelling zien wat actief is en waar de waarde
 vandaan komt. Een wijziging werkt zonder herstart; gebruikers zien haar na het herladen van de chatpagina.
@@ -108,18 +153,20 @@ zij haar dus één keer bij hun eerstvolgende bezoek. Wil je dat niet, begin dan
 
 ## Teksten en vragen aanpassen
 
-In **GovChat Admin → Dashboard → Rondleiding → Teksten en controlevragen aanpassen** (pagina `tour-editor`)
-pas je aan wat gebruikers lezen:
+In **GovChat Admin → Dashboard → Rondleiding → Teksten, controlevragen en Wat is er nieuw aanpassen** (pagina
+`tour-editor`) pas je aan wat gebruikers lezen:
 
 - per stap de titel en de uitleg;
 - de zin op het welkomstscherm die de vragen aankondigt;
 - de controlevragen: één tot acht vragen, elk met twee tot vier antwoorden, precies één goed antwoord en uitleg
   bij elk antwoord. Je kunt vragen toevoegen, verwijderen en van volgorde wisselen;
-- het slotscherm.
+- het slotscherm;
+- bij **Wat is er nieuw** het eerste scherm en per item de titel, de uitleg en de voorbeeldvraag. Laat de
+  voorbeeldvraag leeg als je bij dat item geen knop wilt. Onder elk item staat wanneer gebruikers het zien.
 
 Zo kun je verwijzen naar de eigen AI-richtlijn of het privacycontact van je organisatie. Schrijf gewone tekst
 zonder opmaak; `{{APP_NAME}}` wordt vervangen door de naam van de installatie. Welk onderdeel een stap aanwijst
-en de volgorde van de stappen liggen vast.
+en de volgorde van de stappen liggen vast, net als welke items er bij Wat is er nieuw zijn en wanneer ze verschijnen.
 
 **Opslaan** vervangt alle teksten in één keer. Het paneel weigert een onvolledige set, bijvoorbeeld een lege
 titel of een vraag zonder goed antwoord, en zegt wat er ontbreekt. **Standaardteksten terugzetten** verwijdert
@@ -140,6 +187,11 @@ Schrijf in de teksten geen vertrouwelijke informatie: ze staan in een publiek le
 - De browser houdt een kopie bij (`localStorage`), onder een sleutel die een hash is van het adres van de
   installatie en het gebruikers-ID. Is de server even niet bereikbaar, dan werkt de rondleiding daarmee
   verder en geeft de browser het later alsnog door.
+- Een item van Wat is er nieuw wordt onthouden als `nieuw-` met de naam van het item, bijvoorbeeld
+  `nieuw-wetten`, in dezelfde lijst. Of iets voor een gebruiker aan staat, leest de chat uit bestanden die het
+  beheerpaneel al publiceert (`orchestrator-config.json`, `office-config.json`, `apps.json`) en uit
+  [toegang tot apps](toegang-tot-apps.md). Er gaat daarvoor niets naar de server. Een voorbeeldvraag komt
+  alleen in het invoerveld; de rondleiding verstuurt niets.
 - De antwoorden op de controlevragen en de score worden niet bewaard en niet verstuurd. Het adminpaneel toont
   niet wie de rondleiding heeft gevolgd.
 - Voortgang groeit alleen. Een gebruiker kan via de chat niets wissen of terugzetten, en kan alleen zijn
@@ -198,6 +250,24 @@ de beheerder hem aanpast; de andere eigen teksten blijven gelden. Voeg het `id` 
 `STEP_LABELS` in `services/admin-overlay/admin/lib/tour-content.js` en de standaardtekst aan
 `tour-content-default.json`, zodat de stap in het beheerpaneel te bewerken is.
 
+## Een item toevoegen aan Wat is er nieuw (voor ontwikkelaars)
+
+Voeg bij een release met een nieuwe functie zonder eigen knop een item toe aan `WHATS_NEW` in
+[`overlay/src/shared/tour-content.js`](../overlay/src/shared/tour-content.js), bovenaan:
+
+- `id`: een nieuwe naam in kleine letters, cijfers en streepjes, die daarna nooit meer verandert.
+- `requires`: wanneer het item geldt, met één van `tool` (een schakelaar in `orchestrator-config.json`),
+  `office` (een bestandstype in `office-config.json`) of `app` (het id van een app in `apps.json`).
+- `targets`: wat het venster aanwijst, meestal het invoerveld of de knop Apps. Is dat niet in beeld, dan staat
+  het venster in het midden.
+- `title`, `text` en `prompt`: korte, gewone zinnen. `prompt` is een vraag die de gebruiker zelf verstuurt;
+  laat hem leeg (`''`) als een voorbeeldvraag niet past, zoals bij een app.
+
+Voeg het item met een label en de voorwaarde in gewone taal toe aan `WHATS_NEW_ITEMS` in
+`services/admin-overlay/admin/lib/tour-content.js` en de standaardtekst aan `tour-content-default.json`.
+Verhoog de versienummers in de import-regels, net als bij een stap. Haal items die ouder zijn dan een jaar weg;
+de voortgang per gebruiker kan hooguit honderd namen bevatten.
+
 ## Tests
 
 - [`tests/tour-progress.test.js`](../tests/tour-progress.test.js): de opslag per gebruiker (groeit alleen,
@@ -208,7 +278,8 @@ de beheerder hem aanpast; de andere eigen teksten blijven gelden. Voeg het `id` 
   bestand en de adminroutes (sessie, cross-site-bescherming, alleen de twee instellingen), en hetzelfde voor
   eigen teksten en vragen.
 - [`tests/overlay/tour.test.js`](../tests/overlay/tour.test.js): de stappen en vragen (precies één goed
-  antwoord, uitleg bij elk antwoord), wanneer de rondleiding vanzelf start, welke stappen nieuw zijn voor iemand, de
+  antwoord, uitleg bij elk antwoord), wanneer de rondleiding vanzelf start, welke stappen en welke items van
+  Wat is er nieuw nieuw zijn voor iemand, dat een voorbeeldvraag nooit wordt verstuurd, de
   plaatsing van het uitlegvenster, dat chat en adminpaneel dezelfde standaardteksten hebben en dat ongeldige eigen
   teksten worden genegeerd.
 - [`tests/overlay/tour-browser.cjs`](../tests/overlay/tour-browser.cjs): de rondleiding in een browser op een

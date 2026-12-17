@@ -156,7 +156,7 @@
     </div>
     <div class="card quick-setting" id="tourCard" data-edit="teksten">
       <h3>Rondleiding</h3>
-      <p class="muted">Nieuwe gebruikers krijgen in de chat de belangrijkste knoppen één voor één uitgelegd. Ze kunnen de rondleiding altijd overslaan. Per gebruiker wordt onthouden welke stappen al zijn getoond; een functie die later aan gaat, krijgt alleen een korte uitleg. Werkt na het herladen van de chatpagina.</p>
+      <p class="muted">Nieuwe gebruikers krijgen in de chat de belangrijkste knoppen één voor één uitgelegd. Ze kunnen de rondleiding altijd overslaan. Per gebruiker wordt onthouden welke stappen al zijn getoond; een functie die later aan gaat, krijgt alleen een korte uitleg. Na een update zien gebruikers bij Wat is er nieuw de nieuwe functies die voor hen aan staan, met een voorbeeldvraag om te proberen. Werkt na het herladen van de chatpagina.</p>
       <p class="source-line" id="tourStatus" role="status">Instelling laden…</p>
       <label for="tourMode">Rondleiding tonen</label>
       <select id="tourMode" disabled></select>
@@ -165,11 +165,16 @@
         <option value="true">Aan</option>
         <option value="false">Uit</option>
       </select>
+      <label for="tourWhatsNew">Wat is er nieuw na een update</label>
+      <select id="tourWhatsNew" disabled>
+        <option value="true">Aan</option>
+        <option value="false">Uit</option>
+      </select>
       <div class="actions">
         <button type="button" id="tourSave" class="btn btn-primary" disabled>Opslaan</button>
         <button type="button" id="tourReset" class="btn btn-secondary" disabled>Terug naar standaard</button>
       </div>
-      <p class="muted"><a href="tour-editor">Teksten en controlevragen aanpassen</a> <span id="tourTexts"></span></p>
+      <p class="muted"><a href="tour-editor">Teksten, controlevragen en Wat is er nieuw aanpassen</a> <span id="tourTexts"></span></p>
     </div>
   </section>
 </main>
@@ -240,11 +245,14 @@
 (() => {
   const mode = document.getElementById('tourMode');
   const quiz = document.getElementById('tourQuiz');
+  const whatsNew = document.getElementById('tourWhatsNew');
   const status = document.getElementById('tourStatus');
-  const controls = [mode, quiz, document.getElementById('tourSave'), document.getElementById('tourReset')];
+  const controls = [mode, quiz, whatsNew, document.getElementById('tourSave'), document.getElementById('tourReset')];
+  const [saveButton, resetButton] = controls.slice(-2);
   const sources = {
     mode: { admin: 'ingesteld in dit beheerpaneel', environment: 'ingesteld via GOVCHAT_TOUR_MODE', default: 'GovChat-standaard' },
     quiz: { admin: 'ingesteld in dit beheerpaneel', environment: 'ingesteld via GOVCHAT_TOUR_QUIZ', default: 'GovChat-standaard' },
+    whatsNew: { admin: 'ingesteld in dit beheerpaneel', environment: 'ingesteld via GOVCHAT_TOUR_WHATS_NEW', default: 'GovChat-standaard' },
   };
   function setBusy(busy) { controls.forEach(control => { control.disabled = busy; }); }
   function render(config) {
@@ -257,9 +265,11 @@
     }
     mode.value = config.mode;
     quiz.value = String(config.quiz);
+    whatsNew.value = String(config.whatsNew);
     const active = config.choices.find(choice => choice.value === config.mode);
     status.textContent = 'Rondleiding: ' + (active ? active.label : config.mode) + ' (' + sources.mode[config.sources.mode] + '). ' +
-      'Controlevragen: ' + (config.quiz ? 'aan' : 'uit') + ' (' + sources.quiz[config.sources.quiz] + ').';
+      'Controlevragen: ' + (config.quiz ? 'aan' : 'uit') + ' (' + sources.quiz[config.sources.quiz] + '). ' +
+      'Wat is er nieuw: ' + (config.whatsNew ? 'aan' : 'uit') + ' (' + sources.whatsNew[config.sources.whatsNew] + ').';
     document.getElementById('tourTexts').textContent = config.ownTexts ? '(nu: eigen teksten)' : '(nu: standaardteksten)';
   }
   async function request(method, body) {
@@ -277,8 +287,8 @@
       status.textContent = error.message;
     } finally { setBusy(false); }
   }
-  controls[2].addEventListener('click', () => request('POST', { mode: mode.value, quiz: quiz.value === 'true' }));
-  controls[3].addEventListener('click', () => request('DELETE'));
+  saveButton.addEventListener('click', () => request('POST', { mode: mode.value, quiz: quiz.value === 'true', whatsNew: whatsNew.value === 'true' }));
+  resetButton.addEventListener('click', () => request('DELETE'));
   request('GET');
 })();
 </script>

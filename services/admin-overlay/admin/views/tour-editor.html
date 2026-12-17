@@ -42,7 +42,7 @@
 <body class="admin">
 <!--admin-nav-->
 <main class="container" id="inhoud">
-  <header class="page-head"><div><h1>Rondleiding: teksten en controlevragen</h1><p>De teksten en controlevragen van de rondleiding voor nieuwe gebruikers.</p></div></header>
+  <header class="page-head"><div><h1>Rondleiding: teksten en controlevragen</h1><p>De teksten en controlevragen van de rondleiding voor nieuwe gebruikers, en Wat is er nieuw na een update.</p></div></header>
   <div class="card">
     <p class="muted">Pas hier de teksten aan die nieuwe gebruikers in de rondleiding zien, en de controlevragen over werken met AI aan het einde. Zo kun je verwijzen naar de afspraken van je eigen organisatie. Wat je opslaat geldt voor alle gebruikers; zij zien het na het herladen van de chatpagina. Of de rondleiding en de vragen aan staan, stel je in op het <a href="dashboard">dashboard</a>.</p>
     <p class="muted" style="margin-top:.5rem">Schrijf gewone tekst, zonder opmaak. <code>{{APP_NAME}}</code> wordt vervangen door de naam van de installatie. Een stap wijst altijd hetzelfde onderdeel van de chat aan; de volgorde van de stappen ligt vast.</p>
@@ -59,6 +59,12 @@
       <div class="actions"><button class="btn btn-secondary" id="addQuestion" type="button">Vraag toevoegen</button></div>
     </div>
     <div class="card"><h2>Slotscherm</h2><p class="muted">Het laatste scherm van de rondleiding. Staan de vragen aan, dan staat hieronder ook hoeveel vragen in één keer goed waren.</p><div id="done"></div></div>
+    <div class="card" id="whatsNewCard">
+      <h2>Wat is er nieuw</h2>
+      <p class="muted">Na een update ziet een gebruiker die de rondleiding al had, één keer de nieuwe functies die voor hem aan staan. Bij een nieuw hulpmiddel staat een voorbeeldvraag. Met één klik zet de gebruiker die in het invoerveld; hij verstuurt hem zelf. Laat de voorbeeldvraag leeg als je geen knop wilt. Of dit aan staat, stel je in op het <a href="dashboard">dashboard</a>. Welke functies erin staan en wanneer een gebruiker ze ziet, ligt vast.</p>
+      <section class="step"><h3>Eerste scherm (bij meer dan één nieuwe functie)</h3><div id="whatsNewIntro"></div></section>
+      <div id="whatsNewItems"></div>
+    </div>
   </form>
   <div class="actions">
     <button class="btn btn-primary" id="save" type="submit" form="form" disabled>Opslaan</button>
@@ -112,6 +118,23 @@
     return { title: title.input, text: text.input };
   }
   const stepInputs = {}; let doneInputs = null;
+  const newsInputs = {}; let newsIntroInputs = null;
+  function renderWhatsNew(content) {
+    const intro = $("whatsNewIntro"); intro.replaceChildren();
+    newsIntroInputs = pairFields(intro, content.whatsNew.intro, "news-intro");
+    const host = $("whatsNewItems"); host.replaceChildren();
+    for (const item of meta.whatsNew) {
+      const block = el("section", { className: "step" });
+      block.append(el("h3", {}, item.label), el("p", { className: "muted" }, item.condition));
+      const value = content.whatsNew.items[item.id];
+      const inputs = pairFields(block, value, "news-" + item.id);
+      const example = field("Voorbeeldvraag (optioneel)", value.prompt, meta.limits.prompt, { area: true });
+      example.input.dataset.role = "news-" + item.id + "-prompt";
+      block.append(example.wrap);
+      newsInputs[item.id] = { ...inputs, prompt: example.input };
+      host.append(block);
+    }
+  }
   function renderSteps(content) {
     const host = $("steps"); host.replaceChildren();
     for (const step of meta.steps) {
@@ -175,11 +198,12 @@
     $("addQuestion").disabled = questions.length >= meta.limits.questions;
   }
   function render(data) {
-    meta = { steps: data.steps, limits: data.limits };
+    meta = { steps: data.steps, limits: data.limits, whatsNew: data.whatsNew };
     const badge = $("source");
     badge.className = "badge " + (data.source === "admin" ? "admin" : "default");
     badge.textContent = data.source === "admin" ? "Eigen teksten, opgeslagen in dit paneel" : "Standaardteksten van GovChat";
     renderSteps(data.content);
+    renderWhatsNew(data.content);
     const intro = $("quizIntro"); intro.maxLength = data.limits.text; intro.value = data.content.quizIntro;
     const count = document.querySelector('[data-count="quizIntro"]');
     const update = () => { count.textContent = intro.value.length + " van " + data.limits.text + " tekens"; };
@@ -198,6 +222,10 @@
       steps, quizIntro: $("quizIntro").value.trim(),
       questions: questions.map(item => ({ question: item.question.trim(), answers: item.answers.map(answer => ({ text: answer.text.trim(), correct: answer.correct === true, why: answer.why.trim() })) })),
       done: pair(doneInputs),
+      whatsNew: {
+        intro: pair(newsIntroInputs),
+        items: Object.fromEntries(meta.whatsNew.map(item => [item.id, { ...pair(newsInputs[item.id]), prompt: newsInputs[item.id].prompt.value.trim() }])),
+      },
     };
   }
   async function request(method, body) {
