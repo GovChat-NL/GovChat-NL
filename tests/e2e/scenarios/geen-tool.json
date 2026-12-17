@@ -1,0 +1,32 @@
+{
+  "id": "geen-tool",
+  "beschrijving": "Een gewone vraag gaat zonder tool door de hele keten; een vervolgvraag krijgt de eerdere beurt mee.",
+  "turns": [
+    {
+      "user": "Wat is de hoofdstad van Nederland? Antwoord in één zin.",
+      "stub": { "steps": [{ "text": "De hoofdstad van Nederland is Amsterdam." }] },
+      "expect": {
+        "tools": [],
+        "stub": {
+          "system_prompt": true,
+          "tools_offered": [
+            "govchat_time_tool", "govchat_holidays_tool", "govchat_calculator_tool",
+            "govchat_chart_tool", "govchat_diagram_tool", "govchat_word_document_tool",
+            "govchat_powerpoint_tool", "govchat_excel_tool", "versimpelaar_b1_tool",
+            "openbesluitvorming_search_tool", "openbesluitvorming_statistics_tool"
+          ]
+        },
+        "model": { "answer_pattern": "Amsterdam" }
+      }
+    },
+    {
+      "user": "En welke stad is de regeringszetel? Antwoord in één zin.",
+      "stub": { "steps": [{ "text": "De regering zetelt in Den Haag." }] },
+      "expect": {
+        "tools": [],
+        "stub": { "history_contains": ["Wat is de hoofdstad van Nederland?"] },
+        "model": { "answer_pattern": "Den Haag" }
+      }
+    }
+  ]
+}

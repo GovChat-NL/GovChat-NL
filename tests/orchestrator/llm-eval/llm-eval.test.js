@@ -105,6 +105,76 @@ test('volledige run tegen een nep-provider', async () => {
   }
 });
 
+test('ketencases: volgorde, alternatieven, verboden tools en ontbrekend eindantwoord', () => {
+  const c = { expect: { chain: ['openbesluitvorming_statistics_tool', ['govchat_chart_tool', 'govchat_word_document_tool']], forbid: ['image_generation_tool'] } };
+  assert.equal(lib.scoreChain(c, [['openbesluitvorming_statistics_tool'], ['govchat_chart_tool']]).pass, true);
+  assert.equal(lib.scoreChain(c, [['openbesluitvorming_statistics_tool'], ['govchat_time_tool'], ['govchat_word_document_tool']]).pass, true, 'een tussenstap mag');
+  assert.equal(lib.scoreChain(c, [['govchat_chart_tool'], ['openbesluitvorming_statistics_tool']]).pass, false, 'verkeerde volgorde');
+  assert.equal(lib.scoreChain(c, [['openbesluitvorming_statistics_tool', 'govchat_chart_tool']]).pass, false, 'afhankelijke stap in dezelfde ronde kan het resultaat niet gebruiken');
+  assert.equal(lib.scoreChain(c, [['openbesluitvorming_statistics_tool']]).pass, false, 'keten niet afgemaakt');
+  assert.equal(lib.scoreChain(c, []).pass, false);
+  assert.match(lib.scoreChain(c, [['openbesluitvorming_statistics_tool'], ['image_generation_tool'], ['govchat_chart_tool']]).reason, /verboden/);
+  assert.match(lib.scoreChain(c, [['openbesluitvorming_statistics_tool'], ['govchat_chart_tool']], { finished: false }).reason, /geen eindantwoord/);
+  const twice = { expect: { chain: ['govchat_word_document_tool', 'govchat_word_document_tool'] } };
+  assert.equal(lib.scoreChain(twice, [['govchat_word_document_tool']]).pass, false, 'dezelfde tool twee keer vraagt twee rondes');
+  assert.equal(lib.scoreChain(twice, [['govchat_word_document_tool'], ['govchat_word_document_tool']]).pass, true);
+});
+
+test('ketencases: validatie en nagespeelde toolresultaten', () => {
+  const names = ['govchat_time_tool', 'govchat_chart_tool'];
+  const ok = { id: 'keten', messages: [{ role: 'user', content: 'x' }], tool_results: { govchat_time_tool: ['eerste', { ok: true }] }, expect: { chain: ['govchat_time_tool'] } };
+  assert.deepEqual(lib.validateCases([ok], names), []);
+  assert.equal(lib.scriptedToolResult(ok, 'govchat_time_tool', 0), 'eerste');
+  assert.equal(lib.scriptedToolResult(ok, 'govchat_time_tool', 5), '{"ok":true}', 'het laatste resultaat herhaalt zich');
+  assert.match(lib.scriptedToolResult(ok, 'govchat_chart_tool', 0), /niet beschikbaar/);
+  const bad = (change) => lib.validateCases([{ ...ok, ...change }], names).join('\n');
+  assert.match(bad({ tool_results: undefined }), /tool_results ontbreekt/);
+  assert.match(bad({ tool_results: {} }), /mist een resultaat voor govchat_time_tool/);
+  assert.match(bad({ tool_results: { govchat_time_tool: 'x', onbekend: 'y' } }), /onbekende tool onbekend/);
+  assert.match(bad({ expect: { chain: [] } }), /expect\.chain/);
+  assert.match(bad({ expect: { chain: ['govchat_time_tool'], tool: ['govchat_time_tool'] } }), /niet beide/);
+  assert.match(bad({ expect: { chain: ['bestaat_niet'] } }), /onbekende tool bestaat_niet/);
+  assert.match(bad({ expect: { chain: ['govchat_time_tool'], max_steps: 1 } }), /max_steps/);
+  assert.deepEqual(lib.coverage([ok], names), ['govchat_chart_tool'], 'een ketenstap telt als positieve case');
+});
+
+test('ketencase tegen een nep-provider: toolresultaten gaan terug naar het model', async () => {
+  const seen = [];
+  const call = (id, name) => ({ role: 'assistant', content: null, tool_calls: [{ id, type: 'function', function: { name, arguments: '{"request":"{}"}' } }] });
+  const server = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (d) => { body += d; });
+    req.on('end', () => {
+      const payload = JSON.parse(body);
+      seen.push(payload);
+      const tools = payload.messages.filter((m) => m.role === 'tool');
+      const message = tools.length === 0 ? call('a', 'openbesluitvorming_statistics_tool')
+        : tools.length === 1 && /"ok":\s*true/.test(tools[0].content) ? call('b', 'govchat_chart_tool')
+        : { role: 'assistant', content: tools.length === 1 ? 'De cijfers konden niet worden opgehaald.' : 'Hier is de grafiek.' };
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ choices: [{ message }] }));
+    });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  try {
+    const env = { EVAL_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`, EVAL_API_KEY: 'k' };
+    const result = await runCli(['--only', 'keten-statistiek-naar-grafiek,keten-stopt-bij-fout,keten-nieuws-naar-b1', '--min-score', '0.6', '--concurrency', '1'], env);
+    assert.equal(result.code, 0, result.stderr + result.stdout);
+    assert.match(result.stdout, /keten-statistiek-naar-grafiek \| ✅ 1\/1 \| keten openbesluitvorming_statistics_tool → govchat_chart_tool in 2 toolronde/);
+    assert.match(result.stdout, /keten-stopt-bij-fout \| ✅/);
+    assert.match(result.stdout, /keten-nieuws-naar-b1 \| ❌/, 'de nep-provider kiest hier de verkeerde tool');
+    const chart = seen.filter((p) => p.messages.filter((m) => m.role === 'tool').length === 2)[0];
+    assert.ok(chart, 'derde ronde bevat beide toolresultaten');
+    assert.match(chart.messages[0].content, /hooguit 11 toolrondes/);
+    assert.equal(chart.messages[2].role, 'assistant');
+    assert.equal(chart.messages[3].tool_call_id, 'a');
+    assert.match(chart.messages[3].content, /"count":\s*2674/);
+    assert.match(chart.messages[5].content, /```grafiek/);
+  } finally {
+    server.close();
+  }
+});
+
 test('zonder sleutel geeft de run een duidelijke fout', async () => {
   const result = await runCli([], {});
   assert.equal(result.code, 2);

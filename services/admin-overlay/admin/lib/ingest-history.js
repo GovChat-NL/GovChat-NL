@@ -105,11 +105,12 @@ function readHistory(base, token, limit, offset) {
   });
 }
 
-function registerIngestHistoryRoutes(app, { requireAuth, env = process.env, readFile = fs.readFileSync, read = readHistory, clock = Date.now } = {}) {
+function registerIngestHistoryRoutes(app, { requireAuth, sendView, env = process.env, readFile = fs.readFileSync, read = readHistory, clock = Date.now } = {}) {
   let window = 0, requests = 0, active = false;
   app.get('/ingest-history', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.set('X-Frame-Options', 'DENY');
+    if (sendView) return sendView(res, 'ingest-history.html');
     res.sendFile(path.join(__dirname, '../views/ingest-history.html'));
   });
   app.get('/api/ingest-history', requireAuth, async (req, res) => {

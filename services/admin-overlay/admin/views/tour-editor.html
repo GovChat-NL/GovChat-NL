@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rondleiding beheer - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  h2 { font-size: 1rem; color: #1a365d; margin-bottom: .35rem; }
+  .field { margin-top: 1rem; }
+  .meta { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .35rem; }
+  label, legend { font-size: .82rem; font-weight: 600; color: #334155; }
+  fieldset { border: 0; }
+  input[type="text"], input[type="number"], textarea, select { width: 100%; margin-top: .3rem; padding: .5rem .75rem; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: .84rem; font-family: inherit; background: #fff; color: inherit; }
+  textarea { min-height: 110px; resize: vertical; line-height: 1.5; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 0 1rem; }
+  .check { display: flex; gap: .5rem; align-items: center; font-weight: 500; }
+  .languages { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .35rem .75rem; margin-top: .5rem; }
+  .languages label { display: flex; gap: .45rem; align-items: center; font-weight: 500; }
+  .badge { display: inline-block; padding: .12rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+  .badge.admin { background: #dcfce7; color: #166534; } .badge.environment { background: #e0f2fe; color: #075985; } .badge.default { background: #f1f5f9; color: #475569; }
+  .link { background: none; border: 0; color: #1a365d; font-size: .75rem; text-decoration: underline; cursor: pointer; padding: 0; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; align-items: center; }
+  .notice { margin-top: .75rem; padding: .6rem .8rem; border-radius: 8px; font-size: .8rem; background: #fef3c7; color: #78350f; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display: none; max-width: 28rem; }
+  .toast.ok { background: #15803d; display: block; } .toast.err { background: #b91c1c; display: block; }
+  .step { border-top: 1px solid #e2e8f0; padding-top: .9rem; margin-top: .9rem; }
+  .step:first-of-type { border-top: 0; padding-top: 0; }
+  .step h3, .question h3 { font-size: .9rem; color: #1a365d; }
+  .question { border: 1px solid #e2e8f0; border-radius: 10px; padding: 1rem; margin-top: 1rem; background: #f8fafc; }
+  .question-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+  .answer { display: grid; grid-template-columns: auto 1fr auto; gap: .35rem .75rem; align-items: start; margin-top: .85rem; padding-top: .85rem; border-top: 1px dashed #cbd5e1; }
+  .answer .right { display: flex; gap: .4rem; align-items: center; font-weight: 600; font-size: .78rem; white-space: nowrap; padding-top: .55rem; }
+  .answer textarea { min-height: 64px; }
+  textarea.short { min-height: 78px; }
+  .count { font-size: .7rem; color: #64748b; text-align: right; margin-top: .15rem; }
+  .btn-small { padding: .35rem .65rem; font-size: .74rem; }
+  @media (max-width: 600px) { .answer { grid-template-columns: 1fr; } .answer .right { padding-top: 0; } }
+  code { background: #f1f5f9; padding: .05rem .3rem; border-radius: 4px; font-size: .78rem; }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Rondleiding: teksten en controlevragen</h1><p>De teksten en controlevragen van de rondleiding voor nieuwe gebruikers, en Wat is er nieuw na een update.</p></div></header>
+  <div class="card">
+    <p class="muted">Pas hier de teksten aan die nieuwe gebruikers in de rondleiding zien, en de controlevragen over werken met AI aan het einde. Zo kun je verwijzen naar de afspraken van je eigen organisatie. Wat je opslaat geldt voor alle gebruikers; zij zien het na het herladen van de chatpagina. Of de rondleiding en de vragen aan staan, stel je in op het <a href="dashboard">dashboard</a>.</p>
+    <p class="muted" style="margin-top:.5rem">Schrijf gewone tekst, zonder opmaak. <code>{{APP_NAME}}</code> wordt vervangen door de naam van de installatie. Een stap wijst altijd hetzelfde onderdeel van de chat aan; de volgorde van de stappen ligt vast.</p>
+    <div class="meta"><span class="badge default" id="source">Laden…</span></div>
+    <p class="notice" id="state" hidden></p>
+  </div>
+  <form id="form" novalidate>
+    <div class="card"><h2>Stappen</h2><p class="muted">Titel en uitleg bij elk onderdeel dat wordt uitgelicht.</p><div id="steps"></div></div>
+    <div class="card">
+      <h2>Controlevragen</h2>
+      <p class="muted">Eén tot acht meerkeuzevragen met twee tot vier antwoorden. Precies één antwoord per vraag is goed. Gebruikers zien de uitleg zodra ze een antwoord kiezen en gaan pas verder na het goede antwoord.</p>
+      <div class="field"><label for="quizIntro">Aankondiging op het welkomstscherm</label><textarea id="quizIntro" class="short"></textarea><div class="count" data-count="quizIntro"></div></div>
+      <div id="questions"></div>
+      <div class="actions"><button class="btn btn-secondary" id="addQuestion" type="button">Vraag toevoegen</button></div>
+    </div>
+    <div class="card"><h2>Slotscherm</h2><p class="muted">Het laatste scherm van de rondleiding. Staan de vragen aan, dan staat hieronder ook hoeveel vragen in één keer goed waren.</p><div id="done"></div></div>
+    <div class="card" id="whatsNewCard">
+      <h2>Wat is er nieuw</h2>
+      <p class="muted">Na een update ziet een gebruiker die de rondleiding al had, één keer de nieuwe functies die voor hem aan staan. Bij een nieuw hulpmiddel staat een voorbeeldvraag. Met één klik zet de gebruiker die in het invoerveld; hij verstuurt hem zelf. Laat de voorbeeldvraag leeg als je geen knop wilt. Of dit aan staat, stel je in op het <a href="dashboard">dashboard</a>. Welke functies erin staan en wanneer een gebruiker ze ziet, ligt vast.</p>
+      <section class="step"><h3>Eerste scherm (bij meer dan één nieuwe functie)</h3><div id="whatsNewIntro"></div></section>
+      <div id="whatsNewItems"></div>
+    </div>
+  </form>
+  <div class="actions">
+    <button class="btn btn-primary" id="save" type="submit" form="form" disabled>Opslaan</button>
+    <button class="btn btn-secondary" id="reset" type="button" disabled>Standaardteksten terugzetten</button>
+  </div>
+
+  <section class="card" id="learning" aria-labelledby="learning-title" style="margin-top:1.5rem">
+    <h2 id="learning-title">Meer leren over AI</h2>
+    <p class="muted">Links naar leeraanbod over AI, zoals een e-learning van de RijksAcademie voor Digitalisering en Informatisering Overheid (RADIO) of een interne cursus. Gebruikers zien de lijst aan het einde van de rondleiding en in de handleiding bij <em>Meer leren over AI</em>. Zonder links verschijnt er niets. Een link opent in een nieuw tabblad, zonder gegevens over de gebruiker. Zet hier geen vertrouwelijke adressen: de lijst staat in een publiek leesbaar bestand van de installatie.</p>
+    <div class="meta"><span class="badge default" id="learning-source">Laden…</span></div>
+    <p class="notice" id="learning-state" hidden></p>
+    <div id="learning-links"></div>
+    <div class="actions">
+      <button class="btn btn-secondary" id="learning-add" type="button">Link toevoegen</button>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" id="learning-save" type="button" disabled>Links opslaan</button>
+      <button class="btn btn-secondary" id="learning-reset" type="button" disabled>Terug naar serverinstellingen</button>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const API = "api/tour/content";
+  let meta = null;       // step labels and limits from the server
+  let questions = [];    // the questions being edited
+  let counter = 0;
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 6000); }
+  function el(tag, attrs, text) { const e = document.createElement(tag); Object.assign(e, attrs || {}); if (text !== undefined) e.textContent = text; return e; }
+  // A labelled text field with a character counter. Line breaks are not allowed in the stored text.
+  function field(labelText, value, limit, { area = false, id } = {}) {
+    const wrap = el("div", { className: "field" });
+    const inputId = id || "f" + (++counter);
+    const input = area ? el("textarea", { id: inputId, className: "short" }) : el("input", { id: inputId, type: "text" });
+    input.maxLength = limit; input.value = value || "";
+    const count = el("div", { className: "count" });
+    const update = () => { count.textContent = input.value.length + " van " + limit + " tekens"; };
+    input.addEventListener("input", () => { if (/[\r\n]/.test(input.value)) input.value = input.value.replace(/[\r\n]+/g, " "); update(); });
+    update();
+    wrap.append(el("label", { htmlFor: inputId }, labelText), input, count);
+    return { wrap, input };
+  }
+  function pairFields(host, value, name) {
+    const title = field("Titel", value.title, meta.limits.title);
+    const text = field("Tekst", value.text, meta.limits.text, { area: true });
+    title.input.dataset.role = name + "-title"; text.input.dataset.role = name + "-text";
+    host.append(title.wrap, text.wrap);
+    return { title: title.input, text: text.input };
+  }
+  const stepInputs = {}; let doneInputs = null;
+  const newsInputs = {}; let newsIntroInputs = null;
+  function renderWhatsNew(content) {
+    const intro = $("whatsNewIntro"); intro.replaceChildren();
+    newsIntroInputs = pairFields(intro, content.whatsNew.intro, "news-intro");
+    const host = $("whatsNewItems"); host.replaceChildren();
+    for (const item of meta.whatsNew) {
+      const block = el("section", { className: "step" });
+      block.append(el("h3", {}, item.label), el("p", { className: "muted" }, item.condition));
+      const value = content.whatsNew.items[item.id];
+      const inputs = pairFields(block, value, "news-" + item.id);
+      const example = field("Voorbeeldvraag (optioneel)", value.prompt, meta.limits.prompt, { area: true });
+      example.input.dataset.role = "news-" + item.id + "-prompt";
+      block.append(example.wrap);
+      newsInputs[item.id] = { ...inputs, prompt: example.input };
+      host.append(block);
+    }
+  }
+  function renderSteps(content) {
+    const host = $("steps"); host.replaceChildren();
+    for (const step of meta.steps) {
+      const block = el("section", { className: "step" });
+      block.append(el("h3", {}, step.label));
+      stepInputs[step.id] = pairFields(block, content.steps[step.id], "step-" + step.id);
+      host.append(block);
+    }
+    const done = $("done"); done.replaceChildren();
+    doneInputs = pairFields(done, content.done, "done");
+  }
+  function readQuestions() {
+    // Keep what was typed before the list is drawn again.
+    for (const item of questions) {
+      if (!item.nodes) continue;
+      item.question = item.nodes.question.value;
+      item.answers.forEach(answer => { if (answer.nodes) { answer.text = answer.nodes.text.value; answer.why = answer.nodes.why.value; answer.correct = answer.nodes.correct.checked; } });
+    }
+  }
+  function renderQuestions() {
+    const host = $("questions"); host.replaceChildren();
+    questions.forEach((item, index) => {
+      const block = el("section", { className: "question" });
+      const head = el("div", { className: "question-head" });
+      head.append(el("h3", {}, "Vraag " + (index + 1)));
+      const tools = el("div", { className: "actions" }); tools.style.marginTop = "0";
+      const up = el("button", { type: "button", className: "btn btn-secondary btn-small", disabled: index === 0 }, "Omhoog");
+      const down = el("button", { type: "button", className: "btn btn-secondary btn-small", disabled: index === questions.length - 1 }, "Omlaag");
+      const remove = el("button", { type: "button", className: "btn btn-secondary btn-small", disabled: questions.length <= 1 }, "Vraag verwijderen");
+      for (const [button, label] of [[up, "Omhoog: vraag " + (index + 1)], [down, "Omlaag: vraag " + (index + 1)], [remove, "Vraag verwijderen: vraag " + (index + 1)]]) button.setAttribute("aria-label", label);
+      up.addEventListener("click", () => { readQuestions(); questions.splice(index - 1, 0, questions.splice(index, 1)[0]); renderQuestions(); });
+      down.addEventListener("click", () => { readQuestions(); questions.splice(index + 1, 0, questions.splice(index, 1)[0]); renderQuestions(); });
+      remove.addEventListener("click", () => { readQuestions(); questions.splice(index, 1); renderQuestions(); });
+      tools.append(up, down, remove); head.append(tools); block.append(head);
+      const question = field("Vraag", item.question, meta.limits.question);
+      block.append(question.wrap);
+      item.nodes = { question: question.input };
+      const group = "correct-" + (++counter);
+      item.answers.forEach((answer, position) => {
+        const row = el("div", { className: "answer" });
+        const right = el("label", { className: "right" });
+        const radio = el("input", { type: "radio", name: group, checked: answer.correct === true });
+        right.append(radio, document.createTextNode("Goed antwoord"));
+        const middle = el("div");
+        const text = field("Antwoord " + (position + 1), answer.text, meta.limits.answer);
+        const why = field("Uitleg bij dit antwoord", answer.why, meta.limits.why, { area: true });
+        text.wrap.style.marginTop = "0";
+        middle.append(text.wrap, why.wrap);
+        const drop = el("button", { type: "button", className: "btn btn-secondary btn-small", disabled: item.answers.length <= meta.limits.minAnswers }, "Verwijderen");
+        drop.setAttribute("aria-label", "Verwijderen: antwoord " + (position + 1) + " van vraag " + (index + 1));
+        drop.addEventListener("click", () => { readQuestions(); item.answers.splice(position, 1); renderQuestions(); });
+        row.append(right, middle, drop);
+        block.append(row);
+        answer.nodes = { text: text.input, why: why.input, correct: radio };
+      });
+      const add = el("button", { type: "button", className: "btn btn-secondary btn-small", disabled: item.answers.length >= meta.limits.maxAnswers }, "Antwoord toevoegen");
+      add.addEventListener("click", () => { readQuestions(); item.answers.push({ text: "", why: "", correct: false }); renderQuestions(); });
+      const actions = el("div", { className: "actions" }); actions.append(add); block.append(actions);
+      host.append(block);
+    });
+    $("addQuestion").disabled = questions.length >= meta.limits.questions;
+  }
+  function render(data) {
+    meta = { steps: data.steps, limits: data.limits, whatsNew: data.whatsNew };
+    const badge = $("source");
+    badge.className = "badge " + (data.source === "admin" ? "admin" : "default");
+    badge.textContent = data.source === "admin" ? "Eigen teksten, opgeslagen in dit paneel" : "Standaardteksten van GovChat";
+    renderSteps(data.content);
+    renderWhatsNew(data.content);
+    const intro = $("quizIntro"); intro.maxLength = data.limits.text; intro.value = data.content.quizIntro;
+    const count = document.querySelector('[data-count="quizIntro"]');
+    const update = () => { count.textContent = intro.value.length + " van " + data.limits.text + " tekens"; };
+    intro.oninput = () => { if (/[\r\n]/.test(intro.value)) intro.value = intro.value.replace(/[\r\n]+/g, " "); update(); }; update();
+    questions = data.content.questions.map(item => ({ question: item.question, answers: item.answers.map(answer => ({ ...answer })) }));
+    renderQuestions();
+    $("save").disabled = false;
+    $("reset").disabled = data.source !== "admin";
+  }
+  function collect() {
+    readQuestions();
+    const pair = inputs => ({ title: inputs.title.value.trim(), text: inputs.text.value.trim() });
+    const steps = {};
+    for (const step of meta.steps) steps[step.id] = pair(stepInputs[step.id]);
+    return {
+      steps, quizIntro: $("quizIntro").value.trim(),
+      questions: questions.map(item => ({ question: item.question.trim(), answers: item.answers.map(answer => ({ text: answer.text.trim(), correct: answer.correct === true, why: answer.why.trim() })) })),
+      done: pair(doneInputs),
+      whatsNew: {
+        intro: pair(newsIntroInputs),
+        items: Object.fromEntries(meta.whatsNew.map(item => [item.id, { ...pair(newsInputs[item.id]), prompt: newsInputs[item.id].prompt.value.trim() }])),
+      },
+    };
+  }
+  async function request(method, body) {
+    const state = $("state"); state.hidden = true;
+    $("save").disabled = true; $("reset").disabled = true;
+    try {
+      const response = await fetch(API, { method, credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "De teksten konden niet worden geladen");
+      render(data);
+      return true;
+    } catch (error) {
+      state.textContent = error.message; state.hidden = false;
+      if (meta) { $("save").disabled = false; }
+      if (method !== "GET") toast(error.message, false);
+      return false;
+    }
+  }
+  $("form").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (await request("POST", collect())) toast("Opgeslagen. Gebruikers zien de nieuwe teksten na het herladen van de chat.", true);
+  });
+  $("addQuestion").addEventListener("click", () => {
+    readQuestions();
+    questions.push({ question: "", answers: [{ text: "", why: "", correct: true }, { text: "", why: "", correct: false }, { text: "", why: "", correct: false }] });
+    renderQuestions();
+    questions[questions.length - 1].nodes.question.focus();
+  });
+  $("reset").addEventListener("click", async () => {
+    if (!window.confirm("De eigen teksten en vragen worden verwijderd en de standaardteksten van GovChat gelden weer. Doorgaan?")) return;
+    if (await request("DELETE")) toast("De standaardteksten gelden weer.", true);
+  });
+  request("GET");
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  // "Meer leren over AI": a list of links. What is saved here wins over GOVCHAT_LEARNING_LINKS.
+  const $ = id => document.getElementById(id);
+  const API = "api/learning-links";
+  const SOURCES = { admin: ["admin", "Ingesteld in beheer"], environment: ["environment", "Uit de serverinstellingen"], default: ["default", "Geen links (standaard)"] };
+  let links = [];
+  let limits = { links: 12, title: 100, description: 300, url: 500 };
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 6000); }
+  function el(tag, attrs, text) { const e = document.createElement(tag); Object.assign(e, attrs || {}); if (text !== undefined) e.textContent = text; return e; }
+  function input(label, value, max, id, type = "text") {
+    const wrap = el("div", { className: "field" });
+    const field = el("input", { type, value: value || "", maxLength: max, id, autocomplete: "off" });
+    wrap.append(el("label", { htmlFor: id }, label), field);
+    return { wrap, field };
+  }
+  function read() {
+    links = [...document.querySelectorAll("#learning-links .question")].map(box => ({
+      title: box.querySelector("[data-key=title]").value.trim(),
+      description: box.querySelector("[data-key=description]").value.trim(),
+      url: box.querySelector("[data-key=url]").value.trim(),
+    }));
+  }
+  function render() {
+    const host = $("learning-links");
+    host.replaceChildren();
+    if (!links.length) host.append(el("p", { className: "muted", style: "margin-top:1rem" }, "Er staan geen links in de lijst. Gebruikers zien dan niets over leeraanbod."));
+    links.forEach((link, index) => {
+      const box = el("div", { className: "question" });
+      const head = el("div", { className: "question-head" });
+      head.append(el("h3", {}, `Link ${index + 1}`));
+      const tools = el("div", { className: "meta" });
+      const up = el("button", { type: "button", className: "btn btn-secondary btn-small", disabled: index === 0 }, "Omhoog");
+      const down = el("button", { type: "button", className: "btn btn-secondary btn-small", disabled: index === links.length - 1 }, "Omlaag");
+      const remove = el("button", { type: "button", className: "btn btn-secondary btn-small" }, "Verwijderen");
+      up.setAttribute("aria-label", `Link ${index + 1} omhoog`); down.setAttribute("aria-label", `Link ${index + 1} omlaag`); remove.setAttribute("aria-label", `Link ${index + 1} verwijderen`);
+      up.addEventListener("click", () => { read(); links.splice(index - 1, 0, links.splice(index, 1)[0]); render(); });
+      down.addEventListener("click", () => { read(); links.splice(index + 1, 0, links.splice(index, 1)[0]); render(); });
+      remove.addEventListener("click", () => { read(); links.splice(index, 1); render(); });
+      tools.append(up, down, remove);
+      head.append(tools);
+      const title = input("Titel", link.title, limits.title, `learning-title-${index}`);
+      const url = input("Adres (https://…)", link.url, limits.url, `learning-url-${index}`, "url");
+      const description = input("Korte omschrijving (optioneel)", link.description, limits.description, `learning-description-${index}`);
+      title.field.dataset.key = "title"; url.field.dataset.key = "url"; description.field.dataset.key = "description";
+      const row = el("div", { className: "row" });
+      row.append(title.wrap, url.wrap);
+      box.append(head, row, description.wrap);
+      host.append(box);
+    });
+    $("learning-add").disabled = links.length >= limits.links;
+  }
+  function show(data) {
+    links = data.links.map(link => ({ ...link }));
+    limits = data.limits || limits;
+    const [kind, text] = SOURCES[data.source] || SOURCES.default;
+    const badge = $("learning-source");
+    badge.className = `badge ${kind}`;
+    badge.textContent = `${text} · ${data.links.length} ${data.links.length === 1 ? "link" : "links"}`;
+    const state = $("learning-state");
+    state.hidden = !data.environment?.error;
+    if (data.environment?.error) state.textContent = `GOVCHAT_LEARNING_LINKS wordt niet gebruikt: ${data.environment.error}`;
+    render();
+  }
+  async function request(method, body) {
+    $("learning-save").disabled = true; $("learning-reset").disabled = true;
+    try {
+      const response = await fetch(API, { method, credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "De links konden niet worden geladen");
+      show(data);
+      return true;
+    } catch (error) {
+      if (method === "GET") { const state = $("learning-state"); state.textContent = error.message; state.hidden = false; }
+      else toast(error.message, false);
+      return false;
+    } finally { $("learning-save").disabled = false; $("learning-reset").disabled = false; }
+  }
+  $("learning-add").addEventListener("click", () => {
+    read(); links.push({ title: "", description: "", url: "" }); render();
+    document.getElementById(`learning-title-${links.length - 1}`).focus();
+  });
+  $("learning-save").addEventListener("click", async () => {
+    read();
+    if (await request("POST", { links })) toast("Links opgeslagen. Gebruikers zien ze na het herladen van de chat.", true);
+  });
+  $("learning-reset").addEventListener("click", async () => {
+    if (!window.confirm("De links uit het beheerpaneel worden verwijderd en GOVCHAT_LEARNING_LINKS geldt weer. Doorgaan?")) return;
+    if (await request("DELETE")) toast("De serverinstellingen gelden weer.", true);
+  });
+  request("GET");
+})();
+</script>
+</body>
+</html>

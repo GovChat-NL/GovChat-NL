@@ -1,0 +1,19 @@
+{{- define "govchat.probes.mongodb" -}}
+startupProbe:
+  exec: {command: [mongosh, --quiet, --eval, "db.adminCommand('ping').ok"]}
+  periodSeconds: 5
+  timeoutSeconds: 10
+  failureThreshold: 36
+readinessProbe:
+  exec: {command: [mongosh, --quiet, --eval, "db.adminCommand('ping').ok"]}
+  periodSeconds: 15
+  timeoutSeconds: 10
+livenessProbe:
+  exec: {command: [mongosh, --quiet, --eval, "db.adminCommand('ping').ok"]}
+  periodSeconds: 30
+  timeoutSeconds: 10
+  failureThreshold: 5
+{{- end -}}
+{{- include "govchat.workload" (dict "root" . "key" "mongodb" "name" "mongodb" "kind" "StatefulSet"
+      "ports" (list (dict "name" "mongodb" "port" 27017))
+      "probes" (include "govchat.probes.mongodb" .)) }}

@@ -172,6 +172,9 @@ def checked_text(text, cap, settings=None):
     return text
 
 
+TIKA_SERVER_PREFIX = 'Apache Tika 4.'
+
+
 def tika_text(result, cap, pages=None, settings=None):
     if not isinstance(result, list) or not result or len(result) > 256:
         raise HTTPException(422, 'invalid_tika_result')
@@ -188,11 +191,11 @@ def tika_text(result, cap, pages=None, settings=None):
         if not isinstance(record, dict):
             raise HTTPException(422, 'invalid_tika_record')
         for key in record:
-            if key.startswith(('X-TIKA:EXCEPTION', 'X-TIKA:WARN')) or key in {
-                'X-TIKA:write_limit_reached', 'X-TIKA:embedded_resource_limit_reached',
-                'X-TIKA:parse_time_millis:timeout'}:
+            # Tika 4 reports limits (write-limit-reached, embedded-resource-limit-reached),
+            # timeouts and parser errors under tk:exception:* and warnings under tk:warn:*.
+            if key.startswith(('tk:exception', 'tk:warn')):
                 raise HTTPException(422, 'tika_partial_or_failed')
-        text = record.get('X-TIKA:content', '')
+        text = record.get('tk:content', '')
         if not isinstance(text, str):
             raise HTTPException(422, 'invalid_tika_content')
         parts.append(text)
@@ -222,7 +225,8 @@ class ParserClient:
 
     async def ready(self):
         t = await self.client.get(self.s.tika_url + '/version')
-        return t.status_code == 200 and t.text.strip().startswith('Apache Tika 3.2.3')
+        # The request and response contract below is Tika 4.x; any 4.x minor or patch fits.
+        return t.status_code == 200 and t.text.strip().startswith(TIKA_SERVER_PREFIX)
 
     async def convert(self, path, ext, parser, pages, deadline):
         async def attempt(ocr_only=False):
@@ -231,17 +235,22 @@ class ParserClient:
             # neither parser jobs nor the outer admission deadline are renewed.
             if remaining <= 1.5:
                 raise HTTPException(503, 'extraction_deadline_exhausted')
-            headers = {'Content-Type': load_routes()[ext]['mimes'][0],
-                       'Accept': 'application/json', 'writeLimit': str(self.s.max_output),
-                       'maxEmbeddedResources': '255',
-                       'X-Tika-Timeout-Millis': str(min(240000, int((remaining - 0.5) * 1000)))}
+            # Tika 4 ignores per-request limit and OCR headers; they travel as a
+            # per-request config part instead (server: allowPerRequestConfig).
+            config = {'parse-context': {
+                'timeout-limits': {'totalTaskTimeoutMillis': min(240000, int((remaining - 0.5) * 1000))},
+                'output-limits': {'writeLimit': self.s.max_output, 'throwOnWriteLimit': False},
+                'embedded-limits': {'maxCount': 255}}}
             if ocr_only:
-                # Standard Tika 3.2.3 PDFParserConfig: OCR_ONLY -> OCR2XHTML,
-                # not OCR_AND_TEXT_EXTRACTION (which would retain the bad layer).
-                headers['X-Tika-PDFOcrStrategy'] = 'ocr_only'
+                # OCR_ONLY renders the page and drops the unreadable text layer,
+                # unlike OCR_AND_TEXT_EXTRACTION which would keep it. It must sit
+                # inside parse-context: Tika ignores top-level keys next to it.
+                config['parse-context']['pdf-parser'] = {'ocr': {'strategy': 'OCR_ONLY'}}
             with path.open('rb') as file:
-                result = await self.json('PUT', self.s.tika_url + '/rmeta/text',
-                    content=file.read(), headers=headers, timeout=min(250, remaining))
+                files = {'file': ('document.' + ext, file.read(), load_routes()[ext]['mimes'][0]),
+                         'config': ('config.json', json.dumps(config), 'application/json')}
+            result = await self.json('POST', self.s.tika_url + '/rmeta/config/text', files=files,
+                                     headers={'Accept': 'application/json'}, timeout=min(250, remaining))
             return tika_text(result, self.s.max_output, pages, self.s)
 
         try:

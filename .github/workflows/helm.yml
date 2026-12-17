@@ -1,0 +1,137 @@
+name: Helm-chart
+
+# Controleert de Helm-chart voor Kubernetes (charts/govchat-nl, docs/kubernetes.md):
+# - statisch: de chart volgt docker-compose.yml, helm lint, kubeconform tegen de
+#   schema's van Kubernetes, en de charttests in tests/test_helm_chart.py;
+# - kind: een echte installatie op een tijdelijk kind-cluster, met de images van
+#   deze commit, een nepmodel en een vraag door de hele keten.
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: helm-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HELM_VERSION: v3.22.2
+  KUBECONFORM_VERSION: v0.7.0
+  PYYAML_VERSION: 6.0.3
+  # Zelfde vaste commit van de bridge als in docker-compose.yml en tests/e2e/lib/stack.js.
+  BRIDGE_REVISION: fb7c17f855839b531d214eaaa3bb24c4422b3c08
+
+jobs:
+  statisch:
+    name: Lint, schema's en charttests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Hulpmiddelen installeren
+        run: |
+          pip install --quiet "PyYAML==${PYYAML_VERSION}"
+          go install "github.com/yannh/kubeconform/cmd/kubeconform@${KUBECONFORM_VERSION}"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: De chart volgt docker-compose.yml
+        run: python3 scripts/helm-chart.py --check
+
+      - name: helm lint
+        run: |
+          for values in charts/govchat-nl/ci/*.yaml; do
+            helm lint --strict charts/govchat-nl -f "$values"
+          done
+
+      - name: kubeconform (Kubernetes 1.31 tot en met 1.34)
+        run: |
+          for version in 1.31.0 1.32.0 1.33.0 1.34.0; do
+            for values in charts/govchat-nl/ci/*.yaml; do
+              echo "Kubernetes $version met $values"
+              helm template govchat charts/govchat-nl --namespace govchat -f "$values" |
+                kubeconform -strict -summary -kubernetes-version "$version"
+            done
+          done
+
+      - name: Charttests
+        env:
+          GOVCHAT_HELM_REQUIRED: '1'
+        run: python3 -m unittest -v tests.test_helm_chart
+
+  kind:
+    name: Installatie op een kind-cluster
+    needs: statisch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ env.HELM_VERSION }}
+
+      - name: Docker Hub anoniem
+        # Zie images.yml: de inloggegevens op de runner zijn niet van dit project.
+        # Leegmaken op de vaste plek, net als in build.yml; geen eigen configuratiemap.
+        run: |
+          mkdir -p "$HOME/.docker"
+          echo '{}' > "$HOME/.docker/config.json"
+
+      - name: Python-pakketten
+        run: pip install --quiet "PyYAML==${PYYAML_VERSION}"
+
+      - name: Images van deze commit bouwen
+        run: |
+          docker build -q -f charts/govchat-nl/bestanden.Dockerfile -t ghcr.io/govchat-nl/govchat-nl-bestanden:ci .
+          docker build -q -t ghcr.io/govchat-nl/govchat-nl-admin:ci services/admin-overlay/admin
+          docker build -q -t ghcr.io/govchat-nl/govchat-nl-n8n-log-pruner:ci services/n8n-log-retention
+          docker build -q -f docker/Dockerfile.build -t govchat-ci/n8n-openai-bridge:ci \
+            "https://github.com/GovChat-NL/n8n-openai-bridge.git#${BRIDGE_REVISION}"
+
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: govchat
+          node_image: kindest/node:v1.34.0@sha256:7416a61b42b1662ca6ca89f02028ac133a309a2a30ba309614e8ec94d976dc5a
+          wait: 180s
+
+      - name: Images in het cluster laden
+        run: |
+          kind load docker-image --name govchat \
+            ghcr.io/govchat-nl/govchat-nl-bestanden:ci \
+            ghcr.io/govchat-nl/govchat-nl-admin:ci \
+            ghcr.io/govchat-nl/govchat-nl-n8n-log-pruner:ci \
+            govchat-ci/n8n-openai-bridge:ci
+
+      - name: Installeren
+        run: tests/kubernetes/kind.sh installeer
+
+      - name: Rooktest
+        run: tests/kubernetes/kind.sh rooktest
+
+      - name: Upgrade met dezelfde waarden
+        # Een tweede helm upgrade start een nieuwe import van de workflows en mag niets breken.
+        run: |
+          tests/kubernetes/kind.sh installeer
+          tests/kubernetes/kind.sh rooktest
+
+      - name: Toestand van het cluster bij een fout
+        if: failure()
+        run: tests/kubernetes/kind.sh diagnose

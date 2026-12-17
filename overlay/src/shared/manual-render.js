@@ -45,6 +45,7 @@ export function manualButtonIcon(kind) {
     expand: 'M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5',
     collapse: 'M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5',
     print: 'M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M6 14h12v7H6zM17 12h1',
+    tour: 'M12 3v18M5 6h11l3 3-3 3H5zM19 14H9l-3 3 3 3h10z',
     wrench: 'M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z',
   };
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -56,7 +57,7 @@ export function manualButtonIcon(kind) {
 }
 
 export function loadManualStyles() {
-  const href = new URL('./manual.css?v=20261209-tools-wrench', import.meta.url).href;
+  const href = new URL('./manual.css?v=20261216-leren', import.meta.url).href;
   const existing = document.getElementById('gc-manual-style');
   if (existing) {
     if (existing.getAttribute('href') !== href) existing.setAttribute('href', href);

@@ -4,10 +4,10 @@
 
 The [example configuration](../.env.example) supplies no company, MCP server,
 endpoint, tenant, group or tool defaults. Internal policy is off and the
-[local registry](../scripts/mcp-local-registry.js:40) is empty when neither source
+[local registry](../scripts/mcp-local-registry.js) is empty when neither source
 is configured. This is not a preconfigured JEMS deployment.
 
-The [workflow renderer](../n8n/bootstrap.js:424) always installs fresh company
+The [workflow renderer](../n8n/bootstrap.js) always installs fresh company
 classification before document/image processing and selects exactly one of the
 Internal and External agents. Classification is structural even with TOPdesk off.
 A missing handle, unavailable policy service, timeout, malformed result or refusal
@@ -19,18 +19,18 @@ Internal-only tools are never bound to the External model. Shared ordinary tools
 model settings, organization prompt, document/image handling and safety rules
 remain common to both agents.
 
-The [private company service](../security/topdesk/company-service.cjs:37) requires
-[INTERNAL_COMPANY_POLICY_ENABLED](../.env.example:220) to be true and an explicit
-[INTERNAL_ALLOWED_COMPANY_NAME](../.env.example:222). The company comparison is
+The [private company service](../security/topdesk/company-service.cjs) requires
+[INTERNAL_COMPANY_POLICY_ENABLED](../.env.example) to be true and an explicit
+[INTERNAL_ALLOWED_COMPANY_NAME](../.env.example). The company comparison is
 exact: no case, whitespace or Unicode normalization and no organization default.
-The explicit [legacy company alias](../security/topdesk/company-service.cjs:30)
+The explicit [legacy company alias](../security/topdesk/company-service.cjs)
 is accepted only when canonical configuration is absent or identical; conflicting
 aliases, including an explicit empty canonical value beside a populated legacy
 value, reject startup/rendering. The legacy Graph-enable flag is **not** a policy
 activation alias.
 
 With policy enabled but company or required internal configuration absent, the
-[service](../security/topdesk/company-service.cjs:45) grants no handles or checks
+[service](../security/topdesk/company-service.cjs) grants no handles or checks
 and the bridge continues ordinary External chat. An absent company never reads
 the OBO secret. A missing or unreadable OBO file likewise makes internal policy
 unavailable; the preload opens no private listener in this state. An empty company
@@ -41,7 +41,7 @@ those prerequisites must still be valid for ordinary chat. Invalid or absent use
 identity continues External chat whenever native verification is enabled, including
 when company policy is disabled. Native trust checks still govern internal access.
 
-[Classification and MCP purposes](../security/topdesk/company-service.cjs:25)
+[Classification and MCP purposes](../security/topdesk/company-service.cjs)
 use the private company-check route independently of TOPdesk. MCP also requires
 expected tenant and object-ID binding to the server-owned handle before OBO/Graph.
 Availability and retrieval remain TOPdesk-only and require the TOPdesk switch.
@@ -49,7 +49,7 @@ The legacy TOPdesk-check route remains available for those guards. Every allowed
 check performs a fresh OBO exchange and Graph company/object-ID lookup: there is
 no positive authorization cache or claim/admin/group fallback.
 
-The [native bridge preload](../security/topdesk/bridge-preload.cjs:70) attaches the
+The [native bridge preload](../security/topdesk/bridge-preload.cjs) attaches the
 new internal handle and the legacy TOPdesk handle to the same verified identity.
 A model, body flag or user header cannot mint either handle. Tokens and OBO secrets
 stay in server memory; tools receive only bound, short-lived handles and identity
@@ -69,7 +69,7 @@ or bridge restart. Do not expose private port 3334 via host ports or ingress.
    and explicitly enable internal policy. Set the exact approved company yourself.
    This overlay's historical TOPdesk filename does not make TOPdesk mandatory.
    With TOPdesk search off, classification and MCP continue to work.
-3. Retain [the existing explicit OBO host path](../.env.example:225).
+3. Retain [the existing explicit OBO host path](../.env.example).
    Both canonical and legacy container secret-file aliases point to the
    same read-only mount. Direct service configuration accepts either secret-file
    alias but refuses different values. The file must already exist, be private,
@@ -82,7 +82,7 @@ or bridge restart. Do not expose private port 3334 via host ports or ingress.
    creation. Its host-path setting is separate from the container file setting.
    The JSON source is empty by default; an explicit empty registry object is also
    valid. Malformed, oversized or conflicting sources fail closed.
-5. Use [the registry validator](../scripts/mcp-local-registry.js:4) as the schema
+5. Use [the registry validator](../scripts/mcp-local-registry.js) as the schema
    contract. Every server explicitly defines its name, enabled state, tenant UUID,
    nonempty required group UUIDs, credential ID, endpoint, transport and approved
    tools. Every tool explicitly defines name, enabled state, description and input
@@ -92,7 +92,7 @@ or bridge restart. Do not expose private port 3334 via host ports or ingress.
    unexpired token and group intersection, in addition to a fresh company check.
    Missing, malformed or overage group claims grant no MCP capability.
 6. Provision native encrypted multiple-header credentials intentionally in n8n.
-   [Credential profiles](../n8n/bootstrap.js:24) are an optional metadata-only array
+   [Credential profiles](../n8n/bootstrap.js) are an optional metadata-only array
    of credential ID/name pairs, not headers or secrets. Each registry credential ID
    must match an executor profile. Multiple profiles render separate native clients
    and a server-owned credential route. Profiles cannot reuse the managed LiteLLM,
@@ -101,8 +101,9 @@ or bridge restart. Do not expose private port 3334 via host ports or ingress.
    Broad generic secret provisioning is deliberately not added.
 7. An empty profile setting retains only explicit legacy routing to credential
    ending in 777. This enables no server. Optional all-or-none JEMS header settings
-   can create that legacy credential on a new deployment. Existing compatible
-   credentials are retained, not rotated or overwritten. A colliding name/type
+   create that legacy credential and keep it equal to the environment on every
+   bootstrap run (see [Credentials in n8n](interne-tokens.md#credentials-in-n8n)).
+   Leave them empty to manage it in n8n yourself. A colliding name/type
    aborts import. TOPdesk remains credential 222 and private bridge auth remains 444.
 8. TOPdesk retrieval separately requires the search flag and correctly configured
    credentials/index. The independent retrieval guard runs before embeddings and
@@ -135,12 +136,12 @@ configuration, live service or upstream integration is needed for repository tes
   No endpoint, group membership or remote tool snapshot is migrated implicitly.
 - Review [bootstrap](../n8n/bootstrap.js) and the rendered affected workflows using
   synthetic configuration first. On a later authorized bootstrap, the new
-  [internal migration marker](../n8n/bootstrap.js:20) is independent of the existing
+  [internal migration marker](../n8n/bootstrap.js) is independent of the existing
   version-8 marker. Its absence imports only the orchestrator, registry, executor
   and TOPdesk search guard. Mixed files are filtered to those selected IDs.
   Unrelated workflows, owners, credentials and Data Tables are not migrated.
-- The affected IDs are [the three internal workflows](../scripts/internal-orchestrator-workflow.js:182)
-  and [the existing search guard ID](../scripts/topdesk-workflow-security.js:3).
+- The affected IDs are [the three internal workflows](../scripts/internal-orchestrator-workflow.js)
+  and [the existing search guard ID](../scripts/topdesk-workflow-security.js).
   The internal marker is written only after import/export verification and
   publish/unpublish steps succeed. A repeated run is idle. Changing credential
   profile metadata later scopes re-rendering to the executor; registry metadata
@@ -164,7 +165,7 @@ use synthetic inputs and injected credential operations.
 uses the locally available pinned runners image and its actual JavaScript VM and
 module resolver, with no network and synthetic inputs. It does not inject a global
 URL parser: serialized registry validation must resolve the already-allowlisted
-[`url` built-in](../scripts/mcp-local-registry.js:8) explicitly. Endpoint restrictions
+[`url` built-in](../scripts/mcp-local-registry.js) explicitly. Endpoint restrictions
 and identity/group checks remain unchanged. This regression runs as part of the workflow test script and can also
 be run separately. Both pinned images must already be available locally; the
 scripts do not pull images or broaden the runner's module allowlist.

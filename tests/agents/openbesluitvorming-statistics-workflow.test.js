@@ -39,7 +39,8 @@ test('published subworkflow is trigger-only with fixed internal URI and HTTP hea
   const http = w.nodes[2].parameters;
   assert.equal(http.url,'http://openbesluitvorming-statistics:8092/query');
   assert.equal(http.options.timeout,240000);
-  assert.match(http.headerParameters.parameters[0].value,/OBV_STATS_TOKEN.*N8N_WEBHOOK_TOKEN/);
+  assert.match(http.headerParameters.parameters[0].value,/OBV_STATS_TOKEN/);
+  assert.doesNotMatch(http.headerParameters.parameters[0].value,/N8N_WEBHOOK_TOKEN/);
   const actual = vm.runInNewContext(`(function(){${w.nodes[1].parameters.jsCode}})()`,{$json:{query:'{"operation":"count"}'}});
   assert.equal(actual[0].json.operation,'count');
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root,'agents/n8n/workflows/openbesluitvorming/govchat-openbesluitvorming-statistics.json')))[0],w);
@@ -90,7 +91,9 @@ test('Compose defaults and imported state override keep service internal/read-on
   assert.equal(probe.status, 0, 'Docker Compose must be usable when Docker CLI is installed');
   const run = files => JSON.parse(execFileSync('docker',['compose','--profile','*','--env-file','.env.example',...files.flatMap(f=>['-f',f]),'config','--format','json'],{cwd:root,encoding:'utf8',env:{...process.env,OBV_STATS_STATE_VOLUME:'existing-checkpoint'},stdio:['ignore','pipe','pipe']}));
   const base = run(['docker-compose.yml']); const s = base.services['openbesluitvorming-statistics'];
-  assert.equal(s.user,'10001:10001'); assert.equal(s.read_only,true); assert.ok(!s.ports); assert.ok(!s.profiles);
+  assert.equal(s.user,'10001:10001'); assert.equal(s.read_only,true); assert.ok(!s.ports);
+  // Starts with the full stack (docs/kern-en-profielen.md), not with the kern alone.
+  assert.ok(s.profiles.includes('volledig') && s.profiles.includes('openbesluitvorming'));
   assert.deepEqual(s.cap_drop,['ALL']); assert.equal(s.volumes[0].read_only,true); assert.equal(s.volumes[0].source,'openbesluitvorming-ingest-state');
   assert.equal(s.environment.OBV_STATS_COLLECTION,'limburg_full_20261111');
   assert.ok(base.services.n8n.depends_on['openbesluitvorming-statistics']);

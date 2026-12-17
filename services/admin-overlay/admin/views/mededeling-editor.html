@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mededeling beheer - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  h2 { font-size: 1rem; color: #1a365d; margin-bottom: .35rem; }
+  .field { margin-top: 1rem; }
+  .meta { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .35rem; }
+  label, legend { font-size: .82rem; font-weight: 600; color: #334155; }
+  fieldset { border: 0; }
+  input[type="text"], input[type="number"], input[type="url"], input[type="datetime-local"], textarea, select { width: 100%; margin-top: .3rem; padding: .5rem .75rem; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: .84rem; font-family: inherit; background: #fff; color: inherit; }
+  textarea { min-height: 84px; resize: vertical; line-height: 1.5; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 1rem; }
+  .check { display: flex; gap: .5rem; align-items: center; font-weight: 500; }
+  .languages { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .35rem .75rem; margin-top: .5rem; }
+  .languages label { display: flex; gap: .45rem; align-items: center; font-weight: 500; }
+  .badge { display: inline-block; padding: .12rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+  .badge.admin { background: #dcfce7; color: #166534; } .badge.environment { background: #e0f2fe; color: #075985; } .badge.default { background: #f1f5f9; color: #475569; }
+  .link { background: none; border: 0; color: #1a365d; font-size: .75rem; text-decoration: underline; cursor: pointer; padding: 0; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; align-items: center; }
+  .notice { margin-top: .75rem; padding: .6rem .8rem; border-radius: 8px; font-size: .8rem; background: #fef3c7; color: #78350f; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display: none; max-width: 28rem; }
+  .toast.ok { background: #15803d; display: block; } .toast.err { background: #b91c1c; display: block; }
+  .count { float: right; font-weight: 400; }
+  .status { display: inline-block; margin-left: .5rem; padding: .15rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 700; background: #f1f5f9; color: #475569; vertical-align: middle; }
+  .status.zichtbaar { background: #dcfce7; color: #166534; } .status.gepland { background: #e0f2fe; color: #075985; } .status.verlopen, .status.geen { background: #fef3c7; color: #78350f; }
+  /* Voorbeeld: dezelfde kleuren als de mededeling in de chat (overlay/src/shared/announcement.css). */
+  .preview { display: flex; gap: .75rem; align-items: flex-start; margin-top: .75rem; padding: .7rem 1rem; border-radius: 8px; border: 1px solid; font-size: .9rem; line-height: 1.45; }
+  .preview.info { background: #eff6ff; border-color: #93c5fd; color: #1e3a8a; }
+  .preview.waarschuwing { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
+  .preview.storing { background: #fef2f2; border-color: #fca5a5; color: #7f1d1d; }
+  .preview strong { white-space: nowrap; } .preview a { color: inherit; font-weight: 600; }
+  .preview .text { flex: 1; overflow-wrap: anywhere; } .preview .close { opacity: .7; }
+  .preview.empty { background: #f8fafc; border-style: dashed; border-color: #cbd5e1; color: #64748b; }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Mededeling aan gebruikers <span class="status" id="status"></span></h1><p>Een korte mededeling boven de chat en de apps.</p></div></header>
+  <div class="card">
+    <p class="muted">Toon een korte mededeling boven de chat, het startscherm en de apps, bijvoorbeeld bij gepland onderhoud of een storing. De mededeling verschijnt binnen enkele minuten bij alle gebruikers, zonder herstart. Wat je hier opslaat, gaat voor de waarde uit de serverinstellingen (<code>.env</code>). Bij elke instelling staat waar de huidige waarde vandaan komt.</p>
+    <p class="notice">De tekst is voor iedereen leesbaar, ook op de inlogpagina. Zet er geen namen, interne adressen of andere vertrouwelijke informatie in.</p>
+    <h2 style="margin-top:1rem">Voorbeeld</h2>
+    <div class="preview empty" id="preview" aria-live="polite"></div>
+  </div>
+  <form id="form" novalidate></form>
+  <div class="actions">
+    <button class="btn btn-primary" id="save" type="submit" form="form">Opslaan</button>
+    <button class="btn btn-secondary" id="reset" type="button">Alles terug naar de serverinstellingen</button>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const API = "api/admin/announcement";
+  const SOURCES = { admin: "Opgeslagen in dit paneel", environment: "Uit de serverinstellingen", default: "Standaardwaarde" };
+  const LEVELS = { info: "Informatie", waarschuwing: "Waarschuwing", storing: "Storing" };
+  // Het woord dat gebruikers voor de tekst zien (gelijk aan overlay/src/shared/announcement.js).
+  const BAR_LABELS = { info: "Mededeling", waarschuwing: "Let op", storing: "Storing" };
+  const STATUS = { uit: "Staat uit", "geen tekst": "Geen tekst", verlopen: "Eindtijd voorbij", gepland: "Gepland", zichtbaar: "Nu zichtbaar" };
+  let data = null;
+  // Instellingen die de beheerder in deze sessie terugzette naar de serverwaarde.
+  const cleared = new Set();
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 5000); }
+  function el(tag, attrs, text) { const e = document.createElement(tag); Object.assign(e, attrs || {}); if (text !== undefined) e.textContent = text; return e; }
+  // De server bewaart een moment in UTC; het invoerveld toont en leest lokale tijd.
+  function toLocal(iso) {
+    if (!iso) return "";
+    const d = new Date(iso), pad = n => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+  function fromLocal(value) { if (!value) return ""; const d = new Date(value); return Number.isNaN(d.getTime()) ? value : d.toISOString(); }
+  function control(row, value) {
+    const id = "f-" + row.key;
+    if (row.type === "boolean") {
+      const label = el("label", { className: "check", htmlFor: id });
+      label.append(el("input", { type: "checkbox", id, checked: value === true }), document.createTextNode(row.label));
+      return { node: label, own: true };
+    }
+    if (row.type === "level") {
+      const select = el("select", { id });
+      for (const level of data.levels) select.append(el("option", { value: level, selected: level === value }, LEVELS[level] || level));
+      return { node: select };
+    }
+    if (row.type === "moment") return { node: el("input", { type: "datetime-local", id, value: toLocal(value) }) };
+    if (row.key === "text") return { node: el("textarea", { id, value, maxLength: row.maxLength }), count: true };
+    return { node: el("input", { type: row.type === "url" ? "url" : "text", id, value, maxLength: row.maxLength || 200 }) };
+  }
+  function read(row) {
+    const id = "f-" + row.key;
+    if (row.type === "boolean") return $(id).checked;
+    if (row.type === "moment") return fromLocal($(id).value);
+    return $(id).value.trim();
+  }
+  function preview() {
+    const box = $("preview"), values = Object.fromEntries(data.settings.map(row => [row.key, read(row)]));
+    box.textContent = "";
+    if (!values.text) { box.className = "preview empty"; box.textContent = "Vul een tekst in om het voorbeeld te zien."; return; }
+    box.className = "preview " + values.level;
+    const text = el("span", { className: "text" });
+    text.append(el("strong", {}, (BAR_LABELS[values.level] || "") + ": "), document.createTextNode(values.text + " "));
+    if (values.linkUrl) text.append(el("a", { href: "#" }, values.linkLabel || "Meer informatie"));
+    box.append(text);
+    if (values.dismissible) box.append(el("span", { className: "close", title: "Gebruikers kunnen de mededeling wegklikken" }, "✕"));
+    const counter = $("count"); if (counter) counter.textContent = values.text.length + " / " + data.settings.find(row => row.key === "text").maxLength;
+  }
+  function render() {
+    const form = $("form"); form.textContent = "";
+    const card = el("section", { className: "card" }); card.append(el("h2", {}, "Instellingen"));
+    for (const row of data.settings) {
+      const field = el("div", { className: "field" });
+      const made = control(row, cleared.has(row.key) ? row.environmentValue : row.value);
+      if (!made.own) {
+        const label = el("label", { htmlFor: "f-" + row.key }, row.label);
+        if (made.count) label.append(el("span", { className: "muted count", id: "count" }));
+        field.append(label);
+      }
+      field.append(made.node);
+      if (row.hint) field.append(el("p", { className: "muted" }, row.hint));
+      const source = cleared.has(row.key) ? (row.source === "admin" ? "environment" : row.source) : row.source;
+      const meta = el("p", { className: "meta" });
+      meta.append(el("span", { className: "badge " + source }, cleared.has(row.key) ? "Wordt de serverwaarde na opslaan" : SOURCES[source]), el("span", { className: "muted" }, row.env));
+      if (row.source === "admin" && !cleared.has(row.key)) {
+        const back = el("button", { type: "button", className: "link" }, "Serverwaarde gebruiken");
+        back.setAttribute("aria-label", row.label + ": serverwaarde gebruiken");
+        back.addEventListener("click", () => { cleared.add(row.key); render(); });
+        meta.append(back);
+      }
+      field.append(meta);
+      card.append(field);
+    }
+    form.append(card);
+    const status = $("status");
+    status.textContent = STATUS[data.status] || data.status; status.className = "status " + String(data.status).split(" ")[0];
+    preview();
+  }
+  async function call(method, body) {
+    const response = await fetch(API, { method, credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result || result.ok !== true) throw new Error(result && result.error && result.error.message || "Opslaan is mislukt");
+    return result;
+  }
+  $("form").addEventListener("input", preview);
+  $("form").addEventListener("submit", async event => {
+    event.preventDefault();
+    // Alleen waarden die afwijken van de serverwaarde worden bewaard, zodat een latere
+    // wijziging van de serverwaarde niet door een gelijke kopie wordt verborgen.
+    const overrides = {};
+    for (const row of data.settings) {
+      const value = read(row);
+      if (cleared.has(row.key) && value === row.environmentValue) continue;
+      if (row.source === "admin" && !cleared.has(row.key) || value !== row.environmentValue) overrides[row.key] = value;
+    }
+    try { data = await call("PUT", { overrides }); cleared.clear(); render(); toast(data.status === "zichtbaar" ? "Opgeslagen. De mededeling is binnen enkele minuten bij iedereen zichtbaar." : "Opgeslagen.", true); }
+    catch (error) { toast(error.message, false); }
+  });
+  $("reset").addEventListener("click", async () => {
+    if (!window.confirm("De hier opgeslagen mededeling wissen en de serverinstellingen gebruiken?")) return;
+    try { data = await call("DELETE"); cleared.clear(); render(); toast("De serverinstellingen gelden weer.", true); }
+    catch (error) { toast(error.message, false); }
+  });
+  call("GET").then(result => { data = result; render(); }).catch(error => toast(error.message, false));
+})();
+</script>
+</body>
+</html>

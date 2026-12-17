@@ -19,15 +19,41 @@ werkmap de werkbladen met rij- en kolomaanduiding. De koptekst, de achtergrond, 
 sjabloon zie je in het bestand zelf, in Word, PowerPoint of Excel. Dat
 staat ook boven het voorbeeld.
 
+In een Word-document blijven regeleinden binnen een alinea staan, bijvoorbeeld in een kopje met "Aan", "Van" en
+"Datum" onder elkaar of een regeleinde in een tabelcel, en wordt doorgehaalde tekst doorgehaald getoond. In een presentatie of werkmap komt die
+tekst op één regel en zonder doorhaling.
+
 ### Hoe een presentatie wordt opgebouwd
 
 - De eerste dia is de titeldia, met de titel, de ondertitel en de datum.
 - Elke kop in de tekst van de assistent begint een nieuwe dia met die kop als titel.
 - Een lange lijst gaat verder op een volgende dia met "(vervolg)" achter de titel, zodat tekst niet van de dia
   loopt. Een tabel krijgt een eigen dia; een lange tabel wordt verdeeld en de kopregel wordt herhaald.
+  Een tabel op een dia heeft maximaal 8 kolommen; verdere kolommen vervallen. Gebruik voor een brede tabel Excel.
 - Een presentatie heeft maximaal 150 dia's. Is de inhoud groter, dan maakt de assistent geen bestand en meldt hij dat.
 
 Een gebruiker kan in de chat zelf een sjabloon bij naam noemen ("gebruik het sjabloon Memo").
+
+### Watermerk
+
+Een document dat met AI is gemaakt, is een concept dat een medewerker nog moet controleren. Een watermerk maakt dat
+zichtbaar voor iedereen die het bestand later ziet, ook als het wordt doorgestuurd.
+
+- De gebruiker vraagt erom in de chat, bijvoorbeeld "zet er Concept overheen" of "met het watermerk Vertrouwelijk".
+  Zonder eigen tekst geldt de tekst die de beheerder heeft ingesteld (standaard *Concept*). Een eigen tekst is
+  hooguit 40 tekens.
+- De beheerder kan instellen dat elk Word-document en elke presentatie standaard een watermerk krijgt. De gebruiker
+  kan dan per bestand vragen om een versie zonder watermerk.
+- **Word**: het watermerk is het gewone watermerk van Word, schuin en lichtgrijs achter de tekst op elke pagina. Het
+  staat in de koptekst, ook bij een sjabloon met een eigen koptekst; die blijft verder ongewijzigd. Verwijderen kan in
+  Word via **Ontwerpen → Watermerk → Watermerk verwijderen**.
+- **PowerPoint**: elke dia krijgt een doorzichtig, schuin tekstvak met de naam *Watermerk*, boven op de inhoud.
+- **Excel**: een werkmap heeft geen pagina's om een watermerk op te zetten en krijgt er dus geen. Vraagt de
+  gebruiker er toch om, dan meldt de assistent dat.
+- Het voorbeeld in de chat toont het watermerk ook en noemt de tekst.
+
+De Office-tools maken geen PDF. Wie een PDF nodig heeft, slaat het bestand in Word of PowerPoint op als PDF; het
+watermerk gaat dan mee.
 
 ### Hoe een werkmap wordt opgebouwd
 
@@ -38,7 +64,8 @@ Een gebruiker kan in de chat zelf een sjabloon bij naam noemen ("gebruik het sja
   een voorloopnul, zoals een telefoonnummer of code, blijft tekst.
 - Tekst buiten tabellen komt op het werkblad **Toelichting**. Bij een werkmap zonder sjabloon staan daar ook de
   titel, de datum en de AI-vermelding.
-- Een werkmap heeft minstens één tabel nodig, en maximaal 50 werkbladen en 20.000 rijen.
+- Een werkmap heeft minstens één tabel nodig, en maximaal 50 werkbladen en 20.000 rijen in de hele werkmap
+  (alle werkbladen samen).
 
 **Formules.** Een cel die met `=` begint, wordt alleen een formule als hij uitsluitend bestaat uit celverwijzingen
 binnen hetzelfde werkblad, getallen, rekentekens en de functies SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, MEDIAN, ROUND,
@@ -71,8 +98,8 @@ het openen.
   een bestand dat niet bestaat.
 - **Bestanden worden tijdelijk bewaard.** Na de bewaartermijn (standaard 24 uur) wordt het bestand verwijderd en
   werkt de kaart in het gesprek niet meer. Per gebruiker worden maximaal 50 bestanden en samen 250 MB bewaard;
-  daarboven vervalt het oudste bestand. Per gebruiker kunnen er maximaal 30 bestanden per uur per bestandstype
-  worden gemaakt.
+  daarboven vervalt het oudste bestand. Per gebruiker kunnen er maximaal 30 bestanden per uur worden gemaakt,
+  voor Word, PowerPoint en Excel samen.
 - **Er wordt geen documentinhoud gelogd.** De n8n-subworkflow bewaart geen uitvoeringsgegevens.
 - De sjabloonnaam en -beschrijving gaan als gegevens naar het taalmodel. Zet daar geen vertrouwelijke informatie in.
 
@@ -90,9 +117,11 @@ omgevingsvariabele wordt niet stilzwijgend vervangen; de beheerpagina meldt dan 
 | Excel-werkmappen maken aan of uit | `GOVCHAT_OFFICE_EXCEL_ENABLED` (`true` of `false`) | `true` | Tabblad Excel → De assistent mag Excel-werkmappen maken |
 | Sjabloon voor Excel optioneel of verplicht | `GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE` (`optional` of `required`) | `optional` | Tabblad Excel → Gebruik van sjablonen |
 | Bewaartermijn van gemaakte bestanden in uren | `GOVCHAT_OFFICE_FILE_TTL_HOURS` (1 tot 720) | `24` | Bestanden bewaren (uren) |
+| Standaard een watermerk op Word-documenten en presentaties | `GOVCHAT_OFFICE_WATERMARK_DEFAULT` (`true` of `false`) | `false` | Watermerk → Standaard een watermerk zetten |
+| Tekst van het watermerk (hooguit 40 tekens) | `GOVCHAT_OFFICE_WATERMARK_TEXT` | `Concept` | Watermerk → Tekst van het watermerk |
 
 De omgevingsvariabelen staan op de service **govchat-overlay-admin**. In het adminpaneel: **GovChat Admin →
-Office-documenten**, met een tabblad per bestandstype. De bewaartermijn geldt voor alle bestandstypen. Bij elke instelling staat waar de waarde vandaan komt: ingesteld in beheer, uit de
+Office-documenten**, met een tabblad per bestandstype. De bewaartermijn en het watermerk gelden voor alle bestandstypen (het watermerk alleen voor Word en PowerPoint). Bij elke instelling staat waar de waarde vandaan komt: ingesteld in beheer, uit de
 serverinstellingen of standaard. **Terug naar serverinstellingen** verwijdert alle keuzes uit het adminpaneel.
 
 ### Optioneel of verplicht
@@ -215,7 +244,7 @@ gegenereerd werkblad dezelfde naam als een bestaand werkblad, dan krijgt het een
    gebeurt dat niet vanzelf; zie [wijzigingen lokaal testen](../agents/CONTRIBUTING.md#wijzigingen-lokaal-testen).
    `make reload-workflows` importeert alle meegeleverde workflows opnieuw en overschrijft lokale aanpassingen.
 4. Herlaad de chat in de browser, zodat de nieuwe overlay wordt geladen.
-5. Test met "Maak een korte memo in Word over …", "Maak een PowerPoint van drie dia's over …" en "Zet deze cijfers
+5. Test met "Maak een korte memo in Word over … en zet er Concept overheen", "Maak een PowerPoint van drie dia's over …" en "Zet deze cijfers
    in Excel met een totaalregel: …" en controleer de kaart, het voorbeeld en de download.
 
 ## Tests

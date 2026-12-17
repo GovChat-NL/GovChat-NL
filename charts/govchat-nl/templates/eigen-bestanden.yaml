@@ -1,0 +1,22 @@
+{{- /* Eigen versies van bestanden uit de repository (values: files). */ -}}
+{{- $bundled := include "govchat.bundledPaths" . | fromYamlArray -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: govchat-eigen-bestanden
+  labels:
+    {{- include "govchat.labels" . | nindent 4 }}
+data:
+  {{- range $path, $content := .Values.files }}
+  {{- $known := false }}
+  {{- range $bundled }}
+  {{- if or (eq $path .) (hasPrefix (printf "%s/" .) $path) }}{{ $known = true }}{{ end }}
+  {{- end }}
+  {{- if not $known }}
+  {{- fail (printf "files.%s: dat bestand gebruikt de chart niet. Kies een pad uit charts/govchat-nl/bestanden.Dockerfile." $path) }}
+  {{- end }}
+  {{- if or (contains "__" $path) (contains ".." $path) (hasPrefix "/" $path) }}
+  {{- fail (printf "files.%s: een pad mag geen '__' of '..' bevatten en niet met / beginnen." $path) }}
+  {{- end }}
+  {{ replace "/" "__" $path }}: {{ $content | toString | quote }}
+  {{- end }}

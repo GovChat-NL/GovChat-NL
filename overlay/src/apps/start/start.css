@@ -1,160 +1,795 @@
-/* Styles of the start page (/start/): a choice between the apps from
-   apps.json. The help modal and the base rules come from custom.css. */
+/* Styles of the start page (/start/): the logo and a greeting, a question
+   field for the chat, the apps from apps.json and the user's recent work.
+   The help modal and the base rules come from custom.css.
+
+   The colours follow the GovChat-NL logo: navy (#01325d) as the main colour
+   and orange as the accent. */
 #gc-landing {
+  --gc-ink: #0f172a;
+  --gc-muted: #526075;
+  --gc-surface: #fff;
+  --gc-surface-2: #f1f3f7;
+  --gc-line: #dfe3ea;
+  --gc-primary: 1, 50, 93;
+  --gc-link: #0b4f96;
+  --gc-focus: 11, 79, 150;
+  --gc-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px rgba(15, 23, 42, 0.06);
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
-  align-items: center;
   justify-content: center;
   background:
-    radial-gradient(circle at 15% 10%, rgba(37, 99, 235, 0.12), transparent 45%),
-    radial-gradient(circle at 85% 90%, rgba(14, 165, 233, 0.12), transparent 45%),
-    #f8fafc;
-  color: #111827;
+    radial-gradient(ellipse 90% 340px at 50% -80px, rgba(1, 50, 93, 0.09), transparent 70%),
+    #f6f7f9;
+  color: var(--gc-ink);
+  -webkit-font-smoothing: antialiased;
 }
 
 .dark #gc-landing {
+  --gc-ink: #f3f5f8;
+  --gc-muted: #a9b3c1;
+  --gc-surface: #161b24;
+  --gc-surface-2: #1f2531;
+  --gc-line: #2c3442;
+  --gc-primary: 125, 178, 240;
+  --gc-link: #9cc6f7;
+  --gc-focus: 125, 178, 240;
+  --gc-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.3);
   background:
-    radial-gradient(circle at 15% 10%, rgba(59, 130, 246, 0.18), transparent 45%),
-    radial-gradient(circle at 85% 90%, rgba(14, 165, 233, 0.14), transparent 45%),
-    #0b1220;
-  color: #f9fafb;
+    radial-gradient(ellipse 90% 340px at 50% -80px, rgba(125, 178, 240, 0.12), transparent 70%),
+    #0d1117;
+}
+
+#gc-landing [hidden] {
+  display: none !important;
 }
 
 .gc-landing-inner {
   width: 100%;
   max-width: 880px;
-  padding: 40px 24px;
+  padding: clamp(24px, 5vh, 56px) 24px 56px;
+}
+
+/* Logo, greeting, title. */
+.gc-landing-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 0 24px;
   text-align: center;
 }
 
+/* The logo as an app icon: a rounded square with a soft shadow, so it looks
+   the same on a light and a dark page whatever the logo's own background. */
+.gc-landing-logo {
+  display: block;
+  width: 60px;
+  height: 60px;
+  margin: 0 0 14px;
+  overflow: hidden;
+  border-radius: 22.5%;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(1, 50, 93, 0.16);
+}
+
+/* The logo file has a white margin of its own; cropping it lets the logo
+   fill its icon instead of sitting small inside a second white border. */
+.gc-landing-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.14);
+}
+
+.dark .gc-landing-logo {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 8px 28px rgba(0, 0, 0, 0.5);
+}
+
+.gc-landing-greeting {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--gc-muted);
+}
+
 #gc-landing-title {
-  margin: 0 0 10px;
-  font-size: 36px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  margin: 0;
+  font-size: clamp(26px, 3.4vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  text-wrap: balance;
 }
 
 .gc-landing-subtitle {
-  margin: 0 0 36px;
+  margin: 10px 0 0;
+  max-width: 560px;
   font-size: 17px;
-  color: #4b5563;
+  line-height: 1.45;
+  color: var(--gc-muted);
+  text-wrap: balance;
 }
 
-.dark .gc-landing-subtitle {
-  color: #9ca3af;
+.gc-landing-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The question field: typing here opens a new chat with the question. */
+#gc-landing-ask {
+  margin: 0;
+  padding: 14px 12px 10px 20px;
+  border: 1px solid var(--gc-line);
+  border-radius: 22px;
+  background: var(--gc-surface);
+  box-shadow: var(--gc-shadow);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+#gc-landing-ask:focus-within {
+  border-color: rgba(var(--gc-focus), 0.35);
+  box-shadow: 0 0 0 3px rgba(var(--gc-focus), 0.07), var(--gc-shadow);
+}
+
+#gc-landing-prompt {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  max-height: 220px;
+  padding: 4px 8px 4px 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+#gc-landing-prompt::placeholder {
+  color: var(--gc-muted);
+  opacity: 1;
+}
+
+.gc-landing-ask-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* The keyboard hint only while typing, and only with a keyboard. */
+#gc-landing-ask-hint {
+  font-size: 12.5px;
+  color: var(--gc-muted);
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+#gc-landing-ask:has(#gc-landing-prompt:not(:placeholder-shown)) #gc-landing-ask-hint {
+  opacity: 1;
+}
+
+#gc-landing-send {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(1, 50, 93);
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, transform 120ms ease;
+}
+
+#gc-landing-send:hover {
+  background: rgb(11, 79, 150);
+}
+
+#gc-landing-send:active {
+  transform: scale(0.94);
+}
+
+.dark #gc-landing-send {
+  background: #e8eef7;
+  color: #01325d;
+}
+
+/* With an empty field the button is quiet: it then only opens a new chat. */
+#gc-landing-ask:has(#gc-landing-prompt:placeholder-shown) #gc-landing-send {
+  background: var(--gc-surface-2);
+  color: var(--gc-muted);
+}
+
+#gc-landing-send:focus-visible,
+.gc-landing-suggestions button:focus-visible,
+.gc-landing-recent-item:focus-visible,
+.gc-landing-card:focus-visible {
+  outline: 2px solid rgb(var(--gc-focus));
+  outline-offset: 2px;
+}
+
+#gc-landing-ask-note {
+  margin: 10px 0 2px;
+  font-size: 14px;
+  color: #b91c1c;
+}
+
+.dark #gc-landing-ask-note {
+  color: #fca5a5;
+}
+
+/* Examples under the question field; a click puts the text in the field. */
+.gc-landing-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gc-landing-suggestions button {
+  padding: 7px 14px;
+  border: 1px solid var(--gc-line);
+  border-radius: 9999px;
+  background: var(--gc-surface);
+  color: var(--gc-ink);
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.gc-landing-suggestions button:hover {
+  border-color: rgba(var(--gc-primary), 0.45);
+  background: rgba(var(--gc-primary), 0.06);
+}
+
+/* Begin with a document: choose or drop a file, then pick what to do. */
+#gc-landing-doc {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--gc-line);
+  border-radius: 14px;
+  text-align: center;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+#gc-landing-doc.gc-landing-doc-dragging {
+  border-color: rgb(var(--gc-primary));
+  background: rgba(var(--gc-primary), 0.08);
+}
+
+#gc-landing-doc [hidden] {
+  display: none;
+}
+
+#gc-landing-doc-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+}
+
+#gc-landing-doc-choose,
+.gc-landing-doc-actions button {
+  padding: 8px 14px;
+  border: 1px solid var(--gc-line);
+  border-radius: 10px;
+  background: var(--gc-surface);
+  color: var(--gc-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+#gc-landing-doc-choose:hover,
+.gc-landing-doc-actions button:hover:not(:disabled) {
+  border-color: rgb(var(--gc-primary));
+  background: rgba(var(--gc-primary), 0.08);
+}
+
+#gc-landing-doc button:focus-visible {
+  outline: 2px solid rgb(var(--gc-primary));
+  outline-offset: 2px;
+}
+
+.gc-landing-doc-actions button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.gc-landing-doc-hint,
+.gc-landing-doc-question {
+  font-size: 14px;
+  color: var(--gc-muted);
+}
+
+.gc-landing-doc-file {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#gc-landing-doc-clear {
+  margin-left: 6px;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--gc-link);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.gc-landing-doc-question {
+  margin: 6px 0 10px;
+}
+
+.gc-landing-doc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+#gc-landing-doc-status {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--gc-muted);
+}
+
+#gc-landing-doc-status.gc-landing-doc-problem {
+  color: #b91c1c;
+}
+
+.dark #gc-landing-doc-status.gc-landing-doc-problem {
+  color: #fca5a5;
+}
+
+.gc-landing-heading {
+  margin: 44px 0 14px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--gc-ink);
+}
+
+/* App icons: a rounded square with a gradient and a white line icon, in the
+   colours of the house style. An administrator's own emoji gets a quiet tile. */
+.gc-app-icon-drawn {
+  --gc-icon-a: #1d5fa8;
+  --gc-icon-b: #01325d;
+  background: linear-gradient(160deg, var(--gc-icon-a), var(--gc-icon-b));
+  color: #fff;
+  box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.18), 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+.gc-app-icon-drawn svg {
+  width: 56%;
+  height: 56%;
+}
+
+.gc-app-icon-versimpelaar { --gc-icon-a: #2fbf78; --gc-icon-b: #0d7f4a; }
+.gc-app-icon-beleidskompas { --gc-icon-a: #26b2a6; --gc-icon-b: #0b6b64; }
+.gc-app-icon-transcriptie { --gc-icon-a: #fb8a2b; --gc-icon-b: #d9480f; }
+.gc-app-icon-vertaler { --gc-icon-a: #4a8ef5; --gc-icon-b: #1f55cf; }
+.gc-app-icon-anonimiseren { --gc-icon-a: #6b7280; --gc-icon-b: #2f3744; }
+.gc-app-icon-afbeelding-generator { --gc-icon-a: #a07cf8; --gc-icon-b: #6d34d9; }
+.gc-app-icon-actielijst { --gc-icon-a: #f6a823; --gc-icon-b: #c66a05; }
+
+.gc-app-icon-emoji {
+  background: var(--gc-surface-2);
+  box-shadow: inset 0 0 0 1px var(--gc-line);
 }
 
 .gc-landing-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 20px;
+  gap: 16px;
+  margin: 0;
 }
 
-/* Accent colour per tile; the default is blue, other apps get their own. */
+/* Without the question field the tiles are the page: big, with the
+   description below the name. */
 .gc-landing-card {
-  --gc-accent: 37, 99, 235;
-}
-
-.gc-landing-card[data-id="beleidskompas"] {
-  --gc-accent: 13, 148, 136;
-}
-
-.gc-landing-card {
-  position: relative;
-  min-height: 230px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
-  padding: 28px 28px 26px;
+  gap: 14px;
+  min-height: 190px;
+  padding: 24px;
   text-align: left;
   text-decoration: none;
-  border: 1px solid #e5e7eb;
-  border-radius: 16px;
-  background: #fff;
+  border: 1px solid var(--gc-line);
+  border-radius: 20px;
+  background: var(--gc-surface);
   color: inherit;
   cursor: pointer;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
-  transition: border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+  box-shadow: var(--gc-shadow);
+  transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
 
 .gc-landing-card:hover {
-  border-color: rgb(var(--gc-accent));
-  transform: translateY(-3px);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 32px rgba(var(--gc-accent), 0.18);
+  border-color: rgba(var(--gc-primary), 0.35);
+  transform: translateY(-2px);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 32px rgba(15, 23, 42, 0.1);
 }
 
-.gc-landing-card:focus-visible {
-  outline: 2px solid rgb(var(--gc-accent));
-  outline-offset: 3px;
-}
-
-.dark .gc-landing-card {
-  background: #111827;
-  border-color: #374151;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+.gc-landing-card:active {
+  transform: scale(0.985);
 }
 
 .gc-landing-icon {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 56px;
   height: 56px;
-  margin-bottom: 4px;
-  border-radius: 14px;
-  background: rgba(var(--gc-accent), 0.12);
+  border-radius: 22.5%;
   font-size: 28px;
   line-height: 1;
 }
 
-.dark .gc-landing-icon {
-  background: rgba(var(--gc-accent), 0.24);
+.gc-landing-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 
 .gc-landing-name {
-  font-size: 21px;
-  font-weight: 700;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 .gc-landing-desc {
   font-size: 15px;
-  line-height: 1.55;
-  color: #6b7280;
+  line-height: 1.45;
+  color: var(--gc-muted);
 }
 
-.dark .gc-landing-desc {
-  color: #9ca3af;
+/* With the question field on top the tiles are a second choice: one row of
+   small tiles, icon above a short name and two lines of description. */
+.gc-landing-grid-compact {
+  --gc-cols: 4;
+  grid-template-columns: repeat(var(--gc-cols), minmax(0, 1fr));
+  gap: 12px;
 }
 
-/* "Openen →" hint at the bottom of each tile. */
-.gc-landing-open {
-  margin-top: auto;
-  padding: 8px 14px;
+.gc-landing-cols-1 { --gc-cols: 1; }
+.gc-landing-cols-2 { --gc-cols: 2; }
+.gc-landing-cols-3 { --gc-cols: 3; }
+.gc-landing-cols-5 { --gc-cols: 5; }
+
+/* Not enough room for five or four in a row: three. */
+@media (max-width: 820px) {
+  .gc-landing-cols-4,
+  .gc-landing-cols-5 {
+    --gc-cols: 3;
+  }
+}
+
+.gc-landing-grid-compact .gc-landing-card {
+  gap: 12px;
+  min-height: 0;
+  padding: 16px;
+  border-radius: 18px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.dark .gc-landing-grid-compact .gc-landing-card {
+  box-shadow: none;
+}
+
+.gc-landing-grid-compact .gc-landing-icon {
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+}
+
+.gc-landing-grid-compact .gc-landing-text {
+  gap: 3px;
+}
+
+.gc-landing-grid-compact .gc-landing-name {
+  font-size: 15.5px;
+}
+
+.gc-landing-grid-compact .gc-landing-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* Saved prompts from the prompt library; a click puts one in the question field. */
+/* Topics the user follows: a chip per topic and a field to add one. */
+.gc-landing-topics-hint {
+  margin: -4px 0 12px;
+  font-size: 14px;
+  color: var(--gc-muted);
+}
+
+#gc-landing-topics [hidden] {
+  display: none;
+}
+
+#gc-landing-topics-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+#gc-landing-topics-list li {
+  display: flex;
+  align-items: stretch;
+  max-width: 100%;
+  border: 1px solid var(--gc-line);
   border-radius: 9999px;
-  background: rgba(var(--gc-accent), 0.1);
+  background: var(--gc-surface);
+  overflow: hidden;
+}
+
+#gc-landing-topics-list li:hover {
+  border-color: rgb(var(--gc-primary));
+}
+
+.gc-landing-topic {
+  padding: 8px 6px 8px 16px;
+  color: var(--gc-ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.gc-landing-topic:hover {
+  color: var(--gc-link);
+}
+
+.gc-landing-topic-remove {
+  min-width: 36px;
+  padding: 0 12px 0 6px;
+  border: 0;
+  background: none;
+  color: var(--gc-muted);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gc-landing-topic-remove:hover {
+  color: #b91c1c;
+}
+
+.dark .gc-landing-topic-remove:hover {
+  color: #fca5a5;
+}
+
+#gc-landing-topic-form {
+  display: flex;
+  gap: 8px;
+  max-width: 460px;
+}
+
+#gc-landing-topic-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--gc-line);
+  border-radius: 10px;
+  background: var(--gc-surface);
+  color: var(--gc-ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+#gc-landing-topic-form button {
+  padding: 8px 16px;
+  border: 1px solid var(--gc-line);
+  border-radius: 10px;
+  background: var(--gc-surface);
+  color: var(--gc-ink);
+  font: inherit;
   font-size: 14px;
   font-weight: 600;
-  color: rgb(var(--gc-accent));
-  transition: background-color 150ms ease, color 150ms ease;
+  cursor: pointer;
 }
 
-.gc-landing-card:hover .gc-landing-open,
-.gc-landing-card:focus-visible .gc-landing-open {
-  background: rgb(var(--gc-accent));
-  color: #fff;
+#gc-landing-topic-form button:hover {
+  border-color: rgb(var(--gc-primary));
+  background: rgba(var(--gc-primary), 0.08);
 }
 
-/* "Bekijk de handleiding" line under the tiles. */
-.gc-landing-help {
-  margin: 28px 0 0;
+.gc-landing-topic:focus-visible,
+.gc-landing-topic-remove:focus-visible,
+#gc-landing-topic-input:focus-visible,
+#gc-landing-topic-form button:focus-visible {
+  outline: 2px solid rgb(var(--gc-primary));
+  outline-offset: -2px;
+}
+
+#gc-landing-topic-note {
+  margin: 8px 0 0;
   font-size: 14px;
-  color: #6b7280;
+  color: var(--gc-muted);
 }
 
-.dark .gc-landing-help {
-  color: #9ca3af;
+#gc-landing-saved-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gc-landing-saved-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--gc-line);
+  border-radius: 12px;
+  background: var(--gc-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.gc-landing-saved-item:hover {
+  border-color: rgb(var(--gc-primary));
+  background: rgba(var(--gc-primary), 0.06);
+}
+
+.gc-landing-saved-item:focus-visible {
+  outline: 2px solid rgb(var(--gc-primary));
+  outline-offset: 2px;
+}
+
+.gc-landing-saved-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.gc-landing-saved-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--gc-muted);
+}
+
+/* "Verder waar je was" and the action lists: a grouped list, like the
+   settings of a phone. */
+#gc-landing-recent-list,
+#gc-landing-actions-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--gc-line);
+  border-radius: 18px;
+  background: var(--gc-surface);
+  overflow: hidden;
+}
+
+#gc-landing-recent-list li + li,
+#gc-landing-actions-list li + li {
+  border-top: 1px solid var(--gc-line);
+  margin-left: 60px;
+}
+
+#gc-landing-recent-list li + li .gc-landing-recent-item,
+#gc-landing-actions-list li + li .gc-landing-recent-item {
+  margin-left: -60px;
+}
+
+.gc-landing-recent-item {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 1px;
+  min-height: 56px;
+  padding: 10px 16px;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 120ms ease;
+}
+
+.gc-landing-recent-item:hover {
+  background: rgba(var(--gc-primary), 0.05);
+}
+
+.gc-landing-recent-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.gc-landing-recent-icon {
+  grid-row: span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 22.5%;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.gc-landing-recent-title {
+  grid-column: 2;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 550;
+}
+
+.gc-landing-recent-meta {
+  grid-column: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  color: var(--gc-muted);
+  white-space: nowrap;
+}
+
+/* A chevron, so a row reads as something to open. */
+.gc-landing-recent-item::after {
+  content: "";
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  width: 7px;
+  height: 7px;
+  margin-left: 2px;
+  border-top: 1.8px solid var(--gc-muted);
+  border-right: 1.8px solid var(--gc-muted);
+  transform: rotate(45deg);
+  opacity: 0.6;
+}
+
+/* "Bekijk de handleiding" line at the bottom. */
+.gc-landing-help {
+  margin: 36px 0 0;
+  font-size: 14px;
+  color: var(--gc-muted);
+  text-align: center;
 }
 
 #gc-landing-help-btn {
@@ -163,18 +798,1000 @@
   background: none;
   font: inherit;
   font-weight: 600;
-  color: #2563eb;
+  color: var(--gc-link);
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.dark #gc-landing-help-btn {
-  color: #60a5fa;
-}
-
 #gc-landing-help-btn:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid rgb(var(--gc-focus));
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+/* No keyboard: no keyboard hint. */
+@media (hover: none), (pointer: coarse) {
+  #gc-landing-ask-hint {
+    visibility: hidden;
+  }
+}
+
+/* Phone. */
+@media (max-width: 600px) {
+  .gc-landing-inner {
+    padding: max(24px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
+  }
+
+  .gc-landing-hero {
+    margin-bottom: 20px;
+  }
+
+  .gc-landing-logo {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 12px;
+  }
+
+  .gc-landing-greeting {
+    font-size: 15px;
+    margin-bottom: 4px;
+  }
+
+  #gc-landing-title {
+    font-size: 26px;
+  }
+
+  .gc-landing-subtitle {
+    font-size: 16px;
+  }
+
+  #gc-landing-ask {
+    padding: 12px 10px 8px 16px;
+    border-radius: 20px;
+  }
+
+  /* 16px or more, so the phone does not zoom in on the field. */
+  #gc-landing-prompt {
+    min-height: 48px;
+    font-size: 16px;
+  }
+
+  /* One row that scrolls sideways, fading out at the edge so it is clear
+     there is more. */
+  .gc-landing-suggestions {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    margin: 12px -16px 0;
+    padding: 2px 16px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding: 0 16px;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 32px), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 32px), transparent 100%);
+  }
+
+  .gc-landing-suggestions::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gc-landing-suggestions li {
+    flex: none;
+    scroll-snap-align: start;
+  }
+
+  .gc-landing-suggestions button {
+    padding: 8px 14px;
+  }
+
+  .gc-landing-heading {
+    margin: 32px 0 12px;
+    font-size: 19px;
+  }
+
+  /* The apps as on a phone's home screen: four icons in a row with the name
+     underneath. The description stays there for screen readers. */
+  .gc-landing-grid-compact {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px 4px;
+  }
+
+  .gc-landing-grid-compact .gc-landing-card {
+    align-items: center;
+    gap: 7px;
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    background: none;
+    box-shadow: none;
+    text-align: center;
+  }
+
+  .gc-landing-grid-compact .gc-landing-card:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .gc-landing-grid-compact .gc-landing-card:active .gc-landing-icon {
+    transform: scale(0.92);
+  }
+
+  .gc-landing-grid-compact .gc-landing-icon {
+    width: 60px;
+    height: 60px;
+    font-size: 30px;
+    transition: transform 120ms ease;
+  }
+
+  .gc-landing-grid-compact .gc-landing-text {
+    width: 100%;
+    align-items: center;
+  }
+
+  .gc-landing-grid-compact .gc-landing-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 550;
+    letter-spacing: -0.01em;
+  }
+
+  .gc-landing-grid-compact .gc-landing-desc {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .gc-landing-card {
+    min-height: 0;
+    padding: 18px;
+  }
+
+  #gc-landing-recent-list li + li,
+  #gc-landing-actions-list li + li {
+    margin-left: 58px;
+  }
+
+  #gc-landing-recent-list li + li .gc-landing-recent-item,
+  #gc-landing-actions-list li + li .gc-landing-recent-item {
+    margin-left: -58px;
+  }
+
+  .gc-landing-recent-item {
+    column-gap: 12px;
+    padding: 10px 14px;
+  }
+
+  .gc-landing-recent-meta {
+    font-size: 12.5px;
+  }
+}
+
+/* Very narrow phones: three icons in a row. */
+@media (max-width: 340px) {
+  .gc-landing-grid-compact {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #gc-landing-ask,
+  #gc-landing-ask-hint,
+  #gc-landing-send,
+  #gc-landing-doc,
+  #gc-landing-doc button,
+  .gc-landing-card,
+  .gc-landing-icon,
+  .gc-landing-recent-item,
+  .gc-landing-suggestions button {
+    transition: none;
+  }
+
+  .gc-landing-card:hover,
+  .gc-landing-card:active,
+  #gc-landing-send:active,
+  .gc-landing-grid-compact .gc-landing-card:active .gc-landing-icon {
+    transform: none;
+  }
+}
+
+/* The account corner: the user's picture or initials, top right of the
+   page, with a small menu. */
+#gc-landing {
+  position: relative;
+}
+
+.gc-landing-topbar {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  z-index: 5;
+}
+
+.gc-landing-account {
+  position: relative;
+}
+
+#gc-landing-account {
+  display: inline-flex;
+  padding: 3px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+#gc-landing-account:hover .gc-landing-avatar {
+  box-shadow: 0 0 0 3px rgba(var(--gc-primary), 0.12);
+}
+
+#gc-landing-account:focus-visible {
+  outline: 2px solid rgb(var(--gc-focus));
+  outline-offset: 1px;
+}
+
+.gc-landing-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #1d5fa8, #01325d);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  transition: box-shadow 160ms ease;
+}
+
+.gc-landing-avatar::before {
+  content: attr(data-initials);
+}
+
+.gc-landing-avatar:has(img)::before {
+  content: none;
+}
+
+.gc-landing-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gc-landing-account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 260px;
+  padding: 6px;
+  border: 1px solid var(--gc-line);
+  border-radius: 14px;
+  background: var(--gc-surface);
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.16);
+}
+
+.dark .gc-landing-account-menu {
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+}
+
+.gc-landing-account-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--gc-line);
+  margin-bottom: 4px;
+}
+
+#gc-landing-account-name {
+  font-size: 15px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+#gc-landing-account-email {
+  font-size: 13px;
+  color: var(--gc-muted);
+  overflow-wrap: anywhere;
+}
+
+#gc-landing-account-email:empty {
+  display: none;
+}
+
+.gc-landing-account-menu [role="menuitem"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--gc-ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.gc-landing-account-menu [role="menuitem"]:hover,
+.gc-landing-account-menu [role="menuitem"]:focus-visible {
+  background: rgba(var(--gc-primary), 0.08);
+  outline: none;
+}
+
+.gc-landing-account-menu svg {
+  flex: none;
+  color: var(--gc-muted);
+}
+
+.gc-landing-account-menu hr {
+  margin: 4px 6px;
+  border: 0;
+  border-top: 1px solid var(--gc-line);
+}
+
+/* Settings: a small native dialog with the theme. */
+#gc-landing-settings {
+  width: min(420px, calc(100vw - 32px));
+  padding: 22px 22px 18px;
+  border: 1px solid var(--gc-line);
+  border-radius: 18px;
+  background: var(--gc-surface);
+  color: var(--gc-ink);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+}
+
+#gc-landing-settings::backdrop {
+  background: rgba(15, 23, 42, 0.35);
+  backdrop-filter: blur(2px);
+}
+
+#gc-landing-settings h2 {
+  margin: 0 0 14px;
+  font-size: 19px;
+}
+
+#gc-landing-settings fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#gc-landing-settings legend {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+#gc-landing-settings label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-size: 15px;
+}
+
+.gc-landing-settings-note {
+  margin: 12px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--gc-muted);
+}
+
+.gc-landing-settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.gc-landing-settings-actions button,
+.gc-landing-apps-more button {
+  padding: 8px 18px;
+  border: 1px solid var(--gc-line);
+  border-radius: 9999px;
+  background: var(--gc-surface);
+  color: var(--gc-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gc-landing-settings-actions button:hover,
+.gc-landing-apps-more button:hover {
+  border-color: rgba(var(--gc-primary), 0.45);
+  background: rgba(var(--gc-primary), 0.06);
+}
+
+.gc-landing-settings-actions button:focus-visible,
+.gc-landing-apps-more button:focus-visible,
+.gc-landing-news-pill:focus-visible,
+.gc-landing-panel summary:focus-visible,
+.gc-landing-panel-button:focus-visible,
+.gc-landing-sheet-close:focus-visible,
+.gc-landing-try:focus-visible {
+  outline: 2px solid rgb(var(--gc-focus));
+  outline-offset: 2px;
+}
+
+/* A quiet pointer to what is new, under the title. */
+.gc-landing-news-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 5px 10px 5px 12px;
+  border: 1px solid rgba(232, 89, 12, 0.28);
+  border-radius: 9999px;
+  background: rgba(251, 138, 43, 0.1);
+  color: #a63c06;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gc-landing-news-pill::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e8590c;
+}
+
+.dark .gc-landing-news-pill {
+  border-color: rgba(251, 146, 60, 0.35);
+  background: rgba(251, 146, 60, 0.12);
+  color: #fdba74;
+}
+
+/* Many apps: two rows, the rest after "Alle apps tonen". */
+.gc-landing-grid-folded:not(.gc-landing-grid-open) > .gc-landing-card:nth-child(n+11) {
+  display: none;
+}
+
+.gc-landing-apps-more {
+  display: none;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.gc-landing-apps-more-always {
+  display: flex;
+}
+
+/* "Wat is er nieuw" and "Wat de assistent kan": closed panels, opened by
+   whoever wants to know. */
+.gc-landing-panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  align-items: start;
+  gap: 12px;
+  margin-top: 44px;
+}
+
+/* An opened panel takes the whole width for its list. */
+.gc-landing-panel[open] {
+  grid-column: 1 / -1;
+}
+
+.gc-landing-panel summary .gc-landing-panel-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gc-landing-panels:not(:has(.gc-landing-panel:not([hidden]))) {
+  display: none;
+}
+
+.gc-landing-panel {
+  border: 1px solid var(--gc-line);
+  border-radius: 18px;
+  background: var(--gc-surface);
+  overflow: hidden;
+}
+
+.gc-landing-panel summary,
+.gc-landing-panel-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 12px 18px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.gc-landing-panel-button {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.gc-landing-panel summary::-webkit-details-marker {
+  display: none;
+}
+
+.gc-landing-panel-chevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--gc-muted);
+  transition: transform 160ms ease;
+}
+
+.gc-landing-panel[open] .gc-landing-panel-chevron {
+  transform: rotate(180deg);
+}
+
+.gc-landing-panel summary:hover,
+.gc-landing-panel-button:hover {
+  background: rgba(var(--gc-primary), 0.04);
+}
+
+.gc-landing-panel-title {
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.gc-landing-panel-count {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1.4;
+  font-size: 13.5px;
+  color: var(--gc-muted);
+}
+
+.gc-landing-news-unseen {
+  color: #b4470a;
+  font-weight: 600;
+}
+
+.dark .gc-landing-news-unseen {
+  color: #fdba74;
+}
+
+.gc-landing-panel-hint {
+  margin: 0;
+  padding: 0 18px 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--gc-muted);
+}
+
+.gc-landing-info-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  column-gap: 32px;
+  margin: 0;
+  padding: 0 18px 8px;
+  list-style: none;
+}
+
+/* Rows with a hairline between them, like a settings list. */
+.gc-landing-info-item {
+  display: flex;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--gc-line);
+}
+
+.gc-landing-tool-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 22.5%;
+  background: var(--gc-surface);
+  color: rgb(var(--gc-primary));
+  box-shadow: inset 0 0 0 1px var(--gc-line);
+}
+
+.gc-landing-tool-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.gc-landing-news-icon {
+  color: #e8590c;
+}
+
+.dark .gc-landing-news-icon {
+  color: #fb923c;
+}
+
+.gc-landing-info-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.gc-landing-info-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.gc-landing-info-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--gc-muted);
+}
+
+.gc-landing-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  background: #e8590c;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  vertical-align: 2px;
+}
+
+.gc-landing-try {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gc-link);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.gc-landing-try:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .gc-landing-topbar {
+    top: max(10px, env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
+  }
+
+  .gc-landing-avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 13px;
+  }
+
+  /* On a phone: two rows of four, then "Alle apps tonen". */
+  .gc-landing-grid-folded:not(.gc-landing-grid-open) > .gc-landing-card:nth-child(n+9) {
+    display: none;
+  }
+
+  .gc-landing-apps-more {
+    display: flex;
+  }
+
+  .gc-landing-panels {
+    margin-top: 32px;
+  }
+
+  .gc-landing-panel summary {
+    padding: 12px 14px;
+  }
+
+  .gc-landing-panel-hint {
+    padding: 0 14px 10px;
+  }
+
+  .gc-landing-info-list {
+    grid-template-columns: 1fr;
+    padding: 0 14px 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gc-landing-avatar,
+  .gc-landing-panel-chevron {
+    transition: none;
+  }
+}
+
+.gc-landing-example {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--gc-ink);
+}
+
+/* Apps heading with, for many apps, a search field next to it. */
+.gc-landing-apps-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 44px 0 14px;
+}
+
+.gc-landing-apps-head .gc-landing-heading {
+  margin: 0;
+}
+
+#gc-landing-apps-search {
+  width: min(240px, 50%);
+  margin-left: auto;
+  padding: 7px 12px;
+  border: 1px solid var(--gc-line);
+  border-radius: 10px;
+  background: var(--gc-surface);
+  color: var(--gc-ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+#gc-landing-apps-search:focus-visible {
+  outline: 2px solid rgb(var(--gc-focus));
+  outline-offset: 1px;
+}
+
+#gc-landing .gc-landing-card-filtered {
+  display: none;
+}
+
+#gc-landing .gc-landing-grid-searching > .gc-landing-card:not(.gc-landing-card-filtered) {
+  display: flex;
+}
+
+#gc-landing .gc-landing-apps-more-searching {
+  display: none;
+}
+
+.gc-landing-apps-none {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--gc-muted);
+}
+
+@media (max-width: 600px) {
+  .gc-landing-apps-head {
+    margin: 32px 0 12px;
+  }
+
+  #gc-landing-apps-search {
+    padding: 6px 10px;
+    font-size: 16px;
+  }
+}
+
+/* "Wat is er nieuw": a sheet with a changelog, like the "What's New" screen
+   of a phone. One column, an icon per change, a short text and one quiet way
+   to try it. */
+.gc-landing-sheet {
+  width: min(520px, calc(100vw - 32px));
+  max-height: min(720px, calc(100dvh - 48px));
+  padding: 0;
+  border: 1px solid var(--gc-line);
+  border-radius: 22px;
+  background: var(--gc-surface);
+  color: var(--gc-ink);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+  overflow: hidden;
+}
+
+.gc-landing-sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.gc-landing-sheet::backdrop {
+  background: rgba(15, 23, 42, 0.35);
+  backdrop-filter: blur(2px);
+}
+
+.gc-landing-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 26px 28px 6px;
+}
+
+.gc-landing-sheet-head h2 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.gc-landing-sheet-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--gc-surface-2);
+  color: var(--gc-muted);
+  cursor: pointer;
+}
+
+.gc-landing-sheet-close:hover {
+  color: var(--gc-ink);
+}
+
+.gc-landing-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 28px 8px;
+}
+
+.gc-landing-cl-group + .gc-landing-cl-group {
+  margin-top: 10px;
+}
+
+.gc-landing-cl-heading {
+  margin: 18px 0 2px;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--gc-muted);
+}
+
+.gc-landing-cl-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gc-landing-cl-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px 0;
+}
+
+.gc-landing-cl-item + .gc-landing-cl-item {
+  border-top: 1px solid var(--gc-line);
+}
+
+.gc-landing-cl-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 22.5%;
+}
+
+.gc-landing-cl-icon.gc-landing-tool-icon {
+  background: rgba(var(--gc-primary), 0.08);
+  box-shadow: none;
+}
+
+.dark .gc-landing-cl-icon.gc-landing-tool-icon {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.gc-landing-cl-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.gc-landing-cl-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.gc-landing-cl-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.gc-landing-cl-desc {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--gc-muted);
+}
+
+.gc-landing-cl-text .gc-landing-try {
+  margin-top: 4px;
+}
+
+.gc-landing-sheet-foot {
+  margin: 0;
+  padding: 12px 28px 24px;
+  border-top: 1px solid var(--gc-line);
+}
+
+.gc-landing-sheet-foot button {
+  width: 100%;
+  min-height: 46px;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(var(--gc-primary));
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.dark .gc-landing-sheet-foot button {
+  background: #e8eef6;
+  color: #0f172a;
+}
+
+.gc-landing-sheet-foot button:focus-visible {
+  outline: 3px solid rgba(var(--gc-primary), 0.45);
+  outline-offset: 2px;
+}
+
+/* On a phone the sheet comes up from the bottom and takes the width. */
+@media (max-width: 600px) {
+  .gc-landing-sheet {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: calc(100dvh - 40px);
+    margin: auto 0 0;
+    border-width: 1px 0 0;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .gc-landing-sheet-head {
+    padding: 22px 20px 4px;
+  }
+
+  .gc-landing-sheet-head h2 {
+    font-size: 23px;
+  }
+
+  .gc-landing-sheet-body {
+    padding: 0 20px 8px;
+  }
+
+  .gc-landing-sheet-foot {
+    padding: 12px 20px max(16px, env(safe-area-inset-bottom));
+  }
 }
