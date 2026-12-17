@@ -7,12 +7,12 @@
       "pagina": "dashboard",
       "naam": "Overzicht",
       "groep": "",
-      "wat": "Startpagina met het inrichtingsoverzicht (per onderdeel ingesteld, nog standaard of bewust standaard gelaten), een tegel per onderdeel, en twee snelle instellingen: de standaardtaal van de microfoonknop en of de rondleiding, de controlevragen en Wat is er nieuw aan staan.",
-      "documenten": ["docs/beheerpaneel.md", "docs/speech-to-text-language.md", "docs/rondleiding.md"],
-      "bestanden": ["admin-setup.json", "private/speech-language.json", "private/tour.json"],
-      "omgevingsvariabelen": ["GOVCHAT_ADMIN_SETUP_ACCEPTED", "GOVCHAT_STT_DEFAULT_LANGUAGE", "GOVCHAT_TOUR_MODE", "GOVCHAT_TOUR_QUIZ", "GOVCHAT_TOUR_WHATS_NEW"],
-      "terug": "Terug naar standaard",
-      "direct": "Na het herladen van de chatpagina."
+      "wat": "Startpagina met het inrichtingsoverzicht (per onderdeel ingesteld, nog standaard of bewust standaard gelaten), een tegel per onderdeel, en drie snelle instellingen: de standaardtaal van de microfoonknop, wat apps laten zien bij een gedeelde link (omschrijving, afbeelding en kleur) en of de rondleiding, de controlevragen en Wat is er nieuw aan staan.",
+      "documenten": ["docs/beheerpaneel.md", "docs/speech-to-text-language.md", "docs/LINK_PREVIEWS.md", "docs/rondleiding.md"],
+      "bestanden": ["admin-setup.json", "private/speech-language.json", "private/link-preview.json", "private/tour.json"],
+      "omgevingsvariabelen": ["APP_DESCRIPTION", "APP_IMAGE_URL", "APP_PREVIEW_COLOR", "APP_PREVIEW_IMAGE", "GOVCHAT_ADMIN_SETUP_ACCEPTED", "GOVCHAT_STT_DEFAULT_LANGUAGE", "GOVCHAT_TOUR_MODE", "GOVCHAT_TOUR_QUIZ", "GOVCHAT_TOUR_WHATS_NEW"],
+      "terug": "Terug naar standaard (bij gedeelde links: Terug naar serverinstellingen)",
+      "direct": "Spraaktaal en rondleiding na het herladen van de chatpagina; gedeelde links direct."
     },
     {
       "pagina": "status",

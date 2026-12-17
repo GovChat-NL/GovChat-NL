@@ -154,6 +154,49 @@
         <button type="button" id="speechLanguageReset" class="btn btn-secondary" disabled>Terug naar standaard</button>
       </div>
     </div>
+    <div class="card quick-setting link-preview-setting" id="linkPreviewCard" data-edit="beheer">
+      <h3>Gedeelde links</h3>
+      <p class="muted">Wat Teams, WhatsApp, LinkedIn en andere apps laten zien als iemand een link naar de chat deelt, ook een gedeeld gesprek. Standaard maakt GovChat-NL een afbeelding met jullie logo, naam en kleur. Er staan nooit gesprekken of gebruikersgegevens in. Werkt direct, zonder herstart; apps die een link al eerder hebben getoond, verversen hun voorbeeld zelf pas later.</p>
+      <p class="source-line" id="linkPreviewStatus" role="status">Instellingen laden…</p>
+      <div class="link-preview-grid">
+        <div>
+          <label for="linkPreviewDescription">Omschrijving</label>
+          <input type="text" id="linkPreviewDescription" maxlength="300" disabled>
+          <p class="hint" id="linkPreviewDescriptionHint"></p>
+          <label for="linkPreviewImage">Afbeelding</label>
+          <select id="linkPreviewImage" disabled>
+            <option value="generated">Automatisch: logo, naam en kleur</option>
+            <option value="url">Eigen afbeelding op een openbaar adres</option>
+            <option value="none">Geen afbeelding</option>
+          </select>
+          <div id="linkPreviewUrlRow" hidden>
+            <label for="linkPreviewUrl">Adres van de afbeelding</label>
+            <input type="url" id="linkPreviewUrl" placeholder="https://www.voorbeeld.nl/deelafbeelding.png" disabled>
+            <p class="hint">PNG of JPEG van 1200 × 630 pixels, openbaar bereikbaar.</p>
+          </div>
+          <div id="linkPreviewColorRow">
+            <label for="linkPreviewColor">Achtergrondkleur</label>
+            <div class="color-row">
+              <input type="color" id="linkPreviewColor" disabled>
+              <label class="check"><input type="checkbox" id="linkPreviewOwnColor" disabled> Eigen kleur</label>
+            </div>
+            <p class="hint" id="linkPreviewColorHint"></p>
+          </div>
+        </div>
+        <figure class="share-card" aria-label="Zo ziet een gedeelde link eruit">
+          <div class="share-card-image" id="linkPreviewImageBox"><img id="linkPreviewImg" alt="" hidden><span id="linkPreviewImageNote"></span></div>
+          <figcaption>
+            <span class="share-card-host" id="linkPreviewHost"></span>
+            <strong id="linkPreviewTitle"></strong>
+            <span id="linkPreviewText"></span>
+          </figcaption>
+        </figure>
+      </div>
+      <div class="actions">
+        <button type="button" id="linkPreviewSave" class="btn btn-primary" disabled>Opslaan</button>
+        <button type="button" id="linkPreviewReset" class="btn btn-secondary" disabled>Terug naar serverinstellingen</button>
+      </div>
+    </div>
     <div class="card quick-setting" id="tourCard" data-edit="teksten">
       <h3>Rondleiding</h3>
       <p class="muted">Nieuwe gebruikers krijgen in de chat de belangrijkste knoppen één voor één uitgelegd. Ze kunnen de rondleiding altijd overslaan. Per gebruiker wordt onthouden welke stappen al zijn getoond; een functie die later aan gaat, krijgt alleen een korte uitleg. Na een update zien gebruikers bij Wat is er nieuw de nieuwe functies die voor hen aan staan, met een voorbeeldvraag om te proberen. Werkt na het herladen van de chatpagina.</p>
@@ -238,6 +281,83 @@
   }
   buttons[0].addEventListener('click', () => request('POST', { language: select.value }));
   buttons[1].addEventListener('click', () => request('DELETE'));
+  request('GET');
+})();
+</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const description = $('linkPreviewDescription'), image = $('linkPreviewImage'), url = $('linkPreviewUrl');
+  const color = $('linkPreviewColor'), ownColor = $('linkPreviewOwnColor'), status = $('linkPreviewStatus');
+  const img = $('linkPreviewImg'), note = $('linkPreviewImageNote');
+  const controls = [description, image, url, color, ownColor, $('linkPreviewSave'), $('linkPreviewReset')];
+  const sources = { admin: 'ingesteld in dit beheerpaneel', environment: 'uit de serverinstellingen (.env)' };
+  const modes = { generated: 'automatische afbeelding', url: 'eigen afbeelding', none: 'geen afbeelding' };
+  let config = null, timer = 0, objectURL = '', sequence = 0;
+  function setBusy(busy) { controls.forEach(control => { control.disabled = busy; }); if (!busy) color.disabled = !ownColor.checked; }
+  function draft() {
+    return { description: description.value, image: image.value, imageURL: image.value === 'url' ? url.value : '', color: ownColor.checked ? color.value : '' };
+  }
+  function showImage(blob) {
+    if (objectURL) URL.revokeObjectURL(objectURL);
+    objectURL = blob ? URL.createObjectURL(blob) : '';
+    img.hidden = !blob; if (blob) img.src = objectURL;
+  }
+  async function refreshImage() {
+    const current = ++sequence;
+    $('linkPreviewUrlRow').hidden = image.value !== 'url';
+    $('linkPreviewColorRow').hidden = image.value !== 'generated';
+    $('linkPreviewImageBox').hidden = image.value === 'none';
+    $('linkPreviewText').textContent = description.value.trim() || (config ? config.defaultDescription : '');
+    if (image.value !== 'generated') {
+      showImage(null);
+      note.textContent = image.value === 'url' ? (url.value.trim() ? 'De afbeelding op ' + url.value.trim() : 'Vul het adres van de afbeelding in') : '';
+      return;
+    }
+    note.textContent = 'Voorbeeld maken…';
+    try {
+      const response = await fetch('api/link-preview/image', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(draft()) });
+      if (current !== sequence) return;
+      if (!response.ok) { const data = await response.json().catch(() => ({})); throw new Error(data.error || 'Voorbeeld niet beschikbaar'); }
+      showImage(await response.blob());
+      note.textContent = '';
+    } catch (error) { if (current === sequence) { showImage(null); note.textContent = error.message; } }
+  }
+  function schedule() { clearTimeout(timer); timer = setTimeout(refreshImage, 400); }
+  function render(data) {
+    config = data;
+    description.value = data.description;
+    description.placeholder = data.defaultDescription;
+    $('linkPreviewDescriptionHint').textContent = 'Leeg: \u201c' + data.defaultDescription + '\u201d. Hooguit ' + data.maxDescription + ' tekens, alleen openbare informatie.';
+    image.value = data.image;
+    url.value = data.imageURL;
+    ownColor.checked = Boolean(data.color);
+    color.value = data.color || data.defaultColor;
+    $('linkPreviewColorHint').textContent = 'Standaard: ' + data.defaultColor + '. Tekst wordt wit of donker, wat het best leesbaar is.';
+    $('linkPreviewTitle').textContent = data.appName;
+    $('linkPreviewHost').textContent = data.host || 'adres van de chat';
+    img.alt = 'Voorbeeldafbeelding voor ' + data.appName;
+    status.textContent = 'Actief: ' + modes[data.image] + ', ' + (sources[data.source] || data.source) + '.' +
+      (data.host ? '' : ' Let op: PUBLIC_BASE_URL ontbreekt, dus apps krijgen geen afbeelding.');
+    refreshImage();
+  }
+  async function request(method, body) {
+    setBusy(true);
+    try {
+      const response = await fetch('api/link-preview', { method, credentials: 'same-origin', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Instellingen voor gedeelde links konden niet worden geladen');
+      render(data);
+      if (method !== 'GET') status.textContent += method === 'POST' ? ' Opgeslagen.' : ' Teruggezet.';
+    } catch (error) {
+      status.textContent = error.message;
+    } finally { setBusy(false); }
+  }
+  for (const field of [description, url, color]) field.addEventListener('input', schedule);
+  image.addEventListener('change', refreshImage);
+  ownColor.addEventListener('change', () => { color.disabled = !ownColor.checked; if (!ownColor.checked && config) color.value = config.defaultColor; refreshImage(); });
+  $('linkPreviewSave').addEventListener('click', () => request('POST', draft()));
+  $('linkPreviewReset').addEventListener('click', () => request('DELETE'));
   request('GET');
 })();
 </script>

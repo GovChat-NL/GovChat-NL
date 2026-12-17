@@ -1,28 +1,68 @@
 # Linkpreviews configureren
 
-De titel, beschrijving en optionele previewafbeelding van GovChat-NL worden
-tijdens de containerstart uit de publieke deploymentconfiguratie opgebouwd.
-Ze staan direct in de geserveerde HTML: WhatsApp, Teams, LinkedIn en andere
-crawlers hoeven geen JavaScript uit te voeren. Een nieuwe LibreChat-build is
-niet nodig. De configuratie geldt voor alle pagina's, inclusief gedeelde links.
+Als iemand een link naar GovChat-NL deelt in Teams, WhatsApp, LinkedIn of een
+andere app, laat die app een voorbeeld zien: een afbeelding, de naam en een korte
+omschrijving. Dat geldt voor elke pagina, ook voor een gedeeld gesprek.
+
+Standaard maakt GovChat-NL die afbeelding zelf, in jullie huisstijl: het actieve
+logo, de applicatienaam, de omschrijving en het adres van de chat op een
+achtergrond in jullie kleur (1200 × 630 pixels). Gebruik je eigen branding, dan
+staat jullie eigen logo erin en is de themakleur uit jullie `site.webmanifest`
+de achtergrondkleur. Er staan nooit gesprekken, titels of gebruikersgegevens in.
+
+![Voorbeeldafbeelding met eigen logo, naam en kleur](img/linkvoorbeeld-afbeelding.png)
+
+De titel, omschrijving en afbeelding staan direct in de HTML: crawlers hoeven
+geen JavaScript uit te voeren. Een nieuwe LibreChat-build is niet nodig.
+
+## Instellen in het beheerpaneel
+
+In **GovChat Beheer → Overzicht → Gedeelde links** stel je de omschrijving, de
+afbeelding (automatisch, een eigen afbeelding of geen) en de achtergrondkleur in.
+Ernaast staat een voorbeeld van hoe een gedeelde link eruitziet. Wat je hier
+opslaat, gaat voor de serverinstellingen hieronder en werkt direct, zonder
+herstart. **Terug naar serverinstellingen** haalt de instellingen uit het
+beheerpaneel weg; dan gelden de waarden uit `.env` weer.
+
+![Gedeelde links in het beheerpaneel](img/linkvoorbeeld-beheer.png)
+
+Het beheerpaneel haalt het actieve logo en, bij eigen branding, de themakleur
+op bij de chat zelf. De gemaakte afbeelding staat daarna op
+`/govchat-overlay/link-preview.png`.
 
 ## Variabelen en defaults
 
 Stel de waarden in je lokale, niet-gecommitteerde omgeving in. Het
 [env-voorbeeld](../.env.example) bevat de variabelen; [Compose](../docker-compose.yml)
-geeft ze door aan de LibreChat-container.
+geeft ze door aan de LibreChat-container en aan het beheerpaneel.
 
 | Variabele | Gedrag |
 | --- | --- |
-| [`APP_TITLE`](../.env.example) | Bestaande applicatienaam; standaard `GovChat-NL`. Gebruikt voor de HTML-titel, Open Graph-sitenaam en -titel, Twitter-titel en alternatieve afbeeldingtekst. Ook de overlaynaam en webappnaam blijven hiervan afgeleid. |
-| [`APP_DESCRIPTION`](../.env.example) | Eigen publieke omschrijving. Niet ingesteld, leeg of alleen witruimte: de applicatienaam gevolgd door ` — AI-chatassistent`. Witruimte aan begin/einde wordt verwijderd. Gebruikt voor de gewone HTML-beschrijving, Open Graph en Twitter. |
-| [`APP_IMAGE_URL`](../.env.example) | Optionele absolute HTTP(S)-URL voor de previewafbeelding. Leeg of alleen witruimte: geen afbeeldingtags en een Twitter-summarykaart. Met afbeelding: een grote Twitter-summarykaart. Er wordt geen LibreChat-afbeelding of favicon als fallback ingevoegd. |
-| [`PUBLIC_BASE_URL`](../.env.example) | Bestaande publieke applicatie-URL; levert ook de Open Graph-URL. Gebruik de voor gebruikers zichtbare URL, niet een interne containernaam. De wrapper gebruikt de bestaande clientdomeinvariabele als fallback; ontbreken beide, dan wordt de Open Graph-URL weggelaten. |
+| [`APP_TITLE`](../.env.example) | Bestaande applicatienaam; standaard `GovChat-NL`. Gebruikt voor de HTML-titel, Open Graph-sitenaam en -titel, Twitter-titel, de naam op de voorbeeldafbeelding en de alternatieve afbeeldingtekst. Ook de overlaynaam en webappnaam blijven hiervan afgeleid. |
+| [`APP_DESCRIPTION`](../.env.example) | Eigen publieke omschrijving. Niet ingesteld, leeg of alleen witruimte: de applicatienaam gevolgd door ` — AI-chatassistent`. Witruimte aan begin/einde wordt verwijderd. Gebruikt voor de gewone HTML-beschrijving, Open Graph, Twitter en de voorbeeldafbeelding. |
+| [`APP_IMAGE_URL`](../.env.example) | Optionele absolute HTTP(S)-URL van een eigen previewafbeelding. Ingevuld: deze afbeelding gaat voor de automatische. |
+| [`APP_PREVIEW_IMAGE`](../.env.example) | `generated` (standaard): zonder eigen afbeelding maakt GovChat-NL er een. `none`: geen afbeelding, alleen tekst (een kleine Twitter-summarykaart). |
+| [`APP_PREVIEW_COLOR`](../.env.example) | Achtergrondkleur van de automatische afbeelding, als `#rrggbb`. Leeg: de themakleur uit de eigen `site.webmanifest` in custom-modus, anders `#154273`. De tekst wordt wit of donker, wat het best leesbaar is. |
+| [`PUBLIC_BASE_URL`](../.env.example) | Bestaande publieke applicatie-URL; levert de Open Graph-URL en het adres van de automatische afbeelding. Gebruik de voor gebruikers zichtbare URL, niet een interne containernaam. De wrapper gebruikt de bestaande clientdomeinvariabele als fallback; ontbreken beide, dan worden de Open Graph-URL en de automatische afbeelding weggelaten. |
 
 De metadata wordt in **alle drie brandingmodi** toegepast. De
-[brandingmodus](BRANDING.md) bepaalt de logo's en favicons, niet de linkpreviewtekst.
+[brandingmodus](BRANDING.md) bepaalt welk logo op de automatische afbeelding staat.
 Lege waarden schakelen de omschrijving niet uit: de generieke default voorkomt
 dat crawlers alsnog de oorspronkelijke LibreChat-beschrijving kiezen.
+
+## Zo werkt het
+
+- Bij elke start van de LibreChat-container maakt de metadata-wrapper de
+  afbeelding met de beeldbibliotheek die al in de LibreChat-image zit en het
+  meegeleverde lettertype Inter (SIL Open Font License). Hij komt op
+  `/assets/govchat-link-preview.png`, met een versie in het adres (`?v=…`) zodat
+  apps een nieuwe afbeelding ophalen als de huisstijl verandert.
+- Lukt het maken niet, dan start de chat gewoon, zonder afbeelding, met een
+  waarschuwing in de log.
+- De metadata staat in een gemarkeerd blok in de HTML. Zijn er instellingen uit
+  het beheerpaneel, dan vervangt de chat dat blok bij elke pagina die hij
+  verstuurt. Is dat bestand onleesbaar, dan blijven de waarden uit `.env` staan
+  en staat er één melding in de log.
 
 ## Configuratievoorbeeld
 
@@ -30,10 +70,12 @@ dat crawlers alsnog de oorspronkelijke LibreChat-beschrijving kiezen.
 APP_TITLE='Mijn GovChat'
 APP_DESCRIPTION='AI-assistent voor medewerkers van onze organisatie.'
 PUBLIC_BASE_URL='https://chat.example.org'
-APP_IMAGE_URL='https://cdn.example.org/govchat-preview-v1.png'
+APP_PREVIEW_COLOR='#00695c'
+# Alleen als je een eigen, kant-en-klare afbeelding hebt:
+# APP_IMAGE_URL='https://cdn.example.org/govchat-preview-v1.png'
 ```
 
-Laat de afbeeldingsvariabele leeg als je geen eigen previewafbeelding wilt.
+Laat de afbeeldingsvariabele leeg als je de automatische afbeelding wilt.
 De URL wordt niet door de container opgehaald of naar een lokaal bestand gekopieerd:
 host de afbeelding zelf op een publiek bereikbare HTTPS-locatie. Een bestand in
 de lokale brandingmap is niet automatisch een publieke previewafbeelding.
@@ -108,9 +150,14 @@ De exacte kaartopmaak en verversingstermijn worden door het platform bepaald.
 De [unit- en regressietests](../tests/branding/link-preview.test.js) controleren
 defaults, escaping, afwijkende HTML-opmaak, dubbele/ontbrekende tags, URL-validatie,
 manifestcompatibiliteit, herhaalde uitvoering en gecomprimeerde bestanden.
+De [tests voor de afbeelding](../tests/branding/link-preview-card.test.js) controleren
+het formaat, de leesbare tekstkleur, de instellingen uit het beheerpaneel tijdens
+het versturen van een pagina en dat een mislukte afbeelding de start niet tegenhoudt.
+De [beheertests](../tests/admin/link-preview.test.js) controleren opslaan,
+publiceren, terugzetten, aanmelding en de herkomst van logo en kleur.
 
 ```sh
-node --test tests/branding/metadata.test.js tests/branding/link-preview.test.js
+node --test tests/branding/metadata.test.js tests/branding/link-preview.test.js tests/branding/link-preview-card.test.js
 sh tests/branding/run-tests.sh
 ```
 

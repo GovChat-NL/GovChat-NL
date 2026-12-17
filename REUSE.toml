@@ -44,3 +44,10 @@ path = "CODE_OF_CONDUCT.md"
 precedence = "override"
 SPDX-FileCopyrightText = ["Contributor Covenant-bijdragers (Coraline Ada Ehmke en anderen)", "2026 De bijdragers aan GovChat-NL (bewerking)"]
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# Lettertype Inter voor de voorbeeldafbeelding bij gedeelde links.
+[[annotations]]
+path = "services/admin-overlay/admin/fonts/Inter-*.ttf"
+precedence = "override"
+SPDX-FileCopyrightText = "2020 The Inter Project Authors (https://github.com/rsms/inter)"
+SPDX-License-Identifier = "OFL-1.1"
