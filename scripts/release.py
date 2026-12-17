@@ -118,18 +118,29 @@ def classify(subject, body=""):
     line = f"- **{scope}**: {pr_link(text)}" if scope else f"- {pr_link(text)}"
     if match.group("bang") or "BREAKING CHANGE" in body:
         return "breaking", line
-    if kind in INTERNAL:
+    if kind in INTERNAL or (kind == "docs" and scope == "changelog"):
         return "internal", None
     if kind in dict(SECTIONS):
         return kind, line
     return "other", line
 
 
-def render_entries(commits):
+def released_texts(released):
+    """De regels die al in een uitgebrachte versie staan, zonder PR-link."""
+    return {re.sub(r" \(\[#\d+\]\([^)]*\)\)$", "", line.strip())
+            for line in released.splitlines() if line.startswith("- ")}
+
+
+def render_entries(commits, released=""):
+    """Groepeer de commits. Een regel die al in een uitgebrachte versie staat
+    (bijvoorbeeld een fix die ook op de releasebranch is gezet) tellen we niet nog eens."""
     groups = {key: [] for key, _ in SECTIONS}
     internal = 0
+    seen = released_texts(released)
     for subject, body in commits:
         key, line = classify(subject, body)
+        if line and re.sub(r" \(\[#\d+\]\([^)]*\)\)$", "", line) in seen:
+            continue
         if key == "internal":
             internal += 1
         elif key:
@@ -160,15 +171,15 @@ def split_changelog(text):
     return text[:start], text[start:end], text[end:]
 
 
-def build_unreleased(cwd=ROOT):
+def build_unreleased(cwd=ROOT, released=""):
     version, commit = last_release(cwd)
     since = f"Sinds versie {version}." if version else "Alles tot nu toe; er is nog geen eerdere versie."
-    return f"{UNRELEASED}\n\n{since}\n\n{render_entries(commits_since(commit, cwd))}\n"
+    return f"{UNRELEASED}\n\n{since}\n\n{render_entries(commits_since(commit, cwd), released)}\n"
 
 
 def regenerate(text, cwd=ROOT):
     head, _, released = split_changelog(text)
-    return head + build_unreleased(cwd) + released
+    return head + build_unreleased(cwd, released) + released
 
 
 def release_section(text, version):
@@ -185,7 +196,7 @@ def prepare(text, version, date, cwd=ROOT):
     if re.search(rf"^## \[{re.escape(version)}\]", text, re.M):
         raise ReleaseError(f"CHANGELOG.md heeft al een sectie voor {version}")
     head, _, released = split_changelog(text)
-    body = build_unreleased(cwd)[len(UNRELEASED):].strip()
+    body = build_unreleased(cwd, released)[len(UNRELEASED):].strip()
     section = f"## [{version}] - {date}\n\n{SUMMARY_PLACEHOLDER}\n\n{body}\n\n"
     empty = f"{UNRELEASED}\n\nNog geen wijzigingen sinds de vorige versie.\n\n"
     return head + empty + section + released
@@ -267,6 +278,10 @@ def main(argv=None):
                 sys.stdout.write(split_changelog(updated)[1])
             return 0
         if args.command == "prepare":
+            current = parse_version(version_file.read_text(encoding="utf-8"))
+            if not current.group("dev"):
+                # Anders telt de vorige voorbereiding als grens en wordt de lijst te kort.
+                raise ReleaseError(f"VERSION is al {current.group(0)}; voorbereiden kan alleen vanaf een -dev-versie")
             changelog_file.write_text(prepare(changelog, args.version, args.date), encoding="utf-8")
             version_file.write_text(args.version + "\n", encoding="utf-8")
             print(f"VERSION is {args.version}. Schrijf nu de samenvatting in CHANGELOG.md en open een PR naar dev.")
