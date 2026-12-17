@@ -404,6 +404,48 @@
           "messages": []
         },
         {
+          "id": "tools-bekendmakingen",
+          "title": "Zoeken in officiële bekendmakingen",
+          "content": "<p>De assistent kan zoeken in de officiële bekendmakingen van de overheid: Gemeenteblad, Provinciaal blad, Waterschapsblad, Staatscourant, Staatsblad en de Kamerstukken. Denk aan omgevingsvergunningen, verkeersbesluiten, verordeningen, beleidsregels en subsidieregelingen. Noem zo mogelijk de overheid, de soort bekendmaking en de periode. Noem je geen periode, dan zoekt de assistent in de laatste twaalf maanden. Je kunt ook laten tellen, bijvoorbeeld hoeveel vergunningen een gemeente per jaar bekendmaakte, of de tekst van één bekendmaking laten samenvatten.</p><p>De bron zoekt op letterlijke woorden en kent geen synoniemen. Vind je niets, probeer dan het ambtelijke woord, zoals subsidie in plaats van geldsteun. Controleer een bekendmaking altijd via de link naar officielebekendmakingen.nl; daar staat de rechtsgeldige versie.</p><h3>Voorbeeldvragen voor je gesprek</h3><p>Welke verkeersbesluiten heeft de gemeente Venlo deze maand bekendgemaakt? Geef titel, datum en link.</p><p>Hoeveel omgevingsvergunningen maakten de Limburgse gemeenten dit jaar bekend? Toon het per gemeente.</p><p>Bron, dekking en beschikbare status: <a href=\"manual:bron-bekendmakingen\">Officiële bekendmakingen: publicaties van de overheid</a>.</p>",
+          "requires": [
+            "bekendmakingen"
+          ],
+          "rights": [],
+          "related": [
+            "bron-bekendmakingen"
+          ],
+          "items": [],
+          "aliases": [
+            "bekendmakingen",
+            "officiele-bekendmakingen",
+            "gemeenteblad",
+            "provinciaal-blad",
+            "staatscourant",
+            "waterschapsblad",
+            "omgevingsvergunning",
+            "verkeersbesluit",
+            "kamerstukken"
+          ],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "bron-bekendmakingen",
+          "title": "Officiële bekendmakingen: publicaties van de overheid",
+          "content": "<p>Bron: <a href=\"https://www.officielebekendmakingen.nl/\">officielebekendmakingen.nl</a>, de openbare publicaties van gemeenten, provincies, waterschappen, het Rijk en de Staten-Generaal. De assistent zoekt rechtstreeks in de zoekdienst van de overheid en bewaart de bekendmakingen niet. Aantallen zijn schattingen van de bron. Bekendmakingen over personen, zoals een uitschrijving uit de basisregistratie personen, laat de assistent standaard weg. Van bijlagen bij Kamerstukken is alleen een pdf beschikbaar; de assistent geeft dan de link en niet de tekst. Een leeg zoekresultaat bewijst niet dat er niets is bekendgemaakt.</p>",
+          "requires": [
+            "bekendmakingen"
+          ],
+          "rights": [],
+          "related": [
+            "tools-bekendmakingen"
+          ],
+          "items": [],
+          "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
           "id": "apps-openbesluitvorming",
           "title": "Zoeken in OpenBesluitvorming",
           "content": "<p>Met OpenBesluitvorming zoek je in openbare stukken van gemeenten, provincies en waterschappen, zoals raads- en statenvoorstellen, moties, amendementen, besluiten en verslagen. Noem het onderwerp, de organisatie en de periode. De assistent zoekt passages die bij je vraag passen; hij leest niet alle documenten.</p><p>Bij een grote zoekvraag, bijvoorbeeld over meerdere jaren, vraagt de assistent eerst of hij mag zoeken. Antwoord met ja of maak je vraag kleiner. Je kunt ook om aantallen vragen, bijvoorbeeld hoeveel moties er per jaar zijn.</p><p>Open altijd de bronlink en controleer de organisatie, de datum en de passage. Een zoekresultaat of een aantal bewijst niet dat alle stukken in de bron zitten.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zoek gepubliceerde overheidsdocumenten over woningbouw in Limburg uit 2025. Vermeld organisatie, publicatiedatum, oorspronkelijke bronlink en de passage die je samenvatting ondersteunt.</p><p>Bron, dekking en beschikbare status: <a href=\"manual:bron-openbesluitvorming\">OpenBesluitvorming: gepubliceerde overheidsdocumenten</a>.</p>",
@@ -10747,6 +10789,27 @@
           ]
         },
         {
+          "id": "err-invalid-sru-xml",
+          "title": "Officiële bekendmakingen kunnen niet worden doorzocht: Invalid SRU XML",
+          "content": "<p>Herkenbare melding/code: Invalid SRU XML</p><h3>Betekenis</h3><p>De zoekvraag aan de open bron van officiële bekendmakingen is niet uitgevoerd: de bron gaf geen bruikbaar antwoord, weigerde de zoekvraag, of er is gevraagd naar de eigen organisatie terwijl die niet is ingesteld. Een mislukte zoekvraag bewijst niet dat er geen bekendmakingen zijn.</p><h3>Wat kun je doen?</h3><p>Noem de overheid, het onderwerp en de periode expliciet en probeer het één keer opnieuw. Controleer een belangrijke bekendmaking op officielebekendmakingen.nl. Bevoegd beheer stelt de eigen organisatie in; verzin geen publicatie die niet is opgehaald.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid SRU XML"
+          ],
+          "messages": [
+            "Invalid SRU XML"
+          ],
+          "requires": [
+            "bekendmakingen"
+          ],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid-subdivisions",
           "title": "Melding bij de gevraagde productactie: Invalid subdivisions",
           "content": "<p>Herkenbare melding/code: Invalid subdivisions</p><h3>Betekenis</h3><p>De gevraagde regio, periode of tijdinvoer is niet ondersteund of niet eenduidig. Ontbrekende brondekking is geen nulresultaat over de werkelijkheid.</p><h3>Wat kun je doen?</h3><p>Noem land, jaar en tijdzone duidelijk. Vraag welke dekking beschikbaar is. Voor dubbelzinnige lokale tijden geef je een geldige offset; verzin geen ontbrekende feestdagen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer invoercontract, actuele brondekking en tijdzonebibliotheek.</p>",
@@ -10844,6 +10907,25 @@
           ]
         },
         {
+          "id": "err-own_organisation_not_configured",
+          "title": "Officiële bekendmakingen kunnen niet worden doorzocht: OWN_ORGANISATION_NOT_CONFIGURED",
+          "content": "<p>Herkenbare melding/code: OWN_ORGANISATION_NOT_CONFIGURED</p><h3>Betekenis</h3><p>De zoekvraag aan de open bron van officiële bekendmakingen is niet uitgevoerd: de bron gaf geen bruikbaar antwoord, weigerde de zoekvraag, of er is gevraagd naar de eigen organisatie terwijl die niet is ingesteld. Een mislukte zoekvraag bewijst niet dat er geen bekendmakingen zijn.</p><h3>Wat kun je doen?</h3><p>Noem de overheid, het onderwerp en de periode expliciet en probeer het één keer opnieuw. Controleer een belangrijke bekendmaking op officielebekendmakingen.nl. Bevoegd beheer stelt de eigen organisatie in; verzin geen publicatie die niet is opgehaald.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "OWN_ORGANISATION_NOT_CONFIGURED"
+          ],
+          "messages": [],
+          "requires": [
+            "bekendmakingen"
+          ],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-source-request-failed",
           "title": "Nieuwsbron kan niet betrouwbaar worden gelezen: Source request failed",
           "content": "<p>Herkenbare melding/code: Source request failed</p><h3>Betekenis</h3><p>De bronaanvraag of ontvangen feed voldoet niet aan het verwachte contract. Een niet-opgehaald bericht is geen bewijs dat er geen nieuws is.</p><h3>Wat kun je doen?</h3><p>Open de oorspronkelijke nieuwssite en controleer datum en inhoud. Gebruik alleen de aangeboden bronroute, geen door een antwoord bedachte feed-URL.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -10911,6 +10993,25 @@
           ],
           "messages": [],
           "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-source_rejected_query",
+          "title": "Officiële bekendmakingen kunnen niet worden doorzocht: SOURCE_REJECTED_QUERY",
+          "content": "<p>Herkenbare melding/code: SOURCE_REJECTED_QUERY</p><h3>Betekenis</h3><p>De zoekvraag aan de open bron van officiële bekendmakingen is niet uitgevoerd: de bron gaf geen bruikbaar antwoord, weigerde de zoekvraag, of er is gevraagd naar de eigen organisatie terwijl die niet is ingesteld. Een mislukte zoekvraag bewijst niet dat er geen bekendmakingen zijn.</p><h3>Wat kun je doen?</h3><p>Noem de overheid, het onderwerp en de periode expliciet en probeer het één keer opnieuw. Controleer een belangrijke bekendmaking op officielebekendmakingen.nl. Bevoegd beheer stelt de eigen organisatie in; verzin geen publicatie die niet is opgehaald.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "SOURCE_REJECTED_QUERY"
+          ],
+          "messages": [],
+          "requires": [
+            "bekendmakingen"
+          ],
           "rights": [],
           "related": [
             "probleem-algemeen",

@@ -25,6 +25,10 @@ test('tools met een JSON-string als request krijgen een zin op basis van de acti
   assert.equal(describeToolCall('govchat_cbs_statline_tool', { request: '{"action":"zoeken","vraag":"inwoners per gemeente"}' }, 'running'), 'Zoeken in CBS StatLine naar “inwoners per gemeente”');
   assert.equal(describeToolCall('govchat_cbs_statline_tool', { request: '{"action":"cijfers","tabel_id":"03759ned"}' }, 'done'), 'Cijfers opgehaald bij CBS StatLine');
   assert.equal(describeToolCall('govchat_cbs_statline_tool', { request: '{"action":"codes"}' }, 'running'), 'Tabel bekijken in CBS StatLine');
+  assert.equal(describeToolCall('govchat_bekendmakingen_tool', { request: '{"action":"zoeken","organisatie":"Voorbeeldstad"}' }, 'running'), 'Officiële bekendmakingen doorzoeken');
+  assert.equal(describeToolCall('govchat_bekendmakingen_tool', { request: '{"action":"tellen"}' }, 'done'), 'Officiële bekendmakingen geteld');
+  assert.equal(describeToolCall('govchat_bekendmakingen_tool', { request: '{"action":"lezen","id":"gmb-2026-1"}' }, 'done'), 'Officiële bekendmaking gelezen');
+  assert.equal(describeToolCall('govchat_bekendmakingen_tool', {}, 'done'), 'Officiële bekendmakingen doorzocht');
 });
 
 test('ontbrekende, ongeldige of onbekende invoer geeft nooit een technische naam', () => {

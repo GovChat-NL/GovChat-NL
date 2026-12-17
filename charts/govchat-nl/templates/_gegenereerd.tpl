@@ -1966,6 +1966,20 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "CBS_STATLINE_QDRANT_COLLECTION" "op" ":-" "default" "cbs_statline_tabellen")) | quote }}
 - name: CBS_STATLINE_EMBEDDING_MODEL
   value: {{ (include "govchat.var" (dict "root" $ "name" "CBS_STATLINE_EMBEDDING_MODEL" "op" ":-" "default" "")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN" "op" ":-" "default" "false")) | quote }}
+- name: N8N_BEKENDMAKINGEN_OWN_ORGANISATIONS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_BEKENDMAKINGEN_OWN_ORGANISATIONS" "op" ":-" "default" "")) | quote }}
+- name: N8N_BEKENDMAKINGEN_EXCLUDED_TYPES
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_BEKENDMAKINGEN_EXCLUDED_TYPES" "op" ":-" "default" "")) | quote }}
+- name: N8N_BEKENDMAKINGEN_DEFAULT_MONTHS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_BEKENDMAKINGEN_DEFAULT_MONTHS" "op" ":-" "default" "12")) | quote }}
+- name: N8N_BEKENDMAKINGEN_MAX_RESULTS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_BEKENDMAKINGEN_MAX_RESULTS" "op" ":-" "default" "10")) | quote }}
+- name: N8N_BEKENDMAKINGEN_MAX_READ_CHARS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_BEKENDMAKINGEN_MAX_READ_CHARS" "op" ":-" "default" "20000")) | quote }}
+- name: N8N_BEKENDMAKINGEN_CACHE_SECONDS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_BEKENDMAKINGEN_CACHE_SECONDS" "op" ":-" "default" "300")) | quote }}
 - name: N8N_ORCHESTRATOR_DEFAULT_TIMEZONE
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_DEFAULT_TIMEZONE" "op" ":-" "default" "Europe/Amsterdam")) | quote }}
 - name: N8N_ORCHESTRATOR_MAX_STEPS

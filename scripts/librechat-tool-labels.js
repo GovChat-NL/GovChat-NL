@@ -133,6 +133,12 @@ const LABELS = {
     if (request.action === 'cijfers') return pair('Cijfers ophalen bij CBS StatLine', 'Cijfers opgehaald bij CBS StatLine');
     return pair('Tabel bekijken in CBS StatLine', 'Tabel bekeken in CBS StatLine');
   },
+  govchat_bekendmakingen_tool: args => {
+    const action = requestOf(args).action;
+    if (action === 'tellen') return pair('Officiële bekendmakingen tellen', 'Officiële bekendmakingen geteld');
+    if (action === 'lezen') return pair('Officiële bekendmaking lezen', 'Officiële bekendmaking gelezen');
+    return pair('Officiële bekendmakingen doorzoeken', 'Officiële bekendmakingen doorzocht');
+  },
   image_generation_tool: args =>
     args.operation === 'edit' ? pair('Afbeelding bewerken', 'Afbeelding bewerkt') : make('Afbeelding'),
   versimpelaar_b1_tool: args => {

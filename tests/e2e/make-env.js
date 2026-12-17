@@ -99,6 +99,9 @@ function buildEnv({ dataRoot, upstream = {} }) {
     // cijfers bij opendata.cbs.nl. Zoeken op betekenis blijft uit: de teststack heeft geen embeddingmodel.
     N8N_ORCHESTRATOR_ENABLE_CBS_STATLINE: 'true',
     CBS_STATLINE_SEMANTIC_SEARCH: 'false',
+    // Ook de bekendmakingentool staat standaard uit; het scenario bekendmakingen-tool zet hem aan
+    // en bevraagt de openbare zoekdienst van KOOP (repository.overheid.nl).
+    N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN: 'true',
   };
 }
 
