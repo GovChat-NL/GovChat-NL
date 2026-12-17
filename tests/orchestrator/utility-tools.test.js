@@ -7,7 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const vm = require("node:vm");
 const lib = "../../services/admin-overlay/admin/lib/";
-const { environmentDefaults, normalizeConfig, mergeConfig, atomicWriteJSON } = require(lib + "orchestrator-config");
+const { environmentDefaults, TOOLS_DEFAULT_OFF, normalizeConfig, mergeConfig, atomicWriteJSON } = require(lib + "orchestrator-config");
 const { timeTool, currentDate } = require(lib + "utility-time");
 const { newsTool, parseFeed, CATEGORIES, allowedFeed } = require(lib + "utility-news");
 const { holidaysTool, allowedAPI } = require(lib + "utility-holidays");
@@ -285,8 +285,12 @@ test("repository default JSON stays image-only and admin compose/env/build carry
   const env = fs.readFileSync(path.join(root, ".env.example"), "utf8");
   for (const name of Object.keys(config.tools)) {
     assert.ok(compose.includes(`N8N_ORCHESTRATOR_ENABLE_${name.toUpperCase()}`));
-    assert.ok(env.includes(`N8N_ORCHESTRATOR_ENABLE_${name.toUpperCase()}=true`));
+    const standard = TOOLS_DEFAULT_OFF.includes(name) ? "false" : "true";
+    assert.equal(config.tools[name], standard === "true");
+    assert.ok(env.includes(`N8N_ORCHESTRATOR_ENABLE_${name.toUpperCase()}=${standard}`));
+    assert.ok(compose.includes(`N8N_ORCHESTRATOR_ENABLE_${name.toUpperCase()}:-${standard}}`));
   }
+  assert.equal(environmentDefaults({ N8N_ORCHESTRATOR_ENABLE_WETTEN: "true" }).tools.wetten, true);
   assert.ok(compose.includes("N8N_ORCHESTRATOR_DEFAULT_TIMEZONE"));
   assert.ok(env.includes("N8N_ORCHESTRATOR_DEFAULT_TIMEZONE=Europe/Amsterdam"));
   const dockerfile = fs.readFileSync(path.join(root, "services/admin-overlay/admin/Dockerfile"), "utf8");
@@ -307,7 +311,7 @@ test("authenticated handler rejects missing/bad token, disabled policy and calcu
   assert.equal((await invoke("", "", "time")).value.error.code, "AUTH_NOT_CONFIGURED");
   assert.equal((await invoke("secret", "bad", "time")).statusCode, 401);
   assert.equal((await invoke("secret", "secret", "calculator")).statusCode, 404);
-  for (const tool of ["nos_news", "l1_news", "holidays", "time", "chart", "diagram"]) {
+  for (const tool of ["nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten"]) {
     current = mergeConfig({ tools: { [tool]: false } }, config);
     const result = await invoke("secret", "secret", tool);
     assert.equal(result.statusCode, 403);
