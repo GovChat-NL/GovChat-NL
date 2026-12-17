@@ -483,6 +483,32 @@
         "messages": []
       },
       {
+        "id": "tools-pdok",
+        "title": "Adressen en gebieden opzoeken bij PDOK",
+        "content": "<p>De assistent kan adressen, postcodes, straten, plaatsen, gemeenten, provincies, waterschappen, wijken, buurten en kadastrale percelen opzoeken in de Locatieserver van PDOK, een openbare dienst van het Kadaster. Je krijgt de officiële schrijfwijze, de gemeente, provincie, wijk en buurt, het waterschap, de bijbehorende codes en de coördinaten van het middelpunt. Bij een coördinaat zoekt de assistent op in welk gebied het punt ligt of wat het dichtstbijzijnde adres is.</p><p>De tool geeft geen eigenaren, bewoners, WOZ-waarden of routes, en geen regels die op een locatie gelden. Levert je zoekvraag meerdere mogelijkheden op, dan vraagt de assistent welke je bedoelt. Alleen je zoekterm of coördinaat gaat naar PDOK.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>In welke gemeente, wijk en buurt ligt Stationsstraat 12 in Roermond, en welk waterschap hoort daarbij? Noem PDOK als bron.</p>",
+        "requires": [
+          "pdok"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "adres",
+          "postcode",
+          "gemeente",
+          "wijk",
+          "buurt",
+          "waterschap",
+          "perceel",
+          "kadaster",
+          "bag",
+          "coordinaten",
+          "locatie"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
         "id": "native-webzoeken",
         "title": "Zoeken op het web",
         "content": "<p>Gebruik de webzoekoptie in het gesprek als die wordt aangeboden. Geef het onderwerp, de periode en eventuele gewenste websites mee. Vraag het antwoord te onderbouwen met links naar de oorspronkelijke pagina’s en controleer die zelf.</p><p>Dit is iets anders dan de NOS- en L1-nieuwstools: die zoeken alleen binnen recente items uit hun nieuwsfeeds. Webzoeken biedt evenmin een garantie dat alle relevante websites of de nieuwste versie van een pagina worden gevonden.</p>",

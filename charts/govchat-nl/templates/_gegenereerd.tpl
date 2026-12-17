@@ -1929,6 +1929,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 {{- end }}
 - name: WETTEN_INDEX_EMBEDDING_MODEL
   value: {{ (include "govchat.var" (dict "root" $ "name" "WETTEN_INDEX_EMBEDDING_MODEL" "op" "-" "default" "govchat-embedding")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_PDOK
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_PDOK" "op" ":-" "default" "false")) | quote }}
 - name: N8N_ORCHESTRATOR_DEFAULT_TIMEZONE
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_DEFAULT_TIMEZONE" "op" ":-" "default" "Europe/Amsterdam")) | quote }}
 - name: N8N_ORCHESTRATOR_MAX_STEPS
@@ -2240,6 +2242,16 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
       key: LITELLM_API_KEY
       optional: false
 {{- end }}
+- name: DOCUMENT_OCR_PROVIDER
+  value: {{ (include "govchat.var" (dict "root" $ "name" "DOCUMENT_OCR_PROVIDER" "op" ":-" "default" "")) | quote }}
+- name: DOCUMENT_OCR_MODEL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "DOCUMENT_OCR_MODEL" "op" ":-" "default" "")) | quote }}
+- name: DOCUMENT_OCR_MAX_PAGES
+  value: {{ (include "govchat.var" (dict "root" $ "name" "DOCUMENT_OCR_MAX_PAGES" "op" ":-" "default" "")) | quote }}
+- name: DOCUMENT_OCR_TIMEOUT_MS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "DOCUMENT_OCR_TIMEOUT_MS" "op" ":-" "default" "")) | quote }}
+- name: DOCUMENT_OCR_CONFIG_DIR
+  value: {{ "/document-ocr" | quote }}
 - name: JWT_REFRESH_SECRET
   valueFrom:
     secretKeyRef:
@@ -2269,6 +2281,9 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - name: gedeeld
   mountPath: /publish
   subPath: overlay/publish
+- name: gedeeld
+  mountPath: /document-ocr
+  subPath: overlay/document-ocr
 - name: gedeeld
   mountPath: /privacy
   subPath: privacy

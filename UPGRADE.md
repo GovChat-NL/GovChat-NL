@@ -1,3 +1,14 @@
+# Betere tekstherkenning in documentuploads (december 2026)
+
+De uitleesdienst voor uploads (`docker-compose.tika-upload.yml`) kan gescande
+pagina's laten lezen door een OCR-model via LiteLLM, zoals Azure Document
+Intelligence of Mistral OCR, in plaats van door Tesseract. Tesseract blijft de
+terugval. Dit staat standaard uit en verandert niets totdat je het aanzet met
+`DOCUMENT_OCR_PROVIDER` en `DOCUMENT_OCR_MODEL` of in het beheerpaneel onder
+**Assistent en modellen → Tekstherkenning in documenten**. Met het OCR-model
+aan verlaten documenten met gescande pagina's de eigen server: werk eerst de
+DPIA bij. Er is niets om te doen. Zie [docs/tekstherkenning.md](docs/tekstherkenning.md).
+
 # Vectordatabases delen tussen omgevingen (december 2026)
 
 Er is een nieuwe, optionele dienst `vector-sync` (profiel `vector-sync`, zit niet

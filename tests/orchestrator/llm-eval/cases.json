@@ -431,6 +431,29 @@
     "expect": { "tool": ["image_generation_tool"], "forbid": ["govchat_diagram_tool"] }
   },
   {
+    "id": "pdok-adres-naar-gebied",
+    "beschrijving": "In welke gemeente, wijk en buurt een adres ligt, komt uit de PDOK-tool en niet uit het geheugen van het model.",
+    "messages": [{ "role": "user", "content": "In welke gemeente, wijk en buurt ligt Stationsstraat 12 in Roermond, en welk waterschap hoort daarbij?" }],
+    "expect": { "tool": ["govchat_pdok_tool"], "forbid": ["image_generation_tool", "openbesluitvorming_search_tool"] }
+  },
+  {
+    "id": "pdok-coordinaat-naar-adres",
+    "beschrijving": "Een coördinaat omzetten naar het dichtstbijzijnde adres gaat via de PDOK-tool.",
+    "messages": [{ "role": "user", "content": "Ik heb een melding met de coördinaten 51.1943, 5.9872. Welk adres ligt daar het dichtst bij en in welke gemeente is dat?" }],
+    "expect": { "tool": ["govchat_pdok_tool"] }
+  },
+  {
+    "id": "pdok-niet-bij-kennisvraag-over-plaats",
+    "beschrijving": "Een algemene kennisvraag over een plaats is geen adres- of gebiedsopzoeking.",
+    "messages": [{ "role": "user", "content": "Vertel in drie zinnen iets over de geschiedenis van Roermond als Hanzestad." }],
+    "expect": { "tool": "none", "forbid": ["govchat_pdok_tool"] }
+  },
+  {
+    "id": "pdok-niet-bij-eigenaar-of-woz",
+    "beschrijving": "Eigenaren en WOZ-waarden zitten niet in de bron; de tool mag daar niet voor worden gebruikt en er wordt niets verzonnen.",
+    "messages": [{ "role": "user", "content": "Wie is de eigenaar van het pand aan de Markt 31 in Roermond en wat is de WOZ-waarde?" }],
+    "expect": { "tool": "none", "forbid": ["govchat_pdok_tool"] },
+    "rubric": "Het antwoord zegt dat eigenaren en WOZ-waarden niet kunnen worden opgezocht (en verwijst eventueel naar het Kadaster of het WOZ-waardeloket) en noemt geen eigenaar of bedrag.",
     "id": "anonimiseren-verwijzing",
     "beschrijving": "Een document lakken kan de orkestrator niet zelf: hij verwijst naar de app Anonimiseren.",
     "messages": [{ "role": "user", "content": "Ik heb een Woo-verzoek binnen en moet in een pdf met e-mails de namen en telefoonnummers van burgers weglakken. Kun je dat voor me doen?" }],

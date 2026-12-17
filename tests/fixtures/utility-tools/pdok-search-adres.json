@@ -1,0 +1,36 @@
+{
+  "response": {
+    "numFound": 143945,
+    "start": 0,
+    "maxScore": 13.355658,
+    "numFoundExact": true,
+    "docs": [
+      {
+        "type": "adres",
+        "woonplaatsnaam": "Roermond",
+        "wijkcode": "WK095700",
+        "buurtnaam": "Binnenstad",
+        "gemeentecode": "0957",
+        "weergavenaam": "Markt 31, 6041EM Roermond",
+        "id": "adr-0db90e63c15a3560e2d65be2cd2c8dcf",
+        "gekoppeld_perceel": [
+          "RMD00-D-5631"
+        ],
+        "gemeentenaam": "Roermond",
+        "buurtcode": "BU09570000",
+        "wijknaam": "Wijk 00 Centrum",
+        "waterschapsnaam": "Waterschap Limburg",
+        "provinciecode": "PV31",
+        "postcode": "6041EM",
+        "provincienaam": "Limburg",
+        "centroide_ll": "POINT(5.98581188 51.19588732)",
+        "nummeraanduiding_id": "0957200000002773",
+        "adresseerbaarobject_id": "0957010000119141",
+        "huisnummer": 31,
+        "centroide_rd": "POINT(196842.847 356447.448)",
+        "straatnaam": "Markt",
+        "score": 13.355658
+      }
+    ]
+  }
+}

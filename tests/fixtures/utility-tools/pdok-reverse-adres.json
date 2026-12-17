@@ -1,0 +1,37 @@
+{
+  "response": {
+    "numFound": 1,
+    "start": 0,
+    "maxScore": 7.2798314,
+    "numFoundExact": true,
+    "docs": [
+      {
+        "type": "adres",
+        "woonplaatsnaam": "Roermond",
+        "wijkcode": "WK095700",
+        "buurtnaam": "Binnenstad",
+        "gemeentecode": "0957",
+        "weergavenaam": "Steenweg 7, 6041EV Roermond",
+        "id": "adr-a360bcbb64b3b6d3d064895a155b5bf9",
+        "gekoppeld_perceel": [
+          "RMD00-D-2725"
+        ],
+        "gemeentenaam": "Roermond",
+        "buurtcode": "BU09570000",
+        "wijknaam": "Wijk 00 Centrum",
+        "waterschapsnaam": "Waterschap Limburg",
+        "provinciecode": "PV31",
+        "postcode": "6041EV",
+        "provincienaam": "Limburg",
+        "centroide_ll": "POINT(5.98700485 51.19425496)",
+        "nummeraanduiding_id": "0957200000002920",
+        "adresseerbaarobject_id": "0957010000119423",
+        "huisnummer": 7,
+        "centroide_rd": "POINT(196927.726 356266.537)",
+        "straatnaam": "Steenweg",
+        "score": 7.2798314,
+        "afstand": 14.53
+      }
+    ]
+  }
+}
