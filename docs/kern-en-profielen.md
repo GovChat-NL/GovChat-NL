@@ -31,6 +31,7 @@ Je kiest de profielen met `COMPOSE_PROFILES` in `.env`. Meerdere profielen schei
 | `openbesluitvorming` | Qdrant en de statistiekdienst | Zoeken en tellen in OpenBesluitvorming |
 | `qdrant` | Alleen Qdrant | Voor onderdelen die een eigen Qdrant-collectie gebruiken |
 | `wetten-index` | Qdrant en de dienst die elke nacht de [wettenindex](wettenindex.md) bijwerkt | Wetsartikelen vinden zonder de wet te kennen. Zit niet in `volledig`; voeg het zelf toe |
+| `vector-sync` | Qdrant en de dienst die gevulde collecties [deelt tussen omgevingen](vectordatabases-synchroniseren.md) | Prod publiceert, dev haalt op. Zit niet in `volledig`; voeg het zelf toe |
 | `librechat-beheer` | Het beheerpaneel van LibreChat | Beheer van LibreChat zelf |
 | `govchat-admin` | Alleen GovChat Admin | De apps en het beheerpaneel van GovChat, zonder de rest van de volledige stack |
 

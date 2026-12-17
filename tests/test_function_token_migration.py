@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts/migrate-function-tokens.sh"
 TOKENS = ("CRAWLER_INTERNAL_TOKEN", "OBV_STATS_TOKEN", "VERSIMPELAAR_WEBHOOK_TOKEN",
-          "IMAGE_JOBS_WEBHOOK_TOKEN", "CRAWLER_N8N_WEBHOOK_TOKEN")
+          "IMAGE_JOBS_WEBHOOK_TOKEN", "CRAWLER_N8N_WEBHOOK_TOKEN", "VECTOR_SYNC_API_TOKEN")
 SHARED = "synthetic-shared-webhook-token"
 
 

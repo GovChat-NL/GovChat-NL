@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vectordatabases - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  h2 { font-size: 1rem; color: var(--navy-ink, #1a365d); margin-bottom: .35rem; }
+  .badge { display: inline-block; padding: .12rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+  .badge.admin { background: #dcfce7; color: #166534; } .badge.environment { background: #e0f2fe; color: #075985; } .badge.default { background: #f1f5f9; color: #475569; }
+  .badge.ok { background: #dcfce7; color: #166534; } .badge.error { background: #fee2e2; color: #991b1b; } .badge.busy { background: #fef3c7; color: #78350f; }
+  .facts { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; margin-top: .6rem; font-size: .85rem; }
+  .facts dt { font-weight: 600; color: #334155; } .facts dd { margin: 0; color: #1e293b; overflow-wrap: anywhere; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .75rem 1rem; margin-top: .75rem; }
+  .grid label { display: flex; flex-direction: column; gap: .3rem; font-size: .82rem; font-weight: 600; color: #334155; }
+  .grid .badge { align-self: flex-start; font-weight: 700; }
+  .grid select, .grid input { padding: .45rem .55rem; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; font-weight: 400; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; align-items: center; }
+  .notice { margin-top: .75rem; padding: .6rem .8rem; border-radius: 8px; font-size: .82rem; background: #fef3c7; color: #78350f; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display: none; max-width: 28rem; }
+  .toast.ok { background: #15803d; display: block; } .toast.err { background: #b91c1c; display: block; }
+  code { background: #f1f5f9; padding: .05rem .3rem; border-radius: 4px; font-size: .78rem; overflow-wrap: anywhere; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: .5rem; }
+  th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid #e2e8f0; overflow-wrap: anywhere; }
+  @media (max-width: 640px) { .facts { grid-template-columns: 1fr; } .facts dd { margin-bottom: .4rem; } }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Vectordatabases</h1><p>Gevulde Qdrant-collecties delen tussen omgevingen, via releases in een private GitHub-repository.</p></div></header>
+
+  <div class="card" id="not-configured" hidden>
+    <h2>Niet ingericht</h2>
+    <p class="muted">De dienst vector-sync draait niet of het beheerpaneel heeft geen token. Zet het profiel <code>vector-sync</code> in <code>COMPOSE_PROFILES</code> en vul <code>VECTOR_SYNC_API_TOKEN</code> met <code>scripts/migrate-function-tokens.sh</code>. Zie de documentatie <code>docs/vectordatabases-synchroniseren.md</code>.</p>
+  </div>
+
+  <div id="configured" hidden>
+    <div class="card">
+      <h2>Deze server</h2>
+      <dl class="facts">
+        <dt>Rol</dt><dd id="mode"></dd>
+        <dt>Repository</dt><dd id="repo"></dd>
+        <dt>GitHub-token</dt><dd id="token"></dd>
+        <dt id="collections-label">Collecties</dt><dd id="collections"></dd>
+        <dt>Actieve release</dt><dd id="active-tag"></dd>
+      </dl>
+      <p class="muted">Rol, repository, token en collecties staan in de serverinstellingen (<code>.env</code>). Die bepalen wat de server verlaat en zijn daarom niet hier te wijzigen.</p>
+    </div>
+
+    <div class="card">
+      <h2>Laatste ronde</h2>
+      <dl class="facts" id="last"></dl>
+      <div class="actions">
+        <button class="btn btn-primary" id="run" type="button">Nu uitvoeren</button>
+        <button class="btn btn-secondary" id="rollback" type="button" hidden>Terug naar vorige versie</button>
+        <button class="btn btn-secondary" id="refresh" type="button">Vernieuwen</button>
+      </div>
+      <p class="notice" id="busy" hidden>Er loopt een ronde. Bij ongeveer 6 GB duurt dat al gauw een half uur; deze pagina ververst vanzelf.</p>
+      <div id="aliases-block" hidden>
+        <table><thead><tr><th>Naam (alias)</th><th>Actieve collectie</th><th>Vorige versie</th></tr></thead><tbody id="aliases"></tbody></table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Schema en bewaren</h2>
+      <p class="muted">Wat je hier opslaat, gaat voor de waarden uit <code>.env</code>. Tijden in Europe/Amsterdam.</p>
+      <div class="grid">
+        <label>Schema<select id="schedule"><option value="off">Alleen met de hand</option><option value="daily">Dagelijks</option><option value="weekly">Wekelijks</option></select><span class="badge" data-source="schedule"></span></label>
+        <label>Uur<input id="hour" type="number" min="0" max="23" step="1"><span class="badge" data-source="hour"></span></label>
+        <label>Weekdag<select id="weekday"><option value="1">Maandag</option><option value="2">Dinsdag</option><option value="3">Woensdag</option><option value="4">Donderdag</option><option value="5">Vrijdag</option><option value="6">Zaterdag</option><option value="7">Zondag</option></select><span class="badge" data-source="weekday"></span></label>
+        <label data-mode="publish">Releases bewaren in de repo<input id="keep_releases" type="number" min="1" max="52" step="1"><span class="badge" data-source="keep_releases"></span></label>
+        <label data-mode="pull">Vorige collecties bewaren<input id="keep_collections" type="number" min="0" max="5" step="1"><span class="badge" data-source="keep_collections"></span></label>
+        <label data-mode="pull">Vaste release (leeg = nieuwste)<input id="pin_tag" type="text" maxlength="60" placeholder="vectoren-20261217t030000z"><span class="badge" data-source="pin_tag"></span></label>
+      </div>
+      <div class="actions">
+        <button class="btn btn-primary" id="save" type="button">Opslaan</button>
+        <button class="btn btn-secondary" id="reset" type="button">Terug naar de serverinstellingen</button>
+      </div>
+    </div>
+  </div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const api = route => new URL('api/vector-sync' + route, new URL('.', location.href));
+const time = value => value ? new Intl.DateTimeFormat('nl-NL', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Amsterdam' }).format(new Date(value)) : 'nog niet';
+const size = bytes => bytes === null || bytes === undefined ? '' : (bytes / 1024 ** 3).toFixed(1).replace('.', ',') + ' GB';
+const MODES = { publish: 'Publiceren (prod): maakt snapshots en zet ze in de repo', pull: 'Ophalen (dev): haalt de nieuwste release op en wisselt de alias', off: 'Uit' };
+const ACTIONS = { publish: 'Publiceren', pull: 'Ophalen', rollback: 'Terugzetten' };
+const SOURCES = { admin: 'beheerpaneel', environment: '.env', default: 'standaard' };
+const KEYS = ['schedule', 'hour', 'weekday', 'keep_releases', 'keep_collections', 'pin_tag'];
+let state = null, timer = null;
+
+function toast(message, ok) {
+  const node = el('toast'); node.textContent = message; node.className = 'toast ' + (ok ? 'ok' : 'err');
+  setTimeout(() => { node.className = 'toast'; }, 5000);
+}
+async function call(method, route = '', body) {
+  const response = await fetch(api(route), { method, credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+    headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error || 'Niet gelukt');
+  return data;
+}
+function fact(list, term, value) {
+  const dt = document.createElement('dt'), dd = document.createElement('dd');
+  dt.textContent = term; if (value instanceof Node) dd.append(value); else dd.textContent = value; list.append(dt, dd);
+}
+function render(data) {
+  state = data;
+  el('not-configured').hidden = data.configured !== false;
+  el('configured').hidden = data.configured === false;
+  if (data.configured === false) return;
+  el('mode').textContent = MODES[data.mode] || data.mode;
+  el('repo').textContent = data.repo || 'niet ingesteld (VECTOR_SYNC_REPO)';
+  el('token').textContent = data.token_configured ? 'ingesteld' : 'ontbreekt (VECTOR_SYNC_GITHUB_TOKEN)';
+  el('collections-label').textContent = data.mode === 'pull' ? 'Gedeelde collecties hier' : 'Te publiceren collecties';
+  el('collections').textContent = data.collections.length ? data.collections.join(', ') : 'geen';
+  el('active-tag').textContent = data.active_tag || (data.mode === 'pull' ? 'nog niets opgehaald' : 'n.v.t.');
+  const last = el('last'); last.replaceChildren();
+  const run = data.last_run;
+  if (!run) fact(last, 'Status', 'Nog geen ronde gedraaid');
+  else {
+    const badge = document.createElement('span'); badge.className = 'badge ' + (run.result === 'ok' ? 'ok' : 'error');
+    badge.textContent = run.result === 'ok' ? 'gelukt' : 'mislukt';
+    fact(last, 'Uitkomst', badge);
+    fact(last, 'Actie', ACTIONS[run.action] || '');
+    fact(last, 'Gestart', time(run.started_at));
+    fact(last, 'Klaar', time(run.ended_at));
+    if (run.tag) fact(last, 'Release', run.tag + (run.skipped ? ' (' + run.skipped + ')' : ''));
+    if (run.bytes) fact(last, 'Omvang', size(run.bytes));
+    if (run.collections.length) fact(last, 'Collecties', run.collections.map(c => (c.name || '') + (c.points_count !== null ? ': ' + c.points_count.toLocaleString('nl-NL') + ' punten' : '')).join('; '));
+    if (run.message) fact(last, 'Melding', run.message);
+  }
+  if (data.last_success && run && run.result !== 'ok') fact(last, 'Laatst gelukt', time(data.last_success.ended_at));
+  el('busy').hidden = !data.running;
+  el('run').disabled = data.running || data.mode === 'off';
+  el('run').textContent = data.mode === 'pull' ? 'Nu ophalen' : data.mode === 'publish' ? 'Nu publiceren' : 'Nu uitvoeren';
+  el('rollback').hidden = data.mode !== 'pull' || !data.previous.length;
+  el('rollback').disabled = data.running;
+  const previous = Object.fromEntries(data.previous.map(item => [item.alias, item.collection]));
+  el('aliases-block').hidden = !data.active.length;
+  el('aliases').replaceChildren(...data.active.map(item => {
+    const row = document.createElement('tr');
+    for (const value of [item.alias, item.collection, previous[item.alias] || '-']) { const td = document.createElement('td'); td.textContent = value; row.append(td); }
+    return row;
+  }));
+  for (const label of document.querySelectorAll('[data-mode]')) label.hidden = label.dataset.mode !== data.mode;
+  for (const key of KEYS) {
+    const input = el(key); input.value = data.settings[key] ?? '';
+    const badge = document.querySelector(`[data-source="${key}"]`);
+    badge.className = 'badge ' + data.sources[key]; badge.textContent = 'uit ' + SOURCES[data.sources[key]];
+  }
+  el('weekday').disabled = el('schedule').value !== 'weekly';
+  clearTimeout(timer);
+  if (data.running) timer = setTimeout(load, 15000);
+}
+async function load() {
+  try { render(await call('GET')); } catch (error) { toast(error.message, false); }
+}
+el('schedule').addEventListener('change', () => { el('weekday').disabled = el('schedule').value !== 'weekly'; });
+el('refresh').addEventListener('click', load);
+el('run').addEventListener('click', async () => {
+  const question = state.mode === 'pull' ? 'Nieuwste release nu ophalen? Dit kan lang duren en vraagt schijfruimte.' : 'Nu een nieuwe release publiceren? Dit kan lang duren.';
+  if (!confirm(question)) return;
+  try { await call('POST', '/run'); toast('Gestart', true); setTimeout(load, 1500); } catch (error) { toast(error.message, false); }
+});
+el('rollback').addEventListener('click', async () => {
+  if (!confirm('Terug naar de vorige versie? De alias wijst daarna weer naar de vorige collectie.')) return;
+  try { await call('POST', '/rollback'); toast('Terugzetten gestart', true); setTimeout(load, 1500); } catch (error) { toast(error.message, false); }
+});
+el('save').addEventListener('click', async () => {
+  const body = { schedule: el('schedule').value, hour: Number(el('hour').value), weekday: Number(el('weekday').value) };
+  if (state.mode === 'publish') body.keep_releases = Number(el('keep_releases').value);
+  if (state.mode === 'pull') { body.keep_collections = Number(el('keep_collections').value); body.pin_tag = el('pin_tag').value.trim(); }
+  try { render(await call('PUT', '/settings', body)); toast('Opgeslagen', true); } catch (error) { toast(error.message, false); }
+});
+el('reset').addEventListener('click', async () => {
+  try { render(await call('DELETE', '/settings')); toast('Terug naar de serverinstellingen', true); } catch (error) { toast(error.message, false); }
+});
+load();
+</script>
+</body>
+</html>
