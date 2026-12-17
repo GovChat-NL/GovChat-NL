@@ -6,10 +6,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const express = require('express');
-const { ANONIMISEREN_HINT, withAppHints } = require('../../services/admin-overlay/admin/lib/orchestrator-app-hints');
+const { ANONIMISEREN_HINT, VERTALER_HINT, withAppHints } = require('../../services/admin-overlay/admin/lib/orchestrator-app-hints');
 const { registerPromptRoutes } = require('../../services/admin-overlay/admin/lib/orchestrator-prompt-routes');
 const { createPromptStore, DEFAULT_PROMPT, MAX_PROMPT_LENGTH } = require('../../services/admin-overlay/admin/lib/orchestrator-prompt');
 const { createAnonimiserenSettings } = require('../../services/admin-overlay/admin/lib/anonimiseren-settings');
+const { createVertalerSettings } = require('../../services/admin-overlay/admin/lib/vertaler-settings');
 
 test('the pointer names the app, its link and what the orchestrator must not do itself', () => {
   assert.match(ANONIMISEREN_HINT, /\[Anonimiseren\]\(\/anonimiseren\/\)/);
@@ -59,4 +60,40 @@ test('an organisation prompt of its own gets the pointer too, and the internal r
   assert.equal(saved.status, 200);
   assert.equal((await runtime()).prompt, `Eigen prompt van de organisatie.\n\n${ANONIMISEREN_HINT}`);
   assert.equal((await fetch(base + '/api/internal/orchestrator/prompt')).status, 401);
+});
+
+test('the pointer to the Vertaler is for documents and long texts; short texts stay in the chat', () => {
+  assert.match(VERTALER_HINT, /\[Vertaler\]\(\/vertaler\/\)/);
+  assert.match(VERTALER_HINT, /Apps → Vertaler/);
+  assert.match(VERTALER_HINT, /korte tekst die in de chat staat vertaal je gewoon zelf/);
+  assert.ok(VERTALER_HINT.length < 1200);
+  assert.equal(withAppHints('Prompt.', { vertaler: true }), `Prompt.\n\n${VERTALER_HINT}`);
+  assert.equal(withAppHints('Prompt.', { anonimiseren: true, vertaler: true }), `Prompt.\n\n${ANONIMISEREN_HINT}\n\n${VERTALER_HINT}`);
+  assert.equal(withAppHints('Prompt.', { anonimiseren: false, vertaler: false }), 'Prompt.');
+});
+
+test('the Vertaler pointer follows the app and its own setting, with the admin panel winning over the environment', t => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vertaler-hint-'));
+  t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
+  const hint = settings => { const current = settings.current(); return current.enabled === true && current.orchestratorHint === true; };
+  assert.equal(hint(createVertalerSettings({ dataDir: path.join(dataDir, 'a'), env: {} })), true, 'on by default, like the app itself');
+  assert.equal(hint(createVertalerSettings({ dataDir: path.join(dataDir, 'b'), env: { VERTALER_ENABLED: 'false' } })), false, 'app off: no pointer');
+  const silent = createVertalerSettings({ dataDir: path.join(dataDir, 'c'), env: { VERTALER_ORCHESTRATOR_HINT: 'false' } });
+  assert.equal(hint(silent), false);
+  silent.save({ orchestratorHint: true });
+  assert.equal(hint(silent), true);
+  const server = fs.readFileSync(path.join(__dirname, '../../services/admin-overlay/admin/server.js'), 'utf8');
+  assert.match(server, /vertaler: vertaler\.enabled === true && vertaler\.orchestratorHint === true/);
+});
+
+test('a pointer never pushes the prompt over the limit of the orchestrator workflow', () => {
+  const { MAX_MODEL_PROMPT_LENGTH } = require('../../services/admin-overlay/admin/lib/orchestrator-app-hints');
+  assert.equal(MAX_MODEL_PROMPT_LENGTH, MAX_PROMPT_LENGTH, 'the same limit as the stored master prompt');
+  const workflow = fs.readFileSync(path.join(__dirname, '../../scripts/orchestrator-common-prompt.js'), 'utf8');
+  assert.ok(workflow.includes(`organizationPrompt.length > ${MAX_MODEL_PROMPT_LENGTH}`), 'the workflow refuses a longer prompt');
+  const full = 'x'.repeat(MAX_PROMPT_LENGTH);
+  assert.equal(withAppHints(full, { anonimiseren: true, vertaler: true }), full, 'a full master prompt stays as it is');
+  const roomForOne = 'x'.repeat(MAX_PROMPT_LENGTH - VERTALER_HINT.length - 2);
+  assert.equal(withAppHints(roomForOne, { anonimiseren: true, vertaler: true }), `${roomForOne}\n\n${VERTALER_HINT}`, 'what fits is still added');
+  assert.ok(withAppHints('x'.repeat(MAX_PROMPT_LENGTH - 2000), { anonimiseren: true, vertaler: true }).length <= MAX_PROMPT_LENGTH);
 });

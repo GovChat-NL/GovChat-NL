@@ -24,6 +24,17 @@ const DOCUMENT_LIMITS = Object.freeze({
   timeout_ms: { env: "N8N_DOCUMENT_TIMEOUT_MS", default: 60000, max: 120000 },
 });
 
+// Maximum aantal modelrondes van de orkestrator per chatbericht (n8n AI Agent maxIterations).
+// De laatste ronde is het eindantwoord; er blijven dus max_steps - 1 toolrondes over.
+const MAX_STEPS = Object.freeze({ env: "N8N_ORCHESTRATOR_MAX_STEPS", default: 12, min: 2, max: 30 });
+
+function validateMaxSteps(value) {
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < MAX_STEPS.min || value > MAX_STEPS.max) {
+    throw new Error(`max_steps must be an integer from ${MAX_STEPS.min} to ${MAX_STEPS.max}`);
+  }
+  return value;
+}
+
 function validateDocumentLimits(input = {}, defaults) {
   object(input, "Document limits");
   const result = {};
@@ -69,6 +80,8 @@ function environmentDefaults(env = process.env) {
     wetten_index: index === "true",
     features: { ...FEATURE_DEFAULTS },
     default_timezone: validateTimezone(env.N8N_ORCHESTRATOR_DEFAULT_TIMEZONE ?? "Europe/Amsterdam"),
+    max_steps: validateMaxSteps(env[MAX_STEPS.env] === undefined || String(env[MAX_STEPS.env]).trim() === ""
+      ? MAX_STEPS.default : Number(String(env[MAX_STEPS.env]).trim())),
     documents: validateDocumentLimits(Object.fromEntries(Object.entries(DOCUMENT_LIMITS).map(([key, spec]) =>
       [key, env[spec.env] === undefined || env[spec.env] === "" ? spec.default : Number(env[spec.env])]))),
   };
@@ -92,6 +105,7 @@ function normalizeConfig(stored = {}, defaults = environmentDefaults()) {
     }
   }
   if (stored.default_timezone !== undefined) result.default_timezone = validateTimezone(stored.default_timezone);
+  if (stored.max_steps !== undefined) result.max_steps = validateMaxSteps(stored.max_steps);
   if (stored.wetten_index !== undefined) {
     if (typeof stored.wetten_index !== "boolean") throw new Error("wetten_index must be boolean");
     result.wetten_index = stored.wetten_index;
@@ -101,7 +115,7 @@ function normalizeConfig(stored = {}, defaults = environmentDefaults()) {
 
 function mergeConfig(input, current, defaults = environmentDefaults()) {
   object(input, "Config");
-  const allowed = ["tools", "features", "default_timezone", "image_data_url_max_chars", "image_max_resolution_px", "documents", "wetten_index"];
+  const allowed = ["tools", "features", "default_timezone", "image_data_url_max_chars", "image_max_resolution_px", "documents", "max_steps", "wetten_index"];
   for (const key of Object.keys(input)) if (!allowed.includes(key)) throw new Error(`Unknown config field: ${key}`);
   const base = normalizeConfig(current, defaults);
   if (input.tools !== undefined) object(input.tools, "Tools");
@@ -124,4 +138,4 @@ function atomicWriteJSON(directory, filename, value) {
   }
 }
 
-module.exports = { TOOL_NAMES, TOOLS_DEFAULT_OFF, DOCUMENT_LIMITS, validateDocumentLimits, validateTimezone, environmentDefaults, normalizeConfig, mergeConfig, atomicWriteJSON };
+module.exports = { TOOL_NAMES, TOOLS_DEFAULT_OFF, DOCUMENT_LIMITS, MAX_STEPS, validateMaxSteps, validateDocumentLimits, validateTimezone, environmentDefaults, normalizeConfig, mergeConfig, atomicWriteJSON };

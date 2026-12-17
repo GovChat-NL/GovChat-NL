@@ -190,7 +190,9 @@ test("full server keeps prompt out of public API, HTML seeds, publications and l
   assert.equal(saved.headers.get("cache-control"), "no-store");
   assert.equal((await saved.json()).prompt, prompt);
   const internal = await fetch(server.base + "/api/internal/orchestrator/prompt", { headers: { authorization: "Bearer utility-test-token" } });
-  assert.equal((await internal.json()).prompt, prompt);
+  // The model-facing copy also gets the pointer to the Vertaler, which is on by default.
+  const { VERTALER_HINT } = require("../../services/admin-overlay/admin/lib/orchestrator-app-hints");
+  assert.equal((await internal.json()).prompt, `${prompt}\n\n${VERTALER_HINT}`);
   for (const route of ["/api/config/orchestrator", "/orchestrator-editor"]) {
     const response = await fetch(server.base + route, { headers: { cookie: server.cookie } });
     assert.ok(!(await response.text()).includes("PRIVATE-CANARY"));

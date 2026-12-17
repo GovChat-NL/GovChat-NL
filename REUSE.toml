@@ -44,3 +44,10 @@ path = "CODE_OF_CONDUCT.md"
 precedence = "override"
 SPDX-FileCopyrightText = ["Contributor Covenant-bijdragers (Coraline Ada Ehmke en anderen)", "2026 De bijdragers aan GovChat-NL (bewerking)"]
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# De DPIA is een document van de Provincie Limburg, openbaar gemaakt als voorbeeld.
+[[annotations]]
+path = "docs/dpia/*.pdf"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Provincie Limburg"
+SPDX-License-Identifier = "LicenseRef-Provincie-Limburg-DPIA"
