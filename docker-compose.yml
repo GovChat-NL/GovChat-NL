@@ -70,6 +70,11 @@ services:
       - ./scripts/librechat-orchestrator-name-preload.js:/app/govchat-overlay/librechat-orchestrator-name-preload.js:ro
       - ./scripts/librechat-speech-language.js:/app/govchat-overlay/librechat-speech-language.js:ro
       - ./scripts/librechat-speech-language-preload.js:/app/govchat-overlay/librechat-speech-language-preload.js:ro
+      # Link previews: settings from the admin panel apply per request, without a restart.
+      - ./scripts/librechat-link-preview.js:/app/govchat-overlay/librechat-link-preview.js:ro
+      - ./scripts/librechat-link-preview-preload.js:/app/govchat-overlay/librechat-link-preview-preload.js:ro
+      - ./services/admin-overlay/admin/lib/link-preview.js:/app/govchat-overlay/link-preview.js:ro
+      - ./services/admin-overlay/admin/fonts:/app/govchat-overlay/fonts:ro
       - ./scripts/librechat-manual-context-preload.js:/app/govchat-overlay/librechat-manual-context-preload.js:ro
       - ./scripts/librechat-manual-lifecycle.js:/app/govchat-overlay/librechat-manual-lifecycle.js:ro
       - ./scripts/manual-request-authority.js:/app/govchat-overlay/manual-request-authority.js:ro
@@ -93,6 +98,9 @@ services:
       # Empty description uses '<APP_TITLE> — AI-chatassistent'; empty image omits it.
       APP_DESCRIPTION: ${APP_DESCRIPTION:-}
       APP_IMAGE_URL: ${APP_IMAGE_URL:-}
+      # Without an own image a preview image is made from the logo, name and colour.
+      APP_PREVIEW_IMAGE: ${APP_PREVIEW_IMAGE:-}
+      APP_PREVIEW_COLOR: ${APP_PREVIEW_COLOR:-}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
       # Native LibreChat footer. Unset uses the generic warning; explicit empty
       # disables its text. Keep '-' (not ':-') to preserve that empty override.
@@ -100,7 +108,7 @@ services:
       HOST: 0.0.0.0
       PORT: "3080"
       NODE_ENV: production
-      NODE_OPTIONS: --require=/app/govchat-overlay/librechat-tool-event-preload.js --require=/app/govchat-overlay/librechat-orchestrator-name-preload.js --require=/app/govchat-overlay/librechat-speech-language-preload.js --require=/app/govchat-overlay/librechat-tika-upload-preload.js --require=/app/govchat-overlay/librechat-manual-context-preload.js --require=/app/govchat-overlay/librechat-project-context-preload.js
+      NODE_OPTIONS: --require=/app/govchat-overlay/librechat-tool-event-preload.js --require=/app/govchat-overlay/librechat-orchestrator-name-preload.js --require=/app/govchat-overlay/librechat-speech-language-preload.js --require=/app/govchat-overlay/librechat-link-preview-preload.js --require=/app/govchat-overlay/librechat-tika-upload-preload.js --require=/app/govchat-overlay/librechat-manual-context-preload.js --require=/app/govchat-overlay/librechat-project-context-preload.js
       GOVCHAT_MANUAL_USER_CONTEXT: ${GOVCHAT_MANUAL_USER_CONTEXT:-true}
       GOVCHAT_MANUAL_HARD_DISABLED: ${GOVCHAT_MANUAL_HARD_DISABLED:-false}
       GOVCHAT_MINIMAL_UI: ${GOVCHAT_MINIMAL_UI:-false}
@@ -1379,6 +1387,12 @@ services:
       - PUBLISH_DIR=/publish
       - GOVCHAT_PRIVACY_DIR=/privacy
       - APP_TITLE=${APP_TITLE:-GovChat-NL}
+      # Shared links: env defaults for the settings in the dashboard (admin wins).
+      - APP_DESCRIPTION=${APP_DESCRIPTION:-}
+      - APP_IMAGE_URL=${APP_IMAGE_URL:-}
+      - APP_PREVIEW_IMAGE=${APP_PREVIEW_IMAGE:-}
+      - APP_PREVIEW_COLOR=${APP_PREVIEW_COLOR:-}
+      - BRANDING_MODE=${BRANDING_MODE:-govchat}
       - GOVCHAT_MANUAL_HARD_DISABLED=${GOVCHAT_MANUAL_HARD_DISABLED:-false}
       - GOVCHAT_MANUAL_USER_CONTEXT=${GOVCHAT_MANUAL_USER_CONTEXT:-true}
       - N8N_ENABLE_TOPDESK_SEARCH=${N8N_ENABLE_TOPDESK_SEARCH:-false}
@@ -1640,6 +1654,10 @@ services:
       - DOCUMENT_OCR_MODEL=${DOCUMENT_OCR_MODEL:-}
       - DOCUMENT_OCR_MAX_PAGES=${DOCUMENT_OCR_MAX_PAGES:-}
       - DOCUMENT_OCR_TIMEOUT_MS=${DOCUMENT_OCR_TIMEOUT_MS:-}
+      - DOCUMENT_FIGURES_ENABLED=${DOCUMENT_FIGURES_ENABLED:-}
+      - DOCUMENT_FIGURES_MODEL=${DOCUMENT_FIGURES_MODEL:-}
+      - DOCUMENT_FIGURES_MAX_PAGES=${DOCUMENT_FIGURES_MAX_PAGES:-}
+      - DOCUMENT_FIGURES_TIMEOUT_MS=${DOCUMENT_FIGURES_TIMEOUT_MS:-}
       - DOCUMENT_OCR_CONFIG_DIR=/document-ocr
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-}
       - JWT_SECRET=${JWT_SECRET:-}

@@ -69,6 +69,24 @@ test("validation matches the extractor", () => {
   assert.equal(fromEnvironment({ DOCUMENT_OCR_MODEL: "" }).sources.model, "default");
 });
 
+test("figure descriptions: off by default, env and panel like the OCR settings", t => {
+  const { settings } = make(t, { DOCUMENT_FIGURES_ENABLED: "true", DOCUMENT_FIGURES_MODEL: "vision-eu" });
+  assert.equal(settings.describe().figures, true);
+  assert.equal(row(settings, "figures_enabled").source, "environment");
+  settings.save({ figures_enabled: false });
+  assert.equal(settings.describe().figures, false);
+  assert.deepEqual(JSON.parse(fs.readFileSync(settings.sharedFile, "utf8")), { version: 1, overrides: { figures_enabled: false } });
+  const plain = make(t).settings.describe();
+  assert.equal(plain.figures, false);
+  assert.equal(plain.settings.find(item => item.key === "figures_max_pages").value, 10);
+  for (const bad of [{ figures_enabled: "ja" }, { figures_enabled: 1 }, { figures_max_pages: 0 }, { figures_max_pages: 51 },
+    { figures_timeout_ms: 4999 }, { figures_timeout_ms: 180001 }, { figures_model: "met spatie" }]) {
+    assert.throws(() => validateOverrides(bad), undefined, JSON.stringify(bad));
+  }
+  assert.deepEqual(validateOverrides({ figures_enabled: "true", figures_max_pages: "3" }), { figures_enabled: true, figures_max_pages: 3 });
+  assert.throws(() => fromEnvironment({ DOCUMENT_FIGURES_ENABLED: "ja" }), /DOCUMENT_FIGURES_ENABLED/);
+});
+
 test("a broken saved choice removes the shared file, so documents stay local", t => {
   const { settings } = make(t);
   settings.save({ provider: "litellm", model: "azure-read" });
@@ -99,14 +117,19 @@ test("admin routes need a session, refuse cross-site writes and save choices", a
   assert.equal(reset.method, "tesseract");
 });
 
-test("editor shows sources, saves all four values and resets", async () => {
+test("editor shows sources, saves all values and resets", async () => {
   const vm = require("node:vm");
   const html = fs.readFileSync(path.join(__dirname, "../services/admin-overlay/admin/views/orchestrator-editor.html"), "utf8");
   const elements = new Map();
   for (const match of html.matchAll(/id="([^"]+)"/g)) elements.set(match[1], { value: "", checked: false, disabled: false, hidden: false, textContent: "", type: "text", checkValidity: () => true });
   elements.get("orchestrator-seed").textContent = "{}";
-  for (const key of ["max_pages", "timeout_ms"]) elements.get("ocr-" + key).type = "number";
-  const describe = (provider, source) => ({ ok: true, method: provider === "litellm" ? "litellm" : "tesseract", settings: [
+  for (const key of ["max_pages", "timeout_ms", "figures_max_pages", "figures_timeout_ms"]) elements.get("ocr-" + key).type = "number";
+  elements.get("ocr-figures_enabled").type = "checkbox";
+  const describe = (provider, source) => ({ ok: true, method: provider === "litellm" ? "litellm" : "tesseract", figures: provider === "litellm", settings: [
+    { key: "figures_enabled", value: provider === "litellm", source, environmentValue: false },
+    { key: "figures_model", value: provider === "litellm" ? "vision" : "", source, environmentValue: "" },
+    { key: "figures_max_pages", value: 10, source: "default", environmentValue: 10 },
+    { key: "figures_timeout_ms", value: 90000, source: "default", environmentValue: 90000 },
     { key: "provider", value: provider, source, environmentValue: "tesseract" }, { key: "model", value: provider === "litellm" ? "azure-read" : "", source, environmentValue: "" },
     { key: "max_pages", value: 50, source: "default", environmentValue: 50 }, { key: "timeout_ms", value: 120000, source: "default", environmentValue: 120000 }] });
   const calls = [];
@@ -124,7 +147,16 @@ test("editor shows sources, saves all four values and resets", async () => {
   vm.runInContext(inline.join("\n"), context);
   await vm.runInContext("loadOcr()", context);
   assert.match(elements.get("ocrStatus").textContent, /Tesseract/);
+  assert.match(elements.get("figuresStatus").textContent, /^Uit/);
+  assert.equal(elements.get("ocr-figures_enabled").checked, false);
   assert.equal(elements.get("ocrSave").disabled, false);
+  // Switching figures on without a model is refused before anything is sent.
+  elements.get("ocr-figures_enabled").checked = true;
+  await vm.runInContext("changeOcr('PUT')", context);
+  assert.equal(calls.filter(call => call.options.method === "PUT").length, 0);
+  elements.get("ocr-figures_model").value = "vision";
+  elements.get("ocr-figures_max_pages").value = "5";
+  elements.get("ocr-figures_timeout_ms").value = "60000";
   elements.get("ocr-provider").value = "litellm";
   elements.get("ocr-model").value = " azure-read ";
   elements.get("ocr-max_pages").value = "30";
@@ -132,9 +164,13 @@ test("editor shows sources, saves all four values and resets", async () => {
   await vm.runInContext("changeOcr('PUT')", context);
   const put = calls.find(call => call.options.method === "PUT");
   assert.equal(put.url, "api/admin/document-ocr");
-  assert.deepEqual(JSON.parse(put.options.body), { overrides: { provider: "litellm", model: "azure-read", max_pages: 30, timeout_ms: 60000 } });
+  assert.deepEqual(JSON.parse(put.options.body), { overrides: { provider: "litellm", model: "azure-read", max_pages: 30, timeout_ms: 60000,
+    figures_enabled: true, figures_model: "vision", figures_max_pages: 5, figures_timeout_ms: 60000 } });
   assert.match(elements.get("ocrStatus").textContent, /LiteLLM/);
   assert.match(elements.get("ocr-provider-source").textContent, /keuze in dit paneel \(server: tesseract\)/);
+  assert.match(elements.get("ocr-figures_enabled-source").textContent, /keuze in dit paneel \(server: uit\)/);
+  assert.equal(elements.get("ocr-figures_enabled").checked, true);
+  assert.match(elements.get("figuresStatus").textContent, /^Actief/);
   await vm.runInContext("changeOcr('DELETE')", context);
   assert.equal(calls.at(-1).options.method, "DELETE");
 });

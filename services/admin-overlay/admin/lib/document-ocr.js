@@ -31,6 +31,12 @@ function modelName(value) {
   return value.trim();
 }
 
+function flag(value) {
+  if (value === true || value === "true") return true;
+  if (value === false || value === "false") return false;
+  throw new Error("moet aan (true) of uit (false) zijn");
+}
+
 // key: naam in het bestand voor de uitleesdienst (snake_case, zoals app.py).
 const SCHEMA = Object.freeze([
   { key: "provider", env: "DOCUMENT_OCR_PROVIDER", fallback: "tesseract", parse: provider, type: "choice",
@@ -49,6 +55,19 @@ const SCHEMA = Object.freeze([
   { key: "timeout_ms", env: "DOCUMENT_OCR_TIMEOUT_MS", fallback: 120000, parse: integer(5000, 240000), type: "number", min: 5000, max: 240000,
     label: "Wachttijd voor het OCR-model (milliseconden)",
     hint: "Daarna leest Tesseract de scan. Hooguit 240.000 (4 minuten)." },
+  // Afbeeldingen beschrijven: grafieken en figuren in PDF's via een visionmodel.
+  { key: "figures_enabled", env: "DOCUMENT_FIGURES_ENABLED", fallback: false, parse: flag, type: "boolean", group: "figures",
+    label: "Afbeeldingen in PDF’s laten beschrijven",
+    hint: "Pagina’s met een grafiek, schema of foto gaan als afbeelding naar het visionmodel. De beschrijving komt onder de tekst van het document. Standaard uit." },
+  { key: "figures_model", env: "DOCUMENT_FIGURES_MODEL", fallback: "", parse: modelName, type: "text", group: "figures",
+    label: "Visionmodel (naam in LiteLLM)",
+    hint: "Een chatmodel dat afbeeldingen leest. Leeg: geen beschrijvingen." },
+  { key: "figures_max_pages", env: "DOCUMENT_FIGURES_MAX_PAGES", fallback: 10, parse: integer(1, 50), type: "number", min: 1, max: 50, group: "figures",
+    label: "Maximaal aantal pagina’s met afbeeldingen per document",
+    hint: "Verdere pagina’s worden niet beschreven. Elke pagina is één aanroep van het model." },
+  { key: "figures_timeout_ms", env: "DOCUMENT_FIGURES_TIMEOUT_MS", fallback: 90000, parse: integer(5000, 180000), type: "number", min: 5000, max: 180000, group: "figures",
+    label: "Totale wachttijd voor beschrijvingen (milliseconden)",
+    hint: "Daarna gaat het document door zonder de overige beschrijvingen. Hooguit 180.000 (3 minuten)." },
 ].map(Object.freeze));
 const BY_KEY = new Map(SCHEMA.map(row => [row.key, row]));
 
@@ -114,6 +133,7 @@ function createDocumentOcrSettings({ dataDir, configDir, env = process.env }) {
     return {
       settings: SCHEMA.map(({ parse, fallback, ...row }) => ({ ...row, value: values[row.key], source: sources[row.key], environmentValue: base.values[row.key] })),
       method: values.provider === "litellm" && values.model ? "litellm" : "tesseract",
+      figures: values.figures_enabled === true && Boolean(values.figures_model),
       published: Boolean(sharedFile),
     };
   }

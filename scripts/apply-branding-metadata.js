@@ -4,6 +4,18 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const zlib = require('node:zlib');
+const { createRequire } = require('node:module');
+
+// Shared with the admin panel. In the container it is mounted next to this script.
+function loadLinkPreview() {
+  for (const candidate of ['./link-preview.js', '../services/admin-overlay/admin/lib/link-preview.js']) {
+    const file = path.resolve(__dirname, candidate);
+    if (fs.existsSync(file)) return require(file);
+  }
+  throw new Error('link-preview.js ontbreekt naast de metadata-wrapper');
+}
+const linkPreview = loadLinkPreview();
+const GENERATED_IMAGE = 'govchat-link-preview.png';
 
 function write(file, content) {
   fs.writeFileSync(file, content);
@@ -13,25 +25,7 @@ function write(file, content) {
   }
 }
 
-function escapeHTML(value) {
-  return value.replace(/[&<>"']/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  })[c]);
-}
-
-function httpURL(value, variable, { allowQuery = false } = {}) {
-  if (!value) return '';
-  let url;
-  try { url = new URL(value); } catch {
-    throw new Error(`${variable} must be an absolute HTTP(S) URL`);
-  }
-  if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.hash ||
-      (!allowQuery && url.search) || /[\s\u0000-\u001f\u007f]/.test(value) ||
-      !/^https?:\/\//i.test(value) || value.includes('\\')) {
-    throw new Error(`${variable} must be an absolute HTTP(S) URL without credentials, fragments${allowQuery ? '' : ' or query parameters'}`);
-  }
-  return url.href;
-}
+const { escapeHTML, httpURL } = linkPreview;
 
 function attribute(tag, name) {
   // Parse complete attributes, not attribute-like text inside another value.
@@ -42,26 +36,17 @@ function attribute(tag, name) {
   return '';
 }
 
-function renderMetadata(html, { appName, description, publicURL, imageURL }) {
+function renderMetadata(html, { appName, description, publicURL, image }) {
   const head = /(<head\b[^>]*>)([\s\S]*?)(<\/head\s*>)/i;
   if (!head.test(html)) throw new Error('Branding metadata: index.html has no complete head element');
-  const meta = (kind, key, value) => `<meta ${kind}="${key}" content="${escapeHTML(value)}" />`;
+  // The marked block can be replaced per request with settings from the admin panel.
   const tags = [
     `<title>${escapeHTML(appName)}</title>`,
-    meta('name', 'description', description),
-    meta('property', 'og:type', 'website'),
-    meta('property', 'og:site_name', appName),
-    meta('property', 'og:title', appName),
-    meta('property', 'og:description', description),
-    meta('name', 'twitter:card', imageURL ? 'summary_large_image' : 'summary'),
-    meta('name', 'twitter:title', appName),
-    meta('name', 'twitter:description', description),
+    linkPreview.START_MARKER,
+    `<meta name="description" content="${escapeHTML(description)}" />`,
+    ...linkPreview.renderTags({ appName, description, publicURL, image }),
+    linkPreview.END_MARKER,
   ];
-  if (publicURL) tags.push(meta('property', 'og:url', publicURL));
-  if (imageURL) tags.push(
-    meta('property', 'og:image', imageURL), meta('property', 'og:image:alt', appName),
-    meta('name', 'twitter:image', imageURL), meta('name', 'twitter:image:alt', appName),
-  );
   const brandingTag = '<script src="/assets/govchat-branding.js"></script>';
   return html.replace(head, (match, open, content, close) => {
     let charset = '';
@@ -70,6 +55,7 @@ function renderMetadata(html, { appName, description, publicURL, imageURL }) {
     // (including image subproperties) so crawlers cannot select upstream values.
     const tokens = /<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>|<title\b[^>]*>[\s\S]*?<\/title\s*>|<meta\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi;
     content = content.replace(tokens, tag => {
+      if (tag === linkPreview.START_MARKER || tag === linkPreview.END_MARKER) return '';
       if (/^<title\b/i.test(tag)) return '';
       if (!/^<meta\b/i.test(tag)) return tag;
       // Keep the encoding declaration before potentially long preview text.
@@ -88,7 +74,16 @@ function renderMetadata(html, { appName, description, publicURL, imageURL }) {
   });
 }
 
-function applyMetadata(env = process.env) {
+function previewImage({ imageURL, publicURL, generatedImage }) {
+  if (imageURL) return { url: imageURL };
+  if (!generatedImage || !publicURL) return null;
+  return {
+    url: linkPreview.versionedURL(publicURL, `assets/${GENERATED_IMAGE}`, generatedImage.hash),
+    type: 'image/png', width: linkPreview.WIDTH, height: linkPreview.HEIGHT,
+  };
+}
+
+function applyMetadata(env = process.env, { generatedImage = null } = {}) {
   const assets = env.BRANDING_ASSETS_DIR || '/app/client/dist/assets';
   const dist = path.dirname(assets);
   const appName = env.APP_TITLE || 'GovChat-NL';
@@ -96,9 +91,10 @@ function applyMetadata(env = process.env) {
   const description = configuredDescription || `${appName} — AI-chatassistent`;
   // Resolve and validate before modifying any files. Never fetch configured URLs.
   const publicURL = httpURL(env.PUBLIC_BASE_URL || env.DOMAIN_CLIENT || '', 'PUBLIC_BASE_URL');
-  const imageURL = httpURL((env.APP_IMAGE_URL || '').trim(), 'APP_IMAGE_URL', { allowQuery: true });
+  const { imageURL } = linkPreview.settingsFromEnv(env);
+  const image = previewImage({ imageURL, publicURL, generatedImage });
   const indexPath = path.join(dist, 'index.html');
-  const html = renderMetadata(fs.readFileSync(indexPath, 'utf8'), { appName, description, publicURL, imageURL });
+  const html = renderMetadata(fs.readFileSync(indexPath, 'utf8'), { appName, description, publicURL, image });
   write(indexPath, html);
   write(path.join(assets, 'govchat-branding.js'),
     `window.GOVCHAT_BRANDING=${JSON.stringify({ appName })};\n`);
@@ -139,10 +135,77 @@ function applyMetadata(env = process.env) {
   console.log(`Branding: applicatietitel en webmanifest ingesteld op ${appName}; linkpreview-metadata bijgewerkt`);
 }
 
-module.exports = { applyMetadata };
+function loadSharp(env) {
+  // LibreChat ships sharp for its own image handling; use that copy.
+  const from = env.GOVCHAT_SHARP_FROM || '/app/api/package.json';
+  return createRequire(from)('sharp');
+}
+
+function readLogo(assets) {
+  for (const file of ['logo.svg', 'maskable-icon.png', 'icon-192x192.png', 'apple-touch-icon-180x180.png']) {
+    try {
+      const data = fs.readFileSync(path.join(assets, file));
+      if (data.length && data.length < 5 * 1024 * 1024) return data;
+    } catch { /* try the next one */ }
+  }
+  return null;
+}
+
+function brandColor(env) {
+  const configured = (env.APP_PREVIEW_COLOR || '').trim();
+  if (configured) return linkPreview.validateColor(configured);
+  // In custom mode the theme colour from the organisation's own webmanifest.
+  if (env.BRANDING_MODE === 'custom') {
+    try {
+      const custom = JSON.parse(fs.readFileSync(path.join(env.BRANDING_CUSTOM_DIR || '/opt/branding/custom', 'site.webmanifest'), 'utf8'));
+      return linkPreview.validateColor(String(custom.theme_color || ''));
+    } catch { /* default colour */ }
+  }
+  return linkPreview.DEFAULT_COLOR;
+}
+
+/**
+ * Render the default preview image from the active logo, name and colours.
+ * Returns null (no image tags) when it is not needed or cannot be made: a
+ * missing image never stops the chat from starting.
+ */
+async function generatePreviewImage(env = process.env) {
+  const settings = linkPreview.settingsFromEnv(env);
+  const assets = env.BRANDING_ASSETS_DIR || '/app/client/dist/assets';
+  const target = path.join(assets, GENERATED_IMAGE);
+  const publicURL = httpURL(env.PUBLIC_BASE_URL || env.DOMAIN_CLIENT || '', 'PUBLIC_BASE_URL');
+  if (settings.image !== 'generated' || !publicURL) {
+    fs.rmSync(target, { force: true });
+    if (settings.image === 'generated') console.log('Branding: geen voorbeeldafbeelding voor gedeelde links; PUBLIC_BASE_URL ontbreekt');
+    return null;
+  }
+  try {
+    const appName = env.APP_TITLE || 'GovChat-NL';
+    const png = await linkPreview.renderPreviewImage({
+      sharp: loadSharp(env), appName,
+      description: linkPreview.effectiveDescription(settings.description, appName),
+      color: brandColor(env), logo: readLogo(assets), host: new URL(publicURL).host,
+      fontDir: env.GOVCHAT_LINK_PREVIEW_FONT_DIR || linkPreview.DEFAULT_FONT_DIR,
+    });
+    write(target, png);
+    console.log('Branding: voorbeeldafbeelding voor gedeelde links gemaakt');
+    return { hash: linkPreview.hashOf(png) };
+  } catch (error) {
+    fs.rmSync(target, { force: true });
+    console.error('Branding: waarschuwing: voorbeeldafbeelding voor gedeelde links niet gemaakt: ' + error.message);
+    return null;
+  }
+}
+
+module.exports = { applyMetadata, generatePreviewImage, GENERATED_IMAGE };
 if (require.main === module) {
-  try { applyMetadata(); } catch (error) {
+  (async () => {
+    // Validate configuration before rendering or writing anything.
+    linkPreview.settingsFromEnv(process.env);
+    const generatedImage = await generatePreviewImage();
+    applyMetadata(process.env, { generatedImage });
+  })().catch(error => {
     console.error('Branding metadata: ' + error.message);
     process.exitCode = 1;
-  }
+  });
 }

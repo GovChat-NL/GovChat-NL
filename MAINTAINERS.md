@@ -9,7 +9,7 @@ Een wijziging in deze lijst gaat via een gewone pull request, die ook `CODEOWNER
 | Naam | GitHub | Organisatie | Onderdelen |
 |---|---|---|---|
 | Jeannot Damoiseaux | [@jeannotdamoiseaux](https://github.com/jeannotdamoiseaux) | Provincie Limburg | Alle onderdelen |
-| Kevin van Dinther | [@kvand137](https://github.com/kvand137) | Provincie Limburg | Alle onderdelen |
+| Kevin van Dinther | [@kvand137](https://github.com/kvand137) | Gemeente Meierijstad | Alle onderdelen |
 | Marjolein van Erp | [@marjoleinverp](https://github.com/marjoleinverp) | Gemeente Meierijstad | Alle onderdelen |
 
 Elk onderdeel heeft zo minstens twee maintainers, van twee organisaties. Wil je maintainer worden van een onderdeel, lees dan [Maintainer worden](GOVERNANCE.md#maintainer-worden).
