@@ -39,7 +39,7 @@ De [beheerdocumentatie op de website](https://govchat-nl.github.io/docs/beheer/h
 | [Interne tokens](interne-tokens.md) | Eén token per interne functie |
 | [Serverspecifieke instellingen](serverspecifieke-instellingen.md) | Eén vaste plek voor wat per server verschilt |
 | [Workflows gericht laden](workflows-gericht-laden.md) | Workflows laden en bewust uit laten |
-| [Instellingen vergelijken](instellingen-vergelijken.md) | Instellingen van GovChat Admin tussen servers vergelijken |
+| [Instellingen vergelijken en overzetten](instellingen-vergelijken.md) | Instellingen van GovChat Admin tussen servers vergelijken en van de testserver naar productie overzetten |
 
 ## Ik beheer een installatie
 

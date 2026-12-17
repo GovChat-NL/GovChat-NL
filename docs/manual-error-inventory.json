@@ -11971,12 +11971,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/settings-export.js",
-      "sha256": "d02e79db3728823a2bc90749d96400ef6796908264a66be316149a1e059690e6",
+      "sha256": "7a672af810b55581f37f5a57c5b785c78c592c7aa16b4689e80d71128b1e7294",
       "entries": [
         {
           "code": "ENOENT",
           "message": "",
-          "line": 86,
+          "line": 90,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -11986,7 +11986,7 @@
         {
           "code": "ELOOP",
           "message": "",
-          "line": 87,
+          "line": 91,
           "article": "err-eloop",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -11996,7 +11996,7 @@
         {
           "code": "EACCES",
           "message": "",
-          "line": 87,
+          "line": 91,
           "article": "err-eacces",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -12006,10 +12006,27 @@
         {
           "code": "EISDIR",
           "message": "",
-          "line": 87,
+          "line": 91,
           "article": "err-eisdir",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/settings-import.js",
+      "sha256": "2701e8b9300bda8e85beac34f158094eaa70619e03255f1ba688020abd1cd5cf",
+      "entries": [
+        {
+          "code": "))) throw new Error(",
+          "message": "))) throw new Error(",
+          "line": 213,
+          "article": "err-----throw-new-error-",
+          "disposition": "appendix",
+          "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
           "reachableAt": [],
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         }
@@ -29977,6 +29994,25 @@
           ],
           "messages": [
             " || stored.version !== 1) throw new Error("
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-----throw-new-error-",
+          "title": "Historische bronvermelding, geen foutdiagnose: ))) throw new Error(",
+          "content": "<p>Herkenbare melding/code: ))) throw new Error(</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "))) throw new Error("
+          ],
+          "messages": [
+            "))) throw new Error("
           ],
           "requires": [],
           "rights": [],

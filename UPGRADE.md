@@ -1,3 +1,10 @@
+# Instellingen overzetten van de testserver naar productie (december 2026)
+
+Naast `export` en `vergelijk` heeft `lib/settings-export.js` nu `importeer`,
+`reservekopieen` en `terugzetten`. Er is niets om te doen; bestaande exports
+werken ook bij het importeren. Zie
+[docs/instellingen-vergelijken.md](docs/instellingen-vergelijken.md#instellingen-overzetten).
+
 # Inrichtingsoverzicht in GovChat Admin (december 2026)
 
 Bovenaan het overzicht van GovChat Admin staat een blok **Inrichting** met per
