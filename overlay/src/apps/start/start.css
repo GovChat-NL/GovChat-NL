@@ -1,48 +1,296 @@
-/* Styles of the start page (/start/): a choice between the apps from
-   apps.json. The help modal and the base rules come from custom.css. */
+/* Styles of the start page (/start/): a question field for the chat, the
+   apps from apps.json and the user's recent work. The help modal and the
+   base rules come from custom.css. */
 #gc-landing {
+  --gc-ink: #111827;
+  --gc-muted: #4b5563;
+  --gc-surface: #fff;
+  --gc-line: #d9dee7;
+  --gc-primary: 29, 78, 216;
+  --gc-link: #1d4ed8;
   min-height: 100vh;
   display: flex;
-  align-items: center;
   justify-content: center;
   background:
     radial-gradient(circle at 15% 10%, rgba(37, 99, 235, 0.12), transparent 45%),
     radial-gradient(circle at 85% 90%, rgba(14, 165, 233, 0.12), transparent 45%),
     #f8fafc;
-  color: #111827;
+  color: var(--gc-ink);
 }
 
 .dark #gc-landing {
+  --gc-ink: #f9fafb;
+  --gc-muted: #b6bdc9;
+  --gc-surface: #111827;
+  --gc-line: #374151;
+  --gc-primary: 96, 165, 250;
+  --gc-link: #93c5fd;
   background:
     radial-gradient(circle at 15% 10%, rgba(59, 130, 246, 0.18), transparent 45%),
     radial-gradient(circle at 85% 90%, rgba(14, 165, 233, 0.14), transparent 45%),
     #0b1220;
-  color: #f9fafb;
 }
 
 .gc-landing-inner {
   width: 100%;
   max-width: 880px;
-  padding: 40px 24px;
-  text-align: center;
+  padding: clamp(28px, 9vh, 96px) 24px 48px;
 }
 
 #gc-landing-title {
-  margin: 0 0 10px;
-  font-size: 36px;
+  margin: 0 0 8px;
+  font-size: 34px;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.15;
+  text-align: center;
 }
 
 .gc-landing-subtitle {
-  margin: 0 0 36px;
+  margin: 0 0 26px;
   font-size: 17px;
-  color: #4b5563;
+  color: var(--gc-muted);
+  text-align: center;
 }
 
-.dark .gc-landing-subtitle {
-  color: #9ca3af;
+.gc-landing-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The question field: typing here opens a new chat with the question. */
+#gc-landing-ask {
+  padding: 14px 14px 10px 18px;
+  border: 1px solid var(--gc-line);
+  border-radius: 18px;
+  background: var(--gc-surface);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px rgba(15, 23, 42, 0.08);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+#gc-landing-ask:focus-within {
+  border-color: rgb(var(--gc-primary));
+  box-shadow: 0 0 0 3px rgba(var(--gc-primary), 0.22), 0 10px 30px rgba(15, 23, 42, 0.08);
+}
+
+#gc-landing-prompt {
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  max-height: 220px;
+  padding: 4px 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+#gc-landing-prompt::placeholder {
+  color: var(--gc-muted);
+  opacity: 1;
+}
+
+.gc-landing-ask-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#gc-landing-ask-hint {
+  font-size: 13px;
+  color: var(--gc-muted);
+}
+
+#gc-landing-send {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: #1d4ed8;
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+#gc-landing-send:hover {
+  background: #1e40af;
+}
+
+#gc-landing-send:focus-visible,
+.gc-landing-suggestions button:focus-visible,
+.gc-landing-recent-item:focus-visible {
+  outline: 2px solid rgb(var(--gc-primary));
+  outline-offset: 2px;
+}
+
+#gc-landing-ask-note {
+  margin: 10px 0 2px;
+  font-size: 14px;
+  color: #b91c1c;
+}
+
+.dark #gc-landing-ask-note {
+  color: #fca5a5;
+}
+
+/* Examples under the question field; a click puts the text in the field. */
+.gc-landing-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gc-landing-suggestions button {
+  padding: 7px 14px;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  background: rgba(var(--gc-primary), 0.1);
+  color: var(--gc-link);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.dark .gc-landing-suggestions button {
+  background: rgba(var(--gc-primary), 0.16);
+}
+
+.gc-landing-suggestions button:hover {
+  background: rgba(var(--gc-primary), 0.2);
+}
+
+/* Begin with a document: choose or drop a file, then pick what to do. */
+#gc-landing-doc {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--gc-line);
+  border-radius: 14px;
+  text-align: center;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+#gc-landing-doc.gc-landing-doc-dragging {
+  border-color: rgb(var(--gc-primary));
+  background: rgba(var(--gc-primary), 0.08);
+}
+
+#gc-landing-doc [hidden] {
+  display: none;
+}
+
+#gc-landing-doc-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+}
+
+#gc-landing-doc-choose,
+.gc-landing-doc-actions button {
+  padding: 8px 14px;
+  border: 1px solid var(--gc-line);
+  border-radius: 10px;
+  background: var(--gc-surface);
+  color: var(--gc-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+#gc-landing-doc-choose:hover,
+.gc-landing-doc-actions button:hover:not(:disabled) {
+  border-color: rgb(var(--gc-primary));
+  background: rgba(var(--gc-primary), 0.08);
+}
+
+#gc-landing-doc button:focus-visible {
+  outline: 2px solid rgb(var(--gc-primary));
+  outline-offset: 2px;
+}
+
+.gc-landing-doc-actions button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.gc-landing-doc-hint,
+.gc-landing-doc-question {
+  font-size: 14px;
+  color: var(--gc-muted);
+}
+
+.gc-landing-doc-file {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#gc-landing-doc-clear {
+  margin-left: 6px;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--gc-link);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.gc-landing-doc-question {
+  margin: 6px 0 10px;
+}
+
+.gc-landing-doc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+#gc-landing-doc-status {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--gc-muted);
+}
+
+#gc-landing-doc-status.gc-landing-doc-problem {
+  color: #b91c1c;
+}
+
+.dark #gc-landing-doc-status.gc-landing-doc-problem {
+  color: #fca5a5;
+}
+
+.gc-landing-heading {
+  margin: 36px 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--gc-muted);
 }
 
 .gc-landing-grid {
@@ -54,34 +302,30 @@
 /* Accent colour per tile; the default is blue, other apps get their own. */
 .gc-landing-card {
   --gc-accent: 37, 99, 235;
-}
-
-.gc-landing-card[data-id="beleidskompas"] {
-  --gc-accent: 13, 148, 136;
-}
-
-.gc-landing-card {
-  position: relative;
-  min-height: 230px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
-  padding: 28px 28px 26px;
+  gap: 12px;
+  min-height: 190px;
+  padding: 26px;
   text-align: left;
   text-decoration: none;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--gc-line);
   border-radius: 16px;
-  background: #fff;
+  background: var(--gc-surface);
   color: inherit;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
   transition: border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
 }
 
+.gc-landing-card[data-id="beleidskompas"] {
+  --gc-accent: 13, 148, 136;
+}
+
 .gc-landing-card:hover {
   border-color: rgb(var(--gc-accent));
-  transform: translateY(-3px);
+  transform: translateY(-2px);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 32px rgba(var(--gc-accent), 0.18);
 }
 
@@ -91,18 +335,16 @@
 }
 
 .dark .gc-landing-card {
-  background: #111827;
-  border-color: #374151;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 .gc-landing-icon {
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 56px;
   height: 56px;
-  margin-bottom: 4px;
   border-radius: 14px;
   background: rgba(var(--gc-accent), 0.12);
   font-size: 28px;
@@ -113,6 +355,13 @@
   background: rgba(var(--gc-accent), 0.24);
 }
 
+.gc-landing-text {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
 .gc-landing-name {
   font-size: 21px;
   font-weight: 700;
@@ -120,41 +369,278 @@
 
 .gc-landing-desc {
   font-size: 15px;
-  line-height: 1.55;
-  color: #6b7280;
+  line-height: 1.5;
+  color: var(--gc-muted);
 }
 
-.dark .gc-landing-desc {
-  color: #9ca3af;
+/* With the question field on top the tiles are a second choice: smaller,
+   with the icon next to the text. */
+.gc-landing-grid-compact {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
 }
 
-/* "Openen →" hint at the bottom of each tile. */
-.gc-landing-open {
-  margin-top: auto;
-  padding: 8px 14px;
+.gc-landing-grid-compact .gc-landing-card {
+  flex-direction: row;
+  min-height: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.gc-landing-grid-compact .gc-landing-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 20px;
+}
+
+.gc-landing-grid-compact .gc-landing-text {
+  gap: 2px;
+}
+
+.gc-landing-grid-compact .gc-landing-name {
+  font-size: 16px;
+}
+
+.gc-landing-grid-compact .gc-landing-desc {
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+/* Saved prompts from the prompt library; a click puts one in the question field. */
+/* Topics the user follows: a chip per topic and a field to add one. */
+.gc-landing-topics-hint {
+  margin: -4px 0 12px;
+  font-size: 14px;
+  color: var(--gc-muted);
+}
+
+#gc-landing-topics [hidden] {
+  display: none;
+}
+
+#gc-landing-topics-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+#gc-landing-topics-list li {
+  display: flex;
+  align-items: stretch;
+  max-width: 100%;
+  border: 1px solid var(--gc-line);
   border-radius: 9999px;
-  background: rgba(var(--gc-accent), 0.1);
+  background: var(--gc-surface);
+  overflow: hidden;
+}
+
+#gc-landing-topics-list li:hover {
+  border-color: rgb(var(--gc-primary));
+}
+
+.gc-landing-topic {
+  padding: 8px 6px 8px 16px;
+  color: var(--gc-ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.gc-landing-topic:hover {
+  color: var(--gc-link);
+}
+
+.gc-landing-topic-remove {
+  min-width: 36px;
+  padding: 0 12px 0 6px;
+  border: 0;
+  background: none;
+  color: var(--gc-muted);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gc-landing-topic-remove:hover {
+  color: #b91c1c;
+}
+
+.dark .gc-landing-topic-remove:hover {
+  color: #fca5a5;
+}
+
+#gc-landing-topic-form {
+  display: flex;
+  gap: 8px;
+  max-width: 460px;
+}
+
+#gc-landing-topic-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--gc-line);
+  border-radius: 10px;
+  background: var(--gc-surface);
+  color: var(--gc-ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+#gc-landing-topic-form button {
+  padding: 8px 16px;
+  border: 1px solid var(--gc-line);
+  border-radius: 10px;
+  background: var(--gc-surface);
+  color: var(--gc-ink);
+  font: inherit;
   font-size: 14px;
   font-weight: 600;
-  color: rgb(var(--gc-accent));
-  transition: background-color 150ms ease, color 150ms ease;
+  cursor: pointer;
 }
 
-.gc-landing-card:hover .gc-landing-open,
-.gc-landing-card:focus-visible .gc-landing-open {
-  background: rgb(var(--gc-accent));
-  color: #fff;
+#gc-landing-topic-form button:hover {
+  border-color: rgb(var(--gc-primary));
+  background: rgba(var(--gc-primary), 0.08);
 }
 
-/* "Bekijk de handleiding" line under the tiles. */
+.gc-landing-topic:focus-visible,
+.gc-landing-topic-remove:focus-visible,
+#gc-landing-topic-input:focus-visible,
+#gc-landing-topic-form button:focus-visible {
+  outline: 2px solid rgb(var(--gc-primary));
+  outline-offset: -2px;
+}
+
+#gc-landing-topic-note {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--gc-muted);
+}
+
+#gc-landing-saved-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gc-landing-saved-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--gc-line);
+  border-radius: 12px;
+  background: var(--gc-surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.gc-landing-saved-item:hover {
+  border-color: rgb(var(--gc-primary));
+  background: rgba(var(--gc-primary), 0.06);
+}
+
+.gc-landing-saved-item:focus-visible {
+  outline: 2px solid rgb(var(--gc-primary));
+  outline-offset: 2px;
+}
+
+.gc-landing-saved-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.gc-landing-saved-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--gc-muted);
+}
+
+/* "Verder waar je was": the user's own most recent work across the apps. */
+#gc-landing-recent-list,
+#gc-landing-actions-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--gc-line);
+  border-radius: 14px;
+  background: var(--gc-surface);
+  overflow: hidden;
+}
+
+#gc-landing-recent-list li + li,
+#gc-landing-actions-list li + li {
+  border-top: 1px solid var(--gc-line);
+}
+
+.gc-landing-recent-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.gc-landing-recent-item:hover {
+  background: rgba(var(--gc-primary), 0.07);
+}
+
+.gc-landing-recent-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.gc-landing-recent-icon {
+  flex: none;
+  width: 24px;
+  text-align: center;
+  font-size: 17px;
+}
+
+.gc-landing-recent-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.gc-landing-recent-meta {
+  flex: none;
+  font-size: 13px;
+  color: var(--gc-muted);
+  white-space: nowrap;
+}
+
+/* "Bekijk de handleiding" line at the bottom. */
 .gc-landing-help {
   margin: 28px 0 0;
   font-size: 14px;
-  color: #6b7280;
-}
-
-.dark .gc-landing-help {
-  color: #9ca3af;
+  color: var(--gc-muted);
+  text-align: center;
 }
 
 #gc-landing-help-btn {
@@ -163,18 +649,76 @@
   background: none;
   font: inherit;
   font-weight: 600;
-  color: #2563eb;
+  color: var(--gc-link);
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.dark #gc-landing-help-btn {
-  color: #60a5fa;
-}
-
 #gc-landing-help-btn:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid rgb(var(--gc-primary));
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+@media (max-width: 600px) {
+  .gc-landing-inner {
+    padding: 28px 16px 36px;
+  }
+
+  #gc-landing-title {
+    font-size: 26px;
+  }
+
+  .gc-landing-subtitle {
+    margin-bottom: 20px;
+    font-size: 16px;
+  }
+
+  /* There is no Shift+Enter on a touch keyboard. */
+  #gc-landing-ask-hint {
+    visibility: hidden;
+  }
+
+  /* One row that scrolls sideways, so the apps stay close to the field. */
+  .gc-landing-suggestions {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    margin-right: -16px;
+    padding: 2px 16px 2px 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .gc-landing-suggestions li {
+    flex: none;
+  }
+
+  .gc-landing-recent-item {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .gc-landing-recent-title {
+    flex-basis: calc(100% - 36px);
+  }
+
+  .gc-landing-recent-meta {
+    margin-left: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #gc-landing-ask,
+  #gc-landing-send,
+  #gc-landing-doc,
+  #gc-landing-doc button,
+  .gc-landing-card,
+  .gc-landing-suggestions button {
+    transition: none;
+  }
+
+  .gc-landing-card:hover {
+    transform: none;
+  }
 }

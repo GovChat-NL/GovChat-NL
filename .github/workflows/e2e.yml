@@ -1,0 +1,252 @@
+name: End-to-end tests
+
+# Speelt gesprekken af door de hele keten: LibreChat, bridge, n8n, LiteLLM en de
+# tools, in een wegwerpstack op de runner. Zie tests/e2e/README.md.
+#
+# - "Keten met nepmodel" draait op elke PR en elke nacht, zonder secrets. Een
+#   scriptbaar nepmodel in de stack bepaalt welke tool wordt aangeroepen; al het
+#   andere is echt.
+# - "Keten met echt model" draait alleen als de repositoryvariabele
+#   E2E_MODEL_ENABLED op 'true' staat, binnen een beschermde environment:
+#     e2e-nightly  nachtelijke en handmatige runs (alleen vanaf dev)
+#     e2e-pr       runs op een PR, na goedkeuring door de aangewezen reviewer
+#   Secrets in die environments: E2E_ANTHROPIC_API_KEY en E2E_MODEL.
+#   Zonder secret wordt de modelrun overgeslagen. Fork-PR's krijgen nooit secrets.
+
+on:
+  pull_request:
+    branches: [dev, main]
+  schedule:
+    - cron: '23 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Bouwstenen (unittests en lektest)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - run: node --test tests/e2e/e2e-unit.test.js
+
+  keten:
+    name: Keten met nepmodel (LibreChat ${{ matrix.librechat }})
+    needs: unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        # standaard: de versie uit docker-compose.yml; v0.8.9: met docker-compose.librechat-v0.8.9.yml.
+        librechat: [standaard, v0.8.9]
+    env:
+      E2E_LIBRECHAT: ${{ matrix.librechat }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Docker Hub anoniem
+        # De runner heeft in ~/.docker/config.json inloggegevens voor Docker Hub die niet
+        # van dit project zijn. Weigert Docker Hub die (401, daarna 429), dan faalt elke
+        # pull. Een lege configuratie maakt pulls anoniem, net als in
+        # scripts/run_regressions.py. Altijd vóór docker/login-action.
+        run: |
+          python3 -c 'import json,os,sys; p=os.path.expanduser("~/.docker/config.json"); print("Registries met inloggegevens op de runner:", ", ".join(sorted(json.load(open(p)).get("auths", {}))) if os.path.exists(p) else "geen")' || true
+          # Leegmaken op de vaste plek, geen eigen configuratiemap: actions/attest
+          # leest de inlog voor ghcr.io altijd uit ~/.docker/config.json.
+          mkdir -p "$HOME/.docker"
+          echo '{}' > "$HOME/.docker/config.json"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      # Wat een server met umask 077 krijgt bij git clone of git pull (bestanden 600,
+      # mappen 700), gevolgd door de migratie die docs/bijwerken.md voorschrijft.
+      # Zonder die migratie geeft de proxy een 403 op de overlay; de rooktest vangt dat.
+      - name: Strenge umask nabootsen en leesrechten herstellen zoals bij bijwerken
+        run: |
+          chmod -R go-rwx .
+          migraties/20261216-leesrechten-repository.sh --check && exit 1 || true
+          migraties/20261216-leesrechten-repository.sh
+          migraties/20261216-leesrechten-repository.sh --check
+      - name: Playwright installeren
+        run: |
+          npm ci --prefix tests/e2e --ignore-scripts --no-audit --no-fund
+          npx --prefix tests/e2e playwright install --with-deps chromium
+      - name: Stack starten
+        run: node tests/e2e/run.js up
+      - name: Rooktest (containers, overlaybestanden, rechtenfouten)
+        run: node tests/e2e/run.js rook
+      - name: Scenario's draaien
+        if: success() || failure()
+        run: node tests/e2e/run.js test
+      - name: Browsertest (inloggen, startscherm, rondleiding, bestandskaart)
+        if: success() || failure()
+        run: node tests/e2e/run.js browser
+      - name: Toegankelijkheid (axe, toetsenbord, herschikken)
+        if: success() || failure()
+        run: node tests/e2e/run.js toegankelijkheid
+      - name: AVG-verzoek (export en verwijdering van een testgebruiker)
+        if: success() || failure()
+        run: node tests/e2e/run.js avg
+      - name: Samenvatting
+        if: always()
+        run: |
+          rapport="$RUNNER_TEMP/govchat-e2e/rapport"
+          found=false
+          for name in rook.md rapport.md browser.md toegankelijkheid.md avg.md; do
+            if [ -f "$rapport/$name" ]; then cat "$rapport/$name" >> "$GITHUB_STEP_SUMMARY"; found=true; fi
+          done
+          if [ "$found" = false ]; then
+            echo "End-to-end tests: geen rapport; de stack is niet gestart of de run is afgebroken." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-rapport-nepmodel-${{ matrix.librechat }}
+          path: ${{ runner.temp }}/govchat-e2e/rapport
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Stack verwijderen
+        if: always()
+        run: node tests/e2e/run.js down
+
+  kern:
+    name: Kern zonder n8n en bridge
+    # Start alleen de kern (COMPOSE_PROFILES leeg, librechat.kern.yaml), stelt een
+    # vraag en controleert dat n8n, de bridge en de andere profielen niet draaien.
+    # Zie docs/kern-en-profielen.md.
+    needs: unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      E2E_STACK: kern
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Docker Hub anoniem
+        # Zie de job keten: de inloggegevens van de runner zijn niet van dit project.
+        run: |
+          # Leegmaken op de vaste plek, geen eigen configuratiemap: actions/attest
+          # leest de inlog voor ghcr.io altijd uit ~/.docker/config.json.
+          mkdir -p "$HOME/.docker"
+          echo '{}' > "$HOME/.docker/config.json"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Kern starten, vraag stellen en controleren wat er draait
+        env:
+          E2E_KEEP_STACK: 'true'
+        run: node tests/e2e/run.js kern
+      - name: Samenvatting
+        if: always()
+        run: |
+          rapport="$RUNNER_TEMP/govchat-e2e/rapport/kern.md"
+          if [ -f "$rapport" ]; then
+            cat "$rapport" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Kern: geen rapport; de kern is niet gestart of de run is afgebroken." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-rapport-kern
+          path: ${{ runner.temp }}/govchat-e2e/rapport
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Kern verwijderen
+        if: always()
+        run: node tests/e2e/run.js down
+
+  model:
+    name: Keten met echt model
+    needs: keten
+    # Uit tot de variabele is gezet. Op een PR alleen voor branches in deze
+    # repository: een fork krijgt geen secrets en hoeft dus niet te wachten op goedkeuring.
+    if: >-
+      vars.E2E_MODEL_ENABLED == 'true' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: ${{ github.event_name == 'pull_request' && 'e2e-pr' || 'e2e-nightly' }}
+    env:
+      # Harde grens per run, afgedwongen door LiteLLM in de stack.
+      E2E_RUN_BUDGET_USD: ${{ github.event_name == 'pull_request' && '1.5' || '6' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Docker Hub anoniem
+        # De runner heeft in ~/.docker/config.json inloggegevens voor Docker Hub die niet
+        # van dit project zijn. Weigert Docker Hub die (401, daarna 429), dan faalt elke
+        # pull. Een lege configuratie maakt pulls anoniem, net als in
+        # scripts/run_regressions.py. Altijd vóór docker/login-action.
+        run: |
+          python3 -c 'import json,os,sys; p=os.path.expanduser("~/.docker/config.json"); print("Registries met inloggegevens op de runner:", ", ".join(sorted(json.load(open(p)).get("auths", {}))) if os.path.exists(p) else "geen")' || true
+          # Leegmaken op de vaste plek, geen eigen configuratiemap: actions/attest
+          # leest de inlog voor ghcr.io altijd uit ~/.docker/config.json.
+          mkdir -p "$HOME/.docker"
+          echo '{}' > "$HOME/.docker/config.json"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Is er een modelsleutel?
+        id: sleutel
+        env:
+          E2E_ANTHROPIC_API_KEY: ${{ secrets.E2E_ANTHROPIC_API_KEY }}
+          E2E_MODEL: ${{ secrets.E2E_MODEL }}
+        run: |
+          if [ -z "$E2E_ANTHROPIC_API_KEY" ] || [ -z "$E2E_MODEL" ]; then
+            echo "::notice::Geen E2E_ANTHROPIC_API_KEY of E2E_MODEL in deze environment; modelrun overgeslagen."
+            echo "Modelrun overgeslagen: de secrets E2E_ANTHROPIC_API_KEY en E2E_MODEL ontbreken in deze environment." >> "$GITHUB_STEP_SUMMARY"
+            echo "aanwezig=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "aanwezig=true" >> "$GITHUB_OUTPUT"
+          fi
+      # De sleutel staat alleen in de omgeving van deze ene stap. De runner geeft
+      # hem via de procesomgeving door aan LiteLLM en schrijft hem nergens weg.
+      - name: Stack starten en scenario's draaien
+        if: steps.sleutel.outputs.aanwezig == 'true'
+        env:
+          E2E_ANTHROPIC_API_KEY: ${{ secrets.E2E_ANTHROPIC_API_KEY }}
+          E2E_MODEL: ${{ secrets.E2E_MODEL }}
+          E2E_KEEP_STACK: 'false'
+        run: node tests/e2e/run.js all
+      - name: Samenvatting
+        if: always() && steps.sleutel.outputs.aanwezig == 'true'
+        run: |
+          if [ -f "$RUNNER_TEMP/govchat-e2e/rapport/rapport.md" ]; then
+            cat "$RUNNER_TEMP/govchat-e2e/rapport/rapport.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      # Alleen het gefilterde rapport gaat naar buiten; bij een echt model nooit containerlogboeken.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.sleutel.outputs.aanwezig == 'true'
+        with:
+          name: e2e-rapport-model
+          path: |
+            ${{ runner.temp }}/govchat-e2e/rapport/rapport.md
+            ${{ runner.temp }}/govchat-e2e/rapport/rapport.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Stack verwijderen
+        if: always()
+        run: node tests/e2e/run.js down

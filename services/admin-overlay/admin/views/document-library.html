@@ -3,14 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Documentenbibliotheek · GovChat Admin</title>
+  <title>Documenten - GovChat Admin</title>
+  <link rel="stylesheet" href="admin-assets/admin.css">
   <link rel="stylesheet" href="document-library-assets/document-library.css">
   <script src="document-library-assets/document-library.js" defer></script>
 </head>
-<body>
-  <nav aria-label="Beheer"><a class="brand" href="dashboard">GovChat-<span>NL</span> Admin</a><div><a href="dashboard">Dashboard</a><a href="help-editor">Handleiding</a><a href="document-library" aria-current="page">Documenten</a><a href="orchestrator-editor">Orchestrator</a><a href="logout">Uitloggen</a></div></nav>
-  <main>
-    <header><div><p class="eyebrow">CENTRALE KENNISBRON</p><h1>Documentenbibliotheek</h1><p>Beheer de documenten die alle aangemelde gebruikers kunnen raadplegen.</p></div><button id="refresh" type="button">Status vernieuwen</button></header>
+<body class="admin">
+  <!--admin-nav-->
+  <main id="inhoud">
+    <header class="page-head"><div><p class="page-eyebrow">Centrale kennisbron</p><h1>Documenten</h1><p>Beheer de documenten die alle aangemelde gebruikers kunnen raadplegen.</p></div><div class="page-head-actions"><button id="refresh" type="button" class="secondary">Status vernieuwen</button></div></header>
     <div id="notice" class="notice" role="status" aria-live="polite">Bibliotheek laden…</div>
     <noscript>Schakel JavaScript in om documenten veilig te beheren.</noscript>
     <section class="panel" aria-labelledby="policy-heading">

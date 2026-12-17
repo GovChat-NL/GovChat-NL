@@ -4,70 +4,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Office-documenten - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #1e293b; }
-  .navbar { background: #1a365d; padding: 0 1.5rem; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
-  .nav-brand-text { font-size: 0.9375rem; font-weight: 700; color: #fff; }
-  .nav-brand-text .nl { color: #e65100; }
-  .nav-links { display: flex; gap: 0.25rem; align-items: center; flex-wrap: wrap; }
-  .nav-links a { color: rgba(255,255,255,0.7); text-decoration: none; font-size: 0.8rem; font-weight: 500; padding: 0.375rem 0.75rem; border-radius: 6px; }
-  .nav-links a:hover, .nav-links .active { color: #fff; background: rgba(255,255,255,0.12); }
-  .container { max-width: 1000px; margin: 1.25rem auto 3rem; padding: 0 1rem; }
-  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); padding: 1.25rem; margin-bottom: 1rem; border: 1px solid #e2e8f0; }
-  h2 { font-size: 1.05rem; color: #1a365d; margin-bottom: .35rem; }
-  h3 { font-size: .9rem; color: #1a365d; }
-  .muted { color: #64748b; font-size: .8rem; line-height: 1.5; }
   .muted code { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 4px; padding: 0 .25rem; font-size: .76rem; color: #334155; }
-  label.field { display:block; font-size: .72rem; font-weight: 700; color:#475569; margin: .75rem 0 .3rem; text-transform: uppercase; letter-spacing:.04em; }
-  input[type="text"], input[type="number"], textarea, select { width:100%; padding:.5rem .75rem; border:1.5px solid #e2e8f0; border-radius:8px; font-size:.84rem; font-family:inherit; background:#fff; color:inherit; }
   textarea { min-height: 3.4rem; resize: vertical; line-height: 1.45; }
-  input:focus-visible, textarea:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
   .row { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .75rem 1.25rem; }
-  .check { display:flex; gap:.5rem; align-items:center; font-size:.84rem; margin-top:.75rem; }
   .choice { display:flex; gap:.6rem; align-items:flex-start; border:1.5px solid #e2e8f0; border-radius:10px; padding:.7rem .8rem; margin-top:.5rem; cursor:pointer; }
   .choice:has(input:checked) { border-color:#1a365d; background:#f8fafc; }
   .choice input { margin-top:.2rem; }
   .choice strong { display:block; font-size:.84rem; }
-  .btn { display:inline-flex; align-items:center; gap:.375rem; padding:.5rem 1rem; border:none; border-radius:8px; font-size:.8rem; font-weight:600; cursor:pointer; text-decoration:none; }
-  .btn-primary { background:#1a365d; color:#fff; } .btn-primary:hover { background:#e65100; }
-  .btn-secondary { background:#f1f5f9; color:#475569; border:1.5px solid #e2e8f0; }
-  .btn-danger { background:#fff; color:#dc2626; border:1.5px solid #fecaca; }
   .tpl { border:1.5px solid #e2e8f0; border-radius:10px; padding: .9rem; margin-top: .9rem; background:#f8fafc; }
   .tpl-head { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; }
   .tpl-head .file { font-size:.78rem; color:#64748b; margin-right:auto; overflow-wrap:anywhere; }
   .doc-icon { flex:none; width:34px; height:42px; border-radius:5px; background:#185abd; color:#fff; font-weight:800; font-size:1rem; display:grid; place-items:center; }
-  .badge { display:inline-block; padding:.15rem .45rem; border-radius:999px; font-size:.68rem; font-weight:700; background:#e0f2fe; color:#075985; white-space:nowrap; }
-  .badge.admin { background:#dcfce7; color:#166534; } .badge.env { background:#fef3c7; color:#92400e; } .badge.off { background:#f1f5f9; color:#64748b; }
   .chips { display:flex; gap:.3rem; flex-wrap:wrap; margin-top:.35rem; }
   .chip { font-family: ui-monospace, Consolas, monospace; font-size:.72rem; background:#fff; border:1px solid #cbd5e1; border-radius:6px; padding:.1rem .35rem; color:#334155; }
-  .actions { display:flex; gap:.5rem; flex-wrap:wrap; margin-top: 1rem; align-items:center; }
-  .notice { border-left:4px solid #f59e0b; background:#fffbeb; color:#78350f; padding:.6rem .8rem; border-radius:6px; font-size:.8rem; line-height:1.5; margin-top:.9rem; }
-  .notice[hidden] { display:none; }
-  .empty { text-align:center; padding:1.5rem .5rem; color:#64748b; font-size:.84rem; border:1.5px dashed #cbd5e1; border-radius:10px; margin-top:.9rem; }
-  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; max-width: min(420px, calc(100vw - 3rem)); padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display:none; }
-  .toast.ok { background:#16a34a; display:block; } .toast.err { background:#dc2626; display:block; }
   .tabs { display:flex; gap:.4rem; flex-wrap:wrap; margin-bottom:1rem; }
   .tab { display:inline-flex; align-items:center; gap:.5rem; padding:.5rem .9rem; border:1.5px solid #e2e8f0; border-radius:10px; background:#fff; color:#475569; font-size:.84rem; font-weight:600; font-family:inherit; cursor:pointer; }
   .tab[aria-selected="true"] { border-color:#1a365d; color:#1a365d; box-shadow: inset 0 -3px 0 #1a365d; }
   .tab .dot { width:1.25rem; height:1.25rem; border-radius:4px; color:#fff; font-size:.7rem; font-weight:800; display:grid; place-items:center; }
   .dot.word, .doc-icon.word { background:#185abd; } .dot.powerpoint, .doc-icon.powerpoint { background:#c43e1c; } .dot.excel, .doc-icon.excel { background:#107c41; }
   [data-for][hidden] { display:none; }
-  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
 </style>
 </head>
-<body>
-<nav class="navbar">
-  <span class="nav-brand-text">GovChat-<span class="nl">NL</span> Admin</span>
-  <div class="nav-links">
-    <a href="dashboard">Dashboard</a>
-    <a href="orchestrator-editor">Orchestrator</a>
-    <a href="transcriptie-editor">Transcriptie</a>
-    <a href="office-editor" class="active">Office-documenten</a>
-    <a href="logout">Uitloggen</a>
-  </div>
-</nav>
-<main class="container">
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Office-documenten</h1><p>Laat de assistent Word-documenten, PowerPoint-presentaties en Excel-werkmappen maken en beheer de sjablonen in je huisstijl.</p></div></header>
   <div class="tabs" role="tablist" aria-label="Bestandstype">
     <button class="tab" type="button" role="tab" id="tab-word" data-type="word" aria-controls="panel"><span class="dot word" aria-hidden="true">W</span>Word</button>
     <button class="tab" type="button" role="tab" id="tab-powerpoint" data-type="powerpoint" aria-controls="panel"><span class="dot powerpoint" aria-hidden="true">P</span>PowerPoint</button>
@@ -94,6 +57,14 @@
     <div class="row">
       <div><label class="field" for="ttl">Bestanden bewaren (uren) <span class="badge" id="src-ttl"></span></label><input id="ttl" type="number" min="1" max="720" step="1">
         <p class="muted" style="margin-top:.3rem">Daarna wordt het bestand verwijderd en werkt de link in de chat niet meer. Deze termijn geldt voor alle bestandstypen.</p></div>
+    </div>
+
+    <h3 style="margin-top:1.25rem">Watermerk</h3>
+    <p class="muted">Een watermerk zet een tekst zoals <em>Concept</em> schuin over elke pagina of dia. Zo ziet iedereen die het bestand later krijgt, dat het met AI is opgesteld en nog moet worden gecontroleerd. Een gebruiker kan in de chat om een watermerk vragen ("zet er Concept overheen") of het juist weglaten. Dit geldt voor Word en PowerPoint; een Excel-werkmap krijgt geen watermerk.</p>
+    <label class="check"><input id="watermark-default" type="checkbox"> Standaard een watermerk zetten <span class="badge" id="src-watermark-default"></span></label>
+    <div class="row">
+      <div><label class="field" for="watermark-text">Tekst van het watermerk <span class="badge" id="src-watermark-text"></span></label><input id="watermark-text" type="text" maxlength="40" autocomplete="off">
+        <p class="muted" style="margin-top:.3rem">Hooguit 40 tekens. Wordt gebruikt als het watermerk standaard aan staat en als een gebruiker om een watermerk vraagt zonder eigen tekst.</p></div>
     </div>
     <div class="actions">
       <button class="btn btn-primary" id="save" type="button">Opslaan</button>
@@ -249,6 +220,10 @@
     badge($("src-enabled"), settings.sources[current].enabled);
     badge($("src-mode"), settings.sources[current].template_mode);
     badge($("src-ttl"), settings.sources.file_ttl_hours);
+    $("watermark-default").checked = settings.watermark_default;
+    $("watermark-text").value = settings.watermark_text;
+    badge($("src-watermark-default"), settings.sources.watermark_default);
+    badge($("src-watermark-text"), settings.sources.watermark_text);
     const own = templates.filter((template) => template.type === current);
     $("mode-warning").hidden = !(settings[current].enabled && settings[current].template_mode === "required" && !own.some((template) => template.enabled));
     $("templates").replaceChildren(...(own.length ? own.map(templateCard) : [el("p", { class: "empty", text: text.empty })]));
@@ -284,6 +259,9 @@
     if ($("enabled").checked !== state.settings[current].enabled) change.enabled = $("enabled").checked;
     if (mode !== state.settings[current].template_mode) change.template_mode = mode;
     if (ttl !== state.settings.file_ttl_hours) next.file_ttl_hours = ttl;
+    if ($("watermark-default").checked !== state.settings.watermark_default) next.watermark_default = $("watermark-default").checked;
+    const watermarkText = $("watermark-text").value.trim();
+    if (watermarkText !== state.settings.watermark_text) next.watermark_text = watermarkText;
     render(await json("POST", "api/office/config", { ...next, ...Object.fromEntries([[current, change]]) }));
     toast("Instellingen opgeslagen");
   }));

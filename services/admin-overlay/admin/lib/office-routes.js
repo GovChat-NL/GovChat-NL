@@ -99,7 +99,7 @@ function registerOfficeRoutes(app, { store, datasets = null, token, extractToken
 
   // ── The user's own files ───────────────────────────────────────────
   const fileUser = (req) => { if (req.officeUser === undefined) req.officeUser = resolveUser(req) || null; return req.officeUser; };
-  app.get("/api/office/files/:id/:name?", limiter(120, (req) => { const user = fileUser(req); return user ? `user:${user.id}` : ""; }), (req, res) => {
+  app.get("/api/office/files/:id{/:name}", limiter(120, (req) => { const user = fileUser(req); return user ? `user:${user.id}` : ""; }), (req, res) => {
     const user = fileUser(req);
     // ?view=preview gives the read-only HTML view the chat shows before downloading.
     const preview = req.query.view === "preview";
@@ -119,7 +119,7 @@ function registerOfficeRoutes(app, { store, datasets = null, token, extractToken
   // ── Administration ─────────────────────────────────────────────────
   app.get("/office-editor", requireAdminPage, (req, res) => {
     res.set("X-Content-Type-Options", "nosniff");
-    res.set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'");
+    res.set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'");
     sendView(res, "office-editor.html");
   });
 

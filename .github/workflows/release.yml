@@ -1,0 +1,140 @@
+name: Release
+
+# Maakt van de huidige stand van main een genummerde release: een tag
+# v<versie> en een GitHub-release met de notes uit CHANGELOG.md.
+# Alleen met de hand te starten, alleen vanaf main, en alleen als VERSION,
+# CHANGELOG.md en de opgegeven versie kloppen, en als elk image dat CI voor
+# deze commit bouwde ondertekend is en een herkomstverklaring en SBOM heeft.
+# De digests en SBOM's komen als bijlage bij de release. Zie docs/releases.md.
+on:
+  workflow_dispatch:
+    inputs:
+      versie:
+        description: 'Versie die je uitbrengt, ter bevestiging (gelijk aan VERSION op main, bijvoorbeeld 2027.1.0)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  controleren:
+    name: Controleren
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: read
+      attestations: read
+    outputs:
+      versie: ${{ steps.versie.outputs.versie }}
+    steps:
+      - name: Alleen vanaf main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Een release maak je alleen vanaf main, niet vanaf ${GITHUB_REF}."
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: VERSION gelijk aan de opgegeven versie
+        id: versie
+        env:
+          OPGEGEVEN: ${{ inputs.versie }}
+        run: |
+          versie="$(tr -d '[:space:]' < VERSION)"
+          if [ "$OPGEGEVEN" != "$versie" ]; then
+            echo "::error::Opgegeven versie komt niet overeen met VERSION op main ($versie)."
+            exit 1
+          fi
+          echo "versie=$versie" >> "$GITHUB_OUTPUT"
+
+      - name: VERSION, CHANGELOG.md en tags kloppen
+        run: python3 scripts/release.py check --release
+
+      - name: Releasenotes tonen
+        env:
+          VERSIE: ${{ steps.versie.outputs.versie }}
+        run: python3 scripts/release.py notes "$VERSIE" >> "$GITHUB_STEP_SUMMARY"
+
+      # build.yml bouwt de images na elke push naar main. Is die run voor deze
+      # commit nog niet klaar, dan stopt de release hier; start hem daarna opnieuw.
+      - name: Inloggen bij GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Images van deze commit ondertekend, met herkomst en SBOM
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSIE: ${{ steps.versie.outputs.versie }}
+        run: |
+          mkdir -p release-images
+          python3 scripts/collect-image-digests.py --registry ghcr.io --repository "$GITHUB_REPOSITORY" \
+            --commit "$GITHUB_SHA" --ref "v${VERSIE}" --output release-images/image-digests.json
+          python3 scripts/controleer-images.py controleer --digests release-images/image-digests.json \
+            --repository "$GITHUB_REPOSITORY" --branch main --sbom-map release-images
+
+      - name: Digests en SBOM's bewaren voor de release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-images
+          path: release-images/
+          retention-days: 7
+
+  uitbrengen:
+    name: Tag en GitHub-release maken
+    needs: controleren
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Een omgeving geeft de mogelijkheid om een goedkeuring te vragen voordat
+    # de release echt wordt gemaakt (instellen onder Settings → Environments).
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Digests en SBOM's ophalen
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-images
+          path: release-images
+
+      - name: Release maken
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSIE: ${{ needs.controleren.outputs.versie }}
+        run: |
+          python3 scripts/release.py notes "$VERSIE" > "$RUNNER_TEMP/releasenotes.md"
+          cat >> "$RUNNER_TEMP/releasenotes.md" <<'NOTES'
+
+          ## Images
+
+          De digests van de images staan in `image-digests.json`, met per image een SBOM (`sbom-<naam>.cdx.json`). Controleer de handtekening, de herkomstverklaring en de SBOM met `make images-controleren DIGESTS=image-digests.json`; zie docs/images-uit-ci.md.
+          NOTES
+          gh release create "v${VERSIE}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "GovChat-NL ${VERSIE}" \
+            --notes-file "$RUNNER_TEMP/releasenotes.md" \
+            --latest \
+            release-images/image-digests.json release-images/sbom-*.cdx.json

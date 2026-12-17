@@ -1,0 +1,21 @@
+{
+  "id": "word-document",
+  "beschrijving": "De Word-tool maakt een echt .docx-bestand en de link ernaar komt in het antwoord.",
+  "turns": [
+    {
+      "user": "Maak een Word-document met een korte testnotitie. De inhoud is verzonnen.",
+      "stub": {
+        "steps": [
+          { "tools": [{ "name": "govchat_word_document_tool", "arguments": { "request": "{\"action\":\"create\",\"title\":\"Testnotitie\",\"markdown\":\"## Inleiding\\n\\nDit is verzonnen testtekst voor de end-to-end test.\"}" } }] },
+          { "text": "Het document staat klaar.\n\n{{tool.file.markdown_link}}" }
+        ]
+      },
+      "expect": {
+        "tools": ["govchat_word_document_tool"],
+        "forbid": ["govchat_powerpoint_tool", "govchat_excel_tool"],
+        "answer_contains": ["/govchat-api/office/files/"],
+        "stub": { "tool_result_pattern": "/govchat-api/office/files/[a-f0-9]{32}" }
+      }
+    }
+  ]
+}

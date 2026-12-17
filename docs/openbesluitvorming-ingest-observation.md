@@ -41,7 +41,7 @@ Related history, TOPdesk and image contracts are linked from the
 ## Explicit safe budgets
 
 Nightly defaults and accepted ranges are validated by
-[`bounded_setting()`](../services/openbesluitvorming-ingest/worker.py:43).
+[`bounded_setting()`](../services/openbesluitvorming-ingest/worker.py).
 Invalid settings fail closed; approval does not bypass the absolute ceilings.
 
 | Nightly setting | Default | Accepted range |
@@ -79,7 +79,7 @@ as strict maximum runtime guarantees or increase budgets to imply full coverage.
 
 ## Durable tables and migration
 
-[`initialize()`](../services/openbesluitvorming-ingest/observation.py:34) is additive
+[`initialize()`](../services/openbesluitvorming-ingest/observation.py) is additive
 and repeatable. Existing tables/rows are not replaced. Read-only legacy reads work
 before migration. New stage/reason columns are nullable for old outcomes; the new
 claim table starts empty. Worker checkpoint migrations retain their existing behavior.
@@ -106,9 +106,9 @@ committed claims/outcomes, with no invented end time, audit delta, or corpus pro
 
 ## Exact observation object for history integration
 
-Use [`read()`](../services/openbesluitvorming-ingest/observation.py:97) to aggregate
+Use [`read()`](../services/openbesluitvorming-ingest/observation.py) to aggregate
 the journal; do not derive session changes by subtracting corpus status counters.
-[`finish()`](../services/openbesluitvorming-ingest/observation.py:132) writes details
+[`finish()`](../services/openbesluitvorming-ingest/observation.py) writes details
 and returns the same aggregated object. Controller-managed runs retain their daily
 observation ID. CLI execution creates/finalizes an independent session automatically.
 

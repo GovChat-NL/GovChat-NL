@@ -20,7 +20,7 @@ successful for that published HEAD, **not** for this uncommitted extension.
 
 ### Contract and tradeoffs
 
-- [Backend full read](../services/document-library/document_library/retrieval.py:107)
+- [Backend full read](../services/document-library/document_library/retrieval.py)
   returns every ordered stored non-overlapping passage joined with **no separator**,
   preserving multiline Unicode text losslessly. Exact current publication and
   deletion/stale-version checks run before and after reconstruction. It never
@@ -31,7 +31,7 @@ successful for that published HEAD, **not** for this uncommitted extension.
 - **completeness:true**, document/version, total_chars/total_passages, text and
   contiguous passage ID ranges are returned without a next cursor. Offsets/counts
   are Unicode code points, not JavaScript UTF-16 code units. The
-  [shared gateway/embedded formatter validator](../services/admin-overlay/admin/lib/document-library.js:98)
+  [shared gateway/embedded formatter validator](../services/admin-overlay/admin/lib/document-library.js)
   validates exact keys, version, completeness, length, ordinal IDs/count/ranges and
   budget before a successful full result. Gateway policy is rechecked after I/O.
 - Environment **DOCUMENT_LIBRARY_FULL_READ_MAX_CHARS** defaults to **200000**,
@@ -60,7 +60,7 @@ metadata was mounted. A disposable index/tree supplies tracked discovery and the
 public override fixture **without a commit**. The existing shared daemon-visible
 temporary bind was retained; runner isolation and proxy tests were not weakened.
 
-Final literal [public entrypoint](../scripts/run_regressions.py:1):
+Final literal [public entrypoint](../scripts/run_regressions.py):
 
 ```sh
 docker run --rm --pull never \
@@ -111,7 +111,7 @@ CI-equivalent Linux run.
 
 ### Actual isolated n8n full-read runtime
 
-[Runtime harness](../tests/document-library-runtime/run.py:1) returned **exit 0**
+[Runtime harness](../tests/document-library-runtime/run.py) returned **exit 0**
 in project **dl-validation-68e0029704**, using real Tika PDF extraction, Qdrant,
 current backend/gateway, pinned n8n 2.25.7 and matching external runners. Local
 deterministic models were used; there were **no real providers**.
@@ -310,7 +310,7 @@ cleanup, with no failed or skipped tests:
 | MCP runner sandbox / native expressions | 6 / 4 |
 | Compose/config/docs / related configuration | 19 / 22 |
 
-Command: [focused Linux driver](../tests/document-library-runtime/run-linux-suites.py:1),
+Command: [focused Linux driver](../tests/document-library-runtime/run-linux-suites.py),
 with the `--focused` option. Exact commands and logs are outside Git in temporary
 artifact directory **dl-final-76df992ea488-results**. The post-rebase full-runtime
 success below remains the end-to-end evidence; the final change only canonicalizes
@@ -323,13 +323,13 @@ Validated feature **aa7166258f6a2fbabc1ce54783cb56d0472103fe** on fetched dev ba
 **c086e3c94d894db475a3d8cce5071f75ac545608**. Only this feature worktree was used;
 no deployment, commit, push or replacement of the latest-dev generated workflow
 was performed. Both ingest-history and library imports/route registrations survive
-in [the Admin server](../services/admin-overlay/admin/server.js:21). The OBV search
+in [the Admin server](../services/admin-overlay/admin/server.js). The OBV search
 export, input helper and history module have no feature delta from dev; the
 orchestrator's complete OBV tool node is identical to dev, retaining nightly-dataset
 parameters and exact-document-reference integration.
 
 Counts below are per invocation, not deduplicated coverage. The checked-in
-[focused command: python -B tests/document-library-runtime/run-linux-suites.py --focused](../tests/document-library-runtime/run-linux-suites.py:1)
+[focused command: python -B tests/document-library-runtime/run-linux-suites.py --focused](../tests/document-library-runtime/run-linux-suites.py)
 returned **exit 1**, not green; every setup/cleanup and every other focused suite
 returned exit 0, with no skips. Supplemental invocations reused its offline,
 read-only Linux container constraints and existing images, with exact commands/logs
@@ -350,19 +350,19 @@ outside Git (artifact directory tokens listed below).
 | Same broad selection on actual c086e3c dev archive | 1 | 394 | 20 | 11 |
 
 Structural workflow validation returned exit 0: **27 exports, 27 unique IDs**.
-The [bootstrap generator fixture](../tests/agents/pr13-bootstrap-integration.test.js:63)
+The [bootstrap generator fixture](../tests/agents/pr13-bootstrap-integration.test.js)
 passed two-run idempotence across every discovered export without writing this
-checkout. [Manual command: python -B scripts/build-manual-content.py --check](../scripts/build-manual-content.py:203)
+checkout. [Manual command: python -B scripts/build-manual-content.py --check](../scripts/build-manual-content.py)
 returned exit 0: **13 chapters, 65 topics, 742 catalog articles**. Python suites used
 unittest discovery with the corresponding nightly/statistics/ingest/refresh filename
 patterns; the regression-runner selection used discovery under the tests directory.
 
 Remaining reproducibility blockers are not relabeled passes:
 
-- The [library export comparison](../tests/orchestrator/document-library-integration.test.cjs:63)
+- The [library export comparison](../tests/orchestrator/document-library-integration.test.cjs)
   fails on embedded function CRLF/LF differences. An actual pre-rebase feature
   **5e48e19** archive rerun reproduced it: **exit 1, 16 passed, 1 failed, 0 skipped**.
-- The [public-links renderer comparison](../tests/agents/openbesluitvorming-public-links.test.js:79)
+- The [public-links renderer comparison](../tests/agents/openbesluitvorming-public-links.test.js)
   is the latest-dev selection's sole failure. Actual **c086e3c** baseline archive
   runs with LF and CRLF outer export lines each returned **exit 1, 9 passed,
   1 failed, 0 skipped**. This is pre-existing renderer/export drift, not evidence
@@ -377,7 +377,7 @@ Remaining reproducibility blockers are not relabeled passes:
   Historical results below remain unchanged. No genuine rebase regression was
   identified, so no application/generator/test fix was made.
 
-[Full command: python -B tests/document-library-runtime/run.py](../tests/document-library-runtime/run.py:1)
+[Full command: python -B tests/document-library-runtime/run.py](../tests/document-library-runtime/run.py)
 returned **exit 0** in disposable project **dl-validation-d5bb65ba4b**. Real Tika
 PDF parsing, Qdrant, current backend/gateway, n8n 2.25.7 and matching external
 runners passed all nine runtime assertions together. Scheduled execution IDs
@@ -424,9 +424,9 @@ Docker resources. Neither setup failure counts as baseline test evidence.
   preserving SDK schema/prototype and the n8n logging proxy. Current policy is
   checked before invocation; the gateway independently enforces it.
 
-Entry points: [backend boundary](../services/document-library/document_library/api.py:150),
-[cleanup](../services/document-library/document_library/storage.py:236),
-[gateway admission/policy](../services/admin-overlay/admin/lib/document-library-routes.js:15),
+Entry points: [backend boundary](../services/document-library/document_library/api.py),
+[cleanup](../services/document-library/document_library/storage.py),
+[gateway admission/policy](../services/admin-overlay/admin/lib/document-library-routes.js),
 [transport](../services/admin-overlay/admin/lib/document-library.js), and
 [tool binding policy](../scripts/n8n-orchestrator-tool-policy.js).
 
@@ -460,14 +460,14 @@ ten-test invocation. Generated manual consistency passed: 13 chapters, 65 topics
 The broad suite is **not green**. Its 20 failures comprised:
 
 - One unchanged image-workflow generation CRLF/LF mismatch in
-  [image workflow tests](../tests/image-edit-workflow.test.js:153).
+  [image workflow tests](../tests/image-edit-workflow.test.js).
 - Two native LibreChat fixture/dependency failures: a fixture writing logs into
   read-only source and a linked API package unavailable in the dependency copy,
-  in [native context](../tests/manual/native-context.test.js:4) and
-  [native runtime lifecycle](../tests/manual/native-runtime-lifecycle.test.js:7).
+  in [native context](../tests/manual/native-context.test.js) and
+  [native runtime lifecycle](../tests/manual/native-runtime-lifecycle.test.js).
 - Sixteen native bridge fixture failures in
-  [bridge runtime](../tests/topdesk-bridge-runtime.test.cjs:15) and
-  [company graph](../tests/topdesk-company-graph.test.cjs:143).
+  [bridge runtime](../tests/topdesk-bridge-runtime.test.cjs) and
+  [company graph](../tests/topdesk-company-graph.test.cjs).
 - One MCP expression file initially run in the wrong general image. Its separate
   proper-image rerun passed 4/4; the original failure is not relabeled a pass.
 
@@ -515,7 +515,7 @@ initial cgroup-v2-only telemetry assumption. They are not counted as successes.
 Their synthetic logs remain outside the checkout. The final full driver reran
 with the corrected fixtures/instrumentation and no application design reversal.
 
-The [full-runtime driver](../tests/document-library-runtime/run.py:1) creates a
+The [full-runtime driver](../tests/document-library-runtime/run.py) creates a
 random Compose project with one internal-only network, **no published ports**,
 fresh named volumes and no inherited application environment. Source is mounted
 read-only; any private environment file is masked. Generated credentials,
@@ -562,9 +562,9 @@ model credential and synthetic policy are generated. The controller checks:
 Run from the feature worktree using an explicit local Docker context with the
 required images already available:
 
-- [Full runtime: python -B tests/document-library-runtime/run.py](../tests/document-library-runtime/run.py:1)
-- [Focused Linux suites: python -B tests/document-library-runtime/run-linux-suites.py --focused](../tests/document-library-runtime/run-linux-suites.py:1)
-- [Broad Linux suites: python -B tests/document-library-runtime/run-linux-suites.py](../tests/document-library-runtime/run-linux-suites.py:1)
+- [Full runtime: python -B tests/document-library-runtime/run.py](../tests/document-library-runtime/run.py)
+- [Focused Linux suites: python -B tests/document-library-runtime/run-linux-suites.py --focused](../tests/document-library-runtime/run-linux-suites.py)
+- [Broad Linux suites: python -B tests/document-library-runtime/run-linux-suites.py](../tests/document-library-runtime/run-linux-suites.py)
 
 The Linux runner writes exact commands, image digests, suite selections and logs
 into a uniquely named directory in the host temporary directory, **outside Git**.

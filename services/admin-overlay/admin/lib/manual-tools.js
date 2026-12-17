@@ -7,6 +7,7 @@ const CATALOG = Object.freeze([
   { id: "simplifier", key: "simplifier", category: "action", name: "Tekst vereenvoudigen", passageId: "apps-versimpelaar", appId: "versimpelaar" },
   { id: "transcript", key: "transcript", category: "action", name: "Opnamen transcriberen", passageId: "apps-transcript", appId: "transcriptie" },
   { id: "translator", key: "translator", category: "action", name: "Teksten vertalen", passageId: "apps-vertaler", appId: "vertaler" },
+  { id: "anonymizer", key: "anonymizer", category: "action", name: "Documenten anonimiseren voor de Woo", passageId: "apps-anonimiseren", appId: "anonimiseren" },
   { id: "time", key: "time", category: "action", name: "Tijd en tijdzones berekenen", passageId: "tools-tijd", nodeId: "ToolTime" },
   { id: "chart", key: "chart", category: "action", name: "Grafieken en kerncijfers maken", passageId: "tools-grafieken", nodeId: "ToolChart" },
   { id: "diagram", key: "diagram", category: "action", name: "Procesdiagrammen en beslisbomen maken", passageId: "tools-procesdiagrammen", nodeId: "ToolDiagram" },
@@ -16,6 +17,7 @@ const CATALOG = Object.freeze([
   { id: "topdesk", key: "topdesk", category: "retrieval", name: "Zoeken in TOPdesk", sourceName: "TOPdesk", passageId: "apps-topdesk", nodeId: "ToolTopdeskKnowledgeSearch" },
   { id: "document_library", key: "document_library", category: "retrieval", name: "Centrale documenten raadplegen", sourceName: "Centrale documentbibliotheek", passageId: "tools-document-library", nodeId: "ToolDocumentLibrary" },
   { id: "holidays", key: "holidays", category: "retrieval", name: "Feestdagen opzoeken bij OpenHolidays", sourceName: "OpenHolidays API", passageId: "tools-feestdagen", nodeId: "ToolHolidays" },
+  { id: "wetten", key: "wetten", category: "retrieval", name: "Geldende wetten en regelingen opzoeken", sourceName: "wetten.overheid.nl", passageId: "tools-wetten", nodeId: "ToolWetten" },
 ].map(Object.freeze));
 const object = value => value && typeof value === "object" && !Array.isArray(value);
 const SOURCE_PASSAGES = Object.freeze({ "tools-nieuws": "bron-nos", "tools-l1": "bron-l1", "apps-openbesluitvorming": "bron-openbesluitvorming", "apps-topdesk": "bron-topdesk" });
@@ -36,7 +38,7 @@ function configuredToolAvailability({ features, tools, apps } = {}) {
     } else {
       const native = object(features?.toolAvailability) ? features.toolAvailability[tool.key] : "unknown";
       state = ["available", "disabled", "unknown"].includes(native) ? native : "unknown";
-      if (["calculator", "time", "nos_news", "l1_news", "holidays", "chart", "diagram"].includes(tool.key)) state = combine(state, booleanStatus(object(tools?.tools) ? tools.tools[tool.key] : undefined));
+      if (["calculator", "time", "nos_news", "l1_news", "holidays", "chart", "diagram", "wetten"].includes(tool.key)) state = combine(state, booleanStatus(object(tools?.tools) ? tools.tools[tool.key] : undefined));
       if (tool.key === "document_library") state = combine(state, require("./manual-features").resolveFeatureState(tools, "document_library"));
     }
     result[tool.key] = state;

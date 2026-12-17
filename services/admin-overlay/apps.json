@@ -5,7 +5,7 @@
             "id": "chat",
             "name": "Chat",
             "icon": "\uD83D\uDCAC",
-            "description": "Terug naar de chatomgeving",
+            "description": "Stel een vraag, laat een tekst schrijven of werk met je documenten",
             "url": "/",
             "target": "navigate"
         },
@@ -13,7 +13,7 @@
             "id": "versimpelaar",
             "name": "Versimpelaar",
             "icon": "\uD83D\uDD24",
-            "description": "Maak teksten duidelijker op B1- of B2-niveau, met documentupload en eigen geschiedenis",
+            "description": "Maak een tekst of document makkelijker te lezen, in eenvoudige taal (B1) of met meer nuance (B2)",
             "url": "/versimpelaar/",
             "target": "navigate"
         },
@@ -21,7 +21,7 @@
             "id": "beleidskompas",
             "name": "Beleidskompas",
             "icon": "\uD83E\uDDED",
-            "description": "Vier-stappen ondersteuning voor provinciale beleidsafweging (SiS 4.0)",
+            "description": "Hulp bij een beleidsafweging, in vier stappen",
             "url": "/c/new",
             "target": "beleidskompas",
             "config": {
@@ -37,20 +37,11 @@
         },
         {
             "id": "transcriptie",
-            "name": "Live transcriptie",
+            "name": "Transcriptie",
             "icon": "\uD83C\uDFA4",
-            "description": "Live spraak-naar-tekst met sprekerbeheer",
-            "url": "https://n8n.example.com/webhook/transcriptie-litellm",
-            "target": "transcriptie",
-            "config": {
-                "webhook_token": "change-me",
-                "chunk_ms": 5000,
-                "max_duration_minutes": 120,
-                "litellm_model": "gpt-4o-transcribe",
-                "language": "nl",
-                "enable_speaker_labels": true,
-                "include_timestamps": true
-            }
+            "description": "Neem een vergadering op, schrijf haar uit en laat er notulen of een actielijst van maken",
+            "url": "/transcriptie/",
+            "target": "navigate"
         }
     ]
 }

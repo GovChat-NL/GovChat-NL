@@ -176,6 +176,22 @@ class ComposeConfigurationTests(unittest.TestCase):
         self.assertTrue(services["management-proxy"]["read_only"])
 
 
+class SeedAdminTests(unittest.TestCase):
+    def test_seeder_judges_by_status_and_login_not_by_response_text(self):
+        # LibreChat geeft bij registratie altijd dezelfde melding terug. De
+        # seeder zocht daarin naar woorden als "success" en eindigde met een
+        # foutcode terwijl het account wel was aangemaakt.
+        compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+        start = compose.index("\n  librechat-seed-admin:")
+        seeder = compose[start:compose.index("\n  librechat-proxy:", start)]
+        self.assertIn("/api/auth/login", seeder)
+        self.assertIn("%{http_code}", seeder)
+        self.assertIn('if [ "$${LOGIN}" = "200" ]; then', seeder)
+        self.assertNotIn("already|exists|duplicate", seeder)
+        # Het wachtwoord en het antwoord van LibreChat komen niet in het logboek.
+        self.assertNotRegex(seeder, r'echo "[^"\n]*\$\$\{(DEV_SEED_ADMIN_PASSWORD|RESPONSE)')
+
+
 class ProxyUpstreamConnectionTests(unittest.TestCase):
     def test_librechat_upstream_does_not_pool_connections_it_asks_to_close(self):
         # nginx stuurt "Connection: close" naar LibreChat (de standaard, en de
@@ -345,7 +361,7 @@ class ProxyIntegrationTests(unittest.TestCase):
         proxy = self.proxy()
         for path in ("/govchat-overlay/help-content.json", "/static/help-content.json"):
             self.assertEqual(self.request(proxy, path)[0], 410)
-        for path in ("/govchat-api/internal/manual", "/govchat-api/internal/manual/", "/govchat-api/admin/manual", "/govchat-api/admin/manual/publish"):
+        for path in ("/govchat-api/internal/manual", "/govchat-api/internal/manual/", "/govchat-api/admin/manual", "/govchat-api/admin/manual/publish", "/govchat-api/admin/app-access"):
             self.assertEqual(self.request(proxy, path)[0], 404)
         status, body = self.request(proxy, "/govchat-api/manual/toc?revision=test")
         self.assertEqual(status, 200)

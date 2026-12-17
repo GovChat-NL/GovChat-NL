@@ -1,0 +1,13 @@
+{{- define "govchat.probes.bridge" -}}
+readinessProbe:
+  httpGet: {path: /health, port: http}
+  periodSeconds: 10
+livenessProbe:
+  httpGet: {path: /health, port: http}
+  periodSeconds: 30
+  timeoutSeconds: 5
+  failureThreshold: 3
+{{- end -}}
+{{- include "govchat.workload" (dict "root" . "key" "bridge" "name" "n8n-openai-bridge" "kind" "Deployment"
+      "ports" (list (dict "name" "http" "port" 3333))
+      "probes" (include "govchat.probes.bridge" .)) }}

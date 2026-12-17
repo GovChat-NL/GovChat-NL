@@ -1,0 +1,14 @@
+apiVersion: v2
+name: govchat-nl
+description: GovChat-NL op Kubernetes (Haven), met dezelfde instellingen als de installatie met Docker Compose.
+type: application
+# Versie van de chart zelf. Verhoog bij elke wijziging in charts/govchat-nl.
+version: 0.1.0
+home: https://github.com/GovChat-NL/GovChat-NL
+sources:
+  - https://github.com/GovChat-NL/GovChat-NL
+keywords:
+  - govchat
+  - librechat
+  - haven
+  - common-ground

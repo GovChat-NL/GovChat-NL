@@ -1,0 +1,34 @@
+{{- /* helm test: de proxy geeft de startpagina van LibreChat terug. */ -}}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: govchat-test-verbinding
+  labels:
+    {{- include "govchat.labels" . | nindent 4 }}
+    app.kubernetes.io/component: test
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    seccompProfile: {type: RuntimeDefault}
+  containers:
+    - name: verbinding
+      image: {{ include "govchat.bestandenImage" . }}
+      command:
+        - sh
+        - -ec
+        - |
+          wget -q -O /tmp/pagina --header 'Host: localhost' http://librechat-proxy:3080/
+          grep -q '<div id="root"' /tmp/pagina
+          wget -q -O /tmp/health --header 'Host: localhost' http://librechat-proxy:3080/health
+          echo "De proxy en LibreChat antwoorden."
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: false
+        capabilities: {drop: [ALL]}
+      resources: {{- toYaml .Values.initContainers.resources | nindent 8 }}

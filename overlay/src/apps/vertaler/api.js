@@ -1,8 +1,9 @@
 import { getLibreChatAuthToken } from "../../shared/librechat-api.js";
+import { referenceFrom, withReference } from "../../shared/error-reference.js";
 
 export const BASE = "/govchat-api/vertaler";
 export class ApiError extends Error {
-  constructor(status, code) { super("Request failed"); this.status = status; this.code = code; }
+  constructor(status, code, reference = "") { super("Request failed"); this.status = status; this.code = code; this.reference = reference; }
 }
 const KEPT = " Je huidige tekst blijft behouden.";
 export function errorMessage(error) {
@@ -44,26 +45,29 @@ export function errorMessage(error) {
     429: "Er zijn te veel verzoeken. Wacht even voordat je het opnieuw probeert.",
     503: "De Vertaler is tijdelijk niet beschikbaar. Probeer het later opnieuw of neem contact op met je beheerder.",
   };
-  return codes[error?.code] || statuses[error?.status] || "De verbinding of verwerking is onderbroken. Controleer de status voordat je het opnieuw probeert.";
+  // Bij een fout van de server: de referentiecode voor een melding bij de helpdesk.
+  return withReference(codes[error?.code] || statuses[error?.status] || "De verbinding of verwerking is onderbroken. Controleer de status voordat je het opnieuw probeert.", error);
 }
 export function createApi(fetcher = globalThis.fetch, tokenProvider = force => getLibreChatAuthToken(force)) {
   async function request(path, options = {}) {
     let response;
     const init = { credentials: "include", cache: "no-store", ...options };
     try {
-      // The backend verifies same-origin identity cookies and enforces CSRF.
-      // Only an explicit authentication rejection is retried, never an uncertain write.
-      response = await fetcher(BASE + path, init);
+      // Every request carries the shared, cached LibreChat access token; the
+      // server checks it at LibreChat, so logging out or blocking an account
+      // takes effect within a minute. Only an explicit authentication
+      // rejection gets one fresh token and one retry, never an uncertain write.
+      const withToken = async force => ({ ...init, headers: { ...init.headers, Authorization: `Bearer ${await tokenProvider(force)}` } });
+      response = await fetcher(BASE + path, await withToken(false));
       if (response.status === 401 && !options.signal?.aborted) {
-        const token = await tokenProvider(true);
-        response = await fetcher(BASE + path, { ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` } });
+        response = await fetcher(BASE + path, await withToken(true));
       }
     } catch (error) {
       if (/sessie|sessietoken|Log opnieuw in/i.test(error?.message || "")) throw new ApiError(401, "UNAUTHORIZED");
       throw error;
     }
     const data = await response.json().catch(() => null);
-    if (!response.ok || !data || data.ok !== true) throw new ApiError(response.status, data?.error?.code || "INVALID_RESPONSE");
+    if (!response.ok || !data || data.ok !== true) throw new ApiError(response.status, data?.error?.code || "INVALID_RESPONSE", referenceFrom(response));
     return data;
   }
   const id = value => encodeURIComponent(value);
