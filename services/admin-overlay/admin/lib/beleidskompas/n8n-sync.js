@@ -2,9 +2,11 @@
 
 /**
  * Loads the Beleidskompas workflows of a template version into n8n through its
- * public API; the agent of step N is found by name. Off without N8N_API_KEY.
+ * public API; the agent of step N is found by name. Off without a key
+ * (N8N_API_KEY, else the file n8n-bootstrap writes).
  */
 
+const fs = require("node:fs");
 const path = require("node:path");
 const { HttpError } = require("./shared/errors");
 
@@ -26,14 +28,15 @@ const bodyOf = (workflow) => ({ name: workflow.name, nodes: workflow.nodes, conn
 /** `deps` replaces fetch, the environment, the log and the generator in the tests. */
 function createWorkflowSync(deps = {}) {
   const { fetch = global.fetch, env = process.env, log = console } = deps;
-  const apiKey = String(env.N8N_API_KEY || "").trim();
+  // Read at each call: n8n-bootstrap may write the key after the admin started.
+  const apiKey = () => String(env.N8N_API_KEY || (env.N8N_API_KEY_FILE && fs.existsSync(env.N8N_API_KEY_FILE) ? fs.readFileSync(env.N8N_API_KEY_FILE, "utf8") : "")).trim();
   const baseUrl = "http://n8n:5678/api/v1";
   const agentsDir = env.BELEIDSKOMPAS_AGENTS_DIR || path.join(__dirname, "..", "..", "..", "..", "..", "agents", "beleidskompas");
 
   let generator = deps.generator;
-  let disabledReason = apiKey ? "" : "N8N_API_KEY is not set";
+  const disabledReason = () => (apiKey() ? "" : "no N8N_API_KEY and no key from n8n-bootstrap");
   let generatorError = "";
-  if (!disabledReason && !generator) {
+  if (!generator) {
     try {
       generator = require(path.join(agentsDir, "generate-workflow.js"));
     } catch (err) {
@@ -46,7 +49,7 @@ function createWorkflowSync(deps = {}) {
     try {
       response = await fetch(baseUrl + route, {
         method,
-        headers: { "Content-Type": "application/json", "X-N8N-API-KEY": apiKey },
+        headers: { "Content-Type": "application/json", "X-N8N-API-KEY": apiKey() },
         body: body === undefined ? undefined : JSON.stringify(body),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
@@ -93,7 +96,7 @@ function createWorkflowSync(deps = {}) {
    *  failure the workflows replaced here are put back, the agents created here
    *  are deleted and an HttpError is thrown; n8n then still runs the previous
    *  version. Returns undo(), which does the same after a deploy that failed later. */
-  const apply = (flow) => (disabledReason ? Promise.resolve(async () => {}) : serial(() => applyNow(flow)));
+  const apply = (flow) => (disabledReason() ? Promise.resolve(async () => {}) : serial(() => applyNow(flow)));
 
   async function applyNow(flow) {
     const created = [];
@@ -155,7 +158,7 @@ function createWorkflowSync(deps = {}) {
   /** Deletes every Beleidskompas agent that the orchestrator in n8n does not
    *  call, so it always matches the version n8n runs. Logs its errors instead
    *  of throwing: the deploy has already happened. */
-  const deleteRemoved = () => (disabledReason ? Promise.resolve() : serial(deleteRemovedNow));
+  const deleteRemoved = () => (disabledReason() ? Promise.resolve() : serial(deleteRemovedNow));
 
   async function deleteRemovedNow() {
     try {
@@ -176,8 +179,8 @@ function createWorkflowSync(deps = {}) {
   /** At start: makes n8n follow the live version, retrying while n8n starts.
    *  Never throws and never changes what is live. Giving up sets the problem. */
   async function syncInBackground(getLiveFlow, { attempts = 5, delayMs = 30000 } = {}) {
-    if (disabledReason) {
-      log.warn(`[workflow-sync] Off: ${disabledReason}. A deploy does not change the workflows in n8n.`);
+    if (disabledReason()) {
+      log.warn(`[workflow-sync] Off: ${disabledReason()}. A deploy does not change the workflows in n8n.`);
       return;
     }
     let last;

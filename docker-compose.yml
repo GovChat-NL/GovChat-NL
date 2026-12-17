@@ -901,6 +901,7 @@ services:
       - BELEIDSKOMPAS_STORE_TOKEN=${BELEIDSKOMPAS_STORE_TOKEN}
       # Workflow-sync: zonder sleutel verandert een deploy niets in n8n.
       - N8N_API_KEY=${N8N_API_KEY:-}
+      - N8N_API_KEY_FILE=/n8n-data/govchat-workflow-sync.key
       - BELEIDSKOMPAS_AGENTS_DIR=/agents/beleidskompas
       - LITELLM_URL=${LITELLM_URL:-http://litellm:4000}
       - LITELLM_API_KEY=${LITELLM_API_KEY}
@@ -934,6 +935,8 @@ services:
       - ./overlay/src/vendor:/app/overlay/vendor:ro
       # The workflow generator, for the workflow-sync at deploy.
       - ./agents/beleidskompas:/agents/beleidskompas:ro
+      # The workflow-sync key that n8n-bootstrap makes (n8n/bootstrap.js).
+      - n8n-data:/n8n-data:ro
     profiles:
       - admin-overlay
     # Started after the Beleidskompas database, but not held up by it: the
