@@ -3,9 +3,46 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "pdok", "bekendmakingen"]);
+const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "pdok", "bekendmakingen", "omgevingsloket"]);
 // Nieuwe functionaliteiten staan na installatie uit (CONTRIBUTING.md, eis 4); aanzetten is een bewuste keuze.
-const TOOLS_DEFAULT_OFF = Object.freeze(["wetten", "pdok", "bekendmakingen"]);
+const TOOLS_DEFAULT_OFF = Object.freeze(["wetten", "pdok", "bekendmakingen", "omgevingsloket"]);
+const OMGEVINGSLOKET_MAX_RESULTS = Object.freeze({ min: 5, max: 50, default: 15 });
+
+// Omgevingsloket: omgevingsvariabelen geven de standaard, het beheerpaneel wint. De API-sleutel staat hier
+// bewust niet bij: die komt alleen uit de omgeving (OMGEVINGSLOKET_API_KEY).
+function validateOmgevingsloket(input = {}, defaults) {
+  object(input, "Omgevingsloket");
+  const allowed = ["default_authority", "max_results", "include_legacy_plans", "address_lookup"];
+  for (const key of Object.keys(input)) if (!allowed.includes(key)) throw new Error(`Unknown Omgevingsloket setting: ${key}`);
+  const value = (key, fallback) => Object.hasOwn(input, key) ? input[key] : defaults?.[key] ?? fallback;
+  const authority = value("default_authority", "");
+  if (typeof authority !== "string" || (authority.trim() && !/^[A-Za-z]{2,4}\d{2,5}$/.test(authority.trim()))) {
+    throw new Error("Omgevingsloket default_authority must be empty or an organisation code such as pv31, gm0935 or ws0665");
+  }
+  const maxResults = value("max_results", OMGEVINGSLOKET_MAX_RESULTS.default);
+  if (!Number.isSafeInteger(maxResults) || maxResults < OMGEVINGSLOKET_MAX_RESULTS.min || maxResults > OMGEVINGSLOKET_MAX_RESULTS.max) {
+    throw new Error(`Omgevingsloket max_results must be an integer from ${OMGEVINGSLOKET_MAX_RESULTS.min} to ${OMGEVINGSLOKET_MAX_RESULTS.max}`);
+  }
+  const legacy = value("include_legacy_plans", true);
+  if (typeof legacy !== "boolean") throw new Error("Omgevingsloket include_legacy_plans must be boolean");
+  const addressLookup = value("address_lookup", true);
+  if (typeof addressLookup !== "boolean") throw new Error("Omgevingsloket address_lookup must be boolean");
+  return { default_authority: authority.trim().toLowerCase(), max_results: maxResults, include_legacy_plans: legacy, address_lookup: addressLookup };
+}
+
+function omgevingsloketEnvironment(env) {
+  const input = {};
+  const set = (name) => env[name] !== undefined && env[name] !== "";
+  const boolean = (name) => {
+    if (env[name] !== "true" && env[name] !== "false") throw new Error(`Invalid boolean default for ${name}`);
+    return env[name] === "true";
+  };
+  if (set("OMGEVINGSLOKET_DEFAULT_AUTHORITY")) input.default_authority = String(env.OMGEVINGSLOKET_DEFAULT_AUTHORITY);
+  if (set("OMGEVINGSLOKET_MAX_RESULTS")) input.max_results = Number(env.OMGEVINGSLOKET_MAX_RESULTS);
+  if (set("OMGEVINGSLOKET_INCLUDE_LEGACY_PLANS")) input.include_legacy_plans = boolean("OMGEVINGSLOKET_INCLUDE_LEGACY_PLANS");
+  if (set("OMGEVINGSLOKET_ADDRESS_LOOKUP")) input.address_lookup = boolean("OMGEVINGSLOKET_ADDRESS_LOOKUP");
+  return validateOmgevingsloket(input);
+}
 const { FEATURE_DEFAULTS } = require("./manual-features");
 const { validateBekendmakingen, bekendmakingenDefaults } = require("./utility-bekendmakingen");
 function validateFeatures(input = {}) {
@@ -81,6 +118,7 @@ function environmentDefaults(env = process.env) {
     wetten_index: index === "true",
     features: { ...FEATURE_DEFAULTS },
     default_timezone: validateTimezone(env.N8N_ORCHESTRATOR_DEFAULT_TIMEZONE ?? "Europe/Amsterdam"),
+    omgevingsloket: omgevingsloketEnvironment(env),
     max_steps: validateMaxSteps(env[MAX_STEPS.env] === undefined || String(env[MAX_STEPS.env]).trim() === ""
       ? MAX_STEPS.default : Number(String(env[MAX_STEPS.env]).trim())),
     documents: validateDocumentLimits(Object.fromEntries(Object.entries(DOCUMENT_LIMITS).map(([key, spec]) =>
@@ -95,6 +133,7 @@ function normalizeConfig(stored = {}, defaults = environmentDefaults()) {
   const result = { ...defaults, tools: { ...defaults.tools },
     features: validateFeatures(stored.features === undefined ? {} : stored.features),
     documents: validateDocumentLimits(stored.documents === undefined ? {} : stored.documents, defaults.documents),
+    omgevingsloket: validateOmgevingsloket(stored.omgevingsloket === undefined ? {} : stored.omgevingsloket, defaults.omgevingsloket),
     // Ontbrekende velden erven de omgevingsstandaard; een opgeslagen waarde uit het beheerpaneel wint.
     bekendmakingen: validateBekendmakingen(stored.bekendmakingen === undefined ? {} : stored.bekendmakingen, defaults.bekendmakingen) };
   for (const [key, minimum] of [["image_data_url_max_chars", 50000], ["image_max_resolution_px", 512]]) {
@@ -119,16 +158,18 @@ function normalizeConfig(stored = {}, defaults = environmentDefaults()) {
 
 function mergeConfig(input, current, defaults = environmentDefaults()) {
   object(input, "Config");
-  const allowed = ["tools", "features", "default_timezone", "image_data_url_max_chars", "image_max_resolution_px", "documents", "max_steps", "wetten_index", "bekendmakingen"];
+  const allowed = ["tools", "features", "default_timezone", "image_data_url_max_chars", "image_max_resolution_px", "documents", "max_steps", "wetten_index", "bekendmakingen", "omgevingsloket"];
   for (const key of Object.keys(input)) if (!allowed.includes(key)) throw new Error(`Unknown config field: ${key}`);
   const base = normalizeConfig(current, defaults);
   if (input.tools !== undefined) object(input.tools, "Tools");
   if (input.documents !== undefined) object(input.documents, "Document limits");
+  if (input.omgevingsloket !== undefined) object(input.omgevingsloket, "Omgevingsloket");
   if (input.features !== undefined) object(input.features, "Features");
   if (input.bekendmakingen !== undefined) object(input.bekendmakingen, "Bekendmakingen settings");
   return normalizeConfig({ ...base, ...input, tools: { ...base.tools, ...(input.tools || {}) },
     features: { ...base.features, ...(input.features || {}) },
     documents: { ...base.documents, ...(input.documents || {}) },
+    omgevingsloket: { ...base.omgevingsloket, ...(input.omgevingsloket || {}) },
     bekendmakingen: { ...base.bekendmakingen, ...(input.bekendmakingen || {}) } }, defaults);
 }
 
@@ -144,4 +185,4 @@ function atomicWriteJSON(directory, filename, value) {
   }
 }
 
-module.exports = { TOOL_NAMES, TOOLS_DEFAULT_OFF, DOCUMENT_LIMITS, MAX_STEPS, validateMaxSteps, validateDocumentLimits, validateTimezone, environmentDefaults, normalizeConfig, mergeConfig, atomicWriteJSON };
+module.exports = { TOOL_NAMES, TOOLS_DEFAULT_OFF, OMGEVINGSLOKET_MAX_RESULTS, validateOmgevingsloket, DOCUMENT_LIMITS, MAX_STEPS, validateMaxSteps, validateDocumentLimits, validateTimezone, environmentDefaults, normalizeConfig, mergeConfig, atomicWriteJSON };

@@ -15,8 +15,8 @@ function temporary(t) { const root = fs.mkdtempSync(path.join(os.tmpdir(), "manu
 test("public vocabulary has intentional action/retrieval groups and attached sources; existing frontend accepts every card", async () => {
   const doc = compile();
   assert.deepEqual(doc.tools.filter(tool => tool.category === "action").map(tool => tool.id), ["calculator", "image", "simplifier", "transcript", "translator", "anonymizer", "time", "chart", "diagram"]);
-  assert.deepEqual(doc.tools.filter(tool => tool.category === "retrieval").map(tool => tool.id), ["nos", "l1", "openbesluitvorming", "topdesk", "document_library", "holidays", "wetten", "pdok", "bekendmakingen"]);
-  assert.deepEqual(doc.tools.filter(tool => tool.category === "retrieval").map(tool => tool.sourceName), ["NOS", "L1 Nieuws", "OpenBesluitvorming", "TOPdesk", "Centrale documentbibliotheek", "OpenHolidays API", "wetten.overheid.nl", "PDOK Locatieserver", "Officiële bekendmakingen"]);
+  assert.deepEqual(doc.tools.filter(tool => tool.category === "retrieval").map(tool => tool.id), ["nos", "l1", "openbesluitvorming", "topdesk", "document_library", "holidays", "wetten", "pdok", "bekendmakingen", "omgevingsloket"]);
+  assert.deepEqual(doc.tools.filter(tool => tool.category === "retrieval").map(tool => tool.sourceName), ["NOS", "L1 Nieuws", "OpenBesluitvorming", "TOPdesk", "Centrale documentbibliotheek", "OpenHolidays API", "wetten.overheid.nl", "PDOK Locatieserver", "Officiële bekendmakingen", "Omgevingsloket (DSO)"]);
   const source = fs.readFileSync(path.resolve(__dirname, "../../overlay/src/shared/manual-tools.js"), "utf8");
   const frontend = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
   const permitted = new Set(doc.sections.flatMap(section => [section.id, ...section.items.map(item => item.id)]));

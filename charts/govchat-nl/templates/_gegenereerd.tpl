@@ -1945,6 +1945,26 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_BEKENDMAKINGEN_MAX_READ_CHARS" "op" ":-" "default" "20000")) | quote }}
 - name: N8N_BEKENDMAKINGEN_CACHE_SECONDS
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_BEKENDMAKINGEN_CACHE_SECONDS" "op" ":-" "default" "300")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_OMGEVINGSLOKET
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_OMGEVINGSLOKET" "op" ":-" "default" "false")) | quote }}
+- name: OMGEVINGSLOKET_DEFAULT_AUTHORITY
+  value: {{ (include "govchat.var" (dict "root" $ "name" "OMGEVINGSLOKET_DEFAULT_AUTHORITY" "op" ":-" "default" "")) | quote }}
+- name: OMGEVINGSLOKET_MAX_RESULTS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "OMGEVINGSLOKET_MAX_RESULTS" "op" ":-" "default" "15")) | quote }}
+- name: OMGEVINGSLOKET_INCLUDE_LEGACY_PLANS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "OMGEVINGSLOKET_INCLUDE_LEGACY_PLANS" "op" ":-" "default" "true")) | quote }}
+- name: OMGEVINGSLOKET_ADDRESS_LOOKUP
+  value: {{ (include "govchat.var" (dict "root" $ "name" "OMGEVINGSLOKET_ADDRESS_LOOKUP" "op" ":-" "default" "true")) | quote }}
+- name: OMGEVINGSLOKET_API_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: OMGEVINGSLOKET_API_KEY
+      optional: true
+- name: OMGEVINGSLOKET_API_BASE_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "OMGEVINGSLOKET_API_BASE_URL" "op" ":-" "default" "https://service.omgevingswet.overheid.nl")) | quote }}
+- name: OMGEVINGSLOKET_GEOCODER_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "OMGEVINGSLOKET_GEOCODER_URL" "op" ":-" "default" "https://api.pdok.nl/bzk/locatieserver/search/v3_1")) | quote }}
 - name: N8N_ORCHESTRATOR_DEFAULT_TIMEZONE
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_DEFAULT_TIMEZONE" "op" ":-" "default" "Europe/Amsterdam")) | quote }}
 - name: N8N_ORCHESTRATOR_MAX_STEPS
@@ -2374,6 +2394,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "N8N_WEBHOOK_TOKEN"
 - "OBV_QDRANT_API_KEY"
 - "OBV_STATS_TOKEN"
+- "OMGEVINGSLOKET_API_KEY"
 - "OPENID_CLIENT_SECRET"
 - "OPENID_SESSION_SECRET"
 - "SESSION_SECRET"

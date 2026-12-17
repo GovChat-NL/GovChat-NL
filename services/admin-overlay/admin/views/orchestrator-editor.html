@@ -216,6 +216,8 @@
         <div class="muted">PDOK: de assistent zoekt adressen, postcodes, gemeenten, wijken, buurten en percelen op in de Locatieserver van PDOK (Kadaster). Alleen de zoekterm of het coördinaat gaat naar <code>api.pdok.nl</code>; er is geen sleutel nodig. Staat standaard uit. Uit: de assistent biedt deze tool niet aan.</div>
         <label class="check tool"><input id="tool-bekendmakingen" type="checkbox"> Officiële bekendmakingen zoeken</label>
         <div class="muted">Officiële bekendmakingen: de assistent zoekt rechtstreeks in de openbare zoekdienst van de overheid (repository.overheid.nl) en bewaart niets. De server moet dat adres uitgaand kunnen bereiken. Staat na installatie uit; zet hem aan na de toets in docs/officiele-bekendmakingen.md. Uit: de tool wordt niet aangeboden.</div>
+        <label class="check tool"><input id="tool-omgevingsloket" type="checkbox"> Omgevingsloket: omgevingsdocumenten opzoeken</label>
+        <div class="muted">Omgevingsloket: de assistent zoekt omgevingsdocumenten (zoals omgevingsvisie, omgevingsverordening en omgevingsplan) op naam of op locatie bij het Digitaal Stelsel Omgevingswet. Dit vraagt een API-sleutel en uitgaand verkeer naar service.omgevingswet.overheid.nl en, voor adressen, api.pdok.nl. Uit: geen Omgevingslokettool. Zie de instellingen onder Omgevingsloket.</div>
       </div>
       <div class="group">
         <label for="orchestratorDefaultTimezone">Standaardtijdzone (IANA)</label>
@@ -267,6 +269,38 @@
     <button class="btn btn-primary" onclick="save()">Limieten en hulpmiddelen opslaan</button>
   </div>
 </main>
+
+<div class="card" id="omgevingsloket-card">
+  <h2>Omgevingsloket</h2>
+  <div class="muted" style="margin-bottom:.75rem">Deze instellingen gelden als de tool Omgevingsloket hierboven aan staat. De omgevingsvariabelen geven de standaardwaarden; wat je hier opslaat gaat voor. Opslaan gaat met de knop Opslaan hierboven. De API-sleutel stel je niet hier in maar in de omgeving (<code>OMGEVINGSLOKET_API_KEY</code>), zodat hij niet in het beheerpaneel te lezen is.</div>
+  <div class="row">
+    <div class="group">
+      <label for="omgevingsloketDefaultAuthority">Eigen organisatie (code)</label>
+      <input id="omgevingsloketDefaultAuthority" type="text" maxlength="9" placeholder="Bijvoorbeeld pv31 of gm0935" autocomplete="off">
+      <div class="muted">Wordt gebruikt als een gebruiker naar "onze" omgevingsvisie of verordening vraagt. De code bestaat uit de soort organisatie en het CBS-nummer: pv31 is de provincie Limburg, gm0935 de gemeente Maastricht, ws0665 een waterschap. Leeg: de assistent vraagt welke organisatie wordt bedoeld.</div>
+    </div>
+    <div class="group">
+      <label for="omgevingsloketMaxResults">Maximaal aantal documenten per antwoord</label>
+      <input id="omgevingsloketMaxResults" type="number" min="5" max="50" step="1">
+      <div class="muted">Standaard 15, maximaal 50. Zijn er meer documenten, dan meldt de assistent dat en kan de gebruiker verfijnen.</div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="group">
+      <label><input id="omgevingsloketLegacyPlans" type="checkbox"> Ook plannen van vóór de Omgevingswet tonen</label>
+      <div class="muted">Aan: ook bestemmingsplannen, structuurvisies en andere oude ruimtelijke plannen die nog gelden. Uit: alleen documenten onder de Omgevingswet.</div>
+    </div>
+    <div class="group">
+      <label><input id="omgevingsloketAddressLookup" type="checkbox"> Zoeken op adres toestaan</label>
+      <div class="muted">Aan: een adres of postcode uit de vraag gaat naar de PDOK Locatieserver (Kadaster) om er een coördinaat van te maken. Een adres kan een persoonsgegeven zijn. Uit: alleen zoeken op naam of op coördinaten.</div>
+    </div>
+  </div>
+  <div class="group">
+    <label>API-sleutel en verbinding</label>
+    <div id="omgevingsloketStatus" class="muted" role="status" aria-live="polite">Status wordt geladen…</div>
+    <div style="margin-top:.5rem"><button class="btn btn-secondary" id="omgevingsloketTest" type="button" onclick="testOmgevingsloket()">Verbinding testen</button></div>
+  </div>
+</div>
 
 <script id="orchestrator-seed" type="application/json">{{orchestratorData}}</script>
 <script>
@@ -483,12 +517,17 @@ try {
 function render() {
   document.getElementById('orchestratorImageDataUrlMaxChars').value = Number(orchestratorData.image_data_url_max_chars || 450000);
   document.getElementById('orchestratorImageMaxResolutionPx').value = Number(orchestratorData.image_max_resolution_px || 1568);
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen', 'omgevingsloket']) {
     document.getElementById('tool-' + tool).checked = orchestratorData.tools?.[tool] === true;
   }
   document.getElementById('wetten-index').checked = orchestratorData.wetten_index === true;
   document.getElementById('orchestratorDefaultTimezone').value = orchestratorData.default_timezone || 'Europe/Amsterdam';
   document.getElementById('orchestratorMaxSteps').value = Number(orchestratorData.max_steps || 12);
+  const loket = orchestratorData.omgevingsloket || {};
+  document.getElementById('omgevingsloketDefaultAuthority').value = loket.default_authority || '';
+  document.getElementById('omgevingsloketMaxResults').value = loket.max_results ?? 15;
+  document.getElementById('omgevingsloketLegacyPlans').checked = loket.include_legacy_plans !== false;
+  document.getElementById('omgevingsloketAddressLookup').checked = loket.address_lookup !== false;
   const documents = orchestratorData.documents || {};
   for (const [id, key, fallback] of [['documentMaxChars', 'max_chars', 1000000], ['documentMaxBytes', 'max_bytes', 10485760],
     ['documentMaxCount', 'max_count', 10], ['documentTimeoutMs', 'timeout_ms', 60000]]) {
@@ -509,7 +548,7 @@ function readForm() {
   orchestratorData.image_data_url_max_chars = Number(document.getElementById('orchestratorImageDataUrlMaxChars').value || 450000);
   orchestratorData.image_max_resolution_px = Number(document.getElementById('orchestratorImageMaxResolutionPx').value || 1568);
   orchestratorData.tools = {};
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen', 'omgevingsloket']) {
     orchestratorData.tools[tool] = document.getElementById('tool-' + tool).checked;
   }
   orchestratorData.wetten_index = document.getElementById('wetten-index').checked;
@@ -517,6 +556,14 @@ function readForm() {
   const maxSteps = document.getElementById('orchestratorMaxSteps');
   if (!maxSteps.checkValidity() || !maxSteps.value.trim()) throw new Error('Vul een geldig aantal stappen in (2 tot 30)');
   orchestratorData.max_steps = Number(maxSteps.value);
+  const loketMax = document.getElementById('omgevingsloketMaxResults');
+  if (!loketMax.checkValidity() || !loketMax.value.trim()) throw new Error('Vul een geldig maximum aantal documenten voor het Omgevingsloket in');
+  orchestratorData.omgevingsloket = {
+    default_authority: document.getElementById('omgevingsloketDefaultAuthority').value.trim(),
+    max_results: Number(loketMax.value),
+    include_legacy_plans: document.getElementById('omgevingsloketLegacyPlans').checked,
+    address_lookup: document.getElementById('omgevingsloketAddressLookup').checked,
+  };
   orchestratorData.documents = {};
   for (const [id, key] of [['documentMaxChars', 'max_chars'], ['documentMaxBytes', 'max_bytes'],
     ['documentMaxCount', 'max_count'], ['documentTimeoutMs', 'timeout_ms']]) {
@@ -554,6 +601,58 @@ async function save() {
   }
 }
 
+function formatOmgevingsloketMoment(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'onbekend tijdstip' : date.toLocaleString('nl-NL', { dateStyle: 'medium', timeStyle: 'short' });
+}
+function renderOmgevingsloketStatus(status) {
+  const box = document.getElementById('omgevingsloketStatus');
+  box.textContent = '';
+  const line = (text) => { const row = document.createElement('div'); row.textContent = text; box.appendChild(row); return row; };
+  if (status.configuration_error) line('De instellingen in de omgeving kloppen niet: ' + status.configuration_error + '.');
+  if (status.key_configured) {
+    line('API-sleutel: ingesteld in de omgeving.');
+  } else {
+    const row = line('API-sleutel: nog niet ingesteld. Zonder sleutel kan de tool niets opzoeken. ');
+    if (typeof status.key_request_url === 'string' && status.key_request_url.startsWith('https://')) {
+      const link = document.createElement('a');
+      link.href = status.key_request_url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.textContent = 'Vraag een gratis sleutel aan bij het DSO';
+      row.appendChild(link);
+      row.appendChild(document.createTextNode(' en zet hem in OMGEVINGSLOKET_API_KEY.'));
+    }
+  }
+  if (status.api_host) line('Bron: ' + status.api_host);
+  const check = status.last_check;
+  if (check) line('Laatste controle (' + formatOmgevingsloketMoment(check.at) + '): ' + (check.ok ? 'gelukt. ' : 'mislukt. ') + (check.message || ''));
+  else line('De verbinding is sinds de laatste herstart nog niet getest.');
+}
+async function loadOmgevingsloketStatus() {
+  if (!document.getElementById('omgevingsloketStatus')) return;
+  try {
+    const response = await fetch('api/orchestrator/omgevingsloket/status', { headers: { Accept: 'application/json' } });
+    const payload = await response.json();
+    if (!response.ok || !payload.ok) throw new Error('status niet beschikbaar');
+    renderOmgevingsloketStatus(payload.status);
+  } catch {
+    document.getElementById('omgevingsloketStatus').textContent = 'De status van het Omgevingsloket kon niet worden geladen.';
+  }
+}
+async function testOmgevingsloket() {
+  const button = document.getElementById('omgevingsloketTest');
+  button.disabled = true;
+  try {
+    const response = await fetch('api/orchestrator/omgevingsloket/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.ok) throw new Error(payload.error || 'HTTP ' + response.status);
+    renderOmgevingsloketStatus(payload.status);
+    toast(payload.check.ok ? 'Verbinding met het Omgevingsloket werkt' : 'Verbinding met het Omgevingsloket mislukt', payload.check.ok ? 'success' : 'error');
+  } catch (err) {
+    toast('Testen mislukt: ' + err.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
 const OCR_KEYS = ['provider', 'model', 'max_pages', 'timeout_ms'];
 const OCR_SOURCES = { admin: 'keuze in dit paneel', environment: 'omgevingsvariabele', default: 'standaard' };
 let ocrBusy = false;
@@ -654,6 +753,8 @@ async function changeDisabled(method) {
 loadDisabled();
 
 loadPrompt();
+// De status is alleen informatief en wordt pas opgehaald als de pagina klaar is.
+if (typeof document.addEventListener === 'function') document.addEventListener('DOMContentLoaded', loadOmgevingsloketStatus);
 </script>
 </body>
 </html>
