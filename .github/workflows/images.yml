@@ -1,0 +1,170 @@
+name: Images bouwen
+
+# Bouwt op elke PR elk image dat deze repository zelf maakt, zonder te pushen,
+# vanuit een checkout met de rechten van een strenge umask (bestanden 600,
+# mappen 700). Daarna controleert tests/images/leesbaar.sh in elk image of de
+# gebruiker waarmee de container draait zijn eigen bestanden kan lezen. Zo vangt
+# CI een kapotte Dockerfile of een COPY zonder --chmod vóór de merge, in plaats
+# van pas bij "Build and push Docker images" na de merge of op de server.
+# Daarna maakt hij de SBOM die build.yml na de merge ondertekent, en controleert
+# dat die geldig is en onder de grens van actions/attest blijft.
+# tests/test_images_workflow.py controleert dat elk Dockerfile hieronder staat.
+
+on:
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Image ${{ matrix.image.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          # user: de gebruiker waarmee Compose de container start; leeg is die uit het image.
+          # paths: de bestanden die het image uit de repository meekrijgt.
+          - name: admin
+            context: ./services/admin-overlay/admin
+            file: ./services/admin-overlay/admin/Dockerfile
+            user: ''
+            paths: /app/server.js /app/lib /app/views /app/defaults
+          - name: n8n-log-pruner
+            context: ./services/n8n-log-retention
+            file: ./services/n8n-log-retention/Dockerfile
+            user: ''
+            paths: /usr/local/bin/prune_logs.py
+          - name: wetten-index
+            context: ./services/wetten-index
+            file: ./services/wetten-index/Dockerfile
+            user: ''
+            paths: /app/wetten_index.py
+          - name: openbesluitvorming-statistics
+            context: ./services/openbesluitvorming-statistics
+            file: ./services/openbesluitvorming-statistics/Dockerfile
+            user: '10001:10001'
+            paths: /app
+          - name: openbesluitvorming-ingest
+            context: ./services
+            file: ./services/openbesluitvorming-ingest/Dockerfile
+            user: ''
+            paths: /app
+          - name: document-library
+            context: ./services/document-library
+            file: ./services/document-library/Dockerfile
+            user: '10001:10001'
+            paths: /app
+          - name: document-extractor
+            context: ./services/document-extractor
+            file: ./services/document-extractor/Dockerfile
+            user: ''
+            paths: /app
+          - name: tika-nl
+            context: ./services/tika
+            file: ./services/tika/Dockerfile
+            user: ''
+            paths: /tika-config.json /usr/share/tesseract-ocr/5/tessdata/nld.traineddata
+            rooktest: tika-upload
+          - name: tika-decoder
+            context: ./services/tika
+            file: ./services/tika-decoder/Dockerfile
+            user: ''
+            paths: /tika-config.json /usr/share/tesseract-ocr/5/tessdata/nld.traineddata
+            rooktest: tika
+          - name: anonimiseren
+            context: ./services/anonimiseren
+            file: ./services/anonimiseren/Dockerfile
+            user: ''
+            paths: /app
+          - name: bestanden
+            context: .
+            file: ./charts/govchat-nl/bestanden.Dockerfile
+            user: ''
+            paths: /bestanden
+          - name: librechat-native-v0.8.9
+            context: .
+            file: ./scripts/manual-native.Dockerfile
+            build-args: LIBRECHAT_NATIVE_RELEASE=v0.8.9
+            user: ''
+            paths: /app/client/dist /app/api
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Docker Hub anoniem
+        # De runner heeft in ~/.docker/config.json inloggegevens voor Docker Hub die niet
+        # van dit project zijn. Weigert Docker Hub die (401, daarna 429), dan faalt elke
+        # pull. Een lege configuratie maakt pulls anoniem, net als in
+        # scripts/run_regressions.py. Altijd vóór docker/login-action.
+        run: |
+          python3 -c 'import json,os,sys; p=os.path.expanduser("~/.docker/config.json"); print("Registries met inloggegevens op de runner:", ", ".join(sorted(json.load(open(p)).get("auths", {}))) if os.path.exists(p) else "geen")' || true
+          # Leegmaken op de vaste plek, geen eigen configuratiemap: actions/attest
+          # leest de inlog voor ghcr.io altijd uit ~/.docker/config.json.
+          mkdir -p "$HOME/.docker"
+          echo '{}' > "$HOME/.docker/config.json"
+
+      # Wat een server met umask 077 krijgt bij git clone of git pull.
+      - name: Rechten van een strenge umask nabootsen
+        run: |
+          chmod -R go-rwx .
+          stat -c '%a %n' services/anonimiseren/app.py
+
+      - name: Bouwen
+        env:
+          CONTEXT: ${{ matrix.image.context }}
+          FILE: ${{ matrix.image.file }}
+          BUILD_ARGS: ${{ matrix.image.build-args }}
+          NAME: ${{ matrix.image.name }}
+        run: |
+          args=()
+          if [ -n "$BUILD_ARGS" ]; then args+=(--build-arg "$BUILD_ARGS"); fi
+          docker build "${args[@]}" -f "$FILE" -t "govchat-ci/$NAME:pr" "$CONTEXT"
+
+      - name: Eigen bestanden leesbaar voor de containergebruiker
+        env:
+          NAME: ${{ matrix.image.name }}
+          RUN_AS: ${{ matrix.image.user }}
+          PATHS: ${{ matrix.image.paths }}
+        run: |
+          # shellcheck disable=SC2086 # PATHS is bewust een lijst met spaties
+          sh tests/images/leesbaar.sh "govchat-ci/$NAME:pr" "$RUN_AS" $PATHS
+
+      # Tika: tekst, OCR en de aanroepen van de diensten werken echt in dit image.
+      # Zo blijkt een kapotte configuratie of een Tika-upgrade vóór de merge.
+      - name: Rooktest Tika
+        if: startsWith(matrix.image.rooktest, 'tika')
+        env:
+          NAME: ${{ matrix.image.name }}
+          ROOKTEST: ${{ matrix.image.rooktest }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/rooktest"
+          "$RUNNER_TEMP/rooktest/bin/pip" install --quiet -r services/tika-decoder/requirements-test.txt
+          args=()
+          if [ "$ROOKTEST" = tika-upload ]; then args+=(--per-request-config); fi
+          "$RUNNER_TEMP/rooktest/bin/python" tests/images/tika-rooktest.py "${args[@]}" "govchat-ci/$NAME:pr"
+
+      # Dezelfde SBOM als build.yml na de merge ondertekent. Zo blijkt vóór de
+      # merge al of het maken lukt en of hij onder de grens van 16 MB blijft die
+      # actions/attest stelt, in plaats van pas in "Build and push Docker images".
+      - name: SBOM maken (CycloneDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: govchat-ci/${{ matrix.image.name }}:pr
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: SBOM is geldig en klein genoeg om te ondertekenen
+        run: python3 scripts/controleer-images.py sbom-check sbom.cdx.json

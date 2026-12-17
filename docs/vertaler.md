@@ -46,6 +46,7 @@ Elke instelling heeft een omgevingsvariabele als standaard. Wat een beheerder op
 | Instelling in het paneel | Omgevingsvariabele | Standaard | Toegestaan |
 |---|---|---|---|
 | Vertaler is beschikbaar voor gebruikers | `VERTALER_ENABLED` | `true` | `true` of `false` |
+| Laat de orkestrator in de chat naar deze app verwijzen | `VERTALER_ORCHESTRATOR_HINT` | `true` | `true` of `false`; werkt alleen als de app aan staat |
 | Talen die gebruikers kunnen kiezen | `VERTALER_LANGUAGES` | `nl,en,de,fr,es,it,pl,tr,ar,uk` | minstens twee codes uit de lijst hieronder |
 | Doeltaal die klaarstaat | `VERTALER_DEFAULT_TARGET_LANGUAGE` | `en` | een code uit de lijst |
 | Aanspreekvorm die klaarstaat | `VERTALER_DEFAULT_TONE` | `neutraal` | `neutraal`, `formeel`, `informeel` |
@@ -79,6 +80,12 @@ De codes voor `VERTALER_LANGUAGES` en `VERTALER_DEFAULT_TARGET_LANGUAGE`:
 Nederlands (`nl`), Engels (`en`), Duits (`de`), Frans (`fr`), Spaans (`es`), Italiaans (`it`), Portugees (`pt`), Pools (`pl`), Turks (`tr`), Arabisch (`ar`), Oekraïens (`uk`), Russisch (`ru`), Roemeens (`ro`), Bulgaars (`bg`), Hongaars (`hu`), Tsjechisch (`cs`), Grieks (`el`), Zweeds (`sv`), Deens (`da`), Noors (`no`), Fins (`fi`), Fries (`fy`), Papiaments (`pap`), Chinees vereenvoudigd (`zh`), Japans (`ja`), Koreaans (`ko`), Hindi (`hi`), Indonesisch (`id`), Perzisch (`fa`), Somalisch (`so`) en Tigrinya (`ti`).
 
 De kwaliteit verschilt per taal en per model. Voor kleinere talen, zoals Tigrinya, Somalisch en Papiaments, is nalezen door een spreker extra belangrijk. Zet alleen talen aan waarvoor de organisatie de kwaliteit heeft beoordeeld.
+
+## Verwijzing vanuit de chat
+
+De orkestrator kan zelf vertalen en blijft dat doen voor een zin, een alinea of een korte tekst. Vraagt iemand om een heel document of een lange tekst te vertalen, of wil iemand een vertaling bewaren, dan wijst de orkestrator op de Vertaler, met een link (`/vertaler/`) en de plek in het Apps-menu.
+
+Technisch is dit een korte instructie die per verzoek achter de masterprompt wordt gezet, ook achter een eigen prompt van de organisatie. Ze komt er alleen bij als de Vertaler aan staat en de instelling *Laat de orkestrator in de chat naar deze app verwijzen* aan staat. De editor van de masterprompt toont de instructie niet; de tekst staat in `services/admin-overlay/admin/lib/orchestrator-app-hints.js`. Een wijziging van de instelling werkt vanaf het volgende chatbericht.
 
 ## Hoe het werkt
 

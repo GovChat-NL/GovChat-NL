@@ -81,10 +81,10 @@ function normalizeLanding(config) {
   const allowed = new Set(landingCandidates(config));
   const tiles = [...new Set((Array.isArray(landing.apps) ? landing.apps : []).filter((id) => allowed.has(id)))];
   return { ...config, landing: {
-    enabled: landing.enabled !== false, title: line(landing.title, TITLE_MAX), subtitle: line(landing.subtitle, SUBTITLE_MAX),
+    enabled: landing.enabled !== false, greeting: landing.greeting !== false, title: line(landing.title, TITLE_MAX), subtitle: line(landing.subtitle, SUBTITLE_MAX),
     prompt: landing.prompt !== false, suggestions: suggestionList(landing.suggestions), savedPrompts: landing.savedPrompts === true,
     documents: landing.documents === true, actionLists: landing.actionLists === true, topics: landing.topics === true, topicsPrompt: topicsPrompt(landing.topicsPrompt),
-    recent: landing.recent !== false, apps: tiles,
+    recent: landing.recent !== false, tools: landing.tools !== false, apps: tiles,
   } };
 }
 
@@ -97,6 +97,8 @@ function envFlag(value) {
 // long as the stored file follows the defaults; a saved editor wins.
 function applyLandingEnv(config, env = {}) {
   const enabled = envFlag(env.GOVCHAT_START_ENABLED);
+  const greeting = envFlag(env.GOVCHAT_START_GREETING_ENABLED);
+  const tools = envFlag(env.GOVCHAT_START_TOOLS_ENABLED);
   const prompt = envFlag(env.GOVCHAT_START_PROMPT_ENABLED);
   const recent = envFlag(env.GOVCHAT_START_RECENT_ENABLED);
   const savedPrompts = envFlag(env.GOVCHAT_START_SAVED_PROMPTS_ENABLED);
@@ -108,10 +110,12 @@ function applyLandingEnv(config, env = {}) {
   const subtitle = line(env.GOVCHAT_START_SUBTITLE, SUBTITLE_MAX);
   // Several examples in one variable, separated by "|".
   const suggestions = suggestionList(String(env.GOVCHAT_START_SUGGESTIONS ?? "").split("|"));
-  if ([enabled, prompt, recent, savedPrompts, documents, topics, actionLists].every((flag) => flag === undefined) && !title && !subtitle && !topicsText && suggestions.length === 0) return config;
+  if ([enabled, greeting, tools, prompt, recent, savedPrompts, documents, topics, actionLists].every((flag) => flag === undefined) && !title && !subtitle && !topicsText && suggestions.length === 0) return config;
   const current = config.landing && typeof config.landing === "object" ? config.landing : null;
   const landing = current ? { ...current } : { enabled: true, title: "", subtitle: "", apps: landingCandidates(config) };
   if (enabled !== undefined) landing.enabled = enabled;
+  if (greeting !== undefined) landing.greeting = greeting;
+  if (tools !== undefined) landing.tools = tools;
   if (prompt !== undefined) landing.prompt = prompt;
   if (recent !== undefined) landing.recent = recent;
   if (savedPrompts !== undefined) landing.savedPrompts = savedPrompts;

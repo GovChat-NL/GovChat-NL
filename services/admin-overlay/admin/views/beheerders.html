@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beheerders en rollen - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  h2 { font-size: 1rem; color: #1a365d; margin-bottom: .35rem; }
+  .field { margin-top: 1rem; }
+  .meta { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .35rem; }
+  label { font-size: .82rem; font-weight: 600; color: #334155; }
+  textarea { width: 100%; margin-top: .3rem; padding: .5rem .75rem; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: .82rem; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #fff; color: inherit; min-height: 4.2rem; resize: vertical; line-height: 1.5; }
+  textarea:disabled, input:disabled { background: #f8fafc; color: #64748b; }
+  .check { display: flex; gap: .5rem; align-items: center; font-weight: 500; }
+  .badge { display: inline-block; padding: .12rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+  .badge.admin { background: #dcfce7; color: #166534; } .badge.environment { background: #e0f2fe; color: #075985; } .badge.default { background: #f1f5f9; color: #475569; }
+  .badge.aan { background: #dcfce7; color: #166534; } .badge.uit { background: #fef3c7; color: #78350f; }
+  .link { background: none; border: 0; color: #1a365d; font-size: .75rem; text-decoration: underline; cursor: pointer; padding: 0; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display: none; max-width: 28rem; }
+  .toast.ok { background: #15803d; display: block; } .toast.err { background: #b91c1c; display: block; }
+  code { background: #f1f5f9; padding: .05rem .3rem; border-radius: 4px; font-size: .78rem; overflow-wrap: anywhere; }
+  dl.facts { display: grid; grid-template-columns: minmax(150px, auto) 1fr; gap: .35rem 1rem; margin-top: .75rem; font-size: .84rem; }
+  dl.facts dt { color: #475569; font-weight: 600; } dl.facts dd { margin: 0; overflow-wrap: anywhere; }
+  .role { border: 1.5px solid #e2e8f0; border-radius: 10px; padding: .9rem 1rem; margin-top: .75rem; background: #fff; }
+  .role-head { display: flex; gap: .6rem; align-items: baseline; flex-wrap: wrap; }
+  .role-name { font-weight: 700; font-size: .92rem; color: #1e293b; }
+  table.rights { width: 100%; border-collapse: collapse; margin-top: .6rem; font-size: .82rem; }
+  table.rights th, table.rights td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+  table.rights th { color: #475569; font-weight: 600; }
+  @media (max-width: 640px) { dl.facts { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Beheerders en rollen</h1><p>Wie mag aanmelden bij GovChat Admin en wat mag iedereen wijzigen.</p></div></header>
+
+  <div class="card">
+    <h2>Jij</h2>
+    <p id="me" class="muted">Laden…</p>
+  </div>
+
+  <div class="card">
+    <h2>Aanmelden</h2>
+    <p class="muted">Beheerders melden aan met hun eigen account bij de identiteitsprovider van je organisatie, dezelfde als voor de chat. Het logboek laat dan zien wie wat heeft gewijzigd. De verbinding met de identiteitsprovider stel je in met omgevingsvariabelen; zie <code>docs/beheerders-en-rollen.md</code>.</p>
+    <dl class="facts" id="oidc"></dl>
+    <div class="field">
+      <label class="check"><input type="checkbox" id="password-login"> Aanmelden met het gedeelde wachtwoord toestaan</label>
+      <p class="muted">Het gedeelde wachtwoord (<code>GOVCHAT_ADMIN_PASSWORD</code>) geeft altijd volledig beheer en laat in het logboek niet zien wie het was. Het is bedoeld voor kleine installaties en als noodtoegang. Zet het uit zodra aanmelden via de identiteitsprovider werkt; dat kan alleen als je zelf zo bent aangemeld.</p>
+      <p class="meta" id="password-meta"></p>
+    </div>
+  </div>
+
+  <form id="form" novalidate>
+    <div class="card">
+      <h2>Rollen en groepen</h2>
+      <p class="muted">Geef per rol de groepen uit de identiteitsprovider die deze rol krijgen, één per regel. Bij Microsoft Entra ID is dat het <strong>object-id</strong> van een beveiligingsgroep of de <strong>waarde</strong> van een app-rol. Iemand met meer groepen krijgt alle bijbehorende rollen. Iemand zonder een van deze groepen kan niet aanmelden. Een gewijzigde rol geldt vanaf de volgende aanmelding.</p>
+      <div id="roles"></div>
+    </div>
+  </form>
+  <div class="actions">
+    <button class="btn btn-primary" id="save" type="submit" form="form">Opslaan</button>
+  </div>
+
+  <div class="card">
+    <h2>Wat mag elke rol</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Wat mag elke rol">
+    <table class="rights">
+      <thead><tr><th>Rol</th><th>Ziet</th><th>Mag wijzigen</th></tr></thead>
+      <tbody>
+        <tr><td>Volledig beheer</td><td>Alle pagina's</td><td>Alles, ook deze pagina</td></tr>
+        <tr><td>Teksten en mededelingen</td><td>Overzicht, status, handleiding, rondleiding, mededeling</td><td>Handleiding, rondleiding en mededeling</td></tr>
+        <tr><td>Apps en toegang</td><td>Overzicht, status, apps, toegang tot apps</td><td>Apps, startscherm en toegang tot apps</td></tr>
+        <tr><td>Alleen lezen</td><td>Alle pagina's</td><td>Niets</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const API = "api/admin/accounts";
+  const SOURCES = { admin: "Opgeslagen in dit paneel", environment: "Uit de serverinstellingen", default: "Standaardwaarde" };
+  let data = null;
+  const cleared = new Set();
+  let passwordCleared = false;
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 6000); }
+  function el(tag, attrs, text) { const e = document.createElement(tag); Object.assign(e, attrs || {}); if (text !== undefined) e.textContent = text; return e; }
+  function badge(source, text) { return el("span", { className: "badge " + source }, text || SOURCES[source]); }
+  function fact(list, term, value) { list.append(el("dt", {}, term)); const dd = el("dd"); if (value instanceof Node) dd.append(value); else dd.textContent = value; list.append(dd); }
+  function render() {
+    const me = $("me"); me.textContent = ""; me.className = "";
+    me.append(document.createTextNode("Aangemeld als "), el("strong", {}, data.me.name), document.createTextNode(data.me.via === "oidc" ? " via de identiteitsprovider, met de rol " : " met het gedeelde wachtwoord, met de rol "), el("strong", {}, data.me.roleLabels.join(", ") || "geen"), document.createTextNode("."));
+    const oidc = $("oidc"); oidc.textContent = "";
+    fact(oidc, "Identiteitsprovider", badge(data.oidc.enabled ? "aan" : "uit", data.oidc.enabled ? "Ingesteld" : "Niet ingesteld"));
+    if (data.oidc.issuer) fact(oidc, "Uitgever", el("code", {}, data.oidc.issuer));
+    if (data.oidc.redirectUri) fact(oidc, "Terugkeeradres", el("code", {}, data.oidc.redirectUri));
+    fact(oidc, "Claim met groepen", el("code", {}, data.oidc.groupsClaim));
+    for (const problem of data.oidc.problems || []) fact(oidc, "Probleem", problem);
+    const password = $("password-login");
+    password.checked = passwordCleared ? data.passwordLogin.environmentSetting !== false : data.passwordLogin.setting;
+    password.disabled = !data.me.canEdit || !data.passwordLogin.passwordConfigured;
+    const meta = $("password-meta"); meta.textContent = "";
+    meta.append(badge(data.passwordLogin.enabled ? "aan" : "uit", data.passwordLogin.enabled ? "Werkt nu" : "Werkt nu niet"));
+    if (!data.passwordLogin.passwordConfigured) meta.append(el("span", { className: "muted" }, "Er is geen bruikbaar wachtwoord ingesteld."));
+    else meta.append(badge(passwordCleared ? "environment" : data.passwordLogin.source), el("span", { className: "muted" }, data.passwordLogin.env));
+    if (data.passwordLogin.source === "admin" && !passwordCleared && data.me.canEdit) {
+      const back = el("button", { type: "button", className: "link" }, "Serverwaarde gebruiken");
+      back.addEventListener("click", () => { passwordCleared = true; render(); });
+      meta.append(back);
+    }
+    const roles = $("roles"); roles.textContent = "";
+    for (const role of data.roles) {
+      const box = el("div", { className: "role" });
+      const head = el("div", { className: "role-head" });
+      head.append(el("span", { className: "role-name" }, role.label), el("span", { className: "muted" }, role.description));
+      const id = "groups-" + role.key;
+      const label = el("label", { htmlFor: id }, "Groepen");
+      const groups = cleared.has(role.key) ? role.environmentGroups : role.groups;
+      const area = el("textarea", { id, value: groups.join("\n"), disabled: !data.me.canEdit, spellcheck: false, autocomplete: "off" });
+      const meta = el("p", { className: "meta" });
+      meta.append(badge(cleared.has(role.key) ? "environment" : role.source, cleared.has(role.key) ? "Wordt de serverwaarde na opslaan" : undefined), el("span", { className: "muted" }, role.env));
+      if (role.source === "admin" && !cleared.has(role.key) && data.me.canEdit) {
+        const back = el("button", { type: "button", className: "link" }, "Serverwaarde gebruiken");
+        back.setAttribute("aria-label", role.label + ": serverwaarde gebruiken");
+        back.addEventListener("click", () => { cleared.add(role.key); render(); });
+        meta.append(back);
+      }
+      box.append(head, label, area, meta);
+      roles.append(box);
+    }
+    $("save").disabled = !data.me.canEdit;
+  }
+  async function call(method, body) {
+    const response = await fetch(API, { method, credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result || result.ok !== true) throw new Error(result && result.error && result.error.message || "Opslaan is mislukt");
+    return result;
+  }
+  $("form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const groups = {};
+    for (const role of data.roles) {
+      const value = $("groups-" + role.key).value.split("\n").map(line => line.trim()).filter(Boolean);
+      if (cleared.has(role.key)) groups[role.key] = null;
+      else if (role.source === "admin" || value.join("\n") !== role.groups.join("\n")) groups[role.key] = value;
+    }
+    const body = { groups };
+    const password = $("password-login").checked;
+    if (passwordCleared) body.passwordLogin = null;
+    else if (password !== data.passwordLogin.setting || data.passwordLogin.source === "admin") body.passwordLogin = password;
+    $("save").disabled = true;
+    try {
+      const result = await call("PUT", body);
+      data = { ...data, ...result }; cleared.clear(); passwordCleared = false;
+      render(); toast("Opgeslagen. Gewijzigde rollen gelden vanaf de volgende aanmelding.", true);
+    } catch (error) { toast(error.message, false); $("save").disabled = false; }
+  });
+  call("GET").then(result => { data = result; render(); }).catch(error => { $("me").textContent = error.message; });
+})();
+</script>
+</body>
+</html>

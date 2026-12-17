@@ -107,14 +107,24 @@
     <p class="muted">Limieten voor afbeeldingen die gebruikers meesturen. Opslaan doe je onderaan de pagina, samen met documentbijlagen en hulpmiddelen.</p>
     <div class="row">
       <div class="group">
-        <label>Max tekens voor image data-url</label>
+        <label for="orchestratorImageDataUrlMaxChars">Max tekens voor image data-url</label>
         <input id="orchestratorImageDataUrlMaxChars" type="number" min="50000" step="1000">
         <div class="muted">Dit is een tekenlimiet voor afbeeldingspayload, niet een model max-tokens instelling.</div>
       </div>
       <div class="group">
-        <label>Max afbeeldingsresolutie (langste zijde in px)</label>
+        <label for="orchestratorImageMaxResolutionPx">Max afbeeldingsresolutie (langste zijde in px)</label>
         <input id="orchestratorImageMaxResolutionPx" type="number" min="512" step="64">
         <div class="muted">Afbeeldingen boven deze limiet worden verkleind vóór de vision-call.</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Tools combineren</h2>
+    <div class="row">
+      <div class="group">
+        <label for="orchestratorMaxSteps">Maximaal aantal stappen per bericht</label>
+        <input id="orchestratorMaxSteps" type="number" min="2" max="30" step="1">
+        <div class="muted">Zoveel rondes mag de assistent per chatbericht gebruiken om tools na elkaar in te zetten, bijvoorbeeld eerst cijfers ophalen, dan een grafiek en dan een document. De laatste ronde is het antwoord zelf. Standaard 12; hoger maakt langere ketens mogelijk, maar een bericht kan dan ook langer duren en meer kosten.</div>
       </div>
     </div>
   </div>
@@ -159,6 +169,10 @@
         <div class="muted">Grafieken: de assistent levert alleen gegevens aan (type, labels en getallen). De chat tekent daar zelf een grafiek van; er wordt geen code uitgevoerd en er gaat niets naar een externe dienst. Uit: geen grafiektool en grafiekblokken blijven gewone tekst.</div>
         <label class="check tool"><input id="tool-diagram" type="checkbox"> Procesdiagrammen en beslisbomen in de chat</label>
         <div class="muted">Procesdiagrammen: de assistent levert alleen stappen en pijlen aan als platte tekst. De chat tekent daar zelf een diagram van; er wordt geen code uitgevoerd en er gaat niets naar een externe dienst. Uit: geen diagramtool en diagramblokken blijven gewone tekst.</div>
+        <label class="check tool"><input id="tool-wetten" type="checkbox"> Geldende wetten en regelingen (wetten.overheid.nl)</label>
+        <div class="muted">Wetten: de assistent zoekt in het Basiswettenbestand van KOOP en citeert de geldende tekst met link en datum. Alleen de naam van de wet, het artikelnummer of het zoekwoord gaat naar de openbare zoekdienst van de overheid, nooit het gesprek. Geen juridisch advies.</div>
+        <label class="check tool"><input id="wetten-index" type="checkbox"> Wetten: ook zoeken op betekenis in de wettenindex</label>
+        <div class="muted">Alleen met de wettentool aan en een draaiende wettenindex (profiel <code>wetten-index</code>). De assistent vindt dan ook de juiste wet en het juiste artikel als de gebruiker de wet niet noemt. De index wijst alleen aan; het citaat komt altijd live van wetten.overheid.nl. Zoeken gebeurt in Qdrant op de eigen server; alleen de zoekzin gaat via LiteLLM naar het gekozen embeddingmodel, niet het gesprek. Zie docs/wettenindex.md.</div>
       </div>
       <div class="group">
         <label for="orchestratorDefaultTimezone">Standaardtijdzone (IANA)</label>
@@ -388,10 +402,12 @@ try {
 function render() {
   document.getElementById('orchestratorImageDataUrlMaxChars').value = Number(orchestratorData.image_data_url_max_chars || 450000);
   document.getElementById('orchestratorImageMaxResolutionPx').value = Number(orchestratorData.image_max_resolution_px || 1568);
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten']) {
     document.getElementById('tool-' + tool).checked = orchestratorData.tools?.[tool] === true;
   }
+  document.getElementById('wetten-index').checked = orchestratorData.wetten_index === true;
   document.getElementById('orchestratorDefaultTimezone').value = orchestratorData.default_timezone || 'Europe/Amsterdam';
+  document.getElementById('orchestratorMaxSteps').value = Number(orchestratorData.max_steps || 12);
   const documents = orchestratorData.documents || {};
   for (const [id, key, fallback] of [['documentMaxChars', 'max_chars', 1000000], ['documentMaxBytes', 'max_bytes', 10485760],
     ['documentMaxCount', 'max_count', 10], ['documentTimeoutMs', 'timeout_ms', 60000]]) {
@@ -403,10 +419,14 @@ function readForm() {
   orchestratorData.image_data_url_max_chars = Number(document.getElementById('orchestratorImageDataUrlMaxChars').value || 450000);
   orchestratorData.image_max_resolution_px = Number(document.getElementById('orchestratorImageMaxResolutionPx').value || 1568);
   orchestratorData.tools = {};
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten']) {
     orchestratorData.tools[tool] = document.getElementById('tool-' + tool).checked;
   }
+  orchestratorData.wetten_index = document.getElementById('wetten-index').checked;
   orchestratorData.default_timezone = document.getElementById('orchestratorDefaultTimezone').value.trim();
+  const maxSteps = document.getElementById('orchestratorMaxSteps');
+  if (!maxSteps.checkValidity() || !maxSteps.value.trim()) throw new Error('Vul een geldig aantal stappen in (2 tot 30)');
+  orchestratorData.max_steps = Number(maxSteps.value);
   orchestratorData.documents = {};
   for (const [id, key] of [['documentMaxChars', 'max_chars'], ['documentMaxBytes', 'max_bytes'],
     ['documentMaxCount', 'max_count'], ['documentTimeoutMs', 'timeout_ms']]) {

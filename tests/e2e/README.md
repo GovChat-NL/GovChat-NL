@@ -18,6 +18,20 @@ Met het nepmodel schrijft het scenario voor welke tool het "model" aanroept en w
 
 Het nepmodel kan niet beoordelen of een toolbeschrijving goed genoeg is om een echt model de juiste keuze te laten maken. Daarvoor zijn de [LLM-eval](../orchestrator/llm-eval/README.md) en de run met een echt model.
 
+## Wat er per run gebeurt
+
+In CI draait de keten twee keer naast elkaar: met de LibreChat-versie uit `docker-compose.yml` en met `docker-compose.librechat-v0.8.9.yml` (`E2E_LIBRECHAT=v0.8.9`). Vooraf krijgt de checkout de rechten die een server met `umask 077` krijgt (bestanden 600, mappen 700), waarna de migratie `20261216-leesrechten-repository` ze herstelt, net als bij [bijwerken](../../docs/bijwerken.md). De stack start ook de detectieservice van Anonimiseren en de werker `govchat-retention`. Daarna volgen vijf stappen, elk met een eigen verslag:
+
+| Stap | Commando | Wat het controleert |
+|---|---|---|
+| Rooktest | `run.js rook` | Elke container draait en is gezond (en is niet herstart), `n8n-bootstrap` eindigde met 0, elk bestand onder `overlay/src` en elke app-pagina (`/start/`, `/anonimiseren/` …) geeft via de proxy een 200, en de logboeken van LibreChat, de proxy, het beheerpaneel, `govchat-retention`, Anonimiseren en de bridge bevatten geen rechtenfout. Verslag: `rook.md`. |
+| Scenario's | `run.js test` | De gesprekken hieronder. Verslag: `rapport.md`. |
+| Browsertest | `run.js browser` | Met Playwright en Chromium: inloggen via het formulier, het startscherm na het inloggen, de overlay in de chat, de rondleiding vanuit het accountmenu, en de bestandskaart van een Word-document dat het nepmodel heeft laten maken (voorbeeld en download). Elk antwoord op de overlay, de app-pagina's en de bestanden moet zonder foutstatus zijn. Schermafbeeldingen staan in `browser/`. Verslag: `browser.md`. Alleen met het nepmodel. |
+| Toegankelijkheid | `run.js toegankelijkheid` | Met axe-core, het toetsenbord en een smal scherm: het startscherm, de GovChat-onderdelen van de chat, elke app (ook met de hulp geopend) en elk scherm van het beheerpaneel, in licht, donker en op een telefoon. Zie [Toegankelijkheid](../../docs/toegankelijkheid.md). Verslag: `toegankelijkheid.md` en `toegankelijkheid.json`; schermafbeeldingen in `toegankelijkheid/`. Alleen met het nepmodel. |
+| AVG-verzoek | `run.js avg` | Een nieuwe testgebruiker voert een gesprek en gebruikt de rondleiding. Daarna zoekt de beheerder de gebruiker op in het beheerpaneel, maakt een export (die het bericht, het leesbare gesprek en de rondleiding bevat, zonder wachtwoord of sessiegeheim) en verwijdert alles. De test controleert dat de controle achteraf *volledig* meldt, dat de gebruiker niet meer te vinden is, dat er niets in de chat en de apps over is, dat inloggen niet meer lukt en dat het wijzigingslogboek beide stappen noemt zonder het e-mailadres. Zie [AVG-verzoeken](../../docs/avg-verzoeken.md). Verslag: `avg.md`. Alleen met het nepmodel. |
+
+Voor de browsertest en de toegankelijkheidstoets zijn Playwright en axe-core nodig: `npm ci --prefix tests/e2e` en `npx --prefix tests/e2e playwright install chromium`.
+
 ## Lokaal draaien
 
 Je hebt Docker met Compose en Node 22 nodig. Er mag geen andere GovChat-stack op dezelfde machine draaien: de teststack gebruikt dezelfde containernamen en poorten en weigert dan te starten.
@@ -34,6 +48,16 @@ node tests/e2e/run.js test    # zo vaak als je wilt
 node tests/e2e/run.js down    # stack en gegevens verwijderen
 ```
 
+Mislukt de import van de workflows (`n8n-bootstrap`), dan zet de runner de laatste tachtig regels van dat logboek gefilterd in de joblog, behalve bij een run met een echt model.
+
+### Alleen de kern
+
+```sh
+node tests/e2e/run.js kern    # kern starten, vraag stellen, controleren, verwijderen
+```
+
+Dit start de stack zoals een beheerder de [kern](../../docs/kern-en-profielen.md) instelt: zonder profiel en met `librechat.kern.yaml`. De test stelt een vraag en controleert dat het antwoord rechtstreeks via LiteLLM van het model komt, niet via n8n. Daarna controleert hij dat er voor n8n, de bridge, Tika, Qdrant, de statistiekdienst, de beheerpanelen en Anonimiseren geen container bestaat, en dat de kernonderdelen draaien zonder te herstarten. Het verslag staat in `kern.md`. In CI is dit de job *Kern zonder n8n en bridge*.
+
 Het rapport staat daarna in de werkmap (standaard `~/.cache/govchat-e2e/rapport`; op een GitHub-runner in de tijdelijke map van de runner): `rapport.md` en `rapport.json`, en bij een mislukte run met het nepmodel ook de gefilterde logboeken van de containers.
 
 | Variabele | Standaard | Betekenis |
@@ -44,6 +68,8 @@ Het rapport staat daarna in de werkmap (standaard `~/.cache/govchat-e2e/rapport`
 | `E2E_RUN_BUDGET_USD` | `1.5` | Maximale modelkosten van één run in dollars. LiteLLM weigert verzoeken boven dit bedrag. |
 | `E2E_KEEP_STACK` | `false` | Met `true` laat `run.js all` de stack staan. |
 | `E2E_STUB_PORT` | `18080` | Lokale poort van het nepmodel. |
+| `E2E_STACK` | `volledig` | `kern` start alleen de kern; `run.js kern` zet dit zelf. |
+| `E2E_LIBRECHAT` | `standaard` | `v0.8.9` start LibreChat met `docker-compose.librechat-v0.8.9.yml`. |
 | `E2E_ANTHROPIC_API_KEY`, `E2E_MODEL` | leeg | Alleen voor de run met een echt model; zie hieronder. |
 
 Dit zijn instellingen van de testrun, niet van GovChat zelf. Ze staan daarom niet in `.env.example` en niet in het admin-paneel. De omgeving van de teststack wordt per run gegenereerd door `make-env.js`.
@@ -119,7 +145,8 @@ De unittests in `e2e-unit.test.js` bevatten een lektest met een verzonnen sleute
 | `docker-compose.e2e.yml` | Voegt het nepmodel toe en wijst LiteLLM naar de testconfiguratie |
 | `litellm.e2e.yaml` | LiteLLM-configuratie met één model, `e2e-orchestrator` |
 | `model-stub/server.js` | Het nepmodel (OpenAI-koppelingen *responses* en *chat completions*) |
-| `lib/` | LibreChat-client, beoordeling, geheimenfilter en stackbeheer |
+| `lib/` | LibreChat-client, beoordeling, geheimenfilter, stackbeheer, rooktest (`rook.js`), browsertest (`browser.js`) en AVG-test (`avg.js`) |
+| `package.json` | Vastgezette versie van Playwright voor de browsertest |
 | `scenarios/` | De testgesprekken |
 | `e2e-unit.test.js` | Unittests en lektest; draaien zonder Docker |
 
@@ -127,5 +154,5 @@ De unittests in `e2e-unit.test.js` bevatten een lektest met een verzonnen sleute
 
 - **Lege 400 direct na een gestreamd antwoord.** Een verzoek dat via de proxy binnenkomt vlak nadat een antwoord klaar is met streamen, kreeg soms een lege `400` terug, omdat de proxy de verbinding van de stream hergebruikte. De testclient herhaalt zo'n niet-verwerkt verzoek, zodat de tests niet van die volgorde afhangen.
 - **Het testaccount** wordt aangemaakt door de bestaande container `librechat-seed-admin`. De tests wachten tot die klaar is en controleren het account daarna door in te loggen; de exitcode van de container telt niet mee.
-- **Alleen tekst.** Bijlagen uploaden en de weergave in de browser (zoals een getekende grafiek) worden nog niet getest; de test controleert het grafiekblok in het antwoord.
+- **Nog niet in de browser.** Bijlagen uploaden, de getekende grafiek en inloggen via OpenID (Entra) worden nog niet in de browser getest; de scenario's controleren het grafiekblok in het antwoord.
 - **Geen beoordeling door een model.** Met een echt model controleert de test nu de toolkeuze en een patroon in het antwoord. Een inhoudelijke beoordeling volgt later.

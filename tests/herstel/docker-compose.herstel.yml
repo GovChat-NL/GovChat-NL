@@ -1,0 +1,6 @@
+# Overlay voor de hersteltest (tests/herstel/hersteltest.py).
+# Maakt Qdrant lokaal bereikbaar, zodat de test er verzonnen punten in kan zetten.
+services:
+  qdrant:
+    ports:
+      - "127.0.0.1:${HERSTEL_QDRANT_PORT:-16333}:6333"

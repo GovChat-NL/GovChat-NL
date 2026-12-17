@@ -9,7 +9,7 @@ const app = 'overlay/src/apps/versimpelaar/';
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 function load(globals = {}, shared = false) {
   const context = vm.createContext({ AbortController, setTimeout, clearTimeout, Date, encodeURIComponent, getLibreChatAuthToken: async () => 'synthetic-token', ...globals });
-  let code = shared ? read('overlay/src/shared/librechat-api.js') : '';
+  let code = (shared ? read('overlay/src/shared/librechat-api.js') : '') + '\n' + read('overlay/src/shared/error-reference.js');
   code += '\n' + read(app + 'api.js') + '\n' + read(app + 'controller.js');
   code = code.replace(/^import .*;\s*$/gm, '').replace(/^export /gm, '');
   vm.runInContext(code + '\nglobalThis.lib = {createApi, ApiError, errorMessage, parseTerms, validateFile, createController};', context);

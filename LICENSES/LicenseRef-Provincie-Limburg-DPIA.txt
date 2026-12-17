@@ -1,0 +1,9 @@
+Data Protection Impact Assessment (DPIA) LAICA / GovChat-NL
+
+Dit document is opgesteld door de Provincie Limburg en geanonimiseerd openbaar
+gemaakt. De Provincie Limburg deelt het als voorbeeld voor andere organisaties
+die GovChat-NL gebruiken of overwegen. De rechten op het document liggen bij de
+Provincie Limburg.
+
+De EUPL-1.2 van de rest van deze repository is niet op dit document van
+toepassing.

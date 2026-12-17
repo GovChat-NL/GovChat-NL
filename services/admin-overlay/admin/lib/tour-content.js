@@ -8,7 +8,7 @@
 // Every text is shown as text in the chat, never as HTML.
 const DEFAULT_CONTENT = require("./tour-content-default.json");
 
-const LIMITS = Object.freeze({ title: 80, text: 400, question: 200, answer: 200, why: 400, questions: 8, minAnswers: 2, maxAnswers: 4 });
+const LIMITS = Object.freeze({ title: 80, text: 400, question: 200, answer: 200, why: 400, prompt: 300, questions: 8, minAnswers: 2, maxAnswers: 4 });
 // Labels for the editor; the ids and their order are fixed because each step points at a fixed part of the chat.
 const STEP_LABELS = Object.freeze({
   welkom: "Welkom (eerste scherm)", invoer: "Invoerveld", bijlage: "Bestanden toevoegen", microfoon: "Microfoon",
@@ -16,6 +16,18 @@ const STEP_LABELS = Object.freeze({
   handleiding: "Handleiding", account: "Accountmenu",
 });
 const STEP_IDS = Object.freeze(Object.keys(STEP_LABELS));
+// "Wat is er nieuw": the items the chat knows (WHATS_NEW in overlay/src/shared/tour-content.js), with
+// a label and the condition under which a user sees the item. The chat decides that condition; this
+// list only explains it in the editor.
+const WHATS_NEW_ITEMS = Object.freeze([
+  { id: "wetten", label: "Wetten en regelingen opzoeken", condition: "Alleen als het hulpmiddel Wetten opzoeken aan staat (Orkestrator)." },
+  { id: "grafieken", label: "Grafieken in de chat", condition: "Alleen als het hulpmiddel Grafieken aan staat (Orkestrator)." },
+  { id: "diagrammen", label: "Procesdiagrammen", condition: "Alleen als het hulpmiddel Procesdiagrammen aan staat (Orkestrator)." },
+  { id: "word-documenten", label: "Word-documenten", condition: "Alleen als Word-documenten maken aan staat (Office-documenten)." },
+  { id: "anonimiseren", label: "App Anonimiseren", condition: "Alleen voor wie de app Anonimiseren in het app-menu ziet." },
+  { id: "vertaler", label: "App Vertaler", condition: "Alleen voor wie de app Vertaler in het app-menu ziet." },
+].map(item => Object.freeze(item)));
+const WHATS_NEW_IDS = Object.freeze(WHATS_NEW_ITEMS.map(item => item.id));
 
 function text(value, limit, name) {
   if (typeof value !== "string") throw new Error(`${name} moet tekst zijn`);
@@ -36,8 +48,34 @@ function pair(value, name) {
   return { title: text(value.title, LIMITS.title, `Titel van ${name}`), text: text(value.text, LIMITS.text, `Tekst van ${name}`) };
 }
 
+// An example question may be empty: then there is no button for it.
+function prompt(value, name) {
+  if (value === "" || (typeof value === "string" && value.trim() === "")) return "";
+  return text(value, LIMITS.prompt, name);
+}
+
+// Texts of "Wat is er nieuw". Missing altogether (texts saved before this existed) or missing an item
+// (added in a later version): the defaults apply there.
+function validateWhatsNew(value) {
+  if (value === undefined) return JSON.parse(JSON.stringify(DEFAULT_CONTENT.whatsNew));
+  exactKeys(value, ["intro", "items"], "Wat is er nieuw");
+  if (!value.items || typeof value.items !== "object" || Array.isArray(value.items) || Object.keys(value.items).some(id => !WHATS_NEW_IDS.includes(id))) {
+    throw new Error("Wat is er nieuw heeft onbekende of ontbrekende onderdelen");
+  }
+  const items = {};
+  for (const item of WHATS_NEW_ITEMS) {
+    if (!(item.id in value.items)) { items[item.id] = { ...DEFAULT_CONTENT.whatsNew.items[item.id] }; continue; }
+    const name = `"${item.label}" bij Wat is er nieuw`;
+    exactKeys(value.items[item.id], ["title", "text", "prompt"], name);
+    items[item.id] = { ...pair({ title: value.items[item.id].title, text: value.items[item.id].text }, name), prompt: prompt(value.items[item.id].prompt, `Voorbeeldvraag van ${name}`) };
+  }
+  return { intro: pair(value.intro, "het eerste scherm van Wat is er nieuw"), items };
+}
+
 function validateContent(value) {
-  exactKeys(value, ["steps", "quizIntro", "questions", "done"], "De inhoud");
+  const keys = value && typeof value === "object" && !Array.isArray(value) && "whatsNew" in value
+    ? ["steps", "quizIntro", "questions", "done", "whatsNew"] : ["steps", "quizIntro", "questions", "done"];
+  exactKeys(value, keys, "De inhoud");
   // A step added in a later version is missing from texts saved before it existed: that step
   // then gets its default text, and the rest of the saved texts stay in force.
   if (!value.steps || typeof value.steps !== "object" || Array.isArray(value.steps) || Object.keys(value.steps).some(id => !STEP_IDS.includes(id))) {
@@ -66,7 +104,8 @@ function validateContent(value) {
     if (answers.filter(answer => answer.correct).length !== 1) throw new Error(`Bij ${name} moet precies één antwoord goed zijn`);
     return { question: text(item.question, LIMITS.question, `De vraag van ${name}`), answers };
   });
-  return { steps, quizIntro: text(value.quizIntro, LIMITS.text, "De aankondiging van de vragen"), questions, done: pair(value.done, "het slotscherm") };
+  return { steps, quizIntro: text(value.quizIntro, LIMITS.text, "De aankondiging van de vragen"), questions, done: pair(value.done, "het slotscherm"),
+    whatsNew: validateWhatsNew(value.whatsNew) };
 }
 
-module.exports = { DEFAULT_CONTENT, LIMITS, STEP_IDS, STEP_LABELS, validateContent };
+module.exports = { DEFAULT_CONTENT, LIMITS, STEP_IDS, STEP_LABELS, WHATS_NEW_ITEMS, WHATS_NEW_IDS, validateContent };

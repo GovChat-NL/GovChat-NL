@@ -1,0 +1,26 @@
+# Voorbeeld voor Argo CD (docs/kubernetes.md, "Uitrollen met Fleet of Argo CD").
+# De chart komt uit de repository van GovChat-NL op een vaste commit; de waarden
+# uit de eigen configuratierepo van de organisatie. Vervang de <…>-waarden.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: govchat
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: govchat
+  sources:
+    - repoURL: https://github.com/GovChat-NL/GovChat-NL.git
+      targetRevision: <commit>
+      path: charts/govchat-nl
+      helm:
+        valueFiles:
+          - $config/govchat/govchat-waarden.yaml
+    - repoURL: <adres van je configuratierepo>
+      targetRevision: main
+      ref: config
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=false

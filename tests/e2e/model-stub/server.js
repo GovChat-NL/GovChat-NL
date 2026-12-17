@@ -86,19 +86,24 @@ function findScript(state, messages) {
 /**
  * Haalt een veld uit het laatste toolresultaat. n8n levert een toolresultaat
  * als [{"response":"<JSON als tekst>"}]; die verpakking wordt hier uitgepakt.
+ * Een pad met punten (file.markdown_link) gaat een genest object in.
  */
 function toolField(content, field) {
   let value = content;
-  for (let depth = 0; depth < 8; depth += 1) {
+  let rest = String(field).split('.');
+  for (let depth = 0; depth < 16; depth += 1) {
     if (typeof value === 'string') {
       try { value = JSON.parse(value); } catch { return ''; }
     } else if (Array.isArray(value)) {
       [value] = value;
     } else if (value && typeof value === 'object') {
-      if (Object.prototype.hasOwnProperty.call(value, field)) {
-        return typeof value[field] === 'string' ? value[field] : JSON.stringify(value[field]);
+      if (Object.prototype.hasOwnProperty.call(value, rest[0])) {
+        value = value[rest[0]];
+        rest = rest.slice(1);
+        if (!rest.length) return typeof value === 'string' ? value : JSON.stringify(value);
+      } else {
+        value = value.response;
       }
-      value = value.response;
     } else {
       return '';
     }
@@ -109,7 +114,7 @@ function toolField(content, field) {
 /** Vervangt {{tool.veld}} door dat veld uit het laatste toolresultaat. */
 function fillText(text, messages) {
   const last = [...messages].reverse().find((message) => message.role === 'tool');
-  return String(text || '').replace(/\{\{tool\.([A-Za-z0-9_]+)\}\}/g,
+  return String(text || '').replace(/\{\{tool\.([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)\}\}/g,
     (_, field) => (last ? toolField(last.content, field) : ''));
 }
 

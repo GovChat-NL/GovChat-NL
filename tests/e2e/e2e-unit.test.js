@@ -9,7 +9,7 @@ const path = require('node:path');
 const test = require('node:test');
 
 const { evaluateTurn, validateScenario } = require('./lib/checks');
-const { parseEvents, summarize } = require('./lib/librechat');
+const { createClient, parseEvents, summarize } = require('./lib/librechat');
 const { MASK, createScrubber, findLeaks } = require('./lib/scrub');
 const { buildEnv, secretNames, serialize } = require('./make-env');
 const { createServer, createState, decide, fillText, normalize } = require('./model-stub/server');
@@ -100,6 +100,9 @@ test('nepmodel: stap volgt uit het aantal toolresultaten en negeert het titelver
   assert.deepEqual([title.kind, title.text, title.aside], ['text', 'Titel', true]);
   assert.equal(decide(state, [{ role: 'user', content: 'zonder markering' }], []).matched, null);
   assert.equal(fillText('{{tool.ontbreekt}}', [toolResult]), '');
+  const nested = { role: 'tool', content: JSON.stringify([{ response: JSON.stringify({ file: { markdown_link: '[a.docx](/x)' } }) }]) };
+  assert.equal(fillText('Zie {{tool.file.markdown_link}}', [nested]), 'Zie [a.docx](/x)');
+  assert.equal(fillText('{{tool.file.ontbreekt}}', [nested]), '');
 
   // Bij een vervolgbeurt wint de markering die het laatst in het gesprek staat.
   state.scripts.push({ match: 'MARKER-0002', steps: [{ text: 'tweede' }], asides: [] });
@@ -215,4 +218,165 @@ test('teststack: eigen LiteLLM-configuratie zonder vaste endpoints of sleutels',
   assert.ok(!/https?:\/\//.test(config));
   const compose = fs.readFileSync(path.join(__dirname, 'docker-compose.e2e.yml'), 'utf8');
   assert.match(compose, /127\.0\.0\.1:\$\{E2E_STUB_PORT:-18080\}:8080/, 'het nepmodel is alleen lokaal bereikbaar');
+});
+
+test('rooktest: containertoestand, rechtenfouten en overlaybestanden', async () => {
+  const { judgeContainers, overlayAssets, permissionLines, runSmoke } = require('./lib/rook');
+  const healthy = { Status: 'running', Health: { Status: 'healthy' } };
+  assert.deepEqual(judgeContainers([
+    { service: 'librechat', state: { Status: 'running' }, restarts: 0 },
+    { service: 'anonimiseren', state: healthy, restarts: 0 },
+    { service: 'n8n-bootstrap', state: { Status: 'exited', ExitCode: 0 }, restarts: 0 },
+    { service: 'librechat-seed-admin', state: { Status: 'exited', ExitCode: 1 }, restarts: 0 },
+    { service: 'librechat-permissions', state: { Status: 'exited', ExitCode: 0 }, restarts: 0, policy: 'no' },
+  ]), []);
+  assert.equal(judgeContainers([{ service: 'librechat', state: { Status: 'exited', ExitCode: 0 }, restarts: 0, policy: 'unless-stopped' }]).length, 1);
+  const problems = judgeContainers([
+    { service: 'anonimiseren', state: { Status: 'restarting', ExitCode: 1 }, restarts: 3 },
+    { service: 'govchat-overlay-admin', state: { Status: 'running', Health: { Status: 'unhealthy' } }, restarts: 0 },
+    { service: 'n8n-bootstrap', state: { Status: 'exited', ExitCode: 2 }, restarts: 0 },
+  ]);
+  assert.equal(problems.length, 4);
+  assert.ok(problems.some((line) => line.includes('anonimiseren: 3 keer herstart')));
+
+  assert.deepEqual(permissionLines('ok\nPermissionError: [Errno 13] Permission denied: \'/app/app.py\'\nok').length, 1);
+  assert.equal(permissionLines('open() "/opt/librechat/overlay/src/overlay.js" failed (13: Permission denied)').length, 1);
+  assert.equal(permissionLines('alles in orde').length, 0);
+
+  const assets = overlayAssets(ROOT);
+  assert.ok(assets.includes('/govchat-overlay/src/overlay.js'));
+  assert.ok(assets.includes('/govchat-overlay/src/shared/tour.js'));
+  assert.ok(assets.includes('/govchat-overlay/src/apps/start/index.html'));
+
+  // Een proxy die één bestand weigert, zoals bij onleesbare bestanden.
+  const server = http.createServer((req, res) => {
+    res.statusCode = req.url === '/govchat-overlay/src/overlay.js' ? 403 : 200;
+    res.end('x');
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const checks = await runSmoke({
+      baseUrl: `http://127.0.0.1:${server.address().port}`, repoRoot: ROOT,
+      containers: async () => [{ service: 'librechat', state: { Status: 'running' }, restarts: 0 }],
+      logs: async (service) => (service === 'anonimiseren' ? 'PermissionError: /app/app.py' : ''),
+    });
+    assert.equal(checks.length, 3);
+    assert.ok(checks[0].ok);
+    assert.ok(!checks[1].ok);
+    assert.match(checks[1].detail, /overlay\.js → 403/);
+    assert.ok(!checks[2].ok);
+    assert.match(checks[2].detail, /^anonimiseren:/);
+  } finally {
+    server.close();
+  }
+});
+
+test('teststack: kiest de LibreChat-versie en start de detectieservice van Anonimiseren', () => {
+  const stack = require('./lib/stack');
+  const previous = process.env.E2E_LIBRECHAT;
+  try {
+    delete process.env.E2E_LIBRECHAT;
+    const base = stack.composeArgs('/tmp/e2e.env');
+    assert.ok(base.includes('docker-compose.anonimiseren.yml'));
+    assert.ok(!base.includes('docker-compose.librechat-v0.8.9.yml'));
+    process.env.E2E_LIBRECHAT = 'v0.8.9';
+    assert.ok(stack.composeArgs('/tmp/e2e.env').includes('docker-compose.librechat-v0.8.9.yml'));
+    process.env.E2E_LIBRECHAT = 'v9';
+    assert.throws(() => stack.composeArgs('/tmp/e2e.env'), /E2E_LIBRECHAT/);
+  } finally {
+    if (previous === undefined) delete process.env.E2E_LIBRECHAT; else process.env.E2E_LIBRECHAT = previous;
+  }
+  assert.ok(stack.SERVICES.includes('anonimiseren'));
+});
+
+// Toegankelijkheidstoets: welke bevindingen tellen, en of elk scherm wordt getoetst.
+const { ADMIN_PAGES, USER_PAGES, classify, isGovChatNode } = require('./lib/toegankelijkheid');
+const { NAV_GROUPS } = require('../../services/admin-overlay/admin/lib/admin-shell');
+
+test('toegankelijkheid: ernstige bevindingen blokkeren, lichtere staan ter informatie', () => {
+  const node = (target, html = '<div>') => ({ target, html, summary: '' });
+  const violations = [
+    { id: 'label', impact: 'critical', help: 'x', nodes: [node('#veld')] },
+    { id: 'region', impact: 'moderate', help: 'x', nodes: [node('main')] },
+  ];
+  const result = classify(violations);
+  assert.deepEqual(result.blocking.map((item) => item.id), ['label']);
+  assert.deepEqual(result.info.map((item) => item.id), ['region']);
+});
+
+test('toegankelijkheid: in de chat telt alleen GovChat-code mee, LibreChat staat ter informatie', () => {
+  assert.equal(isGovChatNode({ target: '#gc-apps-button', html: '<button id="gc-apps-button">' }), true);
+  assert.equal(isGovChatNode({ target: 'div > button', html: '<button class="gc-app-card">' }), true);
+  assert.equal(isGovChatNode({ target: '#nav-user', html: '<button data-testid="nav-user">' }), false);
+  assert.equal(isGovChatNode({ target: '.logic-gc-x', html: '<span class="logic-gc-x">' }), false);
+  const result = classify([{ id: 'button-name', impact: 'critical', help: 'x', nodes: [
+    { target: '#gc-help', html: '<button id="gc-help">', summary: '' },
+    { target: '.lc-send', html: '<button class="lc-send">', summary: '' },
+  ] }], { govchatOnly: true });
+  assert.equal(result.blocking.length, 1);
+  assert.equal(result.blocking[0].nodes[0].target, '#gc-help');
+  assert.equal(result.info[0].librechat, true);
+});
+
+test('toegankelijkheid: elke app-pagina en elk scherm van het beheerpaneel wordt getoetst', () => {
+  const appsDir = path.join(ROOT, 'overlay', 'src', 'apps');
+  const apps = fs.readdirSync(appsDir).filter((name) => fs.existsSync(path.join(appsDir, name, 'index.html')));
+  assert.deepEqual(USER_PAGES.map((item) => item.path).sort(), apps.map((name) => `/${name}/`).sort());
+  const navPages = NAV_GROUPS.flatMap((group) => group.items.map((item) => `/${item.page}`));
+  assert.deepEqual([...ADMIN_PAGES].sort(), navPages.sort());
+});
+
+test('teststack: de kern start zonder profiel en zonder de detectieservice', () => {
+  const stack = require('./lib/stack');
+  const previous = process.env.E2E_STACK;
+  try {
+    process.env.E2E_STACK = 'kern';
+    const args = stack.composeArgs('/tmp/e2e.env');
+    assert.ok(!args.includes('--profile'));
+    assert.ok(!args.includes('docker-compose.anonimiseren.yml'));
+    assert.ok(args.includes('tests/e2e/docker-compose.e2e.yml'));
+    process.env.E2E_STACK = 'iets';
+    assert.throws(() => stack.composeArgs('/tmp/e2e.env'), /E2E_STACK/);
+  } finally {
+    if (previous === undefined) delete process.env.E2E_STACK; else process.env.E2E_STACK = previous;
+  }
+  for (const name of ['n8n', 'n8n-openai-bridge', 'tika', 'qdrant', 'admin-panel', 'govchat-overlay-admin']) {
+    assert.ok(stack.NOT_IN_KERN.includes(name), name);
+  }
+});
+
+test('chat: een chatendpoint dat nog niet klaar is (503) wordt opnieuw geprobeerd, een echte weigering niet', async () => {
+  let refusals = 2;
+  let seen = 0;
+  const server = http.createServer((req, res) => {
+    req.resume();
+    req.on('end', () => {
+      seen += 1;
+      if (req.url.endsWith('/weiger')) { res.writeHead(403); res.end('nee'); return; }
+      if (refusals > 0) { refusals -= 1; res.writeHead(503); res.end('nog niet klaar'); return; }
+      res.writeHead(200, { 'content-type': 'text/event-stream' });
+      res.end(`data: ${JSON.stringify({ final: true, responseMessage: { content: [{ type: 'text', text: 'Klaar' }] } })}\n\n`);
+    });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const result = await createClient({ baseUrl: base, endpoint: 'govchat', retryMs: 10 }).chat({ text: 'Hallo', model: 'govchat-default' });
+    assert.equal(seen, 3);
+    assert.equal(result.completed, true);
+    seen = 0;
+    await assert.rejects(createClient({ baseUrl: base, endpoint: 'weiger', retryMs: 10 }).chat({ text: 'Hallo' }), /status 403/);
+    assert.equal(seen, 1);
+  } finally {
+    server.close();
+  }
+});
+
+test('een mislukte bootstrap zet het gefilterde logboek in de joblog, maar nooit bij een echt model', () => {
+  const stack = require('./lib/stack');
+  const written = [];
+  assert.equal(stack.printBootstrapLog('/bestaat/niet.env', String, { realModel: true, write: (text) => written.push(text) }), false);
+  assert.deepEqual(written, []);
+  const source = fs.readFileSync(path.join(__dirname, 'lib', 'stack.js'), 'utf8');
+  assert.match(source, /printBootstrapLog\(envFile, scrub\);\s*throw new Error\('n8n-bootstrap is mislukt'\)/);
 });

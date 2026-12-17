@@ -4,7 +4,7 @@
  * /govchat-overlay/src/overlay.js.
  */
 import { escapeHTML, escapeAttr } from "./shared/html.js";
-import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manualRouteCheck, scheduleManualAuto, suspendManual } from "./shared/help.js?v=20261216-tour";
+import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manualRouteCheck, scheduleManualAuto, suspendManual } from "./shared/help.js?v=20261216-leren";
 import "./launcher.js?v=20261209-header-controls";
 import { deliverChatHandoff } from "./shared/app-handoff.js?v=20261216-3";
 import { initializeChatContinue } from "./shared/chat-continue.js?v=20261216-2";
@@ -13,11 +13,12 @@ import "./shared/charts.js?v=20261215-1";
 import { initializeFilePreview } from "./shared/file-preview.js?v=20261215-1";
 import { initializeSourceLinks } from "./shared/source-links.js?v=20261215-1";
 import { loadAppAccess, createAccess } from "./shared/app-access.js?v=20261216-1";
-import { initializeTour, scheduleTourAuto, suspendTour } from "./shared/tour.js?v=20261216-5";
+import { initializeTour, scheduleTourAuto, suspendTour } from "./shared/tour.js?v=20261217-1";
 // Procesdiagramblokken in chatberichten; start zichzelf en doet niets als de diagramtool uit staat.
 import "./shared/diagrams.js?v=20261215-1";
 // Mededeling van de beheerder boven de pagina; start zichzelf en doet niets zonder mededeling.
 import "./shared/announcement.js?v=20261216-1";
+import { initializeChatErrorReferences } from "./shared/chat-error-reference.js?v=20261216-1";
 
 // Files made by the assistant open in a preview panel; independent of the launcher and its state.
 initializeFilePreview();
@@ -31,6 +32,8 @@ initializeFilePreview();
   const launcherOnly = new URL(import.meta.url).searchParams.get("minimal") === "1";
   // Dedicated pages next to LibreChat that host the launcher themselves.
   const launcherMount = new URL(import.meta.url).searchParams.get("mount");
+  // Referentiecode onder een foutmelding in de chat; niet op de eigen pagina's van de apps.
+  if (!launcherMount) initializeChatErrorReferences();
   const dedicatedLauncher = launcherOnly && ["versimpelaar", "transcriptie", "vertaler", "anonimiseren"].includes(launcherMount);
 
   const CONFIG = {

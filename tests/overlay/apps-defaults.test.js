@@ -108,7 +108,7 @@ test('a saved start page keeps only real tiles, single-line texts and a real boo
   assert.equal(landing.enabled, true);
   assert.equal(landing.title, 'Welkom <b>bij</b> ons');
   assert.equal(landing.subtitle.length, 160);
-  assert.deepEqual(Object.keys(landing).sort(), ['actionLists', 'apps', 'documents', 'enabled', 'prompt', 'recent', 'savedPrompts', 'subtitle', 'suggestions', 'title', 'topics', 'topicsPrompt']);
+  assert.deepEqual(Object.keys(landing).sort(), ['actionLists', 'apps', 'documents', 'enabled', 'greeting', 'prompt', 'recent', 'savedPrompts', 'subtitle', 'suggestions', 'title', 'tools', 'topics', 'topicsPrompt']);
   // A start page saved before the question field existed gets it switched on, without examples.
   assert.deepEqual([landing.prompt, landing.recent, landing.suggestions], [true, true, []]);
   assert.equal(landing.savedPrompts, false, 'saved prompts stay off until an administrator switches them on');
@@ -230,4 +230,23 @@ test('the admin server validates the start page on save and passes the environme
     assert.match(compose, new RegExp(`- ${name}=\\$\\{${name}:-\\}`));
     assert.match(example, new RegExp(`^${name}=''$`, 'm'));
   }
+});
+
+test('the greeting is on by default and switched off by the editor or GOVCHAT_START_GREETING_ENABLED', () => {
+  const config = { apps: [app('chat')], landing: { apps: ['chat'] } };
+  assert.equal(normalizeLanding(config).landing.greeting, true);
+  assert.equal(normalizeLanding({ ...config, landing: { ...config.landing, greeting: 'nee' } }).landing.greeting, true, 'only a real false switches it off');
+  assert.equal(normalizeLanding({ ...config, landing: { ...config.landing, greeting: false } }).landing.greeting, false);
+  const defaults = { apps: [app('chat')], landing: { enabled: true, title: 'Welkom', subtitle: '', apps: ['chat'] } };
+  assert.equal(applyLandingEnv(defaults, { GOVCHAT_START_GREETING_ENABLED: 'misschien' }), defaults);
+  assert.equal(applyLandingEnv(defaults, { GOVCHAT_START_GREETING_ENABLED: 'false' }).landing.greeting, false);
+});
+
+test('the tools block is on by default and switched off by the editor or GOVCHAT_START_TOOLS_ENABLED', () => {
+  const config = { apps: [app('chat')], landing: { apps: ['chat'] } };
+  assert.equal(normalizeLanding(config).landing.tools, true);
+  assert.equal(normalizeLanding({ ...config, landing: { ...config.landing, tools: false } }).landing.tools, false);
+  const defaults = { apps: [app('chat')], landing: { enabled: true, title: 'Welkom', subtitle: '', apps: ['chat'] } };
+  assert.equal(applyLandingEnv(defaults, { GOVCHAT_START_TOOLS_ENABLED: 'ja' }), defaults);
+  assert.equal(applyLandingEnv(defaults, { GOVCHAT_START_TOOLS_ENABLED: 'false' }).landing.tools, false);
 });

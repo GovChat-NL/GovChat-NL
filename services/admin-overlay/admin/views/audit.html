@@ -15,7 +15,7 @@
   th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; padding: 0 .75rem .5rem 0; }
   td { padding: .7rem .75rem .7rem 0; border-top: 1px solid #e2e8f0; vertical-align: top; }
   td.name { font-weight: 600; color: #1a365d; } td .muted { display: block; font-weight: 400; margin-top: .15rem; }
-  td.ms { white-space: nowrap; color: #475569; }
+  td.ms, td.tijd { white-space: nowrap; color: #475569; }
   .pill { display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
   .pill.ok { background: #dcfce7; color: #166534; } .pill.storing { background: #fee2e2; color: #991b1b; } .pill.onbekend { background: #fef3c7; color: #78350f; }
   .actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
@@ -31,7 +31,7 @@
 <main class="container" id="inhoud">
   <header class="page-head"><div><h1>Wijzigingslogboek</h1><p>Aanmeldingen en wijzigingen in dit beheerpaneel.</p></div></header>
   <div class="card">
-    <p class="muted">Elke aanmelding, mislukte aanmelding, afmelding en elke wijziging in het beheerpaneel komt hier te staan, met het tijdstip, de route, de uitkomst, een korte sessiecode en het adres. Wat er precies is ingevuld (prompts, teksten, wachtwoorden) wordt niet bewaard. Alle beheerders delen één wachtwoord; de sessiecode laat zien welke wijzigingen bij dezelfde aanmelding horen.</p>
+    <p class="muted">Elke aanmelding, mislukte aanmelding, afmelding en elke wijziging in het beheerpaneel komt hier te staan, met het tijdstip, de beheerder, de route, de uitkomst, een korte sessiecode en het adres. Wat er precies is ingevuld (prompts, teksten, wachtwoorden) wordt niet bewaard. Wie aanmeldt via de identiteitsprovider staat met naam in het logboek. Bij het gedeelde wachtwoord staat er <em>Gedeeld wachtwoord</em>; de sessiecode laat dan zien welke wijzigingen bij dezelfde aanmelding horen.</p>
     <div class="filters">
       <label for="filter" class="muted">Toon</label>
       <select id="filter">
@@ -39,16 +39,19 @@
         <option value="wijziging">wijzigingen</option>
         <option value="aanmelding">aanmeldingen</option>
         <option value="mislukte aanmelding">mislukte aanmeldingen</option>
+        <option value="AVG">AVG-verzoeken</option>
       </select>
       <button class="btn" id="refresh" type="button">Vernieuwen</button>
       <span class="muted" id="count" role="status" aria-live="polite"></span>
     </div>
   </div>
   <div class="card">
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Wijzigingslogboek">
     <table>
-      <thead><tr><th>Tijdstip</th><th>Gebeurtenis</th><th>Route</th><th>Uitkomst</th><th>Sessie</th><th class="ms">Adres</th></tr></thead>
-      <tbody id="rows"><tr><td colspan="6" class="muted empty">Laden…</td></tr></tbody>
+      <thead><tr><th>Tijdstip</th><th>Beheerder</th><th>Gebeurtenis</th><th>Route</th><th>Uitkomst</th><th>Sessie</th><th class="ms">Adres</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="7" class="muted empty">Laden…</td></tr></tbody>
     </table>
+    </div>
   </div>
 </main>
 <script>
@@ -64,18 +67,19 @@
     return td;
   }
   function render() {
-    const shown = entries.filter((e) => !filter.value || e.event === filter.value);
+    const shown = entries.filter((e) => !filter.value || e.event === filter.value || (filter.value === 'AVG' && String(e.event).startsWith('AVG-')));
     rows.replaceChildren();
     if (!shown.length) {
       const tr = document.createElement('tr');
-      const td = cell('Nog niets vastgelegd.', 'muted empty'); td.colSpan = 6; tr.append(td); rows.append(tr);
+      const td = cell('Nog niets vastgelegd.', 'muted empty'); td.colSpan = 7; tr.append(td); rows.append(tr);
     }
     for (const e of shown) {
       const tr = document.createElement('tr');
       tr.append(
-        cell(fmt.format(new Date(e.at)), 'ms'),
+        cell(fmt.format(new Date(e.at)), 'tijd'),
+        cell(e.actor || '–'),
         cell(e.event, 'ev' + (e.event === 'mislukte aanmelding' || e.status >= 400 ? ' fail' : '')),
-        cell(`${e.method} ${e.route}`, 'route'),
+        cell(e.detail ? e.detail : `${e.method} ${e.route}`, 'route'),
         cell(e.status >= 400 ? `geweigerd of mislukt (${e.status})` : `gelukt (${e.status})`),
         cell(e.session || '–'),
         cell(e.ip || '–', 'ms'),
@@ -92,7 +96,7 @@
       render();
     } catch {
       rows.replaceChildren();
-      const tr = document.createElement('tr'); const td = cell('Het logboek kon niet worden geladen.', 'muted empty'); td.colSpan = 6; tr.append(td); rows.append(tr);
+      const tr = document.createElement('tr'); const td = cell('Het logboek kon niet worden geladen.', 'muted empty'); td.colSpan = 7; tr.append(td); rows.append(tr);
     }
   }
   filter.addEventListener('change', render);

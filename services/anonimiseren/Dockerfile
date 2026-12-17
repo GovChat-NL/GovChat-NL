@@ -16,11 +16,13 @@ RUN apt-get update \
     && if [ "$OFFICE_DOCUMENTS" = "true" ]; then apt-get install -y --no-install-recommends libreoffice-writer fonts-liberation2 fonts-dejavu-core fonts-crosextra-carlito fonts-crosextra-caladea; fi \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY requirements.lock .
+# --chmod: the files stay readable for user 10001, also when the checkout was made
+# with a strict umask (files 600, owned by root).
+COPY --chmod=0444 requirements.lock .
 RUN pip install --no-cache-dir -r requirements.lock
 # Deduce builds its Dutch name and street lists once; do that at build time so
 # the container can run with a read-only file system and starts in seconds.
 RUN python -c "from deduce import Deduce; Deduce()"
-COPY app.py audit.py convert.py detect.py mail.py msg.py ocr.py office.py pdfwork.py ./
+COPY --chmod=0444 app.py audit.py convert.py detect.py mail.py msg.py ocr.py office.py pdfwork.py ./
 USER 10001:10001
 CMD ["uvicorn", "app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-access-log", "--timeout-keep-alive", "5", "--limit-concurrency", "16", "--backlog", "16"]

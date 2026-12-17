@@ -1,0 +1,13 @@
+# Issues zijn voor afgesproken werk: een fout, een wens of een nieuwe functionaliteit.
+# Vragen en losse ideeën horen in Discussions; kwetsbaarheden in een privé beveiligingsmelding.
+blank_issues_enabled: false
+contact_links:
+  - name: Een kwetsbaarheid melden
+    url: https://github.com/govchat-nl/govchat-nl/security/advisories/new
+    about: Meld een beveiligingsprobleem vertrouwelijk, niet in een openbaar issue. Zie SECURITY.md.
+  - name: Een vraag stellen of een idee bespreken
+    url: https://github.com/govchat-nl/govchat-nl/discussions
+    about: Voor vragen over installeren en gebruiken, en voor ideeën die nog niet uitgewerkt zijn.
+  - name: Documentatie en handleidingen
+    url: https://govchat-nl.github.io/
+    about: Lees eerst de website en de documentatie in docs/. Misschien staat je antwoord er al.

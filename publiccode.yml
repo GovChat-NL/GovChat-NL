@@ -1,0 +1,148 @@
+# Beschrijving van GovChat-NL volgens de standaard publiccode.yml (https://yml.publiccode.tools).
+# Registers zoals developer.overheid.nl en OSOR lezen dit bestand. De Kwaliteitschecks
+# valideren het met publiccode-parser; lokaal: make publiccode.
+publiccodeYmlVersion: "0"
+
+name: GovChat-NL
+url: "https://github.com/govchat-nl/govchat-nl"
+landingURL: "https://govchat-nl.github.io/"
+logo: branding/logo.svg
+roadmap: "https://govchat-nl.github.io/docs/visie/roadmap"
+
+organisation:
+  name: GovChat-NL
+  uri: "https://github.com/govchat-nl"
+
+platforms:
+  - web
+  - linux
+
+categories:
+  - knowledge-management
+  - productivity-suite
+  - document-management
+  - translation
+  - collaboration
+
+developmentStatus: beta
+softwareType: standalone/web
+
+intendedAudience:
+  countries:
+    - NL
+  scope:
+    - government
+
+description:
+  nl:
+    localisedName: GovChat-NL
+    shortDescription: >-
+      Open-source AI-platform voor en door Nederlandse overheidsorganisaties:
+      een assistent in de chat en apps voor vaste taken, in eigen beheer.
+    longDescription: |
+      GovChat-NL is een open-source AI-platform voor en door Nederlandse
+      overheidsorganisaties. Medewerkers chatten met een assistent die
+      documenten en openbare bronnen kan raadplegen, zoals raads- en
+      Statenstukken. Daarnaast zijn er apps voor taken die bij elke overheid
+      terugkomen: een tekst herschrijven naar taalniveau B1, een document
+      vertalen, persoonsgegevens lakken voor een Woo-verzoek en een vergadering
+      uitschrijven en notuleren.
+
+      De organisatie draait het platform in haar eigen omgeving en kiest zelf
+      welke taalmodellen ze aansluit. Gesprekken, documenten en instellingen
+      blijven daar. Via het beheerpaneel GovChat Admin stelt een functioneel
+      beheerder bijna alles in zonder code: de naam en de instructie van de
+      assistent, de hulpmiddelen, de apps, de huisstijl en de bewaartermijnen.
+      Een ingebouwde handleiding en rondleiding helpen medewerkers verantwoord
+      met AI te werken.
+
+      GovChat-NL bouwt voort op LibreChat, n8n en LiteLLM. Overheden
+      onderhouden samen één basis; een stuurgroep met één stem per organisatie
+      bepaalt de koers. GovChat-NL is een referentie-implementatie: de
+      organisatie richt zelf de beveiliging, de back-ups, de toegang en de
+      afspraken met de modelaanbieder in voordat ze het in productie neemt.
+    documentation: "https://github.com/govchat-nl/govchat-nl/blob/main/docs/README.md"
+    features:
+      - Assistent die zelf het juiste hulpmiddel kiest
+      - Antwoorden met bronnen uit de eigen kennisbank
+      - Grafieken en procesdiagrammen in de chat
+      - Word, PowerPoint en Excel in de huisstijl
+      - Versimpelaar naar taalniveau B1 of B2
+      - Vertaler met controle op getallen
+      - Anonimiseren en lakken voor de Woo
+      - Transcriptie en notulen van vergaderingen
+      - Beheerpaneel zonder code
+      - Ingebouwde handleiding voor AI-geletterdheid
+      - Aanmelden met het eigen account via SSO
+      - Vrije keuze van taalmodel via LiteLLM
+    screenshots:
+      - docs/img/readme/grafiek-staafdiagram.png
+      - docs/img/readme/office-word.png
+      - docs/img/readme/versimpelaar.png
+      - docs/img/readme/vertaler.png
+      - docs/img/readme/transcriptie-notulen.png
+  en:
+    localisedName: GovChat-NL
+    shortDescription: >-
+      Open-source AI platform by and for Dutch government organisations:
+      a chat assistant and task apps, run on your own infrastructure.
+    longDescription: |
+      GovChat-NL is an open-source AI platform by and for Dutch government
+      organisations. Employees chat with an assistant that can consult
+      documents and public sources, such as council and provincial assembly
+      records. Apps cover tasks that recur in every public body: rewriting a
+      text in plain language (B1 level), translating a document, redacting
+      personal data for freedom of information requests, and transcribing a
+      meeting into minutes.
+
+      The organisation runs the platform in its own environment and chooses
+      which language models to connect. Conversations, documents and settings
+      stay there. In the GovChat Admin panel, an administrator configures
+      almost everything without code: the assistant's name and instructions,
+      its tools, the apps, the house style and retention periods. A built-in
+      manual and guided tour help employees use AI responsibly.
+
+      GovChat-NL is built on LibreChat, n8n and LiteLLM. Public bodies maintain
+      one shared code base; a steering group with one vote per organisation
+      sets the direction. GovChat-NL is a reference implementation: each
+      organisation sets up its own security, backups, access control and
+      agreements with the model provider before going to production. The user
+      interface and documentation are in Dutch.
+    documentation: "https://github.com/govchat-nl/govchat-nl/blob/main/docs/README.md"
+    features:
+      - Assistant that picks the right tool itself
+      - Answers with sources from the organisation's knowledge base
+      - Charts and process diagrams in the chat
+      - Word, PowerPoint and Excel files in the house style
+      - Plain-language rewriter (B1 or B2 level)
+      - Translator with checks on numbers
+      - Redaction of personal data for FOI requests
+      - Meeting transcription and minutes
+      - Admin panel without code
+      - Built-in manual for AI literacy
+      - Single sign-on with the organisation's account
+      - Free choice of language model via LiteLLM
+
+legal:
+  license: EUPL-1.2 AND Apache-2.0 AND MIT
+  mainCopyrightOwner: De bijdragers aan GovChat-NL
+
+maintenance:
+  type: community
+  contacts:
+    - name: Beheerders van GovChat-NL (zie .github/CODEOWNERS)
+
+localisation:
+  localisationReady: false
+  availableLanguages:
+    - nl
+
+dependsOn:
+  open:
+    - name: LibreChat
+    - name: n8n
+    - name: LiteLLM
+    - name: MongoDB
+    - name: PostgreSQL
+    - name: Docker
+      optional: false

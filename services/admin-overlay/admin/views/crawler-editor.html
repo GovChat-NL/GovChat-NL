@@ -8,6 +8,7 @@
 <style>
   .row { align-items: flex-end; }
   .row .toggle-label { padding-bottom: .45rem; white-space: nowrap; }
+  @media (max-width: 600px) { .row .toggle-label { white-space: normal; } }
   th { position: sticky; top: 0; z-index: 1; }
   textarea { min-height: 90px; resize: vertical; }
   .source { background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:10px; padding:1rem; margin-bottom:.75rem; }
@@ -34,9 +35,9 @@
   .meta-item .k { font-size:.68rem; color:#64748b; text-transform:uppercase; letter-spacing:.04em; }
   .meta-item .v { font-size:.8rem; color:#0f172a; margin-top:.15rem; word-break:break-word; }
   .run .status { font-weight:700; }
-  .status-ok { color:#16a34a; }
+  .status-ok { color:#166534; }
   .status-skip { color:#b45309; }
-  .status-fail { color:#dc2626; }
+  .status-fail { color:#b91c1c; }
   @media (max-width: 960px) { .grid-two, .summary-grid, .website-meta { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -62,14 +63,14 @@
           <span class="toggle-switch"></span>
         </label>
       </div>
-      <div class="group"><label>Tijdzone</label><input id="timezone" type="text"></div>
-      <div class="group"><label>Interval (min)</label><input id="interval" type="number" min="15"></div>
-      <div class="group"><label>Max pagina's/run</label><input id="maxPages" type="number" min="10"></div>
+      <div class="group"><label for="timezone">Tijdzone</label><input id="timezone" type="text"></div>
+      <div class="group"><label for="interval">Interval (min)</label><input id="interval" type="number" min="15"></div>
+      <div class="group"><label for="maxPages">Max pagina's/run</label><input id="maxPages" type="number" min="10"></div>
     </div>
     <div class="row">
-      <div class="group"><label>Max diepte</label><input id="maxDepth" type="number" min="1"></div>
-      <div class="group"><label>Timeout per request (ms)</label><input id="timeout" type="number" min="3000"></div>
-      <div class="group"><label>User-Agent</label><input id="userAgent" type="text"></div>
+      <div class="group"><label for="maxDepth">Max diepte</label><input id="maxDepth" type="number" min="1"></div>
+      <div class="group"><label for="timeout">Timeout per request (ms)</label><input id="timeout" type="number" min="3000"></div>
+      <div class="group"><label for="userAgent">User-Agent</label><input id="userAgent" type="text"></div>
     </div>
     <div class="row" style="align-items:flex-end;">
       <div class="group" style="flex:0 0 auto;">
@@ -79,7 +80,7 @@
           <span class="toggle-switch"></span>
         </label>
       </div>
-      <div class="group"><label>Bestandstypen (komma gescheiden)</label><input id="types" type="text"></div>
+      <div class="group"><label for="types">Bestandstypen (komma gescheiden)</label><input id="types" type="text"></div>
     </div>
     <div class="row" style="align-items:flex-end;">
       <div class="group" style="flex:0 0 auto;">
@@ -96,9 +97,32 @@
           <span class="toggle-switch"></span>
         </label>
       </div>
-      <div class="group"><label>Embedding model alias</label><input id="embeddingModel" type="text"></div>
-      <div class="group"><label>Max chars voor embedding</label><input id="embeddingMaxChars" type="number" min="1000"></div>
+      <div class="group"><label for="embeddingModel">Embedding model alias</label><input id="embeddingModel" type="text"></div>
+      <div class="group"><label for="embeddingMaxChars">Max chars voor embedding</label><input id="embeddingMaxChars" type="number" min="1000"></div>
     </div>
+  </div>
+
+  <div class="card" id="suggestions-card">
+    <div class="top-bar">
+      <h2>Voorgestelde openbare bronnen</h2>
+      <span class="badge" id="suggestions-source">Laden…</span>
+    </div>
+    <p class="muted">Openbare kennisbronnen van de overheid die je met één klik aan de crawler toevoegt. Per bron staat wie hem bijhoudt, wat het hergebruikbeleid is en wanneer dat is gecontroleerd. Er staat niets aan totdat je een bron toevoegt. De kennisbank is een kopie: de bron zelf blijft leidend. De crawler volgt <code>robots.txt</code> en bezoekt een voorgestelde bron standaard eens per week.</p>
+    <div id="suggestions"></div>
+    <details id="suggestion-own" style="margin-top:1rem">
+      <summary>Eigen voorstel toevoegen</summary>
+      <div class="row" style="margin-top:.75rem">
+        <div class="group"><label for="own-name">Naam</label><input id="own-name" type="text" maxlength="100"></div>
+        <div class="group"><label for="own-url">Startadres (https://…)</label><input id="own-url" type="url" maxlength="500"></div>
+      </div>
+      <div class="row">
+        <div class="group"><label for="own-maintainer">Wie houdt de bron bij</label><input id="own-maintainer" type="text" maxlength="150"></div>
+        <div class="group"><label for="own-license">Licentie of hergebruikbeleid</label><input id="own-license" type="text" maxlength="400"></div>
+      </div>
+      <div class="group"><label for="own-description">Korte omschrijving (optioneel)</label><input id="own-description" type="text" maxlength="400"></div>
+      <button class="btn btn-secondary" type="button" id="own-add">Voorstel toevoegen</button>
+    </details>
+    <div style="margin-top:1rem"><button class="btn btn-secondary" type="button" id="suggestions-reset">Standaardlijst terugzetten</button></div>
   </div>
 
   <div class="card">
@@ -652,6 +676,100 @@ function escAttr(s) { return String(s || '').replace(/&/g,'&amp;').replace(/"/g,
 render();
 loadRuns();
 loadWebsites();
+</script>
+<script>
+// Voorgestelde openbare bronnen: een lijst die de beheerder met één klik aan de bronnen toevoegt.
+// Uses `data`, `renderSources` and `save` from the script above.
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const SOURCES = { admin: "Lijst aangepast in beheer", environment: "Lijst uit de serverinstellingen", default: "Standaardlijst van GovChat" };
+  let state = null;
+  function el(tag, attrs, text) { const e = document.createElement(tag); Object.assign(e, attrs || {}); if (text !== undefined) e.textContent = text; return e; }
+  function dateText(value) {
+    const date = new Date(`${value}T12:00:00Z`);
+    return Number.isNaN(date.getTime()) ? value : new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeZone: "UTC" }).format(date);
+  }
+  function added(source) {
+    return (data.sources || []).some(item => item.id === source.id || String(item.start_url || "").replace(/\/$/, "") === source.start_url.replace(/\/$/, ""));
+  }
+  function render() {
+    const host = $("suggestions");
+    host.replaceChildren();
+    $("suggestions-source").textContent = SOURCES[state.source] || "";
+    if (!state.suggestions.length) host.append(el("p", { className: "muted" }, "Er staan geen voorgestelde bronnen in de lijst."));
+    state.suggestions.forEach((item, index) => {
+      const source = state.sources[index];
+      const box = el("div", { className: "source" });
+      const head = el("div", { className: "top-bar", style: "margin-bottom:.35rem" });
+      head.append(el("strong", {}, item.name));
+      const actions = el("div", { style: "display:flex;gap:.5rem;flex-wrap:wrap" });
+      const isAdded = added(source);
+      const add = el("button", { type: "button", className: isAdded ? "btn btn-secondary" : "btn btn-primary", disabled: isAdded }, isAdded ? "Toegevoegd" : "Toevoegen aan de bronnen");
+      add.addEventListener("click", () => addSuggestion(index));
+      const remove = el("button", { type: "button", className: "btn btn-secondary" }, "Uit de lijst halen");
+      remove.setAttribute("aria-label", `${item.name} uit de lijst halen`);
+      remove.addEventListener("click", () => removeSuggestion(index));
+      actions.append(add, remove);
+      head.append(actions);
+      box.append(head);
+      if (item.description) box.append(el("p", { style: "margin:.2rem 0 .5rem" }, item.description));
+      const facts = el("dl", { className: "muted", style: "display:grid;grid-template-columns:max-content 1fr;gap:.2rem .9rem;margin:0" });
+      const fact = (label, value) => { facts.append(el("dt", { style: "font-weight:600" }, label)); const dd = el("dd", { style: "margin:0;overflow-wrap:anywhere" }); if (value instanceof Node) dd.append(value); else dd.textContent = value; facts.append(dd); };
+      fact("Adres", item.start_url);
+      fact("Bijgehouden door", item.maintainer);
+      if (item.license_url) {
+        const link = el("a", { href: item.license_url, target: "_blank", rel: "noopener noreferrer" }, item.license);
+        fact("Hergebruik", link);
+      } else fact("Hergebruik", item.license);
+      fact("Gecontroleerd op", dateText(item.checked_on));
+      fact("Crawlen", `eens per ${item.interval_minutes % 10080 === 0 ? `${item.interval_minutes / 10080 === 1 ? "week" : `${item.interval_minutes / 10080} weken`}` : `${item.interval_minutes} minuten`}, hooguit ${item.max_pages} pagina's, alleen onder ${item.allowed_path_prefixes.join(", ")}`);
+      box.append(facts);
+      host.append(box);
+    });
+  }
+  async function request(method, body) {
+    const response = await fetch("api/crawler/suggestions", { method, credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || "De voorgestelde bronnen konden niet worden geladen");
+    state = payload;
+    render();
+  }
+  async function addSuggestion(index) {
+    const source = state.sources[index];
+    if (added(source)) return;
+    if (!Array.isArray(data.sources)) data.sources = [];
+    data.sources.push(JSON.parse(JSON.stringify(source)));
+    renderSources();
+    await save();
+    render();
+  }
+  async function removeSuggestion(index) {
+    const list = state.suggestions.filter((_, position) => position !== index);
+    try { await request("POST", { suggestions: list }); toast("Voorstel uit de lijst gehaald. Een bron die je al had toegevoegd, blijft staan.", "success"); }
+    catch (error) { toast(error.message, "error"); }
+  }
+  $("own-add").addEventListener("click", async () => {
+    const url = $("own-url").value.trim();
+    const name = $("own-name").value.trim();
+    let parsed = null;
+    try { parsed = new URL(url); } catch { /* checked by the server */ }
+    const id = (name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "bron") + "-" + Date.now().toString(36).slice(-4);
+    const suggestion = { id, name, start_url: url, maintainer: $("own-maintainer").value.trim(), license: $("own-license").value.trim(),
+      description: $("own-description").value.trim(), checked_on: new Date().toISOString().slice(0, 10),
+      ...(parsed ? { allowed_domains: [parsed.hostname], allowed_path_prefixes: [parsed.pathname.replace(/\/$/, "") || "/"] } : {}) };
+    try {
+      await request("POST", { suggestions: [...state.suggestions, suggestion] });
+      for (const field of ["own-name", "own-url", "own-maintainer", "own-license", "own-description"]) $(field).value = "";
+      toast("Voorstel toegevoegd aan de lijst.", "success");
+    } catch (error) { toast(error.message, "error"); }
+  });
+  $("suggestions-reset").addEventListener("click", async () => {
+    if (!window.confirm("De aangepaste lijst wordt verwijderd en de lijst uit de serverinstellingen of van GovChat geldt weer. Bronnen die je al hebt toegevoegd, blijven staan. Doorgaan?")) return;
+    try { await request("DELETE"); toast("De standaardlijst geldt weer.", "success"); } catch (error) { toast(error.message, "error"); }
+  });
+  request("GET").catch(error => { $("suggestions").replaceChildren(el("p", { className: "muted" }, error.message)); });
+})();
 </script>
 </body>
 </html>

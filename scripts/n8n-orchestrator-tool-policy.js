@@ -11,10 +11,11 @@ const TOOL_KEYS = Object.freeze({
   govchat_time_tool: "time",
   govchat_chart_tool: "chart",
   govchat_diagram_tool: "diagram",
+  govchat_wetten_tool: "wetten",
 });
 // Later toegevoegde tools: een oudere gepubliceerde policy zonder dit veld blijft geldig
 // voor de andere tools; de ontbrekende tool zelf staat dan uit.
-const OPTIONAL_KEYS = Object.freeze(["chart", "diagram"]);
+const OPTIONAL_KEYS = Object.freeze(["chart", "diagram", "wetten"]);
 // Office document tools have their own published policy, so an older orchestrator
 // policy file without them stays valid.
 const OFFICE_TOOL_TYPES = Object.freeze({
@@ -57,11 +58,23 @@ function overrideToolDescription(tool, env = process.env) {
   return tool;
 }
 
+// Reads a small JSON policy file through one descriptor, so the size check and the
+// read see the same file. With noFollow a symbolic link is refused (O_NOFOLLOW).
+function readSmallJSON(filename, maxBytes, { noFollow = false } = {}) {
+  let descriptor;
+  try {
+    descriptor = fs.openSync(filename, fs.constants.O_RDONLY | (noFollow ? fs.constants.O_NOFOLLOW : 0));
+    const stat = fs.fstatSync(descriptor);
+    if (!stat.isFile() || stat.size > maxBytes) return null;
+    return JSON.parse(fs.readFileSync(descriptor, "utf8"));
+  } catch { return null; }
+  finally { if (descriptor !== undefined) fs.closeSync(descriptor); }
+}
+
 function readManualPolicy(filename = process.env.N8N_MANUAL_POLICY_FILE || "/govchat-config/manual-config.json") {
   try {
-    const stat = fs.lstatSync(filename);
-    if (!stat.isFile() || stat.size > 1024) return false;
-    const policy = JSON.parse(fs.readFileSync(filename, "utf8"));
+    const policy = readSmallJSON(filename, 1024, { noFollow: true });
+    if (!policy) return false;
     return policy.schemaVersion === 1 && policy.enabled === true && policy.agentEnabled === true && typeof policy.revision === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(policy.revision);
   } catch { return false; }
 }
@@ -85,9 +98,7 @@ function officeToolEnabled(name, policy = readOfficePolicy()) {
 
 function readPolicy(filename = process.env.N8N_ORCHESTRATOR_POLICY_FILE || "/govchat-config/orchestrator-config.json") {
   try {
-    const stat = fs.statSync(filename);
-    if (!stat.isFile() || stat.size > 16384) return null;
-    const config = JSON.parse(fs.readFileSync(filename, "utf8"));
+    const config = readSmallJSON(filename, 16384);
     if (!config || !config.tools || Array.isArray(config.tools) ||
         Object.values(TOOL_KEYS).some((key) => typeof config.tools[key] !== "boolean" &&
           !(OPTIONAL_KEYS.includes(key) && config.tools[key] === undefined)) ||
@@ -98,9 +109,17 @@ function readPolicy(filename = process.env.N8N_ORCHESTRATOR_POLICY_FILE || "/gov
   }
 }
 
+function imageToolEnabled(env = process.env) {
+  return String(env.N8N_ENABLE_IMAGE_TOOL || "").trim().toLowerCase() === "true";
+}
+
 function selectTools(tools, policy = readPolicy(), env = process.env) {
   return tools.filter((tool) => {
     if (tool.name === "govchat_manual_tool") return readManualPolicy();
+    // Staat afbeeldingen maken uit, dan ziet het model de tool niet. Anders kiest het
+    // de tool voor elke beeldachtige vraag, ook over documenten, en antwoordt het alleen
+    // met de melding dat afbeeldingen uitgeschakeld zijn.
+    if (tool.name === "image_generation_tool") return imageToolEnabled(env);
     if (tool.name === "govchat_document_library_tool") return resolveFeatureState(policy, "document_library") === "available";
     if (Object.hasOwn(OFFICE_TOOL_TYPES, tool.name)) return officeToolEnabled(tool.name);
     if (tool.name === "mcp_hub") {
@@ -173,4 +192,4 @@ function guardTool(tool) {
   return tool;
 }
 
-module.exports = { TOOL_KEYS, OFFICE_TOOL_TYPES, readOfficePolicy, officeToolEnabled, DESCRIPTION_OVERRIDES, resolveFeatureState, readPolicy, readManualPolicy, selectTools, guardTool };
+module.exports = { TOOL_KEYS, OFFICE_TOOL_TYPES, imageToolEnabled, readOfficePolicy, officeToolEnabled, DESCRIPTION_OVERRIDES, resolveFeatureState, readPolicy, readManualPolicy, selectTools, guardTool };

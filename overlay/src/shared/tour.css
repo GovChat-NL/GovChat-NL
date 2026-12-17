@@ -43,6 +43,20 @@ html.dark {
 .gc-tour-title { margin: 0 0 .4rem; font-size: 1.1rem; font-weight: 650; line-height: 1.35; }
 .gc-tour-body p { margin: 0 0 .6rem; }
 .gc-tour-score { color: var(--gc-tour-muted); }
+.gc-tour-learning { margin: .7rem 0 0; padding-top: .6rem; border-top: 1px solid var(--gc-tour-border); }
+.gc-tour-learning-title { margin: 0 0 .4rem; font-size: .95rem; font-weight: 650; }
+.gc-tour-learning-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; max-height: 14rem; overflow-y: auto; }
+.gc-tour-learning-list li { padding: .45rem .6rem; border: 1px solid var(--gc-tour-border); border-radius: .6rem; background: var(--gc-tour-soft); }
+.gc-tour-learning-list a { color: var(--gc-tour-accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.gc-tour-learning-list a::after { content: " \2197"; font-weight: 400; }
+.gc-tour-learning-new-tab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.gc-tour-learning-description { display: block; margin-top: .15rem; color: var(--gc-tour-muted); font-size: .85rem; }
+
+/* "Wat is er nieuw": an example question the user can put in the message box with one click. */
+.gc-tour-example { margin: .2rem 0 .2rem; padding: .6rem .7rem; border: 1px solid var(--gc-tour-border); border-radius: .7rem; background: var(--gc-tour-soft); }
+.gc-tour-body .gc-tour-example-label { margin: 0 0 .25rem; color: var(--gc-tour-muted); font-size: .8rem; font-weight: 600; }
+.gc-tour-example-text { margin: 0 0 .55rem; padding-left: .6rem; border-left: 3px solid var(--gc-tour-accent); font-style: italic; overflow-wrap: anywhere; }
+.gc-tour-example-button { width: 100%; background: var(--gc-tour-surface); }
 
 .gc-tour-answers { display: grid; gap: .45rem; margin: .6rem 0 .7rem; }
 .gc-tour-answer {

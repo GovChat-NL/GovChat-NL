@@ -6,25 +6,41 @@ De uitleg voor gebruikers en beslissers staat op de website: [govchat-nl.github.
 
 Een deel van de documenten is in het Engels geschreven. Dat staat er dan bij. Nieuwe documentatie schrijven we in het Nederlands; zie de [werkregels](../AGENTS.md).
 
+## Eerst: hoe het werkt
+
+| Document | Waarvoor |
+| --- | --- |
+| [Hoe het werkt, en waarom zo](hoe-het-werkt.md) | De opzet (kern en functionaliteiten), de rollen volgens het drieslagmodel, de uitrol, test en productie, en de versies |
+| [De uitrolrepository](uitrolrepository.md) | Een eigen repository met de versie, de functionaliteiten en de instellingen van je organisatie, met een [voorbeeld](voorbeelden/uitrolrepository/README.md) |
+| [Toetsvragen per functionaliteit](toetsvragen.md) | De vragen voor FG, CISO en AI-officer voordat een functionaliteit aan gaat |
+
+De [beheerdocumentatie op de website](https://govchat-nl.github.io/docs/beheer/hoe-het-werkt) zet dit bij elkaar met het beheerpaneel scherm voor scherm en alle omgevingsvariabelen.
+
 ## Ik wil GovChat-NL installeren
 
 | Document | Waarvoor |
 | --- | --- |
 | [README](../README.md#snel-starten) | Snel starten: van lege server naar een werkende chat |
 | [Containers](services.md) | Welke containers er draaien, en welke optioneel zijn |
+| [Kubernetes (Haven)](kubernetes.md) | GovChat-NL met de Helm-chart installeren op een Kubernetes-cluster, met dezelfde instellingen als bij Docker Compose |
+| [Functionaliteiten](functionaliteiten.md) | Functionaliteiten zoals de Versimpelaar los aan- of uitzetten, en wat een nieuwe functionaliteit moet meebrengen |
+| [Kern en profielen](kern-en-profielen.md) | Alleen de chat draaien, of onderdelen zoals de orkestrator los aanzetten met `COMPOSE_PROFILES` |
 | [Deploymentconfiguratie](deployment-configuration.md) | Hostnamen, bindadres, datamap, netwerk, SSO en beheerpaden instellen zonder de broncode aan te passen |
 | [Beveiliging van de reverse proxy](nginx-security.md) | Limieten, afgesloten routes en afscherming van afbeeldingen per gebruiker; wat je vóór productie op de proxy instelt |
 | [Bewaarbeleid](retention-policy.md) | Hoe lang gesprekken en bestanden bewaard blijven |
+| [DPIA van de Provincie Limburg](dpia.md) | Een vastgestelde DPIA voor GovChat-NL met LibreChat en n8n, als voorbeeld voor je eigen beoordeling |
 | [Intern bedrijfsbeleid en MCP](internal-company-deployment.md) (Engels) | Wie de interne agent en interne hulpmiddelen krijgt, en een lokaal MCP-register |
 | [LibreChat bijwerken](librechat-upgrades.md) (Engels) | Een nieuwe versie van LibreChat gecontroleerd uitrollen |
 | [Uitrolnotities](../UPGRADE.md) | Aandachtspunten bij eerdere uitrolstappen |
+| [Back-up en herstel](back-up-en-herstel.md) | Met `make backup` alles veiligstellen en met `make restore` een complete installatie terugzetten, inplannen en versleutelen |
 | [Bijwerken](bijwerken.md) | Een nieuwe versie uitrollen in zeven stappen, met terugdraaien en veelvoorkomende problemen |
+| [Versies en releases](releases.md) | Het versieschema, het ritme, waar je de versie ziet, vastgepinde images en hoe een release wordt gemaakt |
 | [Migraties bij het bijwerken](migraties.md) | Scripts voor handelingen bij een nieuwe versie |
 | [Images uit CI](images-uit-ci.md) | Kant-en-klare images gebruiken in plaats van op de server bouwen |
 | [Interne tokens](interne-tokens.md) | Eén token per interne functie |
 | [Serverspecifieke instellingen](serverspecifieke-instellingen.md) | Eén vaste plek voor wat per server verschilt |
 | [Workflows gericht laden](workflows-gericht-laden.md) | Workflows laden en bewust uit laten |
-| [Instellingen vergelijken](instellingen-vergelijken.md) | Instellingen van GovChat Admin tussen servers vergelijken |
+| [Instellingen vergelijken en overzetten](instellingen-vergelijken.md) | Instellingen van GovChat Admin tussen servers vergelijken en van de testserver naar productie overzetten |
 
 ## Ik beheer een installatie
 
@@ -33,6 +49,8 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | Document | Waarvoor |
 | --- | --- |
 | [Het beheerpaneel](beheerpaneel.md) | De indeling van GovChat Admin en hoe je er een pagina aan toevoegt |
+| [Compliancepakket](compliance/README.md) | Sjablonen voor DPIA, verwerkingsregister, Algoritmeregister en BIO2, met de feiten van GovChat-NL al ingevuld |
+| [Instellingen per scherm](beheerpaneel-instellingen.json) | Per scherm van GovChat Admin de omgevingsvariabelen, het opslagbestand en hoe je teruggaat naar `.env`; de website leest dit bestand |
 
 ### De assistent
 
@@ -41,7 +59,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Naam in de chat](orchestrator-display-name.md) | De naam waaronder de assistent antwoordt |
 | [Modelkeuze](orchestrator-model-choice.md) | De modellen Luna, Terra en Sol en wat erachter zit |
 | [Masterprompt](orchestrator-prompt-management.md) | De inhoudelijke instructie van de assistent beheren |
-| [Hulpmiddelen](orchestrator-utility-tools.md) | Rekenmachine, nieuws, feestdagen, tijd, grafieken en diagrammen aan- of uitzetten |
+| [Hulpmiddelen](orchestrator-utility-tools.md) | Rekenmachine, nieuws, feestdagen, tijd, grafieken, diagrammen en wetten aan- of uitzetten |
 | [Beschrijvingen van hulpmiddelen](tool-description-overrides.md) | De tekst aanpassen waarmee de assistent een hulpmiddel kiest |
 | [Live aanroepen van hulpmiddelen](live-tool-calling.md) (Engels) | Hoe de kaarten van hulpmiddelen in de chat werken |
 
@@ -51,6 +69,8 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | --- | --- |
 | [Grafieken en kerncijfers](grafieken-in-de-chat.md) | Cijfers in beeld, en waarom dat veilig is |
 | [Procesdiagrammen en beslisbomen](procesdiagrammen-in-de-chat.md) | Een proces laten tekenen |
+| [Wetten en regelingen opzoeken](wetten-opzoeken.md) | De geldende tekst van een wetsartikel, met link en datum |
+| [Wettenindex](wettenindex.md) | Wetsartikelen vinden zonder de wet te kennen: de nachtelijke index, kosten, toets en meting |
 | [Office-documenten](office-documenten.md) | Word, PowerPoint en Excel laten maken, met sjablonen |
 | [Documentbijlagen](chat-document-context.md) | Hoe een bijlage tekst wordt voor de assistent |
 | [Uploads via Tika](tika-upload-processing.md) (Engels) | Optionele verwerking van documenten bij het uploaden |
@@ -79,6 +99,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Documentbibliotheek: beheer](document-library.md) (Engels) | De kennisbank inrichten, vullen en terugdraaien |
 | [Documentbibliotheek: gebruik](document-library-user-guide.md) | Hoe een gebruiker de kennisbank bevraagt |
 | [Klikbare bronnen](kennisbank-bronnen-in-chat.md) | Bronkaartjes en het leespaneel in de chat |
+| [Openbare bronnen voor de crawler](overheidscrawler-bronnen.md) | Voorgestelde kennisbronnen van de overheid, zoals het Algoritmekader, met één klik toevoegen |
 | [OpenBesluitvorming: ingest](openbesluitvorming-ingestion.md) (Engels) | Volledige documenten verwerken: starten, hervatten, status |
 | [OpenBesluitvorming: statistieken](openbesluitvorming-statistics-integration.md) (Engels) | Tellingen in de chat, los van zoeken |
 | [OpenBesluitvorming: documentpreviews](openbesluitvorming-public-links.md) | Optionele koppeling met het publieksportaal van iBabs voor links naar documenten; staat standaard uit |
@@ -100,10 +121,24 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Zichtbaarheid van instellingen](settings-visibility.md) | Welke instellingen gebruikers zien; de [volledige lijst](settings-visibility-catalog.md) (Engels) |
 | [Zichtbaarheid op v0.8.9](settings-visibility-v0.8.9.md) | Hetzelfde voor LibreChat v0.8.9; de [volledige lijst](settings-visibility-catalog-v0.8.9.md) (Engels) |
 | [Mededelingen](mededelingen.md) | Een korte mededeling boven de chat en de apps |
-| [Rondleiding](rondleiding.md) | De rondleiding voor nieuwe gebruikers en de controlevragen |
+| [Rondleiding](rondleiding.md) | De rondleiding voor nieuwe gebruikers, de controlevragen en Wat is er nieuw na een update |
+| [Leeraanbod over AI](leeraanbod-ai.md) | Links naar cursussen over AI na de rondleiding en in de handleiding, met een voorbeeldlijst |
 | [Toegang tot apps](toegang-tot-apps.md) | Per app bepalen welke groepen of gebruikers hem mogen gebruiken |
 | [Statuspagina](statuspagina.md) | Zien of de onderdelen bereikbaar zijn |
+| [Beheerders en rollen](beheerders-en-rollen.md) | Beheerders met hun eigen account laten aanmelden, met een rol per groep |
+| [Eigen monitoring](monitoring.md) | Verzoeken, antwoordtijden en fouten in Prometheus en Grafana, met voorbeelddashboard en meldingen |
 | [Wijzigingslogboek](wijzigingslogboek.md) | Aanmeldingen en wijzigingen in het beheerpaneel |
+| [Toegankelijkheid](toegankelijkheid.md) | Hoe GovChat-NL op WCAG wordt getoetst, wat het onderzoek opleverde en wat je zelf nog toetst |
+| [Voorbeeld-toegankelijkheidsverklaring](toegankelijkheidsverklaring.md) | Een verklaring om over te nemen voor je eigen installatie |
+| [AVG-verzoeken](avg-verzoeken.md) | Inzage en verwijdering van alle gegevens van één medewerker, en waar GovChat die gegevens bewaart |
+
+### Inzicht en ondersteuning
+
+| Document | Waarvoor |
+| --- | --- |
+| [Referentiecodes bij foutmeldingen](referentiecodes.md) | Een fout terugvinden met de code die een gebruiker bij een melding noemt |
+| [Waardering van antwoorden](inzicht-waardering.md) | Zien of gebruikers de antwoorden beter of slechter waarderen, zonder gespreksinhoud |
+| [Gebruik en kosten per maand](inzicht-gebruik.md) | Actieve gebruikers, gesprekken, gebruik per app en hulpmiddel en kosten per model, met CSV-export |
 
 ## Ik wil bijdragen of iets bouwen
 
@@ -113,6 +148,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Bijdragen](../CONTRIBUTING.md) | Hoe je bijdraagt aan GovChat-NL |
 | [Een app aansluiten](apps/aansluiten.md) | Een eigen app op GovChat aansluiten |
 | [End-to-end tests](../tests/e2e/README.md) | De hele keten testen |
+| [Toegankelijkheid](toegankelijkheid.md) | De toegankelijkheidstoets in CI en de regels voor nieuwe schermen |
 | [Bijdragen aan agents en workflows](../agents/CONTRIBUTING.md) | Een hulpmiddel of workflow toevoegen |
 | [Een tool toevoegen](tool-toevoegen.md) | Stappengids voor een nieuwe utility-tool |
 | [Agent-workflows](../agents/README.md) | Wat er in `agents/` staat |

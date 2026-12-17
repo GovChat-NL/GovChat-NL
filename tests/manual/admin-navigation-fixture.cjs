@@ -67,7 +67,9 @@ async function startFixture({ jobs } = {}) {
   }
   try {
     let ready = false;
-    for (let i = 0; i < 150; i++) {
+    // A busy CI runner (the regression suite runs files in parallel) can need more
+    // than a few seconds to start the server; wait up to 30 seconds, stop at once on exit.
+    for (let i = 0; i < 1000; i++) {
       assert.equal(child.exitCode, null, logs);
       try { ready = (await fetch(base + "/login")).status === 200; if (ready) break; } catch {}
       await delay(30);
