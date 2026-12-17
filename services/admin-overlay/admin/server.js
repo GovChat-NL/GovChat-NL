@@ -472,9 +472,12 @@ function initDefaults() {
   console.log(`[init] apps.json: ${appsSync}`);
 
   const crawlerRunsPath = path.join(DATA_DIR, "crawler-runs.json");
-  if (!fs.existsSync(crawlerRunsPath)) {
-    fs.writeFileSync(crawlerRunsPath, JSON.stringify({ runs: [] }, null, 2), "utf-8");
+  try {
+    // "wx": create only when missing, in one step, so an existing file is never overwritten.
+    fs.writeFileSync(crawlerRunsPath, JSON.stringify({ runs: [] }, null, 2), { encoding: "utf-8", flag: "wx" });
     console.log(`[init] Created crawler-runs.json in ${DATA_DIR}`);
+  } catch (err) {
+    if (err?.code !== "EEXIST") throw err;
   }
 
   const beleidskompasStatePath = path.join(DATA_DIR, BELEIDSKOMPAS_STATE_FILE);
@@ -543,9 +546,17 @@ function slugifyPolicyText(value, fallback = "step") {
   return trimmed || fallback;
 }
 
+// Workflow-id's worden ook bestandsnamen in de map met gegenereerde workflows.
+// Alleen letters, cijfers, - en _ (geen / of ..), anders de standaardwaarde.
+const SAFE_WORKFLOW_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/;
+function safeWorkflowId(value, fallback) {
+  const id = String(value || "").trim();
+  return SAFE_WORKFLOW_ID.test(id) ? id : fallback;
+}
+
 function buildStepWorkflowMeta(step, idx) {
   const stepSlug = slugifyPolicyText(step?.id || step?.title || `step-${idx + 1}`, `step-${idx + 1}`);
-  const workflowId = String(step?.workflow_id || `govchat-beleidskompas-step-${stepSlug}`).trim();
+  const workflowId = safeWorkflowId(step?.workflow_id, `govchat-beleidskompas-step-${stepSlug}`);
   const webhookPath = String(step?.webhook_path || `beleidskompas-step-${stepSlug}`).trim();
   return {
     workflow_id: workflowId || `govchat-beleidskompas-step-${stepSlug}`,
@@ -810,9 +821,7 @@ function normalizeBeleidskompasFlow(input) {
 
   return {
     title: String(src.title || fallback.title).trim() || fallback.title,
-    orchestrator_workflow_id:
-      String(src.orchestrator_workflow_id || fallback.orchestrator_workflow_id || "govchat-beleidskompas-hoofdagent").trim() ||
-      "govchat-beleidskompas-hoofdagent",
+    orchestrator_workflow_id: safeWorkflowId(src.orchestrator_workflow_id, fallback.orchestrator_workflow_id || "govchat-beleidskompas-hoofdagent"),
     orchestrator_webhook_path:
       String(src.orchestrator_webhook_path || fallback.orchestrator_webhook_path || BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT).trim() ||
       BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT,
@@ -1068,7 +1077,7 @@ function buildBeleidskompasStepWorkflow(flow, step, idx, documentsInput = []) {
 
 function buildBeleidskompasHoofdagentWorkflow(flow) {
   const orchestratorWorkflowId =
-    String(flow?.orchestrator_workflow_id || "govchat-beleidskompas-hoofdagent").trim() || "govchat-beleidskompas-hoofdagent";
+    safeWorkflowId(flow?.orchestrator_workflow_id, "govchat-beleidskompas-hoofdagent");
   const orchestratorWebhookPath =
     String(flow?.orchestrator_webhook_path || BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT).trim() ||
     BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT;
