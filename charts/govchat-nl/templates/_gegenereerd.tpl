@@ -1055,6 +1055,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ "/govchat-config/manual-config.json" | quote }}
 - name: N8N_OFFICE_POLICY_FILE
   value: {{ "/govchat-config/office-config.json" | quote }}
+- name: N8N_DATASET_POLICY_FILE
+  value: {{ "/govchat-config/dataset-config.json" | quote }}
 - name: N8N_TOPDESK_TOOL_DESCRIPTION
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_TOPDESK_TOOL_DESCRIPTION" "op" ":-" "default" "")) | quote }}
 - name: N8N_MANUAL_TOOL_DESCRIPTION
@@ -1243,6 +1245,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ "/govchat-config/manual-config.json" | quote }}
 - name: N8N_OFFICE_POLICY_FILE
   value: {{ "/govchat-config/office-config.json" | quote }}
+- name: N8N_DATASET_POLICY_FILE
+  value: {{ "/govchat-config/dataset-config.json" | quote }}
 - name: GOVCHAT_MANUAL_USER_CONTEXT
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_MANUAL_USER_CONTEXT" "op" ":-" "default" "true")) | quote }}
 - name: LITELLM_URL
@@ -1781,6 +1785,14 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_DOCUMENT_TIKA_URL" "op" ":-" "default" "http://tika:9998/tika")) | quote }}
 - name: OBV_QDRANT_URL
   value: {{ "http://qdrant:6333" | quote }}
+- name: VECTOR_SYNC_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VECTOR_SYNC_URL" "op" ":-" "default" "http://vector-sync:8093")) | quote }}
+- name: VECTOR_SYNC_API_TOKEN
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: VECTOR_SYNC_API_TOKEN
+      optional: true
 - name: VERSIMPELAAR_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "VERSIMPELAAR_ENABLED" "op" ":-" "default" "true")) | quote }}
 - name: VERSIMPELAAR_DEFAULT_PRESERVED_WORDS
@@ -1917,6 +1929,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 {{- end }}
 - name: WETTEN_INDEX_EMBEDDING_MODEL
   value: {{ (include "govchat.var" (dict "root" $ "name" "WETTEN_INDEX_EMBEDDING_MODEL" "op" "-" "default" "govchat-embedding")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_PDOK
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_PDOK" "op" ":-" "default" "false")) | quote }}
 - name: N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN" "op" ":-" "default" "false")) | quote }}
 - name: N8N_BEKENDMAKINGEN_OWN_ORGANISATIONS
@@ -2003,6 +2017,12 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_WATERMARK_DEFAULT" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_OFFICE_WATERMARK_TEXT
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_WATERMARK_TEXT" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_DATASETS_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_DATASETS_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_DATASETS_TTL_HOURS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_DATASETS_TTL_HOURS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_DATASETS_MAX_ROWS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_DATASETS_MAX_ROWS" "op" ":-" "default" "")) | quote }}
 - name: CRAWLER_RUNS_LIMIT
   value: {{ (include "govchat.var" (dict "root" $ "name" "CRAWLER_RUNS_LIMIT" "op" ":-" "default" "200")) | quote }}
 - name: CRAWLER_EMBEDDING_MODEL
@@ -2341,6 +2361,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "TOPDESK_API_PASSWORD"
 - "TOPDESK_API_USERNAME"
 - "TRANSCRIPTIE_LITELLM_API_KEY"
+- "VECTOR_SYNC_API_TOKEN"
 - "VERSIMPELAAR_MCP_TOKEN"
 - "VERSIMPELAAR_WEBHOOK_TOKEN"
 - "VERTALER_LITELLM_API_KEY"

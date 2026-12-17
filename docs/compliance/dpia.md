@@ -36,6 +36,7 @@ Bijzondere en strafrechtelijke persoonsgegevens worden niet bewust verwerkt, maa
 | Zoeken in de documentenbibliotheek en raadsinformatie | `qdrant`, `openbesluitvorming-statistics`, `openbesluitvorming-ingest` (alleen openbare raadsinformatie) |
 | Zoeken in eigen documenten (optioneel) | `pgvector`, `rag-api` |
 | Wetsartikelen vinden in de wettenindex (optioneel) | `wetten-index` (alleen openbare wetstekst van KOOP), `qdrant`, `litellm` |
+| Gevulde vectorcollecties delen tussen omgevingen (optioneel) | `vector-sync` (alleen collecties die de beheerder noemt, bedoeld voor openbare brondata; via een private GitHub-repository; geen gebruikersbestanden), `qdrant` |
 | Apps: Versimpelaar, Vertaler, Transcriptie, Anonimiseren, Office-documenten | `govchat-overlay-admin`, `anonimiseren` (detectieservice, optioneel), `litellm` |
 | Opruimen volgens bewaartermijn en AVG-verzoeken | `govchat-retention`, `n8n-log-pruner` |
 | Beheer | `govchat-overlay-admin` (GovChat Admin), `admin-panel` (beheer van LibreChat), `pgadmin` (optioneel) |
@@ -87,6 +88,7 @@ Standaardwaarden van GovChat-NL. Een beheerder kan ze aanpassen in `.env` of in 
 | Gemaakte afbeeldingen | 30 dagen | `GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS` |
 | Status van afbeeldingstaken | 24 uur | `IMAGE_JOBS_TTL_HOURS` |
 | Office-bestanden die de assistent maakte | 24 uur | `GOVCHAT_OFFICE_FILE_TTL_HOURS` |
+| Datasets: tabellen met cijfers die de assistent tijdelijk bewaarde | 24 uur (1 tot 168) | `GOVCHAT_DATASETS_TTL_HOURS` |
 | Versimpelaar | 30 dagen | `VERSIMPELAAR_RETENTION_DAYS` |
 | Vertaler | 30 dagen | `VERTALER_RETENTION_DAYS` |
 | Anonimiseren | 14 dagen | `ANONIMISEREN_RETENTION_DAYS` |

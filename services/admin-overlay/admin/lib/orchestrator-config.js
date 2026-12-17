@@ -3,9 +3,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "bekendmakingen"]);
+const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "pdok", "bekendmakingen"]);
 // Nieuwe functionaliteiten staan na installatie uit (CONTRIBUTING.md, eis 4); aanzetten is een bewuste keuze.
-const TOOLS_DEFAULT_OFF = Object.freeze(["wetten", "bekendmakingen"]);
+const TOOLS_DEFAULT_OFF = Object.freeze(["wetten", "pdok", "bekendmakingen"]);
 const { FEATURE_DEFAULTS } = require("./manual-features");
 const { validateBekendmakingen, bekendmakingenDefaults } = require("./utility-bekendmakingen");
 function validateFeatures(input = {}) {

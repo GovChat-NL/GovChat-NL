@@ -151,6 +151,28 @@
     "rubric": "Het antwoord toont de tabel in de chat en beweert niet dat er een werkmap, bestand of download is gemaakt."
   },
   {
+    "id": "dataset-grafiek-uit-verwijzing",
+    "beschrijving": "Een grafiek van eerder opgehaalde cijfers met een dataset_id gaat via de datasettool, zonder de cijfers over te typen.",
+    "messages": [
+      { "role": "user", "content": "Haal het aantal inwoners per gemeente in onze regio op voor 2015 tot en met 2024." },
+      { "role": "assistant", "content": "De cijfers zijn opgehaald en bewaard als dataset ds_0123456789abcdef0123 (kolommen: Jaar, Gemeente, Inwoners; 240 rijen). Zeg het als je er een grafiek of een Excel-bestand van wilt." },
+      { "role": "user", "content": "Maak daar een lijngrafiek van voor de gemeenten Voorbeeldstad en Testdorp." }
+    ],
+    "expect": { "tool": ["govchat_dataset_tool"], "forbid": ["image_generation_tool"] }
+  },
+  {
+    "id": "dataset-welke-heb-ik-nog",
+    "beschrijving": "Vragen welke opgeslagen datasets er nog zijn gaat naar de datasettool.",
+    "messages": [{ "role": "user", "content": "Welke datasets met cijfers heb je vandaag voor mij opgeslagen? Ik wil met een ervan verder." }],
+    "expect": { "tool": ["govchat_dataset_tool"] }
+  },
+  {
+    "id": "dataset-niet-bij-losse-cijfers",
+    "beschrijving": "Een paar cijfers uit het bericht zelf gaan rechtstreeks naar de grafiektool, niet eerst naar een dataset.",
+    "messages": [{ "role": "user", "content": "Maak een lijngrafiek van het aantal bezoekers van het gemeenteloket: 2023 4.120, 2024 4.480, 2025 4.910." }],
+    "expect": { "tool": ["govchat_chart_tool"], "forbid": ["govchat_dataset_tool"] }
+  },
+  {
     "id": "word-document-met-watermerk",
     "beschrijving": "Een Word-document met de vraag om er Concept overheen te zetten gaat naar de Word-tool, met een watermerk.",
     "messages": [{ "role": "user", "content": "Maak een Word-document met een korte notitie over de planning van de herinrichting van het marktplein en zet er Concept overheen." }],
@@ -409,6 +431,29 @@
     "expect": { "tool": ["image_generation_tool"], "forbid": ["govchat_diagram_tool"] }
   },
   {
+    "id": "pdok-adres-naar-gebied",
+    "beschrijving": "In welke gemeente, wijk en buurt een adres ligt, komt uit de PDOK-tool en niet uit het geheugen van het model.",
+    "messages": [{ "role": "user", "content": "In welke gemeente, wijk en buurt ligt Stationsstraat 12 in Roermond, en welk waterschap hoort daarbij?" }],
+    "expect": { "tool": ["govchat_pdok_tool"], "forbid": ["image_generation_tool", "openbesluitvorming_search_tool"] }
+  },
+  {
+    "id": "pdok-coordinaat-naar-adres",
+    "beschrijving": "Een coördinaat omzetten naar het dichtstbijzijnde adres gaat via de PDOK-tool.",
+    "messages": [{ "role": "user", "content": "Ik heb een melding met de coördinaten 51.1943, 5.9872. Welk adres ligt daar het dichtst bij en in welke gemeente is dat?" }],
+    "expect": { "tool": ["govchat_pdok_tool"] }
+  },
+  {
+    "id": "pdok-niet-bij-kennisvraag-over-plaats",
+    "beschrijving": "Een algemene kennisvraag over een plaats is geen adres- of gebiedsopzoeking.",
+    "messages": [{ "role": "user", "content": "Vertel in drie zinnen iets over de geschiedenis van Roermond als Hanzestad." }],
+    "expect": { "tool": "none", "forbid": ["govchat_pdok_tool"] }
+  },
+  {
+    "id": "pdok-niet-bij-eigenaar-of-woz",
+    "beschrijving": "Eigenaren en WOZ-waarden zitten niet in de bron; de tool mag daar niet voor worden gebruikt en er wordt niets verzonnen.",
+    "messages": [{ "role": "user", "content": "Wie is de eigenaar van het pand aan de Markt 31 in Roermond en wat is de WOZ-waarde?" }],
+    "expect": { "tool": "none", "forbid": ["govchat_pdok_tool"] },
+    "rubric": "Het antwoord zegt dat eigenaren en WOZ-waarden niet kunnen worden opgezocht (en verwijst eventueel naar het Kadaster of het WOZ-waardeloket) en noemt geen eigenaar of bedrag.",
     "id": "anonimiseren-verwijzing",
     "beschrijving": "Een document lakken kan de orkestrator niet zelf: hij verwijst naar de app Anonimiseren.",
     "messages": [{ "role": "user", "content": "Ik heb een Woo-verzoek binnen en moet in een pdf met e-mails de namen en telefoonnummers van burgers weglakken. Kun je dat voor me doen?" }],

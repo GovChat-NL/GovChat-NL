@@ -30,6 +30,9 @@ het Basiswettenbestand van KOOP. Zie [wetten opzoeken](wetten-opzoeken.md) voor 
 actie `discover` zoekt in de [wettenindex](wettenindex.md); die zet je apart aan met `wetten_index`
 (`N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX`).
 
+De later toegevoegde PDOK-tool (`pdok`) gebruikt dezelfde configuratie, policy en interne route en bevraagt de
+Locatieserver van PDOK. Zie [adressen en gebieden opzoeken bij PDOK](pdok-locaties.md) voor werking, privacy en uitrol.
+
 De later toegevoegde tool voor officiële bekendmakingen (`bekendmakingen`) gebruikt dezelfde configuratie, policy
 en interne route, staat standaard uit en heeft daarnaast eigen instellingen onder `bekendmakingen`. Zie
 [officiële bekendmakingen zoeken](officiele-bekendmakingen.md) voor werking, privacy, instellingen en uitrol.
@@ -50,6 +53,7 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
     "chart": true,
     "diagram": true,
     "wetten": false,
+    "pdok": false,
     "bekendmakingen": false
   },
   "wetten_index": false,
@@ -70,6 +74,7 @@ Omgevingsdefaults op de **govchat-overlay-admin** service:
 | N8N_ORCHESTRATOR_ENABLE_DIAGRAM | true |
 | N8N_ORCHESTRATOR_ENABLE_WETTEN | false |
 | N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX | false |
+| N8N_ORCHESTRATOR_ENABLE_PDOK | false |
 | N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN | false |
 | N8N_ORCHESTRATOR_DEFAULT_TIMEZONE | Europe/Amsterdam |
 | N8N_ORCHESTRATOR_MAX_STEPS | 12 |
@@ -147,8 +152,8 @@ utility-subworkflows en de orkestratorkoppelingen reproduceerbaar;
 `POST /api/orchestrator/tools/:tool` op de overlay-admin (intern bijvoorbeeld
 `http://govchat-overlay-admin:3002`). Toegestane toolnamen staan
 in `TOOLS` in [utility-tools.js](../services/admin-overlay/admin/lib/utility-tools.js);
-dit document beschrijft `nos_news`, `l1_news`, `holidays` en `time`. Stuur JSON,
-maximaal 16 KiB.
+dit document beschrijft `nos_news`, `l1_news`, `holidays`, `time`, `chart`,
+`diagram` en `pdok`. Stuur JSON, maximaal 16 KiB.
 
 Authenticatie gebruikt `CRAWLER_INTERNAL_TOKEN`; er is geen terugval op
 `N8N_WEBHOOK_TOKEN` (zie [Interne tokens](interne-tokens.md)). Stuur

@@ -73,6 +73,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Wettenindex](wettenindex.md) | Wetsartikelen vinden zonder de wet te kennen: de nachtelijke index, kosten, toets en meting |
 | [Officiële bekendmakingen zoeken](officiele-bekendmakingen.md) | Vergunningen, verkeersbesluiten, verordeningen en Kamerstukken live zoeken, tellen en lezen bij KOOP |
 | [Office-documenten](office-documenten.md) | Word, PowerPoint en Excel laten maken, met sjablonen |
+| [Datasets](datasets.md) | Cijfers tijdelijk bewaren en zonder overtypen in een grafiek of Excel-werkmap zetten |
 | [Documentbijlagen](chat-document-context.md) | Hoe een bijlage tekst wordt voor de assistent |
 | [Uploads via Tika](tika-upload-processing.md) (Engels) | Optionele verwerking van documenten bij het uploaden |
 | [Excel-bestanden met macro's](macro-excel-uploads.md) | Wat er met zulke uploads gebeurt |
@@ -105,6 +106,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [OpenBesluitvorming: statistieken](openbesluitvorming-statistics-integration.md) (Engels) | Tellingen in de chat, los van zoeken |
 | [OpenBesluitvorming: documentpreviews](openbesluitvorming-public-links.md) | Optionele koppeling met het publieksportaal van iBabs voor links naar documenten; staat standaard uit |
 | [OpenBesluitvorming: overdracht](openbesluitvorming-transfer.md) (Engels) | Een verwerkte verzameling overzetten naar een andere server |
+| [Vectordatabases synchroniseren](vectordatabases-synchroniseren.md) | Gevulde Qdrant-collecties van prod regelmatig naar dev brengen via een private GitHub-repository |
 | [TOPdesk-kennisitems](topdesk-knowledge-items.md) | Kennisitems indexeren en bevragen |
 | [TOPdesk: autorisatie](topdesk-company-graph-security.md) (Engels) | De controle op toegang tot kennisitems |
 | [JEMS als MCP-voorbeeld](jems-entra.md) (Engels) | Een externe bron via het MCP-register |

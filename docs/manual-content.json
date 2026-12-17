@@ -292,6 +292,22 @@
         "messages": []
       },
       {
+        "id": "tools-datasets",
+        "title": "Verder werken met opgehaalde cijfers",
+        "content": "<p>Heeft de assistent cijfers voor je opgehaald of heb je zelf een tabel gegeven, dan kun je er in hetzelfde gesprek mee verder werken. Vraag bijvoorbeeld om een grafiek en daarna om een Excel-bestand van dezelfde cijfers. Als je beheerder dit heeft aangezet, bewaart de assistent de tabel tijdelijk als dataset en leest de server de cijfers daar rechtstreeks uit. De assistent hoeft ze dan niet over te typen, wat fouten voorkomt.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak van deze cijfers een lijngrafiek per gemeente en zet de volledige tabel daarna in een Excel-bestand.</p><p>Een dataset is alleen voor jou bruikbaar en wordt na een door de beheerder ingestelde tijd verwijderd. Is de dataset verlopen, dan haalt de assistent de gegevens opnieuw op of vraagt hij je erom. De assistent telt bij een grafiek niets op en schat niets: zeg welke regio, periode of reeks je wilt zien als de tabel meer bevat dan in één grafiek past. Controleer de cijfers altijd met de genoemde bron.</p>",
+        "requires": [],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "dataset",
+          "datasets",
+          "cijfers"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
         "id": "tools-nieuws",
         "title": "Nieuws zoeken bij NOS",
         "content": "<p>Vraag om recente berichten over een onderwerp, inclusief publicatiedatum en oorspronkelijke bronlinks. De tool zoekt alleen in de nieuwste berichten van de openbare NOS-nieuwsfeeds, niet in het archief.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zoek recente NOS-berichten over woningbouw. Geef maximaal vijf berichten met publicatiedatum en oorspronkelijke bronlink; zeg welke recente feed is geraadpleegd.</p><p>Bron, dekking en beschikbare status: <a href=\"manual:bron-nos\">NOS: openbare nieuwsfeeds</a>.</p>",
@@ -504,6 +520,32 @@
           "wettenbank",
           "wetsartikel",
           "basiswettenbestand"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-pdok",
+        "title": "Adressen en gebieden opzoeken bij PDOK",
+        "content": "<p>De assistent kan adressen, postcodes, straten, plaatsen, gemeenten, provincies, waterschappen, wijken, buurten en kadastrale percelen opzoeken in de Locatieserver van PDOK, een openbare dienst van het Kadaster. Je krijgt de officiële schrijfwijze, de gemeente, provincie, wijk en buurt, het waterschap, de bijbehorende codes en de coördinaten van het middelpunt. Bij een coördinaat zoekt de assistent op in welk gebied het punt ligt of wat het dichtstbijzijnde adres is.</p><p>De tool geeft geen eigenaren, bewoners, WOZ-waarden of routes, en geen regels die op een locatie gelden. Levert je zoekvraag meerdere mogelijkheden op, dan vraagt de assistent welke je bedoelt. Alleen je zoekterm of coördinaat gaat naar PDOK.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>In welke gemeente, wijk en buurt ligt Stationsstraat 12 in Roermond, en welk waterschap hoort daarbij? Noem PDOK als bron.</p>",
+        "requires": [
+          "pdok"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "adres",
+          "postcode",
+          "gemeente",
+          "wijk",
+          "buurt",
+          "waterschap",
+          "perceel",
+          "kadaster",
+          "bag",
+          "coordinaten",
+          "locatie"
         ],
         "codes": [],
         "messages": []

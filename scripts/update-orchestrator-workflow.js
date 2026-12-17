@@ -350,6 +350,9 @@ for (const definition of officeBuilder.definitions) {
   const office = officeBuilder.officeWorkflow(definition);
   fs.writeFileSync(require('path').join(utilityWorkflowsDir, office.id + '.json'), JSON.stringify([office], null, 2) + '\n');
 }
+const datasetBuilder = require('./orchestrator-dataset-workflow');
+datasetBuilder.applyDatasetTool(wf);
+fs.writeFileSync(require('path').join(utilityWorkflowsDir, datasetBuilder.definition.workflowId + '.json'), JSON.stringify([datasetBuilder.datasetWorkflow()], null, 2) + '\n');
 require('./topdesk-workflow-security').applyTopdeskSecurity(data);
 const topdeskSearchPath = require('path').resolve(__dirname, '../agents/n8n/workflows/topdesk-knowledge-items-search.json');
 const topdeskSearch = JSON.parse(fs.readFileSync(topdeskSearchPath, 'utf8'));

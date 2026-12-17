@@ -1,3 +1,14 @@
+# Vectordatabases delen tussen omgevingen (december 2026)
+
+Er is een nieuwe, optionele dienst `vector-sync` (profiel `vector-sync`, zit niet
+in `volledig`). Prod zet gevulde Qdrant-collecties, zoals OpenBesluitvorming,
+regelmatig als release in een private GitHub-repository; dev haalt die op en
+wisselt pas na controle een alias om. Zonder het profiel en `VECTOR_SYNC_MODE`
+verandert er niets. Het token tussen beheerpaneel en dienst
+(`VECTOR_SYNC_API_TOKEN`) vult `scripts/migrate-function-tokens.sh`. GovChat
+Admin heeft een pagina **Kennis en bronnen → Vectordatabases**. Zie
+[docs/vectordatabases-synchroniseren.md](docs/vectordatabases-synchroniseren.md).
+
 # Wat is er nieuw in de rondleiding (december 2026)
 
 Na een update toont de rondleiding gebruikers die haar al hadden één keer de
