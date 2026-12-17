@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "GovChat Admin Panel - beheer handleiding en apps configuratie",
   "main": "server.js",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "start": "node server.js"
   },
