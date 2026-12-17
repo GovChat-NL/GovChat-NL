@@ -190,6 +190,7 @@ async function ensureSyncKey() {
   const email = String(process.env.N8N_OWNER_EMAIL || '').trim();
   const password = String(process.env.N8N_OWNER_PASSWORD || '');
   if (!email || !password) return;
+  await waitForSettings(); // n8n may still be busy after the import and publish.
   if (fs.existsSync(SYNC_KEY_FILE)) {
     const key = fs.readFileSync(SYNC_KEY_FILE, 'utf8').trim();
     if ((await fetch(`${N8N_URL}/api/v1/workflows?limit=1`, { headers: { 'X-N8N-API-KEY': key } })).ok) {
@@ -226,7 +227,7 @@ async function main() {
   importLiteLLMCredential();
   importVerifyAndPublish(workflows);
   // Without the key the sync stays off; the rest of the stack works.
-  await ensureSyncKey().catch((error) => console.warn(`[bootstrap] Geen API-sleutel voor de workflow-sync: ${error.message}`));
+  await ensureSyncKey().catch((error) => console.warn(`[bootstrap] Geen API-sleutel voor de workflow-sync: ${error.message}${error.cause ? ` (${error.cause.code || error.cause.message})` : ''}`));
 }
 
 module.exports = { discoverWorkflows };
