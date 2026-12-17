@@ -33,6 +33,8 @@ function workflowIds() {
 const README_SECTIONS = ['## Use case', '**Voor wie.**', '**Wat het doet.**', '**Stappen.**', '**Wanneer werkt het goed.**',
   '## Waar gaat de data heen', '### Privacy', '### Beveiliging', '### AI Act',
   '**Functioneel beheerder.**', '**Technisch beheerder.**', '## Testgegevens en test'];
+// Aantal genummerde vragen in docs/toetsvragen.md.
+const TOETSVRAGEN = (fs.readFileSync(path.join(root, 'docs/toetsvragen.md'), 'utf8').match(/^\d+\. /gm) || []).length;
 const SECRET = /(sk-[A-Za-z0-9]{16,}|-----BEGIN [A-Z ]*PRIVATE KEY|password\s*[:=]\s*['"][^'"]{6,}|api[_-]?key\s*[:=]\s*['"][^'"]{8,})/i;
 
 test('er zijn functionaliteiten en elke map heeft een geldig manifest', () => {
@@ -55,6 +57,13 @@ for (const manifest of MANIFESTS) {
     // 1, 7, 8, 11: beschrijving met use case, data, checks en beheer.
     const readme = fs.readFileSync(path.join(dir, 'README.md'), 'utf8');
     for (const section of README_SECTIONS) assert.ok(readme.includes(section), `README mist ${section}`);
+    // 8: antwoorden op alle toetsvragen uit docs/toetsvragen.md, met hetzelfde nummer en niet leeg.
+    const toets = readme.split('\n## Toets\n')[1];
+    assert.ok(toets, 'README mist ## Toets');
+    const body = toets.split(/\n## /)[0];
+    for (let number = 1; number <= TOETSVRAGEN; number += 1) {
+      assert.match(body, new RegExp(`^${number}\\. \\S.{10,}`, 'm'), `toetsvraag ${number} is niet beantwoord`);
+    }
     // 2: verzonnen testgegevens, herkenbaar als zodanig.
     assert.ok(Array.isArray(raw.testgegevens) && raw.testgegevens.length, 'testgegevens ontbreken');
     for (const file of raw.testgegevens) {

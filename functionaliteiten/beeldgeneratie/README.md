@@ -2,7 +2,7 @@
 
 Maakt een afbeelding van een beschrijving in gewone taal, in de chat en in een eigen venster.
 
-Versie 1.0.0, werkt met GovChat-NL >=2027.1.0. Wijzigingen staan in [CHANGELOG.md](CHANGELOG.md). Hoe je een functionaliteit aan- en uitzet, staat in [docs/functionaliteiten.md](../../docs/functionaliteiten.md).
+Versie 1.0.1, werkt met GovChat-NL >=2027.1.0. Wijzigingen staan in [CHANGELOG.md](CHANGELOG.md). Hoe je een functionaliteit aan- en uitzet, staat in [docs/functionaliteiten.md](../../docs/functionaliteiten.md).
 
 ## Use case
 
@@ -41,6 +41,42 @@ Korte antwoorden, zodat elke organisatie zelf kan besluiten. Dit vervangt geen D
 
 - **Welke risicoklasse?** Geen hoog risico.
 - **Transparantie?** Gemaakte afbeeldingen moeten als AI-gemaakt herkenbaar zijn wanneer ze gepubliceerd worden (artikel 50 AI Act); dat regelt de organisatie bij publicatie.
+
+## Toets
+
+Antwoorden op de [toetsvragen](../../docs/toetsvragen.md), met hetzelfde nummer. Ze helpen bij de toets door de FG, de CISO en de AI-officer, maar vervangen die niet.
+
+### Wat het doet
+
+1. Medewerkers die een illustratie of afbeelding nodig hebben. Ze beschrijven in de chat of in het venster wat ze willen, en krijgen een of meer afbeeldingen terug.
+2. Als de afbeelding past bij de beschrijving en geen herkenbare echte personen of merken bevat die er niet in horen.
+3. Het venster verdwijnt, `/api/image-jobs` geeft 404 en de workflow `govchat-image-generator-litellm` wordt niet gepubliceerd; de assistent biedt de tool niet meer aan.
+
+### Gegevens (FG)
+
+4. De beschrijving (prompt) van de gebruiker en eventueel een voorbeeldafbeelding. Daar kunnen persoonsgegevens in zitten als de gebruiker die meegeeft, zoals een foto van een persoon.
+5. Via n8n en LiteLLM naar het beeldmodel uit `N8N_LITELLM_IMAGE_MODEL`. Geen andere externe diensten.
+6. Gemaakte afbeeldingen 30 dagen (`GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS`); de aanvraag in het venster 24 uur na afronding (`IMAGE_JOBS_TTL_HOURS`).
+7. De gebruiker zelf, in zijn eigen gesprek of venster.
+8. Mislukte uitvoeringen staan tijdelijk in n8n (718 uur). Logboeken van de modelaanbieder regelt de organisatie in het contract.
+9. Ja, door het gesprek te verwijderen; anders na de bewaartermijn.
+
+### Beveiliging (CISO)
+
+10. De workflow in n8n (profiel `orkestrator`); geen eigen container. Verkeer naar buiten alleen via LiteLLM.
+11. Geen eigen geheimen; n8n gebruikt de LiteLLM-sleutel uit `.env`.
+12. Uit de sessie van LibreChat; het taalmodel vult de gebruiker nooit in.
+13. Ja. De beschrijving is invoer voor het beeldmodel, geen opdracht aan de assistent.
+14. De images in `docker-compose.yml` staan vast op een versie; zie de image-pins daar.
+15. Ja, met [toegang tot apps](../../docs/toegang-tot-apps.md).
+
+### AI-verordening (AI-officer)
+
+16. Het beeldmodel in LiteLLM uit `N8N_LITELLM_IMAGE_MODEL`; de organisatie kiest zelf.
+17. Nee. Wel geldt de transparantieplicht voor gemaakte beelden (deepfakes); zie vraag 18.
+18. De gebruiker vraagt de afbeelding zelf aan de assistent of in het venster aan, dus weet dat ze met AI is gemaakt. Gebruikt de organisatie zo'n beeld naar buiten, dan vermeldt ze dat het met AI is gemaakt.
+19. Nee. Ze maakt alleen een afbeelding op verzoek van de medewerker.
+20. In [docs/afbeeldingen-maken.md](../../docs/afbeeldingen-maken.md) en de handleiding.
 
 ## Beheer
 

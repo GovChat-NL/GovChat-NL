@@ -3,7 +3,7 @@
   "naam": "Beleidskompas",
   "beschrijving": "Helpt een beleidsmedewerker bij een beleidsafweging in vier stappen, met bronvermelding.",
   "contract": 1,
-  "versie": "1.0.0",
+  "versie": "1.0.1",
   "kern": ">=2027.1.0",
   "standaard": "uit",
   "vereist": {},

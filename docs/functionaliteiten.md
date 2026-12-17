@@ -52,7 +52,7 @@ Een functionaliteit, bestaand of nieuw, wordt pas opgenomen als hij aan deze toe
 5. **Los aan en uit te zetten.** Uitzetten raakt alleen de eigen workflows, apps en API's. Een workflow die ook een functionaliteit gebruikt die aan staat, blijft aan.
 6. **Alleen wat nodig is.** `profielen` noemt alleen de Compose-profielen die de functionaliteit echt gebruikt.
 7. **Duidelijk waar data heen gaat.** `data.taalmodel` in het manifest en de paragraaf *Waar gaat de data heen* in `README.md`.
-8. **Korte check op privacy, beveiliging en de AI Act**, met de antwoorden erbij, in `README.md`.
+8. **Korte check op privacy, beveiliging en de AI Act**, met de antwoorden erbij, in `README.md`, en onder de kop *Toets* een antwoord op elke [toetsvraag](toetsvragen.md), met hetzelfde nummer.
 9. **Geen geheimen in de code.** Sleutels en adressen komen uit `.env`. De map van een functionaliteit bevat geen code.
 10. **Vaste versies.** Geen `latest` of `main` voor images; zie de image-pins in `docker-compose.yml`.
 11. **Beschrijving voor de beheerders.** Wat de functioneel en de technisch beheerder moeten doen, in `README.md`.
