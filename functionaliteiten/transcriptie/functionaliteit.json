@@ -3,7 +3,7 @@
   "naam": "Transcriptie",
   "beschrijving": "Zet een opname of live vergadering om in tekst en maakt daar notulen, een actielijst of een samenvatting van.",
   "contract": 1,
-  "versie": "1.0.0",
+  "versie": "1.0.1",
   "kern": ">=2027.1.0",
   "standaard": "uit",
   "vereist": {},

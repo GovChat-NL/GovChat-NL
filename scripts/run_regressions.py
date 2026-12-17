@@ -102,6 +102,8 @@ FILES.update({"GOVERNANCE.md", "MAINTAINERS.md", "AGENTS.md", "CODE_OF_CONDUCT.m
 DIRECTORIES.add("security")
 # Manifests van de functionaliteiten (docs/functionaliteiten.md).
 DIRECTORIES.add("functionaliteiten")
+# De toets in elke functionaliteit telt de vragen in docs/toetsvragen.md.
+FILES.add("docs/toetsvragen.md")
 # Checked by tests/test_compliance_docs.py: the compliance pack, the overview that lists it
 # and every file the pack links to, so its links stay checkable without opening all of docs/.
 COMPLIANCE_DIR = ROOT / "docs" / "compliance"
