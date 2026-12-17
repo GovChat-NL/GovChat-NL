@@ -16,7 +16,7 @@ const AGENT_PREFIX = "Beleidskompas - Agent ";
 const CAUSES = {
   unreachable: "n8n is niet bereikbaar",
   key: "de n8n-sleutel wordt geweigerd",
-  apioff: "de n8n-API staat uit",
+  apioff: "de n8n-API antwoordt niet (n8n start nog, of de API staat uit)",
   refused: "n8n weigert de workflow",
   generator: "de workflow-generator kan niet worden geladen",
   nokey: "n8n-bootstrap heeft geen API-sleutel gemaakt (staan N8N_OWNER_EMAIL en N8N_OWNER_PASSWORD in .env?)",
@@ -60,7 +60,7 @@ function createWorkflowSync(deps = {}) {
     }
     const text = await response.text();
     if (!response.ok) {
-      // With the public API off, n8n answers its HTML page instead of JSON.
+      // While n8n starts, or with its public API off, n8n answers its HTML page instead of JSON.
       const reason = response.status === 401 || response.status === 403 ? "key" : response.status === 404 && text.trimStart().startsWith("<") ? "apioff" : "refused";
       throw Object.assign(new Error(`${method} ${route}: HTTP ${response.status} ${text.slice(0, 300)}`), { reason });
     }
@@ -198,7 +198,7 @@ function createWorkflowSync(deps = {}) {
       } catch (err) {
         last = err;
         log.warn(`[workflow-sync] Start sync, attempt ${attempt} of ${attempts}: ${err.message}`);
-        if (["key", "apioff", "generator"].includes(err.reason)) break; // Waiting does not help.
+        if (err.reason === "key" || err.reason === "generator") break; // Waiting does not help.
         if (attempt < attempts) await sleep(delayMs);
       }
     }

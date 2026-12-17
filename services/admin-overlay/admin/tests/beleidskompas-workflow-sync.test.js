@@ -103,9 +103,9 @@ test("after the deploy, the agents the orchestrator no longer calls are deleted;
   assert.ok(!n8n.calls.some((call) => call.includes("versimpelaar") || call.includes("gone")));
 });
 
-test("when the n8n public API is off, the deploy says so", async () => {
+test("when the n8n API answers with its HTML page, the deploy says so", async () => {
   const n8n = fakeN8n(bootstrapped(), () => "apioff");
-  await assert.rejects(createWorkflowSync({ fetch: n8n.fetch, env, log: quiet() }).apply({ steps: steps("stap1") }), /mislukt: de n8n-API staat uit\. De vorige versie blijft live/);
+  await assert.rejects(createWorkflowSync({ fetch: n8n.fetch, env, log: quiet() }).apply({ steps: steps("stap1") }), /mislukt: de n8n-API antwoordt niet \(n8n start nog, of de API staat uit\)\. De vorige versie blijft live/);
 });
 
 for (const [name, fail, cause] of [
