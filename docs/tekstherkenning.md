@@ -85,6 +85,16 @@ Welk model kies je?
 - **Azure Document Intelligence, `prebuilt-layout`**: geeft ook tabellen en kopjes als Markdown terug. Duurder: ongeveer $10 per 1.000 pagina's.
 - **Mistral OCR**: geeft Markdown met tabellen terug en is in dezelfde prijsklasse als `prebuilt-read`. Ook te gebruiken via Azure AI Foundry.
 
+### Kwaliteit vergelijken
+
+Openbare benchmarks vergelijken hoe goed modellen documenten lezen:
+
+- [OmniDocBench](https://github.com/opendatalab/OmniDocBench): de meest gebruikte benchmark voor het lezen van documenten, met tekst, tabellen, formules en leesvolgorde. Scores per model staan onder meer op [llm-stats](https://llm-stats.com/benchmarks/omnidocbench).
+- [IDP Leaderboard](https://benchmarking.nanonets.com/): zet OCR- en visionmodellen naast elkaar op meerdere benchmarks, waaronder OmniDocBench en olmOCR-Bench.
+- [olmOCR-Bench](https://github.com/allenai/olmocr): gericht op lastige PDF's, zoals oude scans, kleine letters en tabellen.
+
+Geen van deze benchmarks test op Nederlandse overheidsdocumenten. Maak daarom voor je keuze een kleine eigen testset: tien tot twintig scans die typisch zijn voor je organisatie, zonder persoonsgegevens of geanonimiseerd. Upload ze met Tesseract en met het OCR-model, en vergelijk de uitgelezen tekst.
+
 Controleer de actuele prijzen bij de aanbieder. Met het maximaal aantal pagina's per document en een budget op de LiteLLM-sleutel houd je de kosten in de hand.
 
 ## Privacy
