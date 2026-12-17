@@ -128,13 +128,13 @@ class ChangelogTest(unittest.TestCase):
 
     def test_regenerate_skips_lines_already_released(self):
         self.repo.commit("feat: nieuw")
-        self.repo.commit("docs(changelog): volledige lijst voor 2027.1.0")
+        self.repo.commit("docs(changelog): volledige lijst voor 27.03.0")
         self.repo.commit("fix(admin): al uitgebracht (#12)")
         self.repo.commit("fix(admin): al uitgebracht")
-        old = (release.HEADER + release.UNRELEASED + "\n\nverouderd\n\n## [2027.1.0] - 2027-01-10\n\n"
+        old = (release.HEADER + release.UNRELEASED + "\n\nverouderd\n\n## [27.03.0] - 2027-01-10\n\n"
                "### Opgelost\n\n- **admin**: al uitgebracht ([#12](https://example.invalid/pull/12))\n")
         text = release.regenerate(old, cwd=self.repo.path)
-        unreleased = text.split("## [2027.1.0]")[0]
+        unreleased = text.split("## [27.03.0]")[0]
         self.assertIn("- nieuw", unreleased)
         self.assertNotIn("al uitgebracht", unreleased)
         self.assertNotIn("volledige lijst", unreleased)
@@ -187,10 +187,10 @@ class PrepareGuardTest(unittest.TestCase):
             (root / "scripts").mkdir()
             script = root / "scripts" / "release.py"
             script.write_text((ROOT / "scripts" / "release.py").read_text(encoding="utf-8"), encoding="utf-8")
-            (root / "VERSION").write_text("2027.1.0\n", encoding="utf-8")
+            (root / "VERSION").write_text("27.03.0\n", encoding="utf-8")
             (root / "CHANGELOG.md").write_text(release.HEADER + release.UNRELEASED + "\n\nx\n", encoding="utf-8")
             Repo(folder).commit("chore: start")
-            result = subprocess.run(["python3", str(script), "prepare", "2027.4.0"], cwd=folder, capture_output=True, text=True)
+            result = subprocess.run(["python3", str(script), "prepare", "27.06.0"], cwd=folder, capture_output=True, text=True)
             self.assertEqual(result.returncode, 1)
             self.assertIn("alleen vanaf een -dev-versie", result.stderr)
-            self.assertEqual((root / "VERSION").read_text(encoding="utf-8"), "2027.1.0\n")
+            self.assertEqual((root / "VERSION").read_text(encoding="utf-8"), "27.03.0\n")

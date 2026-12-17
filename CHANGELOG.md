@@ -6,7 +6,7 @@ De lijsten komen uit de onderwerpregels van de commits (Conventional Commits) en
 
 ## Nog niet uitgebracht
 
-Sinds versie 2026.10.0.
+Sinds versie 26.12.0.
 
 ### Nieuw
 
@@ -22,9 +22,9 @@ Sinds versie 2026.10.0.
 
 ### Documentatie
 
-- voorbeelden van versienummers volgen 2026.10.0
+- foutinventaris bijgewerkt na wijziging in version.js
 
-Daarnaast 4 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
+Daarnaast 5 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
 
 ## [26.12.0] - 2026-12-17
 
