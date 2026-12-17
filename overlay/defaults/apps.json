@@ -6,12 +6,7 @@
     "title": "Waarmee kan ik je helpen?",
     "subtitle": "",
     "prompt": true,
-    "suggestions": [
-      "Schrijf een e-mail over",
-      "Leg in gewone taal uit:",
-      "Geef drie ideeën voor",
-      "Vat deze tekst samen:"
-    ],
+    "suggestions": [],
     "savedPrompts": false,
     "documents": false,
     "topics": false,
