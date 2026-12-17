@@ -144,7 +144,10 @@ test('example questions are escaped, limited to six and only shown with the ques
 });
 
 test('recent work comes from the offered apps only, newest first, and never blocks the page', async () => {
-  const now = Date.now(), hour = 3600000;
+  // Middag als ijkpunt: zo valt "5 uur geleden" ook vlak na middernacht nog op vandaag.
+  const noon = new Date(); noon.setHours(12, 0, 0, 0);
+  if (noon.getTime() > Date.now()) noon.setDate(noon.getDate() - 1);
+  const now = noon.getTime(), hour = 3600000;
   const responses = {
     '/api/convos?limit=10': { conversations: [
       { conversationId: 'c-1', title: 'Conceptbrief', updatedAt: new Date(now - hour).toISOString(), endpoint: 'agents' },
