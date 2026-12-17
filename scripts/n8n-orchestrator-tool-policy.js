@@ -117,9 +117,17 @@ function readPolicy(filename = process.env.N8N_ORCHESTRATOR_POLICY_FILE || "/gov
   }
 }
 
+function imageToolEnabled(env = process.env) {
+  return String(env.N8N_ENABLE_IMAGE_TOOL || "").trim().toLowerCase() === "true";
+}
+
 function selectTools(tools, policy = readPolicy(), env = process.env) {
   return tools.filter((tool) => {
     if (tool.name === "govchat_manual_tool") return readManualPolicy();
+    // Staat afbeeldingen maken uit, dan ziet het model de tool niet. Anders kiest het
+    // de tool voor elke beeldachtige vraag, ook over documenten, en antwoordt het alleen
+    // met de melding dat afbeeldingen uitgeschakeld zijn.
+    if (tool.name === "image_generation_tool") return imageToolEnabled(env);
     if (tool.name === "govchat_document_library_tool") return resolveFeatureState(policy, "document_library") === "available";
     if (Object.hasOwn(OFFICE_TOOL_TYPES, tool.name)) return officeToolEnabled(tool.name);
     if (tool.name === DATASET_TOOL) return datasetToolEnabled();
@@ -193,4 +201,4 @@ function guardTool(tool) {
   return tool;
 }
 
-module.exports = { TOOL_KEYS, OFFICE_TOOL_TYPES, DATASET_TOOL, readOfficePolicy, officeToolEnabled, readDatasetPolicy, datasetToolEnabled, DESCRIPTION_OVERRIDES, resolveFeatureState, readPolicy, readManualPolicy, selectTools, guardTool };
+module.exports = { TOOL_KEYS, OFFICE_TOOL_TYPES, DATASET_TOOL, imageToolEnabled, readOfficePolicy, officeToolEnabled, readDatasetPolicy, datasetToolEnabled, DESCRIPTION_OVERRIDES, resolveFeatureState, readPolicy, readManualPolicy, selectTools, guardTool };
