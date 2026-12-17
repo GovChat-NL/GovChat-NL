@@ -9,8 +9,8 @@ const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const context = vm.createContext({});
 vm.runInContext(read('overlay/src/shared/tour-content.js').replace(/^export /gm, '') +
-  '\nthis.api = { TOUR_MODES, TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, QUIZ_INTRO, CONTENT_LIMITS, parseTourConfig, shouldAutoStart, shouldShowNew, parseProgress, mergeProgress, unseenSteps, seenAfterTour, fillText, placePopover, defaultContent, resolveContent };', context);
-const { TOUR_MODES, TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, QUIZ_INTRO, CONTENT_LIMITS, parseTourConfig, shouldAutoStart, shouldShowNew, parseProgress, mergeProgress, unseenSteps, seenAfterTour, fillText, placePopover, defaultContent, resolveContent } = context.api;
+  '\nthis.api = { TOUR_MODES, TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, QUIZ_INTRO, CONTENT_LIMITS, WHATS_NEW, WHATS_NEW_INTRO, whatsNewId, whatsNewAvailable, unseenWhatsNew, parseTourConfig, shouldAutoStart, shouldShowNew, parseProgress, mergeProgress, unseenSteps, seenAfterTour, fillText, placePopover, defaultContent, resolveContent };', context);
+const { TOUR_MODES, TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, QUIZ_INTRO, CONTENT_LIMITS, WHATS_NEW, WHATS_NEW_INTRO, whatsNewId, whatsNewAvailable, unseenWhatsNew, parseTourConfig, shouldAutoStart, shouldShowNew, parseProgress, mergeProgress, unseenSteps, seenAfterTour, fillText, placePopover, defaultContent, resolveContent } = context.api;
 const plain = value => JSON.parse(JSON.stringify(value));
 
 test('the frontend accepts exactly the modes the admin service publishes', () => {
@@ -19,9 +19,12 @@ test('the frontend accepts exactly the modes the admin service publishes', () =>
 });
 
 test('anything but a complete, valid publication turns the tour off', () => {
-  assert.deepEqual(plain(parseTourConfig({ version: 1, mode: 'on-request', quiz: false, sources: {} })), { mode: 'on-request', quiz: false, content: plain(defaultContent()) });
+  assert.deepEqual(plain(parseTourConfig({ version: 1, mode: 'on-request', quiz: false, whatsNew: true, sources: {} })), { mode: 'on-request', quiz: false, whatsNew: true, content: plain(defaultContent()) });
+  // A publication from before "Wat is er nieuw" existed leaves that part off.
+  assert.equal(parseTourConfig({ version: 1, mode: 'first-use', quiz: true }).whatsNew, false);
+  assert.equal(parseTourConfig({ version: 1, mode: 'first-use', quiz: true, whatsNew: 'true' }).whatsNew, false);
   for (const value of [null, undefined, [], 'first-use', {}, { version: 2, mode: 'first-use', quiz: true }, { version: 1, mode: 'always', quiz: true }, { version: 1, mode: 'first-use', quiz: 'true' }]) {
-    assert.deepEqual(plain(parseTourConfig(value)), { mode: 'off', quiz: false }, JSON.stringify(value));
+    assert.deepEqual(plain(parseTourConfig(value)), { mode: 'off', quiz: false, whatsNew: false }, JSON.stringify(value));
   }
 });
 
@@ -191,4 +194,116 @@ test('the chat overlay loads the tour, lets it go before the manual and cleans i
   // What is sent is only whether the tour was had and which steps; answers stay in the page.
   assert.match(tour, /body: JSON\.stringify\(progress\.done \? \{ done: true, seen: progress\.seen \} : \{ seen: progress\.seen \}\)/);
   assert.doesNotMatch(tour.slice(tour.indexOf('function renderQuestion')), /fetch|record\(|localStorage/);
+});
+
+test('what is new is shown only for functions that are on for this user and not seen before', () => {
+  const ids = items => plain(items.map(item => item.id));
+  const all = { tools: { wetten: true, chart: true, diagram: true }, office: { word: true }, apps: ['chat', 'anonimiseren', 'vertaler'] };
+  assert.deepEqual(ids(unseenWhatsNew(WHATS_NEW, { done: true, seen: [] }, all)), plain(WHATS_NEW.map(item => item.id)));
+  // A tool that is off, an Office type that is off and an app this user does not see are left out.
+  const some = { tools: { wetten: false, chart: true }, office: { word: false }, apps: ['vertaler'] };
+  assert.deepEqual(ids(unseenWhatsNew(WHATS_NEW, { done: true, seen: [] }, some)), ['grafieken', 'vertaler']);
+  // What was seen does not come back; it is remembered under its own name, apart from the steps.
+  assert.deepEqual(ids(unseenWhatsNew(WHATS_NEW, { done: true, seen: ['nieuw-grafieken', 'vertaler'] }, some)), ['vertaler']);
+  assert.equal(whatsNewId({ id: 'wetten' }), 'nieuw-wetten');
+  // Without any information about the installation nothing counts as on.
+  for (const features of [null, undefined, {}, { tools: 'alles' }, { apps: 'anonimiseren' }]) {
+    assert.deepEqual(ids(unseenWhatsNew(WHATS_NEW, { done: true, seen: [] }, features)), [], JSON.stringify(features));
+  }
+  assert.equal(whatsNewAvailable({ id: 'x' }, null), true, 'an item without a condition is for everyone');
+});
+
+test('after the first whole tour, what is on now counts as seen; what is off comes later as new', () => {
+  const features = { tools: { wetten: true }, office: {}, apps: [] };
+  const shown = ['welkom', 'invoer', ...WHATS_NEW.filter(item => whatsNewAvailable(item, features)).map(whatsNewId)];
+  const seen = plain(seenAfterTour(TOUR_STEPS, shown, () => true, true));
+  assert.ok(seen.includes('nieuw-wetten'));
+  assert.deepEqual(plain(unseenWhatsNew(WHATS_NEW, { done: true, seen }, { ...features, tools: { wetten: true, chart: true } }).map(item => item.id)), ['grafieken']);
+});
+
+test('what is new items are complete and their example questions are plain questions to send yourself', () => {
+  const ids = WHATS_NEW.map(item => item.id);
+  assert.equal(new Set(ids).size, ids.length);
+  const { validateProgress } = require('../../services/admin-overlay/admin/lib/tour-progress');
+  assert.deepEqual(validateProgress({ done: true, seen: plain(WHATS_NEW.map(whatsNewId)) }).seen, plain(WHATS_NEW.map(whatsNewId)).sort());
+  for (const id of WHATS_NEW.map(whatsNewId)) assert.ok(!TOUR_STEPS.some(step => step.id === id), id);
+  for (const item of WHATS_NEW) {
+    assert.ok(item.title.length > 3 && item.title.length <= 60, item.id);
+    assert.ok(item.text.length > 20 && item.text.length <= 320, item.id);
+    assert.equal(typeof item.prompt, 'string', item.id);
+    assert.ok(item.prompt.length <= CONTENT_LIMITS.prompt, item.id);
+    assert.doesNotMatch(item.title + item.text + item.prompt, /[<>]/, item.id);
+    assert.ok(Array.isArray(item.targets) && item.targets.length > 0, item.id);
+    const kinds = Object.keys(item.requires || {});
+    assert.equal(kinds.length, 1, `${item.id} names one condition`);
+    assert.ok(['tool', 'office', 'app'].includes(kinds[0]), item.id);
+    if (kinds[0] !== 'app') assert.match(item.prompt, /\S/, `${item.id}: a new tool has an example question`);
+  }
+  // The conditions name switches that exist in the admin panel.
+  const { TOOL_NAMES } = require('../../services/admin-overlay/admin/lib/orchestrator-config');
+  for (const item of WHATS_NEW.filter(entry => entry.requires.tool)) assert.ok(TOOL_NAMES.includes(item.requires.tool), item.id);
+  const apps = JSON.parse(read('services/admin-overlay/admin/defaults/apps.json')).apps.map(app => app.id);
+  for (const item of WHATS_NEW.filter(entry => entry.requires.app)) assert.ok(apps.includes(item.requires.app), item.id);
+  assert.match(WHATS_NEW_INTRO.text, /verstuurt hem zelf/);
+});
+
+test('the admin panel knows the same what is new items, and own texts for them apply as one valid set', () => {
+  const admin = require('../../services/admin-overlay/admin/lib/tour-content');
+  assert.deepEqual([...admin.WHATS_NEW_IDS], plain(WHATS_NEW.map(item => item.id)));
+  const fallback = plain(defaultContent());
+  // Texts saved before this part existed keep working; what is new then has its defaults.
+  const older = plain(defaultContent()); delete older.whatsNew; older.quizIntro = 'Eigen aankondiging.';
+  assert.deepEqual(plain(resolveContent(older)).whatsNew, fallback.whatsNew);
+  assert.equal(plain(resolveContent(older)).quizIntro, 'Eigen aankondiging.');
+  assert.deepEqual(admin.validateContent(older).whatsNew, admin.DEFAULT_CONTENT.whatsNew);
+  // Own texts and an empty example question (no button) are accepted.
+  const own = plain(defaultContent());
+  own.whatsNew.items.wetten = { title: 'Wetten opzoeken', text: 'Vraag naar een artikel van een wet.', prompt: '' };
+  delete own.whatsNew.items.vertaler;
+  const resolved = plain(resolveContent(own));
+  assert.deepEqual(resolved.whatsNew.items.wetten, own.whatsNew.items.wetten);
+  assert.deepEqual(resolved.whatsNew.items.vertaler, fallback.whatsNew.items.vertaler);
+  assert.deepEqual(admin.validateContent(own).whatsNew.items.wetten, own.whatsNew.items.wetten);
+  // The admin panel refuses an item it does not know; the chat ignores it (texts of a newer version).
+  const unknown = plain(own); unknown.whatsNew.items.onbekend = { title: 'Iets', text: 'Iets anders', prompt: '' };
+  assert.throws(() => admin.validateContent(unknown), /onbekende/);
+  assert.deepEqual(plain(resolveContent(unknown)).whatsNew.items.wetten, own.whatsNew.items.wetten);
+  for (const change of [
+    copy => { copy.whatsNew.items.wetten.prompt = 'x'.repeat(301); },
+    copy => { copy.whatsNew.items.wetten.prompt = 'regel een\nregel twee'; },
+    copy => { copy.whatsNew.items.wetten.title = ''; },
+    copy => { copy.whatsNew.intro = null; },
+    copy => { copy.whatsNew = []; },
+  ]) {
+    const copy = plain(own); change(copy);
+    assert.deepEqual(plain(resolveContent(copy)), fallback);
+    assert.throws(() => admin.validateContent(copy));
+  }
+});
+
+test('the functions that are on come only from files the admin panel publishes; anything unreadable is off', async () => {
+  const source = read('overlay/src/shared/tour-features.js').replace(/^import .*$/m, '').replace(/^export /gm, '');
+  const sandbox = vm.createContext({});
+  vm.runInContext(source + '\nthis.api = { featuresFrom, loadTourFeatures };', sandbox);
+  const { featuresFrom, loadTourFeatures } = sandbox.api;
+  const access = { filter: apps => apps.filter(app => app.id !== 'anonimiseren') };
+  const features = plain(featuresFrom({
+    tools: { tools: { wetten: true, chart: false, diagram: 'true' } },
+    office: { schemaVersion: 1, word: { enabled: true }, excel: { enabled: false } },
+    apps: { enabled: true, apps: [{ id: 'vertaler' }, { id: 'anonimiseren' }] }, access,
+  }));
+  assert.deepEqual(features, { tools: { wetten: true }, office: { word: true }, apps: ['vertaler'] });
+  assert.deepEqual(plain(featuresFrom({ tools: null, office: { word: { enabled: true } }, apps: { enabled: false, apps: [{ id: 'vertaler' }] }, access })), { tools: {}, office: {}, apps: [] });
+  const asked = [];
+  const fetcher = async url => { asked.push(url); throw new Error('offline'); };
+  assert.deepEqual(plain(await loadTourFeatures({ fetcher, access: () => { throw new Error('x'); } })), { tools: {}, office: {}, apps: [] });
+  assert.deepEqual(plain(asked.sort()), ['/govchat-overlay/apps.json', '/govchat-overlay/office-config.json', '/govchat-overlay/orchestrator-config.json']);
+});
+
+test('an example question goes into the message box and is never sent by the tour', () => {
+  const tour = read('overlay/src/shared/tour.js');
+  const example = tour.slice(tour.indexOf('function chatInput'), tour.indexOf('function renderQuestion'));
+  assert.match(example, /dispatchEvent\(new Event\('input'/);
+  assert.doesNotMatch(example, /fetch|submit|requestSubmit|KeyboardEvent|Enter|click\(\)/);
+  assert.match(tour, /closeTour\(\{ through: index \}\)/);
 });

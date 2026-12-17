@@ -1,3 +1,14 @@
+# Wat is er nieuw in de rondleiding (december 2026)
+
+Na een update toont de rondleiding gebruikers die haar al hadden één keer de
+nieuwe functies die voor hen aan staan, zoals wetten opzoeken of grafieken, met
+een voorbeeldvraag die ze met één klik in het invoerveld zetten en zelf
+versturen. Dit staat standaard aan in de stand `first-use`. Bij de eerste uitrol
+krijgen bestaande gebruikers alle items die voor hen gelden. Zet het uit met
+`GOVCHAT_TOUR_WHATS_NEW=false` of op het dashboard onder **Rondleiding**; de
+teksten en voorbeeldvragen pas je aan op de pagina Rondleiding. Er is niets om
+te doen. Zie [docs/rondleiding.md](docs/rondleiding.md#wat-is-er-nieuw).
+
 # Metrics voor de eigen monitoring (december 2026)
 
 GovChat Admin kan cijfers in het Prometheus-formaat aanbieden op `/metrics`:

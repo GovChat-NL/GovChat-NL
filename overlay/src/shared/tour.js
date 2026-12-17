@@ -4,9 +4,12 @@
 // stappen iemand heeft gehad, onthoudt de server per gebruiker (en de browser als reserve), zodat
 // de rondleiding niet terugkomt op een ander apparaat en een nieuwe stap later los getoond kan
 // worden. Antwoorden op de controlevragen worden niet bewaard.
+// Na een update toont de rondleiding ook "Wat is er nieuw": nieuwe functies die voor deze gebruiker
+// aan staan, met een voorbeeldvraag die hij met één klik in het invoerveld zet en zelf verstuurt.
 import { librechatFetch } from './librechat-api.js';
 import { loadLearningLinks, learningListNode } from './learning-links.js?v=20261216-1';
-import { TOUR_STEPS, parseTourConfig, parseProgress, mergeProgress, unseenSteps, seenAfterTour, shouldAutoStart, shouldShowNew, fillText, placePopover } from './tour-content.js?v=20261216-5';
+import { loadTourFeatures } from './tour-features.js?v=20261217-1';
+import { TOUR_STEPS, WHATS_NEW, parseTourConfig, parseProgress, mergeProgress, unseenSteps, unseenWhatsNew, whatsNewAvailable, whatsNewId, seenAfterTour, shouldAutoStart, shouldShowNew, fillText, placePopover } from './tour-content.js?v=20261217-1';
 
 const CONFIG_URL = '/govchat-overlay/tour.json';
 const PROGRESS_URL = '/govchat-api/tour-progress';
@@ -24,6 +27,7 @@ const SPOT_PADDING = 6;
 
 let config = parseTourConfig(null);
 let learning = [];         // links "Meer leren over AI" for the closing page
+let features = null;       // tools, Office file types and apps that are on for this user
 let state = null;          // { available, done, seen, record() } for the signed-in user
 let booting = null, lifecycle = 0;
 let active = null;         // the running tour
@@ -40,7 +44,7 @@ function loadStyles() {
   if (document.getElementById(STYLE_ID)) return;
   const link = element('link');
   link.id = STYLE_ID; link.rel = 'stylesheet';
-  link.href = new URL('./tour.css?v=20261216-6', import.meta.url).href;
+  link.href = new URL('./tour.css?v=20261217-1', import.meta.url).href;
   document.head.append(link);
 }
 
@@ -104,9 +108,9 @@ export function initializeTour({ auto = true } = {}) {
   if (!booting) {
     const generation = lifecycle;
     booting = (async () => {
-      const [nextConfig, nextState, nextLearning] = await Promise.all([loadConfig(), userState(), loadLearningLinks()]);
+      const [nextConfig, nextState, nextLearning, nextFeatures] = await Promise.all([loadConfig(), userState(), loadLearningLinks(), loadTourFeatures().catch(() => null)]);
       if (generation !== lifecycle) return false;
-      config = nextConfig; state = nextState; learning = nextLearning;
+      config = nextConfig; state = nextState; learning = nextLearning; features = nextFeatures;
       if (config.mode === 'off') { removeMenuEntry(); setAvailable(false); return false; }
       loadStyles();
       watchAccountMenu();
@@ -131,9 +135,15 @@ export function scheduleTourAuto() {
   autoTimer = setTimeout(attempt, 400);
 }
 
+// What is new for this user and on for them now. Without the "Wat is er nieuw" setting, nothing.
+function freshWhatsNew() {
+  return config.whatsNew ? unseenWhatsNew(WHATS_NEW, state, features) : [];
+}
+
 // For someone who already had the tour: shows only the steps they have not seen and whose button
 // is in view now. That is a step added in a later version, or a feature that was switched on for
-// them. Waits until the page has settled, so steps that appear together are shown together.
+// them. Then "Wat is er nieuw": new functions without a button of their own, such as a tool of the
+// assistant. Waits until the page has settled, so steps that appear together are shown together.
 function scheduleNewSteps() {
   clearTimeout(autoTimer);
   let tries = 0, previous = '';
@@ -142,8 +152,9 @@ function scheduleNewSteps() {
     if (generation !== lifecycle || active || !shouldShowNew(config, state)) return;
     const ready = !document.querySelector(COMPETING) && firstTarget(TOUR_STEPS[1]);
     const fresh = ready ? unseenSteps(TOUR_STEPS, state, step => !!firstTarget(step)) : [];
-    const ids = fresh.map(step => step.id).join(',');
-    if (ids && ids === previous) { startTour({ automatic: true, steps: fresh }); return; }
+    const news = ready ? freshWhatsNew() : [];
+    const ids = [...fresh.map(step => step.id), ...news.map(whatsNewId)].join(',');
+    if (ids && ids === previous) { startTour({ automatic: true, steps: fresh, news }); return; }
     previous = ids;
     if (++tries < NEW_RETRY_LIMIT) autoTimer = setTimeout(attempt, AUTO_RETRY_MS);
   };
@@ -159,7 +170,7 @@ export function suspendTour() {
   menuObserver?.disconnect(); menuObserver = null;
   removeMenuEntry();
   setAvailable(false);
-  config = parseTourConfig(null); state = null;
+  config = parseTourConfig(null); state = null; features = null;
 }
 
 function onStartRequest() {
@@ -268,8 +279,17 @@ function buildPages() {
   return pages;
 }
 
-// Without `steps` this is the whole tour; with `steps` only those, as a short "new" tour.
-export function startTour({ automatic = false, steps = null } = {}) {
+// Pages of "Wat is er nieuw": an opening page when there is more than one item, then one page per item.
+// An item stays in the tour when its target is out of view; the window is then in the middle.
+function newsPages(items) {
+  const content = config.content.whatsNew;
+  const pages = items.map(item => ({ kind: 'step', news: true, step: { ...item, ...content.items[item.id], id: whatsNewId(item) } }));
+  if (pages.length > 1) pages.unshift({ kind: 'step', news: true, intro: true, step: { id: 'nieuw-intro', ...content.intro } });
+  return pages;
+}
+
+// Without `steps` and `news` this is the whole tour; with them only those, as a short "new" tour.
+export function startTour({ automatic = false, steps = null, news = null } = {}) {
   if (active || config.mode === 'off') return false;
   loadStyles();
   const root = element('div', 'gc-tour');
@@ -285,9 +305,14 @@ export function startTour({ automatic = false, steps = null } = {}) {
   root.append(spot, dialog);
   document.body.append(root);
 
+  const update = !!(steps || news);
+  const pages = update
+    ? [...(steps || []).map(step => ({ kind: 'step', step: { ...step, ...config.content.steps[step.id] } })), ...newsPages(news || [])]
+    : buildPages();
+  if (update) pages[pages.length - 1].last = true;
   active = {
-    root, spot, dialog, automatic, update: !!steps, index: 0, target: null,
-    pages: steps ? steps.map((step, index) => ({ kind: 'step', step: { ...step, ...config.content.steps[step.id] }, last: index === steps.length - 1 })) : buildPages(),
+    root, spot, dialog, automatic, update, index: 0, target: null, firstTime: !state?.done,
+    pages,
     answers: new Map(), firstTry: 0, returnFocus: document.activeElement,
     watch: setInterval(reposition, 250),
   };
@@ -299,7 +324,9 @@ export function startTour({ automatic = false, steps = null } = {}) {
   return true;
 }
 
-export function closeTour({ finished = true } = {}) {
+// `through`: only the pages up to this one count as seen. That is the case when someone takes an
+// example question into the chat halfway: the items after it come back on the next visit.
+export function closeTour({ finished = true, through = null } = {}) {
   const tour = active;
   if (!tour) return;
   active = null;
@@ -311,7 +338,11 @@ export function closeTour({ finished = true } = {}) {
   tour.root.remove();
   // Finishing and skipping both count: the tour does not come back by itself.
   if (finished && state) {
-    const shown = tour.pages.filter(page => page.kind === 'step').map(page => page.step.id);
+    const pages = through === null ? tour.pages : tour.pages.slice(0, through + 1);
+    const shown = pages.filter(page => page.kind === 'step' && !page.intro).map(page => page.step.id);
+    // Someone who just had the whole tour for the first time knows the chat as it is now: what is on
+    // for them does not come back as new. Something that is off stays unseen and comes when it goes on.
+    if (!tour.update && tour.firstTime) for (const item of WHATS_NEW) if (whatsNewAvailable(item, features)) shown.push(whatsNewId(item));
     state.record({ done: true, seen: seenAfterTour(TOUR_STEPS, shown, step => !!firstTarget(step), !tour.update) });
   }
   if (tour.returnFocus?.isConnected && typeof tour.returnFocus.focus === 'function') tour.returnFocus.focus();
@@ -343,7 +374,7 @@ function go(delta) {
   if (!tour) return;
   let next = tour.index + delta;
   // A target can disappear while the tour runs (a panel that closes): pass over that step.
-  while (next > 0 && next < tour.pages.length - 1 && tour.pages[next].kind === 'step' && tour.pages[next].step.targets && !firstTarget(tour.pages[next].step)) next += delta;
+  while (next > 0 && next < tour.pages.length - 1 && tour.pages[next].kind === 'step' && !tour.pages[next].news && tour.pages[next].step.targets && !firstTarget(tour.pages[next].step)) next += delta;
   if (next < 0) return;
   if (next >= tour.pages.length) { closeTour(); return; }
   tour.index = next;
@@ -400,6 +431,7 @@ function render() {
   } else {
     title.textContent = fillText(page.step.title, appName());
     body.append(element('p', null, fillText(page.step.text, appName())));
+    if (page.news && page.step.prompt && chatInput()) body.append(examplePrompt(tour, page.step.prompt));
     if (page.last && config.quiz && !tour.update) {
       body.append(element('p', 'gc-tour-score', `Je had ${tour.firstTry} van de ${config.content.questions.length} vragen in één keer goed. Onthoud vooral: controleer wat de assistent schrijft, en jij blijft verantwoordelijk voor wat je ermee doet.`));
     }
@@ -428,6 +460,43 @@ function render() {
   reposition();
   // Focus the window itself so a screen reader reads the title and the text of the new step.
   dialog.focus({ preventScroll: true });
+}
+
+function chatInput() {
+  for (const selector of ['#prompt-textarea', 'textarea[data-testid="text-input"]']) {
+    const node = document.querySelector(selector);
+    if (node instanceof HTMLTextAreaElement && !node.disabled) return node;
+  }
+  return null;
+}
+
+// Puts a text in LibreChat's message box the way typing would. Nothing is sent.
+function fillChatInput(text) {
+  const input = chatInput();
+  if (!input) return false;
+  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+  setter.call(input, text);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  input.focus();
+  input.setSelectionRange(text.length, text.length);
+  return true;
+}
+
+// An example question for a new tool, with a button that puts it in the message box. The tour closes
+// so the user can read, change and send it; the items not yet shown come back on the next visit.
+function examplePrompt(tour, prompt) {
+  const box = element('div', 'gc-tour-example');
+  const label = element('p', 'gc-tour-example-label', 'Probeer bijvoorbeeld');
+  const quote = element('blockquote', 'gc-tour-example-text', prompt);
+  quote.id = 'gc-tour-example-text';
+  const take = button('Zet in het invoerveld', 'gc-tour-button gc-tour-example-button', () => {
+    const index = tour.index;
+    closeTour({ through: index });
+    fillChatInput(prompt);
+  });
+  take.setAttribute('aria-describedby', 'gc-tour-example-text');
+  box.append(label, quote, take);
+  return box;
 }
 
 function renderQuestion(tour, page, body, next) {

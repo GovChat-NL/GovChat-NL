@@ -1928,6 +1928,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_TOUR_MODE" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_TOUR_QUIZ
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_TOUR_QUIZ" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_TOUR_WHATS_NEW
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_TOUR_WHATS_NEW" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_LEARNING_LINKS
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_LEARNING_LINKS" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_OFFICE_WORD_ENABLED
