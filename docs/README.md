@@ -133,6 +133,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Beheerders en rollen](beheerders-en-rollen.md) | Beheerders met hun eigen account laten aanmelden, met een rol per groep |
 | [Eigen monitoring](monitoring.md) | Verzoeken, antwoordtijden en fouten in Prometheus en Grafana, met voorbeelddashboard en meldingen |
 | [Wijzigingslogboek](wijzigingslogboek.md) | Aanmeldingen en wijzigingen in het beheerpaneel |
+| [Beveiliging](beveiliging.md) | Aanmeldingen, kaart per plaats, controle van de instellingen, sessies afmelden en het paneel beperken tot vaste netwerken |
 | [Toegankelijkheid](toegankelijkheid.md) | Hoe GovChat-NL op WCAG wordt getoetst, wat het onderzoek opleverde en wat je zelf nog toetst |
 | [Voorbeeld-toegankelijkheidsverklaring](toegankelijkheidsverklaring.md) | Een verklaring om over te nemen voor je eigen installatie |
 | [AVG-verzoeken](avg-verzoeken.md) | Inzage en verwijdering van alle gegevens van één medewerker, en waar GovChat die gegevens bewaart |

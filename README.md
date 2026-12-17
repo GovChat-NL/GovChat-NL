@@ -99,7 +99,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 - **Kwaliteit volgen**: een [overzicht van de waardering](docs/inzicht-waardering.md) van antwoorden per week, model, app en hulpmiddel, zonder gespreksinhoud.
 - **Verantwoorden**: een [maandoverzicht van gebruik en kosten](docs/inzicht-gebruik.md) met actieve gebruikers, gesprekken, apps, hulpmiddelen en kosten per model, te downloaden als CSV.
 - **Fouten terugvinden**: elke foutmelding heeft een [referentiecode](docs/referentiecodes.md) die de helpdesk opzoekt in GovChat Admin of met `make referentie CODE=…`.
-- **Toegang en controle**: [toegang tot apps](docs/toegang-tot-apps.md) per groep of gebruiker, de [statuspagina](docs/statuspagina.md), [metrics voor de eigen monitoring](docs/monitoring.md) en het [wijzigingslogboek](docs/wijzigingslogboek.md).
+- **Toegang en controle**: [toegang tot apps](docs/toegang-tot-apps.md) per groep of gebruiker, de [statuspagina](docs/statuspagina.md), [metrics voor de eigen monitoring](docs/monitoring.md), het [wijzigingslogboek](docs/wijzigingslogboek.md) en de pagina [Beveiliging](docs/beveiliging.md) met aanmeldingen, een kaart per plaats, een controle van de instellingen en de actieve sessies.
 - **Op de server**: [interne tokens](docs/interne-tokens.md), [serverspecifieke instellingen](docs/serverspecifieke-instellingen.md), [workflows gericht laden](docs/workflows-gericht-laden.md) en [instellingen vergelijken en overzetten tussen servers](docs/instellingen-vergelijken.md).
 
 ## Hoe zit het in elkaar?

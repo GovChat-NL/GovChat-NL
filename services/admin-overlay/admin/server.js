@@ -60,7 +60,7 @@ const { withTile: withAnonimiserenTile } = require("./lib/anonimiseren-core");
 const { createAnonimiserenService } = require("./lib/anonimiseren-service");
 const { registerAnonimiserenRoutes, registerAnonimiserenAdminRoutes } = require("./lib/anonimiseren-routes");
 const { createDocumentOcrSettings, registerDocumentOcrAdminRoutes } = require("./lib/document-ocr");
-const { createSystemStatus, registerSystemStatusRoutes } = require("./lib/system-status");
+const { backupCheck, createSystemStatus, registerSystemStatusRoutes } = require("./lib/system-status");
 const { createAnnouncementSettings } = require("./lib/announcement-settings");
 const { registerAnnouncementRoutes } = require("./lib/announcement-routes");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
@@ -81,9 +81,19 @@ const { registerFeedbackInsightsRoutes } = require("./lib/feedback-insights-rout
 const { createUsageInsights } = require("./lib/usage-insights");
 const { registerUsageInsightsRoutes } = require("./lib/usage-insights-routes");
 const { createLitellmSpend } = require("./lib/litellm-spend");
+const { matcher: networkMatcher, plainAddress, isPrivateAddress, trustProxySetting } = require("./lib/client-address");
+const { createSecuritySettings } = require("./lib/security-settings");
+const { createGeoLookup } = require("./lib/geoip");
+const { createSecurityGeo } = require("./lib/security-geo");
+const { startVisitLog } = require("./lib/visit-log");
+const { registerSecurityRoutes } = require("./lib/security-routes");
 
 const app = express();
 app.disable("x-powered-by");
+// Het echte adres van de bezoeker: alleen overnemen van de proxy's die in
+// GOVCHAT_ADMIN_TRUSTED_PROXIES staan (docs/beveiliging.md). Leeg: niemand.
+const TRUSTED_PROXIES = trustProxySetting(process.env);
+app.set("trust proxy", TRUSTED_PROXIES.setting);
 // Referentiecode per verzoek (X-Request-Id van de proxy): in elke logregel, en
 // fouten komen in het register dat de helpdesk doorzoekt (Foutmeldingen).
 prefixConsole(console);
@@ -124,6 +134,26 @@ const PASSWORD_ACCOUNT_NAME = "Gedeeld wachtwoord";
 const CORS_ORIGIN = String(process.env.CORS_ORIGIN || "").trim();
 const PUBLIC_BASE_URL = String(process.env.PUBLIC_BASE_URL || "").trim();
 const DATA_DIR = process.env.DATA_DIR || "/data";
+// Beveiliging (docs/beveiliging.md): instellingen, plaatsdatabase en tellingen per plaats.
+const securitySettings = createSecuritySettings({ dataDir: DATA_DIR });
+const geoLookup = createGeoLookup({ file: String(process.env.GOVCHAT_GEOIP_DB ?? "/geoip/plaatsen.mmdb").trim() });
+const securityGeo = createSecurityGeo({ dataDir: DATA_DIR, lookup: (ip) => geoLookup.lookup(ip) });
+const LOGIN_LAYERS = { "aanmelding": "beheer_gelukt", "mislukte aanmelding": "beheer_mislukt", "toegang geweigerd": "beheer_mislukt" };
+adminAudit.subscribe((entry) => {
+  const layer = LOGIN_LAYERS[entry.event];
+  if (!layer || !entry.ip || !securitySettings.values().mapEnabled) return;
+  securityGeo.record(layer, entry.ip);
+});
+// Bezoekregels van nginx via syslog; alleen als GOVCHAT_VISIT_LOG_PORT is gezet.
+let visitLog = null;
+const VISIT_LOG_PORT = Number.parseInt(String(process.env.GOVCHAT_VISIT_LOG_PORT || ""), 10);
+if (Number.isInteger(VISIT_LOG_PORT) && VISIT_LOG_PORT > 0 && VISIT_LOG_PORT < 65536) {
+  const fromProxy = (address) => isPrivateAddress(address);
+  visitLog = startVisitLog({ port: VISIT_LOG_PORT, allowed: fromProxy, record: (layer, address) => {
+    if (securitySettings.values().mapEnabled) securityGeo.record(layer, address);
+  } });
+}
+for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, () => { securityGeo.flush(); process.exit(0); });
 const PUBLISH_DIR = process.env.PUBLISH_DIR || "/publish";
 const APPS_DEFAULTS_FILE = path.join(__dirname, "defaults", "apps.json");
 const SESSION_SECRET = crypto.randomBytes(32).toString("hex");
@@ -2537,16 +2567,58 @@ function createImageJob({ prompt, size, quality, userId }) {
 }
 
 // ── Auth helpers ───────────────────────────────────────────────────
-function createSession({ via = "wachtwoord", name = PASSWORD_ACCOUNT_NAME, roles = ["beheer"], groups = [], subject = "" } = {}) {
+function createSession({ via = "wachtwoord", name = PASSWORD_ACCOUNT_NAME, roles = ["beheer"], groups = [], subject = "", ip = "" } = {}) {
   const id = crypto.randomBytes(24).toString("hex");
-  sessions.set(id, { created: Date.now(), via, name, roles, groups, subject });
+  const now = Date.now();
+  sessions.set(id, { created: now, lastSeen: now, ip: plainAddress(ip), via, name, roles, groups, subject });
   return id;
+}
+
+// Netwerken van waaruit het paneel bereikbaar is (pagina Beveiliging of GOVCHAT_ADMIN_ALLOWED_NETWORKS).
+let allowedNetworkCache = { key: null, check: null };
+function fromAllowedNetwork(req) {
+  const list = securitySettings.values().allowedNetworks;
+  if (!list.length) return true;
+  const key = list.join(",");
+  if (allowedNetworkCache.key !== key) allowedNetworkCache = { key, check: networkMatcher(list) };
+  return allowedNetworkCache.check(req.ip);
 }
 
 function isAuthenticated(req) {
   const sid = req.cookies?.session;
-  return isAdminSessionValid(sessions, sid);
+  if (!isAdminSessionValid(sessions, sid)) return false;
+  if (!fromAllowedNetwork(req)) return false;
+  const session = sessions.get(sid);
+  session.lastSeen = Date.now();
+  if (req.ip) session.ip = plainAddress(req.ip);
+  return true;
 }
+
+// Actieve sessies voor de pagina Beveiliging. De sessiecode is dezelfde als in het logboek.
+const adminSessions = {
+  codeOf: (req) => (req.cookies?.session && sessions.has(req.cookies.session) ? sessionCode(req.cookies.session) : ""),
+  list() {
+    const out = [];
+    for (const [id, session] of sessions) {
+      if (!isAdminSessionValid(sessions, id)) continue;
+      out.push({ code: sessionCode(id), name: session.name, via: session.via, roles: roleLabels(session.roles || []),
+        created: new Date(session.created).toISOString(), lastSeen: new Date(session.lastSeen || session.created).toISOString(),
+        expires: new Date(session.created + ADMIN_SESSION_TTL_MS).toISOString(), ip: session.ip || "" });
+    }
+    return out.sort((a, b) => b.lastSeen.localeCompare(a.lastSeen));
+  },
+  end(code, req) {
+    for (const [id, session] of sessions) {
+      if (sessionCode(id) !== code) continue;
+      const own = id === req.cookies?.session;
+      const actor = currentAdmin(req)?.name || "";
+      sessions.delete(id);
+      adminAudit.record({ event: "sessie beëindigd", method: "DELETE", route: "/api/admin/security/sessies", status: 200, session: sessionCode(req.cookies?.session), actor, ip: req.ip, detail: `sessie ${code} van ${session.name}` });
+      return { own };
+    }
+    return null;
+  },
+};
 
 // De sessie van de aangemelde beheerder, of null.
 function currentAdmin(req) {
@@ -2872,7 +2944,17 @@ function setSessionCookie(req, res, sid) {
   res.cookie("session", sid, { httpOnly: true, sameSite: "strict", secure: requestIsHttps(req), maxAge: ADMIN_SESSION_TTL_MS });
 }
 
+// Aanmelden van buiten de toegestane netwerken: weigeren en vastleggen.
+function refuseOutsideNetwork(req, res) {
+  if (fromAllowedNetwork(req)) return false;
+  adminAudit.record({ event: "toegang geweigerd", method: req.method, route: req.path, status: 403, ip: req.ip });
+  res.status(403);
+  loginView(res, '<p class="error">Het beheerpaneel is niet bereikbaar vanaf dit netwerk.</p>');
+  return true;
+}
+
 app.post("/login", loginLimit, (req, res) => {
+  if (refuseOutsideNetwork(req, res)) return;
   if (!adminAccounts.effective().passwordLogin) {
     res.status(ADMIN_LOGIN_ENABLED ? 403 : 503);
     return loginView(res, ADMIN_LOGIN_ENABLED
@@ -2880,7 +2962,7 @@ app.post("/login", loginLimit, (req, res) => {
       : "");
   }
   if (passwordMatches(req.body?.password, ADMIN_PASSWORD)) {
-    const sid = createSession();
+    const sid = createSession({ ip: req.ip });
     adminAudit.record({ event: "aanmelding", method: "POST", route: "/login", status: 302, session: sessionCode(sid), actor: PASSWORD_ACCOUNT_NAME, ip: req.ip });
     setSessionCookie(req, res, sid);
     return res.redirect(adminRedirectPath(req.path, "/dashboard"));
@@ -2900,6 +2982,7 @@ const oidcLimit = rateLimit({
 
 app.get("/auth/login", oidcLimit, async (req, res) => {
   if (!adminOidc) return res.redirect(adminRedirectPath(req.path, "/login"));
+  if (refuseOutsideNetwork(req, res)) return;
   try {
     const { url, state } = await adminOidc.start();
     // Lax: de identiteitsprovider stuurt de browser met een gewone link terug.
@@ -2914,6 +2997,7 @@ app.get("/auth/login", oidcLimit, async (req, res) => {
 
 app.get("/auth/callback", oidcLimit, async (req, res) => {
   if (!adminOidc) return res.redirect(adminRedirectPath(req.path, "/login"));
+  if (refuseOutsideNetwork(req, res)) return;
   const cookieState = req.cookies?.[OIDC_STATE_COOKIE];
   res.clearCookie(OIDC_STATE_COOKIE);
   res.set("Cache-Control", "no-store");
@@ -2938,7 +3022,7 @@ app.get("/auth/callback", oidcLimit, async (req, res) => {
   // Alleen de groepen die een rol geven blijven in de sessie bewaard.
   const mapping = adminAccounts.effective().groups;
   const relevant = person.groups.filter(group => Object.values(mapping).some(list => list.includes(group)));
-  const sid = createSession({ via: "oidc", name: person.name, roles, groups: relevant, subject: person.subject });
+  const sid = createSession({ via: "oidc", name: person.name, roles, groups: relevant, subject: person.subject, ip: req.ip });
   adminAudit.record({ event: "aanmelding", method: "GET", route: "/auth/callback", status: 200, session: sessionCode(sid), actor: person.name, ip: req.ip });
   setSessionCookie(req, res, sid);
   // De sessiecookie is SameSite=Strict. Na een omleiding vanaf de
@@ -3051,6 +3135,13 @@ app.put("/api/admin/setup/:key", requireAuth, (req, res) => {
   }
 });
 
+// Korte regel voor de tegel Beveiliging: mislukte aanmeldingen van het laatste etmaal.
+function securityTileSummary() {
+  const since = Date.now() - 24 * 3_600_000;
+  const failed = adminAudit.all().filter(entry => (entry.event === "mislukte aanmelding" || entry.event === "toegang geweigerd") && Date.parse(entry.at) >= since).length;
+  return failed ? `${failed} mislukte ${failed === 1 ? "aanmelding" : "aanmeldingen"} in 24 uur` : "Geen mislukte aanmeldingen in 24 uur";
+}
+
 function adminLoginSummary() {
   const passwordLogin = adminAccounts.effective().passwordLogin;
   if (ADMIN_OIDC.enabled) return passwordLogin ? "Eigen accounts, wachtwoord staat nog aan" : "Eigen accounts via de identiteitsprovider";
@@ -3087,6 +3178,7 @@ app.get("/dashboard", requireAuth, (req, res) => {
       catch { return "Instellingen ongeldig"; }
     })(),
     adminLoginSummary: escapeHtml(adminLoginSummary()),
+    securitySummary: escapeHtml(securityTileSummary()),
     setupBlock: setupBlock(currentAdmin(req)),
     beleidskompasVersionCount: String(beleidskompasVersionCount),
     beleidskompasStepCount: String(beleidskompasStepCount),
@@ -3198,6 +3290,30 @@ registerUsageInsightsRoutes(app, {
   insights: createUsageInsights({ source: insightsSource, spend: usageSpend, settings: insightsSettings }),
   settings: insightsSettings, configured: insightsSource.configured, costsConfigured: usageSpend.configured,
   requireAdmin: requireAuth, isAuthenticated, sendView,
+});
+// Beveiliging: aanmeldingen, kaart, controle van instellingen en sessies (docs/beveiliging.md).
+registerSecurityRoutes(app, {
+  settings: securitySettings, audit: adminAudit, geo: securityGeo, geoLookup,
+  visitLog: () => (visitLog ? visitLog.stats() : null), sessions: adminSessions,
+  snapshot: Object.assign((req) => ({
+    env: process.env,
+    passwordLogin: adminAccounts.effective().passwordLogin,
+    passwordLength: ADMIN_PASSWORD.length,
+    oidc: ADMIN_OIDC.enabled,
+    publicBaseUrl: PUBLIC_BASE_URL,
+    requestHttps: requestIsHttps(req),
+    trustedProxies: TRUSTED_PROXIES.configured,
+    requestFromPrivate: isPrivateAddress(req.socket?.remoteAddress),
+    forwardedHeaderSeen: Boolean(req.get("x-forwarded-for")),
+    metricsEnabled: Boolean(metrics.values().enabled),
+    backup: backupCheck(DATA_DIR, Date.now()),
+    sessionTtlHours: Math.round(ADMIN_SESSION_TTL_MS / 3_600_000),
+  }), { environmentOnly: () => ({
+    trustedProxies: TRUSTED_PROXIES.configured,
+    geoDatabase: geoLookup.status(),
+    visitLogPort: visitLog ? VISIT_LOG_PORT : null,
+  }) }),
+  isAuthenticated, requireAdmin: requireAuth, sendView,
 });
 registerErrorReferenceRoutes(app, { references: errorReferences, requireAdmin: requireAuth, isAuthenticated, requireUser: requireLiveLibreChatUser, sendView });
 

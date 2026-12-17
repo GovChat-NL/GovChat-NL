@@ -391,6 +391,9 @@ services:
       GOVCHAT_SERVER_NAMES: ${GOVCHAT_SERVER_NAMES:-}
       GOVCHAT_BLOCK_PASSWORD_AUTH: ${GOVCHAT_BLOCK_PASSWORD_AUTH:-false}
       GOVCHAT_MINIMAL_UI: "${GOVCHAT_MINIMAL_UI:-false}"
+      # Bezoekregels naar GovChat Admin voor de kaart op de pagina Beveiliging (docs/beveiliging.md).
+      GOVCHAT_VISIT_LOG_ENABLED: "${GOVCHAT_VISIT_LOG_ENABLED:-false}"
+      GOVCHAT_VISIT_LOG_TARGET: ${GOVCHAT_VISIT_LOG_TARGET:-govchat-overlay-admin:5514}
       GOVCHAT_PROXY_CONFIG: librechat
     volumes:
       - ./overlay/minimal.css:/opt/govchat/minimal.css:ro
@@ -1581,6 +1584,17 @@ services:
       - GOVCHAT_USAGE_LITELLM_KEY=${GOVCHAT_USAGE_LITELLM_KEY:-}
       - GOVCHAT_METRICS_ENABLED=${GOVCHAT_METRICS_ENABLED:-}
       - GOVCHAT_METRICS_TOKEN=${GOVCHAT_METRICS_TOKEN:-}
+      # Beveiliging (docs/beveiliging.md). De pagina Beveiliging in GovChat Admin gaat
+      # voor; vertrouwde proxy's, de plaatsdatabase en de poort alleen via de omgeving.
+      - GOVCHAT_ADMIN_TRUSTED_PROXIES=${GOVCHAT_ADMIN_TRUSTED_PROXIES:-}
+      - GOVCHAT_ADMIN_ALLOWED_NETWORKS=${GOVCHAT_ADMIN_ALLOWED_NETWORKS:-}
+      - GOVCHAT_SECURITY_OVERVIEW_ENABLED=${GOVCHAT_SECURITY_OVERVIEW_ENABLED:-}
+      - GOVCHAT_SECURITY_MAP_ENABLED=${GOVCHAT_SECURITY_MAP_ENABLED:-}
+      - GOVCHAT_SECURITY_MAP_MIN_GROUP=${GOVCHAT_SECURITY_MAP_MIN_GROUP:-}
+      - GOVCHAT_SECURITY_MAP_ADMIN_FAILURE_CITIES=${GOVCHAT_SECURITY_MAP_ADMIN_FAILURE_CITIES:-}
+      - GOVCHAT_SECURITY_MAP_RETENTION_DAYS=${GOVCHAT_SECURITY_MAP_RETENTION_DAYS:-}
+      - GOVCHAT_GEOIP_DB=/geoip/plaatsen.mmdb
+      - GOVCHAT_VISIT_LOG_PORT=${GOVCHAT_VISIT_LOG_PORT:-}
       # Vertaler app (/vertaler/). Empty means the built-in default; a value saved in
       # the admin panel (Vertaler) wins over these. See docs/vertaler.md.
       - GOVCHAT_APP_ACCESS_RULES=${GOVCHAT_APP_ACCESS_RULES:-}
@@ -1659,6 +1673,8 @@ services:
       - ./agents/n8n/workflows/algemeen/orchestrator-litellm.json:/app/configured-orchestrator.json:ro
       # De versie van deze checkout, voor de statuspagina en de zijbalk (docs/releases.md).
       - ./VERSION:/app/VERSION:ro
+      # Plaatsdatabase voor de kaart op de pagina Beveiliging (scripts/plaatsdatabase-bijwerken.sh).
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/geoip:/geoip:ro
     # govchat-admin: alleen GovChat Admin bovenop de kern. admin-overlay neemt
     # voor de compatibiliteit de volledige stack mee (docs/kern-en-profielen.md).
     profiles:

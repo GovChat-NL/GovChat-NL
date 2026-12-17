@@ -438,6 +438,10 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_BLOCK_PASSWORD_AUTH" "op" ":-" "default" "false")) | quote }}
 - name: GOVCHAT_MINIMAL_UI
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_MINIMAL_UI" "op" ":-" "default" "false")) | quote }}
+- name: GOVCHAT_VISIT_LOG_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_VISIT_LOG_ENABLED" "op" ":-" "default" "false")) | quote }}
+- name: GOVCHAT_VISIT_LOG_TARGET
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_VISIT_LOG_TARGET" "op" ":-" "default" "govchat-overlay-admin:5514")) | quote }}
 - name: GOVCHAT_PROXY_CONFIG
   value: {{ "librechat" | quote }}
 {{- end }}
@@ -2195,6 +2199,24 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
       name: {{ include "govchat.secretName" $ }}
       key: GOVCHAT_METRICS_TOKEN
       optional: true
+- name: GOVCHAT_ADMIN_TRUSTED_PROXIES
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ADMIN_TRUSTED_PROXIES" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ADMIN_ALLOWED_NETWORKS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ADMIN_ALLOWED_NETWORKS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_SECURITY_OVERVIEW_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_SECURITY_OVERVIEW_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_SECURITY_MAP_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_SECURITY_MAP_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_SECURITY_MAP_MIN_GROUP
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_SECURITY_MAP_MIN_GROUP" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_SECURITY_MAP_ADMIN_FAILURE_CITIES
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_SECURITY_MAP_ADMIN_FAILURE_CITIES" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_SECURITY_MAP_RETENTION_DAYS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_SECURITY_MAP_RETENTION_DAYS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_GEOIP_DB
+  value: {{ "/geoip/plaatsen.mmdb" | quote }}
+- name: GOVCHAT_VISIT_LOG_PORT
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_VISIT_LOG_PORT" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_APP_ACCESS_RULES
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_APP_ACCESS_RULES" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_APP_ACCESS_USERS
@@ -2373,6 +2395,10 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - name: bestanden
   mountPath: /app/VERSION
   subPath: VERSION
+  readOnly: true
+- name: gedeeld
+  mountPath: /geoip
+  subPath: overlay/geoip
   readOnly: true
 {{- end }}
 

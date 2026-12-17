@@ -8,7 +8,7 @@ Elke regel heeft:
 
 - het tijdstip;
 - de beheerder: de naam uit de identiteitsprovider, of *Gedeeld wachtwoord*;
-- de gebeurtenis: aanmelding, mislukte aanmelding, afmelding, wijziging, AVG-inzage of AVG-verwijdering;
+- de gebeurtenis: aanmelding, mislukte aanmelding, afmelding, wijziging, AVG-inzage, AVG-verwijdering, sessie beëindigd (een beheerder meldde een sessie af op de pagina [Beveiliging](beveiliging.md)) of toegang geweigerd (aanmelden van buiten de toegestane netwerken);
 - de route, bijvoorbeeld `POST /api/config/apps` (zonder de parameters na `?`);
 - de uitkomst: de statuscode, zodat je ook geweigerde of mislukte wijzigingen ziet;
 - een korte sessiecode van acht tekens: alle wijzigingen met dezelfde code horen bij één aanmelding;

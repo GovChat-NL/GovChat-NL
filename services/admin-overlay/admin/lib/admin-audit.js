@@ -13,7 +13,9 @@ const path = require("node:path");
 // Het bestand groeit tot maxBytes; daarna blijft de nieuwste helft bewaard.
 
 // AVG-inzage en AVG-verwijdering: een afgehandeld verzoek, met alleen een korte code voor de gebruiker.
-const EVENTS = new Set(["wijziging", "aanmelding", "mislukte aanmelding", "afmelding", "AVG-inzage", "AVG-verwijdering"]);
+// Sessie beëindigd: een beheerder meldde een andere sessie af op de pagina Beveiliging.
+// Toegang geweigerd: een aanmelding of sessie van buiten de toegestane netwerken.
+const EVENTS = new Set(["wijziging", "aanmelding", "mislukte aanmelding", "afmelding", "AVG-inzage", "AVG-verwijdering", "sessie beëindigd", "toegang geweigerd"]);
 const MAX_PATH = 200;
 const MAX_ACTOR = 120;
 
@@ -34,6 +36,8 @@ function cleanPath(value) {
 
 function createAdminAudit({ dataDir, fileName = "admin-audit.jsonl", maxBytes = 2 * 1024 * 1024, now = () => new Date() }) {
   const file = path.join(dataDir, fileName);
+  // Luisteraars krijgen elke nieuwe regel (beveiligingsoverzicht, kaart).
+  const listeners = new Set();
 
   function shrinkIfNeeded() {
     // Grootte en inhoud komen van dezelfde geopende handle.
@@ -74,6 +78,9 @@ function createAdminAudit({ dataDir, fileName = "admin-audit.jsonl", maxBytes = 
       // Een volle schijf mag het beheerpaneel niet stilleggen; wel melden.
       console.error(`[audit] Kon niet schrijven: ${error.code || error.message}`);
     }
+    for (const listener of listeners) {
+      try { listener(entry); } catch (error) { console.error(`[audit] Luisteraar faalde: ${error.message}`); }
+    }
     return entry;
   }
 
@@ -88,6 +95,23 @@ function createAdminAudit({ dataDir, fileName = "admin-audit.jsonl", maxBytes = 
       try { out.push(JSON.parse(lines[i])); } catch { /* beschadigde regel overslaan */ }
     }
     return out;
+  }
+
+  /** Het hele logboek, oudste eerst. Het bestand blijft klein (maxBytes). */
+  function all() {
+    let text = "";
+    try { text = fs.readFileSync(file, "utf8"); } catch { return []; }
+    const out = [];
+    for (const line of text.split("\n")) {
+      if (!line) continue;
+      try { out.push(JSON.parse(line)); } catch { /* beschadigde regel overslaan */ }
+    }
+    return out;
+  }
+
+  function subscribe(listener) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
   }
 
   // Legt elke wijzigende aanvraag met een beheerderssessie vast, na afloop,
@@ -111,7 +135,7 @@ function createAdminAudit({ dataDir, fileName = "admin-audit.jsonl", maxBytes = 
     };
   }
 
-  return { file, record, list, middleware };
+  return { file, record, list, all, subscribe, middleware };
 }
 
 module.exports = { createAdminAudit, sessionCode };
