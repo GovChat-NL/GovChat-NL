@@ -4,7 +4,7 @@
   "beschrijving": "Doet voorstellen om persoonsgegevens en andere gegevens in een document te lakken; de gebruiker beslist en downloadt een gelakte PDF.",
   "contract": 1,
   "versie": "1.0.1",
-  "kern": ">=2026.10.0",
+  "kern": ">=26.12.0",
   "standaard": "uit",
   "vereist": {},
   "workflows": [],

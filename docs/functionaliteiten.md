@@ -69,7 +69,7 @@ Maak een map `functionaliteiten/<id>/` met:
   "beschrijving": "Eén zin over wat het doet.",
   "contract": 1,
   "versie": "1.0.0",
-  "kern": ">=2026.10.0",
+  "kern": ">=26.12.0",
   "standaard": "uit",
   "vereist": {},
   "workflows": ["govchat-voorbeeld"],

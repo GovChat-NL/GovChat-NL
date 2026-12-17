@@ -4,7 +4,7 @@
   "beschrijving": "Maakt een afbeelding van een beschrijving in gewone taal, in de chat en in een eigen venster.",
   "contract": 1,
   "versie": "1.0.1",
-  "kern": ">=2026.10.0",
+  "kern": ">=26.12.0",
   "standaard": "uit",
   "vereist": {},
   "workflows": [

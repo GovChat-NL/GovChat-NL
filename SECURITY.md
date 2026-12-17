@@ -8,11 +8,11 @@ Gebruik [een privé beveiligingsmelding op GitHub](https://github.com/govchat-nl
 
 ## Ondersteunde versies
 
-GovChat-NL brengt elk kwartaal een genummerde versie uit, in de vorm `JJJJ.M.patch` (bijvoorbeeld `2026.10.0`). Hoe dat werkt, staat in [docs/releases.md](docs/releases.md). Welke versie een server draait, zie je in GovChat Admin onder **Status** en onderaan de zijbalk.
+GovChat-NL brengt elk kwartaal een genummerde versie uit, in de vorm `JJ.MM.patch` (bijvoorbeeld `26.12.0`). Hoe dat werkt, staat in [docs/releases.md](docs/releases.md). Welke versie een server draait, zie je in GovChat Admin onder **Status** en onderaan de zijbalk.
 
 | Versie | Beveiligingsfixes |
 | --- | --- |
-| De nieuwste kwartaalrelease | Ja, als patchrelease (bijvoorbeeld `2026.10.1`) |
+| De nieuwste kwartaalrelease | Ja, als patchrelease (bijvoorbeeld `26.12.1`) |
 | De kwartaalrelease daarvoor | Alleen fixes voor ernstige kwetsbaarheden, tot drie maanden na de nieuwste release |
 | Oudere versies | Nee. Werk bij naar de nieuwste release |
 | `dev` en `-dev`-versies | Fixes landen hier eerst, maar zonder belofte: gebruik `dev` niet in productie |
