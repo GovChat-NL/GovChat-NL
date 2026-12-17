@@ -27,7 +27,8 @@ function listFromModel(name, description) {
  *  - the answers the scores were calculated with, and for an answer that
  *    was not given, the answer the tool assumed in its place
  *  - how heavily each answer counts in a score, in percent
- *  - each instrument with its score and its points per answer
+ *  - the best fitting instruments, each with its score and its points per
+ *    answer
  *
  *  This function is copied into a Code node, so it uses nothing from the
  *  rest of this file. */
@@ -54,10 +55,17 @@ function scoresAsText(output) {
 
   lines.push(`Zo zwaar telt elk antwoord mee in de score: ${perAnswer((answer) => `${output.weights[answer.name]}%`)}.`);
 
-  lines.push('De instrumenten met hun score, en tussen haakjes de punten per antwoord:');
-  output.instruments.forEach((instrument, index) => {
+  // The agents read this text back with every turn of the conversation, so
+  // the text names only the best fitting instruments. The card in the chat
+  // has every instrument.
+  const best = output.instruments.slice(0, 10);
+  const others = output.instruments.length - best.length;
+
+  lines.push('De instrumenten met de hoogste score, en tussen haakjes de punten per antwoord:');
+  best.forEach((instrument, index) => {
     lines.push(`${index + 1}. ${instrument.instrument} ${instrument.score} (${perAnswer((answer) => instrument.points[answer.name])})`);
   });
+  if (others) lines.push(`De gebruiker kan in de chat ook de andere ${others} instrumenten met hun score zien.`);
 
   return lines.join('\n');
 }
@@ -70,8 +78,7 @@ module.exports = {
     'Roep deze tool alleen aan als je opdracht of de gebruiker daar uitdrukkelijk om vraagt.',
     'Je geeft vijf antwoorden over de casus. Elk instrument krijgt daarmee een score van 0 tot 100.',
     'Haal de antwoorden uit de bevindingen tot nu toe en uit het gesprek. Staat een antwoord daar niet in, laat het dan leeg en verzin het niet.',
-    'Geeft de tien best passende instrumenten terug, de beste eerst. Bij elk instrument staan de score en de punten per antwoord, van 0 tot 100: hoe goed het instrument bij dat ene antwoord past.',
-    'instrument_count is het totale aantal instrumenten waaruit gekozen is.',
+    'Geeft alle instrumenten terug, het best passende eerst. Bij elk instrument staan de plaats in die volgorde (rank), de score en de punten per antwoord, van 0 tot 100: hoe goed het instrument bij dat ene antwoord past.',
     'weights zegt hoe zwaar de punten van elk antwoord meetellen in de score, in procenten.',
     'De punten per antwoord zeggen hoe goed het instrument bij dat antwoord past, niet hoe sterk het instrument is.',
     'De punten komen uit vaste waarden per instrument, die je niet te zien krijgt.',
