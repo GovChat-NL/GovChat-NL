@@ -38,6 +38,7 @@ const SECTIONS = [
   { id: "beveiliging", files: ["private/security-settings.json"], hashOnly: true },
   { id: "office", files: ["office-config.json"] },
   { id: "spraaktaal", files: ["private/speech-language.json"] },
+  { id: "gedeelde-links", files: ["private/link-preview.json"] },
   { id: "rondleiding", files: ["private/tour.json"] },
   { id: "mededelingen", files: ["private/announcement-settings.json"] },
   { id: "vertaler", files: ["private/vertaler-settings.json"] },

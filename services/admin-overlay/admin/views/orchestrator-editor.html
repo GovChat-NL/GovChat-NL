@@ -189,6 +189,35 @@
       </div>
     </div>
     <p class="muted">Let op: met een OCR-model verlaten documenten de eigen server. Kies een aanbieder in een EU-regio die niets bewaart of gebruikt voor training, en werk de DPIA bij. Zie de handleiding Tekstherkenning.</p>
+    <h3>Afbeeldingen beschrijven</h3>
+    <p class="muted">Tekstherkenning leest tekst. Een grafiek, schema of foto in een PDF heeft vaak geen tekst die de assistent kan lezen.
+      Zet dit aan om pagina’s met zo’n afbeelding als plaatje naar een visionmodel via LiteLLM te sturen. De beschrijving komt onder de tekst van het document, met het paginanummer erbij.
+      Gescande pagina’s blijven bij de tekstherkenning hierboven. Voorrang: keuze hier → omgevingsvariabelen (DOCUMENT_FIGURES_*) → standaard (uit).</p>
+    <p id="figuresStatus" class="source-line" role="status"></p>
+    <div class="row">
+      <div class="group">
+        <label class="check"><input id="ocr-figures_enabled" type="checkbox" disabled> Afbeeldingen in PDF’s laten beschrijven</label>
+        <div class="muted" id="ocr-figures_enabled-source"></div>
+      </div>
+      <div class="group">
+        <label for="ocr-figures_model">Visionmodel (naam in LiteLLM)</label>
+        <input id="ocr-figures_model" type="text" maxlength="128" autocomplete="off" placeholder="bijv. vision-beschrijving" disabled>
+        <div class="muted" id="ocr-figures_model-source"></div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="group">
+        <label for="ocr-figures_max_pages">Maximaal aantal pagina’s met afbeeldingen per document</label>
+        <input id="ocr-figures_max_pages" type="number" min="1" max="50" step="1" disabled>
+        <div class="muted" id="ocr-figures_max_pages-source"></div>
+      </div>
+      <div class="group">
+        <label for="ocr-figures_timeout_ms">Totale wachttijd voor beschrijvingen (milliseconden)</label>
+        <input id="ocr-figures_timeout_ms" type="number" min="5000" max="180000" step="1000" disabled>
+        <div class="muted" id="ocr-figures_timeout_ms-source"></div>
+      </div>
+    </div>
+    <p class="muted">Let op: ook hiermee verlaten pagina’s de eigen server. Gebruik een model in een EU-regio dat niets bewaart of gebruikt voor training, en werk de DPIA bij.</p>
     <div class="actions">
       <button id="ocrSave" class="btn btn-primary" onclick="changeOcr('PUT')" disabled>Tekstherkenning opslaan</button>
       <button id="ocrReset" class="btn btn-secondary" onclick="changeOcr('DELETE')" disabled>Serverwaarden gebruiken</button>
@@ -760,7 +789,7 @@ async function syncCbsStatline() {
     toast('Sync starten mislukt: ' + err.message, 'error');
   }
 }
-const OCR_KEYS = ['provider', 'model', 'max_pages', 'timeout_ms'];
+const OCR_KEYS = ['provider', 'model', 'max_pages', 'timeout_ms', 'figures_enabled', 'figures_model', 'figures_max_pages', 'figures_timeout_ms'];
 const OCR_SOURCES = { admin: 'keuze in dit paneel', environment: 'omgevingsvariabele', default: 'standaard' };
 let ocrBusy = false;
 function setOcrBusy(busy, loaded) {
@@ -769,12 +798,17 @@ function setOcrBusy(busy, loaded) {
 }
 function renderOcr(data) {
   for (const row of data.settings) {
-    document.getElementById('ocr-' + row.key).value = row.value;
-    document.getElementById('ocr-' + row.key + '-source').textContent = 'Bron: ' + OCR_SOURCES[row.source] + (row.source === 'admin' ? ' (server: ' + (row.environmentValue === '' ? 'leeg' : row.environmentValue) + ')' : '');
+    const input = document.getElementById('ocr-' + row.key);
+    if (input.type === 'checkbox') input.checked = row.value === true; else input.value = row.value;
+    const server = row.environmentValue === '' ? 'leeg' : row.environmentValue === true ? 'aan' : row.environmentValue === false ? 'uit' : row.environmentValue;
+    document.getElementById('ocr-' + row.key + '-source').textContent = 'Bron: ' + OCR_SOURCES[row.source] + (row.source === 'admin' ? ' (server: ' + server + ')' : '');
   }
   document.getElementById('ocrStatus').textContent = data.method === 'litellm'
     ? 'Actief: OCR-model via LiteLLM, Tesseract als terugval.'
     : 'Actief: Tesseract op de eigen server.' + (document.getElementById('ocr-provider').value === 'litellm' ? ' Vul een modelnaam in om het OCR-model te gebruiken.' : '');
+  document.getElementById('figuresStatus').textContent = data.figures
+    ? 'Actief: afbeeldingen in PDF’s worden beschreven door het visionmodel.'
+    : 'Uit: afbeeldingen worden niet beschreven.' + (document.getElementById('ocr-figures_enabled').checked ? ' Vul een visionmodel in om ze te laten beschrijven.' : '');
 }
 async function ocrRequest(method, body) {
   const response = await fetch('api/admin/document-ocr', {
@@ -798,10 +832,14 @@ async function changeOcr(method) {
     for (const key of OCR_KEYS) {
       const input = document.getElementById('ocr-' + key);
       if (!input.checkValidity()) return toast('Vul geldige waarden in voor tekstherkenning', 'error');
-      overrides[key] = input.type === 'number' ? Number(input.value) : input.value.trim();
+      overrides[key] = input.type === 'checkbox' ? input.checked : input.type === 'number' ? Number(input.value) : input.value.trim();
     }
     if (overrides.provider === 'litellm' && !overrides.model) return toast('Vul de modelnaam in LiteLLM in', 'error');
-    if (overrides.provider === 'litellm' && !confirm('Documenten met gescande pagina’s gaan dan naar het OCR-model via LiteLLM. Doorgaan?')) return;
+    if (overrides.figures_enabled && !overrides.figures_model) return toast('Vul het visionmodel in LiteLLM in', 'error');
+    const outgoing = [];
+    if (overrides.provider === 'litellm') outgoing.push('documenten met gescande pagina’s gaan naar het OCR-model');
+    if (overrides.figures_enabled) outgoing.push('pagina’s met afbeeldingen gaan naar het visionmodel');
+    if (outgoing.length && !confirm('Via LiteLLM: ' + outgoing.join(' en ') + '. Doorgaan?')) return;
   }
   setOcrBusy(true, true);
   try {

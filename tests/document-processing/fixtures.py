@@ -93,6 +93,31 @@ def pdf(mode='digital', pages=2, large=False, raster_scale=1):
     return output.getvalue()
 
 
+def figure_pdf(chart_pages=(2,), scan_pages=(), pages=3):
+    """Digital text pages; some carry a synthetic bar chart, some are scans."""
+    output = io.BytesIO()
+    doc = canvas.Canvas(output, pagesize=(595, 842), invariant=1)
+    for n in range(1, pages + 1):
+        if n in scan_pages:
+            image = Image.new('RGB', (600, 850), 'white')
+            ImageDraw.Draw(image).text((40, 40), f'Gescande pagina {n:02d}', fill='black')
+            doc.drawImage(ImageReader(image), 0, 0, width=595, height=842)
+            doc.showPage()
+            continue
+        doc.setFont('Helvetica', 11)
+        doc.drawString(35, 790, f'Synthetische pagina {n:02d}: {TEXT[:60]}')
+        if n in chart_pages:
+            chart = Image.new('RGB', (800, 500), 'white')
+            draw = ImageDraw.Draw(chart)
+            for i, height in enumerate((120, 260, 380)):
+                draw.rectangle((100 + i * 220, 450 - height, 250 + i * 220, 450), fill=(30, 90, 160))
+            draw.line((80, 450, 760, 450), fill='black', width=3)
+            doc.drawImage(ImageReader(chart), 35, 350, width=400, height=250)
+        doc.showPage()
+    doc.save()
+    return output.getvalue()
+
+
 def generate(directory, benchmark=False, legacy=False):
     from docx import Document
     from pptx import Presentation

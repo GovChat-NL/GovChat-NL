@@ -12,6 +12,8 @@ COPY server.js ./
 COPY lib/ ./lib/
 COPY views/ ./views/
 COPY defaults/ ./defaults/
+# Font for the preview image of shared links (SIL Open Font License).
+COPY fonts/ ./fonts/
 
 EXPOSE 3002
 

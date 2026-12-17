@@ -77,7 +77,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Datasets](datasets.md) | Cijfers tijdelijk bewaren en zonder overtypen in een grafiek of Excel-werkmap zetten |
 | [Documentbijlagen](chat-document-context.md) | Hoe een bijlage tekst wordt voor de assistent |
 | [Uploads via Tika](tika-upload-processing.md) (Engels) | Optionele verwerking van documenten bij het uploaden |
-| [Tekstherkenning in documentuploads](tekstherkenning.md) | Gescande pagina's lezen met Tesseract of een OCR-model via LiteLLM |
+| [Tekstherkenning in documentuploads](tekstherkenning.md) | Gescande pagina's lezen met Tesseract of een OCR-model via LiteLLM, en afbeeldingen in PDF's laten beschrijven |
 | [Excel-bestanden met macro's](macro-excel-uploads.md) | Wat er met zulke uploads gebeurt |
 | [Spraak-naar-tekst](speech-to-text-language.md) | De standaardtaal van de microfoonknop |
 | [Projecten in LibreChat v0.8.9](librechat-v0.8.9-projects.md) | Projectinstructies en projectbestanden, opt-in |
@@ -118,7 +118,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | Document | Waarvoor |
 | --- | --- |
 | [Branding](BRANDING.md) | Huisstijlopties en eigen logo's |
-| [Linkpreviews](LINK_PREVIEWS.md) | Titel, beschrijving en afbeelding bij gedeelde links |
+| [Linkpreviews](LINK_PREVIEWS.md) | Voorbeeldkaart met eigen logo, naam en kleur bij gedeelde links |
 | [Apps in het menu en op het startscherm](apps-en-startscherm.md) | Waar de lijst met apps vandaan komt en hoe je haar aanpast |
 | [Waarschuwing onder de chat](chat-disclaimer.md) | De tekst onder het invoerveld |
 | [Handleiding voor gebruikers](configurable-manual.md) (Engels) | De ingebouwde handleiding aanpassen en publiceren |
