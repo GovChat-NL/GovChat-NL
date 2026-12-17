@@ -124,3 +124,33 @@ for (const mode of ['govchat', 'custom', 'librechat']) {
     }
   });
 }
+
+// Without an own image the startup wrapper makes one with LibreChat's own sharp
+// and the bundled font, in the image's Alpine environment without system fonts.
+test('pinned image startup generates the default link-preview image', { skip: !inImage }, t => {
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'govchat-preview-generated-'));
+  t.after(() => fs.rmSync(dist, { recursive: true, force: true }));
+  const assets = path.join(dist, 'assets');
+  fs.mkdirSync(assets);
+  for (const file of ['index.html', 'manifest.webmanifest']) fs.copyFileSync(path.join('/app/client/dist', file), path.join(dist, file));
+  const scripts = path.resolve(__dirname, '../../scripts');
+  const settingsStub = path.join(dist, 'settings-noop.js');
+  fs.writeFileSync(settingsStub, '');
+  const startup = spawnSync('sh', [path.join(scripts, 'apply-branding.sh'), 'true'], { encoding: 'utf8', timeout: 60_000, env: {
+    PATH: process.env.PATH, BRANDING_MODE: 'govchat', BRANDING_ASSETS_DIR: assets,
+    BRANDING_GOVCHAT_DIR: path.resolve(__dirname, '../../branding'), BRANDING_CUSTOM_DIR: dist,
+    BRANDING_METADATA_SCRIPT: path.join(scripts, 'apply-branding-metadata.js'),
+    LIBRECHAT_NL_TRANSLATIONS_SCRIPT: path.join(scripts, 'apply-dutch-translations.js'), LIBRECHAT_NL_TRANSLATIONS_ENABLED: 'false',
+    GOVCHAT_MINIMAL_UI_SCRIPT: path.join(scripts, 'apply-minimal-ui.js'), GOVCHAT_SETTINGS_SCRIPT: settingsStub, GOVCHAT_MINIMAL_UI: 'false',
+    APP_TITLE: 'Mijn GovChat', PUBLIC_BASE_URL: 'https://chat.example.org/', APP_IMAGE_URL: '',
+  } });
+  assert.equal(startup.status, 0, startup.stderr || startup.error?.message);
+  assert.match(startup.stdout, /voorbeeldafbeelding voor gedeelde links gemaakt/);
+  assert.doesNotMatch(startup.stderr, /Fontconfig error|waarschuwing: voorbeeldafbeelding/);
+  const png = fs.readFileSync(path.join(assets, 'govchat-link-preview.png'));
+  assert.equal(png.readUInt32BE(16), 1200);
+  assert.equal(png.readUInt32BE(20), 630);
+  const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  assert.match(html, /property="og:image" content="https:\/\/chat\.example\.org\/assets\/govchat-link-preview\.png\?v=[0-9a-f]{12}"/);
+  assert.match(html, /property="og:image:width" content="1200"/);
+});
