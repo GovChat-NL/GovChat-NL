@@ -1929,6 +1929,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 {{- end }}
 - name: WETTEN_INDEX_EMBEDDING_MODEL
   value: {{ (include "govchat.var" (dict "root" $ "name" "WETTEN_INDEX_EMBEDDING_MODEL" "op" "-" "default" "govchat-embedding")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_PDOK
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_PDOK" "op" ":-" "default" "false")) | quote }}
 - name: N8N_ORCHESTRATOR_DEFAULT_TIMEZONE
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_DEFAULT_TIMEZONE" "op" ":-" "default" "Europe/Amsterdam")) | quote }}
 - name: N8N_ORCHESTRATOR_MAX_STEPS
