@@ -62,11 +62,23 @@ function overrideToolDescription(tool, env = process.env) {
   return tool;
 }
 
+// Reads a small JSON policy file through one descriptor, so the size check and the
+// read see the same file. With noFollow a symbolic link is refused (O_NOFOLLOW).
+function readSmallJSON(filename, maxBytes, { noFollow = false } = {}) {
+  let descriptor;
+  try {
+    descriptor = fs.openSync(filename, fs.constants.O_RDONLY | (noFollow ? fs.constants.O_NOFOLLOW : 0));
+    const stat = fs.fstatSync(descriptor);
+    if (!stat.isFile() || stat.size > maxBytes) return null;
+    return JSON.parse(fs.readFileSync(descriptor, "utf8"));
+  } catch { return null; }
+  finally { if (descriptor !== undefined) fs.closeSync(descriptor); }
+}
+
 function readManualPolicy(filename = process.env.N8N_MANUAL_POLICY_FILE || "/govchat-config/manual-config.json") {
   try {
-    const stat = fs.lstatSync(filename);
-    if (!stat.isFile() || stat.size > 1024) return false;
-    const policy = JSON.parse(fs.readFileSync(filename, "utf8"));
+    const policy = readSmallJSON(filename, 1024, { noFollow: true });
+    if (!policy) return false;
     return policy.schemaVersion === 1 && policy.enabled === true && policy.agentEnabled === true && typeof policy.revision === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(policy.revision);
   } catch { return false; }
 }
@@ -106,9 +118,7 @@ function datasetToolEnabled(policy = readDatasetPolicy()) {
 
 function readPolicy(filename = process.env.N8N_ORCHESTRATOR_POLICY_FILE || "/govchat-config/orchestrator-config.json") {
   try {
-    const stat = fs.statSync(filename);
-    if (!stat.isFile() || stat.size > 16384) return null;
-    const config = JSON.parse(fs.readFileSync(filename, "utf8"));
+    const config = readSmallJSON(filename, 16384);
     if (!config || !config.tools || Array.isArray(config.tools) ||
         Object.values(TOOL_KEYS).some((key) => typeof config.tools[key] !== "boolean" &&
           !(OPTIONAL_KEYS.includes(key) && config.tools[key] === undefined)) ||
