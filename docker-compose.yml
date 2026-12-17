@@ -14,9 +14,11 @@
 x-profielen:
   orkestrator: &profiel-orkestrator [volledig, orkestrator, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
   tika: &profiel-tika [volledig, tika, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
-  qdrant: &profiel-qdrant [volledig, qdrant, openbesluitvorming, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
+  qdrant: &profiel-qdrant [volledig, qdrant, openbesluitvorming, wetten-index, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
   openbesluitvorming: &profiel-openbesluitvorming [volledig, openbesluitvorming, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
   librechat-beheer: &profiel-librechat-beheer [volledig, librechat-beheer, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
+  # Opt-in: niet in 'volledig', omdat de eerste ronde duizenden regelingen ophaalt en embedt.
+  wetten-index: &profiel-wetten-index [wetten-index]
 
 services:
 
@@ -1129,6 +1131,55 @@ services:
         max-file: "5"
 
   # ---------------------------------------------------------------------------
+  #  Wettenindex - index op artikelniveau van het Basiswettenbestand (#381)
+  #  Haalt eens per WETTEN_INDEX_INTERVAL_HOURS de geldende regelingen op bij
+  #  KOOP en zet ze per artikel in Qdrant. Alleen gewijzigde regelingen worden
+  #  opnieuw opgehaald. Zie docs/wetten-opzoeken.md.
+  # ---------------------------------------------------------------------------
+  wetten-index:
+    build:
+      context: ./services/wetten-index
+      dockerfile: Dockerfile
+    image: ${GOVCHAT_WETTEN_INDEX_IMAGE:-govchat-wetten-index:local}
+    container_name: govchat-wetten-index
+    profiles: *profiel-wetten-index
+    restart: unless-stopped
+    init: true
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      litellm:
+        condition: service_started
+    environment:
+      LITELLM_URL: ${LITELLM_URL:-http://litellm:4000}
+      LITELLM_API_KEY: ${LITELLM_API_KEY}
+      WETTEN_INDEX_QDRANT_URL: http://qdrant:6333
+      WETTEN_INDEX_QDRANT_API_KEY: ${WETTEN_INDEX_QDRANT_API_KEY:-${OBV_QDRANT_API_KEY:-}}
+      WETTEN_INDEX_EMBEDDING_MODEL: ${WETTEN_INDEX_EMBEDDING_MODEL-govchat-embedding}
+      WETTEN_INDEX_TYPES: ${WETTEN_INDEX_TYPES:-wet,rijkswet,AMvB}
+      WETTEN_INDEX_INTERVAL_HOURS: ${WETTEN_INDEX_INTERVAL_HOURS:-24}
+      WETTEN_INDEX_PAUSE_SECONDS: ${WETTEN_INDEX_PAUSE_SECONDS:-0.5}
+      WETTEN_INDEX_MAX_LAWS_PER_RUN: ${WETTEN_INDEX_MAX_LAWS_PER_RUN:-0}
+      WETTEN_INDEX_TIMEZONE: ${N8N_ORCHESTRATOR_DEFAULT_TIMEZONE:-Europe/Amsterdam}
+    volumes:
+      - wetten-index-state:/state
+    networks:
+      - librechat-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 512m
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "5"
+
+  # ---------------------------------------------------------------------------
   #  pgvector 0.8.0 (pg16) - Vector extensie voor RAG embeddings
   #  pg16 omdat de data directory al geinitialiseerd is met pg16
   # ---------------------------------------------------------------------------
@@ -1322,6 +1373,10 @@ services:
       - N8N_ORCHESTRATOR_ENABLE_CHART=${N8N_ORCHESTRATOR_ENABLE_CHART:-true}
       - N8N_ORCHESTRATOR_ENABLE_DIAGRAM=${N8N_ORCHESTRATOR_ENABLE_DIAGRAM:-true}
       - N8N_ORCHESTRATOR_ENABLE_WETTEN=${N8N_ORCHESTRATOR_ENABLE_WETTEN:-false}
+      - N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX=${N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX:-false}
+      - WETTEN_INDEX_QDRANT_URL=http://qdrant:6333
+      - WETTEN_INDEX_QDRANT_API_KEY=${WETTEN_INDEX_QDRANT_API_KEY:-${OBV_QDRANT_API_KEY:-}}
+      - WETTEN_INDEX_EMBEDDING_MODEL=${WETTEN_INDEX_EMBEDDING_MODEL-govchat-embedding}
       - N8N_ORCHESTRATOR_DEFAULT_TIMEZONE=${N8N_ORCHESTRATOR_DEFAULT_TIMEZONE:-Europe/Amsterdam}
       - N8N_DOCUMENT_MAX_BYTES=${N8N_DOCUMENT_MAX_BYTES:-10485760}
       - N8N_DOCUMENT_MAX_CHARS=${N8N_DOCUMENT_MAX_CHARS:-1000000}
@@ -1522,3 +1577,4 @@ volumes:
   qdrant-storage:
   qdrant-snapshot-cache:
   openbesluitvorming-ingest-state:
+  wetten-index-state:

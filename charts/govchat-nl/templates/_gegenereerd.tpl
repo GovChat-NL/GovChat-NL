@@ -1880,6 +1880,27 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_DIAGRAM" "op" ":-" "default" "true")) | quote }}
 - name: N8N_ORCHESTRATOR_ENABLE_WETTEN
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_WETTEN" "op" ":-" "default" "false")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX" "op" ":-" "default" "false")) | quote }}
+- name: WETTEN_INDEX_QDRANT_URL
+  value: {{ "http://qdrant:6333" | quote }}
+{{- if has "WETTEN_INDEX_QDRANT_API_KEY" ($.Values.secret.optionalKeys | default list) }}
+- name: WETTEN_INDEX_QDRANT_API_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: WETTEN_INDEX_QDRANT_API_KEY
+      optional: true
+{{- else }}
+- name: WETTEN_INDEX_QDRANT_API_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: OBV_QDRANT_API_KEY
+      optional: true
+{{- end }}
+- name: WETTEN_INDEX_EMBEDDING_MODEL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "WETTEN_INDEX_EMBEDDING_MODEL" "op" "-" "default" "govchat-embedding")) | quote }}
 - name: N8N_ORCHESTRATOR_DEFAULT_TIMEZONE
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_DEFAULT_TIMEZONE" "op" ":-" "default" "Europe/Amsterdam")) | quote }}
 - name: N8N_DOCUMENT_MAX_BYTES
@@ -2285,6 +2306,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "VERSIMPELAAR_MCP_TOKEN"
 - "VERSIMPELAAR_WEBHOOK_TOKEN"
 - "VERTALER_LITELLM_API_KEY"
+- "WETTEN_INDEX_QDRANT_API_KEY"
 {{- end }}
 
 {{- define "govchat.requiredSecretKeys" -}}

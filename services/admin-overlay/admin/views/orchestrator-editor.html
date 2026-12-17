@@ -161,6 +161,8 @@
         <div class="muted">Procesdiagrammen: de assistent levert alleen stappen en pijlen aan als platte tekst. De chat tekent daar zelf een diagram van; er wordt geen code uitgevoerd en er gaat niets naar een externe dienst. Uit: geen diagramtool en diagramblokken blijven gewone tekst.</div>
         <label class="check tool"><input id="tool-wetten" type="checkbox"> Geldende wetten en regelingen (wetten.overheid.nl)</label>
         <div class="muted">Wetten: de assistent zoekt in het Basiswettenbestand van KOOP en citeert de geldende tekst met link en datum. Alleen de naam van de wet, het artikelnummer of het zoekwoord gaat naar de openbare zoekdienst van de overheid, nooit het gesprek. Geen juridisch advies.</div>
+        <label class="check tool"><input id="wetten-index" type="checkbox"> Wetten: ook zoeken op betekenis in de wettenindex</label>
+        <div class="muted">Alleen met de wettentool aan en een draaiende wettenindex (profiel <code>wetten-index</code>). De assistent vindt dan ook de juiste wet en het juiste artikel als de gebruiker de wet niet noemt. De index wijst alleen aan; het citaat komt altijd live van wetten.overheid.nl. Zoeken gebeurt in Qdrant op de eigen server; alleen de zoekzin gaat via LiteLLM naar het gekozen embeddingmodel, niet het gesprek. Zie docs/wettenindex.md.</div>
       </div>
       <div class="group">
         <label for="orchestratorDefaultTimezone">Standaardtijdzone (IANA)</label>
@@ -393,6 +395,7 @@ function render() {
   for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten']) {
     document.getElementById('tool-' + tool).checked = orchestratorData.tools?.[tool] === true;
   }
+  document.getElementById('wetten-index').checked = orchestratorData.wetten_index === true;
   document.getElementById('orchestratorDefaultTimezone').value = orchestratorData.default_timezone || 'Europe/Amsterdam';
   const documents = orchestratorData.documents || {};
   for (const [id, key, fallback] of [['documentMaxChars', 'max_chars', 1000000], ['documentMaxBytes', 'max_bytes', 10485760],
@@ -408,6 +411,7 @@ function readForm() {
   for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten']) {
     orchestratorData.tools[tool] = document.getElementById('tool-' + tool).checked;
   }
+  orchestratorData.wetten_index = document.getElementById('wetten-index').checked;
   orchestratorData.default_timezone = document.getElementById('orchestratorDefaultTimezone').value.trim();
   orchestratorData.documents = {};
   for (const [id, key] of [['documentMaxChars', 'max_chars'], ['documentMaxBytes', 'max_bytes'],
