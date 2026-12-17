@@ -491,6 +491,7 @@ test('the account corner offers settings, the chat and sign out, and only shows 
   assert.match(result.html, /<button type="button" id="gc-landing-account" aria-haspopup="menu" aria-expanded="false" aria-controls="gc-landing-account-menu"/);
   for (const action of ['settings', 'help', 'chat', 'logout']) assert.match(result.html, new RegExp(`data-account="${action}"`));
   assert.match(result.html, /<dialog id="gc-landing-settings"/);
+  assert.match(result.html, /<span id="gc-landing-avatar" class="gc-landing-avatar" data-initials="\?" aria-hidden="true"><\/span>/, 'the initials are drawn by CSS, so the visible text never differs from the name of the button');
   const { avatarUrl, initialsOf } = result.context;
   assert.equal(avatarUrl({ avatar: 'https://example.test/a.png' }), 'https://example.test/a.png');
   assert.equal(avatarUrl({ avatar: '/images/a.png' }), '/images/a.png');

@@ -1052,6 +1052,14 @@
   transition: box-shadow 160ms ease;
 }
 
+.gc-landing-avatar::before {
+  content: attr(data-initials);
+}
+
+.gc-landing-avatar:has(img)::before {
+  content: none;
+}
+
 .gc-landing-avatar img {
   width: 100%;
   height: 100%;

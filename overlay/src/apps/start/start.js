@@ -180,13 +180,16 @@ function showUser(user, greet) {
   if (emailNode) emailNode.textContent = email;
   const avatar = document.getElementById("gc-landing-avatar");
   if (!avatar) return;
-  avatar.textContent = initialsOf(name || email);
+  // The initials are drawn by CSS, so they are no visible text that the
+  // button's accessible name would have to contain (WCAG 2.5.3).
+  avatar.dataset.initials = initialsOf(name || email);
+  avatar.replaceChildren();
   const url = avatarUrl(user);
   if (url) {
     const img = document.createElement("img");
     img.alt = "";
     img.referrerPolicy = "no-referrer";
-    img.addEventListener("error", () => { avatar.textContent = initialsOf(name || email); }, { once: true });
+    img.addEventListener("error", () => avatar.replaceChildren(), { once: true });
     img.src = url;
     avatar.replaceChildren(img);
   }
@@ -732,7 +735,7 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) 
       <div class="gc-landing-inner">
         <div class="gc-landing-topbar">
           <div class="gc-landing-account">
-            <button type="button" id="gc-landing-account" aria-haspopup="menu" aria-expanded="false" aria-controls="gc-landing-account-menu" aria-label="Mijn account en instellingen"><span id="gc-landing-avatar" class="gc-landing-avatar" aria-hidden="true">?</span></button>
+            <button type="button" id="gc-landing-account" aria-haspopup="menu" aria-expanded="false" aria-controls="gc-landing-account-menu" aria-label="Mijn account en instellingen"><span id="gc-landing-avatar" class="gc-landing-avatar" data-initials="?" aria-hidden="true"></span></button>
             <div id="gc-landing-account-menu" class="gc-landing-account-menu" role="menu" aria-labelledby="gc-landing-account" hidden>
               <div class="gc-landing-account-who"><span id="gc-landing-account-name">Mijn account</span><span id="gc-landing-account-email"></span></div>
               <button type="button" role="menuitem" data-account="settings"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Instellingen</button>
