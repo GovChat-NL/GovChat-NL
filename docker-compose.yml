@@ -1611,6 +1611,13 @@ services:
       - ANONIMISEREN_SERVICE_TOKEN=${ANONIMISEREN_SERVICE_TOKEN:-}
       - ANONIMISEREN_LITELLM_URL=${ANONIMISEREN_LITELLM_URL:-${LITELLM_URL:-http://litellm:4000}}
       - ANONIMISEREN_LITELLM_API_KEY=${ANONIMISEREN_LITELLM_API_KEY:-${LITELLM_API_KEY}}
+      # Tekstherkenning in documentuploads (docs/tekstherkenning.md). Een keuze in
+      # GovChat Admin gaat voor; het paneel schrijft die naar /document-ocr.
+      - DOCUMENT_OCR_PROVIDER=${DOCUMENT_OCR_PROVIDER:-}
+      - DOCUMENT_OCR_MODEL=${DOCUMENT_OCR_MODEL:-}
+      - DOCUMENT_OCR_MAX_PAGES=${DOCUMENT_OCR_MAX_PAGES:-}
+      - DOCUMENT_OCR_TIMEOUT_MS=${DOCUMENT_OCR_TIMEOUT_MS:-}
+      - DOCUMENT_OCR_CONFIG_DIR=/document-ocr
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-}
       - JWT_SECRET=${JWT_SECRET:-}
       # Functionaliteiten die aan staan (docs/functionaliteiten.md). Niet gezet = alle;
@@ -1621,6 +1628,8 @@ services:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/data:/data
       - ./functionaliteiten:/functionaliteiten:ro
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/publish:/publish
+      # Alleen de OCR-keuze uit het paneel; de uitleesdienst leest deze map alleen.
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/document-ocr:/document-ocr
       # Gedeeld met govchat-retention voor AVG-verzoeken (docs/avg-verzoeken.md).
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/privacy:/privacy
       - ./overlay/defaults:/app/defaults:ro
