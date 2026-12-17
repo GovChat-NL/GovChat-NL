@@ -12245,7 +12245,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/orchestrator-config.js",
-      "sha256": "752775930e2c28d23a011b074ccfe16623d9b37dbafe481687ef3491db69f924",
+      "sha256": "6356763df04e92040bc24d75ba9921464752a11c5db2cc39569c41017c17ce2a",
       "entries": [
         {
           "code": "Invalid boolean default for ${name}",
@@ -12258,7 +12258,7 @@
         {
           "code": "Invalid boolean default for CBS_STATLINE_SEMANTIC_SEARCH",
           "message": "Invalid boolean default for CBS_STATLINE_SEMANTIC_SEARCH",
-          "line": 83,
+          "line": 84,
           "article": "err-invalid-boolean-default-for-cbs_statline_semantic_search",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -12268,7 +12268,7 @@
         {
           "code": "Invalid IANA timezone",
           "message": "Invalid IANA timezone",
-          "line": 139,
+          "line": 140,
           "article": "err-invalid-iana-timezone",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -12278,7 +12278,7 @@
         {
           "code": "Invalid IANA timezone",
           "message": "Invalid IANA timezone",
-          "line": 142,
+          "line": 143,
           "article": "err-invalid-iana-timezone",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -12288,7 +12288,7 @@
         {
           "code": "Invalid boolean default for ${tool}",
           "message": "",
-          "line": 150,
+          "line": 151,
           "article": "err-unknown_provider_error",
           "exclusion": "Dynamische exception-/provider-/SSO-tekst: geen vaste foutcode en geen betrouwbare tekstmatching. Gebruik probleem-algemeen; ErrorTypes-symbolen worden daarnaast als vaste enum geïnventariseerd.",
           "relevance": "Fallback zonder diagnose."
@@ -12296,7 +12296,7 @@
         {
           "code": "Invalid boolean default for wetten_index",
           "message": "Invalid boolean default for wetten_index",
-          "line": 154,
+          "line": 155,
           "article": "err-invalid-boolean-default-for-wetten_index",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -15595,7 +15595,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "afce6b603151e9c74664f73483663e3d8a0fd47f63d5e5dd38231dad70ddec82",
+      "sha256": "fa03dca1cdf4f39e25151ede75915a5661f7f2d7774bbeae5336ff021cb77c39",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
