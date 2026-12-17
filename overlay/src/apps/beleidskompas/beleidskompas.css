@@ -625,6 +625,24 @@
   cursor: pointer;
 }
 
+/* An arrow behind each button: down to show more instruments, up to go
+   back to the first ones. */
+.gc-bk-scores-more > button::after {
+  content: "›";
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.gc-bk-scores-more > [data-show-instruments="more"]::after {
+  transform: rotate(90deg);
+}
+
+.gc-bk-scores-more > [data-show-instruments="fewer"]::after {
+  transform: rotate(-90deg);
+}
+
 /* A referral to the kennisteam: a card that asks the user something, set
    apart from the answers of the assistant. */
 .gc-bk-msg-row.is-help .gc-bk-msg {

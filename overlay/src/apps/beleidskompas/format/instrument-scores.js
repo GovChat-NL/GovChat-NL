@@ -146,7 +146,7 @@ export function instrumentScoresHTML(scores) {
       ${hiddenCount > 0
         ? `<div class="gc-bk-scores-more">
              <button type="button" data-show-instruments="more">${showMoreLabel(hiddenCount)}</button>
-             <button type="button" data-show-instruments="fewer" hidden>Toon minder</button>
+             <button type="button" data-show-instruments="fewer" hidden>Inklappen</button>
            </div>`
         : ""}
       <div class="gc-bk-scores-title">Gerekend met</div>
@@ -158,7 +158,7 @@ export function instrumentScoresHTML(scores) {
  *  two buttons below the list. Returns false for a click anywhere else.
  *
  *  - "Toon nog" adds the next instruments to the instruments the card shows.
- *  - "Toon minder" goes back to the instruments the card shows at first. */
+ *  - "Inklappen" goes back to the instruments the card shows at first. */
 export function showInstrumentsOnClick(target) {
   const button = target.closest("[data-show-instruments]");
   if (!button) return false;
