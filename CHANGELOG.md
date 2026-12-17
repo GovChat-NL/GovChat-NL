@@ -20,7 +20,11 @@ Sinds versie 2026.10.0.
 - **vector-sync**: deel gevulde Qdrant-collecties van prod met dev via GitHub-releases ([#393](https://github.com/govchat-nl/govchat-nl/pull/393))
 - **orchestrator**: datasets doorgeven aan grafiek en Excel via dataset_id ([#211](https://github.com/govchat-nl/govchat-nl/pull/211))
 
-Daarnaast 3 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
+### Documentatie
+
+- voorbeelden van versienummers volgen 2026.10.0
+
+Daarnaast 4 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
 
 ## [2026.10.0] - 2026-12-17
 
