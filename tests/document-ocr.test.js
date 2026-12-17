@@ -98,3 +98,41 @@ test("admin routes need a session, refuse cross-site writes and save choices", a
   const reset = await (await fetch(base, { method: "DELETE" })).json();
   assert.equal(reset.method, "tesseract");
 });
+
+test("editor shows sources, saves all four values and resets", async () => {
+  const vm = require("node:vm");
+  const html = fs.readFileSync(path.join(__dirname, "../services/admin-overlay/admin/views/orchestrator-editor.html"), "utf8");
+  const elements = new Map();
+  for (const match of html.matchAll(/id="([^"]+)"/g)) elements.set(match[1], { value: "", checked: false, disabled: false, hidden: false, textContent: "", type: "text", checkValidity: () => true });
+  elements.get("orchestrator-seed").textContent = "{}";
+  for (const key of ["max_pages", "timeout_ms"]) elements.get("ocr-" + key).type = "number";
+  const describe = (provider, source) => ({ ok: true, method: provider === "litellm" ? "litellm" : "tesseract", settings: [
+    { key: "provider", value: provider, source, environmentValue: "tesseract" }, { key: "model", value: provider === "litellm" ? "azure-read" : "", source, environmentValue: "" },
+    { key: "max_pages", value: 50, source: "default", environmentValue: 50 }, { key: "timeout_ms", value: 120000, source: "default", environmentValue: 120000 }] });
+  const calls = [];
+  const context = vm.createContext({
+    document: { getElementById: id => elements.get(id), createElement: () => ({ remove() {} }), body: { appendChild() {} } },
+    confirm: () => true, setTimeout: () => {},
+    fetch: async (url, options = {}) => {
+      calls.push({ url, options });
+      const body = url.endsWith("/document-ocr") ? (options.method === "PUT" ? describe("litellm", "admin") : describe("tesseract", "default")) : {};
+      return { ok: true, json: async () => body };
+    },
+  });
+  vm.runInContext([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]).join("\n"), context);
+  await vm.runInContext("loadOcr()", context);
+  assert.match(elements.get("ocrStatus").textContent, /Tesseract/);
+  assert.equal(elements.get("ocrSave").disabled, false);
+  elements.get("ocr-provider").value = "litellm";
+  elements.get("ocr-model").value = " azure-read ";
+  elements.get("ocr-max_pages").value = "30";
+  elements.get("ocr-timeout_ms").value = "60000";
+  await vm.runInContext("changeOcr('PUT')", context);
+  const put = calls.find(call => call.options.method === "PUT");
+  assert.equal(put.url, "api/admin/document-ocr");
+  assert.deepEqual(JSON.parse(put.options.body), { overrides: { provider: "litellm", model: "azure-read", max_pages: 30, timeout_ms: 60000 } });
+  assert.match(elements.get("ocrStatus").textContent, /LiteLLM/);
+  assert.match(elements.get("ocr-provider-source").textContent, /keuze in dit paneel \(server: tesseract\)/);
+  await vm.runInContext("changeOcr('DELETE')", context);
+  assert.equal(calls.at(-1).options.method, "DELETE");
+});
