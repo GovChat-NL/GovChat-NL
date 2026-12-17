@@ -8734,7 +8734,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/admin-navigation.js",
-      "sha256": "7229cb0eb8ef3fcc161db526a1972fb7a7dae656d2fbedca3f5d6d02f78e4550",
+      "sha256": "174fd6687a7066c093c77263d34f8ec4fe14ca89c7dbe0df80d6122a9c862478",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -8769,7 +8769,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/admin-shell.js",
-      "sha256": "fcc4a891b9cee4612d7b603597ae541af377991bf9a0003d08965dab4a109a7e",
+      "sha256": "dcfefdd0fee248b24b20103809c7aa6a9b23b97b5a97f7ddfb84988d50073b40",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -13527,6 +13527,13 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/vector-sync.js",
+      "sha256": "822aa8333f78f661317ff58260ac6973e722125efbb568d0557aa556989a9c5e",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/versimpelaar-contract.js",
       "sha256": "31addd5187e1064926c2c90e5cb090a8ae1c0c18a7b774c591393f74d3ce0a62",
       "entries": [],
@@ -15018,12 +15025,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "7d9f8c32ff098f54df412e7e0946df8895b25bf7c07d52c51519836870ecce7c",
+      "sha256": "ac9373c6a24cb8cc166dfcab8b0b38dc7caff57510169f2917c9e400beb4f8d6",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 311,
+          "line": 312,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15033,7 +15040,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 311,
+          "line": 312,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15043,7 +15050,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 325,
+          "line": 326,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15053,7 +15060,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 428,
+          "line": 429,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15063,7 +15070,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 428,
+          "line": 429,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15073,7 +15080,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 428,
+          "line": 429,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15083,7 +15090,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 978,
+          "line": 979,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -15093,7 +15100,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1106,
+          "line": 1107,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -15103,7 +15110,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 1114,
+          "line": 1115,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -15113,7 +15120,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2235,
+          "line": 2236,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15123,7 +15130,7 @@
         {
           "code": "ROL",
           "message": "",
-          "line": 2557,
+          "line": 2558,
           "article": "err-rol",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -15133,7 +15140,7 @@
         {
           "code": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 2881,
+          "line": 2882,
           "article": "err--p-class--error--te-veel-aanmeldpogingen--probeer-het-over-een-kw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
