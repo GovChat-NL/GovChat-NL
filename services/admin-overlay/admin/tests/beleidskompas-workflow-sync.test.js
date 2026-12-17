@@ -29,6 +29,7 @@ function fakeN8n(workflows, fail = () => undefined) {
     calls.push(`${method} ${route}`);
     const failure = fail(method, route, calls);
     if (failure === "down") throw new TypeError("fetch failed");
+    if (failure === "apioff") return { ok: false, status: 404, text: async () => "<!DOCTYPE html>" };
     if (failure) return answer(failure, { message: "nee" });
     const [, , id, action] = route.split("/");
     const input = body && JSON.parse(body);
@@ -100,6 +101,11 @@ test("after the deploy, the agents the orchestrator no longer calls are deleted;
   await createWorkflowSync({ fetch: n8n.fetch, env, log: quiet() }).deleteRemoved();
   assert.deepEqual([...n8n.store.keys()].sort(), [ORCHESTRATOR_ID, "gone", "govchat-beleidskompas-agent-stap1", "govchat-beleidskompas-agent-stap2", "versimpelaar"].sort());
   assert.ok(!n8n.calls.some((call) => call.includes("versimpelaar") || call.includes("gone")));
+});
+
+test("when the n8n public API is off, the deploy says so", async () => {
+  const n8n = fakeN8n(bootstrapped(), () => "apioff");
+  await assert.rejects(createWorkflowSync({ fetch: n8n.fetch, env, log: quiet() }).apply({ steps: steps("stap1") }), /mislukt: de n8n-API staat uit\. De vorige versie blijft live/);
 });
 
 for (const [name, fail, cause] of [
