@@ -11948,12 +11948,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/orchestrator-config.js",
-      "sha256": "a45e2e51a613b12ab714ee7108802cb094ee216a0ae382720a0f002aa0264c6d",
+      "sha256": "0865812d8cd5c4a5957dcef4e926c2ab9b67bfb5be5a78fed18a0ccf300e04f7",
       "entries": [
         {
           "code": "Invalid IANA timezone",
           "message": "Invalid IANA timezone",
-          "line": 48,
+          "line": 59,
           "article": "err-invalid-iana-timezone",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -11963,7 +11963,7 @@
         {
           "code": "Invalid IANA timezone",
           "message": "Invalid IANA timezone",
-          "line": 51,
+          "line": 62,
           "article": "err-invalid-iana-timezone",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -11973,7 +11973,7 @@
         {
           "code": "Invalid boolean default for ${tool}",
           "message": "",
-          "line": 59,
+          "line": 70,
           "article": "err-unknown_provider_error",
           "exclusion": "Dynamische exception-/provider-/SSO-tekst: geen vaste foutcode en geen betrouwbare tekstmatching. Gebruik probleem-algemeen; ErrorTypes-symbolen worden daarnaast als vaste enum geïnventariseerd.",
           "relevance": "Fallback zonder diagnose."
@@ -11981,7 +11981,7 @@
         {
           "code": "Invalid boolean default for wetten_index",
           "message": "Invalid boolean default for wetten_index",
-          "line": 63,
+          "line": 74,
           "article": "err-invalid-boolean-default-for-wetten_index",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
