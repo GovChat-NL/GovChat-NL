@@ -72,5 +72,5 @@ Deze instellingen staan alleen in `.env`. Ze zijn op dit moment niet aan te pass
 | Het venster meldt dat de functie niet aan staat | `IMAGE_JOBS_ENABLED` staat op `false`, of de adminservice is na de wijziging niet herstart. |
 | De aanvraag mislukt direct | Het token ontbreekt (`IMAGE_JOBS_WEBHOOK_TOKEN` en `N8N_WEBHOOK_TOKEN` zijn beide leeg), of n8n is niet bereikbaar. |
 | De aanvraag blijft lang in de rij staan | Er worden al afbeeldingen gemaakt. Verhoog `IMAGE_JOBS_CONCURRENCY` als de aanbieder dat toelaat. |
-| De assistent zegt in de chat dat afbeeldingen zijn uitgeschakeld | `N8N_ENABLE_IMAGE_TOOL` staat op `false`. |
+| De assistent maakt in de chat geen afbeeldingen en zegt dat hij dat niet kan | `N8N_ENABLE_IMAGE_TOOL` staat op `false` (de standaard). De assistent krijgt de afbeeldingstool dan niet aangeboden en bewerkt ook geen bijgevoegde afbeeldingen; een bijgevoegde afbeelding wordt wel gelezen en besproken. Herstart n8n na het wijzigen van de waarde. |
 | De aanvraag mislukt met een melding van het model | Controleer de modelnaam en, bij Azure, de API-versie. |

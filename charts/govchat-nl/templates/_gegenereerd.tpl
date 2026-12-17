@@ -1518,6 +1518,10 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   subPath: scripts/orchestrator-document-library-workflow.js
   readOnly: true
 - name: bestanden
+  mountPath: /scripts/orchestrator-answer-rules-workflow.js
+  subPath: scripts/orchestrator-answer-rules-workflow.js
+  readOnly: true
+- name: bestanden
   mountPath: /services/admin-overlay/admin/lib/document-library.js
   subPath: services/admin-overlay/admin/lib/document-library.js
   readOnly: true
@@ -2349,6 +2353,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "scripts/n8n-processEventStream.patched.js"
 - "scripts/n8n-project-context.js"
 - "scripts/n8n-toolCalculator.patched.js"
+- "scripts/orchestrator-answer-rules-workflow.js"
 - "scripts/orchestrator-common-prompt.js"
 - "scripts/orchestrator-document-library-workflow.js"
 - "scripts/orchestrator-manual-workflow.js"
