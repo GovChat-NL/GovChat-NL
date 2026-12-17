@@ -8,9 +8,15 @@ De lijsten komen uit de onderwerpregels van de commits (Conventional Commits) en
 
 Sinds versie 2027.1.0.
 
-### Documentatie
+### Nieuw
 
-- **changelog**: volledige lijst voor 2027.1.0
+- **office**: geüploade Word-, Excel- en PowerPoint-bestanden laten aanpassen ([#270](https://github.com/govchat-nl/govchat-nl/pull/270))
+- **document-extractor**: tekstherkenning via OCR-model in LiteLLM, met Tesseract als terugval ([#392](https://github.com/govchat-nl/govchat-nl/pull/392))
+- **orchestrator**: adressen en gebieden opzoeken bij PDOK ([#198](https://github.com/govchat-nl/govchat-nl/pull/198))
+- **vector-sync**: deel gevulde Qdrant-collecties van prod met dev via GitHub-releases ([#393](https://github.com/govchat-nl/govchat-nl/pull/393))
+- **orchestrator**: datasets doorgeven aan grafiek en Excel via dataset_id ([#211](https://github.com/govchat-nl/govchat-nl/pull/211))
+
+Daarnaast 2 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
 
 ## [2027.1.0] - 2026-12-17
 

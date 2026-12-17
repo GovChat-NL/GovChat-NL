@@ -126,6 +126,19 @@ class ChangelogTest(unittest.TestCase):
         self.assertIn("- nieuw", text)
         self.assertTrue(text.endswith("## [2027.1.0] - 2027-01-10\n\nMet de hand.\n"))
 
+    def test_regenerate_skips_lines_already_released(self):
+        self.repo.commit("feat: nieuw")
+        self.repo.commit("docs(changelog): volledige lijst voor 2027.1.0")
+        self.repo.commit("fix(admin): al uitgebracht (#12)")
+        self.repo.commit("fix(admin): al uitgebracht")
+        old = (release.HEADER + release.UNRELEASED + "\n\nverouderd\n\n## [2027.1.0] - 2027-01-10\n\n"
+               "### Opgelost\n\n- **admin**: al uitgebracht ([#12](https://example.invalid/pull/12))\n")
+        text = release.regenerate(old, cwd=self.repo.path)
+        unreleased = text.split("## [2027.1.0]")[0]
+        self.assertIn("- nieuw", unreleased)
+        self.assertNotIn("al uitgebracht", unreleased)
+        self.assertNotIn("volledige lijst", unreleased)
+
 
 class ReleaseCheckTest(unittest.TestCase):
     def changelog(self, summary="Deze versie brengt de Vertaler."):
