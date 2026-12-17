@@ -11,11 +11,12 @@ const TOOL_KEYS = Object.freeze({
   govchat_time_tool: "time",
   govchat_chart_tool: "chart",
   govchat_diagram_tool: "diagram",
+  govchat_wetten_tool: "wetten",
   govchat_bekendmakingen_tool: "bekendmakingen",
 });
 // Later toegevoegde tools: een oudere gepubliceerde policy zonder dit veld blijft geldig
 // voor de andere tools; de ontbrekende tool zelf staat dan uit.
-const OPTIONAL_KEYS = Object.freeze(["chart", "diagram", "bekendmakingen"]);
+const OPTIONAL_KEYS = Object.freeze(["chart", "diagram", "wetten", "bekendmakingen"]);
 // Office document tools have their own published policy, so an older orchestrator
 // policy file without them stays valid.
 const OFFICE_TOOL_TYPES = Object.freeze({
@@ -99,9 +100,17 @@ function readPolicy(filename = process.env.N8N_ORCHESTRATOR_POLICY_FILE || "/gov
   }
 }
 
+function imageToolEnabled(env = process.env) {
+  return String(env.N8N_ENABLE_IMAGE_TOOL || "").trim().toLowerCase() === "true";
+}
+
 function selectTools(tools, policy = readPolicy(), env = process.env) {
   return tools.filter((tool) => {
     if (tool.name === "govchat_manual_tool") return readManualPolicy();
+    // Staat afbeeldingen maken uit, dan ziet het model de tool niet. Anders kiest het
+    // de tool voor elke beeldachtige vraag, ook over documenten, en antwoordt het alleen
+    // met de melding dat afbeeldingen uitgeschakeld zijn.
+    if (tool.name === "image_generation_tool") return imageToolEnabled(env);
     if (tool.name === "govchat_document_library_tool") return resolveFeatureState(policy, "document_library") === "available";
     if (Object.hasOwn(OFFICE_TOOL_TYPES, tool.name)) return officeToolEnabled(tool.name);
     if (tool.name === "mcp_hub") {
@@ -174,4 +183,4 @@ function guardTool(tool) {
   return tool;
 }
 
-module.exports = { TOOL_KEYS, OFFICE_TOOL_TYPES, readOfficePolicy, officeToolEnabled, DESCRIPTION_OVERRIDES, resolveFeatureState, readPolicy, readManualPolicy, selectTools, guardTool };
+module.exports = { TOOL_KEYS, OFFICE_TOOL_TYPES, imageToolEnabled, readOfficePolicy, officeToolEnabled, DESCRIPTION_OVERRIDES, resolveFeatureState, readPolicy, readManualPolicy, selectTools, guardTool };

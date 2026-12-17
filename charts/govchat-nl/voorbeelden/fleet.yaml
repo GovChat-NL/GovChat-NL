@@ -1,0 +1,18 @@
+# Voorbeeld voor Rancher Fleet, in de eigen configuratierepo van een organisatie
+# (docs/kubernetes.md, "Uitrollen met Fleet of Argo CD"). Mapindeling:
+#
+#   govchat/
+#   ├── fleet.yaml              dit bestand
+#   ├── govchat-waarden.yaml    de waarden van deze omgeving (geen geheimen)
+#   └── govchat-nl/             kopie van charts/govchat-nl op de commit die je uitrolt
+#
+# Het Secret govchat-geheimen maak je vooraf met de hand; dat staat nooit in Git.
+defaultNamespace: govchat
+helm:
+  releaseName: govchat
+  chart: ./govchat-nl
+  valuesFiles:
+    - govchat-waarden.yaml
+  # Fleet wacht tot alles draait voordat het de uitrol als klaar meldt.
+  waitForJobs: true
+  timeoutSeconds: 1800

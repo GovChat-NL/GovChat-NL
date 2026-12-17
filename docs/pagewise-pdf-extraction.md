@@ -1,66 +1,25 @@
-# Bounded, resumable PDF extraction
+# Begrensde, hervatbare PDF-extractie per pagina
 
-Pagewise extraction is an explicit opt-in. The configured parser must first pass
-the decoder and OCR-policy validation. Enabling pagewise extraction does not
-install a codec, change a source filter or prove semantic OCR accuracy.
+Extractie per pagina zet je bewust aan. De geconfigureerde parser moet eerst de controle van de decoder en het OCR-beleid doorstaan. Het aanzetten installeert geen codec, verandert geen bronfilter en bewijst niet dat de OCR inhoudelijk klopt.
 
-The source attachment is downloaded within the existing byte/URL limits. An
-isolated, resource-bounded splitter validates the complete PDF and produces an
-ordered manifest. Network access is disabled in that splitter. Embedded active
-content and unsupported forms are rejected; passive page annotations/actions
-are excluded from the independent extraction PDFs rather than executed.
+De bijlage wordt gedownload binnen de bestaande limieten voor bytes en URL's. Een geïsoleerde splitser met begrensde middelen controleert de volledige PDF en maakt een geordende lijst van pagina's. In die splitser staat netwerktoegang uit. Ingesloten actieve inhoud en niet-ondersteunde formulieren worden geweigerd. Passieve annotaties en acties op een pagina worden niet uitgevoerd en komen niet in de losse pagina-PDF's terecht.
 
-Each page is processed independently within its own deadline. Committed page
-text, hashes and provenance remain in a private checkpoint under the ingest
-state directory. The cache identity includes the original bytes and extraction
-policy. Changed attachments or policies invalidate previous page evidence.
-Interrupted deliveries reuse committed pages; they do not return a partial
-document or consume a document-failure retry. Page attempts are bounded
-independently. Cache reuse does not count as a new extraction call.
+Elke pagina wordt afzonderlijk verwerkt, met een eigen tijdslimiet. De vastgelegde paginatekst, hashes en herkomst staan in een afgeschermd checkpoint in de statusmap van de ingest. De sleutel van de cache omvat de oorspronkelijke bytes en het extractiebeleid. Verandert de bijlage of het beleid, dan vervalt het eerdere resultaat per pagina. Een onderbroken levering gebruikt de al vastgelegde pagina's opnieuw. Ze levert geen half document op en verbruikt geen herkansing voor een mislukt document. Pogingen per pagina zijn afzonderlijk begrensd. Hergebruik uit de cache telt niet als een nieuwe extractieaanroep.
 
-After the complete authorized attachment has been downloaded and validated,
-exact byte-identical independent pages may reuse verified text from another
-attachment within the same run and policy. Hashes, complete status and original
-provenance are checked before rebinding the evidence to the destination document
-and page position. Source document metadata is never copied by this cache reuse.
+Nadat de volledige, toegestane bijlage is gedownload en gecontroleerd, mogen pagina's die byte voor byte gelijk zijn de gecontroleerde tekst van een andere bijlage hergebruiken, binnen dezelfde run en hetzelfde beleid. Voordat het resultaat aan het doeldocument en de paginapositie wordt gekoppeld, worden de hashes, de status "volledig" en de oorspronkelijke herkomst gecontroleerd. Metadata van het brondocument wordt bij dit hergebruik nooit meegekopieerd.
 
-The document is assembled in original page order only after exact manifest
-cardinality, page hashes, text hashes and all required page outcomes are verified.
-Character and byte budgets apply to the entire assembled document and all
-attachments, not just individual pages. An empty plaintext OCR result is not
-assumed to be a blank page. Structurally empty pages are distinguished from
-pages with no recognizable text. The latter require a bounded structured Tika
-metadata response proving a single parsed PDF page, permitted extraction and
-no parser exception. They are counted separately and do not guarantee semantic
-OCR accuracy. An entirely empty document is rejected.
+Het document wordt pas in de oorspronkelijke paginavolgorde samengesteld als het aantal pagina's exact klopt met de lijst en de paginahashes, teksthashes en alle vereiste uitkomsten per pagina zijn gecontroleerd. De limieten voor tekens en bytes gelden voor het hele samengestelde document en alle bijlagen samen, niet alleen per pagina. Een leeg OCR-resultaat betekent niet automatisch een lege pagina. Er wordt onderscheid gemaakt tussen pagina's die structureel leeg zijn en pagina's waarop geen tekst is herkend. Voor die laatste is een begrensd, gestructureerd metadata-antwoord van Tika nodig dat aantoont dat het om één verwerkte PDF-pagina gaat, dat extractie is toegestaan en dat de parser geen fout gaf. Ze worden apart geteld en garanderen niet dat de OCR inhoudelijk klopt. Een document dat helemaal leeg is, wordt geweigerd.
 
-The page cache is not an index acknowledgement. Existing embedding, Qdrant
-acknowledgement and transactional checkpoint/outcome rules still decide whether
-a document is indexed. Budget stops remain incomplete and resume later. Old
-history is never backfilled with invented page outcomes.
+De paginacache is geen bevestiging dat een document is geïndexeerd. De bestaande regels voor embeddings, de bevestiging van Qdrant en het transactionele checkpoint bepalen nog steeds of een document geïndexeerd is. Een stop op het budget laat het document onvolledig en wordt later hervat. Oude historie wordt nooit achteraf aangevuld met verzonnen uitkomsten per pagina.
 
-Pagewise counters distinguish newly completed pages, cache reuse, page attempts
-and interrupted deliveries. Observed document page counts are not multiplied by
-resumptions and are not corpus totals. The existing Tika stage timer covers each
-attachment-level extraction delivery, including cache validation; page counters
-describe the finer-grained work rather than implying that the stage call count
-equals the number of remote page requests.
+De tellers maken onderscheid tussen nieuw afgeronde pagina's, hergebruik uit de cache, pogingen per pagina en onderbroken leveringen. Het aantal pagina's van een document wordt niet vermenigvuldigd met het aantal hervattingen en is geen totaal voor de hele bron. De bestaande tijdmeting van de Tika-stap omvat elke levering per bijlage, inclusief de controle van de cache. De paginatellers beschrijven het fijnere werk. Het aantal aanroepen van de stap is dus niet gelijk aan het aantal paginaverzoeken.
 
-Signature-only form metadata is permitted, but is not inherited by independent
-page PDFs. Interactive text/input forms, XFA, scripts, embedded files and external
-actions remain rejected. The splitter returns only bounded safe rejection codes;
-parser exception bodies, source locators and page content never enter history.
+Formuliermetadata die alleen een handtekening betreft, is toegestaan, maar gaat niet mee naar de losse pagina-PDF's. Interactieve tekst- en invoerformulieren, XFA, scripts, ingesloten bestanden en externe acties blijven geweigerd. De splitser geeft alleen een beperkte set veilige weigercodes terug. Foutteksten van de parser, bronlocaties en pagina-inhoud komen nooit in de historie.
 
-## Operator controls
+## Instellingen voor de beheerder
 
-Enable `OBV_PDF_PAGEWISE=1` only with explicit `OBV_PDF_POLICY_ID` and
-`OBV_PDF_DECODER_READY_POLICY` identities for the validated parser configuration.
-The bounded controls include attachment/document bytes, page count, splitter
-memory/CPU/deadline, per-page deadline/attempts and pages per delivery. Setting a
-large delivery budget is not a substitute for resource testing.
+Zet `OBV_PDF_PAGEWISE=1` alleen aan samen met een expliciete `OBV_PDF_POLICY_ID` en `OBV_PDF_DECODER_READY_POLICY` voor de gecontroleerde parserconfiguratie. Begrensd zijn onder meer de bytes per bijlage en document, het aantal pagina's, het geheugen, de CPU en de tijdslimiet van de splitser, de tijdslimiet en het aantal pogingen per pagina, en het aantal pagina's per levering. Een ruim leveringsbudget vervangt geen test van de benodigde middelen.
 
-Back up the checkpoint and page-cache databases consistently, including their
-WALs, while the worker lock is held. Keep private directory/file permissions and
-the existing service-user ownership. Do not publish cached text, document IDs,
-source URLs or parser output. Rolling back the binary cannot undo index writes;
-do not drop caches or observation tables as an improvised rollback.
+De versie van pypdf zit in de cachesleutel. Na een update van pypdf worden gecachte pagina's niet hergebruikt: een PDF die opnieuw geleverd wordt, wordt pagina voor pagina opnieuw gelezen. Documenten die niet veranderd zijn, worden niet opnieuw opgehaald of opnieuw ingebed. Een update van pypdf gebeurt daarom gepland en niet automatisch via Dependabot.
+
+Maak de back-up van het checkpoint en de paginacache in samenhang, inclusief de WAL-bestanden, terwijl de vergrendeling van de worker vastgehouden wordt. Houd de afgeschermde rechten op mappen en bestanden en de bestaande eigenaar (de gebruiker van de dienst) in stand. Publiceer geen tekst uit de cache, document-ID's, bron-URL's of uitvoer van de parser. Teruggaan naar een oudere versie van het programma maakt schrijfacties in de index niet ongedaan. Gooi geen caches of observatietabellen weg als geïmproviseerde rollback.

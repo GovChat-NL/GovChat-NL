@@ -7,6 +7,8 @@ const MAX_BLOCKS = 5000;
 const MAX_TABLE_COLUMNS = 30;
 const SAFE_LINK = /^(?:https?:\/\/|mailto:)[^\s<>"]+$/i;
 
+// Every pattern below is written so that the time to read a text grows in step with its length:
+// a label or link target has a maximum length and a label cannot hold another "[".
 // Characters XML 1.0 cannot carry, plus Unicode format controls that can hide or reorder text.
 function cleanText(value) {
   return String(value ?? "")
@@ -15,11 +17,24 @@ function cleanText(value) {
     .replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
 }
 
+// A <br> the assistant writes, often inside a table cell, is a line break; no other HTML is read.
+const BREAK = /<br\s*\/?>/i;
+
 function inlines(source) {
-  const text = cleanText(source);
+  const lines = cleanText(source).split(BREAK);
+  if (lines.length === 1) return inlineParts(lines[0]);
+  const out = [];
+  lines.forEach((line, index) => {
+    if (index) out.push({ text: " ", break: true });
+    out.push(...inlineParts(line.trim()));
+  });
+  return out;
+}
+
+function inlineParts(text) {
   const out = [];
   const push = (value, marks = {}) => { if (value) out.push({ text: value, ...marks }); };
-  const pattern = /(\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|(?<![\p{L}\p{N}])_([^_\n]+)_(?![\p{L}\p{N}])|`([^`\n]+)`|\[([^\]\n]+)\]\(([^)\s]+)\))/gu;
+  const pattern = /(\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|(?<![\p{L}\p{N}])_([^_\n]+)_(?![\p{L}\p{N}])|`([^`\n]+)`|\[([^[\]\n]{1,1000})\]\(([^)\s]{1,2048})\)|~~([^~\n]+)~~)/gu;
   let last = 0;
   let match;
   while ((match = pattern.exec(text))) {
@@ -27,6 +42,7 @@ function inlines(source) {
     if (match[2] !== undefined || match[3] !== undefined) push(match[2] ?? match[3], { bold: true });
     else if (match[4] !== undefined || match[5] !== undefined) push(match[4] ?? match[5], { italic: true });
     else if (match[6] !== undefined) push(match[6], { code: true });
+    else if (match[9] !== undefined) push(match[9], { strike: true });
     // An unsafe target (javascript:, file:, relative paths) keeps its label as plain text.
     else if (SAFE_LINK.test(match[8])) push(match[7], { link: match[8] });
     else push(match[7]);
@@ -34,6 +50,14 @@ function inlines(source) {
   }
   push(text.slice(last));
   return out;
+}
+
+// The text of a heading without closing # marks. Read from the end, so the time grows with the length and no faster.
+function headingText(value) {
+  let end = value.length;
+  while (end > 1 && value[end - 1] === "#") end--;
+  while (end > 1 && /\s/.test(value[end - 1])) end--;
+  return value.slice(0, end);
 }
 
 function rawRow(line) {
@@ -53,7 +77,20 @@ function parseMarkdown(markdown) {
   };
   let paragraph = [];
   const flush = () => {
-    if (paragraph.length) add({ type: "paragraph", inlines: inlines(paragraph.join(" ")) });
+    if (paragraph.length) {
+      // A line that ends with two spaces or a backslash asks for a line break within the paragraph.
+      // The break part carries a space, so a renderer that does not know breaks still separates the words.
+      const parts = [];
+      let lines = [];
+      paragraph.forEach((entry, index) => {
+        const more = index < paragraph.length - 1;
+        // A backslash at the very end of a paragraph is an ordinary character.
+        lines.push(entry.backslash && more ? entry.text.slice(0, -1).trimEnd() : entry.text);
+        if (entry.hard && more) { parts.push(...inlines(lines.join(" ")), { text: " ", break: true }); lines = []; }
+      });
+      parts.push(...inlines(lines.join(" ")));
+      add({ type: "paragraph", inlines: parts });
+    }
     paragraph = [];
   };
   // A numbered list restarts after anything that is not a list item.
@@ -71,10 +108,10 @@ function parseMarkdown(markdown) {
       continue;
     }
     if (!trimmed) { flush(); continue; }
-    const heading = trimmed.match(/^(#{1,6})\s+(.+?)\s*#*$/);
+    const heading = trimmed.match(/^(#{1,6})\s+(.+)$/);
     if (heading) {
       flush();
-      add({ type: "heading", level: Math.min(4, heading[1].length), inlines: inlines(heading[2]) });
+      add({ type: "heading", level: Math.min(4, heading[1].length), inlines: inlines(headingText(heading[2])) });
       listOpen = false;
       continue;
     }
@@ -103,7 +140,8 @@ function parseMarkdown(markdown) {
     }
     const quote = trimmed.match(/^>\s?(.*)$/);
     if (quote) { flush(); add({ type: "quote", inlines: inlines(quote[1]) }); listOpen = false; continue; }
-    paragraph.push(trimmed);
+    const backslash = trimmed.length > 1 && trimmed.endsWith("\\");
+    paragraph.push({ text: trimmed, backslash, hard: backslash || /\S {2,}$/.test(line) });
     listOpen = false;
   }
   flush();

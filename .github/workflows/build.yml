@@ -1,21 +1,83 @@
 name: Build and push Docker images
 
+# Builds every image this repository makes itself and pushes it to the GitHub
+# Container Registry, on every push to dev and main. A server can then pull the
+# exact image (by digest) that CI built, instead of building it on the server.
+# The digests of one commit are collected in the artifact image-digests-<sha>.
+# Every image is also signed with cosign (keyless, via the GitHub OIDC token),
+# gets a signed build provenance (SLSA) and a signed SBOM (CycloneDX) in the
+# registry, and is scanned for known vulnerabilities; the scan goes to the
+# Security tab. scripts/controleer-images.py checks all of it with one command
+# (make images-controleren); see docs/images-uit-ci.md.
+# Runs only on pushes and by hand, never on pull requests, so untrusted code
+# never runs with packages: write or id-token: write.
+
 on:
   push:
-    branches: [main]
+    branches: [dev, main]
   workflow_dispatch:
 
 permissions: {}
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   REGISTRY: ghcr.io
 
 jobs:
-  build-admin:
+  build:
+    name: Build ${{ matrix.image.name }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+      # Keyless signing and attestations: a short-lived Sigstore certificate
+      # for this workflow, no key to store or rotate.
+      id-token: write
+      attestations: write
+      # Vulnerability scan results to the Security tab.
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - name: admin
+            context: ./services/admin-overlay/admin
+            file: ./services/admin-overlay/admin/Dockerfile
+          - name: n8n-log-pruner
+            context: ./services/n8n-log-retention
+            file: ./services/n8n-log-retention/Dockerfile
+          - name: wetten-index
+            context: ./services/wetten-index
+            file: ./services/wetten-index/Dockerfile
+          - name: openbesluitvorming-statistics
+            context: ./services/openbesluitvorming-statistics
+            file: ./services/openbesluitvorming-statistics/Dockerfile
+          - name: openbesluitvorming-ingest
+            context: ./services
+            file: ./services/openbesluitvorming-ingest/Dockerfile
+          - name: document-library
+            context: ./services/document-library
+            file: ./services/document-library/Dockerfile
+          - name: document-extractor
+            context: ./services/document-extractor
+            file: ./services/document-extractor/Dockerfile
+          - name: tika-nl
+            context: ./services/tika
+            file: ./services/tika/Dockerfile
+          - name: bestanden
+            context: .
+            file: ./charts/govchat-nl/bestanden.Dockerfile
+          - name: librechat-native-v0.8.8
+            context: .
+            file: ./scripts/manual-native.Dockerfile
+            build-args: LIBRECHAT_NATIVE_RELEASE=v0.8.8
+          - name: librechat-native-v0.8.9
+            context: .
+            file: ./scripts/manual-native.Dockerfile
+            build-args: LIBRECHAT_NATIVE_RELEASE=v0.8.9
 
     steps:
       - name: Checkout
@@ -23,8 +85,35 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Lowercase image name
-        run: echo "IMAGE_NAME=${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - name: Docker Hub anoniem
+        # De runner heeft in ~/.docker/config.json inloggegevens voor Docker Hub die niet
+        # van dit project zijn. Weigert Docker Hub die (401, daarna 429), dan faalt elke
+        # pull. Een lege configuratie maakt pulls anoniem, net als in
+        # scripts/run_regressions.py. Altijd vóór docker/login-action.
+        run: |
+          python3 -c 'import json,os,sys; p=os.path.expanduser("~/.docker/config.json"); print("Registries met inloggegevens op de runner:", ", ".join(sorted(json.load(open(p)).get("auths", {}))) if os.path.exists(p) else "geen")' || true
+          # Leegmaken op de vaste plek, geen eigen configuratiemap: actions/attest
+          # leest de inlog voor ghcr.io altijd uit ~/.docker/config.json.
+          mkdir -p "$HOME/.docker"
+          echo '{}' > "$HOME/.docker/config.json"
+
+      - name: Image name and tags
+        id: meta
+        env:
+          IMAGE_SUFFIX: ${{ matrix.image.name }}
+          REPOSITORY: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          image="${REGISTRY}/${REPOSITORY,,}-${IMAGE_SUFFIX}"
+          {
+            echo "image=${image}"
+            echo "tags<<EOF"
+            echo "${image}:${SHA}"
+            echo "${image}:${REF_NAME}"
+            if [ "${REF_NAME}" = "main" ]; then echo "${image}:latest"; fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -33,11 +122,129 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push admin image
+      - name: Build and push
+        id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: ./services/admin-overlay/admin
+          context: ${{ matrix.image.context }}
+          file: ${{ matrix.image.file }}
+          build-args: ${{ matrix.image.build-args }}
           push: true
-          tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-admin:latest
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-admin:${{ github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - name: Record digest
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: echo "| \`${IMAGE}\` | \`${DIGEST}\` |" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      # Signs the digest, never a tag. The certificate names this workflow and
+      # branch; scripts/controleer-images.py checks exactly that identity.
+      - name: Sign image (cosign, keyless)
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: cosign sign --yes "${IMAGE}@${DIGEST}"
+
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.meta.outputs.image }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+          create-storage-record: false
+
+      - name: Generate SBOM (CycloneDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ steps.meta.outputs.image }}@${{ steps.push.outputs.digest }}
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Attest SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.meta.outputs.image }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          sbom-path: sbom.cdx.json
+          push-to-registry: true
+          create-storage-record: false
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ matrix.image.name }}-${{ github.sha }}
+          path: sbom.cdx.json
+          retention-days: 90
+
+      # Reports, does not block: the image is already pushed, and a new CVE in a
+      # base layer must not stop a fix from shipping. The weekly rescan in
+      # images-scannen.yml keeps the Security tab current between builds.
+      - name: Scan for known vulnerabilities (Grype)
+        id: scan
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          sbom: sbom.cdx.json
+          fail-build: false
+          output-format: sarif
+          output-file: grype.sarif
+
+      - name: Vulnerabilities to the Security tab
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: grype.sarif
+          category: image-${{ matrix.image.name }}
+
+  digests:
+    name: Collect image digests
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Docker Hub anoniem
+        # De runner heeft in ~/.docker/config.json inloggegevens voor Docker Hub die niet
+        # van dit project zijn. Weigert Docker Hub die (401, daarna 429), dan faalt elke
+        # pull. Een lege configuratie maakt pulls anoniem, net als in
+        # scripts/run_regressions.py. Altijd vóór docker/login-action.
+        run: |
+          python3 -c 'import json,os,sys; p=os.path.expanduser("~/.docker/config.json"); print("Registries met inloggegevens op de runner:", ", ".join(sorted(json.load(open(p)).get("auths", {}))) if os.path.exists(p) else "geen")' || true
+          # Leegmaken op de vaste plek, geen eigen configuratiemap: actions/attest
+          # leest de inlog voor ghcr.io altijd uit ~/.docker/config.json.
+          mkdir -p "$HOME/.docker"
+          echo '{}' > "$HOME/.docker/config.json"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Write image-digests.json
+        env:
+          REPOSITORY: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: python3 scripts/collect-image-digests.py --registry "$REGISTRY" --repository "$REPOSITORY" --commit "$SHA" --ref "$REF_NAME" --output image-digests.json
+
+      - name: Upload image-digests.json
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-digests-${{ github.sha }}
+          path: image-digests.json
+          retention-days: 90

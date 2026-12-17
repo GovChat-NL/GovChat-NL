@@ -2,9 +2,9 @@
 
 ## Integration boundary
 
-The [journal](../services/openbesluitvorming-nightly/topdesk_journal.py:1) shares the
+The [journal](../services/openbesluitvorming-nightly/topdesk_journal.py) shares the
 existing jobs transaction and owner-bound controller endpoints. The
-[producer](../scripts/topdesk-ingest-observability.js:1) uses the same internal start
+[producer](../scripts/topdesk-ingest-observability.js) uses the same internal start
 credential reference; history uses the separate read credential. No credential
 contents are read by the template builder. Image packaging must include the journal
 module before deployment. The [nightly image recipe](../services/openbesluitvorming-nightly/Dockerfile)
@@ -56,8 +56,8 @@ without overwriting earlier evidence. Unique write keys remain source-stable.
 
 Evidence is persisted_topdesk_events for started sessions, unknown for legacy
 finish without start. Summary schema version is 2 when v2 starts exist, otherwise 1.
-Both [history boundaries](../services/openbesluitvorming-nightly/history.py:1) and
-[admin allowlists](../services/admin-overlay/admin/lib/ingest-history.js:1) accept
+Both [history boundaries](../services/openbesluitvorming-nightly/history.py) and
+[admin allowlists](../services/admin-overlay/admin/lib/ingest-history.js) accept
 these versions and preserve unknown values. Raw owners, keys, identities, payloads,
 URLs, content, filenames and arbitrary persisted fields are never exported.
 
@@ -96,14 +96,14 @@ at measured successful finish; corpus fields always remain unknown.
 
 ## Acceptance evidence and limitations
 
-The [controller tests](../tests/agents/test_topdesk_controller.py:1) cover durable
+The [controller tests](../tests/agents/test_topdesk_controller.py) cover durable
 restart, transaction rollback, races, terminal conflicts, overflow, auth/owner binding,
 legacy migration and separate unique-outcome/attempt counters. The
-[producer tests](../tests/agents/topdesk-ingest-observability.test.cjs:1) cover actual
+[producer tests](../tests/agents/topdesk-ingest-observability.test.cjs) cover actual
 emitted code, safe enums, lineage fixtures, template compatibility and both allowlists.
-The [native suite](../tests/agents/topdesk-ingest-native.test.cjs:1) exercises a pinned
+The [native suite](../tests/agents/topdesk-ingest-native.test.cjs) exercises a pinned
 public runtime with disposable synthetic services; its scope and residual limits
-are described in the [reliability contract](topdesk-ingest-observability.md:1).
+are described in the [reliability contract](topdesk-ingest-observability.md).
 
 No event transaction is atomic with remote source, embedding, extraction or Qdrant
 operations. Successful unique counts can undercount remote work after interruption

@@ -307,7 +307,7 @@ dialog::backdrop { background:#0b172c80; backdrop-filter:blur(4px); }
   .scrim[hidden] { display:none!important; }
   .text-item .record-buttons { opacity:1; }
 }
-@media(max-width:600px) { .topbar nav { width:auto; } .topbar { flex-wrap:nowrap; } .help-button span { display:none; } .help-button { width:36px; padding:0!important; } .brand-divider,.brand-chat .brand-name { display:none; } }
+@media(max-width:600px) { .topbar nav { width:auto; } .topbar { flex-wrap:nowrap; } .help-button span { display:none; } .help-button { width:36px; padding:0!important; } .brand-divider { display:none; } .brand-chat .brand-name { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; } }
 
 /* Header actions match the GovChat launcher button: 36px, thin border, rounded */
 .topbar .header-action { display:inline-flex; align-items:center; justify-content:center; gap:6px; height:36px; min-width:36px; padding:0; margin:0; border:1px solid var(--line); border-radius:.75rem; background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer; transition:background .15s ease; }
@@ -347,9 +347,9 @@ dialog::backdrop { background:#0b172c80; backdrop-filter:blur(4px); }
 .terms[open] { padding-bottom:6px; }
 .terms-intro { margin:10px 0 10px; color:var(--muted); font-size:13px; }
 .term-chips { list-style:none; display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; }
-.term-chip { display:inline-flex; align-items:center; gap:2px; padding:3px 4px 3px 11px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--muted); font-size:13px; font-weight:600; line-height:1.4; }
+.term-chip { display:inline-flex; align-items:center; gap:2px; padding:2px 3px 2px 11px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--muted); font-size:13px; font-weight:600; line-height:1.4; }
 .term-chip.present { background:var(--soft); border-color:transparent; color:var(--accent); }
-.term-remove { display:grid; place-items:center; width:22px; height:22px; padding:0; border:0; border-radius:50%; background:transparent; color:inherit; font-size:15px; line-height:1; cursor:pointer; opacity:.7; }
+.term-remove { display:grid; place-items:center; width:24px; height:24px; padding:0; border:0; border-radius:50%; background:transparent; color:inherit; font-size:15px; line-height:1; cursor:pointer; opacity:.7; }
 .term-remove:hover,.term-remove:focus-visible { opacity:1; background:var(--surface); }
 .term-remove:disabled { visibility:hidden; }
 .term-empty { color:var(--muted); font-size:13px; }
@@ -363,3 +363,20 @@ dialog::backdrop { background:#0b172c80; backdrop-filter:blur(4px); }
 .term-chip.suggestion:hover,.term-chip.suggestion:focus-visible { border-style:solid; border-color:var(--accent); color:var(--accent); background:var(--soft); }
 .terms-list { margin-top:12px; }
 .terms-buttons { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:4px; }
+
+/* "Verder in…": take the result to the chat or another app (shared/app-handoff.js). */
+.continue { position:relative; }
+.continue-button { border:1px solid var(--line); background:var(--surface); color:var(--ink); font-size:12px; padding:6px 12px; white-space:nowrap; }
+.continue-button:hover,.continue-button[aria-expanded="true"] { background:var(--soft); border-color:var(--accent); }
+.continue-menu { position:absolute; right:0; top:calc(100% + 6px); z-index:20; min-width:210px; padding:6px; display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:0 12px 40px #0b172c29; }
+.continue-menu[hidden] { display:none; }
+.continue-menu .menu-note { margin:0; padding:6px 10px 4px; font-size:12px; color:var(--muted); }
+.continue-menu [role=menuitem] { display:flex; align-items:center; gap:10px; width:100%; min-height:38px; padding:8px 10px; border-radius:8px; background:transparent; color:var(--ink); font-size:14px; font-weight:500; text-align:left; }
+.continue-menu [role=menuitem]:hover,.continue-menu [role=menuitem]:focus-visible { background:var(--soft); outline:none; }
+.continue-icon { width:20px; text-align:center; flex:none; }
+.notice.handoff { display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--ink); background:var(--soft); border:1px solid var(--accent); }
+.notice.handoff[hidden] { display:none; }
+.notice.handoff p { margin:0; }
+.notice.handoff a { color:var(--accent); font-weight:600; white-space:nowrap; }
+/* Op 320 pixels breed (zoals bij 400% vergroting) past de kopregel met alle knoppen zonder horizontaal scrollen (WCAG 1.4.10). */
+@media(max-width:360px) { .topbar { padding:10px 8px; gap:4px; } .topbar nav { gap:4px; } .brand { gap:4px; } }

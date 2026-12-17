@@ -97,7 +97,7 @@ async function detect(intent, messages, options = {}) {
   const code = load('orchestrator-litellm').nodes.find(n => n.id === 'DetectImageMessages').parameters.jsCode;
   const calls = [];
   const raw = { body: { messages }, ...(options.raw || {}) };
-  const context = { $json: raw, $env: { LITELLM_URL: 'http://stub.invalid', LITELLM_API_KEY: 'synthetic', N8N_WEBHOOK_TOKEN: 'synthetic', CRAWLER_INTERNAL_TOKEN:'synthetic' },
+  const context = { $json: raw, $env: { LITELLM_URL: 'http://stub.invalid', LITELLM_API_KEY: 'synthetic', N8N_WEBHOOK_TOKEN: 'synthetic', CRAWLER_INTERNAL_TOKEN:'synthetic', N8N_ENABLE_IMAGE_TOOL: options.imageTool ?? 'true' },
     $: () => ({first: () => ({json:{headers:{authorization: options.badAuth ? 'Bearer wrong' : 'Bearer synthetic'},body:{userId:owner}}})}),
     Buffer, require, URL, AbortSignal, fetch: async (url, opts) => {
       calls.push({url, opts});
@@ -115,7 +115,7 @@ async function detect(intent, messages, options = {}) {
           assert.match(body.messages[0].content,/\bedit\b[\s\S]*\bgenerate\b[\s\S]*\banalyze\b/);
           assert.equal(opts.body.includes('data:image/'),false); value = {choices:[{message:{content:intent}}]};
         }
-        else { assert.equal(body.messages[0].content,'Runtime organization prompt'); value = {choices:[{message:{content:'synthetic vision answer'}}]}; }
+        else { assert.ok(body.messages[0].content.startsWith('Runtime organization prompt\n\n[ANTWOORDREGELS] ')); value = {choices:[{message:{content:'synthetic vision answer'}}]}; }
       }
       return {ok:true,status:200,text:async()=>JSON.stringify(value)};
     } };
@@ -142,6 +142,16 @@ test('no classification for text-only; failed auth/intent and document errors ca
   for (const opts of [{badAuth:true},{}, {raw:{precomputed_response:'Document failure'}}]) {
     const result = await detect('invalid',imageMessages('edit'),opts);
     assert.equal(result.json.image_edit_context,undefined); assert.ok(result.json.precomputed_response);
+  }
+});
+test('image tool switched off: attached image is analysed, never classified or routed to editing', async () => {
+  for (const imageTool of ['false', '', 'ja']) {
+    const {json,calls} = await detect('edit',imageMessages('Licht de verschillen uit in oranje'),{imageTool});
+    assert.equal(calls.length,1);
+    assert.equal(calls[0].opts.body.includes(JSON.stringify(intentRule)),false);
+    assert.equal(json.image_edit_context,undefined);
+    assert.equal(json.image_intent,'analyze');
+    assert.equal(json.precomputed_response,'synthetic vision answer');
   }
 });
 test('generated-image follow-up still uses visible edit tool without attached inline image', async () => {
@@ -175,6 +185,9 @@ test('actual prepare retains timing-safe webhook auth, rolling budget and exclus
   const env={N8N_ENABLE_IMAGE_TOOL:'true',N8N_LITELLM_IMAGE_API_KEY:'synthetic',N8N_WEBHOOK_TOKEN:'synthetic-token'};
   try {
     assert.throws(()=>run({body:{user_id:owner,prompt:'test'},headers:{authorization:'Bearer wrong'}},env,require,Buffer),/Unauthorized/);
+    // Het gedeelde webhooktoken opent de afbeeldingswebhook niet; alleen het eigen token doet dat.
+    assert.throws(()=>run({body:{user_id:owner,prompt:'test'},headers:{authorization:'Bearer synthetic-token'}},env,require,Buffer),/Unauthorized/);
+    assert.throws(()=>run({body:{user_id:owner,prompt:'test'},headers:{authorization:'Bearer wrong'}},{...env,IMAGE_JOBS_WEBHOOK_TOKEN:'synthetic-image-token'},require,Buffer),/Unauthorized/);
     assert.equal(fs.readdirSync(folder).length,0);
     const raw={userId:owner,prompt:'test',operation:'edit',sourceImage:inline};
     const first=run(raw,env,require,Buffer)[0].json; assert.equal(first.operation,'edit'); assert.equal(first.userId,owner);
@@ -226,5 +239,9 @@ test('image and vision environment reaches main and runner without removing docu
   assert.ok(runner['allowed-env'].includes('PUBLIC_BASE_URL'));
   assert.match(runnerService, /N8N_WEBHOOK_TOKEN: \$\{N8N_WEBHOOK_TOKEN\}/);
   assert.ok(runner['allowed-env'].includes('N8N_WEBHOOK_TOKEN'));
+  for (const name of ['VERSIMPELAAR_WEBHOOK_TOKEN','IMAGE_JOBS_WEBHOOK_TOKEN','CRAWLER_N8N_WEBHOOK_TOKEN']) {
+    assert.ok(runner['allowed-env'].includes(name), name);
+    assert.ok(runnerService.includes(`${name}: \${${name}:-}`), name);
+  }
   assert.equal(runner['env-overrides'].NODE_FUNCTION_ALLOW_BUILTIN,'fs,path,crypto,url,http,https');
 });

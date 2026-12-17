@@ -24,7 +24,7 @@ const INPUT_MESSAGES = {
   INPUT_TOO_LARGE: 'De tekst overschrijdt de tekenlimiet',
 };
 
-function createVertalerService({ dataDir, settings, env = process.env, fetchImpl = fetch, now = Date.now, sleep = ms => new Promise(r => setTimeout(r, ms)) }) {
+function createVertalerService({ dataDir, settings, env = process.env, fetchImpl = fetch, now = Date.now, sleep = ms => new Promise(r => setTimeout(r, ms)), onFailure = () => '' }) {
   // Deployment values: environment only, never in the admin panel or the repository.
   const litellmUrl = String(env.VERTALER_LITELLM_URL || env.LITELLM_URL || 'http://litellm:4000').replace(/\/+$/, '').replace(/\/v1$/, '');
   const litellmKey = String(env.VERTALER_LITELLM_API_KEY || env.LITELLM_API_KEY || '').trim();
@@ -162,6 +162,9 @@ function createVertalerService({ dataDir, settings, env = process.env, fetchImpl
         const codes = ['MODEL_NOT_CONFIGURED', 'MODEL_UNAVAILABLE', 'INVALID_RESULT', 'TOO_MANY_CHUNKS'];
         record.status = 'failed'; record.updatedAt = now();
         record.error = { code: codes.includes(e.code) ? e.code : 'TRANSLATION_FAILED' };
+        // Referentiecode voor de helpdesk; staat ook in de logregel van deze fout.
+        const reference = onFailure({ part: 'vertaler', code: record.error.code });
+        if (reference) record.error.reference = reference;
         persist();
       }
     } finally { controllers.delete(id); }
@@ -251,6 +254,16 @@ function createVertalerService({ dataDir, settings, env = process.env, fetchImpl
     getHistory: (user, id) => { const r = find(user, id, 'job'); if (r.status !== 'completed') error(404, 'NOT_FOUND', 'Item niet gevonden'); return publicRecord(r); },
     rename: (user, id, title) => { const r = find(user, id, 'job'); r.title = safeTitle(title, r.title); r.updatedAt = now(); persist(); return publicRecord(r); },
     uploads: user => list(user, 'upload').map(r => { const visible = publicRecord(r); delete visible.text; return visible; }),
+    // AVG-verzoeken (docs/avg-verzoeken.md): alles van één gebruiker tellen, exporteren of verwijderen.
+    privacyCount: user => records.filter(r => r.owner === owner(user)).length,
+    privacyExport: user => records.filter(r => r.owner === owner(user)).map(r => ({ name: `${r.type === 'job' ? 'opdrachten' : 'uploads'}/${r.id}.json`, data: JSON.stringify(publicRecord(r), null, 2) })),
+    privacyRemove: user => {
+      const ids = new Set(records.filter(r => r.owner === owner(user)).map(r => r.id));
+      for (const id of ids) controllers.get(id)?.abort();
+      records = records.filter(r => !ids.has(r.id));
+      if (ids.size) persist();
+      return ids.size;
+    },
     state: () => ({ active, queued: queue.length, modelConfigured: Boolean(litellmKey), documentsAvailable: reader.officeAvailable }),
     close: () => { closed = true; queue.length = 0; clearInterval(timer); for (const controller of controllers.values()) controller.abort(); },
   };

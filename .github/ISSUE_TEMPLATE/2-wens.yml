@@ -1,0 +1,49 @@
+name: Een verbetering voorstellen
+description: Een bestaand onderdeel kan beter, handiger of duidelijker.
+title: "Wens: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gaat het om een idee dat nog niet uitgewerkt is? Begin dan liever in [Discussions](https://github.com/govchat-nl/govchat-nl/discussions). Een nieuwe app of een nieuw hulpmiddel voor de assistent meld je met het formulier **Een nieuwe functionaliteit voorstellen**.
+
+        **Zet geen persoonsgegevens, echte gesprekken, interne documenten of geheimen in dit formulier.** Een issue is openbaar.
+  - type: textarea
+    id: probleem
+    attributes:
+      label: Waar loop je tegenaan?
+      description: Beschrijf het probleem vanuit de gebruiker of de beheerder, niet de oplossing.
+      placeholder: Als functioneel beheerder wil ik ..., omdat ...
+    validations:
+      required: true
+  - type: textarea
+    id: voorstel
+    attributes:
+      label: Wat stel je voor?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatieven
+    attributes:
+      label: Welke andere oplossingen heb je overwogen?
+  - type: textarea
+    id: klaar
+    attributes:
+      label: Wanneer is het klaar?
+      description: Hoe zie je dat de verbetering werkt?
+  - type: input
+    id: organisatie
+    attributes:
+      label: Voor welke organisatie of welk type organisatie?
+      description: Optioneel. Helpt de stuurgroep bij het kiezen wat eerst komt.
+      placeholder: Een middelgrote gemeente
+  - type: checkboxes
+    id: controle
+    attributes:
+      label: Controle
+      options:
+        - label: Ik heb gezocht of deze wens al bestaat, ook op de roadmap.
+          required: true
+        - label: Er staan geen persoonsgegevens, geheimen of interne gegevens in dit voorstel.
+          required: true

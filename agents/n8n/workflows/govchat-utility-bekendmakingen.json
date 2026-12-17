@@ -35,7 +35,7 @@
           0
         ],
         "parameters": {
-          "jsCode": "const input = $json || {};\nconst raw = input.request;\nif (typeof raw !== 'string' || Buffer.byteLength(raw, 'utf8') > 16384) throw new Error('request moet een JSON-string van maximaal 16 KiB zijn');\nlet request;\ntry { request = JSON.parse(raw); } catch { throw new Error('request bevat ongeldige JSON'); }\nif (!request || typeof request !== 'object' || Array.isArray(request)) throw new Error('request moet een JSON-object bevatten');\nconst token = String($env.CRAWLER_INTERNAL_TOKEN || $env.N8N_WEBHOOK_TOKEN || '').trim();\nif (!token) throw new Error('Interne utility-tool authenticatie ontbreekt');\nconst base = String($env.CRAWLER_ADMIN_BASE_URL || 'http://govchat-overlay-admin:3002').replace(/\\/$/, '');\nreturn [{json:{request,token,url:base + '/api/orchestrator/tools/bekendmakingen'}}];"
+          "jsCode": "const input = $json || {};\nconst raw = input.request;\nif (typeof raw !== 'string' || Buffer.byteLength(raw, 'utf8') > 16384) throw new Error('request moet een JSON-string van maximaal 16 KiB zijn');\nlet request;\ntry { request = JSON.parse(raw); } catch { throw new Error('request bevat ongeldige JSON'); }\nif (!request || typeof request !== 'object' || Array.isArray(request)) throw new Error('request moet een JSON-object bevatten');\nconst token = String($env.CRAWLER_INTERNAL_TOKEN || '').trim();\nif (!token) throw new Error('Interne utility-tool authenticatie ontbreekt');\nconst base = String($env.CRAWLER_ADMIN_BASE_URL || 'http://govchat-overlay-admin:3002').replace(/\\/$/, '');\nreturn [{json:{request,token,url:base + '/api/orchestrator/tools/bekendmakingen'}}];"
         }
       },
       {

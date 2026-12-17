@@ -1,6 +1,16 @@
-# Wijzigingen aan CI, beveiligingsinstellingen en werkregels vragen altijd een review.
+# Volgt MAINTAINERS.md: wie een onderdeel onderhoudt, krijgt automatisch een reviewverzoek.
+# Werk dit bestand bij in dezelfde pull request als MAINTAINERS.md. Zie GOVERNANCE.md.
+#
+# De laatste regel die op een pad past, wint. Daarom staat de standaard bovenaan.
+
+# Standaard: alle onderdelen
+*                    @jeannotdamoiseaux @kvand137 @marjoleinverp
+
+# CI, beveiliging, werkregels en governance vragen altijd een review van deze maintainers.
 /.github/            @jeannotdamoiseaux
 /AGENTS.md           @jeannotdamoiseaux
 /CLAUDE.md           @jeannotdamoiseaux
 /SECURITY.md         @jeannotdamoiseaux
+/GOVERNANCE.md       @jeannotdamoiseaux
+/MAINTAINERS.md      @jeannotdamoiseaux
 /.gitleaksignore     @jeannotdamoiseaux

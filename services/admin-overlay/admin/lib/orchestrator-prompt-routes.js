@@ -1,6 +1,7 @@
 "use strict";
 
 const crypto = require("node:crypto");
+const { withAppHints } = require("./orchestrator-app-hints");
 
 // Compatibility for the exact obsolete UI wording found in deployed masterprompts.
 // Only the model-facing copy changes; never rewrite stored organization policy.
@@ -8,7 +9,7 @@ function correctManualLocation(prompt) {
   return prompt.replaceAll("handleiding via het vraagteken rechtsonder", "knop Handleiding onder het chatinvoerveld");
 }
 
-function registerPromptRoutes(app, { store, isAuthenticated, token, extractToken }) {
+function registerPromptRoutes(app, { store, isAuthenticated, token, extractToken, appHints = () => ({}) }) {
   const adminPath = "/api/orchestrator/prompt";
   const runtimePath = "/api/internal/orchestrator/prompt";
   function noStore(req, res, next) {
@@ -48,7 +49,8 @@ function registerPromptRoutes(app, { store, isAuthenticated, token, extractToken
     return (req, res) => {
       try {
         const state = store.read();
-        res.json(runtime ? { ...state, prompt: correctManualLocation(state.prompt) } : state);
+        // Only the model-facing copy gets the pointers to apps that are switched on.
+        res.json(runtime ? { ...state, prompt: withAppHints(correctManualLocation(state.prompt), appHints()) } : state);
       } catch { res.status(503).json({ error: "Masterpromptconfiguratie is ongeldig of onbereikbaar; herstel of reset vereist" }); }
     };
   }

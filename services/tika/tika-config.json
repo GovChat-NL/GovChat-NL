@@ -1,0 +1,12 @@
+{
+  "text-recognizers": [
+    { "tesseract-ocr-parser": { "language": "nld+eng" } }
+  ],
+  "parsers": [
+    { "pdf-parser": { "ocr": { "strategy": "AUTO" }, "extractInlineImages": false } },
+    { "default-parser": {} }
+  ],
+  "parse-context": {
+    "timeout-limits": { "totalTaskTimeoutMillis": 240000 }
+  }
+}

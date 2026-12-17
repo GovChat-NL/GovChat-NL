@@ -1,0 +1,21 @@
+{{- with .Values.persistence.gedeeld }}
+{{- if not .existingClaim }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: govchat-gedeeld
+  labels:
+    {{- include "govchat.labels" $ | nindent 4 }}
+  annotations:
+    # Een verwijderde release laat de gegevens staan.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: {{- toYaml .accessModes | nindent 4 }}
+  {{- with .storageClass }}
+  storageClassName: {{ . }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .size }}
+{{- end }}
+{{- end }}

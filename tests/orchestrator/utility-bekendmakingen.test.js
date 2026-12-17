@@ -245,7 +245,9 @@ test("source failures are reported as tool errors and never cached", async () =>
 test("settings: environment defaults, admin values win, and invalid values are refused", () => {
   assert.ok(TOOL_NAMES.includes("bekendmakingen") && TOOLS.includes("bekendmakingen"));
   const defaults = environmentDefaults({});
-  assert.equal(defaults.tools.bekendmakingen, true);
+  // Nieuwe functionaliteit staat na installatie uit (CONTRIBUTING.md, eis 4).
+  assert.equal(defaults.tools.bekendmakingen, false);
+  assert.equal(environmentDefaults({ N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN: "true" }).tools.bekendmakingen, true);
   assert.deepEqual(defaults.bekendmakingen, { own_organisations: [], excluded_types: [...publications.DEFAULT_EXCLUDED_TYPES],
     default_months: 12, max_results: 10, max_read_chars: 20000, cache_seconds: 300 });
   assert.equal(environmentDefaults({ N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN: "false" }).tools.bekendmakingen, false);
@@ -282,6 +284,12 @@ test("the handler enforces authentication and the published policy, and applies 
     return res;
   };
   assert.equal((await invoke({ organisatie: "Voorbeeldstad" }, "fout")).statusCode, 401);
+  // Na installatie staat de tool uit: de server weigert en er gaat niets naar de bron.
+  const off = await invoke({ organisatie: "Voorbeeldstad" });
+  assert.equal(off.statusCode, 403);
+  assert.equal(off.value.error.code, "TOOL_DISABLED");
+  assert.equal(source.calls.length, 0);
+  current = mergeConfig({ tools: { bekendmakingen: true } }, current);
   const ok = await invoke({ organisatie: "Voorbeeldstad" });
   assert.equal(ok.statusCode, 200);
   assert.equal(ok.value.resultaten.length, 1);
@@ -310,6 +318,8 @@ test("n8n offers the tool only when the published policy enables it; an older po
   fs.writeFileSync(file, JSON.stringify({ tools: base, default_timezone: "Europe/Amsterdam" }));
   assert.equal(policy.readPolicy(file).tools.bekendmakingen, undefined);
   fs.writeFileSync(file, JSON.stringify(normalizeConfig({}, environmentDefaults({}))));
+  assert.equal(policy.readPolicy(file).tools.bekendmakingen, false);
+  fs.writeFileSync(file, JSON.stringify(normalizeConfig({ tools: { bekendmakingen: true } }, environmentDefaults({}))));
   assert.equal(policy.readPolicy(file).tools.bekendmakingen, true);
 });
 

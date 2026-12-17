@@ -23,6 +23,17 @@ function refreshCookie(userId, { secret = REFRESH_SECRET, expiresIn = 600 } = {}
   return `refreshToken=${input}.${crypto.createHmac("sha256", secret).update(input).digest("base64url")}`;
 }
 
+// Login via OpenID with OPENID_REUSE_TOKENS=true: refreshToken holds the identity
+// provider's token and the user is in openid_user_id, bound to that token (LibreChat v0.8.8+).
+function openIdCookie(userId, { secret = REFRESH_SECRET, refresh = "idp-refresh-token", bindTo = refresh, provider = "openid" } = {}) {
+  const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const claims = { id: userId, exp: Math.floor(Date.now() / 1000) + 600 };
+  if (bindTo !== null) claims.refreshTokenHash = crypto.createHash("sha256").update(bindTo).digest("base64url");
+  const input = `${part({ alg: "HS256", typ: "JWT" })}.${part(claims)}`;
+  const marker = `${input}.${crypto.createHmac("sha256", secret).update(input).digest("base64url")}`;
+  return `refreshToken=${refresh}; token_provider=${provider}; openid_user_id=${marker}`;
+}
+
 async function startServer(t, env = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "govchat-office-server-"));
   const data = path.join(root, "data");
@@ -50,7 +61,8 @@ async function startServer(t, env = {}) {
   });
   const base = `http://127.0.0.1:${port}`;
   let ready = false;
-  for (let i = 0; i < 100 && !ready; i++) {
+  // Up to about 15 seconds: a busy CI runner can need more than 3 to start.
+  for (let i = 0; i < 500 && !ready; i++) {
     if (child.exitCode !== null) assert.fail(`Server exited: ${logs}`);
     try { await fetch(base + "/login"); ready = true; } catch { await delay(30); }
   }
@@ -107,6 +119,14 @@ test("only the requesting user can download the file, as an attachment", async (
     assert.equal(denied.status, 404);
     assert.doesNotMatch(denied.buffer.toString(), /Vertrouwelijke/);
   }
+  // OpenID login with reused tokens: the signed marker identifies the owner.
+  assert.equal((await server.call("GET", route, { cookie: openIdCookie(ALICE) })).status, 200);
+  assert.equal((await server.call("GET", route + "?view=preview", { cookie: openIdCookie(ALICE) })).status, 200);
+  assert.equal((await server.call("GET", route, { cookie: openIdCookie(ALICE, { bindTo: null }) })).status, 200);
+  for (const cookie of [openIdCookie(BOB), openIdCookie(ALICE, { secret: "other-secret" }), openIdCookie(ALICE, { bindTo: "another-session" }),
+    openIdCookie(ALICE, { provider: "librechat" })]) {
+    assert.equal((await server.call("GET", route, { cookie })).status, 404);
+  }
   // The read-only view in the chat: same owner check, escaped text, no scripts, nothing loaded.
   const html = await server.call("GET", route + "?view=preview", { cookie: refreshCookie(ALICE) });
   assert.equal(html.status, 200);
@@ -149,7 +169,7 @@ test("settings: environment default, admin override, publication for n8n and res
   assert.equal((await server.tool(create(ALICE))).body.error.code, "TEMPLATE_REQUIRED_UNAVAILABLE");
   const saved = await server.json("POST", "/api/office/config", { word: { template_mode: "optional", enabled: false }, file_ttl_hours: 3 });
   assert.equal(saved.status, 200);
-  assert.deepEqual(saved.json.settings.sources, { file_ttl_hours: "admin", word: { enabled: "admin", template_mode: "admin" }, powerpoint: { enabled: "default", template_mode: "default" }, excel: { enabled: "default", template_mode: "default" } });
+  assert.deepEqual(saved.json.settings.sources, { file_ttl_hours: "admin", watermark_default: "default", watermark_text: "default", word: { enabled: "admin", template_mode: "admin" }, powerpoint: { enabled: "default", template_mode: "default" }, excel: { enabled: "default", template_mode: "default" } });
   assert.equal(policy().word.enabled, false);
   assert.equal((await server.tool(create(ALICE))).body.error.code, "TOOL_DISABLED");
   assert.equal((await server.json("POST", "/api/office/config", { word: { template_mode: "soms" } })).status, 400);
@@ -255,4 +275,22 @@ test("templates: upload, refusal of unsafe files, edit, preview, use by the tool
   assert.equal(removed.json.templates.length, 1);
   assert.deepEqual(fs.readdirSync(path.join(server.data, "office-templates")).filter((name) => name.endsWith(".docx")).length, 1);
   assert.equal((await server.tool(create(ALICE, { template: "Memo" }))).body.error.code, "TEMPLATE_NOT_FOUND");
+});
+
+test("callers are checked before their body is read, and a limit counts per user", async (t) => {
+  const server = await startServer(t);
+  // Too large and not valid: without the right token or session the answer is 401, not a complaint about the body.
+  const tooLarge = Buffer.alloc(11 * 1024 * 1024, 0x20);
+  const upload = await fetch(`${server.base}/api/office/templates?type=word&filename=groot.docx`, { method: "POST", headers: { "content-type": "application/octet-stream" }, body: tooLarge });
+  assert.equal(upload.status, 401);
+  const invalid = await fetch(`${server.base}/api/office/tools/word`, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer verkeerd" }, body: "{geen json" });
+  assert.equal(invalid.status, 401);
+
+  // One user who keeps asking does not use up the room of another user.
+  const file = `${server.base}/api/office/files/${"a".repeat(32)}/nota.docx`;
+  const statuses = [];
+  for (let i = 0; i < 125; i++) statuses.push((await fetch(file, { headers: { cookie: refreshCookie(ALICE) } })).status);
+  assert.equal(statuses[0], 404);
+  assert.equal(statuses.at(-1), 429);
+  assert.equal((await fetch(file, { headers: { cookie: refreshCookie(BOB) } })).status, 404);
 });

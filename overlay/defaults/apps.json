@@ -1,12 +1,19 @@
 {
-  "title": "App Launcher",
+  "title": "Apps",
   "enabled": true,
   "landing": {
     "enabled": true,
-    "title": "Welkom bij GovChat-NL",
-    "subtitle": "Kies waarmee je wilt werken.",
+    "title": "Waarmee kan ik je helpen?",
+    "subtitle": "",
+    "prompt": true,
+    "suggestions": [],
+    "savedPrompts": false,
+    "documents": false,
+    "topics": false,
+    "actionLists": false,
+    "topicsPrompt": "",
+    "recent": true,
     "apps": [
-      "chat",
       "versimpelaar",
       "beleidskompas",
       "transcriptie",
@@ -26,7 +33,7 @@
       "id": "chat",
       "name": "Chat",
       "icon": "💬",
-      "description": "Terug naar de chatomgeving",
+      "description": "Stel een vraag of laat een tekst schrijven",
       "url": "/c/new",
       "target": "navigate"
     },
@@ -34,7 +41,7 @@
       "id": "versimpelaar",
       "name": "Versimpelaar",
       "icon": "🔤",
-      "description": "Maak teksten duidelijker op B1- of B2-niveau, met documentupload en eigen geschiedenis",
+      "description": "Maak een tekst makkelijker te lezen (B1 of B2)",
       "url": "/versimpelaar/",
       "target": "navigate"
     },
@@ -42,7 +49,7 @@
       "id": "beleidskompas",
       "name": "Beleidskompas",
       "icon": "🧭",
-      "description": "Ondersteuning bij beleidsafwegingen in vier stappen (SiS 4.0)",
+      "description": "Hulp bij een beleidsafweging, in vier stappen",
       "url": "/beleidskompas/",
       "target": "navigate",
       "config": {
@@ -58,9 +65,9 @@
     },
     {
       "id": "afbeelding-generator",
-      "name": "Afbeelding generator",
+      "name": "Afbeeldingen maken",
       "icon": "🖼️",
-      "description": "Genereer afbeeldingen met voortgang en statusupdates",
+      "description": "Laat een afbeelding maken van je beschrijving",
       "url": "/govchat-api/image-jobs",
       "target": "imagegen",
       "config": {
@@ -71,7 +78,7 @@
       "id": "transcriptie",
       "name": "Transcriptie",
       "icon": "🎙️",
-      "description": "Neem vergaderingen op of upload een opname, en maak notulen, actielijsten en besluitenlijsten",
+      "description": "Neem een vergadering op en maak notulen",
       "url": "/transcriptie/",
       "target": "navigate"
     },
@@ -79,8 +86,16 @@
       "id": "vertaler",
       "name": "Vertaler",
       "icon": "🌐",
-      "description": "Vertaal een tekst of document naar een andere taal, met eigen geschiedenis",
+      "description": "Vertaal een tekst of document",
       "url": "/vertaler/",
+      "target": "navigate"
+    },
+    {
+      "id": "anonimiseren",
+      "name": "Anonimiseren",
+      "icon": "⬛",
+      "description": "Lak persoonsgegevens in een document voor de Woo",
+      "url": "/anonimiseren/",
       "target": "navigate"
     }
   ]

@@ -7,7 +7,7 @@
 const docx = require("docx");
 const { unzipSync, zipSync, strFromU8, strToU8 } = require("fflate");
 const { parseMarkdown, cleanText, plainText } = require("./office-markdown");
-const { TEMPLATE_LIMITS, RESERVED, FIELD_NAME, AI_NOTE, TemplateError, unpack: unpackFile, stripAuthors, dutchDate, safeFilename } = require("./office-package");
+const { TEMPLATE_LIMITS, RESERVED, FIELD_NAME, AI_NOTE, TemplateError, unpack: unpackFile, assertPassivePackage, decodeXml, stripAuthors, dutchDate, safeFilename } = require("./office-package");
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const MAIN_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml";
@@ -27,7 +27,9 @@ const NUMBERING = Object.freeze({
 
 function runs(parts, base = {}) {
   return (parts || []).map((part) => {
+    if (part.break) return new docx.TextRun({ break: 1, ...base });
     const options = { text: part.text, ...base };
+    if (part.strike) options.strike = true;
     if (part.bold) options.bold = true;
     if (part.italic) options.italics = true;
     if (part.code) options.font = "Consolas";
@@ -141,6 +143,24 @@ function styleIds(stylesXml) {
   };
 }
 
+// Field codes that make Word fetch a file or picture from elsewhere, start a program or run a macro.
+// A field code can be split over several runs, so the instructions of a part are read as one text.
+const ACTIVE_FIELD = /(?<![A-Za-z])(INCLUDEPICTURE|INCLUDETEXT|IMPORT|LINK|DDEAUTO|DDE|RD|DATABASE|MACROBUTTON|GOTOBUTTON|AUTOTEXTLIST)(?![A-Za-z])/i;
+
+function assertPassiveFields(files) {
+  for (const name of Object.keys(files).filter((entry) => /^word\/.*\.xml$/i.test(entry))) {
+    const source = strFromU8(files[name]);
+    if (!source.includes("instr")) continue;
+    const instructions = [
+      ...[...source.matchAll(/\binstr\s*=\s*(?:"([^"]*)"|'([^']*)')/g)].map((match) => ` ${decodeXml(match[1] ?? match[2])} `),
+      [...source.matchAll(/<w:(?:instrText|delInstrText)\b[^>]*>([^<]*)</g)].map((match) => decodeXml(match[1])).join(""),
+    ].join(" ");
+    if (ACTIVE_FIELD.test(instructions)) {
+      throw new TemplateError("TEMPLATE_EXTERNAL_REFERENCE", "Het sjabloon bevat een veldcode die inhoud van buiten het document ophaalt of een programma start (bijvoorbeeld INCLUDEPICTURE, INCLUDETEXT, LINK of DDE). Zet het veld om naar vaste inhoud of verwijder het.");
+    }
+  }
+}
+
 // Returns a cleaned .docx buffer plus what the generator needs to know about it.
 async function inspectTemplate(buffer) {
   const files = unpack(buffer);
@@ -170,6 +190,8 @@ async function inspectTemplate(buffer) {
   if (files["word/settings.xml"]) {
     files["word/settings.xml"] = strToU8(strFromU8(files["word/settings.xml"]).replace(/<w:attachedTemplate\b[^>]*\/>/g, ""));
   }
+  assertPassivePackage(files, "het document");
+  assertPassiveFields(files);
   stripAuthors(files);
   // A .dotx becomes a normal document, so the result opens as a document and not as a new template.
   files["[Content_Types].xml"] = strToU8(contentTypesXml.replace(MAIN_DOTX, MAIN_DOCX));
