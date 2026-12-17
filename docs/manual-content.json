@@ -68,6 +68,28 @@
         "messages": []
       },
       {
+        "id": "tools-combineren",
+        "title": "Meerdere tools in één vraag combineren",
+        "content": "<p>Je kunt in één bericht om meerdere stappen vragen. De assistent gebruikt de tools dan na elkaar en geeft de uitkomst van de ene stap door aan de volgende. Zo haalt hij bijvoorbeeld eerst cijfers op, maakt daar een grafiek van en zet het geheel daarna in een document.</p><h3>Hoe vraag je erom?</h3><ol><li>Beschrijf het eindresultaat en noem de stappen in de volgorde waarin je ze wilt.</li><li>Zeg welke bron of tool de gegevens moet leveren en welke periode of organisatie je bedoelt.</li><li>Wacht tot alle toolkaarten klaar zijn en het antwoord er staat. Een keten duurt langer dan een enkele vraag.</li></ol><h3>Voorbeeldvraag voor je gesprek</h3><p>Zoek het laatste NOS-bericht over woningbouw op en herschrijf de samenvatting daarvan in B1-taal.</p><p>De assistent doet alleen de stappen waar je om vraagt. Hij voegt niet uit zichzelf een grafiek of document toe.</p><h3>Grenzen</h3><p>Per bericht kan de assistent een beperkt aantal stappen zetten; de beheerder stelt dat aantal in. Past je vraag daar niet in, dan hoort de assistent te melden wat wel en niet is gelukt. Splits een lange opdracht dan in twee berichten. Mislukt een stap, dan hoort de assistent niet verder te gaan met verzonnen of geschatte gegevens.</p><h3>Resultaat controleren</h3><p>De assistent neemt de gegevens zelf over van de ene tool naar de volgende. Daarbij kan een cijfer of naam verkeerd terechtkomen. Klap de toolkaarten open en vergelijk de cijfers in de grafiek of het document met het resultaat van de eerste stap, zeker bij lange tabellen. Zie ook <a href=\"manual:tools-aanroepen\">hoe tool calling werkt</a>.</p>",
+        "requires": [
+          "chat"
+        ],
+        "rights": [],
+        "related": [
+          "tools-aanroepen",
+          "probleem-tools",
+          "antwoord-controleren"
+        ],
+        "items": [],
+        "aliases": [
+          "combineren",
+          "keten",
+          "stappen"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
         "id": "tools-rekenen",
         "title": "Rekenen met de calculator",
         "content": "<p>Vraag de assistent de calculator te gebruiken voor een concrete berekening. Geef bedragen, percentages en eenheden mee en zeg hoe het resultaat moet worden afgerond. Laat bij meerdere stappen ook de tussenuitkomsten tonen.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Gebruik de calculator: bereken 21% btw over 125 euro. Toon het bedrag exclusief btw, de btw en het totaal. Rond af op twee decimalen.</p><p>Controleer dat 125 euro hier het bedrag exclusief btw is. Een correct berekende uitkomst zegt niet of het gekozen btw-tarief op jouw situatie van toepassing is.</p>",

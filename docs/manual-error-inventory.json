@@ -12062,19 +12062,19 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/orchestrator-app-hints.js",
-      "sha256": "949df7c415589313508d39c1bccc8eb168eba226e08f9a289fbc129f398eda1e",
+      "sha256": "429b973db7d44833eba18fc51cd157b25a03ca6031218d8b5be54cad33bea6fe",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/orchestrator-config.js",
-      "sha256": "a45e2e51a613b12ab714ee7108802cb094ee216a0ae382720a0f002aa0264c6d",
+      "sha256": "0865812d8cd5c4a5957dcef4e926c2ab9b67bfb5be5a78fed18a0ccf300e04f7",
       "entries": [
         {
           "code": "Invalid IANA timezone",
           "message": "Invalid IANA timezone",
-          "line": 48,
+          "line": 59,
           "article": "err-invalid-iana-timezone",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -12084,7 +12084,7 @@
         {
           "code": "Invalid IANA timezone",
           "message": "Invalid IANA timezone",
-          "line": 51,
+          "line": 62,
           "article": "err-invalid-iana-timezone",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -12094,7 +12094,7 @@
         {
           "code": "Invalid boolean default for ${tool}",
           "message": "",
-          "line": 59,
+          "line": 70,
           "article": "err-unknown_provider_error",
           "exclusion": "Dynamische exception-/provider-/SSO-tekst: geen vaste foutcode en geen betrouwbare tekstmatching. Gebruik probleem-algemeen; ErrorTypes-symbolen worden daarnaast als vaste enum geïnventariseerd.",
           "relevance": "Fallback zonder diagnose."
@@ -12102,7 +12102,7 @@
         {
           "code": "Invalid boolean default for wetten_index",
           "message": "Invalid boolean default for wetten_index",
-          "line": 63,
+          "line": 74,
           "article": "err-invalid-boolean-default-for-wetten_index",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -14904,12 +14904,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/vertaler-settings.js",
-      "sha256": "51caa7b51c60055a3b62ec17128a0eb982288b5748c6102dabedf661df9dd831",
+      "sha256": "14d53cca3a2430db39ef9d2dafebcc86e9611c37e12182b5343383d2d178594e",
       "entries": [
         {
           "code": "VERTALER_DEFAULT_TARGET_LANGUAGE",
           "message": "",
-          "line": 44,
+          "line": 45,
           "article": "err-vertaler_default_target_language",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -14919,7 +14919,7 @@
         {
           "code": "ENOENT",
           "message": "",
-          "line": 101,
+          "line": 102,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -15018,7 +15018,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "a7994106dc0755ad1bef67235e00f5b24857af390ac1be7f93bc035a4ede1f36",
+      "sha256": "7d9f8c32ff098f54df412e7e0946df8895b25bf7c07d52c51519836870ecce7c",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
@@ -15133,7 +15133,7 @@
         {
           "code": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 2875,
+          "line": 2881,
           "article": "err--p-class--error--te-veel-aanmeldpogingen--probeer-het-over-een-kw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",

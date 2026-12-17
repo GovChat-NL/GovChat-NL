@@ -50,6 +50,8 @@ Gebruikers praten met één assistent. Die kiest zelf welk hulpmiddel hij nodig 
 
 Hoe de gebruiker een hulpmiddel ziet starten en klaar zijn, staat in [live aanroepen van hulpmiddelen](docs/live-tool-calling.md).
 
+De assistent kan in één bericht meerdere hulpmiddelen na elkaar gebruiken, waarbij de uitkomst van het ene de invoer van het volgende is: bijvoorbeeld eerst cijfers ophalen, dan een grafiek en dan een document. Het maximale aantal stappen per bericht stel je in met `N8N_ORCHESTRATOR_MAX_STEPS` en in GovChat Admin onder Orchestrator → Tools combineren (het beheerpaneel wint). Zie [tools combineren](docs/orchestrator-tools-combineren.md).
+
 ### Apps
 
 Na het inloggen komt de gebruiker op een startscherm. Bovenaan staan het logo, een persoonlijke begroeting en rechtsboven het eigen account met instellingen; daaronder typt de gebruiker direct een vraag die in een nieuwe chat opent, kiest een app of gaat verder met recent werk. Ingeklapte blokken tonen wat de assistent kan en wat er nieuw is. Via het app-menu rechtsboven (ook met Ctrl+K) wissel je tussen de apps. De beheerder bepaalt welke apps en blokken er staan, zoals opgeslagen opdrachten, beginnen met een document, onderwerpen volgen en actielijsten uit vergaderingen (die vier standaard uit). Dat kan via `GOVCHAT_START_*` in [`.env.example`](.env.example) en via GovChat Admin → Apps; het paneel gaat voor. Zie [apps in het menu en op het startscherm](docs/apps-en-startscherm.md).
@@ -228,7 +230,7 @@ De beheeringangen luisteren alleen op de server zelf (`127.0.0.1`). Bereik ze vi
 
 GovChat-NL is begonnen bij de Provincie Limburg en wordt nu door meerdere provincies en gemeenten samen ontwikkeld. Op de website staan praktijkverhalen van de [Provincie Limburg](https://govchat-nl.github.io/docs/implementaties/provincie-limburg), de [Gemeente Meierijstad](https://govchat-nl.github.io/docs/implementaties/gemeente-meierijstad) en de [Gemeente Nijmegen](https://govchat-nl.github.io/docs/implementaties/gemeente-nijmegen). Die verhalen gaan grotendeels over de vorige versie, die op OpenWebUI draaide.
 
-De Provincie Limburg deelt haar Data Protection Impact Assessment (DPIA) als voorbeeld op de [pagina over haar implementatie](https://govchat-nl.github.io/docs/implementaties/provincie-limburg). Die DPIA gaat over de vorige versie en vervangt geen eigen beoordeling: elke organisatie blijft zelf verantwoordelijk voor de eigen naleving van de AVG.
+De Provincie Limburg draait sinds 7 december 2026 de nieuwe stack met LibreChat en n8n. Ze deelt de geanonimiseerde [Data Protection Impact Assessment (DPIA)](docs/dpia.md) voor die versie als voorbeeld. Die DPIA vervangt geen eigen beoordeling: elke organisatie blijft zelf verantwoordelijk voor de eigen naleving van de AVG.
 
 ## Meedoen
 

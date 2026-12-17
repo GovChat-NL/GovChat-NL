@@ -964,6 +964,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS" "op" ":-" "default" "450000")) | quote }}
 - name: N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX" "op" ":-" "default" "1568")) | quote }}
+- name: N8N_ORCHESTRATOR_MAX_STEPS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_MAX_STEPS" "op" ":-" "default" "12")) | quote }}
 - name: N8N_WEBHOOK_TOKEN
   valueFrom:
     secretKeyRef:
@@ -1300,6 +1302,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS" "op" ":-" "default" "450000")) | quote }}
 - name: N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX" "op" ":-" "default" "1568")) | quote }}
+- name: N8N_ORCHESTRATOR_MAX_STEPS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_MAX_STEPS" "op" ":-" "default" "12")) | quote }}
 - name: PUBLIC_BASE_URL
   value: {{ (include "govchat.var" (dict "root" $ "name" "PUBLIC_BASE_URL" "op" ":-" "default" "http://localhost:3080")) | quote }}
 - name: N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT
@@ -1540,6 +1544,10 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - name: bestanden
   mountPath: /scripts/orchestrator-project-workflow.js
   subPath: scripts/orchestrator-project-workflow.js
+  readOnly: true
+- name: bestanden
+  mountPath: /scripts/orchestrator-chain-workflow.js
+  subPath: scripts/orchestrator-chain-workflow.js
   readOnly: true
 - name: bestanden
   mountPath: /scripts/n8n-project-context.js
@@ -1915,6 +1923,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "WETTEN_INDEX_EMBEDDING_MODEL" "op" "-" "default" "govchat-embedding")) | quote }}
 - name: N8N_ORCHESTRATOR_DEFAULT_TIMEZONE
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_DEFAULT_TIMEZONE" "op" ":-" "default" "Europe/Amsterdam")) | quote }}
+- name: N8N_ORCHESTRATOR_MAX_STEPS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_MAX_STEPS" "op" ":-" "default" "12")) | quote }}
 - name: N8N_DOCUMENT_MAX_BYTES
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_DOCUMENT_MAX_BYTES" "op" ":-" "default" "10485760")) | quote }}
 - name: N8N_DOCUMENT_MAX_CHARS
@@ -2108,6 +2118,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_APP_ACCESS_CLAIMS" "op" ":-" "default" "")) | quote }}
 - name: VERTALER_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "VERTALER_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: VERTALER_ORCHESTRATOR_HINT
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VERTALER_ORCHESTRATOR_HINT" "op" ":-" "default" "")) | quote }}
 - name: VERTALER_LANGUAGES
   value: {{ (include "govchat.var" (dict "root" $ "name" "VERTALER_LANGUAGES" "op" ":-" "default" "")) | quote }}
 - name: VERTALER_DEFAULT_TARGET_LANGUAGE
@@ -2394,6 +2406,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "scripts/n8n-project-context.js"
 - "scripts/n8n-toolCalculator.patched.js"
 - "scripts/orchestrator-answer-rules-workflow.js"
+- "scripts/orchestrator-chain-workflow.js"
 - "scripts/orchestrator-common-prompt.js"
 - "scripts/orchestrator-document-library-workflow.js"
 - "scripts/orchestrator-manual-workflow.js"

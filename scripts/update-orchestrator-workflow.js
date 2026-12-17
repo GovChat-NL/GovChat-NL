@@ -367,6 +367,8 @@ libraryBuilder.applyDocumentLibraryTool(wf);
 fs.writeFileSync(require('path').join(utilityWorkflowsDir, libraryBuilder.ID + '.json'), JSON.stringify([libraryBuilder.documentLibraryWorkflow()], null, 2) + '\n');
 // Project context last: it wraps the final external prompt and re-syncs the internal agent.
 require('./orchestrator-project-workflow').applyProjectContext(wf);
+// Tools combineren: ketenregel en instelbaar stappenmaximum, na alle andere promptregels.
+require('./orchestrator-chain-workflow').applyToolChaining(wf);
 require('./internal-orchestrator-workflow').syncAgents(wf);
 // Migration re-inserts its route nodes. Keep the manual node after those nodes
 // on every run, including the first run that introduces it.
