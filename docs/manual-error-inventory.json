@@ -15074,7 +15074,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/version.js",
-      "sha256": "4930d033b8e1e6cfb4189215e0b031907932a784af78aa53635e35336520f4b6",
+      "sha256": "64e3fcdebb306db3022f7aec17edfed147342b78f7585ddd1785d5d86ee83f88",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
