@@ -406,13 +406,42 @@ class RunnerTests(unittest.TestCase):
             self.assertNotIn("MANUAL_NATIVE_RELEASE=v0.8.9", c)
 
     def test_docker_commands_use_temporary_empty_client_configuration(self):
-        with tempfile.TemporaryDirectory() as directory, patch.object(runner.subprocess, "run") as execute:
+        without_login = {k: v for k, v in os.environ.items() if k not in ("DOCKERHUB_USERNAME", "DOCKERHUB_TOKEN")}
+        with tempfile.TemporaryDirectory() as directory, patch.object(runner.subprocess, "run") as execute, \
+                patch.dict(os.environ, without_login, clear=True):
             runner.run(["docker", "image", "inspect", "example:image"], Path(directory))
             config = Path(directory) / ".regression-docker-config"
             self.assertTrue(config.is_dir())
             self.assertEqual(list(config.iterdir()), [])
             self.assertEqual(config.stat().st_mode & 0o777, 0o700)
             self.assertEqual(execute.call_args.kwargs["env"]["DOCKER_CONFIG"], str(config))
+
+    def test_docker_hub_login_stays_outside_the_mounted_source(self):
+        # CI sets a read-only Docker Hub token against the anonymous pull limit. The
+        # snapshot is mounted into containers and used as build context, so the login
+        # must live elsewhere, hold only Docker Hub and be readable by the owner only.
+        import base64
+        import json
+        credentials = {"DOCKERHUB_USERNAME": "voorbeeld", "DOCKERHUB_TOKEN": "dckr_pat_verzonnen"}
+        with tempfile.TemporaryDirectory() as directory, patch.object(runner.subprocess, "run") as execute, \
+                patch.dict(os.environ, credentials), patch.object(runner, "_DOCKER_HUB_CONFIG", None):
+            runner.run(["docker", "pull", "example:image"], Path(directory))
+            config = Path(execute.call_args.kwargs["env"]["DOCKER_CONFIG"])
+            try:
+                self.assertFalse(config.is_relative_to(Path(directory)))
+                self.assertFalse((Path(directory) / ".regression-docker-config").exists())
+                self.assertEqual(config.stat().st_mode & 0o777, 0o700)
+                self.assertEqual((config / "config.json").stat().st_mode & 0o777, 0o600)
+                auths = json.loads((config / "config.json").read_text())["auths"]
+                self.assertEqual(list(auths), ["https://index.docker.io/v1/"])
+                self.assertEqual(base64.b64decode(auths["https://index.docker.io/v1/"]["auth"]).decode(),
+                                 "voorbeeld:dckr_pat_verzonnen")
+                self.assertNotIn("DOCKERHUB_TOKEN", execute.call_args.kwargs["env"])
+                # Every docker command in one run shares the same login directory.
+                runner.run(["docker", "image", "inspect", "example:image"], Path(directory))
+                self.assertEqual(execute.call_args.kwargs["env"]["DOCKER_CONFIG"], str(config))
+            finally:
+                runner.shutil.rmtree(config, ignore_errors=True)
 
     def test_offline_never_runs_builds_or_pulls_containers(self):
         with patch.object(runner, "run") as run:

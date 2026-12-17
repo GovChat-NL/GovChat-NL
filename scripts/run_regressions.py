@@ -2,6 +2,8 @@
 """Run public regressions in a secret-free snapshot, never deployment Compose up."""
 
 import argparse
+import atexit
+import base64
 import concurrent.futures
 import functools
 import json
@@ -209,13 +211,43 @@ PULL_ATTEMPTS = 3
 PULL_BACKOFF_SECONDS = 20
 
 
+_DOCKER_HUB_CONFIG = None
+_DOCKER_HUB_LOCK = threading.Lock()
+
+
+def docker_config(cwd):
+    """Isolated Docker client configuration, never ~/.docker.
+
+    Without DOCKERHUB_USERNAME and DOCKERHUB_TOKEN this is an empty directory and
+    pulls are anonymous. With both (a read-only token in CI) it holds only that
+    Docker Hub login, so pulls count against the account instead of the much lower
+    anonymous rate limit. That login lives in a private directory outside the
+    source snapshot, which is mounted into containers and used as build context.
+    """
+    global _DOCKER_HUB_CONFIG
+    username = os.environ.get("DOCKERHUB_USERNAME", "")
+    token = os.environ.get("DOCKERHUB_TOKEN", "")
+    if not (username and token):
+        config = Path(cwd) / ".regression-docker-config"
+        config.mkdir(mode=0o700, exist_ok=True)
+        return config
+    with _DOCKER_HUB_LOCK:
+        if _DOCKER_HUB_CONFIG is None:
+            directory = Path(tempfile.mkdtemp(prefix="govchat-regression-docker-"))
+            atexit.register(shutil.rmtree, directory, True)
+            auth = base64.b64encode(f"{username}:{token}".encode()).decode()
+            descriptor = os.open(directory / "config.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                json.dump({"auths": {"https://index.docker.io/v1/": {"auth": auth}}}, handle)
+            _DOCKER_HUB_CONFIG = directory
+        return _DOCKER_HUB_CONFIG
+
+
 def run(args, cwd, env=None, input_text=None):
     command = "+ " + " ".join(map(str, args))
     environment = env or clean_env()
     if str(args[0]) == "docker":
-        config = Path(cwd) / ".regression-docker-config"
-        config.mkdir(mode=0o700, exist_ok=True)
-        environment = {**environment, "DOCKER_CONFIG": str(config)}
+        environment = {**environment, "DOCKER_CONFIG": str(docker_config(cwd))}
     if not _CAPTURE.is_set():
         print(command, flush=True)
         subprocess.run(list(map(str, args)), cwd=cwd, env=environment, check=True,
@@ -402,7 +434,7 @@ def execute_suite(source, offline=False, jobs=1):
                             "assert.equal(typeof require('/app/src/n8nClient.js'),'function');"
                             "require('/repo/scripts/n8n-bridge-tool-events.js').patchSource(fs.readFileSync('/app/src/n8nClient.js','utf8'));")
         native_manual_tests = node_tests(source, MANUAL_NATIVE_TEST_PATTERNS)
-        docker_env = {**clean_env(), "DOCKER_CONFIG": str(source / ".regression-docker-config")}
+        docker_env = {**clean_env(), "DOCKER_CONFIG": str(docker_config(source))}
         # Lanes are independent: each builds the image it needs before using it.
         worker_lane = [
             step(run, ["docker", "build", "--tag", worker_image, "--file",
@@ -459,7 +491,7 @@ def execute_suite(source, offline=False, jobs=1):
     finally:
         # Remove only unique regression images, never deployment images/containers.
         subprocess.run(["docker", "image", "rm", admin_image, bridge_image, worker_image], cwd=source,
-                       env={**clean_env(), "DOCKER_CONFIG": str(source / ".regression-docker-config")}, check=False)
+                       env={**clean_env(), "DOCKER_CONFIG": str(docker_config(source))}, check=False)
 
 
 def main(argv=None):
