@@ -1214,6 +1214,8 @@
 .gc-landing-apps-more button:focus-visible,
 .gc-landing-news-pill:focus-visible,
 .gc-landing-panel summary:focus-visible,
+.gc-landing-panel-button:focus-visible,
+.gc-landing-sheet-close:focus-visible,
 .gc-landing-try:focus-visible {
   outline: 2px solid rgb(var(--gc-focus));
   outline-offset: 2px;
@@ -1298,7 +1300,8 @@
   overflow: hidden;
 }
 
-.gc-landing-panel summary {
+.gc-landing-panel summary,
+.gc-landing-panel-button {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1306,6 +1309,13 @@
   padding: 12px 18px;
   cursor: pointer;
   list-style: none;
+}
+
+.gc-landing-panel-button {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: left;
 }
 
 .gc-landing-panel summary::-webkit-details-marker {
@@ -1323,7 +1333,8 @@
   transform: rotate(180deg);
 }
 
-.gc-landing-panel summary:hover {
+.gc-landing-panel summary:hover,
+.gc-landing-panel-button:hover {
   background: rgba(var(--gc-primary), 0.04);
 }
 
@@ -1362,19 +1373,19 @@
 
 .gc-landing-info-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  column-gap: 32px;
   margin: 0;
-  padding: 4px 12px 14px;
+  padding: 0 18px 8px;
   list-style: none;
 }
 
+/* Rows with a hairline between them, like a settings list. */
 .gc-landing-info-item {
   display: flex;
   gap: 12px;
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--gc-surface-2);
+  padding: 14px 0;
+  border-top: 1px solid var(--gc-line);
 }
 
 .gc-landing-tool-icon {
@@ -1491,7 +1502,7 @@
 
   .gc-landing-info-list {
     grid-template-columns: 1fr;
-    padding: 4px 8px 10px;
+    padding: 0 14px 6px;
   }
 }
 
@@ -1571,5 +1582,208 @@
   #gc-landing-apps-search {
     padding: 6px 10px;
     font-size: 16px;
+  }
+}
+
+/* "Wat is er nieuw": a sheet with a changelog, like the "What's New" screen
+   of a phone. One column, an icon per change, a short text and one quiet way
+   to try it. */
+.gc-landing-sheet {
+  width: min(520px, calc(100vw - 32px));
+  max-height: min(720px, calc(100dvh - 48px));
+  padding: 0;
+  border: 1px solid var(--gc-line);
+  border-radius: 22px;
+  background: var(--gc-surface);
+  color: var(--gc-ink);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+  overflow: hidden;
+}
+
+.gc-landing-sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.gc-landing-sheet::backdrop {
+  background: rgba(15, 23, 42, 0.35);
+  backdrop-filter: blur(2px);
+}
+
+.gc-landing-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 26px 28px 6px;
+}
+
+.gc-landing-sheet-head h2 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.gc-landing-sheet-close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--gc-surface-2);
+  color: var(--gc-muted);
+  cursor: pointer;
+}
+
+.gc-landing-sheet-close:hover {
+  color: var(--gc-ink);
+}
+
+.gc-landing-sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 28px 8px;
+}
+
+.gc-landing-cl-group + .gc-landing-cl-group {
+  margin-top: 10px;
+}
+
+.gc-landing-cl-heading {
+  margin: 18px 0 2px;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--gc-muted);
+}
+
+.gc-landing-cl-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gc-landing-cl-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px 0;
+}
+
+.gc-landing-cl-item + .gc-landing-cl-item {
+  border-top: 1px solid var(--gc-line);
+}
+
+.gc-landing-cl-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 22.5%;
+}
+
+.gc-landing-cl-icon.gc-landing-tool-icon {
+  background: rgba(var(--gc-primary), 0.08);
+  box-shadow: none;
+}
+
+.dark .gc-landing-cl-icon.gc-landing-tool-icon {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.gc-landing-cl-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.gc-landing-cl-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.gc-landing-cl-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.gc-landing-cl-desc {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--gc-muted);
+}
+
+.gc-landing-cl-text .gc-landing-try {
+  margin-top: 4px;
+}
+
+.gc-landing-sheet-foot {
+  margin: 0;
+  padding: 12px 28px 24px;
+  border-top: 1px solid var(--gc-line);
+}
+
+.gc-landing-sheet-foot button {
+  width: 100%;
+  min-height: 46px;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(var(--gc-primary));
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.dark .gc-landing-sheet-foot button {
+  background: #e8eef6;
+  color: #0f172a;
+}
+
+.gc-landing-sheet-foot button:focus-visible {
+  outline: 3px solid rgba(var(--gc-primary), 0.45);
+  outline-offset: 2px;
+}
+
+/* On a phone the sheet comes up from the bottom and takes the width. */
+@media (max-width: 600px) {
+  .gc-landing-sheet {
+    width: 100vw;
+    max-width: 100vw;
+    max-height: calc(100dvh - 40px);
+    margin: auto 0 0;
+    border-width: 1px 0 0;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .gc-landing-sheet-head {
+    padding: 22px 20px 4px;
+  }
+
+  .gc-landing-sheet-head h2 {
+    font-size: 23px;
+  }
+
+  .gc-landing-sheet-body {
+    padding: 0 20px 8px;
+  }
+
+  .gc-landing-sheet-foot {
+    padding: 12px 20px max(16px, env(safe-area-inset-bottom));
   }
 }

@@ -508,12 +508,20 @@ test('tools and news only show what is on for this user, news follows the tour a
   const apps = { landing: { enabled: true, apps: ['chat', 'vertaler'] }, apps: [{ id: 'chat', name: 'Chat', url: '/c/new', target: 'navigate' }, { id: 'vertaler', name: 'Vertaler', url: '/vertaler/', target: 'navigate' }] };
   const result = await page({ features, responses, apps });
   assert.match(result.html, /<details id="gc-landing-tools" class="gc-landing-panel" hidden>/);
-  assert.match(result.html, /<details id="gc-landing-news" class="gc-landing-panel" hidden>/);
+  assert.match(result.html, /<button type="button" id="gc-landing-news" class="gc-landing-panel gc-landing-panel-button" aria-haspopup="dialog" hidden>/);
+  assert.match(result.html, /<dialog id="gc-landing-whatsnew" class="gc-landing-sheet"/, 'the news opens as a changelog sheet');
   const all = apps.apps;
   const info = await result.context.loadAssistantInfo({}, all);
   assert.deepEqual(Array.from(info.tools, t => t.id), ['wetten', 'word', 'chart'], 'only what is on, in the fixed order');
   assert.deepEqual(Array.from(info.news, n => `${n.id}:${n.unseen}`), ['wetten:true', 'grafieken:false', 'word-documenten:true', 'vertaler:true'], 'diagrams and Anonimiseren are off for this user');
   assert.equal(info.news.find(n => n.id === 'vertaler').app.url, '/vertaler/');
+  const changelog = result.context.changelogHTML(info.news, true);
+  assert.match(changelog, /Nieuw voor jou[\s\S]*Eerder verschenen/, 'unseen first, then what the user saw before');
+  assert.equal((changelog.match(/class="gc-landing-cl-item"/g) || []).length, 4, 'one row per change, no cards');
+  assert.match(changelog, /gc-app-icon-vertaler/, 'an app change carries the icon of the app');
+  assert.match(changelog, /href="\/vertaler\/">Open Vertaler</);
+  assert.doesNotMatch(result.context.changelogHTML(info.news.filter(n => n.unseen), true), /Eerder verschenen|Nieuw voor jou/, 'one group needs no headings');
+  assert.doesNotMatch(result.context.changelogHTML(info.news, false), /data-example/, 'without the question field there is nothing to fill');
   assert.ok(!result.fetched.some(call => call.url === '/govchat-api/tour-progress' && call.method === 'POST'), 'the start page only reads the progress');
   assert.equal((await result.context.loadAssistantInfo({ tools: false }, all)).tools.length, 0, 'the block can be switched off');
 

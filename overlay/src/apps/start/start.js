@@ -5,7 +5,7 @@
 
 import { escapeHTML, escapeAttr } from "../../shared/html.js";
 import { appIconHTML } from "./app-icons.js?v=20261217-1";
-import { availableTools, toolIconHTML } from "./assistant-tools.js?v=20261217-1";
+import { ASSISTANT_TOOLS, availableTools, toolIconHTML } from "./assistant-tools.js?v=20261217-1";
 import { loadTourFeatures } from "../../shared/tour-features.js?v=20261217-1";
 import { WHATS_NEW, parseTourConfig, parseProgress, whatsNewAvailable, whatsNewId } from "../../shared/tour-content.js?v=20261217-1";
 import { getLibreChatAuthToken } from "../../shared/librechat-api.js";
@@ -210,7 +210,7 @@ async function loadAssistantInfo(cfg, all) {
     news = WHATS_NEW.filter((item) => whatsNewAvailable(item, features)).map((item) => {
       const text = tour.content.whatsNew?.items?.[item.id] || item;
       const app = item.requires?.app ? apps.find((a) => a.id === item.requires.app) : null;
-      return { id: item.id, title: text.title, text: text.text, prompt: text.prompt || "", app, unseen: !seen.has(whatsNewId(item)) };
+      return { id: item.id, title: text.title, text: text.text, prompt: text.prompt || "", requires: item.requires || {}, app, unseen: !seen.has(whatsNewId(item)) };
     });
   }
   return { tools, news };
@@ -232,6 +232,45 @@ function assistantItemHTML(item, icon, canAsk) {
       </li>`;
 }
 
+// The icon of a news item is that of what it is about: the app, or the tool
+// the assistant got. That ties the changelog to what the user sees elsewhere.
+function newsIconHTML(item) {
+  if (item.app) return appIconHTML(item.app, "gc-landing-cl-icon");
+  const need = item.requires || {};
+  const tool = ASSISTANT_TOOLS.find((entry) => (need.tool && entry.requires.tool === need.tool) || (need.office && entry.requires.office === need.office));
+  return toolIconHTML(tool || { icon: "document" }).replace('class="gc-landing-tool-icon"', 'class="gc-landing-tool-icon gc-landing-cl-icon"');
+}
+
+// One entry of the changelog: what changed, in one or two sentences, and
+// one quiet way to try it. Like the "What's New" sheet of a phone.
+function changelogItemHTML(item, canAsk) {
+  const action = item.app
+    ? `<a class="gc-landing-try" href="${escapeAttr(item.app.url)}">Open ${escapeHTML(item.app.name || "de app")}</a>`
+    : item.prompt && canAsk ? `<button type="button" class="gc-landing-try" data-example="${escapeAttr(item.prompt)}">Probeer het</button>` : "";
+  return `
+          <li class="gc-landing-cl-item">
+            ${newsIconHTML(item)}
+            <div class="gc-landing-cl-text">
+              <h4 class="gc-landing-cl-title">${escapeHTML(item.title)}</h4>
+              <p class="gc-landing-cl-desc">${escapeHTML(item.text)}</p>
+              ${action}
+            </div>
+          </li>`;
+}
+
+function changelogHTML(news, canAsk) {
+  const unseen = news.filter((item) => item.unseen);
+  const earlier = news.filter((item) => !item.unseen);
+  const group = (title, items) => items.length ? `
+        <section class="gc-landing-cl-group">
+          ${title ? `<h3 class="gc-landing-cl-heading">${title}</h3>` : ""}
+          <ul class="gc-landing-cl-list">${items.map((item) => changelogItemHTML(item, canAsk)).join("")}
+          </ul>
+        </section>` : "";
+  const split = unseen.length && earlier.length;
+  return group(split ? "Nieuw voor jou" : "", unseen) + group(split ? "Eerder verschenen" : "", earlier);
+}
+
 // "Wetten en regelingen, Word-documenten en 8 meer": a taste of
 // what a closed panel holds, so it is clear whether opening it is worth it.
 function previewOf(titles, shown = 2) {
@@ -250,31 +289,39 @@ function renderAssistantInfo(info) {
   }
   const news = document.getElementById("gc-landing-news");
   if (news && info.news.length) {
-    const newsIcon = '<span class="gc-landing-tool-icon gc-landing-news-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3.5l1.9 4.6 4.6 1.9-4.6 1.9L12 16.5l-1.9-4.6L5.5 10l4.6-1.9z"/><path d="M18.5 15.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z"/></svg></span>';
     const ordered = [...info.news.filter((item) => item.unseen), ...info.news.filter((item) => !item.unseen)];
-    document.getElementById("gc-landing-news-list").innerHTML = ordered.map((item) => assistantItemHTML(item, newsIcon, canAsk)).join("");
+    const sheet = document.getElementById("gc-landing-whatsnew");
+    document.getElementById("gc-landing-whatsnew-body").innerHTML = changelogHTML(ordered, canAsk);
     const unseen = info.news.filter((item) => item.unseen).length;
     const preview = previewOf(ordered.map((item) => item.title));
     document.getElementById("gc-landing-news-count").innerHTML = unseen
       ? `<span class="gc-landing-news-unseen">${unseen} nieuw voor jou</span> · ${escapeHTML(preview)}`
       : escapeHTML(preview);
     news.hidden = false;
+    const openSheet = (opener) => {
+      if (typeof sheet.showModal === "function") sheet.showModal();
+      else sheet.setAttribute("open", "");
+      sheet.addEventListener("close", () => opener.focus({ preventScroll: true }), { once: true });
+    };
+    news.addEventListener("click", () => openSheet(news));
+    sheet.querySelector(".gc-landing-sheet-close")?.addEventListener("click", () => sheet.close());
+    // A click on the dimmed background closes the sheet, as on a phone.
+    sheet.addEventListener("click", (event) => {
+      if (event.target === sheet) sheet.close();
+    });
     // Something the user has not seen yet gets a quiet pointer at the top.
     const pill = document.getElementById("gc-landing-news-pill");
     if (pill && unseen) {
       pill.querySelector("span").textContent = unseen === 1 ? `Nieuw: ${ordered[0].title}` : `${unseen} nieuwe functies`;
       pill.hidden = false;
-      pill.addEventListener("click", () => {
-        news.open = true;
-        news.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
-        news.querySelector("summary")?.focus({ preventScroll: true });
-      });
+      pill.addEventListener("click", () => openSheet(pill));
     }
   }
   document.querySelectorAll("[data-example]").forEach((button) => {
     button.addEventListener("click", () => {
       const prompt = document.getElementById("gc-landing-prompt");
       if (!prompt) return;
+      button.closest("dialog")?.close();
       prompt.value = button.getAttribute("data-example");
       prompt.dispatchEvent(new Event("input", { bubbles: true }));
       prompt.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "center" });
@@ -788,16 +835,21 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) 
           <ul id="gc-landing-recent-list"></ul>
         </section>
         <div class="gc-landing-panels">
-          <details id="gc-landing-news" class="gc-landing-panel" hidden>
-            <summary><span class="gc-landing-panel-text"><span class="gc-landing-panel-title">Wat is er nieuw</span><span class="gc-landing-panel-count" id="gc-landing-news-count"></span></span><svg class="gc-landing-panel-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
-            <ul id="gc-landing-news-list" class="gc-landing-info-list"></ul>
-          </details>
+          <button type="button" id="gc-landing-news" class="gc-landing-panel gc-landing-panel-button" aria-haspopup="dialog" hidden><span class="gc-landing-panel-text"><span class="gc-landing-panel-title">Wat is er nieuw</span><span class="gc-landing-panel-count" id="gc-landing-news-count"></span></span><svg class="gc-landing-panel-chevron gc-landing-panel-chevron-side" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg></button>
           <details id="gc-landing-tools" class="gc-landing-panel" hidden>
             <summary><span class="gc-landing-panel-text"><span class="gc-landing-panel-title">Wat de assistent kan</span><span class="gc-landing-panel-count" id="gc-landing-tools-count"></span></span><svg class="gc-landing-panel-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
             <p class="gc-landing-panel-hint">Je hoeft niets te kiezen: stel je vraag in de chat en de assistent gebruikt het hulpmiddel dat past.${ask ? " Een voorbeeld zet je met één klik in het vraagveld." : ""}</p>
             <ul id="gc-landing-tools-list" class="gc-landing-info-list"></ul>
           </details>
         </div>
+        <dialog id="gc-landing-whatsnew" class="gc-landing-sheet" aria-labelledby="gc-landing-whatsnew-title">
+          <div class="gc-landing-sheet-head">
+            <h2 id="gc-landing-whatsnew-title">Wat is er nieuw</h2>
+            <button type="button" class="gc-landing-sheet-close" aria-label="Sluiten"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+          </div>
+          <div class="gc-landing-sheet-body" id="gc-landing-whatsnew-body"></div>
+          <form method="dialog" class="gc-landing-sheet-foot"><button type="submit">Doorgaan</button></form>
+        </dialog>
         ${helpData ? `<p class="gc-landing-help">Twijfel je wat je nodig hebt? <button type="button" id="gc-landing-help-btn" data-gc-manual-entry>Bekijk de handleiding</button></p>` : ""}
       </div>
     </main>`;
