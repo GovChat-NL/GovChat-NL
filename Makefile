@@ -41,6 +41,7 @@ rebuild: generate-workflows n8n-close ## Regenerate the workflows, rebuild the i
 	AGENTS_BOOTSTRAP_FORCE=true $(COMPOSE) up -d --build
 	$(COMPOSE) wait n8n-bootstrap
 	$(COMPOSE) restart n8n
+	$(COMPOSE) restart govchat-overlay-admin
 	$(COMPOSE) ps
 
 rebuild-admin: ## Rebuild and restart the overlay admin
