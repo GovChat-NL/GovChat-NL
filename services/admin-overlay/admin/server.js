@@ -61,6 +61,7 @@ const { createSystemStatus, registerSystemStatusRoutes } = require("./lib/system
 const { createAnnouncementSettings } = require("./lib/announcement-settings");
 const { registerAnnouncementRoutes } = require("./lib/announcement-routes");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
+const { registerVectorSyncRoutes } = require("./lib/vector-sync");
 const { createSourceLinkStore, createSourceOriginalStore } = require("./lib/document-library-links");
 const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require("./lib/document-library-routes");
 const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
@@ -2976,6 +2977,9 @@ app.get("/api/admin/audit", (req, res) => {
   res.json({ entries: adminAudit.list(req.query.limit) });
 });
 registerIngestHistoryRoutes(app, { requireAuth, sendView });
+// Vectordatabases synchroniseren (docs/vectordatabases-synchroniseren.md).
+app.use("/api/vector-sync", express.json({ limit: "4kb", strict: true }));
+registerVectorSyncRoutes(app, { requireAuth, sendView });
 app.get("/", (req, res) => {
   if (isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, "/dashboard"));
   res.redirect(adminRedirectPath(req.path, "/login"));
