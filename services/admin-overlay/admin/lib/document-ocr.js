@@ -56,12 +56,12 @@ const SCHEMA = Object.freeze([
     label: "Wachttijd voor het OCR-model (milliseconden)",
     hint: "Daarna leest Tesseract de scan. Hooguit 240.000 (4 minuten)." },
   // Afbeeldingen beschrijven: grafieken en figuren in PDF's via een visionmodel.
-  { key: "figures_enabled", env: "DOCUMENT_FIGURES_ENABLED", fallback: false, parse: flag, type: "boolean", group: "figures",
+  { key: "figures_enabled", env: "DOCUMENT_FIGURES_ENABLED", fallback: true, parse: flag, type: "boolean", group: "figures",
     label: "Afbeeldingen in PDF’s laten beschrijven",
-    hint: "Pagina’s met een grafiek, schema of foto gaan als afbeelding naar het visionmodel. De beschrijving komt onder de tekst van het document. Standaard uit." },
+    hint: "Pagina’s met een grafiek, schema of foto gaan als afbeelding naar het visionmodel. De beschrijving komt onder de tekst van het document. Standaard aan." },
   { key: "figures_model", env: "DOCUMENT_FIGURES_MODEL", fallback: "", parse: modelName, type: "text", group: "figures",
     label: "Visionmodel (naam in LiteLLM)",
-    hint: "Een chatmodel dat afbeeldingen leest. Leeg: geen beschrijvingen." },
+    hint: "Een chatmodel dat afbeeldingen leest. Leeg: het visionmodel van de assistent (N8N_ORCHESTRATOR_VISION_MODEL)." },
   { key: "figures_max_pages", env: "DOCUMENT_FIGURES_MAX_PAGES", fallback: 10, parse: integer(1, 50), type: "number", min: 1, max: 50, group: "figures",
     label: "Maximaal aantal pagina’s met afbeeldingen per document",
     hint: "Verdere pagina’s worden niet beschreven. Elke pagina is één aanroep van het model." },
@@ -71,11 +71,18 @@ const SCHEMA = Object.freeze([
 ].map(Object.freeze));
 const BY_KEY = new Map(SCHEMA.map(row => [row.key, row]));
 
+// Zonder eigen visionmodel gebruikt de uitleesdienst dat van de assistent (zoals app.py).
+const VISION_FALLBACK = "N8N_ORCHESTRATOR_VISION_MODEL";
+function fallbackFor(row, env) {
+  if (row.key !== "figures_model") return row.fallback;
+  try { return modelName(String(env[VISION_FALLBACK] ?? "").trim()); } catch { return ""; }
+}
+
 function fromEnvironment(env = process.env) {
   const values = {}, sources = {};
   for (const row of SCHEMA) {
     const raw = env[row.env];
-    if (raw === undefined || String(raw).trim() === "") { values[row.key] = row.fallback; sources[row.key] = "default"; continue; }
+    if (raw === undefined || String(raw).trim() === "") { values[row.key] = fallbackFor(row, env); sources[row.key] = "default"; continue; }
     try { values[row.key] = row.parse(String(raw).trim()); } catch (e) { throw new Error(`Ongeldige ${row.env}: ${e.message}`); }
     sources[row.key] = "environment";
   }

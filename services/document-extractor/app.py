@@ -110,11 +110,16 @@ OCR_FIELDS = {
     'max_pages': ('DOCUMENT_OCR_MAX_PAGES', 50),
     'timeout_ms': ('DOCUMENT_OCR_TIMEOUT_MS', 120000),
     # Describing figures (charts, diagrams, photos) in PDFs with a vision model.
-    'figures_enabled': ('DOCUMENT_FIGURES_ENABLED', False),
+    # On by default: document text already goes to the language model. An empty
+    # model uses the orchestrator's vision model (FIGURES_MODEL_FALLBACK).
+    'figures_enabled': ('DOCUMENT_FIGURES_ENABLED', True),
     'figures_model': ('DOCUMENT_FIGURES_MODEL', ''),
     'figures_max_pages': ('DOCUMENT_FIGURES_MAX_PAGES', 10),
     'figures_timeout_ms': ('DOCUMENT_FIGURES_TIMEOUT_MS', 90000),
 }
+FIGURES_MODEL_FALLBACK = 'N8N_ORCHESTRATOR_VISION_MODEL'
+# After LiteLLM reports an unknown or unsupported model, stop asking for a while.
+FIGURES_UNAVAILABLE_SECONDS = 300
 OCR_LIMITS = {'max_pages': (1, 2000), 'timeout_ms': (5000, 240000),
               'figures_max_pages': (1, 50), 'figures_timeout_ms': (5000, 180000)}
 
@@ -170,6 +175,10 @@ def ocr_environment(env=None):
     for key, (name, fallback) in OCR_FIELDS.items():
         raw = env.get(name, '')
         values[key] = fallback if str(raw).strip() == '' else ocr_value(key, str(raw).strip())
+    if not values['figures_model']:
+        # Another service's setting: an unusable value means no descriptions, not a failed start.
+        vision = str(env.get(FIGURES_MODEL_FALLBACK, '')).strip()
+        values['figures_model'] = vision if OCR_MODEL_PATTERN.fullmatch(vision) else ''
     return values
 
 
@@ -285,6 +294,7 @@ class FigureDescriber:
     def __init__(self, settings, client, base_url, api_key, metrics):
         self.s, self.client, self.metrics = settings, client, metrics
         self.base_url, self.api_key = base_url.rstrip('/'), api_key
+        self.unavailable = {}  # model -> monotonic time until which it is not asked
 
     def outcome(self, result, code=None, count=1):
         self.metrics['figure_' + result] += count
@@ -313,7 +323,13 @@ class FigureDescriber:
         text = ' '.join(text.split())[:4000]
         return None if not text or 'GEEN FIGUUR' in text.upper()[:40] else text
 
+    def available(self, model):
+        return self.unavailable.get(model, 0) <= time.monotonic()
+
     async def add(self, text, path, scratch, policy, deadline):
+        if not self.available(policy.figures_model):
+            self.outcome('skipped', 'model_unavailable')
+            return text
         folder = pathlib.Path(scratch) / 'figures'
         folder.mkdir()
         try:
@@ -343,6 +359,12 @@ class FigureDescriber:
                 continue
             except (httpx.HTTPError, ValueError, TypeError, KeyError, IndexError, OSError) as error:
                 code = str(error) if isinstance(error, ValueError) and str(error).startswith(('http_', 'response_', 'invalid_')) else 'invalid_response'
+                if code in {'http_400', 'http_404'}:
+                    # No such model in LiteLLM, or it does not take images: keep the
+                    # text and stop asking for a while instead of failing every page.
+                    self.unavailable[policy.figures_model] = time.monotonic() + FIGURES_UNAVAILABLE_SECONDS
+                    self.outcome('failures', 'model_unavailable')
+                    break
                 self.outcome('failures', code)
                 continue
             if description:
@@ -742,7 +764,9 @@ def create_app(settings=None, transport=None, ocr_transport=None):
                 # Only the method, never model names, addresses or keys.
                 'ocr': {'method': 'cloud' if policy.cloud and app.state.cloud_ocr else 'tesseract',
                         **cloud_metrics},
-                'figures': {'enabled': bool(policy.figures and app.state.figures), **figure_metrics}}
+                'figures': {'enabled': bool(policy.figures and app.state.figures),
+                            'model_available': bool(app.state.figures and app.state.figures.available(policy.figures_model)),
+                            **figure_metrics}}
 
     @app.post('/text')
     async def text(request: Request):
