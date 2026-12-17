@@ -11,7 +11,7 @@ const response = (text, level = 'B1') => ({ ok: true, text, level, status: 'unch
 const wait = async (predicate) => { for (let i = 0; i < 100; i++) { if (predicate()) return; await new Promise(r => setTimeout(r, 10)); } throw new Error('Timed out'); };
 function setup(t, options = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'versimpelaar-'));
-  const env = { N8N_WEBHOOK_TOKEN: 'secret', JWT_SECRET: 'a'.repeat(32), ...options.env };
+  const env = { VERSIMPELAAR_WEBHOOK_TOKEN: 'secret', JWT_SECRET: 'a'.repeat(32), ...options.env };
   const fetchImpl = options.fetchImpl || (async (url, init) => { const body = JSON.parse(init.body); return Response.json(response(body.text, body.level)); });
   const service = createVersimpelaarService({ dataDir, env, fetchImpl, now: options.now });
   t.after(() => { service.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -231,4 +231,9 @@ test('tpm/rpm are read from LiteLLM model info and allow more parts in parallel'
   assert.ok(peak <= 2);
   assert.throws(() => configuration({ VERSIMPELAAR_TPM: '-1' }));
   assert.equal(configuration({ VERSIMPELAAR_TPM: '90000' }).tpm, 90000);
+});
+test('a text file in another encoding gets a message that says what to do', async t => {
+  const { service } = setup(t, { fetchImpl: async () => Response.json({ detail: 'invalid_text_encoding' }, { status: 422 }) });
+  await assert.rejects(service.upload('alice', Buffer.from([0x63, 0x61, 0x66, 0xe9]), 'notitie.txt', 'text/plain'), { status: 422, code: 'TEXT_ENCODING', message: /UTF-8/ });
+  assert.equal(service.uploads('alice').length, 0);
 });

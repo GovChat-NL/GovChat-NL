@@ -143,7 +143,9 @@ test("a result carries only known fields with bounded values; source text stays 
 
 test("configuration: environment default, admin override and an older published policy", (t) => {
   assert.ok(TOOL_NAMES.includes("pdok") && TOOLS.includes("pdok"));
-  assert.equal(environmentDefaults({}).tools.pdok, true);
+  // Nieuwe functionaliteit staat na installatie uit (CONTRIBUTING.md, eis 4).
+  assert.equal(environmentDefaults({}).tools.pdok, false);
+  assert.equal(environmentDefaults({ N8N_ORCHESTRATOR_ENABLE_PDOK: "true" }).tools.pdok, true);
   assert.equal(environmentDefaults({ N8N_ORCHESTRATOR_ENABLE_PDOK: "false" }).tools.pdok, false);
   assert.throws(() => environmentDefaults({ N8N_ORCHESTRATOR_ENABLE_PDOK: "nee" }));
   const off = environmentDefaults({ N8N_ORCHESTRATOR_ENABLE_PDOK: "false" });
@@ -172,7 +174,7 @@ test("configuration: environment default, admin override and an older published 
 });
 
 test("the internal route answers, validates and honours the policy on every call", async () => {
-  let config = normalizeConfig({}, environmentDefaults({}));
+  let config = normalizeConfig({}, environmentDefaults({ N8N_ORCHESTRATOR_ENABLE_PDOK: "true" }));
   const { requests, client } = source();
   const handler = createUtilityHandler({ readConfig: () => config, token: "secret", client });
   const invoke = (body, token = "secret") => new Promise((resolve) => {

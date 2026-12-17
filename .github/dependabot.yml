@@ -31,10 +31,6 @@ updates:
       timezone: Europe/Amsterdam
     labels: [dependencies, admin]
     open-pull-requests-limit: 5
-    ignore:
-      # Express 5 wijzigt de routesyntax; migratie volgt apart.
-      - dependency-name: express
-        update-types: ["version-update:semver-major"]
     groups:
       admin-minor-patch:
         update-types: [minor, patch]
@@ -42,10 +38,23 @@ updates:
         applies-to: security-updates
         patterns: ["*"]
 
+  - package-ecosystem: npm
+    directory: /tests/e2e
+    target-branch: dev
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    labels: [dependencies, tests]
+    groups:
+      e2e-minor-patch:
+        update-types: [minor, patch]
+
   - package-ecosystem: pip
     directories:
       - /services/document-extractor
       - /services/tika-decoder
+      - /services/anonimiseren
     target-branch: dev
     schedule:
       interval: monthly

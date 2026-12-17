@@ -11,7 +11,8 @@ ingestion parser. Keep generated configurations and operational overlays private
 authenticated deployment acceptance is separate from isolated contract tests.
 
 Instellingen horen in een private `.env` of `docker-compose.local.yml`, niet in
-de gedeelde broncode. `.env`, `*.local.yml` en `nginx/*.local.conf`/`*.local.geo`
+de gedeelde broncode. Leg de lijst met Compose-bestanden vast met `COMPOSE_FILE`
+in `.env`; zie [serverspecifieke instellingen](serverspecifieke-instellingen.md). `.env`, `*.local.yml` en `nginx/*.local.conf`/`*.local.geo`
 worden genegeerd door Git. Reeds getrackte bestanden worden door een ignore-regel
 niet beschermd: controleer altijd de volledige staged diff vóór een commit.
 Publiceer geen secrets, tenant/client-ID's, interne hostnamen, ingress-adressen,
@@ -31,10 +32,12 @@ templatevariabelen worden vervangen; Nginx-variabelen blijven intact.
 | `GOVCHAT_NETWORK_NAME` | `librechat-net` |
 | `GOVCHAT_NETWORK_EXTERNAL` | `false`; `true` gebruikt een reeds bestaand netwerk |
 | `MONGO_IMAGE` | `mongo:8.0.20`; compatibiliteitskeuze zonder verplichte upgrade |
-| `N8N_OPENAI_BRIDGE_BUILD_CONTEXT` | `../n8n-openai-bridge-main`; lokale buildcheckout |
+| `N8N_OPENAI_BRIDGE_BUILD_CONTEXT` | leeg: bouwt de bridge uit de vaste commit in `docker-compose.yml` (zie [releases.md](releases.md#vastgepinde-images)); alleen invullen voor een eigen checkout |
 | `LC_BIND_IP`, `LC_PORT` | Alle interfaces, poort 3080; kies loopback/ingress-interface achter een hostproxy |
 | `PUBLIC_BASE_URL` | Bestaande publieke URL voor LibreChat en standaard ingress-hostnaam |
 | `GOVCHAT_SERVER_NAMES` | Leeg: host uit publieke URL plus `localhost` en `librechat-proxy`; anders expliciete spatiegescheiden hostnamen |
+| `GOVCHAT_PROXY_RESOLVER` | DNS-server van de proxy. Leeg: `127.0.0.11`, de DNS van Docker. `auto`: de eerste `nameserver` uit `/etc/resolv.conf`, voor Kubernetes ([kubernetes.md](kubernetes.md)) |
+| `GOVCHAT_LIBRECHAT_UPSTREAM`, `GOVCHAT_ADMIN_UPSTREAM` | Interne adressen (`host:poort`) van LibreChat en GovChat Admin voor de proxy. Leeg: `librechat:3080` en `govchat-overlay-admin:3002` |
 | `NGINX_TRUSTED_PROXIES_CONF_PATH` | `./nginx/trusted-proxies.conf` (standaard geen vertrouwen) |
 | `NGINX_TRUSTED_PROXIES_GEO_PATH` | `./nginx/trusted-proxies.geo` (standaard geen vertrouwen) |
 
@@ -67,8 +70,9 @@ docker compose --env-file .env \
   -f docker-compose.sso-only.yml config --quiet
 ```
 
-Gebruik dezelfde bestandsselectie voor `up -d`. Het brandingbestand is optioneel.
-Zodra `-f` wordt gebruikt, wordt de normale override niet automatisch toegevoegd.
+Gebruik dezelfde bestandsselectie voor `up -d`. Neem `docker-compose.override.yml` altijd op: het regelt de
+huisstijl, de Nederlandse vertalingen, de minimale interface en de zichtbaarheid van instellingen.
+Zodra `-f` wordt gebruikt, voegt Compose dit bestand niet meer automatisch toe.
 
 Deze policy schakelt lokale registratie, e-maillogin, password reset en de
 dev-seeder uit; social login/registratie blijven aan. De proxy blokkeert lokale
@@ -117,8 +121,9 @@ getest; proxytests bewijzen die providerstappen niet.
 modelselectie en Agents blijven beschikbaar, met de modulaire GovChat-overlay
 en het configureerbare startscherm op `/start/` (zie [Apps in het menu en op het startscherm](apps-en-startscherm.md)).
 Zet `GOVCHAT_MINIMAL_UI=true` in je eigen `.env` voor één vaste
-`govchat-orchestrator`-backend, zonder model-/parameterkeuze, Agents, extra tools,
-spraakbediening of launcher/helpmodal. Chatgeschiedenis, accounttoegang,
+`govchat-orchestrator`-backend, zonder keuze van een ander endpoint, modelparameters, Agents, extra tools,
+spraakbediening of launcher/helpmodal. De keuze tussen de orkestratormodellen (standaard Luna, Terra en Sol)
+blijft bestaan. Chatgeschiedenis, accounttoegang,
 promptbibliotheek, uploads en bestandsbeheer blijven beschikbaar.
 
 Gebruik altijd zowel `docker-compose.yml` als `docker-compose.override.yml`;

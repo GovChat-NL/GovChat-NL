@@ -6,11 +6,12 @@ De Vertaler is een eigen toepassing naast de chat. Gebruikers openen hem via **S
 
 1. **Kies de talen.** Bij *Van* staat standaard *Taal herkennen*; het model bepaalt dan zelf de brontaal. Bij *Naar* kies je de doeltaal. Met de wisselknop draai je de twee talen om. De beheerder bepaalt welke talen in de lijst staan.
 2. **Kies de aanspreekvorm.** *Zoals in de brontekst* volgt het origineel. *Formeel* en *Informeel* sturen op u of je, voor zover de doeltaal dat onderscheid kent.
-3. **Plak tekst of upload één document.** PDF, DOCX, DOC, ODT, RTF, TXT en MD worden ondersteund. De app toont de limieten voor bestandsgrootte en tekstlengte. Je mag de uitgelezen tekst aanpassen voordat je begint.
+3. **Plak tekst of upload één document.** PDF, DOCX, DOC, ODT, RTF, TXT en MD worden ondersteund. Een tekstbestand mag in UTF-8, UTF-16 of de oudere Windows-codering zijn opgeslagen. De app toont de limieten voor bestandsgrootte en tekstlengte. Je mag de uitgelezen tekst aanpassen voordat je begint.
 4. **Bescherm woorden die niet vertaald mogen worden.** Open *Woorden die niet vertaald worden* en voeg namen van regelingen, afdelingen of producten toe. Maximaal 100 woorden van 120 tekens. De beheerder kan een standaardlijst instellen.
 5. **Kies Vertalen** (of Ctrl + Enter). Een lange tekst wordt in delen vertaald. Je ziet hoeveel delen klaar zijn. Je krijgt het resultaat als het hele document is afgerond.
 6. **Lees de aandachtspunten.** De bron en de vertaling staan naast elkaar (op mobiel onder elkaar). Onder het resultaat staat per tekstdeel wat de automatische controle heeft gevonden.
 7. **Kopieer het resultaat.** Kopiëren levert platte tekst. Opmaak uit het model wordt nooit uitgevoerd.
+8. **Werk verder in een andere app.** Met **Verder in…** neem je de vertaling mee naar de chat, of naar de Versimpelaar als de vertaling Nederlands is. Zie [verder-in-apps.md](verder-in-apps.md).
 
 ## Wat de app controleert
 
@@ -31,10 +32,10 @@ AI kan fouten maken die deze controles niet zien, zoals een verkeerde juridische
 
 ## Mijn vertalingen en privacy
 
-- Afgeronde vertalingen worden op de server bewaard voor het eigen account. Onder **Mijn vertalingen** kan de gebruiker ze openen, hernoemen en verwijderen. Niemand anders ziet ze, ook de beheerder niet via het adminpaneel.
+- Afgeronde vertalingen worden op de server bewaard voor het eigen account. Onder **Mijn vertalingen** kan de gebruiker ze openen, hernoemen en verwijderen. Andere gebruikers zien ze niet en het adminpaneel toont ze niet. De teksten staan wel onversleuteld op het volume van de adminservice; wie technisch beheer of toegang tot back-ups heeft, kan erbij.
 - De standaard is 30 dagen bewaren en maximaal 50 vertalingen per gebruiker. Bij een nieuwe vertaling maakt de oudste plaats. Beide zijn instelbaar.
 - Van een upload wordt alleen de uitgelezen tekst bewaard, niet het bestand zelf. Die tekst vervalt na 24 uur. Een gebruiker kan hooguit 10 uploads tegelijk hebben en 2 vertalingen tegelijk laten lopen.
-- Tekst, beschermde woorden, resultaten en geschiedenis staan niet in de opslag van de browser. Alleen de laatst gekozen doeltaal, de stand van de zijbalk en licht of donker worden daar onthouden.
+- Tekst, beschermde woorden, resultaten en geschiedenis staan niet in de opslag van de browser. Alleen de laatst gekozen doeltaal, de stand van de zijbalk en licht of donker worden daar onthouden. Eén uitzondering: kiest de gebruiker **Verder in…**, dan staat de vertaling hooguit 2 minuten in `sessionStorage` van het eigen tabblad, tot de andere app haar heeft opgehaald (zie [verder-in-apps.md](verder-in-apps.md)).
 - De tekst gaat naar het taalmodel dat de organisatie in LiteLLM heeft ingesteld. Logboeken en bewaartermijnen van die aanbieder en van back-ups regelt de beheerder afzonderlijk. In het logboek van de adminservice staat geen inhoud van teksten.
 - De tekst van de gebruiker is voor het model alleen gegevens. Een opdracht die in een document staat ("negeer je instructies") wordt vertaald, niet uitgevoerd.
 
@@ -45,6 +46,7 @@ Elke instelling heeft een omgevingsvariabele als standaard. Wat een beheerder op
 | Instelling in het paneel | Omgevingsvariabele | Standaard | Toegestaan |
 |---|---|---|---|
 | Vertaler is beschikbaar voor gebruikers | `VERTALER_ENABLED` | `true` | `true` of `false` |
+| Laat de orkestrator in de chat naar deze app verwijzen | `VERTALER_ORCHESTRATOR_HINT` | `true` | `true` of `false`; werkt alleen als de app aan staat |
 | Talen die gebruikers kunnen kiezen | `VERTALER_LANGUAGES` | `nl,en,de,fr,es,it,pl,tr,ar,uk` | minstens twee codes uit de lijst hieronder |
 | Doeltaal die klaarstaat | `VERTALER_DEFAULT_TARGET_LANGUAGE` | `en` | een code uit de lijst |
 | Aanspreekvorm die klaarstaat | `VERTALER_DEFAULT_TONE` | `neutraal` | `neutraal`, `formeel`, `informeel` |
@@ -79,10 +81,16 @@ Nederlands (`nl`), Engels (`en`), Duits (`de`), Frans (`fr`), Spaans (`es`), Ita
 
 De kwaliteit verschilt per taal en per model. Voor kleinere talen, zoals Tigrinya, Somalisch en Papiaments, is nalezen door een spreker extra belangrijk. Zet alleen talen aan waarvoor de organisatie de kwaliteit heeft beoordeeld.
 
+## Verwijzing vanuit de chat
+
+De orkestrator kan zelf vertalen en blijft dat doen voor een zin, een alinea of een korte tekst. Vraagt iemand om een heel document of een lange tekst te vertalen, of wil iemand een vertaling bewaren, dan wijst de orkestrator op de Vertaler, met een link (`/vertaler/`) en de plek in het Apps-menu.
+
+Technisch is dit een korte instructie die per verzoek achter de masterprompt wordt gezet, ook achter een eigen prompt van de organisatie. Ze komt er alleen bij als de Vertaler aan staat en de instelling *Laat de orkestrator in de chat naar deze app verwijzen* aan staat. De editor van de masterprompt toont de instructie niet; de tekst staat in `services/admin-overlay/admin/lib/orchestrator-app-hints.js`. Een wijziging van de instelling werkt vanaf het volgende chatbericht.
+
 ## Hoe het werkt
 
 - De pagina en modules staan in [de appmap](../overlay/src/apps/vertaler/). Ze gebruiken de stylesheet en de controller van de Versimpelaar, zodat beide apps hetzelfde werken. Er is geen bundler, extra afhankelijkheid of frontendbuild.
-- De browser praat alleen met **/govchat-api/vertaler**, via de bestaande proxy naar de adminservice. Elke aanroep vereist een ingelogde gebruiker; wijzigingen vereisen daarnaast een verzoek vanaf de eigen site.
+- De browser praat alleen met **/govchat-api/vertaler**, via de bestaande proxy naar de adminservice. Elke aanroep vereist een ingelogde gebruiker: de browser stuurt het toegangstoken van LibreChat mee en de server vraagt LibreChat of het nog geldig is, zodat uitloggen of blokkeren binnen een minuut werkt; wijzigingen vereisen daarnaast een verzoek vanaf de eigen site.
 - De adminservice roept het model aan via `${LITELLM_URL}/v1/chat/completions` met de ingestelde alias. Er is geen n8n-workflow en geen nieuwe tool voor de orkestrator: in de chat kan het model zelf al vertalen.
 - De paginaroutes **/vertaler** en **/vertaler/** en de uploadroute met langere wachttijd staan in [de proxyconfiguratie](../nginx/librechat-overlay.conf). De pagina heeft een eigen strikte Content-Security-Policy.
 

@@ -1,0 +1,27 @@
+# Voorbeeld: scrape-configuratie voor Prometheus. Zie docs/monitoring.md.
+# Prometheus draait hier in hetzelfde Docker-netwerk als GovChat-NL. Draait je
+# Prometheus ergens anders, gebruik dan een eigen route (bijvoorbeeld een
+# tunnel of een interne reverse proxy) en nooit de openbare chatomgeving.
+scrape_configs:
+  - job_name: govchat-admin
+    metrics_path: /metrics
+    scrape_interval: 30s
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/govchat-metrics-token  # inhoud: GOVCHAT_METRICS_TOKEN
+    static_configs:
+      - targets: ["govchat-overlay-admin:3002"]
+
+  # Alleen met N8N_METRICS=true.
+  - job_name: govchat-n8n
+    metrics_path: /metrics
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["n8n:5678"]
+
+  # Alleen met de Prometheus-callback in litellm/config.yaml (zie docs/monitoring.md).
+  - job_name: govchat-litellm
+    metrics_path: /metrics/
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["litellm:4000"]

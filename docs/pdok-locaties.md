@@ -63,12 +63,12 @@ gegevens niet konden worden opgehaald.
 
 ## Aan- en uitzetten
 
-De volgorde is: **keuze in GovChat Admin → omgevingsvariabele → standaard (aan)**.
+De volgorde is: **keuze in GovChat Admin → omgevingsvariabele → standaard (uit)**. Zoals elke nieuwe functionaliteit staat de tool na installatie uit; aanzetten is een bewuste keuze.
 
 | Waar | Instelling |
 |---|---|
 | GovChat Admin → Orchestrator → Utility-tools | Vinkje **Adressen en gebieden opzoeken (PDOK)** |
-| `.env` | `N8N_ORCHESTRATOR_ENABLE_PDOK` (`true` of `false`, standaard `true`) |
+| `.env` | `N8N_ORCHESTRATOR_ENABLE_PDOK` (`true` of `false`, standaard `false`) |
 
 Een opgeslagen keuze in het beheerpaneel wint van de omgevingsvariabele. De omgevingsvariabele geldt voor de
 service **govchat-overlay-admin** en moet letterlijk `true` of `false` zijn.

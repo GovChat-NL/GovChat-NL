@@ -4,7 +4,7 @@ De assistent kan een beschreven proces of procedure in beeld brengen als procesd
 als beslisboom. Het diagram verschijnt in het antwoord. Onder het diagram kan de gebruiker de stappen als
 lijst bekijken, het diagram als tekst kopiëren en het downloaden als afbeelding (PNG of SVG).
 
-Grafieken van cijfers vallen hier niet onder; zie daarvoor de grafiektool. Illustraties en foto's lopen via
+Grafieken van cijfers vallen hier niet onder; zie daarvoor [grafieken in de chat](grafieken-in-de-chat.md). Illustraties en foto's lopen via
 de afbeeldingstool.
 
 ## Hoe het werkt
@@ -61,7 +61,7 @@ De volgorde is: **keuze in GovChat Admin → omgevingsvariabele → standaard (a
 
 | Waar | Instelling |
 |---|---|
-| GovChat Admin → Orchestrator → Utility-tools | Vinkje **Procesdiagrammen en beslisbomen in de chat** |
+| GovChat Admin → Assistent en modellen → Hulpmiddelen in de chat | Vinkje **Procesdiagrammen en beslisbomen in de chat** |
 | `.env` | `N8N_ORCHESTRATOR_ENABLE_DIAGRAM` (`true` of `false`, standaard `true`) |
 
 Een opgeslagen keuze in het beheerpaneel wint van de omgevingsvariabele. De omgevingsvariabele geldt voor de

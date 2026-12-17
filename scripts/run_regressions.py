@@ -4,6 +4,7 @@
 import argparse
 import concurrent.futures
 import functools
+import json
 import os
 import re
 import shutil
@@ -21,8 +22,10 @@ else:
     from librechat_release import ROOT, ReleaseError, read_pins, service_block
 
 # Only public, tracked source is copied. No ignored/untracked integration assets.
-DIRECTORIES = {"agents", "branding", "custom-branding", "overlay", "scripts", "tests",
-               "services", "nginx", "litellm", "n8n", "bridge", "cron", "n8n-openai-bridge"}
+DIRECTORIES = {"agents", "branding", "custom-branding", "overlay", "scripts", "tests", "migraties",
+               "services", "nginx", "litellm", "n8n", "bridge", "cron", "n8n-openai-bridge",
+               # De Helm-chart; tests/test_helm_chart.py rendert hem.
+               "charts"}
 FILES = {"docker-compose.ingest-history.yml", ".env.example", ".gitignore", ".gitattributes", "librechat.yaml", "docker-compose.yml",
          "docker-compose.override.yml", "docker-compose.sso-only.yml", "docker-compose.management.yml",
          "docker-compose.admin-panel-build.yml", "docker-compose.manual-native-build.yml",
@@ -33,12 +36,18 @@ FILES.update({"docker-compose.document-library.yml", "docker-compose.document-li
               "docs/document-library-user-guide.md", "docs/document-library-workflow-integration.md",
               "services/document-library/README.md", "UPGRADE.md", "docs/configurable-manual.md",
               "docs/deployment-configuration.md", "docs/document-library-validation.md",
-              "docs/kennisbank-bronnen-in-chat.md"})
+              "docs/kennisbank-bronnen-in-chat.md", "docs/overheidscrawler-bronnen.md"})
 FILES.add(".env.settings-visibility.example")
+FILES.update({"VERSION", "CHANGELOG.md"})
 FILES.add("docker-compose.librechat-v0.8.9.yml")
 FILES.update({"docker-compose.projects-rag.yml", ".env.projects.example",
               "docs/projects-rag-production-runbook.md"})
 FILES.add(".github/workflows/librechat-regression.yml")
+# De kern zonder orkestrator (docs/kern-en-profielen.md), gelezen door tests/test_kern_en_profielen.py.
+FILES.add("librechat.kern.yaml")
+FILES.update({".github/workflows/build.yml", ".github/workflows/images.yml", "docker-compose.tika-upload.yml"})
+# Read by tests/test_build_workflow.py (signing, attestations, rescan, release check).
+FILES.update({".github/workflows/images-scannen.yml", ".github/workflows/release.yml"})
 # Permit this change set before the maintainer's first commit, not arbitrary untracked files.
 NEW_FILES = {"scripts/librechat_release.py", "scripts/librechat-release-pin.js", "scripts/run_regressions.py",
              "tests/test_librechat_release.py", "tests/test_regression_runner.py", "tests/librechat-release-pin.test.js",
@@ -73,8 +82,42 @@ NEW_FILES.update({"scripts/settings-catalog.v0.8.9.json", "scripts/settings-rele
                   "tests/native-policy-fixture.cjs", "overlay/native/ChatForm.manual-composer.v0.8.9.patch",
                   "tests/manual/v0.8.9/native-submit-harness.cjs", "tests/manual/v0.8.9/native-autosave-harness.cjs"})
 FILES.update({"docs/settings-visibility-catalog.md", "docs/settings-visibility-catalog-v0.8.9.md"})
+# tests/orchestrator/utility-tool-chaining.test.js checks that the setting is documented.
+FILES.update({"docs/orchestrator-tools-combineren.md", "docs/orchestrator-utility-tools.md"})
+FILES.update({"docs/anonimiseren.md", "docker-compose.anonimiseren.yml"})
 # The transfer tests check the server runbook that the utility ships in a bundle.
 FILES.add("docs/openbesluitvorming-transfer.md")
+# Checked by tests/overlay/app-registration.test.cjs.
+FILES.update({"CONTRIBUTING.md", "docs/apps/aansluiten.md", "docs/transcriptie.md"})
+# Checked by tests/test_check_instellingen.py: the overview of the admin screens, the
+# documents it names, and the generated v0.8.9 visibility catalog.
+FILES.add("docs/beheerpaneel-instellingen.json")
+FILES.update(document for screen in json.loads((ROOT / "docs/beheerpaneel-instellingen.json").read_text(encoding="utf-8"))["schermen"]
+             for document in screen["documenten"])
+# Checked by tests/test_uitrolrepository_voorbeeld.py.
+FILES.update({"docs/voorbeelden/uitrolrepository/" + name for name in (
+    "README.md", "govchat-versie", "instellingen.env", "docker-compose.local.yml", "toepassen.py",
+    ".github/CODEOWNERS", ".github/pull_request_template.md", "toetsen/README.md")})
+# Checked by tests/test_governance.py: the governance documents, the files they link
+# to and the paths that MAINTAINERS.md assigns to maintainers.
+FILES.update({"GOVERNANCE.md", "MAINTAINERS.md", "AGENTS.md", "CODE_OF_CONDUCT.md", "SECURITY.md", "LICENSE",
+              "REUSE.toml", "docs/releases.md", "docs/OVERRIDES.md", "docs/TRANSLATIONS.md",
+              ".github/CODEOWNERS", ".github/ISSUE_TEMPLATE/4-rfc.yml"})
+DIRECTORIES.add("security")
+# Manifests van de functionaliteiten (docs/functionaliteiten.md).
+DIRECTORIES.add("functionaliteiten")
+# De toets in elke functionaliteit telt de vragen in docs/toetsvragen.md.
+FILES.add("docs/toetsvragen.md")
+# Checked by tests/test_compliance_docs.py: the compliance pack, the overview that lists it
+# and every file the pack links to, so its links stay checkable without opening all of docs/.
+COMPLIANCE_DIR = ROOT / "docs" / "compliance"
+FILES.add("docs/README.md")
+for _doc in sorted(COMPLIANCE_DIR.glob("*.md")):
+    FILES.add(_doc.relative_to(ROOT).as_posix())
+    for _target in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", _doc.read_text(encoding="utf-8")):
+        _resolved = (_doc.parent / _target).resolve()
+        if not re.match(r"[a-z]+:", _target) and _resolved.is_relative_to(ROOT.resolve()):
+            FILES.add(_resolved.relative_to(ROOT.resolve()).as_posix())
 SOURCE_TEST_PATTERNS = ["tests/*.test.js", "tests/branding/*.test.js", "tests/agents/*.test.js",
                         "agents/beleidskompas/*.test.js",
                         "overlay/src/apps/beleidskompas/tests/*.test.js", "tests/overlay/*.test.js",
@@ -118,10 +161,17 @@ NOT_IN_SUITE = {
     "tests/mcp-registry-runner.test.cjs": "draait in mcp-registry-regression.yml (runner-image)",
     "tests/mcp-company-expression.test.cjs": "draait in mcp-registry-regression.yml (n8n-image)",
     "tests/orchestrator/llm-eval/llm-eval.test.js": "draait in kwaliteit.yml",
+    "tests/anonimiseren/test_detection_service.py":
+        "draait in kwaliteit.yml (job anonimiseren); vereist de Python-pakketten van services/anonimiseren",
+    "tests/anonimiseren/test_detection_corpus.py":
+        "draait in kwaliteit.yml (job anonimiseren); vereist de Python-pakketten van services/anonimiseren",
+    "tests/anonimiseren/test_final_check.py":
+        "draait in kwaliteit.yml (job anonimiseren); vereist de Python-pakketten van services/anonimiseren",
+    "tests/e2e/e2e-unit.test.js": "draait in e2e.yml",
     # Need a harness with mounts, services or images that this suite does not provide yet.
-    "tests/document-processing/test_adapter.py": "vereist de document-extractor-image (tests/document-processing/Dockerfile)",
-    "tests/document-processing/test_macro_excel.py": "vereist de document-extractor-image (tests/document-processing/Dockerfile)",
-    "tests/document-processing/test_deployment.py": "pytest-suite van de document-extractor-harness",
+    "tests/document-processing/test_adapter.py": "draait in kwaliteit.yml (job documentextractor)",
+    "tests/document-processing/test_macro_excel.py": "draait in kwaliteit.yml (job documentextractor)",
+    "tests/document-processing/test_deployment.py": "draait in kwaliteit.yml (job documentextractor)",
     "tests/document-processing/client-extraction.test.cjs": "vereist de Tika-uploadstack (tests/document-processing/compose.yml)",
     "tests/document-processing/fallback-quality.test.cjs": "vereist gemounte before/candidate-configuratie in de LibreChat-image",
     "tests/document-processing/live-config.test.cjs": "vereist gemounte before/candidate-configuratie in de LibreChat-image",
@@ -217,12 +267,17 @@ def run_lanes(lanes, jobs=1):
             raise error
 
 
+# Openbare voorbeelden zonder waarden; scripts/check-instellingen.py leest ze allemaal.
+PUBLIC_ENV_EXAMPLES = {".env.example", ".env.document-library.example", ".env.settings-visibility.example",
+                       ".env.projects.example", ".env.tika-upload.example"}
+
+
 def public_path(name):
     path = Path(name)
     return (not path.is_absolute() and ".." not in path.parts
             and (name in FILES or path.parts[0] in DIRECTORIES)
             and not any(part in {"node_modules", "runtime", "data", "private", "publish", ".git", "__pycache__"}
-                        or part == ".env" or part.startswith(".env.") and name not in {".env.example", ".env.document-library.example", ".env.settings-visibility.example"}
+                        or part == ".env" or part.startswith(".env.") and name not in PUBLIC_ENV_EXAMPLES
                         or ".local." in part for part in path.parts))
 
 
@@ -369,7 +424,7 @@ def execute_suite(source, offline=False, jobs=1):
         admin_bridge_lane = [
             step(run, ["docker", "build", "--tag", admin_image, "--file", "-", "services/admin-overlay/admin"], source,
                  input_text=admin_recipe + "\nUSER root\nRUN apk add --no-cache python3\nUSER node\n"),
-            step(run, container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/model*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/office/*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js", "tests/vertaler/*.test.js"], exclude=native_manual_tests[3:])), source),
+            step(run, container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/model*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/office/*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js", "tests/vertaler/*.test.js", "tests/status/*.test.js", "tests/announcement/*.test.js", "tests/app-access/*.test.js", "tests/admin/*.test.js", "tests/anonimiseren/*.test.js"], exclude=native_manual_tests[3:])), source),
             step(run, container_args(source, admin_image, node_tests(source, ["tests/transcriptie/*.test.js"])), source),
             step(run, container_args(source, admin_image, node_tests(source, LIBRARY_ADMIN_TEST_PATTERNS)), source),
             step(run, ["docker", "build", "--tag", bridge_image, "--file", "-", BRIDGE_CONTEXT], source,

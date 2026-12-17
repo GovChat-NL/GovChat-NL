@@ -43,6 +43,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Docker Hub anoniem
+        # De runner heeft in ~/.docker/config.json inloggegevens voor Docker Hub die niet
+        # van dit project zijn. Weigert Docker Hub die (401, daarna 429), dan faalt elke
+        # pull. Een lege configuratie maakt pulls anoniem, net als in
+        # scripts/run_regressions.py. Altijd vóór docker/login-action.
+        run: |
+          python3 -c 'import json,os,sys; p=os.path.expanduser("~/.docker/config.json"); print("Registries met inloggegevens op de runner:", ", ".join(sorted(json.load(open(p)).get("auths", {}))) if os.path.exists(p) else "geen")' || true
+          # Leegmaken op de vaste plek, geen eigen configuratiemap: actions/attest
+          # leest de inlog voor ghcr.io altijd uit ~/.docker/config.json.
+          mkdir -p "$HOME/.docker"
+          echo '{}' > "$HOME/.docker/config.json"
+
       - name: Prepare the pinned public runner image
         run: docker pull n8nio/runners:2.25.7
       - name: Test registry validation in the isolated runner VM
@@ -55,6 +68,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Docker Hub anoniem
+        # De runner heeft in ~/.docker/config.json inloggegevens voor Docker Hub die niet
+        # van dit project zijn. Weigert Docker Hub die (401, daarna 429), dan faalt elke
+        # pull. Een lege configuratie maakt pulls anoniem, net als in
+        # scripts/run_regressions.py. Altijd vóór docker/login-action.
+        run: |
+          python3 -c 'import json,os,sys; p=os.path.expanduser("~/.docker/config.json"); print("Registries met inloggegevens op de runner:", ", ".join(sorted(json.load(open(p)).get("auths", {}))) if os.path.exists(p) else "geen")' || true
+          # Leegmaken op de vaste plek, geen eigen configuratiemap: actions/attest
+          # leest de inlog voor ghcr.io altijd uit ~/.docker/config.json.
+          mkdir -p "$HOME/.docker"
+          echo '{}' > "$HOME/.docker/config.json"
+
       - name: Prepare the pinned public n8n image
         run: docker pull docker.n8n.io/n8nio/n8n:2.25.7
       - name: Test identity-bound checks with the native expression parser

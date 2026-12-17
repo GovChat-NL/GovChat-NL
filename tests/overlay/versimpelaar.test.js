@@ -9,7 +9,7 @@ const app = 'overlay/src/apps/versimpelaar/';
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 function load(globals = {}, shared = false) {
   const context = vm.createContext({ AbortController, setTimeout, clearTimeout, Date, encodeURIComponent, getLibreChatAuthToken: async () => 'synthetic-token', ...globals });
-  let code = shared ? read('overlay/src/shared/librechat-api.js') : '';
+  let code = (shared ? read('overlay/src/shared/librechat-api.js') : '') + '\n' + read('overlay/src/shared/error-reference.js');
   code += '\n' + read(app + 'api.js') + '\n' + read(app + 'controller.js');
   code = code.replace(/^import .*;\s*$/gm, '').replace(/^export /gm, '');
   vm.runInContext(code + '\nglobalThis.lib = {createApi, ApiError, errorMessage, parseTerms, validateFile, createController};', context);
@@ -17,37 +17,38 @@ function load(globals = {}, shared = false) {
 }
 const response = (data, status = 200) => ({ ok: status < 400, status, json: async () => data });
 const deferred = () => { let resolve, reject; const promise = new Promise((a,b) => { resolve=a; reject=b; }); return { promise, resolve, reject }; };
-test('cookie-first success never refreshes or attaches bearer authentication', async () => {
-  const calls=[]; let refreshes=0;
-  const api=load().createApi(async (url, options)=>{calls.push(options);return response({ok:true});},async()=>{refreshes++;return 'token';});
+test('every request carries the cached bearer token and success never forces a refresh', async () => {
+  const calls=[]; const asked=[];
+  const api=load().createApi(async (url, options)=>{calls.push(options);return response({ok:true});},async force=>{asked.push(force);return 'token';});
   await api.config(); await api.start({text:'synthetic'});
-  assert.equal(refreshes,0); assert.equal(calls.length,2);
-  assert.equal(calls[0].credentials,'include'); assert.equal(calls[0].headers,undefined);
-  assert.equal(calls[1].headers.Authorization,undefined);
+  assert.deepEqual(asked,[false,false]); assert.equal(calls.length,2);
+  assert.equal(calls[0].credentials,'include');
+  for (const call of calls) assert.equal(call.headers.Authorization,'Bearer token');
 });
-test('explicit 401 gets exactly one refresh/bearer fallback, preserving mutation body', async () => {
+test('explicit 401 gets exactly one forced refresh and retry, preserving mutation body', async () => {
   for(const finalStatus of [200,401]) {
-    const calls=[];const refreshes=[];
-    const api=load().createApi(async (url,options)=>{calls.push(options);return response({ok:finalStatus===200},calls.length===1?401:finalStatus);},async force=>{refreshes.push(force);return 'synthetic-token';});
+    const calls=[];const asked=[];
+    const api=load().createApi(async (url,options)=>{calls.push(options);return response({ok:finalStatus===200},calls.length===1?401:finalStatus);},async force=>{asked.push(force);return force?'fresh-token':'cached-token';});
     if(finalStatus===200) await api.start({text:'synthetic'});
     else await assert.rejects(api.start({text:'synthetic'}),e=>e.status===401);
-    assert.equal(calls.length,2);assert.deepEqual(refreshes,[true]);
-    assert.equal(calls[1].headers.Authorization,'Bearer synthetic-token');
+    assert.equal(calls.length,2);assert.deepEqual(asked,[false,true]);
+    assert.equal(calls[0].headers.Authorization,'Bearer cached-token');
+    assert.equal(calls[1].headers.Authorization,'Bearer fresh-token');
     assert.equal(calls[1].body,calls[0].body);assert.equal(calls[1].method,'POST');
   }
 });
 test('network errors on all mutations never refresh or automatically retry', async () => {
   for(const mutate of [a=>a.start({text:'x'}),a=>a.cancel('x'),a=>a.rename('x','title'),a=>a.remove('jobs','x'),a=>a.upload({name:'x.txt',type:'text/plain'})]) {
-    let calls=0,refreshes=0;
-    const api=load().createApi(async()=>{calls++;throw Error('lost response');},async()=>{refreshes++;return 'token';});
-    await assert.rejects(mutate(api),/lost response/);assert.equal(calls,1);assert.equal(refreshes,0);
+    let calls=0;const forced=[];
+    const api=load().createApi(async()=>{calls++;throw Error('lost response');},async force=>{if(force)forced.push(force);return 'token';});
+    await assert.rejects(mutate(api),/lost response/);assert.equal(calls,1);assert.equal(forced.length,0);
   }
 });
-test('403 and aborted 401 do not invoke refresh fallback', async () => {
+test('403 and aborted 401 do not force a refresh', async () => {
   for(const status of [403,401]) {
-    let calls=0,refreshes=0; const abort=new AbortController();if(status===401)abort.abort();
-    const api=load().createApi(async()=>{calls++;return response({ok:false},status);},async()=>{refreshes++;return 'token';});
-    await assert.rejects(api.config(abort.signal),e=>e.status===status);assert.equal(calls,1);assert.equal(refreshes,0);
+    let calls=0;const forced=[]; const abort=new AbortController();if(status===401)abort.abort();
+    const api=load().createApi(async()=>{calls++;return response({ok:false},status);},async force=>{if(force)forced.push(force);return 'token';});
+    await assert.rejects(api.config(abort.signal),e=>e.status===status);assert.equal(calls,1);assert.equal(forced.length,0);
   }
 });
 const flush = async () => { for (let i=0;i<10;i++) await Promise.resolve(); };
@@ -81,14 +82,14 @@ test('API uses same-origin base, credentials, JSON mutations and raw file upload
   assert.equal(calls[3].options.method,'POST'); assert.equal(calls[4].options.method,'DELETE');
   assert.throws(()=>api.remove('secrets','id'),/Invalid resource/);
 });
-test('LibreChat fallback refreshes once on 401, retains upload body, never retries a mutation on 502',async()=>{
+test('LibreChat token is fetched once, refreshed once on 401, upload body kept, no retry of a mutation on 502',async()=>{
   let refreshes=0,uploads=0; const body={name:'test.txt',type:'text/plain'};
   const {createApi}=load({fetch:async(url,options)=>{
     if(url==='/api/auth/refresh'){refreshes++;assert.equal(options.credentials,'include');return response({token:'token-'+refreshes});}
-    assert.equal(options.headers.Authorization,refreshes?'Bearer token-'+refreshes:undefined);assert.equal(options.body,body);assert.equal(options.credentials,'include');
+    assert.equal(options.headers.Authorization,'Bearer token-'+refreshes);assert.equal(options.body,body);assert.equal(options.credentials,'include');
     uploads++;return uploads===1?response({ok:false,error:{code:'UNAUTHORIZED'}},401):response({ok:true,upload:{id:'u'}});
   }},true);
-  await createApi().upload(body);assert.equal(refreshes,1);assert.equal(uploads,2);
+  await createApi().upload(body);assert.equal(refreshes,2);assert.equal(uploads,2);
   let calls=0;const api=createApi(async()=>{calls++;return response({ok:false,error:{code:'UPSTREAM_FAILURE',message:'secret'}},502);});
   await assert.rejects(api.start({text:'x'}),error=>error.status===502);assert.equal(calls,1);
 });
@@ -97,7 +98,7 @@ test('session refresh failure becomes actionable 401; retry is bounded if API ke
   await assert.rejects(failure.createApi().config(),e=>e.status===401);
   let refresh=0,requests=0;
   const lib=load({fetch:async url=>url==='/api/auth/refresh'?(refresh++,response({token:'t'})):(requests++,response({ok:false},401))},true);
-  await assert.rejects(lib.createApi().config(),e=>e.status===401);assert.equal(refresh,1);assert.equal(requests,2);
+  await assert.rejects(lib.createApi().config(),e=>e.status===401);assert.equal(refresh,2);assert.equal(requests,2);
 });
 test('all HTTP error categories and invalid JSON are safe; model/server messages never appear',async()=>{
   const lib=load();

@@ -1,8 +1,9 @@
 import { getLibreChatAuthToken } from "../../shared/librechat-api.js";
+import { referenceFrom, withReference } from "../../shared/error-reference.js";
 
 export const BASE = "/govchat-api/versimpelaar";
 export class ApiError extends Error {
-  constructor(status, code) { super("Request failed"); this.status = status; this.code = code; }
+  constructor(status, code, reference = "") { super("Request failed"); this.status = status; this.code = code; this.reference = reference; }
 }
 export function errorMessage(error) {
   const codes = {
@@ -18,6 +19,7 @@ export function errorMessage(error) {
     TOO_MANY_CHUNKS: "De tekst bevat te veel tekstdelen. Verwerk een kleiner document.",
     INVALID_TERMS: "Gebruik maximaal 100 termen van 120 tekens, één per regel, zonder besturingstekens.",
     DISABLED: "Versimpelaar is uitgeschakeld. Neem contact op met je beheerder.",
+    TEXT_ENCODING: "Dit tekstbestand is niet als UTF-8 opgeslagen. Sla het opnieuw op als UTF-8 of plak de tekst. Je huidige tekst blijft behouden.",
     ENCRYPTED_DOCUMENT: "Dit document is beveiligd. Upload een niet-versleutelde kopie of plak de volledige tekst. Je huidige tekst blijft behouden.",
     UNREADABLE_EXTRACTION: "De uitgelezen tekst is onvoldoende leesbaar. Exporteer het document opnieuw of plak de volledige tekst. Je huidige tekst blijft behouden.",
     INVALID_EXTRACTION: "De extractie bevat ongeldige besturingstekens. Exporteer het document opnieuw of plak de volledige tekst. Je huidige tekst blijft behouden.",
@@ -43,21 +45,22 @@ export function errorMessage(error) {
     502: "De verwerking kon niet veilig worden afgerond. Er is geen goedgekeurd resultaat. Probeer later opnieuw.",
     503: "Versimpelaar is tijdelijk niet beschikbaar. Probeer later opnieuw of neem contact op met je beheerder.",
   };
-  return codes[error?.code] || statuses[error?.status] || "De verbinding of verwerking is onderbroken. Er is geen nieuw goedgekeurd resultaat. Controleer de status voordat je opnieuw probeert.";
+  // Bij een fout van de server: de referentiecode voor een melding bij de helpdesk.
+  return withReference(codes[error?.code] || statuses[error?.status] || "De verbinding of verwerking is onderbroken. Er is geen nieuw goedgekeurd resultaat. Controleer de status voordat je opnieuw probeert.", error);
 }
 export function createApi(fetcher = globalThis.fetch, tokenProvider = force => getLibreChatAuthToken(force)) {
   async function request(path, options = {}) {
     let response;
     const init = { credentials: "include", cache: "no-store", ...options };
     try {
-      // This backend verifies same-origin identity cookies and enforces CSRF.
-      // Retry only an explicit authentication rejection, never uncertain writes.
-      response = await fetcher(BASE + path, init);
+      // Every request carries the shared, cached LibreChat access token; the
+      // server checks it at LibreChat, so logging out or blocking an account
+      // takes effect within a minute. Only an explicit authentication
+      // rejection gets one fresh token and one retry, never an uncertain write.
+      const withToken = async force => ({ ...init, headers: { ...init.headers, Authorization: `Bearer ${await tokenProvider(force)}` } });
+      response = await fetcher(BASE + path, await withToken(false));
       if (response.status === 401 && !options.signal?.aborted) {
-        const token = await tokenProvider(true);
-        response = await fetcher(BASE + path, {
-          ...init, headers: { ...init.headers, Authorization: `Bearer ${token}` },
-        });
+        response = await fetcher(BASE + path, await withToken(true));
       }
     }
     catch (error) {
@@ -65,7 +68,7 @@ export function createApi(fetcher = globalThis.fetch, tokenProvider = force => g
       throw error;
     }
     const data = await response.json().catch(() => null);
-    if (!response.ok || !data || data.ok !== true) throw new ApiError(response.status, data?.error?.code || "INVALID_RESPONSE");
+    if (!response.ok || !data || data.ok !== true) throw new ApiError(response.status, data?.error?.code || "INVALID_RESPONSE", referenceFrom(response));
     return data;
   }
   const id = value => encodeURIComponent(value);

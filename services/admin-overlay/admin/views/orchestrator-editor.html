@@ -3,81 +3,43 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Orchestrator - GovChat Admin</title>
+<title>Assistent en modellen - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #1e293b; }
-  .navbar { background: #1a365d; padding: 0 1.5rem; height: 56px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
-  .nav-brand { display: flex; align-items: center; gap: 0.625rem; }
-  .nav-brand svg { width: 30px; height: 30px; }
-  .nav-brand-text { font-size: 0.9375rem; font-weight: 700; color: #fff; }
-  .nav-brand-text .nl { color: #e65100; }
-  .nav-links { display: flex; gap: 0.25rem; align-items: center; }
-  .nav-links a { color: rgba(255,255,255,0.7); text-decoration: none; font-size: 0.8rem; font-weight: 500; padding: 0.375rem 0.75rem; border-radius: 6px; transition: all 0.15s; }
-  .nav-links a:hover { color: #fff; background: rgba(255,255,255,0.1); }
-  .nav-links .active { color: #fff; background: rgba(255,255,255,0.12); }
-  .breadcrumb { max-width: 860px; margin: 1rem auto 0; padding: 0 1rem; font-size: 0.75rem; color: #94a3b8; }
-  .breadcrumb a { color: #64748b; text-decoration: none; }
-  .container { max-width: 860px; margin: 0.75rem auto 2rem; padding: 0 1rem; }
-  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); padding: 1.25rem; margin-bottom: 1rem; border: 1px solid #e2e8f0; }
-  .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; gap: .75rem; }
-  .top-bar h2 { font-size: 1rem; color: #1a365d; font-weight: 700; }
-  .row { display: flex; gap: .75rem; }
-  .row .group { flex: 1; }
-  .group { margin-bottom: .75rem; }
-  label { display:block; font-size: .75rem; font-weight: 600; color:#475569; margin-bottom:.375rem; text-transform: uppercase; letter-spacing:.04em; }
-  input[type="number"] { width:100%; padding:.5rem .75rem; border:1.5px solid #e2e8f0; border-radius:8px; font-size:.8125rem; font-family:inherit; }
-  .muted { color:#64748b; font-size:.75rem; }
-  .btn { display:inline-flex; align-items:center; gap:.375rem; padding:.45rem .9rem; border:none; border-radius:8px; font-size:.8rem; font-weight:600; cursor:pointer; }
-  .btn-primary { background:#1a365d; color:#fff; }
-  .btn-primary:hover { background:#e65100; }
-  .btn-secondary { background:#f1f5f9; color:#475569; border:1.5px solid #e2e8f0; text-decoration: none; }
-  input[type="text"], select { width:100%; padding:.5rem .75rem; border:1.5px solid #e2e8f0; border-radius:8px; font-size:.8125rem; font-family:inherit; background:#fff; }
-  table.models { width:100%; border-collapse:collapse; margin:.5rem 0 .75rem; font-size:.8125rem; }
-  table.models th { text-align:left; font-size:.7rem; text-transform:uppercase; letter-spacing:.04em; color:#475569; padding:.375rem .375rem; border-bottom:1px solid #e2e8f0; }
-  table.models td { padding:.375rem; vertical-align:middle; border-bottom:1px solid #f1f5f9; }
+  .card .muted { max-width: 78ch; }
+  .card > .muted { margin-bottom: .6rem; }
+  .card > label { margin-top: .6rem; }
+  #masterPrompt { font-family: var(--mono); font-size: .8125rem; line-height: 1.55; }
+  .prompt-preview { white-space: pre-wrap; overflow-wrap: anywhere; margin: .85rem 0 0; padding: .85rem 1rem; background: var(--surface-soft); border: 1px solid var(--line); border-radius: var(--radius-sm); font: .8125rem/1.55 var(--mono); }
+  .check.tool { margin: .55rem 0 .15rem; }
+  .check.tool + .muted { margin: 0 0 .5rem 1.5rem; }
+  .save-bar { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; flex-wrap: wrap; padding: .8rem 1.1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  table.models { margin:.5rem 0 .25rem; }
+  table.models th { background: none; }
+  table.models td { padding:.4rem .375rem; vertical-align:middle; }
   table.models td.slot { font-weight:600; color:#1a365d; white-space:nowrap; }
   table.models td.center { text-align:center; }
   @media (max-width: 800px) { table.models thead { display:none; } table.models tr { display:block; padding:.5rem 0; border-bottom:1px solid #e2e8f0; } table.models td { display:block; border:none; } }
-  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: 0.75rem 1.25rem; border-radius: 8px; font-size: 0.8125rem; font-weight: 500; color: #fff; z-index: 9999; }
-  .toast-success { background: #16a34a; }
-  .toast-error { background: #dc2626; }
-  @media (max-width: 800px) { .row { flex-direction: column; } .top-bar { flex-wrap: wrap; } }
 </style>
 </head>
-<body>
-<nav class="navbar">
-  <div class="nav-brand">
-    <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><circle cx="60" cy="56" r="48" fill="#243f6b"/><line x1="35" y1="25" x2="85" y2="65" stroke="#e65100" stroke-width="7" stroke-linecap="round"/><line x1="85" y1="25" x2="35" y2="65" stroke="#e65100" stroke-width="7" stroke-linecap="round"/></svg>
-    <span class="nav-brand-text">GovChat-<span class="nl">NL</span> Admin</span>
-  </div>
-  <div class="nav-links">
-    <a href="dashboard">Dashboard</a>
-    <a href="help-editor">Handleiding</a>
-    <a href="document-library">Documenten</a>
-    <a href="apps-editor">Apps</a>
-    <a href="crawler-editor">Crawler</a>
-    <a href="orchestrator-editor" class="active">Orchestrator</a>
-    <a href="beleidskompas-editor">Beleidskompas</a>
-    <a href="logout">Uitloggen</a>
-  </div>
-</nav>
+<body class="admin">
+<!--admin-nav-->
 
-<div class="breadcrumb"><a href="dashboard">Dashboard</a> / Orchestrator</div>
 
-<div class="container">
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Assistent en modellen</h1><p>Naam, modelkeuze, masterprompt, invoerlimieten en hulpmiddelen van de assistent in de chat.</p></div></header>
   <div class="card">
     <h2>Chatweergavenaam</h2>
     <p class="muted">Alleen een publiek label, geen model- of versieclaim. Model-ID en masterprompt blijven ongewijzigd.
       Voorrang: beheerdersoverride → N8N_ORCHESTRATOR_DISPLAY_NAME → GovChat-standaard.
       Opslaan werkt vanaf het volgende configuratieverzoek; herlaad de chatpagina. Reset verwijdert de override.</p>
-    <p id="nameStatus" role="status">Naam laden…</p>
+    <p id="nameStatus" class="source-line" role="status">Naam laden…</p>
     <label for="displayName">Weergavenaam (maximaal 100 tekens platte tekst)</label>
     <input id="displayName" type="text" maxlength="100" autocomplete="off" disabled>
-    <p>
+    <div class="actions">
       <button id="nameSave" class="btn btn-primary" onclick="changeName('POST')" disabled>Naam opslaan</button>
-      <button id="nameReset" class="btn" onclick="changeName('DELETE')" disabled>Naamoverride verwijderen</button>
-    </p>
+      <button id="nameReset" class="btn btn-secondary" onclick="changeName('DELETE')" disabled>Naamoverride verwijderen</button>
+    </div>
   </div>
   <div class="card">
     <h2>Modelkeuze (Luna / Terra / Sol)</h2>
@@ -85,10 +47,12 @@
       Elke keuze loopt via dezelfde orkestrator, alleen het LiteLLM-model verschilt.
       Voorrang: beheerdersoverride → omgevingsvariabelen (N8N_ORCHESTRATOR_MODEL_*, GOVCHAT_MODEL_*) → GovChat-standaard.
       Opslaan werkt vanaf het volgende verzoek; herlaad de chatpagina. Reset verwijdert de override.</p>
-    <p id="modelsStatus" role="status">Modelkeuze laden…</p>
+    <p id="modelsStatus" class="source-line" role="status">Modelkeuze laden…</p>
+    <p id="modelsCheck" class="muted" role="status" aria-live="polite"></p>
+    <datalist id="litellmModels"></datalist>
     <div class="row">
       <div class="group">
-        <label><input id="modelsEnabled" type="checkbox" disabled> Modelkiezer tonen in de chat</label>
+        <label class="check"><input id="modelsEnabled" type="checkbox" disabled> Modelkiezer tonen in de chat</label>
         <div class="muted">Uit: iedereen gebruikt de standaardkeuze en de kiezer toont alleen de assistent.</div>
       </div>
       <div class="group">
@@ -100,9 +64,27 @@
       <thead><tr><th>Keuze</th><th>Zichtbaar</th><th>Naam in kiezer</th><th>Omschrijving</th><th>LiteLLM-model</th></tr></thead>
       <tbody id="modelsRows"></tbody>
     </table>
-    <p>
+    <div class="actions">
       <button id="modelsSave" class="btn btn-primary" onclick="changeModels('POST')" disabled>Modelkeuze opslaan</button>
-      <button id="modelsReset" class="btn" onclick="changeModels('DELETE')" disabled>Override verwijderen</button>
+      <button id="modelsReset" class="btn btn-secondary" onclick="changeModels('DELETE')" disabled>Override verwijderen</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Workflows die uit blijven</h2>
+    <p class="muted">Workflows die op deze server bewust uit staan, bijvoorbeeld omdat de dienst erachter hier niet draait.
+      Bij de volgende herlaad van de workflows worden ze niet aangezet, en de assistent krijgt geen hulpmiddel dat ze aanroept.
+      Dit werkt pas na die herlaad (<code>make reload-workflows</code>), niet direct.
+      Voor direct aan- of uitzetten gebruik je de schakelaars bij Apps en bij de hulpmiddelen hieronder.
+      Voorrang: beheerdersoverride → N8N_DISABLED_WORKFLOWS → niets.</p>
+    <p id="disabledStatus" role="status">Laden…</p>
+    <div class="group">
+      <label for="disabledIds">Workflow-id's, één per regel</label>
+      <textarea id="disabledIds" rows="5" style="width:100%;padding:.5rem .75rem;border:1.5px solid #e2e8f0;border-radius:8px;font-family:monospace;font-size:.8125rem" placeholder="govchat-image-generator-litellm" disabled></textarea>
+      <div class="muted">Het id staat bovenaan in het workflowbestand. De orchestrator kan niet worden uitgezet.</div>
+    </div>
+    <p>
+      <button id="disabledSave" class="btn btn-primary" onclick="changeDisabled('POST')" disabled>Opslaan</button>
+      <button id="disabledReset" class="btn" onclick="changeDisabled('DELETE')" disabled>Override verwijderen</button>
     </p>
   </div>
   <div class="card">
@@ -110,35 +92,43 @@
     <p class="muted">Voorrang: opgeslagen beheerdersoverride → omgevingsvariabele → GovChat-standaard.
       Opslaan werkt vanaf het volgende verzoek. Omgevingswijzigingen vereisen hercreatie van de admin-container.
       Reset verwijdert uitsluitend de override. Technische instructies en integraties blijven afzonderlijk behouden.</p>
-    <p id="promptStatus" role="status">Masterprompt laden…</p>
+    <p id="promptStatus" class="source-line" role="status">Masterprompt laden…</p>
     <label for="masterPrompt">Organisatie-instructies (maximaal 32.000 tekens)</label>
-    <textarea id="masterPrompt" rows="16" maxlength="32000" style="width:100%;box-sizing:border-box" disabled></textarea>
-    <p>
+    <textarea id="masterPrompt" rows="16" maxlength="32000" disabled></textarea>
+    <div class="actions">
       <button id="promptSave" class="btn btn-primary" onclick="changePrompt('POST')" disabled>Masterprompt opslaan</button>
-      <button id="promptReset" class="btn" onclick="changePrompt('DELETE')" disabled>Override verwijderen</button>
-      <button id="promptPreview" class="btn" onclick="previewPrompt()" disabled>Preview concept</button>
-    </p>
-    <pre id="masterPromptPreview" style="white-space:pre-wrap;overflow-wrap:anywhere" hidden></pre>
+      <button id="promptReset" class="btn btn-secondary" onclick="changePrompt('DELETE')" disabled>Override verwijderen</button>
+      <button id="promptPreview" class="btn btn-secondary" onclick="previewPrompt()" disabled>Preview concept</button>
+    </div>
+    <pre id="masterPromptPreview" class="prompt-preview" hidden></pre>
   </div>
   <div class="card">
-    <div class="top-bar">
-      <h2>Multimodale invoerlimieten</h2>
-      <div>
-        <button class="btn btn-primary" onclick="save()">Opslaan</button>
-      </div>
-    </div>
+    <h2>Afbeeldingen</h2>
+    <p class="muted">Limieten voor afbeeldingen die gebruikers meesturen. Opslaan doe je onderaan de pagina, samen met documentbijlagen en hulpmiddelen.</p>
     <div class="row">
       <div class="group">
-        <label>Max tekens voor image data-url</label>
+        <label for="orchestratorImageDataUrlMaxChars">Max tekens voor image data-url</label>
         <input id="orchestratorImageDataUrlMaxChars" type="number" min="50000" step="1000">
         <div class="muted">Dit is een tekenlimiet voor afbeeldingspayload, niet een model max-tokens instelling.</div>
       </div>
       <div class="group">
-        <label>Max afbeeldingsresolutie (langste zijde in px)</label>
+        <label for="orchestratorImageMaxResolutionPx">Max afbeeldingsresolutie (langste zijde in px)</label>
         <input id="orchestratorImageMaxResolutionPx" type="number" min="512" step="64">
         <div class="muted">Afbeeldingen boven deze limiet worden verkleind vóór de vision-call.</div>
       </div>
     </div>
+  </div>
+  <div class="card">
+    <h2>Tools combineren</h2>
+    <div class="row">
+      <div class="group">
+        <label for="orchestratorMaxSteps">Maximaal aantal stappen per bericht</label>
+        <input id="orchestratorMaxSteps" type="number" min="2" max="30" step="1">
+        <div class="muted">Zoveel rondes mag de assistent per chatbericht gebruiken om tools na elkaar in te zetten, bijvoorbeeld eerst cijfers ophalen, dan een grafiek en dan een document. De laatste ronde is het antwoord zelf. Standaard 12; hoger maakt langere ketens mogelijk, maar een bericht kan dan ook langer duren en meer kosten.</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
     <h2>Documentbijlagen</h2>
     <p class="muted">Opslaan werkt vanaf de volgende documentaanvraag, zonder herstart. Limieten gelden samen voor alle opnieuw meegestuurde bijlagen in één beurt, ook uit de gesprekshistorie. De contextlimiet van het model en de uploadlimieten blijven afzonderlijk gelden.</p>
     <div class="row">
@@ -164,20 +154,27 @@
         <div class="muted">Standaard 60.000 ms (60 seconden); maximaal 120 seconden. Dit is niet de totale antwoordtijd van het model.</div>
       </div>
     </div>
-    <h2>Utility-tools</h2>
+  </div>
+  <div class="card">
+    <h2>Hulpmiddelen in de chat</h2>
+    <p class="muted">Zet de hulpmiddelen (utility-tools) aan die de assistent mag gebruiken.</p>
     <div class="row">
       <div class="group">
-        <label><input id="tool-calculator" type="checkbox"> Calculator (n8n)</label>
-        <label><input id="tool-nos_news" type="checkbox"> NOS nieuws</label>
-        <label><input id="tool-l1_news" type="checkbox"> L1 nieuws</label>
-        <label><input id="tool-holidays" type="checkbox"> Officiële feestdagen</label>
-        <label><input id="tool-time" type="checkbox"> Tijd en datum</label>
-        <label><input id="tool-chart" type="checkbox"> Grafieken en kerncijfers in de chat</label>
+        <label class="check tool"><input id="tool-calculator" type="checkbox"> Calculator (n8n)</label>
+        <label class="check tool"><input id="tool-nos_news" type="checkbox"> NOS nieuws</label>
+        <label class="check tool"><input id="tool-l1_news" type="checkbox"> L1 nieuws</label>
+        <label class="check tool"><input id="tool-holidays" type="checkbox"> Officiële feestdagen</label>
+        <label class="check tool"><input id="tool-time" type="checkbox"> Tijd en datum</label>
+        <label class="check tool"><input id="tool-chart" type="checkbox"> Grafieken en kerncijfers in de chat</label>
         <div class="muted">Grafieken: de assistent levert alleen gegevens aan (type, labels en getallen). De chat tekent daar zelf een grafiek van; er wordt geen code uitgevoerd en er gaat niets naar een externe dienst. Uit: geen grafiektool en grafiekblokken blijven gewone tekst.</div>
-        <label><input id="tool-diagram" type="checkbox"> Procesdiagrammen en beslisbomen in de chat</label>
+        <label class="check tool"><input id="tool-diagram" type="checkbox"> Procesdiagrammen en beslisbomen in de chat</label>
         <div class="muted">Procesdiagrammen: de assistent levert alleen stappen en pijlen aan als platte tekst. De chat tekent daar zelf een diagram van; er wordt geen code uitgevoerd en er gaat niets naar een externe dienst. Uit: geen diagramtool en diagramblokken blijven gewone tekst.</div>
-        <label><input id="tool-pdok" type="checkbox"> Adressen en gebieden opzoeken (PDOK)</label>
-        <div class="muted">PDOK: de assistent zoekt adressen, postcodes, gemeenten, wijken, buurten en percelen op in de Locatieserver van PDOK (Kadaster). Alleen de zoekterm of het coördinaat gaat naar <code>api.pdok.nl</code>; er is geen sleutel nodig. Uit: de assistent biedt deze tool niet aan.</div>
+        <label class="check tool"><input id="tool-wetten" type="checkbox"> Geldende wetten en regelingen (wetten.overheid.nl)</label>
+        <div class="muted">Wetten: de assistent zoekt in het Basiswettenbestand van KOOP en citeert de geldende tekst met link en datum. Alleen de naam van de wet, het artikelnummer of het zoekwoord gaat naar de openbare zoekdienst van de overheid, nooit het gesprek. Geen juridisch advies.</div>
+        <label class="check tool"><input id="wetten-index" type="checkbox"> Wetten: ook zoeken op betekenis in de wettenindex</label>
+        <div class="muted">Alleen met de wettentool aan en een draaiende wettenindex (profiel <code>wetten-index</code>). De assistent vindt dan ook de juiste wet en het juiste artikel als de gebruiker de wet niet noemt. De index wijst alleen aan; het citaat komt altijd live van wetten.overheid.nl. Zoeken gebeurt in Qdrant op de eigen server; alleen de zoekzin gaat via LiteLLM naar het gekozen embeddingmodel, niet het gesprek. Zie docs/wettenindex.md.</div>
+        <label class="check tool"><input id="tool-pdok" type="checkbox"> Adressen en gebieden opzoeken (PDOK)</label>
+        <div class="muted">PDOK: de assistent zoekt adressen, postcodes, gemeenten, wijken, buurten en percelen op in de Locatieserver van PDOK (Kadaster). Alleen de zoekterm of het coördinaat gaat naar <code>api.pdok.nl</code>; er is geen sleutel nodig. Staat standaard uit. Uit: de assistent biedt deze tool niet aan.</div>
       </div>
       <div class="group">
         <label for="orchestratorDefaultTimezone">Standaardtijdzone (IANA)</label>
@@ -186,7 +183,11 @@
       </div>
     </div>
   </div>
-</div>
+  <div class="save-bar">
+    <span class="muted">Slaat afbeeldingen, documentbijlagen en hulpmiddelen samen op.</span>
+    <button class="btn btn-primary" onclick="save()">Limieten en hulpmiddelen opslaan</button>
+  </div>
+</main>
 
 <script id="orchestrator-seed" type="application/json">{{orchestratorData}}</script>
 <script>
@@ -251,6 +252,9 @@ function renderModels(config) {
   rows.replaceChildren();
   const select = document.getElementById('modelsDefault');
   select.replaceChildren();
+  const check = config.modelCheck || { status: 'unavailable', missing: [], available: [] };
+  const missing = new Set((check.missing || []).map(item => item.slot));
+  renderModelCheck(check);
   for (const slot of MODEL_SLOTS) {
     const model = config.models[slot];
     const tr = document.createElement('tr');
@@ -264,7 +268,10 @@ function renderModels(config) {
     visible.checked = model.visible; visible.setAttribute('aria-label', slot + ' zichtbaar'); cell(visible, 'center');
     cell(input('label', model.label, 40));
     cell(input('description', model.description, 200));
-    cell(input('litellm', model.litellm_model, 128, 'bijv. gpt-5.4'));
+    const litellm = input('litellm', model.litellm_model, 128, 'bijv. gpt-5.4');
+    litellm.setAttribute('list', 'litellmModels');
+    if (missing.has(slot)) { litellm.setAttribute('aria-invalid', 'true'); litellm.style.borderColor = '#b91c1c'; }
+    cell(litellm);
     rows.append(tr);
     const option = document.createElement('option'); option.value = slot; option.textContent = model.label;
     option.selected = config.default === slot; select.append(option);
@@ -272,6 +279,17 @@ function renderModels(config) {
   document.getElementById('modelsEnabled').checked = config.enabled;
   const sources = { admin: 'opgeslagen beheerdersoverride', environment: 'omgevingsvariabelen / GovChat-standaard' };
   document.getElementById('modelsStatus').textContent = 'Actieve bron: ' + sources[config.source];
+}
+function renderModelCheck(check) {
+  const list = document.getElementById('litellmModels');
+  list.replaceChildren(...(check.available || []).map(id => { const o = document.createElement('option'); o.value = id; return o; }));
+  const el = document.getElementById('modelsCheck');
+  el.style.color = check.status === 'missing' ? '#b91c1c' : '';
+  if (check.status === 'ok') el.textContent = 'Alle gekozen modellen bestaan in LiteLLM.';
+  else if (check.status === 'missing') el.textContent = 'Let op: LiteLLM kent ' +
+    check.missing.map(item => item.litellm_model + ' (' + item.slot + ')').join(', ') +
+    ' niet. Chats met deze keuze krijgen een foutmelding. Beschikbaar: ' + ((check.available || []).join(', ') || 'geen') + '.';
+  else el.textContent = 'Modelnamen niet gecontroleerd: ' + (check.reason || 'LiteLLM onbereikbaar') + '.';
 }
 function readModels() {
   const models = {};
@@ -291,7 +309,10 @@ async function modelsRequest(method, body) {
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || 'Modelkeuzeverzoek mislukt');
+  if (!response.ok) {
+    if (data.modelCheck) renderModelCheck(data.modelCheck);
+    throw new Error(data.error || 'Modelkeuzeverzoek mislukt');
+  }
   if (!data.models || !['admin', 'environment'].includes(data.source)) throw new Error('Ongeldige modelkeuzeconfiguratie');
   return data;
 }
@@ -383,10 +404,12 @@ try {
 function render() {
   document.getElementById('orchestratorImageDataUrlMaxChars').value = Number(orchestratorData.image_data_url_max_chars || 450000);
   document.getElementById('orchestratorImageMaxResolutionPx').value = Number(orchestratorData.image_max_resolution_px || 1568);
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'pdok']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok']) {
     document.getElementById('tool-' + tool).checked = orchestratorData.tools?.[tool] === true;
   }
+  document.getElementById('wetten-index').checked = orchestratorData.wetten_index === true;
   document.getElementById('orchestratorDefaultTimezone').value = orchestratorData.default_timezone || 'Europe/Amsterdam';
+  document.getElementById('orchestratorMaxSteps').value = Number(orchestratorData.max_steps || 12);
   const documents = orchestratorData.documents || {};
   for (const [id, key, fallback] of [['documentMaxChars', 'max_chars', 1000000], ['documentMaxBytes', 'max_bytes', 10485760],
     ['documentMaxCount', 'max_count', 10], ['documentTimeoutMs', 'timeout_ms', 60000]]) {
@@ -398,10 +421,14 @@ function readForm() {
   orchestratorData.image_data_url_max_chars = Number(document.getElementById('orchestratorImageDataUrlMaxChars').value || 450000);
   orchestratorData.image_max_resolution_px = Number(document.getElementById('orchestratorImageMaxResolutionPx').value || 1568);
   orchestratorData.tools = {};
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'pdok']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok']) {
     orchestratorData.tools[tool] = document.getElementById('tool-' + tool).checked;
   }
+  orchestratorData.wetten_index = document.getElementById('wetten-index').checked;
   orchestratorData.default_timezone = document.getElementById('orchestratorDefaultTimezone').value.trim();
+  const maxSteps = document.getElementById('orchestratorMaxSteps');
+  if (!maxSteps.checkValidity() || !maxSteps.value.trim()) throw new Error('Vul een geldig aantal stappen in (2 tot 30)');
+  orchestratorData.max_steps = Number(maxSteps.value);
   orchestratorData.documents = {};
   for (const [id, key] of [['documentMaxChars', 'max_chars'], ['documentMaxBytes', 'max_bytes'],
     ['documentMaxCount', 'max_count'], ['documentTimeoutMs', 'timeout_ms']]) {
@@ -442,6 +469,42 @@ function toast(msg, type) {
 render();
 loadName();
 loadModels();
+async function disabledRequest(method, body) {
+  const response = await fetch('api/n8n/disabled-workflows', {
+    method, cache: 'no-store', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Verzoek mislukt');
+  if (!Array.isArray(data.ids)) throw new Error('Ongeldig antwoord');
+  return data;
+}
+function renderDisabled(data) {
+  document.getElementById('disabledIds').value = data.ids.join('\n');
+  const sources = { admin: 'opgeslagen beheerdersoverride', environment: 'N8N_DISABLED_WORKFLOWS', none: 'niets ingesteld' };
+  document.getElementById('disabledStatus').textContent = 'Actieve bron: ' + sources[data.source] +
+    (data.source === 'admin' && data.environment && data.environment.length ? ' (in .env staat ook: ' + data.environment.join(', ') + ')' : '');
+}
+function setDisabledBusy(busy) {
+  for (const id of ['disabledIds', 'disabledSave', 'disabledReset']) document.getElementById(id).disabled = busy;
+}
+async function loadDisabled() {
+  setDisabledBusy(true);
+  try { renderDisabled(await disabledRequest('GET')); setDisabledBusy(false); }
+  catch (error) { document.getElementById('disabledStatus').textContent = error.message; document.getElementById('disabledReset').disabled = false; }
+}
+async function changeDisabled(method) {
+  if (method === 'DELETE' && !confirm('Override verwijderen en N8N_DISABLED_WORKFLOWS gebruiken?')) return;
+  const body = method === 'POST' ? { ids: document.getElementById('disabledIds').value.split(/[\s,]+/).filter(Boolean) } : undefined;
+  setDisabledBusy(true);
+  try {
+    renderDisabled(await disabledRequest(method, body));
+    toast(method === 'POST' ? 'Opgeslagen; geldt bij de volgende herlaad van de workflows' : 'Override verwijderd', 'success');
+  } catch (error) { toast(error.message, 'error'); }
+  finally { setDisabledBusy(false); }
+}
+loadDisabled();
+
 loadPrompt();
 </script>
 </body>

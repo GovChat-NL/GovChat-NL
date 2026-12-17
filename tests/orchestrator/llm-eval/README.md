@@ -53,6 +53,22 @@ Voeg een object toe aan [`cases.json`](cases.json):
 ```
 
 - `expect.tool` is een lijst (één van deze tools moet aangeroepen worden) of `"none"` (geen tool, bijvoorbeeld eerst een vraag terugstellen).
+- Een **ketencase** controleert een hele beurt met meerdere tools. Gebruik dan `expect.chain` in plaats van `expect.tool`, en geef in `tool_results` per tool het resultaat dat het model terugkrijgt:
+
+  ```json
+  {
+    "id": "keten-voorbeeld",
+    "beschrijving": "Cijfers ophalen en daarna in beeld brengen.",
+    "messages": [{ "role": "user", "content": "Haal de aantallen per jaar op en maak er een staafdiagram van." }],
+    "tool_results": {
+      "openbesluitvorming_statistics_tool": "{\"ok\":true,\"groups\":[{\"key\":\"2024\",\"count\":12}]}",
+      "govchat_chart_tool": "{\"ok\":true,\"markdown\":\"...\"}"
+    },
+    "expect": { "chain": ["openbesluitvorming_statistics_tool", "govchat_chart_tool"], "forbid": ["image_generation_tool"] }
+  }
+  ```
+
+  De tools uit `chain` moeten in deze volgorde voorkomen, elk in een latere ronde dan de vorige; andere aanroepen ertussen mogen, tenzij ze in `forbid` staan. Een stap mag een lijst met alternatieven zijn. Een lijst in `tool_results` geeft per aanroep van die tool het volgende resultaat; het laatste herhaalt zich. Een tool zonder resultaat geeft een foutmelding terug. De case slaagt alleen als het model binnen het stappenmaximum (`expect.max_steps`, standaard 12) een eindantwoord geeft. Met `--judge` wordt dat eindantwoord tegen `rubric` beoordeeld.
 - Voeg bij iedere nieuwe of gewijzigde tool minstens één positieve en één negatieve case toe. `--static` meldt tools zonder positieve case.
 - Gebruik uitsluitend verzonnen voorbeelden. **Nooit** echte gesprekken, namen, e-mailadressen of interne documenten: de cases zijn publiek en gaan naar een externe provider.
 - Een private organisatieprompt test je lokaal met `EVAL_PROMPT_FILE`; commit die prompt niet.
