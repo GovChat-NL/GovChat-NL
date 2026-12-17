@@ -150,7 +150,8 @@
   }
   function render() {
     for (const id of ["app-month", "tool-month", "model-month"]) $(id).textContent = monthLabel(month);
-    $("csv-month").href = API + "/export.csv?month=" + month; $("csv-all").href = API + "/export.csv";
+    const csvMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : "";
+    $("csv-month").href = API + "/export.csv?month=" + encodeURIComponent(csvMonth); $("csv-all").href = API + "/export.csv";
     kpis(); months();
     split("app", "apps", ["users", "conversations", "questions"], "Geen gebruik in deze maand.");
     split("tool", "tools", ["users", "calls"], "Geen hulpmiddelen gebruikt in deze maand.");
