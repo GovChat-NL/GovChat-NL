@@ -15,6 +15,7 @@ pydantic==2.14.4
 pydantic_core==2.50.5
 PyJWT==2.15.1
 pypdf==7.1.1
+pypdfium2==5.15.2
 python-multipart==0.0.34
 starlette==1.10.0
 typing-inspection==0.4.5

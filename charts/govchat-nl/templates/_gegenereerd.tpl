@@ -2325,6 +2325,14 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "DOCUMENT_OCR_MAX_PAGES" "op" ":-" "default" "")) | quote }}
 - name: DOCUMENT_OCR_TIMEOUT_MS
   value: {{ (include "govchat.var" (dict "root" $ "name" "DOCUMENT_OCR_TIMEOUT_MS" "op" ":-" "default" "")) | quote }}
+- name: DOCUMENT_FIGURES_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "DOCUMENT_FIGURES_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: DOCUMENT_FIGURES_MODEL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "DOCUMENT_FIGURES_MODEL" "op" ":-" "default" "")) | quote }}
+- name: DOCUMENT_FIGURES_MAX_PAGES
+  value: {{ (include "govchat.var" (dict "root" $ "name" "DOCUMENT_FIGURES_MAX_PAGES" "op" ":-" "default" "")) | quote }}
+- name: DOCUMENT_FIGURES_TIMEOUT_MS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "DOCUMENT_FIGURES_TIMEOUT_MS" "op" ":-" "default" "")) | quote }}
 - name: DOCUMENT_OCR_CONFIG_DIR
   value: {{ "/document-ocr" | quote }}
 - name: JWT_REFRESH_SECRET

@@ -69,7 +69,11 @@
         "DOCUMENT_OCR_PROVIDER",
         "DOCUMENT_OCR_MODEL",
         "DOCUMENT_OCR_MAX_PAGES",
-        "DOCUMENT_OCR_TIMEOUT_MS"
+        "DOCUMENT_OCR_TIMEOUT_MS",
+        "DOCUMENT_FIGURES_ENABLED",
+        "DOCUMENT_FIGURES_MODEL",
+        "DOCUMENT_FIGURES_MAX_PAGES",
+        "DOCUMENT_FIGURES_TIMEOUT_MS"
       ],
       "alleenEnv": [
         {
