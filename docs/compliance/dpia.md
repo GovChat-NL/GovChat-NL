@@ -88,6 +88,7 @@ Standaardwaarden van GovChat-NL. Een beheerder kan ze aanpassen in `.env` of in 
 | Gemaakte afbeeldingen | 30 dagen | `GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS` |
 | Status van afbeeldingstaken | 24 uur | `IMAGE_JOBS_TTL_HOURS` |
 | Office-bestanden die de assistent maakte | 24 uur | `GOVCHAT_OFFICE_FILE_TTL_HOURS` |
+| Datasets: tabellen met cijfers die de assistent tijdelijk bewaarde | 24 uur (1 tot 168) | `GOVCHAT_DATASETS_TTL_HOURS` |
 | Versimpelaar | 30 dagen | `VERSIMPELAAR_RETENTION_DAYS` |
 | Vertaler | 30 dagen | `VERTALER_RETENTION_DAYS` |
 | Anonimiseren | 14 dagen | `ANONIMISEREN_RETENTION_DAYS` |
