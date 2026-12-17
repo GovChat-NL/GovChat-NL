@@ -24,7 +24,7 @@ Sinds versie 26.12.0.
 
 - foutinventaris bijgewerkt na wijziging in version.js
 
-Daarnaast 5 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
+Daarnaast 7 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
 
 ## [26.12.0] - 2026-12-17
 
