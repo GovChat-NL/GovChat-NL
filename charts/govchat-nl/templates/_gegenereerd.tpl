@@ -1707,6 +1707,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ADMIN_GROUPS_APPS" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_ADMIN_GROUPS_LEZEN
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ADMIN_GROUPS_LEZEN" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ADMIN_SETUP_ACCEPTED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ADMIN_SETUP_ACCEPTED" "op" ":-" "default" "")) | quote }}
 - name: CORS_ORIGIN
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OVERLAY_CORS_ORIGIN" "op" ":-" "default" "")) | quote }}
 - name: PUBLIC_BASE_URL

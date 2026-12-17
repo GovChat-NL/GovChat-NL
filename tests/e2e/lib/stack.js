@@ -192,9 +192,7 @@ async function up({ envFile, scrub, env, budgetUsd }) {
   console.log('Wachten tot de workflows zijn geïmporteerd...');
   await waitFor('n8n-bootstrap', () => inspect('librechat-n8n-bootstrap', '{{.State.Status}}') === 'exited', { timeoutMs: 1200000 });
   if (inspect('librechat-n8n-bootstrap', '{{.State.ExitCode}}') !== '0') {
-    // De laatste regels in de uitvoer van de stap, zodat de oorzaak zonder artefact te zien is.
-    const tail = serviceLogs(envFile, 'n8n-bootstrap').split('\n').slice(-40).join('\n');
-    console.error(scrub(`Laatste regels van n8n-bootstrap:\n${tail}`));
+    printBootstrapLog(envFile, scrub);
     throw new Error('n8n-bootstrap is mislukt');
   }
 
@@ -238,6 +236,18 @@ function serviceLogs(envFile, service) {
   return docker([...composeArgs(envFile), 'logs', '--no-color', '--tail', '2000', service], { quiet: true, timeoutMs: 60000 }).output;
 }
 
+/**
+ * Zet het einde van het bootstraplogboek direct in de joblog, zodat een mislukte
+ * import te lezen is zonder het artefact te downloaden. Gefilterd, en nooit bij
+ * een run met een echt model: dan gaan er geen containerlogboeken naar buiten.
+ */
+function printBootstrapLog(envFile, scrub, { realModel = Boolean(process.env.E2E_ANTHROPIC_API_KEY), write = (text) => process.stdout.write(text) } = {}) {
+  if (realModel) return false;
+  const output = docker([...composeArgs(envFile), 'logs', '--no-color', '--tail', '80', 'n8n-bootstrap'], { quiet: true, timeoutMs: 60000 }).output;
+  write(`Laatste regels van n8n-bootstrap:\n${scrub(output).trimEnd()}\n`);
+  return true;
+}
+
 /** Containerlogboeken, gefilterd. Alleen bedoeld voor runs met het nepmodel. */
 function collectLogs({ envFile, scrub, targetDir }) {
   privateDir(targetDir);
@@ -257,4 +267,4 @@ function privateDir(dir) {
 }
 
 module.exports = { ADMIN_URL, BASE_URL, KERN_MODEL, NOT_IN_KERN, isKern, kernServices, privateDir, BRIDGE_REVISION, LITELLM_URL, PROJECT, REPO_ROOT, SERVICES, STUB_URL,
-  collectLogs, composeArgs, containers, down, httpJson, librechatVersion, paths, readEnvFile, serviceLogs, up, waitFor, waitHealthy };
+  collectLogs, composeArgs, printBootstrapLog, containers, down, httpJson, librechatVersion, paths, readEnvFile, serviceLogs, up, waitFor, waitHealthy };

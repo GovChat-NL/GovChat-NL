@@ -371,3 +371,12 @@ test('chat: een chatendpoint dat nog niet klaar is (503) wordt opnieuw geprobeer
     server.close();
   }
 });
+
+test('een mislukte bootstrap zet het gefilterde logboek in de joblog, maar nooit bij een echt model', () => {
+  const stack = require('./lib/stack');
+  const written = [];
+  assert.equal(stack.printBootstrapLog('/bestaat/niet.env', String, { realModel: true, write: (text) => written.push(text) }), false);
+  assert.deepEqual(written, []);
+  const source = fs.readFileSync(path.join(__dirname, 'lib', 'stack.js'), 'utf8');
+  assert.match(source, /printBootstrapLog\(envFile, scrub\);\s*throw new Error\('n8n-bootstrap is mislukt'\)/);
+});

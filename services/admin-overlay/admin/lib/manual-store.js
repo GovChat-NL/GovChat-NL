@@ -133,6 +133,8 @@ function createManualStore({ dataDir, publishDir, hardDisabled = false, configFi
       return { schemaVersion: 1, enabled, revision: live.revision, autoOpen: enabled ? live.model.autoOpen : "never", agentEnabled: enabled && live.model.agentEnabled };
     } catch { return { schemaVersion: 1, enabled: false, revision: null, autoOpen: "never", agentEnabled: false }; }
   }
+  // De organisatiegegevens van de gepubliceerde handleiding, voor het inrichtingsoverzicht.
+  function liveOrganization() { return clone(resolveModel(read().live.model).organization || {}); }
   function publishMetadata() { io(publishDir, "manual-config.json", metadata(), 0o644); }
   function invalidate() {
     locallyBlocked = true;
@@ -246,6 +248,6 @@ function createManualStore({ dataDir, publishDir, hardDisabled = false, configFi
     // Disable the live model, not an unrelated draft (and never a two-step save/publish).
     return publish(expected, undefined, true);
   }
-  return { init, adminState, save, reset, plan, publish, disable, document, preview, metadata, directory };
+  return { init, adminState, save, reset, plan, publish, disable, document, preview, metadata, liveOrganization, directory };
 }
 module.exports = { createManualStore, atomic, readFile, rejectSymlinks };

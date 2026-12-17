@@ -48,6 +48,8 @@ node tests/e2e/run.js test    # zo vaak als je wilt
 node tests/e2e/run.js down    # stack en gegevens verwijderen
 ```
 
+Mislukt de import van de workflows (`n8n-bootstrap`), dan zet de runner de laatste tachtig regels van dat logboek gefilterd in de joblog, behalve bij een run met een echt model.
+
 ### Alleen de kern
 
 ```sh

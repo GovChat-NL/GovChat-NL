@@ -90,8 +90,8 @@ jobs:
 
       - name: Docker Hub anoniem
         # Zie images.yml: de inloggegevens op de runner zijn niet van dit project.
+        # Leegmaken op de vaste plek, net als in build.yml; geen eigen configuratiemap.
         run: |
-          # Leegmaken op de vaste plek, geen eigen configuratiemap (zie build.yml).
           mkdir -p "$HOME/.docker"
           echo '{}' > "$HOME/.docker/config.json"
 
