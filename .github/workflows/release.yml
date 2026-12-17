@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       versie:
-        description: 'Versie die je uitbrengt, ter bevestiging (gelijk aan VERSION op main, bijvoorbeeld 2027.1.0)'
+        description: 'Versie die je uitbrengt, ter bevestiging (gelijk aan VERSION op main, bijvoorbeeld 27.03.0)'
         required: true
         type: string
 

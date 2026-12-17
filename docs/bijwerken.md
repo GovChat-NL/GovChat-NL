@@ -6,7 +6,7 @@ De stappen zijn afgeleid uit `docker-compose.yml` en de `Makefile`. Oefen een up
 
 ## Wat je vooraf moet weten
 
-- **Versies.** De branch `main` bevat de uitgebrachte versie. `dev` is de ontwikkelversie en kan halverwege een wijziging zitten. Gebruik `dev` niet in productie. Een uitgebrachte versie heeft een nummer zoals `2027.1.0`; welke versie een server draait, zie je in GovChat Admin onder **Status**. Zie [Versies en releases](releases.md).
+- **Versies.** De branch `main` bevat de uitgebrachte versie. `dev` is de ontwikkelversie en kan halverwege een wijziging zitten. Gebruik `dev` niet in productie. Een uitgebrachte versie heeft een nummer zoals `26.12.0`; welke versie een server draait, zie je in GovChat Admin onder **Status**. Zie [Versies en releases](releases.md).
 - **Dezelfde Compose-bestanden.** Gebruik bij elk commando dezelfde `-f`-bestanden, profielen en hetzelfde `.env`-bestand als bij de installatie. In deze handleiding staat daarvoor `docker compose …`. Zodra je `-f` gebruikt, voegt Compose `docker-compose.override.yml` niet meer vanzelf toe; noem het dan zelf. Zie [deploymentconfiguratie](deployment-configuration.md). Het eenvoudigst is de lijst vast te leggen met `COMPOSE_FILE` in `.env`; zie [serverspecifieke instellingen](serverspecifieke-instellingen.md). Draai voor en na de update `make check-compose-files`.
 - **Instellingen blijven staan.** Wat je in GovChat Admin hebt opgeslagen, staat in de datamap en blijft bij een upgrade bewaard. Het gaat vóór nieuwe standaardwaarden uit `.env`.
 - **Workflows worden overschreven.** Stap 6 zet de workflows uit de repository terug in n8n. Wijzigingen die je rechtstreeks in n8n hebt gemaakt, gaan daarbij verloren. Exporteer ze eerst.

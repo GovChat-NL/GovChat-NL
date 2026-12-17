@@ -174,7 +174,7 @@ Zie [docs/nginx-security.md](docs/nginx-security.md).
 
 # Versienummer, wijzigingsoverzicht en vastgepinde images (december 2026)
 
-GovChat-NL krijgt een versienummer in de vorm `JJJJ.M.patch`. Het staat in het
+GovChat-NL krijgt een versienummer in de vorm `JJ.MM.patch`. Het staat in het
 nieuwe bestand `VERSION` en is te zien in GovChat Admin, onderaan de zijbalk en
 op de pagina **Status**. Wat er per versie verandert, staat in `CHANGELOG.md`.
 Zie [docs/releases.md](docs/releases.md).

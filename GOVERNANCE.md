@@ -83,7 +83,7 @@ De [roadmap op de website](https://govchat-nl.github.io/docs/visie/roadmap) komt
 
 ### Het roadmapoverleg
 
-- **Elk kwartaal**, in de maand vóór een release: in december, maart, juni en september. Zo past het bij het [releaseritme](docs/releases.md#het-ritme). De stuurgroep vergadert elke maand; in die maanden is het roadmapoverleg het openbare deel van dat overleg.
+- **Elk kwartaal**, in de maand vóór een release: in februari, mei, augustus en november. Zo past het bij het [releaseritme](docs/releases.md#het-ritme). De stuurgroep vergadert elke maand; in die maanden is het roadmapoverleg het openbare deel van dat overleg.
 - **Online en openbaar.** Alle deelnemende organisaties zijn welkom, en ook andere gebruikers en bijdragers. Het overleg valt samen met de [community-bijeenkomst](https://govchat-nl.github.io/docs/community/bijeenkomsten), met een demo van wat nieuw is.
 - **De agenda** staat twee weken vooraf in een issue met het label `roadmapoverleg`. Wie een onderwerp wil inbrengen, reageert daar.
 - **Wat er gebeurt.** We kijken naar wat in het vorige kwartaal klaar is gekomen, bespreken open RFC's en kiezen welke items naar *Nu* en *Hierna* gaan. Wensen met veel reacties, of waar een organisatie zelf aan wil bouwen, krijgen voorrang.
