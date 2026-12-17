@@ -2633,6 +2633,7 @@ registerPromptRoutes(app, {
   isAuthenticated,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
+  appHints: () => { const settings = anonimiserenSettings.current(); return { anonimiseren: settings.enabled === true && settings.orchestratorHint === true }; },
 });
 app.use("/api/n8n/disabled-workflows", express.json({ limit: "8kb", strict: true }));
 app.use("/api/functionaliteiten", express.json({ limit: "8kb", strict: true }));
