@@ -512,36 +512,6 @@
     "GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS": {
       "soort": "getal"
     },
-    "GOVCHAT_ADMIN_TRUSTED_PROXIES": {
-      "soort": "tekst"
-    },
-    "GOVCHAT_ADMIN_ALLOWED_NETWORKS": {
-      "soort": "tekst"
-    },
-    "GOVCHAT_SECURITY_OVERVIEW_ENABLED": {
-      "soort": "janee"
-    },
-    "GOVCHAT_SECURITY_MAP_ENABLED": {
-      "soort": "janee"
-    },
-    "GOVCHAT_SECURITY_MAP_MIN_GROUP": {
-      "soort": "getal"
-    },
-    "GOVCHAT_SECURITY_MAP_ADMIN_FAILURE_CITIES": {
-      "soort": "janee"
-    },
-    "GOVCHAT_SECURITY_MAP_RETENTION_DAYS": {
-      "soort": "getal"
-    },
-    "GOVCHAT_VISIT_LOG_PORT": {
-      "soort": "getal"
-    },
-    "GOVCHAT_VISIT_LOG_ENABLED": {
-      "soort": "janee"
-    },
-    "GOVCHAT_VISIT_LOG_TARGET": {
-      "soort": "tekst"
-    },
     "GOVCHAT_ALERTS_ENABLED": {
       "soort": "janee"
     },
@@ -643,6 +613,36 @@
     },
     "N8N_METRICS": {
       "soort": "janee"
+    },
+    "GOVCHAT_SECURITY_OVERVIEW_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_SECURITY_MAP_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_SECURITY_MAP_MIN_GROUP": {
+      "soort": "getal"
+    },
+    "GOVCHAT_SECURITY_MAP_ADMIN_FAILURE_CITIES": {
+      "soort": "janee"
+    },
+    "GOVCHAT_SECURITY_MAP_RETENTION_DAYS": {
+      "soort": "getal"
+    },
+    "GOVCHAT_ADMIN_ALLOWED_NETWORKS": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ADMIN_TRUSTED_PROXIES": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_VISIT_LOG_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_VISIT_LOG_TARGET": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_VISIT_LOG_PORT": {
+      "soort": "getal"
     },
     "VERTALER_ENABLED": {
       "soort": "janee"

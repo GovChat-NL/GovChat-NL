@@ -1,26 +1,42 @@
 # Wijzigingsoverzicht
 
-Wat er per versie van GovChat-NL is veranderd. Versies heten `JJJJ.M.patch` (bijvoorbeeld `2027.1.0`); zie [docs/releases.md](docs/releases.md) voor het versieschema, het ritme en hoe een release wordt gemaakt.
+Wat er per versie van GovChat-NL is veranderd. Versies heten `JJ.MM.patch` (bijvoorbeeld `27.03.0`); zie [docs/releases.md](docs/releases.md) voor het versieschema, het ritme en hoe een release wordt gemaakt.
 
 De lijsten komen uit de onderwerpregels van de commits (Conventional Commits) en worden gemaakt met `make changelog`. Alleen de sectie "Nog niet uitgebracht" wordt door dat commando overschreven; een uitgebrachte versie pas je zo nodig met de hand aan.
 
 ## Nog niet uitgebracht
 
-Sinds versie 2027.1.0.
+Sinds versie 26.12.0.
 
 ### Nieuw
 
+- **branding**: gedeelde links krijgen een voorbeeldkaart in eigen huisstijl ([#389](https://github.com/govchat-nl/govchat-nl/pull/389))
+- **document-extractor**: afbeeldingen in PDF's laten beschrijven door een visionmodel ([#412](https://github.com/govchat-nl/govchat-nl/pull/412))
+- **config**: configuratiecheck vóór het starten ([#357](https://github.com/govchat-nl/govchat-nl/pull/357))
+- **orchestrator**: CBS StatLine-tool met hybride zoeken en uitvoer voor grafiek en Office ([#193](https://github.com/govchat-nl/govchat-nl/pull/193))
+- **orchestrator**: omgevingsdocumenten opzoeken in het Omgevingsloket (DSO) ([#201](https://github.com/govchat-nl/govchat-nl/pull/201))
+- **orchestrator**: officiële bekendmakingen live zoeken via de SRU-dienst van KOOP ([#197](https://github.com/govchat-nl/govchat-nl/pull/197))
 - **office**: geüploade Word-, Excel- en PowerPoint-bestanden laten aanpassen ([#270](https://github.com/govchat-nl/govchat-nl/pull/270))
 - **document-extractor**: tekstherkenning via OCR-model in LiteLLM, met Tesseract als terugval ([#392](https://github.com/govchat-nl/govchat-nl/pull/392))
 - **orchestrator**: adressen en gebieden opzoeken bij PDOK ([#198](https://github.com/govchat-nl/govchat-nl/pull/198))
 - **vector-sync**: deel gevulde Qdrant-collecties van prod met dev via GitHub-releases ([#393](https://github.com/govchat-nl/govchat-nl/pull/393))
 - **orchestrator**: datasets doorgeven aan grafiek en Excel via dataset_id ([#211](https://github.com/govchat-nl/govchat-nl/pull/211))
 
-Daarnaast 2 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
+### Opgelost
 
-## [2027.1.0] - 2026-12-17
+- **config**: regels voor DOCUMENT_FIGURES_* in env-regels.json ([#419](https://github.com/govchat-nl/govchat-nl/pull/419))
 
-De eerste genummerde versie van GovChat-NL. Vanaf nu heeft elke release een nummer (`JJJJ.M.patch`), releasenotes en een supportbeleid; de versie staat in GovChat Admin onder **Status** en onderaan de zijbalk. Omdat dit de eerste versie is, staat hieronder alles wat er tot nu toe in GovChat-NL is gekomen.
+### Documentatie
+
+- **readme**: schermafbeeldingen van alle apps en functies, met links naar de website ([#416](https://github.com/govchat-nl/govchat-nl/pull/416))
+- **governance**: Kevin van Dinther werkt bij de gemeente Meierijstad ([#399](https://github.com/govchat-nl/govchat-nl/pull/399))
+- foutinventaris bijgewerkt na wijziging in version.js
+
+Daarnaast 10 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
+
+## [26.12.0] - 2026-12-17
+
+De eerste genummerde versie van GovChat-NL. Vanaf nu heeft elke release een nummer (`JJ.MM.patch`), releasenotes en een supportbeleid; de versie staat in GovChat Admin onder **Status** en onderaan de zijbalk. Omdat dit de eerste versie is, staat hieronder alles wat er tot nu toe in GovChat-NL is gekomen. Deze versie stond op 17 december 2026 kort online als `2027.1.0`; dat nummer is ingetrokken toen GovChat-NL overstapte op het gangbare schema jaar.maand, zoals Ubuntu.
 
 **Nieuw sinds de vorige stand van `main` (16 december):** persoonlijke beheerdersaccounts met rollen via de identiteitsprovider, het afhandelen van AVG-verzoeken (export en verwijdering per medewerker), `make backup` en `make restore` met een hersteltest, ondertekende images met SBOM en kwetsbaarhedenscan, een compliancepakket met sjablonen voor DPIA, Algoritmeregister en BIO2, wet- en regelgeving opzoeken via het Basiswettenbestand, een maandoverzicht van gebruik en kosten, een overzicht van de waardering van antwoorden, metrics voor de eigen monitoring, functionaliteiten los aan- en uitzetten, een Helm-chart voor Kubernetes, Tika 4.3, en een kern die zonder n8n kan draaien met de rest via profielen. Alle images van andere partijen staan nu op een vaste versie.
 

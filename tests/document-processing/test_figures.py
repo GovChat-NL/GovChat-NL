@@ -45,7 +45,7 @@ def chat(text):
 
 class Harness:
     def __init__(self, tmp_path, *, config=None, answers=None, key='synthetic-litellm-key',
-                 url='http://litellm.test:4000', tika_text=TIKA_TEXT, max_output=None):
+                 url='http://litellm.test:4000', tika_text=TIKA_TEXT, max_output=None, defaults=()):
         self.calls = []
         answers = answers if answers is not None else [chat(DESCRIPTION)]
 
@@ -64,7 +64,7 @@ class Harness:
             return httpx.Response(200, json=value)
 
         extra = {'max_output': max_output} if max_output else {}
-        settings = e.Settings(secret=SECRET, scratch=str(tmp_path / 'scratch'), ocr_defaults=(),
+        settings = e.Settings(secret=SECRET, scratch=str(tmp_path / 'scratch'), ocr_defaults=tuple(dict(defaults).items()),
                               ocr_config_file=config or '', ocr_url=url, ocr_api_key=key, **extra)
         (tmp_path / 'scratch').mkdir(exist_ok=True)
         self.app = e.create_app(settings, httpx.MockTransport(fake_tika), httpx.MockTransport(fake_litellm))
@@ -103,8 +103,36 @@ def test_chart_page_is_described_and_appended(tmp_path):
     assert 'synthetic-vision' not in json.dumps(health)
 
 
-def test_disabled_by_default_sends_nothing(tmp_path):
-    h = Harness(tmp_path)
+def test_on_by_default_with_the_orchestrator_vision_model(tmp_path):
+    defaults = e.ocr_environment({'N8N_ORCHESTRATOR_VISION_MODEL': 'synthetic-orchestrator-vision'})
+    assert defaults['figures_enabled'] is True
+    assert defaults['figures_model'] == 'synthetic-orchestrator-vision'
+    h = Harness(tmp_path, defaults=defaults)
+    with TestClient(h.app) as client:
+        response = h.upload(client, figure_pdf())
+    assert f'[Afbeelding op pagina 2: {DESCRIPTION}]' in response.json()['text']
+    assert json.loads(h.calls[0].content)['model'] == 'synthetic-orchestrator-vision'
+
+
+def test_own_model_wins_over_orchestrator_vision_model():
+    values = e.ocr_environment({'N8N_ORCHESTRATOR_VISION_MODEL': 'orchestrator-vision', 'DOCUMENT_FIGURES_MODEL': 'eigen-vision'})
+    assert values['figures_model'] == 'eigen-vision'
+
+
+@pytest.mark.parametrize('vision', ['', 'model met spatie'])
+def test_without_usable_vision_model_nothing_is_sent(tmp_path, vision):
+    defaults = e.ocr_environment({'N8N_ORCHESTRATOR_VISION_MODEL': vision})
+    assert defaults['figures_model'] == ''
+    h = Harness(tmp_path, defaults=defaults)
+    with TestClient(h.app) as client:
+        response = h.upload(client, figure_pdf())
+    assert response.json()['text'] == TIKA_TEXT
+    assert h.calls == []
+
+
+def test_switched_off_sends_nothing(tmp_path):
+    defaults = e.ocr_environment({'DOCUMENT_FIGURES_ENABLED': 'false', 'N8N_ORCHESTRATOR_VISION_MODEL': 'synthetic-vision'})
+    h = Harness(tmp_path, defaults=defaults)
     with TestClient(h.app) as client:
         response = h.upload(client, figure_pdf())
         health = client.get('/health').json()
@@ -170,6 +198,22 @@ def test_failure_keeps_text(tmp_path, caplog, answer, code):
     assert 'synthetic-vision' not in caplog.text and 'synthetic-litellm-key' not in caplog.text
 
 
+@pytest.mark.parametrize('status', [400, 404])
+def test_unknown_model_falls_back_quietly_and_is_not_retried(tmp_path, caplog, status):
+    h = Harness(tmp_path, config=enabled(tmp_path), answers=[httpx.Response(status, json={'error': 'synthetic'})])
+    with caplog.at_level('INFO'), TestClient(h.app) as client:
+        first = h.upload(client, figure_pdf(chart_pages=(1, 2, 3)))
+        second = h.upload(client, figure_pdf(chart_pages=(1, 2, 3)))
+        health = client.get('/health').json()
+    assert first.status_code == second.status_code == 200
+    assert first.json()['text'] == second.json()['text'] == TIKA_TEXT
+    assert len(h.calls) == 1, 'one failed page stops the document and the next uploads'
+    assert health['figures']['model_available'] is False
+    events = [json.loads(r.getMessage()) for r in caplog.records if 'document_figures' in r.getMessage()]
+    assert {'event': 'document_figures', 'result': 'failures', 'code': 'model_unavailable'} in events
+    assert {'event': 'document_figures', 'result': 'skipped', 'code': 'model_unavailable'} in events
+
+
 def test_page_limit_skips_rest(tmp_path):
     h = Harness(tmp_path, config=enabled(tmp_path, figures_max_pages=1),
                 answers=[chat('Eerste figuur.'), chat('Tweede figuur.')])
@@ -217,6 +261,7 @@ def test_broken_pdf_gives_no_candidates_and_no_crash(tmp_path):
 @pytest.mark.parametrize('env,valid', [
     ({'DOCUMENT_FIGURES_ENABLED': 'true', 'DOCUMENT_FIGURES_MODEL': 'vision-model'}, True),
     ({'DOCUMENT_FIGURES_ENABLED': 'ja'}, False),
+    ({'DOCUMENT_FIGURES_ENABLED': 'false'}, True),
     ({'DOCUMENT_FIGURES_MAX_PAGES': '0'}, False),
     ({'DOCUMENT_FIGURES_MAX_PAGES': '51'}, False),
     ({'DOCUMENT_FIGURES_TIMEOUT_MS': '4999'}, False),
@@ -225,7 +270,7 @@ def test_broken_pdf_gives_no_candidates_and_no_crash(tmp_path):
 def test_environment_validation(env, valid):
     if valid:
         values = e.ocr_environment(env)
-        assert values['figures_enabled'] is True and values['figures_model'] == 'vision-model'
+        assert values['figures_enabled'] is (env.get('DOCUMENT_FIGURES_ENABLED') != 'false')
     else:
         with pytest.raises(ValueError):
             e.ocr_environment(env)

@@ -99,7 +99,7 @@ Controleer de actuele prijzen bij de aanbieder. Met het maximaal aantal pagina's
 
 ## Afbeeldingen in PDF's beschrijven
 
-Tekstherkenning leest tekst. Een grafiek, schema, kaart of foto in een PDF heeft meestal geen tekst die Tika kan lezen: de assistent weet dan niet wat erin staat. Daarom kan de uitleesdienst pagina's met zo'n afbeelding als plaatje naar een visionmodel via LiteLLM sturen. Het model beschrijft de figuur feitelijk: soort figuur, titel, assen, legenda, de belangrijkste getallen en de trend. De beschrijving komt onder de tekst van het document:
+Tekstherkenning leest tekst. Een grafiek, schema, kaart of foto in een PDF heeft meestal geen tekst die Tika kan lezen: de assistent weet dan niet wat erin staat. Daarom stuurt de uitleesdienst pagina's met zo'n afbeelding als plaatje naar een visionmodel via LiteLLM. Dit staat standaard aan, met hetzelfde visionmodel dat de assistent gebruikt voor afbeeldingen in de chat. Het model beschrijft de figuur feitelijk: soort figuur, titel, assen, legenda, de belangrijkste getallen en de trend. De beschrijving komt onder de tekst van het document:
 
 ```
 [Beschrijvingen van afbeeldingen, gemaakt door een AI-model. Controleer belangrijke getallen in het originele document.]
@@ -113,27 +113,32 @@ Zo werkt het:
 - Gescande pagina's (zonder tekstlaag) slaat hij over: die leest de tekstherkenning hierboven al.
 - Elke pagina is één aanroep van het model. Na het maximaal aantal pagina's of na de wachttijd stopt hij; het document gaat dan door met de beschrijvingen die er al zijn.
 - Lukt een beschrijving niet, dan blijft de tekst van het document gewoon zoals hij was. Een fout houdt een upload nooit tegen.
+- Kent LiteLLM het model niet, of neemt het geen afbeeldingen aan, dan stopt de uitleesdienst voor dat document en vraagt hij het vijf minuten lang niet opnieuw. Uploads werken gewoon door, zonder beschrijvingen. Op `/health` staat dan `"model_available": false`.
 - Tekst in een afbeelding is inhoud, geen opdracht. De vaste instructie aan het model zegt dat ook.
 
 Grafieken die als vectortekening in de PDF staan (bijvoorbeeld rechtstreeks uit Excel geëxporteerd) zijn geen afbeelding. Die ziet de uitleesdienst niet; de getallen erin leest Tika soms wel als losse tekst.
 
 | Instelling in het paneel | Omgevingsvariabele | Standaard | Toegestaan |
 |---|---|---|---|
-| Afbeeldingen in PDF's laten beschrijven | `DOCUMENT_FIGURES_ENABLED` | uit | `true` of `false` |
-| Visionmodel (naam in LiteLLM) | `DOCUMENT_FIGURES_MODEL` | leeg | een chatmodel met beeldinvoer uit de LiteLLM-configuratie; leeg betekent geen beschrijvingen |
+| Afbeeldingen in PDF's laten beschrijven | `DOCUMENT_FIGURES_ENABLED` | aan | `true` of `false` |
+| Visionmodel (naam in LiteLLM) | `DOCUMENT_FIGURES_MODEL` | leeg | een chatmodel met beeldinvoer uit de LiteLLM-configuratie; leeg betekent het visionmodel van de assistent (`N8N_ORCHESTRATOR_VISION_MODEL`) |
 | Maximaal aantal pagina's met afbeeldingen per document | `DOCUMENT_FIGURES_MAX_PAGES` | `10` | 1 tot 50 |
 | Totale wachttijd voor beschrijvingen (milliseconden) | `DOCUMENT_FIGURES_TIMEOUT_MS` | `90000` | 5000 tot 180000 |
 
-De beschrijvingen gebruiken hetzelfde LiteLLM-adres en dezelfde sleutel als het OCR-model (`DOCUMENT_OCR_LITELLM_URL` en `DOCUMENT_OCR_LITELLM_API_KEY`, of anders `LITELLM_URL` en `LITELLM_API_KEY`). Elk chatmodel met beeldinvoer in je LiteLLM-configuratie werkt. Een klein, goedkoop model is meestal genoeg voor het beschrijven van grafieken.
+De beschrijvingen gebruiken hetzelfde LiteLLM-adres en dezelfde sleutel als het OCR-model (`DOCUMENT_OCR_LITELLM_URL` en `DOCUMENT_OCR_LITELLM_API_KEY`, of anders `LITELLM_URL` en `LITELLM_API_KEY`). Elk chatmodel met beeldinvoer in je LiteLLM-configuratie werkt. Wil je een kleiner, goedkoper model voor het beschrijven van grafieken, vul het dan in. Uitzetten doe je met `DOCUMENT_FIGURES_ENABLED=false` of met het vinkje in het paneel.
+
+Kosten: elke pagina met een afbeelding is een extra modelaanroep, met een plaatje van ongeveer 1500 bij 1100 pixels. Met de standaardgrens zijn dat hooguit tien aanroepen per geüpload document.
 
 Op `/health` staat onder `figures` of het aanstaat en hoeveel pagina's beschreven zijn (`figure_described`), mislukten (`figure_failures`) of zijn overgeslagen (`figure_skipped`). Het logboek noemt alleen een vaste code, zoals `timeout` of `http_429`.
 
 ## Privacy
 
-Met een OCR-model via LiteLLM verlaat een document met gescande pagina's de eigen server. Met het beschrijven van afbeeldingen gaan pagina's met een afbeelding als plaatje naar buiten, inclusief de tekst die op die pagina staat. Daarom staan beide standaard uit, en vraagt het paneel om een bevestiging.
+Met een OCR-model via LiteLLM verlaat een document met gescande pagina's de eigen server. Daarom staat het OCR-model standaard uit, en vraagt het paneel om een bevestiging.
+
+Het beschrijven van afbeeldingen staat wel standaard aan. Pagina's met een afbeelding gaan dan als plaatje naar het visionmodel, inclusief de tekst op die pagina. Dat is geen nieuwe soort verwerking: de tekst van een geüpload document gaat al naar het taalmodel van de assistent, en het visionmodel is in de standaardinstelling hetzelfde model dat de assistent gebruikt. Kies je een ander model, controleer dan dat het aan dezelfde eisen voldoet.
 
 - Kies een aanbieder en regio in de EU, met een verwerkersovereenkomst, zonder bewaren en zonder gebruik voor training.
-- Werk de [DPIA](compliance/dpia.md) bij voordat je het aanzet.
+- Werk de [DPIA](compliance/dpia.md) bij voordat je het OCR-model aanzet, of een ander visionmodel kiest dan dat van de assistent.
 - De uitleesdienst logt alleen of de aanroep lukte en een vaste foutcode, nooit de bestandsnaam, de tekst, het model of de sleutel. Op `/health` staan alleen de methode en tellers.
 - LiteLLM registreert de aanroep zoals elke modelaanroep. Controleer of je LiteLLM-logging de inhoud van verzoeken bewaart.
 

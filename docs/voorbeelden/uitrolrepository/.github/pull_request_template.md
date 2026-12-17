@@ -1,6 +1,6 @@
 ## Wat verandert er
 
-<!-- Bijvoorbeeld: GovChat-NL naar v2027.4.0, of: de Vertaler aanzetten. -->
+<!-- Bijvoorbeeld: GovChat-NL naar v27.06.0, of: de Vertaler aanzetten. -->
 
 ## Toetsen
 

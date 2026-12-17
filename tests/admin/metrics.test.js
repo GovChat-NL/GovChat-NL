@@ -28,7 +28,7 @@ test("off by default; the environment can switch it on and a bad value stops sta
 });
 
 test("labels hold only fixed parts, methods, status classes and codes; never paths, ids or references", () => {
-  const metrics = createMetrics({ dataDir: tmp(), env: {}, version: () => "2027.1.0" });
+  const metrics = createMetrics({ dataDir: tmp(), env: {}, version: () => "27.03.0" });
   try {
     metrics.observeRequest({ method: "POST", url: "/api/vertaler/jobs/3f9c2a1b-secret?naam=jan@example.nl", status: 202, seconds: 0.12 });
     metrics.observeRequest({ method: "GET", url: "/api/vertaler/jobs/3f9c2a1b-secret", status: 500, seconds: 3 });
@@ -49,7 +49,7 @@ test("labels hold only fixed parts, methods, status classes and codes; never pat
     assert.match(text, /^govchat_errors_total\{source="browser",part="chat"\} 1$/m);
     assert.match(text, /^govchat_task_failures_total\{part="vertaler",code="PROVIDER_TIMEOUT"\} 1$/m);
     assert.match(text, /^govchat_task_failures_total\{part="overig",code="ONBEKEND"\} 1$/m);
-    assert.match(text, /^govchat_admin_build_info\{version="2027.1.0"\} 1$/m);
+    assert.match(text, /^govchat_admin_build_info\{version="27.03.0"\} 1$/m);
     assert.doesNotMatch(text, /secret|jan@|naam|abcdef0123|0123456789|script|jobs/);
     for (const line of text.split("\n").filter(l => l && !l.startsWith("#"))) assert.match(line, /^[a-z_]+(\{[^}]*\})? [0-9.e+-]+$/, line);
   } finally { metrics.stop(); }
