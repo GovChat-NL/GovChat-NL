@@ -321,6 +321,22 @@
           "messages": []
         },
         {
+          "id": "tools-datasets",
+          "title": "Verder werken met opgehaalde cijfers",
+          "content": "<p>Heeft de assistent cijfers voor je opgehaald of heb je zelf een tabel gegeven, dan kun je er in hetzelfde gesprek mee verder werken. Vraag bijvoorbeeld om een grafiek en daarna om een Excel-bestand van dezelfde cijfers. Als je beheerder dit heeft aangezet, bewaart de assistent de tabel tijdelijk als dataset en leest de server de cijfers daar rechtstreeks uit. De assistent hoeft ze dan niet over te typen, wat fouten voorkomt.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak van deze cijfers een lijngrafiek per gemeente en zet de volledige tabel daarna in een Excel-bestand.</p><p>Een dataset is alleen voor jou bruikbaar en wordt na een door de beheerder ingestelde tijd verwijderd. Is de dataset verlopen, dan haalt de assistent de gegevens opnieuw op of vraagt hij je erom. De assistent telt bij een grafiek niets op en schat niets: zeg welke regio, periode of reeks je wilt zien als de tabel meer bevat dan in één grafiek past. Controleer de cijfers altijd met de genoemde bron.</p>",
+          "requires": [],
+          "rights": [],
+          "related": [],
+          "items": [],
+          "aliases": [
+            "dataset",
+            "datasets",
+            "cijfers"
+          ],
+          "codes": [],
+          "messages": []
+        },
+        {
           "id": "tools-nieuws",
           "title": "Nieuws zoeken bij NOS",
           "content": "<p>Vraag om recente berichten over een onderwerp, inclusief publicatiedatum en oorspronkelijke bronlinks. De tool zoekt alleen in de nieuwste berichten van de openbare NOS-nieuwsfeeds, niet in het archief.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zoek recente NOS-berichten over woningbouw. Geef maximaal vijf berichten met publicatiedatum en oorspronkelijke bronlink; zeg welke recente feed is geraadpleegd.</p><p>Bron, dekking en beschikbare status: <a href=\"manual:bron-nos\">NOS: openbare nieuwsfeeds</a>.</p>",
@@ -4974,6 +4990,23 @@
           ]
         },
         {
+          "id": "err-input_too_large",
+          "title": "Aanvraag te groot: INPUT_TOO_LARGE",
+          "content": "<p>Herkenbare melding/code: INPUT_TOO_LARGE</p><h3>Betekenis</h3><p>De aanvraag overschrijdt een grens vóór of tijdens verwerking. Een klein bestand kan na uitpakken of tekstextractie veel groter worden.</p><h3>Wat kun je doen?</h3><p>Verklein de invoer tot de benodigde gegevens of verdeel een document in betekenisvolle delen. Omzeil geen beveiligingslimieten.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INPUT_TOO_LARGE"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-internal-server-error",
           "title": "Interne verwerking mislukt: Internal Server Error",
           "content": "<p>Herkenbare melding/code: Internal Server Error</p><h3>Betekenis</h3><p>De server heeft een onverwachte fout gemeld. De status zegt niet welk onderdeel of welke invoer de oorzaak is.</p><h3>Wat kun je doen?</h3><p>Controleer of je actie al effect had voordat je opnieuw probeert. Meld onderdeel, tijdstip en code zonder de volledige aanvraag of chat.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -5956,6 +5989,23 @@
           "aliases": [],
           "codes": [
             "auth_failed"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-sessie",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-auth_not_configured",
+          "title": "Vertrouwde serviceauthenticatie niet ingericht: AUTH_NOT_CONFIGURED",
+          "content": "<p>Herkenbare melding/code: AUTH_NOT_CONFIGURED</p><h3>Betekenis</h3><p>De server mist de benodigde vertrouwde serviceauthenticatie. Dit is niet hetzelfde als een verlopen gebruikerssessie; opnieuw aanmelden lost ontbrekende serverconfiguratie niet op.</p><h3>Wat kun je doen?</h3><p>Meld onderdeel, tijdstip en vaste code aan bevoegd beheer. Alleen de beheerder controleert de interne serviceverbinding; deel geen token, stel geen sleutel via toolinvoer in en gebruik geen onbeveiligde alternatieve route.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "AUTH_NOT_CONFIGURED"
           ],
           "messages": [],
           "requires": [],
@@ -11361,25 +11411,6 @@
       "title": "Centrale documentbibliotheek",
       "articles": [
         {
-          "id": "err-auth_not_configured",
-          "title": "Vertrouwde serviceauthenticatie niet ingericht: AUTH_NOT_CONFIGURED",
-          "content": "<p>Herkenbare melding/code: AUTH_NOT_CONFIGURED</p><h3>Betekenis</h3><p>De server mist de benodigde vertrouwde serviceauthenticatie. Dit is niet hetzelfde als een verlopen gebruikerssessie; opnieuw aanmelden lost ontbrekende serverconfiguratie niet op.</p><h3>Wat kun je doen?</h3><p>Meld onderdeel, tijdstip en vaste code aan bevoegd beheer. Alleen de beheerder controleert de interne serviceverbinding; deel geen token, stel geen sleutel via toolinvoer in en gebruik geen onbeveiligde alternatieve route.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
-          "items": [],
-          "aliases": [],
-          "codes": [
-            "AUTH_NOT_CONFIGURED"
-          ],
-          "messages": [],
-          "requires": [
-            "document_library"
-          ],
-          "rights": [],
-          "related": [
-            "tools-document-library",
-            "ondersteuning"
-          ]
-        },
-        {
           "id": "err-backend_rejected",
           "title": "Bibliotheekaanvraag geweigerd zonder specifieke diagnose: BACKEND_REJECTED",
           "content": "<p>Herkenbare melding/code: BACKEND_REJECTED</p><h3>Betekenis</h3><p>De backend heeft een fout gemeld die niet als vaste veilige code wordt doorgegeven. Deze melding bewijst geen formaat-, rechten- of capaciteitsprobleem.</p><h3>Wat kun je doen?</h3><p>Controleer de actuele documentstatus voordat je opnieuw probeert. Meld onderdeel, tijdstip en code; deel geen ruwe backendrespons, documenten of credentials.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
@@ -11676,25 +11707,6 @@
           "messages": [
             "GovChat document library is disabled or unavailable"
           ],
-          "requires": [
-            "document_library"
-          ],
-          "rights": [],
-          "related": [
-            "tools-document-library",
-            "ondersteuning"
-          ]
-        },
-        {
-          "id": "err-input_too_large",
-          "title": "Aanvraag te groot: INPUT_TOO_LARGE",
-          "content": "<p>Herkenbare melding/code: INPUT_TOO_LARGE</p><h3>Betekenis</h3><p>De aanvraag overschrijdt een grens vóór of tijdens verwerking. Een klein bestand kan na uitpakken of tekstextractie veel groter worden.</p><h3>Wat kun je doen?</h3><p>Verklein de invoer tot de benodigde gegevens of verdeel een document in betekenisvolle delen. Omzeil geen beveiligingslimieten.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
-          "items": [],
-          "aliases": [],
-          "codes": [
-            "INPUT_TOO_LARGE"
-          ],
-          "messages": [],
           "requires": [
             "document_library"
           ],
@@ -16563,6 +16575,23 @@
           "aliases": [],
           "codes": [
             "CROSS_SITE"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-dataset_not_found",
+          "title": "Naslag: de gevraagde productactie: DATASET_NOT_FOUND",
+          "content": "<p>Herkenbare melding/code: DATASET_NOT_FOUND</p><h3>Betekenis</h3><p>De bron bevat “DATASET_NOT_FOUND”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "DATASET_NOT_FOUND"
           ],
           "messages": [],
           "requires": [],
