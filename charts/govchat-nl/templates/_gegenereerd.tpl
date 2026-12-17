@@ -1876,6 +1876,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_CHART" "op" ":-" "default" "true")) | quote }}
 - name: N8N_ORCHESTRATOR_ENABLE_DIAGRAM
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_DIAGRAM" "op" ":-" "default" "true")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_WETTEN
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_WETTEN" "op" ":-" "default" "false")) | quote }}
 - name: N8N_ORCHESTRATOR_DEFAULT_TIMEZONE
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_DEFAULT_TIMEZONE" "op" ":-" "default" "Europe/Amsterdam")) | quote }}
 - name: N8N_DOCUMENT_MAX_BYTES
