@@ -141,7 +141,7 @@ Welke containers er draaien en waarvoor, staat in het [containeroverzicht](docs/
 
 ## Hoe installeer je het?
 
-GovChat-NL draait met Docker Compose, op een eigen server of in een cloudomgeving. De stappen hieronder brengen je van een lege machine naar een werkende chat. Voor productie komt daar een aantal keuzes bij; die staan onder [Voordat je in productie gaat](#voordat-je-in-productie-gaat).
+GovChat-NL draait met Docker Compose, op een eigen server of in een cloudomgeving. Draait jouw organisatie Kubernetes volgens Haven, gebruik dan de Helm-chart; zie [GovChat-NL op Kubernetes](docs/kubernetes.md). De stappen hieronder brengen je van een lege machine naar een werkende chat met Docker Compose. Voor productie komt daar een aantal keuzes bij; die staan onder [Voordat je in productie gaat](#voordat-je-in-productie-gaat).
 
 ### Snel starten
 

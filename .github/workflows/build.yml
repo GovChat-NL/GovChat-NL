@@ -64,6 +64,9 @@ jobs:
           - name: tika-nl
             context: ./services/tika
             file: ./services/tika/Dockerfile
+          - name: bestanden
+            context: .
+            file: ./charts/govchat-nl/bestanden.Dockerfile
           - name: librechat-native-v0.8.8
             context: .
             file: ./scripts/manual-native.Dockerfile

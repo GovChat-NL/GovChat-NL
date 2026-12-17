@@ -23,7 +23,9 @@ else:
 
 # Only public, tracked source is copied. No ignored/untracked integration assets.
 DIRECTORIES = {"agents", "branding", "custom-branding", "overlay", "scripts", "tests", "migraties",
-               "services", "nginx", "litellm", "n8n", "bridge", "cron", "n8n-openai-bridge"}
+               "services", "nginx", "litellm", "n8n", "bridge", "cron", "n8n-openai-bridge",
+               # De Helm-chart; tests/test_helm_chart.py rendert hem.
+               "charts"}
 FILES = {"docker-compose.ingest-history.yml", ".env.example", ".gitignore", ".gitattributes", "librechat.yaml", "docker-compose.yml",
          "docker-compose.override.yml", "docker-compose.sso-only.yml", "docker-compose.management.yml",
          "docker-compose.admin-panel-build.yml", "docker-compose.manual-native-build.yml",

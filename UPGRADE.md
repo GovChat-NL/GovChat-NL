@@ -1,3 +1,14 @@
+# Helm-chart voor Kubernetes (december 2026)
+
+GovChat-NL is nu ook met een Helm-chart op Kubernetes te installeren, met
+dezelfde instellingen als bij Docker Compose. Zie
+[docs/kubernetes.md](docs/kubernetes.md). Voor een installatie met Docker
+Compose verandert er niets: de proxy kent drie nieuwe variabelen
+(`GOVCHAT_PROXY_RESOLVER`, `GOVCHAT_LIBRECHAT_UPSTREAM` en
+`GOVCHAT_ADMIN_UPSTREAM`), maar hun standaardwaarden zijn precies wat de proxy
+tot nu toe vast gebruikte. CI bouwt een nieuw image, `bestanden`, dat alleen de
+chart gebruikt.
+
 # Functionaliteiten los aan- en uitzetten (december 2026)
 
 De Versimpelaar, de Vertaler, Transcriptie, Anonimiseren, het Beleidskompas en
