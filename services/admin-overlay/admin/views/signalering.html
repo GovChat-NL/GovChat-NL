@@ -146,7 +146,7 @@
     for (const s of data.signals) {
       const tr = el("tr"), what = el("td");
       what.append(el("div", {}, s.detail));
-      if (Array.isArray(s.series)) what.append(spark(s.series, s.threshold, "Per uur, laatste 24 uur"));
+      if (Array.isArray(s.series) && s.id !== "kosten") what.append(spark(s.series, s.threshold, "Per uur, laatste 24 uur"));
       if (Array.isArray(s.daily)) what.append(spark(s.daily, 0, "Per dag, laatste 7 dagen"));
       if (Array.isArray(s.parts) && s.parts.length) what.append(el("div", { className: "parts" }, "Per onderdeel: " + s.parts.map(p => p.label + " " + num.format(p.count)).join(", ")));
       if (s.id === "kosten" && Array.isArray(s.series)) what.append(spark(s.series.map(d => d.cost), 0, "Kosten per dag, laatste 15 dagen (dollar)"));

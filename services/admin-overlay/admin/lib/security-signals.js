@@ -15,6 +15,7 @@ const PART_LABELS = Object.freeze({
 
 const time = entry => { const value = Date.parse(entry?.at || ''); return Number.isFinite(value) ? value : NaN; };
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const pct = value => new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 1 }).format(value) + '%';
 const money = value => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 }).format(value);
 
 function countBy(items, key) {
@@ -82,7 +83,7 @@ function costSignal({ spend, factor, now }) {
  * de fouten van de laatste zeven dagen. `spend` is null zonder kostensleutel,
  * { error } bij een storing, anders { results }.
  */
-function computeSignals({ audit = [], errors = [], spend = null, secrets = [], backup = null, settings, now = Date.now() }) {
+function computeSignals({ audit = [], errors = [], spend = null, secrets = [], backup = null, quality = null, apps = null, settings, now = Date.now() }) {
   const lastHour = now - HOUR, lastDay = now - DAY;
   const failed = audit.filter(entry => entry.event === 'mislukte aanmelding' && time(entry) >= lastDay);
   const failedHour = failed.filter(entry => time(entry) >= lastHour).length;
@@ -130,6 +131,24 @@ function computeSignals({ audit = [], errors = [], spend = null, secrets = [], b
     detail: keysBad.length ? keysBad.slice(0, 3).map(row => `${row.name}: ${row.detail.toLowerCase()}`).join('; ') + (keysBad.length > 3 ? ` en ${keysBad.length - 3} meer` : '') + '.' : `${plural(secrets.length, 'sleutel', 'sleutels')} gecontroleerd, alles binnen de grenzen.`,
     items: keysBad.map(row => ({ name: row.name, state: row.state, detail: row.detail })),
   });
+  // Uit Inzicht → Gebruik (alleen als die gegevens er zijn).
+  const reach = quality?.reach;
+  if (reach?.budget) {
+    signals.push({ id: 'budget', label: 'Maandbudget voor de taalmodellen', group: 'Kosten', value: reach.budgetUsed, month: reach.month,
+      state: reach.budgetState === 'info' ? 'info' : reach.budgetState,
+      detail: `${pct(reach.budgetUsed)} van ${money(reach.budget)} gebruikt in ${reach.month}; verwachting voor de hele maand ${money(reach.projected)} (${pct(reach.budgetProjected)}).` });
+  }
+  if (Array.isArray(quality?.responses)) {
+    const slow = quality.responses.filter(model => model.slower);
+    signals.push({ id: 'traag', label: 'Responstijd van de modellen', group: 'Werking', value: slow.length, state: slow.length ? 'waarschuwing' : 'ok',
+      detail: slow.length ? slow.map(model => `${model.model}: mediaan ${model.current.median} s, was ${model.before.median} s`).join('; ') + '.' : 'Geen model is deze week duidelijk trager dan de vier weken ervoor.',
+      items: slow.map(model => model.model) });
+  }
+  if (Array.isArray(apps?.apps)) {
+    const failing = apps.apps.filter(app => !app.hidden && app.tasks >= 10 && app.failureRate >= 20);
+    signals.push({ id: 'apps', label: 'Mislukte taken per app (7 dagen)', group: 'Werking', value: failing.length, state: failing.length ? 'waarschuwing' : 'ok',
+      detail: failing.length ? failing.map(app => `${app.label}: ${pct(app.failureRate)} van ${app.tasks} taken mislukt`).join('; ') + '.' : 'Geen app met 20% of meer mislukte taken.' });
+  }
   if (backup) signals.push({ id: 'backup', label: 'Back-up', group: 'Werking', state: backup.state === 'storing' ? 'ernstig' : backup.state === 'onbekend' ? 'onbekend' : 'ok', detail: backup.detail });
   return signals;
 }

@@ -59,11 +59,14 @@ function createAlertRules({ alerts, settings, audit, geoLookup = null, now = () 
   function onSignals(signals) {
     const day = new Date(now()).toISOString().slice(0, 10);
     for (const signal of signals) {
-      if (!['waarschuwing', 'ernstig'].includes(signal.state)) continue;
+      if (!['waarschuwing', 'ernstig'].includes(signal.state) && !(signal.id === 'budget' && signal.state === 'info')) continue;
       if (signal.id === 'fouten') fire({ rule: 'fouten', severity: signal.state, title: `${signal.value} fouten in het afgelopen uur`, text: `${signal.detail} Meeste fouten: ${(signal.parts || []).slice(0, 3).map(part => `${part.label} (${part.count})`).join(', ') || 'onbekend'}. Zie Foutmeldingen in GovChat Admin.` });
       else if (signal.id === 'filter') fire({ rule: 'filter', severity: signal.state, title: `${signal.value} keer tegengehouden door het filter van de AI-aanbieder`, text: `${signal.detail} Per app: ${(signal.parts || []).map(part => `${part.label} (${part.count})`).join(', ') || 'onbekend'}.` });
       else if (signal.id === 'kosten') fire({ rule: 'kosten', key: signal.date, once: true, severity: signal.state, title: `Kostenpiek: ${signal.ratio}× het gemiddelde`, text: signal.detail });
       else if (signal.id === 'sleutels') fire({ rule: 'sleutels', key: day, once: true, severity: signal.state, title: 'Sleutels verlopen of zijn te oud', text: signal.detail });
+      else if (signal.id === 'budget') fire({ rule: 'budget', key: `${signal.month}|${signal.state}`, once: true, severity: signal.state === 'info' ? 'info' : signal.state, title: signal.state === 'ernstig' ? 'Het maandbudget voor de taalmodellen is op' : 'Het maandbudget voor de taalmodellen wordt waarschijnlijk overschreden', text: signal.detail });
+      else if (signal.id === 'traag') fire({ rule: 'traag', key: `${day}|${(signal.items || []).join(',')}`, once: true, severity: signal.state, title: 'Een model is trager dan normaal', text: signal.detail });
+      else if (signal.id === 'apps') fire({ rule: 'apps', key: day, once: true, severity: signal.state, title: 'Veel mislukte taken in een app', text: signal.detail });
       else if (signal.id === 'backup') fire({ rule: 'backup', key: day, once: true, severity: signal.state, title: 'De back-up is niet recent', text: signal.detail });
     }
   }

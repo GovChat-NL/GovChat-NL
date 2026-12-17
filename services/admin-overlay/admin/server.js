@@ -80,6 +80,7 @@ const { createFeedbackInsights } = require("./lib/feedback-insights");
 const { registerFeedbackInsightsRoutes } = require("./lib/feedback-insights-routes");
 const { createUsageInsights } = require("./lib/usage-insights");
 const { registerUsageInsightsRoutes } = require("./lib/usage-insights-routes");
+const { createUsageQuality } = require("./lib/usage-quality");
 const { createLitellmSpend } = require("./lib/litellm-spend");
 const { matcher: networkMatcher, plainAddress, isPrivateAddress, trustProxySetting } = require("./lib/client-address");
 const { createSecuritySettings } = require("./lib/security-settings");
@@ -88,6 +89,7 @@ const { createSecurityGeo } = require("./lib/security-geo");
 const { startVisitLog } = require("./lib/visit-log");
 const { registerSecurityRoutes } = require("./lib/security-routes");
 const { createAlertSettings } = require("./lib/alert-settings");
+const { createAppUsage } = require("./lib/app-usage");
 const { createAlerts } = require("./lib/alerts");
 const { createAlertRules } = require("./lib/alert-rules");
 const { registerAlertRoutes } = require("./lib/alert-routes");
@@ -190,6 +192,8 @@ async function recentSpend() {
   spendCache = { at: Date.now(), value };
   return value;
 }
+// Inzicht → Gebruik levert budget, responstijd en apps; wordt verderop ingevuld.
+const usageForSignals = { quality: null, apps: null };
 async function currentSignals() {
   const values = alertSettings.values();
   return computeSignals({
@@ -198,6 +202,8 @@ async function currentSignals() {
     spend: values.costFactor ? await recentSpend() : null,
     secrets: secretAges.list({ maxAgeDays: values.secretMaxAgeDays, warnDays: values.secretWarnDays, expiry: values.secretExpiry }),
     backup: backupCheck(DATA_DIR, Date.now()),
+    quality: usageForSignals.quality ? await usageForSignals.quality.overview().catch(() => null) : null,
+    apps: usageForSignals.apps ? usageForSignals.apps.summary({ days: 7, minGroup: 1 }) : null,
     settings: values,
   });
 }
@@ -413,7 +419,23 @@ async function requireLiveLibreChatUser(req, res, next) {
   req.librechatUser = user;
   next();
 }
-const versimpelaarService = createVersimpelaarService({ dataDir: DATA_DIR, onFailure: errorReferences.recordTaskFailure });
+// Gebruik van de apps buiten de chat (docs/inzicht-gebruik.md): alleen tellingen per dag.
+const appUsage = createAppUsage({ dataDir: DATA_DIR });
+appUsage.prune();
+setInterval(() => appUsage.prune(), 24 * 3_600_000).unref();
+for (const signal of ["SIGTERM", "SIGINT"]) process.prependOnceListener(signal, () => appUsage.flush());
+// Office-documenten: elke aanroep van een hulpmiddel uit de chat telt als taak, met de duur van het verzoek.
+app.use((req, res, next) => {
+  if (req.method !== "POST" || !/^\/api\/office\/tools\/[a-z-]{1,40}$/.test(req.path)) return next();
+  const started = Date.now();
+  res.on("finish", () => {
+    if (res.statusCode === 401 || res.statusCode === 503) return;
+    const user = typeof req.body?.userId === "string" ? req.body.userId : "";
+    appUsage.record({ app: "office", ok: res.statusCode < 400, durationMs: Date.now() - started, user });
+  });
+  next();
+});
+const versimpelaarService = createVersimpelaarService({ dataDir: DATA_DIR, onFailure: errorReferences.recordTaskFailure, onFinish: appUsage.record });
 registerVersimpelaarRoutes(app, {
   service: versimpelaarService,
   requireUser: requireLiveLibreChatUser,
@@ -423,7 +445,7 @@ registerVersimpelaarRoutes(app, {
 // panel win over the environment and apply without a restart.
 const vertalerSettings = createVertalerSettings({ dataDir: DATA_DIR });
 const announcementSettings = createAnnouncementSettings({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
-const vertalerService = createVertalerService({ dataDir: DATA_DIR, settings: vertalerSettings, onFailure: errorReferences.recordTaskFailure });
+const vertalerService = createVertalerService({ dataDir: DATA_DIR, settings: vertalerSettings, onFailure: errorReferences.recordTaskFailure, onFinish: appUsage.record });
 registerVertalerRoutes(app, {
   service: vertalerService,
   requireUser: requireLiveLibreChatUser,
@@ -445,7 +467,7 @@ function readLauncherApps() {
   const state = functionaliteitenStore.current();
   return filterApps(apps, functionaliteitenStore.manifests, state ? state.aan : []);
 }
-const anonimiserenService = createAnonimiserenService({ dataDir: DATA_DIR, settings: anonimiserenSettings, onFailure: errorReferences.recordTaskFailure });
+const anonimiserenService = createAnonimiserenService({ dataDir: DATA_DIR, settings: anonimiserenSettings, onFailure: errorReferences.recordTaskFailure, onFinish: appUsage.record });
 registerAnonimiserenRoutes(app, {
   service: anonimiserenService,
   requireUser: requireLiveLibreChatUser,
@@ -479,6 +501,15 @@ const transcriptieService = createTranscriptieService({
   extractorUrl: process.env.TRANSCRIPTIE_EXTRACTOR_URL || process.env.VERSIMPELAAR_EXTRACTOR_URL || "http://govchat-upload-extractor:8000/text",
   jwtSecret: process.env.JWT_SECRET || "",
 });
+// Transcriptie: elke afgeronde opname telt als taak.
+{
+  const finish = transcriptieService.finish;
+  transcriptieService.finish = (user, ...rest) => {
+    const result = finish(user, ...rest);
+    appUsage.record({ app: "transcriptie", ok: true, user: String(user?.id || user || "") });
+    return result;
+  };
+}
 transcriptieService.start();
 // Transcripts are sensitive, so the transcription routes do not trust a
 // locally verified refresh cookie (valid for days, also after logging out).
@@ -3339,8 +3370,12 @@ registerFeedbackInsightsRoutes(app, {
 });
 // Gebruik en kosten per maand (docs/inzicht-gebruik.md); kosten met een aparte leessleutel voor LiteLLM.
 const usageSpend = createLitellmSpend();
+const usageInsights = createUsageInsights({ source: insightsSource, spend: usageSpend, settings: insightsSettings });
+const usageQuality = createUsageQuality({ source: insightsSource, settings: insightsSettings, usage: usageInsights });
+usageForSignals.quality = usageQuality;
+usageForSignals.apps = appUsage;
 registerUsageInsightsRoutes(app, {
-  insights: createUsageInsights({ source: insightsSource, spend: usageSpend, settings: insightsSettings }),
+  insights: usageInsights, quality: usageQuality, appUsage,
   settings: insightsSettings, configured: insightsSource.configured, costsConfigured: usageSpend.configured,
   requireAdmin: requireAuth, isAuthenticated, sendView,
 });

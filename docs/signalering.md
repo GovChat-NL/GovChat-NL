@@ -27,6 +27,9 @@ Het paneel berekent de signalen elke vijf minuten. Gebeurtenissen uit het [wijzi
 | Kostenpiek | Kosten uit LiteLLM (zie [inzicht in gebruik](inzicht-gebruik.md)) | Gisteren 3 keer het gemiddelde van de 14 dagen daarvoor, en minstens 1 dollar |
 | Sleutels | Zie hieronder | Ouder dan 365 dagen, of 30 dagen voor de vervaldatum |
 | Back-up | Statusbestand van de [back-up](back-up-en-herstel.md) | Ouder dan twee dagen |
+| Maandbudget | [Inzicht → Gebruik](inzicht-gebruik.md) | Verwachte kosten boven het budget (info vanaf 80%) |
+| Responstijd van de modellen | Inzicht → Gebruik | Mediaan deze week 150% van de vier weken ervoor |
+| Mislukte taken per app | Inzicht → Gebruik | 20% of meer van minstens 10 taken in 7 dagen |
 
 Een grens op 0 zet dat signaal uit.
 

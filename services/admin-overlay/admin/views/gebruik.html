@@ -45,6 +45,13 @@
   tr.current td { background: #f1f5f9; font-weight: 600; }
   .table-wrap { overflow-x: auto; max-width: 100%; }
   .note { font-size: .8rem; color: #56657a; margin-top: .5rem; }
+  .pill { display: inline-block; padding: .12rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+  .pill.ok { background: #dcfce7; color: #166534; } .pill.waarschuwing { background: #fef3c7; color: #92400e; } .pill.ernstig { background: #fee2e2; color: #991b1b; } .pill.info { background: #e0f2fe; color: #075985; }
+  .spark { display: block; width: 140px; height: 24px; } .spark rect { fill: #94a3b8; } .spark line { stroke: #e2e8f0; }
+  .meter { height: 12px; border-radius: 999px; background: #e2e8f0; overflow: hidden; position: relative; margin-top: .5rem; max-width: 36rem; }
+  .meter .used { height: 100%; background: #1a365d; } .meter .used.over { background: #b91c1c; }
+  .meter .projected { position: absolute; top: 0; bottom: 0; border-right: 2px dashed #e65100; }
+  h3.sub { font-size: .9rem; color: #1a365d; margin: 1.1rem 0 .3rem; }
 </style>
 </head>
 <body class="admin">
@@ -75,6 +82,32 @@
     <h2>Per model</h2><p class="muted" id="model-month"></p>
     <div class="table-wrap" tabindex="0" role="region" aria-label="Tabel"><table><thead><tr><th>Model</th><th class="num">Verzoeken</th><th class="num">Invoertokens</th><th class="num">Uitvoertokens</th><th class="num">Geschatte kosten</th></tr></thead><tbody id="models"></tbody></table></div>
     <p class="note" id="costs-note"></p>
+  </section>
+  <section class="card" id="reach-card" hidden>
+    <h2>Bereik en budget</h2>
+    <p class="muted">Lopende maand. Adoptie is het aantal actieve gebruikers ten opzichte van het aantal medewerkers met toegang (in te stellen hieronder). De kosten per gebruiker zijn de geschatte kosten gedeeld door de actieve gebruikers.</p>
+    <div class="kpis" id="reach-kpis"></div>
+    <div id="budget" hidden><h3 class="sub">Maandbudget</h3><div class="meter" role="img" id="budget-meter"><div class="used" id="budget-used"></div><div class="projected" id="budget-projected"></div></div><p class="note" id="budget-text"></p></div>
+  </section>
+  <section class="card" id="apps-card" hidden>
+    <h2>Apps buiten de chat</h2>
+    <p class="muted">Taken in de Vertaler, Versimpelaar, Anonimiseren, Transcriptie en Office-documenten, zoals het beheerpaneel ze zelf telt. De duur is de tijd van starten tot klaar, inclusief wachten in de rij. Een app met minder dan <span class="min-group">5</span> gebruikers op een dag tonen we zonder aantallen.</p>
+    <div class="tabs" id="apps-days"></div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Apps buiten de chat"><table><thead><tr><th>App</th><th class="num">Taken</th><th class="num">Mislukt</th><th class="num">Gebruikers per dag (som)</th><th class="num">Mediaan duur</th><th class="num">95% binnen</th><th>Per dag</th></tr></thead><tbody id="ext-apps"></tbody></table></div>
+    <p class="note">Gebruikers per dag (som): verschillende gebruikers per dag, opgeteld over de periode. Iemand die op drie dagen een taak start, telt drie keer.</p>
+  </section>
+  <section class="card" id="responses-card" hidden>
+    <h2>Responstijd per model</h2>
+    <p class="muted">Tijd tussen een vraag in de chat en het opgeslagen antwoord, inclusief het gebruik van hulpmiddelen. Mediaan en 95e percentiel zijn afgerond naar boven op een vaste stap. "Trager" betekent: deze week is de mediaan minstens <span id="slow-factor">150</span>% van die in de vier weken ervoor.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Responstijd per model"><table><thead><tr><th>Model</th><th></th><th class="num">Antwoorden deze week</th><th class="num">Mediaan</th><th class="num">95% binnen</th><th class="num">Mediaan vier weken ervoor</th><th>Mediaan per week</th></tr></thead><tbody id="responses"></tbody></table></div>
+  </section>
+  <section class="card" id="uploads-card" hidden>
+    <h2>Uploads</h2>
+    <p class="muted">Bestanden die medewerkers in de chat uploaden, per week en per soort. Zonder bestandsnamen of inhoud.</p>
+    <div class="grid2">
+      <div><h3 class="sub">Per week</h3><div class="table-wrap" tabindex="0" role="region" aria-label="Uploads per week"><table><thead><tr><th>Week van</th><th class="num">Bestanden</th><th class="num">Omvang</th><th class="num">Gebruikers</th></tr></thead><tbody id="upload-weeks"></tbody></table></div></div>
+      <div><h3 class="sub">Per soort (9 weken)</h3><div class="table-wrap" tabindex="0" role="region" aria-label="Uploads per soort"><table><thead><tr><th>Soort</th><th class="num">Bestanden</th><th class="num">Omvang</th></tr></thead><tbody id="upload-kinds"></tbody></table></div></div>
+    </div>
   </section>
   <form id="settings" class="card" novalidate><h2>Instellingen</h2><p class="muted">Wat je hier opslaat, gaat voor de waarde uit de serverinstellingen (<code>.env</code>).</p><div id="fields"></div>
     <div class="actions"><button class="btn btn-primary" type="submit">Opslaan</button><button class="btn btn-secondary" id="reset" type="button">Terug naar de serverinstellingen</button></div>
@@ -199,6 +232,80 @@
     if (!response.ok) { toast(body?.error?.message || "Terugzetten is niet gelukt.", false); return; }
     settings = body; renderSettings(); toast("De serverinstellingen gelden weer.", true); load();
   });
+  // ── Bereik, apps, responstijd en uploads ─────────────────────────
+  const QAPI = "api/admin/insights/usage";
+  const fmtNum = new Intl.NumberFormat("nl-NL"), fmtMoney = new Intl.NumberFormat("nl-NL", { style: "currency", currency: "USD" });
+  const fmtBytes = b => b >= 1e9 ? (b / 1e9).toFixed(1).replace(".", ",") + " GB" : b >= 1e6 ? (b / 1e6).toFixed(1).replace(".", ",") + " MB" : Math.round(b / 1e3) + " kB";
+  const secs = (v, over = "meer dan 30 min") => v === null || v === undefined ? over : v >= 60 ? (v / 60).toFixed(v % 60 ? 1 : 0).replace(".", ",") + " min" : v + " s";
+  const cell = (text, cls) => el("td", { className: cls || "" }, text);
+  function sparkline(values) {
+    const ns = "http://www.w3.org/2000/svg", w = 140, h = 24, max = Math.max(1, ...values.map(v => v || 0)), step = w / Math.max(1, values.length);
+    const svgEl = document.createElementNS(ns, "svg"); svgEl.setAttribute("viewBox", `0 0 ${w} ${h}`); svgEl.setAttribute("class", "spark"); svgEl.setAttribute("aria-hidden", "true");
+    const base = document.createElementNS(ns, "line"); Object.entries({ x1: 0, x2: w, y1: h - .5, y2: h - .5 }).forEach(([k, v]) => base.setAttribute(k, v)); svgEl.append(base);
+    values.forEach((v, i) => { if (!v) return; const r = document.createElementNS(ns, "rect"), bh = Math.max(2, v / max * (h - 2)); Object.entries({ x: i * step + .5, y: h - bh, width: Math.max(1, step - 1), height: bh }).forEach(([k, val]) => r.setAttribute(k, val)); svgEl.append(r); });
+    return svgEl;
+  }
+  let appDays = 30;
+  async function loadApps() {
+    const response = await fetch(QAPI + "/apps?dagen=" + appDays, { cache: "no-store" }).catch(() => null);
+    const body = response ? await response.json().catch(() => null) : null;
+    if (!response || !response.ok) return;
+    $("apps-card").hidden = false;
+    document.querySelectorAll(".min-group").forEach(e => { e.textContent = body.minGroup; });
+    const tabsBox = $("apps-days"); tabsBox.textContent = "";
+    for (const [value, label] of [[7, "7 dagen"], [30, "30 dagen"], [90, "90 dagen"]]) { const b = el("button", { type: "button" }, label); b.setAttribute("aria-pressed", String(value === appDays)); b.addEventListener("click", () => { appDays = value; loadApps(); }); tabsBox.append(b); }
+    const tbody = $("ext-apps"); tbody.textContent = "";
+    for (const a of body.apps) {
+      const tr = el("tr");
+      if (!a.used) tr.append(cell(a.label), el("td", { colSpan: 6, className: "muted-cell" }, "Niet gebruikt in deze periode"));
+      else if (a.hidden) tr.append(cell(a.label), el("td", { colSpan: 6, className: "muted-cell" }, "Te weinig gebruikers om te tonen"));
+      else { const s = el("td"); s.append(sparkline(a.series)); tr.append(cell(a.label), cell(fmtNum.format(a.tasks), "num"), cell(a.failed ? fmtNum.format(a.failed) + " (" + String(a.failureRate).replace(".", ",") + "%)" : "0", "num" + (a.failureRate >= 20 ? " down" : "")), cell(fmtNum.format(a.userDays), "num"), cell(a.medianSeconds === null ? "–" : secs(a.medianSeconds), "num"), cell(a.p95Seconds === undefined ? "–" : secs(a.p95Seconds), "num"), s); }
+      tbody.append(tr);
+    }
+  }
+  async function loadQuality() {
+    const response = await fetch(QAPI + "/kwaliteit", { cache: "no-store" }).catch(() => null);
+    const body = response ? await response.json().catch(() => null) : null;
+    if (!response || !response.ok) return;
+    const r = body.reach || {};
+    $("reach-card").hidden = false;
+    const box = $("reach-kpis"); box.textContent = "";
+    const add = (value, label, extra) => { const k = el("div", { className: "kpi" }); k.append(el("div", { className: "value" }, value), el("div", { className: "label" }, label)); if (extra) k.append(extra); box.append(k); };
+    add(r.activeUsers === undefined ? "–" : fmtNum.format(r.activeUsers), "actieve gebruikers in " + (r.month || "deze maand"), r.previousActiveUsers !== undefined && r.activeUsers !== undefined ? el("div", { className: "delta " + (r.activeUsers >= r.previousActiveUsers ? "up" : "down") }, (r.activeUsers >= r.previousActiveUsers ? "+" : "") + fmtNum.format(r.activeUsers - r.previousActiveUsers) + " t.o.v. vorige maand") : null);
+    add(r.adoption === undefined ? "–" : String(r.adoption).replace(".", ",") + "%", r.adoption === undefined ? "adoptie (stel het aantal medewerkers in)" : "adoptie");
+    add(r.costPerUser === undefined ? "–" : fmtMoney.format(r.costPerUser), "kosten per actieve gebruiker", r.previousCostPerUser !== undefined ? el("div", { className: "delta flat" }, "vorige maand " + fmtMoney.format(r.previousCostPerUser)) : null);
+    add(r.projected === undefined ? "–" : fmtMoney.format(r.projected), "verwachte kosten deze maand");
+    if (r.budget) {
+      $("budget").hidden = false;
+      $("budget-used").style.width = Math.min(100, r.budgetUsed) + "%"; $("budget-used").className = "used" + (r.budgetUsed >= 100 ? " over" : "");
+      $("budget-projected").style.width = Math.min(100, r.budgetProjected) + "%";
+      $("budget-meter").setAttribute("aria-label", `${r.budgetUsed}% van het budget gebruikt, verwachting ${r.budgetProjected}%`);
+      $("budget-text").textContent = `${fmtMoney.format(r.cost)} van ${fmtMoney.format(r.budget)} gebruikt (${String(r.budgetUsed).replace(".", ",")}%). Verwachting voor de hele maand: ${fmtMoney.format(r.projected)} (${String(r.budgetProjected).replace(".", ",")}%, gestippelde lijn).`;
+    }
+    $("slow-factor").textContent = body.slowFactor;
+    if (Array.isArray(body.responses)) {
+      $("responses-card").hidden = false;
+      const tbody = $("responses"); tbody.textContent = "";
+      if (!body.responses.length) { const tr = el("tr"); tr.append(el("td", { colSpan: 7, className: "muted-cell" }, "Nog geen antwoorden in deze periode.")); tbody.append(tr); }
+      for (const m of body.responses) {
+        const tr = el("tr"), status = el("td");
+        if (m.slower) status.append(el("span", { className: "pill waarschuwing" }, "Trager"));
+        const series = el("td"); series.append(sparkline(body.weeks.map(w => (m.weeks[w] && !m.weeks[w].hidden && m.weeks[w].median) || 0)));
+        const c = m.current || {};
+        tr.append(cell(m.model), status, cell(c.hidden ? "te weinig" : fmtNum.format(c.answers || 0), "num"), cell(c.hidden || c.median === undefined ? "–" : secs(c.median, "meer dan 5 min"), "num"), cell(c.hidden || !m.weeks[body.weeks[body.weeks.length - 1]] || m.weeks[body.weeks[body.weeks.length - 1]].hidden ? "–" : secs(m.weeks[body.weeks[body.weeks.length - 1]].p95, "meer dan 5 min"), "num"), cell(m.before.median === null ? "–" : secs(m.before.median, "meer dan 5 min"), "num"), series);
+        tbody.append(tr);
+      }
+    }
+    if (body.uploads) {
+      $("uploads-card").hidden = false;
+      const weeksBody = $("upload-weeks"); weeksBody.textContent = "";
+      for (const w of body.uploads.weeks.slice().reverse()) { const tr = el("tr"); if (w.hidden) tr.append(cell(w.week), el("td", { colSpan: 3, className: "muted-cell" }, "Te weinig gebruikers om te tonen")); else tr.append(cell(w.week), cell(fmtNum.format(w.count), "num"), cell(w.count ? fmtBytes(w.bytes) : "–", "num"), cell(w.users === undefined ? "–" : fmtNum.format(w.users), "num")); weeksBody.append(tr); }
+      const kindsBody = $("upload-kinds"); kindsBody.textContent = "";
+      for (const k of body.uploads.kinds) { const tr = el("tr"); tr.append(cell(k.label), cell(fmtNum.format(k.count), "num"), cell(fmtBytes(k.bytes), "num")); kindsBody.append(tr); }
+      if (!body.uploads.kinds.length) { const tr = el("tr"); tr.append(el("td", { colSpan: 3, className: "muted-cell" }, "Geen soort met genoeg gebruikers om te tonen.")); kindsBody.append(tr); }
+    }
+  }
+  loadApps(); loadQuality();
   load(); loadSettings();
 })();
 </script>

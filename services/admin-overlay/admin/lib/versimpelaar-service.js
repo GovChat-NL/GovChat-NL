@@ -92,7 +92,7 @@ function createRateLimiter({ now = Date.now, sleep = ms => new Promise(r => setT
     },
   };
 }
-function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fetch, now = Date.now, onFailure = () => '', ...options }) {
+function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fetch, now = Date.now, onFailure = () => '', onFinish = () => {}, ...options }) {
   const config = configuration(env);
   const limiter = options.limiter || createRateLimiter({ now });
   limiter.set({ tpm: config.tpm, rpm: config.rpm });
@@ -242,6 +242,7 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
       const result = core.combine(pieces, outputs, record.input.level);
       core.result(result, record.input.text, record.input.level, record.input.preserved_words);
       record.result = result; record.status = 'completed'; record.updatedAt = now(); persist();
+      try { onFinish({ app: 'versimpelaar', ok: true, durationMs: now() - record.createdAt, user: record.owner }); } catch { /* tellen mag de taak nooit breken */ }
     } catch (e) {
       if (records.includes(record) && record.status !== 'cancelled') {
         record.status = 'failed'; record.updatedAt = now();
@@ -251,6 +252,7 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
         const reference = onFailure({ part: 'versimpelaar', code: record.error.code });
         if (reference) record.error.reference = reference;
         persist();
+        try { onFinish({ app: 'versimpelaar', ok: false, durationMs: now() - record.createdAt, user: record.owner }); } catch { /* tellen mag de taak nooit breken */ }
       }
     } finally { controllers.delete(id); }
   }

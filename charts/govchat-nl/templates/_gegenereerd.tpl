@@ -2185,6 +2185,12 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_USAGE_INSIGHTS_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_USAGE_INSIGHTS_MONTHS
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_USAGE_INSIGHTS_MONTHS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_USAGE_SLOW_FACTOR
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_USAGE_SLOW_FACTOR" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_USAGE_TARGET_USERS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_USAGE_TARGET_USERS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_USAGE_MONTHLY_BUDGET
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_USAGE_MONTHLY_BUDGET" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_USAGE_LITELLM_KEY
   valueFrom:
     secretKeyRef:

@@ -143,3 +143,19 @@ test("settings: panel wins, invalid input is refused, unknown keys too", async (
   const reset = await (await fetch(server.base + "/api/admin/alerts/settings", { method: "DELETE", headers: { cookie } })).json();
   assert.equal(reset.settings.find((row) => row.key === "costFactor").value, 4);
 });
+
+test("usage: apps outside the chat work without the conversation database; quality explains what is missing", async (t) => {
+  const server = await startServer(t, { GOVCHAT_USAGE_MONTHLY_BUDGET: "500" });
+  const cookie = await server.login();
+  const apps = await fetch(server.base + "/api/admin/insights/usage/apps?dagen=7", { headers: { cookie } });
+  assert.equal(apps.status, 200);
+  const body = await apps.json();
+  assert.equal(body.days.length, 7);
+  assert.deepEqual(body.apps.map((a) => a.key), ["vertaler", "versimpelaar", "anonimiseren", "transcriptie", "office"]);
+  const quality = await fetch(server.base + "/api/admin/insights/usage/kwaliteit", { headers: { cookie } });
+  assert.equal(quality.status, 503);
+  assert.equal((await quality.json()).error.code, "NOT_CONFIGURED");
+  const described = await (await fetch(server.base + "/api/admin/insights/usage/settings", { headers: { cookie } })).json();
+  assert.equal(described.settings.find((row) => row.key === "monthlyBudget").value, 500);
+  assert.equal((await fetch(server.base + "/api/admin/insights/usage/apps")).status, 401);
+});
