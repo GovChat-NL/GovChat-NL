@@ -15,6 +15,9 @@ const { registerAppAccessGuards, registerAppAccessRoutes } = require("./lib/app-
 const { createModelStore } = require("./lib/orchestrator-models");
 const { registerModelRoutes } = require("./lib/orchestrator-model-routes");
 const { createDisabledWorkflowsStore, registerDisabledWorkflowRoutes } = require("./lib/disabled-workflows");
+const {
+  blockDisabledApi, createFunctionaliteitenStore, filterApps, loadManifests, registerFunctionaliteitenRoutes,
+} = require("./lib/functionaliteiten");
 const { createLitellmModelCatalog } = require("./lib/litellm-model-catalog");
 const { createSpeechLanguageStore } = require("./lib/speech-language");
 const { registerSpeechLanguageRoutes } = require("./lib/speech-language-routes");
@@ -257,6 +260,16 @@ function resolveUserFromVerifiedRefreshToken(req) {
   };
 }
 
+// ── Functionaliteiten (docs/functionaliteiten.md) ──────────────────
+// Eén schakelaar per functionaliteit: GOVCHAT_FUNCTIONALITEITEN in .env, een
+// opgeslagen keuze in dit paneel gaat voor. Een uitgezette functionaliteit
+// heeft geen app in het menu en haar API geeft 404; vóór alle app-routes.
+const functionaliteitenStore = createFunctionaliteitenStore({
+  dataDir: DATA_DIR,
+  manifests: loadManifests(process.env.GOVCHAT_FUNCTIONALITEITEN_DIR || "/functionaliteiten"),
+});
+app.use(blockDisabledApi(functionaliteitenStore));
+
 // ── Middleware ──────────────────────────────────────────────────────
 registerDocumentLibraryRoutes(app, {
   isAuthenticated,
@@ -322,7 +335,11 @@ registerVertalerRoutes(app, {
 const anonimiserenSettings = createAnonimiserenSettings({ dataDir: DATA_DIR });
 // Launcher tiles as users see them: the Anonimiseren tile follows its app switch.
 function readLauncherApps() {
-  return withAnonimiserenTile(readAppsConfig(), anonimiserenSettings.current().enabled === true);
+  const apps = withAnonimiserenTile(readAppsConfig(), anonimiserenSettings.current().enabled === true);
+  // Apps van uitgezette functionaliteiten verdwijnen uit het menu. Bij een
+  // onleesbare opgeslagen keuze tonen we ze niet: liever een knop te weinig.
+  const state = functionaliteitenStore.current();
+  return filterApps(apps, functionaliteitenStore.manifests, state ? state.aan : []);
 }
 const anonimiserenService = createAnonimiserenService({ dataDir: DATA_DIR, settings: anonimiserenSettings, onFailure: errorReferences.recordTaskFailure });
 registerAnonimiserenRoutes(app, {
@@ -2602,6 +2619,18 @@ registerPromptRoutes(app, {
   extractToken,
 });
 app.use("/api/n8n/disabled-workflows", express.json({ limit: "8kb", strict: true }));
+app.use("/api/functionaliteiten", express.json({ limit: "8kb", strict: true }));
+registerFunctionaliteitenRoutes(app, {
+  store: functionaliteitenStore,
+  isAuthenticated,
+  token: CRAWLER_INTERNAL_TOKEN,
+  extractToken,
+  rateLimit,
+  requireAdminPage: requireAuth,
+  sendView,
+  // Het app-menu volgt de schakelaar meteen; workflows bij de volgende herlaad.
+  onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); },
+});
 registerDisabledWorkflowRoutes(app, {
   store: createDisabledWorkflowsStore({ dataDir: DATA_DIR }),
   isAuthenticated,

@@ -92,6 +92,7 @@ Standaardwaarden van GovChat-NL. Een beheerder kan ze aanpassen in `.env` of in 
 | Transcriptie | 30 dagen, de medewerker kiest zelf tot het maximum van 365 dagen. Audio wordt na het uitschrijven verwijderd | `TRANSCRIPTIE_RETENTION_DAYS`, `TRANSCRIPTIE_RETENTION_DAYS_MAX` |
 | Mislukte workflow-uitvoeringen in n8n | 718 uur | `N8N_EXECUTION_RETENTION_HOURS` |
 | Logbestanden van n8n | 30 dagen | `N8N_LOG_RETENTION_DAYS` |
+| Foutregister met referentiecodes in GovChat Admin (tijdstip, onderdeel, route en status; geen gebruikersgegevens) | 14 dagen | `GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS` |
 | Wijzigingslogboek van GovChat Admin | Tot 2 MB, daarna de nieuwste helft | Vast |
 | Verbruiksregistratie in LiteLLM | Geen automatische opruiming | *[invullen: eigen termijn]* |
 | Back-ups | Buiten GovChat-NL | *[invullen]* |

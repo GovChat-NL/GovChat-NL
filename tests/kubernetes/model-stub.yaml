@@ -1,0 +1,51 @@
+# Nepmodelserver uit de end-to-end tests (tests/e2e/model-stub), voor de proefinstallatie op kind.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: e2e-model-stub
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: e2e-model-stub}
+  template:
+    metadata:
+      labels:
+        app: e2e-model-stub
+        # Zelfde labels als de installatie, zodat de netwerkregels het verkeer toestaan.
+        app.kubernetes.io/name: govchat-nl
+        app.kubernetes.io/instance: govchat
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: stub
+          image: node:24.24.0-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+          command: [node, /stub/server.js]
+          env:
+            - {name: PORT, value: "8080"}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: stub, mountPath: /stub, readOnly: true}
+      volumes:
+        - name: stub
+          configMap: {name: e2e-model-stub}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: e2e-model-stub
+spec:
+  selector: {app: e2e-model-stub}
+  ports:
+    - {name: http, port: 8080, targetPort: http}

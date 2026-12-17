@@ -1,0 +1,25 @@
+{{- /* Controles op de waarden. Dit bestand maakt geen Kubernetes-objecten. */ -}}
+{{- $secretKeys := include "govchat.secretKeys" . | fromYamlArray -}}
+{{- range $name, $value := .Values.env }}
+{{- if has $name $secretKeys }}
+{{- fail (printf "env.%s is een geheim. Zet het in het Secret %q en niet in de waarden (zie docs/kubernetes.md)." $name $.Values.secret.name) }}
+{{- end }}
+{{- if not (regexMatch "^[A-Z][A-Z0-9_]*$" $name) }}
+{{- fail (printf "env.%s: gebruik de naam zoals in .env, in hoofdletters." $name) }}
+{{- end }}
+{{- end }}
+{{- range .Values.secret.optionalKeys }}
+{{- if not (has . $secretKeys) }}
+{{- fail (printf "secret.optionalKeys: %s is geen sleutel die de chart uit het Secret leest." .) }}
+{{- end }}
+{{- end }}
+{{- if and .Values.ingress.enabled (not .Values.ingress.host) }}
+{{- fail "ingress.host is verplicht als ingress.enabled aan staat." }}
+{{- end }}
+{{- $public := include "govchat.var" (dict "root" . "name" "PUBLIC_BASE_URL" "op" ":-" "default" "") -}}
+{{- if not (regexMatch "^https?://[A-Za-z0-9.-]+(:[0-9]+)?/?$" $public) }}
+{{- fail (printf "env.PUBLIC_BASE_URL moet een adres zijn als https://govchat.example.nl (nu: %q). Of zet ingress.host." $public) }}
+{{- end }}
+{{- if and .Values.ingress.enabled (not (contains .Values.ingress.host $public)) }}
+{{- fail (printf "env.PUBLIC_BASE_URL (%s) hoort bij ingress.host (%s)." $public .Values.ingress.host) }}
+{{- end }}

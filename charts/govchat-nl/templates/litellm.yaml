@@ -1,0 +1,19 @@
+{{- define "govchat.probes.litellm" -}}
+startupProbe:
+  httpGet: {path: /health/liveliness, port: http}
+  periodSeconds: 10
+  timeoutSeconds: 10
+  failureThreshold: 36
+readinessProbe:
+  httpGet: {path: /health/readiness, port: http}
+  periodSeconds: 15
+  timeoutSeconds: 10
+livenessProbe:
+  httpGet: {path: /health/liveliness, port: http}
+  periodSeconds: 30
+  timeoutSeconds: 10
+  failureThreshold: 10
+{{- end -}}
+{{- include "govchat.workload" (dict "root" . "key" "litellm" "name" "litellm" "kind" "Deployment"
+      "ports" (list (dict "name" "http" "port" 4000))
+      "probes" (include "govchat.probes.litellm" .)) }}

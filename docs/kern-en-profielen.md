@@ -31,6 +31,9 @@ Je kiest de profielen met `COMPOSE_PROFILES` in `.env`. Meerdere profielen schei
 | `openbesluitvorming` | Qdrant en de statistiekdienst | Zoeken en tellen in OpenBesluitvorming |
 | `qdrant` | Alleen Qdrant | Voor onderdelen die een eigen Qdrant-collectie gebruiken |
 | `librechat-beheer` | Het beheerpaneel van LibreChat | Beheer van LibreChat zelf |
+| `govchat-admin` | Alleen GovChat Admin | De apps en het beheerpaneel van GovChat, zonder de rest van de volledige stack |
+
+Welke functionaliteit welke profielen nodig heeft, staat in [Functionaliteiten](functionaliteiten.md).
 
 GovChat Admin (`admin-overlay`) en de opt-in profielen die al bestonden, zoals `rag` en `admin`, werken zoals voorheen.
 

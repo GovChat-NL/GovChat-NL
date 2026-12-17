@@ -22,6 +22,7 @@ IMAGES = (
     "document-library",
     "document-extractor",
     "tika-nl",
+    "bestanden",
     "librechat-native-v0.8.8",
     "librechat-native-v0.8.9",
 )
