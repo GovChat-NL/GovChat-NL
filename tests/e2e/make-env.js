@@ -95,6 +95,9 @@ function buildEnv({ dataRoot, upstream = {} }) {
     // De wettentool staat standaard uit; het scenario wetten-tool zet hem aan en
     // bevraagt de openbare dienst van KOOP (zoekservice.overheid.nl).
     N8N_ORCHESTRATOR_ENABLE_WETTEN: 'true',
+    // Ook de bekendmakingentool staat standaard uit; het scenario bekendmakingen-tool zet hem aan
+    // en bevraagt de openbare zoekdienst van KOOP (repository.overheid.nl).
+    N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN: 'true',
   };
 }
 

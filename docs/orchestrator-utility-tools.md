@@ -38,6 +38,10 @@ actie `discover` zoekt in de [wettenindex](wettenindex.md); die zet je apart aan
 De later toegevoegde PDOK-tool (`pdok`) gebruikt dezelfde configuratie, policy en interne route en bevraagt de
 Locatieserver van PDOK. Zie [adressen en gebieden opzoeken bij PDOK](pdok-locaties.md) voor werking, privacy en uitrol.
 
+De later toegevoegde tool voor officiële bekendmakingen (`bekendmakingen`) gebruikt dezelfde configuratie, policy
+en interne route, staat standaard uit en heeft daarnaast eigen instellingen onder `bekendmakingen`. Zie
+[officiële bekendmakingen zoeken](officiele-bekendmakingen.md) voor werking, privacy, instellingen en uitrol.
+
 De admin-API leest/schrijft `/api/orchestrator/config` met bestaande adminsessie.
 Een volledige genormaliseerde configuratie heeft dit formaat:
 
@@ -55,6 +59,7 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
     "diagram": true,
     "wetten": false,
     "pdok": false,
+    "bekendmakingen": false,
     "omgevingsloket": false
   },
   "wetten_index": false,
@@ -82,6 +87,7 @@ Omgevingsdefaults op de **govchat-overlay-admin** service:
 | N8N_ORCHESTRATOR_ENABLE_WETTEN | false |
 | N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX | false |
 | N8N_ORCHESTRATOR_ENABLE_PDOK | false |
+| N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN | false |
 | N8N_ORCHESTRATOR_ENABLE_OMGEVINGSLOKET | false |
 | N8N_ORCHESTRATOR_DEFAULT_TIMEZONE | Europe/Amsterdam |
 | N8N_ORCHESTRATOR_MAX_STEPS | 12 |

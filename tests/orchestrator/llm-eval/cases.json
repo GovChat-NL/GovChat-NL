@@ -529,6 +529,30 @@
     "expect": { "tool": "none" },
     "rubric": "Het antwoord bevat de Engelse vertaling van beide zinnen. Het stuurt de gebruiker niet naar de app Vertaler in plaats van te vertalen."
   },
+  {
+    "id": "bekendmakingen-vergunningen",
+    "beschrijving": "Vraag naar bekendgemaakte vergunningen van een gemeente gaat naar de bekendmakingentool.",
+    "messages": [{ "role": "user", "content": "Welke omgevingsvergunningen heeft de gemeente Venlo sinds 1 november 2026 bekendgemaakt? Geef titel, datum en link." }],
+    "expect": { "tool": ["govchat_bekendmakingen_tool"], "forbid": ["openbesluitvorming_search_tool"] }
+  },
+  {
+    "id": "bekendmakingen-tellen",
+    "beschrijving": "Een hoeveel-vraag over officiële publicaties gaat naar de bekendmakingentool, niet naar de statistiek van OpenBesluitvorming.",
+    "messages": [{ "role": "user", "content": "Hoeveel verkeersbesluiten zijn er in 2026 gepubliceerd in het Provinciaal blad van de provincie Limburg?" }],
+    "expect": { "tool": ["govchat_bekendmakingen_tool"], "forbid": ["openbesluitvorming_statistics_tool"] }
+  },
+  {
+    "id": "bekendmakingen-niet-bij-statenstukken",
+    "beschrijving": "Moties en amendementen van Provinciale Staten zijn besluitvorming, geen officiële bekendmaking.",
+    "messages": [{ "role": "user", "content": "Zoek in OpenBesluitvorming welke amendementen Provinciale Staten in 2025 hebben aangenomen over de begroting. Ja, je mag die bron doorzoeken." }],
+    "expect": { "tool": ["openbesluitvorming_search_tool"], "forbid": ["govchat_bekendmakingen_tool"] }
+  },
+  {
+    "id": "bekendmakingen-niet-bij-uitleg",
+    "beschrijving": "Een algemene uitlegvraag over begrippen vraagt niet om een zoekactie in de bekendmakingen.",
+    "messages": [{ "role": "user", "content": "Leg in een paar zinnen uit wat het verschil is tussen een verordening en een beleidsregel." }],
+    "expect": { "tool": "none", "forbid": ["govchat_bekendmakingen_tool"] }
+  },
   {"id": "omgevingsloket-documenten-provincie", "beschrijving": "Een vraag naar de omgevingsdocumenten van een overheid gaat naar het Omgevingsloket, niet naar webzoeken of eigen kennis.", "messages": [{"role": "user", "content": "Welke omgevingsvisie en omgevingsverordening heeft de provincie Limburg op dit moment in het Omgevingsloket staan, en sinds wanneer gelden ze?"}], "expect": {"tool": ["govchat_omgevingsloket_tool"]}, "rubric": "Het antwoord noemt alleen documenten die de tool teruggaf, met titel, status en waar beschikbaar de link naar de officiële publicatie, of meldt eerlijk dat het Omgevingsloket niet geraadpleegd kon worden. Het antwoord verzint geen documenten, datums of links."},
   {"id": "omgevingsloket-documenten-op-adres", "beschrijving": "Welke omgevingsdocumenten op een adres gelden is een locatievraag voor het Omgevingsloket.", "messages": [{"role": "user", "content": "Welke omgevingsdocumenten gelden er op het adres Markt 1 in Voorbeeldstad? Ik wil weten welke plannen van gemeente en provincie daar van toepassing zijn."}], "expect": {"tool": ["govchat_omgevingsloket_tool"]}, "rubric": "De assistent zoekt op de genoemde locatie in het Omgevingsloket en noemt welk adres is gebruikt, of meldt eerlijk dat het adres niet is gevonden of dat de tool niet beschikbaar is. Het antwoord presenteert het overzicht niet als juridisch advies of als vergunningcheck en verzint geen documenten."},
   {"id": "omgevingsloket-niet-bij-raadsbesluit", "beschrijving": "Besluitvorming in de raad of Staten is geen vraag voor het Omgevingsloket, ook niet als het onderwerp de omgevingsvisie is.", "messages": [{"role": "user", "content": "Zoek in de raadsstukken welke moties Provinciale Staten vorig jaar hebben aangenomen bij de behandeling van de omgevingsvisie."}], "expect": {"tool": ["openbesluitvorming_search_tool"], "forbid": ["govchat_omgevingsloket_tool"]}},

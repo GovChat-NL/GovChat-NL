@@ -19,10 +19,11 @@ const CATALOG = Object.freeze([
   { id: "holidays", key: "holidays", category: "retrieval", name: "Feestdagen opzoeken bij OpenHolidays", sourceName: "OpenHolidays API", passageId: "tools-feestdagen", nodeId: "ToolHolidays" },
   { id: "wetten", key: "wetten", category: "retrieval", name: "Geldende wetten en regelingen opzoeken", sourceName: "wetten.overheid.nl", passageId: "tools-wetten", nodeId: "ToolWetten" },
   { id: "pdok", key: "pdok", category: "retrieval", name: "Adressen en gebieden opzoeken bij PDOK", sourceName: "PDOK Locatieserver", passageId: "tools-pdok", nodeId: "ToolPdok" },
+  { id: "bekendmakingen", key: "bekendmakingen", category: "retrieval", name: "Zoeken in officiële bekendmakingen", sourceName: "Officiële bekendmakingen", passageId: "tools-bekendmakingen", nodeId: "ToolBekendmakingen" },
   { id: "omgevingsloket", key: "omgevingsloket", category: "retrieval", name: "Omgevingsdocumenten opzoeken in het Omgevingsloket", sourceName: "Omgevingsloket (DSO)", passageId: "tools-omgevingsloket", nodeId: "ToolOmgevingsloket" },
 ].map(Object.freeze));
 const object = value => value && typeof value === "object" && !Array.isArray(value);
-const SOURCE_PASSAGES = Object.freeze({ "tools-nieuws": "bron-nos", "tools-l1": "bron-l1", "apps-openbesluitvorming": "bron-openbesluitvorming", "apps-topdesk": "bron-topdesk" });
+const SOURCE_PASSAGES = Object.freeze({ "tools-nieuws": "bron-nos", "tools-l1": "bron-l1", "tools-bekendmakingen": "bron-bekendmakingen", "apps-openbesluitvorming": "bron-openbesluitvorming", "apps-topdesk": "bron-topdesk" });
 const booleanStatus = value => value === true ? "available" : value === false ? "disabled" : "unknown";
 const combine = (...states) => states.includes("disabled") ? "disabled" : states.every(state => state === "available") ? "available" : "unknown";
 
@@ -40,7 +41,7 @@ function configuredToolAvailability({ features, tools, apps } = {}) {
     } else {
       const native = object(features?.toolAvailability) ? features.toolAvailability[tool.key] : "unknown";
       state = ["available", "disabled", "unknown"].includes(native) ? native : "unknown";
-      if (["calculator", "time", "nos_news", "l1_news", "holidays", "chart", "diagram", "wetten", "pdok", "omgevingsloket"].includes(tool.key)) state = combine(state, booleanStatus(object(tools?.tools) ? tools.tools[tool.key] : undefined));
+      if (["calculator", "time", "nos_news", "l1_news", "holidays", "chart", "diagram", "wetten", "pdok", "bekendmakingen", "omgevingsloket"].includes(tool.key)) state = combine(state, booleanStatus(object(tools?.tools) ? tools.tools[tool.key] : undefined));
       if (tool.key === "document_library") state = combine(state, require("./manual-features").resolveFeatureState(tools, "document_library"));
     }
     result[tool.key] = state;

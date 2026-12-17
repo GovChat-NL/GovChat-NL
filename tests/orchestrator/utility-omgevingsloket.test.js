@@ -413,7 +413,7 @@ test("admin editor exposes the switch, the settings and the connection test, and
   for (const id of ["omgevingsloketDefaultAuthority", "omgevingsloketMaxResults", "omgevingsloketLegacyPlans", "omgevingsloketAddressLookup", "omgevingsloketStatus", "omgevingsloketTest"]) {
     assert.ok(html.includes(`id="${id}"`), id);
   }
-  assert.equal(html.match(/'pdok', 'omgevingsloket'\]/g).length, 2);
+  assert.equal(html.match(/'bekendmakingen', 'omgevingsloket'\]/g).length, 2);
   assert.doesNotMatch(html, /<input[^>]*(api[-_]?key|sleutel)/i);
   const server = fs.readFileSync(path.join(root, "services/admin-overlay/admin/server.js"), "utf8");
   assert.match(server, /app\.get\("\/api\/orchestrator\/omgevingsloket\/status", requireAuth/);
