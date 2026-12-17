@@ -42,8 +42,10 @@ Gebruikers praten met één assistent. Die kiest zelf welk hulpmiddel hij nodig 
 | Grafieken en kerncijfers | Cijfers laten tekenen, met tabel en download | [grafieken in de chat](docs/grafieken-in-de-chat.md) |
 | Procesdiagrammen | Een beschreven proces of beslisboom laten tekenen | [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md) |
 | Wetten en regelingen | De geldende tekst van een wetsartikel opzoeken, met link naar wetten.overheid.nl. Met de optionele wettenindex ook als je niet weet in welke wet het staat | [wetten opzoeken](docs/wetten-opzoeken.md), [wettenindex](docs/wettenindex.md) |
-| Word, PowerPoint en Excel | Een bestand laten maken in het sjabloon van de organisatie, desgewenst met een watermerk zoals *Concept* | [Office-documenten laten maken](docs/office-documenten.md) |
-| Documenten als bijlage | Vragen stellen over een geüploade PDF of een ander document | [documenten in de chat](docs/chat-document-context.md) |
+| Adressen en gebieden | Een adres, postcode, gemeente, wijk, buurt of perceel opzoeken bij PDOK, de openbare locatiedienst van het Kadaster. Staat standaard uit | [adressen en gebieden opzoeken bij PDOK](docs/pdok-locaties.md) |
+| Word, PowerPoint en Excel | Een bestand laten maken in het sjabloon van de organisatie, desgewenst met een watermerk zoals *Concept*, of een geüpload of eerder gemaakt bestand laten aanpassen met behoud van de opmaak (per bestandstype aan of uit via `GOVCHAT_OFFICE_*_EDIT_ENABLED` of GovChat Admin) | [Office-documenten laten maken en aanpassen](docs/office-documenten.md) |
+| Cijfers doorgeven | Opgehaalde cijfers in een grafiek of Excel-bestand zetten zonder dat de assistent ze overtypt. Instelbaar via `GOVCHAT_DATASETS_*` en GovChat Admin → Office-documenten → Datasets; het paneel gaat voor | [datasets](docs/datasets.md) |
+| Documenten als bijlage | Vragen stellen over een geüploade PDF of een ander document. Gescande pagina's leest Tesseract op de eigen server, of desgewenst een OCR-model via LiteLLM (standaard uit, instelbaar via `DOCUMENT_OCR_*` en GovChat Admin) | [documenten in de chat](docs/chat-document-context.md), [tekstherkenning](docs/tekstherkenning.md) |
 | Kleine hulpmiddelen | Rekenen, nieuws, feestdagen, datum en tijd | [hulpmiddelen van de assistent](docs/orchestrator-utility-tools.md) |
 | Dicteren | Een bericht inspreken, standaard in het Nederlands | [spraak-naar-tekst](docs/speech-to-text-language.md) |
 
@@ -76,7 +78,7 @@ Een resultaat uit de Versimpelaar, de Vertaler of Transcriptie, of een antwoord 
 | Bron | Wat de assistent ermee kan | Meer informatie |
 | --- | --- | --- |
 | **Kennisbank** | Zoeken en lezen in documenten die de beheerder heeft gepubliceerd. Bronnen staan als klikbaar kaartje in de chat en openen in een leespaneel. Staat standaard uit | [beheerhandleiding](docs/document-library.md), [gebruikershandleiding](docs/document-library-user-guide.md), [klikbare bronnen](docs/kennisbank-bronnen-in-chat.md) |
-| **OpenBesluitvorming** | Raads- en Statenstukken doorzoeken, met een aparte dienst voor tellingen | [ingest](docs/openbesluitvorming-ingestion.md), [statistieken](docs/openbesluitvorming-statistics-integration.md) |
+| **OpenBesluitvorming** | Raads- en Statenstukken doorzoeken, met een aparte dienst voor tellingen | [ingest](docs/openbesluitvorming-ingestion.md), [statistieken](docs/openbesluitvorming-statistics-integration.md), [delen tussen omgevingen](docs/vectordatabases-synchroniseren.md) |
 | **TOPdesk** | Kennisitems bevragen, met een controle op toegang. Optioneel | [TOPdesk-kennisitems](docs/topdesk-knowledge-items.md), [bedrijfsautorisatie](docs/topdesk-company-graph-security.md) |
 
 ### Beheer
@@ -140,6 +142,7 @@ flowchart TB
 | [Qdrant](https://qdrant.tech/) | Opslag waarin documenten doorzoekbaar worden gemaakt. |
 | [OpenBesluitvorming](https://github.com/ontola/openbesluitvorming) · [website](https://openbesluitvorming.nl/) | Openbare besluitvormingsinformatie, als bron voor de assistent. |
 | [TOPdesk](https://www.topdesk.com/) | Optionele bron voor kennisitems. |
+| [PDOK Locatieserver](https://www.pdok.nl/pdok-locatieserver) | Openbare bron van het Kadaster voor adressen, gebieden en percelen, als hulpmiddel van de assistent. Zie [docs/pdok-locaties.md](docs/pdok-locaties.md). |
 | Microsoft Entra ID | Aanmelden met het account van de organisatie; vereist inrichting voor de eigen organisatie. |
 
 Welke containers er draaien en waarvoor, staat in het [containeroverzicht](docs/services.md). De architectuur staat uitgebreider op de [website](https://govchat-nl.github.io/docs/architectuur/librechat).
@@ -155,7 +158,7 @@ Je hebt een Linux-server of werkstation nodig met Docker Engine en de Compose-pl
 1. **Maak de datamap aan.** De standaardplek is `/opt/librechat`; een andere plek stel je in met `GOVCHAT_DATA_ROOT`.
 
    ```sh
-   sudo mkdir -p /opt/librechat/{data/mongodb,data/meilisearch,data/redis,data/litellm-postgres,uploads,logs/n8n,images,overlay/data,overlay/publish}
+   sudo mkdir -p /opt/librechat/{data/mongodb,data/meilisearch,data/redis,data/litellm-postgres,uploads,logs/n8n,images,overlay/data,overlay/publish,overlay/document-ocr}
    ```
 
    Met het optionele profiel `rag` komt daar `data/pgvector` bij. De gegevens van n8n en Qdrant staan in Docker-volumes en niet in deze map.

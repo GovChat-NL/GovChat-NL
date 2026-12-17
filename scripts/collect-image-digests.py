@@ -18,6 +18,7 @@ IMAGES = (
     "admin",
     "n8n-log-pruner",
     "wetten-index",
+    "vector-sync",
     "openbesluitvorming-statistics",
     "openbesluitvorming-ingest",
     "document-library",

@@ -11,7 +11,9 @@ function applyDocumentContext(workflow) {
   const node = {
     id: "ExtractDocumentContext", name, type: "n8n-nodes-base.code", typeVersion: 2,
     position: [detector.position[0] - 220, detector.position[1]],
-    parameters: { jsCode: `return await (${workflowFunctionSource(normalizeDocumentContext)})($json, $env);` },
+    // The fifth argument is the request the bridge sent, from which the signed-in user is read.
+    // Without it the attachment is still read; it is only not kept for changing.
+    parameters: { jsCode: `return await (${workflowFunctionSource(normalizeDocumentContext)})($json, $env, undefined, undefined, { request: (() => { try { return $('Webhook Orchestrator').first().json; } catch { return null; } })() });` },
   };
   const index = workflow.nodes.findIndex((item) => item.id === node.id);
   if (index < 0) workflow.nodes.push(node); else workflow.nodes[index] = node;

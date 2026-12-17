@@ -311,7 +311,7 @@ test("authenticated handler rejects missing/bad token, disabled policy and calcu
   assert.equal((await invoke("", "", "time")).value.error.code, "AUTH_NOT_CONFIGURED");
   assert.equal((await invoke("secret", "bad", "time")).statusCode, 401);
   assert.equal((await invoke("secret", "secret", "calculator")).statusCode, 404);
-  for (const tool of ["nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten"]) {
+  for (const tool of ["nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "pdok"]) {
     current = mergeConfig({ tools: { [tool]: false } }, config);
     const result = await invoke("secret", "secret", tool);
     assert.equal(result.statusCode, 403);
@@ -328,7 +328,7 @@ test("authenticated handler rejects missing/bad token, disabled policy and calcu
 test("editor renders/persists all five booleans and timezone without losing image settings", async () => {
   const html = fs.readFileSync(path.join(__dirname, "../../services/admin-overlay/admin/views/orchestrator-editor.html"), "utf8");
   const elements = new Map();
-  for (const id of ["orchestratorMaxSteps", "displayName", "nameSave", "nameReset", "nameStatus", "masterPrompt", "promptSave", "promptReset", "promptPreview", "promptStatus", "masterPromptPreview", "orchestrator-seed", "modelsStatus", "modelsEnabled", "modelsDefault", "modelsRows", "modelsSave", "modelsReset", "disabledStatus", "disabledIds", "disabledSave", "disabledReset", "orchestratorImageDataUrlMaxChars", "orchestratorImageMaxResolutionPx", "orchestratorDefaultTimezone", "documentMaxChars", "documentMaxBytes", "documentMaxCount", "documentTimeoutMs", "wetten-index", ...Object.keys(config.tools).map((tool) => "tool-" + tool)]) {
+  for (const id of ["orchestratorMaxSteps", "displayName", "nameSave", "nameReset", "nameStatus", "masterPrompt", "promptSave", "promptReset", "promptPreview", "promptStatus", "masterPromptPreview", "orchestrator-seed", "modelsStatus", "modelsEnabled", "modelsDefault", "modelsRows", "modelsSave", "modelsReset", "disabledStatus", "disabledIds", "disabledSave", "disabledReset", "orchestratorImageDataUrlMaxChars", "orchestratorImageMaxResolutionPx", "orchestratorDefaultTimezone", "documentMaxChars", "documentMaxBytes", "documentMaxCount", "documentTimeoutMs", "wetten-index", "ocrStatus", "ocrSave", "ocrReset", ...["provider", "model", "max_pages", "timeout_ms"].flatMap(key => ["ocr-" + key, "ocr-" + key + "-source"]), ...Object.keys(config.tools).map((tool) => "tool-" + tool)]) {
     let value = "";
     elements.set(id, { get value() { return value; }, set value(next) { value = String(next); }, checked: false,
       checkValidity: () => Number.isSafeInteger(Number(value)) && Number(value) > 0,

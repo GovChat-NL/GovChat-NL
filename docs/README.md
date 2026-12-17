@@ -72,8 +72,10 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Wetten en regelingen opzoeken](wetten-opzoeken.md) | De geldende tekst van een wetsartikel, met link en datum |
 | [Wettenindex](wettenindex.md) | Wetsartikelen vinden zonder de wet te kennen: de nachtelijke index, kosten, toets en meting |
 | [Office-documenten](office-documenten.md) | Word, PowerPoint en Excel laten maken, met sjablonen |
+| [Datasets](datasets.md) | Cijfers tijdelijk bewaren en zonder overtypen in een grafiek of Excel-werkmap zetten |
 | [Documentbijlagen](chat-document-context.md) | Hoe een bijlage tekst wordt voor de assistent |
 | [Uploads via Tika](tika-upload-processing.md) (Engels) | Optionele verwerking van documenten bij het uploaden |
+| [Tekstherkenning in documentuploads](tekstherkenning.md) | Gescande pagina's lezen met Tesseract of een OCR-model via LiteLLM |
 | [Excel-bestanden met macro's](macro-excel-uploads.md) | Wat er met zulke uploads gebeurt |
 | [Spraak-naar-tekst](speech-to-text-language.md) | De standaardtaal van de microfoonknop |
 | [Projecten in LibreChat v0.8.9](librechat-v0.8.9-projects.md) | Projectinstructies en projectbestanden, opt-in |
@@ -104,6 +106,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [OpenBesluitvorming: statistieken](openbesluitvorming-statistics-integration.md) (Engels) | Tellingen in de chat, los van zoeken |
 | [OpenBesluitvorming: documentpreviews](openbesluitvorming-public-links.md) | Optionele koppeling met het publieksportaal van iBabs voor links naar documenten; staat standaard uit |
 | [OpenBesluitvorming: overdracht](openbesluitvorming-transfer.md) (Engels) | Een verwerkte verzameling overzetten naar een andere server |
+| [Vectordatabases synchroniseren](vectordatabases-synchroniseren.md) | Gevulde Qdrant-collecties van prod regelmatig naar dev brengen via een private GitHub-repository |
 | [TOPdesk-kennisitems](topdesk-knowledge-items.md) | Kennisitems indexeren en bevragen |
 | [TOPdesk: autorisatie](topdesk-company-graph-security.md) (Engels) | De controle op toegang tot kennisitems |
 | [JEMS als MCP-voorbeeld](jems-entra.md) (Engels) | Een externe bron via het MCP-register |

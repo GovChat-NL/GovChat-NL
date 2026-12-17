@@ -14,11 +14,12 @@
 x-profielen:
   orkestrator: &profiel-orkestrator [volledig, orkestrator, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
   tika: &profiel-tika [volledig, tika, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
-  qdrant: &profiel-qdrant [volledig, qdrant, openbesluitvorming, wetten-index, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
+  qdrant: &profiel-qdrant [volledig, qdrant, openbesluitvorming, wetten-index, vector-sync, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
   openbesluitvorming: &profiel-openbesluitvorming [volledig, openbesluitvorming, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
   librechat-beheer: &profiel-librechat-beheer [volledig, librechat-beheer, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
   # Opt-in: niet in 'volledig', omdat de eerste ronde duizenden regelingen ophaalt en embedt.
   wetten-index: &profiel-wetten-index [wetten-index]
+  vector-sync: &profiel-vector-sync [vector-sync]
 
 services:
 
@@ -702,6 +703,7 @@ services:
       N8N_ORCHESTRATOR_POLICY_FILE: /govchat-config/orchestrator-config.json
       N8N_MANUAL_POLICY_FILE: /govchat-config/manual-config.json
       N8N_OFFICE_POLICY_FILE: /govchat-config/office-config.json
+      N8N_DATASET_POLICY_FILE: /govchat-config/dataset-config.json
       # Full model-visible description overrides; empty retains the workflow default.
       N8N_TOPDESK_TOOL_DESCRIPTION: ${N8N_TOPDESK_TOOL_DESCRIPTION:-}
       N8N_MANUAL_TOOL_DESCRIPTION: ${N8N_MANUAL_TOOL_DESCRIPTION:-}
@@ -806,6 +808,7 @@ services:
       N8N_ORCHESTRATOR_POLICY_FILE: /govchat-config/orchestrator-config.json
       N8N_MANUAL_POLICY_FILE: /govchat-config/manual-config.json
       N8N_OFFICE_POLICY_FILE: /govchat-config/office-config.json
+      N8N_DATASET_POLICY_FILE: /govchat-config/dataset-config.json
       GOVCHAT_MANUAL_USER_CONTEXT: ${GOVCHAT_MANUAL_USER_CONTEXT:-true}
       LITELLM_URL: ${LITELLM_URL}
       LITELLM_API_KEY: ${LITELLM_API_KEY}
@@ -1186,6 +1189,66 @@ services:
         max-file: "5"
 
   # ---------------------------------------------------------------------------
+  #  Vector-sync - gevulde Qdrant-collecties delen tussen omgevingen
+  #  Op prod (VECTOR_SYNC_MODE=publish) zet hij snapshots als release in een
+  #  private GitHub-repo; op dev (pull) haalt hij ze op en wisselt een alias om.
+  #  Opt-in profiel, geen hostpoort. Zie docs/vectordatabases-synchroniseren.md.
+  # ---------------------------------------------------------------------------
+  vector-sync:
+    build:
+      context: ./services/vector-sync
+      dockerfile: Dockerfile
+    image: ${GOVCHAT_VECTOR_SYNC_IMAGE:-govchat-vector-sync:local}
+    container_name: govchat-vector-sync
+    profiles: *profiel-vector-sync
+    restart: unless-stopped
+    init: true
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    environment:
+      VECTOR_SYNC_MODE: ${VECTOR_SYNC_MODE:-off}
+      VECTOR_SYNC_REPO: ${VECTOR_SYNC_REPO:-}
+      VECTOR_SYNC_GITHUB_TOKEN: ${VECTOR_SYNC_GITHUB_TOKEN:-}
+      VECTOR_SYNC_COLLECTIONS: ${VECTOR_SYNC_COLLECTIONS:-}
+      VECTOR_SYNC_TAG_PREFIX: ${VECTOR_SYNC_TAG_PREFIX:-vectoren}
+      VECTOR_SYNC_SCHEDULE: ${VECTOR_SYNC_SCHEDULE:-}
+      VECTOR_SYNC_HOUR: ${VECTOR_SYNC_HOUR:-}
+      VECTOR_SYNC_WEEKDAY: ${VECTOR_SYNC_WEEKDAY:-}
+      VECTOR_SYNC_KEEP_RELEASES: ${VECTOR_SYNC_KEEP_RELEASES:-}
+      VECTOR_SYNC_KEEP_COLLECTIONS: ${VECTOR_SYNC_KEEP_COLLECTIONS:-}
+      VECTOR_SYNC_PIN_TAG: ${VECTOR_SYNC_PIN_TAG:-}
+      VECTOR_SYNC_REPLACE_EXISTING: ${VECTOR_SYNC_REPLACE_EXISTING:-false}
+      VECTOR_SYNC_EMBEDDING_LABEL: ${VECTOR_SYNC_EMBEDDING_LABEL:-}
+      VECTOR_SYNC_API_TOKEN: ${VECTOR_SYNC_API_TOKEN:-}
+      VECTOR_SYNC_QDRANT_URL: http://qdrant:6333
+      VECTOR_SYNC_QDRANT_API_KEY: ${OBV_QDRANT_API_KEY:-}
+      VECTOR_SYNC_OBV_STATE_DIR: /obv-state
+      VECTOR_SYNC_TIMEZONE: ${N8N_ORCHESTRATOR_DEFAULT_TIMEZONE:-Europe/Amsterdam}
+    volumes:
+      - vector-sync-data:/data
+      - vector-sync-work:/work
+      # Prod leest de OBV-ingeststatus alleen; dev schrijft er de gedeelde versie in (VECTOR_SYNC_STATE_ACCESS=rw).
+      - openbesluitvorming-ingest-state:/obv-state:${VECTOR_SYNC_STATE_ACCESS:-ro}
+    expose:
+      - "8093"
+    networks:
+      - librechat-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 512m
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "5"
+
+  # ---------------------------------------------------------------------------
   #  pgvector 0.8.0 (pg16) - Vector extensie voor RAG embeddings
   #  pg16 omdat de data directory al geinitialiseerd is met pg16
   # ---------------------------------------------------------------------------
@@ -1340,6 +1403,9 @@ services:
       # Statuspagina van het beheerpaneel: dezelfde adressen als n8n en de ingest gebruiken.
       - N8N_DOCUMENT_TIKA_URL=${N8N_DOCUMENT_TIKA_URL:-http://tika:9998/tika}
       - OBV_QDRANT_URL=http://qdrant:6333
+      # Kaart Vectordatabases synchroniseren; leeg = kaart toont dat de dienst niet is ingericht.
+      - VECTOR_SYNC_URL=${VECTOR_SYNC_URL:-http://vector-sync:8093}
+      - VECTOR_SYNC_API_TOKEN=${VECTOR_SYNC_API_TOKEN:-}
       - VERSIMPELAAR_ENABLED=${VERSIMPELAAR_ENABLED:-true}
       - VERSIMPELAAR_DEFAULT_PRESERVED_WORDS=${VERSIMPELAAR_DEFAULT_PRESERVED_WORDS:-}
       - VERSIMPELAAR_WEBHOOK_URL=${VERSIMPELAAR_WEBHOOK_URL:-http://n8n:5678/webhook/versimpelaar}
@@ -1385,6 +1451,7 @@ services:
       - WETTEN_INDEX_QDRANT_URL=http://qdrant:6333
       - WETTEN_INDEX_QDRANT_API_KEY=${WETTEN_INDEX_QDRANT_API_KEY:-${OBV_QDRANT_API_KEY:-}}
       - WETTEN_INDEX_EMBEDDING_MODEL=${WETTEN_INDEX_EMBEDDING_MODEL-govchat-embedding}
+      - N8N_ORCHESTRATOR_ENABLE_PDOK=${N8N_ORCHESTRATOR_ENABLE_PDOK:-false}
       - N8N_ORCHESTRATOR_DEFAULT_TIMEZONE=${N8N_ORCHESTRATOR_DEFAULT_TIMEZONE:-Europe/Amsterdam}
       - N8N_ORCHESTRATOR_MAX_STEPS=${N8N_ORCHESTRATOR_MAX_STEPS:-12}
       - N8N_DOCUMENT_MAX_BYTES=${N8N_DOCUMENT_MAX_BYTES:-10485760}
@@ -1420,13 +1487,20 @@ services:
       # Office documents made by the assistant; GovChat Admin overrides these defaults.
       - GOVCHAT_OFFICE_WORD_ENABLED=${GOVCHAT_OFFICE_WORD_ENABLED:-}
       - GOVCHAT_OFFICE_WORD_TEMPLATE_MODE=${GOVCHAT_OFFICE_WORD_TEMPLATE_MODE:-}
+      - GOVCHAT_OFFICE_WORD_EDIT_ENABLED=${GOVCHAT_OFFICE_WORD_EDIT_ENABLED:-}
       - GOVCHAT_OFFICE_POWERPOINT_ENABLED=${GOVCHAT_OFFICE_POWERPOINT_ENABLED:-}
       - GOVCHAT_OFFICE_POWERPOINT_TEMPLATE_MODE=${GOVCHAT_OFFICE_POWERPOINT_TEMPLATE_MODE:-}
+      - GOVCHAT_OFFICE_POWERPOINT_EDIT_ENABLED=${GOVCHAT_OFFICE_POWERPOINT_EDIT_ENABLED:-}
       - GOVCHAT_OFFICE_EXCEL_ENABLED=${GOVCHAT_OFFICE_EXCEL_ENABLED:-}
       - GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE=${GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE:-}
+      - GOVCHAT_OFFICE_EXCEL_EDIT_ENABLED=${GOVCHAT_OFFICE_EXCEL_EDIT_ENABLED:-}
       - GOVCHAT_OFFICE_FILE_TTL_HOURS=${GOVCHAT_OFFICE_FILE_TTL_HOURS:-}
       - GOVCHAT_OFFICE_WATERMARK_DEFAULT=${GOVCHAT_OFFICE_WATERMARK_DEFAULT:-}
       - GOVCHAT_OFFICE_WATERMARK_TEXT=${GOVCHAT_OFFICE_WATERMARK_TEXT:-}
+      # Datasets: tabellen die tools per gebruiker tijdelijk bewaren; GovChat Admin gaat voor deze waarden.
+      - GOVCHAT_DATASETS_ENABLED=${GOVCHAT_DATASETS_ENABLED:-}
+      - GOVCHAT_DATASETS_TTL_HOURS=${GOVCHAT_DATASETS_TTL_HOURS:-}
+      - GOVCHAT_DATASETS_MAX_ROWS=${GOVCHAT_DATASETS_MAX_ROWS:-}
       - CRAWLER_RUNS_LIMIT=${CRAWLER_RUNS_LIMIT:-200}
       - CRAWLER_EMBEDDING_MODEL=${CRAWLER_EMBEDDING_MODEL:-govchat-embedding}
       - GOVCHAT_CRAWLER_SUGGESTIONS=${GOVCHAT_CRAWLER_SUGGESTIONS:-}
@@ -1530,6 +1604,13 @@ services:
       - ANONIMISEREN_SERVICE_TOKEN=${ANONIMISEREN_SERVICE_TOKEN:-}
       - ANONIMISEREN_LITELLM_URL=${ANONIMISEREN_LITELLM_URL:-${LITELLM_URL:-http://litellm:4000}}
       - ANONIMISEREN_LITELLM_API_KEY=${ANONIMISEREN_LITELLM_API_KEY:-${LITELLM_API_KEY}}
+      # Tekstherkenning in documentuploads (docs/tekstherkenning.md). Een keuze in
+      # GovChat Admin gaat voor; het paneel schrijft die naar /document-ocr.
+      - DOCUMENT_OCR_PROVIDER=${DOCUMENT_OCR_PROVIDER:-}
+      - DOCUMENT_OCR_MODEL=${DOCUMENT_OCR_MODEL:-}
+      - DOCUMENT_OCR_MAX_PAGES=${DOCUMENT_OCR_MAX_PAGES:-}
+      - DOCUMENT_OCR_TIMEOUT_MS=${DOCUMENT_OCR_TIMEOUT_MS:-}
+      - DOCUMENT_OCR_CONFIG_DIR=/document-ocr
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-}
       - JWT_SECRET=${JWT_SECRET:-}
       # Functionaliteiten die aan staan (docs/functionaliteiten.md). Niet gezet = alle;
@@ -1540,6 +1621,8 @@ services:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/data:/data
       - ./functionaliteiten:/functionaliteiten:ro
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/publish:/publish
+      # Alleen de OCR-keuze uit het paneel; de uitleesdienst leest deze map alleen.
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/document-ocr:/document-ocr
       # Gedeeld met govchat-retention voor AVG-verzoeken (docs/avg-verzoeken.md).
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/privacy:/privacy
       - ./overlay/defaults:/app/defaults:ro
@@ -1590,3 +1673,5 @@ volumes:
   qdrant-snapshot-cache:
   openbesluitvorming-ingest-state:
   wetten-index-state:
+  vector-sync-data:
+  vector-sync-work:

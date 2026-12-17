@@ -30,6 +30,8 @@ const rateLimit = require("express-rate-limit");
 const { createUtilityHandler, safeTokenEqual } = require("./lib/utility-tools");
 const { createOfficeStore } = require("./lib/office-store");
 const { registerOfficeParsers, registerOfficeRoutes } = require("./lib/office-routes");
+const { createDatasetStore } = require("./lib/dataset-store");
+const { registerDatasetParsers, registerDatasetRoutes } = require("./lib/dataset-routes");
 const { createManualStore } = require("./lib/manual-store");
 const { createManualContext } = require("./lib/manual-context");
 const { registerManualRoutes } = require("./lib/manual-routes");
@@ -55,10 +57,12 @@ const { createAnonimiserenSettings } = require("./lib/anonimiseren-settings");
 const { withTile: withAnonimiserenTile } = require("./lib/anonimiseren-core");
 const { createAnonimiserenService } = require("./lib/anonimiseren-service");
 const { registerAnonimiserenRoutes, registerAnonimiserenAdminRoutes } = require("./lib/anonimiseren-routes");
+const { createDocumentOcrSettings, registerDocumentOcrAdminRoutes } = require("./lib/document-ocr");
 const { createSystemStatus, registerSystemStatusRoutes } = require("./lib/system-status");
 const { createAnnouncementSettings } = require("./lib/announcement-settings");
 const { registerAnnouncementRoutes } = require("./lib/announcement-routes");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
+const { registerVectorSyncRoutes } = require("./lib/vector-sync");
 const { createSourceLinkStore, createSourceOriginalStore } = require("./lib/document-library-links");
 const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require("./lib/document-library-routes");
 const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
@@ -344,6 +348,10 @@ registerVertalerRoutes(app, {
 // service. Off until an administrator enables it; settings saved in the admin
 // panel win over the environment and apply without a restart.
 const anonimiserenSettings = createAnonimiserenSettings({ dataDir: DATA_DIR });
+// Tekstherkenning in documentuploads (docs/tekstherkenning.md). Een ongeldige
+// omgevingswaarde stopt het starten, zoals bij de andere instellingen.
+const documentOcrSettings = createDocumentOcrSettings({ dataDir: DATA_DIR, configDir: process.env.DOCUMENT_OCR_CONFIG_DIR || null });
+try { documentOcrSettings.init(); } catch (error) { console.error(`[document-ocr] ${error.message}`); }
 // Launcher tiles as users see them: the Anonimiseren tile follows its app switch.
 function readLauncherApps() {
   const apps = withAnonimiserenTile(readAppsConfig(), anonimiserenSettings.current().enabled === true);
@@ -427,6 +435,7 @@ app.use("/api/orchestrator/tools", (err, req, res, next) => {
   });
 });
 registerOfficeParsers(app, { token: CRAWLER_INTERNAL_TOKEN, extractToken, isAuthenticated });
+registerDatasetParsers(app, { token: CRAWLER_INTERNAL_TOKEN, extractToken });
 app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
@@ -2620,9 +2629,13 @@ registerTourProgressRoutes(app, {
   store: tourProgressStore,
   requireUser: requireLibreChatUser,
 });
+// Datasets: tabellen die een tool per gebruiker tijdelijk bewaart, zodat een grafiek of werkmap ze kan lezen.
+const datasetStore = createDatasetStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
+registerDatasetRoutes(app, { store: datasetStore, token: CRAWLER_INTERNAL_TOKEN, extractToken, isAuthenticated });
 const officeStore = createOfficeStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
 registerOfficeRoutes(app, {
   store: officeStore,
+  datasets: datasetStore,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
   isAuthenticated,
@@ -2969,6 +2982,9 @@ app.get("/api/admin/audit", (req, res) => {
   res.json({ entries: adminAudit.list(req.query.limit) });
 });
 registerIngestHistoryRoutes(app, { requireAuth, sendView });
+// Vectordatabases synchroniseren (docs/vectordatabases-synchroniseren.md).
+app.use("/api/vector-sync", express.json({ limit: "4kb", strict: true }));
+registerVectorSyncRoutes(app, { requireAuth, sendView });
 app.get("/", (req, res) => {
   if (isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, "/dashboard"));
   res.redirect(adminRedirectPath(req.path, "/login"));
@@ -3122,6 +3138,7 @@ app.get("/apps-editor", requireAuth, (req, res) => {
 
 registerTranscriptieAdminRoutes(app, { service: transcriptieService, requireAdmin: requireAuth, sendView });
 registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertalerService, requireAdmin: requireAuth, isAuthenticated, sendView });
+registerDocumentOcrAdminRoutes(app, { settings: documentOcrSettings, isAuthenticated });
 registerAnonimiserenAdminRoutes(app, { settings: anonimiserenSettings, service: anonimiserenService, requireAdmin: requireAuth, isAuthenticated, sendView,
   // The launcher reads the published apps.json: the tile follows the app switch at once.
   onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
@@ -3151,6 +3168,7 @@ registerPrivacyRoutes(app, {
     anonimiseren: anonimiserenService,
     transcriptie: transcriptieService,
     office: officeStore,
+    datasets: datasetStore,
     rondleiding: tourProgressStore,
     afbeeldingen: imageJobsPrivacy,
   }),

@@ -1,6 +1,7 @@
 "use strict";
 // HTTP surface for Office documents:
 //   /api/office/tools/:type      internal, called by the orchestrator workflow (service token)
+//   /api/office/uploads/:type    internal, a file the user uploaded in the chat, kept so it can be changed (service token)
 //   /api/office/files/:id        the user's own generated file (verified LibreChat session)
 //   /api/office/config|templates administration (admin session, same-origin writes)
 
@@ -15,6 +16,8 @@ const word = require("./office-word");
 const powerpoint = require("./office-powerpoint");
 const excel = require("./office-excel");
 const { TEMPLATE_LIMITS, TemplateError, safeFilename } = require("./office-package");
+const { cleanText } = require("./office-markdown");
+const { openUpload } = require("./office-upload");
 
 const TOOL_BODY_LIMIT = "512kb";
 const MIME = Object.freeze({ word: word.DOCX_MIME, powerpoint: powerpoint.PPTX_MIME, excel: excel.XLSX_MIME });
@@ -69,20 +72,27 @@ function registerOfficeParsers(app, { token, extractToken, isAuthenticated }) {
     if (!safeTokenEqual(extractToken(req), token)) return fail(res, new OfficeError("UNAUTHORIZED", "Niet geautoriseerd", 401));
     return next();
   }, express.json({ limit: TOOL_BODY_LIMIT, strict: true }));
+  // A file from the chat comes as raw bytes from the orchestrator workflow, never from a browser.
+  app.use("/api/office/uploads", limiter(600, service), (req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    if (!token) return fail(res, new OfficeError("AUTH_NOT_CONFIGURED", "Interne authenticatie is niet ingesteld", 503));
+    if (!safeTokenEqual(extractToken(req), token)) return fail(res, new OfficeError("UNAUTHORIZED", "Niet geautoriseerd", 401));
+    return next();
+  }, express.raw({ type: "application/octet-stream", limit: TEMPLATE_LIMITS.bytes }));
   app.use("/api/office/templates", cookieParser(), limiter(120, (req) => (isAuthenticated(req) ? `admin:${req.cookies?.session}` : "")), (req, res, next) => {
     if (isAuthenticated(req)) return next();
     res.set("Cache-Control", "no-store");
     return res.status(401).json({ ok: false, error: { code: "UNAUTHORIZED", message: "Beheerderssessie vereist" } });
   }, express.raw({ type: "application/octet-stream", limit: TEMPLATE_LIMITS.bytes }));
-  app.use(["/api/office/tools", "/api/office/templates"], (error, req, res, next) => {
+  app.use(["/api/office/tools", "/api/office/uploads", "/api/office/templates"], (error, req, res, next) => {
     if (!error) return next();
     const tooLarge = error.type === "entity.too.large";
     return res.status(tooLarge ? 413 : 400).json({ ok: false, error: { code: tooLarge ? "INPUT_TOO_LARGE" : "INVALID_JSON", message: tooLarge ? "De invoer is te groot" : "Ongeldige invoer" } });
   });
 }
 
-function registerOfficeRoutes(app, { store, token, extractToken, isAuthenticated, requireAdminPage, sendView, resolveUser, timeZone }) {
-  const tool = createOfficeTool({ store, timeZone });
+function registerOfficeRoutes(app, { store, datasets = null, token, extractToken, isAuthenticated, requireAdminPage, sendView, resolveUser, timeZone }) {
+  const tool = createOfficeTool({ store, datasets, timeZone });
   const wrap = (handler) => (req, res) => Promise.resolve().then(() => handler(req, res)).catch((error) => fail(res, error));
 
   // ── Orchestrator tool ──────────────────────────────────────────────
@@ -95,6 +105,30 @@ function registerOfficeRoutes(app, { store, token, extractToken, isAuthenticated
     // The user id comes from the service-authenticated workflow, never from a model argument.
     if (typeof body.userId !== "string" || !/^[A-Za-z0-9_-]{8,64}$/.test(body.userId)) throw new OfficeError("USER_REQUIRED", "Gebruikerscontext ontbreekt");
     res.json(await tool(req.params.type, body.userId, body.request));
+  }));
+
+  // ── A file the user uploaded in the chat ───────────────────────────
+  // Kept for the same time as a generated file and only for its owner, so the assistant can change it on request.
+  app.post("/api/office/uploads/:type", wrap((req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (!token) throw new OfficeError("AUTH_NOT_CONFIGURED", "Interne authenticatie is niet ingesteld", 503);
+    if (!safeTokenEqual(extractToken(req), token)) throw new OfficeError("UNAUTHORIZED", "Niet geautoriseerd", 401);
+    const type = req.params.type;
+    if (!Object.hasOwn(TYPES, type)) throw new OfficeError("UNKNOWN_TOOL", "Onbekend documenttype", 404);
+    // The user id comes from the service-authenticated workflow, never from a model argument.
+    const userId = String(req.query.user || "");
+    if (!/^[A-Za-z0-9_-]{8,64}$/.test(userId)) throw new OfficeError("USER_REQUIRED", "Gebruikerscontext ontbreekt");
+    const settings = store.settings();
+    if (settings[type].enabled !== true || settings[type].edit_enabled !== true) throw new OfficeError("EDIT_DISABLED", "Bestanden aanpassen is uitgeschakeld door de beheerder.", 403);
+    if (!req.is("application/octet-stream") || !Buffer.isBuffer(req.body) || !req.body.length) throw new OfficeError("FILE_REQUIRED", "Stuur het bestand als bytes", 415);
+    // Our own copy, a Buffer by construction, whatever the body parser produced.
+    const bytes = Buffer.concat([req.body]);
+    openUpload(bytes, type);
+    const extension = `.${TYPES[type].extension}`;
+    let filename = cleanText(String(req.query.filename || "")).replace(/[\\/<>:"|?*]/g, "_").replace(/\s+/g, " ").trim().slice(0, 120) || `bestand${extension}`;
+    if (!filename.toLowerCase().endsWith(extension)) filename += extension;
+    const meta = store.saveUpload(userId, { type, filename, buffer: bytes });
+    res.status(201).json({ ok: true, file: { id: meta.id, name: meta.filename, expires_at: new Date(meta.expires_at).toISOString() } });
   }));
 
   // ── The user's own files ───────────────────────────────────────────

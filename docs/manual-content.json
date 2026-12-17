@@ -245,8 +245,8 @@
       },
       {
         "id": "tools-word-document",
-        "title": "Word-documenten laten maken",
-        "content": "<p>Als je beheerder dit heeft aangezet, kan de assistent een Word-document voor je maken. Vraag er uitdrukkelijk om, bijvoorbeeld om een memo of notitie in Word. Het document verschijnt als bestandskaart in het gesprek. Klik op de kaart om de inhoud te bekijken en het bestand te downloaden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak van deze punten een memo in Word, met een korte aanleiding, een tabel met de cijfers en een advies.</p><p>Heeft je organisatie sjablonen ingesteld, dan gebruikt de assistent een passend sjabloon. Je kunt ook zelf een sjabloon bij naam noemen. De beheerder kan een sjabloon verplicht stellen; dan maakt de assistent geen document zonder sjabloon.</p><h3>Een watermerk</h3><p>Wil je dat iedereen die het document later ziet, weet dat het een concept is? Vraag dan om een watermerk, bijvoorbeeld: <em>zet er Concept overheen</em> of <em>met het watermerk Vertrouwelijk</em>. De tekst komt dan schuin over elke pagina. Je beheerder kan instellen dat er standaard een watermerk op staat; vraag om een document zonder watermerk als je dat niet wilt. In Word haal je het watermerk weg via <strong>Ontwerpen → Watermerk → Watermerk verwijderen</strong>.</p><p>Alleen jij kunt het bestand openen. Het wordt standaard na 24 uur verwijderd; je beheerder kan een andere termijn instellen. Daarna werkt de kaart in het gesprek niet meer. Download het bestand dus meteen als je het wilt bewaren. Controleer de inhoud voordat je het document deelt of vaststelt: de tekst is door AI opgesteld.</p>",
+        "title": "Word-documenten laten maken en aanpassen",
+        "content": "<p>Als je beheerder dit heeft aangezet, kan de assistent een Word-document voor je maken. Vraag er uitdrukkelijk om, bijvoorbeeld om een memo of notitie in Word. Het document verschijnt als bestandskaart in het gesprek. Klik op de kaart om de inhoud te bekijken en het bestand te downloaden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak van deze punten een memo in Word, met een korte aanleiding, een tabel met de cijfers en een advies.</p><p>Heeft je organisatie sjablonen ingesteld, dan gebruikt de assistent een passend sjabloon. Je kunt ook zelf een sjabloon bij naam noemen. De beheerder kan een sjabloon verplicht stellen; dan maakt de assistent geen document zonder sjabloon.</p><h3>Een watermerk</h3><p>Wil je dat iedereen die het document later ziet, weet dat het een concept is? Vraag dan om een watermerk, bijvoorbeeld: <em>zet er Concept overheen</em> of <em>met het watermerk Vertrouwelijk</em>. De tekst komt dan schuin over elke pagina. Je beheerder kan instellen dat er standaard een watermerk op staat; vraag om een document zonder watermerk als je dat niet wilt. In Word haal je het watermerk weg via <strong>Ontwerpen → Watermerk → Watermerk verwijderen</strong>.</p><h3>Een bestaand document aanpassen</h3><p>Je kunt ook een Word-document (.docx) in het gesprek uploaden en de assistent vragen het aan te passen, of een document laten bijwerken dat de assistent eerder voor je maakte. Zeg zo precies mogelijk wat er moet veranderen.</p><p>Voorbeeld: Vervang in dit document overal 2026 door 2027 en voeg onder de planning een alinea toe over de inspraak.</p><p>De assistent kan tekst vervangen, alinea's en koppen herschrijven, tekst, lijsten en tabellen toevoegen, alinea's verwijderen en tabelrijen toevoegen of verwijderen. De opmaak, afbeeldingen en kop- en voetteksten blijven zoals ze zijn. Je krijgt een nieuw bestand met -aangepast achter de naam; je eigen bestand verandert niet. Een document met macro's of een wachtwoord kan de assistent niet aanpassen. Je upload wordt hiervoor tijdelijk bewaard, alleen voor jou, en daarna verwijderd.</p><p>Alleen jij kunt het bestand openen. Het wordt standaard na 24 uur verwijderd; je beheerder kan een andere termijn instellen. Daarna werkt de kaart in het gesprek niet meer. Download het bestand dus meteen als je het wilt bewaren. Controleer de inhoud voordat je het document deelt of vaststelt: de tekst is door AI opgesteld.</p>",
         "requires": [],
         "rights": [],
         "related": [],
@@ -254,15 +254,16 @@
         "aliases": [
           "docx",
           "Word",
-          "sjabloon"
+          "sjabloon",
+          "docx-aanpassen"
         ],
         "codes": [],
         "messages": []
       },
       {
         "id": "tools-powerpoint",
-        "title": "PowerPoint-presentaties laten maken",
-        "content": "<p>Als je beheerder dit heeft aangezet, kan de assistent een PowerPoint-presentatie voor je maken. Vraag er uitdrukkelijk om, bijvoorbeeld om een presentatie of dia's over een onderwerp. De presentatie verschijnt als bestandskaart in het gesprek. Klik op de kaart om de dia's te bekijken en het bestand te downloaden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak van deze notitie een PowerPoint van vijf dia's voor de raadscommissie: aanleiding, stand van zaken, planning, kosten en advies.</p><p>Elke kop wordt een dia. Een lange lijst gaat verder op een volgende dia en een tabel krijgt een eigen dia. Heeft je organisatie sjablonen ingesteld, dan krijgen de dia's de huisstijl van een passend sjabloon. Je kunt ook zelf een sjabloon bij naam noemen. De beheerder kan een sjabloon verplicht stellen; dan maakt de assistent geen presentatie zonder sjabloon.</p><h3>Een watermerk</h3><p>Vraag om een watermerk als iedereen moet zien dat het een concept is, bijvoorbeeld: <em>zet er Concept overheen</em>. De tekst komt dan doorzichtig en schuin over elke dia. Je beheerder kan instellen dat er standaard een watermerk op staat; vraag om een presentatie zonder watermerk als je dat niet wilt. In PowerPoint is het watermerk een tekstvak met de naam Watermerk op elke dia, dat je kunt verwijderen.</p><p>Alleen jij kunt het bestand openen. Het wordt standaard na 24 uur verwijderd; je beheerder kan een andere termijn instellen. Daarna werkt de kaart in het gesprek niet meer. Download het bestand dus meteen als je het wilt bewaren. Controleer de inhoud voordat je de presentatie gebruikt of deelt: de tekst is door AI opgesteld.</p>",
+        "title": "PowerPoint-presentaties laten maken en aanpassen",
+        "content": "<p>Als je beheerder dit heeft aangezet, kan de assistent een PowerPoint-presentatie voor je maken. Vraag er uitdrukkelijk om, bijvoorbeeld om een presentatie of dia's over een onderwerp. De presentatie verschijnt als bestandskaart in het gesprek. Klik op de kaart om de dia's te bekijken en het bestand te downloaden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak van deze notitie een PowerPoint van vijf dia's voor de raadscommissie: aanleiding, stand van zaken, planning, kosten en advies.</p><p>Elke kop wordt een dia. Een lange lijst gaat verder op een volgende dia en een tabel krijgt een eigen dia. Heeft je organisatie sjablonen ingesteld, dan krijgen de dia's de huisstijl van een passend sjabloon. Je kunt ook zelf een sjabloon bij naam noemen. De beheerder kan een sjabloon verplicht stellen; dan maakt de assistent geen presentatie zonder sjabloon.</p><h3>Een watermerk</h3><p>Vraag om een watermerk als iedereen moet zien dat het een concept is, bijvoorbeeld: <em>zet er Concept overheen</em>. De tekst komt dan doorzichtig en schuin over elke dia. Je beheerder kan instellen dat er standaard een watermerk op staat; vraag om een presentatie zonder watermerk als je dat niet wilt. In PowerPoint is het watermerk een tekstvak met de naam Watermerk op elke dia, dat je kunt verwijderen.</p><h3>Een bestaande presentatie aanpassen</h3><p>Je kunt ook een presentatie (.pptx) in het gesprek uploaden en de assistent vragen die aan te passen, of een presentatie laten bijwerken die de assistent eerder voor je maakte. Noem het dianummer als je een bepaalde dia bedoelt.</p><p>Voorbeeld: Maak de tekst op dia 3 korter en voeg daarna een dia toe met de planning in drie punten.</p><p>De assistent kan tekst op dia's vervangen of herschrijven, een tabelcel wijzigen en dia's toevoegen, verplaatsen of verwijderen. Het ontwerp, de afbeeldingen, de grafieken en de notities blijven zoals ze zijn. Je krijgt een nieuw bestand met -aangepast achter de naam; je eigen bestand verandert niet. Een presentatie met macro's of een wachtwoord kan de assistent niet aanpassen. Je upload wordt hiervoor tijdelijk bewaard, alleen voor jou, en daarna verwijderd.</p><p>Alleen jij kunt het bestand openen. Het wordt standaard na 24 uur verwijderd; je beheerder kan een andere termijn instellen. Daarna werkt de kaart in het gesprek niet meer. Download het bestand dus meteen als je het wilt bewaren. Controleer de inhoud voordat je de presentatie gebruikt of deelt: de tekst is door AI opgesteld.</p>",
         "requires": [],
         "rights": [],
         "related": [],
@@ -270,15 +271,16 @@
         "aliases": [
           "pptx",
           "PowerPoint",
-          "diapresentatie"
+          "diapresentatie",
+          "pptx-aanpassen"
         ],
         "codes": [],
         "messages": []
       },
       {
         "id": "tools-excel",
-        "title": "Excel-werkmappen laten maken",
-        "content": "<p>Als je beheerder dit heeft aangezet, kan de assistent een Excel-werkmap voor je maken. Vraag er uitdrukkelijk om, bijvoorbeeld om cijfers in Excel te zetten. De werkmap verschijnt als bestandskaart in het gesprek. Klik op de kaart om de werkbladen te bekijken en het bestand te downloaden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zet deze cijfers per wijk in een Excel-bestand, met een kolom voor het aantal, een kolom voor de kosten en een totaalregel.</p><p>Elke tabel wordt een werkblad met een kopregel en filter. Getallen, bedragen, percentages en datums worden echte waarden, zodat je ermee kunt rekenen en sorteren. De assistent kan eenvoudige formules toevoegen, zoals een som of gemiddelde; in het voorbeeld zie je de formule en Excel rekent hem uit zodra je het bestand opent. Heeft je organisatie sjablonen ingesteld, dan krijgt de werkmap de huisstijl van een passend sjabloon.</p><p>Alleen jij kunt het bestand openen. Het wordt standaard na 24 uur verwijderd; je beheerder kan een andere termijn instellen. Daarna werkt de kaart in het gesprek niet meer. Download het bestand dus meteen als je het wilt bewaren. Controleer cijfers en formules voordat je de werkmap gebruikt of deelt: de inhoud is door AI opgesteld.</p>",
+        "title": "Excel-werkmappen laten maken en aanpassen",
+        "content": "<p>Als je beheerder dit heeft aangezet, kan de assistent een Excel-werkmap voor je maken. Vraag er uitdrukkelijk om, bijvoorbeeld om cijfers in Excel te zetten. De werkmap verschijnt als bestandskaart in het gesprek. Klik op de kaart om de werkbladen te bekijken en het bestand te downloaden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zet deze cijfers per wijk in een Excel-bestand, met een kolom voor het aantal, een kolom voor de kosten en een totaalregel.</p><p>Elke tabel wordt een werkblad met een kopregel en filter. Getallen, bedragen, percentages en datums worden echte waarden, zodat je ermee kunt rekenen en sorteren. De assistent kan eenvoudige formules toevoegen, zoals een som of gemiddelde; in het voorbeeld zie je de formule en Excel rekent hem uit zodra je het bestand opent. Heeft je organisatie sjablonen ingesteld, dan krijgt de werkmap de huisstijl van een passend sjabloon.</p><h3>Een bestaande werkmap aanpassen</h3><p>Je kunt ook een Excel-bestand (.xlsx) in het gesprek uploaden en de assistent vragen het aan te passen, of een werkmap laten bijwerken die de assistent eerder voor je maakte. Noem het werkblad en de cel of kolom als je die weet.</p><p>Voorbeeld: Zet in dit bestand op het werkblad Begroting het bedrag in C5 op 1.250 en voeg onderaan een regel toe voor communicatie.</p><p>De assistent kan cellen een waarde of eenvoudige formule geven, rijen onderaan toevoegen en een werkblad toevoegen. Rijen, kolommen of werkbladen verwijderen kan niet. De opmaak, bestaande formules en grafieken blijven zoals ze zijn, en Excel rekent alles opnieuw uit zodra je het bestand opent. Je krijgt een nieuw bestand met -aangepast achter de naam; je eigen bestand verandert niet. Een werkmap met macro's of een wachtwoord kan de assistent niet aanpassen. Je upload wordt hiervoor tijdelijk bewaard, alleen voor jou, en daarna verwijderd.</p><p>Alleen jij kunt het bestand openen. Het wordt standaard na 24 uur verwijderd; je beheerder kan een andere termijn instellen. Daarna werkt de kaart in het gesprek niet meer. Download het bestand dus meteen als je het wilt bewaren. Controleer cijfers en formules voordat je de werkmap gebruikt of deelt: de inhoud is door AI opgesteld.</p>",
         "requires": [],
         "rights": [],
         "related": [],
@@ -286,7 +288,24 @@
         "aliases": [
           "xlsx",
           "Excel",
-          "spreadsheet"
+          "spreadsheet",
+          "xlsx-aanpassen"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-datasets",
+        "title": "Verder werken met opgehaalde cijfers",
+        "content": "<p>Heeft de assistent cijfers voor je opgehaald of heb je zelf een tabel gegeven, dan kun je er in hetzelfde gesprek mee verder werken. Vraag bijvoorbeeld om een grafiek en daarna om een Excel-bestand van dezelfde cijfers. Als je beheerder dit heeft aangezet, bewaart de assistent de tabel tijdelijk als dataset en leest de server de cijfers daar rechtstreeks uit. De assistent hoeft ze dan niet over te typen, wat fouten voorkomt.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak van deze cijfers een lijngrafiek per gemeente en zet de volledige tabel daarna in een Excel-bestand.</p><p>Een dataset is alleen voor jou bruikbaar en wordt na een door de beheerder ingestelde tijd verwijderd. Is de dataset verlopen, dan haalt de assistent de gegevens opnieuw op of vraagt hij je erom. De assistent telt bij een grafiek niets op en schat niets: zeg welke regio, periode of reeks je wilt zien als de tabel meer bevat dan in één grafiek past. Controleer de cijfers altijd met de genoemde bron.</p>",
+        "requires": [],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "dataset",
+          "datasets",
+          "cijfers"
         ],
         "codes": [],
         "messages": []
@@ -462,6 +481,32 @@
           "wettenbank",
           "wetsartikel",
           "basiswettenbestand"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-pdok",
+        "title": "Adressen en gebieden opzoeken bij PDOK",
+        "content": "<p>De assistent kan adressen, postcodes, straten, plaatsen, gemeenten, provincies, waterschappen, wijken, buurten en kadastrale percelen opzoeken in de Locatieserver van PDOK, een openbare dienst van het Kadaster. Je krijgt de officiële schrijfwijze, de gemeente, provincie, wijk en buurt, het waterschap, de bijbehorende codes en de coördinaten van het middelpunt. Bij een coördinaat zoekt de assistent op in welk gebied het punt ligt of wat het dichtstbijzijnde adres is.</p><p>De tool geeft geen eigenaren, bewoners, WOZ-waarden of routes, en geen regels die op een locatie gelden. Levert je zoekvraag meerdere mogelijkheden op, dan vraagt de assistent welke je bedoelt. Alleen je zoekterm of coördinaat gaat naar PDOK.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>In welke gemeente, wijk en buurt ligt Stationsstraat 12 in Roermond, en welk waterschap hoort daarbij? Noem PDOK als bron.</p>",
+        "requires": [
+          "pdok"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "adres",
+          "postcode",
+          "gemeente",
+          "wijk",
+          "buurt",
+          "waterschap",
+          "perceel",
+          "kadaster",
+          "bag",
+          "coordinaten",
+          "locatie"
         ],
         "codes": [],
         "messages": []
