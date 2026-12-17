@@ -8299,7 +8299,7 @@
     {
       "origin": "repo",
       "path": "scripts/n8n-orchestrator-tool-policy.js",
-      "sha256": "d7bfaf303f4a75ecf4d28f62a71a3e79d92671757d7eb4318de497911f004669",
+      "sha256": "66c36a42b0e2f316d3c5ad868a69c5d9a8709802af939b2f70041412af063a82",
       "entries": [
         {
           "code": "Invalid tool description override: ${key}",
@@ -8312,7 +8312,7 @@
         {
           "code": "GovChat document library is disabled or unavailable",
           "message": "GovChat document library is disabled or unavailable",
-          "line": 137,
+          "line": 145,
           "article": "err-govchat-document-library-is-disabled-or-unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8322,7 +8322,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 138,
+          "line": 146,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8332,7 +8332,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 138,
+          "line": 146,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8342,7 +8342,7 @@
         {
           "code": "GovChat manual is disabled or unavailable",
           "message": "GovChat manual is disabled or unavailable",
-          "line": 155,
+          "line": 163,
           "article": "err-govchat-manual-is-disabled-or-unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8352,7 +8352,7 @@
         {
           "code": "MANUAL_UNAVAILABLE",
           "message": "",
-          "line": 155,
+          "line": 163,
           "article": "err-manual_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8362,7 +8362,7 @@
         {
           "code": "GovChat utility tool policy is unavailable",
           "message": "GovChat utility tool policy is unavailable",
-          "line": 168,
+          "line": 176,
           "article": "err-govchat-utility-tool-policy-is-unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8372,7 +8372,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 169,
+          "line": 177,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8382,7 +8382,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 169,
+          "line": 177,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
