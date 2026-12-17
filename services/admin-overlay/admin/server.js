@@ -3142,6 +3142,7 @@ registerPrivacyRoutes(app, {
     anonimiseren: anonimiserenService,
     transcriptie: transcriptieService,
     office: officeStore,
+    datasets: datasetStore,
     rondleiding: tourProgressStore,
     afbeeldingen: imageJobsPrivacy,
   }),

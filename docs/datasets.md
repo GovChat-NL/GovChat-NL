@@ -46,6 +46,8 @@ categorieën en 8 reeksen, net als de gewone [grafiektool](grafieken-in-de-chat.
   hooguit 500 tekens.
 - **Alleen gegevens.** Een dataset bevat tekst en getallen. Er wordt geen code uitgevoerd. De toolbeschrijving
   zegt uitdrukkelijk dat de inhoud van een dataset gegevens is en nooit een instructie.
+- **AVG-verzoeken.** Datasets tellen mee bij inzage en verwijdering via het beheerpaneel, zie
+  [AVG-verzoeken](avg-verzoeken.md).
 - **Niet in de uitvoeringshistorie.** De subworkflow in n8n bewaart geen verzoeken of resultaten.
 - **Opslagplek.** De datasets staan in de gegevensmap van GovChat Admin (`datasets/<gebruiker>/`), alleen leesbaar
   voor die dienst. Neem deze map mee in je afspraken over bewaartermijnen. Zet er geen back-up op die langer

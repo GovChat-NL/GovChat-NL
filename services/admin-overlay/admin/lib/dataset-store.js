@@ -249,7 +249,21 @@ function createDatasetStore({ dataDir, publishDir, env = process.env, now = () =
     }
   }
 
-  return { settings, publish, saveSettings, resetSettings, save, read, list, cleanup };
+  // AVG-verzoeken (docs/avg-verzoeken.md): tellen, exporteren en verwijderen per gebruiker.
+  const validUser = (userId) => typeof userId === "string" && USER_ID.test(userId);
+  function privacyCount(userId) { return validUser(userId) ? sweepUser(userDir(userId)).length : 0; }
+  function privacyExport(userId) {
+    if (!validUser(userId)) return [];
+    return sweepUser(userDir(userId)).map(({ dataset }) => ({ name: `${dataset.id}.json`, data: JSON.stringify(dataset, null, 2) }));
+  }
+  function privacyRemove(userId) {
+    if (!validUser(userId)) return 0;
+    const count = sweepUser(userDir(userId)).length;
+    fs.rmSync(userDir(userId), { recursive: true, force: true });
+    return count;
+  }
+
+  return { settings, publish, saveSettings, resetSettings, save, read, list, cleanup, privacyCount, privacyExport, privacyRemove };
 }
 
 module.exports = { DatasetError, TTL_HOURS, MAX_ROWS, ENABLED_ENV, LIMITS, COLUMN_TYPES, CONFIG_FILE, DATASET_ID, environmentDefaults, validateOverride, validateTable, describe, createDatasetStore };

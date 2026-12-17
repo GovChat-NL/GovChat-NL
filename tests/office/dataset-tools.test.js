@@ -243,3 +243,18 @@ test("n8n biedt de tool alleen aan als het gepubliceerde beleid hem aanzet", (t)
   fs.writeFileSync(file, JSON.stringify({ schemaVersion: 1, enabled: true }));
   assert.deepEqual(policy.selectTools(tools, null, {}).map((tool) => tool.name), [policy.DATASET_TOOL, "andere_tool"]);
 });
+
+test("AVG-verzoek: datasets van één gebruiker worden geteld, geëxporteerd en verwijderd", (t) => {
+  const { store } = setup(t);
+  const dataset = store.save(ALICE, TABLE);
+  store.save(BOB, TABLE);
+  assert.equal(store.privacyCount(ALICE), 1);
+  const exported = store.privacyExport(ALICE);
+  assert.equal(exported.length, 1);
+  assert.equal(exported[0].name, `${dataset.id}.json`);
+  assert.deepEqual(JSON.parse(exported[0].data).rijen, TABLE.rijen);
+  assert.equal(store.privacyRemove(ALICE), 1);
+  assert.equal(store.privacyCount(ALICE), 0);
+  assert.equal(store.privacyCount(BOB), 1);
+  assert.equal(store.privacyCount("../" + BOB), 0);
+});
