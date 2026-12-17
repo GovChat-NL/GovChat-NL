@@ -1749,6 +1749,10 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_START_SUGGESTIONS" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_START_RECENT_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_START_RECENT_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_START_GREETING_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_START_GREETING_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_START_TOOLS_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_START_TOOLS_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_START_SAVED_PROMPTS_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_START_SAVED_PROMPTS_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_START_DOCUMENTS_ENABLED
