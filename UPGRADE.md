@@ -1,3 +1,19 @@
+# Pagina Beveiliging in GovChat Admin (december 2026)
+
+GovChat Admin heeft een nieuwe pagina **Toegang en controle → Beveiliging** met
+aanmeldingen, een controle van de instellingen, gevoelige wijzigingen en de
+actieve sessies. Die staat direct aan en leest alleen het wijzigingslogboek.
+
+Nieuw en standaard uit: een kaart per plaats van aanmeldingen en bezoek
+(`GOVCHAT_SECURITY_MAP_ENABLED`, met een plaatsdatabase op de eigen server via
+`scripts/plaatsdatabase-bijwerken.sh`), bezoekregels van nginx naar het paneel
+(`GOVCHAT_VISIT_LOG_ENABLED` en `GOVCHAT_VISIT_LOG_PORT`) en het paneel beperken
+tot vaste netwerken (`GOVCHAT_ADMIN_ALLOWED_NETWORKS`). Met
+`GOVCHAT_ADMIN_TRUSTED_PROXIES` ziet het paneel het echte adres van de bezoeker
+achter de proxy; zonder die waarde blijft het zoals het was, met het adres van
+de proxy in het logboek. Werk de DPIA bij voordat je de bezoekregels aanzet.
+Zie [docs/beveiliging.md](docs/beveiliging.md).
+
 # Afbeeldingen in PDF's worden beschreven (december 2026)
 
 De uitleesdienst voor uploads (`docker-compose.tika-upload.yml`) stuurt pagina's

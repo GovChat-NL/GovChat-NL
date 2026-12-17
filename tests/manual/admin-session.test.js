@@ -22,7 +22,7 @@ test("admin session rejects unknown, malformed, future and expired creation time
 });
 test("shared admin server wires both authentication and cookie lifetime to the helper", () => {
   const source = fs.readFileSync(path.join(__dirname, "../../services/admin-overlay/admin/server.js"), "utf8");
-  assert.match(source, /return isAdminSessionValid\(sessions, sid\)/);
+  assert.match(source, /if \(!isAdminSessionValid\(sessions, sid\)\) return false;/);
   assert.match(source, /maxAge: ADMIN_SESSION_TTL_MS/);
   assert.doesNotMatch(source, /return sid && sessions\.has\(sid\)/);
 });

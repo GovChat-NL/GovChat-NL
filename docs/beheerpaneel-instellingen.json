@@ -414,6 +414,23 @@
       "direct": "Direct na opslaan; in de chat na het herladen van de pagina."
     },
     {
+      "pagina": "beveiliging",
+      "naam": "Beveiliging",
+      "groep": "Toegang en controle",
+      "wat": "Aanmeldingen op het beheerpaneel (ook mislukte en vanaf nieuwe adressen), een kaart per plaats van aanmeldingen en bezoek, een controle van de beveiligingsinstellingen, gevoelige wijzigingen van de laatste 30 dagen en de actieve sessies, met een knop om een sessie af te melden. Hier stel je ook in vanaf welke netwerken het paneel bereikbaar is.",
+      "documenten": ["docs/beveiliging.md"],
+      "bestanden": ["private/security-settings.json"],
+      "omgevingsvariabelen": ["GOVCHAT_SECURITY_OVERVIEW_ENABLED", "GOVCHAT_SECURITY_MAP_ENABLED", "GOVCHAT_SECURITY_MAP_MIN_GROUP", "GOVCHAT_SECURITY_MAP_ADMIN_FAILURE_CITIES", "GOVCHAT_SECURITY_MAP_RETENTION_DAYS", "GOVCHAT_ADMIN_ALLOWED_NETWORKS"],
+      "alleenEnv": [
+        {
+          "variabelen": ["GOVCHAT_ADMIN_TRUSTED_PROXIES", "GOVCHAT_VISIT_LOG_PORT", "GOVCHAT_VISIT_LOG_ENABLED", "GOVCHAT_VISIT_LOG_TARGET"],
+          "reden": "Deze waarden bepalen hoe de server en de proxy zijn opgebouwd. Een verkeerd ingestelde vertrouwde proxy laat bezoekers hun adres vervalsen, en nginx leest zijn instellingen alleen bij het starten."
+        }
+      ],
+      "terug": "Serverwaarde gebruiken. Het paneel weigert een lijst met netwerken waar je eigen adres niet in staat.",
+      "direct": "Direct. Een nieuwe lijst met netwerken geldt meteen, ook voor wie al is aangemeld."
+    },
+    {
       "pagina": "app-access-editor",
       "naam": "Toegang tot apps",
       "groep": "Toegang en controle",

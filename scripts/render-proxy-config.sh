@@ -11,6 +11,10 @@ case "${GOVCHAT_MINIMAL_UI:-false}" in
   true|false) ;;
   *) fail 'GOVCHAT_MINIMAL_UI must be true or false' ;;
 esac
+case "${GOVCHAT_VISIT_LOG_ENABLED:-false}" in
+  true|false) ;;
+  *) fail 'GOVCHAT_VISIT_LOG_ENABLED must be true or false' ;;
+esac
 
 case "${GOVCHAT_PROXY_CONFIG:-librechat}" in
   librechat)
@@ -43,6 +47,15 @@ location ~* ^/api/auth/(login|register|requestPasswordReset|resetPassword)(/|$) 
 }
 location ~* ^/api/admin/login/local(/|$) { return 403; }
 EOF
+    fi
+    # Bezoekregels voor de kaart van het beheerpaneel (docs/beveiliging.md).
+    : > /var/run/govchat/visit-log.conf
+    if [ "${GOVCHAT_VISIT_LOG_ENABLED:-false}" = true ]; then
+      visit_target=${GOVCHAT_VISIT_LOG_TARGET:-govchat-overlay-admin:5514}
+      printf '%s' "$visit_target" | grep -Eq '^[A-Za-z0-9.-]+:[0-9]{1,5}$' ||
+        fail 'GOVCHAT_VISIT_LOG_TARGET must be host:port'
+      printf 'access_log syslog:server=%s,tag=govchat_bezoek,nohostname govchat_bezoek if=$govchat_visit_kind;\n' "$visit_target" \
+        > /var/run/govchat/visit-log.conf
     fi
     if [ "${GOVCHAT_MINIMAL_UI:-false}" = true ]; then
       GOVCHAT_UI_HEAD='<link rel="stylesheet" href="/govchat-overlay/minimal.css?v=1"/><link rel="stylesheet" href="/govchat-overlay/src/launcher.css?v=2"/><script type="module" src="/govchat-overlay/src/overlay.js?minimal=1&amp;v=2"></script>'

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Beveiliging - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  h2 { font-size: 1rem; color: #1a365d; margin-bottom: .35rem; }
+  h3.sub { font-size: .9rem; color: #1a365d; margin: 1.1rem 0 .3rem; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .75rem; margin-top: 1rem; }
+  .kpi { border: 1px solid #dde3ea; border-radius: 8px; padding: .75rem 1rem; background: #fff; }
+  .kpi .value { font-size: 1.6rem; font-weight: 700; color: #0f2238; font-variant-numeric: tabular-nums; }
+  .kpi .label { font-size: .78rem; color: #56657a; }
+  .kpi.alarm .value { color: #b91c1c; } .kpi.goed .value { color: #15803d; }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; margin-top: .5rem; }
+  th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; padding: 0 .75rem .5rem 0; }
+  td { padding: .55rem .75rem .55rem 0; border-top: 1px solid #e2e8f0; font-variant-numeric: tabular-nums; vertical-align: top; }
+  td.num, th.num { text-align: right; }
+  .muted-cell { color: #5b6778; font-style: italic; }
+  .table-wrap { overflow-x: auto; max-width: 100%; }
+  .state { margin-top: 1rem; padding: .8rem 1rem; border-radius: 8px; border: 1px dashed #cbd5e1; background: #f8fafc; color: #334155; }
+  .pill { display: inline-block; padding: .12rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+  .pill.ok { background: #dcfce7; color: #166534; } .pill.waarschuwing { background: #fef3c7; color: #92400e; }
+  .pill.fout { background: #fee2e2; color: #991b1b; } .pill.info { background: #e0f2fe; color: #075985; }
+  .checks td:first-child { width: 7.5rem; }
+  .advice { color: #334155; margin-top: .25rem; font-size: .82rem; }
+  .advice code { font-size: .78rem; }
+  .ev-fail { color: #b91c1c; font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 1.25rem; }
+  .tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .5rem; }
+  .tabs button { border: 1.5px solid #cbd5e1; background: #fff; border-radius: 999px; padding: .3rem .85rem; font-size: .8rem; cursor: pointer; color: #1e293b; }
+  .tabs button[aria-pressed="true"] { background: #1a365d; border-color: #1a365d; color: #fff; }
+  .map-tools { display: flex; gap: 1.25rem; flex-wrap: wrap; align-items: flex-start; margin-top: .75rem; }
+  .map-tools fieldset { border: 0; padding: 0; margin: 0; }
+  .map-tools legend { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; margin-bottom: .2rem; }
+  .layers { display: flex; gap: .4rem .9rem; flex-wrap: wrap; font-size: .82rem; }
+  .layers label { display: inline-flex; gap: .35rem; align-items: center; cursor: pointer; }
+  .swatch { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 1.5px solid rgba(0,0,0,.25); }
+  .map-frame { margin-top: .75rem; border: 1px solid #dde3ea; border-radius: 8px; background: #eaf1f8; overflow: hidden; }
+  .map-frame svg { display: block; width: 100%; height: auto; }
+  .map-frame .land { fill: #f8fafc; stroke: #b6c2d1; stroke-width: .6; vector-effect: non-scaling-stroke; }
+  .map-frame circle { stroke: #fff; stroke-width: 1.2; vector-effect: non-scaling-stroke; fill-opacity: .78; }
+  .map-frame circle.land-total { stroke-dasharray: 3 2; fill-opacity: .35; }
+  .map-frame circle:hover, .map-frame circle:focus { fill-opacity: 1; stroke: #0f2238; outline: none; }
+  .map-note { font-size: .8rem; color: #56657a; margin-top: .5rem; }
+  .bars { width: 100%; height: auto; display: block; margin-top: .5rem; }
+  .bars rect { fill: #b91c1c; } .bars .axis { stroke: #e2e8f0; } .bars text { font: 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; fill: #56657a; }
+  .field { margin-top: 1rem; } .field > label { display: block; font-size: .82rem; font-weight: 600; color: #334155; }
+  .field input[type="number"] { margin-top: .3rem; width: 8rem; padding: .45rem .6rem; border: 1.5px solid #cbd5e1; border-radius: 8px; }
+  .field textarea { margin-top: .3rem; width: 100%; max-width: 40rem; min-height: 4rem; padding: .45rem .6rem; border: 1.5px solid #cbd5e1; border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .84rem; }
+  .check { display: flex; gap: .6rem; align-items: center; font-size: .86rem; font-weight: 600; color: #334155; }
+  .badge { display: inline-block; margin-top: .35rem; padding: .12rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 700; }
+  .badge.admin { background: #dcfce7; color: #166534; } .badge.environment { background: #e0f2fe; color: #075985; } .badge.default { background: #f1f5f9; color: #475569; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display: none; z-index: 70; }
+  .toast.ok { background: #15803d; display: block; } .toast.err { background: #b91c1c; display: block; }
+  .you { font-size: .82rem; color: #56657a; margin-top: .6rem; }
+  .btn-small { padding: .25rem .7rem; font-size: .78rem; }
+  .env-list { font-size: .84rem; margin-top: .4rem; } .env-list dt { font-weight: 600; color: #334155; margin-top: .4rem; } .env-list dd { margin: 0; color: #56657a; }
+  .note { font-size: .8rem; color: #56657a; margin-top: .5rem; }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Beveiliging</h1><p>Wie er aanmeldt en vanaf waar, of de instellingen veilig staan, welke gevoelige wijzigingen er zijn gedaan en wie er nu is aangemeld.</p></div></header>
+  <div id="state" class="state" hidden></div>
+  <section class="card" id="summary" hidden>
+    <p class="muted">Alles op deze pagina komt uit het wijzigingslogboek en de instellingen van de server. Geen gespreksinhoud, prompts of wachtwoorden.</p>
+    <div class="kpis" id="kpis"></div>
+    <p class="you" id="you"></p>
+  </section>
+
+  <section class="card" id="checks-card" hidden>
+    <h2>Controle van de instellingen</h2>
+    <p class="muted">Bij elke regel staat wat het paneel ziet en, als het beter kan, wat je kunt doen. De uitleg staat in de genoemde documentatie.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Controle van de instellingen"><table class="checks"><thead><tr><th>Uitkomst</th><th>Onderdeel</th><th>Wat we zien</th></tr></thead><tbody id="checks"></tbody></table></div>
+  </section>
+
+  <section class="card" id="map-card" hidden>
+    <h2>Kaart van aanmeldingen en bezoek</h2>
+    <p class="muted" id="map-intro">Per plaats opgeteld. IP-adressen worden niet bewaard. Een plaats met minder dan <strong id="map-min">5</strong> verschillende adressen tellen we op bij het land.</p>
+    <div id="map-state" class="state" hidden></div>
+    <div id="map-body" hidden>
+      <div class="map-tools">
+        <fieldset><legend>Gebied</legend><div class="tabs" id="map-views"></div></fieldset>
+        <fieldset><legend>Periode</legend><div class="tabs" id="map-days"></div></fieldset>
+        <fieldset><legend>Lagen</legend><div class="layers" id="map-layers"></div></fieldset>
+      </div>
+      <div class="map-frame" id="map-frame"></div>
+      <p class="map-note" id="map-note"></p>
+      <h3 class="sub">Plaatsen</h3>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Plaatsen op de kaart"><table><thead><tr><th>Plaats</th><th>Laag</th><th class="num">Aantal</th></tr></thead><tbody id="map-table"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="card" id="logins-card" hidden>
+    <h2>Aanmeldingen op het beheerpaneel</h2>
+    <h3 class="sub">Mislukte aanmeldingen per uur, laatste 24 uur</h3>
+    <div id="hours"></div>
+    <div class="grid2">
+      <div>
+        <h3 class="sub">Nieuwe adressen (30 dagen)</h3>
+        <p class="note">Een geslaagde aanmelding vanaf een adres dat de 90 dagen ervoor niet voorkwam.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Nieuwe adressen"><table><thead><tr><th>Wanneer</th><th>Beheerder</th><th>Adres</th></tr></thead><tbody id="new-addresses"></tbody></table></div>
+      </div>
+      <div>
+        <h3 class="sub">Meeste mislukte pogingen (7 dagen)</h3>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Adressen met mislukte pogingen"><table><thead><tr><th>Adres</th><th class="num">Pogingen</th><th>Laatste</th></tr></thead><tbody id="failed-addresses"></tbody></table></div>
+      </div>
+    </div>
+    <h3 class="sub">Laatste aanmeldingen</h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Laatste aanmeldingen"><table><thead><tr><th>Wanneer</th><th>Gebeurtenis</th><th>Beheerder</th><th>Adres</th></tr></thead><tbody id="recent"></tbody></table></div>
+    <p class="note">De twaalf nieuwste. Alle aanmeldingen staan in het <a href="audit">wijzigingslogboek</a>.</p>
+  </section>
+
+  <section class="card" id="changes-card" hidden>
+    <h2>Gevoelige wijzigingen (30 dagen)</h2>
+    <p class="muted">Wijzigingen aan de assistent, de toegang, de beheerders en de beveiliging. Alle wijzigingen staan in het <a href="audit">wijzigingslogboek</a>.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Gevoelige wijzigingen"><table><thead><tr><th>Wanneer</th><th>Wat</th><th>Door</th><th>Uitkomst</th></tr></thead><tbody id="changes"></tbody></table></div>
+  </section>
+
+  <section class="card" id="sessions-card" hidden>
+    <h2>Actieve sessies</h2>
+    <p class="muted">Iedereen die nu is aangemeld op het beheerpaneel. Afmelden werkt direct; de beheerder moet daarna opnieuw aanmelden. De sessiecode is dezelfde als in het logboek.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Actieve sessies"><table><thead><tr><th>Beheerder</th><th>Sessie</th><th>Aangemeld</th><th>Laatst actief</th><th>Adres</th><th></th></tr></thead><tbody id="sessions"></tbody></table></div>
+  </section>
+
+  <form id="settings" class="card" novalidate><h2>Instellingen</h2><p class="muted">Wat je hier opslaat, gaat voor de waarde uit de serverinstellingen (<code>.env</code>).</p><div id="fields"></div>
+    <div class="actions" data-edit="beheer"><button class="btn btn-primary" type="submit">Opslaan</button><button class="btn btn-secondary" id="reset" type="button">Terug naar de serverinstellingen</button></div>
+    <h3 class="sub">Alleen in de serverinstellingen</h3>
+    <p class="muted">Deze waarden bepalen hoe de server is opgebouwd. Je wijzigt ze in <code>.env</code> en daarna herstart je het paneel.</p>
+    <dl class="env-list" id="env-only"></dl>
+  </form>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const API = "api/admin/security";
+  const ORIGIN = { admin: "Opgeslagen in dit paneel", environment: "Uit de serverinstellingen", default: "Standaardwaarde" };
+  const STATE = { ok: "In orde", waarschuwing: "Let op", fout: "Actie nodig", info: "Ter info" };
+  const LAYERS = {
+    beheer_mislukt: { label: "Mislukt op beheerpaneel", color: "#b91c1c", on: true },
+    beheer_gelukt: { label: "Aangemeld op beheerpaneel", color: "#1a365d", on: true },
+    chat_mislukt: { label: "Mislukt in de chat", color: "#e65100", on: true },
+    chat_gelukt: { label: "Aangemeld in de chat", color: "#15803d", on: false },
+    chat_bezoek: { label: "Bezoek", color: "#0e7490", on: false },
+  };
+  const num = new Intl.NumberFormat("nl-NL");
+  const when = new Intl.DateTimeFormat("nl-NL", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Amsterdam" });
+  const fmt = iso => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "–" : when.format(d); };
+  let data = null, settings = null, mapShape = null, mapData = null, view = "europa", days = 7;
+  function el(tag, props, text) { const e = document.createElement(tag); Object.assign(e, props || {}); if (text !== undefined) e.textContent = text; return e; }
+  function svg(tag, attrs) { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); return e; }
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 6000); }
+  function emptyRow(body, columns, text) { const tr = el("tr"); tr.append(el("td", { colSpan: columns, className: "muted-cell" }, text)); body.append(tr); }
+  const address = (ip, place) => (ip || "–") + (place ? " · " + place : "");
+
+  function kpis() {
+    const box = $("kpis"); box.textContent = "";
+    const add = (value, label, cls) => { const k = el("div", { className: "kpi" + (cls ? " " + cls : "") }); k.append(el("div", { className: "value" }, value), el("div", { className: "label" }, label)); box.append(k); };
+    const c = data.logins.counts;
+    add(num.format(c.day.mislukt), "mislukte aanmeldingen, 24 uur", c.day.mislukt >= 20 ? "alarm" : "");
+    add(num.format(c.week.mislukt), "mislukte aanmeldingen, 7 dagen");
+    add(num.format(c.week.gelukt), "aanmeldingen, 7 dagen");
+    add(num.format(data.sessions.length), data.sessions.length === 1 ? "actieve sessie" : "actieve sessies");
+    const problems = data.checkCounts.fout + data.checkCounts.waarschuwing;
+    add(problems ? num.format(problems) : "0", problems === 1 ? "punt in de controle" : "punten in de controle", data.checkCounts.fout ? "alarm" : problems ? "" : "goed");
+    $("you").textContent = "Je bent nu aangemeld vanaf " + address(data.you.ip, data.you.place) + ", sessie " + (data.you.session || "–") + ".";
+  }
+  function checks() {
+    const body = $("checks"); body.textContent = "";
+    const order = { fout: 0, waarschuwing: 1, info: 2, ok: 3 };
+    for (const row of [...data.checks].sort((a, b) => order[a.state] - order[b.state])) {
+      const tr = el("tr");
+      const status = el("td"); status.append(el("span", { className: "pill " + row.state }, STATE[row.state] || row.state));
+      const detail = el("td"); detail.append(el("div", {}, row.detail));
+      if (row.advice) detail.append(el("div", { className: "advice" }, row.advice));
+      if (row.doc) { const d = el("div", { className: "advice" }, "Uitleg: "); d.append(el("code", {}, "docs/" + row.doc)); detail.append(d); }
+      tr.append(status, el("td", {}, row.label), detail); body.append(tr);
+    }
+  }
+  function hours() {
+    const values = data.logins.failuresPerHour, max = Math.max(1, ...values);
+    const w = 720, h = 110, pad = 18, bw = (w - 30) / 24;
+    const chart = svg("svg", { viewBox: `0 0 ${w} ${h}`, class: "bars", role: "img", "aria-label": "Mislukte aanmeldingen per uur: " + values.join(", ") });
+    chart.append(svg("line", { x1: 26, x2: w, y1: h - pad, y2: h - pad, class: "axis" }));
+    const top = svg("text", { x: 0, y: 12 }); top.textContent = String(max); chart.append(top);
+    values.forEach((v, i) => {
+      const bh = Math.round((v / max) * (h - pad - 16));
+      if (v) { const r = svg("rect", { x: 30 + i * bw + 2, y: h - pad - bh, width: bw - 4, height: bh }); const t = svg("title"); t.textContent = `${v} ${v === 1 ? "poging" : "pogingen"}, ${23 - i} uur geleden`; r.append(t); chart.append(r); }
+      if (i % 4 === 0 || i === 23) { const lab = svg("text", { x: 30 + i * bw, y: h - 4 }); lab.textContent = i === 23 ? "nu" : `-${23 - i}u`; chart.append(lab); }
+    });
+    $("hours").replaceChildren(chart);
+  }
+  function logins() {
+    const l = data.logins;
+    const newBody = $("new-addresses"); newBody.textContent = "";
+    if (!l.newAddresses.length) emptyRow(newBody, 3, "Geen nieuwe adressen.");
+    for (const r of l.newAddresses) { const tr = el("tr"); tr.append(el("td", {}, fmt(r.at)), el("td", {}, r.actor || "–"), el("td", {}, address(r.ip, r.place))); newBody.append(tr); }
+    const failBody = $("failed-addresses"); failBody.textContent = "";
+    if (!l.topFailedAddresses.length) emptyRow(failBody, 3, "Geen mislukte pogingen.");
+    for (const r of l.topFailedAddresses) { const tr = el("tr"); tr.append(el("td", {}, address(r.ip, r.place)), el("td", { className: "num" }, num.format(r.count)), el("td", {}, fmt(r.last))); failBody.append(tr); }
+    const recent = $("recent"); recent.textContent = "";
+    if (!l.recent.length) emptyRow(recent, 4, "Geen aanmeldingen in de laatste 7 dagen.");
+    for (const r of l.recent.slice(0, 12)) {
+      const tr = el("tr");
+      tr.append(el("td", {}, fmt(r.at)), el("td", { className: r.event === "aanmelding" ? "" : "ev-fail" }, r.event), el("td", {}, r.actor || "–"), el("td", {}, r.ip || "–"));
+      recent.append(tr);
+    }
+  }
+  function changes() {
+    const body = $("changes"); body.textContent = "";
+    if (!data.changes.length) emptyRow(body, 4, "Geen gevoelige wijzigingen in de laatste 30 dagen.");
+    for (const r of data.changes) {
+      const tr = el("tr");
+      tr.append(el("td", {}, fmt(r.at)), el("td", {}, r.label), el("td", {}, r.actor || "–"), el("td", { className: r.ok ? "" : "ev-fail" }, r.ok ? "gelukt" : "geweigerd (" + r.status + ")"));
+      body.append(tr);
+    }
+  }
+  function sessions() {
+    const body = $("sessions"); body.textContent = "";
+    for (const s of data.sessions) {
+      const tr = el("tr");
+      const who = el("td", {}, s.name || "–"); if (s.roles?.length) who.append(el("div", { className: "note" }, s.roles.join(", ") + (s.via === "oidc" ? " · eigen account" : " · gedeeld wachtwoord")));
+      const action = el("td");
+      const button = el("button", { type: "button", className: "btn btn-secondary btn-small" }, s.own ? "Mijzelf afmelden" : "Afmelden");
+      button.dataset.edit = "beheer";
+      button.addEventListener("click", () => endSession(s));
+      action.append(button);
+      const code = el("td"); code.append(el("code", {}, s.code));
+      tr.append(who, code, el("td", {}, fmt(s.created)), el("td", {}, fmt(s.lastSeen)), el("td", {}, address(s.ip, s.place)), action);
+      body.append(tr);
+    }
+    if (!data.sessions.length) emptyRow(body, 6, "Geen actieve sessies.");
+  }
+  async function endSession(s) {
+    if (s.own && !window.confirm("Je meldt jezelf af. Doorgaan?")) return;
+    const response = await fetch(API + "/sessies/" + encodeURIComponent(s.code), { method: "DELETE" });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) { toast(body?.error?.message || "Afmelden is niet gelukt.", false); return; }
+    if (body.own) { window.location.href = "login"; return; }
+    toast("Sessie van " + (s.name || "de beheerder") + " is afgemeld.", true); load();
+  }
+
+  // ── Kaart ─────────────────────────────────────────────────────
+  const merc = lat => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * Math.PI) / 360));
+  function project(v, lon, lat) {
+    const [lonMin, latMin, lonMax, latMax] = v.bbox, yMax = merc(latMax), yMin = merc(latMin);
+    return [(lon - lonMin) / (lonMax - lonMin) * mapShape.breedte, (yMax - merc(lat)) / (yMax - yMin) * v.hoogte];
+  }
+  function tabs(target, options, current, onPick) {
+    const box = $(target); box.textContent = "";
+    for (const [value, label] of options) {
+      const b = el("button", { type: "button" }, label); b.setAttribute("aria-pressed", String(value === current));
+      b.addEventListener("click", () => onPick(value)); box.append(b);
+    }
+  }
+  function layerToggles() {
+    const box = $("map-layers"); box.textContent = "";
+    for (const [key, layer] of Object.entries(LAYERS)) {
+      const label = el("label"); const input = el("input", { type: "checkbox", checked: layer.on });
+      input.addEventListener("change", () => { layer.on = input.checked; drawMap(); });
+      const sw = el("span", { className: "swatch" }); sw.style.background = layer.color;
+      const count = mapData?.layers?.[key]?.count;
+      label.append(input, sw, document.createTextNode(layer.label + (count !== undefined ? ` (${num.format(count)})` : "")));
+      box.append(label);
+    }
+  }
+  function drawMap() {
+    if (!mapShape || !mapData) return;
+    const v = mapShape.views[view];
+    const map = svg("svg", { viewBox: `0 0 ${mapShape.breedte} ${v.hoogte}`, role: "img", "aria-label": "Kaart " + v.label + ". De tabel onder de kaart bevat dezelfde gegevens." });
+    map.append(svg("path", { d: v.d, class: "land" }));
+    const items = [];
+    for (const [key, layer] of Object.entries(LAYERS)) {
+      if (!layer.on) continue;
+      const l = mapData.layers[key]; if (!l) continue;
+      for (const p of l.points) items.push({ key, layer, lat: p.lat, lon: p.lon, count: p.count, name: `${p.city}, ${p.country}` });
+      for (const c of l.countries) { const at = mapShape.landen[c.countryCode]; if (at) items.push({ key, layer, lon: at[0], lat: at[1], count: c.count, name: `${c.country} (overige plaatsen)`, landTotal: true }); }
+    }
+    const max = Math.max(1, ...items.map(i => i.count));
+    const scale = view === "wereld" ? 22 : view === "europa" ? 26 : 30;
+    items.sort((a, b) => b.count - a.count);
+    for (const i of items) {
+      const [x, y] = project(v, i.lon, i.lat);
+      if (x < -10 || y < -10 || x > mapShape.breedte + 10 || y > v.hoogte + 10) continue;
+      const r = 4 + Math.sqrt(i.count / max) * scale;
+      const c = svg("circle", { cx: x.toFixed(1), cy: y.toFixed(1), r: r.toFixed(1), fill: i.layer.color, tabindex: "0", class: i.landTotal ? "land-total" : "" });
+      const t = svg("title"); t.textContent = `${i.name}: ${num.format(i.count)} × ${i.layer.label.toLowerCase()}`; c.append(t); map.append(c);
+    }
+    $("map-frame").replaceChildren(map);
+    const body = $("map-table"); body.textContent = "";
+    const rows = items.slice().sort((a, b) => b.count - a.count).slice(0, 60);
+    if (!rows.length) emptyRow(body, 3, "Nog niets te tonen voor deze periode en lagen.");
+    for (const i of rows) { const tr = el("tr"); const sw = el("span", { className: "swatch" }); sw.style.background = i.layer.color; const layerCell = el("td"); layerCell.append(sw, document.createTextNode(" " + i.layer.label)); tr.append(el("td", {}, i.name), layerCell, el("td", { className: "num" }, num.format(i.count))); body.append(tr); }
+    const extra = [];
+    for (const [key, layer] of Object.entries(LAYERS)) { const l = mapData.layers[key]; if (layer.on && l && (l.intern || l.onbekend)) extra.push(`${layer.label}: ${l.intern ? num.format(l.intern) + " vanaf een intern netwerk" : ""}${l.intern && l.onbekend ? ", " : ""}${l.onbekend ? num.format(l.onbekend) + " zonder bekende plaats" : ""}`); }
+    const source = mapData.geo?.available ? "" : " De plaatsdatabase ontbreekt nog; zie de controle hierboven.";
+    $("map-note").textContent = (extra.length ? "Niet op de kaart: " + extra.join("; ") + "." : "") + source + " Kaart: Natural Earth. Plaatsen: de database op deze server.";
+  }
+  async function loadMap() {
+    const state = $("map-state");
+    if (!data.map.enabled) { $("map-body").hidden = true; state.hidden = false; state.textContent = "De kaart staat uit. Zet hem aan onder Instellingen op deze pagina."; return; }
+    if (!mapShape) mapShape = await fetch("admin-assets/wereldkaart.json").then(r => (r.ok ? r.json() : null)).catch(() => null);
+    const response = await fetch(API + "/kaart?dagen=" + days, { cache: "no-store" }).catch(() => null);
+    const body = response ? await response.json().catch(() => null) : null;
+    if (!mapShape || !response || !response.ok) { state.hidden = false; state.textContent = body?.error?.message || "De kaart kon niet worden geladen."; return; }
+    mapData = body; state.hidden = true; $("map-body").hidden = false; $("map-min").textContent = mapData.minGroup;
+    tabs("map-views", Object.entries(mapShape.views).map(([k, v]) => [k, v.label]).sort((a, b) => ["nederland", "europa", "wereld"].indexOf(a[0]) - ["nederland", "europa", "wereld"].indexOf(b[0])), view, value => { view = value; loadMap(); });
+    tabs("map-days", [[1, "24 uur"], [7, "7 dagen"], [30, "30 dagen"], [90, "90 dagen"]], days, value => { days = value; loadMap(); });
+    layerToggles(); drawMap();
+  }
+
+  async function load() {
+    const state = $("state");
+    const response = await fetch(API, { cache: "no-store" }).catch(() => null);
+    const body = response ? await response.json().catch(() => null) : null;
+    if (!response || !response.ok) { state.hidden = false; state.textContent = body?.error?.message || "Het overzicht kon niet worden geladen."; return; }
+    data = body; state.hidden = true;
+    for (const id of ["summary", "checks-card", "map-card", "logins-card", "changes-card", "sessions-card"]) $(id).hidden = false;
+    kpis(); checks(); hours(); logins(); changes(); sessions(); loadMap();
+  }
+
+  function renderSettings() {
+    const box = $("fields"); box.textContent = "";
+    for (const row of settings.settings) {
+      const field = el("div", { className: "field" }), id = "f-" + row.key;
+      if (row.type === "boolean") { const label = el("label", { className: "check", htmlFor: id }); label.append(el("input", { type: "checkbox", id, checked: row.value === true }), document.createTextNode(row.label)); field.append(label); }
+      else if (row.type === "networks") field.append(el("label", { htmlFor: id }, row.label), el("textarea", { id, value: (row.value || []).join(", "), placeholder: "Bijvoorbeeld 192.0.2.0/24, 2001:db8::/32" }));
+      else field.append(el("label", { htmlFor: id }, row.label), el("input", { type: "number", id, value: row.value, min: row.min, max: row.max, step: 1 }));
+      if (row.hint) field.append(el("p", { className: "muted" }, row.hint));
+      field.append(el("span", { className: "badge " + row.source }, ORIGIN[row.source] || row.source)); box.append(field);
+    }
+    const env = settings.environmentOnly || {}, list = $("env-only"); list.textContent = "";
+    const add = (name, value) => { list.append(el("dt", {}, name), el("dd", {}, value)); };
+    add("GOVCHAT_ADMIN_TRUSTED_PROXIES", env.trustedProxies?.length ? env.trustedProxies.join(", ") : "Leeg: het paneel neemt geen adres van een proxy over.");
+    const geo = env.geoDatabase || {};
+    add("GOVCHAT_GEOIP_DB", geo.available ? `${geo.file} (${geo.type || "MMDB"}${geo.builtAt ? ", gemaakt " + fmt(geo.builtAt) : ""})` : `${geo.file || "niet ingesteld"}: ${geo.reason || "niet beschikbaar"}`);
+    add("GOVCHAT_VISIT_LOG_PORT", env.visitLogPort ? `Luistert op UDP-poort ${env.visitLogPort} naar bezoekregels van nginx.` : "Leeg: het paneel ontvangt geen bezoekregels van nginx.");
+  }
+  async function loadSettings() {
+    const response = await fetch(API + "/settings", { cache: "no-store" }); settings = await response.json().catch(() => null);
+    if (response.ok) renderSettings(); else $("fields").textContent = settings?.error?.message || "Instellingen niet beschikbaar.";
+  }
+  $("settings").addEventListener("submit", async event => {
+    event.preventDefault();
+    const overrides = {};
+    for (const row of settings.settings) {
+      const input = $("f-" + row.key);
+      overrides[row.key] = row.type === "boolean" ? input.checked : row.type === "networks" ? input.value : Number(input.value);
+    }
+    const response = await fetch(API + "/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ overrides }) });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) { toast(body?.error?.message || "Opslaan is niet gelukt.", false); return; }
+    settings = body; renderSettings(); toast("Opgeslagen.", true); load();
+  });
+  $("reset").addEventListener("click", async () => {
+    const response = await fetch(API + "/settings", { method: "DELETE" }); const body = await response.json().catch(() => null);
+    if (!response.ok) { toast(body?.error?.message || "Terugzetten is niet gelukt.", false); return; }
+    settings = body; renderSettings(); toast("De serverinstellingen gelden weer.", true); load();
+  });
+  load(); loadSettings();
+})();
+</script>
+</body>
+</html>

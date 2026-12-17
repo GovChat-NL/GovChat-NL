@@ -40,6 +40,8 @@
         <option value="aanmelding">aanmeldingen</option>
         <option value="mislukte aanmelding">mislukte aanmeldingen</option>
         <option value="AVG">AVG-verzoeken</option>
+        <option value="sessie beëindigd">afgemelde sessies</option>
+        <option value="toegang geweigerd">geweigerde toegang</option>
       </select>
       <button class="btn" id="refresh" type="button">Vernieuwen</button>
       <span class="muted" id="count" role="status" aria-live="polite"></span>
@@ -78,7 +80,7 @@
       tr.append(
         cell(fmt.format(new Date(e.at)), 'tijd'),
         cell(e.actor || '–'),
-        cell(e.event, 'ev' + (e.event === 'mislukte aanmelding' || e.status >= 400 ? ' fail' : '')),
+        cell(e.event, 'ev' + (e.event === 'mislukte aanmelding' || e.event === 'toegang geweigerd' || e.status >= 400 ? ' fail' : '')),
         cell(e.detail ? e.detail : `${e.method} ${e.route}`, 'route'),
         cell(e.status >= 400 ? `geweigerd of mislukt (${e.status})` : `gelukt (${e.status})`),
         cell(e.session || '–'),
