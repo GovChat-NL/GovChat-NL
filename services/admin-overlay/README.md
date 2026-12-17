@@ -110,6 +110,7 @@ De volledige lijst met uitleg staat in [`.env.example`](../../.env.example). De 
 | `GOVCHAT_APP_ACCESS_USERS` | JSON: per app-id de e-mailadressen van losse gebruikers | `{"transcriptie":["voornaam.achternaam@organisatie.example"]}` |
 | `GOVCHAT_APP_ACCESS_CLAIMS` | Claims in het inlogtoken met groepen en rollen (leeg = `groups,roles`) | `groups` |
 | `VERTALER_ENABLED` | Vertaler aan of uit (leeg = `true`) | `true` |
+| `VERTALER_ORCHESTRATOR_HINT` | De orkestrator wijst in de chat op de Vertaler bij documenten en lange teksten (leeg = `true`) | `true` |
 | `VERTALER_LANGUAGES` | Talen die gebruikers kunnen kiezen, minstens twee | `nl,en,de,fr` |
 | `VERTALER_DEFAULT_TARGET_LANGUAGE` | Doeltaal die klaarstaat (leeg = `en`) | `en` |
 | `VERTALER_DEFAULT_TONE` | Aanspreekvorm: `neutraal`, `formeel` of `informeel` | `neutraal` |

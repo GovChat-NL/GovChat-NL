@@ -33,7 +33,7 @@ function loadDefaultPrompt(file = DEFAULT_PROMPT) {
   const prompt = typeof value === 'string' ? value : value && value.prompt;
   if (typeof prompt !== 'string' || !prompt.trim()) throw new Error(`Geen masterprompt in ${file}`);
   // As with the tools, every app counts as switched on: the model sees its pointer.
-  if (file === DEFAULT_PROMPT) return withAppHints(prompt, { anonimiseren: true });
+  if (file === DEFAULT_PROMPT) return withAppHints(prompt, { anonimiseren: true, vertaler: true });
   return prompt;
 }
 

@@ -2098,6 +2098,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_APP_ACCESS_CLAIMS" "op" ":-" "default" "")) | quote }}
 - name: VERTALER_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "VERTALER_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: VERTALER_ORCHESTRATOR_HINT
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VERTALER_ORCHESTRATOR_HINT" "op" ":-" "default" "")) | quote }}
 - name: VERTALER_LANGUAGES
   value: {{ (include "govchat.var" (dict "root" $ "name" "VERTALER_LANGUAGES" "op" ":-" "default" "")) | quote }}
 - name: VERTALER_DEFAULT_TARGET_LANGUAGE

@@ -11941,7 +11941,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/orchestrator-app-hints.js",
-      "sha256": "949df7c415589313508d39c1bccc8eb168eba226e08f9a289fbc129f398eda1e",
+      "sha256": "429b973db7d44833eba18fc51cd157b25a03ca6031218d8b5be54cad33bea6fe",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -14783,12 +14783,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/vertaler-settings.js",
-      "sha256": "51caa7b51c60055a3b62ec17128a0eb982288b5748c6102dabedf661df9dd831",
+      "sha256": "14d53cca3a2430db39ef9d2dafebcc86e9611c37e12182b5343383d2d178594e",
       "entries": [
         {
           "code": "VERTALER_DEFAULT_TARGET_LANGUAGE",
           "message": "",
-          "line": 44,
+          "line": 45,
           "article": "err-vertaler_default_target_language",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -14798,7 +14798,7 @@
         {
           "code": "ENOENT",
           "message": "",
-          "line": 101,
+          "line": 102,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -14897,7 +14897,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "7ff0513c8749e4c815de87a2b670e48f68dc5b57460dd93d0fdbc0d1649e0afc",
+      "sha256": "4c6fafa88a5b300eb244950461a31df84832d657e21b35828a5dc3eff48df58e",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
@@ -15012,7 +15012,7 @@
         {
           "code": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 2868,
+          "line": 2874,
           "article": "err--p-class--error--te-veel-aanmeldpogingen--probeer-het-over-een-kw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
