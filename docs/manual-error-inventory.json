@@ -8299,7 +8299,7 @@
     {
       "origin": "repo",
       "path": "scripts/n8n-orchestrator-tool-policy.js",
-      "sha256": "66c36a42b0e2f316d3c5ad868a69c5d9a8709802af939b2f70041412af063a82",
+      "sha256": "ca9e720408b65c64c3ecfe5bdd70a6c98f73b767f99440b413ce53044dcd2605",
       "entries": [
         {
           "code": "Invalid tool description override: ${key}",
@@ -8312,7 +8312,7 @@
         {
           "code": "GovChat document library is disabled or unavailable",
           "message": "GovChat document library is disabled or unavailable",
-          "line": 145,
+          "line": 155,
           "article": "err-govchat-document-library-is-disabled-or-unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8322,7 +8322,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 146,
+          "line": 156,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8332,7 +8332,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 146,
+          "line": 156,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8342,7 +8342,7 @@
         {
           "code": "GovChat manual is disabled or unavailable",
           "message": "GovChat manual is disabled or unavailable",
-          "line": 163,
+          "line": 173,
           "article": "err-govchat-manual-is-disabled-or-unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8352,7 +8352,7 @@
         {
           "code": "MANUAL_UNAVAILABLE",
           "message": "",
-          "line": 163,
+          "line": 173,
           "article": "err-manual_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8362,7 +8362,7 @@
         {
           "code": "GovChat utility tool policy is unavailable",
           "message": "GovChat utility tool policy is unavailable",
-          "line": 176,
+          "line": 186,
           "article": "err-govchat-utility-tool-policy-is-unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8372,7 +8372,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 177,
+          "line": 187,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8382,7 +8382,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 177,
+          "line": 187,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14897,7 +14897,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "4c6fafa88a5b300eb244950461a31df84832d657e21b35828a5dc3eff48df58e",
+      "sha256": "1211e922bb819b7cea7394058aaeea04309e2e0683b1d892829328b7e465899f",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
@@ -14962,7 +14962,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 975,
+          "line": 984,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14972,7 +14972,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1103,
+          "line": 1112,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14982,7 +14982,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 1111,
+          "line": 1120,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14992,7 +14992,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2232,
+          "line": 2241,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15002,7 +15002,7 @@
         {
           "code": "ROL",
           "message": "",
-          "line": 2554,
+          "line": 2563,
           "article": "err-rol",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -15012,7 +15012,7 @@
         {
           "code": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 2874,
+          "line": 2883,
           "article": "err--p-class--error--te-veel-aanmeldpogingen--probeer-het-over-een-kw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",

@@ -139,6 +139,7 @@ Alles tot nu toe; er is nog geen eerdere versie.
 
 ### Opgelost
 
+- **admin**: veilige workflow-id's in het Beleidskompas en bestanden in één stap lezen en aanmaken ([#397](https://github.com/govchat-nl/govchat-nl/pull/397))
 - **orkestrator**: doorvragen bij dubbelzinnige verwijzingen en een bruikbaar alternatief als iets niet kan ([#387](https://github.com/govchat-nl/govchat-nl/pull/387))
 - **tika-decoder**: JPEG2000-jar eerst van de Google-mirror van Maven Central ([#374](https://github.com/govchat-nl/govchat-nl/pull/374))
 - **docs**: schermafbeelding Functionaliteiten toont de functionaliteiten ([#376](https://github.com/govchat-nl/govchat-nl/pull/376))
