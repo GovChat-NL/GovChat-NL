@@ -1,0 +1,90 @@
+{
+  "response": {
+    "numFound": 6,
+    "start": 0,
+    "maxScore": 16.587027,
+    "numFoundExact": true,
+    "docs": [
+      {
+        "provinciecode": "PV31",
+        "type": "provincie",
+        "provincienaam": "Limburg",
+        "centroide_ll": "POINT(5.93319683 51.20788032)",
+        "weergavenaam": "Provincie Limburg",
+        "centroide_rd": "POINT(193155.137 357752.813)",
+        "id": "pro-b2b84325b08f75e5ff1155cdfa3455c6",
+        "score": 16.587027,
+        "afstand": 0
+      },
+      {
+        "provinciecode": "PV31",
+        "type": "gemeente",
+        "provincienaam": "Limburg",
+        "centroide_ll": "POINT(6.01147665 51.20119012)",
+        "gemeentecode": "0957",
+        "weergavenaam": "Gemeente Roermond",
+        "centroide_rd": "POINT(198631.736 357052.393)",
+        "id": "gem-211e778f6dbf66d87ab2eeb2ac53676b",
+        "gemeentenaam": "Roermond",
+        "score": 14.329839,
+        "afstand": 0
+      },
+      {
+        "provinciecode": "PV31",
+        "type": "woonplaats",
+        "woonplaatsnaam": "Roermond",
+        "provincienaam": "Limburg",
+        "centroide_ll": "POINT(6.01023195 51.190353)",
+        "gemeentecode": "0957",
+        "weergavenaam": "Roermond, Roermond, Limburg",
+        "centroide_rd": "POINT(198555.031 355846.052)",
+        "id": "wpl-e506a9761cc7d42459bab57d3017fda8",
+        "gemeentenaam": "Roermond",
+        "score": 12.268859,
+        "afstand": 0
+      },
+      {
+        "wijknaam": "Wijk 00 Centrum",
+        "provinciecode": "PV31",
+        "type": "buurt",
+        "provincienaam": "Limburg",
+        "wijkcode": "WK095700",
+        "centroide_ll": "POINT(5.99010148 51.1958309)",
+        "buurtnaam": "Binnenstad",
+        "gemeentecode": "0957",
+        "weergavenaam": "Binnenstad Roermond",
+        "centroide_rd": "POINT(197142.736 356443.639)",
+        "id": "buu-e05965a78e19b981652a284cc4ed9e0a",
+        "gemeentenaam": "Roermond",
+        "buurtcode": "BU09570000",
+        "score": 6.980871,
+        "afstand": 0
+      },
+      {
+        "waterschapsnaam": "Waterschap Limburg",
+        "type": "waterschap",
+        "centroide_ll": "POINT(5.93319683 51.20788032)",
+        "weergavenaam": "Waterschap Limburg",
+        "centroide_rd": "POINT(193155.137 357752.813)",
+        "id": "wsa-7c6584f9003a5bf713d20d23985fa774",
+        "score": 6.980871,
+        "afstand": 0
+      },
+      {
+        "wijknaam": "Wijk 00 Centrum",
+        "provinciecode": "PV31",
+        "type": "wijk",
+        "provincienaam": "Limburg",
+        "wijkcode": "WK095700",
+        "centroide_ll": "POINT(5.98610877 51.19190308)",
+        "gemeentecode": "0957",
+        "weergavenaam": "Wijk 00 Centrum Roermond",
+        "centroide_rd": "POINT(196867.236 356004.382)",
+        "id": "wij-7bdf9857ee7254e097cafd5141d93b0b",
+        "gemeentenaam": "Roermond",
+        "score": 6.980871,
+        "afstand": 0
+      }
+    ]
+  }
+}

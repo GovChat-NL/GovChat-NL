@@ -8299,12 +8299,12 @@
     {
       "origin": "repo",
       "path": "scripts/n8n-orchestrator-tool-policy.js",
-      "sha256": "33ef619df04591550f5f7b0e19119c6fad8a3168d94afaa6b3ec8922423b81dc",
+      "sha256": "bfd4e044d3771617a4ca64b832092655df643b3b7864720c9edb40ca5f43f579",
       "entries": [
         {
           "code": "Invalid tool description override: ${key}",
           "message": "",
-          "line": 51,
+          "line": 52,
           "article": "err-unknown_provider_error",
           "exclusion": "Dynamische exception-/provider-/SSO-tekst: geen vaste foutcode en geen betrouwbare tekstmatching. Gebruik probleem-algemeen; ErrorTypes-symbolen worden daarnaast als vaste enum geïnventariseerd.",
           "relevance": "Fallback zonder diagnose."
@@ -8312,7 +8312,7 @@
         {
           "code": "GovChat document library is disabled or unavailable",
           "message": "GovChat document library is disabled or unavailable",
-          "line": 164,
+          "line": 165,
           "article": "err-govchat-document-library-is-disabled-or-unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8322,7 +8322,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 165,
+          "line": 166,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8332,7 +8332,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 165,
+          "line": 166,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8342,7 +8342,7 @@
         {
           "code": "GovChat manual is disabled or unavailable",
           "message": "GovChat manual is disabled or unavailable",
-          "line": 182,
+          "line": 183,
           "article": "err-govchat-manual-is-disabled-or-unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8352,7 +8352,7 @@
         {
           "code": "MANUAL_UNAVAILABLE",
           "message": "",
-          "line": 182,
+          "line": 183,
           "article": "err-manual_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8362,7 +8362,7 @@
         {
           "code": "GovChat utility tool policy is unavailable",
           "message": "GovChat utility tool policy is unavailable",
-          "line": 195,
+          "line": 196,
           "article": "err-govchat-utility-tool-policy-is-unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8372,7 +8372,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 196,
+          "line": 197,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8382,7 +8382,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 196,
+          "line": 197,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8734,7 +8734,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/admin-navigation.js",
-      "sha256": "7229cb0eb8ef3fcc161db526a1972fb7a7dae656d2fbedca3f5d6d02f78e4550",
+      "sha256": "174fd6687a7066c093c77263d34f8ec4fe14ca89c7dbe0df80d6122a9c862478",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -8769,7 +8769,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/admin-shell.js",
-      "sha256": "fcc4a891b9cee4612d7b603597ae541af377991bf9a0003d08965dab4a109a7e",
+      "sha256": "dcfefdd0fee248b24b20103809c7aa6a9b23b97b5a97f7ddfb84988d50073b40",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -11342,7 +11342,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-context.js",
-      "sha256": "0ebc0efe2e9f323cf2d744a75850d55cfc1a3bf76021f51d7cf5d380ab970f70",
+      "sha256": "9e1bdcc77a4df0902aae502ecfbe605cbb3efdbdf061ce963a3bec38567f69f3",
       "entries": [
         {
           "code": "Trusted LibreChat context unavailable",
@@ -11416,7 +11416,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-model.js",
-      "sha256": "54bc1c87482ae0c6089a7f1f9112fb0a1b1d332d3366f0fd8379cf253853a3fb",
+      "sha256": "b8dfb131883512d1d67dcc3e98d9ca3c6eceeb0ec3d2a993a2ab91f3ac1a75e9",
       "entries": [
         {
           "code": "INVALID_MANUAL",
@@ -11821,7 +11821,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-tools.js",
-      "sha256": "78f4c9d18190ae7b7e942949c8eef24891689aafb8fbb1fbb9def3ca101eb5d4",
+      "sha256": "45e6c5ea26443db6cf6f6109d64e5e16c40d6ace8fe0e4d13d4b6a256234e8f5",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -12144,7 +12144,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/orchestrator-config.js",
-      "sha256": "0865812d8cd5c4a5957dcef4e926c2ab9b67bfb5be5a78fed18a0ccf300e04f7",
+      "sha256": "0753810a23ed6608b9f5b9abbc1ae256e0c1d621137be0c24e0ea78a8e406a47",
       "entries": [
         {
           "code": "Invalid IANA timezone",
@@ -13331,6 +13331,63 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/utility-pdok.js",
+      "sha256": "7bef7129c9e1658b49888ece6bbcb69fc8330d7cffa5b07a0c1ba46e7ce937f5",
+      "entries": [
+        {
+          "code": "SOURCE_INVALID_RESPONSE",
+          "message": "",
+          "line": 64,
+          "article": "err-source_invalid_response",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Invalid PDOK result",
+          "message": "Invalid PDOK result",
+          "line": 64,
+          "article": "err-invalid-pdok-result",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "SOURCE_INVALID_RESPONSE",
+          "message": "",
+          "line": 92,
+          "article": "err-source_invalid_response",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Invalid PDOK response",
+          "message": "Invalid PDOK response",
+          "line": 92,
+          "article": "err-invalid-pdok-response",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Unsupported pdok action; use search or reverse",
+          "message": "Unsupported pdok action; use search or reverse",
+          "line": 100,
+          "article": "err-unsupported-pdok-action--use-search-or-reverse",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/utility-time.js",
       "sha256": "5f2575a3f9bd5f013dbc61e8c92929906fa524c80af8f65ac4368bf78698d135",
       "entries": [
@@ -13409,12 +13466,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/utility-tools.js",
-      "sha256": "63ee2677fd6df4ba55a0be8b28ecb1f05b43bd48a335321517a6db8e29c6fe2b",
+      "sha256": "91fac60a1ff0da23d86088bda1d10cc8adaedbb5e01f15cff197153039c13b09",
       "entries": [
         {
           "code": "INTERNAL_ERROR",
           "message": "",
-          "line": 15,
+          "line": 16,
           "article": "err-internal_error",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13424,7 +13481,7 @@
         {
           "code": "Utility tool failed",
           "message": "Utility tool failed",
-          "line": 15,
+          "line": 16,
           "article": "err-utility-tool-failed",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13434,7 +13491,7 @@
         {
           "code": "AUTH_NOT_CONFIGURED",
           "message": "",
-          "line": 25,
+          "line": 26,
           "article": "err-auth_not_configured",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13444,7 +13501,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 26,
+          "line": 27,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13454,7 +13511,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 26,
+          "line": 27,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13464,7 +13521,7 @@
         {
           "code": "UNKNOWN_TOOL",
           "message": "",
-          "line": 28,
+          "line": 29,
           "article": "err-unknown_tool",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13474,7 +13531,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 30,
+          "line": 31,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13484,7 +13541,7 @@
         {
           "code": "Tool policy is unavailable or invalid",
           "message": "Tool policy is unavailable or invalid",
-          "line": 30,
+          "line": 31,
           "article": "err-tool-policy-is-unavailable-or-invalid",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13494,7 +13551,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 31,
+          "line": 32,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13599,6 +13656,13 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         }
       ]
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/vector-sync.js",
+      "sha256": "822aa8333f78f661317ff58260ac6973e722125efbb568d0557aa556989a9c5e",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
@@ -15093,12 +15157,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "7d9f8c32ff098f54df412e7e0946df8895b25bf7c07d52c51519836870ecce7c",
+      "sha256": "ac9373c6a24cb8cc166dfcab8b0b38dc7caff57510169f2917c9e400beb4f8d6",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 311,
+          "line": 312,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15108,7 +15172,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 311,
+          "line": 312,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15118,7 +15182,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 325,
+          "line": 326,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15128,7 +15192,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 428,
+          "line": 429,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15138,7 +15202,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 428,
+          "line": 429,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15148,7 +15212,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 428,
+          "line": 429,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15158,7 +15222,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 978,
+          "line": 979,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -15168,7 +15232,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1106,
+          "line": 1107,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -15178,7 +15242,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 1114,
+          "line": 1115,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -15188,7 +15252,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2235,
+          "line": 2236,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15198,7 +15262,7 @@
         {
           "code": "ROL",
           "message": "",
-          "line": 2557,
+          "line": 2558,
           "article": "err-rol",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -15208,7 +15272,7 @@
         {
           "code": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 2881,
+          "line": 2882,
           "article": "err--p-class--error--te-veel-aanmeldpogingen--probeer-het-over-een-kw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -35535,6 +35599,44 @@
           ]
         },
         {
+          "id": "err-invalid-pdok-response",
+          "title": "Naslag: de gevraagde productactie: Invalid PDOK response",
+          "content": "<p>Herkenbare melding/code: Invalid PDOK response</p><h3>Betekenis</h3><p>De bron bevat “Invalid PDOK response”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid PDOK response"
+          ],
+          "messages": [
+            "Invalid PDOK response"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid-pdok-result",
+          "title": "Naslag: de gevraagde productactie: Invalid PDOK result",
+          "content": "<p>Herkenbare melding/code: Invalid PDOK result</p><h3>Betekenis</h3><p>De bron bevat “Invalid PDOK result”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid PDOK result"
+          ],
+          "messages": [
+            "Invalid PDOK result"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid-preserved_words--maximum-100-terms-of-120-characters-",
           "title": "Naslag: de gevraagde productactie: Invalid preserved_words (maximum 100 terms of 120 characters)",
           "content": "<p>Herkenbare melding/code: Invalid preserved_words (maximum 100 terms of 120 characters)</p><h3>Betekenis</h3><p>De bron bevat “Invalid preserved_words (maximum 100 terms of 120 characters)”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
@@ -36940,6 +37042,25 @@
           ],
           "messages": [
             "Unsupported action; use search, article or find"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-unsupported-pdok-action--use-search-or-reverse",
+          "title": "Naslag: de gevraagde productactie: Unsupported pdok action; use search or reverse",
+          "content": "<p>Herkenbare melding/code: Unsupported pdok action; use search or reverse</p><h3>Betekenis</h3><p>De bron bevat “Unsupported pdok action; use search or reverse”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Unsupported pdok action; use search or reverse"
+          ],
+          "messages": [
+            "Unsupported pdok action; use search or reverse"
           ],
           "requires": [],
           "rights": [],

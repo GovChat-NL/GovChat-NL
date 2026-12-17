@@ -14,6 +14,7 @@ Tot en met december 2026 vielen deze tokens terug op `N8N_WEBHOOK_TOKEN` als ze 
 | `VERSIMPELAAR_WEBHOOK_TOKEN` | het beheerpaneel en n8n | n8n en het beheerpaneel | De Versimpelaar-webhook en het bewaren van chatresultaten in de Versimpelaar-geschiedenis. |
 | `IMAGE_JOBS_WEBHOOK_TOKEN` | het beheerpaneel | n8n | Afbeeldingen maken via de wachtrij. Alleen nodig als `IMAGE_JOBS_ENABLED=true`. |
 | `CRAWLER_N8N_WEBHOOK_TOKEN` | het beheerpaneel | n8n | Een crawlerrun starten vanuit het beheerpaneel. |
+| `VECTOR_SYNC_API_TOKEN` | het beheerpaneel | de dienst vector-sync | Status, schema en handmatig starten van [vectordatabases synchroniseren](vectordatabases-synchroniseren.md). |
 
 `API_PROXY_TOKEN` en `GOVCHAT_UTILITY_API_TOKEN` zijn optionele andere namen voor hetzelfde kanaal als `CRAWLER_INTERNAL_TOKEN` (n8n naar het beheerpaneel). Laat je ze leeg, dan geldt `CRAWLER_INTERNAL_TOKEN`. Ze vallen niet meer terug op `N8N_WEBHOOK_TOKEN`.
 

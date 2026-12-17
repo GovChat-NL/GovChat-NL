@@ -52,6 +52,9 @@ jobs:
           - name: wetten-index
             context: ./services/wetten-index
             file: ./services/wetten-index/Dockerfile
+          - name: vector-sync
+            context: ./services/vector-sync
+            file: ./services/vector-sync/Dockerfile
           - name: openbesluitvorming-statistics
             context: ./services/openbesluitvorming-statistics
             file: ./services/openbesluitvorming-statistics/Dockerfile

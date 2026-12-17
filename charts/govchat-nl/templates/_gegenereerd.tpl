@@ -1785,6 +1785,14 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_DOCUMENT_TIKA_URL" "op" ":-" "default" "http://tika:9998/tika")) | quote }}
 - name: OBV_QDRANT_URL
   value: {{ "http://qdrant:6333" | quote }}
+- name: VECTOR_SYNC_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VECTOR_SYNC_URL" "op" ":-" "default" "http://vector-sync:8093")) | quote }}
+- name: VECTOR_SYNC_API_TOKEN
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: VECTOR_SYNC_API_TOKEN
+      optional: true
 - name: VERSIMPELAAR_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "VERSIMPELAAR_ENABLED" "op" ":-" "default" "true")) | quote }}
 - name: VERSIMPELAAR_DEFAULT_PRESERVED_WORDS
@@ -1921,6 +1929,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 {{- end }}
 - name: WETTEN_INDEX_EMBEDDING_MODEL
   value: {{ (include "govchat.var" (dict "root" $ "name" "WETTEN_INDEX_EMBEDDING_MODEL" "op" "-" "default" "govchat-embedding")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_PDOK
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_PDOK" "op" ":-" "default" "false")) | quote }}
 - name: N8N_ORCHESTRATOR_DEFAULT_TIMEZONE
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_DEFAULT_TIMEZONE" "op" ":-" "default" "Europe/Amsterdam")) | quote }}
 - name: N8N_ORCHESTRATOR_MAX_STEPS
@@ -2343,6 +2353,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "TOPDESK_API_PASSWORD"
 - "TOPDESK_API_USERNAME"
 - "TRANSCRIPTIE_LITELLM_API_KEY"
+- "VECTOR_SYNC_API_TOKEN"
 - "VERSIMPELAAR_MCP_TOKEN"
 - "VERSIMPELAAR_WEBHOOK_TOKEN"
 - "VERTALER_LITELLM_API_KEY"
