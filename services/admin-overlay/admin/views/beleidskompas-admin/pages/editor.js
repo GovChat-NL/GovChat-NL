@@ -52,8 +52,14 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
               "td",
               {},
               h("strong", {}, versionLabel(tpl, v.id)),
-              v.id === tpl.live_version_id ? [" ", h("span", { class: "badge badge-live" }, "Live")] : null,
-              v.id === selectedVersion(tpl).id ? [" ", h("span", { class: "badge badge-waiting" }, "Geselecteerd")] : null,
+              // Only "Live" and "Geselecteerd" fit on one line; "Document Verwijderd" goes under the first badge.
+              h(
+                "span",
+                { class: "version-badges" },
+                v.id === tpl.live_version_id ? h("span", { class: "badge badge-live" }, "Live") : null,
+                v.id === selectedVersion(tpl).id ? h("span", { class: "badge badge-waiting" }, "Geselecteerd") : null,
+                api.ticksDeletedDocument(v, store.documents) ? h("span", { class: "badge badge-failed", title: "Vinkt een verwijderd document aan en kan niet live" }, "Document Verwijderd") : null,
+              ),
             ),
             h("td", {}, formatDate(v.published_at)),
             h("td", {}, v.note || h("span", { class: "muted" }, "—")),
