@@ -11273,7 +11273,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/geoip.js",
-      "sha256": "633925541bdd47a7f76baef535866875680dcd2861bc06932d193e6cbb605743",
+      "sha256": "71c3d17876f9b2b7758c5073e8c52e49fd8b094e4a090e73918b996589722a86",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
