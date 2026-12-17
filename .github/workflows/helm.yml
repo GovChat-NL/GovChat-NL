@@ -91,11 +91,9 @@ jobs:
       - name: Docker Hub anoniem
         # Zie images.yml: de inloggegevens op de runner zijn niet van dit project.
         run: |
-          mkdir -p "$RUNNER_TEMP/docker-config"
-          chmod 700 "$RUNNER_TEMP/docker-config"
-          echo '{}' > "$RUNNER_TEMP/docker-config/config.json"
-          if [ -d "$HOME/.docker/cli-plugins" ]; then ln -sfn "$HOME/.docker/cli-plugins" "$RUNNER_TEMP/docker-config/cli-plugins"; fi
-          echo "DOCKER_CONFIG=$RUNNER_TEMP/docker-config" >> "$GITHUB_ENV"
+          # Leegmaken op de vaste plek, geen eigen configuratiemap (zie build.yml).
+          mkdir -p "$HOME/.docker"
+          echo '{}' > "$HOME/.docker/config.json"
 
       - name: Python-pakketten
         run: pip install --quiet "PyYAML==${PYYAML_VERSION}"
