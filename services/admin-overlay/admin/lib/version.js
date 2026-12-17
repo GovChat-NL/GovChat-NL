@@ -23,7 +23,7 @@ function readVersion(file = DEFAULT_FILE) {
   }
 }
 
-/** Korte tekst voor beheerders: "2027.1.0", "2027.1.0-dev (ontwikkelversie)" of "onbekend". */
+/** Korte tekst voor beheerders: "2026.10.0", "2027.1.0-dev (ontwikkelversie)" of "onbekend". */
 function versionLabel(info) {
   if (!info) return "onbekend";
   return info.development ? `${info.version} (ontwikkelversie)` : info.version;

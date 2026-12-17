@@ -91,7 +91,7 @@ Het nummer zegt of je opnieuw moet toetsen:
 | **MINOR**: er komt iets bij of de werking verandert | 1.2 → 1.3 | Ja. Er kan iets veranderen aan gegevens of risico's. |
 | **MAJOR**: grote verandering, de uitrol verandert mee | 1 → 2 | Ja, en volg wat er in `UPGRADE.md` en de [migraties](migraties.md) staat. |
 
-Voor de kern, die een kalenderversie heeft, geldt dezelfde regel via het wijzigingsoverzicht: een patchrelease (`2027.1.0` → `2027.1.1`) bevat alleen herstellingen. Staat er bij een nieuwe kwartaalrelease iets onder **Nieuw** of **Let op bij bijwerken** dat een functionaliteit raakt die jij gebruikt, of verandert er iets aan waar gegevens heen gaan, dan gaat die functionaliteit opnieuw langs de toets.
+Voor de kern, die een kalenderversie heeft, geldt dezelfde regel via het wijzigingsoverzicht: een patchrelease (`2026.10.0` → `2026.10.1`) bevat alleen herstellingen. Staat er bij een nieuwe kwartaalrelease iets onder **Nieuw** of **Let op bij bijwerken** dat een functionaliteit raakt die jij gebruikt, of verandert er iets aan waar gegevens heen gaan, dan gaat die functionaliteit opnieuw langs de toets.
 
 **Wat er nu is.** De kern heeft het versienummer in `VERSION` en het wijzigingsoverzicht. Losse versienummers per functionaliteit zijn er nog niet; die komen met de pakketten.
 
