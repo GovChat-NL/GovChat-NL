@@ -40,15 +40,18 @@ function createGeoLookup({ file = "", now = () => Date.now(), recheckMs = 10 * 6
     if (!file) return null;
     if (reader && now() - checkedAt < recheckMs) return reader;
     checkedAt = now();
-    let stat;
-    try { stat = fs.statSync(file); } catch {
+    // Grootte, tijdstip en inhoud komen van dezelfde geopende handle.
+    let fd;
+    try { fd = fs.openSync(file, "r"); } catch {
       reader = null;
       info = { available: false, file, reason: "bestand niet gevonden" };
       return null;
     }
-    if (reader && stat.mtimeMs === loadedMtime) return reader;
+    let stat;
     try {
-      const next = new Reader(fs.readFileSync(file));
+      stat = fs.fstatSync(fd);
+      if (reader && stat.mtimeMs === loadedMtime) return reader;
+      const next = new Reader(fs.readFileSync(fd));
       reader = next;
       loadedMtime = stat.mtimeMs;
       const meta = next.metadata || {};
@@ -63,6 +66,8 @@ function createGeoLookup({ file = "", now = () => Date.now(), recheckMs = 10 * 6
       reader = null;
       info = { available: false, file, reason: "bestand is geen geldige MMDB-database" };
       console.error(`[beveiliging] Plaatsdatabase onleesbaar: ${error.message}`);
+    } finally {
+      fs.closeSync(fd);
     }
     return reader;
   }
