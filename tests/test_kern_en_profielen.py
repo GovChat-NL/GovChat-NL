@@ -86,6 +86,8 @@ class KernEnProfielenTests(unittest.TestCase):
         self.assertEqual(services(profiles="openbesluitvorming"), KERN | {"qdrant", "openbesluitvorming-statistics"})
         self.assertEqual(services(profiles="librechat-beheer"), KERN | {"admin-panel"})
         self.assertEqual(services(profiles="govchat-admin"), KERN | {"govchat-overlay-admin"})
+        # De wettenindex is opt-in en zit niet in volledig.
+        self.assertEqual(services(profiles="wetten-index"), KERN | {"qdrant", "wetten-index"})
 
     def test_kern_hangt_niet_verplicht_af_van_een_profiel(self):
         config = json.loads(compose("config", "--format", "json", profiles=""))
