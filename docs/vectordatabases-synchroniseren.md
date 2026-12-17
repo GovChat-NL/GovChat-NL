@@ -97,6 +97,12 @@ Reken bij een collectie van 6 GB op:
 
 De dienst controleert vooraf of de werkmap genoeg ruimte heeft. De ruimte van Qdrant zelf kan hij niet zien.
 
+## In het beheerpaneel
+
+**GovChat Admin → Kennis en bronnen → Vectordatabases** toont de rol van de server, de laatste ronde en, op dev, welke collectie actief is en welke als terugval bewaard blijft. Daar start je ook een ronde met de hand en stel je het schema in.
+
+![De pagina Vectordatabases op de ontwikkelserver](img/vectordatabases-dev.png)
+
 ## Terug naar de vorige versie
 
 Ziet de nieuwe versie er op dev niet goed uit, kies dan **Vectordatabases → Terug naar vorige versie**. De alias wijst dan weer naar de vorige collectie, en de vorige ingeststatus komt terug. Kies daarna eventueel een vaste release met **Vaste release** zodat de volgende ronde niet meteen weer de nieuwste ophaalt.
