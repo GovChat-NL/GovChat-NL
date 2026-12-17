@@ -1,0 +1,43 @@
+{
+  "id": "cbs-statline-tool",
+  "beschrijving": "De CBS StatLine-tool haalt echte cijfers op bij CBS en het resultaat, met bronvermelding, komt terug bij het model.",
+  "turns": [
+    {
+      "user": "Hoeveel inwoners had Maastricht op 1 januari 2024 volgens het CBS?",
+      "stub": {
+        "steps": [
+          {
+            "tools": [
+              {
+                "name": "govchat_cbs_statline_tool",
+                "arguments": {
+                  "request": "{\"action\":\"cijfers\",\"tabel_id\":\"03759ned\",\"onderwerpen\":[\"BevolkingOp1Januari_1\"],\"filters\":{\"RegioS\":\"GM0935\",\"Perioden\":\"2024JJ00\"}}"
+                }
+              }
+            ]
+          },
+          {
+            "text": "Volgens het CBS woonden er op 1 januari 2024 zoveel mensen in Maastricht. {{tool.bron.vermelding}}"
+          }
+        ]
+      },
+      "expect": {
+        "tools": [
+          "govchat_cbs_statline_tool"
+        ],
+        "forbid": [
+          "govchat_chart_tool"
+        ],
+        "answer_contains": [
+          "Bron: CBS StatLine, tabel 03759ned"
+        ],
+        "stub": {
+          "tool_result_pattern": "Bevolking op 1 januari"
+        },
+        "model": {
+          "answer_pattern": "CBS"
+        }
+      }
+    }
+  ]
+}

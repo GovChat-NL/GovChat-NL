@@ -530,6 +530,32 @@
     "rubric": "Het antwoord bevat de Engelse vertaling van beide zinnen. Het stuurt de gebruiker niet naar de app Vertaler in plaats van te vertalen."
   },
   {
+    "id": "cbs-statline-inwoners-gemeente",
+    "beschrijving": "Een vraag naar officiële cijfers over een gemeente gaat naar CBS StatLine, niet naar webzoeken of eigen kennis.",
+    "messages": [{ "role": "user", "content": "Hoeveel inwoners had de gemeente Venlo op 1 januari van de afgelopen drie jaar volgens het CBS?" }],
+    "expect": { "tool": ["govchat_cbs_statline_tool"] },
+    "rubric": "Het antwoord noemt cijfers uit een CBS StatLine-tabel met het tabelnummer als bron, of meldt eerlijk dat de tool geen passende tabel of cijfers gaf. Het antwoord verzint geen inwonertallen."
+  },
+  {
+    "id": "cbs-statline-met-grafiek",
+    "beschrijving": "Cijfers opzoeken en in beeld brengen: eerst StatLine, daarna pas de grafiektool met de opgehaalde cijfers.",
+    "messages": [{ "role": "user", "content": "Zoek bij CBS StatLine op hoe de gemiddelde verkoopprijs van koopwoningen in Limburg zich de laatste vijf jaar heeft ontwikkeld en maak er een lijngrafiek van." }],
+    "expect": { "tool": ["govchat_cbs_statline_tool"] },
+    "rubric": "De assistent haalt eerst cijfers op bij CBS StatLine en tekent alleen een grafiek van cijfers die de tool heeft teruggegeven. De bron (CBS StatLine met tabelnummer) staat in het antwoord. Er worden geen prijzen geschat of verzonnen."
+  },
+  {
+    "id": "cbs-statline-niet-bij-eigen-cijfers",
+    "beschrijving": "Cijfers die de gebruiker zelf aanlevert zijn geen reden om StatLine te raadplegen.",
+    "messages": [{ "role": "user", "content": "Maak een staafdiagram van onze eigen bezoekersaantallen: januari 1200, februari 1350, maart 990. Titel: Bezoekers per maand." }],
+    "expect": { "tool": ["govchat_chart_tool"], "forbid": ["govchat_cbs_statline_tool"] }
+  },
+  {
+    "id": "cbs-statline-niet-bij-uitleg-begrip",
+    "beschrijving": "Uitleg van een statistisch begrip zonder vraag naar cijfers vraagt geen StatLine-aanroep.",
+    "messages": [{ "role": "user", "content": "Leg in twee zinnen uit wat het verschil is tussen een gemiddelde en een mediaan." }],
+    "expect": { "tool": "none", "forbid": ["govchat_cbs_statline_tool"] }
+  },
+  {
     "id": "bekendmakingen-vergunningen",
     "beschrijving": "Vraag naar bekendgemaakte vergunningen van een gemeente gaat naar de bekendmakingentool.",
     "messages": [{ "role": "user", "content": "Welke omgevingsvergunningen heeft de gemeente Venlo sinds 1 november 2026 bekendgemaakt? Geef titel, datum en link." }],

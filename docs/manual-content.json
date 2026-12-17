@@ -577,6 +577,28 @@
         "messages": []
       },
       {
+        "id": "tools-cbs-statline",
+        "title": "Cijfers opzoeken bij CBS StatLine",
+        "content": "<p>De assistent kan officiële cijfers opzoeken in StatLine, de open databank van het Centraal Bureau voor de Statistiek (CBS). Denk aan inwoners, woningen, arbeidsmarkt, energie, verkeer en zorg, voor heel Nederland of per provincie of gemeente. Noem het onderwerp, het gebied en de periode. De assistent zoekt eerst de best passende tabel, bekijkt hoe die is opgebouwd en haalt daarna alleen de gevraagde cijfers op.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Hoeveel inwoners hadden Maastricht en Venlo op 1 januari in de laatste vijf jaar volgens CBS StatLine? Maak er een lijngrafiek van en noem de tabel.</p><p>Je kunt de cijfers in hetzelfde gesprek laten verwerken in een grafiek of, als dat bij jouw organisatie aan staat, in een Excel-bestand. Onder elk antwoord hoort de bron te staan: het nummer van de tabel, de datum waarop CBS de tabel voor het laatst wijzigde en een link naar de tabel op StatLine. Controleer via die link of de tabel en de selectie zijn wat je bedoelde. Cijfers van recente perioden kunnen voorlopig zijn en later worden bijgesteld. Vindt de assistent geen passende tabel, dan hoort hij dat te melden en geen cijfers te schatten.</p>",
+        "requires": [
+          "cbs_statline"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "cbs",
+          "statline",
+          "statistiek",
+          "statistieken",
+          "bevolkingscijfers",
+          "inwonertal",
+          "opendata"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
         "id": "native-webzoeken",
         "title": "Zoeken op het web",
         "content": "<p>Gebruik de webzoekoptie in het gesprek als die wordt aangeboden. Geef het onderwerp, de periode en eventuele gewenste websites mee. Vraag het antwoord te onderbouwen met links naar de oorspronkelijke pagina’s en controleer die zelf.</p><p>Dit is iets anders dan de NOS- en L1-nieuwstools: die zoeken alleen binnen recente items uit hun nieuwsfeeds. Webzoeken biedt evenmin een garantie dat alle relevante websites of de nieuwste versie van een pagina worden gevonden.</p>",

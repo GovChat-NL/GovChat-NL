@@ -29,6 +29,7 @@ const { createTourProgressStore } = require("./lib/tour-progress");
 const rateLimit = require("express-rate-limit");
 const { createUtilityHandler, safeTokenEqual } = require("./lib/utility-tools");
 const { createOmgevingsloketService } = require("./lib/utility-omgevingsloket");
+const { createCbsStatlineService } = require("./lib/cbs-statline-service");
 const { createOfficeStore } = require("./lib/office-store");
 const { registerOfficeParsers, registerOfficeRoutes } = require("./lib/office-routes");
 const { createDatasetStore } = require("./lib/dataset-store");
@@ -3638,12 +3639,33 @@ app.post("/api/orchestrator/omgevingsloket/test", requireAuth, async (req, res) 
   const check = await omgevingsloket.test();
   return res.json({ ok: true, check, status: omgevingsloket.status() });
 });
+// CBS StatLine: metadata lokaal, cijfers altijd live. De sync draait alleen als de tool aan staat.
+const cbsStatline = createCbsStatlineService({
+  dataDir: DATA_DIR,
+  readSettings: () => readOrchestratorConfig().cbs_statline,
+  isEnabled: () => { try { return readOrchestratorConfig().tools.cbs_statline === true; } catch { return false; } },
+  log: (message) => console.warn(message),
+});
+cbsStatline.startScheduler({ timezone: () => readOrchestratorConfig().default_timezone });
+// Beheerroutes: status van de tabellenlijst en de zoekindex, en een handmatige sync.
+app.get("/api/orchestrator/cbs-statline/status", requireAuth, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, status: cbsStatline.status() });
+});
+app.post("/api/orchestrator/cbs-statline/sync", requireAuth, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  // requireAuth weigert schrijfacties van een andere site al.
+  // De sync kan minuten duren (embeddings); het paneel vraagt de voortgang op via status.
+  cbsStatline.sync().catch(() => {});
+  return res.status(202).json({ ok: true, status: cbsStatline.status() });
+});
 
 app.post("/api/orchestrator/tools/:tool", createUtilityHandler({
   readConfig: readOrchestratorConfig,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
   omgevingsloket,
+  cbsStatline,
 }));
 
 app.post("/api/orchestrator/config", requireAuth, (req, res) => {

@@ -1931,6 +1931,41 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "WETTEN_INDEX_EMBEDDING_MODEL" "op" "-" "default" "govchat-embedding")) | quote }}
 - name: N8N_ORCHESTRATOR_ENABLE_PDOK
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_PDOK" "op" ":-" "default" "false")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_CBS_STATLINE
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_CBS_STATLINE" "op" ":-" "default" "false")) | quote }}
+- name: CBS_STATLINE_DEFAULT_REGION
+  value: {{ (include "govchat.var" (dict "root" $ "name" "CBS_STATLINE_DEFAULT_REGION" "op" ":-" "default" "")) | quote }}
+- name: CBS_STATLINE_LANGUAGES
+  value: {{ (include "govchat.var" (dict "root" $ "name" "CBS_STATLINE_LANGUAGES" "op" ":-" "default" "nl")) | quote }}
+- name: CBS_STATLINE_SYNC_TIME
+  value: {{ (include "govchat.var" (dict "root" $ "name" "CBS_STATLINE_SYNC_TIME" "op" ":-" "default" "03:00")) | quote }}
+- name: CBS_STATLINE_MAX_ROWS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "CBS_STATLINE_MAX_ROWS" "op" ":-" "default" "200")) | quote }}
+- name: CBS_STATLINE_SEMANTIC_SEARCH
+  value: {{ (include "govchat.var" (dict "root" $ "name" "CBS_STATLINE_SEMANTIC_SEARCH" "op" ":-" "default" "true")) | quote }}
+- name: CBS_STATLINE_API_BASE_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "CBS_STATLINE_API_BASE_URL" "op" ":-" "default" "https://opendata.cbs.nl")) | quote }}
+- name: CBS_STATLINE_QDRANT_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "CBS_STATLINE_QDRANT_URL" "op" ":-" "default" "http://qdrant:6333")) | quote }}
+{{- if has "CBS_STATLINE_QDRANT_API_KEY" ($.Values.secret.optionalKeys | default list) }}
+- name: CBS_STATLINE_QDRANT_API_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: CBS_STATLINE_QDRANT_API_KEY
+      optional: true
+{{- else }}
+- name: CBS_STATLINE_QDRANT_API_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: OBV_QDRANT_API_KEY
+      optional: true
+{{- end }}
+- name: CBS_STATLINE_QDRANT_COLLECTION
+  value: {{ (include "govchat.var" (dict "root" $ "name" "CBS_STATLINE_QDRANT_COLLECTION" "op" ":-" "default" "cbs_statline_tabellen")) | quote }}
+- name: CBS_STATLINE_EMBEDDING_MODEL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "CBS_STATLINE_EMBEDDING_MODEL" "op" ":-" "default" "")) | quote }}
 - name: N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN" "op" ":-" "default" "false")) | quote }}
 - name: N8N_BEKENDMAKINGEN_OWN_ORGANISATIONS
@@ -2357,6 +2392,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "AZURE_OPENAI_API_KEY"
 - "AZURE_OPENAI_REALTIME_API_KEY"
 - "AZURE_OPENAI_STT_API_KEY"
+- "CBS_STATLINE_QDRANT_API_KEY"
 - "CRAWLER_INTERNAL_TOKEN"
 - "CRAWLER_N8N_WEBHOOK_TOKEN"
 - "CREDS_IV"

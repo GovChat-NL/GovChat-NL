@@ -3,9 +3,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "pdok", "bekendmakingen", "omgevingsloket"]);
+const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "pdok", "bekendmakingen", "omgevingsloket", "cbs_statline"]);
 // Nieuwe functionaliteiten staan na installatie uit (CONTRIBUTING.md, eis 4); aanzetten is een bewuste keuze.
-const TOOLS_DEFAULT_OFF = Object.freeze(["wetten", "pdok", "bekendmakingen", "omgevingsloket"]);
+const TOOLS_DEFAULT_OFF = Object.freeze(["wetten", "pdok", "bekendmakingen", "omgevingsloket", "cbs_statline"]);
 const OMGEVINGSLOKET_MAX_RESULTS = Object.freeze({ min: 5, max: 50, default: 15 });
 
 // Omgevingsloket: omgevingsvariabelen geven de standaard, het beheerpaneel wint. De API-sleutel staat hier
@@ -42,6 +42,49 @@ function omgevingsloketEnvironment(env) {
   if (set("OMGEVINGSLOKET_INCLUDE_LEGACY_PLANS")) input.include_legacy_plans = boolean("OMGEVINGSLOKET_INCLUDE_LEGACY_PLANS");
   if (set("OMGEVINGSLOKET_ADDRESS_LOOKUP")) input.address_lookup = boolean("OMGEVINGSLOKET_ADDRESS_LOOKUP");
   return validateOmgevingsloket(input);
+}
+
+const CBS_STATLINE_LANGUAGES = Object.freeze(["nl", "en"]);
+const CBS_STATLINE_MAX_ROWS = Object.freeze({ min: 10, max: 1000, default: 200 });
+
+// CBS StatLine: omgevingsvariabelen geven de standaard, het beheerpaneel wint.
+function validateCbsStatline(input = {}, defaults) {
+  object(input, "CBS StatLine");
+  const allowed = ["default_region", "languages", "sync_time", "max_rows", "semantic_search"];
+  for (const key of Object.keys(input)) if (!allowed.includes(key)) throw new Error(`Unknown CBS StatLine setting: ${key}`);
+  const value = (key, fallback) => Object.hasOwn(input, key) ? input[key] : defaults?.[key] ?? fallback;
+  const region = value("default_region", "");
+  if (typeof region !== "string" || (region.trim() && !/^[A-Za-z]{2}[0-9A-Za-z]{2,8}$/.test(region.trim()))) {
+    throw new Error("CBS StatLine default_region must be empty or a CBS region code such as PV31 or GM0935");
+  }
+  const languages = value("languages", ["nl"]);
+  if (!Array.isArray(languages) || !languages.length || languages.some((language) => !CBS_STATLINE_LANGUAGES.includes(language))) {
+    throw new Error("CBS StatLine languages must be a non-empty list of nl and en");
+  }
+  const syncTime = value("sync_time", "03:00");
+  if (typeof syncTime !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(syncTime)) throw new Error("CBS StatLine sync_time must be HH:MM");
+  const maxRows = value("max_rows", CBS_STATLINE_MAX_ROWS.default);
+  if (!Number.isSafeInteger(maxRows) || maxRows < CBS_STATLINE_MAX_ROWS.min || maxRows > CBS_STATLINE_MAX_ROWS.max) {
+    throw new Error(`CBS StatLine max_rows must be an integer from ${CBS_STATLINE_MAX_ROWS.min} to ${CBS_STATLINE_MAX_ROWS.max}`);
+  }
+  const semantic = value("semantic_search", true);
+  if (typeof semantic !== "boolean") throw new Error("CBS StatLine semantic_search must be boolean");
+  return { default_region: region.trim().toUpperCase(), languages: CBS_STATLINE_LANGUAGES.filter((language) => languages.includes(language)),
+    sync_time: syncTime, max_rows: maxRows, semantic_search: semantic };
+}
+
+function cbsStatlineEnvironment(env) {
+  const input = {};
+  const set = (name) => env[name] !== undefined && env[name] !== "";
+  if (set("CBS_STATLINE_DEFAULT_REGION")) input.default_region = String(env.CBS_STATLINE_DEFAULT_REGION);
+  if (set("CBS_STATLINE_LANGUAGES")) input.languages = String(env.CBS_STATLINE_LANGUAGES).split(",").map((language) => language.trim().toLowerCase()).filter(Boolean);
+  if (set("CBS_STATLINE_SYNC_TIME")) input.sync_time = String(env.CBS_STATLINE_SYNC_TIME).trim();
+  if (set("CBS_STATLINE_MAX_ROWS")) input.max_rows = Number(env.CBS_STATLINE_MAX_ROWS);
+  if (set("CBS_STATLINE_SEMANTIC_SEARCH")) {
+    if (env.CBS_STATLINE_SEMANTIC_SEARCH !== "true" && env.CBS_STATLINE_SEMANTIC_SEARCH !== "false") throw new Error("Invalid boolean default for CBS_STATLINE_SEMANTIC_SEARCH");
+    input.semantic_search = env.CBS_STATLINE_SEMANTIC_SEARCH === "true";
+  }
+  return validateCbsStatline(input);
 }
 const { FEATURE_DEFAULTS } = require("./manual-features");
 const { validateBekendmakingen, bekendmakingenDefaults } = require("./utility-bekendmakingen");
@@ -121,6 +164,7 @@ function environmentDefaults(env = process.env) {
     omgevingsloket: omgevingsloketEnvironment(env),
     max_steps: validateMaxSteps(env[MAX_STEPS.env] === undefined || String(env[MAX_STEPS.env]).trim() === ""
       ? MAX_STEPS.default : Number(String(env[MAX_STEPS.env]).trim())),
+    cbs_statline: cbsStatlineEnvironment(env),
     documents: validateDocumentLimits(Object.fromEntries(Object.entries(DOCUMENT_LIMITS).map(([key, spec]) =>
       [key, env[spec.env] === undefined || env[spec.env] === "" ? spec.default : Number(env[spec.env])]))),
     bekendmakingen: bekendmakingenDefaults(env),
@@ -135,7 +179,8 @@ function normalizeConfig(stored = {}, defaults = environmentDefaults()) {
     documents: validateDocumentLimits(stored.documents === undefined ? {} : stored.documents, defaults.documents),
     omgevingsloket: validateOmgevingsloket(stored.omgevingsloket === undefined ? {} : stored.omgevingsloket, defaults.omgevingsloket),
     // Ontbrekende velden erven de omgevingsstandaard; een opgeslagen waarde uit het beheerpaneel wint.
-    bekendmakingen: validateBekendmakingen(stored.bekendmakingen === undefined ? {} : stored.bekendmakingen, defaults.bekendmakingen) };
+    bekendmakingen: validateBekendmakingen(stored.bekendmakingen === undefined ? {} : stored.bekendmakingen, defaults.bekendmakingen),
+    cbs_statline: validateCbsStatline(stored.cbs_statline === undefined ? {} : stored.cbs_statline, defaults.cbs_statline) };
   for (const [key, minimum] of [["image_data_url_max_chars", 50000], ["image_max_resolution_px", 512]]) {
     if (stored[key] !== undefined) result[key] = Math.max(minimum, parseInt(String(stored[key]), 10) || defaults[key]);
   }
@@ -158,19 +203,21 @@ function normalizeConfig(stored = {}, defaults = environmentDefaults()) {
 
 function mergeConfig(input, current, defaults = environmentDefaults()) {
   object(input, "Config");
-  const allowed = ["tools", "features", "default_timezone", "image_data_url_max_chars", "image_max_resolution_px", "documents", "max_steps", "wetten_index", "bekendmakingen", "omgevingsloket"];
+  const allowed = ["tools", "features", "default_timezone", "image_data_url_max_chars", "image_max_resolution_px", "documents", "max_steps", "wetten_index", "bekendmakingen", "omgevingsloket", "cbs_statline"];
   for (const key of Object.keys(input)) if (!allowed.includes(key)) throw new Error(`Unknown config field: ${key}`);
   const base = normalizeConfig(current, defaults);
   if (input.tools !== undefined) object(input.tools, "Tools");
   if (input.documents !== undefined) object(input.documents, "Document limits");
   if (input.omgevingsloket !== undefined) object(input.omgevingsloket, "Omgevingsloket");
   if (input.features !== undefined) object(input.features, "Features");
+  if (input.cbs_statline !== undefined) object(input.cbs_statline, "CBS StatLine");
   if (input.bekendmakingen !== undefined) object(input.bekendmakingen, "Bekendmakingen settings");
   return normalizeConfig({ ...base, ...input, tools: { ...base.tools, ...(input.tools || {}) },
     features: { ...base.features, ...(input.features || {}) },
     documents: { ...base.documents, ...(input.documents || {}) },
     omgevingsloket: { ...base.omgevingsloket, ...(input.omgevingsloket || {}) },
-    bekendmakingen: { ...base.bekendmakingen, ...(input.bekendmakingen || {}) } }, defaults);
+    bekendmakingen: { ...base.bekendmakingen, ...(input.bekendmakingen || {}) },
+    cbs_statline: { ...base.cbs_statline, ...(input.cbs_statline || {}) } }, defaults);
 }
 
 function atomicWriteJSON(directory, filename, value) {
@@ -185,4 +232,4 @@ function atomicWriteJSON(directory, filename, value) {
   }
 }
 
-module.exports = { TOOL_NAMES, TOOLS_DEFAULT_OFF, OMGEVINGSLOKET_MAX_RESULTS, validateOmgevingsloket, DOCUMENT_LIMITS, MAX_STEPS, validateMaxSteps, validateDocumentLimits, validateTimezone, environmentDefaults, normalizeConfig, mergeConfig, atomicWriteJSON };
+module.exports = { TOOL_NAMES, TOOLS_DEFAULT_OFF, OMGEVINGSLOKET_MAX_RESULTS, validateOmgevingsloket, CBS_STATLINE_MAX_ROWS, validateCbsStatline, DOCUMENT_LIMITS, MAX_STEPS, validateMaxSteps, validateDocumentLimits, validateTimezone, environmentDefaults, normalizeConfig, mergeConfig, atomicWriteJSON };
