@@ -4,4 +4,5 @@ PyJWT==2.15.1
 python-multipart==0.0.34
 uvicorn==0.54.0
 pypdf==7.1.1
+pypdfium2==5.15.2
 olefile==0.47

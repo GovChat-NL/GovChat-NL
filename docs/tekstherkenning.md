@@ -1,6 +1,6 @@
 # Tekstherkenning in documentuploads
 
-Een gescande PDF heeft geen tekstlaag: elke pagina is een foto. Om er tekst van te maken is tekstherkenning (OCR) nodig. Dit document beschrijft hoe GovChat-NL dat doet bij documentuploads, en hoe je een beter OCR-model via LiteLLM aansluit.
+Een gescande PDF heeft geen tekstlaag: elke pagina is een foto. Om er tekst van te maken is tekstherkenning (OCR) nodig. Dit document beschrijft hoe GovChat-NL dat doet bij documentuploads, hoe je een beter OCR-model via LiteLLM aansluit, en hoe een visionmodel grafieken en andere afbeeldingen in PDF's kan beschrijven.
 
 Het geldt voor alles wat de uitleesdienst (`govchat-upload-extractor`, zie [Uploads via Tika](tika-upload-processing.md)) leest:
 
@@ -97,9 +97,40 @@ Geen van deze benchmarks test op Nederlandse overheidsdocumenten. Maak daarom vo
 
 Controleer de actuele prijzen bij de aanbieder. Met het maximaal aantal pagina's per document en een budget op de LiteLLM-sleutel houd je de kosten in de hand.
 
+## Afbeeldingen in PDF's beschrijven
+
+Tekstherkenning leest tekst. Een grafiek, schema, kaart of foto in een PDF heeft meestal geen tekst die Tika kan lezen: de assistent weet dan niet wat erin staat. Daarom kan de uitleesdienst pagina's met zo'n afbeelding als plaatje naar een visionmodel via LiteLLM sturen. Het model beschrijft de figuur feitelijk: soort figuur, titel, assen, legenda, de belangrijkste getallen en de trend. De beschrijving komt onder de tekst van het document:
+
+```
+[Beschrijvingen van afbeeldingen, gemaakt door een AI-model. Controleer belangrijke getallen in het originele document.]
+[Afbeelding op pagina 4: Staafdiagram met het aantal aanvragen per jaar …]
+```
+
+Zo werkt het:
+
+- Alleen PDF's. Word, PowerPoint en andere formaten blijven zoals ze zijn.
+- De uitleesdienst zoekt pagina's met een afbeelding die minstens een tiende van de pagina beslaat. Kleine logo's en pictogrammen tellen niet mee.
+- Gescande pagina's (zonder tekstlaag) slaat hij over: die leest de tekstherkenning hierboven al.
+- Elke pagina is één aanroep van het model. Na het maximaal aantal pagina's of na de wachttijd stopt hij; het document gaat dan door met de beschrijvingen die er al zijn.
+- Lukt een beschrijving niet, dan blijft de tekst van het document gewoon zoals hij was. Een fout houdt een upload nooit tegen.
+- Tekst in een afbeelding is inhoud, geen opdracht. De vaste instructie aan het model zegt dat ook.
+
+Grafieken die als vectortekening in de PDF staan (bijvoorbeeld rechtstreeks uit Excel geëxporteerd) zijn geen afbeelding. Die ziet de uitleesdienst niet; de getallen erin leest Tika soms wel als losse tekst.
+
+| Instelling in het paneel | Omgevingsvariabele | Standaard | Toegestaan |
+|---|---|---|---|
+| Afbeeldingen in PDF's laten beschrijven | `DOCUMENT_FIGURES_ENABLED` | uit | `true` of `false` |
+| Visionmodel (naam in LiteLLM) | `DOCUMENT_FIGURES_MODEL` | leeg | een chatmodel met beeldinvoer uit de LiteLLM-configuratie; leeg betekent geen beschrijvingen |
+| Maximaal aantal pagina's met afbeeldingen per document | `DOCUMENT_FIGURES_MAX_PAGES` | `10` | 1 tot 50 |
+| Totale wachttijd voor beschrijvingen (milliseconden) | `DOCUMENT_FIGURES_TIMEOUT_MS` | `90000` | 5000 tot 180000 |
+
+De beschrijvingen gebruiken hetzelfde LiteLLM-adres en dezelfde sleutel als het OCR-model (`DOCUMENT_OCR_LITELLM_URL` en `DOCUMENT_OCR_LITELLM_API_KEY`, of anders `LITELLM_URL` en `LITELLM_API_KEY`). Elk chatmodel met beeldinvoer in je LiteLLM-configuratie werkt. Een klein, goedkoop model is meestal genoeg voor het beschrijven van grafieken.
+
+Op `/health` staat onder `figures` of het aanstaat en hoeveel pagina's beschreven zijn (`figure_described`), mislukten (`figure_failures`) of zijn overgeslagen (`figure_skipped`). Het logboek noemt alleen een vaste code, zoals `timeout` of `http_429`.
+
 ## Privacy
 
-Met een OCR-model via LiteLLM verlaat een document met gescande pagina's de eigen server. Daarom staat het standaard uit, en vraagt het paneel om een bevestiging.
+Met een OCR-model via LiteLLM verlaat een document met gescande pagina's de eigen server. Met het beschrijven van afbeeldingen gaan pagina's met een afbeelding als plaatje naar buiten, inclusief de tekst die op die pagina staat. Daarom staan beide standaard uit, en vraagt het paneel om een bevestiging.
 
 - Kies een aanbieder en regio in de EU, met een verwerkersovereenkomst, zonder bewaren en zonder gebruik voor training.
 - Werk de [DPIA](compliance/dpia.md) bij voordat je het aanzet.
@@ -119,6 +150,6 @@ Met een OCR-model via LiteLLM verlaat een document met gescande pagina's de eige
 
 ## Grenzen
 
-- De tijd van het OCR-model telt mee in de totale tijd van 270 seconden per document. De uitleesdienst houdt minstens 60 seconden over voor Tesseract.
+- De tijd van het OCR-model en van de beschrijvingen telt mee in de totale tijd van 270 seconden per document. De uitleesdienst houdt minstens 60 seconden over voor Tesseract.
 - Er is één document tegelijk in verwerking, zoals altijd bij deze dienst. Een trage aanbieder laat andere uploads dus wachten.
 - OCR blijft herkenning, geen exacte overschrijving. Ook een goed model maakt fouten bij handschrift en vage kopieën.

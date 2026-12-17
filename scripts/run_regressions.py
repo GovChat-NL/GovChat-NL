@@ -176,6 +176,7 @@ NOT_IN_SUITE = {
     "tests/document-processing/test_macro_excel.py": "draait in kwaliteit.yml (job documentextractor)",
     "tests/document-processing/test_deployment.py": "draait in kwaliteit.yml (job documentextractor)",
     "tests/document-processing/test_cloud_ocr.py": "draait in kwaliteit.yml (job documentextractor)",
+    "tests/document-processing/test_figures.py": "draait in kwaliteit.yml (job documentextractor)",
     "tests/document-processing/client-extraction.test.cjs": "vereist de Tika-uploadstack (tests/document-processing/compose.yml)",
     "tests/document-processing/fallback-quality.test.cjs": "vereist gemounte before/candidate-configuratie in de LibreChat-image",
     "tests/document-processing/live-config.test.cjs": "vereist gemounte before/candidate-configuratie in de LibreChat-image",

@@ -32,7 +32,7 @@ Bijzondere en strafrechtelijke persoonsgegevens worden niet bewust verwerkt, maa
 | --- | --- |
 | Aanmelden | LibreChat (`librechat`) met de identiteitsprovider van de organisatie (bijvoorbeeld Entra ID) |
 | Chatten met de assistent | `librechat`, `librechat-proxy`, `n8n-openai-bridge`, `n8n`, `n8n-runners`, `litellm` en het taalmodel |
-| Tekst uit bijlagen halen | `tika`, `upload-tika` en `document-extractor` (uitleesdienst voor uploads); optioneel een OCR-model via `litellm` voor gescande pagina's ([tekstherkenning](../tekstherkenning.md)) |
+| Tekst uit bijlagen halen | `tika`, `upload-tika` en `document-extractor` (uitleesdienst voor uploads); optioneel een OCR-model via `litellm` voor gescande pagina's en een visionmodel voor afbeeldingen in PDF's ([tekstherkenning](../tekstherkenning.md)) |
 | Zoeken in de documentenbibliotheek en raadsinformatie | `qdrant`, `openbesluitvorming-statistics`, `openbesluitvorming-ingest` (alleen openbare raadsinformatie) |
 | Zoeken in eigen documenten (optioneel) | `pgvector`, `rag-api` |
 | Wetsartikelen vinden in de wettenindex (optioneel) | `wetten-index` (alleen openbare wetstekst van KOOP), `qdrant`, `litellm` |
@@ -42,7 +42,7 @@ Bijzondere en strafrechtelijke persoonsgegevens worden niet bewust verwerkt, maa
 | Beheer | `govchat-overlay-admin` (GovChat Admin), `admin-panel` (beheer van LibreChat), `pgadmin` (optioneel) |
 | Installatie en hulpprogramma's zonder eigen gegevens | `librechat-permissions`, `n8n-bootstrap`, `librechat-seed-admin` (alleen test), `openbesluitvorming-test-restore` (alleen test) |
 
-Gegevens buiten GovChat-NL: de vraag en de context gaan naar het taalmodel via LiteLLM. Hulpmiddelen halen openbare informatie op (nieuws van NOS en L1, feestdagen, raadsinformatie van OpenBesluitvorming) zonder persoonsgegevens mee te sturen. Een koppeling met TOPdesk leest alleen kennisitems. Staat tekstherkenning via een OCR-model aan (standaard uit), dan gaat een geüploade PDF met gescande pagina's via LiteLLM naar dat model. *[invullen: welke koppelingen staan aan, en of tekstherkenning via een OCR-model aanstaat, bij welke aanbieder en in welke regio]*
+Gegevens buiten GovChat-NL: de vraag en de context gaan naar het taalmodel via LiteLLM. Hulpmiddelen halen openbare informatie op (nieuws van NOS en L1, feestdagen, raadsinformatie van OpenBesluitvorming) zonder persoonsgegevens mee te sturen. Een koppeling met TOPdesk leest alleen kennisitems. Staat tekstherkenning via een OCR-model aan (standaard uit), dan gaat een geüploade PDF met gescande pagina's via LiteLLM naar dat model. Staat het beschrijven van afbeeldingen aan (standaard uit), dan gaan pagina's met een grafiek, schema of foto als afbeelding via LiteLLM naar een visionmodel. *[invullen: welke koppelingen staan aan, en of tekstherkenning via een OCR-model of het beschrijven van afbeeldingen aanstaat, bij welke aanbieder en in welke regio]*
 
 ### 4. Verwerkingsdoeleinden
 
