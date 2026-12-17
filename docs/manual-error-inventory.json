@@ -13407,7 +13407,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/vector-sync.js",
-      "sha256": "ad36b012a1e1a764c87e492677f4f9175b72849059b0542c10347ce628a75b75",
+      "sha256": "822aa8333f78f661317ff58260ac6973e722125efbb568d0557aa556989a9c5e",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
