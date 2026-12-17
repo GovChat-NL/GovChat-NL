@@ -29,6 +29,8 @@ make migraties FASE=na-start
 docker compose up -d --force-recreate govchat-overlay-admin
 ```
 
+Draai je GovChat-NL met de Helm-chart op Kubernetes, maak het account dan met dezelfde opdrachten in `mongosh` en zet het adres als `GOVCHAT_INSIGHTS_MONGO_URI` in het Secret van de chart.
+
 Zonder dit adres toont de pagina een uitleg in plaats van cijfers. Gebruik in `GOVCHAT_INSIGHTS_MONGO_URI` nooit het beheeraccount van MongoDB (`MONGO_ROOT_USER`): dat mag alles.
 
 ## Instellingen

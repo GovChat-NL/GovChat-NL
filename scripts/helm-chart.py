@@ -67,7 +67,8 @@ OWN_DATA = {"data/mongodb", "data/redis", "data/meilisearch", "data/litellm-post
 NAMED_VOLUMES = {"n8n-data": ("gedeeld", "n8n-data"), "n8n-postgres-data": ("data", None)}
 
 # Geheimen komen uit een Kubernetes Secret met dezelfde sleutelnamen als in .env.
-SECRET_NAME = re.compile(r"(^|_)(SECRET|PASSWORD|PASS|KEY|TOKEN|IV|USER|USERNAME)$|CREDENTIAL|^CREDS_")
+# GOVCHAT_INSIGHTS_MONGO_URI bevat het wachtwoord van het leesaccount voor Inzicht.
+SECRET_NAME = re.compile(r"(^|_)(SECRET|PASSWORD|PASS|KEY|TOKEN|IV|USER|USERNAME)$|CREDENTIAL|^CREDS_|^GOVCHAT_INSIGHTS_MONGO_URI$")
 # Zonder deze sleutels start de kern niet; Kubernetes start de pod dan niet en
 # meldt welke sleutel ontbreekt.
 REQUIRED_SECRETS = {
