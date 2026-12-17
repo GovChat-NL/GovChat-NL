@@ -86,6 +86,17 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
         return state;
       }),
 
+    // The user gives a case a name of their own: one line of at most 60
+    // characters. An empty name is refused. The answer has the name as it
+    // was stored.
+    setMyTitle: (req) =>
+      handleMine(req, async (userId) => {
+        const title = String(b(req).title || "").replace(/\s+/g, " ").trim().slice(0, 60).trim();
+        if (!title) throw new HttpError(400, "Title is required");
+        await repository.setTitle({ caseId: p(req).id, userId, title });
+        return { title };
+      }),
+
     // A document the user adds in a chat goes to the document repository
     // (`getDocuments`), which indexes it like a document of the library.
     addMyDocument: (req) =>
@@ -128,7 +139,7 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
         const userId = userOf(req);
         // A citation belongs to a case, so the case has to be there first.
         await repository.ensureCase({ id: caseId, userId });
-        const cited = await storeCitations({ caseId, stepId: b(req).step_id, text: b(req).text });
+        const cited = await storeCitations({ caseId, stepId: b(req).step_id, substepId: b(req).substep_id, text: b(req).text });
         const saved = await repository.addReport({ caseId, userId, substepId: b(req).substep_id, text: cited.text, retrievalTrace: b(req).retrieval_trace });
         return { ...saved, text: cited.text };
       }),
@@ -141,6 +152,7 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
           role: b(req).role,
           stepId: b(req).step_id,
           askedFrom: b(req).asked_from,
+          newInformation: b(req).new_information,
           text: b(req).text,
         }),
       ),
@@ -159,6 +171,7 @@ function mount(app, { repository, internalToken, resolveUser, getLive, getDocume
   app.get("/api/beleidskompas/live", route(handlers.live));
   app.get("/api/beleidskompas/my/cases", route(handlers.myCases));
   app.get("/api/beleidskompas/my/cases/:id", route(handlers.myCase));
+  app.put("/api/beleidskompas/my/cases/:id/title", route(handlers.setMyTitle));
   app.post("/api/beleidskompas/my/cases/:id/documents", route(handlers.addMyDocument));
   app.delete("/api/beleidskompas/my/cases/:id/documents/:docId", route(handlers.removeMyDocument));
   app.get("/api/beleidskompas/cases", route(handlers.listCases));

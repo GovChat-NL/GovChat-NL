@@ -34,8 +34,19 @@ function fillAppName(text, appName) {
   return (text || "").replace(/\{\{APP_NAME\}\}/g, appName);
 }
 
-export function openHelpModal(helpData, { appName, storageKey }) {
+// With `helpData.tabs`, each `{ id, title, sections }`, the manual has a tab
+// row and opens on the tab with id `tabId`, else on the first.
+export function openHelpModal(helpData, { appName, storageKey, tabId }) {
   if (!helpData || document.getElementById("gc-help-backdrop")) return;
+
+  const tabs = helpData.tabs || [{ sections: helpData.sections || [] }];
+  const tabsHTML = tabs.length > 1
+    ? `<div class="gc-help-tabs">${tabs.map((t, i) => `<button type="button" class="gc-mini-nav-btn" data-tab="${i}">${escapeHTML(t.title)}</button>`).join("")}</div>`
+    : "";
+  const showTab = (index) => {
+    backdrop.querySelectorAll(".gc-help-content").forEach((el, i) => { el.hidden = i !== index; });
+    backdrop.querySelectorAll("[data-tab]").forEach((el, i) => el.setAttribute("aria-pressed", String(i === index)));
+  };
 
   const backdrop = document.createElement("div");
   backdrop.id = "gc-help-backdrop";
@@ -46,22 +57,30 @@ export function openHelpModal(helpData, { appName, storageKey }) {
         <button id="gc-help-close">✕</button>
       </div>
       <div class="gc-modal-sub">${escapeHTML(fillAppName(helpData.subtitle || "", appName))}</div>
-      <div class="gc-help-content">
-        ${(helpData.sections || [])
+      ${tabsHTML}
+      ${tabs
+        .map(
+          (t) => `<div class="gc-help-content">
+        ${t.sections
           .map(
             (s) =>
               `<section><h3>${escapeHTML(s.emoji || "")} ${escapeHTML(fillAppName(s.title || "", appName))}</h3>${fillAppName(s.content || "", appName)}</section>`
           )
           .join("")}
-      </div>
+      </div>`
+        )
+        .join("")}
       <label class="gc-dont-show"><input id="gc-help-dont-show" type="checkbox"/> Niet meer automatisch tonen</label>
     </div>`;
 
   backdrop.addEventListener("click", (e) => {
     if (e.target === backdrop) closeHelpModal();
+    const tab = e.target.closest("[data-tab]");
+    if (tab) showTab(Number(tab.dataset.tab));
   });
   document.body.appendChild(backdrop);
   document.body.style.overflow = "hidden";
+  showTab(Math.max(0, tabs.findIndex((t) => t.id === tabId)));
 
   const closeBtn = document.getElementById("gc-help-close");
   if (closeBtn) closeBtn.addEventListener("click", closeHelpModal);

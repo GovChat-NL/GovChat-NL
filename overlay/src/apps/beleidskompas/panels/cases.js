@@ -4,7 +4,7 @@
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { fetchCaseCitations, fetchCaseState, fetchLastMessageId, listBeleidskompasCases, readCaseState } from "../beleidskompas-api.js";
+import { fetchCaseCitations, fetchCaseState, fetchLastMessageId, listBeleidskompasCases, readCaseState, renameCase } from "../beleidskompas-api.js";
 import { formatRelativeCaseDate } from "../format/dates.js";
 
 export function setupCases(store, { showError }) {
@@ -50,8 +50,33 @@ export function setupCases(store, { showError }) {
   function setConversationTitle(title) {
     const clean = String(title || "").trim();
     convoTitleEl.textContent = clean || "Nieuw gesprek";
-    convoTitleEl.title = clean;
+    convoTitleEl.dataset.tip = clean;
   }
+
+  // The user gives the open case a name of their own by typing in the
+  // heading: Enter or leaving the heading saves it, Escape puts the old
+  // name back. An empty name is refused.
+  let titleBefore = "";
+  convoTitleEl.addEventListener("focus", () => { titleBefore = convoTitleEl.textContent; });
+  convoTitleEl.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") convoTitleEl.textContent = titleBefore;
+    if (e.key === "Enter" || e.key === "Escape") {
+      e.preventDefault();
+      convoTitleEl.blur();
+    }
+  });
+  convoTitleEl.addEventListener("blur", async () => {
+    const title = convoTitleEl.textContent.trim();
+    setConversationTitle(title || titleBefore);
+    if (!title || title === titleBefore) return;
+    try {
+      setConversationTitle(await renameCase(state.conversationId, title));
+      renderRecentCases();
+    } catch (err) {
+      setConversationTitle(titleBefore);
+      showError(`De naam van het gesprek is niet gewijzigd: ${String(err?.message || err)}`);
+    }
+  });
 
   async function renderRecentCases() {
     try {
@@ -65,7 +90,7 @@ export function setupCases(store, { showError }) {
       recentCasesListEl.innerHTML = cases
         .map((c) => {
           const isActive = c.conversationId === state.conversationId;
-          return `<button type="button" class="gc-bk-recent-case-link ${isActive ? "is-active" : ""}" data-conversation-id="${escapeAttr(c.conversationId)}" title="${escapeAttr(c.title)}">${escapeHTML(formatRelativeCaseDate(c.updatedAt))} · ${escapeHTML(c.title.slice(0, 60))}</button>`;
+          return `<button type="button" class="gc-bk-recent-case-link ${isActive ? "is-active" : ""}" data-conversation-id="${escapeAttr(c.conversationId)}" data-tip="${escapeAttr(c.title)}">${escapeHTML(formatRelativeCaseDate(c.updatedAt))} · ${escapeHTML(c.title.slice(0, 60))}</button>`;
         })
         .join("");
     } catch (err) {
@@ -87,6 +112,8 @@ export function setupCases(store, { showError }) {
 
   store.subscribe("conversation", () => {
     if (!state.conversationId) setConversationTitle("");
+    // Only a case that exists has a name to change.
+    convoTitleEl.contentEditable = state.conversationId ? "plaintext-only" : "false";
     renderRecentCases();
   });
 

@@ -8,6 +8,7 @@ Hier staat de broncode van de n8n-workflows van Beleidskompas. Er is een orchest
 | `step-agent.js` | De code rond de agent van een stap |
 | `shared.js` | Wat de workflows delen |
 | `steps/` en `prompts/` | De stappen en teksten waarmee de beheeromgeving begint |
+| `tools/` | De tools die een agent kan hebben: per tool de naam, de beschrijving en wat hij verstuurt |
 | `template.js` | Maakt van die stappen en teksten het template voor de beheeromgeving |
 | `generate-workflow.js` | Maakt de workflows uit de bestanden hierboven |
 | `tests/` | De tests |

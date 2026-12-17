@@ -98,7 +98,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal(uploaded.status, 201);
     document = (await uploaded.json()).document;
     assert.equal((await api.listDocuments())[0].preview_text, content.toString());
-    const flow = { title: "Edited", steps: [{ id: "one", document_ids: [document.id] }] };
+    const flow = { title: "Edited", steps: [{ id: "one", document_ids: [document.id], substeps: [{ id: "all", prompt: "Werk uit" }, { id: "none", prompt: "Werk uit", document_ids: [] }] }] };
     saved = (await api.saveVersion(first.id, flow, "An edit")).version;
     assert.equal(saved.version, 2);
     second = await api.saveAsNewTemplate("Second template", flow);
@@ -123,6 +123,12 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
 
   await t.test("deploy validates ownership and leaves exactly one global live version", async () => {
     await assert.rejects(api.deployVersion(second, saved.id), /niet gevonden voor dit template/);
+    await assert.rejects(api.deployVersion(first, first.versions[0].id), /geen stappen/);
+    const bare = (await api.saveVersion(first.id, { steps: [{ id: "one", substeps: [{ id: "s" }] }, { id: "two", substeps: [] }] }, "No substeps")).version; // saving is allowed at this stage, deployment is not
+    await assert.rejects(api.deployVersion(first, bare.id), /zonder deelstappen/);
+    const noPrompt = (await api.saveVersion(first.id, { steps: [{ id: "one", substeps: [{ id: "s", prompt: "Werk uit" }, { id: "t", prompt: " " }] }] }, "No instructions")).version;
+    await assert.rejects(api.deployVersion(first, noPrompt.id), /deelstappen zonder instructies/);
+    assert.equal(published, null, "a refused deploy publishes nothing");
     await api.deployVersion(first, saved.id);
     assert.equal(published.title, "Edited");
     assert.equal(afterDeployed.title, "Edited");
@@ -132,6 +138,9 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal(state.templates.filter((tpl) => tpl.live_version_id).length, 1);
     assert.equal(state.templates.find((tpl) => tpl.id === first.id).live_version_id, null);
     assert.deepEqual(await repository.getLiveDocumentIds("one"), [document.id]);
+    // A substep uses the documents of its step, or its own choice of them.
+    assert.deepEqual(await repository.getLiveDocumentIds("one", "all"), [document.id]);
+    assert.deepEqual(await repository.getLiveDocumentIds("one", "none"), []);
     assert.equal(await repository.getLiveDocumentIds("two"), null);
     await assert.rejects(api.deleteDocument(document.id), /live versie van Second template \(v1\)/);
     failPublication = true;
@@ -158,6 +167,8 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     const imported = (await api.importState({ ...exported, name: "Imported" })).template;
     assert.equal(imported.live_version_id, null);
     assert.equal(imported.versions[0].snapshot.steps[0].document_ids[0], document.id);
+    assert.equal((await api.importState({ ...exported, name: "Imported" })).template.name, "Imported (2)", "a taken name gets a number");
+    assert.equal((await api.saveAsNewTemplate("Imported", defaultFlow())).name, "Imported (3)", "the first free number, also from Opslaan als nieuw template");
     await api.saveSettings({ retention_days: 30 });
     repository = createTemplateRepository(pool, { retention_days: 365 });
     assert.equal((await api.getState()).state.settings.retention_days, 30);
@@ -199,8 +210,9 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ filename: "old.md", mime_type: "text/markdown", content_base64: Buffer.from("# Not live").toString("base64") }),
     })).json();
-    const third = await api.saveAsNewTemplate("Third template", { title: "Third", steps: [{ id: "one", document_ids: [old.document.id] }] });
+    const third = await api.saveAsNewTemplate("Third template", { title: "Third", steps: [{ id: "one", document_ids: [old.document.id], substeps: [{ id: "all", prompt: "Werk uit" }] }] });
     await api.deleteDocument(old.document.id);
+    assert.ok(api.ticksDeletedDocument(third.versions[0], await api.listDocuments()), "the version gets the badge");
     assert.equal((await api.listDocuments()).find((doc) => doc.id === old.document.id).available, false, "the name stays, marked unavailable");
     assert.equal((await pool.query("SELECT octet_length(content) AS n FROM documents WHERE id = $1", [old.document.id])).rows[0].n, 0);
     await assert.rejects(api.deployVersion(third, third.versions[0].id), /verwijst naar een verwijderd document/);
@@ -212,6 +224,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     })).json();
     assert.deepEqual([back.document.id, back.document.available], [old.document.id, true], "uploading the same file brings it back");
     assert.equal(back.document.index_status, "pending", "a restored document is indexed again");
+    assert.ok(new Date(back.document.uploaded_at) > new Date(old.document.uploaded_at), "a restored document is dated anew");
     assert.equal((await pool.query("SELECT octet_length(content) AS n FROM documents WHERE id = $1", [old.document.id])).rows[0].n, 10, "its file is back");
     await api.deployVersion(third, third.versions[0].id); // Its version can go live again.
   });

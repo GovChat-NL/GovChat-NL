@@ -16,7 +16,8 @@ test('DEFAULT_TEMPLATE holds the four steps with the prompt file texts as prompt
 });
 
 test('stepFromTemplate maps a template step back to the STEP shape, with a label per substep', () => {
-  for (const step of steps) {
+  // The template does not hold the tools of a step. The generator builds them into the workflow of the step.
+  for (const { tools, ...step } of steps) {
     const labelled = { ...step, substeps: step.substeps.map((substep, position) => ({ ...substep, label: `${step.nr}.${position + 1}` })) };
     assert.deepEqual(stepFromTemplate(DEFAULT_TEMPLATE, step.id), labelled);
   }

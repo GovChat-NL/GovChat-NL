@@ -1,6 +1,6 @@
 // Editor landing page: template picker, template settings, versions, export/import.
 import * as api from "../api.js";
-import { h, icon, card, field, bound, toast, formatDate } from "../dom.js";
+import { h, icon, card, field, bound, toast, askText, formatDate } from "../dom.js";
 import { templateSelector } from "../components/template-selector.js";
 import { template, versionLabel, versionStatus, selectedVersion, dirtyFlag } from "../app.js";
 
@@ -31,7 +31,7 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
     "Template-instellingen",
     field("Titel", bound(flow, "title", { onInput: markDirty }), "Getoond boven de Beleidskompas-pagina."),
     field("Disclaimer", bound(flow, "disclaimer", { multiline: true, onInput: markDirty })),
-    field("E-mailadres kennisteam", bound(flow, "specialist_email", { onInput: markDirty }), "Waar de assistent in de chat naar verwijst als een gebruiker hulp nodig heeft. Leeg laten betekent het standaardadres."),
+    field("Contactgegevens kennisteam", bound(flow, "specialist_contact", { multiline: true, rows: 4, onInput: markDirty }), "Hoe een gebruiker het kennisteam bereikt, bijvoorbeeld e-mailadres, telefoonnummer en kamer. De assistent toont deze tekst in de chat als een gebruiker hulp nodig heeft. Leeg laten betekent het standaardadres."),
   );
 
   const versionsCard = card(
@@ -52,8 +52,14 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
               "td",
               {},
               h("strong", {}, versionLabel(tpl, v.id)),
-              v.id === tpl.live_version_id ? [" ", h("span", { class: "badge badge-live" }, "Live")] : null,
-              v.id === selectedVersion(tpl).id ? [" ", h("span", { class: "badge badge-waiting" }, "Geselecteerd")] : null,
+              // Only "Live" and "Geselecteerd" fit on one line; "Document Verwijderd" goes under the first badge.
+              h(
+                "span",
+                { class: "version-badges" },
+                v.id === tpl.live_version_id ? h("span", { class: "badge badge-live" }, "Live") : null,
+                v.id === selectedVersion(tpl).id ? h("span", { class: "badge badge-waiting" }, "Geselecteerd") : null,
+                api.ticksDeletedDocument(v, store.documents) ? h("span", { class: "badge badge-failed", title: "Vinkt een verwijderd document aan en kan niet live" }, "Document Verwijderd") : null,
+              ),
             ),
             h("td", {}, formatDate(v.published_at)),
             h("td", {}, v.note || h("span", { class: "muted" }, "—")),
@@ -69,7 +75,7 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
     if (!file) return;
     try {
       const json = JSON.parse(await file.text());
-      if (!confirm("Dit bestand als nieuw template importeren?")) return;
+      if ((await askText({ title: "Template importeren?", message: `“${file.name}” wordt een nieuw template.`, confirm: "Importeren" })) === null) return;
       const { template: imported } = await api.importState(json);
       await reload();
       await selectTemplate(imported.id);
@@ -103,7 +109,7 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
       class: "btn btn-danger",
       disabled: live,
       onClick: async () => {
-        if (!confirm(`Template “${tpl.name}” met al zijn versies verwijderen? Dit kan niet ongedaan worden gemaakt.`)) return;
+        if ((await askText({ title: `Template “${tpl.name}” verwijderen?`, message: "Het template en al zijn versies worden verwijderd. Dit kan niet ongedaan worden gemaakt.", confirm: "Verwijderen" })) === null) return;
         try {
           await api.deleteTemplate(tpl.id);
           if (store.ui.fbTemplate === tpl.id) Object.assign(store.ui, { fbTemplate: "all", fbVersion: "all" }); // Feedback filter on the deleted template.

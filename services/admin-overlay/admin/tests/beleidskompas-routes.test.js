@@ -53,6 +53,25 @@ test("the page adds a document to its own case only, and removes one through the
   assert.equal((await loggedOut.addMyDocument({ headers: {}, params: { id: "conv-1" }, body })).status, 401);
 });
 
+test("the page renames its own case, and an empty name is refused", async () => {
+  const repository = fakeRepository({ setTitle: undefined });
+  const handlers = createBeleidskompasHandlers({ repository, internalToken: TOKEN, resolveUser: () => ({ id: "user-a" }) });
+
+  // The user comes from the login, not from the body.
+  assert.deepEqual(await handlers.setMyTitle({ headers: {}, params: { id: "conv-1" }, body: { title: "  Speeltuin\n  Daalhof ", user_id: "user-b" } }), { status: 200, body: { title: "Speeltuin Daalhof" } });
+  assert.deepEqual(repository.calls, [{ name: "setTitle", args: { caseId: "conv-1", userId: "user-a", title: "Speeltuin Daalhof" } }]);
+
+  assert.equal((await handlers.setMyTitle({ headers: {}, params: { id: "conv-1" }, body: { title: " \n " } })).status, 400);
+  assert.equal(repository.calls.length, 1);
+
+  // A long name is cut at 60 characters.
+  const long = await handlers.setMyTitle({ headers: {}, params: { id: "conv-1" }, body: { title: "a".repeat(59) + " bcd" } });
+  assert.equal(long.body.title, "a".repeat(59));
+
+  const loggedOut = createBeleidskompasHandlers({ repository, internalToken: TOKEN, resolveUser: () => null });
+  assert.equal((await loggedOut.setMyTitle({ headers: {}, params: { id: "conv-1" }, body: { title: "x" } })).status, 401);
+});
+
 test("without a repository or a token the endpoints answer 503, not 401", async () => {
   const noRepository = createBeleidskompasHandlers({ repository: null, internalToken: TOKEN });
   assert.equal((await noRepository.listCases(withToken({}))).status, 503);
@@ -94,9 +113,9 @@ test("the writes take the user and the fields from the body", async () => {
   assert.deepEqual(repository.calls[1], { name: "ensureCase", args: { id: "conv-1", userId: "user-a" } });
   assert.deepEqual(repository.calls[2].args, { caseId: "conv-1", userId: "user-a", substepId: "1.1", text: "Rapport [^1] (conv-1, stap1)", retrievalTrace: { x: 1 } });
 
-  const turn = await handlers.addTurn(withToken({ params: { id: "conv-1" }, body: { user_id: "user-a", role: "assistant", step_id: "stap3", asked_from: "1.1", text: "Antwoord" } }));
+  const turn = await handlers.addTurn(withToken({ params: { id: "conv-1" }, body: { user_id: "user-a", role: "assistant", step_id: "stap3", asked_from: "1.1", new_information: ["1.1"], text: "Antwoord" } }));
   assert.deepEqual(turn, { status: 200, body: { seq: 3 } });
-  assert.deepEqual(repository.calls[3].args, { caseId: "conv-1", userId: "user-a", role: "assistant", stepId: "stap3", askedFrom: "1.1", text: "Antwoord" });
+  assert.deepEqual(repository.calls[3].args, { caseId: "conv-1", userId: "user-a", role: "assistant", stepId: "stap3", askedFrom: "1.1", newInformation: ["1.1"], text: "Antwoord" });
 
   assert.deepEqual(await handlers.setTitle(withToken({ params: { id: "conv-1" }, body: { user_id: "user-a", title: "Laadpalen" } })), { status: 200, body: { ok: true } });
 });

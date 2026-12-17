@@ -10,7 +10,8 @@ import { requireElement } from "../../../shared/dom.js";
 import { parseAdvice, verdictClass } from "../format/advice.js";
 import { citationCardHTML, sourceButtonHTML, sourceOfCitation, sourcesOf } from "../format/citations.js";
 import { formatTime } from "../format/dates.js";
-import { progressIconHTML, progressLevel } from "../format/progress.js";
+import { progressLevel } from "../format/progress.js";
+import { hideTip, showTip } from "../tooltip.js";
 import { formatRichText } from "../format/rich-text.js";
 import { openCitation, openSourceDocument, openStepInfo } from "../popups.js";
 
@@ -26,7 +27,7 @@ function adviceHTML(advice, cited) {
       const badge = s.verdict
         ? `<span class="gc-bk-verdict ${verdictClass(s.verdict)}">${escapeHTML(s.verdict)}</span>`
         : s.level
-          ? `<span class="gc-bk-verdict ${s.level.look}">${progressIconHTML(s.level)}${s.level.label}</span>`
+          ? `<span class="gc-bk-verdict ${s.level.look}">${s.level.label}</span>`
           : "";
       return `<details class="gc-bk-advice-block"${open}><summary><span class="gc-bk-advice-heading">${escapeHTML(
         s.heading,
@@ -43,6 +44,9 @@ function adviceHTML(advice, cited) {
 
   return `${demoBadge}<div class="gc-bk-advice">${blocks}</div>${disclaimer}`;
 }
+
+// "1.3, 2.1 en 3.4"
+const SUBSTEP_LIST = new Intl.ListFormat("nl", { type: "conjunction" });
 
 export function setupStepCard(store, { requestReport }) {
   const { state, substeps } = store;
@@ -80,7 +84,11 @@ export function setupStepCard(store, { requestReport }) {
     const cited = store.citationsOf(data.report_text);
     formTitleEl.textContent = `Stap ${step.nr} · ${step.title} · ${substep.label} ${substep.title}`;
     reportStatusEl.textContent = data.report_text ? `Uitwerking beschikbaar voor deelstap ${substep.label}.` : "";
-    staleEl.hidden = !store.talkedSinceReport(substep.id);
+    // New information about a substep has to be in its report before the
+    // user goes on: the line says which substeps to work out again.
+    const behind = store.behindSubsteps();
+    staleEl.hidden = !behind.length;
+    staleEl.textContent = `Er is nieuwe informatie over deelstap ${behind.map((s) => s.label).join(", ")}. Werk ${behind.length > 1 ? "die deelstappen" : "die deelstap"} opnieuw uit om verder te gaan.`;
 
     // While the report is being written, a notice says so above the card.
     // A report that is being written again stays visible, faded, until the
@@ -96,11 +104,13 @@ export function setupStepCard(store, { requestReport }) {
     const advice = hasReport ? parseAdvice(data.report_text) : null;
     const level = progressLevel(advice ? advice.progress : "");
     progressEl.hidden = !level;
-    if (level) {
-      progressEl.innerHTML = `${progressIconHTML(level)}${level.label}`;
-      progressEl.title = level.hint;
-      progressEl.className = `gc-bk-verdict ${level.look}`;
-    }
+    if (level) progressEl.innerHTML = progressHTML(level, data.behind, busy);
+    progressEl.dataset.tip = level ? level.meaning : "";
+    progressEl.dataset.tone = data.behind ? "behind" : level ? level.id : "";
+    // The button the user is steered to is green: the next substep after a
+    // report of the highest level (or without a level), this substep again
+    // when its report is behind on new information, and otherwise neither.
+    redoBtn.parentElement.dataset.lead = data.behind ? "redo" : !level || level.id === "excellent" ? "next" : "";
     if (advice) reportBodyEl.innerHTML = adviceHTML(advice, cited);
     else if (hasReport) reportBodyEl.innerHTML = formatRichText(data.report_text, cited);
     else if (busy) reportBodyEl.textContent = "";
@@ -123,24 +133,53 @@ export function setupStepCard(store, { requestReport }) {
     renderReportButton(substep);
   }
 
+  /** The line above the buttons: blocks for the level, the level and what
+   *  to do next. New information about the substep, or a report being
+   *  written, goes before what the level says. */
+  function progressHTML(level, behind, busy) {
+    const blocks = [1, 2, 3].map((n) => `<i class="${n <= level.filled ? "is-filled" : ""}"></i>`).join("");
+    const label = behind ? "Nieuwe informatie" : level.label;
+    const hint = busy
+      ? "De uitwerking wordt bijgewerkt"
+      : behind
+        ? "Werk deze deelstap opnieuw uit om verder te gaan"
+        : level.hint;
+    return `<span class="gc-bk-progress-blocks" aria-hidden="true">${blocks}</span><strong>${label}</strong><span>${hint}</span>`;
+  }
+
   /** The button says what it does. It asks for the report of this substep
    *  when there is none yet, and otherwise moves on to the next substep and
    *  asks for that report. The button waits while a request is under way,
-   *  and until the user has written something, because a report is made
-   *  from the conversation. */
+   *  until the user has written something, because a report is made
+   *  from the conversation, and while a report is behind on new
+   *  information: that substep is worked out again first. */
   function renderReportButton(substep) {
     const isLast = state.activeSubstep >= substeps.length - 1;
     const done = store.substepDone(substep.id);
+    // The button that was clicked shows that the report is being written:
+    // the one on the left when this substep, which already has a report,
+    // is worked out again, and otherwise the one on the right.
     const working = Boolean(state.asking) && state.askingReport;
-    if (working) reportBtn.innerHTML = '<span class="gc-bk-spinner" aria-hidden="true"></span>Bezig met uitwerken…';
+    const redoing = working && done && store.reportUnderWay(substep.id);
+    const busyHTML = '<span class="gc-bk-spinner" aria-hidden="true"></span>Bezig met uitwerken…';
+    if (working && !redoing) reportBtn.innerHTML = busyHTML;
     else reportBtn.textContent = done ? "Volgende deelstap uitwerken" : "Deze deelstap uitwerken";
-    reportBtn.classList.toggle("is-working", working);
-    reportBtn.disabled = Boolean(state.asking) || !store.caseStarted() || (done && isLast);
+    if (redoing) redoBtn.innerHTML = busyHTML;
+    else redoBtn.textContent = "Opnieuw uitwerken";
+    reportBtn.classList.toggle("is-working", working && !redoing);
+    redoBtn.classList.toggle("is-working", redoing);
+    // Blocked, the button stays a button the pointer and the keyboard reach, so its tooltip can say why.
+    const behind = store.behindSubsteps();
+    reportBtn.setAttribute("aria-disabled", Boolean(state.asking) || !store.caseStarted() || (done && isLast) || behind.length > 0);
+    reportBtn.dataset.tip = behind.length
+      ? `${done && !store.substepResult(substep.id).behind ? "Deze deelstap is uitgewerkt. " : ""}Werk eerst deelstap ${SUBSTEP_LIST.format(behind.map((s) => s.label))} opnieuw uit; daarna kun je verder.`
+      : "";
     redoBtn.hidden = !done;
     redoBtn.disabled = Boolean(state.asking);
   }
 
   function requestReportForThisOrNext() {
+    if (reportBtn.getAttribute("aria-disabled") === "true") return;
     if (store.substepDone(store.activeSubstep().id)) {
       if (state.activeSubstep >= substeps.length - 1) return;
       store.setActiveSubstep(state.activeSubstep + 1);
@@ -164,33 +203,15 @@ export function setupStepCard(store, { requestReport }) {
   }
 
   // The card of a citation shows while the pointer or the keyboard focus
-  // is on the number of the citation: above the number, or under it when
-  // there is no room above, and within the window.
-  const cardEl = document.createElement("div");
-  cardEl.className = "gc-bk-ref-card";
-  cardEl.hidden = true;
-  document.body.append(cardEl);
-
+  // is on the number of the citation.
   function showCitationCard(e) {
     const at = citationAt(e);
-    if (!at) return;
-    cardEl.innerHTML = citationCardHTML(at.citation);
-    cardEl.hidden = false;
-
-    const EDGE = 8;
-    const number = at.ref.getBoundingClientRect();
-    const left = number.left + number.width / 2 - cardEl.offsetWidth / 2;
-    const above = number.top - cardEl.offsetHeight - EDGE;
-    cardEl.style.left = `${Math.max(EDGE, Math.min(left, window.innerWidth - cardEl.offsetWidth - EDGE))}px`;
-    cardEl.style.top = `${above >= EDGE ? above : number.bottom + EDGE}px`;
-  }
-  function hideCitationCard() {
-    cardEl.hidden = true;
+    if (at) showTip(at.ref, citationCardHTML(at.citation));
   }
   reportBodyEl.addEventListener("mouseover", showCitationCard);
   reportBodyEl.addEventListener("focusin", showCitationCard);
-  reportBodyEl.addEventListener("mouseout", hideCitationCard);
-  reportBodyEl.addEventListener("focusout", hideCitationCard);
+  reportBodyEl.addEventListener("mouseout", hideTip);
+  reportBodyEl.addEventListener("focusout", hideTip);
 
   // A click on the number of a citation shows that citation in its document.
   reportBodyEl.addEventListener("click", (e) => {

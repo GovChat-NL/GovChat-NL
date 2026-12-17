@@ -42,8 +42,10 @@ function createTemplateService({ pool, templates, documents }) {
       const storedIds = new Map();
       for (const file of files) storedIds.set(String(file.id), (await documents.uploadDocument(file, db)).id);
       const snapshot = structuredClone(flow);
+      const stored = (ids) => ids.map((documentId) => storedIds.get(String(documentId)) || String(documentId));
       for (const step of snapshot.steps || []) {
-        step.document_ids = (step.document_ids || []).map((documentId) => storedIds.get(String(documentId)) || String(documentId));
+        step.document_ids = stored(step.document_ids || []);
+        for (const substep of step.substeps || []) if (substep.document_ids) substep.document_ids = stored(substep.document_ids);
       }
       return templates.insertTemplate(db, name, snapshot);
     });
