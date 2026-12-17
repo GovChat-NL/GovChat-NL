@@ -190,6 +190,23 @@
       "alleenLezen": "Alleen-lezen overzicht. Het verschijnt alleen met de overlay docker-compose.ingest-history.yml."
     },
     {
+      "pagina": "vector-sync",
+      "naam": "Vectordatabases",
+      "groep": "Kennis en bronnen",
+      "wat": "Gevulde Qdrant-collecties delen tussen prod en dev via releases in een private GitHub-repository. Toont de rol van deze server, de laatste ronde en de actieve versie, start een ronde met de hand, zet op dev terug naar de vorige versie, en stelt het schema en de bewaartermijnen in.",
+      "documenten": ["docs/vectordatabases-synchroniseren.md"],
+      "bestanden": [],
+      "omgevingsvariabelen": ["VECTOR_SYNC_SCHEDULE", "VECTOR_SYNC_HOUR", "VECTOR_SYNC_WEEKDAY", "VECTOR_SYNC_KEEP_RELEASES", "VECTOR_SYNC_KEEP_COLLECTIONS", "VECTOR_SYNC_PIN_TAG"],
+      "alleenEnv": [
+        {
+          "variabelen": ["VECTOR_SYNC_MODE", "VECTOR_SYNC_REPO", "VECTOR_SYNC_GITHUB_TOKEN", "VECTOR_SYNC_COLLECTIONS", "VECTOR_SYNC_STATE_ACCESS", "VECTOR_SYNC_REPLACE_EXISTING"],
+          "reden": "Deze bepalen welke data de server verlaat of overschrijft, en het token is een geheim. Ze staan daarom alleen in .env. De dienst vector-sync bewaart de paneelinstellingen in zijn eigen volume (settings.json), niet in de datamap van het paneel."
+        }
+      ],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Direct: de dienst kijkt elke minuut of er een ronde moet starten."
+    },
+    {
       "pagina": "beleidskompas-editor",
       "naam": "Beleidskompas",
       "groep": "Kennis en bronnen",

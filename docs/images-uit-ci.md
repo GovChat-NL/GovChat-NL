@@ -17,6 +17,7 @@ De workflow **Build and push Docker images** (`.github/workflows/build.yml`) dra
 | `openbesluitvorming-statistics` | Statistieken over OpenBesluitvorming | `GOVCHAT_OBV_STATISTICS_IMAGE` |
 | `openbesluitvorming-ingest` | Inlezen van OpenBesluitvorming | `GOVCHAT_OBV_INGEST_IMAGE` |
 | `wetten-index` | Index op artikelniveau van de wet- en regelgeving ([wetten-opzoeken.md](wetten-opzoeken.md)) | `GOVCHAT_WETTEN_INDEX_IMAGE` |
+| `vector-sync` | Gevulde vectorcollecties delen tussen omgevingen ([vectordatabases-synchroniseren.md](vectordatabases-synchroniseren.md)) | `GOVCHAT_VECTOR_SYNC_IMAGE` |
 | `document-library` | Kennisbank | `GOVCHAT_DOCUMENT_LIBRARY_IMAGE` |
 | `document-extractor` | Tekst uit geüploade documenten | `GOVCHAT_DOCUMENT_EXTRACTOR_IMAGE` |
 | `tika-nl` | Tika voor uploads | `GOVCHAT_UPLOAD_TIKA_IMAGE` |
