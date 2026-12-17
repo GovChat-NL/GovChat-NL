@@ -7432,8 +7432,15 @@
     },
     {
       "origin": "repo",
+      "path": "overlay/src/apps/start/assistant-tools.js",
+      "sha256": "d9bf0cfd9a33bf24463756c26492949fd61f405280a675850851689ba44ede4a",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
       "path": "overlay/src/apps/start/start.js",
-      "sha256": "7f18583c5b0b0414615b4beef84f57104045c8314a38eb2ff9c9e36b008057d9",
+      "sha256": "4171ba179930b71e3ab86f9253433d744d394c77a4948da76593bf97f680eb45",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -9530,7 +9537,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/apps-defaults.js",
-      "sha256": "717f899cecc1717f90744bf3d72c5abdcc85ea336891475d2cc8237ea5657242",
+      "sha256": "eabe300fa4f1587a99616ff0c181f4eb6729b7df553a5d59191ae4e9971355b0",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
