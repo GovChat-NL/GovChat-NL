@@ -127,6 +127,12 @@ const LABELS = {
   govchat_chart_tool: args => make('Grafiek', quoted(requestOf(args).titel || requestOf(args).title)),
   govchat_diagram_tool: args => make('Procesdiagram', quoted(requestOf(args).titel || requestOf(args).title)),
   govchat_wetten_tool: () => pair('Wettekst opzoeken', 'Wettekst opgezocht'),
+  govchat_cbs_statline_tool: args => {
+    const request = requestOf(args);
+    if (request.action === 'zoeken') return search('CBS StatLine', quoted(request.vraag));
+    if (request.action === 'cijfers') return pair('Cijfers ophalen bij CBS StatLine', 'Cijfers opgehaald bij CBS StatLine');
+    return pair('Tabel bekijken in CBS StatLine', 'Tabel bekeken in CBS StatLine');
+  },
   image_generation_tool: args =>
     args.operation === 'edit' ? pair('Afbeelding bewerken', 'Afbeelding bewerkt') : make('Afbeelding'),
   versimpelaar_b1_tool: args => {
