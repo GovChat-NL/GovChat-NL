@@ -454,8 +454,7 @@
   border-top: 1px solid #e5e7eb;
 }
 
-.gc-bk-score > summary,
-.gc-bk-scores-more > summary {
+.gc-bk-score > summary {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -464,8 +463,7 @@
   list-style: none;
 }
 
-.gc-bk-score > summary::-webkit-details-marker,
-.gc-bk-scores-more > summary::-webkit-details-marker {
+.gc-bk-score > summary::-webkit-details-marker {
   display: none;
 }
 
@@ -479,6 +477,12 @@
 
 .gc-bk-score[open] > summary::after {
   transform: rotate(90deg);
+}
+
+.gc-bk-score-place {
+  flex: 0 0 18px;
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
 }
 
 .gc-bk-score-name {
@@ -605,18 +609,20 @@
 }
 
 .gc-bk-scores-more {
+  display: flex;
+  gap: 16px;
   border-top: 1px solid #e5e7eb;
 }
 
-.gc-bk-scores-more > summary {
+.gc-bk-scores-more > button {
+  padding: 7px 2px;
+  border: 0;
+  background: none;
+  font: inherit;
   font-size: 12px;
   font-weight: 600;
   color: #1d4ed8;
-}
-
-.gc-bk-scores-more:not([open]) .gc-bk-when-open,
-.gc-bk-scores-more[open] .gc-bk-when-closed {
-  display: none;
+  cursor: pointer;
 }
 
 /* A referral to the kennisteam: a card that asks the user something, set
@@ -2333,7 +2339,7 @@
   background: #60a5fa;
 }
 
-.dark .gc-bk-scores-more > summary {
+.dark .gc-bk-scores-more > button {
   color: #93c5fd;
 }
 

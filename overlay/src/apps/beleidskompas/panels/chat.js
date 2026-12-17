@@ -9,7 +9,7 @@ import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
 import { addCaseDocument, composePrompt, fetchCaseState, removeCaseDocument, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
 import { formatTime } from "../format/dates.js";
-import { INSTRUMENT_SCORES_KIND, instrumentScoresHTML, readInstrumentScores } from "../format/instrument-scores.js";
+import { INSTRUMENT_SCORES_KIND, instrumentScoresHTML, readInstrumentScores, showInstrumentsOnClick } from "../format/instrument-scores.js";
 import { formatRichText } from "../format/rich-text.js";
 import { openSourceDocument } from "../popups.js";
 
@@ -435,6 +435,7 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
   chatLogEl.addEventListener("click", (e) => {
     // The word "casus" in a start message opens the manual.
     if (e.target.closest("[data-open-help]")) return openHelp();
+    if (showInstrumentsOnClick(e.target)) return;
     const feedbackRow = e.target.closest("[data-feedback-for]");
     if (!feedbackRow) return;
     const message = state.messages[Number(feedbackRow.getAttribute("data-feedback-for"))];
