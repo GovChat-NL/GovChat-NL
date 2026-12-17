@@ -68,6 +68,28 @@
         "messages": []
       },
       {
+        "id": "tools-combineren",
+        "title": "Meerdere tools in één vraag combineren",
+        "content": "<p>Je kunt in één bericht om meerdere stappen vragen. De assistent gebruikt de tools dan na elkaar en geeft de uitkomst van de ene stap door aan de volgende. Zo haalt hij bijvoorbeeld eerst cijfers op, maakt daar een grafiek van en zet het geheel daarna in een document.</p><h3>Hoe vraag je erom?</h3><ol><li>Beschrijf het eindresultaat en noem de stappen in de volgorde waarin je ze wilt.</li><li>Zeg welke bron of tool de gegevens moet leveren en welke periode of organisatie je bedoelt.</li><li>Wacht tot alle toolkaarten klaar zijn en het antwoord er staat. Een keten duurt langer dan een enkele vraag.</li></ol><h3>Voorbeeldvraag voor je gesprek</h3><p>Zoek het laatste NOS-bericht over woningbouw op en herschrijf de samenvatting daarvan in B1-taal.</p><p>De assistent doet alleen de stappen waar je om vraagt. Hij voegt niet uit zichzelf een grafiek of document toe.</p><h3>Grenzen</h3><p>Per bericht kan de assistent een beperkt aantal stappen zetten; de beheerder stelt dat aantal in. Past je vraag daar niet in, dan hoort de assistent te melden wat wel en niet is gelukt. Splits een lange opdracht dan in twee berichten. Mislukt een stap, dan hoort de assistent niet verder te gaan met verzonnen of geschatte gegevens.</p><h3>Resultaat controleren</h3><p>De assistent neemt de gegevens zelf over van de ene tool naar de volgende. Daarbij kan een cijfer of naam verkeerd terechtkomen. Klap de toolkaarten open en vergelijk de cijfers in de grafiek of het document met het resultaat van de eerste stap, zeker bij lange tabellen. Zie ook <a href=\"manual:tools-aanroepen\">hoe tool calling werkt</a>.</p>",
+        "requires": [
+          "chat"
+        ],
+        "rights": [],
+        "related": [
+          "tools-aanroepen",
+          "probleem-tools",
+          "antwoord-controleren"
+        ],
+        "items": [],
+        "aliases": [
+          "combineren",
+          "keten",
+          "stappen"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
         "id": "tools-rekenen",
         "title": "Rekenen met de calculator",
         "content": "<p>Vraag de assistent de calculator te gebruiken voor een concrete berekening. Geef bedragen, percentages en eenheden mee en zeg hoe het resultaat moet worden afgerond. Laat bij meerdere stappen ook de tussenuitkomsten tonen.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Gebruik de calculator: bereken 21% btw over 125 euro. Toon het bedrag exclusief btw, de btw en het totaal. Rond af op twee decimalen.</p><p>Controleer dat 125 euro hier het bedrag exclusief btw is. Een correct berekende uitkomst zegt niet of het gekozen btw-tarief op jouw situatie van toepassing is.</p>",
@@ -223,8 +245,8 @@
       },
       {
         "id": "tools-word-document",
-        "title": "Word-documenten laten maken",
-        "content": "<p>Als je beheerder dit heeft aangezet, kan de assistent een Word-document voor je maken. Vraag er uitdrukkelijk om, bijvoorbeeld om een memo of notitie in Word. Het document verschijnt als bestandskaart in het gesprek. Klik op de kaart om de inhoud te bekijken en het bestand te downloaden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak van deze punten een memo in Word, met een korte aanleiding, een tabel met de cijfers en een advies.</p><p>Heeft je organisatie sjablonen ingesteld, dan gebruikt de assistent een passend sjabloon. Je kunt ook zelf een sjabloon bij naam noemen. De beheerder kan een sjabloon verplicht stellen; dan maakt de assistent geen document zonder sjabloon.</p><h3>Een watermerk</h3><p>Wil je dat iedereen die het document later ziet, weet dat het een concept is? Vraag dan om een watermerk, bijvoorbeeld: <em>zet er Concept overheen</em> of <em>met het watermerk Vertrouwelijk</em>. De tekst komt dan schuin over elke pagina. Je beheerder kan instellen dat er standaard een watermerk op staat; vraag om een document zonder watermerk als je dat niet wilt. In Word haal je het watermerk weg via <strong>Ontwerpen → Watermerk → Watermerk verwijderen</strong>.</p><p>Alleen jij kunt het bestand openen. Het wordt standaard na 24 uur verwijderd; je beheerder kan een andere termijn instellen. Daarna werkt de kaart in het gesprek niet meer. Download het bestand dus meteen als je het wilt bewaren. Controleer de inhoud voordat je het document deelt of vaststelt: de tekst is door AI opgesteld.</p>",
+        "title": "Word-documenten laten maken en aanpassen",
+        "content": "<p>Als je beheerder dit heeft aangezet, kan de assistent een Word-document voor je maken. Vraag er uitdrukkelijk om, bijvoorbeeld om een memo of notitie in Word. Het document verschijnt als bestandskaart in het gesprek. Klik op de kaart om de inhoud te bekijken en het bestand te downloaden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak van deze punten een memo in Word, met een korte aanleiding, een tabel met de cijfers en een advies.</p><p>Heeft je organisatie sjablonen ingesteld, dan gebruikt de assistent een passend sjabloon. Je kunt ook zelf een sjabloon bij naam noemen. De beheerder kan een sjabloon verplicht stellen; dan maakt de assistent geen document zonder sjabloon.</p><h3>Een watermerk</h3><p>Wil je dat iedereen die het document later ziet, weet dat het een concept is? Vraag dan om een watermerk, bijvoorbeeld: <em>zet er Concept overheen</em> of <em>met het watermerk Vertrouwelijk</em>. De tekst komt dan schuin over elke pagina. Je beheerder kan instellen dat er standaard een watermerk op staat; vraag om een document zonder watermerk als je dat niet wilt. In Word haal je het watermerk weg via <strong>Ontwerpen → Watermerk → Watermerk verwijderen</strong>.</p><h3>Een bestaand document aanpassen</h3><p>Je kunt ook een Word-document (.docx) in het gesprek uploaden en de assistent vragen het aan te passen, of een document laten bijwerken dat de assistent eerder voor je maakte. Zeg zo precies mogelijk wat er moet veranderen.</p><p>Voorbeeld: Vervang in dit document overal 2026 door 2027 en voeg onder de planning een alinea toe over de inspraak.</p><p>De assistent kan tekst vervangen, alinea's en koppen herschrijven, tekst, lijsten en tabellen toevoegen, alinea's verwijderen en tabelrijen toevoegen of verwijderen. De opmaak, afbeeldingen en kop- en voetteksten blijven zoals ze zijn. Je krijgt een nieuw bestand met -aangepast achter de naam; je eigen bestand verandert niet. Een document met macro's of een wachtwoord kan de assistent niet aanpassen. Je upload wordt hiervoor tijdelijk bewaard, alleen voor jou, en daarna verwijderd.</p><p>Alleen jij kunt het bestand openen. Het wordt standaard na 24 uur verwijderd; je beheerder kan een andere termijn instellen. Daarna werkt de kaart in het gesprek niet meer. Download het bestand dus meteen als je het wilt bewaren. Controleer de inhoud voordat je het document deelt of vaststelt: de tekst is door AI opgesteld.</p>",
         "requires": [],
         "rights": [],
         "related": [],
@@ -232,15 +254,16 @@
         "aliases": [
           "docx",
           "Word",
-          "sjabloon"
+          "sjabloon",
+          "docx-aanpassen"
         ],
         "codes": [],
         "messages": []
       },
       {
         "id": "tools-powerpoint",
-        "title": "PowerPoint-presentaties laten maken",
-        "content": "<p>Als je beheerder dit heeft aangezet, kan de assistent een PowerPoint-presentatie voor je maken. Vraag er uitdrukkelijk om, bijvoorbeeld om een presentatie of dia's over een onderwerp. De presentatie verschijnt als bestandskaart in het gesprek. Klik op de kaart om de dia's te bekijken en het bestand te downloaden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak van deze notitie een PowerPoint van vijf dia's voor de raadscommissie: aanleiding, stand van zaken, planning, kosten en advies.</p><p>Elke kop wordt een dia. Een lange lijst gaat verder op een volgende dia en een tabel krijgt een eigen dia. Heeft je organisatie sjablonen ingesteld, dan krijgen de dia's de huisstijl van een passend sjabloon. Je kunt ook zelf een sjabloon bij naam noemen. De beheerder kan een sjabloon verplicht stellen; dan maakt de assistent geen presentatie zonder sjabloon.</p><h3>Een watermerk</h3><p>Vraag om een watermerk als iedereen moet zien dat het een concept is, bijvoorbeeld: <em>zet er Concept overheen</em>. De tekst komt dan doorzichtig en schuin over elke dia. Je beheerder kan instellen dat er standaard een watermerk op staat; vraag om een presentatie zonder watermerk als je dat niet wilt. In PowerPoint is het watermerk een tekstvak met de naam Watermerk op elke dia, dat je kunt verwijderen.</p><p>Alleen jij kunt het bestand openen. Het wordt standaard na 24 uur verwijderd; je beheerder kan een andere termijn instellen. Daarna werkt de kaart in het gesprek niet meer. Download het bestand dus meteen als je het wilt bewaren. Controleer de inhoud voordat je de presentatie gebruikt of deelt: de tekst is door AI opgesteld.</p>",
+        "title": "PowerPoint-presentaties laten maken en aanpassen",
+        "content": "<p>Als je beheerder dit heeft aangezet, kan de assistent een PowerPoint-presentatie voor je maken. Vraag er uitdrukkelijk om, bijvoorbeeld om een presentatie of dia's over een onderwerp. De presentatie verschijnt als bestandskaart in het gesprek. Klik op de kaart om de dia's te bekijken en het bestand te downloaden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak van deze notitie een PowerPoint van vijf dia's voor de raadscommissie: aanleiding, stand van zaken, planning, kosten en advies.</p><p>Elke kop wordt een dia. Een lange lijst gaat verder op een volgende dia en een tabel krijgt een eigen dia. Heeft je organisatie sjablonen ingesteld, dan krijgen de dia's de huisstijl van een passend sjabloon. Je kunt ook zelf een sjabloon bij naam noemen. De beheerder kan een sjabloon verplicht stellen; dan maakt de assistent geen presentatie zonder sjabloon.</p><h3>Een watermerk</h3><p>Vraag om een watermerk als iedereen moet zien dat het een concept is, bijvoorbeeld: <em>zet er Concept overheen</em>. De tekst komt dan doorzichtig en schuin over elke dia. Je beheerder kan instellen dat er standaard een watermerk op staat; vraag om een presentatie zonder watermerk als je dat niet wilt. In PowerPoint is het watermerk een tekstvak met de naam Watermerk op elke dia, dat je kunt verwijderen.</p><h3>Een bestaande presentatie aanpassen</h3><p>Je kunt ook een presentatie (.pptx) in het gesprek uploaden en de assistent vragen die aan te passen, of een presentatie laten bijwerken die de assistent eerder voor je maakte. Noem het dianummer als je een bepaalde dia bedoelt.</p><p>Voorbeeld: Maak de tekst op dia 3 korter en voeg daarna een dia toe met de planning in drie punten.</p><p>De assistent kan tekst op dia's vervangen of herschrijven, een tabelcel wijzigen en dia's toevoegen, verplaatsen of verwijderen. Het ontwerp, de afbeeldingen, de grafieken en de notities blijven zoals ze zijn. Je krijgt een nieuw bestand met -aangepast achter de naam; je eigen bestand verandert niet. Een presentatie met macro's of een wachtwoord kan de assistent niet aanpassen. Je upload wordt hiervoor tijdelijk bewaard, alleen voor jou, en daarna verwijderd.</p><p>Alleen jij kunt het bestand openen. Het wordt standaard na 24 uur verwijderd; je beheerder kan een andere termijn instellen. Daarna werkt de kaart in het gesprek niet meer. Download het bestand dus meteen als je het wilt bewaren. Controleer de inhoud voordat je de presentatie gebruikt of deelt: de tekst is door AI opgesteld.</p>",
         "requires": [],
         "rights": [],
         "related": [],
@@ -248,15 +271,16 @@
         "aliases": [
           "pptx",
           "PowerPoint",
-          "diapresentatie"
+          "diapresentatie",
+          "pptx-aanpassen"
         ],
         "codes": [],
         "messages": []
       },
       {
         "id": "tools-excel",
-        "title": "Excel-werkmappen laten maken",
-        "content": "<p>Als je beheerder dit heeft aangezet, kan de assistent een Excel-werkmap voor je maken. Vraag er uitdrukkelijk om, bijvoorbeeld om cijfers in Excel te zetten. De werkmap verschijnt als bestandskaart in het gesprek. Klik op de kaart om de werkbladen te bekijken en het bestand te downloaden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zet deze cijfers per wijk in een Excel-bestand, met een kolom voor het aantal, een kolom voor de kosten en een totaalregel.</p><p>Elke tabel wordt een werkblad met een kopregel en filter. Getallen, bedragen, percentages en datums worden echte waarden, zodat je ermee kunt rekenen en sorteren. De assistent kan eenvoudige formules toevoegen, zoals een som of gemiddelde; in het voorbeeld zie je de formule en Excel rekent hem uit zodra je het bestand opent. Heeft je organisatie sjablonen ingesteld, dan krijgt de werkmap de huisstijl van een passend sjabloon.</p><p>Alleen jij kunt het bestand openen. Het wordt standaard na 24 uur verwijderd; je beheerder kan een andere termijn instellen. Daarna werkt de kaart in het gesprek niet meer. Download het bestand dus meteen als je het wilt bewaren. Controleer cijfers en formules voordat je de werkmap gebruikt of deelt: de inhoud is door AI opgesteld.</p>",
+        "title": "Excel-werkmappen laten maken en aanpassen",
+        "content": "<p>Als je beheerder dit heeft aangezet, kan de assistent een Excel-werkmap voor je maken. Vraag er uitdrukkelijk om, bijvoorbeeld om cijfers in Excel te zetten. De werkmap verschijnt als bestandskaart in het gesprek. Klik op de kaart om de werkbladen te bekijken en het bestand te downloaden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zet deze cijfers per wijk in een Excel-bestand, met een kolom voor het aantal, een kolom voor de kosten en een totaalregel.</p><p>Elke tabel wordt een werkblad met een kopregel en filter. Getallen, bedragen, percentages en datums worden echte waarden, zodat je ermee kunt rekenen en sorteren. De assistent kan eenvoudige formules toevoegen, zoals een som of gemiddelde; in het voorbeeld zie je de formule en Excel rekent hem uit zodra je het bestand opent. Heeft je organisatie sjablonen ingesteld, dan krijgt de werkmap de huisstijl van een passend sjabloon.</p><h3>Een bestaande werkmap aanpassen</h3><p>Je kunt ook een Excel-bestand (.xlsx) in het gesprek uploaden en de assistent vragen het aan te passen, of een werkmap laten bijwerken die de assistent eerder voor je maakte. Noem het werkblad en de cel of kolom als je die weet.</p><p>Voorbeeld: Zet in dit bestand op het werkblad Begroting het bedrag in C5 op 1.250 en voeg onderaan een regel toe voor communicatie.</p><p>De assistent kan cellen een waarde of eenvoudige formule geven, rijen onderaan toevoegen en een werkblad toevoegen. Rijen, kolommen of werkbladen verwijderen kan niet. De opmaak, bestaande formules en grafieken blijven zoals ze zijn, en Excel rekent alles opnieuw uit zodra je het bestand opent. Je krijgt een nieuw bestand met -aangepast achter de naam; je eigen bestand verandert niet. Een werkmap met macro's of een wachtwoord kan de assistent niet aanpassen. Je upload wordt hiervoor tijdelijk bewaard, alleen voor jou, en daarna verwijderd.</p><p>Alleen jij kunt het bestand openen. Het wordt standaard na 24 uur verwijderd; je beheerder kan een andere termijn instellen. Daarna werkt de kaart in het gesprek niet meer. Download het bestand dus meteen als je het wilt bewaren. Controleer cijfers en formules voordat je de werkmap gebruikt of deelt: de inhoud is door AI opgesteld.</p>",
         "requires": [],
         "rights": [],
         "related": [],
@@ -264,7 +288,24 @@
         "aliases": [
           "xlsx",
           "Excel",
-          "spreadsheet"
+          "spreadsheet",
+          "xlsx-aanpassen"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-datasets",
+        "title": "Verder werken met opgehaalde cijfers",
+        "content": "<p>Heeft de assistent cijfers voor je opgehaald of heb je zelf een tabel gegeven, dan kun je er in hetzelfde gesprek mee verder werken. Vraag bijvoorbeeld om een grafiek en daarna om een Excel-bestand van dezelfde cijfers. Als je beheerder dit heeft aangezet, bewaart de assistent de tabel tijdelijk als dataset en leest de server de cijfers daar rechtstreeks uit. De assistent hoeft ze dan niet over te typen, wat fouten voorkomt.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak van deze cijfers een lijngrafiek per gemeente en zet de volledige tabel daarna in een Excel-bestand.</p><p>Een dataset is alleen voor jou bruikbaar en wordt na een door de beheerder ingestelde tijd verwijderd. Is de dataset verlopen, dan haalt de assistent de gegevens opnieuw op of vraagt hij je erom. De assistent telt bij een grafiek niets op en schat niets: zeg welke regio, periode of reeks je wilt zien als de tabel meer bevat dan in één grafiek past. Controleer de cijfers altijd met de genoemde bron.</p>",
+        "requires": [],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "dataset",
+          "datasets",
+          "cijfers"
         ],
         "codes": [],
         "messages": []
@@ -327,6 +368,48 @@
         "rights": [],
         "related": [
           "tools-l1"
+        ],
+        "items": [],
+        "aliases": [],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-bekendmakingen",
+        "title": "Zoeken in officiële bekendmakingen",
+        "content": "<p>De assistent kan zoeken in de officiële bekendmakingen van de overheid: Gemeenteblad, Provinciaal blad, Waterschapsblad, Staatscourant, Staatsblad en de Kamerstukken. Denk aan omgevingsvergunningen, verkeersbesluiten, verordeningen, beleidsregels en subsidieregelingen. Noem zo mogelijk de overheid, de soort bekendmaking en de periode. Noem je geen periode, dan zoekt de assistent in de laatste twaalf maanden. Je kunt ook laten tellen, bijvoorbeeld hoeveel vergunningen een gemeente per jaar bekendmaakte, of de tekst van één bekendmaking laten samenvatten.</p><p>De bron zoekt op letterlijke woorden en kent geen synoniemen. Vind je niets, probeer dan het ambtelijke woord, zoals subsidie in plaats van geldsteun. Controleer een bekendmaking altijd via de link naar officielebekendmakingen.nl; daar staat de rechtsgeldige versie.</p><h3>Voorbeeldvragen voor je gesprek</h3><p>Welke verkeersbesluiten heeft de gemeente Venlo deze maand bekendgemaakt? Geef titel, datum en link.</p><p>Hoeveel omgevingsvergunningen maakten de Limburgse gemeenten dit jaar bekend? Toon het per gemeente.</p><p>Bron, dekking en beschikbare status: <a href=\"manual:bron-bekendmakingen\">Officiële bekendmakingen: publicaties van de overheid</a>.</p>",
+        "requires": [
+          "bekendmakingen"
+        ],
+        "rights": [],
+        "related": [
+          "bron-bekendmakingen"
+        ],
+        "items": [],
+        "aliases": [
+          "bekendmakingen",
+          "officiele-bekendmakingen",
+          "gemeenteblad",
+          "provinciaal-blad",
+          "staatscourant",
+          "waterschapsblad",
+          "omgevingsvergunning",
+          "verkeersbesluit",
+          "kamerstukken"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "bron-bekendmakingen",
+        "title": "Officiële bekendmakingen: publicaties van de overheid",
+        "content": "<p>Bron: <a href=\"https://www.officielebekendmakingen.nl/\">officielebekendmakingen.nl</a>, de openbare publicaties van gemeenten, provincies, waterschappen, het Rijk en de Staten-Generaal. De assistent zoekt rechtstreeks in de zoekdienst van de overheid en bewaart de bekendmakingen niet. Aantallen zijn schattingen van de bron. Bekendmakingen over personen, zoals een uitschrijving uit de basisregistratie personen, laat de assistent standaard weg. Van bijlagen bij Kamerstukken is alleen een pdf beschikbaar; de assistent geeft dan de link en niet de tekst. Een leeg zoekresultaat bewijst niet dat er niets is bekendgemaakt.</p>",
+        "requires": [
+          "bekendmakingen"
+        ],
+        "rights": [],
+        "related": [
+          "tools-bekendmakingen"
         ],
         "items": [],
         "aliases": [],
@@ -422,6 +505,96 @@
         "related": [],
         "items": [],
         "aliases": [],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-wetten",
+        "title": "Geldende wetten en regelingen opzoeken",
+        "content": "<p>Vraag de assistent wat een wet, besluit of regeling zegt, of naar een bepaald artikel. De assistent zoekt de geldende tekst op in het Basiswettenbestand van de overheid, dezelfde bron als wetten.overheid.nl. Je krijgt de letterlijke tekst met de titel, het artikelnummer, een link naar wetten.overheid.nl en de datum waarop die tekst geldt. Je kunt de officiële afkorting gebruiken, zoals Woo of Awb, of de volledige titel. Je kunt ook vragen welke artikelen van een wet over een onderwerp gaan, of om de tekst die op een eerdere datum gold. Weet je niet in welke wet iets staat? Stel dan gewoon je vraag, bijvoorbeeld binnen welke termijn iemand bezwaar kan maken. Als je organisatie de wettenindex heeft aangezet, zoekt de assistent eerst welke artikelen erover gaan en haalt hij daarna de geldende tekst van die artikelen op. Zonder wettenindex vraagt hij je zo nodig om de naam van de wet.</p><h3>Voorbeeldvragen voor je gesprek</h3><p>Wat zegt artikel 5.1 van de Woo? Geef de letterlijke tekst met link.</p><p>Welke artikelen van de Omgevingswet gaan over participatie?</p><p>Binnen welke termijn moet iemand bezwaar maken tegen een besluit, en waar staat dat?</p><h3>Waar je op let</h3><p>De assistent geeft geen juridisch advies. Hij citeert de tekst en kan die uitleggen, maar beoordeelt niet of iets in jouw situatie mag. Raadpleeg daarvoor een jurist. Controleer de tekst altijd via de link: in december worden veel regelingen gewijzigd en de bijgewerkte tekst staat soms pas later in de wettenbank. Gemeentelijke en provinciale verordeningen, rechtspraak en wetsvoorstellen zitten niet in deze bron. Alleen de naam van de wet, het artikelnummer of je zoekwoord gaat naar de zoekdienst van de overheid, niet je gesprek.</p>",
+        "requires": [
+          "wetten"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "wetten-opzoeken",
+          "wettenbank",
+          "wetsartikel",
+          "basiswettenbestand"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-pdok",
+        "title": "Adressen en gebieden opzoeken bij PDOK",
+        "content": "<p>De assistent kan adressen, postcodes, straten, plaatsen, gemeenten, provincies, waterschappen, wijken, buurten en kadastrale percelen opzoeken in de Locatieserver van PDOK, een openbare dienst van het Kadaster. Je krijgt de officiële schrijfwijze, de gemeente, provincie, wijk en buurt, het waterschap, de bijbehorende codes en de coördinaten van het middelpunt. Bij een coördinaat zoekt de assistent op in welk gebied het punt ligt of wat het dichtstbijzijnde adres is.</p><p>De tool geeft geen eigenaren, bewoners, WOZ-waarden of routes, en geen regels die op een locatie gelden. Levert je zoekvraag meerdere mogelijkheden op, dan vraagt de assistent welke je bedoelt. Alleen je zoekterm of coördinaat gaat naar PDOK.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>In welke gemeente, wijk en buurt ligt Stationsstraat 12 in Roermond, en welk waterschap hoort daarbij? Noem PDOK als bron.</p>",
+        "requires": [
+          "pdok"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "adres",
+          "postcode",
+          "gemeente",
+          "wijk",
+          "buurt",
+          "waterschap",
+          "perceel",
+          "kadaster",
+          "bag",
+          "coordinaten",
+          "locatie"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-omgevingsloket",
+        "title": "Omgevingsdocumenten opzoeken in het Omgevingsloket",
+        "content": "<p>De assistent kan omgevingsdocumenten opzoeken in het Omgevingsloket, de landelijke voorziening van het Digitaal Stelsel Omgevingswet en de bron achter Regels op de kaart. Denk aan de omgevingsvisie, de omgevingsverordening, het omgevingsplan, de waterschapsverordening, programma’s en projectbesluiten, en ook aan bestemmingsplannen van vóór de Omgevingswet die nog gelden. Je kunt zoeken op een woord uit de titel, op organisatie of bestuurslaag, of op een adres: dan krijg je de documenten van gemeente, waterschap, provincie en Rijk die op die plek gelden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Welke omgevingsdocumenten van de provincie gelden op Markt 1 in Voorbeeldstad? Geef per document de titel, de status en de link naar de officiële publicatie.</p><p>Je krijgt een overzicht met per document de titel, de organisatie, de status (geldend, ontwerp of toekomstig) en waar beschikbaar een link naar de officiële publicatie. De assistent haalt de regeltekst zelf niet op. Lees voor de inhoud van de regels het document via de link of open Regels op de kaart. Het overzicht is geen juridisch advies en geen vergunningcheck: of je voor een activiteit een vergunning nodig hebt, controleer je in het Omgevingsloket zelf.</p><p>Zoek je op een adres, dan wordt dat adres naar de Locatieserver van PDOK (Kadaster) gestuurd om er een coördinaat van te maken. Noem daarom alleen een adres dat voor je vraag nodig is. Controleer in het antwoord of het gevonden adres het adres is dat je bedoelde. Vindt de assistent geen documenten, dan hoort hij dat te melden en niets aan te vullen uit eigen kennis.</p>",
+        "requires": [
+          "omgevingsloket"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "omgevingsloket",
+          "omgevingswet",
+          "dso",
+          "omgevingsvisie",
+          "omgevingsverordening",
+          "omgevingsplan",
+          "bestemmingsplan",
+          "regels-op-de-kaart"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-cbs-statline",
+        "title": "Cijfers opzoeken bij CBS StatLine",
+        "content": "<p>De assistent kan officiële cijfers opzoeken in StatLine, de open databank van het Centraal Bureau voor de Statistiek (CBS). Denk aan inwoners, woningen, arbeidsmarkt, energie, verkeer en zorg, voor heel Nederland of per provincie of gemeente. Noem het onderwerp, het gebied en de periode. De assistent zoekt eerst de best passende tabel, bekijkt hoe die is opgebouwd en haalt daarna alleen de gevraagde cijfers op.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Hoeveel inwoners hadden Maastricht en Venlo op 1 januari in de laatste vijf jaar volgens CBS StatLine? Maak er een lijngrafiek van en noem de tabel.</p><p>Je kunt de cijfers in hetzelfde gesprek laten verwerken in een grafiek of, als dat bij jouw organisatie aan staat, in een Excel-bestand. Onder elk antwoord hoort de bron te staan: het nummer van de tabel, de datum waarop CBS de tabel voor het laatst wijzigde en een link naar de tabel op StatLine. Controleer via die link of de tabel en de selectie zijn wat je bedoelde. Cijfers van recente perioden kunnen voorlopig zijn en later worden bijgesteld. Vindt de assistent geen passende tabel, dan hoort hij dat te melden en geen cijfers te schatten.</p>",
+        "requires": [
+          "cbs_statline"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "cbs",
+          "statline",
+          "statistiek",
+          "statistieken",
+          "bevolkingscijfers",
+          "inwonertal",
+          "opendata"
+        ],
         "codes": [],
         "messages": []
       },
@@ -1017,7 +1190,7 @@
   {
     "id": "problemen",
     "title": "Problemen oplossen",
-    "content": "<p>Zoek hieronder het probleem dat je herkent. Controleer eerst of een opdracht nog loopt voordat je opnieuw verstuurt. Noteer bij een aanhoudende fout het tijdstip, het onderdeel en de zichtbare melding, zonder gevoelige chatinhoud mee te sturen.</p><p>Je kunt de assistent vragen de handleiding te raadplegen voor een foutcode, als zijn handleidingtool werkt. Bij een storing in de chat zelf gebruik je de helpdeskroute.</p>",
+    "content": "<p>Zoek hieronder het probleem dat je herkent. Controleer eerst of een opdracht nog loopt voordat je opnieuw verstuurt. Noteer bij een aanhoudende fout het tijdstip, het onderdeel en de zichtbare melding, zonder gevoelige chatinhoud mee te sturen. Staat er een referentiecode onder de melding (tien tekens, bijvoorbeeld 3f9a1c07be), noem die dan: daarmee vindt de helpdesk precies jouw fout terug.</p><p>Je kunt de assistent vragen de handleiding te raadplegen voor een foutcode, als zijn handleidingtool werkt. Bij een storing in de chat zelf gebruik je de helpdeskroute.</p>",
     "requires": [],
     "rights": [],
     "related": [],
@@ -1025,7 +1198,7 @@
       {
         "id": "probleem-algemeen",
         "title": "Onbekende fout of vastgelopen scherm",
-        "content": "<p>Controleer eerst of je netwerkverbinding werkt en of de opdracht nog loopt. Bewaar alleen niet-gevoelige concepttekst als dat volgens beleid mag. Opnieuw laden of aanmelden kan helpen, maar garandeert niets en kan invoer verliezen.</p><p>Bij een onbekende melding: noteer tijdstip, onderdeel, foutcode en een korte niet-gevoelige beschrijving. Meld het via de afgesproken helpdeskroute. Stuur nooit een wachtwoord, sessiecookie, toegangstoken of volledige gevoelige bijlage mee.</p>",
+        "content": "<p>Controleer eerst of je netwerkverbinding werkt en of de opdracht nog loopt. Bewaar alleen niet-gevoelige concepttekst als dat volgens beleid mag. Opnieuw laden of aanmelden kan helpen, maar garandeert niets en kan invoer verliezen.</p><p>Bij een onbekende melding: noteer tijdstip, onderdeel, foutcode en een korte niet-gevoelige beschrijving. Staat er een referentiecode onder de melding, neem die dan over. De code zegt niets over jou of je gesprek; hij wijst alleen het verzoek aan dat misging. Meld het via de afgesproken helpdeskroute. Stuur nooit een wachtwoord, sessiecookie, toegangstoken of volledige gevoelige bijlage mee.</p>",
         "requires": [],
         "rights": [],
         "related": [
@@ -1291,7 +1464,7 @@
       {
         "id": "rondleiding",
         "title": "Rondleiding opnieuw bekijken",
-        "content": "<p>Bij je eerste bezoek kan {{APP_NAME}} een korte rondleiding tonen. Die wijst de belangrijkste knoppen aan, zoals het invoerveld, de modelkeuze, je eerdere gesprekken, de apps en deze handleiding. Je kunt de rondleiding op elk moment overslaan. Je krijgt haar één keer, ook als je op een ander apparaat werkt.</p><p>Komt er later een functie bij, of krijg jij een functie erbij, dan zie je alleen daarover een korte uitleg met het label <strong>Nieuw</strong>.</p><p>Aan het einde kunnen een paar korte vragen over werken met AI volgen. Ze helpen je onthouden dat een antwoord een voorstel is dat je zelf controleert, en dat jij verantwoordelijk blijft voor wat je ermee doet. Je antwoorden worden niet bewaard.</p><p>Wil je de rondleiding nog eens zien? Klik hieronder op <strong>Rondleiding starten</strong>, of kies <strong>Rondleiding</strong> bovenaan deze handleiding of in het accountmenu. Staat die keuze er niet, dan heeft je organisatie de rondleiding uitgezet.</p>",
+        "content": "<p>Bij je eerste bezoek kan {{APP_NAME}} een korte rondleiding tonen. Die wijst de belangrijkste knoppen aan, zoals het invoerveld, de modelkeuze, je eerdere gesprekken, de apps en deze handleiding. Je kunt de rondleiding op elk moment overslaan. Je krijgt haar één keer, ook als je op een ander apparaat werkt.</p><p>Komt er later een functie bij, of krijg jij een functie erbij, dan zie je alleen daarover een korte uitleg met het label <strong>Nieuw</strong>.</p><p>Na een update laat {{APP_NAME}} je één keer zien wat er nieuw is, maar alleen wat jij kunt gebruiken. Bij een nieuw hulpmiddel staat een voorbeeldvraag. Klik op <strong>Zet in het invoerveld</strong> om de vraag te proberen: je kunt hem eerst aanpassen en verstuurt hem zelf. Er wordt niets vanzelf verstuurd.</p><p>Aan het einde kunnen een paar korte vragen over werken met AI volgen. Ze helpen je onthouden dat een antwoord een voorstel is dat je zelf controleert, en dat jij verantwoordelijk blijft voor wat je ermee doet. Je antwoorden worden niet bewaard.</p><p>Wil je de rondleiding nog eens zien? Klik hieronder op <strong>Rondleiding starten</strong>, of kies <strong>Rondleiding</strong> bovenaan deze handleiding of in het accountmenu. Staat die keuze er niet, dan heeft je organisatie de rondleiding uitgezet.</p>",
         "requires": [],
         "rights": [],
         "related": [

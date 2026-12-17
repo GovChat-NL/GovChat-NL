@@ -37,6 +37,70 @@ export const TOUR_STEPS = [
     text: 'Hier pas je instellingen aan, zoals het thema, en log je uit. Je start hier ook deze rondleiding opnieuw, net als in de handleiding.' },
 ];
 
+// "Wat is er nieuw": functies die in een nieuwe versie zijn bijgekomen en die geen eigen knop hebben om
+// aan te wijzen, zoals een nieuw hulpmiddel van de assistent. Wie de rondleiding al had, krijgt ze na
+// een update één keer te zien, maar alleen als de functie op deze installatie aan staat en voor deze
+// gebruiker zichtbaar is (`requires`):
+//   tool:   een hulpmiddel van de assistent dat aan staat in orchestrator-config.json;
+//   office: een bestandstype dat aan staat in office-config.json;
+//   app:    een app die deze gebruiker in het app-menu ziet.
+// `prompt` is een voorbeeldvraag die de gebruiker met één klik in het invoerveld zet. Er wordt niets
+// verstuurd; dat doet de gebruiker zelf. `targets` is wat het venster aanwijst; is dat niet in beeld,
+// dan staat het venster in het midden.
+//
+// Een item toevoegen: zet het bovenaan, met een nieuw `id` dat daarna nooit meer verandert. Voeg het
+// ook toe aan WHATS_NEW_ITEMS in services/admin-overlay/admin/lib/tour-content.js en aan
+// tour-content-default.json. Haal items die ouder zijn dan een jaar weg.
+const INPUT_TARGETS = ['#prompt-textarea', 'textarea[data-testid="text-input"]'];
+export const WHATS_NEW = [
+  { id: 'wetten', requires: { tool: 'wetten' }, targets: INPUT_TARGETS, closest: 'form',
+    title: 'Wetten en regelingen opzoeken',
+    text: 'De assistent zoekt de geldende tekst van Nederlandse wetten en regelingen op, met een link naar wetten.overheid.nl. Controleer de tekst via de link; het antwoord is geen juridisch advies.',
+    prompt: 'Wat zegt artikel 5.1 van de Woo?' },
+  { id: 'grafieken', requires: { tool: 'chart' }, targets: INPUT_TARGETS, closest: 'form',
+    title: 'Grafieken in de chat',
+    text: 'Geef cijfers en vraag om een grafiek. De assistent tekent een staaf-, lijn- of cirkeldiagram in het gesprek, dat je kunt downloaden.',
+    prompt: 'Maak een staafdiagram van het aantal meldingen per maand: januari 120, februari 95, maart 140 en april 110.' },
+  { id: 'diagrammen', requires: { tool: 'diagram' }, targets: INPUT_TARGETS, closest: 'form',
+    title: 'Procesdiagrammen en beslisbomen',
+    text: 'Beschrijf een werkproces of een afweging en vraag om een diagram. De assistent zet de stappen in een schema in het gesprek.',
+    prompt: 'Maak een procesdiagram van de behandeling van een Woo-verzoek, van ontvangst tot besluit.' },
+  { id: 'word-documenten', requires: { office: 'word' }, targets: INPUT_TARGETS, closest: 'form',
+    title: 'Word-documenten laten maken',
+    text: 'Vraag om een memo, brief of notitie als Word-bestand. Je kunt er ook een watermerk op laten zetten, zoals Concept. Lees het document altijd na.',
+    prompt: 'Maak een korte memo in Word over het nieuwe beleid voor thuiswerken, met het watermerk Concept.' },
+  { id: 'anonimiseren', requires: { app: 'anonimiseren' }, targets: ['#gc-launcher-btn'],
+    title: 'Documenten lakken voor de Woo',
+    text: 'Met de app Anonimiseren lak je persoonsgegevens in documenten voordat ze openbaar worden. Je beoordeelt zelf elk voorstel. De app staat onder Apps.',
+    prompt: '' },
+  { id: 'vertaler', requires: { app: 'vertaler' }, targets: ['#gc-launcher-btn'],
+    title: 'Teksten en documenten vertalen',
+    text: 'Met de app Vertaler vertaal je een tekst of een document naar een andere taal. De app staat onder Apps.',
+    prompt: '' },
+];
+
+// Eerste scherm van "Wat is er nieuw" als er meer dan één item is.
+export const WHATS_NEW_INTRO = { title: 'Wat is er nieuw in {{APP_NAME}}',
+  text: 'Er is iets bijgekomen sinds je de rondleiding had. Bij een nieuw hulpmiddel staat een voorbeeldvraag. Met één klik zet je die in het invoerveld; je verstuurt hem zelf.' };
+
+// Onder deze naam onthoudt de voortgang dat iemand een item heeft gezien. Zo botst het niet met een stap.
+export function whatsNewId(item) { return `nieuw-${item.id}`; }
+
+// Staat de functie op deze installatie aan en ziet deze gebruiker haar? Zonder gegevens: nee.
+export function whatsNewAvailable(item, features) {
+  const need = item?.requires || {};
+  if (need.tool && features?.tools?.[need.tool] !== true) return false;
+  if (need.office && features?.office?.[need.office] !== true) return false;
+  if (need.app && !(Array.isArray(features?.apps) && features.apps.includes(need.app))) return false;
+  return true;
+}
+
+// Items die deze gebruiker nog niet zag en die nu voor hem gelden.
+export function unseenWhatsNew(items, progress, features) {
+  const seen = new Set(parseProgress(progress).seen);
+  return items.filter(item => !seen.has(whatsNewId(item)) && whatsNewAvailable(item, features));
+}
+
 // Staat achter de welkomsttekst als de controlevragen aan staan.
 export const QUIZ_INTRO = 'Aan het einde volgen een paar korte vragen over werken met AI.';
 
@@ -83,9 +147,9 @@ export const TOUR_DONE = { id: 'klaar', title: 'Je bent er klaar voor',
 
 // Alleen een volledig geldige publicatie telt; al het andere betekent "uit".
 export function parseTourConfig(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value) || value.version !== 1) return { mode: 'off', quiz: false };
-  if (!TOUR_MODES.includes(value.mode) || typeof value.quiz !== 'boolean') return { mode: 'off', quiz: false };
-  return { mode: value.mode, quiz: value.quiz, content: resolveContent(value.content) };
+  if (!value || typeof value !== 'object' || Array.isArray(value) || value.version !== 1) return { mode: 'off', quiz: false, whatsNew: false };
+  if (!TOUR_MODES.includes(value.mode) || typeof value.quiz !== 'boolean') return { mode: 'off', quiz: false, whatsNew: false };
+  return { mode: value.mode, quiz: value.quiz, whatsNew: value.whatsNew === true, content: resolveContent(value.content) };
 }
 
 const STEP_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -135,7 +199,7 @@ export function fillText(text, appName) {
 }
 
 // Grenzen voor teksten die een beheerder zelf heeft geschreven; gelijk aan die in het beheerpaneel.
-export const CONTENT_LIMITS = { title: 80, text: 400, question: 200, answer: 200, why: 400, questions: 8, minAnswers: 2, maxAnswers: 4 };
+export const CONTENT_LIMITS = { title: 80, text: 400, question: 200, answer: 200, why: 400, prompt: 300, questions: 8, minAnswers: 2, maxAnswers: 4 };
 
 export function defaultContent() {
   return {
@@ -143,6 +207,31 @@ export function defaultContent() {
     quizIntro: QUIZ_INTRO,
     questions: QUIZ_QUESTIONS.map(item => ({ question: item.question, answers: item.answers.map(answer => ({ text: answer.text, correct: answer.correct, why: answer.why })) })),
     done: { title: TOUR_DONE.title, text: TOUR_DONE.text },
+    whatsNew: {
+      intro: { title: WHATS_NEW_INTRO.title, text: WHATS_NEW_INTRO.text },
+      items: Object.fromEntries(WHATS_NEW.map(item => [item.id, { title: item.title, text: item.text, prompt: item.prompt }])),
+    },
+  };
+}
+
+// Een voorbeeldvraag mag leeg zijn: dan staat er geen knop bij.
+function promptText(value) {
+  return typeof value === 'string' && (value === '' || plainText(value, CONTENT_LIMITS.prompt));
+}
+
+// Eigen teksten voor "Wat is er nieuw". Ontbreekt het deel (teksten van vóór deze functie) of een item
+// (later toegevoegd), dan gelden daar de standaardteksten. Iets ongeldigs geeft null.
+function resolveWhatsNew(value, fallback) {
+  if (value === undefined) return fallback;
+  if (!value || typeof value !== 'object' || Array.isArray(value) || !value.items || typeof value.items !== 'object' || Array.isArray(value.items)) return null;
+  const pair = item => item && typeof item === 'object' && plainText(item.title, CONTENT_LIMITS.title) && plainText(item.text, CONTENT_LIMITS.text);
+  if (!pair(value.intro)) return null;
+  if (!WHATS_NEW.every(item => !(item.id in value.items) || (pair(value.items[item.id]) && promptText(value.items[item.id].prompt)))) return null;
+  return {
+    intro: { title: value.intro.title, text: value.intro.text },
+    items: Object.fromEntries(WHATS_NEW.map(item => [item.id, item.id in value.items
+      ? { title: value.items[item.id].title, text: value.items[item.id].text, prompt: value.items[item.id].prompt }
+      : fallback.items[item.id]])),
   };
 }
 
@@ -168,11 +257,14 @@ export function resolveContent(published) {
     if (!item.answers.every(answer => answer && plainText(answer.text, CONTENT_LIMITS.answer) && plainText(answer.why, CONTENT_LIMITS.why) && typeof answer.correct === 'boolean')) return fallback;
     if (item.answers.filter(answer => answer.correct).length !== 1) return fallback;
   }
+  const whatsNew = resolveWhatsNew(value.whatsNew, fallback.whatsNew);
+  if (!whatsNew) return fallback;
   return {
     steps: Object.fromEntries(TOUR_STEPS.map(step => [step.id, step.id in value.steps ? { title: value.steps[step.id].title, text: value.steps[step.id].text } : fallback.steps[step.id]])),
     quizIntro: value.quizIntro,
     questions: value.questions.map(item => ({ question: item.question, answers: item.answers.map(answer => ({ text: answer.text, correct: answer.correct, why: answer.why })) })),
     done: { title: value.done.title, text: value.done.text },
+    whatsNew,
   };
 }
 

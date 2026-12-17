@@ -129,12 +129,16 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}td.formula{text-align:
 @media(max-width:560px){body{padding:12px 8px 24px}}`;
 
 // The same sheets as in the file. Formulas are shown as written; Excel calculates them.
-function sheetsPreviewHtml({ title, markdown, template }) {
+const PREVIEW_ROWS = 200;
+
+function sheetsPreviewHtml({ title, markdown, template, tables = [] }) {
   const { planWorkbook, shown, NOTES_SHEET } = require("./office-excel");
-  const plan = planWorkbook(markdown);
+  // The preview shows the start of a large dataset; the file itself holds every row.
+  const shortened = tables.some((table) => table.rows.length > PREVIEW_ROWS);
+  const plan = planWorkbook(markdown, [], tables.map((table) => ({ ...table, rows: table.rows.slice(0, PREVIEW_ROWS) })));
   const letter = (index) => { let name = ""; for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) name = String.fromCharCode(65 + ((n - 1) % 26)) + name; return name; };
   const hasFormula = plan.sheets.some((sheet) => sheet.rows.some((row) => row.some((cell) => cell.kind === "formula")));
-  const note = `${template ? `Voorbeeld van de werkbladen. In Excel staan ze in het sjabloon “${escape(template)}”, met de opmaak daarvan.` : "Voorbeeld van de werkbladen. Het bestand zelf open je in Excel."}${hasFormula ? " Formules zie je hier zoals ze zijn geschreven; Excel rekent ze uit." : ""}`;
+  const note = `${template ? `Voorbeeld van de werkbladen. In Excel staan ze in het sjabloon “${escape(template)}”, met de opmaak daarvan.` : "Voorbeeld van de werkbladen. Het bestand zelf open je in Excel."}${hasFormula ? " Formules zie je hier zoals ze zijn geschreven; Excel rekent ze uit." : ""}${shortened ? ` Van een groot werkblad zie je hier de eerste ${PREVIEW_ROWS} rijen; het bestand bevat alle rijen.` : ""}`;
   const sheets = plan.sheets.map((sheet) => {
     const classes = (cell) => [cell.kind === "number" ? "num" : cell.kind === "formula" ? "formula" : cell.value.length > 40 ? "wrap" : "", cell.bold ? "bold" : ""].filter(Boolean).join(" ");
     const head = `<tr><th class="ref"></th>${sheet.rows[0].map((_, c) => `<th class="ref">${letter(c)}</th>`).join("")}</tr>`;
@@ -153,4 +157,44 @@ ${sheets.join("\n")}
 `;
 }
 
-module.exports = { previewHtml, slidesPreviewHtml, sheetsPreviewHtml, blocksHtml };
+// ── A file that was changed ──────────────────────────────────────────
+// These views are read from the changed file itself and not from what the assistant
+// wrote, so the user sees what is really in the file. They show text only.
+const page = (title, style, body) => `<!DOCTYPE html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>${escape(cleanText(title))}</title><style>${style}</style></head>
+<body>${body}</body></html>
+`;
+
+function editedDocumentHtml({ title, blocks }) {
+  return page(title, STYLE, `<p class="note">Voorbeeld van de tekst van het aangepaste document. De opmaak, afbeeldingen en kop- en voetteksten zie je in Word.</p>
+<main class="page">
+${blocksHtml(blocks)}
+</main>`);
+}
+
+function editedSlidesHtml({ title, slides }) {
+  const cards = slides.map((slide, index) => `<li><section class="slide${index === 0 ? " cover" : ""}" aria-label="Dia ${index + 1} van ${slides.length}"><div class="inner">`
+    + `<h${index === 0 ? 1 : 2}>${escape(cleanText(slide.title))}</h${index === 0 ? 1 : 2}>${blocksHtml(slide.blocks)}</div></section><p class="count">Dia ${index + 1} van ${slides.length}</p></li>`);
+  return page(title, SLIDE_STYLE, `<p class="note">Voorbeeld van de tekst per dia van de aangepaste presentatie. Het ontwerp, de afbeeldingen en de grafieken zie je in PowerPoint.</p>
+<ol class="deck">
+${cards.join("\n")}
+</ol>`);
+}
+
+function editedSheetsHtml({ title, sheets }) {
+  const letter = (index) => { let name = ""; for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) name = String.fromCharCode(65 + ((n - 1) % 26)) + name; return name; };
+  const sections = sheets.map((sheet) => {
+    if (!sheet.rows.length) return `<section><h2>${escape(sheet.name)}</h2><div class="notes"><p>Dit werkblad is leeg.</p></div></section>`;
+    const head = `<tr><th class="ref"></th>${Array.from({ length: sheet.columns }, (_, c) => `<th class="ref">${letter(c)}</th>`).join("")}</tr>`;
+    const rows = sheet.rows.map((row) => `<tr><td class="ref">${row.number}</td>${row.cells.map((value) => {
+      const kind = value.startsWith("=") ? "formula" : /^-?\d+(\.\d+)?$/.test(value) ? "num" : value.length > 40 ? "wrap" : "";
+      return `<td${kind ? ` class="${kind}"` : ""}>${escape(kind === "num" ? value.replace(".", ",") : value)}</td>`;
+    }).join("")}</tr>`);
+    return `<section><h2>${escape(sheet.name)}</h2><div class="grid"><table>${head}${rows.join("")}</table></div>${sheet.more ? '<p class="note">Niet alle rijen of kolommen zijn hier getoond.</p>' : ""}</section>`;
+  });
+  return page(title, SHEET_STYLE, `<p class="note">Voorbeeld van de inhoud van de aangepaste werkmap. Formules zie je hier zoals ze zijn geschreven; de opmaak en grafieken zie je in Excel.</p>
+${sections.join("\n")}`);
+}
+
+module.exports = { previewHtml, slidesPreviewHtml, sheetsPreviewHtml, editedDocumentHtml, editedSlidesHtml, editedSheetsHtml, blocksHtml };

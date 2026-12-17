@@ -38,15 +38,15 @@
       </div>
     </div>
     <div class="row">
-      <div class="group"><label>Hoofdagent workflow-id</label><input id="flow-orchestrator-id" type="text"></div>
-      <div class="group"><label>Hoofdagent webhook pad</label><input id="flow-orchestrator-path" type="text"></div>
+      <div class="group"><label for="flow-orchestrator-id">Hoofdagent workflow-id</label><input id="flow-orchestrator-id" type="text"></div>
+      <div class="group"><label for="flow-orchestrator-path">Hoofdagent webhook pad</label><input id="flow-orchestrator-path" type="text"></div>
     </div>
     <div class="row">
-      <div class="group"><label>Titel</label><input id="flow-title" type="text"></div>
-      <div class="group"><label>Specialistenteam</label><input id="flow-specialist" type="text"></div>
+      <div class="group"><label for="flow-title">Titel</label><input id="flow-title" type="text"></div>
+      <div class="group"><label for="flow-specialist">Specialistenteam</label><input id="flow-specialist" type="text"></div>
     </div>
-    <div class="group"><label>Disclaimer</label><textarea id="flow-disclaimer"></textarea></div>
-    <div class="group"><label>Bronnen (1 per regel)</label><textarea id="flow-sources"></textarea></div>
+    <div class="group"><label for="flow-disclaimer">Disclaimer</label><textarea id="flow-disclaimer"></textarea></div>
+    <div class="group"><label for="flow-sources">Bronnen (1 per regel)</label><textarea id="flow-sources"></textarea></div>
     <div id="steps" class="steps-list"></div>
   </div>
 
@@ -54,8 +54,8 @@
     <div class="top-bar">
       <h2>Documentenbibliotheek</h2>
       <div class="inline">
-        <input id="doc-file" type="file">
-        <input id="doc-tags" type="text" placeholder="tags, komma, gescheiden">
+        <input id="doc-file" type="file" aria-label="Document kiezen">
+        <input id="doc-tags" type="text" aria-label="Tags bij het document" placeholder="tags, komma, gescheiden">
         <button class="btn btn-primary" onclick="uploadDocument()">Upload</button>
       </div>
     </div>
@@ -67,7 +67,7 @@
       <h2>Versies, publicatie en rollback</h2>
       <div class="inline">
         <button class="btn btn-secondary" onclick="exportJson()">Export JSON</button>
-        <input id="import-file" type="file" accept="application/json" onchange="importJson(this)">
+        <input id="import-file" type="file" aria-label="JSON-bestand importeren" accept="application/json" onchange="importJson(this)">
         <button class="btn btn-primary" onclick="publishLive()">Publiceer live</button>
       </div>
     </div>
@@ -81,7 +81,7 @@
         <button class="btn btn-secondary" type="button" onclick="syncWorkflows('live')">Sync workflows (live)</button>
       </div>
     </div>
-    <div class="group"><label>Publicatienotitie</label><input id="publish-note" type="text" placeholder="Wat is gewijzigd in deze versie?"></div>
+    <div class="group"><label for="publish-note">Publicatienotitie</label><input id="publish-note" type="text" placeholder="Wat is gewijzigd in deze versie?"></div>
     <div id="versions" class="versions-list"></div>
   </div>
 
@@ -100,8 +100,8 @@
       <button class="btn btn-primary" onclick="saveSettings()">Instellingen opslaan</button>
     </div>
     <div class="row">
-      <div class="group"><label>Retentie (dagen)</label><input id="set-retention" type="number" min="1"></div>
-      <div class="group"><label>Default model</label><input id="set-model" type="text"></div>
+      <div class="group"><label for="set-retention">Retentie (dagen)</label><input id="set-retention" type="number" min="1"></div>
+      <div class="group"><label for="set-model">Default model</label><input id="set-model" type="text"></div>
     </div>
     <div class="row" style="align-items:flex-end;">
       <div class="group" style="flex:0 0 auto;">

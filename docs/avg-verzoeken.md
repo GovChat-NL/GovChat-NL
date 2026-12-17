@@ -56,7 +56,7 @@ Beheerrecords die alleen vermelden wie ze heeft aangemaakt (`createdBy`, `update
 | Vertaler | Vertaalopdrachten, resultaten en geüploade documenten |
 | Anonimiseren | Geüploade documenten, voorstellen en beslissingen |
 | Transcriptie | Opnames, transcripten, uitwerkingen, eigen instellingen, en vermeldingen in de deellijst van andermans vergadering |
-| Office-documenten | Word-, PowerPoint- en Excel-bestanden die de assistent maakte |
+| Office-documenten | Word-, PowerPoint- en Excel-bestanden die de assistent maakte of aanpaste, en tijdelijk bewaarde kopieën van geüploade Office-bestanden |
 | Rondleiding | Welke stappen de medewerker heeft gezien |
 | Afbeeldingstaken | Opdrachten voor afbeeldingen die nog in de wachtrij of in de bewaartermijn staan |
 

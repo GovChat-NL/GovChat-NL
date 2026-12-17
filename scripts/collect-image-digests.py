@@ -17,11 +17,14 @@ import sys
 IMAGES = (
     "admin",
     "n8n-log-pruner",
+    "wetten-index",
+    "vector-sync",
     "openbesluitvorming-statistics",
     "openbesluitvorming-ingest",
     "document-library",
     "document-extractor",
     "tika-nl",
+    "bestanden",
     "librechat-native-v0.8.8",
     "librechat-native-v0.8.9",
 )

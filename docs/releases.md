@@ -2,13 +2,11 @@
 
 GovChat-NL heeft een versienummer, een wijzigingsoverzicht en releases op GitHub. Zo weet een organisatie welke versie ze draait, wat er sinds de vorige versie is veranderd en of ze nog beveiligingsfixes krijgt. Dit document beschrijft het versieschema, het ritme, waar je de versie ziet en hoe een release wordt gemaakt.
 
-> **Voorstel.** Het versieschema en het ritme hieronder zijn een voorstel. Tot de beheerder van het project daarover heeft besloten, is er nog geen genummerde release gemaakt.
-
 ## Het versieschema
 
 Een versie heet `JJJJ.M.patch`, bijvoorbeeld `2027.1.0`:
 
-- `JJJJ.M` is het jaar en de maand waarin de release uitkomt, zonder voorloopnul (`2027.4`, niet `2027.04`).
+- `JJJJ.M` is het jaar en de eerste maand van het kwartaal waar de release bij hoort: 1, 4, 7 of 10, zonder voorloopnul (`2027.4`, niet `2027.04`). Een release kan een paar weken eerder uitkomen; de eerste versie, `2027.1.0`, kwam in december 2026.
 - `patch` begint bij `0` en telt op bij een tussentijdse release met alleen fixes, bijvoorbeeld `2027.1.1` voor een beveiligingsfix.
 - Op de ontwikkelbranch `dev` staat `-dev` achter de versie waar naartoe wordt gewerkt, bijvoorbeeld `2027.4.0-dev`. Dat is geen release.
 
@@ -61,7 +59,7 @@ Een release gaat in vijf stappen. Alleen de derde stap maakt iets wat niet terug
    make release-voorbereiden VERSIE=2027.1.0
    ```
 
-   Dat zet `VERSION` op `2027.1.0` en maakt van **Nog niet uitgebracht** de sectie `## [2027.1.0] - <datum>`. Schrijf bovenaan die sectie de samenvatting in gewone taal, loop de lijsten na en open een PR naar `dev`.
+   Dat zet `VERSION` op `2027.1.0` en maakt van **Nog niet uitgebracht** de sectie `## [2027.1.0] - <datum>`. Schrijf bovenaan die sectie de samenvatting in gewone taal en loop de lijsten na. Loop ook het [compliancepakket](compliance/README.md) na en zet daar de regel *Nagelopen voor versie* op `2027.1.0`; zonder die regel weigert de release. Open dan een PR naar `dev`.
 
 2. **Naar `main`.** Open de release-PR van `dev` naar `main`, zoals gewoonlijk.
 
@@ -71,7 +69,8 @@ Een release gaat in vijf stappen. Alleen de derde stap maakt iets wat niet terug
    - de ingevulde versie gelijk is aan `VERSION`, zonder `-dev`;
    - `CHANGELOG.md` een sectie voor die versie heeft, met een samenvatting;
    - de tag nog niet bestaat;
-   - elk image dat CI voor deze commit bouwde, ondertekend is en een herkomstverklaring en SBOM heeft (zie [images uit CI](images-uit-ci.md#handtekening-herkomst-en-sbom)). Is de run van **Build and push Docker images** voor deze commit nog niet klaar, dan stopt de workflow hier; start hem opnieuw als die run klaar is.
+   - elk image dat CI voor deze commit bouwde, ondertekend is en een herkomstverklaring en SBOM heeft (zie [images uit CI](images-uit-ci.md#handtekening-herkomst-en-sbom)). Is de run van **Build and push Docker images** voor deze commit nog niet klaar, dan stopt de workflow hier; start hem opnieuw als die run klaar is;
+   - het compliancepakket is nagelopen voor deze versie.
 
    Daarna maakt hij de tag `v2027.1.0` en een GitHub-release met de sectie uit `CHANGELOG.md` als releasenotes. Bij de release staan `image-digests.json` en per image een SBOM (`sbom-<naam>.cdx.json`). De tweede stap draait in de omgeving `release`; stel onder **Settings → Environments** in dat iemand die stap moet goedkeuren.
 

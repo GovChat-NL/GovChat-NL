@@ -60,6 +60,8 @@ templatevariabelen worden vervangen; Nginx-variabelen blijven intact.
 | `LC_BIND_IP`, `LC_PORT` | Alle interfaces, poort 3080; kies loopback/ingress-interface achter een hostproxy |
 | `PUBLIC_BASE_URL` | Bestaande publieke URL voor LibreChat en standaard ingress-hostnaam |
 | `GOVCHAT_SERVER_NAMES` | Leeg: host uit publieke URL plus `localhost` en `librechat-proxy`; anders expliciete spatiegescheiden hostnamen |
+| `GOVCHAT_PROXY_RESOLVER` | DNS-server van de proxy. Leeg: `127.0.0.11`, de DNS van Docker. `auto`: de eerste `nameserver` uit `/etc/resolv.conf`, voor Kubernetes ([kubernetes.md](kubernetes.md)) |
+| `GOVCHAT_LIBRECHAT_UPSTREAM`, `GOVCHAT_ADMIN_UPSTREAM` | Interne adressen (`host:poort`) van LibreChat en GovChat Admin voor de proxy. Leeg: `librechat:3080` en `govchat-overlay-admin:3002` |
 | `NGINX_TRUSTED_PROXIES_CONF_PATH` | `./nginx/trusted-proxies.conf` (standaard geen vertrouwen) |
 | `NGINX_TRUSTED_PROXIES_GEO_PATH` | `./nginx/trusted-proxies.geo` (standaard geen vertrouwen) |
 

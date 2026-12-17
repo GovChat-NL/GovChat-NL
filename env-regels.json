@@ -8,6 +8,12 @@
     "samenhang: meldingen als alle voorwaarden in \"als\" gelden. Extra voorwaarden: \"VAR=\" (leeg), \"VAR^=begin\" en \"VAR!^=begin\"."
   ],
   "variabelen": {
+    "COMPOSE_PROFILES": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_FUNCTIONALITEITEN": {
+      "soort": "tekst"
+    },
     "MONGO_ROOT_USER": {
       "soort": "tekst"
     },
@@ -56,6 +62,54 @@
     "OBV_QDRANT_API_KEY": {
       "soort": "geheim"
     },
+    "VECTOR_SYNC_MODE": {
+      "soort": "tekst"
+    },
+    "VECTOR_SYNC_REPO": {
+      "soort": "tekst"
+    },
+    "VECTOR_SYNC_GITHUB_TOKEN": {
+      "soort": "geheim"
+    },
+    "VECTOR_SYNC_COLLECTIONS": {
+      "soort": "tekst"
+    },
+    "VECTOR_SYNC_STATE_ACCESS": {
+      "soort": "tekst"
+    },
+    "VECTOR_SYNC_SCHEDULE": {
+      "soort": "tekst"
+    },
+    "VECTOR_SYNC_HOUR": {
+      "soort": "getal"
+    },
+    "VECTOR_SYNC_WEEKDAY": {
+      "soort": "getal"
+    },
+    "VECTOR_SYNC_KEEP_RELEASES": {
+      "soort": "getal"
+    },
+    "VECTOR_SYNC_KEEP_COLLECTIONS": {
+      "soort": "getal"
+    },
+    "VECTOR_SYNC_PIN_TAG": {
+      "soort": "tekst"
+    },
+    "VECTOR_SYNC_REPLACE_EXISTING": {
+      "soort": "janee"
+    },
+    "VECTOR_SYNC_TAG_PREFIX": {
+      "soort": "tekst"
+    },
+    "VECTOR_SYNC_EMBEDDING_LABEL": {
+      "soort": "tekst"
+    },
+    "VECTOR_SYNC_API_TOKEN": {
+      "soort": "geheim"
+    },
+    "VECTOR_SYNC_URL": {
+      "soort": "url"
+    },
     "OBV_PREVIEW_ADAPTER": {
       "soort": "tekst"
     },
@@ -85,6 +139,12 @@
     },
     "GOVCHAT_START_SUBTITLE": {
       "soort": "tekst"
+    },
+    "GOVCHAT_START_GREETING_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_START_TOOLS_ENABLED": {
+      "soort": "janee"
     },
     "GOVCHAT_START_PROMPT_ENABLED": {
       "soort": "janee"
@@ -293,11 +353,11 @@
     "GOVCHAT_TOUR_QUIZ": {
       "soort": "tekst"
     },
+    "GOVCHAT_TOUR_WHATS_NEW": {
+      "soort": "tekst"
+    },
     "GOVCHAT_LEARNING_LINKS": {
       "soort": "json"
-    },
-    "COMPOSE_PROFILES": {
-      "soort": "tekst"
     },
     "GOVCHAT_OFFICE_WORD_ENABLED": {
       "soort": "janee"
@@ -305,17 +365,26 @@
     "GOVCHAT_OFFICE_WORD_TEMPLATE_MODE": {
       "soort": "tekst"
     },
+    "GOVCHAT_OFFICE_WORD_EDIT_ENABLED": {
+      "soort": "janee"
+    },
     "GOVCHAT_OFFICE_POWERPOINT_ENABLED": {
       "soort": "janee"
     },
     "GOVCHAT_OFFICE_POWERPOINT_TEMPLATE_MODE": {
       "soort": "tekst"
     },
+    "GOVCHAT_OFFICE_POWERPOINT_EDIT_ENABLED": {
+      "soort": "janee"
+    },
     "GOVCHAT_OFFICE_EXCEL_ENABLED": {
       "soort": "janee"
     },
     "GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE": {
       "soort": "tekst"
+    },
+    "GOVCHAT_OFFICE_EXCEL_EDIT_ENABLED": {
+      "soort": "janee"
     },
     "GOVCHAT_OFFICE_FILE_TTL_HOURS": {
       "soort": "getal"
@@ -325,6 +394,15 @@
     },
     "GOVCHAT_OFFICE_WATERMARK_TEXT": {
       "soort": "tekst"
+    },
+    "GOVCHAT_DATASETS_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_DATASETS_TTL_HOURS": {
+      "soort": "getal"
+    },
+    "GOVCHAT_DATASETS_MAX_ROWS": {
+      "soort": "getal"
     },
     "TRANSCRIPTIE_ENABLED": {
       "soort": "janee"
@@ -422,8 +500,47 @@
     "GOVCHAT_ANNOUNCEMENT_DISMISSIBLE": {
       "soort": "tekst"
     },
+    "GOVCHAT_ERROR_REFERENCE_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS": {
+      "soort": "getal"
+    },
+    "GOVCHAT_INSIGHTS_MONGO_URI": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_INSIGHTS_MIN_GROUP": {
+      "soort": "getal"
+    },
+    "GOVCHAT_FEEDBACK_INSIGHTS_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_FEEDBACK_INSIGHTS_WEEKS": {
+      "soort": "getal"
+    },
+    "GOVCHAT_USAGE_INSIGHTS_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_USAGE_INSIGHTS_MONTHS": {
+      "soort": "getal"
+    },
+    "GOVCHAT_USAGE_LITELLM_KEY": {
+      "soort": "geheim"
+    },
+    "GOVCHAT_METRICS_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_METRICS_TOKEN": {
+      "soort": "geheim"
+    },
+    "N8N_METRICS": {
+      "soort": "janee"
+    },
     "VERTALER_ENABLED": {
       "soort": "janee"
+    },
+    "VERTALER_ORCHESTRATOR_HINT": {
+      "soort": "tekst"
     },
     "VERTALER_LANGUAGES": {
       "soort": "tekst"
@@ -475,6 +592,9 @@
     },
     "ANONIMISEREN_ENABLED": {
       "soort": "janee"
+    },
+    "ANONIMISEREN_ORCHESTRATOR_HINT": {
+      "soort": "tekst"
     },
     "ANONIMISEREN_DETECT_KINDS": {
       "soort": "tekst"
@@ -648,6 +768,9 @@
     "GOVCHAT_ADMIN_GROUPS_LEZEN": {
       "soort": "tekst"
     },
+    "GOVCHAT_ADMIN_SETUP_ACCEPTED": {
+      "soort": "tekst"
+    },
     "GOVCHAT_OVERLAY_CORS_ORIGIN": {
       "soort": "tekst"
     },
@@ -817,6 +940,9 @@
     "N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX": {
       "soort": "getal"
     },
+    "N8N_ORCHESTRATOR_MAX_STEPS": {
+      "soort": "getal"
+    },
     "IMAGE_JOBS_ENABLED": {
       "soort": "janee"
     },
@@ -965,6 +1091,24 @@
     "N8N_DOCUMENT_TIMEOUT_MS": {
       "soort": "getal"
     },
+    "DOCUMENT_OCR_PROVIDER": {
+      "soort": "tekst"
+    },
+    "DOCUMENT_OCR_MODEL": {
+      "soort": "tekst"
+    },
+    "DOCUMENT_OCR_MAX_PAGES": {
+      "soort": "getal"
+    },
+    "DOCUMENT_OCR_TIMEOUT_MS": {
+      "soort": "getal"
+    },
+    "DOCUMENT_OCR_LITELLM_URL": {
+      "soort": "url"
+    },
+    "DOCUMENT_OCR_LITELLM_API_KEY": {
+      "soort": "geheim"
+    },
     "CRAWLER_ADMIN_BASE_URL": {
       "soort": "url"
     },
@@ -994,6 +1138,93 @@
     "N8N_ORCHESTRATOR_ENABLE_DIAGRAM": {
       "soort": "janee"
     },
+    "N8N_ORCHESTRATOR_ENABLE_WETTEN": {
+      "soort": "janee"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX": {
+      "soort": "janee"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_PDOK": {
+      "soort": "janee"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_CBS_STATLINE": {
+      "soort": "janee"
+    },
+    "CBS_STATLINE_DEFAULT_REGION": {
+      "soort": "tekst"
+    },
+    "CBS_STATLINE_LANGUAGES": {
+      "soort": "tekst"
+    },
+    "CBS_STATLINE_SYNC_TIME": {
+      "soort": "tekst"
+    },
+    "CBS_STATLINE_MAX_ROWS": {
+      "soort": "getal"
+    },
+    "CBS_STATLINE_SEMANTIC_SEARCH": {
+      "soort": "janee"
+    },
+    "CBS_STATLINE_API_BASE_URL": {
+      "soort": "url"
+    },
+    "CBS_STATLINE_QDRANT_URL": {
+      "soort": "url"
+    },
+    "CBS_STATLINE_QDRANT_API_KEY": {
+      "soort": "geheim"
+    },
+    "CBS_STATLINE_QDRANT_COLLECTION": {
+      "soort": "tekst"
+    },
+    "CBS_STATLINE_EMBEDDING_MODEL": {
+      "soort": "tekst"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN": {
+      "soort": "janee"
+    },
+    "N8N_BEKENDMAKINGEN_OWN_ORGANISATIONS": {
+      "soort": "tekst"
+    },
+    "N8N_BEKENDMAKINGEN_EXCLUDED_TYPES": {
+      "soort": "tekst"
+    },
+    "N8N_BEKENDMAKINGEN_DEFAULT_MONTHS": {
+      "soort": "getal"
+    },
+    "N8N_BEKENDMAKINGEN_MAX_RESULTS": {
+      "soort": "getal"
+    },
+    "N8N_BEKENDMAKINGEN_MAX_READ_CHARS": {
+      "soort": "getal"
+    },
+    "N8N_BEKENDMAKINGEN_CACHE_SECONDS": {
+      "soort": "getal"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_OMGEVINGSLOKET": {
+      "soort": "janee"
+    },
+    "OMGEVINGSLOKET_DEFAULT_AUTHORITY": {
+      "soort": "tekst"
+    },
+    "OMGEVINGSLOKET_MAX_RESULTS": {
+      "soort": "getal"
+    },
+    "OMGEVINGSLOKET_INCLUDE_LEGACY_PLANS": {
+      "soort": "janee"
+    },
+    "OMGEVINGSLOKET_ADDRESS_LOOKUP": {
+      "soort": "janee"
+    },
+    "OMGEVINGSLOKET_API_KEY": {
+      "soort": "geheim"
+    },
+    "OMGEVINGSLOKET_API_BASE_URL": {
+      "soort": "url"
+    },
+    "OMGEVINGSLOKET_GEOCODER_URL": {
+      "soort": "url"
+    },
     "N8N_ORCHESTRATOR_DEFAULT_TIMEZONE": {
       "soort": "tekst"
     },
@@ -1007,6 +1238,9 @@
     },
     "CRAWLER_RUNS_LIMIT": {
       "soort": "getal"
+    },
+    "GOVCHAT_CRAWLER_SUGGESTIONS": {
+      "soort": "tekst"
     },
     "CRAWLER_EMBEDDING_MODEL": {
       "soort": "tekst"
@@ -1166,6 +1400,12 @@
       "soort": "tekst"
     },
     "GOVCHAT_OBV_INGEST_IMAGE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_WETTEN_INDEX_IMAGE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_VECTOR_SYNC_IMAGE": {
       "soort": "tekst"
     },
     "GOVCHAT_DOCUMENT_LIBRARY_IMAGE": {

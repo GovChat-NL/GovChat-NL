@@ -106,7 +106,7 @@ function sheetName(wanted, taken) {
 }
 
 /** Tables become sheets (named after the heading above them); everything else becomes a line of notes. */
-function planWorkbook(markdown, existing = []) {
+function planWorkbook(markdown, existing = [], tables = []) {
   const taken = new Set(existing.map((name) => name.toLowerCase()));
   taken.add(NOTES_SHEET.toLowerCase());
   const sheets = [];
@@ -115,6 +115,20 @@ function planWorkbook(markdown, existing = []) {
   let pending = "";
   let counter = 0;
   let total = 0;
+  // Tables read from a stored dataset come first. Their values are used as stored:
+  // a number stays that number and text is never read as a formula or a date.
+  for (const table of tables) {
+    if (sheets.length >= LIMITS.sheets) throw new RangeError("Too many sheets");
+    if (!table.header.length || table.header.length > LIMITS.columns) throw new RangeError("Too many columns");
+    total += table.rows.length + 1;
+    if (total > LIMITS.rows) throw new RangeError("Too many rows");
+    sheets.push({ name: sheetName(table.name || `Blad${sheets.length + 1}`, taken), rows: [
+      table.header.map((value) => ({ kind: "text", value: cleanText(String(value)).trim(), header: true })),
+      ...table.rows.map((row) => table.header.map((_, c) => (typeof row[c] === "number" && Number.isFinite(row[c])
+        ? { kind: "number", value: row[c], format: "general" }
+        : { kind: "text", value: row[c] === null || row[c] === undefined ? "" : cleanText(String(row[c])) }))),
+    ] });
+  }
   for (const block of parseMarkdown(markdown)) {
     if (block.type === "table") {
       if (!block.rows.length) continue;
@@ -328,29 +342,15 @@ async function inspectTemplate(buffer) {
 }
 
 // ── Writing the workbook ─────────────────────────────────────────────
-function build(files, { title, subtitle, markdown, fields = {}, known = [], neutral = false, now = new Date(), timeZone = "Europe/Amsterdam" }) {
-  const date = dutchDate(now, timeZone);
-  const values = { titel: title, ondertitel: subtitle || "", datum: date, ai_vermelding: AI_NOTE, inhoud: "" };
-  for (const key of known) if (!RESERVED.includes(key)) values[key] = Object.hasOwn(fields, key) ? fields[key] : "";
-  for (const name of textParts(files)) {
-    const source = strFromU8(files[name]);
-    if (!source.includes("{{")) continue;
-    // Only the text of a cell is filled. A placeholder inside a formula stays as it is, so a value can never become a formula.
-    files[name] = strToU8(source.replace(TEXT_ELEMENT, (element, open, text, close) => open
-      + text.replace(PLACEHOLDER, (match, key) => (Object.hasOwn(values, key) ? xml(values[key]) : match)) + close));
-  }
+/** Adds worksheets behind the existing ones: the sheet list, the relationships, the content types and the filter names. */
+function appendSheets(files, parts) {
   let workbook = strFromU8(files["xl/workbook.xml"]);
   const existing = sheetNames(workbook);
-  const plan = planWorkbook(markdown, existing);
-  const styled = addStyles(strFromU8(files["xl/styles.xml"]));
-  files["xl/styles.xml"] = strToU8(styled.source);
-
-  const parts = plan.sheets.map((sheet, index) => ({ name: sheet.name, source: dataSheetXml(sheet, styled.styles, neutral && index === 0), filter: `$A$1:$${column(sheet.rows[0].length - 1)}$${sheet.rows.length}` }));
-  // Without a template the workbook says what it is and that AI wrote it; a template decides that itself.
-  const lines = neutral ? [{ text: title, style: "title" }, ...(subtitle ? [{ text: subtitle, style: "muted" }] : []), { text: date, style: "muted" }, { text: AI_NOTE, style: "muted" },
-    ...(plan.notes.length ? [{ text: "" }] : []), ...plan.notes] : plan.notes;
-  if (lines.length) parts.push({ name: NOTES_SHEET, source: notesSheetXml(lines, styled.styles) });
-
+  const usedIds = new Set([...strFromU8(files["xl/_rels/workbook.xml.rels"] || new Uint8Array()).matchAll(/\bId="([^"]*)"/g)].map((match) => match[1]));
+  let idNumber = 1;
+  // A workbook from another program may not name the relationships namespace "r" on its root.
+  const declared = (workbook.match(/<workbook\b[^>]*>/)?.[0] || "").includes(`xmlns:r="${REL}"`);
+  const relationId = () => { while (usedIds.has(`rIdGc${idNumber}`)) idNumber++; usedIds.add(`rIdGc${idNumber}`); return `rIdGc${idNumber}`; };
   let nextId = Math.max(0, ...[...workbook.matchAll(/<sheet\b[^>]*\bsheetId="(\d+)"/g)].map((match) => Number(match[1]))) + 1;
   let fileNumber = 1;
   const entries = [];
@@ -361,8 +361,9 @@ function build(files, { title, subtitle, markdown, fields = {}, known = [], neut
     while (files[`xl/worksheets/sheet${fileNumber}.xml`]) fileNumber++;
     const file = `xl/worksheets/sheet${fileNumber}.xml`;
     files[file] = strToU8(part.source);
-    entries.push(`<sheet name="${xml(part.name)}" sheetId="${nextId++}" r:id="rIdGc${index + 1}"/>`);
-    relations.push(`<Relationship Id="rIdGc${index + 1}" Type="${REL}/worksheet" Target="${path.relative("xl", file)}"/>`);
+    const id = relationId();
+    entries.push(`<sheet${declared ? "" : ` xmlns:r="${REL}"`} name="${xml(part.name)}" sheetId="${nextId++}" r:id="${id}"/>`);
+    relations.push(`<Relationship Id="${id}" Type="${REL}/worksheet" Target="${path.relative("xl", file)}"/>`);
     overrides.push(`<Override PartName="/${file}" ContentType="${SHEET_TYPE}"/>`);
     if (part.filter) filters.push(`<definedName name="_xlnm._FilterDatabase" localSheetId="${existing.length + index}" hidden="1">'${xml(part.name.replace(/'/g, "''"))}'!${part.filter}</definedName>`);
   });
@@ -371,7 +372,11 @@ function build(files, { title, subtitle, markdown, fields = {}, known = [], neut
   else if (workbook.includes("</sheets>")) workbook = workbook.replace("</sheets>", `${entries.join("")}</sheets>`);
   else throw invalid();
   if (workbook.includes("</definedNames>")) workbook = workbook.replace("</definedNames>", `${filters.join("")}</definedNames>`);
-  else workbook = workbook.replace("</sheets>", `</sheets><definedNames>${filters.join("")}</definedNames>`);
+  else {
+    // Defined names come behind the references to other workbooks, when a workbook has those.
+    const anchor = ["</externalReferences>", "</functionGroups>", "</sheets>"].find((tag) => workbook.includes(tag));
+    workbook = workbook.replace(anchor, `${anchor}<definedNames>${filters.join("")}</definedNames>`);
+  }
   // Formulas are written without a result; Excel calculates them when the file is opened.
   if (/<calcPr\b[^>]*\/>/.test(workbook)) workbook = workbook.replace(/<calcPr\b[^>]*\/>/, '<calcPr fullCalcOnLoad="1"/>');
   else workbook = workbook.replace(/(<\/definedNames>)/, '$1<calcPr fullCalcOnLoad="1"/>');
@@ -383,6 +388,30 @@ function build(files, { title, subtitle, markdown, fields = {}, known = [], neut
   };
   insert("xl/_rels/workbook.xml.rels", "</Relationships>", relations.join(""));
   insert("[Content_Types].xml", "</Types>", overrides.join(""));
+}
+function build(files, { title, subtitle, markdown, tables = [], fields = {}, known = [], neutral = false, now = new Date(), timeZone = "Europe/Amsterdam" }) {
+  const date = dutchDate(now, timeZone);
+  const values = { titel: title, ondertitel: subtitle || "", datum: date, ai_vermelding: AI_NOTE, inhoud: "" };
+  for (const key of known) if (!RESERVED.includes(key)) values[key] = Object.hasOwn(fields, key) ? fields[key] : "";
+  for (const name of textParts(files)) {
+    const source = strFromU8(files[name]);
+    if (!source.includes("{{")) continue;
+    // Only the text of a cell is filled. A placeholder inside a formula stays as it is, so a value can never become a formula.
+    files[name] = strToU8(source.replace(TEXT_ELEMENT, (element, open, text, close) => open
+      + text.replace(PLACEHOLDER, (match, key) => (Object.hasOwn(values, key) ? xml(values[key]) : match)) + close));
+  }
+  const existing = sheetNames(strFromU8(files["xl/workbook.xml"]));
+  const plan = planWorkbook(markdown, existing, tables);
+  const styled = addStyles(strFromU8(files["xl/styles.xml"]));
+  files["xl/styles.xml"] = strToU8(styled.source);
+
+  const parts = plan.sheets.map((sheet, index) => ({ name: sheet.name, source: dataSheetXml(sheet, styled.styles, neutral && index === 0), filter: `$A$1:$${column(sheet.rows[0].length - 1)}$${sheet.rows.length}` }));
+  // Without a template the workbook says what it is and that AI wrote it; a template decides that itself.
+  const lines = neutral ? [{ text: title, style: "title" }, ...(subtitle ? [{ text: subtitle, style: "muted" }] : []), { text: date, style: "muted" }, { text: AI_NOTE, style: "muted" },
+    ...(plan.notes.length ? [{ text: "" }] : []), ...plan.notes] : plan.notes;
+  if (lines.length) parts.push({ name: NOTES_SHEET, source: notesSheetXml(lines, styled.styles) });
+
+  appendSheets(files, parts);
   if (files["docProps/core.xml"]) {
     const stamp = now.toISOString().replace(/\.\d{3}Z$/, "Z");
     files["docProps/core.xml"] = strToU8(`${HEADER}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">`
@@ -422,4 +451,4 @@ async function renderPlain(context) {
   return build(neutralPackage(), { ...context, neutral: true });
 }
 
-module.exports = { XLSX_MIME, LIMITS, FUNCTIONS, NOTES_SHEET, NoTableError, inspectTemplate, renderPlain, renderTemplate, planWorkbook, cell, shown, neutralPackage, safeFilename };
+module.exports = { XLSX_MIME, LIMITS, FUNCTIONS, NOTES_SHEET, NoTableError, inspectTemplate, renderPlain, renderTemplate, planWorkbook, cell, shown, column, sheetNames, addStyles, dataSheetXml, appendSheets, neutralPackage, safeFilename };

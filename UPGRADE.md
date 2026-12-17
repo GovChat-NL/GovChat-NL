@@ -1,3 +1,115 @@
+# Betere tekstherkenning in documentuploads (december 2026)
+
+De uitleesdienst voor uploads (`docker-compose.tika-upload.yml`) kan gescande
+pagina's laten lezen door een OCR-model via LiteLLM, zoals Azure Document
+Intelligence of Mistral OCR, in plaats van door Tesseract. Tesseract blijft de
+terugval. Dit staat standaard uit en verandert niets totdat je het aanzet met
+`DOCUMENT_OCR_PROVIDER` en `DOCUMENT_OCR_MODEL` of in het beheerpaneel onder
+**Assistent en modellen → Tekstherkenning in documenten**. Met het OCR-model
+aan verlaten documenten met gescande pagina's de eigen server: werk eerst de
+DPIA bij. Er is niets om te doen. Zie [docs/tekstherkenning.md](docs/tekstherkenning.md).
+
+# Vectordatabases delen tussen omgevingen (december 2026)
+
+Er is een nieuwe, optionele dienst `vector-sync` (profiel `vector-sync`, zit niet
+in `volledig`). Prod zet gevulde Qdrant-collecties, zoals OpenBesluitvorming,
+regelmatig als release in een private GitHub-repository; dev haalt die op en
+wisselt pas na controle een alias om. Zonder het profiel en `VECTOR_SYNC_MODE`
+verandert er niets. Het token tussen beheerpaneel en dienst
+(`VECTOR_SYNC_API_TOKEN`) vult `scripts/migrate-function-tokens.sh`. GovChat
+Admin heeft een pagina **Kennis en bronnen → Vectordatabases**. Zie
+[docs/vectordatabases-synchroniseren.md](docs/vectordatabases-synchroniseren.md).
+
+# Wat is er nieuw in de rondleiding (december 2026)
+
+Na een update toont de rondleiding gebruikers die haar al hadden één keer de
+nieuwe functies die voor hen aan staan, zoals wetten opzoeken of grafieken, met
+een voorbeeldvraag die ze met één klik in het invoerveld zetten en zelf
+versturen. Dit staat standaard aan in de stand `first-use`. Bij de eerste uitrol
+krijgen bestaande gebruikers alle items die voor hen gelden. Zet het uit met
+`GOVCHAT_TOUR_WHATS_NEW=false` of op het dashboard onder **Rondleiding**; de
+teksten en voorbeeldvragen pas je aan op de pagina Rondleiding. Er is niets om
+te doen. Zie [docs/rondleiding.md](docs/rondleiding.md#wat-is-er-nieuw).
+
+# Metrics voor de eigen monitoring (december 2026)
+
+GovChat Admin kan cijfers in het Prometheus-formaat aanbieden op `/metrics`:
+verzoeken, antwoordtijden en fouten per onderdeel, zonder gespreksinhoud of
+persoonsgegevens. Dit staat standaard uit en verandert niets totdat je het
+aanzet met `GOVCHAT_METRICS_ENABLED` of onder **Status** in het beheerpaneel;
+opvragen kan alleen met de sleutel uit `GOVCHAT_METRICS_TOKEN`. n8n kan zijn
+eigen metrics aanbieden met `N8N_METRICS=true` (standaard uit); de beheeringang
+van n8n geeft op `/metrics` voortaan altijd 404. Zie
+[docs/monitoring.md](docs/monitoring.md).
+
+# Overzicht van gebruik en kosten in GovChat Admin (december 2026)
+
+GovChat Admin heeft een nieuwe pagina **Inzicht → Gebruik**: per maand het aantal
+actieve gebruikers, gesprekken en vragen, het gebruik per app en hulpmiddel, en
+de tokens en geschatte kosten per model, te downloaden als CSV. De aantallen
+komen uit de gesprekkendatabase met het leesaccount van de waardering. Voor de
+kosten maakt de migratie `20261218-gebruik-kostensleutel` in LiteLLM een sleutel
+die alleen mag lezen en zet die in `.env` (`make migraties FASE=na-start`); maak
+daarna het beheerpaneel opnieuw aan. Zonder die sleutel toont de pagina alles
+behalve de kosten. Zie [docs/inzicht-gebruik.md](docs/inzicht-gebruik.md).
+
+# Overzicht van de waardering in GovChat Admin (december 2026)
+
+GovChat Admin heeft een nieuwe pagina **Inzicht → Waardering**: hoe vaak
+gebruikers een antwoord met duim omhoog of omlaag waarderen, per week en per
+model, app en hulpmiddel. De pagina leest de gesprekkendatabase met een eigen
+account dat alleen tellingen mag opvragen. De migratie
+`20261217-inzicht-leesaccount` maakt dat account aan en zet het adres in `.env`
+(`make migraties FASE=na-start`); maak daarna het beheerpaneel opnieuw aan. Zonder
+die stap blijft de pagina leeg met uitleg. Zie
+[docs/inzicht-waardering.md](docs/inzicht-waardering.md).
+
+# Instellingen overzetten van de testserver naar productie (december 2026)
+
+Naast `export` en `vergelijk` heeft `lib/settings-export.js` nu `importeer`,
+`reservekopieen` en `terugzetten`. Er is niets om te doen; bestaande exports
+werken ook bij het importeren. Zie
+[docs/instellingen-vergelijken.md](docs/instellingen-vergelijken.md#instellingen-overzetten).
+
+# Inrichtingsoverzicht in GovChat Admin (december 2026)
+
+Bovenaan het overzicht van GovChat Admin staat een blok **Inrichting** met per
+onderdeel of het is ingesteld, nog op de standaard staat of bewust standaard
+is gelaten. Er is niets om te doen. De nieuwe variabele
+`GOVCHAT_ADMIN_SETUP_ACCEPTED` is optioneel. Zie
+[docs/beheerpaneel.md](docs/beheerpaneel.md#eerste-stap-na-de-installatie-inrichting).
+
+# Helm-chart voor Kubernetes (december 2026)
+
+GovChat-NL is nu ook met een Helm-chart op Kubernetes te installeren, met
+dezelfde instellingen als bij Docker Compose. Zie
+[docs/kubernetes.md](docs/kubernetes.md). Voor een installatie met Docker
+Compose verandert er niets: de proxy kent drie nieuwe variabelen
+(`GOVCHAT_PROXY_RESOLVER`, `GOVCHAT_LIBRECHAT_UPSTREAM` en
+`GOVCHAT_ADMIN_UPSTREAM`), maar hun standaardwaarden zijn precies wat de proxy
+tot nu toe vast gebruikte. CI bouwt een nieuw image, `bestanden`, dat alleen de
+chart gebruikt.
+
+# Functionaliteiten los aan- en uitzetten (december 2026)
+
+De Versimpelaar, de Vertaler, Transcriptie, Anonimiseren, het Beleidskompas en
+Afbeeldingen maken zijn nu losse functionaliteiten met één schakelaar:
+`GOVCHAT_FUNCTIONALITEITEN` in `.env`, of GovChat Admin → Functionaliteiten.
+Een bestaande installatie merkt niets: zonder die regel in `.env` staat alles
+aan zoals voorheen. Een nieuwe installatie vanuit `.env.example` begint met alles
+uit. Zie [docs/functionaliteiten.md](docs/functionaliteiten.md).
+
+# Referentiecodes bij foutmeldingen (december 2026)
+
+Elke foutmelding in de chat en in de apps toont nu een referentiecode van tien
+tekens. De helpdesk zoekt die op in GovChat Admin onder **Inzicht →
+Foutmeldingen**, of op de server met `make referentie CODE=…`. De toegangslog
+van de proxy krijgt daarvoor een eigen indeling: met de code (`ref=…`) en het
+pad zonder querystring, en zonder verwijzer en browsergegevens. Leest een
+logverwerker die regels, pas dan het patroon aan. Er is niets in te vullen; de
+proxy en het beheerpaneel nemen de wijziging over bij de volgende
+`docker compose … up -d`. Zie [docs/referentiecodes.md](docs/referentiecodes.md).
+
 # Kern en profielen (december 2026)
 
 GovChat-NL start zonder profiel nu alleen de kern: LibreChat, de database, de
@@ -31,6 +143,29 @@ zonder de nieuwe `GOVCHAT_ADMIN_OIDC_*`-variabelen werkt aanmelden met het
 gedeelde wachtwoord precies als voorheen, met volledig beheer. Het logboek
 heeft een nieuwe kolom *Beheerder*; oude regels laten die leeg. Zie
 [docs/beheerders-en-rollen.md](docs/beheerders-en-rollen.md).
+
+# Tika 4 (december 2026)
+
+Apache Tika 3 krijgt tot maart 2027 updates. Alle Tika-containers draaien nu op
+Tika 4.3.0, vastgepind met digest: de gedeelde `tika` in `docker-compose.yml`,
+de upload-Tika voor de documentextractor en de decoder-image. De configuratie is
+`services/tika/tika-config.json` (Tika 4 leest geen XML meer).
+
+Wat je merkt:
+
+- Tekst die n8n, TOPdesk, OpenBesluitvorming en de documentbibliotheek via
+  `/tika` ophalen, komt nu als Markdown: koppen, vet en tabellen blijven
+  herkenbaar. Wat al in een kennisbank staat, blijft staan; nieuwe en gewijzigde
+  documenten komen als Markdown binnen.
+- De documentextractor en de paginagewijze PDF-extractie lezen de nieuwe
+  metadata van Tika 4. Ze werken niet meer met Tika 3.
+- De migratie `20261216-tika-4` maakt `TIKA_VERSION` en
+  `GOVCHAT_UPLOAD_TIKA_IMAGE` leeg als ze nog op een oude Tika 3-waarde staan.
+  Een eigen waarde blijft staan; die moet dan een Tika 4-image zijn.
+- Bouw de upload-Tika opnieuw (`docker compose … up -d --build`) of haal hem uit
+  CI. De lokale tag is nu `govchat-tika-nl:4.3.0`.
+
+Zie [docs/tika-upload-processing.md](docs/tika-upload-processing.md).
 
 # pypdf 7.4 in de OpenBesluitvorming-ingest (december 2026)
 

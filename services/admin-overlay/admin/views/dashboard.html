@@ -10,6 +10,7 @@
 <!--admin-nav-->
 <main class="container" id="inhoud">
   <header class="page-head"><div><h1>Overzicht</h1><p>Beheer de configuratie van je GovChat-NL-omgeving. Wat je hier opslaat, gaat voor de serverinstellingen.</p></div></header>
+  {{setupBlock}}
   <section class="overview-section">
     <h2>Assistent</h2>
     <div class="tiles">
@@ -62,6 +63,11 @@
         <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg></span><h3><a href="ingest-history">Ingesthistorie</a></h3></div>
         <p>Bekijk per nacht wat er uit OpenBesluitvorming en TOPdesk is verwerkt. Alleen lezen.</p>
         <div class="stat">Tijdstippen in Europe/Amsterdam</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125"/></svg></span><h3><a href="vector-sync">Vectordatabases</a></h3></div>
+        <p>Deel gevulde Qdrant-collecties tussen prod en dev via een private GitHub-repository.</p>
+        <div class="stat">Publiceren op prod, ophalen op dev</div>
       </article>
       <article class="tile">
         <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.75 21 8.25l-9 4.5-9-4.5 9-4.5Zm0 8.25 9-4.5M12 12l-9-4.5m0 4.5 9 4.5 9-4.5m-18 4.5 9 4.5 9-4.5"/></svg></span><h3><a href="beleidskompas-editor">Beleidskompas</a></h3></div>
@@ -123,6 +129,21 @@
         <p>Zie wanneer er is aangemeld en welke instellingen zijn gewijzigd, vanuit welke sessie en welk adres.</p>
         <div class="stat">Zonder inhoud van prompts of teksten</div>
       </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/></svg></span><h3><a href="gebruik">Gebruik</a></h3></div>
+        <p>Zie per maand hoeveel medewerkers GovChat-NL gebruiken, welke apps en hulpmiddelen, en wat het kost per model. Te downloaden als CSV.</p>
+        <div class="stat">Alleen totalen, zonder gespreksinhoud</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.633 10.25c.806 0 1.533-.446 2.031-1.08a9.041 9.041 0 0 1 2.861-2.4c.723-.384 1.35-.956 1.653-1.715a4.498 4.498 0 0 0 .322-1.672V2.75a.75.75 0 0 1 .75-.75 2.25 2.25 0 0 1 2.25 2.25c0 1.152-.26 2.243-.723 3.218-.266.558.107 1.282.725 1.282h3.126c1.026 0 1.945.694 2.054 1.715.045.422.068.85.068 1.285a11.95 11.95 0 0 1-2.649 7.521c-.388.482-.987.729-1.605.729H13.48c-.483 0-.964-.078-1.423-.23l-3.114-1.04a4.501 4.501 0 0 0-1.423-.23H5.904"/></svg></span><h3><a href="waardering">Waardering</a></h3></div>
+        <p>Zie of gebruikers de antwoorden beter of slechter gaan waarderen, per week, model, app en hulpmiddel.</p>
+        <div class="stat">Alleen tellingen, zonder gespreksinhoud</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg></span><h3><a href="foutmeldingen">Foutmeldingen</a></h3></div>
+        <p>Zoek een fout op met de referentiecode die een gebruiker bij een melding noemt.</p>
+        <div class="stat">Zonder gespreksinhoud of namen</div>
+      </article>
     </div>
   </section>
   <section class="overview-section">
@@ -140,7 +161,7 @@
     </div>
     <div class="card quick-setting" id="tourCard" data-edit="teksten">
       <h3>Rondleiding</h3>
-      <p class="muted">Nieuwe gebruikers krijgen in de chat de belangrijkste knoppen één voor één uitgelegd. Ze kunnen de rondleiding altijd overslaan. Per gebruiker wordt onthouden welke stappen al zijn getoond; een functie die later aan gaat, krijgt alleen een korte uitleg. Werkt na het herladen van de chatpagina.</p>
+      <p class="muted">Nieuwe gebruikers krijgen in de chat de belangrijkste knoppen één voor één uitgelegd. Ze kunnen de rondleiding altijd overslaan. Per gebruiker wordt onthouden welke stappen al zijn getoond; een functie die later aan gaat, krijgt alleen een korte uitleg. Na een update zien gebruikers bij Wat is er nieuw de nieuwe functies die voor hen aan staan, met een voorbeeldvraag om te proberen. Werkt na het herladen van de chatpagina.</p>
       <p class="source-line" id="tourStatus" role="status">Instelling laden…</p>
       <label for="tourMode">Rondleiding tonen</label>
       <select id="tourMode" disabled></select>
@@ -149,14 +170,41 @@
         <option value="true">Aan</option>
         <option value="false">Uit</option>
       </select>
+      <label for="tourWhatsNew">Wat is er nieuw na een update</label>
+      <select id="tourWhatsNew" disabled>
+        <option value="true">Aan</option>
+        <option value="false">Uit</option>
+      </select>
       <div class="actions">
         <button type="button" id="tourSave" class="btn btn-primary" disabled>Opslaan</button>
         <button type="button" id="tourReset" class="btn btn-secondary" disabled>Terug naar standaard</button>
       </div>
-      <p class="muted"><a href="tour-editor">Teksten en controlevragen aanpassen</a> <span id="tourTexts"></span></p>
+      <p class="muted"><a href="tour-editor">Teksten, controlevragen en Wat is er nieuw aanpassen</a> <span id="tourTexts"></span></p>
     </div>
   </section>
 </main>
+<script>
+(() => {
+  // Inrichting: een onderdeel bewust op de standaard laten, of dat terugdraaien.
+  for (const button of document.querySelectorAll('.setup-accept')) {
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      const error = document.getElementById('setupError');
+      try {
+        const response = await fetch('api/admin/setup/' + encodeURIComponent(button.dataset.key), {
+          method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ accepted: button.dataset.accept === 'true' }),
+        });
+        if (!response.ok) throw new Error();
+        window.location.reload();
+      } catch {
+        button.disabled = false;
+        if (error) error.textContent = 'De keuze kon niet worden opgeslagen.';
+      }
+    });
+  }
+})();
+</script>
 <script>
 (() => {
   const select = document.getElementById('speechLanguage');
@@ -202,11 +250,14 @@
 (() => {
   const mode = document.getElementById('tourMode');
   const quiz = document.getElementById('tourQuiz');
+  const whatsNew = document.getElementById('tourWhatsNew');
   const status = document.getElementById('tourStatus');
-  const controls = [mode, quiz, document.getElementById('tourSave'), document.getElementById('tourReset')];
+  const controls = [mode, quiz, whatsNew, document.getElementById('tourSave'), document.getElementById('tourReset')];
+  const [saveButton, resetButton] = controls.slice(-2);
   const sources = {
     mode: { admin: 'ingesteld in dit beheerpaneel', environment: 'ingesteld via GOVCHAT_TOUR_MODE', default: 'GovChat-standaard' },
     quiz: { admin: 'ingesteld in dit beheerpaneel', environment: 'ingesteld via GOVCHAT_TOUR_QUIZ', default: 'GovChat-standaard' },
+    whatsNew: { admin: 'ingesteld in dit beheerpaneel', environment: 'ingesteld via GOVCHAT_TOUR_WHATS_NEW', default: 'GovChat-standaard' },
   };
   function setBusy(busy) { controls.forEach(control => { control.disabled = busy; }); }
   function render(config) {
@@ -219,9 +270,11 @@
     }
     mode.value = config.mode;
     quiz.value = String(config.quiz);
+    whatsNew.value = String(config.whatsNew);
     const active = config.choices.find(choice => choice.value === config.mode);
     status.textContent = 'Rondleiding: ' + (active ? active.label : config.mode) + ' (' + sources.mode[config.sources.mode] + '). ' +
-      'Controlevragen: ' + (config.quiz ? 'aan' : 'uit') + ' (' + sources.quiz[config.sources.quiz] + ').';
+      'Controlevragen: ' + (config.quiz ? 'aan' : 'uit') + ' (' + sources.quiz[config.sources.quiz] + '). ' +
+      'Wat is er nieuw: ' + (config.whatsNew ? 'aan' : 'uit') + ' (' + sources.whatsNew[config.sources.whatsNew] + ').';
     document.getElementById('tourTexts').textContent = config.ownTexts ? '(nu: eigen teksten)' : '(nu: standaardteksten)';
   }
   async function request(method, body) {
@@ -239,8 +292,8 @@
       status.textContent = error.message;
     } finally { setBusy(false); }
   }
-  controls[2].addEventListener('click', () => request('POST', { mode: mode.value, quiz: quiz.value === 'true' }));
-  controls[3].addEventListener('click', () => request('DELETE'));
+  saveButton.addEventListener('click', () => request('POST', { mode: mode.value, quiz: quiz.value === 'true', whatsNew: whatsNew.value === 'true' }));
+  resetButton.addEventListener('click', () => request('DELETE'));
   request('GET');
 })();
 </script>

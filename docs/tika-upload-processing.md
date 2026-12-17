@@ -13,7 +13,7 @@ already performed or approved by acceptance tests.
 
 Use the [opt-in Compose overlay](../docker-compose.tika-upload.yml) with the
 regular stack. Documents go to the private [extraction adapter](../services/document-extractor/app.py)
-and standard Apache Tika 3.2.3 with Dutch/English OCR. The adapter returns extracted
+and standard Apache Tika 4.3 with Dutch/English OCR. The adapter returns extracted
 text. LibreChat v0.8.8 stores it with the authenticated file owner and text-delivery
 metadata, then reuses the stored text on subsequent turns. No embedding service,
 vector store, retrieval, per-turn extraction, document cache or database access
@@ -26,6 +26,18 @@ DOCX, PPTX, XLSX, XLSM, MSG, EML, ODT, DOC and RTF. XLSM uses a separate
 external links and embedded objects are never executed. Native UTF-8 text and
 existing media routes are preserved. PDF parsing uses normal auto OCR first;
 only a completed unreadable result gets one bounded OCR-only recovery attempt.
+An OCR model through LiteLLM (for example Azure Document Intelligence) can read
+scanned PDFs instead, with Tesseract as fallback; it is off by default. See
+[Tekstherkenning in documentuploads](tekstherkenning.md).
+
+Since Tika 4 the adapter sends its limits (task timeout, write limit, maximum
+number of embedded resources) and, for the recovery attempt, the `OCR_ONLY`
+strategy as a per-request config part to `/rmeta/config/text`; Tika 4 ignores the
+old `X-Tika-*` and `writeLimit` headers. Only the upload Tika image
+([`services/tika`](../services/tika/Dockerfile)) allows per-request config
+(`allowPerRequestConfig=true`), and it is reachable only on the private `parser`
+network. The shared `tika` service in `docker-compose.yml` refuses such requests.
+`tests/images/tika-rooktest.py` checks both in CI.
 
 ## What was broken and what changed
 
@@ -118,7 +130,7 @@ Build the images in dependency order; no host Node/Python installation is needed
 
 ```sh
 docker build -t govchat-tika-upload-adapter:local services/document-extractor
-docker build -t govchat-tika-nl:3.2.3 services/tika
+docker build -t govchat-tika-nl:4.3.0 services/tika
 docker build -t govchat-tika-contract-tests -f tests/document-processing/Dockerfile .
 docker compose -p govchat-tika-validation -f tests/document-processing/compose.yml config --quiet
 docker compose -p govchat-tika-validation -f tests/document-processing/compose.yml run --rm contracts

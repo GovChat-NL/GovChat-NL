@@ -35,6 +35,9 @@ function buildEnv({ dataRoot, upstream = {} }) {
     CREDS_IV: hex(16),
     OPENID_SESSION_SECRET: hex(16),
 
+    // De keten test alle functionaliteiten; .env.example zet ze voor een nieuwe installatie uit.
+    GOVCHAT_FUNCTIONALITEITEN: 'alle',
+
     // Lokaal testaccount in plaats van SSO. Het wachtwoord bestaat alleen in deze run.
     DEV_SEED_ADMIN_ENABLED: 'true',
     DEV_SEED_ADMIN_NAME: 'E2E Testgebruiker',
@@ -89,6 +92,16 @@ function buildEnv({ dataRoot, upstream = {} }) {
     N8N_ENABLE_IMAGE_TOOL: 'false',
     N8N_ENABLE_TOPDESK_SEARCH: 'false',
     TRANSCRIPTIE_ENABLED: 'false',
+    // De wettentool staat standaard uit; het scenario wetten-tool zet hem aan en
+    // bevraagt de openbare dienst van KOOP (zoekservice.overheid.nl).
+    N8N_ORCHESTRATOR_ENABLE_WETTEN: 'true',
+    // Ook de CBS StatLine-tool staat standaard uit; het scenario cbs-statline-tool zet hem aan en haalt
+    // cijfers bij opendata.cbs.nl. Zoeken op betekenis blijft uit: de teststack heeft geen embeddingmodel.
+    N8N_ORCHESTRATOR_ENABLE_CBS_STATLINE: 'true',
+    CBS_STATLINE_SEMANTIC_SEARCH: 'false',
+    // Ook de bekendmakingentool staat standaard uit; het scenario bekendmakingen-tool zet hem aan
+    // en bevraagt de openbare zoekdienst van KOOP (repository.overheid.nl).
+    N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN: 'true',
   };
 }
 

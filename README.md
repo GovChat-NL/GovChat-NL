@@ -41,16 +41,23 @@ Gebruikers praten met één assistent. Die kiest zelf welk hulpmiddel hij nodig 
 | Modelkeuze | Kiezen tussen Luna, Terra en Sol: snel, gebalanceerd of krachtig | [modelkeuze](docs/orchestrator-model-choice.md) |
 | Grafieken en kerncijfers | Cijfers laten tekenen, met tabel en download | [grafieken in de chat](docs/grafieken-in-de-chat.md) |
 | Procesdiagrammen | Een beschreven proces of beslisboom laten tekenen | [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md) |
-| Word, PowerPoint en Excel | Een bestand laten maken in het sjabloon van de organisatie, desgewenst met een watermerk zoals *Concept* | [Office-documenten laten maken](docs/office-documenten.md) |
-| Documenten als bijlage | Vragen stellen over een geüploade PDF of een ander document | [documenten in de chat](docs/chat-document-context.md) |
+| Wetten en regelingen | De geldende tekst van een wetsartikel opzoeken, met link naar wetten.overheid.nl. Met de optionele wettenindex ook als je niet weet in welke wet het staat | [wetten opzoeken](docs/wetten-opzoeken.md), [wettenindex](docs/wettenindex.md) |
+| Adressen en gebieden | Een adres, postcode, gemeente, wijk, buurt of perceel opzoeken bij PDOK, de openbare locatiedienst van het Kadaster. Staat standaard uit | [adressen en gebieden opzoeken bij PDOK](docs/pdok-locaties.md) |
+| Omgevingsdocumenten | Opzoeken welke omgevingsvisie, omgevingsverordening of welk omgevingsplan een overheid heeft, en welke documenten op een adres gelden, via het Omgevingsloket (DSO). Staat standaard uit en vraagt een gratis API-sleutel van het DSO in `OMGEVINGSLOKET_API_KEY`; aan of uit via `N8N_ORCHESTRATOR_ENABLE_OMGEVINGSLOKET` en GovChat Admin → Orchestrator (het paneel wint) | [Omgevingsloket in de chat](docs/omgevingsloket.md) |
+| CBS-cijfers | Officiële cijfers opzoeken in CBS StatLine, met tabelnummer als bron, en ze doorgeven aan een grafiek of Excel-bestand. Staat standaard uit | [CBS StatLine in de chat](docs/cbs-statline.md) |
+| Word, PowerPoint en Excel | Een bestand laten maken in het sjabloon van de organisatie, desgewenst met een watermerk zoals *Concept*, of een geüpload of eerder gemaakt bestand laten aanpassen met behoud van de opmaak (per bestandstype aan of uit via `GOVCHAT_OFFICE_*_EDIT_ENABLED` of GovChat Admin) | [Office-documenten laten maken en aanpassen](docs/office-documenten.md) |
+| Cijfers doorgeven | Opgehaalde cijfers in een grafiek of Excel-bestand zetten zonder dat de assistent ze overtypt. Instelbaar via `GOVCHAT_DATASETS_*` en GovChat Admin → Office-documenten → Datasets; het paneel gaat voor | [datasets](docs/datasets.md) |
+| Documenten als bijlage | Vragen stellen over een geüploade PDF of een ander document. Gescande pagina's leest Tesseract op de eigen server, of desgewenst een OCR-model via LiteLLM (standaard uit, instelbaar via `DOCUMENT_OCR_*` en GovChat Admin) | [documenten in de chat](docs/chat-document-context.md), [tekstherkenning](docs/tekstherkenning.md) |
 | Kleine hulpmiddelen | Rekenen, nieuws, feestdagen, datum en tijd | [hulpmiddelen van de assistent](docs/orchestrator-utility-tools.md) |
 | Dicteren | Een bericht inspreken, standaard in het Nederlands | [spraak-naar-tekst](docs/speech-to-text-language.md) |
 
 Hoe de gebruiker een hulpmiddel ziet starten en klaar zijn, staat in [live aanroepen van hulpmiddelen](docs/live-tool-calling.md).
 
+De assistent kan in één bericht meerdere hulpmiddelen na elkaar gebruiken, waarbij de uitkomst van het ene de invoer van het volgende is: bijvoorbeeld eerst cijfers ophalen, dan een grafiek en dan een document. Het maximale aantal stappen per bericht stel je in met `N8N_ORCHESTRATOR_MAX_STEPS` en in GovChat Admin onder Orchestrator → Tools combineren (het beheerpaneel wint). Zie [tools combineren](docs/orchestrator-tools-combineren.md).
+
 ### Apps
 
-Na het inloggen komt de gebruiker op een startscherm. Daar typt de gebruiker direct een vraag die in een nieuwe chat opent, kiest een app of gaat verder met recent werk. Via het app-menu rechtsboven (ook met Ctrl+K) wissel je tussen de apps. De beheerder bepaalt welke apps en blokken er staan, zoals opgeslagen opdrachten, beginnen met een document, onderwerpen volgen en actielijsten uit vergaderingen (die vier standaard uit). Dat kan via `GOVCHAT_START_*` in [`.env.example`](.env.example) en via GovChat Admin → Apps; het paneel gaat voor. Zie [apps in het menu en op het startscherm](docs/apps-en-startscherm.md).
+Na het inloggen komt de gebruiker op een startscherm. Bovenaan staan het logo, een persoonlijke begroeting en rechtsboven het eigen account met instellingen; daaronder typt de gebruiker direct een vraag die in een nieuwe chat opent, kiest een app of gaat verder met recent werk. Ingeklapte blokken tonen wat de assistent kan en wat er nieuw is. Via het app-menu rechtsboven (ook met Ctrl+K) wissel je tussen de apps. De beheerder bepaalt welke apps en blokken er staan, zoals opgeslagen opdrachten, beginnen met een document, onderwerpen volgen en actielijsten uit vergaderingen (die vier standaard uit). Dat kan via `GOVCHAT_START_*` in [`.env.example`](.env.example) en via GovChat Admin → Apps; het paneel gaat voor. Zie [apps in het menu en op het startscherm](docs/apps-en-startscherm.md).
 
 | App | Wat de gebruiker ermee doet | Meer informatie |
 | --- | --- | --- |
@@ -73,22 +80,27 @@ Een resultaat uit de Versimpelaar, de Vertaler of Transcriptie, of een antwoord 
 | Bron | Wat de assistent ermee kan | Meer informatie |
 | --- | --- | --- |
 | **Kennisbank** | Zoeken en lezen in documenten die de beheerder heeft gepubliceerd. Bronnen staan als klikbaar kaartje in de chat en openen in een leespaneel. Staat standaard uit | [beheerhandleiding](docs/document-library.md), [gebruikershandleiding](docs/document-library-user-guide.md), [klikbare bronnen](docs/kennisbank-bronnen-in-chat.md) |
-| **OpenBesluitvorming** | Raads- en Statenstukken doorzoeken, met een aparte dienst voor tellingen | [ingest](docs/openbesluitvorming-ingestion.md), [statistieken](docs/openbesluitvorming-statistics-integration.md) |
+| **OpenBesluitvorming** | Raads- en Statenstukken doorzoeken, met een aparte dienst voor tellingen | [ingest](docs/openbesluitvorming-ingestion.md), [statistieken](docs/openbesluitvorming-statistics-integration.md), [delen tussen omgevingen](docs/vectordatabases-synchroniseren.md) |
 | **TOPdesk** | Kennisitems bevragen, met een controle op toegang. Optioneel | [TOPdesk-kennisitems](docs/topdesk-knowledge-items.md), [bedrijfsautorisatie](docs/topdesk-company-graph-security.md) |
+| **Officiële bekendmakingen** | Vergunningen, verkeersbesluiten, verordeningen en Kamerstukken live zoeken, tellen en lezen via de open zoekdienst van KOOP. Er wordt niets bewaard. Staat standaard uit; instellingen via `N8N_BEKENDMAKINGEN_*` of GovChat Admin | [officiële bekendmakingen zoeken](docs/officiele-bekendmakingen.md) |
 
 ### Beheer
 
 Hoe GovChat-NL is opgezet, wie wat doet (functioneel beheerder, technisch beheerder, FG, CISO en AI-officer) en hoe een nieuwe functionaliteit via toetsing en een eigen [uitrolrepository](docs/uitrolrepository.md) bij je in gebruik komt, staat in [hoe het werkt](docs/hoe-het-werkt.md). De [beheerdocumentatie op de website](https://govchat-nl.github.io/docs/beheer/hoe-het-werkt) zet het beheerpaneel scherm voor scherm en alle omgevingsvariabelen bij elkaar.
 
-Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast aan te passen in **GovChat Admin**. Hoe dat paneel is ingedeeld, staat in [het beheerpaneel](docs/beheerpaneel.md). De volgorde is: eerst GovChat Admin, dan de omgevingsvariabele, dan de standaard van GovChat-NL.
+Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast aan te passen in **GovChat Admin**. Hoe dat paneel is ingedeeld, staat in [het beheerpaneel](docs/beheerpaneel.md). Na de installatie laat het blok **Inrichting** op het overzicht zien wat nog op de standaard staat (zie [eerste stap na de installatie](docs/beheerpaneel.md#eerste-stap-na-de-installatie-inrichting)). De volgorde is: eerst GovChat Admin, dan de omgevingsvariabele, dan de standaard van GovChat-NL.
 
 - **De assistent**: [naam in de chat](docs/orchestrator-display-name.md), [masterprompt](docs/orchestrator-prompt-management.md), [modelkeuze](docs/orchestrator-model-choice.md) en [beschrijvingen van hulpmiddelen](docs/tool-description-overrides.md).
 - **Huisstijl en teksten**: [branding](docs/BRANDING.md), [linkpreviews](docs/LINK_PREVIEWS.md), de [waarschuwing onder de chatinvoer](docs/chat-disclaimer.md), de [handleiding voor gebruikers](docs/configurable-manual.md) en de [Nederlandse vertalingen](docs/TRANSLATIONS.md).
 - **Wat gebruikers zien**: [zichtbaarheid van instellingen](docs/settings-visibility.md).
+- **Kennisbronnen**: [voorgestelde openbare bronnen voor de crawler](docs/overheidscrawler-bronnen.md), zoals het Algoritmekader.
 - **Bewaartermijnen en AVG**: [bewaarbeleid](docs/retention-policy.md) en [AVG-verzoeken](docs/avg-verzoeken.md): alle gegevens van één medewerker exporteren of verwijderen.
 - **Gebruikers informeren**: een [mededeling](docs/mededelingen.md) boven de chat en de apps, de [rondleiding voor nieuwe gebruikers](docs/rondleiding.md) en links naar [leeraanbod over AI](docs/leeraanbod-ai.md).
-- **Toegang en controle**: [toegang tot apps](docs/toegang-tot-apps.md) per groep of gebruiker, de [statuspagina](docs/statuspagina.md) en het [wijzigingslogboek](docs/wijzigingslogboek.md).
-- **Op de server**: [interne tokens](docs/interne-tokens.md), [serverspecifieke instellingen](docs/serverspecifieke-instellingen.md), [workflows gericht laden](docs/workflows-gericht-laden.md) en [instellingen vergelijken tussen servers](docs/instellingen-vergelijken.md).
+- **Kwaliteit volgen**: een [overzicht van de waardering](docs/inzicht-waardering.md) van antwoorden per week, model, app en hulpmiddel, zonder gespreksinhoud.
+- **Verantwoorden**: een [maandoverzicht van gebruik en kosten](docs/inzicht-gebruik.md) met actieve gebruikers, gesprekken, apps, hulpmiddelen en kosten per model, te downloaden als CSV.
+- **Fouten terugvinden**: elke foutmelding heeft een [referentiecode](docs/referentiecodes.md) die de helpdesk opzoekt in GovChat Admin of met `make referentie CODE=…`.
+- **Toegang en controle**: [toegang tot apps](docs/toegang-tot-apps.md) per groep of gebruiker, de [statuspagina](docs/statuspagina.md), [metrics voor de eigen monitoring](docs/monitoring.md) en het [wijzigingslogboek](docs/wijzigingslogboek.md).
+- **Op de server**: [interne tokens](docs/interne-tokens.md), [serverspecifieke instellingen](docs/serverspecifieke-instellingen.md), [workflows gericht laden](docs/workflows-gericht-laden.md) en [instellingen vergelijken en overzetten tussen servers](docs/instellingen-vergelijken.md).
 
 ## Hoe zit het in elkaar?
 
@@ -133,13 +145,14 @@ flowchart TB
 | [Qdrant](https://qdrant.tech/) | Opslag waarin documenten doorzoekbaar worden gemaakt. |
 | [OpenBesluitvorming](https://github.com/ontola/openbesluitvorming) · [website](https://openbesluitvorming.nl/) | Openbare besluitvormingsinformatie, als bron voor de assistent. |
 | [TOPdesk](https://www.topdesk.com/) | Optionele bron voor kennisitems. |
+| [PDOK Locatieserver](https://www.pdok.nl/pdok-locatieserver) | Openbare bron van het Kadaster voor adressen, gebieden en percelen, als hulpmiddel van de assistent. Zie [docs/pdok-locaties.md](docs/pdok-locaties.md). |
 | Microsoft Entra ID | Aanmelden met het account van de organisatie; vereist inrichting voor de eigen organisatie. |
 
 Welke containers er draaien en waarvoor, staat in het [containeroverzicht](docs/services.md). De architectuur staat uitgebreider op de [website](https://govchat-nl.github.io/docs/architectuur/librechat).
 
 ## Hoe installeer je het?
 
-GovChat-NL draait met Docker Compose, op een eigen server of in een cloudomgeving. De stappen hieronder brengen je van een lege machine naar een werkende chat. Voor productie komt daar een aantal keuzes bij; die staan onder [Voordat je in productie gaat](#voordat-je-in-productie-gaat).
+GovChat-NL draait met Docker Compose, op een eigen server of in een cloudomgeving. Draait jouw organisatie Kubernetes volgens Haven, gebruik dan de Helm-chart; zie [GovChat-NL op Kubernetes](docs/kubernetes.md). De stappen hieronder brengen je van een lege machine naar een werkende chat met Docker Compose. Voor productie komt daar een aantal keuzes bij; die staan onder [Voordat je in productie gaat](#voordat-je-in-productie-gaat).
 
 ### Snel starten
 
@@ -148,7 +161,7 @@ Je hebt een Linux-server of werkstation nodig met Docker Engine en de Compose-pl
 1. **Maak de datamap aan.** De standaardplek is `/opt/librechat`; een andere plek stel je in met `GOVCHAT_DATA_ROOT`.
 
    ```sh
-   sudo mkdir -p /opt/librechat/{data/mongodb,data/meilisearch,data/redis,data/litellm-postgres,uploads,logs/n8n,images,overlay/data,overlay/publish}
+   sudo mkdir -p /opt/librechat/{data/mongodb,data/meilisearch,data/redis,data/litellm-postgres,uploads,logs/n8n,images,overlay/data,overlay/publish,overlay/document-ocr}
    ```
 
    Met het optionele profiel `rag` komt daar `data/pgvector` bij. De gegevens van n8n en Qdrant staan in Docker-volumes en niet in deze map.
@@ -191,7 +204,7 @@ Je hebt een Linux-server of werkstation nodig met Docker Engine en de Compose-pl
 
    Zonder `--profile admin-overlay` starten de chat, n8n, LiteLLM en het beheerpaneel van LibreChat wel, maar GovChat Admin niet. Dan werken de apps niet, en ook niet de hulpmiddelen die via GovChat Admin lopen, zoals grafieken, diagrammen en Office-documenten. `make up` start zonder dit profiel.
 
-   Wil je alleen chatten, zonder n8n, de bridge, Tika en Qdrant? Start dan de kern met `make up-kern`, of zet in `.env` `COMPOSE_PROFILES=` en `LIBRECHAT_CONFIG_PATH='./librechat.kern.yaml'`. Welke profielen er zijn en hoe je onderdelen los aanzet, staat in [Kern en profielen](docs/kern-en-profielen.md).
+   Wil je alleen chatten, zonder n8n, de bridge, Tika en Qdrant? Start dan de kern met `make up-kern`, of zet in `.env` `COMPOSE_PROFILES=` en `LIBRECHAT_CONFIG_PATH='./librechat.kern.yaml'`. Welke profielen er zijn en hoe je onderdelen los aanzet, staat in [Kern en profielen](docs/kern-en-profielen.md). Functionaliteiten zoals de Versimpelaar en het Beleidskompas zet je aan met `GOVCHAT_FUNCTIONALITEITEN` of in GovChat Admin → Functionaliteiten; een nieuwe installatie begint met alles uit. Zie [Functionaliteiten](docs/functionaliteiten.md).
 
 5. **Open de chat** op het adres uit `PUBLIC_BASE_URL` (standaard `http://localhost:3080`; de poort stel je in met `LC_PORT`).
 
@@ -213,7 +226,7 @@ De beheeringangen luisteren alleen op de server zelf (`127.0.0.1`). Bereik ze vi
 - **HTTPS en toegang.** Zet een reverse proxy met TLS voor de chat en publiceer databases, n8n en LiteLLM niet op het internet. Zie [deploymentconfiguratie](docs/deployment-configuration.md) en [nginx-beveiliging](docs/nginx-security.md).
 - **Aanmelden.** Gebruik SSO en zet de testgebruiker uit (`DEV_SEED_ADMIN_ENABLED='false'`).
 - **Back-ups.** Plan `make backup` elke nacht in, versleutel met `GOVCHAT_BACKUP_GPG_RECIPIENT` en kopieer de back-up naar een plek buiten de server. `make restore` zet een complete installatie terug. Zie [back-up en herstel](docs/back-up-en-herstel.md).
-- **Bewaartermijnen en privacy.** Stel het [bewaarbeleid](docs/retention-policy.md) in en leg met de modelaanbieder vast wat die bewaart en logt.
+- **Bewaartermijnen en privacy.** Stel het [bewaarbeleid](docs/retention-policy.md) in en leg met de modelaanbieder vast wat die bewaart en logt. Het [compliancepakket](docs/compliance/README.md) bevat sjablonen voor de DPIA, het verwerkingsregister, het Algoritmeregister en de BIO2, met de feiten van GovChat-NL al ingevuld.
 - **Versies.** Elke uitgebrachte versie heeft een nummer zoals `2027.1.0`, releasenotes en een sectie in het [wijzigingsoverzicht](CHANGELOG.md). Hoe dat werkt en welke versies beveiligingsfixes krijgen, staat in [Versies en releases](docs/releases.md) en [SECURITY.md](SECURITY.md#ondersteunde-versies).
 - **Bijwerken.** Volg de [handleiding voor bijwerken](docs/bijwerken.md) en de [migraties](docs/migraties.md). Met [images uit CI](docs/images-uit-ci.md) hoef je op de server niet te bouwen; die images zijn ondertekend en hebben een SBOM, en je controleert ze met `make images-controleren`. Lees ook [LibreChat bijwerken](docs/librechat-upgrades.md) en de [uitrolnotities](UPGRADE.md) voordat je een nieuwe versie uitrolt.
 - **Aanpassen zonder de broncode te wijzigen.** Hostnamen, bindadres, datamap, netwerk, SSO en beheerpaden zijn instelbaar. Zie [deploymentconfiguratie](docs/deployment-configuration.md).
@@ -222,7 +235,7 @@ De beheeringangen luisteren alleen op de server zelf (`127.0.0.1`). Bereik ze vi
 
 GovChat-NL is begonnen bij de Provincie Limburg en wordt nu door meerdere provincies en gemeenten samen ontwikkeld. Op de website staan praktijkverhalen van de [Provincie Limburg](https://govchat-nl.github.io/docs/implementaties/provincie-limburg), de [Gemeente Meierijstad](https://govchat-nl.github.io/docs/implementaties/gemeente-meierijstad) en de [Gemeente Nijmegen](https://govchat-nl.github.io/docs/implementaties/gemeente-nijmegen). Die verhalen gaan grotendeels over de vorige versie, die op OpenWebUI draaide.
 
-De Provincie Limburg deelt haar Data Protection Impact Assessment (DPIA) als voorbeeld op de [pagina over haar implementatie](https://govchat-nl.github.io/docs/implementaties/provincie-limburg). Die DPIA gaat over de vorige versie en vervangt geen eigen beoordeling: elke organisatie blijft zelf verantwoordelijk voor de eigen naleving van de AVG.
+De Provincie Limburg draait sinds 7 december 2026 de nieuwe stack met LibreChat en n8n. Ze deelt de geanonimiseerde [Data Protection Impact Assessment (DPIA)](docs/dpia.md) voor die versie als voorbeeld. Die DPIA vervangt geen eigen beoordeling: elke organisatie blijft zelf verantwoordelijk voor de eigen naleving van de AVG.
 
 ## Meedoen
 

@@ -83,7 +83,32 @@ class BuildWorkflowTest(unittest.TestCase):
             for job, config in yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].items():
                 for step in config.get("steps", []):
                     if step.get("name") == "Docker Hub anoniem":
-                        self.assertIn('DOCKER_CONFIG=$RUNNER_TEMP/docker-config', step["run"], f"{path.name}:{job}")
+                        # Clear the default file; never move DOCKER_CONFIG, because actions/attest
+                        # only reads the ghcr.io login from ~/.docker/config.json.
+                        self.assertIn('''echo '{}' > "$HOME/.docker/config.json"''', step["run"], f"{path.name}:{job}")
+                        self.assertNotIn("DOCKER_CONFIG", step["run"], f"{path.name}:{job}")
+
+    def test_docker_hub_login_is_optional_and_keeps_the_token_out_of_the_command(self):
+        # A read-only token raises Docker Hub's pull limit; without secrets (forks,
+        # Dependabot) the step does nothing and pulls stay anonymous.
+        found = set()
+        for path in (ROOT / ".github" / "workflows").glob("*.yml"):
+            for job, config in yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].items():
+                steps = config.get("steps", [])
+                for index, step in enumerate(steps):
+                    if step.get("name") != "Docker Hub anoniem":
+                        continue
+                    found.add((path.name, job))
+                    login = steps[index + 1]
+                    self.assertEqual(login.get("name"), "Docker Hub-login", f"{path.name}:{job}")
+                    self.assertEqual(login["env"], {"DOCKERHUB_USERNAME": "${{ secrets.DOCKERHUB_USERNAME }}",
+                                                    "DOCKERHUB_TOKEN": "${{ secrets.DOCKERHUB_TOKEN }}"})
+                    self.assertNotIn("secrets.", login["run"], f"{path.name}:{job}")
+                    self.assertIn('if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]', login["run"])
+                    self.assertIn("--password-stdin", login["run"])
+                    self.assertIn("docker login docker.io", login["run"])
+        # The regression snapshot holds only some workflows; build.yml is always there.
+        self.assertLessEqual({("build.yml", "build"), ("build.yml", "digests")}, found)
 
     def steps(self):
         return self.workflow["jobs"]["build"]["steps"]

@@ -31,15 +31,29 @@ jobs:
       - name: Docker Hub anoniem
         # De runner heeft in ~/.docker/config.json inloggegevens voor Docker Hub die niet
         # van dit project zijn. Weigert Docker Hub die (401, daarna 429), dan faalt elke
-        # pull. Een eigen, lege configuratie maakt pulls anoniem, net als in
+        # pull. Een lege configuratie maakt pulls anoniem, net als in
         # scripts/run_regressions.py. Altijd vóór docker/login-action.
         run: |
           python3 -c 'import json,os,sys; p=os.path.expanduser("~/.docker/config.json"); print("Registries met inloggegevens op de runner:", ", ".join(sorted(json.load(open(p)).get("auths", {}))) if os.path.exists(p) else "geen")' || true
-          mkdir -p "$RUNNER_TEMP/docker-config"
-          chmod 700 "$RUNNER_TEMP/docker-config"
-          echo '{}' > "$RUNNER_TEMP/docker-config/config.json"
-          if [ -d "$HOME/.docker/cli-plugins" ]; then ln -sfn "$HOME/.docker/cli-plugins" "$RUNNER_TEMP/docker-config/cli-plugins"; fi
-          echo "DOCKER_CONFIG=$RUNNER_TEMP/docker-config" >> "$GITHUB_ENV"
+          # Leegmaken op de vaste plek, geen eigen configuratiemap: actions/attest
+          # leest de inlog voor ghcr.io altijd uit ~/.docker/config.json.
+          mkdir -p "$HOME/.docker"
+          echo '{}' > "$HOME/.docker/config.json"
+
+      - name: Docker Hub-login
+        # Alleen als DOCKERHUB_USERNAME en DOCKERHUB_TOKEN als Actions-secret bestaan
+        # (een alleen-lezen toegangstoken). Ingelogd geldt de ruimere pull-limiet van
+        # Docker Hub; zonder secrets (forks, Dependabot) blijven pulls anoniem.
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+            printf '%s' "$DOCKERHUB_TOKEN" | docker login docker.io --username "$DOCKERHUB_USERNAME" --password-stdin \
+              || echo "::warning::Docker Hub-login mislukt; pulls blijven anoniem. Controleer DOCKERHUB_USERNAME en DOCKERHUB_TOKEN."
+          else
+            echo "Geen Docker Hub-login ingesteld; pulls blijven anoniem."
+          fi
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:

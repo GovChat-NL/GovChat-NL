@@ -7,7 +7,13 @@ const { holidaysTool } = require("./utility-holidays");
 const { timeTool } = require("./utility-time");
 const { chartTool } = require("./utility-chart");
 const { diagramTool } = require("./utility-diagram");
-const TOOLS = ["nos_news", "l1_news", "holidays", "time", "chart", "diagram"];
+const { cbsStatlineTool } = require("./utility-cbs-statline");
+const { wettenTool, createWettenClient } = require("./utility-wetten");
+const { pdokTool } = require("./utility-pdok");
+const { createWettenIndex } = require("./wetten-index");
+const { omgevingsloketTool } = require("./utility-omgevingsloket");
+const { bekendmakingenTool } = require("./utility-bekendmakingen");
+const TOOLS = ["nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "pdok", "bekendmakingen", "omgevingsloket", "cbs_statline"];
 
 function errorBody(error) {
   return { ok: false, error: { code: error.code || "INTERNAL_ERROR", message: error instanceof ToolError ? error.message : "Utility tool failed" } };
@@ -17,7 +23,7 @@ function safeTokenEqual(supplied, expected) {
   // Fixed-length digests avoid token-length-dependent comparison and timingSafeEqual exceptions.
   return crypto.timingSafeEqual(crypto.createHash("sha256").update(supplied).digest(), crypto.createHash("sha256").update(expected).digest());
 }
-function createUtilityHandler({ readConfig, token, extractToken = (req) => req.get("authorization")?.replace(/^Bearer /i, ""), client = createSourceClient(), now = () => Date.now() }) {
+function createUtilityHandler({ readConfig, token, extractToken = (req) => req.get("authorization")?.replace(/^Bearer /i, ""), client = createSourceClient(), wettenClient = createWettenClient(), wettenIndex = createWettenIndex(), now = () => Date.now(), omgevingsloket = null, cbsStatline = null }) {
   return async function utilityHandler(req, res) {
     try {
       if (!token) throw new ToolError("AUTH_NOT_CONFIGURED", "Internal authentication token is not configured", 503);
@@ -28,7 +34,7 @@ function createUtilityHandler({ readConfig, token, extractToken = (req) => req.g
       try { config = readConfig(); } catch { throw new ToolError("CONFIG_UNAVAILABLE", "Tool policy is unavailable or invalid", 503); }
       if (config?.tools?.[tool] !== true) throw new ToolError("TOOL_DISABLED", "Utility tool is disabled", 403);
       bodyObject(req.body);
-      const result = tool === "chart" ? chartTool(req.body) : tool === "diagram" ? diagramTool(req.body) : tool === "time" ? timeTool(req.body, config, { now }) : tool === "holidays" ? await holidaysTool(req.body, config, client, { now }) : await newsTool(tool, req.body, client);
+      const result = tool === "cbs_statline" ? await cbsStatlineTool(req.body, cbsStatline) : tool === "omgevingsloket" ? await omgevingsloketTool(req.body, config, omgevingsloket) : tool === "wetten" ? await wettenTool(req.body, config, wettenClient, { now, index: wettenIndex }) : tool === "chart" ? chartTool(req.body) : tool === "diagram" ? diagramTool(req.body) : tool === "pdok" ? await pdokTool(req.body, client) : tool === "time" ? timeTool(req.body, config, { now }) : tool === "holidays" ? await holidaysTool(req.body, config, client, { now }) : tool === "bekendmakingen" ? await bekendmakingenTool(req.body, config, client, { now }) : await newsTool(tool, req.body, client);
       return res.json(result);
     } catch (error) { return res.status(error.status || 500).json(errorBody(error)); }
   };

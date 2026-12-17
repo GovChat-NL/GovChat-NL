@@ -7,10 +7,10 @@
       "pagina": "dashboard",
       "naam": "Overzicht",
       "groep": "",
-      "wat": "Startpagina met een tegel per onderdeel, en twee snelle instellingen: de standaardtaal van de microfoonknop en of de rondleiding en de controlevragen aan staan.",
-      "documenten": ["docs/speech-to-text-language.md", "docs/rondleiding.md"],
-      "bestanden": ["private/speech-language.json", "private/tour.json"],
-      "omgevingsvariabelen": ["GOVCHAT_STT_DEFAULT_LANGUAGE", "GOVCHAT_TOUR_MODE", "GOVCHAT_TOUR_QUIZ"],
+      "wat": "Startpagina met het inrichtingsoverzicht (per onderdeel ingesteld, nog standaard of bewust standaard gelaten), een tegel per onderdeel, en twee snelle instellingen: de standaardtaal van de microfoonknop en of de rondleiding, de controlevragen en Wat is er nieuw aan staan.",
+      "documenten": ["docs/beheerpaneel.md", "docs/speech-to-text-language.md", "docs/rondleiding.md"],
+      "bestanden": ["admin-setup.json", "private/speech-language.json", "private/tour.json"],
+      "omgevingsvariabelen": ["GOVCHAT_ADMIN_SETUP_ACCEPTED", "GOVCHAT_STT_DEFAULT_LANGUAGE", "GOVCHAT_TOUR_MODE", "GOVCHAT_TOUR_QUIZ", "GOVCHAT_TOUR_WHATS_NEW"],
       "terug": "Terug naar standaard",
       "direct": "Na het herladen van de chatpagina."
     },
@@ -18,19 +18,26 @@
       "pagina": "status",
       "naam": "Status",
       "groep": "",
-      "wat": "Of de chat, de taalmodellen, de workflows, de documentverwerking en de kennisbank bereikbaar zijn, en welke versie van GovChat-NL draait.",
-      "documenten": ["docs/statuspagina.md"],
-      "bestanden": [],
-      "omgevingsvariabelen": [],
-      "alleenLezen": "Deze pagina toont alleen de toestand. De adressen die ze controleert, komen uit de omgevingsvariabelen van de onderdelen zelf."
+      "wat": "Of de chat, de taalmodellen, de workflows, de documentverwerking en de kennisbank bereikbaar zijn, en welke versie van GovChat-NL draait. Onder Eigen monitoring zet je de metrics voor Prometheus aan of uit.",
+      "documenten": ["docs/statuspagina.md", "docs/monitoring.md"],
+      "bestanden": ["private/metrics-settings.json"],
+      "omgevingsvariabelen": ["GOVCHAT_METRICS_ENABLED"],
+      "alleenEnv": [
+        {
+          "variabelen": ["GOVCHAT_METRICS_TOKEN"],
+          "reden": "De sleutel waarmee de monitoring /metrics opvraagt, is een geheim; die hoort niet in de datamap."
+        }
+      ],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Direct na opslaan."
     },
     {
       "pagina": "orchestrator-editor",
       "naam": "Assistent en modellen",
       "groep": "Assistent",
       "wat": "De naam van de assistent in de chat, de modelkeuze (Luna, Terra en Sol), de masterprompt, de limieten voor afbeeldingen, de hulpmiddelen in de chat en welke workflows bewust uit blijven.",
-      "documenten": ["docs/orchestrator-display-name.md", "docs/orchestrator-model-choice.md", "docs/orchestrator-prompt-management.md", "docs/orchestrator-utility-tools.md", "docs/workflows-gericht-laden.md"],
-      "bestanden": ["orchestrator-config.json", "private/orchestrator-name.json", "private/orchestrator-models.json", "private/orchestrator-prompt.json", "private/n8n-disabled-workflows.json"],
+      "documenten": ["docs/orchestrator-display-name.md", "docs/orchestrator-model-choice.md", "docs/orchestrator-prompt-management.md", "docs/orchestrator-utility-tools.md", "docs/officiele-bekendmakingen.md", "docs/workflows-gericht-laden.md", "docs/tekstherkenning.md"],
+      "bestanden": ["orchestrator-config.json", "private/orchestrator-name.json", "private/orchestrator-models.json", "private/orchestrator-prompt.json", "private/n8n-disabled-workflows.json", "private/document-ocr.json"],
       "omgevingsvariabelen": [
         "N8N_ORCHESTRATOR_DISPLAY_NAME",
         "GOVCHAT_MODEL_CHOICE_ENABLED",
@@ -49,12 +56,33 @@
         "N8N_ORCHESTRATOR_ENABLE_TIME",
         "N8N_ORCHESTRATOR_ENABLE_CHART",
         "N8N_ORCHESTRATOR_ENABLE_DIAGRAM",
-        "N8N_DISABLED_WORKFLOWS"
+        "N8N_ORCHESTRATOR_ENABLE_WETTEN",
+        "N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX",
+        "N8N_DISABLED_WORKFLOWS",
+        "N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN",
+        "N8N_BEKENDMAKINGEN_OWN_ORGANISATIONS",
+        "N8N_BEKENDMAKINGEN_EXCLUDED_TYPES",
+        "N8N_BEKENDMAKINGEN_DEFAULT_MONTHS",
+        "N8N_BEKENDMAKINGEN_MAX_RESULTS",
+        "N8N_BEKENDMAKINGEN_MAX_READ_CHARS",
+        "N8N_BEKENDMAKINGEN_CACHE_SECONDS",
+        "DOCUMENT_OCR_PROVIDER",
+        "DOCUMENT_OCR_MODEL",
+        "DOCUMENT_OCR_MAX_PAGES",
+        "DOCUMENT_OCR_TIMEOUT_MS"
       ],
       "alleenEnv": [
         {
           "variabelen": ["LITELLM_URL", "LITELLM_API_KEY"],
           "reden": "Adres en sleutel van de modelkoppeling zijn geheim of omgevingsspecifiek en staan nooit in het paneel."
+        },
+        {
+          "variabelen": ["DOCUMENT_OCR_LITELLM_URL", "DOCUMENT_OCR_LITELLM_API_KEY"],
+          "reden": "Adres en sleutel waarmee de uitleesdienst het OCR-model via LiteLLM aanroept. Leeg betekent LITELLM_URL en LITELLM_API_KEY."
+        },
+        {
+          "variabelen": ["WETTEN_INDEX_EMBEDDING_MODEL", "WETTEN_INDEX_QDRANT_API_KEY", "WETTEN_INDEX_TYPES", "WETTEN_INDEX_INTERVAL_HOURS", "WETTEN_INDEX_PAUSE_SECONDS", "WETTEN_INDEX_MAX_LAWS_PER_RUN"],
+          "reden": "Instellingen van de dienst wetten-index, die buiten het paneel draait. Het embeddingmodel moet in de dienst en het paneel gelijk zijn; een wissel bouwt de index opnieuw op."
         },
         {
           "variabelen": ["N8N_MANUAL_TOOL_DESCRIPTION", "N8N_TOPDESK_TOOL_DESCRIPTION"],
@@ -75,6 +103,8 @@
         "GOVCHAT_START_ENABLED",
         "GOVCHAT_START_TITLE",
         "GOVCHAT_START_SUBTITLE",
+        "GOVCHAT_START_GREETING_ENABLED",
+        "GOVCHAT_START_TOOLS_ENABLED",
         "GOVCHAT_START_PROMPT_ENABLED",
         "GOVCHAT_START_SUGGESTIONS",
         "GOVCHAT_START_RECENT_ENABLED",
@@ -103,11 +133,11 @@
       "pagina": "tour-editor",
       "naam": "Rondleiding",
       "groep": "Voor gebruikers",
-      "wat": "De teksten van de rondleiding voor nieuwe gebruikers en de controlevragen over werken met AI.",
+      "wat": "De teksten van de rondleiding voor nieuwe gebruikers, de controlevragen over werken met AI en de teksten en voorbeeldvragen van Wat is er nieuw.",
       "documenten": ["docs/rondleiding.md"],
       "bestanden": ["private/tour-content.json"],
       "omgevingsvariabelen": [],
-      "alleenPaneel": "De teksten zijn te lang voor een omgevingsvariabele; de standaardteksten komen uit de repository. Of de rondleiding aan staat, stel je in op het Overzicht of met GOVCHAT_TOUR_MODE en GOVCHAT_TOUR_QUIZ.",
+      "alleenPaneel": "De teksten zijn te lang voor een omgevingsvariabele; de standaardteksten komen uit de repository. Of de rondleiding aan staat, stel je in op het Overzicht of met GOVCHAT_TOUR_MODE, GOVCHAT_TOUR_QUIZ en GOVCHAT_TOUR_WHATS_NEW.",
       "direct": "Na het herladen van de chatpagina."
     },
     {
@@ -175,6 +205,23 @@
       "alleenLezen": "Alleen-lezen overzicht. Het verschijnt alleen met de overlay docker-compose.ingest-history.yml."
     },
     {
+      "pagina": "vector-sync",
+      "naam": "Vectordatabases",
+      "groep": "Kennis en bronnen",
+      "wat": "Gevulde Qdrant-collecties delen tussen prod en dev via releases in een private GitHub-repository. Toont de rol van deze server, de laatste ronde en de actieve versie, start een ronde met de hand, zet op dev terug naar de vorige versie, en stelt het schema en de bewaartermijnen in.",
+      "documenten": ["docs/vectordatabases-synchroniseren.md"],
+      "bestanden": [],
+      "omgevingsvariabelen": ["VECTOR_SYNC_SCHEDULE", "VECTOR_SYNC_HOUR", "VECTOR_SYNC_WEEKDAY", "VECTOR_SYNC_KEEP_RELEASES", "VECTOR_SYNC_KEEP_COLLECTIONS", "VECTOR_SYNC_PIN_TAG"],
+      "alleenEnv": [
+        {
+          "variabelen": ["VECTOR_SYNC_MODE", "VECTOR_SYNC_REPO", "VECTOR_SYNC_GITHUB_TOKEN", "VECTOR_SYNC_COLLECTIONS", "VECTOR_SYNC_STATE_ACCESS", "VECTOR_SYNC_REPLACE_EXISTING"],
+          "reden": "Deze bepalen welke data de server verlaat of overschrijft, en het token is een geheim. Ze staan daarom alleen in .env. De dienst vector-sync bewaart de paneelinstellingen in zijn eigen volume (settings.json), niet in de datamap van het paneel."
+        }
+      ],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Direct: de dienst kijkt elke minuut of er een ronde moet starten."
+    },
+    {
       "pagina": "beleidskompas-editor",
       "naam": "Beleidskompas",
       "groep": "Kennis en bronnen",
@@ -190,6 +237,23 @@
         }
       ],
       "direct": "Na Publiceren."
+    },
+    {
+      "pagina": "functionaliteiten",
+      "naam": "Functionaliteiten",
+      "groep": "Toepassingen",
+      "wat": "Welke functionaliteiten aan staan, zoals de Versimpelaar, de Vertaler en Transcriptie. Staat er een uit, dan verdwijnt de app uit het menu, geeft de API 404 en biedt de assistent de tools niet meer aan. De pagina toont ook welke Compose-profielen de server daarvoor nodig heeft.",
+      "documenten": ["docs/functionaliteiten.md", "docs/kern-en-profielen.md"],
+      "bestanden": ["private/functionaliteiten.json"],
+      "omgevingsvariabelen": ["GOVCHAT_FUNCTIONALITEITEN"],
+      "alleenEnv": [
+        {
+          "variabelen": ["COMPOSE_PROFILES"],
+          "reden": "Welke containers draaien, bepaalt Docker Compose bij het starten. Het paneel kan geen containers starten of stoppen; het toont welke profielen nodig zijn."
+        }
+      ],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Het app-menu en de API direct na opslaan; de workflows en tools van de assistent bij de volgende herlaad van n8n-bootstrap."
     },
     {
       "pagina": "transcriptie-editor",
@@ -301,6 +365,51 @@
       "direct": "Direct na opslaan."
     },
     {
+      "pagina": "waardering",
+      "naam": "Waardering",
+      "groep": "Inzicht",
+      "wat": "Hoe vaak gebruikers een antwoord met duim omhoog of omlaag waarderen, per week en per model, app en hulpmiddel, met een markering bij elke wijziging aan de assistent. Alleen tellingen, zonder gespreksinhoud.",
+      "documenten": ["docs/inzicht-waardering.md"],
+      "bestanden": ["private/insights-settings.json"],
+      "omgevingsvariabelen": ["GOVCHAT_FEEDBACK_INSIGHTS_ENABLED", "GOVCHAT_INSIGHTS_MIN_GROUP", "GOVCHAT_FEEDBACK_INSIGHTS_WEEKS"],
+      "alleenEnv": [
+        {
+          "variabelen": ["GOVCHAT_INSIGHTS_MONGO_URI"],
+          "reden": "Het adres bevat het wachtwoord van het leesaccount voor de gesprekkendatabase. Dat hoort niet in de datamap; de migratie 20261217-inzicht-leesaccount vult het."
+        }
+      ],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Direct na opslaan."
+    },
+    {
+      "pagina": "gebruik",
+      "naam": "Gebruik",
+      "groep": "Inzicht",
+      "wat": "Per maand het aantal actieve gebruikers, gesprekken en vragen, het gebruik per app en hulpmiddel, en tokens en geschatte kosten per model uit LiteLLM, te downloaden als CSV. Alleen totalen, zonder gespreksinhoud.",
+      "documenten": ["docs/inzicht-gebruik.md"],
+      "bestanden": ["private/insights-settings.json"],
+      "omgevingsvariabelen": ["GOVCHAT_USAGE_INSIGHTS_ENABLED", "GOVCHAT_USAGE_INSIGHTS_MONTHS", "GOVCHAT_INSIGHTS_MIN_GROUP"],
+      "alleenEnv": [
+        {
+          "variabelen": ["GOVCHAT_INSIGHTS_MONGO_URI", "GOVCHAT_USAGE_LITELLM_KEY"],
+          "reden": "Het adres van de gesprekkendatabase en de leessleutel voor LiteLLM zijn geheimen; die horen niet in de datamap. De migraties 20261217-inzicht-leesaccount en 20261218-gebruik-kostensleutel vullen ze."
+        }
+      ],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Direct na opslaan."
+    },
+    {
+      "pagina": "foutmeldingen",
+      "naam": "Foutmeldingen",
+      "groep": "Inzicht",
+      "wat": "Een fout terugvinden met de referentiecode die een gebruiker bij een melding noemt, de laatste fouten bekijken, en instellen of gebruikers de code zien en hoe lang het foutregister fouten bewaart.",
+      "documenten": ["docs/referentiecodes.md"],
+      "bestanden": ["private/error-reference-settings.json"],
+      "omgevingsvariabelen": ["GOVCHAT_ERROR_REFERENCE_ENABLED", "GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS"],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Direct na opslaan; in de chat na het herladen van de pagina."
+    },
+    {
       "pagina": "app-access-editor",
       "naam": "Toegang tot apps",
       "groep": "Toegang en controle",
@@ -327,6 +436,16 @@
       ],
       "terug": "Serverwaarde gebruiken. Het paneel weigert het gedeelde wachtwoord uit te zetten als je er zelf mee bent aangemeld of als geen groep volledig beheer heeft.",
       "direct": "Vanaf de volgende aanmelding; wie al is aangemeld, houdt hooguit 24 uur zijn oude rol."
+    },
+    {
+      "pagina": "avg-verzoeken",
+      "naam": "AVG-verzoeken",
+      "groep": "Toegang en controle",
+      "wat": "Een medewerker opzoeken, zien wat GovChat-NL van die persoon bewaart, en een export maken voor inzage of alles verwijderen. Alleen met de rol Volledig beheer.",
+      "documenten": ["docs/avg-verzoeken.md"],
+      "bestanden": [],
+      "omgevingsvariabelen": [],
+      "alleenLezen": "Geen instelling maar een handeling. Verzoeken en uitkomsten staan tijdelijk in ${GOVCHAT_DATA_ROOT}/privacy en worden na een uur opgeruimd; elke export en verwijdering komt in het wijzigingslogboek."
     },
     {
       "pagina": "audit",

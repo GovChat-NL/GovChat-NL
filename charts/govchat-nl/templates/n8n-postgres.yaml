@@ -1,0 +1,15 @@
+{{- define "govchat.probes.n8nPostgres" -}}
+readinessProbe:
+  exec: {command: [pg_isready, -U, n8n, -d, n8n]}
+  periodSeconds: 15
+  timeoutSeconds: 5
+livenessProbe:
+  exec: {command: [pg_isready, -U, n8n, -d, n8n]}
+  periodSeconds: 30
+  timeoutSeconds: 5
+  failureThreshold: 5
+{{- end -}}
+{{- include "govchat.workload" (dict "root" . "key" "n8nPostgres" "name" "n8n-postgres" "kind" "StatefulSet"
+      "ports" (list (dict "name" "postgres" "port" 5432))
+      "probes" (include "govchat.probes.n8nPostgres" .)
+      "extraEnv" (include "govchat.extraEnv.postgres" .)) }}

@@ -15,17 +15,25 @@ const { registerAppAccessGuards, registerAppAccessRoutes } = require("./lib/app-
 const { createModelStore } = require("./lib/orchestrator-models");
 const { registerModelRoutes } = require("./lib/orchestrator-model-routes");
 const { createDisabledWorkflowsStore, registerDisabledWorkflowRoutes } = require("./lib/disabled-workflows");
+const {
+  blockDisabledApi, createFunctionaliteitenStore, filterApps, loadManifests, registerFunctionaliteitenRoutes,
+} = require("./lib/functionaliteiten");
 const { createLitellmModelCatalog } = require("./lib/litellm-model-catalog");
 const { createSpeechLanguageStore } = require("./lib/speech-language");
 const { registerSpeechLanguageRoutes } = require("./lib/speech-language-routes");
 const { createTourStore } = require("./lib/tour");
 const { createLearningLinksStore, registerLearningLinksRoutes } = require("./lib/learning-links");
+const { createCrawlerSuggestionsStore, registerCrawlerSuggestionsRoutes } = require("./lib/crawler-suggestions");
 const { registerTourRoutes, registerTourProgressRoutes } = require("./lib/tour-routes");
 const { createTourProgressStore } = require("./lib/tour-progress");
 const rateLimit = require("express-rate-limit");
 const { createUtilityHandler, safeTokenEqual } = require("./lib/utility-tools");
+const { createOmgevingsloketService } = require("./lib/utility-omgevingsloket");
+const { createCbsStatlineService } = require("./lib/cbs-statline-service");
 const { createOfficeStore } = require("./lib/office-store");
 const { registerOfficeParsers, registerOfficeRoutes } = require("./lib/office-routes");
+const { createDatasetStore } = require("./lib/dataset-store");
+const { registerDatasetParsers, registerDatasetRoutes } = require("./lib/dataset-routes");
 const { createManualStore } = require("./lib/manual-store");
 const { createManualContext } = require("./lib/manual-context");
 const { registerManualRoutes } = require("./lib/manual-routes");
@@ -37,6 +45,7 @@ const { registerPrivacyRoutes } = require("./lib/privacy-routes");
 const { createPrivacySources } = require("./lib/privacy-sources");
 const { createAdminAccounts, canEdit, canView, pageArea, roleLabels, writeArea } = require("./lib/admin-accounts");
 const { createOidcClient, oidcSettings } = require("./lib/admin-oidc");
+const { createSetupOverview } = require("./lib/admin-setup");
 const { adminPasswordUsable, escapeHtml, passwordMatches, sameOriginWrite, securityHeaders, seedJSON } = require("./lib/admin-security");
 const { createVersimpelaarService } = require("./lib/versimpelaar-service");
 const { registerVersimpelaarRoutes } = require("./lib/versimpelaar-routes");
@@ -50,19 +59,39 @@ const { createAnonimiserenSettings } = require("./lib/anonimiseren-settings");
 const { withTile: withAnonimiserenTile } = require("./lib/anonimiseren-core");
 const { createAnonimiserenService } = require("./lib/anonimiseren-service");
 const { registerAnonimiserenRoutes, registerAnonimiserenAdminRoutes } = require("./lib/anonimiseren-routes");
+const { createDocumentOcrSettings, registerDocumentOcrAdminRoutes } = require("./lib/document-ocr");
 const { createSystemStatus, registerSystemStatusRoutes } = require("./lib/system-status");
 const { createAnnouncementSettings } = require("./lib/announcement-settings");
 const { registerAnnouncementRoutes } = require("./lib/announcement-routes");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
+const { registerVectorSyncRoutes } = require("./lib/vector-sync");
 const { createSourceLinkStore, createSourceOriginalStore } = require("./lib/document-library-links");
 const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require("./lib/document-library-routes");
 const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
 const { applyAdminShell, registerAdminAssetRoutes, NAV_GROUPS } = require("./lib/admin-shell");
 const { readVersion, versionLabel } = require("./lib/version");
+const { createMetrics, registerMetricsRoutes } = require("./lib/metrics");
 const { syncAppsDefaults, markAppsCustomized, clearAppsCustomized, normalizeLanding } = require("./lib/apps-defaults");
+const { createErrorReferences, prefixConsole } = require("./lib/error-references");
+const { registerErrorReferenceRoutes } = require("./lib/error-reference-routes");
+const { createInsightsSource } = require("./lib/insights-source");
+const { createInsightsSettings } = require("./lib/insights-settings");
+const { createFeedbackInsights } = require("./lib/feedback-insights");
+const { registerFeedbackInsightsRoutes } = require("./lib/feedback-insights-routes");
+const { createUsageInsights } = require("./lib/usage-insights");
+const { registerUsageInsightsRoutes } = require("./lib/usage-insights-routes");
+const { createLitellmSpend } = require("./lib/litellm-spend");
 
 const app = express();
 app.disable("x-powered-by");
+// Referentiecode per verzoek (X-Request-Id van de proxy): in elke logregel, en
+// fouten komen in het register dat de helpdesk doorzoekt (Foutmeldingen).
+prefixConsole(console);
+// Metrics voor de eigen monitoring (standaard uit; docs/monitoring.md).
+const metrics = createMetrics({ dataDir: process.env.DATA_DIR || "/data", version: () => readVersion()?.version || "" });
+app.use(metrics.middleware);
+const errorReferences = createErrorReferences({ dataDir: process.env.DATA_DIR || "/data", publishDir: process.env.PUBLISH_DIR || "/publish", onRecord: metrics.observeError });
+app.use(errorReferences.middleware);
 // Express 5 leaves req.body undefined when no parser ran. The routes expect an
 // empty object then, as under Express 4, so a request without a body gets a 400
 // from the validation instead of a 500 from a TypeError.
@@ -248,6 +277,16 @@ function resolveUserFromVerifiedRefreshToken(req) {
   };
 }
 
+// ── Functionaliteiten (docs/functionaliteiten.md) ──────────────────
+// Eén schakelaar per functionaliteit: GOVCHAT_FUNCTIONALITEITEN in .env, een
+// opgeslagen keuze in dit paneel gaat voor. Een uitgezette functionaliteit
+// heeft geen app in het menu en haar API geeft 404; vóór alle app-routes.
+const functionaliteitenStore = createFunctionaliteitenStore({
+  dataDir: DATA_DIR,
+  manifests: loadManifests(process.env.GOVCHAT_FUNCTIONALITEITEN_DIR || "/functionaliteiten"),
+});
+app.use(blockDisabledApi(functionaliteitenStore));
+
 // ── Middleware ──────────────────────────────────────────────────────
 registerDocumentLibraryRoutes(app, {
   isAuthenticated,
@@ -291,7 +330,7 @@ async function requireLiveLibreChatUser(req, res, next) {
   req.librechatUser = user;
   next();
 }
-const versimpelaarService = createVersimpelaarService({ dataDir: DATA_DIR });
+const versimpelaarService = createVersimpelaarService({ dataDir: DATA_DIR, onFailure: errorReferences.recordTaskFailure });
 registerVersimpelaarRoutes(app, {
   service: versimpelaarService,
   requireUser: requireLiveLibreChatUser,
@@ -301,7 +340,7 @@ registerVersimpelaarRoutes(app, {
 // panel win over the environment and apply without a restart.
 const vertalerSettings = createVertalerSettings({ dataDir: DATA_DIR });
 const announcementSettings = createAnnouncementSettings({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
-const vertalerService = createVertalerService({ dataDir: DATA_DIR, settings: vertalerSettings });
+const vertalerService = createVertalerService({ dataDir: DATA_DIR, settings: vertalerSettings, onFailure: errorReferences.recordTaskFailure });
 registerVertalerRoutes(app, {
   service: vertalerService,
   requireUser: requireLiveLibreChatUser,
@@ -311,11 +350,19 @@ registerVertalerRoutes(app, {
 // service. Off until an administrator enables it; settings saved in the admin
 // panel win over the environment and apply without a restart.
 const anonimiserenSettings = createAnonimiserenSettings({ dataDir: DATA_DIR });
+// Tekstherkenning in documentuploads (docs/tekstherkenning.md). Een ongeldige
+// omgevingswaarde stopt het starten, zoals bij de andere instellingen.
+const documentOcrSettings = createDocumentOcrSettings({ dataDir: DATA_DIR, configDir: process.env.DOCUMENT_OCR_CONFIG_DIR || null });
+try { documentOcrSettings.init(); } catch (error) { console.error(`[document-ocr] ${error.message}`); }
 // Launcher tiles as users see them: the Anonimiseren tile follows its app switch.
 function readLauncherApps() {
-  return withAnonimiserenTile(readAppsConfig(), anonimiserenSettings.current().enabled === true);
+  const apps = withAnonimiserenTile(readAppsConfig(), anonimiserenSettings.current().enabled === true);
+  // Apps van uitgezette functionaliteiten verdwijnen uit het menu. Bij een
+  // onleesbare opgeslagen keuze tonen we ze niet: liever een knop te weinig.
+  const state = functionaliteitenStore.current();
+  return filterApps(apps, functionaliteitenStore.manifests, state ? state.aan : []);
 }
-const anonimiserenService = createAnonimiserenService({ dataDir: DATA_DIR, settings: anonimiserenSettings });
+const anonimiserenService = createAnonimiserenService({ dataDir: DATA_DIR, settings: anonimiserenSettings, onFailure: errorReferences.recordTaskFailure });
 registerAnonimiserenRoutes(app, {
   service: anonimiserenService,
   requireUser: requireLiveLibreChatUser,
@@ -390,6 +437,7 @@ app.use("/api/orchestrator/tools", (err, req, res, next) => {
   });
 });
 registerOfficeParsers(app, { token: CRAWLER_INTERNAL_TOKEN, extractToken, isAuthenticated });
+registerDatasetParsers(app, { token: CRAWLER_INTERNAL_TOKEN, extractToken });
 app.use(express.json({ limit: "20mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
@@ -435,9 +483,12 @@ function initDefaults() {
   console.log(`[init] apps.json: ${appsSync}`);
 
   const crawlerRunsPath = path.join(DATA_DIR, "crawler-runs.json");
-  if (!fs.existsSync(crawlerRunsPath)) {
-    fs.writeFileSync(crawlerRunsPath, JSON.stringify({ runs: [] }, null, 2), "utf-8");
+  try {
+    // "wx": create only when missing, in one step, so an existing file is never overwritten.
+    fs.writeFileSync(crawlerRunsPath, JSON.stringify({ runs: [] }, null, 2), { encoding: "utf-8", flag: "wx" });
     console.log(`[init] Created crawler-runs.json in ${DATA_DIR}`);
+  } catch (err) {
+    if (err?.code !== "EEXIST") throw err;
   }
 
   const beleidskompasStatePath = path.join(DATA_DIR, BELEIDSKOMPAS_STATE_FILE);
@@ -506,9 +557,17 @@ function slugifyPolicyText(value, fallback = "step") {
   return trimmed || fallback;
 }
 
+// Workflow-id's worden ook bestandsnamen in de map met gegenereerde workflows.
+// Alleen letters, cijfers, - en _ (geen / of ..), anders de standaardwaarde.
+const SAFE_WORKFLOW_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/;
+function safeWorkflowId(value, fallback) {
+  const id = String(value || "").trim();
+  return SAFE_WORKFLOW_ID.test(id) ? id : fallback;
+}
+
 function buildStepWorkflowMeta(step, idx) {
   const stepSlug = slugifyPolicyText(step?.id || step?.title || `step-${idx + 1}`, `step-${idx + 1}`);
-  const workflowId = String(step?.workflow_id || `govchat-beleidskompas-step-${stepSlug}`).trim();
+  const workflowId = safeWorkflowId(step?.workflow_id, `govchat-beleidskompas-step-${stepSlug}`);
   const webhookPath = String(step?.webhook_path || `beleidskompas-step-${stepSlug}`).trim();
   return {
     workflow_id: workflowId || `govchat-beleidskompas-step-${stepSlug}`,
@@ -773,9 +832,7 @@ function normalizeBeleidskompasFlow(input) {
 
   return {
     title: String(src.title || fallback.title).trim() || fallback.title,
-    orchestrator_workflow_id:
-      String(src.orchestrator_workflow_id || fallback.orchestrator_workflow_id || "govchat-beleidskompas-hoofdagent").trim() ||
-      "govchat-beleidskompas-hoofdagent",
+    orchestrator_workflow_id: safeWorkflowId(src.orchestrator_workflow_id, fallback.orchestrator_workflow_id || "govchat-beleidskompas-hoofdagent"),
     orchestrator_webhook_path:
       String(src.orchestrator_webhook_path || fallback.orchestrator_webhook_path || BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT).trim() ||
       BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT,
@@ -1031,7 +1088,7 @@ function buildBeleidskompasStepWorkflow(flow, step, idx, documentsInput = []) {
 
 function buildBeleidskompasHoofdagentWorkflow(flow) {
   const orchestratorWorkflowId =
-    String(flow?.orchestrator_workflow_id || "govchat-beleidskompas-hoofdagent").trim() || "govchat-beleidskompas-hoofdagent";
+    safeWorkflowId(flow?.orchestrator_workflow_id, "govchat-beleidskompas-hoofdagent");
   const orchestratorWebhookPath =
     String(flow?.orchestrator_webhook_path || BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT).trim() ||
     BELEIDSKOMPAS_HOOFDAGENT_WEBHOOK_PATH_DEFAULT;
@@ -2552,8 +2609,9 @@ function sendView(res, name, vars = {}) {
 }
 
 // ── Public API endpoints (no auth) ────────────────────────────────
+const nameStore = createNameStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
 registerNameRoutes(app, {
-  store: createNameStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
+  store: nameStore,
   isAuthenticated,
 });
 registerAppAccessRoutes(app, { store: appAccessStore, access: appAccess, isAuthenticated, requireAdminPage: requireAuth, sendView,
@@ -2562,8 +2620,9 @@ registerSpeechLanguageRoutes(app, {
   store: createSpeechLanguageStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   isAuthenticated,
 });
+const tourStore = createTourStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
 registerTourRoutes(app, {
-  store: createTourStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
+  store: tourStore,
   isAuthenticated, requireAdmin: requireAuth, sendView,
 });
 registerLearningLinksRoutes(app, { store: learningLinksStore, isAuthenticated });
@@ -2572,9 +2631,13 @@ registerTourProgressRoutes(app, {
   store: tourProgressStore,
   requireUser: requireLibreChatUser,
 });
+// Datasets: tabellen die een tool per gebruiker tijdelijk bewaart, zodat een grafiek of werkmap ze kan lezen.
+const datasetStore = createDatasetStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
+registerDatasetRoutes(app, { store: datasetStore, token: CRAWLER_INTERNAL_TOKEN, extractToken, isAuthenticated });
 const officeStore = createOfficeStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
 registerOfficeRoutes(app, {
   store: officeStore,
+  datasets: datasetStore,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
   isAuthenticated,
@@ -2583,13 +2646,33 @@ registerOfficeRoutes(app, {
   resolveUser: resolveUserFromVerifiedRefreshToken,
   timeZone: () => { try { return readOrchestratorConfig().default_timezone; } catch { return "Europe/Amsterdam"; } },
 });
+const promptStore = createPromptStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
 registerPromptRoutes(app, {
-  store: createPromptStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
+  store: promptStore,
   isAuthenticated,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
+  appHints: () => {
+    const anonimiseren = anonimiserenSettings.current(), vertaler = vertalerSettings.current();
+    return {
+      anonimiseren: anonimiseren.enabled === true && anonimiseren.orchestratorHint === true,
+      vertaler: vertaler.enabled === true && vertaler.orchestratorHint === true,
+    };
+  },
 });
 app.use("/api/n8n/disabled-workflows", express.json({ limit: "8kb", strict: true }));
+app.use("/api/functionaliteiten", express.json({ limit: "8kb", strict: true }));
+registerFunctionaliteitenRoutes(app, {
+  store: functionaliteitenStore,
+  isAuthenticated,
+  token: CRAWLER_INTERNAL_TOKEN,
+  extractToken,
+  rateLimit,
+  requireAdminPage: requireAuth,
+  sendView,
+  // Het app-menu volgt de schakelaar meteen; workflows bij de volgende herlaad.
+  onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); },
+});
 registerDisabledWorkflowRoutes(app, {
   store: createDisabledWorkflowsStore({ dataDir: DATA_DIR }),
   isAuthenticated,
@@ -2901,9 +2984,71 @@ app.get("/api/admin/audit", (req, res) => {
   res.json({ entries: adminAudit.list(req.query.limit) });
 });
 registerIngestHistoryRoutes(app, { requireAuth, sendView });
+// Vectordatabases synchroniseren (docs/vectordatabases-synchroniseren.md).
+app.use("/api/vector-sync", express.json({ limit: "4kb", strict: true }));
+registerVectorSyncRoutes(app, { requireAuth, sendView });
 app.get("/", (req, res) => {
   if (isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, "/dashboard"));
   res.redirect(adminRedirectPath(req.path, "/login"));
+});
+
+// ── Inrichtingsoverzicht ─────────────────────────────────────────
+// Elke controle leest dezelfde bron als de pagina waar je het instelt.
+const setupOverview = createSetupOverview({
+  dataDir: DATA_DIR,
+  checks: {
+    naam: () => nameStore.read().source !== "default",
+    masterprompt: () => promptStore.read().source !== "default",
+    contact: () => { const org = manualStore.liveOrganization(); return Boolean(org.name && org.helpdeskEmail); },
+    transparantie: () => { const org = manualStore.liveOrganization(); return Boolean(org.privacyEmail && org.policyUrl); },
+    rondleiding: () => tourStore.readContent().source !== "default",
+    // Opgeslagen in de app-editor, of het startscherm ingesteld met GOVCHAT_START_*.
+    apps: () => fs.existsSync(path.join(DATA_DIR, "apps-customized.json"))
+      || Object.keys(process.env).some(key => key.startsWith("GOVCHAT_START_") && String(process.env[key]).trim() !== ""),
+    toegang: () => appAccessStore.read().source !== "default",
+    beheerders: () => ADMIN_OIDC.enabled,
+  },
+});
+
+const SETUP_STATES = { ingesteld: "Ingesteld", standaard: "Nog standaard", bewust: "Bewust standaard gelaten", onbekend: "Niet te bepalen" };
+
+function setupBlock(admin) {
+  const roles = admin ? admin.roles : ["beheer"];
+  const overview = setupOverview.describe({ visible: (page) => canView(roles, pageArea(page)) });
+  if (!overview.items.length) return "";
+  const mayAccept = canEdit(roles, "beheer");
+  const rows = overview.items.map(item => {
+    const action = item.state === "standaard" && mayAccept
+      ? `<button type="button" class="btn btn-secondary setup-accept" data-key="${item.key}" data-accept="true">Bewust zo laten</button>`
+      : item.state === "bewust" && mayAccept && item.source === "admin"
+        ? `<button type="button" class="btn btn-secondary setup-accept" data-key="${item.key}" data-accept="false">Toch weer aandacht geven</button>`
+        : "";
+    const who = item.state === "bewust" && item.acceptedBy ? ` <span class="muted">(${escapeHtml(item.acceptedBy)})</span>` : item.state === "bewust" && item.source === "environment" ? ` <span class="muted">(${overview.env})</span>` : "";
+    return `<li class="setup-item setup-${item.state}"><span class="setup-state">${SETUP_STATES[item.state]}</span><div class="setup-text"><a href="${item.page}">${escapeHtml(item.label)}</a>${who}<p class="muted">${escapeHtml(item.hint)}</p></div>${action}</li>`;
+  }).join("");
+  const summary = overview.open
+    ? `Nog ${overview.open} van de ${overview.total} onderdelen staan op de GovChat-standaard. Loop ze na voordat je organisatie live gaat.`
+    : "Alles is ingesteld of bewust op de standaard gelaten.";
+  return `<section class="overview-section setup" aria-labelledby="setup-title"><h2 id="setup-title">Inrichting</h2><div class="card"><p class="setup-summary">${summary}</p><ul class="setup-list">${rows}</ul><p class="muted setup-error" id="setupError" role="status" aria-live="polite"></p></div></section>`;
+}
+
+app.use("/api/admin/setup", express.json({ limit: "2kb", strict: true }));
+app.get("/api/admin/setup", (req, res) => {
+  const admin = currentAdmin(req);
+  res.set("Cache-Control", "no-store");
+  if (!admin) return res.status(401).json({ ok: false, error: { message: "Beheerderssessie vereist" } });
+  res.json({ ok: true, ...setupOverview.describe({ visible: (page) => canView(admin.roles, pageArea(page)) }) });
+});
+app.put("/api/admin/setup/:key", requireAuth, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    setupOverview.setAccepted(String(req.params.key), req.body?.accepted ?? null, currentAdmin(req)?.name);
+    res.json({ ok: true, ...setupOverview.describe() });
+  } catch (error) {
+    if (error.status === 400) return res.status(400).json({ ok: false, error: { message: error.message } });
+    console.error(`[govchat-admin] Inrichting opslaan mislukt: ${error.message}`);
+    res.status(503).json({ ok: false, error: { message: "De keuze kon niet worden opgeslagen" } });
+  }
 });
 
 function adminLoginSummary() {
@@ -2942,6 +3087,7 @@ app.get("/dashboard", requireAuth, (req, res) => {
       catch { return "Instellingen ongeldig"; }
     })(),
     adminLoginSummary: escapeHtml(adminLoginSummary()),
+    setupBlock: setupBlock(currentAdmin(req)),
     beleidskompasVersionCount: String(beleidskompasVersionCount),
     beleidskompasStepCount: String(beleidskompasStepCount),
     beleidskompasDocCount: String(beleidskompasDocCount),
@@ -2994,6 +3140,7 @@ app.get("/apps-editor", requireAuth, (req, res) => {
 
 registerTranscriptieAdminRoutes(app, { service: transcriptieService, requireAdmin: requireAuth, sendView });
 registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertalerService, requireAdmin: requireAuth, isAuthenticated, sendView });
+registerDocumentOcrAdminRoutes(app, { settings: documentOcrSettings, isAuthenticated });
 registerAnonimiserenAdminRoutes(app, { settings: anonimiserenSettings, service: anonimiserenService, requireAdmin: requireAuth, isAuthenticated, sendView,
   // The launcher reads the published apps.json: the tile follows the app switch at once.
   onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
@@ -3023,6 +3170,7 @@ registerPrivacyRoutes(app, {
     anonimiseren: anonimiserenService,
     transcriptie: transcriptieService,
     office: officeStore,
+    datasets: datasetStore,
     rondleiding: tourProgressStore,
     afbeeldingen: imageJobsPrivacy,
   }),
@@ -3034,8 +3182,24 @@ registerPrivacyRoutes(app, {
   actorOf: req => currentAdmin(req)?.name || "",
   mayUse: req => canEdit(currentAdmin(req)?.roles || [], "beheer"),
 });
+registerMetricsRoutes(app, { metrics, isAuthenticated });
 registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR, version: readVersion }), requireAdmin: requireAuth, isAuthenticated, sendView });
 registerAnnouncementRoutes(app, { settings: announcementSettings, requireAdmin: requireAuth, isAuthenticated, sendView });
+// Inzicht: tellingen uit de gesprekkendatabase, zonder gespreksinhoud (docs/inzicht-waardering.md).
+const insightsSource = createInsightsSource();
+const insightsSettings = createInsightsSettings({ dataDir: DATA_DIR });
+registerFeedbackInsightsRoutes(app, {
+  insights: createFeedbackInsights({ source: insightsSource, settings: insightsSettings, audit: adminAudit }),
+  settings: insightsSettings, configured: insightsSource.configured, requireAdmin: requireAuth, isAuthenticated, sendView,
+});
+// Gebruik en kosten per maand (docs/inzicht-gebruik.md); kosten met een aparte leessleutel voor LiteLLM.
+const usageSpend = createLitellmSpend();
+registerUsageInsightsRoutes(app, {
+  insights: createUsageInsights({ source: insightsSource, spend: usageSpend, settings: insightsSettings }),
+  settings: insightsSettings, configured: insightsSource.configured, costsConfigured: usageSpend.configured,
+  requireAdmin: requireAuth, isAuthenticated, sendView,
+});
+registerErrorReferenceRoutes(app, { references: errorReferences, requireAdmin: requireAuth, isAuthenticated, requireUser: requireLiveLibreChatUser, sendView });
 
 app.get("/beleidskompas-editor", requireAuth, (req, res) => {
   sendView(res, "beleidskompas-editor.html", {
@@ -3442,6 +3606,8 @@ app.post("/api/beleidskompas/rag/query", requireAuth, (req, res) => {
   }
 });
 
+registerCrawlerSuggestionsRoutes(app, { store: createCrawlerSuggestionsStore({ dataDir: DATA_DIR }), isAuthenticated });
+
 app.get("/api/crawler/config", requireAuth, (req, res) => {
   res.json(readCrawlerConfig());
 });
@@ -3460,10 +3626,46 @@ app.get("/api/orchestrator/config", requireAuth, (req, res) => {
   res.json(readOrchestratorConfig());
 });
 
+// Omgevingsloket (DSO): de API-sleutel komt alleen uit de omgeving en verlaat deze service niet.
+const omgevingsloket = createOmgevingsloketService();
+// Beheerroutes: is er een sleutel ingesteld, en werkt de verbinding met de bron.
+app.get("/api/orchestrator/omgevingsloket/status", requireAuth, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, status: omgevingsloket.status() });
+});
+app.post("/api/orchestrator/omgevingsloket/test", requireAuth, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  // requireAuth weigert schrijfacties vanaf een andere site, dus die kan geen verzoek aan de bron laten doen.
+  const check = await omgevingsloket.test();
+  return res.json({ ok: true, check, status: omgevingsloket.status() });
+});
+// CBS StatLine: metadata lokaal, cijfers altijd live. De sync draait alleen als de tool aan staat.
+const cbsStatline = createCbsStatlineService({
+  dataDir: DATA_DIR,
+  readSettings: () => readOrchestratorConfig().cbs_statline,
+  isEnabled: () => { try { return readOrchestratorConfig().tools.cbs_statline === true; } catch { return false; } },
+  log: (message) => console.warn(message),
+});
+cbsStatline.startScheduler({ timezone: () => readOrchestratorConfig().default_timezone });
+// Beheerroutes: status van de tabellenlijst en de zoekindex, en een handmatige sync.
+app.get("/api/orchestrator/cbs-statline/status", requireAuth, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, status: cbsStatline.status() });
+});
+app.post("/api/orchestrator/cbs-statline/sync", requireAuth, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  // requireAuth weigert schrijfacties van een andere site al.
+  // De sync kan minuten duren (embeddings); het paneel vraagt de voortgang op via status.
+  cbsStatline.sync().catch(() => {});
+  return res.status(202).json({ ok: true, status: cbsStatline.status() });
+});
+
 app.post("/api/orchestrator/tools/:tool", createUtilityHandler({
   readConfig: readOrchestratorConfig,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
+  omgevingsloket,
+  cbsStatline,
 }));
 
 app.post("/api/orchestrator/config", requireAuth, (req, res) => {
@@ -3579,6 +3781,8 @@ publishOrchestratorConfig();
 publishAnnouncement();
 // Een mededeling met een eindtijd verdwijnt ook uit het gepubliceerde bestand als niemand iets opslaat.
 setInterval(publishAnnouncement, 60 * 1000).unref();
+try { errorReferences.publish(); errorReferences.prune(); } catch (error) { console.error(`[referentiecodes] Publicatie mislukt: ${error.code || error.message}`); }
+setInterval(() => { try { errorReferences.prune(); } catch { /* volgende keer opnieuw */ } }, 60 * 60 * 1000).unref();
 loadPersistedImageJobs();
 setInterval(cleanupImageJobs, 10 * 60 * 1000);
 setImmediate(pumpImageJobs);

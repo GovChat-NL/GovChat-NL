@@ -5,6 +5,7 @@ persisted text and retention.
 No document cache, URL-source route, tenant store, embedding or native-byte path.
 """
 import asyncio
+import base64
 import json
 import logging
 import os
@@ -64,6 +65,11 @@ class Settings:
     min_meaningful_ratio: float = 0.10
     max_replacement_ratio: float = 0.20
     max_control_ratio: float = 0.10
+    # Cloud OCR: connection from the environment only, choices also from the admin panel.
+    ocr_defaults: tuple = ()
+    ocr_config_file: str = ''
+    ocr_url: str = ''
+    ocr_api_key: str = ''
 
     def __post_init__(self):
         if len(self.secret) < 32:
@@ -88,7 +94,156 @@ class Settings:
         return cls(secret=os.environ['JWT_SECRET'], scratch=os.getenv('TMPDIR', '/tmp'),
             min_meaningful_ratio=float(os.getenv('TEXT_MIN_MEANINGFUL_RATIO', '0.10')),
             max_replacement_ratio=float(os.getenv('TEXT_MAX_REPLACEMENT_RATIO', '0.20')),
-            max_control_ratio=float(os.getenv('TEXT_MAX_CONTROL_RATIO', '0.10')))
+            max_control_ratio=float(os.getenv('TEXT_MAX_CONTROL_RATIO', '0.10')),
+            ocr_defaults=tuple(ocr_environment().items()),
+            ocr_config_file=os.getenv('DOCUMENT_OCR_CONFIG_FILE', '/ocr-config/document-ocr.json'),
+            ocr_url=os.getenv('DOCUMENT_OCR_LITELLM_URL', '') or os.getenv('LITELLM_URL', ''),
+            ocr_api_key=os.getenv('DOCUMENT_OCR_LITELLM_API_KEY', '') or os.getenv('LITELLM_API_KEY', ''))
+
+
+OCR_PROVIDERS = ('tesseract', 'litellm')
+OCR_MODEL_PATTERN = re.compile(r'[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}')
+# Panel value -> environment variable -> default; ranges match the admin panel.
+OCR_FIELDS = {
+    'provider': ('DOCUMENT_OCR_PROVIDER', 'tesseract'),
+    'model': ('DOCUMENT_OCR_MODEL', ''),
+    'max_pages': ('DOCUMENT_OCR_MAX_PAGES', 50),
+    'timeout_ms': ('DOCUMENT_OCR_TIMEOUT_MS', 120000),
+}
+OCR_LIMITS = {'max_pages': (1, 2000), 'timeout_ms': (5000, 240000)}
+
+
+def ocr_value(key, value):
+    """Validate one OCR setting; raises ValueError with a fixed message."""
+    if key == 'provider':
+        if value not in OCR_PROVIDERS:
+            raise ValueError('invalid_ocr_provider')
+        return value
+    if key == 'model':
+        if value != '' and not (isinstance(value, str) and OCR_MODEL_PATTERN.fullmatch(value)):
+            raise ValueError('invalid_ocr_model')
+        return value
+    if isinstance(value, str) and value.strip().isdigit():
+        value = int(value.strip())
+    low, high = OCR_LIMITS[key]
+    if type(value) is not int or not low <= value <= high:
+        raise ValueError('invalid_ocr_' + key)
+    return value
+
+
+@dataclass(frozen=True)
+class OcrPolicy:
+    provider: str = 'tesseract'
+    model: str = ''
+    max_pages: int = 50
+    timeout_ms: int = 120000
+
+    @property
+    def cloud(self):
+        return self.provider == 'litellm' and bool(self.model)
+
+
+def ocr_environment(env=None):
+    """Environment defaults. An invalid value stops the service at start-up."""
+    env = os.environ if env is None else env
+    values = {}
+    for key, (name, fallback) in OCR_FIELDS.items():
+        raw = env.get(name, '')
+        values[key] = fallback if str(raw).strip() == '' else ocr_value(key, str(raw).strip())
+    return values
+
+
+def load_ocr_policy(defaults, config_file):
+    """Admin overrides win over the environment. They are read for every document,
+    so a saved setting applies without a restart. A broken file never sends a
+    document out: it falls back to local OCR (Tesseract)."""
+    values = dict(defaults)
+    if config_file:
+        try:
+            stored = json.loads(pathlib.Path(config_file).read_text(encoding='utf-8'))
+            if not isinstance(stored, dict) or stored.get('version') != 1 or not isinstance(stored.get('overrides'), dict):
+                raise ValueError()
+            for key, value in stored['overrides'].items():
+                if key not in OCR_FIELDS:
+                    raise ValueError()
+                values[key] = ocr_value(key, value)
+        except FileNotFoundError:
+            pass
+        except (OSError, ValueError, TypeError):
+            LOG.warning(json.dumps({'event': 'document_ocr_config_invalid'}))
+            return OcrPolicy()
+    return OcrPolicy(**values)
+
+
+class CloudOcr:
+    """OCR through the LiteLLM /v1/ocr endpoint (Azure Document Intelligence,
+    Mistral OCR and others, configured in LiteLLM). Every failure returns None,
+    so the caller falls back to Tesseract; nothing here raises to the user."""
+    def __init__(self, settings, client, base_url, api_key, metrics):
+        self.s, self.client, self.metrics = settings, client, metrics
+        self.base_url, self.api_key = base_url.rstrip('/'), api_key
+
+    @staticmethod
+    def endpoint(url):
+        p = urlsplit(url or '')
+        if p.scheme not in {'http', 'https'} or not p.hostname or p.username or p.password or p.query or p.fragment:
+            return None
+        return url.rstrip('/')
+
+    def outcome(self, result, code=None):
+        self.metrics['cloud_ocr_' + result] += 1
+        entry = {'event': 'document_ocr_cloud', 'result': result}
+        if code:
+            entry['code'] = code
+        LOG.info(json.dumps(entry))
+
+    async def read(self, path, pages, policy, deadline):
+        # Keep at least 60 seconds for the local fallback within the same deadline.
+        budget = min(policy.timeout_ms / 1000, deadline - time.monotonic() - 60)
+        if budget < 5:
+            self.outcome('skipped', 'deadline')
+            return None
+        self.metrics['cloud_ocr_attempts'] += 1
+        payload = {'model': policy.model, 'document': {
+            'type': 'document_url',
+            'document_url': 'data:application/pdf;base64,' + base64.b64encode(path.read_bytes()).decode('ascii')}}
+        try:
+            async with asyncio.timeout(budget):
+                async with self.client.stream('POST', self.base_url + '/v1/ocr', json=payload, timeout=budget,
+                        headers={'Authorization': 'Bearer ' + self.api_key, 'Accept': 'application/json'}) as response:
+                    if response.status_code != 200:
+                        self.outcome('fallbacks', 'http_%d' % response.status_code)
+                        return None
+                    body = bytearray()
+                    async for chunk in response.aiter_bytes():
+                        body.extend(chunk)
+                        if len(body) > self.s.max_output + 8 * MiB:
+                            self.outcome('fallbacks', 'response_limit')
+                            return None
+            result = json.loads(body)
+            records = result['pages']
+            if not isinstance(records, list) or len(records) != pages:
+                self.outcome('fallbacks', 'page_count_mismatch')
+                return None
+            ordered = sorted(records, key=lambda record: int(record['index']))
+            if [int(record['index']) for record in ordered] != list(range(pages)):
+                self.outcome('fallbacks', 'page_count_mismatch')
+                return None
+            texts = [record.get('markdown') or '' for record in ordered]
+            if not all(isinstance(text, str) for text in texts):
+                raise ValueError()
+            text = checked_text('\n\n'.join(texts), self.s.max_output, self.s)
+        except TimeoutError:
+            self.outcome('fallbacks', 'timeout')
+            return None
+        except HTTPException:
+            self.outcome('fallbacks', 'unreadable')
+            return None
+        except (httpx.HTTPError, ValueError, TypeError, KeyError, UnicodeError):
+            self.outcome('fallbacks', 'invalid_response')
+            return None
+        self.outcome('successes')
+        return text
 
 
 def authenticate(value, secret):
@@ -172,7 +327,7 @@ def checked_text(text, cap, settings=None):
     return text
 
 
-TIKA_SERVER_PREFIX = 'Apache Tika 3.'
+TIKA_SERVER_PREFIX = 'Apache Tika 4.'
 
 
 def tika_text(result, cap, pages=None, settings=None):
@@ -191,11 +346,11 @@ def tika_text(result, cap, pages=None, settings=None):
         if not isinstance(record, dict):
             raise HTTPException(422, 'invalid_tika_record')
         for key in record:
-            if key.startswith(('X-TIKA:EXCEPTION', 'X-TIKA:WARN')) or key in {
-                'X-TIKA:write_limit_reached', 'X-TIKA:embedded_resource_limit_reached',
-                'X-TIKA:parse_time_millis:timeout'}:
+            # Tika 4 reports limits (write-limit-reached, embedded-resource-limit-reached),
+            # timeouts and parser errors under tk:exception:* and warnings under tk:warn:*.
+            if key.startswith(('tk:exception', 'tk:warn')):
                 raise HTTPException(422, 'tika_partial_or_failed')
-        text = record.get('X-TIKA:content', '')
+        text = record.get('tk:content', '')
         if not isinstance(text, str):
             raise HTTPException(422, 'invalid_tika_content')
         parts.append(text)
@@ -225,27 +380,32 @@ class ParserClient:
 
     async def ready(self):
         t = await self.client.get(self.s.tika_url + '/version')
-        # The request and response contract below is Tika 3.x; any 3.x patch or minor fits.
+        # The request and response contract below is Tika 4.x; any 4.x minor or patch fits.
         return t.status_code == 200 and t.text.strip().startswith(TIKA_SERVER_PREFIX)
 
-    async def convert(self, path, ext, parser, pages, deadline):
+    async def convert(self, path, ext, parser, pages, deadline, recover=None):
         async def attempt(ocr_only=False):
             remaining = deadline - time.monotonic()
             # Tika's minimum is 1000 ms. Reserve time for response/cleanup;
             # neither parser jobs nor the outer admission deadline are renewed.
             if remaining <= 1.5:
                 raise HTTPException(503, 'extraction_deadline_exhausted')
-            headers = {'Content-Type': load_routes()[ext]['mimes'][0],
-                       'Accept': 'application/json', 'writeLimit': str(self.s.max_output),
-                       'maxEmbeddedResources': '255',
-                       'X-Tika-Timeout-Millis': str(min(240000, int((remaining - 0.5) * 1000)))}
+            # Tika 4 ignores per-request limit and OCR headers; they travel as a
+            # per-request config part instead (server: allowPerRequestConfig).
+            config = {'parse-context': {
+                'timeout-limits': {'totalTaskTimeoutMillis': min(240000, int((remaining - 0.5) * 1000))},
+                'output-limits': {'writeLimit': self.s.max_output, 'throwOnWriteLimit': False},
+                'embedded-limits': {'maxCount': 255}}}
             if ocr_only:
-                # Standard Tika 3.2.3 PDFParserConfig: OCR_ONLY -> OCR2XHTML,
-                # not OCR_AND_TEXT_EXTRACTION (which would retain the bad layer).
-                headers['X-Tika-PDFOcrStrategy'] = 'ocr_only'
+                # OCR_ONLY renders the page and drops the unreadable text layer,
+                # unlike OCR_AND_TEXT_EXTRACTION which would keep it. It must sit
+                # inside parse-context: Tika ignores top-level keys next to it.
+                config['parse-context']['pdf-parser'] = {'ocr': {'strategy': 'OCR_ONLY'}}
             with path.open('rb') as file:
-                result = await self.json('PUT', self.s.tika_url + '/rmeta/text',
-                    content=file.read(), headers=headers, timeout=min(250, remaining))
+                files = {'file': ('document.' + ext, file.read(), load_routes()[ext]['mimes'][0]),
+                         'config': ('config.json', json.dumps(config), 'application/json')}
+            result = await self.json('POST', self.s.tika_url + '/rmeta/config/text', files=files,
+                                     headers={'Accept': 'application/json'}, timeout=min(250, remaining))
             return tika_text(result, self.s.max_output, pages, self.s)
 
         try:
@@ -255,6 +415,11 @@ class ParserClient:
                 self.metrics['quality_rejections'] += 1
                 if ext != 'pdf' or pages is None:
                     raise
+            if recover is not None:
+                # Cloud OCR first when configured; Tesseract remains the fallback.
+                recovered = await recover()
+                if recovered is not None:
+                    return recovered
             self.metrics['ocr_recovery_attempts'] += 1
             try:
                 recovered = await attempt(ocr_only=True)
@@ -306,6 +471,15 @@ async def preflight(path, extension, pages, deadline=None):
     result = await local_worker('preflight.py', [path, extension, pages], deadline,
                                 30, 'document_validation_timeout')
     return result['pages']
+
+
+async def count_textless_pages(path, deadline):
+    """Pages without a usable text layer, or None when that cannot be told in time."""
+    try:
+        result = await local_worker('textlayer.py', [path], deadline, 25, 'text_layer_timeout')
+        return int(result['textless'])
+    except (HTTPException, KeyError, TypeError, ValueError):
+        return None
 
 
 async def extract_spreadsheet(path, output, cap, deadline):
@@ -397,12 +571,20 @@ class Admission:
                 self.state['lock'].release()
 
 
-def create_app(settings=None, transport=None):
+def create_app(settings=None, transport=None, ocr_transport=None):
     s = settings or Settings.from_env()
     routes = load_routes()
     state = {'active': False, 'fault': None, 'waiting': 0, 'lock': asyncio.Lock()}
     metrics = {'quality_rejections': 0, 'ocr_recovery_attempts': 0,
                'ocr_recovery_successes': 0, 'ocr_recovery_failures': 0}
+    cloud_metrics = {'cloud_ocr_attempts': 0, 'cloud_ocr_successes': 0,
+                     'cloud_ocr_fallbacks': 0, 'cloud_ocr_skipped': 0}
+    ocr_defaults = dict(s.ocr_defaults) if s.ocr_defaults else {
+        key: fallback for key, (_, fallback) in OCR_FIELDS.items()}
+    ocr_url = CloudOcr.endpoint(s.ocr_url)
+
+    def ocr_policy():
+        return load_ocr_policy(ocr_defaults, s.ocr_config_file)
 
     def fault(code):
         state['fault'] = code
@@ -412,7 +594,12 @@ def create_app(settings=None, transport=None):
         async with httpx.AsyncClient(timeout=10, follow_redirects=False, trust_env=False,
                                      transport=transport, limits=httpx.Limits(max_connections=2)) as client:
             app.state.parser = ParserClient(s, client, fault, metrics)
-            yield
+            # Separate client: the parser client is limited to the private parser network.
+            async with httpx.AsyncClient(timeout=30, follow_redirects=False,
+                                         transport=ocr_transport) as cloud_client:
+                app.state.cloud_ocr = (CloudOcr(s, cloud_client, ocr_url, s.ocr_api_key, cloud_metrics)
+                                       if ocr_url and s.ocr_api_key else None)
+                yield
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.safety = state
@@ -435,8 +622,12 @@ def create_app(settings=None, transport=None):
                 raise ValueError()
         except Exception:
             raise HTTPException(503, 'parsers_not_ready') from None
+        policy = ocr_policy()
         return {'status': 'ok', 'parser': 'tika', 'cancellation_validated': False,
-                'quality_recovery': metrics.copy()}
+                'quality_recovery': metrics.copy(),
+                # Only the method, never model names, addresses or keys.
+                'ocr': {'method': 'cloud' if policy.cloud and app.state.cloud_ocr else 'tesseract',
+                        **cloud_metrics}}
 
     @app.post('/text')
     async def text(request: Request):
@@ -476,10 +667,28 @@ def create_app(settings=None, transport=None):
                                                   request.state.extraction_deadline)
                         return {'text': checked_text(output.read_text(encoding='utf-8'), s.max_output, s)}
                     pages = await preflight(path, ext, s.max_pages, request.state.extraction_deadline)
+                    recover = None
+                    policy = ocr_policy()
+                    cloud = app.state.cloud_ocr if policy.cloud else None
+                    if cloud is not None and ext == 'pdf' and pages is not None:
+                        if pages > policy.max_pages:
+                            cloud.outcome('skipped', 'page_limit')
+                        else:
+                            deadline = request.state.extraction_deadline
+                            textless = await count_textless_pages(path, deadline)
+                            if textless:
+                                text = await cloud.read(path, pages, policy, deadline)
+                                if text is not None:
+                                    return {'text': text}
+                            else:
+                                # Pages with a text layer: Tika reads them; only an unreadable
+                                # result (a broken text layer) goes to cloud OCR.
+                                async def recover():
+                                    return await cloud.read(path, pages, policy, deadline)
                     try:
                         request.state.parser_started = True
                         result = await app.state.parser.convert(path, ext, parser, pages,
-                                                                request.state.extraction_deadline)
+                                                                request.state.extraction_deadline, recover)
                     except (httpx.HTTPError, TimeoutError, asyncio.CancelledError):
                         fault('parser_work_termination_unproven')
                         raise HTTPException(503, state['fault']) from None

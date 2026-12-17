@@ -16,10 +16,13 @@ De workflow **Build and push Docker images** (`.github/workflows/build.yml`) dra
 | `n8n-log-pruner` | Opruimen van de n8n-logs | `GOVCHAT_N8N_LOG_PRUNER_IMAGE` |
 | `openbesluitvorming-statistics` | Statistieken over OpenBesluitvorming | `GOVCHAT_OBV_STATISTICS_IMAGE` |
 | `openbesluitvorming-ingest` | Inlezen van OpenBesluitvorming | `GOVCHAT_OBV_INGEST_IMAGE` |
+| `wetten-index` | Index op artikelniveau van de wet- en regelgeving ([wetten-opzoeken.md](wetten-opzoeken.md)) | `GOVCHAT_WETTEN_INDEX_IMAGE` |
+| `vector-sync` | Gevulde vectorcollecties delen tussen omgevingen ([vectordatabases-synchroniseren.md](vectordatabases-synchroniseren.md)) | `GOVCHAT_VECTOR_SYNC_IMAGE` |
 | `document-library` | Kennisbank | `GOVCHAT_DOCUMENT_LIBRARY_IMAGE` |
 | `document-extractor` | Tekst uit geüploade documenten | `GOVCHAT_DOCUMENT_EXTRACTOR_IMAGE` |
 | `tika-nl` | Tika voor uploads | `GOVCHAT_UPLOAD_TIKA_IMAGE` |
 | `librechat-native-v0.8.8` en `librechat-native-v0.8.9` | LibreChat met de handleiding | `LIBRECHAT_V089_IMAGE` (voor v0.8.9) |
+| `bestanden` | De bestanden uit de repository voor de Helm-chart ([kubernetes.md](kubernetes.md)) | `govchatImages.digests.bestanden` in de chart |
 
 Elk image krijgt drie labels: de volledige commit, de branch (`dev` of `main`) en op `main` ook `latest`. Gebruik op een server nooit een label, maar altijd de **digest**: een label kan later naar een ander image wijzen, een digest niet.
 

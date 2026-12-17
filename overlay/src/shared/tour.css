@@ -52,6 +52,12 @@ html.dark {
 .gc-tour-learning-new-tab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .gc-tour-learning-description { display: block; margin-top: .15rem; color: var(--gc-tour-muted); font-size: .85rem; }
 
+/* "Wat is er nieuw": an example question the user can put in the message box with one click. */
+.gc-tour-example { margin: .2rem 0 .2rem; padding: .6rem .7rem; border: 1px solid var(--gc-tour-border); border-radius: .7rem; background: var(--gc-tour-soft); }
+.gc-tour-body .gc-tour-example-label { margin: 0 0 .25rem; color: var(--gc-tour-muted); font-size: .8rem; font-weight: 600; }
+.gc-tour-example-text { margin: 0 0 .55rem; padding-left: .6rem; border-left: 3px solid var(--gc-tour-accent); font-style: italic; overflow-wrap: anywhere; }
+.gc-tour-example-button { width: 100%; background: var(--gc-tour-surface); }
+
 .gc-tour-answers { display: grid; gap: .45rem; margin: .6rem 0 .7rem; }
 .gc-tour-answer {
   display: flex; align-items: flex-start; gap: .6rem; padding: .55rem .7rem; border: 1px solid var(--gc-tour-border);

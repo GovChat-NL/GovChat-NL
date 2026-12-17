@@ -36,11 +36,28 @@ De LibreChat-image valt erbuiten: die volgt het eigen releaseproces (`scripts/li
 
 De suite haalt de images tegelijk op en draait de onafhankelijke testgroepen (per image) naast elkaar, zodat een PR sneller uitsluitsel krijgt. De uitvoer van een opdracht verschijnt dan in één blok zodra die klaar is, met de duur erachter. Met `python3 scripts/run_regressions.py --jobs 1` draait alles na elkaar met directe uitvoer; dat leest makkelijker bij het zoeken naar een fout.
 
-## Docker Hub in CI: anoniem ophalen
+## Docker Hub in CI: anoniem ophalen of met eigen login
 
 De runners van GitHub hebben zelf inloggegevens voor Docker Hub in `~/.docker/config.json`. Die zijn niet van dit project en we beheren ze niet. Weigert Docker Hub ze, dan faalt elke build en elke pull: eerst met `401 incorrect username or password`, en na een paar pogingen met `429 too many failed login attempts`. Een anonieme pull werkt dan nog wel.
 
-Daarom begint elke job die images ophaalt of bouwt met de stap **Docker Hub anoniem**. Die zet `DOCKER_CONFIG` op een eigen, lege map, zodat Docker Hub-pulls anoniem gaan. `scripts/run_regressions.py` doet hetzelfde. Het inloggen bij `ghcr.io` (`docker/login-action`) komt daarna in die eigen map terecht. `tests/test_build_workflow.py` controleert dat die stap vóór het inloggen staat.
+Daarom begint elke job die images ophaalt of bouwt met de stap **Docker Hub anoniem**. Die maakt `~/.docker/config.json` op de runner leeg, zodat Docker Hub-pulls anoniem gaan. Het inloggen bij `ghcr.io` (`docker/login-action`) schrijft daarna in hetzelfde bestand. De stap verlegt `DOCKER_CONFIG` bewust niet: het ondertekenen met `actions/attest` leest de inlog voor `ghcr.io` altijd uit `~/.docker/config.json`. `tests/test_build_workflow.py` controleert dat die stap vóór het inloggen staat.
+
+### Eigen Docker Hub-login tegen de pull-limiet
+
+Anoniem ophalen valt onder de lage pull-limiet van Docker Hub per IP-adres. De runners van GitHub delen hun adressen, dus een job faalt soms met `toomanyrequests` terwijl er niets mis is met de code. Met een eigen, alleen-lezen login geldt de limiet van het account.
+
+Maak daarvoor twee repositorysecrets aan onder **Settings → Secrets and variables → Actions → Secrets**:
+
+| Secret | Waarde |
+|---|---|
+| `DOCKERHUB_USERNAME` | De gebruikersnaam van het Docker Hub-account. |
+| `DOCKERHUB_TOKEN` | Een persoonlijk toegangstoken van dat account met alleen de rechten **Public Repo Read-only**. Nooit het wachtwoord. |
+
+Direct na **Docker Hub anoniem** volgt in elke job de stap **Docker Hub-login**. Zijn beide secrets er, dan logt die stap in bij `docker.io`; het token gaat via `--password-stdin`, niet via de opdrachtregel. Ontbreken ze, zoals in forks en bij Dependabot, dan doet de stap niets en blijven pulls anoniem. Mislukt het inloggen, dan geeft de stap een waarschuwing en gaat de job anoniem verder.
+
+`scripts/run_regressions.py` gebruikt een eigen, lege Docker-configuratie. Staan `DOCKERHUB_USERNAME` en `DOCKERHUB_TOKEN` in de omgeving, dan schrijft het script alleen die Docker Hub-login in een aparte map buiten de bronkopie. Die kopie wordt in testcontainers gekoppeld en als bouwcontext gebruikt, dus het token komt daar niet in terecht. Lokaal hoef je niets in te stellen.
+
+Een token intrekken of vervangen doe je in Docker Hub onder **Account settings → Personal access tokens**; werk daarna het secret bij.
 
 ## Lokaal draaien
 
