@@ -2003,14 +2003,20 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_WORD_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_OFFICE_WORD_TEMPLATE_MODE
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_WORD_TEMPLATE_MODE" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_OFFICE_WORD_EDIT_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_WORD_EDIT_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_OFFICE_POWERPOINT_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_POWERPOINT_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_OFFICE_POWERPOINT_TEMPLATE_MODE
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_POWERPOINT_TEMPLATE_MODE" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_OFFICE_POWERPOINT_EDIT_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_POWERPOINT_EDIT_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_OFFICE_EXCEL_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_EXCEL_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_OFFICE_EXCEL_EDIT_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_EXCEL_EDIT_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_OFFICE_FILE_TTL_HOURS
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_FILE_TTL_HOURS" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_OFFICE_WATERMARK_DEFAULT
@@ -2256,6 +2262,16 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
       key: LITELLM_API_KEY
       optional: false
 {{- end }}
+- name: DOCUMENT_OCR_PROVIDER
+  value: {{ (include "govchat.var" (dict "root" $ "name" "DOCUMENT_OCR_PROVIDER" "op" ":-" "default" "")) | quote }}
+- name: DOCUMENT_OCR_MODEL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "DOCUMENT_OCR_MODEL" "op" ":-" "default" "")) | quote }}
+- name: DOCUMENT_OCR_MAX_PAGES
+  value: {{ (include "govchat.var" (dict "root" $ "name" "DOCUMENT_OCR_MAX_PAGES" "op" ":-" "default" "")) | quote }}
+- name: DOCUMENT_OCR_TIMEOUT_MS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "DOCUMENT_OCR_TIMEOUT_MS" "op" ":-" "default" "")) | quote }}
+- name: DOCUMENT_OCR_CONFIG_DIR
+  value: {{ "/document-ocr" | quote }}
 - name: JWT_REFRESH_SECRET
   valueFrom:
     secretKeyRef:
@@ -2285,6 +2301,9 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - name: gedeeld
   mountPath: /publish
   subPath: overlay/publish
+- name: gedeeld
+  mountPath: /document-ocr
+  subPath: overlay/document-ocr
 - name: gedeeld
   mountPath: /privacy
   subPath: privacy

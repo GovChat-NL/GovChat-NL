@@ -35,6 +35,18 @@ services:
     environment:
       # Must match LibreChat's signing key; a separate key would reject every upload.
       JWT_SECRET: ${JWT_SECRET:?LibreChat JWT secret required}
+      # Tekstherkenning via LiteLLM, met Tesseract als terugval (docs/tekstherkenning.md).
+      # Standaard uit: zonder DOCUMENT_OCR_PROVIDER=litellm verlaat geen document de server.
+      DOCUMENT_OCR_PROVIDER: ${DOCUMENT_OCR_PROVIDER:-}
+      DOCUMENT_OCR_MODEL: ${DOCUMENT_OCR_MODEL:-}
+      DOCUMENT_OCR_MAX_PAGES: ${DOCUMENT_OCR_MAX_PAGES:-}
+      DOCUMENT_OCR_TIMEOUT_MS: ${DOCUMENT_OCR_TIMEOUT_MS:-}
+      DOCUMENT_OCR_LITELLM_URL: ${DOCUMENT_OCR_LITELLM_URL:-${LITELLM_URL:-}}
+      DOCUMENT_OCR_LITELLM_API_KEY: ${DOCUMENT_OCR_LITELLM_API_KEY:-${LITELLM_API_KEY:-}}
+      DOCUMENT_OCR_CONFIG_FILE: /ocr-config/document-ocr.json
+    volumes:
+      # Keuze uit GovChat Admin; wint van de omgevingsvariabelen hierboven.
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/document-ocr:/ocr-config:ro
     networks:
       parser: {}
       librechat-net:

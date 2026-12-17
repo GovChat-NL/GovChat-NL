@@ -246,4 +246,4 @@ async function renderTemplate({ template, title, subtitle, markdown, fields = {}
     keepOriginalStyles: true, trimPlaceholders: true, properties: { title: cleanText(title), creator: "GovChat-NL" } });
 }
 
-module.exports = { DOCX_MIME, RESERVED, FIELD_NAME, AI_NOTE, TEMPLATE_LIMITS, TemplateError, inspectTemplate, renderPlain, renderTemplate, safeFilename, plainText };
+module.exports = { DOCX_MIME, RESERVED, FIELD_NAME, AI_NOTE, TEMPLATE_LIMITS, NUMBERING, TemplateError, inspectTemplate, renderPlain, renderTemplate, blockElements, styleIds, safeFilename, plainText };

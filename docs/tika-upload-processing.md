@@ -26,6 +26,9 @@ DOCX, PPTX, XLSX, XLSM, MSG, EML, ODT, DOC and RTF. XLSM uses a separate
 external links and embedded objects are never executed. Native UTF-8 text and
 existing media routes are preserved. PDF parsing uses normal auto OCR first;
 only a completed unreadable result gets one bounded OCR-only recovery attempt.
+An OCR model through LiteLLM (for example Azure Document Intelligence) can read
+scanned PDFs instead, with Tesseract as fallback; it is off by default. See
+[Tekstherkenning in documentuploads](tekstherkenning.md).
 
 Since Tika 4 the adapter sends its limits (task timeout, write limit, maximum
 number of embedded resources) and, for the recovery attempt, the `OCR_ONLY`
