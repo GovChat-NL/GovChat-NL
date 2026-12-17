@@ -41,7 +41,7 @@ Gebruikers praten met één assistent. Die kiest zelf welk hulpmiddel hij nodig 
 | Modelkeuze | Kiezen tussen Luna, Terra en Sol: snel, gebalanceerd of krachtig | [modelkeuze](docs/orchestrator-model-choice.md) |
 | Grafieken en kerncijfers | Cijfers laten tekenen, met tabel en download | [grafieken in de chat](docs/grafieken-in-de-chat.md) |
 | Procesdiagrammen | Een beschreven proces of beslisboom laten tekenen | [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md) |
-| Wetten en regelingen | De geldende tekst van een wetsartikel opzoeken, met link naar wetten.overheid.nl | [wetten opzoeken](docs/wetten-opzoeken.md) |
+| Wetten en regelingen | De geldende tekst van een wetsartikel opzoeken, met link naar wetten.overheid.nl. Met de optionele wettenindex ook als je niet weet in welke wet het staat | [wetten opzoeken](docs/wetten-opzoeken.md), [wettenindex](docs/wettenindex.md) |
 | Word, PowerPoint en Excel | Een bestand laten maken in het sjabloon van de organisatie, desgewenst met een watermerk zoals *Concept* | [Office-documenten laten maken](docs/office-documenten.md) |
 | Documenten als bijlage | Vragen stellen over een geüploade PDF of een ander document | [documenten in de chat](docs/chat-document-context.md) |
 | Kleine hulpmiddelen | Rekenen, nieuws, feestdagen, datum en tijd | [hulpmiddelen van de assistent](docs/orchestrator-utility-tools.md) |

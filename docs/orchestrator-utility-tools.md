@@ -26,7 +26,9 @@ De later toegevoegde diagramtool (`diagram`) gebruikt dezelfde configuratie, pol
 geen bronaanvragen. Zie [procesdiagrammen in de chat](procesdiagrammen-in-de-chat.md) voor werking, veiligheid en uitrol.
 
 De later toegevoegde wettentool (`wetten`) gebruikt dezelfde configuratie, policy en interne route en bevraagt
-het Basiswettenbestand van KOOP. Zie [wetten opzoeken](wetten-opzoeken.md) voor werking, grenzen en uitrol.
+het Basiswettenbestand van KOOP. Zie [wetten opzoeken](wetten-opzoeken.md) voor werking, grenzen en uitrol. De optionele
+actie `discover` zoekt in de [wettenindex](wettenindex.md); die zet je apart aan met `wetten_index`
+(`N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX`).
 
 De admin-API leest/schrijft `/api/orchestrator/config` met bestaande adminsessie.
 Een volledige genormaliseerde configuratie heeft dit formaat:
@@ -45,6 +47,7 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
     "diagram": true,
     "wetten": false
   },
+  "wetten_index": false,
   "default_timezone": "Europe/Amsterdam"
 }
 ```
@@ -61,6 +64,7 @@ Omgevingsdefaults op de **govchat-overlay-admin** service:
 | N8N_ORCHESTRATOR_ENABLE_CHART | true |
 | N8N_ORCHESTRATOR_ENABLE_DIAGRAM | true |
 | N8N_ORCHESTRATOR_ENABLE_WETTEN | false |
+| N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX | false |
 | N8N_ORCHESTRATOR_DEFAULT_TIMEZONE | Europe/Amsterdam |
 
 Omgevingsbooleans moeten letterlijk `true` of `false` zijn. Opgeslagen/API-toolwaarden

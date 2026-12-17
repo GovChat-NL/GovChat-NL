@@ -69,6 +69,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Grafieken en kerncijfers](grafieken-in-de-chat.md) | Cijfers in beeld, en waarom dat veilig is |
 | [Procesdiagrammen en beslisbomen](procesdiagrammen-in-de-chat.md) | Een proces laten tekenen |
 | [Wetten en regelingen opzoeken](wetten-opzoeken.md) | De geldende tekst van een wetsartikel, met link en datum |
+| [Wettenindex](wettenindex.md) | Wetsartikelen vinden zonder de wet te kennen: de nachtelijke index, kosten, toets en meting |
 | [Office-documenten](office-documenten.md) | Word, PowerPoint en Excel laten maken, met sjablonen |
 | [Documentbijlagen](chat-document-context.md) | Hoe een bijlage tekst wordt voor de assistent |
 | [Uploads via Tika](tika-upload-processing.md) (Engels) | Optionele verwerking van documenten bij het uploaden |
@@ -119,7 +120,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Zichtbaarheid van instellingen](settings-visibility.md) | Welke instellingen gebruikers zien; de [volledige lijst](settings-visibility-catalog.md) (Engels) |
 | [Zichtbaarheid op v0.8.9](settings-visibility-v0.8.9.md) | Hetzelfde voor LibreChat v0.8.9; de [volledige lijst](settings-visibility-catalog-v0.8.9.md) (Engels) |
 | [Mededelingen](mededelingen.md) | Een korte mededeling boven de chat en de apps |
-| [Rondleiding](rondleiding.md) | De rondleiding voor nieuwe gebruikers en de controlevragen |
+| [Rondleiding](rondleiding.md) | De rondleiding voor nieuwe gebruikers, de controlevragen en Wat is er nieuw na een update |
 | [Leeraanbod over AI](leeraanbod-ai.md) | Links naar cursussen over AI na de rondleiding en in de handleiding, met een voorbeeldlijst |
 | [Toegang tot apps](toegang-tot-apps.md) | Per app bepalen welke groepen of gebruikers hem mogen gebruiken |
 | [Statuspagina](statuspagina.md) | Zien of de onderdelen bereikbaar zijn |

@@ -17,6 +17,7 @@ import sys
 IMAGES = (
     "admin",
     "n8n-log-pruner",
+    "wetten-index",
     "openbesluitvorming-statistics",
     "openbesluitvorming-ingest",
     "document-library",

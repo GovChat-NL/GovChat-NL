@@ -14,6 +14,8 @@ De tool kan drie dingen:
 | `find` | `{"action":"find","law":"Omgevingswet","query":"participatie"}` | Hooguit tien artikelen waarin alle zoekwoorden voorkomen, elk met een fragment en een link |
 | `search` | `{"action":"search","query":"Wet open overheid"}` | Regelingen die op die datum gelden, met BWB-id en link |
 
+Met de optionele [wettenindex](wettenindex.md) komt er een vierde actie bij, `discover`: die zoekt in de hele wetgeving welke artikelen bij een vraag passen, ook als de gebruiker de wet niet noemt. De index wijst alleen aan; het citaat komt daarna altijd via `article` uit de officiële bron.
+
 Een regeling mag worden aangeduid met de officiële afkorting (Woo, Awb), de titel of het BWB-id (zoals `BWBR0045754`). Met `date` (`JJJJ-MM-DD`) vraagt de assistent de tekst op die op een eerdere of latere datum gold. Zonder datum geldt vandaag, in de standaardtijdzone van de assistent.
 
 Elk antwoord bevat een link naar wetten.overheid.nl, de datum vanaf wanneer deze versie geldt en de melding dat dit geen juridisch advies is. Vindt de tool een artikel of regeling niet, dan geeft hij een foutmelding. De toolbeschrijving vraagt de assistent dan om dat eerlijk te zeggen en geen tekst te verzinnen.

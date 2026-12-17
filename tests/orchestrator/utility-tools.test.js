@@ -328,7 +328,7 @@ test("authenticated handler rejects missing/bad token, disabled policy and calcu
 test("editor renders/persists all five booleans and timezone without losing image settings", async () => {
   const html = fs.readFileSync(path.join(__dirname, "../../services/admin-overlay/admin/views/orchestrator-editor.html"), "utf8");
   const elements = new Map();
-  for (const id of ["displayName", "nameSave", "nameReset", "nameStatus", "masterPrompt", "promptSave", "promptReset", "promptPreview", "promptStatus", "masterPromptPreview", "orchestrator-seed", "modelsStatus", "modelsEnabled", "modelsDefault", "modelsRows", "modelsSave", "modelsReset", "disabledStatus", "disabledIds", "disabledSave", "disabledReset", "orchestratorImageDataUrlMaxChars", "orchestratorImageMaxResolutionPx", "orchestratorDefaultTimezone", "documentMaxChars", "documentMaxBytes", "documentMaxCount", "documentTimeoutMs", ...Object.keys(config.tools).map((tool) => "tool-" + tool)]) {
+  for (const id of ["displayName", "nameSave", "nameReset", "nameStatus", "masterPrompt", "promptSave", "promptReset", "promptPreview", "promptStatus", "masterPromptPreview", "orchestrator-seed", "modelsStatus", "modelsEnabled", "modelsDefault", "modelsRows", "modelsSave", "modelsReset", "disabledStatus", "disabledIds", "disabledSave", "disabledReset", "orchestratorImageDataUrlMaxChars", "orchestratorImageMaxResolutionPx", "orchestratorDefaultTimezone", "documentMaxChars", "documentMaxBytes", "documentMaxCount", "documentTimeoutMs", "wetten-index", ...Object.keys(config.tools).map((tool) => "tool-" + tool)]) {
     let value = "";
     elements.set(id, { get value() { return value; }, set value(next) { value = String(next); }, checked: false,
       checkValidity: () => Number.isSafeInteger(Number(value)) && Number(value) > 0,
@@ -344,6 +344,8 @@ test("editor renders/persists all five booleans and timezone without losing imag
   elements.get("tool-nos_news").checked = false;
   elements.get("orchestratorDefaultTimezone").value = "UTC";
   elements.get("documentMaxChars").value = "2000000";
+  assert.equal(elements.get("wetten-index").checked, false);
+  elements.get("wetten-index").checked = true;
   vm.runInContext("readForm()", context);
   const saved = JSON.parse(vm.runInContext("JSON.stringify(orchestratorData)", context));
   assert.equal(saved.tools.nos_news, false);
@@ -352,4 +354,5 @@ test("editor renders/persists all five booleans and timezone without losing imag
   assert.equal(saved.image_data_url_max_chars, config.image_data_url_max_chars);
   assert.equal(saved.documents.max_chars, 2000000);
   assert.equal(saved.documents.max_count, 10);
+  assert.equal(saved.wetten_index, true);
 });

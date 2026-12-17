@@ -35,6 +35,7 @@ Bijzondere en strafrechtelijke persoonsgegevens worden niet bewust verwerkt, maa
 | Tekst uit bijlagen halen | `tika` |
 | Zoeken in de documentenbibliotheek en raadsinformatie | `qdrant`, `openbesluitvorming-statistics`, `openbesluitvorming-ingest` (alleen openbare raadsinformatie) |
 | Zoeken in eigen documenten (optioneel) | `pgvector`, `rag-api` |
+| Wetsartikelen vinden in de wettenindex (optioneel) | `wetten-index` (alleen openbare wetstekst van KOOP), `qdrant`, `litellm` |
 | Apps: Versimpelaar, Vertaler, Transcriptie, Anonimiseren, Office-documenten | `govchat-overlay-admin`, `anonimiseren` (detectieservice, optioneel), `litellm` |
 | Opruimen volgens bewaartermijn en AVG-verzoeken | `govchat-retention`, `n8n-log-pruner` |
 | Beheer | `govchat-overlay-admin` (GovChat Admin), `admin-panel` (beheer van LibreChat), `pgadmin` (optioneel) |
