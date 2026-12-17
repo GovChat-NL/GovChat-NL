@@ -106,7 +106,7 @@ function sheetName(wanted, taken) {
 }
 
 /** Tables become sheets (named after the heading above them); everything else becomes a line of notes. */
-function planWorkbook(markdown, existing = []) {
+function planWorkbook(markdown, existing = [], tables = []) {
   const taken = new Set(existing.map((name) => name.toLowerCase()));
   taken.add(NOTES_SHEET.toLowerCase());
   const sheets = [];
@@ -115,6 +115,20 @@ function planWorkbook(markdown, existing = []) {
   let pending = "";
   let counter = 0;
   let total = 0;
+  // Tables read from a stored dataset come first. Their values are used as stored:
+  // a number stays that number and text is never read as a formula or a date.
+  for (const table of tables) {
+    if (sheets.length >= LIMITS.sheets) throw new RangeError("Too many sheets");
+    if (!table.header.length || table.header.length > LIMITS.columns) throw new RangeError("Too many columns");
+    total += table.rows.length + 1;
+    if (total > LIMITS.rows) throw new RangeError("Too many rows");
+    sheets.push({ name: sheetName(table.name || `Blad${sheets.length + 1}`, taken), rows: [
+      table.header.map((value) => ({ kind: "text", value: cleanText(String(value)).trim(), header: true })),
+      ...table.rows.map((row) => table.header.map((_, c) => (typeof row[c] === "number" && Number.isFinite(row[c])
+        ? { kind: "number", value: row[c], format: "general" }
+        : { kind: "text", value: row[c] === null || row[c] === undefined ? "" : cleanText(String(row[c])) }))),
+    ] });
+  }
   for (const block of parseMarkdown(markdown)) {
     if (block.type === "table") {
       if (!block.rows.length) continue;
@@ -328,7 +342,7 @@ async function inspectTemplate(buffer) {
 }
 
 // ── Writing the workbook ─────────────────────────────────────────────
-function build(files, { title, subtitle, markdown, fields = {}, known = [], neutral = false, now = new Date(), timeZone = "Europe/Amsterdam" }) {
+function build(files, { title, subtitle, markdown, tables = [], fields = {}, known = [], neutral = false, now = new Date(), timeZone = "Europe/Amsterdam" }) {
   const date = dutchDate(now, timeZone);
   const values = { titel: title, ondertitel: subtitle || "", datum: date, ai_vermelding: AI_NOTE, inhoud: "" };
   for (const key of known) if (!RESERVED.includes(key)) values[key] = Object.hasOwn(fields, key) ? fields[key] : "";
@@ -341,7 +355,7 @@ function build(files, { title, subtitle, markdown, fields = {}, known = [], neut
   }
   let workbook = strFromU8(files["xl/workbook.xml"]);
   const existing = sheetNames(workbook);
-  const plan = planWorkbook(markdown, existing);
+  const plan = planWorkbook(markdown, existing, tables);
   const styled = addStyles(strFromU8(files["xl/styles.xml"]));
   files["xl/styles.xml"] = strToU8(styled.source);
 

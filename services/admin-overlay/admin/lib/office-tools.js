@@ -11,7 +11,7 @@ const { cleanText } = require("./office-markdown");
 const { cleanWatermark, watermarkWord } = require("./office-watermark");
 const { previewHtml, slidesPreviewHtml, sheetsPreviewHtml } = require("./office-preview");
 
-const LIMITS = Object.freeze({ title: 200, subtitle: 300, markdown: 200000, template: 120, filename: 120, field: 2000 });
+const LIMITS = Object.freeze({ title: 200, subtitle: 300, markdown: 200000, template: 120, filename: 120, field: 2000, datasets: 10 });
 const NO_TEMPLATE = /^(geen|none|zonder)$/i;
 const CREATES_PER_HOUR = 30;
 const RENDERERS = Object.freeze({ word, powerpoint, excel });
@@ -61,7 +61,29 @@ function chooseTemplate(reference, mode, templates) {
   return reference ? null : fallback || null;
 }
 
-function createOfficeTool({ store, timeZone = () => "Europe/Amsterdam", now = () => Date.now(), publicPath = "/govchat-api/office/files" }) {
+// Reads the tables a workbook is filled with from the user's own stored datasets, so the
+// assistant passes a reference instead of typing the figures again.
+function datasetTables(datasets, userId, references) {
+  if (!Array.isArray(references) || !references.length || references.length > LIMITS.datasets) {
+    throw new OfficeError("INVALID_INPUT", `datasets moet een lijst van 1 tot ${LIMITS.datasets} verwijzingen zijn`);
+  }
+  if (!datasets || datasets.settings().enabled !== true) throw new OfficeError("DATASETS_DISABLED", "Werken met datasets is uitgeschakeld door de beheerder. Zet de gegevens als Markdown-tabel in markdown.", 403);
+  return references.map((reference, index) => {
+    const entry = typeof reference === "string" ? { dataset_id: reference } : reference;
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) throw new OfficeError("INVALID_INPUT", `datasets[${index}] moet een dataset_id of een object zijn`);
+    for (const key of Object.keys(entry)) if (!["dataset_id", "werkblad"].includes(key)) throw new OfficeError("INVALID_INPUT", `datasets[${index}]: onbekend veld ${String(key).slice(0, 40)}`);
+    let dataset;
+    try { dataset = datasets.read(userId, entry.dataset_id); } catch (error) {
+      if (error && error.code === "DATASET_NOT_FOUND") throw new OfficeError("DATASET_NOT_FOUND", error.message, 404);
+      throw error;
+    }
+    return { name: cleanText(text(entry.werkblad, `datasets[${index}].werkblad`, 60)).trim() || dataset.titel,
+      header: dataset.kolommen.map((column) => (column.eenheid ? `${column.naam} (${column.eenheid})` : column.naam)), rows: dataset.rijen,
+      source: dataset.bron ? [dataset.bron.titel, dataset.bron.url].filter(Boolean).join(", ") : "" };
+  });
+}
+
+function createOfficeTool({ store, datasets = null, timeZone = () => "Europe/Amsterdam", now = () => Date.now(), publicPath = "/govchat-api/office/files" }) {
   const recent = new Map();
   function reserve(userId) {
     const since = now() - 3600_000;
@@ -87,12 +109,15 @@ function createOfficeTool({ store, timeZone = () => "Europe/Amsterdam", now = ()
           : "Een sjabloon is optioneel. Gebruik een passend sjabloon, of geef template \"geen\" voor een neutrale opmaak." };
     }
     if (action !== "create") throw new OfficeError("INVALID_INPUT", "action moet create of templates zijn");
-    const allowed = ["action", "title", "subtitle", "markdown", "template", "fields", "filename", "watermark"];
+    const allowed = ["action", "title", "subtitle", "markdown", "template", "fields", "filename", "watermark", ...(type === "excel" ? ["datasets"] : [])];
     for (const key of Object.keys(request)) if (!allowed.includes(key)) throw new OfficeError("INVALID_INPUT", `Onbekend veld: ${key}`);
     const title = cleanText(text(request.title, "title", LIMITS.title, { required: true })).trim();
     if (!title) throw new OfficeError("INVALID_INPUT", "title is verplicht");
     const subtitle = cleanText(text(request.subtitle, "subtitle", LIMITS.subtitle)).trim();
-    const markdown = text(request.markdown, "markdown", LIMITS.markdown, { required: true });
+    const tables = request.datasets === undefined ? [] : datasetTables(datasets, userId, request.datasets);
+    // A workbook filled from datasets needs no text; the source of each dataset is noted for the reader.
+    const sources = tables.filter((table) => table.source).map((table) => `Bron van werkblad ${table.name}: ${table.source}`);
+    const markdown = [text(request.markdown, "markdown", LIMITS.markdown, { required: !tables.length }), ...sources].filter(Boolean).join("\n\n");
     const reference = text(request.template, "template", LIMITS.template).trim();
     const filename = text(request.filename, "filename", LIMITS.filename);
     const fields = {};
@@ -107,7 +132,7 @@ function createOfficeTool({ store, timeZone = () => "Europe/Amsterdam", now = ()
     const chosen = chooseTemplate(reference, mode, templates);
     reserve(userId);
     const renderer = RENDERERS[type];
-    const context = { title, subtitle, markdown, watermark: type === "powerpoint" ? watermark : "", now: new Date(now()), timeZone: timeZone() };
+    const context = { title, subtitle, markdown, tables, watermark: type === "powerpoint" ? watermark : "", now: new Date(now()), timeZone: timeZone() };
     let buffer;
     try {
       if (chosen) {
@@ -126,7 +151,7 @@ function createOfficeTool({ store, timeZone = () => "Europe/Amsterdam", now = ()
       throw new OfficeError("RENDER_FAILED", "Het document kon niet worden gemaakt.", 500);
     }
     const name = `${renderer.safeFilename(filename.replace(/\.[A-Za-z0-9]{1,5}$/, "") || title)}.${TYPES[type].extension}`;
-    const preview = PREVIEWS[type]({ title, subtitle, markdown, fields, template: chosen ? chosen.name : null, watermark,
+    const preview = PREVIEWS[type]({ title, subtitle, markdown, tables, fields, template: chosen ? chosen.name : null, watermark,
       dateText: new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeZone: context.timeZone }).format(context.now) });
     const meta = store.saveFile(userId, { type, filename: name, buffer, template: chosen ? chosen.name : null, preview });
     // The file name in the path is only there so the chat can show a file card for the right type.

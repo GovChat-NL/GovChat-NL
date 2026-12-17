@@ -1055,6 +1055,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ "/govchat-config/manual-config.json" | quote }}
 - name: N8N_OFFICE_POLICY_FILE
   value: {{ "/govchat-config/office-config.json" | quote }}
+- name: N8N_DATASET_POLICY_FILE
+  value: {{ "/govchat-config/dataset-config.json" | quote }}
 - name: N8N_TOPDESK_TOOL_DESCRIPTION
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_TOPDESK_TOOL_DESCRIPTION" "op" ":-" "default" "")) | quote }}
 - name: N8N_MANUAL_TOOL_DESCRIPTION
@@ -1243,6 +1245,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ "/govchat-config/manual-config.json" | quote }}
 - name: N8N_OFFICE_POLICY_FILE
   value: {{ "/govchat-config/office-config.json" | quote }}
+- name: N8N_DATASET_POLICY_FILE
+  value: {{ "/govchat-config/dataset-config.json" | quote }}
 - name: GOVCHAT_MANUAL_USER_CONTEXT
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_MANUAL_USER_CONTEXT" "op" ":-" "default" "true")) | quote }}
 - name: LITELLM_URL
@@ -1991,6 +1995,12 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_WATERMARK_DEFAULT" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_OFFICE_WATERMARK_TEXT
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_WATERMARK_TEXT" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_DATASETS_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_DATASETS_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_DATASETS_TTL_HOURS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_DATASETS_TTL_HOURS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_DATASETS_MAX_ROWS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_DATASETS_MAX_ROWS" "op" ":-" "default" "")) | quote }}
 - name: CRAWLER_RUNS_LIMIT
   value: {{ (include "govchat.var" (dict "root" $ "name" "CRAWLER_RUNS_LIMIT" "op" ":-" "default" "200")) | quote }}
 - name: CRAWLER_EMBEDDING_MODEL
