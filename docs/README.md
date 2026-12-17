@@ -125,6 +125,8 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Statuspagina](statuspagina.md) | Zien of de onderdelen bereikbaar zijn |
 | [Beheerders en rollen](beheerders-en-rollen.md) | Beheerders met hun eigen account laten aanmelden, met een rol per groep |
 | [Wijzigingslogboek](wijzigingslogboek.md) | Aanmeldingen en wijzigingen in het beheerpaneel |
+| [Toegankelijkheid](toegankelijkheid.md) | Hoe GovChat-NL op WCAG wordt getoetst, wat het onderzoek opleverde en wat je zelf nog toetst |
+| [Voorbeeld-toegankelijkheidsverklaring](toegankelijkheidsverklaring.md) | Een verklaring om over te nemen voor je eigen installatie |
 | [AVG-verzoeken](avg-verzoeken.md) | Inzage en verwijdering van alle gegevens van één medewerker, en waar GovChat die gegevens bewaart |
 
 ### Inzicht en ondersteuning
@@ -141,6 +143,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Bijdragen](../CONTRIBUTING.md) | Hoe je bijdraagt aan GovChat-NL |
 | [Een app aansluiten](apps/aansluiten.md) | Een eigen app op GovChat aansluiten |
 | [End-to-end tests](../tests/e2e/README.md) | De hele keten testen |
+| [Toegankelijkheid](toegankelijkheid.md) | De toegankelijkheidstoets in CI en de regels voor nieuwe schermen |
 | [Bijdragen aan agents en workflows](../agents/CONTRIBUTING.md) | Een hulpmiddel of workflow toevoegen |
 | [Een tool toevoegen](tool-toevoegen.md) | Stappengids voor een nieuwe utility-tool |
 | [Agent-workflows](../agents/README.md) | Wat er in `agents/` staat |

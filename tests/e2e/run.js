@@ -8,9 +8,11 @@
  *   node tests/e2e/run.js rook    rooktest: containers, overlaybestanden, rechtenfouten
  *   node tests/e2e/run.js test    scenario's draaien en rapport schrijven
  *   node tests/e2e/run.js browser browsertest: inloggen, startscherm, rondleiding, bestandskaart
+ *   node tests/e2e/run.js toegankelijkheid
+ *                                 axe, toetsenbord en herschikken op startscherm, chat, apps en beheerpaneel
  *   node tests/e2e/run.js avg     AVG-verzoek: export en verwijdering van een testgebruiker
  *   node tests/e2e/run.js down    stack en gegevens verwijderen
- *   node tests/e2e/run.js all     up, rook, test, browser, avg en down achter elkaar
+ *   node tests/e2e/run.js all     up, rook, test, browser, toegankelijkheid, avg en down achter elkaar
  *   node tests/e2e/run.js kern    alleen de kern starten, een vraag stellen, controleren
  *                                 dat de rest niet draait, en weer verwijderen
  *
@@ -22,11 +24,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { runAvg } = require('./lib/avg');
-const { runBrowser } = require('./lib/browser');
+const { loadPlaywright, runBrowser } = require('./lib/browser');
 const { evaluateTurn, validateScenario } = require('./lib/checks');
 const { createClient } = require('./lib/librechat');
 const { runSmoke } = require('./lib/rook');
 const { createScrubber, findLeaks } = require('./lib/scrub');
+const { runAccessibility } = require('./lib/toegankelijkheid');
 const stack = require('./lib/stack');
 const { secretNames } = require('./make-env');
 
@@ -246,6 +249,30 @@ async function browserTest(p, env) {
   return checksReport(p, env, 'browser', `Browsertest (LibreChat ${stack.librechatVersion()})`, checks);
 }
 
+/** Toegankelijkheidstoets op de draaiende stack; zie lib/toegankelijkheid.js en docs/toegankelijkheid.md. */
+async function accessibilityTest(p, env) {
+  if (mode() !== 'stub') {
+    console.log('Toegankelijkheidstoets overgeslagen: die draait alleen met het nepmodel.');
+    return 0;
+  }
+  const { chromium } = loadPlaywright();
+  const checks = await runAccessibility({
+    chromium,
+    baseUrl: stack.BASE_URL,
+    userLogin: async (page) => {
+      await page.goto('/login', { waitUntil: 'domcontentloaded' });
+      await page.locator('input[name="email"], #email').first().fill(env.DEV_SEED_ADMIN_EMAIL);
+      await page.locator('input[name="password"], #password').first().fill(env.DEV_SEED_ADMIN_PASSWORD);
+      await page.locator('button[type="submit"]').first().click();
+      await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 30000 });
+    },
+    adminUrl: `http://127.0.0.1:${env.GOVCHAT_OVERLAY_ADMIN_PORT || '3002'}`,
+    adminPassword: env.GOVCHAT_ADMIN_PASSWORD,
+    outputDir: p.outputDir,
+  });
+  return checksReport(p, env, 'toegankelijkheid', `Toegankelijkheid (LibreChat ${stack.librechatVersion()})`, checks);
+}
+
 /**
  * De kern: een vraag gaat van LibreChat rechtstreeks via LiteLLM naar het model,
  * en wat niet tot de kern hoort, draait niet. Zie docs/kern-en-profielen.md.
@@ -314,8 +341,8 @@ async function main(command) {
     stack.down({ envFile: p.envFile, workDir: p.workDir, scrub: String });
     return 0;
   }
-  if (!['up', 'rook', 'test', 'browser', 'avg', 'all', 'kern'].includes(command)) {
-    console.error('Gebruik: node tests/e2e/run.js <up|rook|test|browser|avg|down|all|kern>');
+  if (!['up', 'rook', 'test', 'browser', 'toegankelijkheid', 'avg', 'all', 'kern'].includes(command)) {
+    console.error('Gebruik: node tests/e2e/run.js <up|rook|test|browser|toegankelijkheid|avg|down|all|kern>');
     return 2;
   }
   const env = ensureEnv(p);
@@ -330,6 +357,7 @@ async function main(command) {
     if (command === 'rook' || command === 'all') code = Math.max(code, await smoke(p, env));
     if (command === 'test' || command === 'all') code = Math.max(code, await test(p, env));
     if (command === 'browser' || command === 'all') code = Math.max(code, await browserTest(p, env));
+    if (command === 'toegankelijkheid' || command === 'all') code = Math.max(code, await accessibilityTest(p, env));
     if (command === 'avg' || command === 'all') code = Math.max(code, await avgTest(p, env));
   } catch (error) {
     console.error(scrub(`Fout: ${error.message}`));

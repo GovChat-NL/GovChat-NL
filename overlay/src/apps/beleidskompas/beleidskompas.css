@@ -1332,3 +1332,6 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* De paginatitel is een h1 voor schermlezers, maar ziet eruit als de vette titel ernaast. */
+.gc-bk-page-title { margin: 0; font-size: inherit; font-weight: 700; line-height: inherit; }

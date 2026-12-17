@@ -20,16 +20,17 @@ Het nepmodel kan niet beoordelen of een toolbeschrijving goed genoeg is om een e
 
 ## Wat er per run gebeurt
 
-In CI draait de keten twee keer naast elkaar: met de LibreChat-versie uit `docker-compose.yml` en met `docker-compose.librechat-v0.8.9.yml` (`E2E_LIBRECHAT=v0.8.9`). Vooraf krijgt de checkout de rechten die een server met `umask 077` krijgt (bestanden 600, mappen 700), waarna de migratie `20261216-leesrechten-repository` ze herstelt, net als bij [bijwerken](../../docs/bijwerken.md). De stack start ook de detectieservice van Anonimiseren en de werker `govchat-retention`. Daarna volgen vier stappen, elk met een eigen verslag:
+In CI draait de keten twee keer naast elkaar: met de LibreChat-versie uit `docker-compose.yml` en met `docker-compose.librechat-v0.8.9.yml` (`E2E_LIBRECHAT=v0.8.9`). Vooraf krijgt de checkout de rechten die een server met `umask 077` krijgt (bestanden 600, mappen 700), waarna de migratie `20261216-leesrechten-repository` ze herstelt, net als bij [bijwerken](../../docs/bijwerken.md). De stack start ook de detectieservice van Anonimiseren en de werker `govchat-retention`. Daarna volgen vijf stappen, elk met een eigen verslag:
 
 | Stap | Commando | Wat het controleert |
 |---|---|---|
 | Rooktest | `run.js rook` | Elke container draait en is gezond (en is niet herstart), `n8n-bootstrap` eindigde met 0, elk bestand onder `overlay/src` en elke app-pagina (`/start/`, `/anonimiseren/` …) geeft via de proxy een 200, en de logboeken van LibreChat, de proxy, het beheerpaneel, `govchat-retention`, Anonimiseren en de bridge bevatten geen rechtenfout. Verslag: `rook.md`. |
 | Scenario's | `run.js test` | De gesprekken hieronder. Verslag: `rapport.md`. |
 | Browsertest | `run.js browser` | Met Playwright en Chromium: inloggen via het formulier, het startscherm na het inloggen, de overlay in de chat, de rondleiding vanuit het accountmenu, en de bestandskaart van een Word-document dat het nepmodel heeft laten maken (voorbeeld en download). Elk antwoord op de overlay, de app-pagina's en de bestanden moet zonder foutstatus zijn. Schermafbeeldingen staan in `browser/`. Verslag: `browser.md`. Alleen met het nepmodel. |
+| Toegankelijkheid | `run.js toegankelijkheid` | Met axe-core, het toetsenbord en een smal scherm: het startscherm, de GovChat-onderdelen van de chat, elke app (ook met de hulp geopend) en elk scherm van het beheerpaneel, in licht, donker en op een telefoon. Zie [Toegankelijkheid](../../docs/toegankelijkheid.md). Verslag: `toegankelijkheid.md` en `toegankelijkheid.json`; schermafbeeldingen in `toegankelijkheid/`. Alleen met het nepmodel. |
 | AVG-verzoek | `run.js avg` | Een nieuwe testgebruiker voert een gesprek en gebruikt de rondleiding. Daarna zoekt de beheerder de gebruiker op in het beheerpaneel, maakt een export (die het bericht, het leesbare gesprek en de rondleiding bevat, zonder wachtwoord of sessiegeheim) en verwijdert alles. De test controleert dat de controle achteraf *volledig* meldt, dat de gebruiker niet meer te vinden is, dat er niets in de chat en de apps over is, dat inloggen niet meer lukt en dat het wijzigingslogboek beide stappen noemt zonder het e-mailadres. Zie [AVG-verzoeken](../../docs/avg-verzoeken.md). Verslag: `avg.md`. Alleen met het nepmodel. |
 
-Voor de browsertest is Playwright nodig: `npm ci --prefix tests/e2e` en `npx --prefix tests/e2e playwright install chromium`.
+Voor de browsertest en de toegankelijkheidstoets zijn Playwright en axe-core nodig: `npm ci --prefix tests/e2e` en `npx --prefix tests/e2e playwright install chromium`.
 
 ## Lokaal draaien
 

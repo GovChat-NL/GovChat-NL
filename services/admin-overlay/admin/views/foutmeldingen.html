@@ -51,10 +51,12 @@
   <section class="card">
     <h2>Laatste fouten</h2>
     <p class="muted">De meest recente fouten die GovChat Admin heeft vastgelegd. Klik op een code om hem op te zoeken.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Laatste fouten">
     <table>
       <thead><tr><th>Tijdstip</th><th>Code</th><th>Onderdeel</th><th class="wide">Wat</th><th>Uitkomst</th></tr></thead>
       <tbody id="rows"><tr><td colspan="5" class="muted">Laden…</td></tr></tbody>
     </table>
+    </div>
   </section>
   <form id="settings" class="card" novalidate><h2>Instellingen</h2><p class="muted">Wat je hier opslaat, gaat voor de waarde uit de serverinstellingen (<code>.env</code>).</p><div id="fields"></div>
     <div class="actions"><button class="btn btn-primary" type="submit">Opslaan</button><button class="btn btn-secondary" id="reset" type="button">Terug naar de serverinstellingen</button></div>

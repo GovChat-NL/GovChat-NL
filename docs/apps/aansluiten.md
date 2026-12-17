@@ -60,6 +60,20 @@ Aansluiten:
 - Ondersteun een deep link `/voorbeeld/#open=<id>`, zodat de chat en andere apps een resultaat direct kunnen openen.
 - Werk op een smal scherm: de zijbalk wordt dan een uitschuifpaneel.
 
+### Toegankelijkheid
+
+Het scherm voldoet aan WCAG 2.1 AA. De [toegankelijkheidstoets](../toegankelijkheid.md) in CI controleert elke app automatisch. Een eenheidstest faalt zolang je app daar niet in staat.
+
+- Zet de app in `USER_PAGES` in `tests/e2e/lib/toegankelijkheid.js`: het pad, een selector die zichtbaar is als het scherm klaar is (`ready`), en de hulpknop (`help`).
+- Precies één `h1`, en geen kopniveaus overslaan.
+- Elk veld heeft een zichtbaar label met `for` en `id`. Een knop met alleen een icoon heeft een `aria-label`. Geef een knop of link met zichtbare tekst geen `aria-label` die daarvan afwijkt (WCAG 2.5.3).
+- Alles werkt met het toetsenbord en elk element heeft een zichtbare focus. Zet nooit `outline: none` zonder andere markering.
+- Een vak dat je verbergt op een smal scherm, verberg je alleen visueel als het de naam van een knop of link is (zoals `.brand-name` in `versimpelaar.css`), niet met `display: none`.
+- Op 320 pixels breed scrolt de pagina niet horizontaal. Een brede tabel staat in een scrollgebied met `tabindex="0"`, `role="region"` en een `aria-label`.
+- Meldingen die vanzelf verschijnen (klaar, fout) staan in een element met `role="status"` of `aria-live`.
+- Een venster is een `<dialog>` of heeft `role="dialog"`, `aria-modal`, een naam, en sluit met Escape.
+- Controleer licht en donker thema en een smal scherm, en draai lokaal `node tests/e2e/run.js toegankelijkheid`.
+
 ## 3. Koppeling met de orkestrator
 
 De orkestrator is het enige startpunt in de chat. Een app wordt daar een tool.
@@ -126,6 +140,7 @@ Deze onderdelen zijn gedeelde functies. Sluit je app erop aan zodra ze in `dev` 
 | Kern, service, routes en server | `tests/voorbeeld/*.test.js` |
 | Contract | Per actie een voorbeeld van invoer en het verwachte antwoord, ook foutgevallen. Deze tests worden straks ook de tests van de MCP-server. |
 | Scherm zonder browser | `tests/overlay/voorbeeld.test.js` |
+| Toegankelijkheid | De app in `USER_PAGES` in `tests/e2e/lib/toegankelijkheid.js`; zie [Toegankelijkheid](#toegankelijkheid). |
 | Scherm in de browser | `tests/overlay/voorbeeld-smoke.cjs` met Playwright en een nepserver (`tests/voorbeeld/ux-demo-server.cjs`): laden, zijbalk, smal scherm, foutmeldingen, deep link, toetsenbord. |
 | Aansluiting | [app-registration.test.cjs](../../tests/overlay/app-registration.test.cjs) controleert dat de app in de appkiezer, `overlay.js`, nginx, de standaardlijsten, de handleiding en de documentatie staat. |
 | Workflow | `make check` en de tests in `tests/agents/` die de workflow raken. |
