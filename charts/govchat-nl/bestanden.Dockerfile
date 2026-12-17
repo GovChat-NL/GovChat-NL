@@ -47,6 +47,7 @@ COPY --chmod=a+rX scripts/n8n-orchestrator-tool-policy.js /bestanden/scripts/n8n
 COPY --chmod=a+rX scripts/n8n-processEventStream.patched.js /bestanden/scripts/n8n-processEventStream.patched.js
 COPY --chmod=a+rX scripts/n8n-project-context.js /bestanden/scripts/n8n-project-context.js
 COPY --chmod=a+rX scripts/n8n-toolCalculator.patched.js /bestanden/scripts/n8n-toolCalculator.patched.js
+COPY --chmod=a+rX scripts/orchestrator-chain-workflow.js /bestanden/scripts/orchestrator-chain-workflow.js
 COPY --chmod=a+rX scripts/orchestrator-common-prompt.js /bestanden/scripts/orchestrator-common-prompt.js
 COPY --chmod=a+rX scripts/orchestrator-document-library-workflow.js /bestanden/scripts/orchestrator-document-library-workflow.js
 COPY --chmod=a+rX scripts/orchestrator-manual-workflow.js /bestanden/scripts/orchestrator-manual-workflow.js
