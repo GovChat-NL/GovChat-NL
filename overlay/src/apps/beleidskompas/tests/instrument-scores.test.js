@@ -49,6 +49,14 @@ test("the card shows the first five instruments, and a button that shows the nex
 
   assert.ok(cardWith(6).includes("Toon nog 1 instrument<"));
   assert.ok(!cardWith(5).includes("Toon nog"));
+
+  // A card that shows more instruments than at first can go back to the first ones.
+  const twelve = readInstrumentScores(scoresMessage(Array.from({ length: 12 }, (_, i) => instrument(`Instrument ${i + 1}`, 90 - i))));
+  const tenShown = instrumentScoresHTML(twelve, 10);
+  assert.equal(tenShown.match(/<li>/g).length, 10);
+  assert.ok(tenShown.includes("Toon nog 2 instrumenten"));
+  assert.ok(tenShown.includes('data-show-instruments="fewer">Inklappen'));
+  assert.ok(card.includes('data-show-instruments="fewer" hidden>Inklappen'));
 });
 
 test("instruments with the same name get their category behind the name", () => {

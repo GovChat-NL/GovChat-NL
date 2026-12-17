@@ -97,15 +97,17 @@ function nameOnCard(instrument, instruments) {
 }
 
 /** One instrument: its place in the order, its name and its score, and
- *  behind a click how well it fits each answer. `index` is the place of the
- *  instrument in the list, starting at 0. */
-function instrumentHTML(instrument, index, scores) {
+ *  behind a click how well it fits each answer.
+ *
+ *  - `index` is the place of the instrument in the list, starting at 0.
+ *  - `shown` is how many instruments the card shows. */
+function instrumentHTML(instrument, index, shown, scores) {
   const points = answersByWeight(scores.weights)
     .filter((answer) => Number.isFinite(instrument.points?.[answer.name]))
     .map((answer) => pointsHTML(answer, instrument, scores))
     .join("");
   return `
-    <li${index < SHOWN_PER_STEP ? "" : " hidden"}>
+    <li${index < shown ? "" : " hidden"}>
       <details class="gc-bk-score">
         <summary>
           <span class="gc-bk-score-place">${index + 1}</span>
@@ -126,10 +128,11 @@ function showMoreLabel(hiddenCount) {
 }
 
 /** The card with the scores: the best fitting instruments, a button that
- *  shows more of them, and the answers the scores are calculated with. */
-export function instrumentScoresHTML(scores) {
+ *  shows more of them, and the answers the scores are calculated with.
+ *  `shown` is how many instruments the card shows. */
+export function instrumentScoresHTML(scores, shown = SHOWN_PER_STEP) {
   const { instruments, answers, assumedAnswers, weights } = scores;
-  const hiddenCount = instruments.length - SHOWN_PER_STEP;
+  const hiddenCount = Math.max(instruments.length - shown, 0);
   const answerRows = answersByWeight(weights)
     .map((answer) => {
       const given = answerText(answers[answer.name]);
@@ -142,11 +145,11 @@ export function instrumentScoresHTML(scores) {
     <div class="gc-bk-scores">
       <div class="gc-bk-scores-title">Uitkomst van de berekening</div>
       <p class="gc-bk-scores-note">Een score van 0 tot 100 zegt hoe goed een instrument bij de casus past. Het is een indicatie en geen besluit. Klik op een instrument om te zien hoe goed het bij elk antwoord past. Houd de muis op een antwoord om te zien hoe zwaar het meetelt.</p>
-      <ol class="gc-bk-scores-list">${instruments.map((instrument, index) => instrumentHTML(instrument, index, scores)).join("")}</ol>
-      ${hiddenCount > 0
+      <ol class="gc-bk-scores-list">${instruments.map((instrument, index) => instrumentHTML(instrument, index, shown, scores)).join("")}</ol>
+      ${instruments.length > SHOWN_PER_STEP
         ? `<div class="gc-bk-scores-more">
-             <button type="button" data-show-instruments="more">${showMoreLabel(hiddenCount)}</button>
-             <button type="button" data-show-instruments="fewer" hidden>Inklappen</button>
+             <button type="button" data-show-instruments="more"${hiddenCount ? "" : " hidden"}>${showMoreLabel(hiddenCount)}</button>
+             <button type="button" data-show-instruments="fewer"${shown > SHOWN_PER_STEP ? "" : " hidden"}>Inklappen</button>
            </div>`
         : ""}
       <div class="gc-bk-scores-title">Gerekend met</div>
@@ -155,26 +158,27 @@ export function instrumentScoresHTML(scores) {
 }
 
 /** Shows more or fewer instruments on the card after a click on one of the
- *  two buttons below the list. Returns false for a click anywhere else.
+ *  two buttons below the list. Returns how many instruments the card shows
+ *  after the click, or null for a click anywhere else.
  *
  *  - "Toon nog" adds the next instruments to the instruments the card shows.
  *  - "Inklappen" goes back to the instruments the card shows at first. */
 export function showInstrumentsOnClick(target) {
   const button = target.closest("[data-show-instruments]");
-  if (!button) return false;
+  if (!button) return null;
 
   const card = button.closest(".gc-bk-scores");
   const items = [...card.querySelectorAll(".gc-bk-scores-list > li")];
   const shownBefore = items.filter((item) => !item.hidden).length;
-  const shown = button.dataset.showInstruments === "more" ? shownBefore + SHOWN_PER_STEP : SHOWN_PER_STEP;
+  const shown = button.dataset.showInstruments === "more" ? Math.min(shownBefore + SHOWN_PER_STEP, items.length) : SHOWN_PER_STEP;
   items.forEach((item, index) => {
     item.hidden = index >= shown;
   });
 
-  const hiddenCount = Math.max(items.length - shown, 0);
+  const hiddenCount = items.length - shown;
   const more = card.querySelector('[data-show-instruments="more"]');
   more.hidden = hiddenCount === 0;
   more.textContent = showMoreLabel(hiddenCount);
   card.querySelector('[data-show-instruments="fewer"]').hidden = shown === SHOWN_PER_STEP;
-  return true;
+  return shown;
 }
