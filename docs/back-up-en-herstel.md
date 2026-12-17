@@ -43,7 +43,7 @@ Elke database is op zichzelf consistent. De databases worden kort na elkaar gema
 make restore BACKUP=/pad/naar/govchat-backup-20270110-020000.tar
 ```
 
-Op een nieuwe server: zet eerst de repository neer met dezelfde versie als in de back-up (`git checkout v2027.1.0`) en zet de back-up op de server. Een `.env` is niet nodig: het commando zet die uit de back-up neer. Daarna doet `make restore` alles:
+Op een nieuwe server: zet eerst de repository neer met dezelfde versie als in de back-up (`git checkout v2026.10.0`) en zet de back-up op de server. Een `.env` is niet nodig: het commando zet die uit de back-up neer. Daarna doet `make restore` alles:
 
 1. het pakt de back-up uit en controleert elke controlesom;
 2. het weigert een back-up van een andere versie dan de checkout (zie hieronder);
