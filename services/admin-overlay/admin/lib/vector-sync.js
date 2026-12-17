@@ -19,8 +19,10 @@ function validateSettings(input) {
   const body = object(input);
   const keys = Object.keys(body);
   if (!keys.length || keys.some(key => !SETTING_KEYS.includes(key))) throw new Error("Alleen schema, uur, weekdag, bewaartermijnen en vaste release zijn in te stellen");
+  // Loop over de vaste sleutellijst, zodat een sleutelnaam nooit uit de aanvraag komt.
   const result = {};
-  for (const key of keys) {
+  for (const key of SETTING_KEYS) {
+    if (!Object.hasOwn(body, key)) continue;
     const value = body[key];
     if (value === null) { result[key] = null; continue; }
     if (key === "schedule") {
