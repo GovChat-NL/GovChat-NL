@@ -12275,7 +12275,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/tour-content.js",
-      "sha256": "836016bd58e2ac967b7b198cd8cc573ebae05940206fd7ed0b2fd7e9dd74cc1b",
+      "sha256": "a6f5b37b0e03db8289ea9da27f63ba40b36198aa68f19dc3bc40fbb53994b82a",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -12299,7 +12299,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/tour-routes.js",
-      "sha256": "94f8c7f24357d9d9ef696d84429010b5965e9e6b46f34d1c78e72fe57fe7eac4",
+      "sha256": "4f4f6268112dd30068d09ee70aee47ba08f421ea6b24a2ab18b5e845f6a39887",
       "entries": [
         {
           "code": "POST",
@@ -12316,12 +12316,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/tour.js",
-      "sha256": "37a1e77c5d8d8c36198af4fc2d2b564c9410bdb4584a8305f6549e1cdf62b41b",
+      "sha256": "8e3a5ac321965019705343045be8aa4a8e3c271684254b41cf961e579d2818c6",
       "entries": [
         {
           "code": "ENOENT",
           "message": "",
-          "line": 100,
+          "line": 117,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -12331,7 +12331,7 @@
         {
           "code": "ENOENT",
           "message": "",
-          "line": 114,
+          "line": 131,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",

@@ -10,7 +10,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '../..');
 const ORIGIN = 'http://127.0.0.1:30098';
-const FILES = ['tour.js', 'tour.css', 'tour-content.js', 'librechat-api.js', 'learning-links.js'];
+const FILES = ['tour.js', 'tour.css', 'tour-content.js', 'tour-features.js', 'app-access.js', 'librechat-api.js', 'learning-links.js'];
 const HTML = `<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Voorbeeldchat</title>
 <style>
   html,body{margin:0;height:100%;font-family:system-ui,sans-serif}.app{display:flex;height:100%}
@@ -62,6 +62,13 @@ function fulfill(route, options, requests) {
   }
   if (url.pathname === '/govchat-overlay/tour.json') return options.config ? json(200, options.config) : json(404, {});
   if (url.pathname === '/govchat-overlay/learning-links.json') return options.learning ? json(200, { version: 1, links: options.learning, source: 'admin' }) : json(404, {});
+  // What is on at this installation (options.features): the files the admin panel publishes.
+  const features = options.features || {};
+  if (url.pathname === '/govchat-overlay/orchestrator-config.json') return features.tools ? json(200, { tools: features.tools }) : json(404, {});
+  if (url.pathname === '/govchat-overlay/office-config.json') return features.office ? json(200, { schemaVersion: 1, ...features.office }) : json(404, {});
+  if (url.pathname === '/govchat-overlay/apps.json') return features.apps ? json(200, { title: 'Apps', enabled: true, apps: features.apps.map(id => ({ id, name: id })) }) : json(404, {});
+  if (url.pathname === '/govchat-overlay/app-access.json') return json(200, { restricted: features.restricted || [] });
+  if (url.pathname === '/govchat-api/apps/access') return json(200, { restricted: features.restricted || [], allowed: features.allowed || [] });
   if (url.pathname === '/api/auth/refresh') return json(200, { token: 'synthetic-session' });
   if (url.pathname === '/api/user') return json(200, { id: options.user || 'user-1', name: 'Test Gebruiker', email: 'test@example.org' });
   // The admin service, when options.server is given: remembers progress per user and only adds to it.
@@ -77,18 +84,26 @@ function fulfill(route, options, requests) {
   return json(404, {});
 }
 
-const config = (mode, quiz = true) => ({ version: 1, mode, quiz, sources: { mode: 'default', quiz: 'default' } });
+const config = (mode, quiz = true, whatsNew = true) => ({ version: 1, mode, quiz, whatsNew, sources: { mode: 'default', quiz: 'default', whatsNew: 'default' } });
+const ALL_STEPS = ['account', 'apps', 'bijlage', 'gesprekken', 'handleiding', 'invoer', 'klaar', 'microfoon', 'model', 'nieuw', 'welkom'];
+const shot = async (page, name) => {
+  if (!process.env.TOUR_SCREENSHOTS) return;
+  await page.locator('#gc-tour-dialog').evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)));
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(process.env.TOUR_SCREENSHOTS, name) });
+};
 
 async function main() {
   const { chromium } = require('playwright');
   const browser = await chromium.launch();
   const open = async (options, viewport = { width: 1280, height: 800 }) => {
-    const context = await browser.newContext({ viewport });
+    const context = await browser.newContext({ viewport, deviceScaleFactor: process.env.TOUR_SCREENSHOTS ? 2 : 1, colorScheme: options.dark ? 'dark' : 'light' });
     const requests = [], errors = [];
     await context.route('**/*', route => fulfill(route, options, requests));
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(String(error)));
     await page.goto(ORIGIN + '/c/new' + (options.query || ''));
+    if (options.dark) await page.evaluate(() => document.documentElement.classList.add('dark'));
     await page.waitForFunction(() => window.__ready === true);
     return { context, page, requests, errors };
   };
@@ -141,7 +156,7 @@ async function main() {
     // The server remembers the same for this user.
     for (let tries = 0; tries < 20 && !server['user-1']?.done; tries++) await page.waitForTimeout(50);
     assert.deepEqual(server['user-1'], had);
-    assert.deepEqual(requests.filter(item => !item.startsWith('GET /govchat-overlay/src/')).sort(), ['GET /api/user', 'GET /c/new', 'GET /govchat-api/tour-progress', 'GET /govchat-overlay/learning-links.json', 'GET /govchat-overlay/tour.json', 'POST /api/auth/refresh', 'POST /govchat-api/tour-progress']);
+    assert.deepEqual(requests.filter(item => !item.startsWith('GET /govchat-overlay/src/')).sort(), ['GET /api/user', 'GET /c/new', 'GET /govchat-api/tour-progress', 'GET /govchat-overlay/app-access.json', 'GET /govchat-overlay/apps.json', 'GET /govchat-overlay/learning-links.json', 'GET /govchat-overlay/office-config.json', 'GET /govchat-overlay/orchestrator-config.json', 'GET /govchat-overlay/tour.json', 'POST /api/auth/refresh', 'POST /govchat-api/tour-progress']);
     // It does not come back by itself, but the account menu starts it again.
     await page.reload();
     await page.waitForFunction(() => window.__ready === true);
@@ -214,6 +229,87 @@ async function main() {
     await page.getByRole('button', { name: 'Overslaan' }).click();
     for (let tries = 0; tries < 20 && !partly['user-1'].seen.includes('handleiding'); tries++) await page.waitForTimeout(50);
     assert.deepEqual(partly['user-1'].seen, ['account', 'bijlage', 'gesprekken', 'handleiding', 'invoer', 'klaar', 'model', 'nieuw', 'welkom']);
+    assert.deepEqual(errors, []);
+    await context.close();
+
+    // What is new after an update: only the functions that are on for this user, with an example
+    // question that goes into the message box with one click and is never sent.
+    const on = { tools: { wetten: true, chart: true, diagram: false }, office: { word: { enabled: true }, excel: { enabled: true } }, apps: ['chat', 'anonimiseren', 'vertaler'], restricted: ['vertaler'], allowed: [] };
+    const updated = { 'user-1': { done: true, seen: ALL_STEPS } };
+    const withApps = HTML.replace('aria-label="Apps openen" hidden', 'aria-label="Apps openen"');
+    ({ context, page, requests, errors } = await open({ config: config('first-use'), server: updated, features: on, html: withApps }));
+    assert.equal(await page.evaluate(() => window.__starts), false);
+    await page.locator('#gc-tour-dialog').waitFor({ timeout: 6000 });
+    assert.equal(await title(page), 'Wat is er nieuw in Voorbeeldchat');
+    // Diagrams are off and the Vertaler is limited to groups this user is not in: four items and the opening page.
+    assert.equal(await page.locator('.gc-tour-counter').textContent(), 'NieuwStap 1 van 5');
+    await shot(page, '1-wat-is-er-nieuw.png');
+    await next(page);
+    assert.equal(await title(page), 'Wetten en regelingen opzoeken');
+    assert.equal(await page.locator('.gc-tour-example-text').textContent(), 'Wat zegt artikel 5.1 van de Woo?');
+    assert.equal(await page.locator('.gc-tour-spot-none').count(), 0, 'the message box is lit up');
+    await shot(page, '2-voorbeeldvraag-wetten.png');
+    const posted = requests.filter(item => item.startsWith('POST')).length;
+    await page.getByRole('button', { name: 'Zet in het invoerveld' }).click();
+    assert.equal(await page.locator('#gc-tour').count(), 0);
+    assert.equal(await page.locator('#prompt-textarea').inputValue(), 'Wat zegt artikel 5.1 van de Woo?');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'prompt-textarea');
+    if (process.env.TOUR_SCREENSHOTS) await page.screenshot({ path: path.join(process.env.TOUR_SCREENSHOTS, '3-vraag-in-invoerveld.png') });
+    // Only the progress is sent: the question is not.
+    for (let tries = 0; tries < 20 && !updated['user-1'].seen.includes('nieuw-wetten'); tries++) await page.waitForTimeout(50);
+    assert.deepEqual(requests.filter(item => item.startsWith('POST')).slice(posted), ['POST /govchat-api/tour-progress']);
+    assert.deepEqual(updated['user-1'].seen, [...ALL_STEPS, 'nieuw-wetten'].sort());
+    assert.deepEqual(errors, []);
+    await context.close();
+    // The items not yet seen come on the next visit; an app item points at the apps button.
+    ({ context, page, errors } = await open({ config: config('first-use'), server: updated, features: on, html: withApps }));
+    await page.locator('#gc-tour-dialog').waitFor({ timeout: 6000 });
+    assert.equal(await title(page), 'Wat is er nieuw in Voorbeeldchat');
+    assert.equal(await page.locator('.gc-tour-counter').textContent(), 'NieuwStap 1 van 4');
+    await next(page); assert.equal(await title(page), 'Grafieken in de chat');
+    await next(page); assert.equal(await title(page), 'Word-documenten laten maken');
+    await next(page); assert.equal(await title(page), 'Documenten lakken voor de Woo');
+    assert.equal(await page.locator('.gc-tour-example').count(), 0, 'an app has no example question');
+    await shot(page, '4-app-anonimiseren.png');
+    await page.getByRole('button', { name: 'Afronden' }).click();
+    for (let tries = 0; tries < 20 && !updated['user-1'].seen.includes('nieuw-anonimiseren'); tries++) await page.waitForTimeout(50);
+    assert.deepEqual(updated['user-1'].seen, [...ALL_STEPS, 'nieuw-anonimiseren', 'nieuw-grafieken', 'nieuw-wetten', 'nieuw-word-documenten'].sort());
+    await page.reload();
+    await page.waitForFunction(() => window.__ready === true);
+    await page.waitForTimeout(3200);
+    assert.equal(await page.locator('#gc-tour').count(), 0);
+    assert.deepEqual(errors, []);
+    await context.close();
+    // A single new item needs no opening page. Dark theme and a phone.
+    for (const [viewport, dark, name] of [[{ width: 1280, height: 800 }, true, '5-donker.png'], [{ width: 390, height: 780 }, false, '6-mobiel.png']]) {
+      const single = { 'user-1': { done: true, seen: [...ALL_STEPS, 'nieuw-wetten', 'nieuw-word-documenten', 'nieuw-anonimiseren'] } };
+      ({ context, page, errors } = await open({ config: config('first-use'), server: single, features: on, dark }, viewport));
+      await page.locator('#gc-tour-dialog').waitFor({ timeout: 6000 });
+      assert.equal(await title(page), 'Grafieken in de chat');
+      assert.equal(await page.locator('.gc-tour-counter').textContent(), 'Nieuw');
+      const box = await page.locator('#gc-tour-dialog').boundingBox();
+      assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= viewport.width && box.y + box.height <= viewport.height, JSON.stringify(box));
+      await shot(page, name);
+      await page.getByRole('button', { name: 'Begrepen' }).click();
+      assert.equal(await page.locator('#prompt-textarea').inputValue(), '', 'closing does not fill the message box');
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+    // Switched off: no items, also not when they are new.
+    ({ context, page, errors } = await open({ config: config('first-use', true, false), server: { 'user-1': { done: true, seen: ALL_STEPS } }, features: on }));
+    await page.waitForTimeout(3200);
+    assert.equal(await page.locator('#gc-tour').count(), 0);
+    assert.deepEqual(errors, []);
+    await context.close();
+    // A new user gets the normal tour; what is on now counts as seen afterwards, what is off does not.
+    const fresh = {};
+    ({ context, page, errors } = await open({ config: config('first-use', false), server: fresh, features: on, user: 'user-3' }));
+    await page.locator('#gc-tour-dialog').waitFor();
+    assert.equal(await title(page), 'Welkom bij Voorbeeldchat');
+    await page.getByRole('button', { name: 'Overslaan' }).click();
+    for (let tries = 0; tries < 20 && !fresh['user-3']?.done; tries++) await page.waitForTimeout(50);
+    for (const id of ['nieuw-wetten', 'nieuw-grafieken', 'nieuw-word-documenten', 'nieuw-anonimiseren']) assert.ok(fresh['user-3'].seen.includes(id), id);
+    for (const id of ['nieuw-diagrammen', 'nieuw-vertaler']) assert.ok(!fresh['user-3'].seen.includes(id), id);
     assert.deepEqual(errors, []);
     await context.close();
 
