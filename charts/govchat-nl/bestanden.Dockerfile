@@ -8,6 +8,7 @@ FROM alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada1
 COPY --chmod=a+rX VERSION /bestanden/VERSION
 COPY --chmod=a+rX agents /bestanden/agents/
 COPY --chmod=a+rX bridge/models.json /bestanden/bridge/models.json
+COPY --chmod=a+rX functionaliteiten /bestanden/functionaliteiten/
 COPY --chmod=a+rX librechat.yaml /bestanden/librechat.yaml
 COPY --chmod=a+rX litellm/config.yaml /bestanden/litellm/config.yaml
 COPY --chmod=a+rX n8n/bootstrap.js /bestanden/n8n/bootstrap.js
@@ -54,6 +55,7 @@ COPY --chmod=a+rX scripts/render-proxy-config.sh /bestanden/scripts/render-proxy
 COPY --chmod=a+rX scripts/topdesk-workflow-security.js /bestanden/scripts/topdesk-workflow-security.js
 COPY --chmod=a+rX scripts/workflow-function-source.js /bestanden/scripts/workflow-function-source.js
 COPY --chmod=a+rX services/admin-overlay/admin/lib/document-library.js /bestanden/services/admin-overlay/admin/lib/document-library.js
+COPY --chmod=a+rX services/admin-overlay/admin/lib/functionaliteiten.js /bestanden/services/admin-overlay/admin/lib/functionaliteiten.js
 COPY --chmod=a+rX services/admin-overlay/admin/lib/manual-context.js /bestanden/services/admin-overlay/admin/lib/manual-context.js
 COPY --chmod=a+rX services/admin-overlay/admin/lib/manual-features.js /bestanden/services/admin-overlay/admin/lib/manual-features.js
 COPY --chmod=a+rX services/admin-overlay/admin/lib/manual-tools.js /bestanden/services/admin-overlay/admin/lib/manual-tools.js

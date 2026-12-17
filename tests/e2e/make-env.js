@@ -35,6 +35,9 @@ function buildEnv({ dataRoot, upstream = {} }) {
     CREDS_IV: hex(16),
     OPENID_SESSION_SECRET: hex(16),
 
+    // De keten test alle functionaliteiten; .env.example zet ze voor een nieuwe installatie uit.
+    GOVCHAT_FUNCTIONALITEITEN: 'alle',
+
     // Lokaal testaccount in plaats van SSO. Het wachtwoord bestaat alleen in deze run.
     DEV_SEED_ADMIN_ENABLED: 'true',
     DEV_SEED_ADMIN_NAME: 'E2E Testgebruiker',

@@ -1459,6 +1459,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "AGENTS_IMPORT_FILES" "op" ":-" "default" "")) | quote }}
 - name: N8N_DISABLED_WORKFLOWS
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_DISABLED_WORKFLOWS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_FUNCTIONALITEITEN
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FUNCTIONALITEITEN" "op" "-" "default" "alle")) | quote }}
 - name: CRAWLER_ADMIN_BASE_URL
   value: {{ (include "govchat.var" (dict "root" $ "name" "CRAWLER_ADMIN_BASE_URL" "op" ":-" "default" "http://govchat-overlay-admin:3002")) | quote }}
 - name: CRAWLER_INTERNAL_TOKEN
@@ -1516,6 +1518,14 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - name: bestanden
   mountPath: /services/admin-overlay/admin/lib/document-library.js
   subPath: services/admin-overlay/admin/lib/document-library.js
+  readOnly: true
+- name: bestanden
+  mountPath: /services/admin-overlay/admin/lib/functionaliteiten.js
+  subPath: services/admin-overlay/admin/lib/functionaliteiten.js
+  readOnly: true
+- name: bestanden
+  mountPath: /workspace/functionaliteiten
+  subPath: functionaliteiten
   readOnly: true
 - name: bestanden
   mountPath: /scripts/orchestrator-project-workflow.js
@@ -2143,12 +2153,20 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
       name: {{ include "govchat.secretName" $ }}
       key: JWT_SECRET
       optional: false
+- name: GOVCHAT_FUNCTIONALITEITEN
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FUNCTIONALITEITEN" "op" "-" "default" "alle")) | quote }}
+- name: GOVCHAT_FUNCTIONALITEITEN_DIR
+  value: {{ "/functionaliteiten" | quote }}
 {{- end }}
 
 {{- define "govchat.mounts.admin" -}}
 - name: gedeeld
   mountPath: /data
   subPath: overlay/data
+- name: bestanden
+  mountPath: /functionaliteiten
+  subPath: functionaliteiten
+  readOnly: true
 - name: gedeeld
   mountPath: /publish
   subPath: overlay/publish
@@ -2253,6 +2271,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "VERSION"
 - "agents"
 - "bridge/models.json"
+- "functionaliteiten"
 - "librechat.yaml"
 - "litellm/config.yaml"
 - "n8n/bootstrap.js"
@@ -2299,6 +2318,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "scripts/topdesk-workflow-security.js"
 - "scripts/workflow-function-source.js"
 - "services/admin-overlay/admin/lib/document-library.js"
+- "services/admin-overlay/admin/lib/functionaliteiten.js"
 - "services/admin-overlay/admin/lib/manual-context.js"
 - "services/admin-overlay/admin/lib/manual-features.js"
 - "services/admin-overlay/admin/lib/manual-tools.js"

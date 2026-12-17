@@ -1,0 +1,38 @@
+{
+  "id": "beleidskompas",
+  "naam": "Beleidskompas",
+  "beschrijving": "Helpt een beleidsmedewerker bij een beleidsafweging in vier stappen, met bronvermelding.",
+  "contract": 1,
+  "versie": "1.0.0",
+  "kern": ">=2027.1.0",
+  "standaard": "uit",
+  "vereist": {},
+  "workflows": [
+    "govchat-beleidskompas-hoofdagent",
+    "govchat-beleidskompas-step-stap1",
+    "govchat-beleidskompas-step-stap2",
+    "govchat-beleidskompas-step-stap3",
+    "govchat-beleidskompas-step-stap4"
+  ],
+  "apps": [
+    "beleidskompas"
+  ],
+  "profielen": [
+    "govchat-admin",
+    "orkestrator"
+  ],
+  "api": [
+    "/api/beleidskompas-feedback"
+  ],
+  "data": {
+    "taalmodel": "LiteLLM, via de workflows in n8n",
+    "externe_diensten": []
+  },
+  "tests": [
+    "overlay/src/apps/beleidskompas/tests/store.test.js",
+    "overlay/src/apps/beleidskompas/tests/beleidskompas-api.test.js"
+  ],
+  "testgegevens": [
+    "functionaliteiten/beleidskompas/testgegevens/casus.txt"
+  ]
+}
