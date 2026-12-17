@@ -23,6 +23,7 @@ Beheerders melden aan met hun eigen account bij de identiteitsprovider van de or
 | Kennis en bronnen | Overheidscrawler | Toegestane bronnen, voorgestelde openbare bronnen, interval en handmatige runs |
 | Kennis en bronnen | Ingesthistorie | Alleen-lezen overzicht van de nachtelijke verwerking |
 | Kennis en bronnen | Beleidskompas | Stappen, documenten, versies en publicatie |
+| Toepassingen | Functionaliteiten | Losse functionaliteiten zoals de Versimpelaar of het Beleidskompas aan- of uitzetten; zie [Functionaliteiten](functionaliteiten.md) |
 | Toepassingen | Transcriptie | Bewaartermijn, live opnemen en sjablonen |
 | Toepassingen | Vertaler | Talen, standaardkeuzes en bewaartermijn |
 | Toepassingen | Anonimiseren | De app aanzetten, welke gegevens worden voorgesteld en de bewaartermijn |

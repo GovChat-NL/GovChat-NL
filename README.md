@@ -193,7 +193,7 @@ Je hebt een Linux-server of werkstation nodig met Docker Engine en de Compose-pl
 
    Zonder `--profile admin-overlay` starten de chat, n8n, LiteLLM en het beheerpaneel van LibreChat wel, maar GovChat Admin niet. Dan werken de apps niet, en ook niet de hulpmiddelen die via GovChat Admin lopen, zoals grafieken, diagrammen en Office-documenten. `make up` start zonder dit profiel.
 
-   Wil je alleen chatten, zonder n8n, de bridge, Tika en Qdrant? Start dan de kern met `make up-kern`, of zet in `.env` `COMPOSE_PROFILES=` en `LIBRECHAT_CONFIG_PATH='./librechat.kern.yaml'`. Welke profielen er zijn en hoe je onderdelen los aanzet, staat in [Kern en profielen](docs/kern-en-profielen.md).
+   Wil je alleen chatten, zonder n8n, de bridge, Tika en Qdrant? Start dan de kern met `make up-kern`, of zet in `.env` `COMPOSE_PROFILES=` en `LIBRECHAT_CONFIG_PATH='./librechat.kern.yaml'`. Welke profielen er zijn en hoe je onderdelen los aanzet, staat in [Kern en profielen](docs/kern-en-profielen.md). Functionaliteiten zoals de Versimpelaar en het Beleidskompas zet je aan met `GOVCHAT_FUNCTIONALITEITEN` of in GovChat Admin → Functionaliteiten; een nieuwe installatie begint met alles uit. Zie [Functionaliteiten](docs/functionaliteiten.md).
 
 5. **Open de chat** op het adres uit `PUBLIC_BASE_URL` (standaard `http://localhost:3080`; de poort stel je in met `LC_PORT`).
 
