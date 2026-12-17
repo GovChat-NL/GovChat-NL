@@ -43,7 +43,7 @@ Gebruikers praten met één assistent. Die kiest zelf welk hulpmiddel hij nodig 
 | Procesdiagrammen | Een beschreven proces of beslisboom laten tekenen | [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md) |
 | Wetten en regelingen | De geldende tekst van een wetsartikel opzoeken, met link naar wetten.overheid.nl. Met de optionele wettenindex ook als je niet weet in welke wet het staat | [wetten opzoeken](docs/wetten-opzoeken.md), [wettenindex](docs/wettenindex.md) |
 | Word, PowerPoint en Excel | Een bestand laten maken in het sjabloon van de organisatie, desgewenst met een watermerk zoals *Concept* | [Office-documenten laten maken](docs/office-documenten.md) |
-| Documenten als bijlage | Vragen stellen over een geüploade PDF of een ander document | [documenten in de chat](docs/chat-document-context.md) |
+| Documenten als bijlage | Vragen stellen over een geüploade PDF of een ander document. Gescande pagina's leest Tesseract op de eigen server, of desgewenst een OCR-model via LiteLLM (standaard uit, instelbaar via `DOCUMENT_OCR_*` en GovChat Admin) | [documenten in de chat](docs/chat-document-context.md), [tekstherkenning](docs/tekstherkenning.md) |
 | Kleine hulpmiddelen | Rekenen, nieuws, feestdagen, datum en tijd | [hulpmiddelen van de assistent](docs/orchestrator-utility-tools.md) |
 | Dicteren | Een bericht inspreken, standaard in het Nederlands | [spraak-naar-tekst](docs/speech-to-text-language.md) |
 
@@ -153,7 +153,7 @@ Je hebt een Linux-server of werkstation nodig met Docker Engine en de Compose-pl
 1. **Maak de datamap aan.** De standaardplek is `/opt/librechat`; een andere plek stel je in met `GOVCHAT_DATA_ROOT`.
 
    ```sh
-   sudo mkdir -p /opt/librechat/{data/mongodb,data/meilisearch,data/redis,data/litellm-postgres,uploads,logs/n8n,images,overlay/data,overlay/publish}
+   sudo mkdir -p /opt/librechat/{data/mongodb,data/meilisearch,data/redis,data/litellm-postgres,uploads,logs/n8n,images,overlay/data,overlay/publish,overlay/document-ocr}
    ```
 
    Met het optionele profiel `rag` komt daar `data/pgvector` bij. De gegevens van n8n en Qdrant staan in Docker-volumes en niet in deze map.

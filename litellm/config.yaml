@@ -26,6 +26,17 @@ model_list:
     model_info:
       mode: audio_transcription
 
+  # Optioneel: OCR-model voor gescande pagina's in documentuploads (docs/tekstherkenning.md).
+  # Zet daarna DOCUMENT_OCR_PROVIDER=litellm en DOCUMENT_OCR_MODEL=ocr-documenten,
+  # of kies het in GovChat Admin → Assistent en modellen.
+  # - model_name: ocr-documenten
+  #   litellm_params:
+  #     model: azure_ai/doc-intelligence/prebuilt-read
+  #     api_base: os.environ/AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT
+  #     api_key: os.environ/AZURE_DOCUMENT_INTELLIGENCE_API_KEY
+  #   model_info:
+  #     mode: ocr
+
   - model_name: govchat-embedding
     litellm_params:
       model: azure/text-embedding-3-large
