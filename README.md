@@ -6,16 +6,28 @@
 
 ## Wat is GovChat-NL?
 
-GovChat-NL is een open-source AI-platform voor en door Nederlandse overheidsorganisaties. Medewerkers chatten met een assistent die documenten en openbare bronnen kan raadplegen, en ze gebruiken aparte apps voor één taak, zoals een brief vereenvoudigen, een document vertalen of een vergadering notuleren. De organisatie draait het in haar eigen omgeving en kiest zelf welke taalmodellen ze aansluit.
+GovChat-NL is een open-source AI-platform voor en door Nederlandse overheidsorganisaties. Medewerkers chatten met een assistent die documenten en openbare bronnen kan raadplegen, en ze gebruiken aparte apps voor één taak, zoals een brief vereenvoudigen, een document vertalen, een vergadering notuleren of een document lakken voor de Woo. De organisatie draait het in haar eigen omgeving en kiest zelf welke taalmodellen ze aansluit.
 
-🌐 **Website:** [govchat-nl.github.io](https://govchat-nl.github.io/) · 🗺️ **[Roadmap](https://govchat-nl.github.io/docs/visie/roadmap)** · 📚 **[Alle documentatie](docs/README.md)**
+🌐 **Website:** [govchat-nl.github.io](https://govchat-nl.github.io/) · 👀 **[Zo ziet het eruit](https://govchat-nl.github.io/docs/functies/zo-ziet-het-eruit)** · 🧰 **[Alle tools en apps](https://govchat-nl.github.io/docs/functies/alle-tools-en-apps)** · 🗺️ **[Roadmap](https://govchat-nl.github.io/docs/visie/roadmap)** · 🚀 **[Snel starten](#snel-starten)** · 📚 **[Alle documentatie](docs/README.md)**
 
 <p>
-  <img alt="De assistent tekent een staafdiagram in de chat" src="docs/img/readme/grafiek-staafdiagram.png" width="49%" />
-  <img alt="De assistent maakt een Word-document in de huisstijl" src="docs/img/readme/office-word.png" width="49%" />
+  <img alt="Het startscherm met begroeting, vraagveld, apps en Wat is er nieuw" src="https://govchat-nl.github.io/img/home/startscherm.png" width="62%" />
+  <img alt="Een gesprek in de chat waarin de assistent een hulpmiddel gebruikt" src="https://govchat-nl.github.io/img/home/chat.png" width="36%" />
 </p>
 
-*De schermafbeeldingen in dit document tonen verzonnen voorbeeldgegevens.*
+*Alle schermafbeeldingen in dit document tonen verzonnen voorbeeldgegevens. Ze komen van de [website](https://govchat-nl.github.io/), die bij elke nieuwe functie wordt bijgewerkt.*
+
+## In beeld
+
+| | |
+| --- | --- |
+| <img alt="Een staafdiagram met kerncijfers in de chat" src="https://govchat-nl.github.io/img/functies/grafiek-kerncijfers.png" /> **Cijfers in beeld.** De assistent tekent een grafiek met tabel en download. | <img alt="Een Word-document in de huisstijl, gemaakt in de chat" src="https://govchat-nl.github.io/img/functies/office-word.png" /> **Documenten in de huisstijl.** Word, PowerPoint en Excel in het sjabloon van de organisatie. |
+| <img alt="De Versimpelaar met bron en resultaat naast elkaar" src="https://govchat-nl.github.io/img/functies/versimpelaar.png" /> **Versimpelaar.** Een tekst herschrijven naar taalniveau B1 of B2. | <img alt="De Vertaler met aandachtspunten bij de vertaling" src="https://govchat-nl.github.io/img/functies/vertaler.png" /> **Vertaler.** Vertalen met controle op getallen en beschermde woorden. |
+| <img alt="Notulen en een actielijst uit een opname" src="https://govchat-nl.github.io/img/functies/transcriptie-notulen.png" /> **Transcriptie.** Een vergadering opnemen en er notulen of een actielijst van maken. | <img alt="Voorstellen om te lakken beoordelen in Anonimiseren" src="https://govchat-nl.github.io/img/functies/anonimiseren-beoordelen.png" /> **Anonimiseren.** Voorstellen om te lakken beoordelen, met een gelakte PDF en inventarislijst. |
+| <img alt="Het Beleidskompas met de vier stappen" src="https://govchat-nl.github.io/img/home/beleidskompas-kaart.png" /> **Beleidskompas.** Stap voor stap een beleidsafweging maken. | <img alt="De ingebouwde handleiding" src="https://govchat-nl.github.io/img/functies/handleiding.png" /> **Handleiding en rondleiding.** Uitleg over verantwoord werken met AI, in de eigen woorden van de organisatie. |
+| <img alt="Wat is er nieuw, geopend vanaf het startscherm" src="https://govchat-nl.github.io/img/functies/startscherm-wat-is-er-nieuw.png" /> **Wat is er nieuw.** Na een update de nieuwe functies zien, met voorbeeldvragen. | <img alt="Het overzicht van het beheerpaneel GovChat Admin" src="https://govchat-nl.github.io/img/beheer/dashboard.png" /> **Eén beheerpaneel.** De assistent, de apps, de teksten en de toegang instellen zonder code. |
+
+Meer schermen staan op [zo ziet het eruit](https://govchat-nl.github.io/docs/functies/zo-ziet-het-eruit), en het beheerpaneel scherm voor scherm op [het beheerpaneel](https://govchat-nl.github.io/docs/beheer/beheerpaneel).
 
 ## Waarom GovChat-NL?
 
@@ -29,6 +41,8 @@ GovChat-NL is een open-source AI-platform voor en door Nederlandse overheidsorga
 - **Open source.** De code staat hier, onder een open licentie. Er is geen leverancier en geen licentieprijs per gebruiker.
 
 > **Status.** GovChat-NL is een referentie-implementatie. Je richt zelf de beveiliging, de back-ups, de toegang en de afspraken met de modelaanbieder in voordat je het in productie neemt. Zie [Voordat je in productie gaat](#voordat-je-in-productie-gaat).
+
+Moet je beoordelen of GovChat-NL iets is voor jouw organisatie? Begin bij [voor wie beslist](https://govchat-nl.github.io/docs/functies/voor-beslissers): wat je nodig hebt, waar de kosten zitten en waar gegevens heen gaan.
 
 ## Wat kan het?
 
@@ -55,6 +69,8 @@ Hoe de gebruiker een hulpmiddel ziet starten en klaar zijn, staat in [live aanro
 
 De assistent kan in één bericht meerdere hulpmiddelen na elkaar gebruiken, waarbij de uitkomst van het ene de invoer van het volgende is: bijvoorbeeld eerst cijfers ophalen, dan een grafiek en dan een document. Het maximale aantal stappen per bericht stel je in met `N8N_ORCHESTRATOR_MAX_STEPS` en in GovChat Admin onder Orchestrator → Tools combineren (het beheerpaneel wint). Zie [tools combineren](docs/orchestrator-tools-combineren.md).
 
+In beeld en in gewone taal: [in de chat](https://govchat-nl.github.io/docs/functies/in-de-chat) en [modellen kiezen](https://govchat-nl.github.io/docs/functies/modellen-kiezen) op de website.
+
 ### Apps
 
 Na het inloggen komt de gebruiker op een startscherm. Bovenaan staan het logo, een persoonlijke begroeting en rechtsboven het eigen account met instellingen; daaronder typt de gebruiker direct een vraag die in een nieuwe chat opent, kiest een app of gaat verder met recent werk. Ingeklapte blokken tonen wat de assistent kan en wat er nieuw is. Via het app-menu rechtsboven (ook met Ctrl+K) wissel je tussen de apps. De beheerder bepaalt welke apps en blokken er staan, zoals opgeslagen opdrachten, beginnen met een document, onderwerpen volgen en actielijsten uit vergaderingen (die vier standaard uit). Dat kan via `GOVCHAT_START_*` in [`.env.example`](.env.example) en via GovChat Admin → Apps; het paneel gaat voor. Zie [apps in het menu en op het startscherm](docs/apps-en-startscherm.md).
@@ -70,10 +86,7 @@ Na het inloggen komt de gebruiker op een startscherm. Bovenaan staan het logo, e
 
 Een resultaat uit de Versimpelaar, de Vertaler of Transcriptie, of een antwoord in de chat, neemt de gebruiker met één klik mee naar de chat of een andere app. Zie [verder in een andere app](docs/verder-in-apps.md).
 
-<p>
-  <img alt="De Versimpelaar met bron en resultaat naast elkaar" src="docs/img/readme/versimpelaar.png" width="49%" />
-  <img alt="De Vertaler met aandachtspunten bij de vertaling" src="docs/img/readme/vertaler.png" width="49%" />
-</p>
+Elke app heeft op de website een eigen pagina met schermafbeeldingen: zie [apps](https://govchat-nl.github.io/docs/apps/overzicht).
 
 ### Bronnen en koppelingen
 
@@ -83,6 +96,8 @@ Een resultaat uit de Versimpelaar, de Vertaler of Transcriptie, of een antwoord 
 | **OpenBesluitvorming** | Raads- en Statenstukken doorzoeken, met een aparte dienst voor tellingen | [ingest](docs/openbesluitvorming-ingestion.md), [statistieken](docs/openbesluitvorming-statistics-integration.md), [delen tussen omgevingen](docs/vectordatabases-synchroniseren.md) |
 | **TOPdesk** | Kennisitems bevragen, met een controle op toegang. Optioneel | [TOPdesk-kennisitems](docs/topdesk-knowledge-items.md), [bedrijfsautorisatie](docs/topdesk-company-graph-security.md) |
 | **Officiële bekendmakingen** | Vergunningen, verkeersbesluiten, verordeningen en Kamerstukken live zoeken, tellen en lezen via de open zoekdienst van KOOP. Er wordt niets bewaard. Staat standaard uit; instellingen via `N8N_BEKENDMAKINGEN_*` of GovChat Admin | [officiële bekendmakingen zoeken](docs/officiele-bekendmakingen.md) |
+
+Wat elke koppeling doet, of ze standaard aan staat en wat er naar buiten gaat, staat op [koppelingen](https://govchat-nl.github.io/docs/functies/koppelingen).
 
 ### Beheer
 
