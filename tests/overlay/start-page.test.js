@@ -439,7 +439,7 @@ test('apps the user may not use offer no document action, action list or recent 
 test('the page greets the user by first name and shows the installation\'s logo', async () => {
   const chatApp = { id: 'chat', name: 'Chat', url: '/c/new', target: 'navigate' };
   const on = await page({ apps: { landing: { enabled: true, apps: ['chat'] }, apps: [chatApp] } });
-  assert.match(on.html, /<img class="gc-landing-logo" src="\/assets\/logo.svg" alt=""/, 'the logo is decoration: the title names the page');
+  assert.match(on.html, /<span class="gc-landing-logo"><img src="\/assets\/logo.svg" alt=""/, 'the logo is decoration: the title names the page');
   assert.match(on.html, /<p class="gc-landing-greeting" id="gc-landing-greeting">Goede(morgen|middag|navond)<\/p>/);
   assert.ok(on.fetched.some(call => call.url === '/api/user' && call.authorization === 'Bearer synthetic-token'), 'the name comes from the user\'s own session');
   const off = await page({ apps: { landing: { enabled: true, greeting: false, apps: ['chat'] }, apps: [chatApp] } });

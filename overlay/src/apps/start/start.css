@@ -47,7 +47,7 @@
 .gc-landing-inner {
   width: 100%;
   max-width: 880px;
-  padding: clamp(32px, 8vh, 88px) 24px 56px;
+  padding: clamp(24px, 5vh, 56px) 24px 56px;
 }
 
 /* Logo, greeting, title. */
@@ -55,7 +55,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin: 0 0 28px;
+  margin: 0 0 24px;
   text-align: center;
 }
 
@@ -63,13 +63,23 @@
    the same on a light and a dark page whatever the logo's own background. */
 .gc-landing-logo {
   display: block;
-  width: 72px;
-  height: 72px;
-  margin: 0 0 20px;
+  width: 60px;
+  height: 60px;
+  margin: 0 0 14px;
+  overflow: hidden;
   border-radius: 22.5%;
   background: #fff;
-  object-fit: contain;
   box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(1, 50, 93, 0.16);
+}
+
+/* The logo file has a white margin of its own; cropping it lets the logo
+   fill its icon instead of sitting small inside a second white border. */
+.gc-landing-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.14);
 }
 
 .dark .gc-landing-logo {
@@ -77,15 +87,15 @@
 }
 
 .gc-landing-greeting {
-  margin: 0 0 6px;
-  font-size: 17px;
+  margin: 0 0 4px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--gc-muted);
 }
 
 #gc-landing-title {
   margin: 0;
-  font-size: clamp(28px, 4vw, 38px);
+  font-size: clamp(26px, 3.4vw, 34px);
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.12;
@@ -122,8 +132,8 @@
 }
 
 #gc-landing-ask:focus-within {
-  border-color: rgba(var(--gc-focus), 0.55);
-  box-shadow: 0 0 0 4px rgba(var(--gc-focus), 0.12), var(--gc-shadow);
+  border-color: rgba(var(--gc-focus), 0.35);
+  box-shadow: 0 0 0 3px rgba(var(--gc-focus), 0.07), var(--gc-shadow);
 }
 
 #gc-landing-prompt {
@@ -162,7 +172,7 @@
   transition: opacity 160ms ease;
 }
 
-#gc-landing-ask:focus-within #gc-landing-ask-hint {
+#gc-landing-ask:has(#gc-landing-prompt:not(:placeholder-shown)) #gc-landing-ask-hint {
   opacity: 1;
 }
 
@@ -709,9 +719,11 @@
 }
 
 .gc-landing-recent-item {
-  display: flex;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
+  column-gap: 14px;
+  row-gap: 1px;
   min-height: 56px;
   padding: 10px 16px;
   color: inherit;
@@ -728,7 +740,7 @@
 }
 
 .gc-landing-recent-icon {
-  flex: none;
+  grid-row: span 2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -740,7 +752,7 @@
 }
 
 .gc-landing-recent-title {
-  flex: 1;
+  grid-column: 2;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -750,7 +762,9 @@
 }
 
 .gc-landing-recent-meta {
-  flex: none;
+  grid-column: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 13px;
   color: var(--gc-muted);
   white-space: nowrap;
@@ -759,7 +773,8 @@
 /* A chevron, so a row reads as something to open. */
 .gc-landing-recent-item::after {
   content: "";
-  flex: none;
+  grid-column: 3;
+  grid-row: 1 / span 2;
   width: 7px;
   height: 7px;
   margin-left: 2px;
@@ -813,9 +828,9 @@
   }
 
   .gc-landing-logo {
-    width: 56px;
-    height: 56px;
-    margin-bottom: 14px;
+    width: 52px;
+    height: 52px;
+    margin-bottom: 12px;
   }
 
   .gc-landing-greeting {
@@ -949,29 +964,12 @@
   }
 
   .gc-landing-recent-item {
-    display: grid;
-    grid-template-columns: 30px minmax(0, 1fr) auto;
     column-gap: 12px;
-    row-gap: 1px;
     padding: 10px 14px;
   }
 
-  .gc-landing-recent-icon {
-    grid-row: span 2;
-  }
-
-  .gc-landing-recent-title {
-    grid-column: 2;
-  }
-
   .gc-landing-recent-meta {
-    grid-column: 2;
     font-size: 12.5px;
-  }
-
-  .gc-landing-recent-item::after {
-    grid-column: 3;
-    grid-row: 1 / span 2;
   }
 }
 
@@ -1271,8 +1269,22 @@
    whoever wants to know. */
 .gc-landing-panels {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  align-items: start;
   gap: 12px;
   margin-top: 44px;
+}
+
+/* An opened panel takes the whole width for its list. */
+.gc-landing-panel[open] {
+  grid-column: 1 / -1;
+}
+
+.gc-landing-panel summary .gc-landing-panel-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .gc-landing-panels:not(:has(.gc-landing-panel:not([hidden]))) {
@@ -1321,16 +1333,22 @@
 }
 
 .gc-landing-panel-count {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  line-height: 1.4;
   font-size: 13.5px;
   color: var(--gc-muted);
 }
 
-#gc-landing-news-count {
+.gc-landing-news-unseen {
   color: #b4470a;
   font-weight: 600;
 }
 
-.dark #gc-landing-news-count {
+.dark .gc-landing-news-unseen {
   color: #fdba74;
 }
 

@@ -232,12 +232,20 @@ function assistantItemHTML(item, icon, canAsk) {
       </li>`;
 }
 
+// "Wetten en regelingen, Word-documenten en 8 meer": a taste of
+// what a closed panel holds, so it is clear whether opening it is worth it.
+function previewOf(titles, shown = 2) {
+  const list = titles.filter(Boolean);
+  if (list.length <= shown) return list.length > 1 ? `${list.slice(0, -1).join(", ")} en ${list[list.length - 1]}` : list.join("");
+  return `${list.slice(0, shown).join(", ")} en ${list.length - shown} meer`;
+}
+
 function renderAssistantInfo(info) {
   const canAsk = Boolean(document.getElementById("gc-landing-prompt"));
   const tools = document.getElementById("gc-landing-tools");
   if (tools && info.tools.length) {
     document.getElementById("gc-landing-tools-list").innerHTML = info.tools.map((tool) => assistantItemHTML(tool, toolIconHTML(tool), canAsk)).join("");
-    document.getElementById("gc-landing-tools-count").textContent = `${info.tools.length} ${info.tools.length === 1 ? "hulpmiddel" : "hulpmiddelen"}`;
+    document.getElementById("gc-landing-tools-count").textContent = previewOf(info.tools.map((tool) => tool.title));
     tools.hidden = false;
   }
   const news = document.getElementById("gc-landing-news");
@@ -246,7 +254,10 @@ function renderAssistantInfo(info) {
     const ordered = [...info.news.filter((item) => item.unseen), ...info.news.filter((item) => !item.unseen)];
     document.getElementById("gc-landing-news-list").innerHTML = ordered.map((item) => assistantItemHTML(item, newsIcon, canAsk)).join("");
     const unseen = info.news.filter((item) => item.unseen).length;
-    document.getElementById("gc-landing-news-count").textContent = unseen ? `${unseen} nieuw voor jou` : `${info.news.length} ${info.news.length === 1 ? "functie" : "functies"}`;
+    const preview = previewOf(ordered.map((item) => item.title));
+    document.getElementById("gc-landing-news-count").innerHTML = unseen
+      ? `<span class="gc-landing-news-unseen">${unseen} nieuw voor jou</span> · ${escapeHTML(preview)}`
+      : escapeHTML(preview);
     news.hidden = false;
     // Something the user has not seen yet gets a quiet pointer at the top.
     const pill = document.getElementById("gc-landing-news-pill");
@@ -699,7 +710,7 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) 
           </form>
         </dialog>
         <header class="gc-landing-hero">
-          <img class="gc-landing-logo" src="${LOGO_URL}" alt="" width="72" height="72" decoding="async">
+          <span class="gc-landing-logo"><img src="${LOGO_URL}" alt="" width="60" height="60" decoding="async"></span>
           ${cfg.greeting !== false ? `<p class="gc-landing-greeting" id="gc-landing-greeting">${greetingFor()}</p>` : ""}
           <h1 id="gc-landing-title">${escapeHTML(cfg.title || "Welkom")}</h1>
           ${cfg.subtitle ? `<p class="gc-landing-subtitle">${escapeHTML(cfg.subtitle)}</p>` : ""}
@@ -708,7 +719,7 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) 
         ${ask ? `
         <form id="gc-landing-ask" action="${CHAT_URL}" method="get">
           <label class="gc-landing-sr" for="gc-landing-prompt">Je vraag voor de chat</label>
-          <textarea id="gc-landing-prompt" name="prompt" rows="2" placeholder="Stel een vraag of beschrijf wat je wilt doen…" aria-describedby="gc-landing-ask-hint"></textarea>
+          <textarea id="gc-landing-prompt" name="prompt" rows="2" placeholder="Stel een vraag of geef een opdracht…" aria-describedby="gc-landing-ask-hint"></textarea>
           <input type="hidden" name="submit" value="true">
           <div class="gc-landing-ask-row">
             <span id="gc-landing-ask-hint">Enter verstuurt, Shift+Enter geeft een nieuwe regel</span>
@@ -778,11 +789,11 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) 
         </section>
         <div class="gc-landing-panels">
           <details id="gc-landing-news" class="gc-landing-panel" hidden>
-            <summary><span class="gc-landing-panel-title">Wat is er nieuw</span><span class="gc-landing-panel-count" id="gc-landing-news-count"></span><svg class="gc-landing-panel-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <summary><span class="gc-landing-panel-text"><span class="gc-landing-panel-title">Wat is er nieuw</span><span class="gc-landing-panel-count" id="gc-landing-news-count"></span></span><svg class="gc-landing-panel-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
             <ul id="gc-landing-news-list" class="gc-landing-info-list"></ul>
           </details>
           <details id="gc-landing-tools" class="gc-landing-panel" hidden>
-            <summary><span class="gc-landing-panel-title">Wat de assistent kan</span><span class="gc-landing-panel-count" id="gc-landing-tools-count"></span><svg class="gc-landing-panel-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <summary><span class="gc-landing-panel-text"><span class="gc-landing-panel-title">Wat de assistent kan</span><span class="gc-landing-panel-count" id="gc-landing-tools-count"></span></span><svg class="gc-landing-panel-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary>
             <p class="gc-landing-panel-hint">Je hoeft niets te kiezen: stel je vraag in de chat en de assistent gebruikt het hulpmiddel dat past.${ask ? " Een voorbeeld zet je met één klik in het vraagveld." : ""}</p>
             <ul id="gc-landing-tools-list" class="gc-landing-info-list"></ul>
           </details>
@@ -808,7 +819,7 @@ function render(cfg, tiles, chatUrl, helpData, chatAppId, documentActions = []) 
   // Without a logo (LibreChat serves none, or it fails to load) the page
   // starts with the greeting.
   const logo = document.querySelector(".gc-landing-logo");
-  logo?.addEventListener("error", () => { logo.hidden = true; });
+  logo?.querySelector("img")?.addEventListener("error", () => { logo.hidden = true; });
 
   document.getElementById("gc-landing-help-btn")?.addEventListener("click", () => {
     openHelpModal();
