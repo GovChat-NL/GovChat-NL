@@ -4,7 +4,7 @@
 # De laatste regel die op een pad past, wint. Daarom staat de standaard bovenaan.
 
 # Standaard: alle onderdelen
-*                    @jeannotdamoiseaux
+*                    @jeannotdamoiseaux @kvand137 @marjoleinverp
 
 # CI, beveiliging, werkregels en governance vragen altijd een review van deze maintainers.
 /.github/            @jeannotdamoiseaux
