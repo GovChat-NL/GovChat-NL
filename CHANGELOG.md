@@ -10,6 +10,8 @@ Sinds versie 26.12.0.
 
 ### Nieuw
 
+- **branding**: gedeelde links krijgen een voorbeeldkaart in eigen huisstijl ([#389](https://github.com/govchat-nl/govchat-nl/pull/389))
+- **document-extractor**: afbeeldingen in PDF's laten beschrijven door een visionmodel ([#412](https://github.com/govchat-nl/govchat-nl/pull/412))
 - **config**: configuratiecheck vóór het starten ([#357](https://github.com/govchat-nl/govchat-nl/pull/357))
 - **orchestrator**: CBS StatLine-tool met hybride zoeken en uitvoer voor grafiek en Office ([#193](https://github.com/govchat-nl/govchat-nl/pull/193))
 - **orchestrator**: omgevingsdocumenten opzoeken in het Omgevingsloket (DSO) ([#201](https://github.com/govchat-nl/govchat-nl/pull/201))
@@ -20,11 +22,17 @@ Sinds versie 26.12.0.
 - **vector-sync**: deel gevulde Qdrant-collecties van prod met dev via GitHub-releases ([#393](https://github.com/govchat-nl/govchat-nl/pull/393))
 - **orchestrator**: datasets doorgeven aan grafiek en Excel via dataset_id ([#211](https://github.com/govchat-nl/govchat-nl/pull/211))
 
+### Opgelost
+
+- **config**: regels voor DOCUMENT_FIGURES_* in env-regels.json ([#419](https://github.com/govchat-nl/govchat-nl/pull/419))
+
 ### Documentatie
 
+- **readme**: schermafbeeldingen van alle apps en functies, met links naar de website ([#416](https://github.com/govchat-nl/govchat-nl/pull/416))
+- **governance**: Kevin van Dinther werkt bij de gemeente Meierijstad ([#399](https://github.com/govchat-nl/govchat-nl/pull/399))
 - foutinventaris bijgewerkt na wijziging in version.js
 
-Daarnaast 7 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
+Daarnaast 10 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
 
 ## [26.12.0] - 2026-12-17
 
