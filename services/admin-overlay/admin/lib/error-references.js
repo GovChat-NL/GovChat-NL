@@ -198,6 +198,11 @@ function createErrorReferences({ dataDir, publishDir, env = process.env, now = D
     const size = Math.max(1, Math.min(500, Number(limit) || 50));
     return readRegister().slice(-size).reverse();
   }
+  /** Alle vastgelegde fouten vanaf een tijdstip (milliseconden), oudste eerst. */
+  function since(fromMs) {
+    const from = new Date(fromMs).toISOString();
+    return readRegister().filter(entry => entry.at >= from);
+  }
 
   // Express-middleware: code overnemen of maken, terugsturen in de header,
   // meegeven aan elke logregel en fouten (status 500 en hoger) vastleggen.
@@ -248,7 +253,7 @@ function createErrorReferences({ dataDir, publishDir, env = process.env, now = D
   }
   function reset() { fs.rmSync(settingsFile, { force: true }); publish(); prune(); return describe(); }
 
-  return { middleware, record, recordTaskFailure, find, recent, prune, publish, describe, save, reset, values, settingsFile, registerFile };
+  return { middleware, record, recordTaskFailure, find, recent, since, prune, publish, describe, save, reset, values, settingsFile, registerFile };
 }
 
 // Zet de code van het lopende verzoek voor elke logregel van deze service.

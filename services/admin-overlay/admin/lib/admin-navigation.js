@@ -2,7 +2,7 @@
 
 const ADMIN_PAGES = new Set([
   "/login", "/logout", "/dashboard", "/help-editor", "/apps-editor",
-  "/crawler-editor", "/orchestrator-editor", "/beleidskompas-editor", "/ingest-history", "/vector-sync", "/transcriptie-editor", "/vertaler-editor", "/anonimiseren-editor", "/office-editor", "/status", "/mededeling-editor", "/app-access-editor", "/audit", "/tour-editor", "/beheerders", "/foutmeldingen", "/waardering", "/gebruik", "/functionaliteiten", "/beveiliging",
+  "/crawler-editor", "/orchestrator-editor", "/beleidskompas-editor", "/ingest-history", "/vector-sync", "/transcriptie-editor", "/vertaler-editor", "/anonimiseren-editor", "/office-editor", "/status", "/mededeling-editor", "/app-access-editor", "/audit", "/tour-editor", "/beheerders", "/foutmeldingen", "/waardering", "/gebruik", "/functionaliteiten", "/beveiliging", "/signalering",
 ]);
 
 /** Resolve a fixed admin page without discarding a browser-side proxy prefix. */

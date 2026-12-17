@@ -2217,6 +2217,62 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ "/geoip/plaatsen.mmdb" | quote }}
 - name: GOVCHAT_VISIT_LOG_PORT
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_VISIT_LOG_PORT" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ALERTS_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ALERTS_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ALERT_RECIPIENTS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ALERT_RECIPIENTS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ALERT_MIN_SEVERITY
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ALERT_MIN_SEVERITY" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ALERT_FAILED_LOGINS_PER_HOUR
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ALERT_FAILED_LOGINS_PER_HOUR" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ALERT_NEW_COUNTRY_LOGIN
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ALERT_NEW_COUNTRY_LOGIN" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ALERT_SENSITIVE_CHANGES
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ALERT_SENSITIVE_CHANGES" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ALERT_ERRORS_PER_HOUR
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ALERT_ERRORS_PER_HOUR" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ALERT_FILTER_BLOCKS_PER_DAY
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ALERT_FILTER_BLOCKS_PER_DAY" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ALERT_COST_FACTOR
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ALERT_COST_FACTOR" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ALERT_COOLDOWN_MINUTES
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ALERT_COOLDOWN_MINUTES" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_SECRET_MAX_AGE_DAYS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_SECRET_MAX_AGE_DAYS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_SECRET_EXPIRY_WARN_DAYS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_SECRET_EXPIRY_WARN_DAYS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_SECRET_EXPIRY
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_SECRET_EXPIRY" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_SIEM_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_SIEM_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ALERT_WEBHOOK_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ALERT_WEBHOOK_URL" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_SMTP_HOST
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_SMTP_HOST" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_SMTP_PORT
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_SMTP_PORT" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_SMTP_SECURE
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_SMTP_SECURE" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_SMTP_FROM
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_SMTP_FROM" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_SMTP_USER
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: GOVCHAT_SMTP_USER
+      optional: true
+- name: GOVCHAT_SMTP_PASSWORD
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: GOVCHAT_SMTP_PASSWORD
+      optional: true
+- name: GOVCHAT_SMTP_ALLOW_PLAIN
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_SMTP_ALLOW_PLAIN" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_SIEM_SYSLOG
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_SIEM_SYSLOG" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_SIEM_PROTOCOL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_SIEM_PROTOCOL" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_APP_ACCESS_RULES
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_APP_ACCESS_RULES" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_APP_ACCESS_USERS
@@ -2427,6 +2483,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "GOVCHAT_ADMIN_PASSWORD"
 - "GOVCHAT_INSIGHTS_MONGO_URI"
 - "GOVCHAT_METRICS_TOKEN"
+- "GOVCHAT_SMTP_PASSWORD"
+- "GOVCHAT_SMTP_USER"
 - "GOVCHAT_USAGE_LITELLM_KEY"
 - "IMAGE_JOBS_WEBHOOK_TOKEN"
 - "JEMS_MCP_API_KEY"

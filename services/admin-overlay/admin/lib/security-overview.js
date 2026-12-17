@@ -20,6 +20,7 @@ const SENSITIVE = Object.freeze([
   ["/api/config/apps", "Apps en startscherm"],
   ["/api/admin/accounts", "Beheerders en rollen"],
   ["/api/admin/security", "Beveiligingsinstellingen"],
+  ["/api/admin/alerts", "Instellingen voor signalering"],
   ["/api/admin/metrics", "Metrics voor de monitoring"],
   ["/api/admin/setup", "Onderdeel bewust op de standaard gelaten"],
   ["/api/admin/anonimiseren/settings", "Instellingen van Anonimiseren"],

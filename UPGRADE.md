@@ -1,3 +1,17 @@
+# Pagina Signalering in GovChat Admin (december 2026)
+
+GovChat Admin heeft een nieuwe pagina **Toegang en controle → Signalering** met
+signalen (mislukte aanmeldingen, geweigerde toegang, fouten, teksten die het
+filter van de AI-aanbieder tegenhield, kostenpieken, de back-up) en de leeftijd
+van sleutels en tokens. De pagina staat direct aan en verstuurt niets.
+
+Standaard uit: meldingen per mail (`GOVCHAT_ALERTS_ENABLED`, de mailserver in
+`GOVCHAT_SMTP_*`), naar een webhook (`GOVCHAT_ALERT_WEBHOOK_URL`) en het
+doorsturen van het wijzigingslogboek naar een SIEM (`GOVCHAT_SIEM_SYSLOG`). De
+leeftijd van sleutels telt vanaf de eerste start met deze versie. Leg in het
+verwerkingsregister vast als je het logboek naar een SIEM stuurt. Zie
+[docs/signalering.md](docs/signalering.md).
+
 # Pagina Beveiliging in GovChat Admin (december 2026)
 
 GovChat Admin heeft een nieuwe pagina **Toegang en controle → Beveiliging** met

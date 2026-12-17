@@ -427,6 +427,53 @@
       "direct": "Direct. Een nieuwe lijst met netwerken geldt meteen, ook voor wie al is aangemeld."
     },
     {
+      "pagina": "signalering",
+      "naam": "Signalering",
+      "groep": "Toegang en controle",
+      "wat": "Signalen die aandacht vragen (mislukte aanmeldingen, geweigerde toegang, fouten, teksten die het filter van de AI-aanbieder tegenhield, kostenpieken, de back-up), de leeftijd en vervaldatum van sleutels en tokens, de meldkanalen (mail, webhook, SIEM) met een knop voor een testmelding, en de geschiedenis van meldingen. Hier stel je de grenzen, de ontvangers en de vervaldatums in.",
+      "documenten": [
+        "docs/signalering.md"
+      ],
+      "bestanden": [
+        "private/alert-settings.json"
+      ],
+      "omgevingsvariabelen": [
+        "GOVCHAT_ALERTS_ENABLED",
+        "GOVCHAT_ALERT_RECIPIENTS",
+        "GOVCHAT_ALERT_MIN_SEVERITY",
+        "GOVCHAT_ALERT_FAILED_LOGINS_PER_HOUR",
+        "GOVCHAT_ALERT_NEW_COUNTRY_LOGIN",
+        "GOVCHAT_ALERT_SENSITIVE_CHANGES",
+        "GOVCHAT_ALERT_ERRORS_PER_HOUR",
+        "GOVCHAT_ALERT_FILTER_BLOCKS_PER_DAY",
+        "GOVCHAT_ALERT_COST_FACTOR",
+        "GOVCHAT_ALERT_COOLDOWN_MINUTES",
+        "GOVCHAT_SECRET_MAX_AGE_DAYS",
+        "GOVCHAT_SECRET_EXPIRY_WARN_DAYS",
+        "GOVCHAT_SECRET_EXPIRY",
+        "GOVCHAT_SIEM_ENABLED"
+      ],
+      "alleenEnv": [
+        {
+          "variabelen": [
+            "GOVCHAT_ALERT_WEBHOOK_URL",
+            "GOVCHAT_SMTP_HOST",
+            "GOVCHAT_SMTP_PORT",
+            "GOVCHAT_SMTP_SECURE",
+            "GOVCHAT_SMTP_FROM",
+            "GOVCHAT_SMTP_USER",
+            "GOVCHAT_SMTP_PASSWORD",
+            "GOVCHAT_SMTP_ALLOW_PLAIN",
+            "GOVCHAT_SIEM_SYSLOG",
+            "GOVCHAT_SIEM_PROTOCOL"
+          ],
+          "reden": "Waar meldingen en het logboek naartoe gaan, staat bewust alleen in de serverinstellingen. Zo kan niemand die het paneel overneemt meldingen of het wijzigingslogboek naar een eigen adres omleiden, en blijft het wachtwoord van de mailserver uit het paneel."
+        }
+      ],
+      "terug": "Serverwaarde gebruiken.",
+      "direct": "Direct. Nieuwe grenzen gelden bij de volgende berekening (elke vijf minuten) en bij de volgende gebeurtenis in het logboek."
+    },
+    {
       "pagina": "app-access-editor",
       "naam": "Toegang tot apps",
       "groep": "Toegang en controle",

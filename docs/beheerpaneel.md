@@ -57,6 +57,7 @@ Beheerders melden aan met hun eigen account bij de identiteitsprovider van de or
 | Toegang en controle | AVG-verzoeken | Alle gegevens van één medewerker exporteren of verwijderen; zie [AVG-verzoeken](avg-verzoeken.md) |
 | Toegang en controle | Beheerders en rollen | Wie mag aanmelden en wat elke rol mag wijzigen; zie [beheerders en rollen](beheerders-en-rollen.md) |
 | Toegang en controle | Beveiliging | Aanmeldingen, kaart per plaats, controle van de instellingen, gevoelige wijzigingen, actieve sessies en toegestane netwerken; zie [beveiliging](beveiliging.md) |
+| Toegang en controle | Signalering | Signalen die aandacht vragen, leeftijd en vervaldatum van sleutels, meldingen per mail of webhook, doorsturen naar de SIEM en de geschiedenis van meldingen; zie [signalering](signalering.md) |
 | Toegang en controle | Wijzigingslogboek | Aanmeldingen en wijzigingen in het paneel, zonder inhoud van prompts of teksten |
 
 Voor instellingen geldt overal dezelfde voorrang: wat een beheerder in het paneel opslaat gaat voor de omgevingsvariabele, en die gaat voor de GovChat-standaard. De details per onderdeel staan in het document van dat onderdeel, bijvoorbeeld [modelkeuze](orchestrator-model-choice.md), [masterprompt](orchestrator-prompt-management.md), [transcriptie](transcriptie.md), [vertaler](vertaler.md) en [Office-documenten](office-documenten.md).
