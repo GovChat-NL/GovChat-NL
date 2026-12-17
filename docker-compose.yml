@@ -1,3 +1,25 @@
+# ---------------------------------------------------------------------------
+#  Kern en profielen (zie docs/kern-en-profielen.md)
+#
+#  Zonder profiel start alleen de kern: LibreChat, MongoDB, Redis, Meilisearch,
+#  de proxy, het opruimen van oude gesprekken en LiteLLM als verbinding met
+#  een taalmodel. Al het andere hoort bij een profiel. COMPOSE_PROFILES in .env
+#  bepaalt welke profielen aan staan; 'volledig' start alles wat vroeger altijd
+#  draaide.
+#
+#  De oude profielnamen (admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test)
+#  starten de volledige stack mee. Zo werkt `docker compose --profile admin-overlay up -d`
+#  precies als voorheen: een --profile op de opdrachtregel vervangt COMPOSE_PROFILES.
+# ---------------------------------------------------------------------------
+x-profielen:
+  orkestrator: &profiel-orkestrator [volledig, orkestrator, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
+  tika: &profiel-tika [volledig, tika, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
+  qdrant: &profiel-qdrant [volledig, qdrant, openbesluitvorming, wetten-index, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
+  openbesluitvorming: &profiel-openbesluitvorming [volledig, openbesluitvorming, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
+  librechat-beheer: &profiel-librechat-beheer [volledig, librechat-beheer, admin-overlay, admin, rag, document-library, document-library-watch, openbesluitvorming-ingest, openbesluitvorming-test]
+  # Opt-in: niet in 'volledig', omdat de eerste ronde duizenden regelingen ophaalt en embedt.
+  wetten-index: &profiel-wetten-index [wetten-index]
+
 services:
 
   # ---------------------------------------------------------------------------
@@ -24,8 +46,10 @@ services:
         condition: service_started
       litellm:
         condition: service_healthy
+      # Hoort bij het profiel orkestrator; de kern start zonder.
       n8n-openai-bridge:
         condition: service_started
+        required: false
       redis:
         condition: service_healthy
     extra_hosts:
@@ -37,6 +61,7 @@ services:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/images:/app/client/public/images
       - ./scripts/librechat-tool-event-overlay.js:/app/govchat-overlay/librechat-tool-event-overlay.js:ro
       - ./scripts/librechat-tool-event-protocol.js:/app/govchat-overlay/librechat-tool-event-protocol.js:ro
+      - ./scripts/librechat-tool-labels.js:/app/govchat-overlay/librechat-tool-labels.js:ro
       - ./scripts/librechat-tool-event-preload.js:/app/govchat-overlay/librechat-tool-event-preload.js:ro
       - ./scripts/librechat-tika-upload-preload.js:/app/govchat-overlay/librechat-tika-upload-preload.js:ro
       - ./services/document-extractor/routes.json:/app/govchat-overlay/document-extractor-routes.json:ro
@@ -81,7 +106,7 @@ services:
       GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE: /app/configured-orchestrator.json
       N8N_ENABLE_IMAGE_TOOL: ${N8N_ENABLE_IMAGE_TOOL:-false}
       N8N_ENABLE_TOPDESK_SEARCH: ${N8N_ENABLE_TOPDESK_SEARCH:-false}
-      CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}
+      CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-}
       N8N_ORCHESTRATOR_DISPLAY_NAME: ${N8N_ORCHESTRATOR_DISPLAY_NAME:-}
       # Standaardtaal spraak-naar-tekst (leeg = nl-NL; auto = browser kiest). Admin gaat voor.
       GOVCHAT_STT_DEFAULT_LANGUAGE: ${GOVCHAT_STT_DEFAULT_LANGUAGE:-}
@@ -204,6 +229,9 @@ services:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/images:/app/client/public/images
       - ./scripts/govchat-retention-policy.js:/app/govchat-overlay/govchat-retention-policy.js:ro
       - ./scripts/govchat-retention-worker.js:/app/govchat-overlay/govchat-retention-worker.js:ro
+      - ./scripts/govchat-user-data.js:/app/govchat-overlay/govchat-user-data.js:ro
+      # Wachtrij voor AVG-verzoeken uit het beheerpaneel (docs/avg-verzoeken.md).
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/privacy:/app/govchat-privacy
     environment:
       NODE_ENV: production
       # The standalone worker uses process-local caches; CI disables LibreChat's
@@ -221,6 +249,8 @@ services:
       GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS: ${GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS:-30}
       GOVCHAT_GENERATED_IMAGES_DIR: /app/client/public/images
       GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES: ${GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES:-60}
+      GOVCHAT_PRIVACY_DIR: /app/govchat-privacy
+      GOVCHAT_UPLOADS_DIR: /app/uploads
     networks:
       - librechat-net
 
@@ -235,12 +265,14 @@ services:
     restart: "no"
     command: >
       sh -lc "
-        mkdir -p /app/uploads/temp /app/images /app/n8n-logs &&
-        chown -R 1000:1000 /app/uploads /app/images /app/n8n-logs &&
-        chmod -R u+rwX,g+rwX /app/uploads /app/images /app/n8n-logs
+        mkdir -p /app/uploads/temp /app/images /app/n8n-logs /app/privacy/requests /app/privacy/results &&
+        chown -R 1000:1000 /app/uploads /app/images /app/n8n-logs /app/privacy &&
+        chmod -R u+rwX,g+rwX /app/uploads /app/images /app/n8n-logs &&
+        chmod -R u+rwX,go-rwx /app/privacy
       "
     volumes:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/logs/n8n:/app/n8n-logs
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/privacy:/app/privacy
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/uploads:/app/uploads
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/images:/app/images
     networks:
@@ -460,7 +492,8 @@ services:
   #  Secrets/keys komen direct uit .env
   # ---------------------------------------------------------------------------
   litellm:
-    image: docker.litellm.ai/berriai/litellm-database:main-stable
+    # Vast op een versie en digest; zie docs/releases.md onder "Vastgepinde images".
+    image: ghcr.io/berriai/litellm-database:1.110.4@sha256:d8cd8c5b8bde7e3959b22f5adbd5492d5a12be143173ebb1c7a4f30d07028005
     container_name: librechat-litellm
     restart: unless-stopped
     depends_on:
@@ -519,6 +552,7 @@ services:
   n8n-postgres:
     image: postgres:16-alpine
     container_name: librechat-n8n-postgres
+    profiles: *profiel-orkestrator
     restart: unless-stopped
     environment:
       POSTGRES_DB: n8n
@@ -542,6 +576,7 @@ services:
   n8n:
     image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-2.25.7}
     container_name: librechat-n8n
+    profiles: *profiel-orkestrator
     restart: unless-stopped
     depends_on:
       librechat-permissions:
@@ -550,8 +585,10 @@ services:
         condition: service_healthy
       litellm:
         condition: service_healthy
+      # Hoort bij het profiel openbesluitvorming; n8n start ook zonder.
       openbesluitvorming-statistics:
         condition: service_healthy
+        required: false
     expose:
       - "5678"
       - "5679"
@@ -574,6 +611,8 @@ services:
       N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
       N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
       N8N_DIAGNOSTICS_ENABLED: "false"
+      # Prometheus-metrics van n8n op :5678/metrics, alleen op het Docker-netwerk (docs/monitoring.md).
+      N8N_METRICS: ${N8N_METRICS:-false}
       N8N_PERSONALIZATION_ENABLED: "false"
       N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
       N8N_TEMPLATES_ENABLED: "false"
@@ -635,8 +674,14 @@ services:
       N8N_ORCHESTRATOR_MODEL_SOL: ${N8N_ORCHESTRATOR_MODEL_SOL:-govchat-sol}
       N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS: ${N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS:-450000}
       N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX: ${N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX:-1568}
+      # Terugval als GovChat Admin onbereikbaar is; normaal bepaalt de admin-overlay het stappenmaximum.
+      N8N_ORCHESTRATOR_MAX_STEPS: ${N8N_ORCHESTRATOR_MAX_STEPS:-12}
       N8N_WEBHOOK_TOKEN: ${N8N_WEBHOOK_TOKEN}
-      OBV_STATS_TOKEN: ${OBV_STATS_TOKEN:-${N8N_WEBHOOK_TOKEN}}
+      OBV_STATS_TOKEN: ${OBV_STATS_TOKEN:-}
+      # Elke webhook die het beheerpaneel aanroept controleert zijn eigen token.
+      VERSIMPELAAR_WEBHOOK_TOKEN: ${VERSIMPELAAR_WEBHOOK_TOKEN:-}
+      IMAGE_JOBS_WEBHOOK_TOKEN: ${IMAGE_JOBS_WEBHOOK_TOKEN:-}
+      CRAWLER_N8N_WEBHOOK_TOKEN: ${CRAWLER_N8N_WEBHOOK_TOKEN:-}
       VERSIMPELAAR_MODEL: ${VERSIMPELAAR_MODEL:-govchat-versimpelaar}
       VERSIMPELAAR_UNVERIFIED_POLICY: ${VERSIMPELAAR_UNVERIFIED_POLICY:-review}
       VERSIMPELAAR_CHUNK_CONCURRENCY: ${VERSIMPELAAR_CHUNK_CONCURRENCY:-4}
@@ -652,8 +697,8 @@ services:
       OBV_RERANKER_MODEL: ${OBV_RERANKER_MODEL:-}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
       CRAWLER_ADMIN_BASE_URL: ${CRAWLER_ADMIN_BASE_URL:-http://govchat-overlay-admin:3002}
-      CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}
-      API_PROXY_TOKEN: ${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}}
+      CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-}
+      API_PROXY_TOKEN: ${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-}}
       N8N_ORCHESTRATOR_POLICY_FILE: /govchat-config/orchestrator-config.json
       N8N_MANUAL_POLICY_FILE: /govchat-config/manual-config.json
       N8N_OFFICE_POLICY_FILE: /govchat-config/office-config.json
@@ -694,8 +739,9 @@ services:
     build:
       context: ./services/n8n-log-retention
       dockerfile: Dockerfile
-    image: govchat-n8n-log-pruner:local
+    image: ${GOVCHAT_N8N_LOG_PRUNER_IMAGE:-govchat-n8n-log-pruner:local}
     container_name: govchat-n8n-log-pruner
+    profiles: *profiel-orkestrator
     restart: unless-stopped
     depends_on:
       n8n:
@@ -714,6 +760,7 @@ services:
   n8n-runners:
     image: n8nio/runners:${N8N_VERSION:-2.25.7}
     container_name: librechat-n8n-runners
+    profiles: *profiel-orkestrator
     restart: unless-stopped
     depends_on:
       n8n:
@@ -732,7 +779,10 @@ services:
       VERSIMPELAAR_MODEL: ${VERSIMPELAAR_MODEL:-govchat-versimpelaar}
       VERSIMPELAAR_UNVERIFIED_POLICY: ${VERSIMPELAAR_UNVERIFIED_POLICY:-review}
       VERSIMPELAAR_CHUNK_CONCURRENCY: ${VERSIMPELAAR_CHUNK_CONCURRENCY:-4}
-      OBV_STATS_TOKEN: ${OBV_STATS_TOKEN:-${N8N_WEBHOOK_TOKEN}}
+      OBV_STATS_TOKEN: ${OBV_STATS_TOKEN:-}
+      VERSIMPELAAR_WEBHOOK_TOKEN: ${VERSIMPELAAR_WEBHOOK_TOKEN:-}
+      IMAGE_JOBS_WEBHOOK_TOKEN: ${IMAGE_JOBS_WEBHOOK_TOKEN:-}
+      CRAWLER_N8N_WEBHOOK_TOKEN: ${CRAWLER_N8N_WEBHOOK_TOKEN:-}
       # Nodig voor Code node gebruik van $env.* in runner context
       OBV_CANONICAL_DATE_FIELD: ${OBV_CANONICAL_DATE_FIELD:-}
       OBV_SEARCH_COLLECTION: ${OBV_STATS_COLLECTION:-limburg_full_20261111}
@@ -745,8 +795,8 @@ services:
       OBV_RERANKER_MODEL: ${OBV_RERANKER_MODEL:-}
       N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
       CRAWLER_ADMIN_BASE_URL: ${CRAWLER_ADMIN_BASE_URL:-http://govchat-overlay-admin:3002}
-      CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}
-      API_PROXY_TOKEN: ${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}}
+      CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-}
+      API_PROXY_TOKEN: ${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-}}
       NODE_FUNCTION_ALLOW_BUILTIN: fs,path,crypto,http,https,url
       N8N_DOCUMENT_TIKA_URL: ${N8N_DOCUMENT_TIKA_URL:-http://tika:9998/tika}
       N8N_DOCUMENT_MAX_BYTES: ${N8N_DOCUMENT_MAX_BYTES:-10485760}
@@ -774,6 +824,8 @@ services:
       N8N_ORCHESTRATOR_MODEL_SOL: ${N8N_ORCHESTRATOR_MODEL_SOL:-govchat-sol}
       N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS: ${N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS:-450000}
       N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX: ${N8N_ORCHESTRATOR_IMAGE_MAX_RESOLUTION_PX:-1568}
+      # Terugval als GovChat Admin onbereikbaar is; normaal bepaalt de admin-overlay het stappenmaximum.
+      N8N_ORCHESTRATOR_MAX_STEPS: ${N8N_ORCHESTRATOR_MAX_STEPS:-12}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL}
       N8N_RUNNERS_AUTO_SHUTDOWN_TIMEOUT: "30"
       N8N_RUNNERS_TASK_TIMEOUT: ${N8N_RUNNERS_TASK_TIMEOUT:-600}
@@ -795,6 +847,7 @@ services:
   n8n-bootstrap:
     image: docker.n8n.io/n8nio/n8n:${N8N_VERSION:-2.25.7}
     container_name: librechat-n8n-bootstrap
+    profiles: *profiel-orkestrator
     restart: "no"
     depends_on:
       n8n:
@@ -833,6 +886,14 @@ services:
       N8N_ENABLE_TOPDESK_SEARCH: ${N8N_ENABLE_TOPDESK_SEARCH:-false}
       AGENTS_LOCAL_WORKFLOWS_DIR: /workspace/agents/n8n/workflows
       AGENTS_BOOTSTRAP_FORCE: ${AGENTS_BOOTSTRAP_FORCE:-false}
+      AGENTS_IMPORT_FILES: ${AGENTS_IMPORT_FILES:-}
+      N8N_DISABLED_WORKFLOWS: ${N8N_DISABLED_WORKFLOWS:-}
+      # Functionaliteiten die aan staan (docs/functionaliteiten.md). Niet gezet = alle;
+      # leeg = geen. De keuze in GovChat Admin wint.
+      GOVCHAT_FUNCTIONALITEITEN: ${GOVCHAT_FUNCTIONALITEITEN-alle}
+      # De keuze in GovChat Admin wint; zonder beheerpaneel geldt N8N_DISABLED_WORKFLOWS.
+      CRAWLER_ADMIN_BASE_URL: ${CRAWLER_ADMIN_BASE_URL:-http://govchat-overlay-admin:3002}
+      CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-}
     volumes:
       - n8n-data:/home/node/.n8n
       - ./agents:/workspace/agents:ro
@@ -845,22 +906,29 @@ services:
       - ./scripts/workflow-function-source.js:/scripts/workflow-function-source.js:ro
       - ./scripts/orchestrator-manual-workflow.js:/scripts/orchestrator-manual-workflow.js:ro
       - ./scripts/orchestrator-document-library-workflow.js:/scripts/orchestrator-document-library-workflow.js:ro
+      - ./scripts/orchestrator-answer-rules-workflow.js:/scripts/orchestrator-answer-rules-workflow.js:ro
       # De documentbibliotheekgenerator deelt één validator met de admin-overlay.
       - ./services/admin-overlay/admin/lib/document-library.js:/services/admin-overlay/admin/lib/document-library.js:ro
+      # Functionaliteiten: welke workflows bij welke functionaliteit horen.
+      - ./services/admin-overlay/admin/lib/functionaliteiten.js:/services/admin-overlay/admin/lib/functionaliteiten.js:ro
+      - ./functionaliteiten:/workspace/functionaliteiten:ro
       - ./scripts/orchestrator-project-workflow.js:/scripts/orchestrator-project-workflow.js:ro
+      - ./scripts/orchestrator-chain-workflow.js:/scripts/orchestrator-chain-workflow.js:ro
       - ./scripts/n8n-project-context.js:/scripts/n8n-project-context.js:ro
     entrypoint: ["node", "/bootstrap/bootstrap.js"]
     networks:
       - librechat-net
 
   n8n-openai-bridge:
-    # Build the clean GovChat-NL main-branch checkout kept beside this repository.
-    # It emits the sideband used by the LibreChat and n8n runtime overlays.
-    image: ${N8N_OPENAI_BRIDGE_IMAGE:-govchat-nl/n8n-openai-bridge:main}
+    # Bouwt de GovChat-bridge uit een vaste commit van GovChat-NL/n8n-openai-bridge.
+    # Die levert de sideband voor de LibreChat- en n8n-overlays. Een eigen checkout
+    # of image kan via N8N_OPENAI_BRIDGE_BUILD_CONTEXT en N8N_OPENAI_BRIDGE_IMAGE.
+    image: ${N8N_OPENAI_BRIDGE_IMAGE:-govchat-nl/n8n-openai-bridge:fb7c17f8}
     build:
-      context: ${N8N_OPENAI_BRIDGE_BUILD_CONTEXT:-../n8n-openai-bridge-main}
+      context: ${N8N_OPENAI_BRIDGE_BUILD_CONTEXT:-https://github.com/GovChat-NL/n8n-openai-bridge.git#fb7c17f855839b531d214eaaa3bb24c4422b3c08}
       dockerfile: docker/Dockerfile.build
     container_name: n8n-openai-bridge
+    profiles: *profiel-orkestrator
     restart: unless-stopped
     depends_on:
       n8n:
@@ -883,7 +951,7 @@ services:
       GOVCHAT_AUTHORITATIVE_TOOL_EVENTS: "true"
       NODE_OPTIONS: --require=/app/govchat-overlay/n8n-bridge-tool-events.js --require=/app/govchat-overlay/bridge-manual-context-preload.js --require=/app/govchat-overlay/bridge-project-context-preload.js
       GOVCHAT_MANUAL_USER_CONTEXT: ${GOVCHAT_MANUAL_USER_CONTEXT:-true}
-      CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}
+      CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-}
       LOG_REQUESTS: ${N8N_OPENAI_BRIDGE_LOG_REQUESTS:-false}
       ENABLE_TASK_DETECTION: ${N8N_OPENAI_BRIDGE_ENABLE_TASK_DETECTION:-false}
       SESSION_ID_HEADERS: ${N8N_OPENAI_BRIDGE_SESSION_ID_HEADERS:-X-Session-Id,X-Chat-Id,X-OpenWebUI-Chat-Id}
@@ -907,12 +975,15 @@ services:
       - librechat-net
 
   # ---------------------------------------------------------------------------
-  #  Apache Tika - optioneel documenttekst uit TOPdesk-bijlagen halen.
-  #  Alleen intern bereikbaar; n8n gebruikt http://tika:9998/tika.
+  #  Apache Tika - documenttekst voor n8n, TOPdesk, OpenBesluitvorming en de
+  #  documentbibliotheek. Alleen intern bereikbaar via http://tika:9998/tika.
+  #  Tika 4: /tika geeft Markdown, /rmeta/text platte tekst met metadata.
+  #  TIKA_VERSION leeg laten: dan geldt de vaste versie hieronder.
   # ---------------------------------------------------------------------------
   tika:
-    image: apache/tika:${TIKA_VERSION:-3.2.3.0-full}
+    image: apache/tika:${TIKA_VERSION:-4.3.0-full@sha256:e1355a6497d8250d76e62ec7e71eb9e48f3c6a713b2130a5ca1dd85c61a30aff}
     container_name: librechat-tika
+    profiles: *profiel-tika
     restart: unless-stopped
     expose:
       - "9998"
@@ -926,6 +997,7 @@ services:
   qdrant:
     image: qdrant/qdrant:v1.16.2
     container_name: librechat-qdrant
+    profiles: *profiel-qdrant
     restart: unless-stopped
     expose:
       - "6333"
@@ -971,8 +1043,9 @@ services:
   openbesluitvorming-statistics:
     build:
       context: ./services/openbesluitvorming-statistics
-    image: govchat-openbesluitvorming-statistics:local
+    image: ${GOVCHAT_OBV_STATISTICS_IMAGE:-govchat-openbesluitvorming-statistics:local}
     restart: unless-stopped
+    profiles: *profiel-openbesluitvorming
     user: "10001:10001"
     read_only: true
     tmpfs:
@@ -985,7 +1058,7 @@ services:
       qdrant:
         condition: service_healthy
     environment:
-      OBV_STATS_TOKEN: ${OBV_STATS_TOKEN:-${N8N_WEBHOOK_TOKEN}}
+      OBV_STATS_TOKEN: ${OBV_STATS_TOKEN:-}
       OBV_QDRANT_URL: http://qdrant:6333
       OBV_QDRANT_API_KEY: ${OBV_QDRANT_API_KEY:-}
       OBV_STATS_COLLECTION: ${OBV_STATS_COLLECTION:-limburg_full_20261111}
@@ -1019,7 +1092,7 @@ services:
     build:
       context: ./services
       dockerfile: openbesluitvorming-ingest/Dockerfile
-    image: govchat-openbesluitvorming-ingest:local
+    image: ${GOVCHAT_OBV_INGEST_IMAGE:-govchat-openbesluitvorming-ingest:local}
     profiles:
       - openbesluitvorming-ingest
     restart: "no"
@@ -1064,6 +1137,55 @@ services:
         max-file: "5"
 
   # ---------------------------------------------------------------------------
+  #  Wettenindex - index op artikelniveau van het Basiswettenbestand (#381)
+  #  Haalt eens per WETTEN_INDEX_INTERVAL_HOURS de geldende regelingen op bij
+  #  KOOP en zet ze per artikel in Qdrant. Alleen gewijzigde regelingen worden
+  #  opnieuw opgehaald. Zie docs/wetten-opzoeken.md.
+  # ---------------------------------------------------------------------------
+  wetten-index:
+    build:
+      context: ./services/wetten-index
+      dockerfile: Dockerfile
+    image: ${GOVCHAT_WETTEN_INDEX_IMAGE:-govchat-wetten-index:local}
+    container_name: govchat-wetten-index
+    profiles: *profiel-wetten-index
+    restart: unless-stopped
+    init: true
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      litellm:
+        condition: service_started
+    environment:
+      LITELLM_URL: ${LITELLM_URL:-http://litellm:4000}
+      LITELLM_API_KEY: ${LITELLM_API_KEY}
+      WETTEN_INDEX_QDRANT_URL: http://qdrant:6333
+      WETTEN_INDEX_QDRANT_API_KEY: ${WETTEN_INDEX_QDRANT_API_KEY:-${OBV_QDRANT_API_KEY:-}}
+      WETTEN_INDEX_EMBEDDING_MODEL: ${WETTEN_INDEX_EMBEDDING_MODEL-govchat-embedding}
+      WETTEN_INDEX_TYPES: ${WETTEN_INDEX_TYPES:-wet,rijkswet,AMvB}
+      WETTEN_INDEX_INTERVAL_HOURS: ${WETTEN_INDEX_INTERVAL_HOURS:-24}
+      WETTEN_INDEX_PAUSE_SECONDS: ${WETTEN_INDEX_PAUSE_SECONDS:-0.5}
+      WETTEN_INDEX_MAX_LAWS_PER_RUN: ${WETTEN_INDEX_MAX_LAWS_PER_RUN:-0}
+      WETTEN_INDEX_TIMEZONE: ${N8N_ORCHESTRATOR_DEFAULT_TIMEZONE:-Europe/Amsterdam}
+    volumes:
+      - wetten-index-state:/state
+    networks:
+      - librechat-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 512m
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: "5"
+
+  # ---------------------------------------------------------------------------
   #  pgvector 0.8.0 (pg16) - Vector extensie voor RAG embeddings
   #  pg16 omdat de data directory al geinitialiseerd is met pg16
   # ---------------------------------------------------------------------------
@@ -1095,7 +1217,7 @@ services:
   #  Registry: registry.librechat.ai (officieel)
   # ---------------------------------------------------------------------------
   rag-api:
-    image: registry.librechat.ai/danny-avila/librechat-rag-api-dev-lite:latest
+    image: registry.librechat.ai/danny-avila/librechat-rag-api-dev-lite:v0.9.2@sha256:d26428698ca3cf06e51b9d35fabe3742def3d01fb1a7b0f101589053cf31b141
     container_name: librechat-rag-api
     restart: unless-stopped
     depends_on:
@@ -1135,8 +1257,10 @@ services:
   #  VITE_API_BASE_URL moet de publieke URL zijn (browser moet het bereiken)
   # ---------------------------------------------------------------------------
   admin-panel:
-    image: ${ADMIN_PANEL_IMAGE:-ghcr.io/clickhouse/librechat-admin-panel:latest}
+    # Dezelfde commit als docker-compose.admin-panel-build.yml.
+    image: ${ADMIN_PANEL_IMAGE:-ghcr.io/clickhouse/librechat-admin-panel:fce9596f823e78f991c7ef60bb97d0ce15d72934@sha256:a395465d1daa3c11495810a8c224df86675985d50de42e98e36eeedbd8aecb94}
     container_name: librechat-admin-panel
+    profiles: *profiel-librechat-beheer
     restart: unless-stopped
     ports:
       - "127.0.0.1:${ADMIN_PANEL_PORT:-3100}:3000"
@@ -1163,17 +1287,34 @@ services:
     build:
       context: ./services/admin-overlay/admin
       dockerfile: Dockerfile
-    image: govchat-overlay-admin:local
+    image: ${GOVCHAT_OVERLAY_ADMIN_IMAGE:-govchat-overlay-admin:local}
     container_name: govchat-overlay-admin
     restart: unless-stopped
     ports:
       - "127.0.0.1:${GOVCHAT_OVERLAY_ADMIN_PORT:-3002}:3002"
     environment:
       - ADMIN_PASSWORD=${GOVCHAT_ADMIN_PASSWORD}
+      # Persoonlijke beheerdersaccounts via de identiteitsprovider; zie docs/beheerders-en-rollen.md.
+      - GOVCHAT_ADMIN_PASSWORD_LOGIN=${GOVCHAT_ADMIN_PASSWORD_LOGIN:-}
+      - GOVCHAT_ADMIN_OIDC_ISSUER=${GOVCHAT_ADMIN_OIDC_ISSUER:-}
+      - GOVCHAT_ADMIN_OIDC_CLIENT_ID=${GOVCHAT_ADMIN_OIDC_CLIENT_ID:-}
+      - GOVCHAT_ADMIN_OIDC_CLIENT_SECRET=${GOVCHAT_ADMIN_OIDC_CLIENT_SECRET:-}
+      - GOVCHAT_ADMIN_OIDC_REDIRECT_URI=${GOVCHAT_ADMIN_OIDC_REDIRECT_URI:-}
+      - GOVCHAT_ADMIN_OIDC_SCOPE=${GOVCHAT_ADMIN_OIDC_SCOPE:-}
+      - GOVCHAT_ADMIN_OIDC_GROUPS_CLAIM=${GOVCHAT_ADMIN_OIDC_GROUPS_CLAIM:-}
+      - GOVCHAT_ADMIN_OIDC_NAME_CLAIM=${GOVCHAT_ADMIN_OIDC_NAME_CLAIM:-}
+      - GOVCHAT_ADMIN_OIDC_BUTTON_LABEL=${GOVCHAT_ADMIN_OIDC_BUTTON_LABEL:-}
+      - GOVCHAT_ADMIN_GROUPS_BEHEER=${GOVCHAT_ADMIN_GROUPS_BEHEER:-}
+      - GOVCHAT_ADMIN_GROUPS_TEKSTEN=${GOVCHAT_ADMIN_GROUPS_TEKSTEN:-}
+      - GOVCHAT_ADMIN_GROUPS_APPS=${GOVCHAT_ADMIN_GROUPS_APPS:-}
+      - GOVCHAT_ADMIN_GROUPS_LEZEN=${GOVCHAT_ADMIN_GROUPS_LEZEN:-}
+      # Onderdelen die bewust op de standaard blijven; het dashboard gaat voor.
+      - GOVCHAT_ADMIN_SETUP_ACCEPTED=${GOVCHAT_ADMIN_SETUP_ACCEPTED:-}
       - CORS_ORIGIN=${GOVCHAT_OVERLAY_CORS_ORIGIN}
       - PUBLIC_BASE_URL=${PUBLIC_BASE_URL}
       - DATA_DIR=/data
       - PUBLISH_DIR=/publish
+      - GOVCHAT_PRIVACY_DIR=/privacy
       - APP_TITLE=${APP_TITLE:-GovChat-NL}
       - GOVCHAT_MANUAL_HARD_DISABLED=${GOVCHAT_MANUAL_HARD_DISABLED:-false}
       - GOVCHAT_MANUAL_USER_CONTEXT=${GOVCHAT_MANUAL_USER_CONTEXT:-true}
@@ -1185,11 +1326,26 @@ services:
       - GOVCHAT_START_ENABLED=${GOVCHAT_START_ENABLED:-}
       - GOVCHAT_START_TITLE=${GOVCHAT_START_TITLE:-}
       - GOVCHAT_START_SUBTITLE=${GOVCHAT_START_SUBTITLE:-}
+      - GOVCHAT_START_PROMPT_ENABLED=${GOVCHAT_START_PROMPT_ENABLED:-}
+      - GOVCHAT_START_SUGGESTIONS=${GOVCHAT_START_SUGGESTIONS:-}
+      - GOVCHAT_START_RECENT_ENABLED=${GOVCHAT_START_RECENT_ENABLED:-}
+      - GOVCHAT_START_GREETING_ENABLED=${GOVCHAT_START_GREETING_ENABLED:-}
+      - GOVCHAT_START_TOOLS_ENABLED=${GOVCHAT_START_TOOLS_ENABLED:-}
+      - GOVCHAT_START_SAVED_PROMPTS_ENABLED=${GOVCHAT_START_SAVED_PROMPTS_ENABLED:-}
+      - GOVCHAT_START_DOCUMENTS_ENABLED=${GOVCHAT_START_DOCUMENTS_ENABLED:-}
+      - GOVCHAT_START_TOPICS_ENABLED=${GOVCHAT_START_TOPICS_ENABLED:-}
+      - GOVCHAT_START_TOPICS_PROMPT=${GOVCHAT_START_TOPICS_PROMPT:-}
+      - GOVCHAT_START_ACTION_LISTS_ENABLED=${GOVCHAT_START_ACTION_LISTS_ENABLED:-}
       - LIBRECHAT_INTERNAL_URL=http://librechat:3080
+      # Statuspagina van het beheerpaneel: dezelfde adressen als n8n en de ingest gebruiken.
+      - N8N_DOCUMENT_TIKA_URL=${N8N_DOCUMENT_TIKA_URL:-http://tika:9998/tika}
+      - OBV_QDRANT_URL=http://qdrant:6333
       - VERSIMPELAAR_ENABLED=${VERSIMPELAAR_ENABLED:-true}
       - VERSIMPELAAR_DEFAULT_PRESERVED_WORDS=${VERSIMPELAAR_DEFAULT_PRESERVED_WORDS:-}
       - VERSIMPELAAR_WEBHOOK_URL=${VERSIMPELAAR_WEBHOOK_URL:-http://n8n:5678/webhook/versimpelaar}
-      - VERSIMPELAAR_WEBHOOK_TOKEN=${VERSIMPELAAR_WEBHOOK_TOKEN:-${N8N_WEBHOOK_TOKEN}}
+      - VERSIMPELAAR_WEBHOOK_TOKEN=${VERSIMPELAAR_WEBHOOK_TOKEN:-}
+      # Own token for the Versimpelaar MCP server; empty keeps it off. See docs/versimpelaar-mcp.md.
+      - VERSIMPELAAR_MCP_TOKEN=${VERSIMPELAAR_MCP_TOKEN:-}
       - VERSIMPELAAR_EXTRACTOR_URL=${VERSIMPELAAR_EXTRACTOR_URL:-http://govchat-upload-extractor:8000/text}
       - VERSIMPELAAR_MAX_CHARS=${VERSIMPELAAR_MAX_CHARS:-100000}
       - VERSIMPELAAR_CHUNK_CHARS=${VERSIMPELAAR_CHUNK_CHARS:-4000}
@@ -1208,16 +1364,15 @@ services:
       - VERSIMPELAAR_WEBHOOK_TIMEOUT_MS=${VERSIMPELAAR_WEBHOOK_TIMEOUT_MS:-570000}
       - VERSIMPELAAR_EXTRACTION_TIMEOUT_MS=${VERSIMPELAAR_EXTRACTION_TIMEOUT_MS:-280000}
       - BELEIDSKOMPAS_N8N_BASE_URL=${BELEIDSKOMPAS_N8N_BASE_URL:-http://n8n:5678}
-      - BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN=${BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN:-${N8N_WEBHOOK_TOKEN}}
       - IMAGE_JOBS_ENABLED=${IMAGE_JOBS_ENABLED:-false}
       - IMAGE_JOBS_WEBHOOK_URL=${IMAGE_JOBS_WEBHOOK_URL:-http://n8n:5678/webhook/image-generator}
-      - IMAGE_JOBS_WEBHOOK_TOKEN=${IMAGE_JOBS_WEBHOOK_TOKEN:-${N8N_WEBHOOK_TOKEN}}
+      - IMAGE_JOBS_WEBHOOK_TOKEN=${IMAGE_JOBS_WEBHOOK_TOKEN:-}
       - IMAGE_JOBS_CONCURRENCY=${IMAGE_JOBS_CONCURRENCY:-1}
       - IMAGE_JOBS_TTL_HOURS=${IMAGE_JOBS_TTL_HOURS:-24}
       - CRAWLER_N8N_WEBHOOK_URL=${CRAWLER_N8N_WEBHOOK_URL:-http://n8n:5678/webhook/govcrawler-run}
-      - CRAWLER_N8N_WEBHOOK_TOKEN=${CRAWLER_N8N_WEBHOOK_TOKEN:-${N8N_WEBHOOK_TOKEN}}
-      - CRAWLER_INTERNAL_TOKEN=${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}
-      - API_PROXY_TOKEN=${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-${N8N_WEBHOOK_TOKEN}}}
+      - CRAWLER_N8N_WEBHOOK_TOKEN=${CRAWLER_N8N_WEBHOOK_TOKEN:-}
+      - CRAWLER_INTERNAL_TOKEN=${CRAWLER_INTERNAL_TOKEN:-}
+      - API_PROXY_TOKEN=${API_PROXY_TOKEN:-${CRAWLER_INTERNAL_TOKEN:-}}
       - N8N_ORCHESTRATOR_ENABLE_CALCULATOR=${N8N_ORCHESTRATOR_ENABLE_CALCULATOR:-true}
       - N8N_ORCHESTRATOR_ENABLE_NOS_NEWS=${N8N_ORCHESTRATOR_ENABLE_NOS_NEWS:-true}
       - N8N_ORCHESTRATOR_ENABLE_L1_NEWS=${N8N_ORCHESTRATOR_ENABLE_L1_NEWS:-true}
@@ -1225,7 +1380,13 @@ services:
       - N8N_ORCHESTRATOR_ENABLE_TIME=${N8N_ORCHESTRATOR_ENABLE_TIME:-true}
       - N8N_ORCHESTRATOR_ENABLE_CHART=${N8N_ORCHESTRATOR_ENABLE_CHART:-true}
       - N8N_ORCHESTRATOR_ENABLE_DIAGRAM=${N8N_ORCHESTRATOR_ENABLE_DIAGRAM:-true}
+      - N8N_ORCHESTRATOR_ENABLE_WETTEN=${N8N_ORCHESTRATOR_ENABLE_WETTEN:-false}
+      - N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX=${N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX:-false}
+      - WETTEN_INDEX_QDRANT_URL=http://qdrant:6333
+      - WETTEN_INDEX_QDRANT_API_KEY=${WETTEN_INDEX_QDRANT_API_KEY:-${OBV_QDRANT_API_KEY:-}}
+      - WETTEN_INDEX_EMBEDDING_MODEL=${WETTEN_INDEX_EMBEDDING_MODEL-govchat-embedding}
       - N8N_ORCHESTRATOR_DEFAULT_TIMEZONE=${N8N_ORCHESTRATOR_DEFAULT_TIMEZONE:-Europe/Amsterdam}
+      - N8N_ORCHESTRATOR_MAX_STEPS=${N8N_ORCHESTRATOR_MAX_STEPS:-12}
       - N8N_DOCUMENT_MAX_BYTES=${N8N_DOCUMENT_MAX_BYTES:-10485760}
       - N8N_DOCUMENT_MAX_CHARS=${N8N_DOCUMENT_MAX_CHARS:-1000000}
       - N8N_DOCUMENT_MAX_COUNT=${N8N_DOCUMENT_MAX_COUNT:-10}
@@ -1251,6 +1412,11 @@ services:
       - GOVCHAT_MODEL_SOL_VISIBLE=${GOVCHAT_MODEL_SOL_VISIBLE:-}
       # Standaardtaal spraak-naar-tekst in de chat; publiek gepubliceerd voor LibreChat.
       - GOVCHAT_STT_DEFAULT_LANGUAGE=${GOVCHAT_STT_DEFAULT_LANGUAGE:-}
+      # Rondleiding voor nieuwe gebruikers in de chat; GovChat Admin gaat voor.
+      - GOVCHAT_TOUR_MODE=${GOVCHAT_TOUR_MODE:-}
+      - GOVCHAT_TOUR_QUIZ=${GOVCHAT_TOUR_QUIZ:-}
+      - GOVCHAT_TOUR_WHATS_NEW=${GOVCHAT_TOUR_WHATS_NEW:-}
+      - GOVCHAT_LEARNING_LINKS=${GOVCHAT_LEARNING_LINKS:-}
       # Office documents made by the assistant; GovChat Admin overrides these defaults.
       - GOVCHAT_OFFICE_WORD_ENABLED=${GOVCHAT_OFFICE_WORD_ENABLED:-}
       - GOVCHAT_OFFICE_WORD_TEMPLATE_MODE=${GOVCHAT_OFFICE_WORD_TEMPLATE_MODE:-}
@@ -1262,9 +1428,11 @@ services:
       - GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE=${GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE:-}
       - GOVCHAT_OFFICE_EXCEL_EDIT_ENABLED=${GOVCHAT_OFFICE_EXCEL_EDIT_ENABLED:-}
       - GOVCHAT_OFFICE_FILE_TTL_HOURS=${GOVCHAT_OFFICE_FILE_TTL_HOURS:-}
+      - GOVCHAT_OFFICE_WATERMARK_DEFAULT=${GOVCHAT_OFFICE_WATERMARK_DEFAULT:-}
+      - GOVCHAT_OFFICE_WATERMARK_TEXT=${GOVCHAT_OFFICE_WATERMARK_TEXT:-}
       - CRAWLER_RUNS_LIMIT=${CRAWLER_RUNS_LIMIT:-200}
       - CRAWLER_EMBEDDING_MODEL=${CRAWLER_EMBEDDING_MODEL:-govchat-embedding}
-      - REALTIME_STT_TOKEN=${REALTIME_STT_TOKEN:-${N8N_WEBHOOK_TOKEN}}
+      - GOVCHAT_CRAWLER_SUGGESTIONS=${GOVCHAT_CRAWLER_SUGGESTIONS:-}
       # Transcription app (/transcriptie/): audio is kept only until it is transcribed; text is kept.
       - TRANSCRIPTIE_ENABLED=${TRANSCRIPTIE_ENABLED:-true}
       - TRANSCRIPTIE_LITELLM_URL=${TRANSCRIPTIE_LITELLM_URL:-${LITELLM_URL:-http://litellm:4000}}
@@ -1281,6 +1449,7 @@ services:
       - TRANSCRIPTIE_CHUNK_MIN_MS=${TRANSCRIPTIE_CHUNK_MIN_MS:-4000}
       - TRANSCRIPTIE_CHUNK_PAUSE_MS=${TRANSCRIPTIE_CHUNK_PAUSE_MS:-350}
       - TRANSCRIPTIE_AI_LABEL=${TRANSCRIPTIE_AI_LABEL:-}
+      - TRANSCRIPTIE_LIVE_PREVIEW=${TRANSCRIPTIE_LIVE_PREVIEW:-off}
       # Documents with a meeting (slides, agenda): only their text is kept.
       - TRANSCRIPTIE_DOCUMENTS_ENABLED=${TRANSCRIPTIE_DOCUMENTS_ENABLED:-true}
       - TRANSCRIPTIE_DOCUMENTS_MAX_COUNT=${TRANSCRIPTIE_DOCUMENTS_MAX_COUNT:-5}
@@ -1297,9 +1466,27 @@ services:
       - GOVCHAT_ANNOUNCEMENT_FROM=${GOVCHAT_ANNOUNCEMENT_FROM:-}
       - GOVCHAT_ANNOUNCEMENT_UNTIL=${GOVCHAT_ANNOUNCEMENT_UNTIL:-}
       - GOVCHAT_ANNOUNCEMENT_DISMISSIBLE=${GOVCHAT_ANNOUNCEMENT_DISMISSIBLE:-}
+      # Referentiecode bij foutmeldingen; GovChat Admin → Foutmeldingen gaat voor. Zie docs/referentiecodes.md.
+      - GOVCHAT_ERROR_REFERENCE_ENABLED=${GOVCHAT_ERROR_REFERENCE_ENABLED:-}
+      - GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS=${GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS:-}
+      # Inzicht: tellingen uit de gesprekkendatabase met een account dat alleen mag lezen
+      # (migratie 20261217-inzicht-leesaccount). Leeg = Inzicht niet gekoppeld. Zie docs/inzicht-waardering.md.
+      - GOVCHAT_INSIGHTS_MONGO_URI=${GOVCHAT_INSIGHTS_MONGO_URI:-}
+      - GOVCHAT_INSIGHTS_MIN_GROUP=${GOVCHAT_INSIGHTS_MIN_GROUP:-}
+      - GOVCHAT_FEEDBACK_INSIGHTS_ENABLED=${GOVCHAT_FEEDBACK_INSIGHTS_ENABLED:-}
+      - GOVCHAT_FEEDBACK_INSIGHTS_WEEKS=${GOVCHAT_FEEDBACK_INSIGHTS_WEEKS:-}
+      - GOVCHAT_USAGE_INSIGHTS_ENABLED=${GOVCHAT_USAGE_INSIGHTS_ENABLED:-}
+      - GOVCHAT_USAGE_INSIGHTS_MONTHS=${GOVCHAT_USAGE_INSIGHTS_MONTHS:-}
+      - GOVCHAT_USAGE_LITELLM_KEY=${GOVCHAT_USAGE_LITELLM_KEY:-}
+      - GOVCHAT_METRICS_ENABLED=${GOVCHAT_METRICS_ENABLED:-}
+      - GOVCHAT_METRICS_TOKEN=${GOVCHAT_METRICS_TOKEN:-}
       # Vertaler app (/vertaler/). Empty means the built-in default; a value saved in
       # the admin panel (Vertaler) wins over these. See docs/vertaler.md.
+      - GOVCHAT_APP_ACCESS_RULES=${GOVCHAT_APP_ACCESS_RULES:-}
+      - GOVCHAT_APP_ACCESS_USERS=${GOVCHAT_APP_ACCESS_USERS:-}
+      - GOVCHAT_APP_ACCESS_CLAIMS=${GOVCHAT_APP_ACCESS_CLAIMS:-}
       - VERTALER_ENABLED=${VERTALER_ENABLED:-}
+      - VERTALER_ORCHESTRATOR_HINT=${VERTALER_ORCHESTRATOR_HINT:-}
       - VERTALER_LANGUAGES=${VERTALER_LANGUAGES:-}
       - VERTALER_DEFAULT_TARGET_LANGUAGE=${VERTALER_DEFAULT_TARGET_LANGUAGE:-}
       - VERTALER_DEFAULT_TONE=${VERTALER_DEFAULT_TONE:-}
@@ -1317,23 +1504,56 @@ services:
       - VERTALER_LITELLM_URL=${VERTALER_LITELLM_URL:-${LITELLM_URL:-http://litellm:4000}}
       - VERTALER_LITELLM_API_KEY=${VERTALER_LITELLM_API_KEY:-${LITELLM_API_KEY}}
       - VERTALER_EXTRACTOR_URL=${VERTALER_EXTRACTOR_URL:-${VERSIMPELAAR_EXTRACTOR_URL:-http://govchat-upload-extractor:8000/text}}
-      - REALTIME_STT_PROVIDER=${REALTIME_STT_PROVIDER:-litellm}
-      - LITELLM_REALTIME_URL=${LITELLM_REALTIME_URL:-${LITELLM_URL:-http://litellm:4000}/v1/realtime}
-      - LITELLM_REALTIME_MODEL=${LITELLM_REALTIME_MODEL:-gpt-4o-realtime-preview}
-      - LITELLM_REALTIME_API_KEY=${LITELLM_REALTIME_API_KEY:-${LITELLM_API_KEY}}
-      - AZURE_OPENAI_REALTIME_API_BASE=${AZURE_OPENAI_REALTIME_API_BASE:-}
-      - AZURE_OPENAI_REALTIME_API_VERSION=${AZURE_OPENAI_REALTIME_API_VERSION:-}
-      - AZURE_OPENAI_REALTIME_API_KEY=${AZURE_OPENAI_REALTIME_API_KEY:-}
-      - AZURE_OPENAI_REALTIME_MODEL=${AZURE_OPENAI_REALTIME_MODEL:-}
+      # Anonimiseren app (/anonimiseren/). Empty means the built-in default; a value
+      # saved in the admin panel (Anonimiseren) wins over these. The detection service
+      # is the opt-in overlay docker-compose.anonimiseren.yml. See docs/anonimiseren.md.
+      - ANONIMISEREN_ENABLED=${ANONIMISEREN_ENABLED:-}
+      - ANONIMISEREN_ORCHESTRATOR_HINT=${ANONIMISEREN_ORCHESTRATOR_HINT:-}
+      - ANONIMISEREN_DETECT_KINDS=${ANONIMISEREN_DETECT_KINDS:-}
+      - ANONIMISEREN_KEEP_TERMS=${ANONIMISEREN_KEEP_TERMS:-}
+      - ANONIMISEREN_OCR_ENABLED=${ANONIMISEREN_OCR_ENABLED:-}
+      - ANONIMISEREN_OCR_LANGUAGES=${ANONIMISEREN_OCR_LANGUAGES:-}
+      - ANONIMISEREN_OFFICE_ENABLED=${ANONIMISEREN_OFFICE_ENABLED:-}
+      - ANONIMISEREN_LLM_ENABLED=${ANONIMISEREN_LLM_ENABLED:-}
+      - ANONIMISEREN_MODEL=${ANONIMISEREN_MODEL:-}
+      - ANONIMISEREN_OUTPUT_MODE=${ANONIMISEREN_OUTPUT_MODE:-}
+      - ANONIMISEREN_OUTPUT_DPI=${ANONIMISEREN_OUTPUT_DPI:-}
+      - ANONIMISEREN_BAR_STYLE=${ANONIMISEREN_BAR_STYLE:-}
+      - ANONIMISEREN_SHOW_GROUND=${ANONIMISEREN_SHOW_GROUND:-}
+      - ANONIMISEREN_LEGEND_PAGE=${ANONIMISEREN_LEGEND_PAGE:-}
+      - ANONIMISEREN_FINAL_CHECK_OCR_PAGES=${ANONIMISEREN_FINAL_CHECK_OCR_PAGES:-}
+      - ANONIMISEREN_MAX_UPLOAD_BYTES=${ANONIMISEREN_MAX_UPLOAD_BYTES:-}
+      - ANONIMISEREN_MAX_PAGES=${ANONIMISEREN_MAX_PAGES:-}
+      - ANONIMISEREN_CONCURRENCY=${ANONIMISEREN_CONCURRENCY:-}
+      - ANONIMISEREN_TIMEOUT_MS=${ANONIMISEREN_TIMEOUT_MS:-}
+      - ANONIMISEREN_RETENTION_DAYS=${ANONIMISEREN_RETENTION_DAYS:-}
+      - ANONIMISEREN_HISTORY_LIMIT=${ANONIMISEREN_HISTORY_LIMIT:-}
+      # Environment only: addresses and keys are never stored in the admin panel.
+      - ANONIMISEREN_SERVICE_URL=${ANONIMISEREN_SERVICE_URL:-http://govchat-anonimiseren:8000}
+      - ANONIMISEREN_SERVICE_TOKEN=${ANONIMISEREN_SERVICE_TOKEN:-}
+      - ANONIMISEREN_LITELLM_URL=${ANONIMISEREN_LITELLM_URL:-${LITELLM_URL:-http://litellm:4000}}
+      - ANONIMISEREN_LITELLM_API_KEY=${ANONIMISEREN_LITELLM_API_KEY:-${LITELLM_API_KEY}}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-}
       - JWT_SECRET=${JWT_SECRET:-}
+      # Functionaliteiten die aan staan (docs/functionaliteiten.md). Niet gezet = alle;
+      # leeg = geen. Een opgeslagen keuze in GovChat Admin gaat voor.
+      - GOVCHAT_FUNCTIONALITEITEN=${GOVCHAT_FUNCTIONALITEITEN-alle}
+      - GOVCHAT_FUNCTIONALITEITEN_DIR=/functionaliteiten
     volumes:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/data:/data
+      - ./functionaliteiten:/functionaliteiten:ro
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/publish:/publish
+      # Gedeeld met govchat-retention voor AVG-verzoeken (docs/avg-verzoeken.md).
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/privacy:/privacy
       - ./overlay/defaults:/app/defaults:ro
       - ./agents/n8n/workflows/algemeen/orchestrator-litellm.json:/app/configured-orchestrator.json:ro
+      # De versie van deze checkout, voor de statuspagina en de zijbalk (docs/releases.md).
+      - ./VERSION:/app/VERSION:ro
+    # govchat-admin: alleen GovChat Admin bovenop de kern. admin-overlay neemt
+    # voor de compatibiliteit de volledige stack mee (docs/kern-en-profielen.md).
     profiles:
       - admin-overlay
+      - govchat-admin
     networks:
       - librechat-net
 
@@ -1342,7 +1562,7 @@ services:
   #  Optioneel: start met  docker compose --profile admin up -d
   # ---------------------------------------------------------------------------
   pgadmin:
-    image: dpage/pgadmin4:latest
+    image: dpage/pgadmin4:9.20.0@sha256:be5b963a2c81bef2aef121e88d0258842b9594f096d83eb95ab6b11f071e1077
     container_name: librechat-pgadmin
     restart: unless-stopped
     ports:
@@ -1372,3 +1592,4 @@ volumes:
   qdrant-storage:
   qdrant-snapshot-cache:
   openbesluitvorming-ingest-state:
+  wetten-index-state:

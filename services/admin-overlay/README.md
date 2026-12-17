@@ -6,7 +6,7 @@ Wat hij doet:
 
 - **Beheerpaneel.** Een webinterface waarin de beheerder de assistent, de apps, de handleiding en de kennisbank instelt, zonder een image opnieuw te bouwen.
 - **Serverkant van de apps.** De Versimpelaar, de Vertaler en Transcriptie halen hier hun gegevens op en slaan hier het werk van gebruikers op.
-- **Hulpmiddelen van de assistent.** Grafieken, procesdiagrammen, Office-documenten, nieuws, feestdagen en datum en tijd lopen via deze service. De assistent haalt hier ook zijn instellingen op, zoals de naam, de vaste instructie en de modelkeuze.
+- **Hulpmiddelen van de assistent.** Grafieken, procesdiagrammen, Office-documenten, nieuws, feestdagen, wetten en datum en tijd lopen via deze service. De assistent haalt hier ook zijn instellingen op, zoals de naam, de vaste instructie en de modelkeuze.
 - **Publiceren.** Wat de beheerder opslaat, zet de service als bestand klaar voor de chat en de apps. Een herstart is meestal niet nodig.
 
 Zonder deze container werkt de assistent in de chat niet, en de apps ook niet. Start hem dus mee bij een normale installatie.
@@ -51,6 +51,9 @@ De service bewaart zijn gegevens in twee mappen onder de datamap (`GOVCHAT_DATA_
 | Transcriptie | Bewaartermijn, standaardtaal, sjablonen en stukken bij een vergadering. Zie [docs/transcriptie.md](../../docs/transcriptie.md) |
 | Vertaler | Talen, standaardkeuzes, limieten en bewaartermijn. Zie [docs/vertaler.md](../../docs/vertaler.md) |
 | Office-documenten | Word, PowerPoint en Excel, met sjablonen. Zie [docs/office-documenten.md](../../docs/office-documenten.md) |
+| Gebruik | Gebruik en kosten per maand, met CSV-export. Zie [docs/inzicht-gebruik.md](../../docs/inzicht-gebruik.md) |
+| Waardering | Duim omhoog en omlaag per week en per onderdeel. Zie [docs/inzicht-waardering.md](../../docs/inzicht-waardering.md) |
+| Foutmeldingen | Een fout opzoeken met de referentiecode uit een melding. Zie [docs/referentiecodes.md](../../docs/referentiecodes.md) |
 
 De Versimpelaar heeft geen eigen pagina. Die stel je in met `VERSIMPELAAR_*` in `.env`; zie [docs/versimpelaar.md](../../docs/versimpelaar.md).
 
@@ -61,9 +64,16 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard. Wat je in het 
 - **Handleiding bewerken** — WYSIWYG editor met rich text toolbar, emoji picker, secties en subsecties toevoegen/verwijderen
 - **Apps configureren** — Apps toevoegen, verwijderen, herschikken met emoji picker en target type (navigate/iframe/blank/versimpelaar)
 - **App Launcher aan/uit** — Toggle om de app launcher knop te verbergen
+- **Startscherm** — Titel en ondertitel, het vraagveld met voorbeeldvragen, het blok "Je opgeslagen opdrachten" (standaard uit), het blok "Begin met een document" (standaard uit), het blok "Onderwerpen die je volgt" (standaard uit) met de vraag die de chat krijgt, het blok "Actielijsten uit je vergaderingen" (standaard uit), het blok "Verder waar je was" en de tegels met hun volgorde (Apps). Elke instelling heeft een `GOVCHAT_START_*`-variabele als standaard; wat je hier opslaat gaat voor. Zie [docs/apps-en-startscherm.md](../../docs/apps-en-startscherm.md)
 - **Spraak-naar-tekst** — Standaardtaal voor de microfoonknop in de chat (Dashboard). Standaard Nederlands; gaat vóór `GOVCHAT_STT_DEFAULT_LANGUAGE`. Zie [docs/speech-to-text-language.md](../../docs/speech-to-text-language.md)
+- **Rondleiding** — Rondleiding voor nieuwe gebruikers in de chat, met controlevragen over werken met AI aan het einde (Dashboard). Kies of ze vanzelf start bij het eerste bezoek, alleen op verzoek beschikbaar is of uit staat, en of de vragen erbij horen. De service onthoudt per gebruiker welke stappen hij heeft gehad (`overlay/data/private/tour-progress.json`, zonder naam of e-mailadres), zodat de rondleiding niet terugkomt op een ander apparaat en een nieuwe functie alleen een korte uitleg krijgt. Na een update toont ze bij **Wat is er nieuw** eenmalig de nieuwe functies die voor de gebruiker aan staan, met een voorbeeldvraag die hij met één klik in het invoerveld zet. Gaat vóór `GOVCHAT_TOUR_MODE`, `GOVCHAT_TOUR_QUIZ` en `GOVCHAT_TOUR_WHATS_NEW`. Via **Teksten, controlevragen en Wat is er nieuw aanpassen** schrijf je eigen teksten per stap, eigen vragen en eigen voorbeeldvragen, en zet je de standaardteksten terug. Onder **Meer leren over AI** zet je links naar leeraanbod, die na de controlevragen en in de handleiding verschijnen (gaat vóór `GOVCHAT_LEARNING_LINKS`, zie [docs/leeraanbod-ai.md](../../docs/leeraanbod-ai.md)). Zie [docs/rondleiding.md](../../docs/rondleiding.md)
 - **Bronnen in de chat** — Bronnen uit de kennisbank als klikbaar kaartje met leespaneel, en het echte bestand (PDF) in dat paneel (Documenten). Beide standaard ingeschakeld; gaan vóór `DOCUMENT_LIBRARY_SOURCE_LINKS` en `DOCUMENT_LIBRARY_SOURCE_ORIGINALS`. Zie [docs/kennisbank-bronnen-in-chat.md](../../docs/kennisbank-bronnen-in-chat.md).
+- **Toegang** — Bepaal per app welke groepen (bijvoorbeeld uit Entra ID) en losse gebruikers hem mogen gebruiken. Standaard mag iedereen die is ingelogd alles. De `GOVCHAT_APP_ACCESS_*`-variabelen zijn de standaard; wat je hier opslaat gaat voor en werkt zonder herstart. Zie [docs/toegang-tot-apps.md](../../docs/toegang-tot-apps.md)
 - **Vertaler** — Talen, standaard doeltaal en aanspreekvorm, beschermde woorden, model, limieten en bewaartermijn van de Vertaler-app. Elke instelling heeft een `VERTALER_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont per instelling waar de waarde vandaan komt. Zie [docs/vertaler.md](../../docs/vertaler.md)
+- **Anonimiseren** — Aan/uit, verwijzing vanuit de orkestrator, soorten gegevens die de app voorstelt, namen en woorden die leesbaar blijven, tekstherkenning op scans, Word-documenten, tweede controle door een taalmodel, uitvoer van de gelakte PDF (balk, legenda) en de eindcontrole daarop, limieten en bewaartermijn van de Anonimiseren-app. Elke instelling heeft een `ANONIMISEREN_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont of de detectieservice bereikbaar is. Zie [docs/anonimiseren.md](../../docs/anonimiseren.md)
+- **Gebruik** — Per maand het aantal actieve gebruikers, gesprekken en vragen, het gebruik per app en per hulpmiddel, en de tokens en geschatte kosten per model uit LiteLLM. Te downloaden als CSV. Alleen totalen; groepen met minder gebruikers dan de minimale groepsgrootte worden niet getoond. Leest de gesprekkendatabase met hetzelfde leesaccount als Waardering, en de kosten met een eigen leessleutel voor LiteLLM (`GOVCHAT_USAGE_LITELLM_KEY`, alleen via de omgeving). Gaat vóór `GOVCHAT_USAGE_INSIGHTS_ENABLED`, `GOVCHAT_USAGE_INSIGHTS_MONTHS` en `GOVCHAT_INSIGHTS_MIN_GROUP`. Zie [docs/inzicht-gebruik.md](../../docs/inzicht-gebruik.md)
+- **Waardering** — Hoe vaak gebruikers een antwoord met duim omhoog of omlaag waarderen, per week en uitgesplitst naar model, app en hulpmiddel, met een markering bij elke wijziging aan de assistent. Alleen tellingen; groepen met minder gebruikers dan de minimale groepsgrootte worden niet getoond. Leest LibreChat's database met een account dat alleen mag lezen (`GOVCHAT_INSIGHTS_MONGO_URI`, alleen via de omgeving). Gaat vóór `GOVCHAT_FEEDBACK_INSIGHTS_ENABLED`, `GOVCHAT_INSIGHTS_MIN_GROUP` en `GOVCHAT_FEEDBACK_INSIGHTS_WEEKS`. Zie [docs/inzicht-waardering.md](../../docs/inzicht-waardering.md)
+- **Foutmeldingen** — Zoek een fout op met de referentiecode die een gebruiker bij een melding noemt, bekijk de laatste fouten, en kies of gebruikers de code zien en hoe lang het foutregister bewaard blijft. Gaat vóór `GOVCHAT_ERROR_REFERENCE_ENABLED` en `GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS`. Het register (`overlay/data/private/error-references.jsonl`) bevat geen gespreksinhoud, namen of adressen. Zie [docs/referentiecodes.md](../../docs/referentiecodes.md)
 - **Direct gepubliceerd** — Wijzigingen staan direct klaar voor de chat en de apps, via een gedeelde map
 
 Beveiligd met een wachtwoord via de `GOVCHAT_ADMIN_PASSWORD` environment variable.
@@ -83,14 +93,24 @@ De volledige lijst met uitleg staat in [`.env.example`](../../.env.example). De 
 | Variabele | Omschrijving | Voorbeeld |
 |---|---|---|
 | `GOVCHAT_ADMIN_PASSWORD` | Wachtwoord voor het admin panel (verplicht; leeg of een voorbeeldwaarde zet aanmelden uit) | een lange, unieke waarde |
-| `GOVCHAT_OVERLAY_CORS_ORIGIN` | Toegestane herkomst voor aanroepen van de service | `https://chat.organisatie.example` |
+| `GOVCHAT_OVERLAY_CORS_ORIGIN` | Eén herkomst die de leesroutes onder `/api/config` via CORS mag opvragen. Leeg betekent: geen CORS-header | leeg |
 | `PUBLIC_BASE_URL` | Het adres waarop gebruikers GovChat-NL openen; nodig voor de apps | `https://chat.organisatie.example` |
 | `GOVCHAT_OVERLAY_ADMIN_PORT` | Poort van het paneel op de server (leeg = `3002`) | `3002` |
 | `APP_TITLE` | Naam van de applicatie (leeg = `GovChat-NL`) | `GovChat-NL` |
 | `GOVCHAT_STT_DEFAULT_LANGUAGE` | Standaardtaal spraak-naar-tekst in de chat (leeg = `nl-NL`, `auto` = browser kiest) | `nl-NL` |
+| `GOVCHAT_TOUR_MODE` | Rondleiding voor nieuwe gebruikers: `first-use`, `on-request` of `off` (leeg = `first-use`) | `first-use` |
+| `GOVCHAT_TOUR_QUIZ` | Controlevragen over werken met AI aan het einde van de rondleiding (leeg = `true`) | `true` |
+| `GOVCHAT_TOUR_WHATS_NEW` | Na een update eenmalig Wat is er nieuw tonen, met voorbeeldvragen (leeg = `true`) | `true` |
+| `GOVCHAT_METRICS_ENABLED` | Metrics in het Prometheus-formaat op `/metrics` (alleen met `GOVCHAT_METRICS_TOKEN` als Bearer-sleutel); in het paneel te wijzigen onder Status. Zie [docs/monitoring.md](../../docs/monitoring.md) | `false` |
+| `GOVCHAT_METRICS_TOKEN` | Sleutel voor `/metrics`; alleen via de omgeving | leeg |
+| `GOVCHAT_LEARNING_LINKS` | Leeraanbod over AI als JSON-lijst met `title`, `description` en `url`; na de rondleiding en in de handleiding (leeg = geen links) | leeg |
 | `DOCUMENT_LIBRARY_SOURCE_LINKS` | Klikbare bronnen uit de kennisbank in de chat (leeg = `true`) | `true` |
 | `DOCUMENT_LIBRARY_SOURCE_ORIGINALS` | Origineel bestand (echte PDF) tonen in het leespaneel (leeg = `true`) | `true` |
+| `GOVCHAT_APP_ACCESS_RULES` | JSON: per app-id de groeps-id's of app-rollen die de app mogen gebruiken (leeg = iedereen) | `{"transcriptie":["00000000-0000-0000-0000-000000000000"]}` |
+| `GOVCHAT_APP_ACCESS_USERS` | JSON: per app-id de e-mailadressen van losse gebruikers | `{"transcriptie":["voornaam.achternaam@organisatie.example"]}` |
+| `GOVCHAT_APP_ACCESS_CLAIMS` | Claims in het inlogtoken met groepen en rollen (leeg = `groups,roles`) | `groups` |
 | `VERTALER_ENABLED` | Vertaler aan of uit (leeg = `true`) | `true` |
+| `VERTALER_ORCHESTRATOR_HINT` | De orkestrator wijst in de chat op de Vertaler bij documenten en lange teksten (leeg = `true`) | `true` |
 | `VERTALER_LANGUAGES` | Talen die gebruikers kunnen kiezen, minstens twee | `nl,en,de,fr` |
 | `VERTALER_DEFAULT_TARGET_LANGUAGE` | Doeltaal die klaarstaat (leeg = `en`) | `en` |
 | `VERTALER_DEFAULT_TONE` | Aanspreekvorm: `neutraal`, `formeel` of `informeel` | `neutraal` |
@@ -105,8 +125,32 @@ De volledige lijst met uitleg staat in [`.env.example`](../../.env.example). De 
 | `VERTALER_RETENTION_DAYS` | Bewaartermijn van vertalingen in dagen | `30` |
 | `VERTALER_HISTORY_LIMIT` | Maximaal aantal bewaarde vertalingen per gebruiker | `50` |
 | `VERTALER_LITELLM_URL`, `VERTALER_LITELLM_API_KEY`, `VERTALER_EXTRACTOR_URL` | Alleen via de omgeving; leeg valt terug op `LITELLM_URL`, `LITELLM_API_KEY` en `VERSIMPELAAR_EXTRACTOR_URL` | |
+| `ANONIMISEREN_ENABLED` | Anonimiseren aan of uit (leeg = `false`) | `true` |
+| `ANONIMISEREN_ORCHESTRATOR_HINT` | De orkestrator verwijst in de chat naar de app (leeg = `true`) | `true` |
+| `ANONIMISEREN_DETECT_KINDS` | Soorten gegevens waarvoor de app voorstellen doet | `naam,adres,telefoon,email,bsn,iban` |
+| `ANONIMISEREN_KEEP_TERMS` | JSON-lijst met namen en woorden die standaard leesbaar blijven | `["Gedeputeerde Staten"]` |
+| `ANONIMISEREN_OCR_ENABLED` | Tekstherkenning op scans en afbeeldingen (leeg = `true`) | `true` |
+| `ANONIMISEREN_OCR_LANGUAGES` | Talen voor tekstherkenning, Tesseract-codes (leeg = `nld+eng`) | `nld+eng` |
+| `ANONIMISEREN_OFFICE_ENABLED` | Word-documenten aannemen en omzetten naar PDF (leeg = `true`) | `true` |
+| `ANONIMISEREN_LLM_ENABLED` | Tweede controle door een taalmodel (leeg = `false`) | `false` |
+| `ANONIMISEREN_MODEL` | LiteLLM-alias voor de tweede controle (leeg = `govchat-default`) | `govchat-default` |
+| `ANONIMISEREN_OUTPUT_MODE` | Opbouw van de gelakte PDF: `hybride` of `beeld` | `hybride` |
+| `ANONIMISEREN_OUTPUT_DPI` | Scherpte van gelakte pagina's in dpi | `200` |
+| `ANONIMISEREN_BAR_STYLE` | Uiterlijk van de balk: `zwart` of `wit` | `zwart` |
+| `ANONIMISEREN_SHOW_GROUND` | Weigergrond in de balk zetten (leeg = `true`) | `true` |
+| `ANONIMISEREN_LEGEND_PAGE` | Legenda van de gebruikte weigergronden als laatste pagina (leeg = `true`) | `true` |
+| `ANONIMISEREN_FINAL_CHECK_OCR_PAGES` | Eindcontrole: aantal pagina's dat ook als beeld wordt teruggelezen (0 = niet) | `20` |
+| `ANONIMISEREN_MAX_UPLOAD_BYTES` | Maximale bestandsgrootte in bytes | `26214400` |
+| `ANONIMISEREN_MAX_PAGES` | Maximaal aantal pagina's per document | `200` |
+| `ANONIMISEREN_CONCURRENCY` | Documenten tegelijk in verwerking, alle gebruikers samen | `2` |
+| `ANONIMISEREN_TIMEOUT_MS` | Wachttijd per aanroep in milliseconden | `120000` |
+| `ANONIMISEREN_RETENTION_DAYS` | Bewaartermijn van documenten in dagen | `14` |
+| `ANONIMISEREN_HISTORY_LIMIT` | Maximaal aantal bewaarde documenten per gebruiker | `25` |
+| `ANONIMISEREN_SERVICE_URL`, `ANONIMISEREN_SERVICE_TOKEN`, `ANONIMISEREN_LITELLM_URL`, `ANONIMISEREN_LITELLM_API_KEY` | Alleen via de omgeving; adres en gedeeld geheim van de detectieservice, en LiteLLM (leeg valt terug op `LITELLM_URL` en `LITELLM_API_KEY`) | |
 
 De `VERTALER_*`-instellingen (behalve de laatste rij) zijn ook in het admin panel te wijzigen; het paneel gaat voor. Zie [docs/vertaler.md](../../docs/vertaler.md).
+
+De `ANONIMISEREN_*`-instellingen (behalve de laatste rij) zijn ook in het admin panel te wijzigen; het paneel gaat voor. De detectieservice start je met `docker-compose.anonimiseren.yml`. Zie [docs/anonimiseren.md](../../docs/anonimiseren.md).
 
 ## Privacy
 

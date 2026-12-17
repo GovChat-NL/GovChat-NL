@@ -3,209 +3,203 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard - GovChat Admin</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #1e293b; }
-  .navbar { background: #1a365d; padding: 0 1.5rem; height: 56px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
-  .nav-brand { display: flex; align-items: center; gap: 0.625rem; }
-  .nav-brand svg { width: 30px; height: 30px; }
-  .nav-brand-text { font-size: 0.9375rem; font-weight: 700; color: #fff; }
-  .nav-brand-text .nl { color: #e65100; }
-  .nav-links { display: flex; gap: 0.25rem; align-items: center; }
-  .nav-links a { color: rgba(255,255,255,0.7); text-decoration: none; font-size: 0.8rem; font-weight: 500; padding: 0.375rem 0.75rem; border-radius: 6px; transition: all 0.15s; }
-  .nav-links a:hover { color: #fff; background: rgba(255,255,255,0.1); }
-  .container { max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
-  .page-header { margin-bottom: 1.5rem; }
-  .page-header h2 { font-size: 1.25rem; color: #1a365d; font-weight: 700; }
-  .page-header p { font-size: 0.8rem; color: #64748b; margin-top: 0.25rem; }
-  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
-  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04); padding: 1.5rem; transition: all 0.2s; border: 1px solid #e2e8f0; position: relative; overflow: hidden; }
-  .card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: #1a365d; transition: background 0.2s; }
-  .card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04); transform: translateY(-2px); }
-  .card:hover::before { background: #e65100; }
-  .card-icon { width: 40px; height: 40px; background: #f0f4f8; border-radius: 10px; display: flex; align-items: center; justify-content: center; margin-bottom: 1rem; }
-  .card-icon svg { width: 20px; height: 20px; color: #1a365d; }
-  .card h3 { font-size: 1rem; margin-bottom: 0.375rem; color: #1a365d; font-weight: 600; }
-  .card p { color: #64748b; font-size: 0.8125rem; margin-bottom: 1rem; line-height: 1.5; }
-  .card .stat { font-size: 0.75rem; color: #94a3b8; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.375rem; }
-  .stat-dot { width: 6px; height: 6px; background: #22c55e; border-radius: 50%; }
-  .btn { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.5rem 1.125rem; background: #1a365d; color: #fff; text-decoration: none; border-radius: 8px; font-size: 0.8125rem; font-weight: 600; transition: all 0.15s; border: none; cursor: pointer; }
-  .btn:hover { background: #e65100; }
-  .btn svg { width: 14px; height: 14px; }
-  .card label { display: block; font-size: 0.8125rem; font-weight: 600; color: #1e293b; margin-bottom: 0.375rem; }
-  .card select { width: 100%; padding: 0.5rem 0.625rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.8125rem; background: #fff; color: #1e293b; margin-bottom: 1rem; }
-  .card .actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-  .btn-secondary { background: #fff; color: #1a365d; border: 1px solid #cbd5e1; }
-  .btn-secondary:hover { background: #f1f5f9; color: #1a365d; }
-  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  @media (max-width: 840px) { .cards { grid-template-columns: 1fr; } }
-</style>
+<title>Overzicht - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
 </head>
-<body>
-<nav class="navbar">
-  <div class="nav-brand">
-    <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="60" cy="56" r="48" fill="#243f6b"/>
-      <line x1="25" y1="35" x2="45" y2="50" stroke="#3a6a9e" stroke-width="1.5" opacity="0.5"/>
-      <line x1="75" y1="50" x2="95" y2="35" stroke="#3a6a9e" stroke-width="1.5" opacity="0.5"/>
-      <circle cx="25" cy="35" r="3" fill="#3a6a9e" opacity="0.5"/>
-      <circle cx="95" cy="35" r="3" fill="#3a6a9e" opacity="0.5"/>
-      <line x1="35" y1="25" x2="85" y2="65" stroke="#e65100" stroke-width="7" stroke-linecap="round"/>
-      <line x1="85" y1="25" x2="35" y2="65" stroke="#e65100" stroke-width="7" stroke-linecap="round"/>
-      <path d="M52,52 L48,82 Q48,88 60,88 Q72,88 72,82 L68,52 Z" fill="#f0ece4"/>
-      <path d="M56,62 L58,56 L62,56 L64,62 Z" fill="#1a365d" opacity="0.6"/>
-      <circle cx="60" cy="46" r="5" fill="#e65100"/>
-      <circle cx="60" cy="46" r="2.5" fill="#c44000"/>
-      <polygon points="50,100 60,104 55,90" fill="#243f6b"/>
-    </svg>
-    <span class="nav-brand-text">GovChat-<span class="nl">NL</span> Admin</span>
-  </div>
-  <div class="nav-links">
-    <a href="dashboard">Dashboard</a>
-    <a href="help-editor">Handleiding</a>
-    <a href="document-library">Documenten</a>
-    <a href="apps-editor">Apps</a>
-    <a href="crawler-editor">Crawler</a>
-    <a href="ingest-history">Ingesthistorie</a>
-    <a href="orchestrator-editor">Orchestrator</a>
-    <a href="beleidskompas-editor">Beleidskompas</a>
-    <a href="transcriptie-editor">Transcriptie</a>
-    <a href="vertaler-editor">Vertaler</a>
-    <a href="office-editor">Office-documenten</a>
-    <a href="mededeling-editor">Mededeling</a>
-    <a href="logout">Uitloggen</a>
-  </div>
-</nav>
-<div class="container">
-  <div class="page-header">
-    <h2>Dashboard</h2>
-    <p>Beheer de configuratie van uw GovChat-NL omgeving</p>
-  </div>
-  <div class="cards">
-    <div class="card">
-      <div class="card-icon" aria-hidden="true">▤</div>
-      <h3>Centrale documentenbibliotheek</h3>
-      <p>Upload en beheer gedeelde documenten, metadata, verwerkingsfouten en gepubliceerde tekst. Los van de Beleidskompas-bibliotheek.</p>
-      <div class="stat">Beschikbaar voor alle aangemelde gebruikers na publicatie</div>
-      <a href="document-library" class="btn">Documenten beheren</a>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Overzicht</h1><p>Beheer de configuratie van je GovChat-NL-omgeving. Wat je hier opslaat, gaat voor de serverinstellingen.</p></div></header>
+  {{setupBlock}}
+  <section class="overview-section">
+    <h2>Assistent</h2>
+    <div class="tiles">
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z"/></svg></span><h3><a href="orchestrator-editor">Assistent en modellen</a></h3></div>
+        <p>Naam in de chat, modelkeuze, masterprompt, invoerlimieten en hulpmiddelen van de assistent.</p>
+        <div class="stat"><span class="stat-dot"></span>Afbeeldingslimiet: {{orchestratorImageCap}} tekens</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25a2.25 2.25 0 0 1-2.25-2.25v-2.25Z"/></svg></span><h3><a href="apps-editor">Apps</a></h3></div>
+        <p>Bepaal welke apps gebruikers zien in het app-menu, zoals de Versimpelaar en externe tools.</p>
+        <div class="stat"><span class="stat-dot"></span>{{appsTitle}} &middot; {{appCount}} apps</div>
+      </article>
     </div>
-    <div class="card">
-      <div class="card-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/>
-        </svg>
-      </div>
-      <h3>Handleiding</h3>
-      <p>Bewerk de transparantieverklaring en handleiding die gebruikers te zien krijgen.</p>
-      <div class="stat"><span class="stat-dot"></span> {{helpTitle}} &middot; {{helpSections}} secties</div>
-      <a href="help-editor" class="btn">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z"/></svg>
-        Bewerken
-      </a>
+  </section>
+  <section class="overview-section">
+    <h2>Voor gebruikers</h2>
+    <div class="tiles">
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"/></svg></span><h3><a href="help-editor">Handleiding</a></h3></div>
+        <p>Bewerk de handleiding en transparantieverklaring die gebruikers in de chat kunnen openen.</p>
+        <div class="stat"><span class="stat-dot"></span>{{helpTitle}} &middot; {{helpSections}} secties</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z"/></svg></span><h3><a href="tour-editor">Rondleiding</a></h3></div>
+        <p>Teksten en controlevragen van de rondleiding voor nieuwe gebruikers in de chat.</p>
+        <div class="stat">Aan- en uitzetten kan hieronder bij de snelle instellingen</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 1 1 0-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 0 1-1.44-4.282m3.102.069a18.03 18.03 0 0 1-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 0 1 8.835 2.535M10.34 6.66a23.847 23.847 0 0 0 8.835-2.535m0 0A23.74 23.74 0 0 0 18.795 3m.38 1.125a23.91 23.91 0 0 1 1.014 5.395m-1.014 8.855c-.118.38-.245.754-.38 1.125m.38-1.125a23.91 23.91 0 0 0 1.014-5.395m0-3.46c.495.413.811 1.035.811 1.73 0 .695-.316 1.317-.811 1.73m0-3.46a24.347 24.347 0 0 1 0 3.46"/></svg></span><h3><a href="mededeling-editor">Mededeling</a></h3></div>
+        <p>Toon een korte mededeling boven de chat en de apps, bijvoorbeeld bij gepland onderhoud, met een begin- en eindtijd.</p>
+        <div class="stat">Binnen enkele minuten zichtbaar bij alle gebruikers</div>
+      </article>
     </div>
-    <div class="card">
-      <div class="card-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25a2.25 2.25 0 0 1-2.25-2.25v-2.25Z"/>
-        </svg>
-      </div>
-      <h3>Apps</h3>
-      <p>Configureer de apps in het App Launcher menu (Versimpelaar, externe tools, etc.).</p>
-      <div class="stat"><span class="stat-dot"></span> {{appsTitle}} &middot; {{appCount}} apps</div>
-      <a href="apps-editor" class="btn">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z"/></svg>
-        Bewerken
-      </a>
+  </section>
+  <section class="overview-section">
+    <h2>Kennis en bronnen</h2>
+    <div class="tiles">
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/></svg></span><h3><a href="document-library">Documenten</a></h3></div>
+        <p>Upload en beheer gedeelde documenten, metadata en verwerking. Staat los van de Beleidskompas-bibliotheek.</p>
+        <div class="stat">Na publicatie beschikbaar voor alle aangemelde gebruikers</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418"/></svg></span><h3><a href="crawler-editor">Overheidscrawler</a></h3></div>
+        <p>Beheer de toegestane bronnen, het interval en robots.txt, en start handmatig een crawl-run.</p>
+        <div class="stat"><span class="stat-dot"></span>{{crawlerEnabled}} &middot; {{crawlerSources}} actieve bronnen</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg></span><h3><a href="ingest-history">Ingesthistorie</a></h3></div>
+        <p>Bekijk per nacht wat er uit OpenBesluitvorming en TOPdesk is verwerkt. Alleen lezen.</p>
+        <div class="stat">Tijdstippen in Europe/Amsterdam</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.75 21 8.25l-9 4.5-9-4.5 9-4.5Zm0 8.25 9-4.5M12 12l-9-4.5m0 4.5 9 4.5 9-4.5m-18 4.5 9 4.5 9-4.5"/></svg></span><h3><a href="beleidskompas-editor">Beleidskompas</a></h3></div>
+        <p>Beheer de stappen, documenten, versies, instellingen en live publicatie.</p>
+        <div class="stat"><span class="stat-dot"></span>{{beleidskompasStepCount}} stappen &middot; {{beleidskompasVersionCount}} versies &middot; {{beleidskompasDocCount}} documenten</div>
+      </article>
     </div>
-    <div class="card">
-      <div class="card-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 0 0 5.878-4.788M12 18.75a6 6 0 0 1-5.878-4.788M12 18.75V21m-7.5-9.75h15m-15 0a7.5 7.5 0 0 1 15 0m-15 0a7.5 7.5 0 0 0 15 0m-15 0V9a7.5 7.5 0 0 1 15 0v2.25"/>
-        </svg>
-      </div>
-      <h3>Overheidscrawler</h3>
-      <p>Beheer allowlist-bronnen, robots.txt-respect, interval en start handmatige crawl-runs.</p>
-      <div class="stat"><span class="stat-dot"></span> {{crawlerEnabled}} &middot; {{crawlerSources}} actieve bronnen</div>
-      <a href="crawler-editor" class="btn">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z"/></svg>
-        Beheren
-      </a>
+  </section>
+  <section class="overview-section">
+    <h2>Toepassingen</h2>
+    <div class="tiles">
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z"/></svg></span><h3><a href="transcriptie-editor">Transcriptie</a></h3></div>
+        <p>Stel de bewaartermijn in en beheer de sjablonen voor notulen, actielijsten en besluiten.</p>
+        <div class="stat">Gebruikers kunnen sjablonen voor zichzelf aanpassen</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10.5 21 5.25-11.25L21 21m-9-3h7.5M3 5.621a48.474 48.474 0 0 1 6-.371m0 0c1.12 0 2.233.038 3.334.114M9 5.25V3m3.334 2.364C11.176 10.658 7.69 15.08 3 17.502m9.334-12.138c.896.061 1.785.147 2.666.257m-4.589 8.495a18.023 18.023 0 0 1-3.827-5.802"/></svg></span><h3><a href="vertaler-editor">Vertaler</a></h3></div>
+        <p>Kies welke talen gebruikers kunnen kiezen, wat er klaarstaat en hoe lang vertalingen bewaard blijven.</p>
+        <div class="stat">Wat je hier opslaat, gaat voor de serverinstellingen</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88"/></svg></span><h3><a href="anonimiseren-editor">Anonimiseren</a></h3></div>
+        <p>Zet de app voor het lakken van documenten aan, kies welke gegevens worden voorgesteld en hoe lang documenten bewaard blijven.</p>
+        <div class="stat">Wat je hier opslaat, gaat voor de serverinstellingen</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg></span><h3><a href="office-editor">Office-documenten</a></h3></div>
+        <p>Laat de assistent Word, PowerPoint en Excel maken en beheer de sjablonen in je huisstijl.</p>
+        <div class="stat">Alleen de aanvrager kan een gemaakt bestand openen</div>
+      </article>
     </div>
-    <div class="card">
-      <div class="card-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3.75 21 8.25l-9 4.5-9-4.5 9-4.5Zm0 8.25 9-4.5M12 12l-9-4.5m0 4.5 9 4.5 9-4.5m-18 4.5 9 4.5 9-4.5"/>
-        </svg>
-      </div>
-      <h3>Beleidskompas</h3>
-      <p>Beheer Flow Builder, documentenbibliotheek, versiehistorie, instellingen, import/export en live publicatie.</p>
-      <div class="stat"><span class="stat-dot"></span> {{beleidskompasStepCount}} stappen &middot; {{beleidskompasVersionCount}} versies &middot; {{beleidskompasDocCount}} documenten</div>
-      <a href="beleidskompas-editor" class="btn">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z"/></svg>
-        Beheren
-      </a>
+  </section>
+  <section class="overview-section">
+    <h2>Toegang en controle</h2>
+    <div class="tiles">
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.348 14.652a3.75 3.75 0 0 1 0-5.304m5.304 0a3.75 3.75 0 0 1 0 5.304m-7.425 2.121a6.75 6.75 0 0 1 0-9.546m9.546 0a6.75 6.75 0 0 1 0 9.546M5.106 18.894c-3.808-3.807-3.808-9.98 0-13.788m13.788 0c3.808 3.807 3.808 9.98 0 13.788M12 12h.008v.008H12V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg></span><h3><a href="status">Status</a></h3></div>
+        <p>Bekijk of de chat, de taalmodellen, de workflows en de documentverwerking bereikbaar zijn.</p>
+        <div class="stat">Eerste plek om te kijken bij een melding</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"/></svg></span><h3><a href="app-access-editor">Toegang tot apps</a></h3></div>
+        <p>Bepaal per app welke groepen hem mogen gebruiken, bijvoorbeeld met groepen uit Entra ID.</p>
+        <div class="stat"><span class="stat-dot"></span>{{appAccessSummary}}</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"/></svg></span><h3><a href="avg-verzoeken">AVG-verzoeken</a></h3></div>
+        <p>Handel een verzoek om inzage of verwijdering af: exporteer of verwijder alles wat GovChat van één medewerker bewaart.</p>
+        <div class="stat">Met controle achteraf en een regel in het logboek</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/></svg></span><h3><a href="beheerders">Beheerders en rollen</a></h3></div>
+        <p>Laat beheerders aanmelden met hun eigen account en bepaal per groep wat ze mogen wijzigen.</p>
+        <div class="stat"><span class="stat-dot"></span>{{adminLoginSummary}}</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg></span><h3><a href="audit">Wijzigingslogboek</a></h3></div>
+        <p>Zie wanneer er is aangemeld en welke instellingen zijn gewijzigd, vanuit welke sessie en welk adres.</p>
+        <div class="stat">Zonder inhoud van prompts of teksten</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z"/></svg></span><h3><a href="gebruik">Gebruik</a></h3></div>
+        <p>Zie per maand hoeveel medewerkers GovChat-NL gebruiken, welke apps en hulpmiddelen, en wat het kost per model. Te downloaden als CSV.</p>
+        <div class="stat">Alleen totalen, zonder gespreksinhoud</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.633 10.25c.806 0 1.533-.446 2.031-1.08a9.041 9.041 0 0 1 2.861-2.4c.723-.384 1.35-.956 1.653-1.715a4.498 4.498 0 0 0 .322-1.672V2.75a.75.75 0 0 1 .75-.75 2.25 2.25 0 0 1 2.25 2.25c0 1.152-.26 2.243-.723 3.218-.266.558.107 1.282.725 1.282h3.126c1.026 0 1.945.694 2.054 1.715.045.422.068.85.068 1.285a11.95 11.95 0 0 1-2.649 7.521c-.388.482-.987.729-1.605.729H13.48c-.483 0-.964-.078-1.423-.23l-3.114-1.04a4.501 4.501 0 0 0-1.423-.23H5.904"/></svg></span><h3><a href="waardering">Waardering</a></h3></div>
+        <p>Zie of gebruikers de antwoorden beter of slechter gaan waarderen, per week, model, app en hulpmiddel.</p>
+        <div class="stat">Alleen tellingen, zonder gespreksinhoud</div>
+      </article>
+      <article class="tile">
+        <div class="tile-head"><span class="tile-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/></svg></span><h3><a href="foutmeldingen">Foutmeldingen</a></h3></div>
+        <p>Zoek een fout op met de referentiecode die een gebruiker bij een melding noemt.</p>
+        <div class="stat">Zonder gespreksinhoud of namen</div>
+      </article>
     </div>
-    <div class="card">
-      <div class="card-icon" aria-hidden="true">🎙</div>
-      <h3>Transcriptie</h3>
-      <p>Stel de standaard bewaartermijn in en beheer de sjablonen voor notulen, actielijsten en besluiten.</p>
-      <div class="stat">Gebruikers kunnen sjablonen voor zichzelf aanpassen</div>
-      <a href="transcriptie-editor" class="btn">Beheren</a>
-    </div>
-    <div class="card">
-      <div class="card-icon" aria-hidden="true">🌐</div>
-      <h3>Vertaler</h3>
-      <p>Kies welke talen gebruikers kunnen kiezen, wat er klaarstaat en hoe lang vertalingen bewaard blijven.</p>
-      <div class="stat">Wat je hier opslaat, gaat voor de serverinstellingen</div>
-      <a href="vertaler-editor" class="btn">Beheren</a>
-    </div>
-    <div class="card">
-      <div class="card-icon" aria-hidden="true">📣</div>
-      <h3>Mededeling</h3>
-      <p>Toon een korte mededeling boven de chat en de apps, bijvoorbeeld bij gepland onderhoud of een storing, met een begin- en eindtijd.</p>
-      <div class="stat">Binnen enkele minuten zichtbaar bij alle gebruikers</div>
-      <a href="mededeling-editor" class="btn">Beheren</a>
-    </div>
-    <div class="card">
-      <div class="card-icon" aria-hidden="true">▧</div>
-      <h3>Office-documenten</h3>
-      <p>Laat de assistent Word-documenten, PowerPoint-presentaties en Excel-werkmappen maken, beheer de sjablonen in je huisstijl en bepaal of een sjabloon optioneel of verplicht is.</p>
-      <div class="stat">Alleen de aanvrager kan een gemaakt bestand openen</div>
-      <a href="office-editor" class="btn">Beheren</a>
-    </div>
-    <div class="card">
-      <div class="card-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
-        </svg>
-      </div>
-      <h3>Orchestrator multimodaal</h3>
-      <p>Beheer de inhoudelijke masterprompt, multimodale invoerlimieten en utility-tools, los van crawlerbeleid.</p>
-      <div class="stat"><span class="stat-dot"></span> Cap: {{orchestratorImageCap}} tekens (geen model-tokens)</div>
-      <a href="orchestrator-editor" class="btn">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z"/></svg>
-        Beheren
-      </a>
-    </div>
-    <div class="card" id="speechLanguageCard">
-      <div class="card-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z"/>
-        </svg>
-      </div>
+  </section>
+  <section class="overview-section">
+    <h2>Snelle instellingen</h2>
+    <div class="card quick-setting" id="speechLanguageCard" data-edit="beheer">
       <h3>Spraak-naar-tekst</h3>
-      <p>Standaardtaal voor de microfoonknop in de chat. Geldt voor gebruikers die zelf nog geen taal hebben gekozen in hun spraakinstellingen. Werkt na het herladen van de chatpagina.</p>
-      <div class="stat" id="speechLanguageStatus" role="status">Taal laden…</div>
+      <p class="muted">Standaardtaal voor de microfoonknop in de chat. Geldt voor gebruikers die zelf nog geen taal hebben gekozen in hun spraakinstellingen. Werkt na het herladen van de chatpagina.</p>
+      <p class="source-line" id="speechLanguageStatus" role="status">Taal laden…</p>
       <label for="speechLanguage">Standaardtaal</label>
       <select id="speechLanguage" disabled></select>
       <div class="actions">
-        <button type="button" id="speechLanguageSave" class="btn" disabled>Opslaan</button>
+        <button type="button" id="speechLanguageSave" class="btn btn-primary" disabled>Opslaan</button>
         <button type="button" id="speechLanguageReset" class="btn btn-secondary" disabled>Terug naar standaard</button>
       </div>
     </div>
-  </div>
-</div>
+    <div class="card quick-setting" id="tourCard" data-edit="teksten">
+      <h3>Rondleiding</h3>
+      <p class="muted">Nieuwe gebruikers krijgen in de chat de belangrijkste knoppen één voor één uitgelegd. Ze kunnen de rondleiding altijd overslaan. Per gebruiker wordt onthouden welke stappen al zijn getoond; een functie die later aan gaat, krijgt alleen een korte uitleg. Na een update zien gebruikers bij Wat is er nieuw de nieuwe functies die voor hen aan staan, met een voorbeeldvraag om te proberen. Werkt na het herladen van de chatpagina.</p>
+      <p class="source-line" id="tourStatus" role="status">Instelling laden…</p>
+      <label for="tourMode">Rondleiding tonen</label>
+      <select id="tourMode" disabled></select>
+      <label for="tourQuiz">Controlevragen over werken met AI aan het einde</label>
+      <select id="tourQuiz" disabled>
+        <option value="true">Aan</option>
+        <option value="false">Uit</option>
+      </select>
+      <label for="tourWhatsNew">Wat is er nieuw na een update</label>
+      <select id="tourWhatsNew" disabled>
+        <option value="true">Aan</option>
+        <option value="false">Uit</option>
+      </select>
+      <div class="actions">
+        <button type="button" id="tourSave" class="btn btn-primary" disabled>Opslaan</button>
+        <button type="button" id="tourReset" class="btn btn-secondary" disabled>Terug naar standaard</button>
+      </div>
+      <p class="muted"><a href="tour-editor">Teksten, controlevragen en Wat is er nieuw aanpassen</a> <span id="tourTexts"></span></p>
+    </div>
+  </section>
+</main>
+<script>
+(() => {
+  // Inrichting: een onderdeel bewust op de standaard laten, of dat terugdraaien.
+  for (const button of document.querySelectorAll('.setup-accept')) {
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      const error = document.getElementById('setupError');
+      try {
+        const response = await fetch('api/admin/setup/' + encodeURIComponent(button.dataset.key), {
+          method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ accepted: button.dataset.accept === 'true' }),
+        });
+        if (!response.ok) throw new Error();
+        window.location.reload();
+      } catch {
+        button.disabled = false;
+        if (error) error.textContent = 'De keuze kon niet worden opgeslagen.';
+      }
+    });
+  }
+})();
+</script>
 <script>
 (() => {
   const select = document.getElementById('speechLanguage');
@@ -244,6 +238,57 @@
   }
   buttons[0].addEventListener('click', () => request('POST', { language: select.value }));
   buttons[1].addEventListener('click', () => request('DELETE'));
+  request('GET');
+})();
+</script>
+<script>
+(() => {
+  const mode = document.getElementById('tourMode');
+  const quiz = document.getElementById('tourQuiz');
+  const whatsNew = document.getElementById('tourWhatsNew');
+  const status = document.getElementById('tourStatus');
+  const controls = [mode, quiz, whatsNew, document.getElementById('tourSave'), document.getElementById('tourReset')];
+  const [saveButton, resetButton] = controls.slice(-2);
+  const sources = {
+    mode: { admin: 'ingesteld in dit beheerpaneel', environment: 'ingesteld via GOVCHAT_TOUR_MODE', default: 'GovChat-standaard' },
+    quiz: { admin: 'ingesteld in dit beheerpaneel', environment: 'ingesteld via GOVCHAT_TOUR_QUIZ', default: 'GovChat-standaard' },
+    whatsNew: { admin: 'ingesteld in dit beheerpaneel', environment: 'ingesteld via GOVCHAT_TOUR_WHATS_NEW', default: 'GovChat-standaard' },
+  };
+  function setBusy(busy) { controls.forEach(control => { control.disabled = busy; }); }
+  function render(config) {
+    mode.replaceChildren();
+    for (const choice of config.choices) {
+      const option = document.createElement('option');
+      option.value = choice.value;
+      option.textContent = choice.label;
+      mode.append(option);
+    }
+    mode.value = config.mode;
+    quiz.value = String(config.quiz);
+    whatsNew.value = String(config.whatsNew);
+    const active = config.choices.find(choice => choice.value === config.mode);
+    status.textContent = 'Rondleiding: ' + (active ? active.label : config.mode) + ' (' + sources.mode[config.sources.mode] + '). ' +
+      'Controlevragen: ' + (config.quiz ? 'aan' : 'uit') + ' (' + sources.quiz[config.sources.quiz] + '). ' +
+      'Wat is er nieuw: ' + (config.whatsNew ? 'aan' : 'uit') + ' (' + sources.whatsNew[config.sources.whatsNew] + ').';
+    document.getElementById('tourTexts').textContent = config.ownTexts ? '(nu: eigen teksten)' : '(nu: standaardteksten)';
+  }
+  async function request(method, body) {
+    setBusy(true);
+    try {
+      const response = await fetch('api/tour', {
+        method, credentials: 'same-origin',
+        headers: body ? { 'Content-Type': 'application/json' } : {},
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Rondleiding kon niet worden geladen');
+      render(data);
+    } catch (error) {
+      status.textContent = error.message;
+    } finally { setBusy(false); }
+  }
+  saveButton.addEventListener('click', () => request('POST', { mode: mode.value, quiz: quiz.value === 'true', whatsNew: whatsNew.value === 'true' }));
+  resetButton.addEventListener('click', () => request('DELETE'));
   request('GET');
 })();
 </script>

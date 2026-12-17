@@ -25,6 +25,11 @@ geen bronaanvragen. Zie [grafieken in de chat](grafieken-in-de-chat.md) voor wer
 De later toegevoegde diagramtool (`diagram`) gebruikt dezelfde configuratie, policy en interne route, maar doet
 geen bronaanvragen. Zie [procesdiagrammen in de chat](procesdiagrammen-in-de-chat.md) voor werking, veiligheid en uitrol.
 
+De later toegevoegde wettentool (`wetten`) gebruikt dezelfde configuratie, policy en interne route en bevraagt
+het Basiswettenbestand van KOOP. Zie [wetten opzoeken](wetten-opzoeken.md) voor werking, grenzen en uitrol. De optionele
+actie `discover` zoekt in de [wettenindex](wettenindex.md); die zet je apart aan met `wetten_index`
+(`N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX`).
+
 De admin-API leest/schrijft `/api/orchestrator/config` met bestaande adminsessie.
 Een volledige genormaliseerde configuratie heeft dit formaat:
 
@@ -39,8 +44,10 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
     "holidays": true,
     "time": true,
     "chart": true,
-    "diagram": true
+    "diagram": true,
+    "wetten": false
   },
+  "wetten_index": false,
   "default_timezone": "Europe/Amsterdam"
 }
 ```
@@ -56,11 +63,16 @@ Omgevingsdefaults op de **govchat-overlay-admin** service:
 | N8N_ORCHESTRATOR_ENABLE_TIME | true |
 | N8N_ORCHESTRATOR_ENABLE_CHART | true |
 | N8N_ORCHESTRATOR_ENABLE_DIAGRAM | true |
+| N8N_ORCHESTRATOR_ENABLE_WETTEN | false |
+| N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX | false |
 | N8N_ORCHESTRATOR_DEFAULT_TIMEZONE | Europe/Amsterdam |
+| N8N_ORCHESTRATOR_MAX_STEPS | 12 |
 
 Omgevingsbooleans moeten letterlijk `true` of `false` zijn. Opgeslagen/API-toolwaarden
 moeten JSON-booleans zijn, niet strings/nummers. Tijdzones moeten geldige IANA-zones
 zijn (ook UTC); numerieke offsetzones zijn geen configuratietijdzone.
+`N8N_ORCHESTRATOR_MAX_STEPS` is het maximale aantal stappen per chatbericht (geheel getal van 2 tot 30);
+zie [tools combineren](orchestrator-tools-combineren.md).
 Onbekende API-configuratievelden/toolnamen worden geweigerd. Bestaande
 afbeeldingslimieten behouden hun eerdere minimum/normalisatiegedrag.
 
@@ -132,8 +144,8 @@ in `TOOLS` in [utility-tools.js](../services/admin-overlay/admin/lib/utility-too
 dit document beschrijft `nos_news`, `l1_news`, `holidays` en `time`. Stuur JSON,
 maximaal 16 KiB.
 
-Authenticatie gebruikt de bestaande `CRAWLER_INTERNAL_TOKEN`-instelling en de
-bestaande serverfallback naar `N8N_WEBHOOK_TOKEN`. Stuur
+Authenticatie gebruikt `CRAWLER_INTERNAL_TOKEN`; er is geen terugval op
+`N8N_WEBHOOK_TOKEN` (zie [Interne tokens](interne-tokens.md)). Stuur
 `Authorization: Bearer <token>` of `X-GovChat-Token: <token>`; token in URL/body
 en admincookies zijn niet voldoende. Een ontbrekende effectieve token resulteert
 in HTTP 503. Vergelijking gebruikt timing-safe vergelijking van vaste SHA-256

@@ -8,6 +8,7 @@ const word = require("./office-word");
 const powerpoint = require("./office-powerpoint");
 const excel = require("./office-excel");
 const { cleanText } = require("./office-markdown");
+const { cleanWatermark, watermarkWord } = require("./office-watermark");
 const { previewHtml, slidesPreviewHtml, sheetsPreviewHtml, editedDocumentHtml, editedSlidesHtml, editedSheetsHtml } = require("./office-preview");
 const editWord = require("./office-edit-word");
 const editPowerpoint = require("./office-edit-powerpoint");
@@ -35,6 +36,15 @@ function text(value, label, max, { required = false } = {}) {
   if (typeof value !== "string") throw new OfficeError("INVALID_INPUT", `${label} moet tekst zijn`);
   if (value.length > max) throw new OfficeError("INVALID_INPUT", `${label} is langer dan ${max} tekens`);
   return value;
+}
+
+// true: the administrator's text; false or "": none; other text: that text; left out: the administrator's choice.
+function chooseWatermark(value, settings) {
+  if (value === undefined || value === null) return settings.watermark_default ? settings.watermark_text : "";
+  if (value === true) return settings.watermark_text;
+  if (value === false) return "";
+  if (typeof value !== "string") throw new OfficeError("INVALID_INPUT", "watermark moet true, false of een korte tekst zijn");
+  try { return cleanWatermark(value); } catch (error) { throw new OfficeError("INVALID_INPUT", error.message); }
 }
 
 function describe(template) {
@@ -150,7 +160,7 @@ function createOfficeTool({ store, timeZone = () => "Europe/Amsterdam", now = ()
       return changeFile(type, userId, action, request);
     }
     if (action !== "create") throw new OfficeError("INVALID_INPUT", "action moet create, templates, files, inspect of edit zijn");
-    const allowed = ["action", "title", "subtitle", "markdown", "template", "fields", "filename"];
+    const allowed = ["action", "title", "subtitle", "markdown", "template", "fields", "filename", "watermark"];
     for (const key of Object.keys(request)) if (!allowed.includes(key)) throw new OfficeError("INVALID_INPUT", `Onbekend veld: ${key}`);
     const title = cleanText(text(request.title, "title", LIMITS.title, { required: true })).trim();
     if (!title) throw new OfficeError("INVALID_INPUT", "title is verplicht");
@@ -164,10 +174,13 @@ function createOfficeTool({ store, timeZone = () => "Europe/Amsterdam", now = ()
       if (!request.fields || typeof request.fields !== "object" || Array.isArray(request.fields)) throw new OfficeError("INVALID_INPUT", "fields moet een object zijn");
       for (const [key, value] of Object.entries(request.fields).slice(0, 60)) fields[key] = cleanText(text(String(value ?? ""), `fields.${key}`, LIMITS.field));
     }
+    // A workbook has no pages to put a watermark on; the request is not refused for it.
+    const watermark = type === "excel" ? "" : chooseWatermark(request.watermark, settings);
+    const watermarkSkipped = type === "excel" && request.watermark !== undefined && request.watermark !== false;
     const chosen = chooseTemplate(reference, mode, templates);
     reserve(userId);
     const renderer = RENDERERS[type];
-    const context = { title, subtitle, markdown, now: new Date(now()), timeZone: timeZone() };
+    const context = { title, subtitle, markdown, watermark: type === "powerpoint" ? watermark : "", now: new Date(now()), timeZone: timeZone() };
     let buffer;
     try {
       if (chosen) {
@@ -178,6 +191,7 @@ function createOfficeTool({ store, timeZone = () => "Europe/Amsterdam", now = ()
         for (const key of Object.keys(fields)) { ignored.push(key); delete fields[key]; }
         buffer = await renderer.renderPlain(context);
       }
+      if (type === "word" && watermark) buffer = watermarkWord(buffer, watermark);
     } catch (error) {
       if (error instanceof OfficeError) throw error;
       if (error instanceof excel.NoTableError) throw new OfficeError("INVALID_INPUT", "Een Excel-werkmap heeft minstens één tabel nodig. Zet de gegevens als Markdown-tabel in markdown.");
@@ -185,16 +199,18 @@ function createOfficeTool({ store, timeZone = () => "Europe/Amsterdam", now = ()
       throw new OfficeError("RENDER_FAILED", "Het document kon niet worden gemaakt.", 500);
     }
     const name = `${renderer.safeFilename(filename.replace(/\.[A-Za-z0-9]{1,5}$/, "") || title)}.${TYPES[type].extension}`;
-    const preview = PREVIEWS[type]({ title, subtitle, markdown, fields, template: chosen ? chosen.name : null,
+    const preview = PREVIEWS[type]({ title, subtitle, markdown, fields, template: chosen ? chosen.name : null, watermark,
       dateText: new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeZone: context.timeZone }).format(context.now) });
     const meta = store.saveFile(userId, { type, filename: name, buffer, template: chosen ? chosen.name : null, preview });
     // The file name in the path is only there so the chat can show a file card for the right type.
     const url = `${publicPath}/${meta.id}/${encodeURIComponent(name)}`;
     return { ok: true,
-      file: { name, download_url: url, markdown_link: `[${name}](${url})`, template: meta.template, expires_at: new Date(meta.expires_at).toISOString() },
+      file: { name, download_url: url, markdown_link: `[${name}](${url})`, template: meta.template, watermark: watermark || null, expires_at: new Date(meta.expires_at).toISOString() },
       ...(ignored.length ? { ignored_fields: ignored } : {}),
-      note: "Neem markdown_link letterlijk over op een eigen regel in je antwoord; de chat toont die als bestandskaart waarmee de gebruiker het bestand kan bekijken en downloaden. Alleen deze gebruiker kan het bestand openen, tot expires_at." };
+      note: "Neem markdown_link letterlijk over op een eigen regel in je antwoord; de chat toont die als bestandskaart waarmee de gebruiker het bestand kan bekijken en downloaden. Alleen deze gebruiker kan het bestand openen, tot expires_at."
+        + (watermark ? ` Het bestand heeft het watermerk "${watermark}"; noem dat kort.` : "")
+        + (watermarkSkipped ? " Een Excel-werkmap krijgt geen watermerk; meld dat aan de gebruiker." : "") };
   };
 }
 
-module.exports = { LIMITS, CREATES_PER_HOUR, chooseTemplate, createOfficeTool };
+module.exports = { LIMITS, CREATES_PER_HOUR, chooseTemplate, chooseWatermark, createOfficeTool };

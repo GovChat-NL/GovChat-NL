@@ -44,12 +44,18 @@ try {
   // Requests from the chat tool can be whole documents: process their parts in parallel
   // (the admin backend already sends one part per call and paces them itself).
   const concurrency = Math.max(1, Math.min(8, Number.parseInt($env.VERSIMPELAAR_CHUNK_CONCURRENCY || '4', 10) || 4));
-  const result = await core.simplify($json.request, complete, { maxAttempts: 3, timeBudgetMs: 480000, unverifiedPolicy: policy, concurrency });
+  // A request with a revision rewrites an earlier result following the user's
+  // instruction (the MCP tool versimpelaar_herschrijven); the source text stays
+  // the reference for the facts.
+  const { revision, ...request } = $json.request && typeof $json.request === 'object' ? $json.request : {};
+  const result = revision !== undefined
+    ? await core.revise(request, revision && revision.current, revision && revision.instruction, complete, { maxAttempts: 3, timeBudgetMs: 480000, unverifiedPolicy: policy })
+    : await core.simplify($json.request, complete, { maxAttempts: 3, timeBudgetMs: 480000, unverifiedPolicy: policy, concurrency });
   return [{json: {...result, httpCode:200}}];
 } catch (e) {
-  const allowed = ['INVALID_INPUT','INPUT_TOO_LARGE','SENTENCE_TOO_LONG','TOO_MANY_CHUNKS','INVALID_MODEL_OUTPUT','FACT_CHECK_FAILED','MODEL_NOT_CONFIGURED','MODEL_UNAVAILABLE'];
+  const allowed = ['INVALID_INPUT','INPUT_TOO_LARGE','SENTENCE_TOO_LONG','TOO_MANY_CHUNKS','INVALID_MODEL_OUTPUT','FACT_CHECK_FAILED','MODEL_NOT_CONFIGURED','MODEL_UNAVAILABLE','REVISE_TOO_LONG'];
   const code = allowed.includes(e.code) ? e.code : 'MODEL_UNAVAILABLE';
-  return [{json:{ok:false,error:{code,message:'Vereenvoudiging mislukt; er is geen resultaat.'},httpCode:['INVALID_INPUT','SENTENCE_TOO_LONG','TOO_MANY_CHUNKS'].includes(code)?400:code==='INPUT_TOO_LARGE'?413:502}}];
+  return [{json:{ok:false,error:{code,message:'Vereenvoudiging mislukt; er is geen resultaat.'},httpCode:['INVALID_INPUT','SENTENCE_TOO_LONG','TOO_MANY_CHUNKS'].includes(code)?400:['INPUT_TOO_LARGE','REVISE_TOO_LONG'].includes(code)?413:502}}];
 }`;
 }
 // Chat-tool results are stored in the user's Versimpelaar history (same checks as
@@ -61,7 +67,7 @@ const userId = typeof input.userId === 'string' ? input.userId.trim() : '';
 if (result.ok !== false && typeof result.text === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(userId)) {
   try {
     const base = String($env.VERSIMPELAAR_ADMIN_URL || $env.CRAWLER_ADMIN_BASE_URL || 'http://govchat-overlay-admin:3002').replace(/\\/+$/, '');
-    const token = String($env.N8N_WEBHOOK_TOKEN || '').trim();
+    const token = String($env.VERSIMPELAAR_WEBHOOK_TOKEN || '').trim();
     if (token && /^https?:\\/\\/[^/?#@]+$/.test(base)) {
       const saved = await this.helpers.httpRequest({ method: 'POST', url: base + '/api/internal/versimpelaar/import', headers: { Authorization: 'Bearer ' + token }, body: { userId, request: input.request, result }, json: true, timeout: 15000 });
       if (saved && saved.ok === true && /^\\/versimpelaar\\/#open=[0-9a-f-]{36}$/.test(String(saved.url))) result.open_url = saved.url;
@@ -76,7 +82,7 @@ function workflow() {
     id: 'govchat-versimpelaar-b1-litellm', name: 'GovChat Versimpelaar B1/B2 (verified JSON)', active: true,
     nodes: [
       { id: 'WebhookVersimpelaar', name: 'Webhook Versimpelaar', type: 'n8n-nodes-base.webhook', typeVersion: 2, position: [0, 0], webhookId: 'govchat-versimpelaar', parameters: { httpMethod: 'POST', path: 'versimpelaar', responseMode: 'responseNode', options: {} } },
-      { id: 'Authenticate', name: 'Authenticate Webhook', type: 'n8n-nodes-base.code', typeVersion: 2, position: [220, 0], parameters: { jsCode: `const expected = String($env.N8N_WEBHOOK_TOKEN || '');
+      { id: 'Authenticate', name: 'Authenticate Webhook', type: 'n8n-nodes-base.code', typeVersion: 2, position: [220, 0], parameters: { jsCode: `const expected = String($env.VERSIMPELAAR_WEBHOOK_TOKEN || '');
 const supplied = String($json.headers?.['x-govchat-token'] || '');
 let difference = expected.length ^ supplied.length;
 for (let i=0; i<expected.length; i++) difference |= expected.charCodeAt(i) ^ (supplied.charCodeAt(i) || 0);
@@ -113,9 +119,9 @@ const raw=$json.request;
 if(typeof raw!=='string' || raw.length>200000) throw new Error('request moet een begrensde JSON-string zijn');
 let request; try { request=JSON.parse(raw); } catch { throw new Error('Ongeldige JSON request'); }
 request=createVersimpelaarCore().input(request);
-if(!String($env.N8N_WEBHOOK_TOKEN || '')) throw new Error('N8N_WEBHOOK_TOKEN ontbreekt');
+if(!String($env.VERSIMPELAAR_WEBHOOK_TOKEN || '')) throw new Error('VERSIMPELAAR_WEBHOOK_TOKEN ontbreekt');
 return [{json:{request}}];` } },
-      { id: 'http', name: 'Call Versimpelaar', type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: [440, 0], parameters: { method: 'POST', url: 'http://n8n:5678/webhook/versimpelaar', sendHeaders: true, headerParameters: { parameters: [{ name: 'x-govchat-token', value: '={{ $env.N8N_WEBHOOK_TOKEN }}' }] }, sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify($json.request) }}', options: { timeout: 600000, response: { response: { responseFormat: 'json', neverError: true } } } } },
+      { id: 'http', name: 'Call Versimpelaar', type: 'n8n-nodes-base.httpRequest', typeVersion: 4.2, position: [440, 0], parameters: { method: 'POST', url: 'http://n8n:5678/webhook/versimpelaar', sendHeaders: true, headerParameters: { parameters: [{ name: 'x-govchat-token', value: '={{ $env.VERSIMPELAAR_WEBHOOK_TOKEN }}' }] }, sendBody: true, specifyBody: 'json', jsonBody: '={{ JSON.stringify($json.request) }}', options: { timeout: 600000, response: { response: { responseFormat: 'json', neverError: true } } } } },
       { id: 'return', name: 'Return Tool Result', type: 'n8n-nodes-base.code', typeVersion: 2, position: [660, 0], parameters: { jsCode: `${createVersimpelaarCore.toString()}
 if (typeof $json.ok !== 'boolean') throw new Error('Ongeldig antwoord van Versimpelaar');
 let response;

@@ -1,7 +1,10 @@
 import { applyLibreChatTheme } from "../../shared/theme.js";
+import { takeDocumentHandoff } from "../../shared/document-handoff.js?v=20261215-1";
 import { librechatFetch } from "../../shared/librechat-api.js";
 import { createApi, errorMessage, parseTerms, validateFile } from "./api.js";
 import { createController, isActive } from "./controller.js";
+import { HANDOFF_APPS, chatMaterial, loadHandoffTargets, setupContinueMenu, takeHandoff } from "../../shared/app-handoff.js?v=20261216-3";
+import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
 import { diffStats, diffWords, locate, readability, suggestTerms, warningKind } from "./insights.js";
 
 const $ = id => document.getElementById(id);
@@ -494,7 +497,7 @@ async function canReplace(message) {
 }
 on($("new"), "click", async () => {
   if (!await canReplace("Je niet-opgeslagen bewerkingen verdwijnen. Een lopende verwerking blijft op de server doorgaan; open die opnieuw via Geschiedenis of annuleer eerst.")) return;
-  controller.reset(); $("source").value = ""; filename = ""; dirty = false; localError = "";
+  controller.reset(); $("source").value = ""; filename = ""; dirty = false; localError = ""; show("handoff", false);
   $("terms").value = defaultTerms.join("\n"); render(controller.state); $("source").focus();
 });
 on($("form"), "submit", async event => {
@@ -604,6 +607,31 @@ for (const [id, mode] of [["view-text", "text"], ["view-diff", "diff"]]) on($(id
 on(document, "keydown", event => {
   if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !$("run").disabled && !document.querySelector("dialog[open]")) { event.preventDefault(); $("form").requestSubmit(); }
 });
+// "Verder in…": take the result to the chat or another app, and receive a
+// text that another app sent here. The text travels in the session storage of this tab for at
+// most two minutes and is removed on arrival (see shared/app-handoff.js).
+let continueTargets = [];
+void loadHandoffTargets("versimpelaar", undefined, loadAppAccess()).then(targets => { continueTargets = targets; });
+setupContinueMenu({
+  button: $("continue"), menu: $("continue-menu"), signal: events.signal,
+  targets: () => continueTargets,
+  pick: target => {
+    const output = controller.state.job?.result?.text; if (!output) return null;
+    return { from: "versimpelaar", text: target.id === "chat" ? chatMaterial("een tekst uit de Versimpelaar", output) : output };
+  },
+  fail: message => { localError = message; render(controller.state); },
+});
+function receiveHandoff() {
+  if (!controller.state.config) return;
+  const handoff = takeHandoff("versimpelaar"); if (!handoff) return;
+  const origin = HANDOFF_APPS[handoff.from];
+  controller.reset(); $("source").value = handoff.text; filename = ""; dirty = true; localError = "";
+  text("handoff-text", `Deze tekst komt uit ${origin.article}. Controleer de tekst en klik daarna op Vereenvoudigen.`);
+  text("handoff-back", `Terug naar ${origin.article}`); $("handoff-back").href = handoff.back;
+  show("handoff", true); render(controller.state); $("source").focus(); $("source").setSelectionRange(0, 0); $("source").scrollTop = 0;
+  announce(`Tekst overgenomen uit ${origin.article}.`);
+}
+on($("handoff-close"), "click", () => show("handoff", false));
 on($("copy"), "click", async () => {
   const output = controller.state.job?.result?.text; if (!output) return;
   try { await navigator.clipboard.writeText(output); announce("Tekst gekopieerd."); text("copy", "Gekopieerd ✓"); }
@@ -623,5 +651,13 @@ async function openFromLink() {
   window.history.replaceState(null, "", window.location.pathname + window.location.search);
   if (!await openRecord(match[1], true)) { localError = "Deze tekst is niet (meer) beschikbaar. Hij is misschien verwijderd of verlopen."; render(controller.state); }
 }
-void controller.boot().then(openFromLink);
+// A document chosen on the start page arrives with its text already read.
+function openFromStartPage() {
+  if (!controller.state.config) return;
+  const handed = takeDocumentHandoff("versimpelaar");
+  if (!handed) return;
+  $("source").value = handed.text; filename = handed.filename; dirty = true;
+  render(controller.state); $("source").focus(); $("source").setSelectionRange(0, 0); $("source").scrollTop = 0; announce("Bestand uitgelezen. Controleer de tekst voordat je begint.");
+}
+void controller.boot().then(openFromLink).then(openFromStartPage).then(receiveHandoff);
 on(window, "hashchange", () => { void openFromLink(); });

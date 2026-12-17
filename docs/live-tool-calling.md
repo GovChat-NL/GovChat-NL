@@ -81,6 +81,8 @@ this branch; do not publish this work to the upstream project by accident.
   if its required source anchors change, rather than silently rendering
   sideband control data as user-visible text.
 - `scripts/librechat-tool-event-protocol.js` is the image-local decoder copy.
+- `scripts/librechat-tool-labels.js` turns tool calls into readable Dutch status
+  lines (see *Begrijpelijke statusregels* below).
 - `docker-compose.yml` mounts the LibreChat overlay files read-only, loads the
   preload through `NODE_OPTIONS`, mounts the n8n streaming patches, and builds
   the bridge from GovChat-NL's `main` branch. These settings are enabled by
@@ -120,6 +122,36 @@ in `LibreChat/client/src/hooks/SSE/useStepHandler.ts` consists of temporary
 diagnostic logging and is not part of this feature; do not include it in a
 feature commit unless the diagnostics are separately requested.
 
+## Begrijpelijke statusregels
+
+De toolkaart in de chat toont geen technische toolnaam (zoals
+`topdesk_knowledge_search_tool uitvoeren`), maar een gewone zin. Tijdens het
+werk staat er bijvoorbeeld *Zoeken in TOPdesk naar “printer werkt niet”*, na
+afloop *Gezocht in TOPdesk naar “printer werkt niet”*. Mislukt de aanroep, dan
+toont LibreChat *Mislukt: Zoeken in TOPdesk naar …*.
+
+Dit gebeurt in `scripts/librechat-tool-labels.js`. De LibreChat-overlay roept
+die module aan voor elke toolgebeurtenis uit de bridge. De zin komt als eerste
+argument `intent` in de toolaanroep (LibreChat v0.8.8 gebruikt dat veld als
+statusregel van de kaart) en als `name` (LibreChat gebruikt de naam in de
+kopregel boven een of meer aanroepen, zoals *2 acties uitgevoerd · Gezocht in
+TOPdesk naar …*). De technische toolnaam is daardoor niet meer zichtbaar in de
+kopregel; hij staat in het argument `govchat_tool` (zichtbaar bij uitklappen) en
+in de logboeken van n8n en de bridge. De zin wordt ook in het gesprek bewaard, dus een oud gesprek
+opnieuw openen toont dezelfde tekst. Naam en `intent` zijn alleen weergave: n8n
+heeft de tool dan al met de echte naam en argumenten aangeroepen, en de
+orkestrator leest uit eerdere berichten alleen de tekst. Gesprekken van vóór
+deze wijziging houden hun oude, technische regel.
+
+- Zoekvragen, titels en sommen komen uit de argumenten die de assistent
+  meegeeft. Ze worden als platte tekst op één regel gezet en na 80 tekens
+  ingekort.
+- Een tool zonder eigen zin toont *Hulpmiddel gebruiken*. Een nieuwe tool krijgt
+  een eigen zin volgens [een tool toevoegen](tool-toevoegen.md).
+- Ontbreekt het bestand in de container, dan start LibreChat gewoon en blijven
+  de standaardteksten van LibreChat staan.
+- Uitklappen van de kaart toont de argumenten, inclusief `intent` en `govchat_tool`.
+
 ## n8n runner prerequisite
 
 The `wait_test_tool` fixture uses the JavaScript Code node. With external
@@ -155,19 +187,18 @@ after completion.
 
 ## Deployment
 
-From the GovChat-NL repository root, clone the bridge `main` branch beside this
-repository once, then use the single standard Compose file:
+From the GovChat-NL repository root, use the single standard Compose file:
 
 ```bash
-git clone --depth 1 --branch main https://github.com/GovChat-NL/n8n-openai-bridge.git ../n8n-openai-bridge-main
 docker compose --env-file .env up -d
 docker compose --env-file .env logs -f librechat n8n-openai-bridge n8n n8n-runners
 ```
 
-Compose builds the bridge from the local `../n8n-openai-bridge-main` checkout
-when its image is missing. Keep that clone on `main`; no alternate Compose file
-or feature-branch switch is required. To rebuild after changing bridge source,
-run `docker compose --env-file .env build n8n-openai-bridge` explicitly. Keep the
+Compose builds the bridge from a fixed commit of GovChat-NL/n8n-openai-bridge
+(a Git build context in `docker-compose.yml`) when its image is missing; see
+[releases.md](releases.md#vastgepinde-images). To build your own reviewed
+checkout instead, set `N8N_OPENAI_BRIDGE_BUILD_CONTEXT` to its path and run
+`docker compose --env-file .env build n8n-openai-bridge` explicitly. Keep the
 LibreChat `NODE_OPTIONS` preload and n8n streaming-patch mounts enabled; they
 are part of the default stack.
 
@@ -196,12 +227,13 @@ still reachable.
 LibreChat deployment configuration, its runtime overlays, n8n patches, workflows,
 and stack documentation are maintained in this monorepo. The sideband event
 producer remains in the separate `GovChat-NL/n8n-openai-bridge` repository. The
-standard stack builds the local clone of GovChat-NL's `main` branch, which
-includes the live tool-calling producer; no separate feature-branch build or
+standard stack builds a fixed commit of that repository, which includes the
+live tool-calling producer; no separate feature-branch build or
 Compose override is needed.
 
 No patch to the LibreChat source repository is needed. Keep the orchestrator
 model pointed at LiteLLM; pointing it at the bridge would recurse back to the
 same webhook. Do not stage `.env`, diagnostic-only edits, or the temporary
 `wait_test_tool` fixture in production changes. The bridge source revision used
-at deployment is the current commit checked out in `../n8n-openai-bridge-main`.
+at deployment is the commit in the default `N8N_OPENAI_BRIDGE_BUILD_CONTEXT` of
+`docker-compose.yml`, unless you override it.

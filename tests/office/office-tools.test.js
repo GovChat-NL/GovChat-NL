@@ -28,7 +28,7 @@ const create = (extra = {}) => ({ action: "create", title: "Memo laadpalen", mar
 test("environment gives the defaults, the admin override wins and reset returns to the environment", (t) => {
   const { store, root } = setup(t, { GOVCHAT_OFFICE_WORD_TEMPLATE_MODE: "required", GOVCHAT_OFFICE_FILE_TTL_HOURS: "48" });
   assert.deepEqual(store.settings().word, { enabled: true, template_mode: "required", edit_enabled: true });
-  assert.deepEqual(store.settings().sources, { file_ttl_hours: "env", word: { enabled: "default", template_mode: "env", edit_enabled: "default" }, powerpoint: { enabled: "default", template_mode: "default", edit_enabled: "default" }, excel: { enabled: "default", template_mode: "default", edit_enabled: "default" } });
+  assert.deepEqual(store.settings().sources, { file_ttl_hours: "env", watermark_default: "default", watermark_text: "default", word: { enabled: "default", template_mode: "env", edit_enabled: "default" }, powerpoint: { enabled: "default", template_mode: "default", edit_enabled: "default" }, excel: { enabled: "default", template_mode: "default", edit_enabled: "default" } });
   store.saveSettings({ word: { template_mode: "optional" } });
   store.saveSettings({ word: { enabled: false } });
   assert.deepEqual(store.settings().word, { enabled: false, template_mode: "optional", edit_enabled: true });

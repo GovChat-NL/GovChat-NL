@@ -361,7 +361,7 @@ class ProxyIntegrationTests(unittest.TestCase):
         proxy = self.proxy()
         for path in ("/govchat-overlay/help-content.json", "/static/help-content.json"):
             self.assertEqual(self.request(proxy, path)[0], 410)
-        for path in ("/govchat-api/internal/manual", "/govchat-api/internal/manual/", "/govchat-api/admin/manual", "/govchat-api/admin/manual/publish"):
+        for path in ("/govchat-api/internal/manual", "/govchat-api/internal/manual/", "/govchat-api/admin/manual", "/govchat-api/admin/manual/publish", "/govchat-api/admin/app-access"):
             self.assertEqual(self.request(proxy, path)[0], 404)
         status, body = self.request(proxy, "/govchat-api/manual/toc?revision=test")
         self.assertEqual(status, 200)

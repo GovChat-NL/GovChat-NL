@@ -452,3 +452,16 @@ test('AI label: from APP_TITLE, TRANSCRIPTIE_AI_LABEL or admin, used in exports'
   assert.match((await exportSession(session, 'md', { aiLabel: 'LAICA' })).body.toString(), /_Gemaakt door LAICA\. Controleer/);
   assert.match((await exportSession(session, 'txt', { aiLabel: 'LAICA' })).body.toString(), /\(Gemaakt door LAICA\./);
 });
+
+test('live preview: off by default, env and admin can turn on on-device only', async t => {
+  const a = setup(); t.after(a.cleanup);
+  assert.equal(a.svc.adminSettings().livePreview, 'off');
+  assert.equal(a.svc.saveAdminSettings({ ...a.svc.adminSettings(), livePreview: 'local' }).livePreview, 'local');
+  assert.equal(a.svc.saveAdminSettings({ ...a.svc.adminSettings(), livePreview: 'cloud' }).livePreview, 'local', 'unknown values are ignored');
+  const b = setup({ service: { livePreview: 'local' } }); t.after(b.cleanup);
+  assert.equal(b.svc.adminSettings().livePreview, 'local');
+  assert.equal(b.svc.adminSettings().livePreviewDefault, 'local');
+  assert.equal(b.svc.saveAdminSettings({ ...b.svc.adminSettings(), livePreview: 'off' }).livePreview, 'off', 'admin goes before env');
+  const c = setup({ service: { livePreview: 'cloud' } }); t.after(c.cleanup);
+  assert.equal(c.svc.adminSettings().livePreview, 'off');
+});

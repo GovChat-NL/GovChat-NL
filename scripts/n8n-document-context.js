@@ -153,7 +153,7 @@ async function normalizeDocumentContext(input, env = {}, extractText, readConfig
       const finish = (value) => { if (!done) { done = true; clearTimeout(timer); resolve(value); } };
       let timer;
       try {
-        const token = String(env.CRAWLER_INTERNAL_TOKEN || env.N8N_WEBHOOK_TOKEN || "").trim();
+        const token = String(env.CRAWLER_INTERNAL_TOKEN || "").trim();
         if (!token) { finish(false); return; }
         const base = new URL(String(env.CRAWLER_ADMIN_BASE_URL || "http://govchat-overlay-admin:3002"));
         if (!["http:", "https:"].includes(base.protocol) || base.username || base.password) { finish(false); return; }

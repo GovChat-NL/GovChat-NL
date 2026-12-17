@@ -189,12 +189,12 @@ test("document context reaches mixed-image vision and document failures are pres
         assert.match(body.messages[0].content, /\bedit\b[\s\S]*\bgenerate\b[\s\S]*\banalyze\b/);
         intentCalls++; assert.doesNotMatch(options.body, /data:image\//);
       }
-      else { assert.equal(body.messages[0].content, "Synthetic prompt"); visionCalls++; }
+      else { assert.ok(body.messages[0].content.startsWith("Synthetic prompt\n\n[ANTWOORDREGELS] ")); visionCalls++; }
       response = { choices: [{ message: { content: classification ? "analyze" : "13" } }] };
     }
     return { ok: true, status: 200, text: async () => JSON.stringify(response) };
   };
-  const env = { CRAWLER_INTERNAL_TOKEN: "synthetic-token", N8N_WEBHOOK_TOKEN: "synthetic-token", LITELLM_API_KEY: "synthetic-key" };
+  const env = { CRAWLER_INTERNAL_TOKEN: "synthetic-token", N8N_WEBHOOK_TOKEN: "synthetic-token", LITELLM_API_KEY: "synthetic-key", N8N_ENABLE_IMAGE_TOOL: "true" };
   const originalWebhook = () => ({ first: () => ({ json: { headers: { authorization: 'Bearer synthetic-token' }, body: { userId: 'synthetic-owner-123' } } }) });
   const mixed = request([filePart(), { type: "image_url", image_url: { url: "data:image/png;base64,AAAA" } }]);
   const output = await result(mixed, {}, async () => "13");

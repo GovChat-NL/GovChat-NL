@@ -1,0 +1,12 @@
+# Wie een wijziging moet goedkeuren. Zet in GitHub onder Settings → Branches
+# een regel op main met "Require review from Code Owners".
+# Vervang de teams door de teams van je eigen organisatie.
+
+# Standaard keurt de functioneel beheerder goed.
+*                         @voorbeeldstad/functioneel-beheer
+
+# Wat het systeem raakt, vraagt ook de technisch beheerder.
+govchat-versie            @voorbeeldstad/functioneel-beheer @voorbeeldstad/technisch-beheer
+docker-compose.local.yml  @voorbeeldstad/technisch-beheer
+toepassen.py              @voorbeeldstad/technisch-beheer
+.github/                  @voorbeeldstad/technisch-beheer

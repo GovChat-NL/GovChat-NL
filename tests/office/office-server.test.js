@@ -23,6 +23,17 @@ function refreshCookie(userId, { secret = REFRESH_SECRET, expiresIn = 600 } = {}
   return `refreshToken=${input}.${crypto.createHmac("sha256", secret).update(input).digest("base64url")}`;
 }
 
+// Login via OpenID with OPENID_REUSE_TOKENS=true: refreshToken holds the identity
+// provider's token and the user is in openid_user_id, bound to that token (LibreChat v0.8.8+).
+function openIdCookie(userId, { secret = REFRESH_SECRET, refresh = "idp-refresh-token", bindTo = refresh, provider = "openid" } = {}) {
+  const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const claims = { id: userId, exp: Math.floor(Date.now() / 1000) + 600 };
+  if (bindTo !== null) claims.refreshTokenHash = crypto.createHash("sha256").update(bindTo).digest("base64url");
+  const input = `${part({ alg: "HS256", typ: "JWT" })}.${part(claims)}`;
+  const marker = `${input}.${crypto.createHmac("sha256", secret).update(input).digest("base64url")}`;
+  return `refreshToken=${refresh}; token_provider=${provider}; openid_user_id=${marker}`;
+}
+
 async function startServer(t, env = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "govchat-office-server-"));
   const data = path.join(root, "data");
@@ -108,6 +119,14 @@ test("only the requesting user can download the file, as an attachment", async (
     assert.equal(denied.status, 404);
     assert.doesNotMatch(denied.buffer.toString(), /Vertrouwelijke/);
   }
+  // OpenID login with reused tokens: the signed marker identifies the owner.
+  assert.equal((await server.call("GET", route, { cookie: openIdCookie(ALICE) })).status, 200);
+  assert.equal((await server.call("GET", route + "?view=preview", { cookie: openIdCookie(ALICE) })).status, 200);
+  assert.equal((await server.call("GET", route, { cookie: openIdCookie(ALICE, { bindTo: null }) })).status, 200);
+  for (const cookie of [openIdCookie(BOB), openIdCookie(ALICE, { secret: "other-secret" }), openIdCookie(ALICE, { bindTo: "another-session" }),
+    openIdCookie(ALICE, { provider: "librechat" })]) {
+    assert.equal((await server.call("GET", route, { cookie })).status, 404);
+  }
   // The read-only view in the chat: same owner check, escaped text, no scripts, nothing loaded.
   const html = await server.call("GET", route + "?view=preview", { cookie: refreshCookie(ALICE) });
   assert.equal(html.status, 200);
@@ -150,7 +169,7 @@ test("settings: environment default, admin override, publication for n8n and res
   assert.equal((await server.tool(create(ALICE))).body.error.code, "TEMPLATE_REQUIRED_UNAVAILABLE");
   const saved = await server.json("POST", "/api/office/config", { word: { template_mode: "optional", enabled: false }, file_ttl_hours: 3 });
   assert.equal(saved.status, 200);
-  assert.deepEqual(saved.json.settings.sources, { file_ttl_hours: "admin", word: { enabled: "admin", template_mode: "admin", edit_enabled: "default" }, powerpoint: { enabled: "default", template_mode: "default", edit_enabled: "default" }, excel: { enabled: "default", template_mode: "default", edit_enabled: "default" } });
+  assert.deepEqual(saved.json.settings.sources, { file_ttl_hours: "admin", watermark_default: "default", watermark_text: "default", word: { enabled: "admin", template_mode: "admin", edit_enabled: "default" }, powerpoint: { enabled: "default", template_mode: "default", edit_enabled: "default" }, excel: { enabled: "default", template_mode: "default", edit_enabled: "default" } });
   assert.equal(policy().word.enabled, false);
   assert.equal((await server.tool(create(ALICE))).body.error.code, "TOOL_DISABLED");
   assert.equal((await server.json("POST", "/api/office/config", { word: { template_mode: "soms" } })).status, 400);

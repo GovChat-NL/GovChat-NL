@@ -3,54 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Beleidskompas beheer - GovChat Admin</title>
+<title>Beleidskompas - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #1e293b; }
-  .navbar { background: #1a365d; padding: 0 1.5rem; height: 56px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
-  .nav-brand { display: flex; align-items: center; gap: 0.625rem; }
-  .nav-brand svg { width: 30px; height: 30px; }
-  .nav-brand-text { font-size: 0.9375rem; font-weight: 700; color: #fff; }
-  .nav-brand-text .nl { color: #e65100; }
-  .nav-links { display: flex; gap: 0.25rem; align-items: center; }
-  .nav-links a { color: rgba(255,255,255,0.7); text-decoration: none; font-size: 0.8rem; font-weight: 500; padding: 0.375rem 0.75rem; border-radius: 6px; transition: all 0.15s; }
-  .nav-links a:hover { color: #fff; background: rgba(255,255,255,0.1); }
-  .nav-links .active { color: #fff; background: rgba(255,255,255,0.12); }
-  .breadcrumb { max-width: 1100px; margin: 1rem auto 0; padding: 0 1rem; font-size: 0.75rem; color: #94a3b8; }
-  .breadcrumb a { color: #64748b; text-decoration: none; }
-  .container { max-width: 1100px; margin: 0.75rem auto 2rem; padding: 0 1rem; }
-  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); padding: 1.25rem; margin-bottom: 1rem; border: 1px solid #e2e8f0; }
-  .top-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; gap: .75rem; flex-wrap: wrap; }
-  .top-bar h2 { font-size: 1rem; color: #1a365d; font-weight: 700; }
-  .row { display: flex; gap: .6rem; }
-  .group { flex: 1; margin-bottom: .75rem; }
-  label { display:block; font-size: .75rem; font-weight: 600; color:#475569; margin-bottom:.375rem; text-transform: uppercase; letter-spacing:.04em; }
-  input[type="text"], input[type="number"], textarea, select { width:100%; padding:.5rem .75rem; border:1.5px solid #e2e8f0; border-radius:8px; font-size:.8125rem; font-family:inherit; }
   textarea { min-height: 84px; resize: vertical; }
-  .btn { display:inline-flex; align-items:center; gap:.375rem; padding:.45rem .9rem; border:none; border-radius:8px; font-size:.8rem; font-weight:600; cursor:pointer; }
-  .btn-primary { background:#1a365d; color:#fff; }
-  .btn-primary:hover { background:#e65100; }
-  .btn-secondary { background:#f1f5f9; color:#475569; border:1.5px solid #e2e8f0; }
-  .btn-danger { background:#fff; color:#dc2626; border:1.5px solid #fecaca; }
   .steps-list, .docs-list, .versions-list { display: grid; gap: .75rem; }
   .step, .doc, .version { background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:10px; padding:.8rem; }
   .step-head, .doc-head, .version-head { display:flex; justify-content:space-between; align-items:center; gap:.5rem; margin-bottom:.5rem; }
   .substeps { margin-top: .5rem; border-top: 1px solid #e2e8f0; padding-top: .5rem; }
   .substep { background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:.45rem; margin-bottom:.45rem; }
   .inline { display:flex; gap:.4rem; align-items:center; }
-  .muted { color:#64748b; font-size:.75rem; }
-  .badge { display:inline-block; padding:.15rem .4rem; border-radius:999px; font-size:.68rem; font-weight:700; }
-  .badge-ok { background:#dcfce7; color:#166534; }
-  .badge-warn { background:#ffedd5; color:#9a3412; }
-  .toggle-label { display:flex; align-items:center; gap:.625rem; }
-  .toggle-label input { display:none; }
-  .toggle-switch { width:40px; height:22px; background:#cbd5e1; border-radius:11px; position:relative; transition: background .2s; }
-  .toggle-switch::after { content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; background:#fff; border-radius:50%; transition: transform .2s; }
-  .toggle-label input:checked + .toggle-switch { background:#16a34a; }
-  .toggle-label input:checked + .toggle-switch::after { transform: translateX(18px); }
-  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: 0.75rem 1.25rem; border-radius: 8px; font-size: 0.8125rem; font-weight: 500; color: #fff; z-index: 9999; }
-  .toast-success { background: #16a34a; }
-  .toast-error { background: #dc2626; }
   .preview-modal { position: fixed; inset: 0; background: rgba(15, 23, 42, .46); display: none; align-items: center; justify-content: center; z-index: 11000; padding: 1rem; }
   .preview-modal.open { display: flex; }
   .preview-dialog { width: min(980px, 95vw); max-height: 88vh; background: #fff; border-radius: 12px; border: 1px solid #cbd5e1; box-shadow: 0 20px 50px rgba(0,0,0,.28); display: flex; flex-direction: column; overflow: hidden; }
@@ -59,30 +21,14 @@
   .preview-sub { color:#64748b; font-size:.75rem; margin-top:.15rem; }
   .preview-close { border:none; background:transparent; font-size:1.1rem; cursor:pointer; color:#475569; }
   .preview-body { margin:0; padding:1rem; overflow:auto; white-space:pre-wrap; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:#0f172a; background:#f8fafc; }
-  @media (max-width: 920px) { .row { flex-direction: column; } }
 </style>
 </head>
-<body>
-<nav class="navbar">
-  <div class="nav-brand">
-    <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><circle cx="60" cy="56" r="48" fill="#243f6b"/><line x1="35" y1="25" x2="85" y2="65" stroke="#e65100" stroke-width="7" stroke-linecap="round"/><line x1="85" y1="25" x2="35" y2="65" stroke="#e65100" stroke-width="7" stroke-linecap="round"/></svg>
-    <span class="nav-brand-text">GovChat-<span class="nl">NL</span> Admin</span>
-  </div>
-  <div class="nav-links">
-    <a href="dashboard">Dashboard</a>
-    <a href="help-editor">Handleiding</a>
-    <a href="document-library">Documenten</a>
-    <a href="apps-editor">Apps</a>
-    <a href="crawler-editor">Crawler</a>
-    <a href="orchestrator-editor">Orchestrator</a>
-    <a href="beleidskompas-editor" class="active">Beleidskompas</a>
-    <a href="logout">Uitloggen</a>
-  </div>
-</nav>
+<body class="admin">
+<!--admin-nav-->
 
-<div class="breadcrumb"><a href="dashboard">Dashboard</a> / Beleidskompas beheer</div>
 
-<div class="container">
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Beleidskompas</h1><p>Beheer de stappen, documenten, versies en live publicatie van het Beleidskompas.</p></div></header>
   <div class="card">
     <div class="top-bar">
       <h2>Flow Builder</h2>
@@ -92,15 +38,15 @@
       </div>
     </div>
     <div class="row">
-      <div class="group"><label>Hoofdagent workflow-id</label><input id="flow-orchestrator-id" type="text"></div>
-      <div class="group"><label>Hoofdagent webhook pad</label><input id="flow-orchestrator-path" type="text"></div>
+      <div class="group"><label for="flow-orchestrator-id">Hoofdagent workflow-id</label><input id="flow-orchestrator-id" type="text"></div>
+      <div class="group"><label for="flow-orchestrator-path">Hoofdagent webhook pad</label><input id="flow-orchestrator-path" type="text"></div>
     </div>
     <div class="row">
-      <div class="group"><label>Titel</label><input id="flow-title" type="text"></div>
-      <div class="group"><label>Specialistenteam</label><input id="flow-specialist" type="text"></div>
+      <div class="group"><label for="flow-title">Titel</label><input id="flow-title" type="text"></div>
+      <div class="group"><label for="flow-specialist">Specialistenteam</label><input id="flow-specialist" type="text"></div>
     </div>
-    <div class="group"><label>Disclaimer</label><textarea id="flow-disclaimer"></textarea></div>
-    <div class="group"><label>Bronnen (1 per regel)</label><textarea id="flow-sources"></textarea></div>
+    <div class="group"><label for="flow-disclaimer">Disclaimer</label><textarea id="flow-disclaimer"></textarea></div>
+    <div class="group"><label for="flow-sources">Bronnen (1 per regel)</label><textarea id="flow-sources"></textarea></div>
     <div id="steps" class="steps-list"></div>
   </div>
 
@@ -108,8 +54,8 @@
     <div class="top-bar">
       <h2>Documentenbibliotheek</h2>
       <div class="inline">
-        <input id="doc-file" type="file">
-        <input id="doc-tags" type="text" placeholder="tags, komma, gescheiden">
+        <input id="doc-file" type="file" aria-label="Document kiezen">
+        <input id="doc-tags" type="text" aria-label="Tags bij het document" placeholder="tags, komma, gescheiden">
         <button class="btn btn-primary" onclick="uploadDocument()">Upload</button>
       </div>
     </div>
@@ -121,7 +67,7 @@
       <h2>Versies, publicatie en rollback</h2>
       <div class="inline">
         <button class="btn btn-secondary" onclick="exportJson()">Export JSON</button>
-        <input id="import-file" type="file" accept="application/json" onchange="importJson(this)">
+        <input id="import-file" type="file" aria-label="JSON-bestand importeren" accept="application/json" onchange="importJson(this)">
         <button class="btn btn-primary" onclick="publishLive()">Publiceer live</button>
       </div>
     </div>
@@ -135,7 +81,7 @@
         <button class="btn btn-secondary" type="button" onclick="syncWorkflows('live')">Sync workflows (live)</button>
       </div>
     </div>
-    <div class="group"><label>Publicatienotitie</label><input id="publish-note" type="text" placeholder="Wat is gewijzigd in deze versie?"></div>
+    <div class="group"><label for="publish-note">Publicatienotitie</label><input id="publish-note" type="text" placeholder="Wat is gewijzigd in deze versie?"></div>
     <div id="versions" class="versions-list"></div>
   </div>
 
@@ -154,8 +100,8 @@
       <button class="btn btn-primary" onclick="saveSettings()">Instellingen opslaan</button>
     </div>
     <div class="row">
-      <div class="group"><label>Retentie (dagen)</label><input id="set-retention" type="number" min="1"></div>
-      <div class="group"><label>Default model</label><input id="set-model" type="text"></div>
+      <div class="group"><label for="set-retention">Retentie (dagen)</label><input id="set-retention" type="number" min="1"></div>
+      <div class="group"><label for="set-model">Default model</label><input id="set-model" type="text"></div>
     </div>
     <div class="row" style="align-items:flex-end;">
       <div class="group" style="flex:0 0 auto;">
@@ -174,7 +120,7 @@
       </div>
     </div>
   </div>
-</div>
+</main>
 
 <script id="bk-seed" type="application/json">{{jsonData}}</script>
 <div id="doc-preview-modal" class="preview-modal" aria-hidden="true">
@@ -416,8 +362,7 @@ async function refreshState() {
     const m = payload.workflow_manifest;
     const expected = Array.isArray(state?.draft?.steps) ? state.draft.steps.length : 0;
     const mapped = Array.isArray(m?.steps) ? m.steps.length : 0;
-    const hasToken = Boolean(m?.webhook_token_configured);
-    document.getElementById('workflow-status').textContent = `Orchestrator: ${m?.orchestrator?.workflow_id || '-'} | stappen: ${mapped}/${expected} | token: ${hasToken ? 'OK' : 'ontbreekt'}`;
+    document.getElementById('workflow-status').textContent = `Orchestrator: ${m?.orchestrator?.workflow_id || '-'} | stappen: ${mapped}/${expected}`;
   }
   renderAll();
 }

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Waardering - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  h2 { font-size: 1rem; color: #1a365d; margin-bottom: .35rem; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; margin-top: 1rem; }
+  .kpi { border: 1px solid #dde3ea; border-radius: 8px; padding: .75rem 1rem; background: #fff; }
+  .kpi .value { font-size: 1.6rem; font-weight: 700; color: #0f2238; font-variant-numeric: tabular-nums; }
+  .kpi .label { font-size: .78rem; color: #56657a; }
+  .kpi .delta { font-size: .8rem; font-weight: 600; }
+  .up { color: #15803d; } .down { color: #b91c1c; } .flat { color: #56657a; }
+  .chart { width: 100%; height: auto; display: block; margin-top: .5rem; }
+  .chart text { font: 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; fill: #56657a; }
+  .chart .grid { stroke: #e2e8f0; } .chart .line { fill: none; stroke: #1a365d; stroke-width: 2.25; }
+  .chart .dot { fill: #1a365d; } .chart .marker { stroke: #e65100; stroke-dasharray: 4 3; } .chart text.marker-label { fill: #b84100; font-weight: 600; }
+  .chart .bar { fill: #cbd5e1; }
+  .legend { display: flex; gap: 1.25rem; flex-wrap: wrap; font-size: .8rem; color: #56657a; margin-top: .4rem; }
+  .legend span::before { content: ""; display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: .4rem; background: #1a365d; }
+  .legend .l-bar::before { height: 10px; background: #cbd5e1; } .legend .l-marker::before { background: none; border-top: 2px dashed #e65100; }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; margin-top: .5rem; }
+  th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; padding: 0 .75rem .5rem 0; }
+  td { padding: .55rem .75rem .55rem 0; border-top: 1px solid #e2e8f0; font-variant-numeric: tabular-nums; }
+  td.num, th.num { text-align: right; }
+  .muted-cell { color: #5b6778; font-style: italic; }
+  .tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .5rem; }
+  .tabs button { border: 1.5px solid #cbd5e1; background: #fff; border-radius: 999px; padding: .3rem .85rem; font-size: .8rem; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: #1a365d; border-color: #1a365d; color: #fff; }
+  .state { margin-top: 1rem; padding: .8rem 1rem; border-radius: 8px; border: 1px dashed #cbd5e1; background: #f8fafc; color: #334155; }
+  .field { margin-top: 1rem; } .field > label { display: block; font-size: .82rem; font-weight: 600; color: #334155; }
+  .field input[type="number"] { margin-top: .3rem; width: 8rem; padding: .45rem .6rem; border: 1.5px solid #cbd5e1; border-radius: 8px; }
+  .check { display: flex; gap: .6rem; align-items: center; font-size: .86rem; font-weight: 600; color: #334155; }
+  .badge { display: inline-block; margin-top: .35rem; padding: .12rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 700; }
+  .badge.admin { background: #dcfce7; color: #166534; } .badge.environment { background: #e0f2fe; color: #075985; } .badge.default { background: #f1f5f9; color: #475569; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display: none; }
+  .toast.ok { background: #15803d; display: block; } .toast.err { background: #b91c1c; display: block; }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Waardering</h1><p>Hoe gebruikers de antwoorden waarderen, per week en per onderdeel.</p></div></header>
+  <section class="card">
+    <p class="muted">Gebruikers kunnen een antwoord waarderen met duim omhoog of duim omlaag. Hier zie je hoe vaak dat gebeurt en welk deel positief is. Alleen tellingen: geen vragen, antwoorden, toelichtingen of namen. Een week of onderdeel met minder dan <strong id="min-group">5</strong> verschillende gebruikers tonen we niet. Oranje streepjes markeren een wijziging aan de assistent, zodat je het effect ziet.</p>
+    <div id="state" class="state" hidden></div>
+    <div class="kpis" id="kpis"></div>
+  </section>
+  <section class="card" id="trend-card" hidden>
+    <h2>Aandeel positief per week</h2>
+    <div id="chart"></div>
+    <div class="legend"><span>Aandeel duim omhoog</span><span class="l-bar">Aantal waarderingen</span><span class="l-marker">Wijziging aan de assistent</span></div>
+  </section>
+  <section class="card" id="groups-card" hidden>
+    <h2>Per onderdeel</h2>
+    <p class="muted">De laatste vier weken vergeleken met de weken daarvoor.</p>
+    <div class="tabs" role="group" aria-label="Uitsplitsing">
+      <button type="button" data-dimension="model" aria-pressed="true">Model</button>
+      <button type="button" data-dimension="app" aria-pressed="false">App</button>
+      <button type="button" data-dimension="tool" aria-pressed="false">Hulpmiddel</button>
+    </div>
+    <table><thead><tr><th>Onderdeel</th><th class="num">Laatste 4 weken</th><th class="num">Daarvoor</th><th class="num">Verschil</th></tr></thead><tbody id="groups"></tbody></table>
+  </section>
+  <form id="settings" class="card" novalidate><h2>Instellingen</h2><p class="muted">Wat je hier opslaat, gaat voor de waarde uit de serverinstellingen (<code>.env</code>).</p><div id="fields"></div>
+    <div class="actions"><button class="btn btn-primary" type="submit">Opslaan</button><button class="btn btn-secondary" id="reset" type="button">Terug naar de serverinstellingen</button></div>
+  </form>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const API = "api/admin/insights/feedback";
+  const ORIGIN = { admin: "Opgeslagen in dit paneel", environment: "Uit de serverinstellingen", default: "Standaardwaarde" };
+  const SVG = "http://www.w3.org/2000/svg";
+  const dateFmt = new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short" });
+  let data = null, settings = null, dimension = "model";
+  function el(tag, props, text) { const e = document.createElement(tag); Object.assign(e, props || {}); if (text !== undefined) e.textContent = text; return e; }
+  function svg(tag, attrs, text) { const e = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); if (text !== undefined) e.textContent = text; return e; }
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 5000); }
+  const share = c => (c && !c.hidden && c.up + c.down ? c.up / (c.up + c.down) : null);
+  const pct = v => (v === null ? "–" : Math.round(v * 100) + "%");
+  const weekLabel = iso => "wk " + dateFmt.format(new Date(iso + "T12:00:00Z"));
+  function total(weeks) { return weeks.reduce((sum, w) => ({ up: sum.up + (w.hidden ? 0 : w.up), down: sum.down + (w.hidden ? 0 : w.down) }), { up: 0, down: 0 }); }
+  function delta(now, before) {
+    if (now === null || before === null) return el("span", { className: "flat" }, "–");
+    const pp = Math.round((now - before) * 100);
+    return el("span", { className: pp > 0 ? "up" : pp < 0 ? "down" : "flat" }, (pp > 0 ? "▲ +" : pp < 0 ? "▼ " : "") + pp + " procentpunt");
+  }
+  function kpis() {
+    const box = $("kpis"); box.textContent = "";
+    const recent = total(data.weeks.filter(w => w.week >= data.recentFrom)), earlier = total(data.weeks.filter(w => w.week < data.recentFrom));
+    const add = (value, label, extra) => { const k = el("div", { className: "kpi" }); k.append(el("div", { className: "value" }, value), el("div", { className: "label" }, label)); if (extra) k.append(extra); box.append(k); };
+    add(pct(share(recent)), "positief, laatste 4 weken", delta(share(recent), share(earlier)));
+    add((recent.up + recent.down).toLocaleString("nl-NL"), "waarderingen, laatste 4 weken");
+    add(recent.down.toLocaleString("nl-NL"), "keer duim omlaag, laatste 4 weken");
+  }
+  function chart() {
+    const weeks = data.weeks, W = 760, H = 260, L = 44, R = 12, T = 28, B = 40;
+    const x = i => L + (weeks.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (weeks.length - 1));
+    const y = v => T + (1 - v) * (H - T - B);
+    const maxN = Math.max(1, ...weeks.map(w => (w.hidden ? 0 : w.up + w.down)));
+    const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img", "aria-label": "Aandeel positieve waarderingen per week" });
+    for (const v of [0, .25, .5, .75, 1]) { root.append(svg("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "grid" }), svg("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }, Math.round(v * 100) + "%")); }
+    const barW = Math.min(26, (W - L - R) / weeks.length * .5);
+    weeks.forEach((w, i) => {
+      const n = w.hidden ? 0 : w.up + w.down;
+      if (n) root.append(svg("rect", { x: x(i) - barW / 2, y: H - B - n / maxN * 34, width: barW, height: n / maxN * 34, rx: 2, class: "bar" }, ""));
+      const last = i === weeks.length - 1;
+      if ((weeks.length - 1 - i) % Math.ceil(weeks.length / 8) === 0) root.append(svg("text", { x: x(i), y: H - B + 16, "text-anchor": last ? "end" : "middle" }, weekLabel(w.week)));
+    });
+    for (const m of data.markers) {
+      const i = weeks.findIndex(w => w.week === m.week); if (i < 0) continue;
+      root.append(svg("line", { x1: x(i), x2: x(i), y1: T - 6, y2: H - B, class: "marker" }));
+      const t = svg("text", { x: x(i) + 4, y: T - 10, class: "marker-label" }, m.label); root.append(t);
+      t.append(svg("title", {}, m.label + " (" + new Date(m.at).toLocaleString("nl-NL") + ")"));
+    }
+    let d = "";
+    weeks.forEach((w, i) => { const s = share(w); if (s === null) { d += " "; return; } d += (d.endsWith(" ") || !d ? "M" : "L") + x(i) + " " + y(s); });
+    root.append(svg("path", { d: d.trim().replace(/ +/g, " "), class: "line" }));
+    weeks.forEach((w, i) => { const s = share(w); if (s === null) return; const c = svg("circle", { cx: x(i), cy: y(s), r: 3.5, class: "dot" }); c.append(svg("title", {}, `${weekLabel(w.week)}: ${pct(s)} positief (${w.up} omhoog, ${w.down} omlaag)`)); root.append(c); });
+    $("chart").replaceChildren(root);
+  }
+  function groups() {
+    const body = $("groups"); body.textContent = "";
+    const rows = data.groups[dimension] || [];
+    const cell = c => (c === null ? el("td", { className: "num muted-cell" }, "geen") : c.hidden ? el("td", { className: "num muted-cell", title: "Te weinig gebruikers om te tonen" }, "te klein") : el("td", { className: "num" }, `${pct(share(c))} (${c.up + c.down})`));
+    if (!rows.length) { const tr = el("tr"); tr.append(el("td", { colSpan: 4, className: "muted-cell" }, "Nog geen waarderingen in deze periode.")); body.append(tr); return; }
+    for (const row of rows) {
+      const tr = el("tr"); const d = el("td", { className: "num" }); d.append(delta(share(row.recent), share(row.earlier)));
+      tr.append(el("td", {}, row.label), cell(row.recent), cell(row.earlier), d); body.append(tr);
+    }
+  }
+  async function load() {
+    const state = $("state");
+    const response = await fetch(API, { cache: "no-store" }).catch(() => null);
+    const body = response ? await response.json().catch(() => null) : null;
+    if (!response || !response.ok) { state.hidden = false; state.textContent = body?.error?.message || "Het overzicht kon niet worden geladen."; return; }
+    data = body; state.hidden = true; $("min-group").textContent = data.minGroup;
+    $("trend-card").hidden = false; $("groups-card").hidden = false;
+    kpis(); chart(); groups();
+  }
+  document.querySelectorAll(".tabs button").forEach(button => button.addEventListener("click", () => {
+    dimension = button.dataset.dimension;
+    document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+    if (data) groups();
+  }));
+  function renderSettings() {
+    const box = $("fields"); box.textContent = "";
+    if (!settings.configured) box.append(el("p", { className: "state" }, "Inzicht is nog niet gekoppeld aan de gesprekkendatabase. Draai op de server `make migraties`; de migratie 20261217-inzicht-leesaccount maakt een account aan dat alleen mag lezen en vult GOVCHAT_INSIGHTS_MONGO_URI."));
+    for (const row of settings.settings) {
+      const field = el("div", { className: "field" }), id = "f-" + row.key;
+      if (row.type === "boolean") { const label = el("label", { className: "check", htmlFor: id }); label.append(el("input", { type: "checkbox", id, checked: row.value === true }), document.createTextNode(row.label)); field.append(label); }
+      else field.append(el("label", { htmlFor: id }, row.label), el("input", { type: "number", id, value: row.value, min: row.min, max: row.max, step: 1 }));
+      if (row.hint) field.append(el("p", { className: "muted" }, row.hint));
+      field.append(el("span", { className: "badge " + row.source }, ORIGIN[row.source] || row.source)); box.append(field);
+    }
+  }
+  async function loadSettings() {
+    const response = await fetch(API + "/settings", { cache: "no-store" }); settings = await response.json();
+    if (response.ok) renderSettings(); else $("fields").textContent = settings?.error?.message || "Instellingen niet beschikbaar.";
+  }
+  $("settings").addEventListener("submit", async event => {
+    event.preventDefault();
+    const overrides = {}; for (const row of settings.settings) { const input = $("f-" + row.key); overrides[row.key] = row.type === "boolean" ? input.checked : Number(input.value); }
+    const response = await fetch(API + "/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ overrides }) });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) { toast(body?.error?.message || "Opslaan is niet gelukt.", false); return; }
+    settings = body; renderSettings(); toast("Opgeslagen.", true); load();
+  });
+  $("reset").addEventListener("click", async () => {
+    const response = await fetch(API + "/settings", { method: "DELETE" }); const body = await response.json().catch(() => null);
+    if (!response.ok) { toast(body?.error?.message || "Terugzetten is niet gelukt.", false); return; }
+    settings = body; renderSettings(); toast("De serverinstellingen gelden weer.", true); load();
+  });
+  load(); loadSettings();
+})();
+</script>
+</body>
+</html>

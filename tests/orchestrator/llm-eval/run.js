@@ -27,6 +27,8 @@ const path = require('path');
 const lib = require('./lib');
 
 const DEFAULT_CASES = path.join(__dirname, 'cases.json');
+// Zelfde standaard als scripts/orchestrator-chain-workflow.js en N8N_ORCHESTRATOR_MAX_STEPS.
+const DEFAULT_MAX_STEPS = require('../../../scripts/orchestrator-chain-workflow').DEFAULT_MAX_STEPS;
 
 function parseArgs(argv) {
   const args = { static: false, judge: false, repeat: 1, only: null, minScore: 0.9, cases: DEFAULT_CASES, out: '', concurrency: 2, includeDisabled: false };
@@ -88,7 +90,45 @@ async function judge(config, testCase, answer) {
   }
 }
 
+/** Ketencase: speel de agent-loop na met vaste toolresultaten en controleer de volgorde van de tools. */
+async function runChainCase(config, ctx, testCase) {
+  const agent = testCase.agent || 'external';
+  const maxSteps = testCase.expect.max_steps || DEFAULT_MAX_STEPS;
+  const $json = { orchestratorMaxSteps: maxSteps };
+  const system = lib.buildSystemPrompt(ctx.workflow, { agent, organizationPrompt: ctx.prompt, messages: testCase.messages, json: $json });
+  const input = lib.buildAgentInput(ctx.workflow, { agent, messages: testCase.messages });
+  const conversation = [{ role: 'system', content: system }, { role: 'user', content: input }];
+  const rounds = [];
+  const counts = new Map();
+  let answer = '';
+  let finished = false;
+  // Net als n8n: maxSteps modelrondes, waarvan de laatste het antwoord moet zijn.
+  for (let step = 0; step < maxSteps && !finished; step += 1) {
+    const data = await chat(config, { model: config.model, temperature: 0, tools: ctx.tools[agent], tool_choice: 'auto', messages: conversation });
+    const message = data.choices?.[0]?.message || {};
+    const calls = (message.tool_calls || []).filter((t) => t.function?.name);
+    if (!calls.length) { answer = message.content || ''; finished = true; break; }
+    rounds.push(calls.map((t) => t.function.name));
+    conversation.push({ role: 'assistant', content: message.content || '', tool_calls: calls });
+    for (const call of calls) {
+      const name = call.function.name;
+      const index = counts.get(name) || 0;
+      counts.set(name, index + 1);
+      conversation.push({ role: 'tool', tool_call_id: call.id, content: lib.scriptedToolResult(testCase, name, index) });
+    }
+  }
+  const result = lib.scoreChain(testCase, rounds, { finished });
+  const run = { called: rounds.flat(), rounds, answer, routing: result, pass: result.pass, reason: result.reason };
+  if (config.judge && testCase.rubric && finished) {
+    run.judge = await judge(config, testCase, answer);
+    run.pass = run.pass && run.judge.pass;
+    run.reason = `${run.reason}; beoordelaar: ${run.judge.pass ? 'ok' : 'onvoldoende'} (${run.judge.reason})`;
+  }
+  return run;
+}
+
 async function runCase(config, ctx, testCase) {
+  if (testCase.expect && testCase.expect.chain) return runChainCase(config, ctx, testCase);
   const agent = testCase.agent || 'external';
   const messages = testCase.messages;
   const system = lib.buildSystemPrompt(ctx.workflow, { agent, organizationPrompt: ctx.prompt, messages });
@@ -196,4 +236,4 @@ if (require.main === module) {
   main().then((code) => { process.exitCode = code; }, (e) => { console.error(e.message); process.exitCode = 2; });
 }
 
-module.exports = { main, parseArgs, markdown };
+module.exports = { main, parseArgs, markdown, runChainCase };

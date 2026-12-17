@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { applyTopdeskSecurity, removeTopdeskAvailability } = require('../scripts/topdesk-workflow-security');
 const { applyInternalWorkflows } = require('../scripts/internal-orchestrator-workflow');
+const functionaliteiten = require('../services/admin-overlay/admin/lib/functionaliteiten');
 
 const N8N_URL = 'http://n8n:5678';
 const WORKFLOWS_DIR = String(
@@ -98,6 +99,62 @@ function configureTopdeskIntegration(template, env = process.env) {
   return applyTopdeskSecurity(configured);
 }
 
+// Workflows the operator deliberately keeps off on this server (N8N_DISABLED_WORKFLOWS,
+// comma-separated workflow ids). A reload imports them but never publishes them, and
+// orchestrator tools that call them are left out, so the assistant never offers a tool
+// that cannot run. The orchestrator itself cannot be disabled this way.
+// Set once per run from the admin panel; kept apart from the environment so that
+// a remote answer never becomes part of the configuration used to render workflows.
+let adminDisabledIds = null;
+// Workflows of functionaliteiten that are switched off (docs/functionaliteiten.md).
+// Set once per run by applyFunctionaliteiten; they count as deliberately off.
+let featureDisabledIds = [];
+
+function disabledWorkflowIds(env = process.env) {
+  const raw = adminDisabledIds !== null ? adminDisabledIds.join(',') : String(env.N8N_DISABLED_WORKFLOWS || '');
+  const ids = [...raw.split(',').map(id => id.trim()).filter(Boolean), ...featureDisabledIds];
+  for (const id of ids) {
+    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id)) throw new Error(`N8N_DISABLED_WORKFLOWS bevat een ongeldige workflow-id: ${id}`);
+  }
+  if (ids.includes(ORCHESTRATOR_ID)) throw new Error('N8N_DISABLED_WORKFLOWS mag de orchestrator niet uitzetten');
+  return [...new Set(ids)];
+}
+
+function toolWorkflowTarget(node) {
+  const ref = node && node.parameters && node.parameters.workflowId;
+  const id = ref && typeof ref === 'object' ? ref.value : ref;
+  return typeof id === 'string' && id && !id.startsWith('=') ? id : null;
+}
+
+function removeToolsForDisabledWorkflows(workflows, env = process.env) {
+  const disabled = disabledWorkflowIds(env);
+  if (!disabled.length) return workflows;
+  const list = Array.isArray(workflows) ? workflows : [workflows];
+  const result = list.map((workflow) => {
+    if (!workflow || workflow.id !== ORCHESTRATOR_ID || !Array.isArray(workflow.nodes)) return workflow;
+    const drop = new Set(workflow.nodes.filter(node => disabled.includes(toolWorkflowTarget(node))).map(node => node.name));
+    if (!drop.size) return workflow;
+    const connections = {};
+    for (const [source, outputs] of Object.entries(workflow.connections || {})) {
+      if (drop.has(source)) continue;
+      connections[source] = Object.fromEntries(Object.entries(outputs).map(([type, lists]) =>
+        [type, (lists || []).map(links => (links || []).filter(link => !drop.has(link.node)))]));
+    }
+    return { ...workflow, nodes: workflow.nodes.filter(node => !drop.has(node.name)), connections };
+  });
+  return Array.isArray(workflows) ? result : result[0];
+}
+
+// Targeted reload (AGENTS_IMPORT_FILES, space- or comma-separated paths relative to the
+// workflow directory): only these files plus the orchestrator, instead of everything.
+function selectImportFiles(workflows, env = process.env) {
+  const files = String(env.AGENTS_IMPORT_FILES || '').split(/[\s,]+/).filter(Boolean);
+  if (!files.length) return null;
+  const unknown = files.filter(file => !workflows.some(entry => entry.file === file));
+  if (unknown.length) throw new Error(`AGENTS_IMPORT_FILES bevat onbekende bestanden: ${unknown.join(', ')}`);
+  return workflows.filter(entry => files.includes(entry.file) || entry.ids.includes(ORCHESTRATOR_ID));
+}
+
 function getWorkflowImportPlan(workflows, markerContent, force = false, env = process.env, internalMarkerContent) {
   const enabled = isTopdeskSearchEnabled(env);
   let marker;
@@ -106,6 +163,8 @@ function getWorkflowImportPlan(workflows, markerContent, force = false, env = pr
   } catch {
     marker = null;
   }
+  const selected = selectImportFiles(workflows, env);
+  if (selected) return selected;
   if (force || !marker || marker.version !== 8) return workflows;
   const needsStatisticsImport = marker.statisticsIntegrationVersion !== 1;
   const needsMcpImport = marker.mcpHubVersion !== 2;
@@ -201,33 +260,26 @@ async function ensureOwner() {
   console.log(`[bootstrap] N8N owner-login check geslaagd voor ${email}`);
 }
 
-function importLiteLLMCredential() {
-  const apiKey = String(process.env.LITELLM_API_KEY || '');
-  const baseUrl = String(process.env.LITELLM_URL || '').replace(/\/$/, '');
+function buildLiteLLMCredential(env = process.env) {
+  const apiKey = String(env.LITELLM_API_KEY || '');
+  const baseUrl = String(env.LITELLM_URL || '').replace(/\/$/, '');
   if (!apiKey) throw new Error("LITELLM_API_KEY ontbreekt; kan n8n credential niet bootstrap'en");
   if (!baseUrl) throw new Error("LITELLM_URL ontbreekt; kan n8n credential niet bootstrap'en");
+  return {
+    id: '00000000-0000-4000-8000-000000000111',
+    name: 'LiteLLM API',
+    type: 'openAiApi',
+    data: { apiKey, url: `${baseUrl}/v1` },
+  };
+}
 
-  const credentialPath = '/tmp/litellm-openai-credential.json';
-  fs.writeFileSync(
-    credentialPath,
-    JSON.stringify([
-      {
-        id: '00000000-0000-4000-8000-000000000111',
-        name: 'LiteLLM API',
-        type: 'openAiApi',
-        data: { apiKey, url: `${baseUrl}/v1` },
-      },
-    ]),
-    { mode: 0o600 },
-  );
-  try {
-    const credential = JSON.parse(fs.readFileSync(credentialPath, 'utf8'))[0];
-    const existing = readExistingCredential(credential.id);
-    assertCredentialCompatibility(existing, credential, null);
-    if (!existing) runN8n([`import:credentials`, `--input=${credentialPath}`]);
-  } finally {
-    fs.rmSync(credentialPath, { force: true });
-  }
+function buildBridgeCredential(env = process.env) {
+  const token = String(env.N8N_WEBHOOK_TOKEN || '').trim();
+  if (!token) throw new Error('N8N_WEBHOOK_TOKEN required for authenticated orchestrator');
+  return {
+    id: '00000000-0000-4000-8000-000000000444', name: 'GovChat Bridge Bearer', type: 'httpHeaderAuth',
+    data: { name: 'Authorization', value: `Bearer ${token}` },
+  };
 }
 
 function buildTopdeskCredential(env = process.env) {
@@ -248,28 +300,6 @@ function buildTopdeskCredential(env = process.env) {
   };
 }
 
-function importTopdeskCredential() {
-  const credential = buildTopdeskCredential();
-  if (!credential) {
-    console.log('[bootstrap] TOPdesk credential bootstrap overgeslagen (TOPDESK_API_USERNAME/TOPDESK_API_PASSWORD leeg)');
-    return false;
-  }
-
-  const existing = readExistingCredential(credential.id);
-  assertCredentialCompatibility(existing, null, credential);
-  if (existing) return false;
-
-  const credentialPath = '/tmp/topdesk-basic-auth-credential.json';
-  fs.writeFileSync(credentialPath, JSON.stringify([credential]), { mode: 0o600 });
-  try {
-    runN8n([`import:credentials`, `--input=${credentialPath}`]);
-  } finally {
-    fs.rmSync(credentialPath, { force: true });
-  }
-  console.log('[bootstrap] TOPdesk HTTP Basic Auth credential geïmporteerd');
-  return true;
-}
-
 function buildEmbeddingHeaderCredential(env = process.env) {
   const apiKey = String(env.LITELLM_API_KEY || '').trim();
   if (!apiKey) throw new Error("LITELLM_API_KEY ontbreekt; kan n8n embedding header credential niet bootstrap'en");
@@ -279,21 +309,6 @@ function buildEmbeddingHeaderCredential(env = process.env) {
     type: 'httpHeaderAuth',
     data: { name: 'Authorization', value: `Bearer ${apiKey}` },
   };
-}
-
-function importEmbeddingHeaderCredential() {
-  const credential = buildEmbeddingHeaderCredential();
-  const existing = readExistingCredential(credential.id);
-  assertCredentialCompatibility(existing, credential, null);
-  if (existing) return;
-  const credentialPath = '/tmp/litellm-embeddings-header-credential.json';
-  fs.writeFileSync(credentialPath, JSON.stringify([credential]), { mode: 0o600 });
-  try {
-    runN8n([`import:credentials`, `--input=${credentialPath}`]);
-  } finally {
-    fs.rmSync(credentialPath, { force: true });
-  }
-  console.log('[bootstrap] LiteLLM embeddings HTTP Header Auth credential geïmporteerd');
 }
 
 function buildJemsCredential(env = process.env) {
@@ -336,22 +351,30 @@ function readExistingCredential(id, execute = execFileSync) {
   }
 }
 
-function importManagedHubCredential(credential, { readExisting = readExistingCredential, execute = execFileSync } = {}) {
-  if (!credential) return;
+// Credentials the stack builds from the environment are synchronised on every
+// bootstrap run: .env is the single source. A rotated token in .env therefore
+// also reaches n8n, instead of a stale copy causing 401/403 responses. Only the
+// fixed managed IDs are written; credentials an operator created in n8n (such as
+// MCP credential profiles) are never touched. A name/type collision on a managed
+// ID still refuses the import. The existing credential is never decrypted.
+function syncManagedCredential(credential, { readExisting = readExistingCredential, execute = execFileSync, log = console.log } = {}) {
+  if (!credential) return null;
   const existing = readExisting(credential.id);
   assertCredentialCompatibility(existing, credential, null);
-  if (existing) return;
-  const dir = fs.mkdtempSync('/tmp/govchat-hub-credential-');
+  const dir = fs.mkdtempSync('/tmp/govchat-managed-credential-');
   const input = path.join(dir, 'credential.json');
   fs.writeFileSync(input, JSON.stringify([credential]), { mode: 0o600 });
   try {
-    // Supported CLI defaults to the existing owner's personal project, just like workflow import.
+    // import:credentials upserts by ID; a new credential lands in the owner's personal project.
     execute('n8n', ['import:credentials', `--input=${input}`], { stdio: 'pipe' });
   } catch {
-    throw new Error('Managed hub credential import failed (details withheld)');
+    throw new Error('Managed credential import failed (details withheld)');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+  const result = existing ? 'gesynchroniseerd' : 'aangemaakt';
+  log(`[bootstrap] Credential '${credential.name}' ${result} vanuit de omgeving`);
+  return result;
 }
 
 function listWorkflowFiles(dir) {
@@ -376,6 +399,7 @@ function discoverWorkflows(workflowsDir = WORKFLOWS_DIR, env = process.env) {
   if (!files.length) throw new Error(`Geen workflow-JSON-bestanden gevonden in ${workflowsDir}`);
 
   const ids = new Set();
+  const disabled = disabledWorkflowIds(env);
   return files.map(({ file, fullPath }) => {
     let parsed;
     try {
@@ -402,7 +426,7 @@ function discoverWorkflows(workflowsDir = WORKFLOWS_DIR, env = process.env) {
       fullPath,
       ids: workflows.map((workflow) => String(workflow.id).trim()),
       inactiveIds: workflows
-        .filter((workflow) => workflow.active !== true)
+        .filter((workflow) => workflow.active !== true || disabled.includes(String(workflow.id).trim()))
         .map((workflow) => String(workflow.id).trim()),
     };
   });
@@ -449,7 +473,7 @@ function renderWorkflowTemplate(content, env = process.env) {
     }
     return value;
   };
-  return `${JSON.stringify(applyConfiguredInternalWorkflows(replaceValues(template), env), null, 2)}\n`;
+  return `${JSON.stringify(removeToolsForDisabledWorkflows(applyConfiguredInternalWorkflows(replaceValues(template), env), env), null, 2)}\n`;
 }
 
 function writeRenderedWorkflow(workflow, env = process.env, outputDir = '/tmp/govchat-workflow-bootstrap') {
@@ -508,6 +532,13 @@ function importVerifyAndPublish(workflows, {
     for (const id of workflow.inactiveIds || []) run([`unpublish:workflow`, `--id=${id}`]);
   }
 
+  const disabled = disabledWorkflowIds(env);
+  if (disabled.length) console.log(`[bootstrap] Bewust uit (N8N_DISABLED_WORKFLOWS): ${disabled.join(', ')}`);
+  // A targeted reload is not a full seed: leave the markers as they were.
+  if (selectImportFiles(workflows, env)) {
+    console.log('[bootstrap] Gerichte import klaar (AGENTS_IMPORT_FILES); markers ongewijzigd');
+    return;
+  }
   fs.mkdirSync(path.dirname(markerFile), { recursive: true });
   fs.writeFileSync(markerFile, JSON.stringify({ version: 8, statisticsIntegrationVersion: 1, mcpHubVersion: 2, topdeskCompanySecurityVersion: 1, seededAt: new Date().toISOString(), topdeskSearchEnabled: isTopdeskSearchEnabled(env) }), 'utf8');
   fs.mkdirSync(path.dirname(internalMarkerFile), { recursive: true });
@@ -515,7 +546,84 @@ function importVerifyAndPublish(workflows, {
   console.log('[bootstrap] Workflow import/publish geverifieerd');
 }
 
+// The admin panel's choice wins over N8N_DISABLED_WORKFLOWS. Without a reachable
+// admin panel (or without a token) the environment value stays in force.
+async function applyAdminDisabledWorkflows(env = process.env, fetchImpl = globalThis.fetch) {
+  const url = String(env.CRAWLER_ADMIN_BASE_URL || '').trim().replace(/\/+$/, '');
+  const token = String(env.CRAWLER_INTERNAL_TOKEN || '').trim();
+  if (!url || !token || typeof fetchImpl !== 'function') {
+    console.log('[bootstrap] Bewust uitgezette workflows: alleen N8N_DISABLED_WORKFLOWS (beheerpaneel niet ingesteld)');
+    return 'environment';
+  }
+  let response;
+  try {
+    response = await fetchImpl(`${url}/api/internal/n8n/disabled-workflows`, {
+      headers: { Authorization: `Bearer ${token}` }, redirect: 'error', signal: AbortSignal.timeout(5000),
+    });
+  } catch {
+    console.log('[bootstrap] Beheerpaneel onbereikbaar; N8N_DISABLED_WORKFLOWS blijft gelden');
+    return 'environment';
+  }
+  if (response.status === 404) {
+    console.log('[bootstrap] Beheerpaneel kent deze instelling nog niet; N8N_DISABLED_WORKFLOWS blijft gelden');
+    return 'environment';
+  }
+  // A configured but broken admin list must not silently re-enable workflows.
+  if (!response.ok) throw new Error(`Beheerpaneel gaf HTTP ${response.status} voor de uitgezette workflows; herstel de lijst in GovChat Admin`);
+  const body = await response.json().catch(() => null);
+  if (!body || !Array.isArray(body.ids) || !['admin', 'environment', 'none'].includes(body.source)) {
+    throw new Error('Onverwacht antwoord van het beheerpaneel voor de uitgezette workflows');
+  }
+  if (body.source !== 'admin') return 'environment';
+  const ids = body.ids.map(id => String(id).trim()).filter(Boolean);
+  if (ids.some(id => !/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id))) throw new Error('Beheerpaneel gaf een ongeldige workflow-id voor de uitgezette workflows');
+  if (ids.includes(ORCHESTRATOR_ID)) throw new Error('Het beheerpaneel mag de orchestrator niet uitzetten');
+  adminDisabledIds = ids;
+  console.log('[bootstrap] Bewust uitgezette workflows komen uit het beheerpaneel');
+  return 'admin';
+}
+
+function resetAdminDisabledWorkflows() { adminDisabledIds = null; featureDisabledIds = []; }
+
+// Which functionaliteiten are on: the admin panel's saved choice, else
+// GOVCHAT_FUNCTIONALITEITEN. Without manifests nothing changes.
+async function applyFunctionaliteiten(env = process.env, fetchImpl = globalThis.fetch) {
+  const dir = env.GOVCHAT_FUNCTIONALITEITEN_DIR || '/workspace/functionaliteiten';
+  const manifests = functionaliteiten.loadManifests(dir);
+  if (!manifests.length) { featureDisabledIds = []; return 'none'; }
+  let enabled = functionaliteiten.parseSelection(env.GOVCHAT_FUNCTIONALITEITEN, manifests);
+  let source = 'environment';
+  const url = String(env.CRAWLER_ADMIN_BASE_URL || '').trim().replace(/\/+$/, '');
+  const token = String(env.CRAWLER_INTERNAL_TOKEN || '').trim();
+  if (url && token && typeof fetchImpl === 'function') {
+    let response = null;
+    try {
+      response = await fetchImpl(`${url}/api/internal/functionaliteiten`, {
+        headers: { Authorization: `Bearer ${token}` }, redirect: 'error', signal: AbortSignal.timeout(5000),
+      });
+    } catch { response = null; }
+    if (response && response.status !== 404) {
+      // A configured but broken choice must not silently switch functionaliteiten on.
+      if (!response.ok) throw new Error(`Beheerpaneel gaf HTTP ${response.status} voor de functionaliteiten; herstel de keuze in GovChat Admin`);
+      const body = await response.json().catch(() => null);
+      if (!body || !Array.isArray(body.aan) || !['admin', 'environment'].includes(body.source)) {
+        throw new Error('Onverwacht antwoord van het beheerpaneel voor de functionaliteiten');
+      }
+      if (body.source === 'admin') {
+        enabled = functionaliteiten.parseSelection(body.aan.filter(id => manifests.some(item => item.id === id)), manifests, 'Beheerpaneel');
+        source = 'admin';
+      }
+    }
+  }
+  featureDisabledIds = functionaliteiten.disabledWorkflows(manifests, enabled);
+  console.log(`[bootstrap] Functionaliteiten aan (${source}): ${enabled.join(', ') || 'geen'}`);
+  if (featureDisabledIds.length) console.log(`[bootstrap] Workflows van uitgezette functionaliteiten: ${featureDisabledIds.join(', ')}`);
+  return source;
+}
+
 async function main() {
+  await applyAdminDisabledWorkflows();
+  await applyFunctionaliteiten();
   const workflows = discoverWorkflows();
   console.log(`[bootstrap] Ontdekte workflows: ${workflows.map((workflow) => workflow.file).join(', ')}`);
   console.log('[bootstrap] Controleer n8n owner setup...');
@@ -532,37 +640,46 @@ async function main() {
   }
   if (jems) assertCredentialCompatibility(readExistingCredential(jems.id), jems, null);
   if (topdesk) assertCredentialCompatibility(readExistingCredential(topdesk.id), null, topdesk);
-  const token = String(process.env.N8N_WEBHOOK_TOKEN || '').trim();
-  if (!token) throw new Error('N8N_WEBHOOK_TOKEN required for authenticated orchestrator');
-  const bridge = {
-    id: '00000000-0000-4000-8000-000000000444', name: 'GovChat Bridge Bearer', type: 'httpHeaderAuth',
-    data: { name: 'Authorization', value: `Bearer ${token}` },
-  };
-  assertCredentialCompatibility(readExistingCredential(bridge.id), bridge, null);
-  importManagedHubCredential(jems);
-  importManagedHubCredential(bridge);
+  const bridge = buildBridgeCredential();
+  const litellm = buildLiteLLMCredential();
+  const embeddings = buildEmbeddingHeaderCredential();
+  // Check every managed ID before writing any, so one collision leaves all credentials as they were.
+  for (const credential of [bridge, litellm, embeddings]) {
+    assertCredentialCompatibility(readExistingCredential(credential.id), credential, null);
+  }
+  syncManagedCredential(jems);
+  syncManagedCredential(bridge);
   if (!jems) console.log('[bootstrap] Legacy JEMS credential provisioning absent; registry remains operator-configured');
-  importLiteLLMCredential();
-  importTopdeskCredential();
-  importEmbeddingHeaderCredential();
+  syncManagedCredential(litellm);
+  if (topdesk) syncManagedCredential(topdesk);
+  else console.log('[bootstrap] TOPdesk credential bootstrap overgeslagen (TOPDESK_API_USERNAME/TOPDESK_API_PASSWORD leeg)');
+  syncManagedCredential(embeddings);
   importVerifyAndPublish(workflows);
 }
 
 module.exports = {
+  applyAdminDisabledWorkflows,
+  applyFunctionaliteiten,
   assertCredentialCompatibility,
   buildMcpCredentialProfiles,
+  buildBridgeCredential,
   buildJemsCredential,
+  buildLiteLLMCredential,
   buildEmbeddingHeaderCredential,
   buildTopdeskCredential,
   configureTopdeskIntegration,
+  disabledWorkflowIds,
   discoverWorkflows,
   getTopdeskBaseUrl,
   getWorkflowImportPlan,
   isTopdeskSearchEnabled,
-  importManagedHubCredential,
   importVerifyAndPublish,
   readExistingCredential,
+  removeToolsForDisabledWorkflows,
+  resetAdminDisabledWorkflows,
   renderWorkflowTemplate,
+  selectImportFiles,
+  syncManagedCredential,
   writeRenderedWorkflow,
 };
 

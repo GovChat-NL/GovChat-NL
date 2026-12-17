@@ -1,3 +1,256 @@
+# Wat is er nieuw in de rondleiding (december 2026)
+
+Na een update toont de rondleiding gebruikers die haar al hadden één keer de
+nieuwe functies die voor hen aan staan, zoals wetten opzoeken of grafieken, met
+een voorbeeldvraag die ze met één klik in het invoerveld zetten en zelf
+versturen. Dit staat standaard aan in de stand `first-use`. Bij de eerste uitrol
+krijgen bestaande gebruikers alle items die voor hen gelden. Zet het uit met
+`GOVCHAT_TOUR_WHATS_NEW=false` of op het dashboard onder **Rondleiding**; de
+teksten en voorbeeldvragen pas je aan op de pagina Rondleiding. Er is niets om
+te doen. Zie [docs/rondleiding.md](docs/rondleiding.md#wat-is-er-nieuw).
+
+# Metrics voor de eigen monitoring (december 2026)
+
+GovChat Admin kan cijfers in het Prometheus-formaat aanbieden op `/metrics`:
+verzoeken, antwoordtijden en fouten per onderdeel, zonder gespreksinhoud of
+persoonsgegevens. Dit staat standaard uit en verandert niets totdat je het
+aanzet met `GOVCHAT_METRICS_ENABLED` of onder **Status** in het beheerpaneel;
+opvragen kan alleen met de sleutel uit `GOVCHAT_METRICS_TOKEN`. n8n kan zijn
+eigen metrics aanbieden met `N8N_METRICS=true` (standaard uit); de beheeringang
+van n8n geeft op `/metrics` voortaan altijd 404. Zie
+[docs/monitoring.md](docs/monitoring.md).
+
+# Overzicht van gebruik en kosten in GovChat Admin (december 2026)
+
+GovChat Admin heeft een nieuwe pagina **Inzicht → Gebruik**: per maand het aantal
+actieve gebruikers, gesprekken en vragen, het gebruik per app en hulpmiddel, en
+de tokens en geschatte kosten per model, te downloaden als CSV. De aantallen
+komen uit de gesprekkendatabase met het leesaccount van de waardering. Voor de
+kosten maakt de migratie `20261218-gebruik-kostensleutel` in LiteLLM een sleutel
+die alleen mag lezen en zet die in `.env` (`make migraties FASE=na-start`); maak
+daarna het beheerpaneel opnieuw aan. Zonder die sleutel toont de pagina alles
+behalve de kosten. Zie [docs/inzicht-gebruik.md](docs/inzicht-gebruik.md).
+
+# Overzicht van de waardering in GovChat Admin (december 2026)
+
+GovChat Admin heeft een nieuwe pagina **Inzicht → Waardering**: hoe vaak
+gebruikers een antwoord met duim omhoog of omlaag waarderen, per week en per
+model, app en hulpmiddel. De pagina leest de gesprekkendatabase met een eigen
+account dat alleen tellingen mag opvragen. De migratie
+`20261217-inzicht-leesaccount` maakt dat account aan en zet het adres in `.env`
+(`make migraties FASE=na-start`); maak daarna het beheerpaneel opnieuw aan. Zonder
+die stap blijft de pagina leeg met uitleg. Zie
+[docs/inzicht-waardering.md](docs/inzicht-waardering.md).
+
+# Instellingen overzetten van de testserver naar productie (december 2026)
+
+Naast `export` en `vergelijk` heeft `lib/settings-export.js` nu `importeer`,
+`reservekopieen` en `terugzetten`. Er is niets om te doen; bestaande exports
+werken ook bij het importeren. Zie
+[docs/instellingen-vergelijken.md](docs/instellingen-vergelijken.md#instellingen-overzetten).
+
+# Inrichtingsoverzicht in GovChat Admin (december 2026)
+
+Bovenaan het overzicht van GovChat Admin staat een blok **Inrichting** met per
+onderdeel of het is ingesteld, nog op de standaard staat of bewust standaard
+is gelaten. Er is niets om te doen. De nieuwe variabele
+`GOVCHAT_ADMIN_SETUP_ACCEPTED` is optioneel. Zie
+[docs/beheerpaneel.md](docs/beheerpaneel.md#eerste-stap-na-de-installatie-inrichting).
+
+# Helm-chart voor Kubernetes (december 2026)
+
+GovChat-NL is nu ook met een Helm-chart op Kubernetes te installeren, met
+dezelfde instellingen als bij Docker Compose. Zie
+[docs/kubernetes.md](docs/kubernetes.md). Voor een installatie met Docker
+Compose verandert er niets: de proxy kent drie nieuwe variabelen
+(`GOVCHAT_PROXY_RESOLVER`, `GOVCHAT_LIBRECHAT_UPSTREAM` en
+`GOVCHAT_ADMIN_UPSTREAM`), maar hun standaardwaarden zijn precies wat de proxy
+tot nu toe vast gebruikte. CI bouwt een nieuw image, `bestanden`, dat alleen de
+chart gebruikt.
+
+# Functionaliteiten los aan- en uitzetten (december 2026)
+
+De Versimpelaar, de Vertaler, Transcriptie, Anonimiseren, het Beleidskompas en
+Afbeeldingen maken zijn nu losse functionaliteiten met één schakelaar:
+`GOVCHAT_FUNCTIONALITEITEN` in `.env`, of GovChat Admin → Functionaliteiten.
+Een bestaande installatie merkt niets: zonder die regel in `.env` staat alles
+aan zoals voorheen. Een nieuwe installatie vanuit `.env.example` begint met alles
+uit. Zie [docs/functionaliteiten.md](docs/functionaliteiten.md).
+
+# Referentiecodes bij foutmeldingen (december 2026)
+
+Elke foutmelding in de chat en in de apps toont nu een referentiecode van tien
+tekens. De helpdesk zoekt die op in GovChat Admin onder **Inzicht →
+Foutmeldingen**, of op de server met `make referentie CODE=…`. De toegangslog
+van de proxy krijgt daarvoor een eigen indeling: met de code (`ref=…`) en het
+pad zonder querystring, en zonder verwijzer en browsergegevens. Leest een
+logverwerker die regels, pas dan het patroon aan. Er is niets in te vullen; de
+proxy en het beheerpaneel nemen de wijziging over bij de volgende
+`docker compose … up -d`. Zie [docs/referentiecodes.md](docs/referentiecodes.md).
+
+# Kern en profielen (december 2026)
+
+GovChat-NL start zonder profiel nu alleen de kern: LibreChat, de database, de
+proxy, het opruimen van oude gesprekken en LiteLLM. n8n, de bridge, Tika,
+Qdrant, de statistiekdienst en het beheerpaneel van LibreChat horen bij een
+profiel. Een bestaande installatie merkt daar niets van: de migratie
+`20261216-compose-profielen.sh` zet `COMPOSE_PROFILES='volledig'` in `.env`, en
+dat start precies wat er tot nu toe draaide. Wie de stack met `--profile
+admin-overlay` (of een andere bestaande profielnaam) start, krijgt ook zonder
+migratie de volledige stack. Compose 2.20 of nieuwer is nodig. Zie
+[docs/kern-en-profielen.md](docs/kern-en-profielen.md).
+
+# AVG-verzoeken in GovChat Admin (december 2026)
+
+GovChat Admin heeft een pagina **AVG-verzoeken**: alle gegevens van één
+medewerker exporteren of verwijderen, over de chat en de apps heen, met een
+controle achteraf. Het beheerpaneel en de werker `govchat-retention` delen
+daarvoor de nieuwe map `${GOVCHAT_DATA_ROOT}/privacy`. De container
+`librechat-permissions` maakt die map aan bij `docker compose … up -d`. Er zijn
+geen nieuwe instellingen. Maak `govchat-retention` en het beheerpaneel opnieuw
+aan; dat gebeurt vanzelf bij `up -d` omdat hun configuratie is veranderd. Zie
+[docs/avg-verzoeken.md](docs/avg-verzoeken.md).
+
+# Beheerders met een eigen account en een rol (december 2026)
+
+GovChat Admin kan beheerders laten aanmelden met hun eigen account bij de
+identiteitsprovider van de organisatie, met een rol per groep: volledig beheer,
+teksten en mededelingen, apps en toegang, of alleen lezen. Het
+wijzigingslogboek toont dan wie wat heeft gewijzigd. Dit staat standaard uit;
+zonder de nieuwe `GOVCHAT_ADMIN_OIDC_*`-variabelen werkt aanmelden met het
+gedeelde wachtwoord precies als voorheen, met volledig beheer. Het logboek
+heeft een nieuwe kolom *Beheerder*; oude regels laten die leeg. Zie
+[docs/beheerders-en-rollen.md](docs/beheerders-en-rollen.md).
+
+# Tika 4 (december 2026)
+
+Apache Tika 3 krijgt tot maart 2027 updates. Alle Tika-containers draaien nu op
+Tika 4.3.0, vastgepind met digest: de gedeelde `tika` in `docker-compose.yml`,
+de upload-Tika voor de documentextractor en de decoder-image. De configuratie is
+`services/tika/tika-config.json` (Tika 4 leest geen XML meer).
+
+Wat je merkt:
+
+- Tekst die n8n, TOPdesk, OpenBesluitvorming en de documentbibliotheek via
+  `/tika` ophalen, komt nu als Markdown: koppen, vet en tabellen blijven
+  herkenbaar. Wat al in een kennisbank staat, blijft staan; nieuwe en gewijzigde
+  documenten komen als Markdown binnen.
+- De documentextractor en de paginagewijze PDF-extractie lezen de nieuwe
+  metadata van Tika 4. Ze werken niet meer met Tika 3.
+- De migratie `20261216-tika-4` maakt `TIKA_VERSION` en
+  `GOVCHAT_UPLOAD_TIKA_IMAGE` leeg als ze nog op een oude Tika 3-waarde staan.
+  Een eigen waarde blijft staan; die moet dan een Tika 4-image zijn.
+- Bouw de upload-Tika opnieuw (`docker compose … up -d --build`) of haal hem uit
+  CI. De lokale tag is nu `govchat-tika-nl:4.3.0`.
+
+Zie [docs/tika-upload-processing.md](docs/tika-upload-processing.md).
+
+# pypdf 7.4 in de OpenBesluitvorming-ingest (december 2026)
+
+De ingest gebruikt pypdf 7.4.0 in plaats van 7.2.0. Staat de paginagewijze
+PDF-extractie aan (`OBV_PDF_PAGEWISE=1`), dan worden gecachte pagina's na deze
+update niet meer hergebruikt; een PDF die opnieuw geleverd wordt, wordt opnieuw
+gelezen. Ongewijzigde documenten blijven ongemoeid. Staat de paginagewijze
+extractie uit (de standaard), dan merk je niets. Zie
+[docs/pagewise-pdf-extraction.md](docs/pagewise-pdf-extraction.md).
+
+# Beheerpaneel op Node 24 (december 2026)
+
+GovChat Admin draaide op Node 20, dat sinds april 2026 geen beveiligingsupdates
+meer krijgt. De image is nu gebouwd op Node 24 (LTS), vastgepind met digest.
+Er verandert niets aan de instellingen of de gegevens. Wie de image zelf bouwt,
+krijgt de nieuwe basis bij de volgende `docker compose … up -d --build`; wie de
+image uit CI gebruikt, krijgt hem bij de volgende `pull`. Zie
+[docs/images-uit-ci.md](docs/images-uit-ci.md).
+
+# Inlogpagina van LibreChat v0.8.9 bleef leeg (december 2026)
+
+LibreChat v0.8.9 vraagt bij de eerste paginaweergave ruim honderd bestanden
+tegelijk op. De proxy beantwoordde een deel daarvan met 429, waardoor de
+inlogpagina leeg bleef. De bestanden onder `/assets/` hebben nu een eigen,
+ruimere grens. Er is niets om te doen behalve de proxy opnieuw te starten, wat
+bij `docker compose … up -d` vanzelf gebeurt als de configuratie is veranderd.
+Zie [docs/nginx-security.md](docs/nginx-security.md).
+
+# Versienummer, wijzigingsoverzicht en vastgepinde images (december 2026)
+
+GovChat-NL krijgt een versienummer in de vorm `JJJJ.M.patch`. Het staat in het
+nieuwe bestand `VERSION` en is te zien in GovChat Admin, onderaan de zijbalk en
+op de pagina **Status**. Wat er per versie verandert, staat in `CHANGELOG.md`.
+Zie [docs/releases.md](docs/releases.md).
+
+De images van LiteLLM, de RAG API, het LibreChat-beheerportaal en pgAdmin staan
+nu op een vaste versie met digest in plaats van op `latest` of `main-stable`.
+LiteLLM komt voortaan van `ghcr.io/berriai/litellm-database` (versie 1.110.4,
+dezelfde image als het huidige `main-stable`). De GovChat-bridge bouwt Compose
+uit een vaste commit van de bridge-repository; een losse checkout in
+`../n8n-openai-bridge-main` is niet meer nodig. De migratie
+`20261216-vastgepinde-images` maakt de oude standaardwaarden voor
+`ADMIN_PANEL_IMAGE`, `N8N_OPENAI_BRIDGE_BUILD_CONTEXT` en
+`N8N_OPENAI_BRIDGE_IMAGE` in `.env` leeg; een eigen keuze blijft staan. Maak na
+het bijwerken het beheerpaneel opnieuw aan, zodat het `VERSION` ziet. Bij de
+eerste start bouwt Compose de bridge opnieuw; daarvoor moet de server
+`github.com` kunnen bereiken.
+
+# Leesrechten na een update met strenge umask (december 2026)
+
+Op een server met een strenge `umask` (zoals `077`) maakte `git pull` bestanden
+die alleen de eigenaar kon lezen. De containers lezen veel van die bestanden als
+een andere gebruiker; de proxy gaf dan een 403 op het startscherm, de
+rondleiding en de bestandskaart, en LibreChat liep vast na het inloggen. De
+nieuwe migratie `20261216-leesrechten-repository` maakt de bestanden die git
+volgt weer leesbaar, bij elke update opnieuw als dat nodig is. `.env` en andere
+bestanden die git niet volgt blijven zoals ze zijn. Draai de migraties als de
+eigenaar van de bestanden. Zie [docs/migraties.md](docs/migraties.md).
+
+# Migraties als script (december 2026)
+
+Handelingen bij het bijwerken komen voortaan als script in `migraties/`, in
+plaats van als stappenlijst hieronder. Draai bij elke update
+`make migraties FASE=voor-start` vóór `docker compose up -d`, en
+`make migraties FASE=na-start` na het laden van de workflows. Een migratie die
+al gedaan is, wordt overgeslagen. De migratie voor de eigen tokens per functie
+staat er al in. Zie [docs/migraties.md](docs/migraties.md).
+
+# Credentials in n8n volgen .env (december 2026)
+
+De bootstrap van n8n zet de credentials die hij zelf beheert nu bij elke run
+gelijk aan `.env`: de bridge (`N8N_WEBHOOK_TOKEN`), LiteLLM, de embeddings en,
+als de variabelen gezet zijn, TOPdesk en JEMS. Eerder bleef een bestaande
+credential staan, waardoor een vervangen token in n8n op de oude waarde bleef
+(403 op de orkestrator en lege antwoorden). Er is niets om te doen bij het
+bijwerken. Heb je een van deze credentials met de hand in n8n gewijzigd, zet die
+waarde dan in `.env`, anders wordt hij bij de volgende run overschreven. Zie
+[Credentials in n8n](docs/interne-tokens.md#credentials-in-n8n).
+
+# Oude live-transcriptie verwijderd (december 2026)
+
+Het ingebouwde venster "Live transcriptie", de spraakbrug en de oude sessieroute
+zijn verwijderd; de Transcriptie-app op `/transcriptie/` vervangt ze. Bouw het
+beheerpaneel opnieuw, herlaad de proxy en draai `make reload-workflows`, zodat de
+twee oude transcriptiewebhooks in n8n worden uitgezet. Stond er in de apps-editor
+ooit een webhooktoken bij de app "Live transcriptie", vervang dat token dan: het
+was zonder inlog leesbaar. Zie [docs/transcriptie.md](docs/transcriptie.md) voor
+de variabelen die uit `.env` kunnen en het bestand met oude sessies.
+
+# Eigen token per functie (december 2026)
+
+De interne tokens vallen niet meer terug op `N8N_WEBHOOK_TOKEN`. Elke functie heeft
+een eigen token nodig, anders weigert hij. Doe dit bij het bijwerken, vóór je de
+stack opnieuw start:
+
+1. Maak een back-up van `.env`.
+2. Draai `scripts/migrate-function-tokens.sh`. Het vult ontbrekende tokens met een
+   nieuwe willekeurige waarde en laat bestaande eigen waarden staan.
+3. Maak n8n, de runners, het beheerpaneel, de bridge, LibreChat en de
+   statistiekdienst opnieuw aan en draai `make reload-workflows`. De workflows
+   moeten opnieuw worden geladen, omdat de tokencontrole in de workflows zelf zit.
+
+Zonder stap 2 start de statistiekdienst niet en geven de Versimpelaar, de
+utility- en Office-tools, de kennisbanktool en de crawler een fout.
+`BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN` is vervallen. Alle details staan in
+[Interne tokens](docs/interne-tokens.md).
+
 # PR #13 bovenop dev installeren
 
 > De algemene stappen voor een upgrade staan in [GovChat-NL bijwerken](docs/bijwerken.md). Dit document bevat de aanvullende notities bij één eerdere wijziging.

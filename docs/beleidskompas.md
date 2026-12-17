@@ -64,7 +64,8 @@ Let op: de bewaartermijn en de twee keuzes onder **Instellingen** worden op dit 
 | Variabele | Standaard | Betekenis |
 |---|---|---|
 | `BELEIDSKOMPAS_N8N_BASE_URL` | `http://n8n:5678` | Adres waarop de adminservice n8n bereikt voor de workflows van het Beleidskompas |
-| `BELEIDSKOMPAS_N8N_WEBHOOK_TOKEN` | de waarde van `N8N_WEBHOOK_TOKEN` | Token waarmee de workflows van het Beleidskompas worden aangeroepen |
+
+De workflows van het Beleidskompas controleren `N8N_WEBHOOK_TOKEN`, het token van de bridge. Zie [Interne tokens](interne-tokens.md).
 
 De overige inrichting (teksten, stappen, bronnen, workflows) stel je in het beheerpaneel in.
 
