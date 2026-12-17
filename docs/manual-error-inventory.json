@@ -15,7 +15,7 @@
     {
       "origin": "repo",
       "path": "nginx/management-proxy.conf",
-      "sha256": "2d5e763756704a3241a331e5ddfc44096e56469a91ee6e6210271c70c58c1c5d",
+      "sha256": "9b8431b11b44cd5f080a618bb0b6341ab1a81cf258c73a9299a8103d9f4f9205",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -10944,7 +10944,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/error-references.js",
-      "sha256": "621346c6b9b8a9526eb83e02acb999b487b4ededf1d1d02dc03606eb0c0a3215",
+      "sha256": "5c4852a682105385f5fa4f0125c697b379fe7a8748d984d01d2e1ee71caf25de",
       "entries": [
         {
           "code": "ENOENT",
@@ -11712,6 +11712,33 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/metrics.js",
+      "sha256": "3579b8fce673d31431aec77bbe486f93339641351492562cef98f75e9442d849",
+      "entries": [
+        {
+          "code": "ENOENT",
+          "message": "",
+          "line": 76,
+          "article": "err-enoent",
+          "disposition": "appendix",
+          "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "PUT",
+          "message": "",
+          "line": 206,
+          "article": "err-put",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/office-excel.js",
       "sha256": "a0f465f08dc11e1e134998e6eb14eb7aa0d13f59b9da26e40728b1fe213289e8",
       "entries": [
@@ -12116,12 +12143,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/settings-export.js",
-      "sha256": "8de34ea3a85252e68215c0489d24db9e239c77e578e0a678ee2d355801401132",
+      "sha256": "fac68e6e1bb9c599747a4fccff752ba6fc32c4fb05d21f8e83ced128284b2d12",
       "entries": [
         {
           "code": "ENOENT",
           "message": "",
-          "line": 91,
+          "line": 92,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -12131,7 +12158,7 @@
         {
           "code": "ELOOP",
           "message": "",
-          "line": 92,
+          "line": 93,
           "article": "err-eloop",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -12141,7 +12168,7 @@
         {
           "code": "EACCES",
           "message": "",
-          "line": 92,
+          "line": 93,
           "article": "err-eacces",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -12151,7 +12178,7 @@
         {
           "code": "EISDIR",
           "message": "",
-          "line": 92,
+          "line": 93,
           "article": "err-eisdir",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -14742,12 +14769,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "cfdd3da57c4d4a70960d6c568d90c020e16adb9331c699094eb02585628eac88",
+      "sha256": "ebd63d6946ecd633f8462f5f1827f135868ea1b665028f1081fce9c51b94d3f6",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 305,
+          "line": 309,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14757,7 +14784,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 305,
+          "line": 309,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14767,7 +14794,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 319,
+          "line": 323,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14777,7 +14804,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 422,
+          "line": 426,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14787,7 +14814,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 422,
+          "line": 426,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14797,7 +14824,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 422,
+          "line": 426,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14807,7 +14834,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 971,
+          "line": 975,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14817,7 +14844,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1099,
+          "line": 1103,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14827,7 +14854,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 1107,
+          "line": 1111,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14837,7 +14864,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2228,
+          "line": 2232,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14847,7 +14874,7 @@
         {
           "code": "ROL",
           "message": "",
-          "line": 2550,
+          "line": 2554,
           "article": "err-rol",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -14857,7 +14884,7 @@
         {
           "code": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 2863,
+          "line": 2867,
           "article": "err--p-class--error--te-veel-aanmeldpogingen--probeer-het-over-een-kw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",

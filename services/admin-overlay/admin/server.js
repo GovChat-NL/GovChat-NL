@@ -64,6 +64,7 @@ const { registerDocumentLibraryRoutes, protectLegacyLibraryChange } = require(".
 const { adminRedirectPath, canonicalizeAdminPage } = require("./lib/admin-navigation");
 const { applyAdminShell, registerAdminAssetRoutes, NAV_GROUPS } = require("./lib/admin-shell");
 const { readVersion, versionLabel } = require("./lib/version");
+const { createMetrics, registerMetricsRoutes } = require("./lib/metrics");
 const { syncAppsDefaults, markAppsCustomized, clearAppsCustomized, normalizeLanding } = require("./lib/apps-defaults");
 const { createErrorReferences, prefixConsole } = require("./lib/error-references");
 const { registerErrorReferenceRoutes } = require("./lib/error-reference-routes");
@@ -80,7 +81,10 @@ app.disable("x-powered-by");
 // Referentiecode per verzoek (X-Request-Id van de proxy): in elke logregel, en
 // fouten komen in het register dat de helpdesk doorzoekt (Foutmeldingen).
 prefixConsole(console);
-const errorReferences = createErrorReferences({ dataDir: process.env.DATA_DIR || "/data", publishDir: process.env.PUBLISH_DIR || "/publish" });
+// Metrics voor de eigen monitoring (standaard uit; docs/monitoring.md).
+const metrics = createMetrics({ dataDir: process.env.DATA_DIR || "/data", version: () => readVersion()?.version || "" });
+app.use(metrics.middleware);
+const errorReferences = createErrorReferences({ dataDir: process.env.DATA_DIR || "/data", publishDir: process.env.PUBLISH_DIR || "/publish", onRecord: metrics.observeError });
 app.use(errorReferences.middleware);
 // Express 5 leaves req.body undefined when no parser ran. The routes expect an
 // empty object then, as under Express 4, so a request without a body gets a 400
@@ -3142,6 +3146,7 @@ registerPrivacyRoutes(app, {
   actorOf: req => currentAdmin(req)?.name || "",
   mayUse: req => canEdit(currentAdmin(req)?.roles || [], "beheer"),
 });
+registerMetricsRoutes(app, { metrics, isAuthenticated });
 registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR, version: readVersion }), requireAdmin: requireAuth, isAuthenticated, sendView });
 registerAnnouncementRoutes(app, { settings: announcementSettings, requireAdmin: requireAuth, isAuthenticated, sendView });
 // Inzicht: tellingen uit de gesprekkendatabase, zonder gespreksinhoud (docs/inzicht-waardering.md).

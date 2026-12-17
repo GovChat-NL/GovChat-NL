@@ -20,6 +20,12 @@
   .pill.ok { background: #dcfce7; color: #166534; } .pill.storing { background: #fee2e2; color: #991b1b; } .pill.onbekend { background: #fef3c7; color: #78350f; }
   .version { margin: .9rem 0 0; font-size: .85rem; color: #475569; } .version strong { color: #1a365d; font-variant-numeric: tabular-nums; }
   .actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
+  .field { margin-top: 1rem; } .check { display: flex; gap: .6rem; align-items: center; font-size: .86rem; font-weight: 600; color: #334155; }
+  .badge { display: inline-block; margin-top: .35rem; padding: .12rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 700; }
+  .badge.admin { background: #dcfce7; color: #166534; } .badge.environment { background: #e0f2fe; color: #075985; } .badge.default { background: #f1f5f9; color: #475569; }
+  .note { margin-top: .75rem; padding: .7rem .9rem; border-radius: 8px; border: 1px dashed #cbd5e1; background: #f8fafc; font-size: .85rem; color: #334155; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display: none; }
+  .toast.ok { background: #15803d; display: block; } .toast.err { background: #b91c1c; display: block; }
   @media (max-width: 640px) { th.ms, td.ms { display: none; } }
 </style>
 </head>
@@ -43,7 +49,14 @@
     </table>
     </div>
   </div>
+  <form class="card" id="metrics" novalidate>
+    <h2>Eigen monitoring</h2>
+    <p class="muted">Wil je GovChat-NL opnemen in de monitoring van je organisatie (bijvoorbeeld Prometheus en Grafana)? Zet dan de metrics aan. Je ziet daar het aantal verzoeken, de antwoordtijden en de fouten per onderdeel, zonder gespreksinhoud of persoonsgegevens. Zie de beheerdocumentatie over monitoring. Wat je hier opslaat, gaat voor de waarde uit de serverinstellingen (<code>.env</code>).</p>
+    <div id="metrics-fields"></div>
+    <div class="actions"><button class="btn btn-primary" type="submit">Opslaan</button><button class="btn btn-secondary" id="metrics-reset" type="button">Terug naar de serverinstellingen</button></div>
+  </form>
 </main>
+<div class="toast" id="toast" role="status"></div>
 <script>
 (function () {
   "use strict";
@@ -78,6 +91,35 @@
     } finally { $("refresh").disabled = false; }
   }
   $("refresh").addEventListener("click", () => load(true));
+  const ORIGIN = { admin: "Opgeslagen in dit paneel", environment: "Uit de serverinstellingen", default: "Standaardwaarde" };
+  let metrics = null;
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 5000); }
+  function renderMetrics() {
+    const box = $("metrics-fields"); box.textContent = "";
+    for (const row of metrics.settings) {
+      const field = el("div", "field"), label = el("label", "check"), input = document.createElement("input");
+      input.type = "checkbox"; input.id = "m-" + row.key; input.checked = row.value === true; label.htmlFor = input.id;
+      label.append(input, document.createTextNode(row.label));
+      field.append(label, el("p", "muted", row.hint), el("span", "badge " + row.source, ORIGIN[row.source] || row.source));
+      box.append(field);
+    }
+    const on = metrics.settings.some(row => row.key === "enabled" && row.value);
+    if (on && !metrics.tokenConfigured) box.append(el("p", "note", "De metrics staan aan, maar GOVCHAT_METRICS_TOKEN is leeg in .env. Zonder die sleutel geeft /metrics niets terug."));
+    else if (on) box.append(el("p", "note", "De metrics staan aan. Je monitoring haalt ze op bij /metrics van GovChat Admin, met de sleutel uit GOVCHAT_METRICS_TOKEN."));
+  }
+  async function metricsCall(method, body) {
+    const response = await fetch("api/admin/metrics/settings", { method, cache: "no-store", credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    const data = await response.json().catch(() => null);
+    if (!response.ok || !data || !data.ok) throw new Error((data && data.error && data.error.message) || "Niet gelukt.");
+    metrics = data; renderMetrics();
+  }
+  $("metrics").addEventListener("submit", event => {
+    event.preventDefault();
+    const overrides = {}; for (const row of metrics.settings) overrides[row.key] = $("m-" + row.key).checked;
+    metricsCall("PUT", { overrides }).then(() => toast("Opgeslagen.", true), error => toast(error.message, false));
+  });
+  $("metrics-reset").addEventListener("click", () => metricsCall("DELETE").then(() => toast("De serverinstellingen gelden weer.", true), error => toast(error.message, false)));
+  metricsCall("GET").catch(() => { $("metrics-fields").textContent = "De instelling kon niet worden opgehaald."; });
   load(false);
   setInterval(() => { if (!document.hidden) load(false); }, 60000);
 })();
