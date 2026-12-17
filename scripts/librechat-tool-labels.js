@@ -126,6 +126,7 @@ const LABELS = {
   govchat_excel_tool: args => officeLabel(args, 'Excel-bestand', 'Excel-bestanden'),
   govchat_chart_tool: args => make('Grafiek', quoted(requestOf(args).titel || requestOf(args).title)),
   govchat_diagram_tool: args => make('Procesdiagram', quoted(requestOf(args).titel || requestOf(args).title)),
+  govchat_wetten_tool: () => pair('Wettekst opzoeken', 'Wettekst opgezocht'),
   image_generation_tool: args =>
     args.operation === 'edit' ? pair('Afbeelding bewerken', 'Afbeelding bewerkt') : make('Afbeelding'),
   versimpelaar_b1_tool: args => {

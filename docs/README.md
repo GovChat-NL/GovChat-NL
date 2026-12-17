@@ -22,6 +22,8 @@ De [beheerdocumentatie op de website](https://govchat-nl.github.io/docs/beheer/h
 | --- | --- |
 | [README](../README.md#snel-starten) | Snel starten: van lege server naar een werkende chat |
 | [Containers](services.md) | Welke containers er draaien, en welke optioneel zijn |
+| [Kubernetes (Haven)](kubernetes.md) | GovChat-NL met de Helm-chart installeren op een Kubernetes-cluster, met dezelfde instellingen als bij Docker Compose |
+| [Functionaliteiten](functionaliteiten.md) | Functionaliteiten zoals de Versimpelaar los aan- of uitzetten, en wat een nieuwe functionaliteit moet meebrengen |
 | [Kern en profielen](kern-en-profielen.md) | Alleen de chat draaien, of onderdelen zoals de orkestrator los aanzetten met `COMPOSE_PROFILES` |
 | [Deploymentconfiguratie](deployment-configuration.md) | Hostnamen, bindadres, datamap, netwerk, SSO en beheerpaden instellen zonder de broncode aan te passen |
 | [Beveiliging van de reverse proxy](nginx-security.md) | Limieten, afgesloten routes en afscherming van afbeeldingen per gebruiker; wat je vóór productie op de proxy instelt |
@@ -37,7 +39,7 @@ De [beheerdocumentatie op de website](https://govchat-nl.github.io/docs/beheer/h
 | [Interne tokens](interne-tokens.md) | Eén token per interne functie |
 | [Serverspecifieke instellingen](serverspecifieke-instellingen.md) | Eén vaste plek voor wat per server verschilt |
 | [Workflows gericht laden](workflows-gericht-laden.md) | Workflows laden en bewust uit laten |
-| [Instellingen vergelijken](instellingen-vergelijken.md) | Instellingen van GovChat Admin tussen servers vergelijken |
+| [Instellingen vergelijken en overzetten](instellingen-vergelijken.md) | Instellingen van GovChat Admin tussen servers vergelijken en van de testserver naar productie overzetten |
 
 ## Ik beheer een installatie
 
@@ -56,7 +58,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Naam in de chat](orchestrator-display-name.md) | De naam waaronder de assistent antwoordt |
 | [Modelkeuze](orchestrator-model-choice.md) | De modellen Luna, Terra en Sol en wat erachter zit |
 | [Masterprompt](orchestrator-prompt-management.md) | De inhoudelijke instructie van de assistent beheren |
-| [Hulpmiddelen](orchestrator-utility-tools.md) | Rekenmachine, nieuws, feestdagen, tijd, grafieken en diagrammen aan- of uitzetten |
+| [Hulpmiddelen](orchestrator-utility-tools.md) | Rekenmachine, nieuws, feestdagen, tijd, grafieken, diagrammen en wetten aan- of uitzetten |
 | [Beschrijvingen van hulpmiddelen](tool-description-overrides.md) | De tekst aanpassen waarmee de assistent een hulpmiddel kiest |
 | [Live aanroepen van hulpmiddelen](live-tool-calling.md) (Engels) | Hoe de kaarten van hulpmiddelen in de chat werken |
 
@@ -66,6 +68,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | --- | --- |
 | [Grafieken en kerncijfers](grafieken-in-de-chat.md) | Cijfers in beeld, en waarom dat veilig is |
 | [Procesdiagrammen en beslisbomen](procesdiagrammen-in-de-chat.md) | Een proces laten tekenen |
+| [Wetten en regelingen opzoeken](wetten-opzoeken.md) | De geldende tekst van een wetsartikel, met link en datum |
 | [Office-documenten](office-documenten.md) | Word, PowerPoint en Excel laten maken, met sjablonen |
 | [Documentbijlagen](chat-document-context.md) | Hoe een bijlage tekst wordt voor de assistent |
 | [Uploads via Tika](tika-upload-processing.md) (Engels) | Optionele verwerking van documenten bij het uploaden |
@@ -94,6 +97,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Documentbibliotheek: beheer](document-library.md) (Engels) | De kennisbank inrichten, vullen en terugdraaien |
 | [Documentbibliotheek: gebruik](document-library-user-guide.md) | Hoe een gebruiker de kennisbank bevraagt |
 | [Klikbare bronnen](kennisbank-bronnen-in-chat.md) | Bronkaartjes en het leespaneel in de chat |
+| [Openbare bronnen voor de crawler](overheidscrawler-bronnen.md) | Voorgestelde kennisbronnen van de overheid, zoals het Algoritmekader, met één klik toevoegen |
 | [OpenBesluitvorming: ingest](openbesluitvorming-ingestion.md) (Engels) | Volledige documenten verwerken: starten, hervatten, status |
 | [OpenBesluitvorming: statistieken](openbesluitvorming-statistics-integration.md) (Engels) | Tellingen in de chat, los van zoeken |
 | [OpenBesluitvorming: documentpreviews](openbesluitvorming-public-links.md) | Optionele koppeling met het publieksportaal van iBabs voor links naar documenten; staat standaard uit |
@@ -121,6 +125,8 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Statuspagina](statuspagina.md) | Zien of de onderdelen bereikbaar zijn |
 | [Beheerders en rollen](beheerders-en-rollen.md) | Beheerders met hun eigen account laten aanmelden, met een rol per groep |
 | [Wijzigingslogboek](wijzigingslogboek.md) | Aanmeldingen en wijzigingen in het beheerpaneel |
+| [Toegankelijkheid](toegankelijkheid.md) | Hoe GovChat-NL op WCAG wordt getoetst, wat het onderzoek opleverde en wat je zelf nog toetst |
+| [Voorbeeld-toegankelijkheidsverklaring](toegankelijkheidsverklaring.md) | Een verklaring om over te nemen voor je eigen installatie |
 | [AVG-verzoeken](avg-verzoeken.md) | Inzage en verwijdering van alle gegevens van één medewerker, en waar GovChat die gegevens bewaart |
 
 ### Inzicht en ondersteuning
@@ -138,6 +144,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Bijdragen](../CONTRIBUTING.md) | Hoe je bijdraagt aan GovChat-NL |
 | [Een app aansluiten](apps/aansluiten.md) | Een eigen app op GovChat aansluiten |
 | [End-to-end tests](../tests/e2e/README.md) | De hele keten testen |
+| [Toegankelijkheid](toegankelijkheid.md) | De toegankelijkheidstoets in CI en de regels voor nieuwe schermen |
 | [Bijdragen aan agents en workflows](../agents/CONTRIBUTING.md) | Een hulpmiddel of workflow toevoegen |
 | [Een tool toevoegen](tool-toevoegen.md) | Stappengids voor een nieuwe utility-tool |
 | [Agent-workflows](../agents/README.md) | Wat er in `agents/` staat |

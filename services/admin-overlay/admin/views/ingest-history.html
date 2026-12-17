@@ -12,7 +12,7 @@
 <p>Snapshotdelta = audittoevoegingen/-overgangen tijdens deze sessie, ook bij hervatting. Generatie-audit en checkpointaantallen zijn expliciet cumulatief en bewijzen niet de volledige actuele brondekking. Performance meet workeruitvoering, duur meet daadwerkelijke sessiestart tot einde.</p>
 </details>
 <div class="pager"><button id="refresh" class="btn btn-primary">Vernieuwen</button><button id="previous" class="btn btn-secondary" disabled>Vorige</button><button id="next" class="btn btn-secondary" disabled>Volgende</button></div>
-<p id="message" role="status" aria-live="polite"></p><div class="scroll"><table><thead><tr><th>Dag / bron</th><th>Claim / start / einde / duur</th><th>Sessie / stage / reden</th><th>Bronscan / inventaris</th><th>Nieuw / aangepast / verwijderd</th><th>Verwerking / fouten / pogingen</th><th>Queues / dead letters</th><th>Werkelijke dekking</th><th>Bewijs / performance</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p id="message" role="status" aria-live="polite"></p><div class="scroll" tabindex="0" role="region" aria-label="Ingesthistorie per dag en bron"><table><thead><tr><th>Dag / bron</th><th>Claim / start / einde / duur</th><th>Sessie / stage / reden</th><th>Bronscan / inventaris</th><th>Nieuw / aangepast / verwijderd</th><th>Verwerking / fouten / pogingen</th><th>Queues / dead letters</th><th>Werkelijke dekking</th><th>Bewijs / performance</th></tr></thead><tbody id="rows"></tbody></table></div>
 <script>
 'use strict';
 let offset = 0; const limit = 20;

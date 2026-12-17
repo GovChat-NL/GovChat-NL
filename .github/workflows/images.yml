@@ -80,6 +80,11 @@ jobs:
             file: ./services/anonimiseren/Dockerfile
             user: ''
             paths: /app
+          - name: bestanden
+            context: .
+            file: ./charts/govchat-nl/bestanden.Dockerfile
+            user: ''
+            paths: /bestanden
           - name: librechat-native-v0.8.9
             context: .
             file: ./scripts/manual-native.Dockerfile

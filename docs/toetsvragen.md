@@ -2,7 +2,7 @@
 
 Een functionaliteit van GovChat-NL gaat pas aan als de organisatie haar heeft getoetst op privacy, informatiebeveiliging en de AI-verordening (AI Act). Deze vragenlijst helpt de functioneel beheerder om die toets bij de FG, de CISO en de AI-officer voor te bereiden. Het is geen vervanging van een DPIA, een risicoanalyse of de eigen beoordelingskaders van de organisatie, maar de vragen die daar steeds terugkomen.
 
-Een nieuwe functionaliteit beantwoordt deze vragen in haar eigen document in `docs/`, onder een kop *Toets* (zie de [eisen aan een functionaliteit](../CONTRIBUTING.md#eisen-aan-een-functionaliteit)). Bestaande documenten krijgen die kop stap voor stap; tot dan staan de antwoorden verspreid in het document, meestal onder privacy, opslag en instellingen. Ontbreekt een antwoord, vraag het dan na bij de ontwikkelaar voordat je de toets aanvraagt. Hoe de toets past in de uitrol, staat in [hoe het werkt](hoe-het-werkt.md).
+De [losse functionaliteiten](functionaliteiten.md) (Versimpelaar, Vertaler, Transcriptie, Anonimiseren, Beleidskompas en Afbeeldingen maken) hebben de antwoorden al, onder de kop *Toets* in `functionaliteiten/<naam>/README.md`. Een test controleert dat elke vraag daar een antwoord heeft. Een nieuwe functionaliteit beantwoordt deze vragen in haar eigen document in `docs/`, onder een kop *Toets* (zie de [eisen aan een functionaliteit](../CONTRIBUTING.md#eisen-aan-een-functionaliteit)). Bestaande documenten krijgen die kop stap voor stap; tot dan staan de antwoorden verspreid in het document, meestal onder privacy, opslag en instellingen. Ontbreekt een antwoord, vraag het dan na bij de ontwikkelaar voordat je de toets aanvraagt. Hoe de toets past in de uitrol, staat in [hoe het werkt](hoe-het-werkt.md).
 
 ## Wanneer toets je
 

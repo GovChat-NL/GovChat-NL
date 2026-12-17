@@ -7,10 +7,10 @@
       "pagina": "dashboard",
       "naam": "Overzicht",
       "groep": "",
-      "wat": "Startpagina met een tegel per onderdeel, en twee snelle instellingen: de standaardtaal van de microfoonknop en of de rondleiding en de controlevragen aan staan.",
-      "documenten": ["docs/speech-to-text-language.md", "docs/rondleiding.md"],
-      "bestanden": ["private/speech-language.json", "private/tour.json"],
-      "omgevingsvariabelen": ["GOVCHAT_STT_DEFAULT_LANGUAGE", "GOVCHAT_TOUR_MODE", "GOVCHAT_TOUR_QUIZ"],
+      "wat": "Startpagina met het inrichtingsoverzicht (per onderdeel ingesteld, nog standaard of bewust standaard gelaten), een tegel per onderdeel, en twee snelle instellingen: de standaardtaal van de microfoonknop en of de rondleiding en de controlevragen aan staan.",
+      "documenten": ["docs/beheerpaneel.md", "docs/speech-to-text-language.md", "docs/rondleiding.md"],
+      "bestanden": ["admin-setup.json", "private/speech-language.json", "private/tour.json"],
+      "omgevingsvariabelen": ["GOVCHAT_ADMIN_SETUP_ACCEPTED", "GOVCHAT_STT_DEFAULT_LANGUAGE", "GOVCHAT_TOUR_MODE", "GOVCHAT_TOUR_QUIZ"],
       "terug": "Terug naar standaard",
       "direct": "Na het herladen van de chatpagina."
     },
@@ -49,6 +49,7 @@
         "N8N_ORCHESTRATOR_ENABLE_TIME",
         "N8N_ORCHESTRATOR_ENABLE_CHART",
         "N8N_ORCHESTRATOR_ENABLE_DIAGRAM",
+        "N8N_ORCHESTRATOR_ENABLE_WETTEN",
         "N8N_DISABLED_WORKFLOWS"
       ],
       "alleenEnv": [
@@ -190,6 +191,23 @@
         }
       ],
       "direct": "Na Publiceren."
+    },
+    {
+      "pagina": "functionaliteiten",
+      "naam": "Functionaliteiten",
+      "groep": "Toepassingen",
+      "wat": "Welke functionaliteiten aan staan, zoals de Versimpelaar, de Vertaler en Transcriptie. Staat er een uit, dan verdwijnt de app uit het menu, geeft de API 404 en biedt de assistent de tools niet meer aan. De pagina toont ook welke Compose-profielen de server daarvoor nodig heeft.",
+      "documenten": ["docs/functionaliteiten.md", "docs/kern-en-profielen.md"],
+      "bestanden": ["private/functionaliteiten.json"],
+      "omgevingsvariabelen": ["GOVCHAT_FUNCTIONALITEITEN"],
+      "alleenEnv": [
+        {
+          "variabelen": ["COMPOSE_PROFILES"],
+          "reden": "Welke containers draaien, bepaalt Docker Compose bij het starten. Het paneel kan geen containers starten of stoppen; het toont welke profielen nodig zijn."
+        }
+      ],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Het app-menu en de API direct na opslaan; de workflows en tools van de assistent bij de volgende herlaad van n8n-bootstrap."
     },
     {
       "pagina": "transcriptie-editor",

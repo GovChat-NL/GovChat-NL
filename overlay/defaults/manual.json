@@ -455,6 +455,25 @@
           "messages": []
         },
         {
+          "id": "tools-wetten",
+          "title": "Geldende wetten en regelingen opzoeken",
+          "content": "<p>Vraag de assistent wat een wet, besluit of regeling zegt, of naar een bepaald artikel. De assistent zoekt de geldende tekst op in het Basiswettenbestand van de overheid, dezelfde bron als wetten.overheid.nl. Je krijgt de letterlijke tekst met de titel, het artikelnummer, een link naar wetten.overheid.nl en de datum waarop die tekst geldt. Je kunt de officiële afkorting gebruiken, zoals Woo of Awb, of de volledige titel. Je kunt ook vragen welke artikelen van een wet over een onderwerp gaan, of om de tekst die op een eerdere datum gold.</p><h3>Voorbeeldvragen voor je gesprek</h3><p>Wat zegt artikel 5.1 van de Woo? Geef de letterlijke tekst met link.</p><p>Welke artikelen van de Omgevingswet gaan over participatie?</p><h3>Waar je op let</h3><p>De assistent geeft geen juridisch advies. Hij citeert de tekst en kan die uitleggen, maar beoordeelt niet of iets in jouw situatie mag. Raadpleeg daarvoor een jurist. Controleer de tekst altijd via de link: in december worden veel regelingen gewijzigd en de bijgewerkte tekst staat soms pas later in de wettenbank. Gemeentelijke en provinciale verordeningen, rechtspraak en wetsvoorstellen zitten niet in deze bron. Alleen de naam van de wet, het artikelnummer of je zoekwoord gaat naar de zoekdienst van de overheid, niet je gesprek.</p>",
+          "requires": [
+            "wetten"
+          ],
+          "rights": [],
+          "related": [],
+          "items": [],
+          "aliases": [
+            "wetten-opzoeken",
+            "wettenbank",
+            "wetsartikel",
+            "basiswettenbestand"
+          ],
+          "codes": [],
+          "messages": []
+        },
+        {
           "id": "native-webzoeken",
           "title": "Zoeken op het web",
           "content": "<p>Gebruik de webzoekoptie in het gesprek als die wordt aangeboden. Geef het onderwerp, de periode en eventuele gewenste websites mee. Vraag het antwoord te onderbouwen met links naar de oorspronkelijke pagina’s en controleer die zelf.</p><p>Dit is iets anders dan de NOS- en L1-nieuwstools: die zoeken alleen binnen recente items uit hun nieuwsfeeds. Webzoeken biedt evenmin een garantie dat alle relevante websites of de nieuwste versie van een pagina worden gevonden.</p>",
@@ -10541,6 +10560,25 @@
           ]
         },
         {
+          "id": "err-invalid-xml-or-forbidden-dtd-entities",
+          "title": "Melding bij de gevraagde productactie: Invalid XML or forbidden DTD/entities",
+          "content": "<p>Herkenbare melding/code: Invalid XML or forbidden DTD/entities</p><h3>Betekenis</h3><p>De aanmelding, sessie of toestemming is niet geaccepteerd. Een verlopen sessie is een andere oorzaak dan ontbrekende rechten of een bewuste blokkade.</p><h3>Wat kun je doen?</h3><p>Gebruik de officiële aanmeldroute. Stop bij herhaald mislukken en meld de niet-gevoelige foutcode. Deel nooit cookies, wachtwoorden of toegangstokens en omzeil geen organisatieaanmelding.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer huidige gebruiker, rechten, sessiebeleid, SSO-callback en origin/proxyconfiguratie. Gebruik geen onbeveiligde alternatieve route.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid XML or forbidden DTD/entities"
+          ],
+          "messages": [
+            "Invalid XML or forbidden DTD/entities"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid_subdivision",
           "title": "Melding bij de gevraagde productactie: INVALID_SUBDIVISION",
           "content": "<p>Herkenbare melding/code: INVALID_SUBDIVISION</p><h3>Betekenis</h3><p>De gevraagde regio, periode of tijdinvoer is niet ondersteund of niet eenduidig. Ontbrekende brondekking is geen nulresultaat over de werkelijkheid.</p><h3>Wat kun je doen?</h3><p>Noem land, jaar en tijdzone duidelijk. Vraag welke dekking beschikbaar is. Voor dubbelzinnige lokale tijden geef je een geldige offset; verzin geen ontbrekende feestdagen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer invoercontract, actuele brondekking en tijdzonebibliotheek.</p>",
@@ -12085,6 +12123,25 @@
           ],
           "messages": [
             " || stored.version !== 1) throw new Error("
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-----throw-new-error-",
+          "title": "Historische bronvermelding, geen foutdiagnose: ))) throw new Error(",
+          "content": "<p>Herkenbare melding/code: ))) throw new Error(</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "))) throw new Error("
+          ],
+          "messages": [
+            "))) throw new Error("
           ],
           "requires": [],
           "rights": [],
@@ -17039,6 +17096,25 @@
           ]
         },
         {
+          "id": "err-invalid-search-response",
+          "title": "Naslag: de gevraagde productactie: Invalid search response",
+          "content": "<p>Herkenbare melding/code: Invalid search response</p><h3>Betekenis</h3><p>De bron bevat “Invalid search response”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid search response"
+          ],
+          "messages": [
+            "Invalid search response"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid-versimpelaar-history-record",
           "title": "Naslag: de gevraagde productactie: Invalid Versimpelaar history record",
           "content": "<p>Herkenbare melding/code: Invalid Versimpelaar history record</p><h3>Betekenis</h3><p>De bron bevat “Invalid Versimpelaar history record”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
@@ -18260,6 +18336,25 @@
           "rights": [],
           "related": [
             "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-unsupported-action--use-search--article-or-find",
+          "title": "Naslag: de gevraagde productactie: Unsupported action; use search, article or find",
+          "content": "<p>Herkenbare melding/code: Unsupported action; use search, article or find</p><h3>Betekenis</h3><p>De bron bevat “Unsupported action; use search, article or find”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Unsupported action; use search, article or find"
+          ],
+          "messages": [
+            "Unsupported action; use search, article or find"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
             "ondersteuning"
           ]
         },

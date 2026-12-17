@@ -1,0 +1,16 @@
+# Waarden voor de controles in CI (helm lint, kubeconform). Verzonnen voorbeelden.
+env:
+  PUBLIC_BASE_URL: "https://govchat.example.test"
+govchatImages:
+  tag: "0000000000000000000000000000000000000000"
+bridge:
+  image: "ghcr.io/example/n8n-openai-bridge:0.0.0"
+ingress:
+  enabled: true
+  host: govchat.example.test
+  tlsSecretName: govchat-tls
+networkPolicy:
+  enabled: true
+files:
+  nginx/trusted-proxies.conf: |
+    set_real_ip_from 10.0.0.0/8;

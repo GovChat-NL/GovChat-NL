@@ -1,0 +1,12 @@
+{{- define "govchat.probes.meilisearch" -}}
+readinessProbe:
+  httpGet: {path: /health, port: http}
+  periodSeconds: 10
+livenessProbe:
+  httpGet: {path: /health, port: http}
+  periodSeconds: 30
+  failureThreshold: 5
+{{- end -}}
+{{- include "govchat.workload" (dict "root" . "key" "meilisearch" "name" "meilisearch" "kind" "StatefulSet"
+      "ports" (list (dict "name" "http" "port" 7700))
+      "probes" (include "govchat.probes.meilisearch" .)) }}

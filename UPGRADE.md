@@ -9,6 +9,41 @@ account dat alleen tellingen mag opvragen. De migratie
 die stap blijft de pagina leeg met uitleg. Zie
 [docs/inzicht-waardering.md](docs/inzicht-waardering.md).
 
+# Instellingen overzetten van de testserver naar productie (december 2026)
+
+Naast `export` en `vergelijk` heeft `lib/settings-export.js` nu `importeer`,
+`reservekopieen` en `terugzetten`. Er is niets om te doen; bestaande exports
+werken ook bij het importeren. Zie
+[docs/instellingen-vergelijken.md](docs/instellingen-vergelijken.md#instellingen-overzetten).
+
+# Inrichtingsoverzicht in GovChat Admin (december 2026)
+
+Bovenaan het overzicht van GovChat Admin staat een blok **Inrichting** met per
+onderdeel of het is ingesteld, nog op de standaard staat of bewust standaard
+is gelaten. Er is niets om te doen. De nieuwe variabele
+`GOVCHAT_ADMIN_SETUP_ACCEPTED` is optioneel. Zie
+[docs/beheerpaneel.md](docs/beheerpaneel.md#eerste-stap-na-de-installatie-inrichting).
+
+# Helm-chart voor Kubernetes (december 2026)
+
+GovChat-NL is nu ook met een Helm-chart op Kubernetes te installeren, met
+dezelfde instellingen als bij Docker Compose. Zie
+[docs/kubernetes.md](docs/kubernetes.md). Voor een installatie met Docker
+Compose verandert er niets: de proxy kent drie nieuwe variabelen
+(`GOVCHAT_PROXY_RESOLVER`, `GOVCHAT_LIBRECHAT_UPSTREAM` en
+`GOVCHAT_ADMIN_UPSTREAM`), maar hun standaardwaarden zijn precies wat de proxy
+tot nu toe vast gebruikte. CI bouwt een nieuw image, `bestanden`, dat alleen de
+chart gebruikt.
+
+# Functionaliteiten los aan- en uitzetten (december 2026)
+
+De Versimpelaar, de Vertaler, Transcriptie, Anonimiseren, het Beleidskompas en
+Afbeeldingen maken zijn nu losse functionaliteiten met één schakelaar:
+`GOVCHAT_FUNCTIONALITEITEN` in `.env`, of GovChat Admin → Functionaliteiten.
+Een bestaande installatie merkt niets: zonder die regel in `.env` staat alles
+aan zoals voorheen. Een nieuwe installatie vanuit `.env.example` begint met alles
+uit. Zie [docs/functionaliteiten.md](docs/functionaliteiten.md).
+
 # Referentiecodes bij foutmeldingen (december 2026)
 
 Elke foutmelding in de chat en in de apps toont nu een referentiecode van tien

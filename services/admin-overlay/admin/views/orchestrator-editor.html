@@ -107,12 +107,12 @@
     <p class="muted">Limieten voor afbeeldingen die gebruikers meesturen. Opslaan doe je onderaan de pagina, samen met documentbijlagen en hulpmiddelen.</p>
     <div class="row">
       <div class="group">
-        <label>Max tekens voor image data-url</label>
+        <label for="orchestratorImageDataUrlMaxChars">Max tekens voor image data-url</label>
         <input id="orchestratorImageDataUrlMaxChars" type="number" min="50000" step="1000">
         <div class="muted">Dit is een tekenlimiet voor afbeeldingspayload, niet een model max-tokens instelling.</div>
       </div>
       <div class="group">
-        <label>Max afbeeldingsresolutie (langste zijde in px)</label>
+        <label for="orchestratorImageMaxResolutionPx">Max afbeeldingsresolutie (langste zijde in px)</label>
         <input id="orchestratorImageMaxResolutionPx" type="number" min="512" step="64">
         <div class="muted">Afbeeldingen boven deze limiet worden verkleind vóór de vision-call.</div>
       </div>
@@ -159,6 +159,8 @@
         <div class="muted">Grafieken: de assistent levert alleen gegevens aan (type, labels en getallen). De chat tekent daar zelf een grafiek van; er wordt geen code uitgevoerd en er gaat niets naar een externe dienst. Uit: geen grafiektool en grafiekblokken blijven gewone tekst.</div>
         <label class="check tool"><input id="tool-diagram" type="checkbox"> Procesdiagrammen en beslisbomen in de chat</label>
         <div class="muted">Procesdiagrammen: de assistent levert alleen stappen en pijlen aan als platte tekst. De chat tekent daar zelf een diagram van; er wordt geen code uitgevoerd en er gaat niets naar een externe dienst. Uit: geen diagramtool en diagramblokken blijven gewone tekst.</div>
+        <label class="check tool"><input id="tool-wetten" type="checkbox"> Geldende wetten en regelingen (wetten.overheid.nl)</label>
+        <div class="muted">Wetten: de assistent zoekt in het Basiswettenbestand van KOOP en citeert de geldende tekst met link en datum. Alleen de naam van de wet, het artikelnummer of het zoekwoord gaat naar de openbare zoekdienst van de overheid, nooit het gesprek. Geen juridisch advies.</div>
       </div>
       <div class="group">
         <label for="orchestratorDefaultTimezone">Standaardtijdzone (IANA)</label>
@@ -388,7 +390,7 @@ try {
 function render() {
   document.getElementById('orchestratorImageDataUrlMaxChars').value = Number(orchestratorData.image_data_url_max_chars || 450000);
   document.getElementById('orchestratorImageMaxResolutionPx').value = Number(orchestratorData.image_max_resolution_px || 1568);
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten']) {
     document.getElementById('tool-' + tool).checked = orchestratorData.tools?.[tool] === true;
   }
   document.getElementById('orchestratorDefaultTimezone').value = orchestratorData.default_timezone || 'Europe/Amsterdam';
@@ -403,7 +405,7 @@ function readForm() {
   orchestratorData.image_data_url_max_chars = Number(document.getElementById('orchestratorImageDataUrlMaxChars').value || 450000);
   orchestratorData.image_max_resolution_px = Number(document.getElementById('orchestratorImageMaxResolutionPx').value || 1568);
   orchestratorData.tools = {};
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten']) {
     orchestratorData.tools[tool] = document.getElementById('tool-' + tool).checked;
   }
   orchestratorData.default_timezone = document.getElementById('orchestratorDefaultTimezone').value.trim();

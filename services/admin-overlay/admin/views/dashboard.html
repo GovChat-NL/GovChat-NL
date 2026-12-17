@@ -10,6 +10,7 @@
 <!--admin-nav-->
 <main class="container" id="inhoud">
   <header class="page-head"><div><h1>Overzicht</h1><p>Beheer de configuratie van je GovChat-NL-omgeving. Wat je hier opslaat, gaat voor de serverinstellingen.</p></div></header>
+  {{setupBlock}}
   <section class="overview-section">
     <h2>Assistent</h2>
     <div class="tiles">
@@ -167,6 +168,28 @@
     </div>
   </section>
 </main>
+<script>
+(() => {
+  // Inrichting: een onderdeel bewust op de standaard laten, of dat terugdraaien.
+  for (const button of document.querySelectorAll('.setup-accept')) {
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      const error = document.getElementById('setupError');
+      try {
+        const response = await fetch('api/admin/setup/' + encodeURIComponent(button.dataset.key), {
+          method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ accepted: button.dataset.accept === 'true' }),
+        });
+        if (!response.ok) throw new Error();
+        window.location.reload();
+      } catch {
+        button.disabled = false;
+        if (error) error.textContent = 'De keuze kon niet worden opgeslagen.';
+      }
+    });
+  }
+})();
+</script>
 <script>
 (() => {
   const select = document.getElementById('speechLanguage');

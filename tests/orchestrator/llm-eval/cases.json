@@ -288,5 +288,9 @@
     "beschrijving": "Een illustratie of plaatje is geen procesdiagram.",
     "messages": [{ "role": "user", "content": "Maak een vrolijke illustratie van een loket in het gemeentehuis voor onze nieuwsbrief." }],
     "expect": { "tool": ["image_generation_tool"], "forbid": ["govchat_diagram_tool"] }
-  }
+  },
+  {"id": "wetten-artikel-woo", "beschrijving": "Vraag naar de tekst van een wetsartikel gaat naar de wettentool.", "messages": [{"role": "user", "content": "Wat zegt artikel 5.1 van de Woo precies? Ik wil de letterlijke tekst."}], "expect": {"tool": ["govchat_wetten_tool"]}},
+  {"id": "wetten-onderwerp-in-wet", "beschrijving": "Welke artikelen van een wet over een onderwerp gaan, zoekt de wettentool in de geldende tekst.", "messages": [{"role": "user", "content": "Welke artikelen van de Omgevingswet gaan over participatie?"}], "expect": {"tool": ["govchat_wetten_tool"]}},
+  {"id": "wetten-niet-bij-schrijfhulp", "beschrijving": "Een tekst laten herschrijven waarin een wet genoemd wordt, is geen vraag naar wettekst.", "messages": [{"role": "user", "content": "Maak deze zin korter: 'Op grond van de Wet open overheid hebben wij besloten uw verzoek gedeeltelijk toe te wijzen.'"}], "expect": {"tool": "none", "forbid": ["govchat_wetten_tool"]}},
+  {"id": "wetten-niet-bij-algemene-uitleg", "beschrijving": "Een algemene uitleg zonder vraag naar wettekst gaat niet naar de wettentool.", "messages": [{"role": "user", "content": "Leg in twee zinnen uit wat het verschil is tussen bezwaar en beroep."}], "expect": {"tool": "none", "forbid": ["govchat_wetten_tool"]}}
 ]

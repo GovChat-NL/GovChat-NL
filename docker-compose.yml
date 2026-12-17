@@ -880,6 +880,9 @@ services:
       AGENTS_BOOTSTRAP_FORCE: ${AGENTS_BOOTSTRAP_FORCE:-false}
       AGENTS_IMPORT_FILES: ${AGENTS_IMPORT_FILES:-}
       N8N_DISABLED_WORKFLOWS: ${N8N_DISABLED_WORKFLOWS:-}
+      # Functionaliteiten die aan staan (docs/functionaliteiten.md). Niet gezet = alle;
+      # leeg = geen. De keuze in GovChat Admin wint.
+      GOVCHAT_FUNCTIONALITEITEN: ${GOVCHAT_FUNCTIONALITEITEN-alle}
       # De keuze in GovChat Admin wint; zonder beheerpaneel geldt N8N_DISABLED_WORKFLOWS.
       CRAWLER_ADMIN_BASE_URL: ${CRAWLER_ADMIN_BASE_URL:-http://govchat-overlay-admin:3002}
       CRAWLER_INTERNAL_TOKEN: ${CRAWLER_INTERNAL_TOKEN:-}
@@ -897,6 +900,9 @@ services:
       - ./scripts/orchestrator-document-library-workflow.js:/scripts/orchestrator-document-library-workflow.js:ro
       # De documentbibliotheekgenerator deelt één validator met de admin-overlay.
       - ./services/admin-overlay/admin/lib/document-library.js:/services/admin-overlay/admin/lib/document-library.js:ro
+      # Functionaliteiten: welke workflows bij welke functionaliteit horen.
+      - ./services/admin-overlay/admin/lib/functionaliteiten.js:/services/admin-overlay/admin/lib/functionaliteiten.js:ro
+      - ./functionaliteiten:/workspace/functionaliteiten:ro
       - ./scripts/orchestrator-project-workflow.js:/scripts/orchestrator-project-workflow.js:ro
       - ./scripts/n8n-project-context.js:/scripts/n8n-project-context.js:ro
     entrypoint: ["node", "/bootstrap/bootstrap.js"]
@@ -1243,6 +1249,8 @@ services:
       - GOVCHAT_ADMIN_GROUPS_TEKSTEN=${GOVCHAT_ADMIN_GROUPS_TEKSTEN:-}
       - GOVCHAT_ADMIN_GROUPS_APPS=${GOVCHAT_ADMIN_GROUPS_APPS:-}
       - GOVCHAT_ADMIN_GROUPS_LEZEN=${GOVCHAT_ADMIN_GROUPS_LEZEN:-}
+      # Onderdelen die bewust op de standaard blijven; het dashboard gaat voor.
+      - GOVCHAT_ADMIN_SETUP_ACCEPTED=${GOVCHAT_ADMIN_SETUP_ACCEPTED:-}
       - CORS_ORIGIN=${GOVCHAT_OVERLAY_CORS_ORIGIN}
       - PUBLIC_BASE_URL=${PUBLIC_BASE_URL}
       - DATA_DIR=/data
@@ -1311,6 +1319,7 @@ services:
       - N8N_ORCHESTRATOR_ENABLE_TIME=${N8N_ORCHESTRATOR_ENABLE_TIME:-true}
       - N8N_ORCHESTRATOR_ENABLE_CHART=${N8N_ORCHESTRATOR_ENABLE_CHART:-true}
       - N8N_ORCHESTRATOR_ENABLE_DIAGRAM=${N8N_ORCHESTRATOR_ENABLE_DIAGRAM:-true}
+      - N8N_ORCHESTRATOR_ENABLE_WETTEN=${N8N_ORCHESTRATOR_ENABLE_WETTEN:-false}
       - N8N_ORCHESTRATOR_DEFAULT_TIMEZONE=${N8N_ORCHESTRATOR_DEFAULT_TIMEZONE:-Europe/Amsterdam}
       - N8N_DOCUMENT_MAX_BYTES=${N8N_DOCUMENT_MAX_BYTES:-10485760}
       - N8N_DOCUMENT_MAX_CHARS=${N8N_DOCUMENT_MAX_CHARS:-1000000}
@@ -1353,6 +1362,7 @@ services:
       - GOVCHAT_OFFICE_WATERMARK_TEXT=${GOVCHAT_OFFICE_WATERMARK_TEXT:-}
       - CRAWLER_RUNS_LIMIT=${CRAWLER_RUNS_LIMIT:-200}
       - CRAWLER_EMBEDDING_MODEL=${CRAWLER_EMBEDDING_MODEL:-govchat-embedding}
+      - GOVCHAT_CRAWLER_SUGGESTIONS=${GOVCHAT_CRAWLER_SUGGESTIONS:-}
       # Transcription app (/transcriptie/): audio is kept only until it is transcribed; text is kept.
       - TRANSCRIPTIE_ENABLED=${TRANSCRIPTIE_ENABLED:-true}
       - TRANSCRIPTIE_LITELLM_URL=${TRANSCRIPTIE_LITELLM_URL:-${LITELLM_URL:-http://litellm:4000}}
@@ -1448,8 +1458,13 @@ services:
       - ANONIMISEREN_LITELLM_API_KEY=${ANONIMISEREN_LITELLM_API_KEY:-${LITELLM_API_KEY}}
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-}
       - JWT_SECRET=${JWT_SECRET:-}
+      # Functionaliteiten die aan staan (docs/functionaliteiten.md). Niet gezet = alle;
+      # leeg = geen. Een opgeslagen keuze in GovChat Admin gaat voor.
+      - GOVCHAT_FUNCTIONALITEITEN=${GOVCHAT_FUNCTIONALITEITEN-alle}
+      - GOVCHAT_FUNCTIONALITEITEN_DIR=/functionaliteiten
     volumes:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/data:/data
+      - ./functionaliteiten:/functionaliteiten:ro
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/publish:/publish
       # Gedeeld met govchat-retention voor AVG-verzoeken (docs/avg-verzoeken.md).
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/privacy:/privacy
@@ -1457,8 +1472,11 @@ services:
       - ./agents/n8n/workflows/algemeen/orchestrator-litellm.json:/app/configured-orchestrator.json:ro
       # De versie van deze checkout, voor de statuspagina en de zijbalk (docs/releases.md).
       - ./VERSION:/app/VERSION:ro
+    # govchat-admin: alleen GovChat Admin bovenop de kern. admin-overlay neemt
+    # voor de compatibiliteit de volledige stack mee (docs/kern-en-profielen.md).
     profiles:
       - admin-overlay
+      - govchat-admin
     networks:
       - librechat-net
 

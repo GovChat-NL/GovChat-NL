@@ -4,6 +4,7 @@
   "description": "Browsertest van de end-to-end tests (zie README.md). Alleen nodig voor node run.js browser.",
   "license": "EUPL-1.2",
   "devDependencies": {
+    "axe-core": "4.14.1",
     "playwright": "1.66.0"
   }
 }

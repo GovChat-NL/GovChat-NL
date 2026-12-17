@@ -10,13 +10,17 @@
 // SHA-256 hash over the cleaned content. Two servers with the same hash for a
 // section have the same settings there.
 //
-// It never writes anything. Sections that may hold personal data (who may use
-// which app) are exported as hash only.
+// Export and compare never write anything. Sections that may hold personal
+// data (who may use which app) are exported as hash only. Importing an export
+// on another server is in lib/settings-import.js.
 //
 // CLI, inside the admin container:
 //   node lib/settings-export.js samenvatting            hash per section
 //   node lib/settings-export.js export                  cleaned export as JSON
 //   node lib/settings-export.js vergelijk < other.json  compare with an export from another server
+//   node lib/settings-export.js importeer [--onderdelen=a,b] [--ja=<code>] < other.json
+//   node lib/settings-export.js reservekopieen          list backups made by an import
+//   node lib/settings-export.js terugzetten <naam>      restore such a backup
 
 const crypto = require("crypto");
 const fs = require("fs");
@@ -28,6 +32,7 @@ const SECTIONS = [
   { id: "orkestrator-naam", files: ["private/orchestrator-name.json"] },
   { id: "modelkeuze", files: ["private/orchestrator-models.json"] },
   { id: "apps", files: ["apps.json"] },
+  { id: "functionaliteiten", files: ["private/functionaliteiten.json"] },
   { id: "toegang-apps", files: ["private/app-access.json"], hashOnly: true },
   { id: "office", files: ["office-config.json"] },
   { id: "spraaktaal", files: ["private/speech-language.json"] },
@@ -143,8 +148,56 @@ function compare(local, other) {
   });
 }
 
-function main(argv = process.argv.slice(2), { dataDir = process.env.DATA_DIR || "/data", stdin = 0, out = process.stdout } = {}) {
+function option(argv, name) {
+  const found = argv.find((arg) => arg === `--${name}` || arg.startsWith(`--${name}=`));
+  if (!found) return undefined;
+  return found.includes("=") ? found.slice(found.indexOf("=") + 1) : "";
+}
+
+function audit(dataDir, route) {
+  try {
+    const { createAdminAudit } = require("./admin-audit");
+    createAdminAudit({ dataDir }).record({ event: "wijziging", method: "CLI", route, status: 200, actor: "Opdrachtregel" });
+  } catch (error) {
+    process.stderr.write(`Let op: niet vastgelegd in het wijzigingslogboek (${error.message})\n`);
+  }
+}
+
+function main(argv = process.argv.slice(2), { dataDir = process.env.DATA_DIR || "/data", stdin = 0, out = process.stdout, now = () => new Date() } = {}) {
   const command = argv[0] || "samenvatting";
+  if (command === "importeer") {
+    const importer = require("./settings-import");
+    const only = importer.parseSelection(option(argv, "onderdelen"));
+    const result = importer.plan(dataDir, JSON.parse(fs.readFileSync(stdin, "utf8")), { only });
+    importer.describePlan(result, out);
+    if (!result.writes.length) { out.write("\nEr is niets over te zetten.\n"); return 0; }
+    const confirm = option(argv, "ja");
+    if (confirm === undefined) {
+      out.write(`\nEr is nog niets geschreven. Controleer de lijst en voer dezelfde opdracht opnieuw uit met --ja=${result.code}\n`);
+      return 0;
+    }
+    if (confirm !== result.code) {
+      out.write(`\nDe bevestigingscode klopt niet (meer): er is intussen iets veranderd. Er is niets geschreven. De nieuwe code is ${result.code}.\n`);
+      return 1;
+    }
+    const name = importer.apply(dataDir, result, { now: now() });
+    const changed = result.sections.filter((row) => row.uitkomst === "verandert").map((row) => row.onderdeel);
+    audit(dataDir, `importeer ${changed.join(",")}`.slice(0, 200));
+    out.write(`\nOvergezet: ${changed.join(", ")}. Reservekopie: ${name}\nHerstart GovChat Admin zodat alles opnieuw wordt gepubliceerd: docker compose restart govchat-overlay-admin\nTerugdraaien: node lib/settings-export.js terugzetten ${name}\n`);
+    return 0;
+  }
+  if (command === "reservekopieen") {
+    const list = require("./settings-import").listBackups(dataDir);
+    if (!list.length) out.write("Er zijn nog geen reservekopieën.\n");
+    for (const item of list) out.write(`${item.name}  ${item.files.join(", ")}\n`);
+    return 0;
+  }
+  if (command === "terugzetten") {
+    const { files, safety } = require("./settings-import").restore(dataDir, argv[1], { now: now() });
+    audit(dataDir, `terugzetten ${argv[1]}`.slice(0, 200));
+    out.write(`Teruggezet: ${files.join(", ") || "(geen bestanden)"}. De stand van vóór het terugzetten staat in ${safety}.\nHerstart GovChat Admin: docker compose restart govchat-overlay-admin\n`);
+    return 0;
+  }
   const local = exportSettings(dataDir);
   if (command === "samenvatting") {
     out.write(`${JSON.stringify(summary(local), null, 2)}\n`);
@@ -159,11 +212,11 @@ function main(argv = process.argv.slice(2), { dataDir = process.env.DATA_DIR || 
     for (const row of rows) out.write(`${row.onderdeel}: ${row.uitkomst}${row.hier ? ` (hier ${row.hier}, daar ${row.daar})` : ""}\n`);
     return rows.every((row) => row.uitkomst === "gelijk") ? 0 : 1;
   }
-  out.write("Gebruik: node lib/settings-export.js samenvatting | export | vergelijk < export.json\n");
+  out.write("Gebruik: node lib/settings-export.js samenvatting | export | vergelijk < export.json | importeer [--onderdelen=a,b] [--ja=code] < export.json | reservekopieen | terugzetten <naam>\n");
   return 2;
 }
 
-module.exports = { SECTIONS, clean, canonical, exportSettings, summary, compare, main };
+module.exports = { SECTIONS, REMOVED, VOLATILE_KEY, clean, canonical, readSettingsFile, exportSettings, summary, compare, main };
 
 if (require.main === module) {
   try {
