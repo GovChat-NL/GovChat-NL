@@ -119,7 +119,9 @@ test("editor shows sources, saves all four values and resets", async () => {
       return { ok: true, json: async () => body };
     },
   });
-  vm.runInContext([...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]).join("\n"), context);
+  // Only the page's own inline scripts, not the JSON seed block; this is a test fixture, not a filter.
+  const inline = html.split("<script>").slice(1).map(part => part.slice(0, part.indexOf("</script>")));
+  vm.runInContext(inline.join("\n"), context);
   await vm.runInContext("loadOcr()", context);
   assert.match(elements.get("ocrStatus").textContent, /Tesseract/);
   assert.equal(elements.get("ocrSave").disabled, false);
