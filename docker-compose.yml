@@ -902,6 +902,7 @@ services:
       - ./scripts/workflow-function-source.js:/scripts/workflow-function-source.js:ro
       - ./scripts/orchestrator-manual-workflow.js:/scripts/orchestrator-manual-workflow.js:ro
       - ./scripts/orchestrator-document-library-workflow.js:/scripts/orchestrator-document-library-workflow.js:ro
+      - ./scripts/orchestrator-answer-rules-workflow.js:/scripts/orchestrator-answer-rules-workflow.js:ro
       # De documentbibliotheekgenerator deelt één validator met de admin-overlay.
       - ./services/admin-overlay/admin/lib/document-library.js:/services/admin-overlay/admin/lib/document-library.js:ro
       # Functionaliteiten: welke workflows bij welke functionaliteit horen.
@@ -1323,6 +1324,8 @@ services:
       - GOVCHAT_START_PROMPT_ENABLED=${GOVCHAT_START_PROMPT_ENABLED:-}
       - GOVCHAT_START_SUGGESTIONS=${GOVCHAT_START_SUGGESTIONS:-}
       - GOVCHAT_START_RECENT_ENABLED=${GOVCHAT_START_RECENT_ENABLED:-}
+      - GOVCHAT_START_GREETING_ENABLED=${GOVCHAT_START_GREETING_ENABLED:-}
+      - GOVCHAT_START_TOOLS_ENABLED=${GOVCHAT_START_TOOLS_ENABLED:-}
       - GOVCHAT_START_SAVED_PROMPTS_ENABLED=${GOVCHAT_START_SAVED_PROMPTS_ENABLED:-}
       - GOVCHAT_START_DOCUMENTS_ENABLED=${GOVCHAT_START_DOCUMENTS_ENABLED:-}
       - GOVCHAT_START_TOPICS_ENABLED=${GOVCHAT_START_TOPICS_ENABLED:-}
@@ -1495,6 +1498,7 @@ services:
       # saved in the admin panel (Anonimiseren) wins over these. The detection service
       # is the opt-in overlay docker-compose.anonimiseren.yml. See docs/anonimiseren.md.
       - ANONIMISEREN_ENABLED=${ANONIMISEREN_ENABLED:-}
+      - ANONIMISEREN_ORCHESTRATOR_HINT=${ANONIMISEREN_ORCHESTRATOR_HINT:-}
       - ANONIMISEREN_DETECT_KINDS=${ANONIMISEREN_DETECT_KINDS:-}
       - ANONIMISEREN_KEEP_TERMS=${ANONIMISEREN_KEEP_TERMS:-}
       - ANONIMISEREN_OCR_ENABLED=${ANONIMISEREN_OCR_ENABLED:-}

@@ -1518,6 +1518,10 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   subPath: scripts/orchestrator-document-library-workflow.js
   readOnly: true
 - name: bestanden
+  mountPath: /scripts/orchestrator-answer-rules-workflow.js
+  subPath: scripts/orchestrator-answer-rules-workflow.js
+  readOnly: true
+- name: bestanden
   mountPath: /services/admin-overlay/admin/lib/document-library.js
   subPath: services/admin-overlay/admin/lib/document-library.js
   readOnly: true
@@ -1749,6 +1753,10 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_START_SUGGESTIONS" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_START_RECENT_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_START_RECENT_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_START_GREETING_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_START_GREETING_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_START_TOOLS_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_START_TOOLS_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_START_SAVED_PROMPTS_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_START_SAVED_PROMPTS_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_START_DOCUMENTS_ENABLED
@@ -2137,6 +2145,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "VERTALER_EXTRACTOR_URL" "op" ":-" "default" (include "govchat.var" (dict "root" $ "name" "VERSIMPELAAR_EXTRACTOR_URL" "op" ":-" "default" "http://govchat-upload-extractor:8000/text")))) | quote }}
 - name: ANONIMISEREN_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "ANONIMISEREN_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: ANONIMISEREN_ORCHESTRATOR_HINT
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ANONIMISEREN_ORCHESTRATOR_HINT" "op" ":-" "default" "")) | quote }}
 - name: ANONIMISEREN_DETECT_KINDS
   value: {{ (include "govchat.var" (dict "root" $ "name" "ANONIMISEREN_DETECT_KINDS" "op" ":-" "default" "")) | quote }}
 - name: ANONIMISEREN_KEEP_TERMS
@@ -2373,6 +2383,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "scripts/n8n-processEventStream.patched.js"
 - "scripts/n8n-project-context.js"
 - "scripts/n8n-toolCalculator.patched.js"
+- "scripts/orchestrator-answer-rules-workflow.js"
 - "scripts/orchestrator-common-prompt.js"
 - "scripts/orchestrator-document-library-workflow.js"
 - "scripts/orchestrator-manual-workflow.js"
