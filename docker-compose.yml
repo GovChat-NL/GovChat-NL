@@ -899,8 +899,7 @@ services:
       - BELEIDSKOMPAS_DB_HOST=beleidskompas-postgres
       - BELEIDSKOMPAS_DB_PASSWORD=${BELEIDSKOMPAS_POSTGRES_PASSWORD}
       - BELEIDSKOMPAS_STORE_TOKEN=${BELEIDSKOMPAS_STORE_TOKEN}
-      # Workflow-sync: zonder sleutel verandert een deploy niets in n8n.
-      - N8N_API_KEY=${N8N_API_KEY:-}
+      # Workflow-sync: de sleutel die n8n-bootstrap maakt.
       - N8N_API_KEY_FILE=/n8n-data/govchat-workflow-sync.key
       - BELEIDSKOMPAS_AGENTS_DIR=/agents/beleidskompas
       - LITELLM_URL=${LITELLM_URL:-http://litellm:4000}

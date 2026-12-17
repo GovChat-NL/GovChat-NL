@@ -8,7 +8,9 @@ const path = require("node:path");
 const { createWorkflowSync, ORCHESTRATOR_ID } = require("../lib/beleidskompas/n8n-sync");
 
 const BASE = "http://n8n:5678/api/v1";
-const env = { N8N_API_KEY: "sleutel" };
+const keyFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "sync-key-")), "key");
+fs.writeFileSync(keyFile, "sleutel\n");
+const env = { N8N_API_KEY_FILE: keyFile };
 const steps = (...ids) => ids.map((id, i) => ({ id, nr: i + 1, title: id, substeps: [] }));
 // One step more than the four agents n8n has, so the fifth agent is new.
 const five = steps("stap1", "nieuw", "stap2", "stap3", "stap4");
@@ -70,7 +72,7 @@ test("without a key the sync is off: a deploy does not call n8n, and the start s
   await sync.syncInBackground(async () => ({ steps: steps("stap1") }));
   assert.deepEqual(n8n.calls, []);
   assert.equal(log.lines.length, 1);
-  assert.match(log.lines[0], /Off: no N8N_API_KEY/);
+  assert.match(log.lines[0], /Off: no key from n8n-bootstrap/);
   fs.writeFileSync(file, "sleutel\n");
   await (await sync.apply({ steps: steps("stap1") }))();
   assert.ok(n8n.calls.length > 0);

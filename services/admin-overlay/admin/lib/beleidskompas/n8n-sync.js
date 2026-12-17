@@ -2,8 +2,8 @@
 
 /**
  * Loads the Beleidskompas workflows of a template version into n8n through its
- * public API; the agent of step N is found by name. Off without a key
- * (N8N_API_KEY, else the file n8n-bootstrap writes).
+ * public API; the agent of step N is found by name. Off without the key
+ * file n8n-bootstrap writes.
  */
 
 const fs = require("node:fs");
@@ -29,12 +29,12 @@ const bodyOf = (workflow) => ({ name: workflow.name, nodes: workflow.nodes, conn
 function createWorkflowSync(deps = {}) {
   const { fetch = global.fetch, env = process.env, log = console } = deps;
   // Read at each call: n8n-bootstrap may write the key after the admin started.
-  const apiKey = () => String(env.N8N_API_KEY || (env.N8N_API_KEY_FILE && fs.existsSync(env.N8N_API_KEY_FILE) ? fs.readFileSync(env.N8N_API_KEY_FILE, "utf8") : "")).trim();
+  const apiKey = () => String(env.N8N_API_KEY_FILE && fs.existsSync(env.N8N_API_KEY_FILE) ? fs.readFileSync(env.N8N_API_KEY_FILE, "utf8") : "").trim();
   const baseUrl = "http://n8n:5678/api/v1";
   const agentsDir = env.BELEIDSKOMPAS_AGENTS_DIR || path.join(__dirname, "..", "..", "..", "..", "..", "agents", "beleidskompas");
 
   let generator = deps.generator;
-  const disabledReason = () => (apiKey() ? "" : "no N8N_API_KEY and no key from n8n-bootstrap");
+  const disabledReason = () => (apiKey() ? "" : "no key from n8n-bootstrap");
   let generatorError = "";
   if (!generator) {
     try {

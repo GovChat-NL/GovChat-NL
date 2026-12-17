@@ -28,7 +28,7 @@ Dit document is bedoeld voor beheerders die GovChat-NL installeren en bijwerken.
 - Het chatmodel wordt ingesteld in `.env` met `AZURE_OPENAI_CHAT_MODEL`, in plaats van vast `azure/gpt-5.4`.
 - Mongo bewaart zijn gegevens in het Docker-volume `mongodb-data` in plaats van in de map `/opt/librechat/data/mongodb`.
 - De workflows staan per functie in een submap van `agents/n8n/workflows/`.
-- Beleidskompas: met `N8N_API_KEY` laadt de beheeromgeving bij het live zetten van een versie de workflows van die versie in n8n (de workflow-sync). Daarvoor staat de API van n8n aan, alleen binnen het Docker-netwerk.
+- Beleidskompas: de beheeromgeving laadt bij het live zetten van een versie de workflows van die versie in n8n (de workflow-sync). Daarvoor staat de API van n8n aan, alleen binnen het Docker-netwerk.
 - nginx laadt de overlay rechtstreeks uit `overlay/src/`. De publicatiemap van de beheeromgeving bevat alleen nog instellingen.
 - Beleidskompas is een eigen pagina op `/beleidskompas/`, met een eigen endpoint in LibreChat. Na het inloggen komt de gebruiker op een startscherm op `/start/`. Met `landing.enabled` op `false` in `apps.json` komt hij zoals voorheen direct in de chat. Het startscherm en de feedback van Beleidskompas werken alleen als de beheeromgeving draait (profiel `admin-overlay`).
 
@@ -62,7 +62,7 @@ Optioneel:
 
 - Het nieuwe hoofdstuk "Beleidskompas gebruiken" komt niet vanzelf in de handleiding van een bestaande installatie. Is de handleiding nooit aangepast, verwijder dan `/opt/librechat/overlay/data/help-content.json` en herstart de beheeromgeving (`docker compose restart govchat-overlay-admin`). Is hij wel aangepast, voeg het hoofdstuk dan handmatig toe via de beheeromgeving. De tekst staat in `overlay/defaults/help-content.json`.
 
-- De workflow-sync staat vanzelf aan: `n8n-bootstrap` maakt bij elke start een API-sleutel voor de beheeromgeving als die er nog niet is of niet meer werkt (label `govchat-workflow-sync`, alleen de workflow-scopes). Er is niets te doen. Na `make reload-workflows` staat in `docker compose logs govchat-overlay-admin` dan `n8n follows the live version`. Een eigen sleutel in `.env` als `N8N_API_KEY` gaat voor.
+- De workflow-sync staat vanzelf aan: `n8n-bootstrap` maakt bij elke start een API-sleutel voor de beheeromgeving als die er nog niet is of niet meer werkt (label `govchat-workflow-sync`, alleen de workflow-scopes). Er is niets te doen. Na `make reload-workflows` staat in `docker compose logs govchat-overlay-admin` dan `n8n follows the live version`.
   - Maak eerst een back-up van de workflows: `docker compose exec n8n n8n export:workflow --all --output=/home/node/.n8n/backup-workflows.json`.
   - Controleer daarna in een casus dat elke stap antwoord geeft.
 

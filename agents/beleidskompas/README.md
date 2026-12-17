@@ -41,7 +41,7 @@ Bij het live zetten van een versie bouwt de beheeromgeving met `generate-workflo
 - Bij elke start doet de beheeromgeving hetzelfde voor de live versie, want na `make rebuild` of `make reload-workflows` staan de standaardworkflows weer in n8n.
 - Lukt de sync bij de start niet, of lukt het terugzetten niet, dan staat dat in het log en als melding op de pagina Live zetten, tot een sync slaagt.
 
-De sync staat alleen aan met `N8N_API_KEY` in `.env` (zie `UPGRADE.md`). Zonder sleutel verandert het live zetten niets in n8n.
+De sync gebruikt een API-sleutel die `n8n-bootstrap` maakt (zie `UPGRADE.md`). Zonder sleutel verandert het live zetten niets in n8n.
 
 ## Hoe een bericht loopt
 
