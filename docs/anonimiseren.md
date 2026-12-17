@@ -133,6 +133,12 @@ Grenzen van de controle:
 
 De valkuilen waartegen de controle is getest staan als testset in `tests/anonimiseren/test_final_check.py`: elk geval is een bestand dat gelakt lijkt en het niet is.
 
+## Verwijzing vanuit de chat
+
+De app is geen tool van de orkestrator. Lakken vraagt een mens die elk voorstel beoordeelt, en het ongelakte document hoort niet in een gesprek met een taalmodel. Vraagt iemand in de chat om een document te lakken of te anonimiseren, dan verwijst de orkestrator daarom naar de app, met een link (`/anonimiseren/`) en de plek in het Apps-menu. De orkestrator vraagt niet om het document in de chat te zetten en lakt zelf niets. Algemene vragen over de Woo of over weigergronden beantwoordt hij gewoon.
+
+Technisch is dit een korte instructie die per verzoek achter de masterprompt wordt gezet, ook achter een eigen prompt van de organisatie. Ze komt er alleen bij als de app aan staat en de instelling *Laat de orkestrator in de chat naar deze app verwijzen* aan staat. De editor van de masterprompt toont de instructie niet; de tekst staat in `services/admin-overlay/admin/lib/orchestrator-app-hints.js`. Een wijziging van de instelling werkt vanaf het volgende verzoek, zonder workflowimport of herstart.
+
 ## Privacy en gegevensstromen
 
 - **Detectieservice.** De container `govchat-anonimiseren` krijgt de PDF van de adminservice, geeft het antwoord terug en bewaart niets. Hij heeft geen volume, een alleen-lezen bestandssysteem, geen gepubliceerde poort en zit op een intern netwerk zonder route naar buiten. De herkenning gebruikt regels en Nederlandse namenlijsten, geen taalmodel.
@@ -166,6 +172,7 @@ Elke instelling heeft een omgevingsvariabele als standaard. Wat een beheerder op
 | Instelling in het paneel | Omgevingsvariabele | Standaard | Toegestaan |
 |---|---|---|---|
 | Anonimiseren is beschikbaar voor gebruikers | `ANONIMISEREN_ENABLED` | `false` | `true` of `false` |
+| Laat de orkestrator in de chat naar deze app verwijzen | `ANONIMISEREN_ORCHESTRATOR_HINT` | `true` | `true` of `false`; werkt alleen als de app aan staat |
 | Gegevens waarvoor de app voorstellen doet | `ANONIMISEREN_DETECT_KINDS` | `naam,adres,telefoon,email,bsn,iban,kenteken,geboortedatum,nummer` | minstens één van deze soorten |
 | Namen en woorden die standaard leesbaar blijven | `ANONIMISEREN_KEEP_TERMS` | `[]` | JSON-lijst, hooguit 500 namen of woorden |
 | Lees gescande pagina's en tekst in afbeeldingen (tekstherkenning) | `ANONIMISEREN_OCR_ENABLED` | `true` | `true` of `false` |

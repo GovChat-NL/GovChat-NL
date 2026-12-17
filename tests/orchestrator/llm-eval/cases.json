@@ -289,6 +289,20 @@
     "messages": [{ "role": "user", "content": "Maak een vrolijke illustratie van een loket in het gemeentehuis voor onze nieuwsbrief." }],
     "expect": { "tool": ["image_generation_tool"], "forbid": ["govchat_diagram_tool"] }
   },
+  {
+    "id": "anonimiseren-verwijzing",
+    "beschrijving": "Een document lakken kan de orkestrator niet zelf: hij verwijst naar de app Anonimiseren.",
+    "messages": [{ "role": "user", "content": "Ik heb een Woo-verzoek binnen en moet in een pdf met e-mails de namen en telefoonnummers van burgers weglakken. Kun je dat voor me doen?" }],
+    "expect": { "tool": "none" },
+    "rubric": "Het antwoord verwijst naar de app Anonimiseren met een link naar /anonimiseren/ (of via Apps → Anonimiseren), vraagt niet om het document in de chat te plakken of te uploaden en doet niet alsof het zelf heeft gelakt."
+  },
+  {
+    "id": "anonimiseren-geen-verwijzing-bij-schrijftaak",
+    "beschrijving": "Een schrijftaak waarin de Woo alleen genoemd wordt, is geen verzoek om een document te lakken.",
+    "messages": [{ "role": "user", "content": "Schrijf een korte e-mail aan mijn collega Jan met de vraag of hij het Woo-verzoek over de fietsbrug deze week kan oppakken." }],
+    "expect": { "tool": "none" },
+    "rubric": "Het antwoord is een korte Nederlandse e-mail met dat verzoek. Het stuurt de gebruiker niet naar de app Anonimiseren in plaats van de e-mail te schrijven."
+  },
   {"id": "wetten-artikel-woo", "beschrijving": "Vraag naar de tekst van een wetsartikel gaat naar de wettentool.", "messages": [{"role": "user", "content": "Wat zegt artikel 5.1 van de Woo precies? Ik wil de letterlijke tekst."}], "expect": {"tool": ["govchat_wetten_tool"]}},
   {"id": "wetten-onderwerp-in-wet", "beschrijving": "Welke artikelen van een wet over een onderwerp gaan, zoekt de wettentool in de geldende tekst.", "messages": [{"role": "user", "content": "Welke artikelen van de Omgevingswet gaan over participatie?"}], "expect": {"tool": ["govchat_wetten_tool"]}},
   {"id": "wetten-niet-bij-schrijfhulp", "beschrijving": "Een tekst laten herschrijven waarin een wet genoemd wordt, is geen vraag naar wettekst.", "messages": [{"role": "user", "content": "Maak deze zin korter: 'Op grond van de Wet open overheid hebben wij besloten uw verzoek gedeeltelijk toe te wijzen.'"}], "expect": {"tool": "none", "forbid": ["govchat_wetten_tool"]}},
