@@ -19,7 +19,7 @@ naar benoemde tekstblokken. Daardoor krijgen ook gemengde PDF/afbeelding-vragen
 en vervolgvragen met opnieuw meegestuurde bijlagen de documenttekst. Bestaande
 tekst, berichtvolgorde, afbeeldingsblokken en tool-instellingen blijven behouden.
 
-Ondersteund: PDF, platte tekst, CSV, Markdown, RTF, Word en OpenDocument-tekst.
+Ondersteund: PDF, platte tekst, CSV, Markdown, RTF, Word, PowerPoint, Excel en OpenDocument-tekst.
 Dit is geen RAG/indexeringsfunctie: het document wordt per meegestuurde beurt
 gelezen. Voor ontbrekende inline bytes, onleesbare of te grote documenten wordt
 de hele documentbeurt afgewezen met een leesbare melding. Er wordt geen gedeeltelijke
@@ -30,9 +30,14 @@ Een scan zonder extraheerbare tekst moet als tekst-PDF worden aangeleverd.
 
 - Alleen door LibreChat aangeleverde inline bytes; geen opzoeken van `file_id`,
   ophalen van `file_url` of redirects. De node leest geen lokale bestandsnamen.
-- Geen nieuwe publieke upload-/extractie-API, geheime sleutel of gedeelde opslag.
+- Geen nieuwe publieke upload-/extractie-API of geheime sleutel.
+- Eén uitzondering op "alleen lezen": een Word-, PowerPoint- of Excel-bestand wordt ook tijdelijk bewaard op de
+  overlay-admin, zodat de assistent het kan aanpassen. Dat gebeurt alleen voor een aangemelde gebruiker en alleen
+  als aanpassen voor dat bestandstype aanstaat. Zie
+  [Office-documenten](office-documenten.md#een-bestaand-bestand-aanpassen). Andere bestanden worden niet bewaard.
 - Bestaande eigendomscontrole en autorisatie van uploads blijven bij LibreChat.
-- Alleen de ingestelde interne Tika-URL krijgt bytes. Tika is niet publiek bereikbaar.
+- Alleen de ingestelde interne Tika-URL krijgt bytes, en voor Office-bestanden de interne overlay-admin. Geen van
+  beide is publiek bereikbaar.
 - Standaard 10 bijlagen, samen 10 MiB en 1.000.000 teksttekens per beurt.
 - Eén extractietermijn voor de hele beurt: standaard 60 seconden.
 - Native bytes worden vervangen door tekst en niet naar het tekstmodel doorgestuurd.

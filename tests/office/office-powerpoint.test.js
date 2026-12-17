@@ -155,8 +155,8 @@ test("the tool makes a presentation with the same rules as for Word: own setting
   const tool = createOfficeTool({ store, now: () => NOW.getTime() });
   const failsWith = (promise, code) => assert.rejects(promise, (error) => error instanceof OfficeError && error.code === code, code);
   // Each type has its own switch and template rule.
-  assert.deepEqual(store.settings().powerpoint, { enabled: true, template_mode: "required" });
-  assert.deepEqual(store.settings().word, { enabled: false, template_mode: "optional" });
+  assert.deepEqual(store.settings().powerpoint, { enabled: true, template_mode: "required", edit_enabled: true });
+  assert.deepEqual(store.settings().word, { enabled: false, template_mode: "optional", edit_enabled: true });
   const request = { action: "create", title: "Laadpalen", markdown: "## Plan\n- Punt" };
   await failsWith(tool("powerpoint", USER, request), "TEMPLATE_REQUIRED_UNAVAILABLE");
   const added = store.addTemplate("powerpoint", "Huisstijl.potx", await powerpoint.inspectTemplate(fixture.houseStylePresentation()));
@@ -179,5 +179,5 @@ test("the tool makes a presentation with the same rules as for Word: own setting
   await failsWith(tool("powerpoint", USER, { ...request, markdown: Array.from({ length: 200 }, (_, i) => `## Dia ${i}\nTekst`).join("\n") }), "INVALID_INPUT");
   store.saveSettings({ powerpoint: { enabled: false } });
   await failsWith(tool("powerpoint", USER, request), "TOOL_DISABLED");
-  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, "publish/office-config.json"))), { schemaVersion: 1, word: { enabled: false }, powerpoint: { enabled: false }, excel: { enabled: true } });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root, "publish/office-config.json"))), { schemaVersion: 1, word: { enabled: false, edit_enabled: false }, powerpoint: { enabled: false, edit_enabled: false }, excel: { enabled: true, edit_enabled: true } });
 });
